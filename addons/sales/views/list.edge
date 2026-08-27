@@ -1,96 +1,121 @@
 @layout('atlas::components/layout')
 
-<div class="page-header">
+<div class="flex items-start justify-between mb-7 gap-4">
   <div>
-    <h1 class="page-title">Satış Siparişleri</h1>
-    <p class="page-subtitle">Tüm satış siparişleri ve teklifler</p>
+    <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Satış Siparişleri</h1>
+    <p class="text-sm font-medium text-slate-500 mt-1">Tüm satış siparişleri ve teklif süreçleri</p>
   </div>
-  <a href="/sales/create" class="btn btn--primary">
-    <span>➕</span> Yeni Sipariş
-  </a>
-</div>
-
-<div class="stats-grid">
-  <div class="stat-card">
-    <div class="stat-icon stat-icon--warning">📝</div>
-    <div class="stat-body">
-      <span class="stat-value">{{ stats.draft }}</span>
-      <span class="stat-label">Taslak Teklif</span>
-    </div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-icon stat-icon--accent">✅</div>
-    <div class="stat-body">
-      <span class="stat-value">{{ stats.confirmed }}</span>
-      <span class="stat-label">Onaylı Sipariş</span>
-    </div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-icon stat-icon--success">💰</div>
-    <div class="stat-body">
-      <span class="stat-value">₺{{ stats.totalRevenue.toLocaleString('tr-TR') }}</span>
-      <span class="stat-label">Toplam Ciro</span>
-    </div>
+  <div class="flex gap-2">
+    <a
+      href="/sales/create"
+      class="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-[13.5px] font-semibold rounded-xl transition-all shadow-sm hover:shadow hover:-translate-y-0.5"
+    >
+      <i class="ti ti-plus"></i> Yeni Sipariş
+    </a>
   </div>
 </div>
 
-<div class="section-header">
-  <h2 class="section-title">Sipariş Listesi</h2>
-</div>
-
-<div class="data-card">
-  <div class="data-card__toolbar">
-    <div class="search-box">
-      <span class="search-box__icon">🔍</span>
-      <input type="text" placeholder="Sipariş veya müşteri ara..." class="search-box__input" />
+{{-- Stats --}}
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+  <div class="bg-slate-50 border border-slate-200 hover:border-slate-300 hover:bg-white rounded-2xl p-5 flex items-center gap-4 transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+    <div class="w-13 h-13 rounded-xl bg-white border border-slate-200 text-slate-900 flex items-center justify-center text-2xl shadow-xs">
+      <i class="ti ti-file-text"></i>
     </div>
-    <div class="toolbar-actions">
-      <button class="btn btn--outline btn--sm">Filtrele</button>
+    <div class="flex flex-col">
+      <span class="text-2xl font-black tracking-tight text-slate-900">{{ stats.draft }}</span>
+      <span class="text-xs font-semibold text-slate-500 mt-0.5">Taslak Teklif</span>
     </div>
   </div>
 
-  <table class="data-table">
-    <thead>
-      <tr>
-        <th>Referans</th>
-        <th>Müşteri</th>
-        <th>Tarih</th>
-        <th>Kalem</th>
-        <th>Tutar</th>
-        <th>Durum</th>
-        <th></th>
-      </tr>
-    </thead>
-    <tbody>
-      @each(order in orders)
-        <tr class="data-table__row">
-          <td>
-            <a href="/sales/{{ order.id }}" class="data-table__link text-mono">{{ order.ref }}</a>
-          </td>
-          <td class="font-medium">{{ order.customer }}</td>
-          <td>{{ order.date }}</td>
-          <td class="text-mono">{{ order.itemCount }}</td>
-          <td class="text-mono">₺{{ order.total.toLocaleString('tr-TR') }}</td>
-          <td>
-            @if(order.status === 'draft')
-              <span class="badge badge--neutral">Taslak</span>
-            @elseif(order.status === 'sent')
-              <span class="badge badge--warning">Gönderildi</span>
-            @elseif(order.status === 'confirmed')
-              <span class="badge badge--success">Onaylandı</span>
-            @elseif(order.status === 'done')
-              <span class="badge badge--success">Tamamlandı</span>
-            @elseif(order.status === 'cancelled')
-              <span class="badge badge--danger">İptal</span>
-            @end
-          </td>
-          <td class="text-right">
-            <a href="/sales/{{ order.id }}" class="btn btn--ghost btn--sm">Görüntüle</a>
-          </td>
+  <div class="bg-slate-50 border border-slate-200 hover:border-slate-300 hover:bg-white rounded-2xl p-5 flex items-center gap-4 transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+    <div class="w-13 h-13 rounded-xl bg-white border border-slate-200 text-slate-900 flex items-center justify-center text-2xl shadow-xs">
+      <i class="ti ti-circle-check"></i>
+    </div>
+    <div class="flex flex-col">
+      <span class="text-2xl font-black tracking-tight text-slate-900">{{ stats.confirmed }}</span>
+      <span class="text-xs font-semibold text-slate-500 mt-0.5">Onaylı Sipariş</span>
+    </div>
+  </div>
+
+  <div class="bg-slate-50 border border-slate-200 hover:border-slate-300 hover:bg-white rounded-2xl p-5 flex items-center gap-4 transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+    <div class="w-13 h-13 rounded-xl bg-white border border-slate-200 text-slate-900 flex items-center justify-center text-2xl shadow-xs">
+      <i class="ti ti-currency-lira"></i>
+    </div>
+    <div class="flex flex-col">
+      <span class="text-2xl font-black tracking-tight text-slate-900">₺{{ stats.totalRevenue.toLocaleString('tr-TR') }}</span>
+      <span class="text-xs font-semibold text-slate-500 mt-0.5">Toplam Ciro</span>
+    </div>
+  </div>
+</div>
+
+{{-- Table Card --}}
+<div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+  <div class="flex items-center justify-between p-4 border-b border-slate-100 bg-slate-50 gap-3">
+    <div class="flex items-center gap-2.5 px-3.5 py-1.5 bg-white border border-slate-300 rounded-xl text-slate-400 text-xs focus-within:border-slate-900 focus-within:ring-2 focus-within:ring-slate-900/5 transition-all w-80">
+      <i class="ti ti-search text-sm text-slate-400"></i>
+      <input type="text" placeholder="Sipariş veya müşteri ara..." class="w-full bg-transparent border-none outline-none text-slate-900 placeholder:text-slate-400 text-xs" />
+    </div>
+    <div class="flex gap-2">
+      <button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all cursor-pointer">
+        <i class="ti ti-filter"></i> Filtrele
+      </button>
+      <button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-all cursor-pointer">
+        <i class="ti ti-download"></i> Dışa Aktar
+      </button>
+    </div>
+  </div>
+
+  <div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr class="bg-slate-50/75 border-b border-slate-200">
+          <th class="py-3 px-5 text-[11.5px] font-bold uppercase tracking-wider text-slate-500">Referans</th>
+          <th class="py-3 px-5 text-[11.5px] font-bold uppercase tracking-wider text-slate-500">Müşteri</th>
+          <th class="py-3 px-5 text-[11.5px] font-bold uppercase tracking-wider text-slate-500">Tarih</th>
+          <th class="py-3 px-5 text-[11.5px] font-bold uppercase tracking-wider text-slate-500">Kalem</th>
+          <th class="py-3 px-5 text-[11.5px] font-bold uppercase tracking-wider text-slate-500">Tutar</th>
+          <th class="py-3 px-5 text-[11.5px] font-bold uppercase tracking-wider text-slate-500">Durum</th>
+          <th class="py-3 px-5"></th>
         </tr>
-      @end
-    </tbody>
-  </table>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        @each(order in orders)
+          <tr class="hover:bg-slate-50/75 transition-colors">
+            <td class="py-3.5 px-5 text-[13px]">
+              <a href="/sales/{{ order.id }}" class="font-mono font-bold text-slate-900 hover:underline">
+                {{ order.ref }}
+              </a>
+            </td>
+            <td class="py-3.5 px-5 text-[13.5px] font-semibold text-slate-800">{{ order.customer }}</td>
+            <td class="py-3.5 px-5 text-[13.5px] text-slate-600">{{ order.date }}</td>
+            <td class="py-3.5 px-5 text-[13px] font-mono text-slate-600">{{ order.itemCount }}</td>
+            <td class="py-3.5 px-5 text-[13px] font-mono font-bold text-slate-900">₺{{ order.total.toLocaleString('tr-TR') }}</td>
+            <td class="py-3.5 px-5 text-[13.5px]">
+              @if(order.status === 'draft')
+                <span class="text-[11px] font-semibold px-2.5 py-0.5 bg-slate-100 text-slate-600 rounded-full">Taslak</span>
+              @elseif(order.status === 'sent')
+                <span class="text-[11px] font-semibold px-2.5 py-0.5 bg-amber-50 text-amber-700 border border-amber-200 rounded-full">Gönderildi</span>
+              @elseif(order.status === 'confirmed')
+                <span class="text-[11px] font-semibold px-2.5 py-0.5 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-full">Onaylandı</span>
+              @elseif(order.status === 'done')
+                <span class="text-[11px] font-semibold px-2.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full">Tamamlandı</span>
+              @elseif(order.status === 'cancelled')
+                <span class="text-[11px] font-semibold px-2.5 py-0.5 bg-rose-50 text-rose-700 border border-rose-200 rounded-full">İptal</span>
+              @end
+            </td>
+            <td class="py-3.5 px-5 text-right">
+              <a
+                href="/sales/{{ order.id }}"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all"
+              >
+                <i class="ti ti-eye text-xs"></i> Görüntüle
+              </a>
+            </td>
+          </tr>
+        @end
+      </tbody>
+    </table>
+  </div>
 </div>
 
 @end

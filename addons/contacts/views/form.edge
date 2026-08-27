@@ -1,66 +1,69 @@
 @layout('atlas::components/layout')
 
-<div class="page-header">
+<div class="flex items-start justify-between mb-7 gap-4">
   <div>
-    <h1 class="page-title">{{ contact ? 'Kişi Düzenle' : 'Yeni Kişi' }}</h1>
-    <p class="page-subtitle">Kişi bilgilerini girin</p>
+    <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">{{ contact ? 'Kişi Düzenle' : 'Yeni Kişi' }}</h1>
+    <p class="text-sm font-medium text-slate-500 mt-1">Kişi ve iletişim bilgilerini girin</p>
   </div>
-  <div class="page-header__actions">
-    <a href="/contacts" class="btn btn--outline">← Geri</a>
-    <button type="submit" form="contact-form" class="btn btn--primary">Kaydet</button>
+  <div class="flex gap-2">
+    <a href="/contacts" class="inline-flex items-center gap-1.5 px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-[13.5px] font-semibold rounded-xl transition-all">
+      ← Geri
+    </a>
+    <button type="submit" form="contact-form" class="inline-flex items-center gap-1.5 px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-[13.5px] font-semibold rounded-xl transition-all shadow-sm">
+      Kaydet
+    </button>
   </div>
 </div>
 
-<div class="form-layout">
-  <form id="contact-form" class="form-card" method="POST" action="/contacts{{ contact ? '/' + contact.id : '' }}">
-    <div class="form-section">
-      <h3 class="form-section__title">Genel Bilgiler</h3>
-      <div class="form-grid">
-        <div class="form-group">
-          <label class="form-label" for="name">Ad Soyad</label>
-          <input type="text" id="name" name="name" class="form-input" placeholder="Ad Soyad" value="{{ contact?.name || '' }}" />
+<div class="max-w-3xl">
+  <form id="contact-form" class="bg-slate-50 border border-slate-200 rounded-2xl overflow-hidden shadow-xs divide-y divide-slate-200" method="POST" action="/contacts{{ contact ? '/' + contact.id : '' }}">
+    {{-- General Info --}}
+    <div class="p-6">
+      <h3 class="text-sm font-bold text-slate-900 pb-3 mb-5 border-b border-slate-200">Genel Bilgiler</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-semibold text-slate-600" for="name">Ad Soyad</label>
+          <input type="text" id="name" name="name" class="px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all" placeholder="Ad Soyad" value="{{ contact?.name || '' }}" required />
         </div>
-        <div class="form-group">
-          <label class="form-label" for="company">Şirket</label>
-          <input type="text" id="company" name="company" class="form-input" placeholder="Şirket adı" value="{{ contact?.company || '' }}" />
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-semibold text-slate-600" for="company">Şirket</label>
+          <input type="text" id="company" name="company" class="px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all" placeholder="Şirket adı" value="{{ contact?.company || '' }}" />
         </div>
-        <div class="form-group">
-          <label class="form-label" for="email">E-posta</label>
-          <input type="email" id="email" name="email" class="form-input" placeholder="ornek@sirket.com" value="{{ contact?.email || '' }}" />
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-semibold text-slate-600" for="email">E-posta</label>
+          <input type="email" id="email" name="email" class="px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all" placeholder="ornek@sirket.com" value="{{ contact?.email || '' }}" />
         </div>
-        <div class="form-group">
-          <label class="form-label" for="phone">Telefon</label>
-          <input type="tel" id="phone" name="phone" class="form-input" placeholder="+90 5xx xxx xxxx" value="{{ contact?.phone || '' }}" />
-        </div>
-      </div>
-    </div>
-
-    <div class="form-section">
-      <h3 class="form-section__title">Adres</h3>
-      <div class="form-grid">
-        <div class="form-group">
-          <label class="form-label" for="address">Adres</label>
-          <input type="text" id="address" name="address" class="form-input" placeholder="Adres" value="{{ contact?.address || '' }}" />
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="city">Şehir</label>
-          <input type="text" id="city" name="city" class="form-input" placeholder="Şehir" value="{{ contact?.city || '' }}" />
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="website">Web Sitesi</label>
-          <input type="url" id="website" name="website" class="form-input" placeholder="https://..." value="{{ contact?.website || '' }}" />
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="tax_id">Vergi No</label>
-          <input type="text" id="tax_id" name="tax_id" class="form-input" placeholder="Vergi numarası" value="{{ contact?.taxId || '' }}" />
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-semibold text-slate-600" for="phone">Telefon</label>
+          <input type="tel" id="phone" name="phone" class="px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all" placeholder="+90 5xx xxx xxxx" value="{{ contact?.phone || '' }}" />
         </div>
       </div>
     </div>
 
-    <div class="form-section">
-      <h3 class="form-section__title">Notlar</h3>
-      <div class="form-group">
-        <textarea id="notes" name="notes" class="form-input form-textarea" rows="3" placeholder="Dahili notlar...">{{ contact?.notes || '' }}</textarea>
+    {{-- Address --}}
+    <div class="p-6">
+      <h3 class="text-sm font-bold text-slate-900 pb-3 mb-5 border-b border-slate-200">Adres & Vergi</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="flex flex-col gap-1.5 sm:col-span-2">
+          <label class="text-xs font-semibold text-slate-600" for="address">Adres</label>
+          <input type="text" id="address" name="address" class="px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all" placeholder="Açık adres..." value="{{ contact?.address || '' }}" />
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-semibold text-slate-600" for="city">Şehir</label>
+          <input type="text" id="city" name="city" class="px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all" placeholder="Şehir" value="{{ contact?.city || '' }}" />
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-semibold text-slate-600" for="tax_id">Vergi No</label>
+          <input type="text" id="tax_id" name="tax_id" class="px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all" placeholder="Vergi numarası" value="{{ contact?.taxId || '' }}" />
+        </div>
+      </div>
+    </div>
+
+    {{-- Notes --}}
+    <div class="p-6">
+      <h3 class="text-sm font-bold text-slate-900 pb-3 mb-5 border-b border-slate-200">Dahili Notlar</h3>
+      <div class="flex flex-col gap-1.5">
+        <textarea id="notes" name="notes" rows="3" class="px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all resize-y" placeholder="Notlar...">{{ contact?.notes || '' }}</textarea>
       </div>
     </div>
   </form>

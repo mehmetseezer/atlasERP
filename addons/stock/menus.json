@@ -2,21 +2,21 @@
   {
     "id": "stock_root",
     "name": "Stok",
-    "icon": "📦",
+    "icon": "ti ti-building-warehouse",
     "route": "/stock",
     "sequence": 20,
     "children": [
       {
         "id": "stock_overview",
         "name": "Genel Bakış",
-        "icon": "📊",
+        "icon": "ti ti-chart-bar",
         "route": "/stock",
         "sequence": 10
       },
       {
         "id": "stock_movements",
         "name": "Hareketler",
-        "icon": "🔄",
+        "icon": "ti ti-arrows-exchange",
         "route": "/stock/movements",
         "sequence": 20
       }

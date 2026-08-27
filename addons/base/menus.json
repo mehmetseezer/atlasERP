@@ -2,14 +2,14 @@
   {
     "id": "base_dashboard",
     "name": "Dashboard",
-    "icon": "🏠",
+    "icon": "ti ti-layout-dashboard",
     "route": "/",
     "sequence": 1
   },
   {
     "id": "base_apps",
     "name": "Uygulamalar",
-    "icon": "🧩",
+    "icon": "ti ti-apps",
     "route": "/apps",
     "sequence": 99
   }

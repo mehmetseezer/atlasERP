@@ -1,37 +1,47 @@
 @layout('atlas::components/layout')
 
-<div class="page-header">
+<div class="flex items-start justify-between mb-7 gap-4">
   <div>
-    <h1 class="page-title">Uygulamalar</h1>
-    <p class="page-subtitle">Sistemde bulunan tüm modüller</p>
+    <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Uygulamalar</h1>
+    <p class="text-sm font-medium text-slate-500 mt-1">Atlas üzerinde yüklü ve kullanılabilir tüm modüller</p>
   </div>
 </div>
 
-<div class="apps-grid">
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
   @each(addon in allAddons)
-    <div class="app-card {{ addon.manifest.active ? 'app-card--active' : 'app-card--inactive' }}">
-      <div class="app-card__header">
-        <div class="app-card__icon" style="background: {{ addon.manifest.color || '#6366f1' }}15; color: {{ addon.manifest.color || '#6366f1' }}">
-          <span>{{ addon.manifest.icon || '📦' }}</span>
+    <div class="bg-slate-50 border border-slate-200 hover:border-slate-300 hover:bg-white rounded-2xl p-5 flex flex-col justify-between transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+      <div>
+        <div class="flex items-start justify-between mb-4">
+          <div class="w-12 h-12 rounded-xl bg-white border border-slate-200 text-slate-900 flex items-center justify-center text-2xl shadow-xs">
+            @if(addon.manifest.icon && addon.manifest.icon.startsWith('ti '))
+              <i class="{{ addon.manifest.icon }}"></i>
+            @else
+              <i class="ti ti-box"></i>
+            @end
+          </div>
+          <div>
+            @if(addon.manifest.active)
+              <span class="text-[11px] font-semibold px-2.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full">Yüklü</span>
+            @else
+              <span class="text-[11px] font-semibold px-2.5 py-0.5 bg-slate-100 text-slate-600 rounded-full">Pasif</span>
+            @end
+          </div>
         </div>
-        <div class="app-card__status">
-          @if(addon.manifest.active)
-            <span class="badge badge--success">Yüklü</span>
-          @else
-            <span class="badge badge--neutral">Pasif</span>
-          @end
-        </div>
+
+        <h3 class="text-[15px] font-bold text-slate-900 mb-1">
+          {{ addon.manifest.name }}
+        </h3>
+        <p class="text-xs text-slate-500 line-clamp-3 leading-relaxed">
+          {{ addon.manifest.description || 'Açıklama yok' }}
+        </p>
       </div>
 
-      <div class="app-card__body">
-        <h3 class="app-card__title">{{ addon.manifest.name }}</h3>
-        <p class="app-card__desc">{{ addon.manifest.description || 'Açıklama yok' }}</p>
-      </div>
-
-      <div class="app-card__footer">
-        <span class="app-card__version">v{{ addon.manifest.version }}</span>
+      <div class="flex items-center justify-between pt-4 mt-5 border-t border-slate-200 text-xs">
+        <span class="font-mono font-medium text-slate-400">v{{ addon.manifest.version }}</span>
         @if(addon.manifest.category)
-          <span class="app-card__category">{{ addon.manifest.category }}</span>
+          <span class="text-[11px] font-semibold px-2.5 py-0.5 bg-slate-200 text-slate-700 rounded-full">
+            {{ addon.manifest.category }}
+          </span>
         @end
       </div>
     </div>

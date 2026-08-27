@@ -1,25 +1,45 @@
-<header class="topbar">
-  <div class="topbar__left">
-    <div class="topbar__breadcrumb">
-      <a href="/">Atlas</a>
-      <span class="topbar__breadcrumb-sep">›</span>
-      <span>{{ request.url() === '/' ? 'Dashboard' : request.url().replace('/', '').split('/')[0] || 'Dashboard' }}</span>
-    </div>
+<header class="h-16 px-7 border-b border-slate-100 flex items-center justify-between flex-shrink-0 bg-white">
+  {{-- Breadcrumb --}}
+  <div class="flex items-center gap-3 text-[13.5px]">
+    <a href="/" class="font-medium text-slate-500 hover:text-slate-900 transition-colors">Atlas</a>
+    <span class="text-slate-300">/</span>
+    <span class="font-bold text-slate-900">
+      {{ request.url() === '/' ? 'Dashboard' : request.url().replace('/', '').split('/')[0].toUpperCase() }}
+    </span>
   </div>
 
-  <div class="topbar__right">
-    <div class="topbar__search">
-      <span>🔍</span>
-      <span>Ara...</span>
-      <kbd>⌘K</kbd>
+  {{-- Right actions --}}
+  <div class="flex items-center gap-3.5">
+    {{-- Search Bar --}}
+    <div class="flex items-center gap-2.5 px-3.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-400 text-xs hover:border-slate-300 hover:bg-white focus-within:border-slate-900 focus-within:bg-white focus-within:ring-2 focus-within:ring-slate-900/5 transition-all w-60 cursor-pointer">
+      <i class="ti ti-search text-sm"></i>
+      <span class="flex-1">Hızlı Ara...</span>
+      <kbd class="px-1.5 py-0.5 text-[10px] font-semibold bg-slate-200 text-slate-600 rounded">⌘K</kbd>
     </div>
 
-    @if(auth.user)
+    {{-- Round Action Icons (As in Kinetic Spec) --}}
+    <div class="flex items-center gap-2">
+      <a href="/" class="w-9 h-9 rounded-full bg-slate-900 text-white flex items-center justify-center text-base hover:scale-105 hover:bg-slate-800 transition-all shadow-sm" title="Dashboard">
+        <i class="ti ti-home"></i>
+      </a>
+      <a href="/apps" class="w-9 h-9 rounded-full bg-slate-700 text-white flex items-center justify-center text-base hover:scale-105 hover:bg-slate-900 transition-all shadow-sm" title="Uygulamalar">
+        <i class="ti ti-apps"></i>
+      </a>
+    </div>
+
+    {{-- User Avatar / Logout --}}
+    @if(auth && auth.user)
       <form action="/logout" method="POST">
-        <button type="submit" class="btn btn--ghost btn--sm">Çıkış</button>
+        <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900 transition-all flex items-center gap-1.5">
+          <i class="ti ti-logout text-xs"></i> Çıkış
+        </button>
       </form>
-      <div class="topbar__avatar" title="{{ auth.user.fullName || auth.user.email }}">
-        {{ (auth.user.fullName || auth.user.email || 'U').substring(0, 2).toUpperCase() }}
+      <div class="w-9 h-9 rounded-full bg-slate-900 text-white flex items-center justify-center text-xs font-bold shadow-sm" title="{{ auth.user.fullName || auth.user.email }}">
+        {{ (auth.user.fullName || auth.user.email || 'A').substring(0, 2).toUpperCase() }}
+      </div>
+    @else
+      <div class="w-9 h-9 rounded-full bg-slate-900 text-white flex items-center justify-center text-xs font-bold shadow-sm cursor-pointer" title="Atlas Admin">
+        AT
       </div>
     @end
   </div>

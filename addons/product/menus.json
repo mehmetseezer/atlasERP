@@ -2,21 +2,21 @@
   {
     "id": "product_root",
     "name": "Ürünler",
-    "icon": "🏷️",
+    "icon": "ti ti-tags",
     "route": "/product",
     "sequence": 10,
     "children": [
       {
         "id": "product_list",
         "name": "Ürün Listesi",
-        "icon": "📋",
+        "icon": "ti ti-list",
         "route": "/product",
         "sequence": 10
       },
       {
         "id": "product_create",
         "name": "Yeni Ürün",
-        "icon": "➕",
+        "icon": "ti ti-plus",
         "route": "/product/create",
         "sequence": 20
       }

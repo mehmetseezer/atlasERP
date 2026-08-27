@@ -1,81 +1,106 @@
 @layout('atlas::components/layout')
 
-<div class="page-header">
+<div class="flex items-start justify-between mb-7 gap-4">
   <div>
-    <h1 class="page-title">Stok Yönetimi</h1>
-    <p class="page-subtitle">Genel bakış ve özet bilgiler</p>
+    <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Stok Yönetimi</h1>
+    <p class="text-sm font-medium text-slate-500 mt-1">Depo envanteri, transferler ve hareket takibi</p>
+  </div>
+  <div class="flex gap-2">
+    <a
+      href="/stock/movements"
+      class="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-900 text-[13.5px] font-semibold rounded-xl transition-all"
+    >
+      <i class="ti ti-arrows-exchange"></i> Hareketleri Gör
+    </a>
   </div>
 </div>
 
-<div class="stats-grid">
-  <div class="stat-card">
-    <div class="stat-icon stat-icon--accent">🏭</div>
-    <div class="stat-body">
-      <span class="stat-value">{{ stats.totalLocations }}</span>
-      <span class="stat-label">Depo / Lokasyon</span>
+{{-- Stats --}}
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+  <div class="bg-slate-50 border border-slate-200 hover:border-slate-300 hover:bg-white rounded-2xl p-5 flex items-center gap-4 transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+    <div class="w-13 h-13 rounded-xl bg-white border border-slate-200 text-slate-900 flex items-center justify-center text-2xl shadow-xs">
+      <i class="ti ti-building-warehouse"></i>
+    </div>
+    <div class="flex flex-col">
+      <span class="text-2xl font-black tracking-tight text-slate-900">{{ stats.totalLocations }}</span>
+      <span class="text-xs font-semibold text-slate-500 mt-0.5">Depo & Lokasyon</span>
     </div>
   </div>
-  <div class="stat-card">
-    <div class="stat-icon stat-icon--success">💰</div>
-    <div class="stat-body">
-      <span class="stat-value">₺{{ stats.totalValue.toLocaleString('tr-TR') }}</span>
-      <span class="stat-label">Toplam Stok Değeri</span>
+
+  <div class="bg-slate-50 border border-slate-200 hover:border-slate-300 hover:bg-white rounded-2xl p-5 flex items-center gap-4 transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+    <div class="w-13 h-13 rounded-xl bg-white border border-slate-200 text-slate-900 flex items-center justify-center text-2xl shadow-xs">
+      <i class="ti ti-currency-lira"></i>
+    </div>
+    <div class="flex flex-col">
+      <span class="text-2xl font-black tracking-tight text-slate-900">₺{{ stats.totalValue.toLocaleString('tr-TR') }}</span>
+      <span class="text-xs font-semibold text-slate-500 mt-0.5">Toplam Stok Değeri</span>
     </div>
   </div>
-  <div class="stat-card">
-    <div class="stat-icon stat-icon--warning">⏳</div>
-    <div class="stat-body">
-      <span class="stat-value">{{ stats.pendingMoves }}</span>
-      <span class="stat-label">Bekleyen Hareket</span>
+
+  <div class="bg-slate-50 border border-slate-200 hover:border-slate-300 hover:bg-white rounded-2xl p-5 flex items-center gap-4 transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+    <div class="w-13 h-13 rounded-xl bg-white border border-slate-200 text-slate-900 flex items-center justify-center text-2xl shadow-xs">
+      <i class="ti ti-clock"></i>
+    </div>
+    <div class="flex flex-col">
+      <span class="text-2xl font-black tracking-tight text-slate-900">{{ stats.pendingMoves }}</span>
+      <span class="text-xs font-semibold text-slate-500 mt-0.5">Bekleyen Transfer</span>
     </div>
   </div>
-  <div class="stat-card">
-    <div class="stat-icon stat-icon--danger">⚠️</div>
-    <div class="stat-body">
-      <span class="stat-value">{{ stats.lowStock }}</span>
-      <span class="stat-label">Düşük Stok Uyarısı</span>
+
+  <div class="bg-slate-50 border border-slate-200 hover:border-slate-300 hover:bg-white rounded-2xl p-5 flex items-center gap-4 transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+    <div class="w-13 h-13 rounded-xl bg-white border border-slate-200 text-slate-900 flex items-center justify-center text-2xl shadow-xs">
+      <i class="ti ti-alert-triangle"></i>
+    </div>
+    <div class="flex flex-col">
+      <span class="text-2xl font-black tracking-tight text-slate-900">{{ stats.lowStock }}</span>
+      <span class="text-xs font-semibold text-slate-500 mt-0.5">Kritik Stok Uyarısı</span>
     </div>
   </div>
 </div>
 
-<div class="section-header">
-  <h2 class="section-title">Son Stok Hareketleri</h2>
-  <a href="/stock/movements" class="btn btn--outline btn--sm">Tümünü Gör →</a>
+{{-- Recent Moves Table --}}
+<div class="flex items-center justify-between mt-8 mb-4">
+  <h2 class="text-base font-bold text-slate-900">Son Stok Hareketleri</h2>
+  <a href="/stock/movements" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900 transition-all">
+    Tümünü Gör →
+  </a>
 </div>
 
-<div class="data-card">
-  <table class="data-table">
-    <thead>
-      <tr>
-        <th>Ürün</th>
-        <th>Çıkış</th>
-        <th>Varış</th>
-        <th>Miktar</th>
-        <th>Tarih</th>
-        <th>Durum</th>
-      </tr>
-    </thead>
-    <tbody>
-      @each(move in recentMoves)
-        <tr class="data-table__row">
-          <td class="font-medium">{{ move.product }}</td>
-          <td>{{ move.from }}</td>
-          <td>{{ move.to }}</td>
-          <td class="text-mono">{{ move.qty }}</td>
-          <td>{{ move.date }}</td>
-          <td>
-            @if(move.status === 'done')
-              <span class="badge badge--success">Tamamlandı</span>
-            @elseif(move.status === 'pending')
-              <span class="badge badge--warning">Bekliyor</span>
-            @else
-              <span class="badge badge--neutral">{{ move.status }}</span>
-            @end
-          </td>
+<div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+  <div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr class="bg-slate-50/75 border-b border-slate-200">
+          <th class="py-3 px-5 text-[11.5px] font-bold uppercase tracking-wider text-slate-500">Ürün</th>
+          <th class="py-3 px-5 text-[11.5px] font-bold uppercase tracking-wider text-slate-500">Çıkış Lokasyonu</th>
+          <th class="py-3 px-5 text-[11.5px] font-bold uppercase tracking-wider text-slate-500">Varış Lokasyonu</th>
+          <th class="py-3 px-5 text-[11.5px] font-bold uppercase tracking-wider text-slate-500">Miktar</th>
+          <th class="py-3 px-5 text-[11.5px] font-bold uppercase tracking-wider text-slate-500">Tarih</th>
+          <th class="py-3 px-5 text-[11.5px] font-bold uppercase tracking-wider text-slate-500">Durum</th>
         </tr>
-      @end
-    </tbody>
-  </table>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        @each(move in recentMoves)
+          <tr class="hover:bg-slate-50/75 transition-colors">
+            <td class="py-3.5 px-5 text-[13.5px] font-bold text-slate-900">{{ move.product }}</td>
+            <td class="py-3.5 px-5 text-[13.5px] text-slate-600">{{ move.from }}</td>
+            <td class="py-3.5 px-5 text-[13.5px] text-slate-600">{{ move.to }}</td>
+            <td class="py-3.5 px-5 text-[13px] font-mono font-bold text-slate-900">{{ move.qty }} adet</td>
+            <td class="py-3.5 px-5 text-[13.5px] text-slate-600">{{ move.date }}</td>
+            <td class="py-3.5 px-5 text-[13.5px]">
+              @if(move.status === 'done')
+                <span class="text-[11px] font-semibold px-2.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full">Tamamlandı</span>
+              @elseif(move.status === 'pending')
+                <span class="text-[11px] font-semibold px-2.5 py-0.5 bg-amber-50 text-amber-700 border border-amber-200 rounded-full">Bekliyor</span>
+              @else
+                <span class="text-[11px] font-semibold px-2.5 py-0.5 bg-slate-100 text-slate-600 rounded-full">{{ move.status }}</span>
+              @end
+            </td>
+          </tr>
+        @end
+      </tbody>
+    </table>
+  </div>
 </div>
 
 @end

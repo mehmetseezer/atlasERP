@@ -1,40 +1,82 @@
-<aside class="sidebar">
+<aside class="w-[270px] bg-white border border-slate-200 rounded-2xl flex flex-col flex-shrink-0 shadow-sm overflow-y-auto overflow-x-hidden select-none">
   {{-- Brand --}}
-  <div class="sidebar__brand">
-    <div class="sidebar__logo">⚡</div>
-    <span class="sidebar__title">Atlas</span>
+  <div class="flex items-center gap-3 px-5 py-4 border-b border-slate-100">
+    <div class="w-9 h-9 bg-slate-900 text-white rounded-xl flex items-center justify-center font-bold text-lg shadow-sm">
+      <i class="ti ti-bolt"></i>
+    </div>
+    <span class="text-lg font-bold text-slate-900 tracking-tight">Atlas</span>
+    <span class="ml-auto text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 bg-slate-100 text-slate-500 rounded-full">
+      v1.0
+    </span>
   </div>
 
   {{-- Navigation --}}
-  <nav class="sidebar__section">
-    <div class="sidebar__section-label">Navigasyon</div>
+  <nav class="p-3 flex-1 space-y-0.5">
+    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-3 py-2">
+      Modüller
+    </div>
 
     @each(menu in sidebarMenus)
       @let(isActive = menu.route && (menu.route === '/' ? request.url() === '/' : request.url().startsWith(menu.route) && menu.route !== '/'))
 
       @if(menu.children && menu.children.length)
         {{-- Parent with children --}}
-        <a href="{{ menu.route || '#' }}" class="sidebar__item {{ isActive ? 'sidebar__item--active' : '' }}">
-          <span class="sidebar__item-icon">{{ menu.icon || '📄' }}</span>
-          <span>{{ menu.name }}</span>
+        <a
+          href="{{ menu.route || '#' }}"
+          class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13.5px] font-semibold transition-all duration-150 {{ isActive ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900' }}"
+        >
+          <span class="w-5 text-center flex items-center justify-center text-lg">
+            @if(menu.icon && menu.icon.startsWith('ti '))
+              <i class="{{ menu.icon }}"></i>
+            @else
+              {{ menu.icon || '📄' }}
+            @end
+          </span>
+          <span class="flex-1 truncate">{{ menu.name }}</span>
         </a>
 
-        <div class="sidebar__children">
+        <div class="pl-5 pr-1 py-1 space-y-0.5">
           @each(child in menu.children)
             @let(isChildActive = child.route && request.url() === child.route)
-            <a href="{{ child.route }}" class="sidebar__child {{ isChildActive ? 'sidebar__child--active' : '' }}">
-              <span class="sidebar__item-icon">{{ child.icon || '•' }}</span>
-              <span>{{ child.name }}</span>
+            <a
+              href="{{ child.route }}"
+              class="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-all duration-150 {{ isChildActive ? 'bg-slate-100 text-slate-900 font-semibold' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900' }}"
+            >
+              <span class="w-4 text-center text-base flex items-center justify-center">
+                @if(child.icon && child.icon.startsWith('ti '))
+                  <i class="{{ child.icon }}"></i>
+                @else
+                  {{ child.icon || '•' }}
+                @end
+              </span>
+              <span class="truncate">{{ child.name }}</span>
             </a>
           @end
         </div>
       @else
         {{-- Single item --}}
-        <a href="{{ menu.route || '#' }}" class="sidebar__item {{ isActive ? 'sidebar__item--active' : '' }}">
-          <span class="sidebar__item-icon">{{ menu.icon || '📄' }}</span>
-          <span>{{ menu.name }}</span>
+        <a
+          href="{{ menu.route || '#' }}"
+          class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13.5px] font-semibold transition-all duration-150 {{ isActive ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900' }}"
+        >
+          <span class="w-5 text-center flex items-center justify-center text-lg">
+            @if(menu.icon && menu.icon.startsWith('ti '))
+              <i class="{{ menu.icon }}"></i>
+            @else
+              {{ menu.icon || '📄' }}
+            @end
+          </span>
+          <span class="flex-1 truncate">{{ menu.name }}</span>
         </a>
       @end
     @end
   </nav>
+
+  {{-- Footer --}}
+  <div class="p-4 border-t border-slate-100">
+    <div class="flex items-center justify-between text-[11px] font-semibold text-slate-400">
+      <span>Atlas Modular System</span>
+      <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+    </div>
+  </div>
 </aside>

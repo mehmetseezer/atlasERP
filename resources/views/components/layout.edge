@@ -1,24 +1,30 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" class="h-full bg-slate-100">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Atlas ERP — Modüler İş Yönetim Sistemi" />
-    <title>Atlas ERP</title>
+    <meta name="description" content="Atlas — Modüler İşletim Sistemi" />
+    <title>Atlas</title>
+
+    {{-- Tabler Icons --}}
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
+
+    {{-- Google Inter Fallback --}}
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('dumper')
   </head>
-  <body>
-    <div class="app-shell" x-data="{ sidebarOpen: true }">
+  <body class="h-full antialiased text-slate-700 bg-slate-100 selection:bg-slate-900 selection:text-white">
+    <div class="flex h-screen w-screen p-3 gap-3 overflow-hidden bg-slate-100" x-data="{ sidebarOpen: true }">
       @include('partials/sidebar')
 
-      <div class="main-panel">
+      <div class="flex-1 flex flex-col min-w-0 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
         @include('partials/topbar')
 
-        <main class="content-area">
+        <main class="flex-1 overflow-y-auto p-8 bg-white">
           @include('partials/flash_alerts')
           {{{ await $slots.main() }}}
         </main>
