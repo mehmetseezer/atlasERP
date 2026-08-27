@@ -69,9 +69,6 @@ export class AddonRouteLoader {
         if (prefix) {
           group.prefix(`/${prefix}`)
         }
-
-        // All addon routes require authentication
-        group.use([() => import('#middleware/auth_middleware')])
       } catch (error) {
         console.error(
           `[addons] Failed to load routes from "${file}" for addon "${addon.manifest.slug}":`,

@@ -10,11 +10,7 @@
     <div class="sidebar__section-label">Navigasyon</div>
 
     @each(menu in sidebarMenus)
-      @set('isActive', menu.route && (
-        menu.route === '/'
-          ? request.url() === '/'
-          : request.url().startsWith(menu.route) && menu.route !== '/'
-      ))
+      @let(isActive = menu.route && (menu.route === '/' ? request.url() === '/' : request.url().startsWith(menu.route) && menu.route !== '/'))
 
       @if(menu.children && menu.children.length)
         {{-- Parent with children --}}
@@ -25,7 +21,7 @@
 
         <div class="sidebar__children">
           @each(child in menu.children)
-            @set('isChildActive', child.route && request.url() === child.route)
+            @let(isChildActive = child.route && request.url() === child.route)
             <a href="{{ child.route }}" class="sidebar__child {{ isChildActive ? 'sidebar__child--active' : '' }}">
               <span class="sidebar__item-icon">{{ child.icon || '•' }}</span>
               <span>{{ child.name }}</span>

@@ -7,6 +7,100 @@
 import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
+export class ProductCategorySchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'name', 'parentId', 'sequence', 'updatedAt'] as const
+  $columns = ProductCategorySchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare name: string
+  @column()
+  declare parentId: number | null
+  @column()
+  declare sequence: number | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class ProductTemplateSchema extends BaseModel {
+  static $columns = ['barcode', 'categoryId', 'cost', 'createdAt', 'description', 'id', 'internalRef', 'name', 'price', 'status', 'updatedAt'] as const
+  $columns = ProductTemplateSchema.$columns
+  @column()
+  declare barcode: string | null
+  @column()
+  declare categoryId: number | null
+  @column()
+  declare cost: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare description: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare internalRef: string | null
+  @column()
+  declare name: string
+  @column()
+  declare price: number | null
+  @column()
+  declare status: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class StockLocationSchema extends BaseModel {
+  static $columns = ['active', 'code', 'createdAt', 'id', 'name', 'parentId', 'type', 'updatedAt'] as const
+  $columns = StockLocationSchema.$columns
+  @column()
+  declare active: boolean | null
+  @column()
+  declare code: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare name: string
+  @column()
+  declare parentId: number | null
+  @column()
+  declare type: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class StockMoveSchema extends BaseModel {
+  static $columns = ['createdAt', 'destinationLocationId', 'doneDate', 'id', 'productId', 'productName', 'quantity', 'reference', 'scheduledDate', 'sourceLocationId', 'status', 'updatedAt'] as const
+  $columns = StockMoveSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare destinationLocationId: number | null
+  @column.dateTime()
+  declare doneDate: DateTime | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare productId: number
+  @column()
+  declare productName: string
+  @column()
+  declare quantity: number
+  @column()
+  declare reference: string
+  @column.dateTime()
+  declare scheduledDate: DateTime | null
+  @column()
+  declare sourceLocationId: number | null
+  @column()
+  declare status: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class UserSchema extends BaseModel {
   static $columns = ['createdAt', 'email', 'fullName', 'id', 'password', 'updatedAt'] as const
   $columns = UserSchema.$columns

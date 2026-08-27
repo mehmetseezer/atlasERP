@@ -1,32 +1,43 @@
-@layout()
-  <div class="form-container">
-    <div>
-      <h1>Login</h1>
-      <p>Enter your email and password below to log in</p>
+<!DOCTYPE html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Giriş Yap — Atlas ERP</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+  </head>
+  <body class="auth-layout">
+    <div class="auth-card">
+      <div style="text-align: center; margin-bottom: 24px;">
+        <div style="display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; background: var(--accent-600); border-radius: 12px; font-size: 24px; color: white; margin-bottom: 12px;">⚡</div>
+        <h1 style="font-size: 24px; font-weight: 700; color: var(--slate-900);">Atlas ERP</h1>
+        <p style="color: var(--slate-500); font-size: 14px; margin-top: 4px;">Hesabınıza giriş yapın</p>
+      </div>
+
+      <form action="/login" method="POST">
+        {{ csrfField() }}
+
+        <div>
+          <label for="email" style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">E-posta</label>
+          <input type="email" id="email" name="email" class="form-input" placeholder="admin@atlas.dev" required />
+        </div>
+
+        <div>
+          <label for="password" style="display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px;">Şifre</label>
+          <input type="password" id="password" name="password" class="form-input" placeholder="••••••••" required />
+        </div>
+
+        <button type="submit" class="btn btn--primary" style="width: 100%; justify-content: center; padding: 10px; margin-top: 8px;">
+          Giriş Yap
+        </button>
+
+        <a href="/" class="btn btn--outline" style="width: 100%; justify-content: center; padding: 10px; text-align: center; margin-top: 8px;">
+          Misafir Olarak Devam Et →
+        </a>
+      </form>
     </div>
-
-    <div>
-      @form({ route: 'session.store', method: 'POST' })
-        <div>
-          @field.root({ name: 'email' })
-            @!field.label({ text: 'Email' })
-            @!input.control({ type: 'email' })
-            @!field.error()
-          @end
-        </div>
-
-        <div>
-          @field.root({ name: 'password' })
-            @!field.label({ text: 'Password' })
-            @!input.control({ type: 'password' })
-            @!field.error()
-          @end
-        </div>
-
-        <div>
-          @!button({ text: 'Login', type: 'submit' })
-        </div>
-      @end
-    </div>
-  </div>
-@end
+  </body>
+</html>
