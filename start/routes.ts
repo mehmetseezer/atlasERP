@@ -37,7 +37,11 @@ router
 /**
  * Addon routes — loaded from all active modules
  */
+import '../app/core/addons/bindings.ts'
+import type { AddonManager } from '../app/core/addons/manager.ts'
+
 const { default: app } = await import('@adonisjs/core/services/app')
-const addonManager = await app.container.make('addon.manager')
+const addonManager = (await app.container.make('addon.manager')) as AddonManager
 await addonManager.registerRoutes()
+
 
