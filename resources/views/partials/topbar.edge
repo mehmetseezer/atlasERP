@@ -1,0 +1,26 @@
+<header class="topbar">
+  <div class="topbar__left">
+    <div class="topbar__breadcrumb">
+      <a href="/">Atlas</a>
+      <span class="topbar__breadcrumb-sep">›</span>
+      <span>{{ request.url() === '/' ? 'Dashboard' : request.url().replace('/', '').split('/')[0] || 'Dashboard' }}</span>
+    </div>
+  </div>
+
+  <div class="topbar__right">
+    <div class="topbar__search">
+      <span>🔍</span>
+      <span>Ara...</span>
+      <kbd>⌘K</kbd>
+    </div>
+
+    @if(auth.user)
+      <form action="/logout" method="POST">
+        <button type="submit" class="btn btn--ghost btn--sm">Çıkış</button>
+      </form>
+      <div class="topbar__avatar" title="{{ auth.user.fullName || auth.user.email }}">
+        {{ (auth.user.fullName || auth.user.email || 'U').substring(0, 2).toUpperCase() }}
+      </div>
+    @end
+  </div>
+</header>

@@ -1,0 +1,130 @@
+/**
+ * Atlas Addon System — Type Definitions
+ *
+ * Central type declarations for the modular addon architecture.
+ * Inspired by Odoo's module system, adapted for AdonisJS 7.
+ */
+
+// ─── Manifest ────────────────────────────────────────────────────────────────
+
+/** Structure of an addon's `manifest.json` file */
+export interface AddonManifest {
+  /** Human-readable display name */
+  name: string
+
+  /** Unique technical identifier (kebab-case) */
+  slug: string
+
+  /** Semantic version string */
+  version: string
+
+  /** Short description of the addon's purpose */
+  description?: string
+
+  /** Author name or organization */
+  author?: string
+
+  /** License identifier (e.g. MIT, LGPL-3.0) */
+  license?: string
+
+  /** Emoji or icon class for UI display */
+  icon?: string
+
+  /** Hex color for UI theming */
+  color?: string
+
+  /** Grouping category (e.g. "Sales", "Inventory") */
+  category?: string
+
+  /** Sort order — lower values load first */
+  sequence?: number
+
+  /** Whether the addon should be loaded at boot */
+  active: boolean
+
+  /** Whether the addon can be installed by users */
+  installable: boolean
+
+  /** Whether it appears as a standalone application in the UI */
+  application: boolean
+
+  /**
+   * URL prefix for this addon's routes.
+   * Defaults to the slug if omitted.
+   * Set to `""` for root-level routes (e.g. dashboard).
+   */
+  routePrefix?: string
+
+  /** Dependency map: `{ slug: semverRange }` */
+  depends?: Record<string, string>
+
+  /** Route definition files relative to addon root */
+  routes?: string[]
+
+  /** Menu definition files relative to addon root */
+  menus?: string[]
+
+  /** Frontend asset bundles */
+  assets?: {
+    styles?: string[]
+    scripts?: string[]
+  }
+}
+
+// ─── Addon Descriptor ────────────────────────────────────────────────────────
+
+/** A discovered addon — its parsed manifest paired with filesystem location */
+export interface AddonDescriptor {
+  manifest: AddonManifest
+  path: string
+}
+
+// ─── Lifecycle ───────────────────────────────────────────────────────────────
+
+/** Context object passed to addon lifecycle hooks */
+export interface AddonContext {
+  /** The addon's descriptor (manifest + path) */
+  addon: AddonDescriptor
+}
+
+/**
+ * Addon entry point interface (`addon.ts` default export).
+ *
+ * Lifecycle order per addon:
+ *   1. `register()` — Bind services, declare dependencies
+ *   2. `boot()`     — Consume services, set up runtime behavior
+ *   3. `ready()`    — All addons loaded, system is fully operational
+ *   4. `shutdown()` — Graceful teardown on app stop
+ */
+export interface AddonLifecycle {
+  register?(ctx: AddonContext): void | Promise<void>
+  boot?(ctx: AddonContext): void | Promise<void>
+  ready?(ctx: AddonContext): void | Promise<void>
+  shutdown?(ctx: AddonContext): void | Promise<void>
+}
+
+// ─── Menu System ─────────────────────────────────────────────────────────────
+
+/** A single menu item definition from an addon's `menus.json` */
+export interface MenuItem {
+  /** Unique identifier for this menu item */
+  id: string
+
+  /** Display label */
+  name: string
+
+  /** Emoji or icon class */
+  icon?: string
+
+  /** Navigation URL */
+  route?: string
+
+  /** Sort order within its parent group */
+  sequence: number
+
+  /** Nested child items */
+  children?: MenuItem[]
+
+  /** Which addon owns this item (set automatically) */
+  addonSlug?: string
+}

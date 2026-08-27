@@ -1,0 +1,44 @@
+import { BaseModel, column, belongsTo } from '@adonisjs/lucid/orm'
+import type { BelongsTo } from '@adonisjs/lucid/types/relations'
+import { DateTime } from 'luxon'
+import ProductCategory from './product_category.ts'
+
+export default class ProductTemplate extends BaseModel {
+  static table = 'product_templates'
+
+  @column({ isPrimary: true })
+  declare id: number
+
+  @column()
+  declare name: string
+
+  @column()
+  declare internalRef: string | null
+
+  @column()
+  declare description: string | null
+
+  @column()
+  declare price: number
+
+  @column()
+  declare cost: number
+
+  @column()
+  declare categoryId: number | null
+
+  @column()
+  declare status: 'draft' | 'active' | 'archived'
+
+  @column()
+  declare barcode: string | null
+
+  @belongsTo(() => ProductCategory)
+  declare category: BelongsTo<typeof ProductCategory>
+
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}

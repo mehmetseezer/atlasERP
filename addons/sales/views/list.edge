@@ -1,0 +1,96 @@
+@layout('atlas::components/layout')
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Satış Siparişleri</h1>
+    <p class="page-subtitle">Tüm satış siparişleri ve teklifler</p>
+  </div>
+  <a href="/sales/create" class="btn btn--primary">
+    <span>➕</span> Yeni Sipariş
+  </a>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-icon stat-icon--warning">📝</div>
+    <div class="stat-body">
+      <span class="stat-value">{{ stats.draft }}</span>
+      <span class="stat-label">Taslak Teklif</span>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon stat-icon--accent">✅</div>
+    <div class="stat-body">
+      <span class="stat-value">{{ stats.confirmed }}</span>
+      <span class="stat-label">Onaylı Sipariş</span>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon stat-icon--success">💰</div>
+    <div class="stat-body">
+      <span class="stat-value">₺{{ stats.totalRevenue.toLocaleString('tr-TR') }}</span>
+      <span class="stat-label">Toplam Ciro</span>
+    </div>
+  </div>
+</div>
+
+<div class="section-header">
+  <h2 class="section-title">Sipariş Listesi</h2>
+</div>
+
+<div class="data-card">
+  <div class="data-card__toolbar">
+    <div class="search-box">
+      <span class="search-box__icon">🔍</span>
+      <input type="text" placeholder="Sipariş veya müşteri ara..." class="search-box__input" />
+    </div>
+    <div class="toolbar-actions">
+      <button class="btn btn--outline btn--sm">Filtrele</button>
+    </div>
+  </div>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Referans</th>
+        <th>Müşteri</th>
+        <th>Tarih</th>
+        <th>Kalem</th>
+        <th>Tutar</th>
+        <th>Durum</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @each(order in orders)
+        <tr class="data-table__row">
+          <td>
+            <a href="/sales/{{ order.id }}" class="data-table__link text-mono">{{ order.ref }}</a>
+          </td>
+          <td class="font-medium">{{ order.customer }}</td>
+          <td>{{ order.date }}</td>
+          <td class="text-mono">{{ order.itemCount }}</td>
+          <td class="text-mono">₺{{ order.total.toLocaleString('tr-TR') }}</td>
+          <td>
+            @if(order.status === 'draft')
+              <span class="badge badge--neutral">Taslak</span>
+            @elseif(order.status === 'sent')
+              <span class="badge badge--warning">Gönderildi</span>
+            @elseif(order.status === 'confirmed')
+              <span class="badge badge--success">Onaylandı</span>
+            @elseif(order.status === 'done')
+              <span class="badge badge--success">Tamamlandı</span>
+            @elseif(order.status === 'cancelled')
+              <span class="badge badge--danger">İptal</span>
+            @end
+          </td>
+          <td class="text-right">
+            <a href="/sales/{{ order.id }}" class="btn btn--ghost btn--sm">Görüntüle</a>
+          </td>
+        </tr>
+      @end
+    </tbody>
+  </table>
+</div>
+
+@end

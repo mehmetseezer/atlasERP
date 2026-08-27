@@ -1,0 +1,19 @@
+{
+  "name": "Ürün Yönetimi",
+  "slug": "product",
+  "version": "1.0.0",
+  "description": "Ürün kataloğu, kategoriler ve ürün şablonları yönetimi",
+  "author": "Atlas",
+  "icon": "🏷️",
+  "color": "#8b5cf6",
+  "category": "Satış",
+  "sequence": 10,
+  "active": true,
+  "installable": true,
+  "application": true,
+  "depends": {
+    "base": "^1.0.0"
+  },
+  "routes": ["routes.ts"],
+  "menus": ["menus.json"]
+}

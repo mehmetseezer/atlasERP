@@ -1,0 +1,62 @@
+@layout('atlas::components/layout')
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Stok Hareketleri</h1>
+    <p class="page-subtitle">Tüm stok giriş, çıkış ve transferleri</p>
+  </div>
+</div>
+
+<div class="data-card">
+  <div class="data-card__toolbar">
+    <div class="search-box">
+      <span class="search-box__icon">🔍</span>
+      <input type="text" placeholder="Hareket ara..." class="search-box__input" />
+    </div>
+    <div class="toolbar-actions">
+      <button class="btn btn--outline btn--sm">Filtrele</button>
+      <button class="btn btn--outline btn--sm">Dışa Aktar</button>
+    </div>
+  </div>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Referans</th>
+        <th>Ürün</th>
+        <th>Çıkış</th>
+        <th>Varış</th>
+        <th>Miktar</th>
+        <th>Tarih</th>
+        <th>Durum</th>
+      </tr>
+    </thead>
+    <tbody>
+      @each(move in movements)
+        <tr class="data-table__row">
+          <td>
+            <span class="text-mono font-medium">{{ move.ref }}</span>
+          </td>
+          <td>{{ move.product }}</td>
+          <td>{{ move.from }}</td>
+          <td>{{ move.to }}</td>
+          <td class="text-mono">{{ move.qty }}</td>
+          <td>{{ move.date }}</td>
+          <td>
+            @if(move.status === 'done')
+              <span class="badge badge--success">Tamamlandı</span>
+            @elseif(move.status === 'pending')
+              <span class="badge badge--warning">Bekliyor</span>
+            @elseif(move.status === 'cancelled')
+              <span class="badge badge--danger">İptal</span>
+            @else
+              <span class="badge badge--neutral">{{ move.status }}</span>
+            @end
+          </td>
+        </tr>
+      @end
+    </tbody>
+  </table>
+</div>
+
+@end

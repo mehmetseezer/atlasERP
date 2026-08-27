@@ -1,0 +1,19 @@
+{
+  "name": "Rehber",
+  "slug": "contacts",
+  "version": "1.0.0",
+  "description": "Müşteri, tedarikçi ve iş ortağı yönetimi",
+  "author": "Atlas",
+  "icon": "👤",
+  "color": "#0ea5e9",
+  "category": "Genel",
+  "sequence": 5,
+  "active": true,
+  "installable": true,
+  "application": true,
+  "depends": {
+    "base": "^1.0.0"
+  },
+  "routes": ["routes.ts"],
+  "menus": ["menus.json"]
+}

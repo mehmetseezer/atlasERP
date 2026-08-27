@@ -1,0 +1,41 @@
+@layout('atlas::components/layout')
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Uygulamalar</h1>
+    <p class="page-subtitle">Sistemde bulunan tüm modüller</p>
+  </div>
+</div>
+
+<div class="apps-grid">
+  @each(addon in allAddons)
+    <div class="app-card {{ addon.manifest.active ? 'app-card--active' : 'app-card--inactive' }}">
+      <div class="app-card__header">
+        <div class="app-card__icon" style="background: {{ addon.manifest.color || '#6366f1' }}15; color: {{ addon.manifest.color || '#6366f1' }}">
+          <span>{{ addon.manifest.icon || '📦' }}</span>
+        </div>
+        <div class="app-card__status">
+          @if(addon.manifest.active)
+            <span class="badge badge--success">Yüklü</span>
+          @else
+            <span class="badge badge--neutral">Pasif</span>
+          @end
+        </div>
+      </div>
+
+      <div class="app-card__body">
+        <h3 class="app-card__title">{{ addon.manifest.name }}</h3>
+        <p class="app-card__desc">{{ addon.manifest.description || 'Açıklama yok' }}</p>
+      </div>
+
+      <div class="app-card__footer">
+        <span class="app-card__version">v{{ addon.manifest.version }}</span>
+        @if(addon.manifest.category)
+          <span class="app-card__category">{{ addon.manifest.category }}</span>
+        @end
+      </div>
+    </div>
+  @end
+</div>
+
+@end

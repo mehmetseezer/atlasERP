@@ -1,0 +1,69 @@
+@layout('atlas::components/layout')
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Ürünler</h1>
+    <p class="page-subtitle">Ürün kataloğu yönetimi</p>
+  </div>
+  <a href="/product/create" class="btn btn--primary">
+    <span>➕</span> Yeni Ürün
+  </a>
+</div>
+
+<div class="data-card">
+  <div class="data-card__toolbar">
+    <div class="search-box">
+      <span class="search-box__icon">🔍</span>
+      <input type="text" placeholder="Ürün ara..." class="search-box__input" />
+    </div>
+    <div class="toolbar-actions">
+      <button class="btn btn--outline btn--sm">Filtrele</button>
+      <button class="btn btn--outline btn--sm">Grupla</button>
+    </div>
+  </div>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Ürün Adı</th>
+        <th>Kategori</th>
+        <th>Fiyat</th>
+        <th>Stok</th>
+        <th>Durum</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @each(product in products)
+        <tr class="data-table__row">
+          <td>
+            <a href="/product/{{ product.id }}" class="data-table__link">{{ product.name }}</a>
+          </td>
+          <td>
+            <span class="badge badge--subtle">{{ product.category }}</span>
+          </td>
+          <td class="text-mono">₺{{ product.price.toLocaleString('tr-TR') }}</td>
+          <td>
+            @if(product.stock > 0)
+              <span class="text-success">{{ product.stock }} adet</span>
+            @else
+              <span class="text-danger">Stokta yok</span>
+            @end
+          </td>
+          <td>
+            @if(product.status === 'active')
+              <span class="badge badge--success">Aktif</span>
+            @else
+              <span class="badge badge--neutral">Taslak</span>
+            @end
+          </td>
+          <td class="text-right">
+            <a href="/product/{{ product.id }}" class="btn btn--ghost btn--sm">Düzenle</a>
+          </td>
+        </tr>
+      @end
+    </tbody>
+  </table>
+</div>
+
+@end

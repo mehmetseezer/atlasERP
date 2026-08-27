@@ -1,0 +1,25 @@
+[
+  {
+    "id": "sales_root",
+    "name": "Satış",
+    "icon": "💰",
+    "route": "/sales",
+    "sequence": 15,
+    "children": [
+      {
+        "id": "sales_orders",
+        "name": "Siparişler",
+        "icon": "📝",
+        "route": "/sales",
+        "sequence": 10
+      },
+      {
+        "id": "sales_create",
+        "name": "Yeni Sipariş",
+        "icon": "➕",
+        "route": "/sales/create",
+        "sequence": 20
+      }
+    ]
+  }
+]

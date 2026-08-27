@@ -1,0 +1,18 @@
+{
+  "name": "Base",
+  "slug": "base",
+  "version": "1.0.0",
+  "description": "Çekirdek sistem modülü — Dashboard, uygulama yönetimi ve temel altyapı",
+  "author": "Atlas",
+  "icon": "🏠",
+  "color": "#6366f1",
+  "category": "System",
+  "sequence": 1,
+  "active": true,
+  "installable": true,
+  "application": false,
+  "routePrefix": "",
+  "depends": {},
+  "routes": ["routes.ts"],
+  "menus": ["menus.json"]
+}

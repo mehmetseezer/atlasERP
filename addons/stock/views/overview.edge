@@ -1,0 +1,81 @@
+@layout('atlas::components/layout')
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Stok Yönetimi</h1>
+    <p class="page-subtitle">Genel bakış ve özet bilgiler</p>
+  </div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-icon stat-icon--accent">🏭</div>
+    <div class="stat-body">
+      <span class="stat-value">{{ stats.totalLocations }}</span>
+      <span class="stat-label">Depo / Lokasyon</span>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon stat-icon--success">💰</div>
+    <div class="stat-body">
+      <span class="stat-value">₺{{ stats.totalValue.toLocaleString('tr-TR') }}</span>
+      <span class="stat-label">Toplam Stok Değeri</span>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon stat-icon--warning">⏳</div>
+    <div class="stat-body">
+      <span class="stat-value">{{ stats.pendingMoves }}</span>
+      <span class="stat-label">Bekleyen Hareket</span>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon stat-icon--danger">⚠️</div>
+    <div class="stat-body">
+      <span class="stat-value">{{ stats.lowStock }}</span>
+      <span class="stat-label">Düşük Stok Uyarısı</span>
+    </div>
+  </div>
+</div>
+
+<div class="section-header">
+  <h2 class="section-title">Son Stok Hareketleri</h2>
+  <a href="/stock/movements" class="btn btn--outline btn--sm">Tümünü Gör →</a>
+</div>
+
+<div class="data-card">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Ürün</th>
+        <th>Çıkış</th>
+        <th>Varış</th>
+        <th>Miktar</th>
+        <th>Tarih</th>
+        <th>Durum</th>
+      </tr>
+    </thead>
+    <tbody>
+      @each(move in recentMoves)
+        <tr class="data-table__row">
+          <td class="font-medium">{{ move.product }}</td>
+          <td>{{ move.from }}</td>
+          <td>{{ move.to }}</td>
+          <td class="text-mono">{{ move.qty }}</td>
+          <td>{{ move.date }}</td>
+          <td>
+            @if(move.status === 'done')
+              <span class="badge badge--success">Tamamlandı</span>
+            @elseif(move.status === 'pending')
+              <span class="badge badge--warning">Bekliyor</span>
+            @else
+              <span class="badge badge--neutral">{{ move.status }}</span>
+            @end
+          </td>
+        </tr>
+      @end
+    </tbody>
+  </table>
+</div>
+
+@end

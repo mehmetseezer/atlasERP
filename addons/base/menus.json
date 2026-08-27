@@ -1,0 +1,16 @@
+[
+  {
+    "id": "base_dashboard",
+    "name": "Dashboard",
+    "icon": "🏠",
+    "route": "/",
+    "sequence": 1
+  },
+  {
+    "id": "base_apps",
+    "name": "Uygulamalar",
+    "icon": "🧩",
+    "route": "/apps",
+    "sequence": 99
+  }
+]

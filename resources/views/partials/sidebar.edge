@@ -1,0 +1,44 @@
+<aside class="sidebar">
+  {{-- Brand --}}
+  <div class="sidebar__brand">
+    <div class="sidebar__logo">⚡</div>
+    <span class="sidebar__title">Atlas</span>
+  </div>
+
+  {{-- Navigation --}}
+  <nav class="sidebar__section">
+    <div class="sidebar__section-label">Navigasyon</div>
+
+    @each(menu in sidebarMenus)
+      @set('isActive', menu.route && (
+        menu.route === '/'
+          ? request.url() === '/'
+          : request.url().startsWith(menu.route) && menu.route !== '/'
+      ))
+
+      @if(menu.children && menu.children.length)
+        {{-- Parent with children --}}
+        <a href="{{ menu.route || '#' }}" class="sidebar__item {{ isActive ? 'sidebar__item--active' : '' }}">
+          <span class="sidebar__item-icon">{{ menu.icon || '📄' }}</span>
+          <span>{{ menu.name }}</span>
+        </a>
+
+        <div class="sidebar__children">
+          @each(child in menu.children)
+            @set('isChildActive', child.route && request.url() === child.route)
+            <a href="{{ child.route }}" class="sidebar__child {{ isChildActive ? 'sidebar__child--active' : '' }}">
+              <span class="sidebar__item-icon">{{ child.icon || '•' }}</span>
+              <span>{{ child.name }}</span>
+            </a>
+          @end
+        </div>
+      @else
+        {{-- Single item --}}
+        <a href="{{ menu.route || '#' }}" class="sidebar__item {{ isActive ? 'sidebar__item--active' : '' }}">
+          <span class="sidebar__item-icon">{{ menu.icon || '📄' }}</span>
+          <span>{{ menu.name }}</span>
+        </a>
+      @end
+    @end
+  </nav>
+</aside>

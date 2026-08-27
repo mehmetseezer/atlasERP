@@ -1,0 +1,58 @@
+@layout('atlas::components/layout')
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Dashboard</h1>
+    <p class="page-subtitle">Sistemin genel durumu</p>
+  </div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-icon stat-icon--accent">📦</div>
+    <div class="stat-body">
+      <span class="stat-value">{{ activeAddons.length }}</span>
+      <span class="stat-label">Aktif Modül</span>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon stat-icon--success">✅</div>
+    <div class="stat-body">
+      <span class="stat-value">{{ allAddons.length }}</span>
+      <span class="stat-label">Toplam Modül</span>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon stat-icon--warning">🔗</div>
+    <div class="stat-body">
+      <span class="stat-value">{{ sidebarMenus.length }}</span>
+      <span class="stat-label">Menü Öğesi</span>
+    </div>
+  </div>
+</div>
+
+<div class="section-header">
+  <h2 class="section-title">Yüklü Uygulamalar</h2>
+  <a href="/apps" class="btn btn--outline btn--sm">Tümünü Gör →</a>
+</div>
+
+<div class="module-grid">
+  @each(addon in activeAddons)
+    @if(addon.manifest.application)
+      <a href="/{{ addon.manifest.routePrefix !== undefined ? addon.manifest.routePrefix : addon.manifest.slug }}" class="module-card">
+        <div class="module-card__icon" style="background: {{ addon.manifest.color || '#6366f1' }}15; color: {{ addon.manifest.color || '#6366f1' }}">
+          <span>{{ addon.manifest.icon || '📦' }}</span>
+        </div>
+        <div class="module-card__body">
+          <h3 class="module-card__title">{{ addon.manifest.name }}</h3>
+          <p class="module-card__desc">{{ addon.manifest.description || 'Açıklama yok' }}</p>
+        </div>
+        <span class="module-card__badge">v{{ addon.manifest.version }}</span>
+      </a>
+    @end
+  @end
+</div>
+
+@end

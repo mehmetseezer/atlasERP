@@ -1,0 +1,25 @@
+[
+  {
+    "id": "stock_root",
+    "name": "Stok",
+    "icon": "📦",
+    "route": "/stock",
+    "sequence": 20,
+    "children": [
+      {
+        "id": "stock_overview",
+        "name": "Genel Bakış",
+        "icon": "📊",
+        "route": "/stock",
+        "sequence": 10
+      },
+      {
+        "id": "stock_movements",
+        "name": "Hareketler",
+        "icon": "🔄",
+        "route": "/stock/movements",
+        "sequence": 20
+      }
+    ]
+  }
+]

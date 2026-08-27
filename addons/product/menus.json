@@ -1,0 +1,25 @@
+[
+  {
+    "id": "product_root",
+    "name": "Ürünler",
+    "icon": "🏷️",
+    "route": "/product",
+    "sequence": 10,
+    "children": [
+      {
+        "id": "product_list",
+        "name": "Ürün Listesi",
+        "icon": "📋",
+        "route": "/product",
+        "sequence": 10
+      },
+      {
+        "id": "product_create",
+        "name": "Yeni Ürün",
+        "icon": "➕",
+        "route": "/product/create",
+        "sequence": 20
+      }
+    ]
+  }
+]

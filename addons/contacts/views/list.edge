@@ -1,0 +1,69 @@
+@layout('atlas::components/layout')
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Rehber</h1>
+    <p class="page-subtitle">Müşteri, tedarikçi ve iş ortakları</p>
+  </div>
+  <a href="/contacts/create" class="btn btn--primary">
+    <span>➕</span> Yeni Kişi
+  </a>
+</div>
+
+<div class="data-card">
+  <div class="data-card__toolbar">
+    <div class="search-box">
+      <span class="search-box__icon">🔍</span>
+      <input type="text" placeholder="Kişi, şirket veya e-posta ara..." class="search-box__input" />
+    </div>
+    <div class="toolbar-actions">
+      <button class="btn btn--outline btn--sm">Filtrele</button>
+      <button class="btn btn--outline btn--sm">Grupla</button>
+    </div>
+  </div>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Ad Soyad</th>
+        <th>Şirket</th>
+        <th>E-posta</th>
+        <th>Telefon</th>
+        <th>Şehir</th>
+        <th>Etiketler</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @each(contact in contacts)
+        <tr class="data-table__row">
+          <td>
+            <a href="/contacts/{{ contact.id }}" class="data-table__link">
+              {{ contact.name }}
+            </a>
+          </td>
+          <td>
+            @if(contact.company)
+              <span>{{ contact.company }}</span>
+            @else
+              <span class="text-muted">—</span>
+            @end
+          </td>
+          <td class="text-mono">{{ contact.email }}</td>
+          <td>{{ contact.phone }}</td>
+          <td>{{ contact.city }}</td>
+          <td>
+            @each(tag in contact.tags)
+              <span class="badge badge--subtle">{{ tag }}</span>
+            @end
+          </td>
+          <td class="text-right">
+            <a href="/contacts/{{ contact.id }}" class="btn btn--ghost btn--sm">Düzenle</a>
+          </td>
+        </tr>
+      @end
+    </tbody>
+  </table>
+</div>
+
+@end

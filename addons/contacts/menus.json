@@ -1,0 +1,25 @@
+[
+  {
+    "id": "contacts_root",
+    "name": "Rehber",
+    "icon": "👤",
+    "route": "/contacts",
+    "sequence": 5,
+    "children": [
+      {
+        "id": "contacts_list",
+        "name": "Kişiler",
+        "icon": "📇",
+        "route": "/contacts",
+        "sequence": 10
+      },
+      {
+        "id": "contacts_create",
+        "name": "Yeni Kişi",
+        "icon": "➕",
+        "route": "/contacts/create",
+        "sequence": 20
+      }
+    ]
+  }
+]
