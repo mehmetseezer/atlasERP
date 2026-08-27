@@ -1,11 +1,11 @@
-{{-- 
+{{--
   Atlas Enterprise Desktop & Mobile Sidebar
-  Based on Kinetic Enterprise specification with collapsible states,
-  accordion submenus, hover flyouts, and SEZKON footer.
+  Uses Alpine.store('ui') for isCollapsed / isMobileOpen state
+  so these values survive Turbo Drive page navigations.
 --}}
 <aside
   class="hidden lg:flex flex-col bg-white border border-slate-200/90 rounded-2xl transition-all duration-300 ease-in-out select-none z-30 shrink-0 h-full overflow-hidden shadow-sm"
-  :class="isCollapsed ? 'w-20' : 'w-72'"
+  :class="$store.ui.isCollapsed ? 'w-20' : 'w-72'"
   role="navigation"
   aria-label="Ana Menü"
   x-data="{
@@ -45,9 +45,9 @@
   <!-- Brand Logo & Identity Header -->
   <header
     class="h-16 border-b border-slate-100 flex items-center bg-white shrink-0 transition-all duration-300"
-    :class="isCollapsed ? 'px-2 justify-center' : 'px-4 justify-between'"
+    :class="$store.ui.isCollapsed ? 'px-2 justify-center' : 'px-4 justify-between'"
   >
-    <template x-if="!isCollapsed">
+    <template x-if="!$store.ui.isCollapsed">
       <div class="flex items-center justify-between w-full">
         <a href="/" class="flex items-center gap-3 overflow-hidden group focus:outline-none">
           <!-- Corporate Logo Monogram Mark -->
@@ -71,7 +71,7 @@
         <!-- Collapse Toggle Button -->
         <button
           type="button"
-          @click="isCollapsed = true"
+          @click="$store.ui.isCollapsed = true"
           class="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer focus:outline-none"
           title="Sidebar Daralt"
           aria-label="Sidebar Daralt"
@@ -81,12 +81,12 @@
       </div>
     </template>
 
-    <template x-if="isCollapsed">
+    <template x-if="$store.ui.isCollapsed">
       <!-- Mini Collapsed Mode Header -->
       <div class="flex items-center justify-center w-full">
         <button
           type="button"
-          @click="isCollapsed = false"
+          @click="$store.ui.isCollapsed = false"
           class="relative w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-md shadow-slate-900/15 border border-slate-800 transition-all duration-200 hover:scale-105 group cursor-pointer focus:outline-none"
           title="Sidebar Genişlet"
           aria-label="Sidebar Genişlet"
@@ -110,12 +110,12 @@
   <!-- Navigation Tree -->
   <div class="flex-1 overflow-y-auto p-3 space-y-4">
     <div>
-      <template x-if="!isCollapsed">
+      <template x-if="!$store.ui.isCollapsed">
         <div class="px-3 mb-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider font-mono">
           MODÜLLER
         </div>
       </template>
-      <template x-if="isCollapsed">
+      <template x-if="$store.ui.isCollapsed">
         <div class="w-6 h-px bg-slate-200 mx-auto my-2.5"></div>
       </template>
 
@@ -125,7 +125,7 @@
           @let(hasChildren = item.children && item.children.length > 0)
           @let(hasActiveChild = hasChildren && item.children.some(c => c.route === request.url()))
 
-          <template x-if="!isCollapsed">
+          <template x-if="!$store.ui.isCollapsed">
             <div>
               @if(!hasChildren)
                 {{-- Single Menu Item (Expanded) --}}
@@ -207,7 +207,7 @@
             </div>
           </template>
 
-          <template x-if="isCollapsed">
+          <template x-if="$store.ui.isCollapsed">
             {{-- Collapsed Mode: Centered 40x40 Icon + Flyout Menu on Hover --}}
             <div
               class="relative flex items-center justify-center w-full my-0.5"
@@ -283,7 +283,7 @@
 
   <!-- Sidebar Footer with SEZKON Branding -->
   <footer class="p-3 border-t border-slate-100 bg-slate-50/70 flex flex-col gap-1 shrink-0">
-    <template x-if="!isCollapsed">
+    <template x-if="!$store.ui.isCollapsed">
       <div>
         <div class="flex items-center justify-between">
           <span class="text-[9px] font-bold text-slate-400 uppercase tracking-wider font-mono">POWERED BY</span>
@@ -302,7 +302,7 @@
       </div>
     </template>
 
-    <template x-if="isCollapsed">
+    <template x-if="$store.ui.isCollapsed">
       <a
         href="https://sezkon.com"
         target="_blank"
@@ -319,7 +319,7 @@
 
 <!-- Mobile Drawer Sidebar (When screen < lg) -->
 <div
-  x-show="isMobileOpen"
+  x-show="$store.ui.isMobileOpen"
   x-transition:enter="transition-opacity ease-linear duration-200"
   x-transition:enter-start="opacity-0"
   x-transition:enter-end="opacity-100"
@@ -335,13 +335,13 @@
   <!-- Backdrop -->
   <div
     class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
-    @click="isMobileOpen = false"
+    @click="$store.ui.isMobileOpen = false"
     aria-hidden="true"
   ></div>
 
   <div class="fixed inset-y-0 left-0 max-w-full flex">
     <div
-      x-show="isMobileOpen"
+      x-show="$store.ui.isMobileOpen"
       x-transition:enter="transform transition ease-in-out duration-300"
       x-transition:enter-start="-translate-x-full"
       x-transition:enter-end="translate-x-0"
@@ -352,7 +352,7 @@
     >
       <!-- Mobile Brand Header -->
       <header class="h-16 border-b border-slate-100 flex items-center px-5 justify-between">
-        <a href="/" @click="isMobileOpen = false" class="flex items-center gap-3">
+        <a href="/" @click="$store.ui.isMobileOpen = false" class="flex items-center gap-3">
           <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-md">
             <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M12 2L3 7V17L12 22L21 17V7L12 2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
@@ -371,7 +371,7 @@
 
         <button
           type="button"
-          @click="isMobileOpen = false"
+          @click="$store.ui.isMobileOpen = false"
           class="p-2 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer focus:outline-none"
           aria-label="Menüyü Kapat"
         >
@@ -395,7 +395,7 @@
               @if(!hasChildren)
                 <a
                   href="{{ item.route || '#' }}"
-                  @click="isMobileOpen = false"
+                  @click="$store.ui.isMobileOpen = false"
                   class="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs transition-colors {{ isActive ? 'bg-slate-900 text-white font-semibold shadow-xs' : 'text-slate-700 hover:bg-slate-100' }}"
                 >
                   <div class="flex items-center gap-2.5 truncate">
@@ -430,7 +430,7 @@
                       @let(isSubActive = sub.route && request.url() === sub.route)
                       <a
                         href="{{ sub.route }}"
-                        @click="isMobileOpen = false"
+                        @click="$store.ui.isMobileOpen = false"
                         class="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs transition-colors {{ isSubActive ? 'text-slate-900 font-bold bg-slate-100' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70' }}"
                       >
                         @if(sub.icon && sub.icon.startsWith('ti '))

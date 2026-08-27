@@ -3,26 +3,32 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Atlas — Modüler İşletim Sistemi" />
-    <title>Atlas</title>
+    <meta name="description" content="Atlas — Modüler ERP Sistemi" />
+    <title>Atlas ERP</title>
 
     {{-- Tabler Icons --}}
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
 
-    {{-- Google Inter Fallback --}}
+    {{-- Google Inter --}}
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet" />
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('dumper')
+
+    {{-- Flatten sidebar menus for command palette search --}}
+    @let(flatMenuItems = sidebarMenus.flatMap(item => [
+      ...(item.route ? [{ name: item.name, route: item.route, icon: item.icon }] : []),
+      ...(item.children || []).map(c => ({ name: c.name, route: c.route, icon: c.icon, parent: item.name }))
+    ]))
+    <script id="atlas-menus" type="application/json">{{{ JSON.stringify(flatMenuItems) }}}</script>
   </head>
+
   <body
     class="h-full antialiased text-slate-700 bg-slate-100 selection:bg-slate-900 selection:text-white"
-    x-data="{
-      isCollapsed: false,
-      isMobileOpen: false
-    }"
+    @keydown.ctrl.k.prevent.window="$store.ui.searchOpen = !$store.ui.searchOpen"
+    @keydown.meta.k.prevent.window="$store.ui.searchOpen = !$store.ui.searchOpen"
   >
     <div class="flex h-screen w-screen p-2.5 lg:p-3 gap-2.5 lg:gap-3 overflow-hidden bg-slate-100">
       @include('partials/sidebar')
@@ -30,11 +36,14 @@
       <div class="flex-1 flex flex-col min-w-0 bg-white border border-slate-200/90 rounded-2xl shadow-sm overflow-hidden">
         @include('partials/topbar')
 
-        <main class="flex-1 overflow-y-auto p-5 sm:p-7 lg:p-8 bg-white">
+        <main class="flex-1 overflow-y-auto p-5 sm:p-7 lg:p-8 bg-white page-enter">
           @include('partials/flash_alerts')
           {{{ await $slots.main() }}}
         </main>
       </div>
     </div>
+
+    {{-- Command Palette / Search Modal --}}
+    @include('partials/search_modal')
   </body>
 </html>

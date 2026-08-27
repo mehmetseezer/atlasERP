@@ -2,8 +2,8 @@
 
 @layer base {
   :root {
-    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "SF Pro", "SF Compact", "Inter", system-ui, sans-serif;
-    --font-mono: "SF Mono", "SF Pro Mono", "Menlo", "Consolas", monospace;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    --font-mono: "SF Mono", "Menlo", "Consolas", monospace;
   }
 
   body {
@@ -17,7 +17,7 @@
   }
 }
 
-/* Custom scrollbars */
+/* ── Custom scrollbars ─────────────────────────────────────────────────────── */
 ::-webkit-scrollbar {
   width: 5px;
   height: 5px;
@@ -31,4 +31,32 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
+}
+
+/* ── Page Entry Animation ───────────────────────────────────────────────────
+   Runs every time the <main> element is inserted into the DOM by Turbo Drive.
+   Creates a smooth fade-in + subtle upward slide on page load / navigation.
+   ─────────────────────────────────────────────────────────────────────────── */
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.page-enter {
+  animation: page-enter 180ms ease-out both;
+}
+
+/* ── Turbo Drive Progress Bar ──────────────────────────────────────────────
+   Turbo shows a thin progress bar at the top of the viewport during
+   navigation. Styled to match the Atlas design system.
+   ─────────────────────────────────────────────────────────────────────────── */
+.turbo-progress-bar {
+  height: 2px;
+  background: linear-gradient(to right, #0f172a 0%, #475569 60%, #94a3b8 100%);
 }
