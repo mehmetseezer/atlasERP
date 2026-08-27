@@ -33,3 +33,11 @@ router
     router.post('logout', [controllers.Session, 'destroy']).as('session.destroy')
   })
   .use(middleware.auth())
+
+/**
+ * Addon routes — loaded from all active modules
+ */
+const { default: app } = await import('@adonisjs/core/services/app')
+const addonManager = await app.container.make('addon.manager')
+await addonManager.registerRoutes()
+

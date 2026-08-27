@@ -32,16 +32,6 @@ export default class AddonProvider {
     await manager.boot()
   }
 
-  /**
-   * Called after all preloads have been imported.
-   * At this point the AdonisJS router service is fully available,
-   * so we can safely register addon routes.
-   */
-  async ready() {
-    const manager = await this.app.container.make('addon.manager')
-    await manager.registerRoutes()
-  }
-
   async shutdown() {
     const manager = await this.app.container.make('addon.manager')
     await manager.shutdown()
