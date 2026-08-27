@@ -17,12 +17,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('dumper')
 
-    {{-- Flatten sidebar menus for command palette search --}}
-    @let(flatMenuItems = sidebarMenus.flatMap(item => [
-      ...(item.route ? [{ name: item.name, route: item.route, icon: item.icon }] : []),
-      ...(item.children || []).map(c => ({ name: c.name, route: c.route, icon: c.icon, parent: item.name }))
-    ]))
-    <script id="atlas-menus" type="application/json">{{{ JSON.stringify(flatMenuItems) }}}</script>
+
   </head>
 
   <body
@@ -42,6 +37,13 @@
         </main>
       </div>
     </div>
+
+    {{-- Active module pages for command palette (refreshed on every Turbo navigation) --}}
+    @let(flatMenuItems = sidebarMenus.flatMap(item => [
+      ...(item.route ? [{ name: item.name, route: item.route, icon: item.icon }] : []),
+      ...(item.children || []).map(c => ({ name: c.name, route: c.route, icon: c.icon, parent: item.name }))
+    ]))
+    <script id="atlas-menus" type="application/json">{{{ JSON.stringify(flatMenuItems) }}}</script>
 
     {{-- Command Palette / Search Modal --}}
     @include('partials/search_modal')
