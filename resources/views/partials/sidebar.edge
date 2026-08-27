@@ -1,82 +1,464 @@
-<aside class="w-[270px] bg-white border border-slate-200 rounded-2xl flex flex-col flex-shrink-0 shadow-sm overflow-y-auto overflow-x-hidden select-none">
-  {{-- Brand --}}
-  <div class="flex items-center gap-3 px-5 py-4 border-b border-slate-100">
-    <div class="w-9 h-9 bg-slate-900 text-white rounded-xl flex items-center justify-center font-bold text-lg shadow-sm">
-      <i class="ti ti-bolt"></i>
-    </div>
-    <span class="text-lg font-bold text-slate-900 tracking-tight">Atlas</span>
-    <span class="ml-auto text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 bg-slate-100 text-slate-500 rounded-full">
-      v1.0
-    </span>
-  </div>
-
-  {{-- Navigation --}}
-  <nav class="p-3 flex-1 space-y-0.5">
-    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-3 py-2">
-      Modüller
-    </div>
-
-    @each(menu in sidebarMenus)
-      @let(isActive = menu.route && (menu.route === '/' ? request.url() === '/' : request.url().startsWith(menu.route) && menu.route !== '/'))
-
-      @if(menu.children && menu.children.length)
-        {{-- Parent with children --}}
-        <a
-          href="{{ menu.route || '#' }}"
-          class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13.5px] font-semibold transition-all duration-150 {{ isActive ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900' }}"
-        >
-          <span class="w-5 text-center flex items-center justify-center text-lg">
-            @if(menu.icon && menu.icon.startsWith('ti '))
-              <i class="{{ menu.icon }}"></i>
-            @else
-              {{ menu.icon || '📄' }}
-            @end
-          </span>
-          <span class="flex-1 truncate">{{ menu.name }}</span>
-        </a>
-
-        <div class="pl-5 pr-1 py-1 space-y-0.5">
-          @each(child in menu.children)
-            @let(isChildActive = child.route && request.url() === child.route)
-            <a
-              href="{{ child.route }}"
-              class="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-all duration-150 {{ isChildActive ? 'bg-slate-100 text-slate-900 font-semibold' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900' }}"
-            >
-              <span class="w-4 text-center text-base flex items-center justify-center">
-                @if(child.icon && child.icon.startsWith('ti '))
-                  <i class="{{ child.icon }}"></i>
-                @else
-                  {{ child.icon || '•' }}
-                @end
-              </span>
-              <span class="truncate">{{ child.name }}</span>
-            </a>
-          @end
-        </div>
-      @else
-        {{-- Single item --}}
-        <a
-          href="{{ menu.route || '#' }}"
-          class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13.5px] font-semibold transition-all duration-150 {{ isActive ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900' }}"
-        >
-          <span class="w-5 text-center flex items-center justify-center text-lg">
-            @if(menu.icon && menu.icon.startsWith('ti '))
-              <i class="{{ menu.icon }}"></i>
-            @else
-              {{ menu.icon || '📄' }}
-            @end
-          </span>
-          <span class="flex-1 truncate">{{ menu.name }}</span>
-        </a>
+{{-- 
+  Atlas Enterprise Desktop & Mobile Sidebar
+  Based on Kinetic Enterprise specification with collapsible states,
+  accordion submenus, hover flyouts, and SEZKON footer.
+--}}
+<aside
+  class="hidden lg:flex flex-col bg-white border border-slate-200/90 rounded-2xl transition-all duration-300 ease-in-out select-none z-30 shrink-0 h-full overflow-hidden shadow-sm"
+  :class="isCollapsed ? 'w-20' : 'w-72'"
+  role="navigation"
+  aria-label="Ana Menü"
+  x-data="{
+    openSubmenus: {
+      @each(menu in sidebarMenus)
+        @if(menu.children && menu.children.length)
+          '{{ menu.id }}': {{ (menu.route && request.url().startsWith(menu.route) && menu.route !== '/') || menu.children.some(c => c.route === request.url()) ? 'true' : 'false' }},
+        @end
       @end
-    @end
-  </nav>
+    },
+    activeFlyout: null,
+    flyoutTimer: null,
+    toggleSubmenu(id) {
+      this.openSubmenus[id] = !this.openSubmenus[id]
+    },
+    isSubmenuOpen(id) {
+      return !!this.openSubmenus[id]
+    },
+    onFlyoutEnter(id) {
+      if (this.flyoutTimer) clearTimeout(this.flyoutTimer)
+      this.activeFlyout = id
+    },
+    onFlyoutLeave() {
+      this.flyoutTimer = setTimeout(() => {
+        this.activeFlyout = null
+      }, 150)
+    },
+    onFlyoutMenuEnter() {
+      if (this.flyoutTimer) clearTimeout(this.flyoutTimer)
+    },
+    closeFlyout() {
+      if (this.flyoutTimer) clearTimeout(this.flyoutTimer)
+      this.activeFlyout = null
+    }
+  }"
+>
+  <!-- Brand Logo & Identity Header -->
+  <header
+    class="h-16 border-b border-slate-100 flex items-center bg-white shrink-0 transition-all duration-300"
+    :class="isCollapsed ? 'px-2 justify-center' : 'px-4 justify-between'"
+  >
+    <template x-if="!isCollapsed">
+      <div class="flex items-center justify-between w-full">
+        <a href="/" class="flex items-center gap-3 overflow-hidden group focus:outline-none">
+          <!-- Corporate Logo Monogram Mark -->
+          <div class="relative w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-md shadow-slate-900/15 border border-slate-800 transition-all duration-200 group-hover:scale-105 group-hover:bg-slate-800">
+            <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 2L3 7V17L12 22L21 17V7L12 2Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>
+              <path d="M12 6L7 9V15L12 18L17 15V9L12 6Z" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+              <circle cx="12" cy="12" r="2" fill="currentColor"/>
+            </svg>
+          </div>
 
-  {{-- Footer --}}
-  <div class="p-4 border-t border-slate-100">
-    <div class="flex items-center justify-between text-[11px] font-semibold text-slate-400">
-      <span>Atlas Modular System</span>
-      <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <div class="truncate">
+            <div class="flex items-center gap-1.5">
+              <span class="text-sm font-extrabold tracking-tight text-slate-900 font-sans">ATLAS</span>
+              <span class="text-[9px] font-extrabold bg-slate-900 text-white px-1.5 py-0.5 rounded font-mono tracking-wide">OS</span>
+            </div>
+            <span class="text-[10px] text-slate-400 font-semibold tracking-widest uppercase block -mt-0.5 font-mono">ENTERPRISE ERP</span>
+          </div>
+        </a>
+
+        <!-- Collapse Toggle Button -->
+        <button
+          type="button"
+          @click="isCollapsed = true"
+          class="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer focus:outline-none"
+          title="Sidebar Daralt"
+          aria-label="Sidebar Daralt"
+        >
+          <i class="ti ti-chevrons-left text-base"></i>
+        </button>
+      </div>
+    </template>
+
+    <template x-if="isCollapsed">
+      <!-- Mini Collapsed Mode Header -->
+      <div class="flex items-center justify-center w-full">
+        <button
+          type="button"
+          @click="isCollapsed = false"
+          class="relative w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-md shadow-slate-900/15 border border-slate-800 transition-all duration-200 hover:scale-105 group cursor-pointer focus:outline-none"
+          title="Sidebar Genişlet"
+          aria-label="Sidebar Genişlet"
+        >
+          <!-- Normal Logo -->
+          <svg class="w-5 h-5 text-white transition-opacity duration-200 group-hover:opacity-0" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2L3 7V17L12 22L21 17V7L12 2Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>
+            <path d="M12 6L7 9V15L12 18L17 15V9L12 6Z" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+            <circle cx="12" cy="12" r="2" fill="currentColor"/>
+          </svg>
+
+          <!-- Chevron on Hover -->
+          <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+            <i class="ti ti-chevrons-right text-lg"></i>
+          </div>
+        </button>
+      </div>
+    </template>
+  </header>
+
+  <!-- Navigation Tree -->
+  <div class="flex-1 overflow-y-auto p-3 space-y-4">
+    <div>
+      <template x-if="!isCollapsed">
+        <div class="px-3 mb-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider font-mono">
+          MODÜLLER
+        </div>
+      </template>
+      <template x-if="isCollapsed">
+        <div class="w-6 h-px bg-slate-200 mx-auto my-2.5"></div>
+      </template>
+
+      <div class="space-y-1">
+        @each(item in sidebarMenus)
+          @let(isActive = item.route && (item.route === '/' ? request.url() === '/' : request.url().startsWith(item.route) && item.route !== '/'))
+          @let(hasChildren = item.children && item.children.length > 0)
+          @let(hasActiveChild = hasChildren && item.children.some(c => c.route === request.url()))
+
+          <template x-if="!isCollapsed">
+            <div>
+              @if(!hasChildren)
+                {{-- Single Menu Item (Expanded) --}}
+                <a
+                  href="{{ item.route || '#' }}"
+                  class="group flex items-center justify-between px-3 py-2.5 rounded-xl text-xs transition-all duration-150 {{ isActive ? 'bg-slate-900 text-white shadow-xs font-semibold' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100/80' }}"
+                >
+                  <div class="flex items-center gap-3 truncate">
+                    <span class="w-4 text-center shrink-0 transition-transform duration-150 group-hover:scale-110">
+                      @if(item.icon && item.icon.startsWith('ti '))
+                        <i class="{{ item.icon }} text-base"></i>
+                      @else
+                        <i class="ti ti-circle text-xs"></i>
+                      @end
+                    </span>
+                    <span class="truncate font-medium">{{ item.name }}</span>
+                  </div>
+
+                  <i class="ti ti-chevron-right text-xs opacity-0 group-hover:opacity-60 transition-opacity"></i>
+                </a>
+              @else
+                {{-- Accordion Parent Item (Expanded) --}}
+                <div>
+                  <button
+                    type="button"
+                    @click="toggleSubmenu('{{ item.id }}')"
+                    :aria-expanded="isSubmenuOpen('{{ item.id }}')"
+                    class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs transition-all duration-150 text-slate-700 hover:text-slate-900 hover:bg-slate-100/80 group cursor-pointer focus:outline-none {{ (isActive || hasActiveChild) ? 'bg-slate-100 text-slate-900' : '' }}"
+                    :class="isSubmenuOpen('{{ item.id }}') ? 'bg-slate-50' : ''"
+                  >
+                    <div class="flex items-center gap-3 truncate">
+                      <span class="w-4 text-center shrink-0 transition-transform duration-150 group-hover:scale-110 {{ (isActive || hasActiveChild) ? 'text-slate-900' : '' }}">
+                        @if(item.icon && item.icon.startsWith('ti '))
+                          <i class="{{ item.icon }} text-base"></i>
+                        @else
+                          <i class="ti ti-circle text-xs"></i>
+                        @end
+                      </span>
+                      <span class="truncate font-medium text-left {{ (isActive || hasActiveChild) ? 'font-semibold' : '' }}">{{ item.name }}</span>
+                    </div>
+
+                    <i
+                      class="ti ti-chevron-right text-xs text-slate-400 transition-transform duration-200"
+                      :class="isSubmenuOpen('{{ item.id }}') ? 'rotate-90' : ''"
+                    ></i>
+                  </button>
+
+                  {{-- Submenu Items --}}
+                  <div
+                    x-show="isSubmenuOpen('{{ item.id }}')"
+                    x-transition:enter="transition ease-out duration-150"
+                    x-transition:enter-start="opacity-0 -translate-y-1"
+                    x-transition:enter-end="opacity-100 translate-y-0"
+                    x-transition:leave="transition ease-in duration-100"
+                    x-transition:leave-start="opacity-100 translate-y-0"
+                    x-transition:leave-end="opacity-0 -translate-y-1"
+                    class="ml-4 pl-3 border-l-2 border-slate-100 mt-1 space-y-0.5 pt-0.5 pb-1"
+                  >
+                    @each(sub in item.children)
+                      @let(isSubActive = sub.route && request.url() === sub.route)
+                      <a
+                        href="{{ sub.route }}"
+                        class="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-colors group/sub {{ isSubActive ? 'text-slate-900 font-bold bg-slate-100/90' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}"
+                      >
+                        <div class="flex items-center gap-2 truncate">
+                          @if(sub.icon && sub.icon.startsWith('ti '))
+                            <i class="{{ sub.icon }} text-xs text-slate-400 group-hover/sub:text-slate-600"></i>
+                          @else
+                            <span class="w-1.5 h-1.5 rounded-full bg-slate-300 shrink-0"></span>
+                          @end
+                          <span class="truncate">{{ sub.name }}</span>
+                        </div>
+                        <i class="ti ti-chevron-right text-xs text-slate-300 opacity-0 group-hover/sub:opacity-100 transition-opacity"></i>
+                      </a>
+                    @end
+                  </div>
+                </div>
+              @end
+            </div>
+          </template>
+
+          <template x-if="isCollapsed">
+            {{-- Collapsed Mode: Centered 40x40 Icon + Flyout Menu on Hover --}}
+            <div
+              class="relative flex items-center justify-center w-full my-0.5"
+              @mouseenter="onFlyoutEnter('{{ item.id }}')"
+              @mouseleave="onFlyoutLeave()"
+            >
+              <a
+                href="{{ item.route || (hasChildren ? item.children[0].route : '#') }}"
+                @click="closeFlyout()"
+                class="w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-150 group cursor-pointer {{ (isActive || hasActiveChild) ? 'bg-slate-900 text-white shadow-xs font-semibold' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100/80' }}"
+                title="{{ item.name }}"
+              >
+                <span class="shrink-0 transition-transform duration-150 group-hover:scale-110">
+                  @if(item.icon && item.icon.startsWith('ti '))
+                    <i class="{{ item.icon }} text-lg"></i>
+                  @else
+                    <i class="ti ti-circle text-xs"></i>
+                  @end
+                </span>
+              </a>
+
+              {{-- Floating Flyout Menu on Hover in Collapsed Mode --}}
+              <div
+                x-show="activeFlyout === '{{ item.id }}'"
+                x-transition:enter="transition ease-out duration-150"
+                x-transition:enter-start="opacity-0 scale-95 translate-x-1"
+                x-transition:enter-end="opacity-100 scale-100 translate-x-0"
+                x-transition:leave="transition ease-in duration-100"
+                x-transition:leave-start="opacity-100 scale-100 translate-x-0"
+                x-transition:leave-end="opacity-0 scale-95 translate-x-1"
+                @mouseenter="onFlyoutMenuEnter()"
+                @mouseleave="onFlyoutLeave()"
+                class="fixed left-[78px] pl-3 flex flex-col z-50"
+                style="display: none;"
+              >
+                <div class="bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-slate-200/90 py-2.5 px-2 min-w-[220px]">
+                  <a
+                    href="{{ item.route || '#' }}"
+                    @click="closeFlyout()"
+                    class="px-3 py-2 font-bold text-xs text-slate-900 hover:bg-slate-100 rounded-xl flex items-center justify-between border-b border-slate-100 mb-1 transition-colors"
+                  >
+                    <span>{{ item.name }}</span>
+                    <i class="ti ti-chevron-right text-xs text-slate-400"></i>
+                  </a>
+
+                  @if(hasChildren)
+                    <div class="space-y-0.5">
+                      @each(sub in item.children)
+                        @let(isSubActive = sub.route && request.url() === sub.route)
+                        <a
+                          href="{{ sub.route }}"
+                          @click="closeFlyout()"
+                          class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-colors {{ isSubActive ? 'bg-slate-900 text-white font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' }}"
+                        >
+                          @if(sub.icon && sub.icon.startsWith('ti '))
+                            <i class="{{ sub.icon }} text-xs"></i>
+                          @else
+                            <span class="w-1.5 h-1.5 rounded-full bg-slate-300 shrink-0"></span>
+                          @end
+                          <span class="truncate">{{ sub.name }}</span>
+                        </a>
+                      @end
+                    </div>
+                  @end
+                </div>
+              </div>
+            </div>
+          </template>
+        @end
+      </div>
     </div>
   </div>
+
+  <!-- Sidebar Footer with SEZKON Branding -->
+  <footer class="p-3 border-t border-slate-100 bg-slate-50/70 flex flex-col gap-1 shrink-0">
+    <template x-if="!isCollapsed">
+      <div>
+        <div class="flex items-center justify-between">
+          <span class="text-[9px] font-bold text-slate-400 uppercase tracking-wider font-mono">POWERED BY</span>
+          <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0 inline-block shadow-[0_0_6px_rgba(16,185,129,0.8)] animate-pulse" title="Sistem Aktif"></span>
+        </div>
+        <a
+          class="text-sm font-black tracking-[0.08em] text-slate-900 flex items-center gap-1 group font-sans transition-colors cursor-pointer focus:outline-none mt-0.5"
+          aria-label="SEZKON Ana Sayfa"
+          href="https://sezkon.com"
+          target="_blank"
+        >
+          <span class="group-hover:text-blue-600 transition-colors duration-300 font-extrabold text-slate-800">SEZKON</span>
+          <span class="w-2 h-2 rounded-full bg-blue-600 inline-block shadow-[0_0_8px_rgba(37,99,235,0.6)] group-hover:scale-125 transition-transform duration-300"></span>
+          <span class="text-[10px] font-medium text-slate-400 ml-auto group-hover:text-blue-600 transition-colors">Software</span>
+        </a>
+      </div>
+    </template>
+
+    <template x-if="isCollapsed">
+      <a
+        href="https://sezkon.com"
+        target="_blank"
+        class="flex flex-col items-center py-1 group cursor-pointer focus:outline-none"
+        title="Powered by SEZKON"
+        aria-label="SEZKON Ana Sayfa"
+      >
+        <span class="text-[10px] font-black text-slate-800 group-hover:text-blue-600 transition-colors">S</span>
+        <span class="w-1.5 h-1.5 rounded-full bg-blue-600 shadow-[0_0_6px_rgba(37,99,235,0.6)] mt-0.5 group-hover:scale-125 transition-transform"></span>
+      </a>
+    </template>
+  </footer>
 </aside>
+
+<!-- Mobile Drawer Sidebar (When screen < lg) -->
+<div
+  x-show="isMobileOpen"
+  x-transition:enter="transition-opacity ease-linear duration-200"
+  x-transition:enter-start="opacity-0"
+  x-transition:enter-end="opacity-100"
+  x-transition:leave="transition-opacity ease-linear duration-200"
+  x-transition:leave-start="opacity-100"
+  x-transition:leave-end="opacity-0"
+  class="fixed inset-0 z-50 lg:hidden overflow-hidden"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Mobil Menü"
+  style="display: none;"
+>
+  <!-- Backdrop -->
+  <div
+    class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
+    @click="isMobileOpen = false"
+    aria-hidden="true"
+  ></div>
+
+  <div class="fixed inset-y-0 left-0 max-w-full flex">
+    <div
+      x-show="isMobileOpen"
+      x-transition:enter="transform transition ease-in-out duration-300"
+      x-transition:enter-start="-translate-x-full"
+      x-transition:enter-end="translate-x-0"
+      x-transition:leave="transform transition ease-in-out duration-300"
+      x-transition:leave-start="translate-x-0"
+      x-transition:leave-end="-translate-x-full"
+      class="w-80 bg-white shadow-2xl flex flex-col justify-between border-r border-slate-200"
+    >
+      <!-- Mobile Brand Header -->
+      <header class="h-16 border-b border-slate-100 flex items-center px-5 justify-between">
+        <a href="/" @click="isMobileOpen = false" class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-md">
+            <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 2L3 7V17L12 22L21 17V7L12 2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M12 6L7 9V15L12 18L17 15V9L12 6Z" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+              <circle cx="12" cy="12" r="2" fill="currentColor"/>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-sm font-extrabold text-slate-900">ATLAS</span>
+              <span class="text-[9px] font-extrabold bg-slate-900 text-white px-1.5 py-0.5 rounded font-mono">OS</span>
+            </div>
+            <span class="text-[10px] text-slate-400 font-semibold tracking-widest uppercase block -mt-0.5 font-mono">ENTERPRISE ERP</span>
+          </div>
+        </a>
+
+        <button
+          type="button"
+          @click="isMobileOpen = false"
+          class="p-2 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer focus:outline-none"
+          aria-label="Menüyü Kapat"
+        >
+          <i class="ti ti-x text-lg"></i>
+        </button>
+      </header>
+
+      <!-- Mobile Navigation -->
+      <nav class="flex-1 overflow-y-auto p-3.5 space-y-4">
+        <div>
+          <div class="px-3 mb-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider font-mono">
+            MODÜLLER
+          </div>
+
+          <div class="space-y-1">
+            @each(item in sidebarMenus)
+              @let(isActive = item.route && (item.route === '/' ? request.url() === '/' : request.url().startsWith(item.route) && item.route !== '/'))
+              @let(hasChildren = item.children && item.children.length > 0)
+              @let(hasActiveChild = hasChildren && item.children.some(c => c.route === request.url()))
+
+              @if(!hasChildren)
+                <a
+                  href="{{ item.route || '#' }}"
+                  @click="isMobileOpen = false"
+                  class="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs transition-colors {{ isActive ? 'bg-slate-900 text-white font-semibold shadow-xs' : 'text-slate-700 hover:bg-slate-100' }}"
+                >
+                  <div class="flex items-center gap-2.5 truncate">
+                    @if(item.icon && item.icon.startsWith('ti '))
+                      <i class="{{ item.icon }} text-base"></i>
+                    @else
+                      <i class="ti ti-circle text-xs"></i>
+                    @end
+                    <span class="truncate">{{ item.name }}</span>
+                  </div>
+                </a>
+              @else
+                <div x-data="{ open: {{ isActive || hasActiveChild ? 'true' : 'false' }} }">
+                  <button
+                    type="button"
+                    @click="open = !open"
+                    class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer focus:outline-none {{ (isActive || hasActiveChild) ? 'bg-slate-100 font-semibold text-slate-900' : '' }}"
+                  >
+                    <div class="flex items-center gap-2.5 truncate">
+                      @if(item.icon && item.icon.startsWith('ti '))
+                        <i class="{{ item.icon }} text-base"></i>
+                      @else
+                        <i class="ti ti-circle text-xs"></i>
+                      @end
+                      <span class="truncate">{{ item.name }}</span>
+                    </div>
+                    <i class="ti ti-chevron-down text-xs text-slate-400 transition-transform duration-200" :class="open ? 'rotate-180' : ''"></i>
+                  </button>
+
+                  <div x-show="open" class="pl-4 pr-1 py-1 space-y-0.5 border-l border-slate-200 ml-5 my-1">
+                    @each(sub in item.children)
+                      @let(isSubActive = sub.route && request.url() === sub.route)
+                      <a
+                        href="{{ sub.route }}"
+                        @click="isMobileOpen = false"
+                        class="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs transition-colors {{ isSubActive ? 'text-slate-900 font-bold bg-slate-100' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70' }}"
+                      >
+                        @if(sub.icon && sub.icon.startsWith('ti '))
+                          <i class="{{ sub.icon }} text-xs text-slate-400"></i>
+                        @else
+                          <span class="w-1.5 h-1.5 rounded-full bg-slate-300 shrink-0"></span>
+                        @end
+                        <span class="truncate">{{ sub.name }}</span>
+                      </a>
+                    @end
+                  </div>
+                </div>
+              @end
+            @end
+          </div>
+        </div>
+      </nav>
+
+      <!-- Mobile Footer -->
+      <footer class="p-3.5 border-t border-slate-100 bg-slate-50 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between pt-1">
+          <span class="text-[9px] font-bold text-slate-400 font-mono tracking-wider">POWERED BY</span>
+          <a class="text-xs font-black tracking-[0.08em] text-slate-900 flex items-center gap-1 group font-sans" href="https://sezkon.com" target="_blank">
+            <span class="group-hover:text-blue-600 transition-colors duration-300">SEZKON</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-blue-600 inline-block shadow-[0_0_6px_rgba(37,99,235,0.6)]"></span>
+          </a>
+        </div>
+      </footer>
+    </div>
+  </div>
+</div>
