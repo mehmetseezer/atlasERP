@@ -12,10 +12,10 @@ import type { AddonDescriptor } from './types.ts'
 export class AddonResolver {
   /**
    * Resolve load order via topological sort.
-   * Only active addons are included in the result.
+   * By default resolves ALL discovered addons so views and routes can be mounted.
    * Throws on circular or missing dependencies.
    */
-  resolve(descriptors: AddonDescriptor[]): AddonDescriptor[] {
+  resolve(descriptors: AddonDescriptor[], onlyActive = false): AddonDescriptor[] {
     const addonMap = new Map(
       descriptors.map((d) => [d.manifest.slug, d])
     )
@@ -52,9 +52,8 @@ export class AddonResolver {
     }
 
     // Sort by sequence before resolving for deterministic order
-    const sorted = [...descriptors]
-      .filter((d) => d.manifest.active)
-      .sort((a, b) => (a.manifest.sequence ?? 100) - (b.manifest.sequence ?? 100))
+    const list = onlyActive ? descriptors.filter((d) => d.manifest.active) : descriptors
+    const sorted = [...list].sort((a, b) => (a.manifest.sequence ?? 100) - (b.manifest.sequence ?? 100))
 
     for (const descriptor of sorted) {
       visit(descriptor.manifest.slug)

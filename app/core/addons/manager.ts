@@ -68,8 +68,8 @@ export class AddonManager {
       this.allDescriptors.map((d) => d.manifest)
     )
 
-    // ── Phase 3: Dependency Resolution ──────────────────────────────────
-    const resolved = this.resolver.resolve(this.allDescriptors)
+    // ── Phase 3: Dependency Resolution (Resolves all discovered addons) ─
+    const resolved = this.resolver.resolve(this.allDescriptors, false)
     console.log(`[atlas] 🔗 Load order: ${resolved.map((d) => d.manifest.slug).join(' → ')}`)
 
     // ── Phase 4: Register ───────────────────────────────────────────────
@@ -87,39 +87,41 @@ export class AddonManager {
     for (const loaded of loadedAddons) {
       const descriptor = loaded.descriptor
 
-      // Mount Edge view disk
+      // Mount Edge view disk for all discovered addons
       this.viewManager.mountAddonDisk(descriptor)
 
-      // Load menu definitions
-      await this.menus.loadFromAddon(descriptor)
-
-      // Load settings definitions
-      await this.settings.loadFromAddon(descriptor)
-
-      // Queue route definitions (registered later in preload phase)
+      // Queue route definitions for all discovered addons (guarded at runtime by AddonGuardMiddleware)
       this.routeLoader.queueRoutes(descriptor)
 
-      // Register in the addon registry
-      this.registry.register(descriptor)
+      // Only active addons populate menus, settings, and registry
+      if (descriptor.manifest.active) {
+        await this.menus.loadFromAddon(descriptor)
+        await this.settings.loadFromAddon(descriptor)
+        this.registry.register(descriptor)
+      }
     }
 
-    // ── Phase 6: Boot ───────────────────────────────────────────────────
+    // ── Phase 6: Boot (only active addons) ──────────────────────────────
     for (const loaded of loadedAddons) {
-      await this.loader.boot(loaded)
-      await this.events.emit('addon:booted', loaded.descriptor)
+      if (loaded.descriptor.manifest.active) {
+        await this.loader.boot(loaded)
+        await this.events.emit('addon:booted', loaded.descriptor)
+      }
     }
 
-    // ── Phase 7: Ready ──────────────────────────────────────────────────
+    // ── Phase 7: Ready (only active addons) ─────────────────────────────
     for (const loaded of loadedAddons) {
-      await this.loader.ready(loaded)
-      await this.events.emit('addon:ready', loaded.descriptor)
+      if (loaded.descriptor.manifest.active) {
+        await this.loader.ready(loaded)
+        await this.events.emit('addon:ready', loaded.descriptor)
+      }
     }
 
     // ── Share globals with Edge ─────────────────────────────────────────
     this.shareGlobals()
 
     console.log(
-      `[atlas] ✅ ${this.registry.size} addon(s) loaded successfully`
+      `[atlas] ✅ ${this.registry.size} addon(s) active & loaded`
     )
   }
 
@@ -208,9 +210,10 @@ export class AddonManager {
   /**
    * Activate an addon:
    * 1. Call activate(ctx) lifecycle hook on addon.ts (provides ctx.runMigrations helper)
-   * 2. Update manifest.json on disk to active: true
-   * 3. Refresh menus, settings, and registry
-   * 4. Emit event
+   * 2. Boot and ready hooks
+   * 3. Update manifest.json on disk to active: true
+   * 4. Refresh menus, settings, and registry
+   * 5. Emit event
    */
   async activateAddon(slug: string): Promise<{ success: boolean; message: string; migrations: string[] }> {
     const descriptor = this.allDescriptors.find((d) => d.manifest.slug === slug)
@@ -228,15 +231,22 @@ export class AddonManager {
         return migs
       })
 
-      // 2. Update manifest.json on disk
+      // 2. Run boot and ready hooks
+      const loaded = this.loader.getLoaded().find((l) => l.descriptor.manifest.slug === slug)
+      if (loaded) {
+        await this.loader.boot(loaded)
+        await this.loader.ready(loaded)
+      }
+
+      // 3. Update manifest.json on disk
       descriptor.manifest.active = true
       const manifestPath = path.join(descriptor.path, 'manifest.json')
       await fs.writeFile(manifestPath, JSON.stringify(descriptor.manifest, null, 2), 'utf-8')
 
-      // 3. Rebuild in-memory menus and settings
+      // 4. Rebuild in-memory menus and settings
       await this.refreshActiveAddons()
 
-      // 4. Emit event
+      // 5. Emit event
       await this.events.emit('addon:activated', descriptor)
 
       return {
