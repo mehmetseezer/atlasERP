@@ -9,7 +9,11 @@ export default class AppsController {
    */
   async index({ view }: HttpContext) {
     const addonManager = (await app.container.make('addon.manager')) as AddonManager
-    const allAddons = addonManager.getAllDescriptors()
+    const allAddons = addonManager.getAllDescriptors().map((d) => ({
+      ...d,
+      hasActiveDependents: addonManager.getActiveDependents(d.manifest.slug).length > 0,
+      activeDependents: addonManager.getActiveDependents(d.manifest.slug),
+    }))
 
     return view.render('base::apps', { allAddons })
   }

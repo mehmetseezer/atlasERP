@@ -1,5 +1,6 @@
 import { BaseSeeder } from '@adonisjs/lucid/seeders'
 import { DateTime } from 'luxon'
+import User from '../../app/models/user.ts'
 import Contact from '../../addons/contacts/models/contact.ts'
 import ProductCategory from '../../addons/product/models/product_category.ts'
 import ProductTemplate from '../../addons/product/models/product_template.ts'
@@ -7,9 +8,21 @@ import StockLocation from '../../addons/stock/models/stock_location.ts'
 import StockMove from '../../addons/stock/models/stock_move.ts'
 import SalesOrder from '../../addons/sales/models/sales_order.ts'
 import SalesOrderLine from '../../addons/sales/models/sales_order_line.ts'
+import PurchaseOrder from '../../addons/purchase/models/purchase_order.ts'
+import PurchaseOrderLine from '../../addons/purchase/models/purchase_order_line.ts'
 
 export default class extends BaseSeeder {
   async run() {
+    // 0. Default Admin User
+    const userCount = await User.query().count('* as total')
+    if (Number(userCount[0].$extras.total) === 0) {
+      await User.create({
+        fullName: 'Admin User',
+        email: 'admin@atlas.dev',
+        password: 'password123',
+      })
+    }
+
     // 1. Stock Locations
     await StockLocation.firstOrCreate(
       { id: 1 },
@@ -98,6 +111,9 @@ export default class extends BaseSeeder {
         barcode: '869012345601',
         description: '32 Giriş / 16 Çıkış Modbus TCP destekli endüstriyel kontrol ünitesi.',
         status: 'active',
+        canBeSold: true,
+        canBePurchased: true,
+        type: 'storable',
       })
 
       const p2 = await ProductTemplate.create({
@@ -109,6 +125,9 @@ export default class extends BaseSeeder {
         barcode: '869012345602',
         description: 'IP67 korumalı, milimetrik hassasiyetli mesafe ve konum sensörü.',
         status: 'active',
+        canBeSold: true,
+        canBePurchased: true,
+        type: 'storable',
       })
 
       const p3 = await ProductTemplate.create({
@@ -120,6 +139,9 @@ export default class extends BaseSeeder {
         barcode: '869012345603',
         description: 'Sınırsız tag ve 10 eşzamanlı istemci destekli SCADA lisansı.',
         status: 'active',
+        canBeSold: true,
+        canBePurchased: false,
+        type: 'service',
       })
 
       // Initial Stock movements into Main Warehouse
@@ -189,6 +211,28 @@ export default class extends BaseSeeder {
             subtotal: p2.price,
           },
         ])
+      }
+
+      // 6. Initial Demo Purchase Order
+      const ayse = await Contact.findBy('name', 'Ayşe Demir')
+      if (ayse) {
+        const pOrder = await PurchaseOrder.create({
+          ref: 'PO-2026-0001',
+          supplierId: ayse.id,
+          orderDate: '2026-08-28',
+          status: 'draft',
+          totalAmount: 32000,
+          notes: 'İlk hammadde tedarik taslağı.',
+        })
+
+        await PurchaseOrderLine.create({
+          purchaseOrderId: pOrder.id,
+          productId: p1.id,
+          productName: p1.name,
+          qty: 2,
+          unitPrice: p1.cost,
+          subtotal: 2 * p1.cost,
+        })
       }
     }
   }

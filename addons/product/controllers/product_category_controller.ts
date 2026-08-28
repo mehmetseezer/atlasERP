@@ -1,5 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import ProductCategory from '../models/product_category.ts'
+import audit from '../../../app/core/audit/audit_service.ts'
 
 export default class ProductCategoryController {
   /**
@@ -34,7 +35,7 @@ export default class ProductCategoryController {
   }
 
   /**
-   * Yeni kategori kaydet
+   * Yeni kategori kaydet + Audit Log
    */
   async store({ request, response, session }: HttpContext) {
     const name = request.input('name', '').trim()
@@ -50,7 +51,16 @@ export default class ProductCategoryController {
       sequence,
     })
 
-    session.flash('success', `${category.name} kategorisi oluşturuldu.`)
+    // 📜 Çekirdek Loglama
+    await audit.log({
+      module: 'product',
+      action: 'Kategori Eklendi',
+      summary: `"${category.name}" ürün kategorisi oluşturuldu.`,
+      entityType: 'category',
+      entityId: category.id,
+    })
+
+    session.flash('success', `"${category.name}" kategorisi oluşturuldu.`)
     return response.redirect('/product/categories')
   }
 
@@ -76,7 +86,7 @@ export default class ProductCategoryController {
   }
 
   /**
-   * Kategori güncelle
+   * Kategori güncelle + Audit Log
    */
   async update({ request, params, response, session }: HttpContext) {
     const category = await ProductCategory.find(params.id)
@@ -98,12 +108,21 @@ export default class ProductCategoryController {
     category.sequence = sequence
     await category.save()
 
-    session.flash('success', `${category.name} kategorisi güncellendi.`)
+    // 📜 Çekirdek Loglama
+    await audit.log({
+      module: 'product',
+      action: 'Kategori Güncellendi',
+      summary: `"${category.name}" ürün kategorisi güncellendi.`,
+      entityType: 'category',
+      entityId: category.id,
+    })
+
+    session.flash('success', `"${category.name}" kategorisi güncellendi.`)
     return response.redirect('/product/categories')
   }
 
   /**
-   * Kategori sil
+   * Kategori sil + Audit Log
    */
   async destroy({ params, response, session }: HttpContext) {
     const category = await ProductCategory.query().where('id', params.id).preload('products').first()
@@ -121,7 +140,16 @@ export default class ProductCategoryController {
     const name = category.name
     await category.delete()
 
-    session.flash('success', `${name} kategorisi silindi.`)
+    // 📜 Çekirdek Loglama
+    await audit.log({
+      module: 'product',
+      action: 'Kategori Silindi',
+      summary: `"${name}" ürün kategorisi silindi.`,
+      entityType: 'category',
+      entityId: Number(params.id),
+    })
+
+    session.flash('success', `"${name}" kategorisi silindi.`)
     return response.redirect('/product/categories')
   }
 }

@@ -102,16 +102,27 @@
           @if(addon.manifest.slug === 'base')
             <span class="text-[10px] font-mono font-bold text-slate-400 px-2.5 py-1 bg-slate-50 border border-slate-200/80 rounded-lg">Kilitli</span>
           @elseif(addon.manifest.active)
-            <form action="/apps/{{ addon.manifest.slug }}/deactivate" method="POST" onsubmit="return confirm('Bu modülü pasife almak istediğinize emin misiniz?');" class="inline">
-              <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-              @!component('atlas::components/button', {
-                text: 'Pasife Al',
-                type: 'submit',
-                variant: 'danger',
-                size: 'xs',
-                icon: 'ti ti-power'
-              })
-            </form>
+            @if(addon.hasActiveDependents)
+              <button
+                type="button"
+                disabled
+                title="Bu modüle bağımlı aktif modüller olduğu için pasife alınamaz"
+                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-slate-100 border border-slate-200 text-slate-400 cursor-not-allowed"
+              >
+                <i class="ti ti-lock text-[10px]"></i> Kilitli
+              </button>
+            @else
+              <form action="/apps/{{ addon.manifest.slug }}/deactivate" method="POST" onsubmit="return confirm('Bu modülü pasife almak istediğinize emin misiniz?');" class="inline">
+                <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+                @!component('atlas::components/button', {
+                  text: 'Pasife Al',
+                  type: 'submit',
+                  variant: 'danger',
+                  size: 'xs',
+                  icon: 'ti ti-power'
+                })
+              </form>
+            @end
           @else
             <form action="/apps/{{ addon.manifest.slug }}/activate" method="POST" class="inline">
               <input type="hidden" name="_csrf" value="{{ csrfToken }}">
