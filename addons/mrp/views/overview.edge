@@ -1,0 +1,180 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Üretim & Fabrika Panosu',
+  subtitle: 'Ürün reçeteleri (BoM), üretim emirleri, hammadde sarfiyatı ve mamul üretim süreçleri'
+})
+  @slot('actions')
+    @!component('atlas::components/button', {
+      text: 'Yeni Üretim Emri',
+      href: '/mrp/orders/create',
+      icon: 'ti ti-plus',
+      variant: 'primary',
+      size: 'sm'
+    })
+    @!component('atlas::components/button', {
+      text: 'Yeni Reçete (BoM)',
+      href: '/mrp/boms/create',
+      icon: 'ti ti-clipboard-plus',
+      variant: 'outline',
+      size: 'sm'
+    })
+  @end
+@end
+
+<div class="space-y-8 pb-12">
+  {{-- ── 1. KPI Kartları ─────────────────────────────────────────────────────── --}}
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+    @!component('atlas::components/stat_card', {
+      title: 'Toplam Üretim Emri',
+      value: stats.totalMo + ' Emir',
+      icon: 'ti ti-building-factory-2',
+      trend: 'Tüm Kayıtlar',
+      trendType: 'neutral'
+    })
+
+    @!component('atlas::components/stat_card', {
+      title: 'Aktif / Hazır Emirler',
+      value: stats.activeMo + ' Bekliyor',
+      icon: 'ti ti-clock',
+      trend: 'Üretime Alınacak',
+      trendType: stats.activeMo > 0 ? 'up' : 'neutral'
+    })
+
+    @!component('atlas::components/stat_card', {
+      title: 'Tamamlanan Üretimler',
+      value: stats.doneMo + ' Başarılı',
+      icon: 'ti ti-circle-check',
+      trend: 'Depoya Girdi',
+      trendType: 'up'
+    })
+
+    @!component('atlas::components/stat_card', {
+      title: 'Aktif Ürün Reçetesi',
+      value: stats.totalBom + ' Reçete',
+      icon: 'ti ti-clipboard-list',
+      trend: 'BoM Tanımları',
+      trendType: 'neutral'
+    })
+  </div>
+
+  {{-- ── 2. Hızlı Kartlar ────────────────────────────────────────────────────── --}}
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+    {{-- Üretim Emirleri --}}
+    <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs hover:border-violet-300 hover:shadow-xs transition-all flex flex-col justify-between group">
+      <div>
+        <div class="flex items-center justify-between mb-3.5">
+          <span class="w-11 h-11 rounded-xl bg-violet-50 text-violet-600 border border-violet-200/80 flex items-center justify-center text-xl shadow-2xs group-hover:scale-105 transition-transform">
+            <i class="ti ti-building-factory-2"></i>
+          </span>
+          <span class="text-[11px] font-bold text-violet-700 bg-violet-50 px-2.5 py-1 rounded-lg border border-violet-200/60 font-mono">
+            İş Emirleri
+          </span>
+        </div>
+        <h3 class="text-base font-bold text-slate-900 group-hover:text-violet-700 transition-colors">Üretim & Montaj Emirleri</h3>
+        <p class="text-xs text-slate-500 mt-1 leading-relaxed">Depodaki hammaddeleri sarf ederek mamul üretimi gerçekleştiren üretim iş emirleri</p>
+      </div>
+      <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between">
+        <a href="/mrp/orders" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900 hover:text-violet-700 transition-colors">
+          Tüm Üretim Emirleri <i class="ti ti-arrow-right text-[11px]"></i>
+        </a>
+        <a href="/mrp/orders/create" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition-colors cursor-pointer shadow-2xs">
+          + Yeni Emir Aç
+        </a>
+      </div>
+    </div>
+
+    {{-- Ürün Reçeteleri --}}
+    <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs hover:border-sky-300 hover:shadow-xs transition-all flex flex-col justify-between group">
+      <div>
+        <div class="flex items-center justify-between mb-3.5">
+          <span class="w-11 h-11 rounded-xl bg-sky-50 text-sky-600 border border-sky-200/80 flex items-center justify-center text-xl shadow-2xs group-hover:scale-105 transition-transform">
+            <i class="ti ti-clipboard-list"></i>
+          </span>
+          <span class="text-[11px] font-bold text-sky-700 bg-sky-50 px-2.5 py-1 rounded-lg border border-sky-200/60 font-mono">
+            Reçeteler (BoM)
+          </span>
+        </div>
+        <h3 class="text-base font-bold text-slate-900 group-hover:text-sky-700 transition-colors">Ürün Reçeteleri (Bill of Materials)</h3>
+        <p class="text-xs text-slate-500 mt-1 leading-relaxed">1 adet mamul üretmek için gereken hammadde ve yarı mamul bileşen listeleri</p>
+      </div>
+      <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between">
+        <a href="/mrp/boms" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900 hover:text-sky-700 transition-colors">
+          Tüm Reçeteleri Görüntüle <i class="ti ti-arrow-right text-[11px]"></i>
+        </a>
+        <a href="/mrp/boms/create" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition-colors cursor-pointer shadow-2xs">
+          + Yeni Reçete
+        </a>
+      </div>
+    </div>
+  </div>
+
+  {{-- ── 3. Son Üretim Emirleri & Kayıtlı Reçeteler ───────────────────────────── --}}
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    {{-- Sol: Son Üretim Emirleri --}}
+    @component('atlas::components/card', {
+      title: 'Son Üretim Emirleri',
+      subtitle: 'En son açılan veya tamamlanan iş emirleri'
+    })
+      @if(recentMos && recentMos.length)
+        <div class="divide-y divide-slate-100 text-xs">
+          @each(mo in recentMos)
+            <div class="py-3 flex items-center justify-between hover:bg-slate-50/60 rounded-xl px-2.5 transition-colors">
+              <div>
+                <a href="/mrp/orders/{{ mo.id }}" class="font-bold text-slate-900 hover:text-violet-600 transition-colors block text-xs">
+                  {{ mo.ref }} — {{ mo.product ? mo.product.name : 'Ürün' }}
+                </a>
+                <span class="text-[11px] text-slate-400 font-mono flex items-center gap-1 mt-0.5">
+                  Hedef: <strong class="text-slate-700">{{ mo.productQty }} adet</strong> • {{ mo.orderDate }}
+                </span>
+              </div>
+              <div>
+                @if(mo.status === 'done')
+                  @!component('atlas::components/badge', { text: 'Tamamlandı', variant: 'emerald', dot: true, size: 'xs' })
+                @elseif(mo.status === 'confirmed')
+                  @!component('atlas::components/badge', { text: 'Hazır', variant: 'indigo', size: 'xs' })
+                @elseif(mo.status === 'draft')
+                  @!component('atlas::components/badge', { text: 'Taslak', variant: 'neutral', size: 'xs' })
+                @elseif(mo.status === 'cancelled')
+                  @!component('atlas::components/badge', { text: 'İptal', variant: 'rose', size: 'xs' })
+                @end
+              </div>
+            </div>
+          @end
+        </div>
+      @else
+        <p class="text-xs text-slate-400 italic py-6 text-center">Henüz bir üretim emri açılmamış.</p>
+      @end
+    @end
+
+    {{-- Sağ: Tanımlı Reçeteler --}}
+    @component('atlas::components/card', {
+      title: 'Tanımlı Ürün Reçeteleri (BoM)',
+      subtitle: 'Sistemde kayıtlı hammadde ağaçları'
+    })
+      @if(boms && boms.length)
+        <div class="divide-y divide-slate-100 text-xs">
+          @each(bom in boms)
+            <div class="py-3 flex items-center justify-between hover:bg-slate-50/60 rounded-xl px-2.5 transition-colors">
+              <div>
+                <span class="font-bold text-slate-900 block text-xs">{{ bom.name }}</span>
+                <span class="text-[11px] text-slate-400 font-mono flex items-center gap-1 mt-0.5">
+                  <span class="font-bold text-slate-700">{{ bom.code }}</span> • Mamul: {{ bom.product ? bom.product.name : '—' }}
+                </span>
+              </div>
+              <div class="text-right">
+                <span class="font-mono text-xs font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+                  {{ bom.lines ? bom.lines.length : 0 }} Bileşen
+                </span>
+              </div>
+            </div>
+          @end
+        </div>
+      @else
+        <p class="text-xs text-slate-400 italic py-6 text-center">Henüz tanımlanmış bir reçete bulunmuyor.</p>
+      @end
+    @end
+  </div>
+</div>
+
+@end

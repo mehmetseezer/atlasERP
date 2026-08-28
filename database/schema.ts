@@ -36,6 +36,46 @@ export class AuditLogSchema extends BaseModel {
   declare userId: number | null
 }
 
+export class BomLineSchema extends BaseModel {
+  static $columns = ['bomId', 'createdAt', 'id', 'productId', 'productName', 'qty', 'updatedAt'] as const
+  $columns = BomLineSchema.$columns
+  @column()
+  declare bomId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare productId: number
+  @column()
+  declare productName: string
+  @column()
+  declare qty: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class BomSchema extends BaseModel {
+  static $columns = ['code', 'createdAt', 'id', 'name', 'notes', 'productId', 'productQty', 'updatedAt'] as const
+  $columns = BomSchema.$columns
+  @column()
+  declare code: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare name: string
+  @column()
+  declare notes: string | null
+  @column()
+  declare productId: number
+  @column()
+  declare productQty: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class ContactSchema extends BaseModel {
   static $columns = ['address', 'city', 'company', 'createdAt', 'email', 'id', 'isCustomer', 'isSupplier', 'name', 'notes', 'phone', 'tags', 'taxId', 'type', 'updatedAt', 'website'] as const
   $columns = ContactSchema.$columns
@@ -158,6 +198,52 @@ export class InvoiceSchema extends BaseModel {
   declare type: string
   @column()
   declare untaxedAmount: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class ManufacturingOrderLineSchema extends BaseModel {
+  static $columns = ['consumedQty', 'createdAt', 'id', 'moId', 'plannedQty', 'productId', 'productName', 'updatedAt'] as const
+  $columns = ManufacturingOrderLineSchema.$columns
+  @column()
+  declare consumedQty: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare moId: number
+  @column()
+  declare plannedQty: number
+  @column()
+  declare productId: number
+  @column()
+  declare productName: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class ManufacturingOrderSchema extends BaseModel {
+  static $columns = ['bomId', 'createdAt', 'id', 'notes', 'orderDate', 'productId', 'productQty', 'ref', 'status', 'updatedAt'] as const
+  $columns = ManufacturingOrderSchema.$columns
+  @column()
+  declare bomId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare notes: string | null
+  @column()
+  declare orderDate: string
+  @column()
+  declare productId: number
+  @column()
+  declare productQty: number
+  @column()
+  declare ref: string
+  @column()
+  declare status: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }

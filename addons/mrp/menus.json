@@ -1,0 +1,32 @@
+[
+  {
+    "id": "mrp",
+    "name": "Üretim & MRP",
+    "icon": "ti ti-assembly",
+    "route": "/mrp",
+    "sequence": 35,
+    "children": [
+      {
+        "id": "mrp_overview",
+        "name": "Üretim Panosu",
+        "icon": "ti ti-layout-dashboard",
+        "route": "/mrp",
+        "sequence": 10
+      },
+      {
+        "id": "mrp_orders",
+        "name": "Üretim Emirleri",
+        "icon": "ti ti-building-factory-2",
+        "route": "/mrp/orders",
+        "sequence": 20
+      },
+      {
+        "id": "mrp_boms",
+        "name": "Ürün Reçeteleri (BoM)",
+        "icon": "ti ti-clipboard-list",
+        "route": "/mrp/boms",
+        "sequence": 30
+      }
+    ]
+  }
+]

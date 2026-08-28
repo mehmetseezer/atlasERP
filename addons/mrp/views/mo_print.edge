@@ -1,0 +1,109 @@
+@component('layouts/print', { title: order.ref + ' — Üretim & İş Emri Formu' })
+
+  {{-- ── 1. Üst Şirket Anteti & Belge Türü ───────────────────────────────────── --}}
+  <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center pb-8 border-b-2 border-slate-900 gap-6">
+    <div class="space-y-1.5">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center font-black text-xl font-mono">
+          A
+        </div>
+        <div>
+          <h1 class="text-xl font-black tracking-tight text-slate-900">Atlas Teknoloji A.Ş.</h1>
+          <p class="text-[11px] font-mono text-slate-500">Üretim & Fabrika Operasyonları Yönetimi</p>
+        </div>
+      </div>
+      <div class="text-[11px] text-slate-600 leading-relaxed pt-1">
+        <p>Büyükdere Cad. No:192 Levent, Beşiktaş / İstanbul</p>
+        <p class="font-mono">Tel: +90 (212) 555 0100 • E-posta: uretim@atlas.dev • www.atlas.dev</p>
+      </div>
+    </div>
+
+    <div class="text-left sm:text-right space-y-1">
+      <span class="inline-block font-mono text-[11px] font-bold uppercase tracking-wider bg-violet-600 text-white px-3 py-1 rounded-lg">
+        FABRİKA İŞ EMRİ / ÜRETİM FORMU
+      </span>
+      <h2 class="text-2xl font-black font-mono text-slate-900 tracking-tight">{{ order.ref }}</h2>
+      <p class="text-xs font-mono text-slate-500">Emir Tarihi: <strong class="text-slate-800">{{ order.orderDate }}</strong></p>
+      <p class="text-xs font-mono text-slate-500">Durum: <strong class="text-slate-800 font-bold uppercase">{{ order.status }}</strong></p>
+    </div>
+  </div>
+
+  {{-- ── 2. Üretim Parametreleri Bloğu ───────────────────────────────────────── --}}
+  <div class="py-6 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs">
+    <div class="space-y-1">
+      <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono block">
+        ÜRETİLECEK NİHAİ MAMUL:
+      </span>
+      <h3 class="text-base font-black text-slate-900">{{ order.product ? order.product.name : '—' }}</h3>
+      <p class="text-slate-600 font-mono">Stok Kodu: {{ order.product ? order.product.internalRef || '—' : '—' }}</p>
+      <p class="text-slate-600 font-mono">Kullanılan Reçete: <strong class="text-violet-700">{{ order.bom ? order.bom.name + ' (' + order.bom.code + ')' : 'Reçetesiz' }}</strong></p>
+    </div>
+
+    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/80 space-y-1.5 font-mono text-[11px] self-start">
+      <div class="flex justify-between">
+        <span class="text-slate-500">Hedef Üretim Miktarı:</span>
+        <span class="font-black text-base text-violet-700">{{ order.productQty }} ADET</span>
+      </div>
+      <div class="flex justify-between">
+        <span class="text-slate-500">Hedef Depo:</span>
+        <span class="font-bold text-slate-800">Ana Depo (Merkez)</span>
+      </div>
+      <div class="flex justify-between">
+        <span class="text-slate-500">Üretim Hattı / İstasyon:</span>
+        <span class="font-bold text-slate-800">Ana Montaj Hattı #1</span>
+      </div>
+    </div>
+  </div>
+
+  {{-- ── 3. Sarf Edilecek Hammaddeler Listesi ────────────────────────────────── --}}
+  <div class="py-6">
+    <h4 class="text-xs font-bold text-slate-900 uppercase font-mono tracking-wider mb-3">Sarf Edilecek Hammadde ve Parça Listesi</h4>
+    <table class="w-full text-left text-xs">
+      <thead class="bg-slate-100 border-y border-slate-300 font-mono text-[11px] text-slate-700 uppercase">
+        <tr>
+          <th class="py-2.5 px-3">#</th>
+          <th class="py-2.5 px-3">Hammadde / Bileşen Tanımı</th>
+          <th class="py-2.5 px-3 text-center">Planlanan Sarfiyat</th>
+          <th class="py-2.5 px-3 text-center">Tüketilen Gerçek Miktar</th>
+          <th class="py-2.5 px-3 text-right">Durum</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-200">
+        @each((line, index) in order.lines)
+          <tr>
+            <td class="py-3 px-3 font-mono text-slate-400 text-center">{{ index + 1 }}</td>
+            <td class="py-3 px-3 font-bold text-slate-900">{{ line.productName }}</td>
+            <td class="py-3 px-3 font-mono font-bold text-violet-700 text-center">{{ line.plannedQty }} adet</td>
+            <td class="py-3 px-3 font-mono text-slate-800 text-center">{{ line.consumedQty }} adet</td>
+            <td class="py-3 px-3 text-right font-mono font-bold {{ order.status === 'done' ? 'text-emerald-600' : 'text-slate-500' }}">
+              {{ order.status === 'done' ? 'SARF EDİLDİ' : 'TAHSİS BEKLİYOR' }}
+            </td>
+          </tr>
+        @end
+      </tbody>
+    </table>
+  </div>
+
+  {{-- ── 4. Operasyonel Notlar ──────────────────────────────────────────────── --}}
+  @if(order.notes)
+    <div class="pt-4 border-t-2 border-slate-900 text-xs">
+      <span class="font-bold text-slate-800 block text-[11px] font-mono uppercase mb-1">İmalat & Montaj Talimatları:</span>
+      <p class="italic leading-relaxed text-slate-700 bg-slate-50 p-3 rounded-lg border border-slate-200">{{ order.notes }}</p>
+    </div>
+  @end
+
+  {{-- ── 5. İmza ve Onay Alanı ──────────────────────────────────────────────── --}}
+  <div class="pt-12 mt-8 border-t border-slate-200 grid grid-cols-2 gap-8 text-center text-xs font-mono">
+    <div>
+      <p class="font-bold text-slate-800">Üretim Şefi / Mühendisi</p>
+      <p class="text-slate-400 text-[10px] mt-1">İş Emri Onayı & İmza</p>
+      <div class="h-20 mt-2 border-b border-dashed border-slate-300"></div>
+    </div>
+    <div>
+      <p class="font-bold text-slate-800">Hat Operatörü / Kalite Kontrol</p>
+      <p class="text-slate-400 text-[10px] mt-1">Mamul Teslim & İmza</p>
+      <div class="h-20 mt-2 border-b border-dashed border-slate-300"></div>
+    </div>
+  </div>
+
+@end

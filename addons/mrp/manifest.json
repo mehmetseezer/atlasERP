@@ -1,0 +1,28 @@
+{
+  "name": "Üretim & MRP",
+  "slug": "mrp",
+  "version": "1.0.0",
+  "description": "Ürün ağacı reçeteleri (BoM), üretim emirleri, hammadde sarfiyatı ve mamul üretimi.",
+  "author": "Atlas Framework",
+  "icon": "ti ti-assembly",
+  "color": "#8b5cf6",
+  "category": "Üretim",
+  "sequence": 35,
+  "active": true,
+  "installable": true,
+  "application": true,
+  "depends": {
+    "base": "^1.0.0",
+    "product": "^1.0.0",
+    "stock": "^1.0.0"
+  },
+  "routes": [
+    "routes.ts"
+  ],
+  "menus": [
+    "menus.json"
+  ],
+  "settings": [
+    "settings.json"
+  ]
+}

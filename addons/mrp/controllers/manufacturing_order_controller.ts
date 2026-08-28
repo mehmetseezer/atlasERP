@@ -1,0 +1,268 @@
+import type { HttpContext } from '@adonisjs/core/http'
+import ManufacturingOrder from '../models/manufacturing_order.ts'
+import ManufacturingOrderLine from '../models/manufacturing_order_line.ts'
+import Bom from '../models/bom.ts'
+import ProductTemplate from '../../product/models/product_template.ts'
+import mrpService from '../services/mrp_service.ts'
+import stockService from '../../stock/services/stock_service.ts'
+import audit from '../../../app/core/audit/audit_service.ts'
+import db from '@adonisjs/lucid/services/db'
+
+export default class ManufacturingOrderController {
+  /**
+   * 📊 Üretim Paneli & Genel Bakış
+   */
+  async overview({ view }: HttpContext) {
+    const [stats, recentMos, boms] = await Promise.all([
+      mrpService.calculateStats(),
+      ManufacturingOrder.query().preload('product').orderBy('id', 'desc').limit(6),
+      Bom.query().preload('product').preload('lines').orderBy('id', 'desc').limit(6),
+    ])
+
+    return view.render('mrp::overview', {
+      stats,
+      recentMos,
+      boms,
+    })
+  }
+
+  /**
+   * 📋 Üretim Emirleri Listesi & Odoo Sekmeleri
+   */
+  async index({ view, request }: HttpContext) {
+    const searchQuery = request.input('q', '').trim()
+    const statusFilter = request.input('status', 'all')
+
+    let query = ManufacturingOrder.query().preload('product').preload('bom').preload('lines').orderBy('id', 'desc')
+
+    if (searchQuery) {
+      query = query.where((builder) => {
+        builder
+          .whereILike('ref', `%${searchQuery}%`)
+          .orWhereHas('product', (pQuery) => {
+            pQuery.whereILike('name', `%${searchQuery}%`)
+          })
+      })
+    }
+
+    if (statusFilter && statusFilter !== 'all') {
+      query = query.where('status', statusFilter)
+    }
+
+    const orders = await query
+
+    return view.render('mrp::mo_list', {
+      orders,
+      searchQuery,
+      statusFilter,
+    })
+  }
+
+  /**
+   * ➕ Yeni Üretim Emri Formu
+   */
+  async create({ view }: HttpContext) {
+    const [products, boms] = await Promise.all([
+      ProductTemplate.query().where('status', 'active').orderBy('name', 'asc'),
+      Bom.query().preload('lines').orderBy('name', 'asc'),
+    ])
+
+    return view.render('mrp::mo_form', {
+      order: null,
+      products,
+      boms,
+      stockMap: new Map(),
+      auditLogs: [],
+    })
+  }
+
+  /**
+   * 💾 Yeni Üretim Emri Kaydet
+   */
+  async store({ request, response, session }: HttpContext) {
+    const productId = Number(request.input('product_id'))
+    const bomId = Number(request.input('bom_id')) || null
+    const productQty = Number(request.input('product_qty')) || 1
+    const orderDate = request.input('order_date') || new Date().toISOString().split('T')[0]
+    const notes = request.input('notes', '').trim()
+
+    if (!productId || productQty <= 0) {
+      session.flash('error', 'Lütfen geçerli bir ürün ve üretim miktarı seçin.')
+      return response.redirect().back()
+    }
+
+    const product = await ProductTemplate.find(productId)
+    if (!product) {
+      session.flash('error', 'Ürün bulunamadı.')
+      return response.redirect().back()
+    }
+
+    const ref = await mrpService.generateMoReference()
+
+    let createdMoId = 0
+    await db.transaction(async (trx) => {
+      const mo = new ManufacturingOrder()
+      mo.useTransaction(trx)
+      mo.ref = ref
+      mo.productId = productId
+      mo.bomId = bomId
+      mo.productQty = productQty
+      mo.orderDate = orderDate
+      mo.status = 'draft'
+      mo.notes = notes || null
+      await mo.save()
+
+      createdMoId = mo.id
+
+      // Eğer reçete seçildiyse kalemleri otomatik doldur
+      if (bomId) {
+        const bom = await Bom.query().where('id', bomId).preload('lines').first()
+        if (bom) {
+          const ratio = productQty / (bom.productQty || 1)
+          for (const bl of bom.lines) {
+            const line = new ManufacturingOrderLine()
+            line.useTransaction(trx)
+            line.moId = mo.id
+            line.productId = bl.productId
+            line.productName = bl.productName
+            line.plannedQty = bl.qty * ratio
+            line.consumedQty = 0
+            await line.save()
+          }
+        }
+      }
+    })
+
+    await audit.log({
+      module: 'mrp',
+      action: 'Üretim Emri Oluşturuldu',
+      summary: `"${ref}" üretim emri taslağı açıldı (${productQty} adet ${product.name}).`,
+      entityType: 'manufacturing_order',
+      entityId: createdMoId,
+    })
+
+    session.flash('success', `"${ref}" üretim emri başarıyla oluşturuldu.`)
+    return response.redirect(`/mrp/orders/${createdMoId}`)
+  }
+
+  /**
+   * 🔍 Üretim Emri Detayı & Stok Yeterlilik Kontrolü
+   */
+  async show({ view, params, response, session }: HttpContext) {
+    const [order, stockMap, auditLogs] = await Promise.all([
+      ManufacturingOrder.query()
+        .where('id', params.id)
+        .preload('product')
+        .preload('bom')
+        .preload('lines')
+        .first(),
+      stockService.getStockOnHandMap(),
+      audit.getForEntity('manufacturing_order', Number(params.id)),
+    ])
+
+    if (!order) {
+      session.flash('error', 'Üretim emri bulunamadı.')
+      return response.redirect('/mrp/orders')
+    }
+
+    const linesWithStock = order.lines.map((l) => {
+      const onHand = stockMap.get(l.productId) || 0
+      const isAvailable = onHand >= l.plannedQty
+      return {
+        id: l.id,
+        productId: l.productId,
+        productName: l.productName,
+        plannedQty: Number(l.plannedQty),
+        consumedQty: Number(l.consumedQty),
+        onHand,
+        isAvailable,
+      }
+    })
+
+    const allMaterialsAvailable = linesWithStock.every((l) => l.isAvailable)
+
+    return view.render('mrp::mo_form', {
+      order,
+      linesWithStock,
+      allMaterialsAvailable,
+      auditLogs,
+    })
+  }
+
+  /**
+   * ✅ Üretim Emrini Onayla
+   */
+  async confirm({ params, response, session }: HttpContext) {
+    const order = await ManufacturingOrder.find(params.id)
+    if (order && order.status === 'draft') {
+      order.status = 'confirmed'
+      await order.save()
+
+      await audit.log({
+        module: 'mrp',
+        action: 'Üretim Emri Onaylandı',
+        summary: `"${order.ref}" üretim emri hazır olarak onaylandı.`,
+        entityType: 'manufacturing_order',
+        entityId: order.id,
+      })
+
+      session.flash('success', `"${order.ref}" üretim emri onaylandı.`)
+    }
+    return response.redirect(`/mrp/orders/${params.id}`)
+  }
+
+  /**
+   * ⚙️ Üretimi Tamamla (Tüket & Üret)
+   */
+  async produce({ params, response, session }: HttpContext) {
+    try {
+      const order = await mrpService.produce(Number(params.id))
+      session.flash('success', `"${order.ref}" üretimi başarıyla tamamlandı! Hammaddeler düşüldü, mamul stoğu artırıldı.`)
+      return response.redirect(`/mrp/orders/${order.id}`)
+    } catch (error: any) {
+      session.flash('error', error.message)
+      return response.redirect().back()
+    }
+  }
+
+  /**
+   * ❌ Üretim Emrini İptal Et
+   */
+  async cancel({ params, response, session }: HttpContext) {
+    const order = await ManufacturingOrder.find(params.id)
+    if (order && order.status !== 'done') {
+      order.status = 'cancelled'
+      await order.save()
+
+      await audit.log({
+        module: 'mrp',
+        action: 'Üretim Emri İptal Edildi',
+        summary: `"${order.ref}" üretim emri iptal edildi.`,
+        entityType: 'manufacturing_order',
+        entityId: order.id,
+      })
+
+      session.flash('warning', `"${order.ref}" üretim emri iptal edildi.`)
+    }
+    return response.redirect(`/mrp/orders/${params.id}`)
+  }
+
+  /**
+   * 🖨️ Resmi Üretim / İş Emri A4 Yazdırma & PDF
+   */
+  async print({ view, params, response, session }: HttpContext) {
+    const order = await ManufacturingOrder.query()
+      .where('id', params.id)
+      .preload('product')
+      .preload('bom')
+      .preload('lines')
+      .first()
+
+    if (!order) {
+      session.flash('error', 'Üretim emri bulunamadı.')
+      return response.redirect('/mrp/orders')
+    }
+
+    return view.render('mrp::mo_print', { order })
+  }
+}

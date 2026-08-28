@@ -1,0 +1,256 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: order ? ('İş Emri: ' + order.ref) : 'Yeni Üretim Emri',
+  subtitle: order ? (order.product ? order.product.name : 'Üretim') + ' için açılan fabrika iş emri' : 'Mamul ürün, reçete ve hedef üretim miktarını belirleyin',
+  breadcrumbs: [
+    { label: 'Üretim', url: '/mrp' },
+    { label: 'Üretim Emirleri', url: '/mrp/orders' },
+    { label: order ? order.ref : 'Yeni Emir' }
+  ]
+})
+  @slot('actions')
+    @!component('atlas::components/button', {
+      text: 'Emirlere Dön',
+      href: '/mrp/orders',
+      variant: 'outline',
+      size: 'sm',
+      icon: 'ti ti-arrow-left'
+    })
+
+    @if(order)
+      <a
+        href="/mrp/orders/{{ order.id }}/print"
+        target="_blank"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-bold transition-all shadow-2xs cursor-pointer"
+        title="İş Emri Formunu Yazdır"
+      >
+        <i class="ti ti-printer text-sm text-slate-500"></i>
+        Yazdır / PDF
+      </a>
+
+      @if(order.status === 'draft')
+        <form action="/mrp/orders/{{ order.id }}/confirm" method="POST" class="inline">
+          <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+          @!component('atlas::components/button', {
+            text: 'Emri Onayla (Hazır)',
+            type: 'submit',
+            variant: 'primary',
+            size: 'sm',
+            icon: 'ti ti-check'
+          })
+        </form>
+      @elseif(order.status === 'confirmed')
+        @if(allMaterialsAvailable)
+          <form action="/mrp/orders/{{ order.id }}/produce" method="POST" class="inline" onsubmit="return confirm('Üretimi tamamlayıp depodaki hammaddeleri sarfiyat olarak düşmek ve üretilen mamulü depoya almak istiyor musunuz?');">
+            <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+            @!component('atlas::components/button', {
+              text: 'Üretimi Tamamla (Tüket & Üret)',
+              type: 'submit',
+              variant: 'emerald',
+              size: 'sm',
+              icon: 'ti ti-settings-check'
+            })
+          </form>
+        @else
+          <span class="inline-flex items-center gap-1 px-3 py-1.5 bg-rose-50 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold">
+            <i class="ti ti-alert-triangle"></i> Yetersiz Stok
+          </span>
+        @end
+      @elseif(order.status === 'done')
+        @!component('atlas::components/badge', { text: '✓ Üretim Başarıyla Tamamlandı', variant: 'emerald', size: 'md', dot: true })
+      @end
+
+      @if(order.status !== 'done' && order.status !== 'cancelled')
+        <form action="/mrp/orders/{{ order.id }}/cancel" method="POST" class="inline" onsubmit="return confirm('Bu üretim emrini iptal etmek istediğinize emin misiniz?');">
+          <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+          @!component('atlas::components/button', {
+            text: 'İptal Et',
+            type: 'submit',
+            variant: 'danger',
+            size: 'sm'
+          })
+        </form>
+      @end
+    @else
+      @!component('atlas::components/button', {
+        text: 'Emri Kaydet (Taslak)',
+        type: 'submit',
+        form: 'mo-form',
+        variant: 'primary',
+        size: 'sm',
+        icon: 'ti ti-check'
+      })
+    @end
+  @end
+@end
+
+<div class="space-y-8 pb-12">
+  @if(order)
+    {{-- ── 1. İş Emri Detay Kartı ────────────────────────────────────────────── --}}
+    @component('atlas::components/card', {
+      title: order.ref + ' — İş Emri Kartı',
+      subtitle: 'Üretim emri parametreleri, mamul ve hedef miktar'
+    })
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-6 text-xs">
+        <div>
+          <span class="text-slate-400 font-mono block text-[10px] uppercase">Üretilecek Mamul:</span>
+          <h3 class="text-base font-bold text-slate-900 mt-0.5">{{ order.product ? order.product.name : '—' }}</h3>
+        </div>
+
+        <div>
+          <span class="text-slate-400 font-mono block text-[10px] uppercase">Hedef Üretim Miktarı:</span>
+          <span class="text-base font-bold font-mono text-violet-700 mt-0.5 block">{{ order.productQty }} adet</span>
+        </div>
+
+        <div>
+          <span class="text-slate-400 font-mono block text-[10px] uppercase">Kullanılan Reçete:</span>
+          <span class="font-bold text-slate-800 mt-0.5 block">
+            {{ order.bom ? order.bom.name + ' (' + order.bom.code + ')' : 'Serbest Reçetesiz' }}
+          </span>
+        </div>
+
+        <div>
+          <span class="text-slate-400 font-mono block text-[10px] uppercase">Emir Tarihi:</span>
+          <span class="font-mono font-bold text-slate-800 mt-0.5 block">{{ order.orderDate }}</span>
+        </div>
+      </div>
+
+      @if(order.notes)
+        <div class="mt-4 pt-4 border-t border-slate-100 text-xs">
+          <span class="font-bold text-slate-700 block mb-1">Operasyon Notları:</span>
+          <p class="text-slate-600 italic bg-slate-50 p-3 rounded-xl border border-slate-200/70">{{ order.notes }}</p>
+        </div>
+      @end
+    @end
+
+    {{-- ── 2. Tüketilecek Hammaddeler ve Depo Stok Kontrolü ───────────────────── --}}
+    @component('atlas::components/card', {
+      title: 'Tüketilecek Hammaddeler & Depo Durumu',
+      subtitle: 'Üretim tamamlandığında otomatik sarf edilecek bileşenler ve anlık depo yeterliliği'
+    })
+      @if(linesWithStock && linesWithStock.length)
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 text-slate-400 font-mono text-[11px] uppercase border-b border-slate-200">
+              <tr>
+                <th class="py-3 px-4">Bileşen / Hammadde</th>
+                <th class="py-3 px-4 text-center">Gereken Sarfiyat</th>
+                <th class="py-3 px-4 text-center">Tüketilen Miktar</th>
+                <th class="py-3 px-4 text-center">Mevcut Depo Stoğu</th>
+                <th class="py-3 px-4 text-right">Stok Yeterliliği</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              @each(line in linesWithStock)
+                <tr>
+                  <td class="py-3.5 px-4 font-bold text-slate-900">{{ line.productName }}</td>
+                  <td class="py-3.5 px-4 font-mono font-bold text-violet-700 text-center">{{ line.plannedQty }} adet</td>
+                  <td class="py-3.5 px-4 font-mono text-slate-600 text-center">{{ line.consumedQty }} adet</td>
+                  <td class="py-3.5 px-4 font-mono font-bold text-slate-800 text-center">{{ line.onHand }} adet</td>
+                  <td class="py-3.5 px-4 text-right">
+                    @if(order.status === 'done')
+                      @!component('atlas::components/badge', { text: 'Sarf Edildi', variant: 'emerald', size: 'xs' })
+                    @elseif(line.isAvailable)
+                      @!component('atlas::components/badge', { text: '✓ Depoda Yeterli', variant: 'emerald', dot: true, size: 'xs' })
+                    @else
+                      @!component('atlas::components/badge', { text: '✕ Yetersiz Stok (Eksik: ' + (line.plannedQty - line.onHand) + ')', variant: 'rose', size: 'xs' })
+                    @end
+                  </td>
+                </tr>
+              @end
+            </tbody>
+          </table>
+        </div>
+      @else
+        <p class="text-xs text-slate-400 italic py-4 text-center">Bu üretim emrine bağlı bir hammadde sarfiyat kalemi bulunmuyor.</p>
+      @end
+    @end
+
+    {{-- ── 3. Aktivite & Chatter ─────────────────────────────────────────────── --}}
+    @!component('atlas::components/chatter', {
+      logs: auditLogs,
+      title: order.ref + ' — İşlem Geçmişi'
+    })
+
+  @else
+    {{-- ── Yeni Üretim Emri Açma Formu ───────────────────────────────────────── --}}
+    <form id="mo-form" method="POST" action="/mrp/orders" class="space-y-6">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+
+      @component('atlas::components/card', {
+        title: 'Üretim Emri Parametreleri',
+        subtitle: 'Üretilecek mamul, reçete ve miktar'
+      })
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 text-xs">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1.5">
+              Üretilecek Mamul Ürün <span class="text-rose-500">*</span>
+            </label>
+            <select name="product_id" id="mo-product-select" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-violet-600 cursor-pointer">
+              <option value="">-- Mamul Seçiniz --</option>
+              @each(p in products)
+                <option value="{{ p.id }}">{{ p.name }} (Stok Kodu: {{ p.internalRef || '—' }})</option>
+              @end
+            </select>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1.5">Kullanılacak Reçete (BoM)</label>
+            <select name="bom_id" id="mo-bom-select" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-violet-600 cursor-pointer">
+              <option value="">-- Reçete Seçiniz (Opsiyonel) --</option>
+              @each(b in boms)
+                <option value="{{ b.id }}" data-product="{{ b.productId }}">{{ b.name }} ({{ b.code }})</option>
+              @end
+            </select>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1.5">
+              Üretim Miktarı (Adet) <span class="text-rose-500">*</span>
+            </label>
+            <input
+              type="number"
+              name="product_qty"
+              value="1"
+              min="1"
+              required
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-violet-600 font-mono"
+            />
+          </div>
+        </div>
+
+        <div class="mt-5 pt-4 border-t border-slate-100 text-xs">
+          <label class="block font-bold text-slate-700 mb-1.5">Operasyon & İmalat Notları</label>
+          <textarea
+            name="notes"
+            rows="3"
+            placeholder="Üretim hattına iletilecek özel montaj talimatları veya lot/parti açıklamaları..."
+            class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none"
+          ></textarea>
+        </div>
+      @end
+    </form>
+
+    <script>
+      const productSelect = document.getElementById('mo-product-select');
+      const bomSelect = document.getElementById('mo-bom-select');
+
+      productSelect?.addEventListener('change', (e) => {
+        const selectedProdId = e.target.value;
+        if (bomSelect) {
+          for (const opt of bomSelect.options) {
+            if (!opt.value) continue;
+            const bomProdId = opt.getAttribute('data-product');
+            if (bomProdId === selectedProdId) {
+              opt.selected = true;
+              break;
+            }
+          }
+        }
+      });
+    </script>
+  @end
+</div>
+
+@end

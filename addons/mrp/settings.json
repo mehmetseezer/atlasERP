@@ -1,0 +1,10 @@
+[
+  {
+    "id": "mrp_general_settings",
+    "name": "Üretim Parametreleri",
+    "description": "Otomatik hammadde rezervasyonu ve iş emri kuralları",
+    "icon": "ti ti-assembly",
+    "route": "/mrp/settings",
+    "group": "Üretim & Fabrika"
+  }
+]

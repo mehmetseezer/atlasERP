@@ -1,0 +1,63 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Üretim & MRP',
+  subtitle: 'Üretim & MRP operasyonları ve kayıt listesi'
+})
+  @slot('actions')
+    @!component('atlas::components/button', {
+      text: 'Yeni Üretim & MRP Ekle',
+      href: '/mrp/create',
+      variant: 'primary',
+      size: 'sm',
+      icon: 'ti ti-plus'
+    })
+  @end
+@end
+
+<div class="space-y-6">
+  @component('atlas::components/card', { flush: true })
+    @slot('header')
+      <div class="p-4 border-b border-slate-100 flex items-center justify-between gap-4">
+        <form method="GET" action="/mrp" class="relative w-full max-w-sm">
+          <i class="ti ti-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+          <input
+            type="text"
+            name="q"
+            value="{{ searchQuery || '' }}"
+            placeholder="Üretim & MRP ara..."
+            class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 transition-colors"
+          />
+        </form>
+      </div>
+    @end
+
+    @if(items && items.length)
+      <div class="divide-y divide-slate-100">
+        @each(item in items)
+          <div class="p-4 flex items-center justify-between hover:bg-slate-50 transition-colors">
+            <span class="font-bold text-xs text-slate-900">{{ item.name }}</span>
+            <a href="/mrp/{{ item.id }}" class="text-xs text-indigo-600 font-bold hover:underline">Düzenle</a>
+          </div>
+        @end
+      </div>
+    @else
+      <div class="p-12 text-center text-slate-400">
+        <i class="ti ti-assembly text-4xl mb-3 text-slate-300 block"></i>
+        <h3 class="text-sm font-bold text-slate-700">Henüz Kayıt Yok</h3>
+        <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">İlk kaydı oluşturmak için butonu kullanabilirsiniz.</p>
+        <div class="mt-4">
+          @!component('atlas::components/button', {
+            text: 'Yeni Üretim & MRP Oluştur',
+            href: '/mrp/create',
+            variant: 'primary',
+            size: 'sm',
+            icon: 'ti ti-plus'
+          })
+        </div>
+      </div>
+    @end
+  @end
+</div>
+
+@end
