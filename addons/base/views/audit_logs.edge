@@ -2,37 +2,32 @@
 
 @component('atlas::components/page_header', {
   title: 'Sistem Günlükleri & Denetim İzi',
-  subtitle: 'Tüm modüllerdeki kullanıcı işlemleri, ayar değişiklikleri ve operasyonel aktivite kayıtları',
-  breadcrumbs: [
-    { label: 'Ayarlar', url: '/settings' },
-    { label: 'Denetim İzi & Loglar' }
-  ]
+  subtitle: 'Atlas ERP ekosistemindeki tüm modül, kullanıcı, sipariş ve ayar değişikliklerinin merkezi kayıt defteri'
 })
   @slot('actions')
     @!component('atlas::components/button', {
-      text: 'Ayarlar Merkezine Dön',
-      href: '/settings',
+      text: 'Filtreleri Sıfırla',
+      href: '/settings/audit-logs',
       variant: 'outline',
       size: 'sm',
-      icon: 'ti ti-arrow-left'
+      icon: 'ti ti-refresh'
     })
     @!component('atlas::components/button', {
-      text: 'Yenile',
-      href: '/settings/audit-logs',
-      variant: 'secondary',
+      text: 'Ayarlar Merkezine Dön',
+      href: '/settings',
+      variant: 'primary',
       size: 'sm',
-      icon: 'ti ti-refresh'
+      icon: 'ti ti-arrow-left'
     })
   @end
 @end
 
 <div class="space-y-6 pb-12">
-
   {{-- ── 1. KPI İstatistik Kartları ─────────────────────────────────────────── --}}
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
     @!component('atlas::components/stat_card', {
-      title: 'Toplam Sistem Günlüğü',
-      value: stats.totalLogs + ' Kayıt',
+      title: 'Toplam Denetim Kaydı',
+      value: stats.totalLogs + ' Olay',
       icon: 'ti ti-history',
       trend: 'Tüm Zamanlar'
     })
@@ -65,19 +60,21 @@
         />
       </div>
 
-      {{-- Modül Filtresi --}}
-      <div class="w-full sm:w-48">
+      {{-- Dinamik Modül Filtresi (AddonManager üzerinden otomatik yüklenir) --}}
+      <div class="w-full sm:w-56">
         <select
           name="module"
           onchange="this.form.submit()"
-          class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 transition-colors cursor-pointer"
+          class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 transition-colors cursor-pointer font-medium"
         >
-          <option value="all" {{ selectedModule === 'all' ? 'selected' : '' }}>Tüm Modüller</option>
-          <option value="sales" {{ selectedModule === 'sales' ? 'selected' : '' }}>Satış & Sipariş</option>
-          <option value="product" {{ selectedModule === 'product' ? 'selected' : '' }}>Ürün Kataloğu</option>
-          <option value="stock" {{ selectedModule === 'stock' ? 'selected' : '' }}>Stok & Depo</option>
-          <option value="contacts" {{ selectedModule === 'contacts' ? 'selected' : '' }}>Rehber & Cari</option>
-          <option value="base" {{ selectedModule === 'base' ? 'selected' : '' }}>Çekirdek Sistem</option>
+          <option value="all" {{ (!selectedModule || selectedModule === 'all') ? 'selected' : '' }}>Tüm Modüller</option>
+          @if(availableModules && availableModules.length)
+            @each(m in availableModules)
+              <option value="{{ m.slug }}" {{ selectedModule === m.slug ? 'selected' : '' }}>
+                {{ m.name }} ({{ m.slug }})
+              </option>
+            @end
+          @end
         </select>
       </div>
 
@@ -85,11 +82,11 @@
       <div class="flex items-center gap-2 w-full sm:w-auto">
         <button
           type="submit"
-          class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer w-full sm:w-auto"
+          class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer w-full sm:w-auto shadow-2xs"
         >
           Filtrele
         </button>
-        @if(searchQuery || selectedModule !== 'all')
+        @if(searchQuery || (selectedModule && selectedModule !== 'all'))
           <a
             href="/settings/audit-logs"
             class="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition-colors"
@@ -125,27 +122,31 @@
                   {{ log.createdAt ? log.createdAt.toFormat('yyyy-MM-dd HH:mm:ss') : '—' }}
                 </td>
 
-                {{-- Modül Rozeti --}}
+                {{-- Modül Rozeti (Dinamik İsim ve İkon) --}}
                 <td class="py-4 px-4 whitespace-nowrap">
                   @if(log.module === 'sales')
-                    <span class="inline-flex items-center gap-1 font-bold text-[10px] bg-amber-50 text-amber-700 border border-amber-200/80 px-2 py-0.5 rounded-md font-mono">
+                    <span class="inline-flex items-center gap-1.5 font-bold text-[10px] bg-amber-50 text-amber-700 border border-amber-200/80 px-2 py-0.5 rounded-md font-mono">
                       <i class="ti ti-file-invoice text-xs"></i> Satış
                     </span>
+                  @elseif(log.module === 'purchase')
+                    <span class="inline-flex items-center gap-1.5 font-bold text-[10px] bg-sky-50 text-sky-700 border border-sky-200/80 px-2 py-0.5 rounded-md font-mono">
+                      <i class="ti ti-shopping-cart text-xs"></i> Satın Alma
+                    </span>
                   @elseif(log.module === 'product')
-                    <span class="inline-flex items-center gap-1 font-bold text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200/80 px-2 py-0.5 rounded-md font-mono">
-                      <i class="ti ti-box-seam text-xs"></i> Ürün
+                    <span class="inline-flex items-center gap-1.5 font-bold text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200/80 px-2 py-0.5 rounded-md font-mono">
+                      <i class="ti ti-box text-xs"></i> Ürün
                     </span>
                   @elseif(log.module === 'stock')
-                    <span class="inline-flex items-center gap-1 font-bold text-[10px] bg-purple-50 text-purple-700 border border-purple-200/80 px-2 py-0.5 rounded-md font-mono">
+                    <span class="inline-flex items-center gap-1.5 font-bold text-[10px] bg-purple-50 text-purple-700 border border-purple-200/80 px-2 py-0.5 rounded-md font-mono">
                       <i class="ti ti-building-warehouse text-xs"></i> Stok
                     </span>
                   @elseif(log.module === 'contacts')
-                    <span class="inline-flex items-center gap-1 font-bold text-[10px] bg-sky-50 text-sky-700 border border-sky-200/80 px-2 py-0.5 rounded-md font-mono">
-                      <i class="ti ti-address-book text-xs"></i> Rehber
+                    <span class="inline-flex items-center gap-1.5 font-bold text-[10px] bg-indigo-50 text-indigo-700 border border-indigo-200/80 px-2 py-0.5 rounded-md font-mono">
+                      <i class="ti ti-users text-xs"></i> Rehber
                     </span>
                   @else
-                    <span class="inline-flex items-center gap-1 font-bold text-[10px] bg-indigo-50 text-indigo-700 border border-indigo-200/80 px-2 py-0.5 rounded-md font-mono">
-                      <i class="ti ti-layout-grid text-xs"></i> Sistem
+                    <span class="inline-flex items-center gap-1.5 font-bold text-[10px] bg-slate-100 text-slate-700 border border-slate-200/80 px-2 py-0.5 rounded-md font-mono">
+                      <i class="ti ti-layout-grid text-xs"></i> {{ log.module }}
                     </span>
                   @end
                 </td>
@@ -169,22 +170,16 @@
                   @end
                 </td>
 
-                {{-- Detay (Esnek String Metni) --}}
-                <td class="py-4 px-5 max-w-xs sm:max-w-md">
-                  @if(log.details)
-                    <div class="text-[11px] text-slate-600 bg-slate-50 border border-slate-200/60 rounded-lg p-2 font-mono leading-relaxed break-words">
-                      {{ log.details }}
-                    </div>
-                  @else
-                    <span class="text-slate-400 text-xs italic">—</span>
-                  @end
+                {{-- Detay --}}
+                <td class="py-4 px-5 text-slate-500 max-w-xs truncate" title="{{ log.details || '' }}">
+                  {{ log.details || '—' }}
                 </td>
 
-                {{-- Kullanıcı / Yazar --}}
-                <td class="py-4 px-5 text-right whitespace-nowrap">
-                  <span class="font-bold text-xs text-slate-900 flex items-center justify-end gap-1.5">
-                    <i class="ti ti-user text-slate-400"></i>
-                    {{ log.author }}
+                {{-- Kullanıcı --}}
+                <td class="py-4 px-5 text-right font-mono text-slate-700 whitespace-nowrap">
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-100 rounded-md text-[11px] font-medium text-slate-600">
+                    <i class="ti ti-user text-xs text-slate-400"></i>
+                    {{ log.author || 'Sistem' }}
                   </span>
                 </td>
               </tr>
@@ -193,14 +188,15 @@
         </table>
       </div>
     @else
-      <div class="p-12 text-center text-slate-400">
-        <i class="ti ti-history text-4xl mb-3 text-slate-300 block"></i>
-        <h3 class="text-sm font-bold text-slate-700">Denetim Kaydı Bulunamadı</h3>
-        <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">Seçtiğiniz filtrelere uygun herhangi bir sistem günlüğü mevcut değil.</p>
+      <div class="py-12">
+        @!component('atlas::components/empty_state', {
+          icon: 'ti ti-history',
+          title: 'Kayıtlı Denetim Logu Bulunamadı',
+          description: searchQuery || selectedModule !== 'all' ? 'Arama kriterlerinize uygun sistem günlüğü bulunamadı.' : 'Henüz sisteme kaydedilmiş herhangi bir denetim izi aktivitesi yok.'
+        })
       </div>
     @end
   @end
-
 </div>
 
 @end
