@@ -58,7 +58,7 @@ export default class StockController {
    * 📋 Stok Hareketleri Listesi & Odoo Tarzı Giriş/Çıkış/Transfer Sekmeleri
    */
   async movements({ view, request }: HttpContext) {
-    const searchQuery = request.input('q', '').trim()
+    const searchQuery = (request.input('q') || '').trim()
     const typeFilter = request.input('type', 'all') // 'all' | 'in' | 'out' | 'int'
 
     let query = StockMove.query().preload('sourceLocation').preload('destinationLocation').orderBy('id', 'desc')
@@ -124,7 +124,7 @@ export default class StockController {
     const sourceLocationId = Number(request.input('source_location_id'))
     const destinationLocationId = Number(request.input('destination_location_id'))
     const quantity = Number(request.input('quantity'))
-    const notes = request.input('notes', '').trim()
+    const notes = (request.input('notes') || '').trim()
 
     if (!productId || !sourceLocationId || !destinationLocationId || quantity <= 0) {
       session.flash('error', 'Lütfen tüm alanları eksiksiz ve geçerli bir miktar girerek doldurun.')

@@ -9,7 +9,7 @@ export default class HrController {
    * 👥 Çalışanlar Rehberi & İK Panosu
    */
   async index({ view, request }: HttpContext) {
-    const searchQuery = request.input('q', '').trim()
+    const searchQuery = (request.input('q') || '').trim()
     const departmentFilter = request.input('department', 'all')
 
     const [stats, departments] = await Promise.all([
@@ -59,12 +59,12 @@ export default class HrController {
    * 💾 Yeni Çalışan Kaydet
    */
   async store({ request, response, session }: HttpContext) {
-    const name = request.input('name', '').trim()
-    const jobTitle = request.input('job_title', '').trim()
+    const name = (request.input('name') || '').trim()
+    const jobTitle = (request.input('job_title') || '').trim()
     const departmentId = Number(request.input('department_id')) || null
-    const email = request.input('email', '').trim()
-    const phone = request.input('phone', '').trim()
-    const workLocation = request.input('work_location', 'Merkez Ofis').trim()
+    const email = (request.input('email') || '').trim()
+    const phone = (request.input('phone') || '').trim()
+    const workLocation = (request.input('work_location') || 'Merkez Ofis').trim()
     const employmentType = request.input('employment_type', 'full_time')
     const status = request.input('status', 'active')
     const hireDate = request.input('hire_date') || new Date().toISOString().split('T')[0]
@@ -130,12 +130,12 @@ export default class HrController {
       return response.redirect('/hr')
     }
 
-    employee.name = request.input('name', employee.name).trim()
-    employee.jobTitle = request.input('job_title', employee.jobTitle).trim()
+    employee.name = (request.input('name') || employee.name).trim()
+    employee.jobTitle = (request.input('job_title') || employee.jobTitle).trim()
     employee.departmentId = Number(request.input('department_id')) || null
-    employee.email = request.input('email', '').trim() || null
-    employee.phone = request.input('phone', '').trim() || null
-    employee.workLocation = request.input('work_location', employee.workLocation)
+    employee.email = (request.input('email') || '').trim() || null
+    employee.phone = (request.input('phone') || '').trim() || null
+    employee.workLocation = (request.input('work_location') || employee.workLocation || 'Merkez Ofis').trim()
     employee.employmentType = request.input('employment_type', employee.employmentType)
     employee.status = request.input('status', employee.status)
     employee.hireDate = request.input('hire_date', employee.hireDate)

@@ -15,9 +15,9 @@ export default class HrDepartmentController {
    * 💾 Yeni Departman Kaydet
    */
   async store({ request, response, session }: HttpContext) {
-    const name = request.input('name', '').trim()
-    const managerName = request.input('manager_name', '').trim()
-    const description = request.input('description', '').trim()
+    const name = (request.input('name') || '').trim()
+    const managerName = (request.input('manager_name') || '').trim()
+    const description = (request.input('description') || '').trim()
 
     if (!name) {
       session.flash('error', 'Lütfen departman adını girin.')

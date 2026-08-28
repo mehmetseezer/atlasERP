@@ -29,8 +29,8 @@ export default class BomController {
   async store({ request, response, session }: HttpContext) {
     const productId = Number(request.input('product_id'))
     const productQty = Number(request.input('product_qty')) || 1
-    const name = request.input('name', '').trim()
-    const notes = request.input('notes', '').trim()
+    const name = (request.input('name') || '').trim()
+    const notes = (request.input('notes') || '').trim()
     const linesInput = request.input('lines', [])
 
     if (!productId || !name) {

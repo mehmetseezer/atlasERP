@@ -42,7 +42,7 @@ export default class extends BaseSeeder {
       { id: 1 },
       { id: 1, name: 'Ana Depo (Merkez)', code: 'WH-MAIN', type: 'internal' }
     )
-    const locCustomer = await StockLocation.firstOrCreate(
+    await StockLocation.firstOrCreate(
       { id: 2 },
       { id: 2, name: 'Müşteri Lokasyonu', code: 'CUSTOMER-OUT', type: 'customer' }
     )

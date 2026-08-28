@@ -86,17 +86,17 @@ export default class CrmLeadController {
    * 💾 Yeni Fırsat Kaydet
    */
   async store({ request, response, session }: HttpContext) {
-    const name = request.input('name', '').trim()
+    const name = (request.input('name') || '').trim()
     const contactId = Number(request.input('contact_id')) || null
-    const partnerName = request.input('partner_name', '').trim()
-    const email = request.input('email', '').trim()
-    const phone = request.input('phone', '').trim()
+    const partnerName = (request.input('partner_name') || '').trim()
+    const email = (request.input('email') || '').trim()
+    const phone = (request.input('phone') || '').trim()
     const expectedRevenue = Number(request.input('expected_revenue')) || 0
     const probability = Number(request.input('probability')) || 20
     const stage = request.input('stage', 'new')
     const closingDate = request.input('closing_date') || null
     const priority = Number(request.input('priority')) || 1
-    const notes = request.input('notes', '').trim()
+    const notes = (request.input('notes') || '').trim()
 
     if (!name) {
       session.flash('error', 'Lütfen fırsat başlığını girin.')

@@ -51,7 +51,7 @@ export default class InvoiceController {
    * 📄 Müşteri Faturaları Listesi (out_invoice) & Odoo Sekmeleri
    */
   async invoices({ view, request }: HttpContext) {
-    const searchQuery = request.input('q', '').trim()
+    const searchQuery = (request.input('q') || '').trim()
     const statusFilter = request.input('status', 'all') // all | not_paid | paid | draft | cancelled
 
     let query = Invoice.query().where('type', 'out_invoice').preload('contact').preload('lines').orderBy('id', 'desc')
@@ -108,7 +108,7 @@ export default class InvoiceController {
    * 📄 Tedarikçi Faturaları Listesi (in_invoice) & Odoo Sekmeleri
    */
   async bills({ view, request }: HttpContext) {
-    const searchQuery = request.input('q', '').trim()
+    const searchQuery = (request.input('q') || '').trim()
     const statusFilter = request.input('status', 'all')
 
     let query = Invoice.query().where('type', 'in_invoice').preload('contact').preload('lines').orderBy('id', 'desc')
@@ -196,7 +196,7 @@ export default class InvoiceController {
     const contactId = Number(request.input('contact_id'))
     const invoiceDate = request.input('invoice_date') || new Date().toISOString().split('T')[0]
     const dueDate = request.input('due_date') || invoiceDate
-    const notes = request.input('notes', '').trim()
+    const notes = (request.input('notes') || '').trim()
     const linesInput = request.input('lines', [])
 
     if (!contactId) {

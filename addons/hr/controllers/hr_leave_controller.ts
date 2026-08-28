@@ -41,7 +41,7 @@ export default class HrLeaveController {
     const startDate = request.input('start_date')
     const endDate = request.input('end_date') || startDate
     const days = Number(request.input('days')) || 1
-    const notes = request.input('notes', '').trim()
+    const notes = (request.input('notes') || '').trim()
 
     if (!employeeId || !startDate) {
       session.flash('error', 'Lütfen personel ve başlangıç tarihini seçin.')

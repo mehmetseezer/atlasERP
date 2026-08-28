@@ -7,7 +7,7 @@ export default class ProductCategoryController {
    * Kategori listesi
    */
   async index({ view, request }: HttpContext) {
-    const q = request.input('q', '').trim()
+    const q = (request.input('q') || '').trim()
 
     let query = ProductCategory.query().withCount('products').orderBy('sequence', 'asc').orderBy('name', 'asc')
 
@@ -38,7 +38,7 @@ export default class ProductCategoryController {
    * Yeni kategori kaydet + Audit Log
    */
   async store({ request, response, session }: HttpContext) {
-    const name = request.input('name', '').trim()
+    const name = (request.input('name') || '').trim()
     const sequence = Number(request.input('sequence')) || 10
 
     if (!name) {
@@ -96,7 +96,7 @@ export default class ProductCategoryController {
       return response.redirect('/product/categories')
     }
 
-    const name = request.input('name', '').trim()
+    const name = (request.input('name') || '').trim()
     const sequence = Number(request.input('sequence')) || 10
 
     if (!name) {

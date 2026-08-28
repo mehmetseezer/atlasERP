@@ -30,7 +30,7 @@ export default class ManufacturingOrderController {
    * 📋 Üretim Emirleri Listesi & Odoo Sekmeleri
    */
   async index({ view, request }: HttpContext) {
-    const searchQuery = request.input('q', '').trim()
+    const searchQuery = (request.input('q') || '').trim()
     const statusFilter = request.input('status', 'all')
 
     let query = ManufacturingOrder.query().preload('product').preload('bom').preload('lines').orderBy('id', 'desc')
@@ -84,7 +84,7 @@ export default class ManufacturingOrderController {
     const bomId = Number(request.input('bom_id')) || null
     const productQty = Number(request.input('product_qty')) || 1
     const orderDate = request.input('order_date') || new Date().toISOString().split('T')[0]
-    const notes = request.input('notes', '').trim()
+    const notes = (request.input('notes') || '').trim()
 
     if (!productId || productQty <= 0) {
       session.flash('error', 'Lütfen geçerli bir ürün ve üretim miktarı seçin.')

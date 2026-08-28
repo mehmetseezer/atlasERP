@@ -7,7 +7,7 @@ export default class StockLocationController {
    * Lokasyon ve depo listesi
    */
   async index({ view, request }: HttpContext) {
-    const q = request.input('q', '').trim()
+    const q = (request.input('q') || '').trim()
 
     let query = StockLocation.query().orderBy('id', 'asc')
 
@@ -48,8 +48,8 @@ export default class StockLocationController {
    * Yeni lokasyon kaydet + Otomatik Audit Log
    */
   async store({ request, response, session }: HttpContext) {
-    const name = request.input('name', '').trim()
-    const code = request.input('code', '').trim().toUpperCase()
+    const name = (request.input('name') || '').trim()
+    const code = (request.input('code') || '').trim().toUpperCase()
     const type = request.input('type', 'internal')
 
     if (!name || !code) {
@@ -102,8 +102,8 @@ export default class StockLocationController {
       return response.redirect('/stock/locations')
     }
 
-    const name = request.input('name', '').trim()
-    const code = request.input('code', '').trim().toUpperCase()
+    const name = (request.input('name') || '').trim()
+    const code = (request.input('code') || '').trim().toUpperCase()
     const type = request.input('type', 'internal')
 
     if (!name || !code) {
