@@ -25,8 +25,6 @@
 
   <body
     class="h-full antialiased text-slate-700 bg-slate-100 selection:bg-slate-900 selection:text-white"
-    @keydown.ctrl.k.prevent.window="$store.ui.searchOpen = !$store.ui.searchOpen"
-    @keydown.meta.k.prevent.window="$store.ui.searchOpen = !$store.ui.searchOpen"
   >
     <div class="flex h-screen w-screen p-2.5 lg:p-3 gap-2.5 lg:gap-3 overflow-hidden bg-slate-100">
       @include('partials/sidebar')
@@ -41,7 +39,7 @@
       </div>
     </div>
 
-    {{-- Active module pages for command palette (refreshed on every Turbo navigation) --}}
+    {{-- Active module pages for dynamic search (refreshed on every Turbo navigation) --}}
     @let(flatMenuItems = sidebarMenus.flatMap(item => [
       ...(item.route ? [{ name: item.name, route: item.route, icon: item.icon }] : []),
       ...(item.children || []).map(c => ({ name: c.name, route: c.route, icon: c.icon, parent: item.name }))
@@ -50,8 +48,5 @@
 
     {{-- Toast Notification Stack --}}
     @include('partials/toast_container')
-
-    {{-- Command Palette / Search Modal --}}
-    @include('partials/search_modal')
   </body>
 </html>

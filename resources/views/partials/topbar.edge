@@ -1,109 +1,244 @@
 {{--
-  Atlas Topbar — Revised Layout
-  LEFT : Hamburger (mobile) + Search bar (dynamic — data from active addon menus)
-  RIGHT: User avatar + dropdown with logout
-
-  Search data comes from sidebarMenus (addon system) via the #atlas-menus
-  JSON script tag in layout.edge. It reflects all currently active modules.
+  Atlas Enterprise Topbar
+  - LEFT : Mobile hamburger + Dynamic Dropdown Search Bar (connected to addon menus)
+  - RIGHT: Notifications + User profile card with chevron dropdown & logout
 --}}
-<header class="h-14 px-3 sm:px-5 border-b border-slate-100 flex items-center gap-3 bg-white shrink-0">
+<header class="h-16 px-4 sm:px-6 border-b border-slate-100 flex items-center justify-between gap-4 bg-white shrink-0 z-30">
 
-  {{-- ── Mobile hamburger ───────────────────────────────────────────────── --}}
-  <button
-    type="button"
-    @click="$store.ui.isMobileOpen = true"
-    class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors shrink-0 cursor-pointer"
-    aria-label="Menüyü Aç"
-  >
-    <i class="ti ti-menu-2 text-base"></i>
-  </button>
+  {{-- ── 1. LEFT: Hamburger (mobile) + Dynamic Live Dropdown Search ────────── --}}
+  <div class="flex items-center gap-3 flex-1 min-w-0">
+    <button
+      type="button"
+      @click="$store.ui.isMobileOpen = true"
+      class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors shrink-0 cursor-pointer"
+      aria-label="Menüyü Aç"
+    >
+      <i class="ti ti-menu-2 text-lg"></i>
+    </button>
 
-  {{-- ── LEFT: Search bar (opens command palette, data = active addon pages) --}}
-  <button
-    type="button"
-    id="topbar-search-btn"
-    @click="$store.ui.searchOpen = true"
-    class="flex items-center gap-2.5 px-3 py-2 bg-slate-50 border border-slate-200/80 rounded-xl text-sm text-slate-400 hover:bg-white hover:border-slate-300 hover:shadow-sm transition-all cursor-pointer group flex-1 max-w-xs sm:max-w-sm"
-    aria-label="Aktif modüllerde ara (Ctrl+K)"
-  >
-    <i class="ti ti-search text-sm shrink-0 text-slate-400 group-hover:text-slate-600 transition-colors"></i>
-    <span class="flex-1 text-left text-[13px] truncate">Modüllerde ara...</span>
-    <span class="hidden sm:flex items-center gap-1 shrink-0">
-      <kbd class="inline-flex items-center px-1.5 py-0.5 text-[10px] font-semibold bg-slate-200/80 text-slate-500 rounded leading-none">⌘</kbd>
-      <kbd class="inline-flex items-center px-1.5 py-0.5 text-[10px] font-semibold bg-slate-200/80 text-slate-500 rounded leading-none">K</kbd>
-    </span>
-  </button>
+    {{-- ── Dynamic Live Dropdown Search Bar ───────────────────────────────── --}}
+    <div
+      x-data="topbarSearch"
+      class="relative flex-1 max-w-sm sm:max-w-md"
+      @keydown.window.prevent.slash="$refs.searchInput.focus(); open()"
+    >
+      <div class="relative flex items-center">
+        <i class="ti ti-search absolute left-3.5 text-slate-400 text-sm pointer-events-none transition-colors"></i>
+        <input
+          x-ref="searchInput"
+          type="text"
+          x-model="query"
+          @focus="open()"
+          @input="open()"
+          @keydown="handleKeydown($event)"
+          placeholder="Modüllerde veya sayfalarda ara... (/)"
+          class="w-full pl-10 pr-9 py-2 bg-slate-50 hover:bg-white focus:bg-white border border-slate-200/90 hover:border-slate-300 focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 rounded-xl text-xs sm:text-[13px] text-slate-900 placeholder:text-slate-400 transition-all outline-none"
+        />
+        <template x-if="query">
+          <button
+            type="button"
+            @click="query = ''; $refs.searchInput.focus()"
+            class="absolute right-3 text-slate-400 hover:text-slate-700 cursor-pointer p-0.5"
+          >
+            <i class="ti ti-x text-xs"></i>
+          </button>
+        </template>
+      </div>
 
-  {{-- ── Spacer ───────────────────────────────────────────────────────────── --}}
-  <div class="flex-1"></div>
-
-  {{-- ── RIGHT: User avatar + dropdown ──────────────────────────────────── --}}
-  @if(auth && auth.user)
-    <div x-data="{ open: false }" class="relative shrink-0">
-      {{-- Trigger: name + avatar --}}
-      <button
-        type="button"
-        @click="open = !open"
-        class="flex items-center gap-2.5 pl-2 pr-1 py-1 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer focus:outline-none group"
-        :aria-expanded="open"
-      >
-        {{-- Name (hidden on xs) --}}
-        <div class="hidden sm:block text-right">
-          <p class="text-xs font-semibold text-slate-800 leading-tight truncate max-w-[120px]">{{ auth.user.fullName || 'Kullanıcı' }}</p>
-          <p class="text-[10px] text-slate-400 leading-tight truncate max-w-[120px]">{{ auth.user.email }}</p>
-        </div>
-
-        {{-- Avatar circle --}}
-        <div class="w-8 h-8 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center shadow-sm shrink-0 group-hover:bg-slate-700 transition-colors">
-          {{ (auth.user.fullName || auth.user.email || 'A').substring(0, 2).toUpperCase() }}
-        </div>
-
-        {{-- Chevron --}}
-        <i
-          class="ti ti-chevron-down text-xs text-slate-400 transition-transform duration-200 shrink-0"
-          :class="open ? 'rotate-180' : ''"
-        ></i>
-      </button>
-
-      {{-- Dropdown --}}
+      {{-- ── Dynamic Search Results Dropdown ──────────────────────────────── --}}
       <div
-        x-show="open"
-        @click.outside="open = false"
-        x-transition:enter="transition ease-out duration-100"
+        x-show="isOpen"
+        @click.outside="close()"
+        x-transition:enter="transition ease-out duration-150"
         x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
         x-transition:enter-end="opacity-100 scale-100 translate-y-0"
-        x-transition:leave="transition ease-in duration-75"
+        x-transition:leave="transition ease-in duration-100"
         x-transition:leave-start="opacity-100 scale-100 translate-y-0"
         x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
-        class="absolute right-0 top-11 w-52 bg-white border border-slate-200 rounded-xl shadow-lg py-1 z-50"
+        class="absolute left-0 top-12 w-full min-w-[300px] sm:min-w-[380px] bg-white border border-slate-200/90 rounded-2xl shadow-xl shadow-slate-900/10 p-2 z-50 max-h-[360px] overflow-y-auto"
         style="display: none;"
       >
-        {{-- User info header --}}
-        <div class="px-3 py-2.5 border-b border-slate-100">
-          <p class="text-xs font-semibold text-slate-900 truncate">{{ auth.user.fullName || 'Kullanıcı' }}</p>
-          <p class="text-[11px] text-slate-500 truncate mt-0.5">{{ auth.user.email }}</p>
+        <div class="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider font-mono flex items-center justify-between border-b border-slate-100 mb-1">
+          <span x-text="query ? 'Arama Sonuçları' : 'Hızlı Menü & Sayfalar'"></span>
+          <span class="text-[9px] font-mono text-slate-400" x-text="filtered.length + ' sayfa'"></span>
         </div>
 
-        {{-- Actions --}}
-        <div class="p-1">
-          <form action="/logout" method="POST">
-            <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-            <button
-              type="submit"
-              class="w-full flex items-center gap-2.5 px-2.5 py-2 text-xs text-rose-600 hover:bg-rose-50 rounded-lg transition-colors text-left cursor-pointer font-medium"
+        <div class="space-y-0.5">
+          <template x-for="(item, idx) in filtered" :key="item.route || item.name">
+            <a
+              :href="item.route"
+              @click="navigate(item.route)"
+              class="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs transition-colors group cursor-pointer"
+              :class="selectedIndex === idx ? 'bg-slate-900 text-white' : 'hover:bg-slate-100 text-slate-700'"
             >
-              <i class="ti ti-logout text-sm"></i>
-              Çıkış Yap
-            </button>
-          </form>
+              <div class="flex items-center gap-3 truncate">
+                <div
+                  class="w-7 h-7 rounded-lg flex items-center justify-center text-sm shrink-0 border"
+                  :class="selectedIndex === idx ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-600 group-hover:bg-white'"
+                >
+                  <template x-if="item.icon && item.icon.startsWith('ti ')">
+                    <i :class="item.icon"></i>
+                  </template>
+                  <template x-if="!item.icon || !item.icon.startsWith('ti ')">
+                    <i class="ti ti-layout-grid"></i>
+                  </template>
+                </div>
+                <div class="truncate">
+                  <p class="font-bold truncate" :class="selectedIndex === idx ? 'text-white' : 'text-slate-900'" x-text="item.name"></p>
+                  <template x-if="item.parent">
+                    <p class="text-[10px] truncate" :class="selectedIndex === idx ? 'text-slate-300' : 'text-slate-400'" x-text="item.parent"></p>
+                  </template>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 shrink-0">
+                <span
+                  class="text-[10px] font-mono px-2 py-0.5 rounded-md border"
+                  :class="selectedIndex === idx ? 'bg-slate-800 border-slate-700 text-slate-300' : 'bg-slate-100 border-slate-200 text-slate-500'"
+                  x-text="item.route"
+                ></span>
+                <i class="ti ti-chevron-right text-xs opacity-0 group-hover:opacity-100 transition-opacity"></i>
+              </div>
+            </a>
+          </template>
+
+          <template x-if="filtered.length === 0">
+            <div class="p-6 text-center text-slate-400 text-xs">
+              <i class="ti ti-search-off text-2xl mb-1 block"></i>
+              <span>"<strong class="text-slate-700" x-text="query"></strong>" ile eşleşen sayfa bulunamadı.</span>
+            </div>
+          </template>
+        </div>
+
+        <div class="mt-2 pt-2 border-t border-slate-100 px-3 flex items-center justify-between text-[10px] text-slate-400 font-medium">
+          <span>↑↓ Seçim yapın</span>
+          <span>↵ Sayfaya git</span>
+          <span>ESC Kapat</span>
         </div>
       </div>
     </div>
-  @else
-    {{-- Guest state --}}
-    <div class="w-8 h-8 rounded-full bg-slate-200 text-slate-500 text-xs font-bold flex items-center justify-center shrink-0" title="Atlas Admin">
-      AT
-    </div>
-  @end
+  </div>
+
+  {{-- ── 2. RIGHT: Notification & User Profile with Chevron Dropdown ───────── --}}
+  <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+    {{-- Quick Apps button --}}
+    <a
+      href="/apps"
+      class="w-9 h-9 rounded-xl border border-slate-200/80 hover:border-slate-300 hover:bg-slate-50 text-slate-600 flex items-center justify-center transition-all cursor-pointer shadow-2xs"
+      title="Yüklü Modüller"
+    >
+      <i class="ti ti-apps text-base"></i>
+    </a>
+
+    {{-- User Profile Dropdown --}}
+    @if(auth && auth.user)
+      <div x-data="{ open: false }" class="relative shrink-0">
+        {{-- Profile Trigger Button --}}
+        <button
+          type="button"
+          @click="open = !open"
+          class="flex items-center gap-2.5 p-1.5 sm:px-3 sm:py-1.5 rounded-xl border border-slate-200/90 hover:border-slate-300 hover:bg-slate-50 transition-all cursor-pointer focus:outline-none group shadow-2xs"
+          :aria-expanded="open"
+        >
+          {{-- Avatar circle --}}
+          <div class="w-8 h-8 rounded-lg bg-slate-900 text-white text-xs font-black flex items-center justify-center shadow-xs shrink-0 group-hover:scale-105 transition-transform">
+            {{ (auth.user.fullName || auth.user.email || 'A').substring(0, 2).toUpperCase() }}
+          </div>
+
+          {{-- User name & badge (hidden on small screens) --}}
+          <div class="hidden md:flex flex-col text-left">
+            <span class="text-xs font-bold text-slate-900 leading-tight truncate max-w-[130px]">
+              {{ auth.user.fullName || 'Yönetici' }}
+            </span>
+            <span class="text-[10px] font-medium text-slate-400 leading-tight truncate max-w-[130px]">
+              {{ auth.user.email }}
+            </span>
+          </div>
+
+          {{-- Chevron Down Icon with 180deg Rotation --}}
+          <i
+            class="ti ti-chevron-down text-xs text-slate-400 group-hover:text-slate-700 transition-transform duration-200 shrink-0 ml-0.5"
+            :class="open ? 'rotate-180' : ''"
+          ></i>
+        </button>
+
+        {{-- Profile Dropdown Panel --}}
+        <div
+          x-show="open"
+          @click.outside="open = false"
+          x-transition:enter="transition ease-out duration-150"
+          x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
+          x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+          x-transition:leave="transition ease-in duration-100"
+          x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+          x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
+          class="absolute right-0 top-12 w-64 bg-white border border-slate-200/90 rounded-2xl shadow-xl shadow-slate-900/10 py-1.5 z-50"
+          style="display: none;"
+        >
+          {{-- User Header Card --}}
+          <div class="px-4 py-3 border-b border-slate-100 bg-slate-50/60 rounded-t-xl">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-slate-900 text-white text-sm font-black flex items-center justify-center shadow-xs shrink-0">
+                {{ (auth.user.fullName || auth.user.email || 'A').substring(0, 2).toUpperCase() }}
+              </div>
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-bold text-slate-900 truncate">{{ auth.user.fullName || 'Atlas Yöneticisi' }}</p>
+                <p class="text-[11px] text-slate-500 truncate mt-0.5 font-mono">{{ auth.user.email }}</p>
+              </div>
+            </div>
+            <div class="mt-2.5 flex items-center justify-between">
+              <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider font-mono">YETKİ</span>
+              @!component('atlas::components/badge', {
+                text: 'Sistem Yöneticisi',
+                variant: 'indigo',
+                size: 'sm'
+              })
+            </div>
+          </div>
+
+          {{-- Quick Navigation Links --}}
+          <div class="p-1.5 space-y-0.5">
+            <a
+              href="/apps"
+              class="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-colors"
+            >
+              <i class="ti ti-packages text-sm text-slate-500"></i>
+              Modül Yönetimi
+            </a>
+            <a
+              href="/"
+              class="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-colors"
+            >
+              <i class="ti ti-layout-dashboard text-sm text-slate-500"></i>
+              Ana Panel (Dashboard)
+            </a>
+          </div>
+
+          {{-- Logout Action --}}
+          <div class="p-1.5 border-t border-slate-100 mt-1">
+            <form action="/logout" method="POST">
+              <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+              <button
+                type="submit"
+                class="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-xl transition-colors text-left cursor-pointer"
+              >
+                <i class="ti ti-logout text-sm text-rose-600"></i>
+                Oturumu Kapat (Çıkış Yap)
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    @else
+      {{-- Guest Avatar --}}
+      <a
+        href="/login"
+        class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs transition-all"
+      >
+        <i class="ti ti-login text-sm"></i>
+        <span>Giriş Yap</span>
+      </a>
+    @end
+  </div>
 
 </header>
