@@ -13,6 +13,13 @@ export class SettingsAggregator {
   private readonly items: SettingDefinition[] = []
 
   /**
+   * Clear all cached settings items.
+   */
+  clear(): void {
+    this.items.length = 0
+  }
+
+  /**
    * Load settings definitions from an addon's settings files.
    * Each file is expected to export a JSON array of SettingDefinition objects.
    */

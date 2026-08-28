@@ -116,15 +116,69 @@ export class AddonManager {
     }
 
     // ── Share globals with Edge ─────────────────────────────────────────
+    this.shareGlobals()
+
+    console.log(
+      `[atlas] ✅ ${this.registry.size} addon(s) loaded successfully`
+    )
+  }
+
+  /**
+   * Share all dynamic addon globals with Edge
+   */
+  private shareGlobals(): void {
     this.viewManager.shareGlobal('sidebarMenus', this.menus.getTree())
     this.viewManager.shareGlobal('settingsGrouped', this.settings.getGrouped())
     this.viewManager.shareGlobal('allSettings', this.settings.getAll())
     this.viewManager.shareGlobal('activeAddons', this.registry.all())
     this.viewManager.shareGlobal('allAddons', this.allDescriptors)
+  }
 
-    console.log(
-      `[atlas] ✅ ${this.registry.size} addon(s) loaded successfully`
-    )
+  /**
+   * Rebuild in-memory menus, settings and registry after activation / deactivation
+   */
+  async refreshActiveAddons(): Promise<void> {
+    this.registry.clear()
+    this.menus.clear()
+    this.settings.clear()
+
+    const activeDescriptors = this.allDescriptors.filter((d) => d.manifest.active)
+
+    for (const descriptor of activeDescriptors) {
+      this.registry.register(descriptor)
+      await this.menus.loadFromAddon(descriptor)
+      await this.settings.loadFromAddon(descriptor)
+    }
+
+    this.shareGlobals()
+  }
+
+  /**
+   * Check whether a specific addon is currently active
+   */
+  isAddonActive(slug: string): boolean {
+    const descriptor = this.allDescriptors.find((d) => d.manifest.slug === slug)
+    return !!descriptor?.manifest.active
+  }
+
+  /**
+   * Check whether a requested URL route belongs to a currently active addon
+   */
+  isRouteAllowed(urlPath: string): { allowed: boolean; addon?: AddonDescriptor } {
+    for (const descriptor of this.allDescriptors) {
+      if (descriptor.manifest.slug === 'base') continue
+
+      const prefix = descriptor.manifest.routePrefix !== undefined
+        ? descriptor.manifest.routePrefix
+        : `/${descriptor.manifest.slug}`
+
+      if (prefix && (urlPath === prefix || urlPath.startsWith(`${prefix}/`))) {
+        if (!descriptor.manifest.active) {
+          return { allowed: false, addon: descriptor }
+        }
+      }
+    }
+    return { allowed: true }
   }
 
   /**
@@ -135,7 +189,7 @@ export class AddonManager {
     try {
       const stats = await fs.stat(migrationsPath)
       if (stats.isDirectory()) {
-        console.log(`[atlas:${descriptor.manifest.slug}] 📦 Migrasyonlar otomatik çalıştırılıyor...`)
+        console.log(`[atlas:${descriptor.manifest.slug}] 📦 Migrasyonlar çalıştırılıyor...`)
         const runner = new MigrationRunner(db, app, {
           direction: 'up',
           connectionName: 'sqlite',
@@ -155,7 +209,8 @@ export class AddonManager {
    * Activate an addon:
    * 1. Call activate(ctx) lifecycle hook on addon.ts (provides ctx.runMigrations helper)
    * 2. Update manifest.json on disk to active: true
-   * 3. Emit event
+   * 3. Refresh menus, settings, and registry
+   * 4. Emit event
    */
   async activateAddon(slug: string): Promise<{ success: boolean; message: string; migrations: string[] }> {
     const descriptor = this.allDescriptors.find((d) => d.manifest.slug === slug)
@@ -178,7 +233,10 @@ export class AddonManager {
       const manifestPath = path.join(descriptor.path, 'manifest.json')
       await fs.writeFile(manifestPath, JSON.stringify(descriptor.manifest, null, 2), 'utf-8')
 
-      // 3. Emit event
+      // 3. Rebuild in-memory menus and settings
+      await this.refreshActiveAddons()
+
+      // 4. Emit event
       await this.events.emit('addon:activated', descriptor)
 
       return {
@@ -197,7 +255,8 @@ export class AddonManager {
    * 1. Check if core addon
    * 2. Call deactivate() lifecycle hook on addon.ts
    * 3. Update manifest.json on disk to active: false
-   * 4. Emit event
+   * 4. Rebuild in-memory menus and settings
+   * 5. Emit event
    */
   async deactivateAddon(slug: string): Promise<{ success: boolean; message: string }> {
     if (slug === 'base') {
@@ -218,7 +277,10 @@ export class AddonManager {
       const manifestPath = path.join(descriptor.path, 'manifest.json')
       await fs.writeFile(manifestPath, JSON.stringify(descriptor.manifest, null, 2), 'utf-8')
 
-      // 3. Emit event
+      // 3. Rebuild in-memory menus and settings (removes from sidebar & settings hub)
+      await this.refreshActiveAddons()
+
+      // 4. Emit event
       await this.events.emit('addon:deactivated', descriptor)
 
       return {

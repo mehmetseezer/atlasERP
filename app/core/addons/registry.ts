@@ -21,6 +21,16 @@ export class AddonRegistry {
     this.store.set(slug, descriptor)
   }
 
+  /** Unregister an addon by slug. */
+  unregister(slug: string): void {
+    this.store.delete(slug)
+  }
+
+  /** Clear all registered addons. */
+  clear(): void {
+    this.store.clear()
+  }
+
   /** Get a specific addon by slug. Throws if not found. */
   get(slug: string): AddonDescriptor {
     const descriptor = this.store.get(slug)

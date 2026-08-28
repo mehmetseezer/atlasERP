@@ -1,14 +1,14 @@
 {
-  "name": "Satış & Sipariş",
+  "name": "Satış",
   "slug": "sales",
   "version": "1.0.0",
-  "description": "Müşteri teklifleri, sipariş onay süreçleri ve anlık ciro gelir takibi.",
-  "author": "Atlas Framework",
-  "icon": "ti ti-file-invoice",
+  "description": "Satış siparişleri, teklifler ve müşteri ilişkileri",
+  "author": "Atlas",
+  "icon": "💰",
   "color": "#f59e0b",
-  "category": "Satış & Gelir",
+  "category": "Satış",
   "sequence": 15,
-  "active": true,
+  "active": false,
   "installable": true,
   "application": true,
   "depends": {
@@ -16,7 +16,13 @@
     "contacts": "^1.0.0",
     "product": "^1.0.0"
   },
-  "routes": ["routes.ts"],
-  "menus": ["menus.json"],
-  "settings": ["settings.json"]
+  "routes": [
+    "routes.ts"
+  ],
+  "menus": [
+    "menus.json"
+  ],
+  "settings": [
+    "settings.json"
+  ]
 }

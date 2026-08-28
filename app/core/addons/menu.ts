@@ -14,6 +14,13 @@ export class MenuAggregator {
   private readonly items: MenuItem[] = []
 
   /**
+   * Clear all cached menu items.
+   */
+  clear(): void {
+    this.items.length = 0
+  }
+
+  /**
    * Load menu definitions from an addon's menu files.
    * Each file is expected to export a JSON array of MenuItem objects.
    */
