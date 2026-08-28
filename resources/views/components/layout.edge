@@ -40,29 +40,10 @@
     </div>
 
     {{-- Active module pages for dynamic search (refreshed on every Turbo navigation) --}}
-    @let(flatMenuItems = sidebarMenus.flatMap(item => {
-      const list = []
-      if (item.children && item.children.length > 0) {
-        for (const child of item.children) {
-          list.push({
-            id: child.id,
-            name: child.name,
-            route: child.route,
-            icon: child.icon || item.icon,
-            parent: item.name
-          })
-        }
-      } else if (item.route) {
-        list.push({
-          id: item.id,
-          name: item.name,
-          route: item.route,
-          icon: item.icon,
-          parent: 'Ana Menü'
-        })
-      }
-      return list
-    }))
+    @let(flatMenuItems = sidebarMenus.flatMap(item => [
+      ...(item.route ? [{ id: item.id || item.name, name: item.name, route: item.route, icon: item.icon, parent: 'Ana Menü' }] : []),
+      ...((item.children || []).map(c => ({ id: c.id || c.name, name: c.name, route: c.route, icon: c.icon || item.icon, parent: item.name })))
+    ]))
     <script id="atlas-menus" type="application/json">{{{ JSON.stringify(flatMenuItems) }}}</script>
 
     {{-- Toast Notification Stack --}}
