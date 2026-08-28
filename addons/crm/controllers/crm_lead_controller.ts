@@ -1,0 +1,218 @@
+import type { HttpContext } from '@adonisjs/core/http'
+import CrmLead from '../models/crm_lead.ts'
+import Contact from '../../contacts/models/contact.ts'
+import crmService from '../services/crm_service.ts'
+import audit from '../../../app/core/audit/audit_service.ts'
+
+export default class CrmLeadController {
+  /**
+   * 📊 Kanban Satış Hunisi (Pipeline Board)
+   */
+  async pipeline({ view }: HttpContext) {
+    const [stats, leads] = await Promise.all([
+      crmService.calculatePipelineKPIs(),
+      CrmLead.query().preload('contact').preload('salesOrder').orderBy('priority', 'desc').orderBy('id', 'desc'),
+    ])
+
+    const stages = [
+      { id: 'new', name: 'Yeni Talep', color: 'sky', icon: 'ti ti-sparkles' },
+      { id: 'qualified', name: 'Nitelikli Aday', color: 'amber', icon: 'ti ti-user-check' },
+      { id: 'proposition', name: 'Teklif Aşaması', color: 'violet', icon: 'ti ti-file-certificate' },
+      { id: 'won', name: 'Kazanıldı', color: 'emerald', icon: 'ti ti-trophy' },
+      { id: 'lost', name: 'Kaybedildi', color: 'rose', icon: 'ti ti-x' },
+    ]
+
+    const columns = stages.map((st) => {
+      const stageLeads = leads.filter((l) => l.stage === st.id)
+      const stageTotal = stageLeads.reduce((sum, l) => sum + (Number(l.expectedRevenue) || 0), 0)
+      return {
+        ...st,
+        leads: stageLeads,
+        total: stageTotal,
+        count: stageLeads.length,
+      }
+    })
+
+    return view.render('crm::pipeline', {
+      stats,
+      columns,
+    })
+  }
+
+  /**
+   * 📋 Fırsatlar Liste Görünümü
+   */
+  async index({ view, request }: HttpContext) {
+    const searchQuery = request.input('q', '').trim()
+    const stageFilter = request.input('stage', 'all')
+
+    let query = CrmLead.query().preload('contact').preload('salesOrder').orderBy('id', 'desc')
+
+    if (searchQuery) {
+      query = query.where((builder) => {
+        builder
+          .whereILike('name', `%${searchQuery}%`)
+          .orWhereILike('partner_name', `%${searchQuery}%`)
+          .orWhereILike('email', `%${searchQuery}%`)
+      })
+    }
+
+    if (stageFilter && stageFilter !== 'all') {
+      query = query.where('stage', stageFilter)
+    }
+
+    const leads = await query
+
+    return view.render('crm::list', {
+      leads,
+      searchQuery,
+      stageFilter,
+    })
+  }
+
+  /**
+   * ➕ Yeni Fırsat Formu
+   */
+  async create({ view }: HttpContext) {
+    const contacts = await Contact.query().where('is_customer', true).orderBy('name', 'asc')
+    return view.render('crm::lead_form', {
+      lead: null,
+      contacts: contacts.length ? contacts : await Contact.all(),
+      auditLogs: [],
+    })
+  }
+
+  /**
+   * 💾 Yeni Fırsat Kaydet
+   */
+  async store({ request, response, session }: HttpContext) {
+    const name = request.input('name', '').trim()
+    const contactId = Number(request.input('contact_id')) || null
+    const partnerName = request.input('partner_name', '').trim()
+    const email = request.input('email', '').trim()
+    const phone = request.input('phone', '').trim()
+    const expectedRevenue = Number(request.input('expected_revenue')) || 0
+    const probability = Number(request.input('probability')) || 20
+    const stage = request.input('stage', 'new')
+    const closingDate = request.input('closing_date') || null
+    const priority = Number(request.input('priority')) || 1
+    const notes = request.input('notes', '').trim()
+
+    if (!name) {
+      session.flash('error', 'Lütfen fırsat başlığını girin.')
+      return response.redirect().back()
+    }
+
+    const lead = new CrmLead()
+    lead.name = name
+    lead.contactId = contactId
+    lead.partnerName = partnerName || null
+    lead.email = email || null
+    lead.phone = phone || null
+    lead.expectedRevenue = expectedRevenue
+    lead.probability = probability
+    lead.stage = stage as any
+    lead.closingDate = closingDate
+    lead.priority = priority
+    lead.notes = notes || null
+    await lead.save()
+
+    await audit.log({
+      module: 'crm',
+      action: 'Fırsat Oluşturuldu',
+      summary: `"${name}" satış fırsatı kaydedildi (₺${expectedRevenue.toLocaleString('tr-TR')}).`,
+      entityType: 'crm_lead',
+      entityId: lead.id,
+    })
+
+    session.flash('success', `"${name}" fırsatı başarıyla oluşturuldu.`)
+    return response.redirect('/crm')
+  }
+
+  /**
+   * 🔍 Fırsat Detayı
+   */
+  async show({ view, params, response, session }: HttpContext) {
+    const [lead, contacts, auditLogs] = await Promise.all([
+      CrmLead.query().where('id', params.id).preload('contact').preload('salesOrder').first(),
+      Contact.query().where('is_customer', true).orderBy('name', 'asc'),
+      audit.getForEntity('crm_lead', Number(params.id)),
+    ])
+
+    if (!lead) {
+      session.flash('error', 'Fırsat bulunamadı.')
+      return response.redirect('/crm')
+    }
+
+    return view.render('crm::lead_form', {
+      lead,
+      contacts: contacts.length ? contacts : await Contact.all(),
+      auditLogs,
+    })
+  }
+
+  /**
+   * 🔀 Aşama Değiştir (Stage Update)
+   */
+  async updateStage({ params, request, response, session }: HttpContext) {
+    const lead = await CrmLead.find(params.id)
+    const newStage = request.input('stage')
+
+    if (lead && newStage) {
+      const oldStage = lead.stage
+      lead.stage = newStage
+
+      if (newStage === 'won') lead.probability = 100
+      if (newStage === 'lost') lead.probability = 0
+
+      await lead.save()
+
+      await audit.log({
+        module: 'crm',
+        action: 'Aşama Güncellendi',
+        summary: `"${lead.name}" fırsatının aşaması "${oldStage}" ➔ "${newStage}" olarak değiştirildi.`,
+        entityType: 'crm_lead',
+        entityId: lead.id,
+      })
+
+      session.flash('success', 'Fırsat aşaması güncellendi.')
+    }
+
+    return response.redirect().back()
+  }
+
+  /**
+   * 🚀 Fırsatı Satış Siparişine Dönüştür
+   */
+  async convertToSales({ params, response, session }: HttpContext) {
+    try {
+      const salesOrder = await crmService.convertToSalesOrder(Number(params.id))
+      session.flash('success', `Fırsat başarıyla "${salesOrder.ref}" satış siparişine dönüştürüldü!`)
+      return response.redirect(`/sales/${salesOrder.id}`)
+    } catch (error: any) {
+      session.flash('error', error.message)
+      return response.redirect().back()
+    }
+  }
+
+  /**
+   * 🗑️ Fırsatı Sil
+   */
+  async destroy({ params, response, session }: HttpContext) {
+    const lead = await CrmLead.find(params.id)
+    if (lead) {
+      const name = lead.name
+      await lead.delete()
+
+      await audit.log({
+        module: 'crm',
+        action: 'Fırsat Silindi',
+        summary: `"${name}" fırsatı silindi.`,
+        entityType: 'crm_lead',
+      })
+
+      session.flash('success', `"${name}" fırsatı silindi.`)
+    }
+    return response.redirect('/crm')
+  }
+}

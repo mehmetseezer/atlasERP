@@ -20,6 +20,7 @@ export default class ResetData extends BaseCommand {
     this.logger.info('🧹 Atlas ERP veritabanı operasyonel verileri sıfırlanıyor...')
 
     const tablesToClear = [
+      'crm_leads',
       'manufacturing_order_lines',
       'manufacturing_orders',
       'bom_lines',

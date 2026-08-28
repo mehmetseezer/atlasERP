@@ -1,0 +1,58 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: item ? 'CRM & Satış Hunisi Düzenle' : 'Yeni CRM & Satış Hunisi Oluştur',
+  subtitle: 'CRM & Satış Hunisi detay ve form bilgileri',
+  breadcrumbs: [
+    { label: 'CRM & Satış Hunisi', url: '/crm' },
+    { label: item ? 'Düzenle' : 'Yeni Kayıt' }
+  ]
+})
+  @slot('actions')
+    @!component('atlas::components/button', {
+      text: 'Listeye Dön',
+      href: '/crm',
+      variant: 'outline',
+      size: 'sm'
+    })
+    @!component('atlas::components/button', {
+      text: item ? 'Değişiklikleri Kaydet' : 'Kaydet',
+      type: 'submit',
+      form: 'crm-form',
+      variant: 'primary',
+      size: 'sm',
+      icon: 'ti ti-check'
+    })
+  @end
+@end
+
+<div class="max-w-3xl">
+  <form id="crm-form" method="POST" action="{{ item ? '/crm/' + item.id : '/crm' }}" class="space-y-6">
+    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+
+    @component('atlas::components/card', {
+      title: 'Genel Bilgiler',
+      subtitle: 'Kayıt detayları'
+    })
+      <div class="space-y-4">
+        @component('atlas::components/form_group', {
+          label: 'CRM & Satış Hunisi Adı',
+          id: 'name',
+          required: true
+        })
+          <input
+            type="text"
+            id="name"
+            name="name"
+            value="{{ item ? item.name : '' }}"
+            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+            placeholder="Örn: Yeni CRM & Satış Hunisi Kaydı"
+            required
+          />
+        @end
+      </div>
+    @end
+  </form>
+</div>
+
+@end

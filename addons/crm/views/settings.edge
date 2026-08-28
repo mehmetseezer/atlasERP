@@ -1,0 +1,43 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'CRM & Satış Hunisi Ayarları',
+  subtitle: 'Modül konfigürasyonu ve parametreleri',
+  breadcrumbs: [
+    { label: 'Ayarlar', url: '/settings' },
+    { label: 'CRM & Satış Hunisi', url: '/crm' },
+    { label: 'Konfigürasyon' }
+  ]
+})
+  @slot('actions')
+    @!component('atlas::components/button', {
+      text: 'Ayarlar Merkezine Dön',
+      href: '/settings',
+      variant: 'outline',
+      size: 'sm'
+    })
+    @!component('atlas::components/button', {
+      text: 'Ayarları Kaydet',
+      type: 'submit',
+      form: 'crm-settings-form',
+      variant: 'primary',
+      size: 'sm',
+      icon: 'ti ti-check'
+    })
+  @end
+@end
+
+<div class="max-w-3xl">
+  <form id="crm-settings-form" method="POST" action="/crm/settings" class="space-y-6">
+    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+
+    @component('atlas::components/card', {
+      title: 'Parametreler',
+      subtitle: 'CRM & Satış Hunisi çalışma kuralları'
+    })
+      <p class="text-xs text-slate-500 font-medium">Bu modüle ait konfigürasyon seçeneklerini buraya ekleyebilirsiniz.</p>
+    @end
+  </form>
+</div>
+
+@end

@@ -1,0 +1,133 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Satış Hunisi (Pipeline)',
+  subtitle: 'Aday müşteri fırsatları, tahmini cirolar, teklifler ve satışa dönüşüm takibi'
+})
+  @slot('actions')
+    @!component('atlas::components/button', {
+      text: 'Yeni Fırsat Ekle',
+      href: '/crm/create',
+      icon: 'ti ti-plus',
+      variant: 'primary',
+      size: 'sm'
+    })
+    @!component('atlas::components/button', {
+      text: 'Liste Görünümü',
+      href: '/crm/list',
+      icon: 'ti ti-list',
+      variant: 'outline',
+      size: 'sm'
+    })
+  @end
+@end
+
+<div class="space-y-6 pb-12">
+  {{-- ── 1. KPI İstatistikleri ───────────────────────────────────────────────── --}}
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+    @!component('atlas::components/stat_card', {
+      title: 'Açık Fırsat Geliri',
+      value: '₺' + stats.totalExpectedRevenue.toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
+      icon: 'ti ti-target-arrow',
+      trend: stats.activeCount + ' Aktif Fırsat',
+      trendType: 'up'
+    })
+
+    @!component('atlas::components/stat_card', {
+      title: 'Kazanılan Ciro',
+      value: '₺' + stats.totalWonRevenue.toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
+      icon: 'ti ti-trophy',
+      trend: stats.wonCount + ' Fırsat Kapatıldı',
+      trendType: 'up'
+    })
+
+    @!component('atlas::components/stat_card', {
+      title: 'Kazanma Oranı',
+      value: '%' + stats.winRate,
+      icon: 'ti ti-percentage',
+      trend: 'Satışa Dönüşüm',
+      trendType: stats.winRate >= 50 ? 'up' : 'neutral'
+    })
+
+    @!component('atlas::components/stat_card', {
+      title: 'Toplam Süreç',
+      value: (stats.activeCount + stats.wonCount) + ' Fırsat',
+      icon: 'ti ti-chart-arrows',
+      trend: 'Hunideki Toplam',
+      trendType: 'neutral'
+    })
+  </div>
+
+  {{-- ── 2. Odoo Kanban Pipeline Tahtası ────────────────────────────────────── --}}
+  <div class="grid grid-cols-1 md:grid-cols-5 gap-4 items-start overflow-x-auto pb-4">
+    @each(col in columns)
+      <div class="bg-slate-100/90 rounded-2xl p-3 border border-slate-200/80 flex flex-col min-w-[260px] shadow-2xs">
+        {{-- Kolon Başlığı --}}
+        <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-200/80">
+          <div class="flex items-center gap-1.5 font-bold text-xs text-slate-800">
+            <i class="{{ col.icon }} text-sm"></i>
+            <span>{{ col.name }}</span>
+            <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-700 text-[10px] flex items-center justify-center font-mono">
+              {{ col.count }}
+            </span>
+          </div>
+          <span class="text-[11px] font-mono font-bold text-slate-600">
+            ₺{{ col.total.toLocaleString('tr-TR') }}
+          </span>
+        </div>
+
+        {{-- Kolon Kartları --}}
+        <div class="space-y-3 min-h-[300px]">
+          @if(col.leads && col.leads.length)
+            @each(lead in col.leads)
+              <div class="bg-white p-3.5 rounded-xl border border-slate-200/90 shadow-2xs hover:shadow-xs hover:border-slate-400/80 transition-all space-y-2.5 group relative">
+                <div>
+                  <a href="/crm/{{ lead.id }}" class="font-bold text-xs text-slate-900 group-hover:text-indigo-600 transition-colors block line-clamp-2">
+                    {{ lead.name }}
+                  </a>
+                  <p class="text-[11px] text-slate-500 font-medium truncate mt-0.5">
+                    {{ lead.contact ? lead.contact.name : (lead.partnerName || 'İsimsiz Aday') }}
+                  </p>
+                </div>
+
+                <div class="flex items-center justify-between text-xs pt-1 border-t border-slate-100">
+                  <span class="font-mono font-black text-slate-900">
+                    ₺{{ Number(lead.expectedRevenue).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
+                  </span>
+                  <span class="text-[10px] font-mono font-bold bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded border border-slate-200">
+                    %{ lead.probability }
+                  </span>
+                </div>
+
+                {{-- Hızlı Aşama Butonları --}}
+                <div class="pt-1.5 flex items-center justify-between text-[10px] text-slate-400">
+                  <span>{{ lead.closingDate || 'Vade yok' }}</span>
+                  <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    @if(lead.stage !== 'won')
+                      <form action="/crm/{{ lead.id }}/stage" method="POST" class="inline">
+                        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+                        <input type="hidden" name="stage" value="won">
+                        <button type="submit" class="p-1 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-100 cursor-pointer" title="Kazanıldı Olarak İşaretle">
+                          <i class="ti ti-check"></i>
+                        </button>
+                      </form>
+                    @end
+                    <a href="/crm/{{ lead.id }}" class="p-1 rounded bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer" title="İncele">
+                      <i class="ti ti-arrow-right"></i>
+                    </a>
+                  </div>
+                </div>
+              </div>
+            @end
+          @else
+            <div class="h-32 border-2 border-dashed border-slate-200/80 rounded-xl flex items-center justify-center text-slate-400 text-[11px] italic">
+              Bu aşamada fırsat yok
+            </div>
+          @end
+        </div>
+      </div>
+    @end
+  </div>
+</div>
+
+@end

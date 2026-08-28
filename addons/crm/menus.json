@@ -1,0 +1,25 @@
+[
+  {
+    "id": "crm",
+    "name": "CRM & Fırsatlar",
+    "icon": "ti ti-target-arrow",
+    "route": "/crm",
+    "sequence": 15,
+    "children": [
+      {
+        "id": "crm_pipeline",
+        "name": "Satış Hunisi (Kanban)",
+        "icon": "ti ti-layout-kanban",
+        "route": "/crm",
+        "sequence": 10
+      },
+      {
+        "id": "crm_list",
+        "name": "Tüm Fırsatlar",
+        "icon": "ti ti-list",
+        "route": "/crm/list",
+        "sequence": 20
+      }
+    ]
+  }
+]

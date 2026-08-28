@@ -1,0 +1,10 @@
+[
+  {
+    "id": "crm_general_settings",
+    "name": "CRM & Satış Hunisi Ayarları",
+    "description": "Fırsat aşamaları, kazanma olasılıkları ve hedef para birimleri",
+    "icon": "ti ti-target-arrow",
+    "route": "/crm/settings",
+    "group": "Satış & CRM"
+  }
+]

@@ -113,6 +113,41 @@ export class ContactSchema extends BaseModel {
   declare website: string | null
 }
 
+export class CrmLeadSchema extends BaseModel {
+  static $columns = ['closingDate', 'contactId', 'createdAt', 'email', 'expectedRevenue', 'id', 'name', 'notes', 'partnerName', 'phone', 'priority', 'probability', 'salesOrderId', 'stage', 'updatedAt'] as const
+  $columns = CrmLeadSchema.$columns
+  @column()
+  declare closingDate: string | null
+  @column()
+  declare contactId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare email: string | null
+  @column()
+  declare expectedRevenue: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare name: string
+  @column()
+  declare notes: string | null
+  @column()
+  declare partnerName: string | null
+  @column()
+  declare phone: string | null
+  @column()
+  declare priority: number
+  @column()
+  declare probability: number
+  @column()
+  declare salesOrderId: number | null
+  @column()
+  declare stage: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class InvoiceLineSchema extends BaseModel {
   static $columns = ['createdAt', 'id', 'invoiceId', 'productId', 'productName', 'qty', 'subtotal', 'taxAmount', 'taxRate', 'unitPrice', 'updatedAt'] as const
   $columns = InvoiceLineSchema.$columns
