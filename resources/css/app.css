@@ -2,9 +2,9 @@
 
 @layer base {
   :root {
-    /* ── Primary Inter Font Stack ──────────────────────────────────────────── */
+    /* ── Unified Inter Font Stack ──────────────────────────────────────────── */
     --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
-    --font-mono: "Cascadia Code", "SF Mono", "Consolas", "Menlo", monospace;
+    --font-mono: var(--font-sans);
     
     /* ── Corporate Color Matrix ────────────────────────────────────────── */
     --color-slate-subtle: #f8fafc;
@@ -24,7 +24,7 @@
   }
 
   .font-mono {
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     font-feature-settings: "tnum" 1;
   }
 }
@@ -111,7 +111,7 @@
 
 /* ── Windows Style Keycap Badge ──────────────────────────────────────────── */
 .atlas-kbd {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10px;
   font-weight: 500;
   background: #f1f5f9;

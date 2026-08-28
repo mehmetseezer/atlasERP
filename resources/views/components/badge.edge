@@ -5,7 +5,7 @@
 @let(slotContent = await $slots.main())
 @let(content = slotContent ? slotContent.trim() : ($props.get('text') || ''))
 
-@let(baseStyles = 'inline-flex items-center gap-1.5 font-medium tracking-tight rounded select-none font-mono')
+@let(baseStyles = 'inline-flex items-center gap-1.5 font-medium tracking-tight rounded select-none font-sans')
 
 @let(sizeStyles = {
   xs: 'text-[10px] px-1.5 py-0.5',
