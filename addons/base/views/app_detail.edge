@@ -82,8 +82,8 @@
         <p class="text-amber-800 leading-relaxed">
           Bu modül pasife alınamaz çünkü şu anda sistemde aktif olan ve bu modülü temel alan modüller bulunmaktadır:
           @each(dep in activeDependents)
-            <a href="/apps/{{ dep.manifest.slug }}" class="font-bold underline ml-1 hover:text-amber-950">{{ dep.manifest.name }}</a>{{ $loop.last ? '' : ',' }}
-          @end.
+            <a href="/apps/{{ dep.manifest.slug }}" class="font-bold underline ml-1 hover:text-amber-950">{{ dep.manifest.name }}</a>
+          @end
           Bu modülü pasife alabilmek için önce bu bağımlı modülleri pasife almanız gerekmektedir.
         </p>
       </div>
