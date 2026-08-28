@@ -48,9 +48,12 @@ export default class StockController {
 
     return view.render('stock::overview', {
       stats,
+      valuation,
       opSummary,
       incomingMoves,
       outgoingMoves,
+      recentIn: incomingMoves,
+      recentOut: outgoingMoves,
     })
   }
 

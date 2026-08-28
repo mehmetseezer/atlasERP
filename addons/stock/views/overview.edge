@@ -25,9 +25,15 @@
 <div class="space-y-8 pb-12">
   {{-- ── 1. KPI İstatistik Kartları ─────────────────────────────────────────── --}}
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+    @let(totalVal = stats?.totalValue !== undefined ? stats.totalValue : (valuation?.totalValue || 0))
+    @let(totalItm = stats?.totalItems !== undefined ? stats.totalItems : (valuation?.totalItems || 0))
+    @let(lowStk = stats?.lowStock !== undefined ? stats.lowStock : (valuation?.lowStockCount || 0))
+    @let(inMoves = incomingMoves || recentIn || [])
+    @let(outMoves = outgoingMoves || recentOut || [])
+
     @!component('atlas::components/stat_card', {
       title: 'Toplam Envanter Değeri',
-      value: '₺' + valuation.totalValue.toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
+      value: '₺' + Number(totalVal).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
       icon: 'ti ti-coins',
       trend: 'Maliyet Bazlı',
       trendType: 'up'
@@ -35,7 +41,7 @@
 
     @!component('atlas::components/stat_card', {
       title: 'Kayıtlı Ürün Çeşidi',
-      value: valuation.totalItems + ' Çeşit',
+      value: totalItm + ' Çeşit',
       icon: 'ti ti-package',
       trend: 'Aktif Katalog',
       trendType: 'neutral'
@@ -43,15 +49,15 @@
 
     @!component('atlas::components/stat_card', {
       title: 'Kritik Stok Uyarısı',
-      value: valuation.lowStockCount + ' Ürün',
+      value: lowStk + ' Ürün',
       icon: 'ti ti-alert-triangle',
-      trend: valuation.lowStockCount > 0 ? 'İkmal Gerekiyor' : 'Stoklar Yeterli',
-      trendType: valuation.lowStockCount > 0 ? 'down' : 'up'
+      trend: lowStk > 0 ? 'İkmal Gerekiyor' : 'Stoklar Yeterli',
+      trendType: lowStk > 0 ? 'down' : 'up'
     })
 
     @!component('atlas::components/stat_card', {
       title: 'Toplam Hareket',
-      value: (recentIn?.length || 0) + (recentOut?.length || 0) + ' Kayıt',
+      value: (inMoves.length + outMoves.length) + ' Kayıt',
       icon: 'ti ti-activity',
       trend: 'Son İşlemler',
       trendType: 'neutral'
@@ -143,14 +149,14 @@
       title: 'Son Mal Girişleri (WH/IN)',
       subtitle: 'En son depoya giren hammadde ve ticari mallar'
     })
-      @if(recentIn && recentIn.length)
+      @if(inMoves && inMoves.length)
         <div class="divide-y divide-slate-100 text-xs">
-          @each(m in recentIn)
+          @each(m in inMoves)
             <div class="py-3 flex items-center justify-between hover:bg-slate-50/60 rounded-xl px-2.5 transition-colors">
               <div>
-                <span class="font-bold text-slate-900 block text-xs">{{ m.productName }}</span>
+                <span class="font-bold text-slate-900 block text-xs">{{ m.product || m.productName }}</span>
                 <span class="text-[11px] text-slate-400 font-mono flex items-center gap-1 mt-0.5">
-                  <span class="text-slate-700 font-bold">{{ m.reference }}</span> • {{ m.source }} ➔ {{ m.destination }}
+                  <span class="text-slate-700 font-bold">{{ m.ref || m.reference }}</span> • {{ m.from || m.source }} ➔ {{ m.to || m.destination }}
                 </span>
               </div>
               <div class="text-right">
@@ -170,14 +176,14 @@
       title: 'Son Sevkiyat & Çıkışlar (WH/OUT)',
       subtitle: 'Müşterilere sevk edilen veya sarf edilen ürünler'
     })
-      @if(recentOut && recentOut.length)
+      @if(outMoves && outMoves.length)
         <div class="divide-y divide-slate-100 text-xs">
-          @each(m in recentOut)
+          @each(m in outMoves)
             <div class="py-3 flex items-center justify-between hover:bg-slate-50/60 rounded-xl px-2.5 transition-colors">
               <div>
-                <span class="font-bold text-slate-900 block text-xs">{{ m.productName }}</span>
+                <span class="font-bold text-slate-900 block text-xs">{{ m.product || m.productName }}</span>
                 <span class="text-[11px] text-slate-400 font-mono flex items-center gap-1 mt-0.5">
-                  <span class="text-slate-700 font-bold">{{ m.reference }}</span> • {{ m.source }} ➔ {{ m.destination }}
+                  <span class="text-slate-700 font-bold">{{ m.ref || m.reference }}</span> • {{ m.from || m.source }} ➔ {{ m.to || m.destination }}
                 </span>
               </div>
               <div class="text-right">
