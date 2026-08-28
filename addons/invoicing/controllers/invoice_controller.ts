@@ -438,4 +438,53 @@ export default class InvoiceController {
       return response.redirect().back()
     }
   }
+
+  /**
+   * 🖨️ Resmi Fatura A4 Yazdırma & PDF Görünümü
+   */
+  async print({ view, params, response, session }: HttpContext) {
+    const invoice = await Invoice.query()
+      .where('id', params.id)
+      .preload('contact')
+      .preload('lines')
+      .first()
+
+    if (!invoice) {
+      session.flash('error', 'Fatura bulunamadı.')
+      return response.redirect('/invoicing')
+    }
+
+    const formattedInvoice = {
+      id: invoice.id,
+      ref: invoice.ref,
+      type: invoice.type,
+      contactName: invoice.contact ? invoice.contact.name : 'Bilinmeyen Cari',
+      contactCompany: invoice.contact?.company || '',
+      contactAddress: invoice.contact ? `${invoice.contact.address || ''} ${invoice.contact.city || ''}`.trim() : '',
+      contactTaxId: invoice.contact?.taxId || '—',
+      date: invoice.invoiceDate,
+      dueDate: invoice.dueDate,
+      status: invoice.status,
+      paymentState: invoice.paymentState,
+      sourceDocument: invoice.sourceDocument,
+      untaxedAmount: Number(invoice.untaxedAmount) || 0,
+      taxAmount: Number(invoice.taxAmount) || 0,
+      totalAmount: Number(invoice.totalAmount) || 0,
+      amountPaid: Number(invoice.amountPaid) || 0,
+      amountResidual: Number(invoice.amountResidual) || 0,
+      notes: invoice.notes,
+      lines: invoice.lines.map((l) => ({
+        id: l.id,
+        productId: l.productId,
+        productName: l.productName,
+        qty: l.qty,
+        unitPrice: Number(l.unitPrice) || 0,
+        taxRate: l.taxRate,
+        taxAmount: Number(l.taxAmount) || 0,
+        subtotal: Number(l.subtotal) || 0,
+      })),
+    }
+
+    return view.render('invoicing::print', { invoice: formattedInvoice })
+  }
 }

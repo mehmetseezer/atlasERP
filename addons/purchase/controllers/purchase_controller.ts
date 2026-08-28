@@ -318,4 +318,42 @@ export default class PurchaseController {
     session.flash('success', 'Satın Alma ayarları başarıyla kaydedildi.')
     return response.redirect('/purchase/settings')
   }
+
+  /**
+   * 🖨️ Resmi Satın Alma Siparişi Formu A4 Yazdırma / PDF
+   */
+  async print({ view, params, response, session }: HttpContext) {
+    const order = await PurchaseOrder.query()
+      .where('id', params.id)
+      .preload('supplier')
+      .preload('lines')
+      .first()
+
+    if (!order) {
+      session.flash('error', 'Satın alma siparişi bulunamadı.')
+      return response.redirect('/purchase')
+    }
+
+    const formattedOrder = {
+      id: order.id,
+      ref: order.ref,
+      supplier: order.supplier ? order.supplier.name : 'Bilinmeyen Tedarikçi',
+      supplierCompany: order.supplier?.company || '',
+      supplierAddress: order.supplier ? `${order.supplier.address || ''} ${order.supplier.city || ''}`.trim() : '',
+      supplierTaxId: order.supplier?.taxId || '',
+      date: order.orderDate,
+      status: order.status,
+      total: Number(order.totalAmount) || 0,
+      notes: order.notes,
+      lines: order.lines.map((line: any) => ({
+        id: line.id,
+        productName: line.productName,
+        qty: line.qty,
+        unitPrice: Number(line.unitPrice) || 0,
+        subtotal: Number(line.subtotal) || 0,
+      })),
+    }
+
+    return view.render('purchase::print', { order: formattedOrder })
+  }
 }

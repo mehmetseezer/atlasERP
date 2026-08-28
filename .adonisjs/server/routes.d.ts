@@ -44,6 +44,7 @@ export type ScannedRoutes = {
     'sales.create': { paramsTuple?: []; params?: {} }
     'sales.store': { paramsTuple?: []; params?: {} }
     'sales.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'sales.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'sales.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'sales.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'purchase.settings': { paramsTuple?: []; params?: {} }
@@ -52,6 +53,7 @@ export type ScannedRoutes = {
     'purchase.create': { paramsTuple?: []; params?: {} }
     'purchase.store': { paramsTuple?: []; params?: {} }
     'purchase.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchase.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'purchase.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'purchase.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.index': { paramsTuple?: []; params?: {} }
@@ -64,6 +66,19 @@ export type ScannedRoutes = {
     'stock.locations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.locations.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.locations.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'invoicing.settings': { paramsTuple?: []; params?: {} }
+    'invoicing.settings.update': { paramsTuple?: []; params?: {} }
+    'invoicing.overview': { paramsTuple?: []; params?: {} }
+    'invoicing.invoices': { paramsTuple?: []; params?: {} }
+    'invoicing.bills': { paramsTuple?: []; params?: {} }
+    'invoicing.create': { paramsTuple?: []; params?: {} }
+    'invoicing.store': { paramsTuple?: []; params?: {} }
+    'invoicing.from_sales': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'invoicing.from_purchase': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'invoicing.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'invoicing.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'invoicing.pay': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'invoicing.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   GET: {
     'new_account.create': { paramsTuple?: []; params?: {} }
@@ -88,16 +103,25 @@ export type ScannedRoutes = {
     'sales.index': { paramsTuple?: []; params?: {} }
     'sales.create': { paramsTuple?: []; params?: {} }
     'sales.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'sales.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'purchase.settings': { paramsTuple?: []; params?: {} }
     'purchase.index': { paramsTuple?: []; params?: {} }
     'purchase.create': { paramsTuple?: []; params?: {} }
     'purchase.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchase.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.index': { paramsTuple?: []; params?: {} }
     'stock.movements': { paramsTuple?: []; params?: {} }
     'stock.movements.create': { paramsTuple?: []; params?: {} }
     'stock.locations.index': { paramsTuple?: []; params?: {} }
     'stock.locations.create': { paramsTuple?: []; params?: {} }
     'stock.locations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'invoicing.settings': { paramsTuple?: []; params?: {} }
+    'invoicing.overview': { paramsTuple?: []; params?: {} }
+    'invoicing.invoices': { paramsTuple?: []; params?: {} }
+    'invoicing.bills': { paramsTuple?: []; params?: {} }
+    'invoicing.create': { paramsTuple?: []; params?: {} }
+    'invoicing.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'invoicing.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   HEAD: {
     'new_account.create': { paramsTuple?: []; params?: {} }
@@ -122,16 +146,25 @@ export type ScannedRoutes = {
     'sales.index': { paramsTuple?: []; params?: {} }
     'sales.create': { paramsTuple?: []; params?: {} }
     'sales.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'sales.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'purchase.settings': { paramsTuple?: []; params?: {} }
     'purchase.index': { paramsTuple?: []; params?: {} }
     'purchase.create': { paramsTuple?: []; params?: {} }
     'purchase.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchase.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.index': { paramsTuple?: []; params?: {} }
     'stock.movements': { paramsTuple?: []; params?: {} }
     'stock.movements.create': { paramsTuple?: []; params?: {} }
     'stock.locations.index': { paramsTuple?: []; params?: {} }
     'stock.locations.create': { paramsTuple?: []; params?: {} }
     'stock.locations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'invoicing.settings': { paramsTuple?: []; params?: {} }
+    'invoicing.overview': { paramsTuple?: []; params?: {} }
+    'invoicing.invoices': { paramsTuple?: []; params?: {} }
+    'invoicing.bills': { paramsTuple?: []; params?: {} }
+    'invoicing.create': { paramsTuple?: []; params?: {} }
+    'invoicing.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'invoicing.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   POST: {
     'new_account.store': { paramsTuple?: []; params?: {} }
@@ -162,6 +195,12 @@ export type ScannedRoutes = {
     'stock.locations.store': { paramsTuple?: []; params?: {} }
     'stock.locations.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.locations.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'invoicing.settings.update': { paramsTuple?: []; params?: {} }
+    'invoicing.store': { paramsTuple?: []; params?: {} }
+    'invoicing.from_sales': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'invoicing.from_purchase': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'invoicing.pay': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'invoicing.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
 }
 declare module '@adonisjs/core/types/http' {

@@ -13,6 +13,7 @@ export default function () {
   router.get('/create', [SalesOrderController, 'create']).as('sales.create')
   router.post('/', [SalesOrderController, 'store']).as('sales.store')
   router.get('/:id', [SalesOrderController, 'show']).as('sales.show')
+  router.get('/:id/print', [SalesOrderController, 'print']).as('sales.print')
   router.post('/:id/confirm', [SalesOrderController, 'confirm']).as('sales.confirm')
   router.post('/:id/cancel', [SalesOrderController, 'cancel']).as('sales.cancel')
 }

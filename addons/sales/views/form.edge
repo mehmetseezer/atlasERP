@@ -58,6 +58,16 @@
         @!component('atlas::components/badge', { text: 'İptal Edildi', variant: 'rose', size: 'md' })
       @end
 
+      <a
+        href="/sales/{{ order.id }}/print"
+        target="_blank"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-bold transition-all shadow-2xs cursor-pointer"
+        title="Sipariş / Teklif Formunu Yazdır"
+      >
+        <i class="ti ti-printer text-sm text-slate-500"></i>
+        Yazdır / PDF
+      </a>
+
       @!component('atlas::components/button', {
         text: 'Listeye Dön',
         href: '/sales',

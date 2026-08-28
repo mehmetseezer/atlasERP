@@ -329,4 +329,42 @@ export default class SalesOrderController {
 
     return response.redirect('/sales')
   }
+
+  /**
+   * 🖨️ Resmi Satış Siparişi & Teklif Formu A4 Yazdırma / PDF
+   */
+  async print({ view, params, response, session }: HttpContext) {
+    const order = await SalesOrder.query()
+      .where('id', params.id)
+      .preload('customer')
+      .preload('lines')
+      .first()
+
+    if (!order) {
+      session.flash('error', 'Sipariş bulunamadı.')
+      return response.redirect('/sales')
+    }
+
+    const formattedOrder = {
+      id: order.id,
+      ref: order.ref,
+      customer: order.customer ? order.customer.name : 'Bilinmeyen Müşteri',
+      customerCompany: order.customer?.company || '',
+      customerAddress: order.customer ? `${order.customer.address || ''} ${order.customer.city || ''}`.trim() : '',
+      customerTaxId: order.customer?.taxId || '',
+      date: order.orderDate,
+      status: order.status,
+      total: Number(order.totalAmount) || 0,
+      notes: order.notes,
+      lines: order.lines.map((line: any) => ({
+        id: line.id,
+        product: line.productName,
+        qty: line.qty,
+        unitPrice: Number(line.unitPrice) || 0,
+        subtotal: Number(line.subtotal) || 0,
+      })),
+    }
+
+    return view.render('sales::print', { order: formattedOrder })
+  }
 }

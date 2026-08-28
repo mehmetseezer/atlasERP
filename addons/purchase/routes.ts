@@ -12,6 +12,7 @@ export default function () {
   router.get('/create', [PurchaseController, 'create']).as('purchase.create')
   router.post('/', [PurchaseController, 'store']).as('purchase.store')
   router.get('/:id', [PurchaseController, 'show']).as('purchase.show')
+  router.get('/:id/print', [PurchaseController, 'print']).as('purchase.print')
   router.post('/:id/confirm', [PurchaseController, 'confirm']).as('purchase.confirm')
   router.post('/:id/cancel', [PurchaseController, 'cancel']).as('purchase.cancel')
 }

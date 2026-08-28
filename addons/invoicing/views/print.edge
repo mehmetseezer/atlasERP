@@ -1,0 +1,154 @@
+@component('layouts/print', { title: invoice.ref + ' — ' + (invoice.type === 'out_invoice' ? 'Müşteri Faturası' : 'Tedarikçi Faturası') })
+
+  {{-- ── 1. Üst Şirket Anteti & Belge Türü ───────────────────────────────────── --}}
+  <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center pb-8 border-b-2 border-slate-900 gap-6">
+    <div class="space-y-1.5">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center font-black text-xl font-mono">
+          A
+        </div>
+        <div>
+          <h1 class="text-xl font-black tracking-tight text-slate-900">Atlas Teknoloji A.Ş.</h1>
+          <p class="text-[11px] font-mono text-slate-500">Kurumsal Endüstriyel & Yazılım Çözümleri</p>
+        </div>
+      </div>
+      <div class="text-[11px] text-slate-600 leading-relaxed pt-1">
+        <p>Büyükdere Cad. No:192 Levent, Beşiktaş / İstanbul</p>
+        <p class="font-mono">Zincirlikuyu V.D. — 1234567890 | Mersis: 012345678900001</p>
+        <p>Tel: +90 (212) 555 0100 • E-posta: muhasebe@atlas.dev • www.atlas.dev</p>
+      </div>
+    </div>
+
+    <div class="text-left sm:text-right space-y-1">
+      <span class="inline-block font-mono text-[11px] font-bold uppercase tracking-wider bg-slate-900 text-white px-3 py-1 rounded-lg">
+        {{ invoice.type === 'out_invoice' ? 'SATIŞ FATURASI' : 'TEDARİKÇİ FATURASI' }}
+      </span>
+      <h2 class="text-2xl font-black font-mono text-slate-900 tracking-tight">{{ invoice.ref }}</h2>
+      <p class="text-xs font-mono text-slate-500">Düzenleme Tarihi: <strong class="text-slate-800">{{ invoice.date }}</strong></p>
+      @if(invoice.dueDate)
+        <p class="text-xs font-mono text-slate-500">Vade Tarihi: <strong class="text-slate-800">{{ invoice.dueDate }}</strong></p>
+      @end
+      @if(invoice.sourceDocument)
+        <p class="text-xs font-mono text-slate-500">Sipariş No: <strong class="text-indigo-600">{{ invoice.sourceDocument }}</strong></p>
+      @end
+    </div>
+  </div>
+
+  {{-- ── 2. Alıcı / Cari Bilgi Bloğu ────────────────────────────────────────── --}}
+  <div class="py-6 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs">
+    <div class="space-y-1">
+      <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono block">
+        {{ invoice.type === 'out_invoice' ? 'SAYIN MÜŞTERİ / ALICI:' : 'SAYIN TEDARİKÇİ / SATICI:' }}
+      </span>
+      <h3 class="text-sm font-bold text-slate-900">{{ invoice.contactName }}</h3>
+      @if(invoice.contactCompany)
+        <p class="font-semibold text-slate-700">{{ invoice.contactCompany }}</p>
+      @end
+      @if(invoice.contactAddress)
+        <p class="text-slate-600 leading-relaxed">{{ invoice.contactAddress }}</p>
+      @end
+      <p class="text-slate-500 font-mono">Vergi No / TCKN: {{ invoice.contactTaxId }}</p>
+    </div>
+
+    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/80 space-y-1.5 font-mono text-[11px] self-start">
+      <div class="flex justify-between">
+        <span class="text-slate-500">Ödeme Durumu:</span>
+        <span class="font-bold {{ invoice.paymentState === 'paid' ? 'text-emerald-700' : 'text-amber-700' }}">
+          {{ invoice.paymentState === 'paid' ? 'TAMAMEN ÖDENDİ' : (invoice.paymentState === 'partial' ? 'KISMİ ÖDENDİ' : 'ÖDEME BEKLİYOR') }}
+        </span>
+      </div>
+      <div class="flex justify-between">
+        <span class="text-slate-500">Banka & IBAN:</span>
+        <span class="font-bold text-slate-800">Garanti BBVA</span>
+      </div>
+      <div class="flex justify-between">
+        <span class="text-slate-500">IBAN No:</span>
+        <span class="font-bold text-slate-900 text-[10px]">TR12 0006 2000 0001 2345 6789 01</span>
+      </div>
+    </div>
+  </div>
+
+  {{-- ── 3. Fatura Kalemleri Tablosu ────────────────────────────────────────── --}}
+  <div class="py-6">
+    <table class="w-full text-left text-xs">
+      <thead class="bg-slate-100 border-y border-slate-300 font-mono text-[11px] text-slate-700 uppercase">
+        <tr>
+          <th class="py-2.5 px-3">#</th>
+          <th class="py-2.5 px-3">Ürün / Hizmet Açıklaması</th>
+          <th class="py-2.5 px-3 text-center">Miktar</th>
+          <th class="py-2.5 px-3 text-right">Birim Fiyat</th>
+          <th class="py-2.5 px-3 text-center">KDV (%)</th>
+          <th class="py-2.5 px-3 text-right">KDV Tutarı</th>
+          <th class="py-2.5 px-3 text-right">Tutar (KDV Dahil)</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-200">
+        @each((line, index) in invoice.lines)
+          <tr>
+            <td class="py-3 px-3 font-mono text-slate-400 text-center">{{ index + 1 }}</td>
+            <td class="py-3 px-3 font-bold text-slate-900">{{ line.productName }}</td>
+            <td class="py-3 px-3 font-mono text-center">{{ line.qty }} adet</td>
+            <td class="py-3 px-3 font-mono text-right">₺{{ line.unitPrice.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+            <td class="py-3 px-3 font-mono text-center">%{ line.taxRate }</td>
+            <td class="py-3 px-3 font-mono text-right">₺{{ line.taxAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+            <td class="py-3 px-3 font-mono font-bold text-slate-900 text-right">₺{{ line.subtotal.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+          </tr>
+        @end
+      </tbody>
+    </table>
+  </div>
+
+  {{-- ── 4. Alt Finansal Döküm ve Notlar ────────────────────────────────────── --}}
+  <div class="pt-4 border-t-2 border-slate-900 flex flex-col sm:flex-row justify-between items-start gap-8">
+    <div class="w-full sm:w-1/2 space-y-3 text-xs text-slate-600">
+      @if(invoice.notes)
+        <div>
+          <span class="font-bold text-slate-800 block text-[11px] font-mono uppercase mb-1">Açıklama & Notlar:</span>
+          <p class="italic leading-relaxed text-slate-700 bg-slate-50 p-3 rounded-lg border border-slate-200">{{ invoice.notes }}</p>
+        </div>
+      @end
+      <div class="text-[11px] text-slate-500 leading-relaxed font-mono pt-2">
+        <p>• Bu fatura 213 Sayılı VUK hükümlerine göre düzenlenmiştir.</p>
+        <p>• İtiraz süresi fatura tebliğ tarihinden itibaren 8 gündür.</p>
+      </div>
+    </div>
+
+    <div class="w-full sm:w-80 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs space-y-2 font-mono">
+      <div class="flex justify-between text-slate-600">
+        <span>Vergisiz Ara Toplam:</span>
+        <span class="font-bold">₺{{ invoice.untaxedAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+      </div>
+      <div class="flex justify-between text-slate-600">
+        <span>Hesaplanan KDV:</span>
+        <span class="font-bold">₺{{ invoice.taxAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+      </div>
+      <div class="flex justify-between text-slate-900 font-bold text-sm border-t-2 border-slate-900 pt-2">
+        <span>GENEL TOPLAM:</span>
+        <span class="text-base font-black">₺{{ invoice.totalAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+      </div>
+      <div class="flex justify-between text-emerald-700 font-bold pt-1">
+        <span>Ödenen Tutar:</span>
+        <span>₺{{ invoice.amountPaid.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+      </div>
+      <div class="flex justify-between text-amber-700 font-bold border-t border-slate-200 pt-2">
+        <span>KALAN BAKİYE:</span>
+        <span>₺{{ invoice.amountResidual.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+      </div>
+    </div>
+  </div>
+
+  {{-- ── 5. İmza ve Kaşe Alanı ──────────────────────────────────────────────── --}}
+  <div class="pt-12 mt-8 border-t border-slate-200 grid grid-cols-2 gap-8 text-center text-xs font-mono">
+    <div>
+      <p class="font-bold text-slate-800">Düzenleyen (Firma Yetkilisi)</p>
+      <p class="text-slate-400 text-[10px] mt-1">Atlas Teknoloji A.Ş. — Kaşe & İmza</p>
+      <div class="h-20 mt-2 border-b border-dashed border-slate-300"></div>
+    </div>
+    <div>
+      <p class="font-bold text-slate-800">Teslim Alan (Alıcı / Müşteri)</p>
+      <p class="text-slate-400 text-[10px] mt-1">Ad Soyad, İmza & Tarih</p>
+      <div class="h-20 mt-2 border-b border-dashed border-slate-300"></div>
+    </div>
+  </div>
+
+@end
