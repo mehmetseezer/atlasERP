@@ -119,36 +119,18 @@
               <tr class="hover:bg-slate-50/60 transition-colors">
                 {{-- Tarih / Zaman --}}
                 <td class="py-4 px-5 font-mono text-[11px] text-slate-500 whitespace-nowrap">
-                  {{ log.createdAt ? log.createdAt.toFormat('yyyy-MM-dd HH:mm:ss') : '—' }}
+                  {{ log.dateFormatted }}
                 </td>
 
-                {{-- Modül Rozeti (Dinamik İsim ve İkon) --}}
+                {{-- Modül Rozeti (100% Dinamik: İsim, İkon ve Renk Manifest'ten otomatik gelir) --}}
                 <td class="py-4 px-4 whitespace-nowrap">
-                  @if(log.module === 'sales')
-                    <span class="inline-flex items-center gap-1.5 font-bold text-[10px] bg-amber-50 text-amber-700 border border-amber-200/80 px-2 py-0.5 rounded-md font-mono">
-                      <i class="ti ti-file-invoice text-xs"></i> Satış
-                    </span>
-                  @elseif(log.module === 'purchase')
-                    <span class="inline-flex items-center gap-1.5 font-bold text-[10px] bg-sky-50 text-sky-700 border border-sky-200/80 px-2 py-0.5 rounded-md font-mono">
-                      <i class="ti ti-shopping-cart text-xs"></i> Satın Alma
-                    </span>
-                  @elseif(log.module === 'product')
-                    <span class="inline-flex items-center gap-1.5 font-bold text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200/80 px-2 py-0.5 rounded-md font-mono">
-                      <i class="ti ti-box text-xs"></i> Ürün
-                    </span>
-                  @elseif(log.module === 'stock')
-                    <span class="inline-flex items-center gap-1.5 font-bold text-[10px] bg-purple-50 text-purple-700 border border-purple-200/80 px-2 py-0.5 rounded-md font-mono">
-                      <i class="ti ti-building-warehouse text-xs"></i> Stok
-                    </span>
-                  @elseif(log.module === 'contacts')
-                    <span class="inline-flex items-center gap-1.5 font-bold text-[10px] bg-indigo-50 text-indigo-700 border border-indigo-200/80 px-2 py-0.5 rounded-md font-mono">
-                      <i class="ti ti-users text-xs"></i> Rehber
-                    </span>
-                  @else
-                    <span class="inline-flex items-center gap-1.5 font-bold text-[10px] bg-slate-100 text-slate-700 border border-slate-200/80 px-2 py-0.5 rounded-md font-mono">
-                      <i class="ti ti-layout-grid text-xs"></i> {{ log.module }}
-                    </span>
-                  @end
+                  <span
+                    class="inline-flex items-center gap-1.5 font-bold text-[10px] px-2.5 py-1 rounded-lg border font-mono shadow-2xs"
+                    style="background-color: {{ log.moduleColor }}18; color: {{ log.moduleColor }}; border-color: {{ log.moduleColor }}40;"
+                  >
+                    <i class="{{ log.moduleIcon }} text-xs"></i>
+                    {{ log.moduleName }}
+                  </span>
                 </td>
 
                 {{-- İşlem Türü --}}
@@ -179,7 +161,7 @@
                 <td class="py-4 px-5 text-right font-mono text-slate-700 whitespace-nowrap">
                   <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-100 rounded-md text-[11px] font-medium text-slate-600">
                     <i class="ti ti-user text-xs text-slate-400"></i>
-                    {{ log.author || 'Sistem' }}
+                    {{ log.author }}
                   </span>
                 </td>
               </tr>
@@ -192,7 +174,7 @@
         @!component('atlas::components/empty_state', {
           icon: 'ti ti-history',
           title: 'Kayıtlı Denetim Logu Bulunamadı',
-          description: searchQuery || selectedModule !== 'all' ? 'Arama kriterlerinize uygun sistem günlüğü bulunamadı.' : 'Henüz sisteme kaydedilmiş herhangi bir denetim izi aktivitesi yok.'
+          description: searchQuery || (selectedModule && selectedModule !== 'all') ? 'Arama kriterlerinize uygun sistem günlüğü bulunamadı.' : 'Henüz sisteme kaydedilmiş herhangi bir denetim izi aktivitesi yok.'
         })
       </div>
     @end

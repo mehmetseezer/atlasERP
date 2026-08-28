@@ -7,6 +7,7 @@ import AuditLog from '../models/audit_log.ts'
 export default class AuditLogController {
   /**
    * 📜 Merkezi Sistem Günlükleri & Denetim İzi (Audit Log Hub)
+   * 100% Dinamik: Modül isimleri, renkleri ve ikonları manifest.json tanımlarından otomatik üretilir.
    */
   async index({ view, request }: HttpContext) {
     // 1. Filtre Parametreleri
@@ -14,22 +15,49 @@ export default class AuditLogController {
     const selectedModule = request.input('module', 'all')
     const selectedAction = request.input('action', 'all')
 
-    // 2. Modül Yöneticisinden Tüm Aktif/Mevcut Modülleri Dinamik Olarak Al
+    // 2. Modül Yöneticisinden Tüm Aktif/Mevcut Modülleri ve Meta Bilgilerini Al
     const addonManager = (await app.container.make('addon.manager')) as AddonManager
-    const availableModules = addonManager.getAllDescriptors().map((d) => ({
-      slug: d.manifest.slug,
-      name: d.manifest.name,
-      icon: d.manifest.icon,
-      color: d.manifest.color,
-      active: d.manifest.active,
-    }))
+    const allAddons = addonManager.getAllDescriptors()
 
-    // 3. Log Kayıtlarını Çek
-    const logs = await audit.search({
+    const moduleMap = new Map(
+      allAddons.map((d) => [
+        d.manifest.slug,
+        {
+          slug: d.manifest.slug,
+          name: d.manifest.name,
+          icon: d.manifest.icon || 'ti ti-box',
+          color: d.manifest.color || '#6366f1',
+          active: d.manifest.active,
+        },
+      ])
+    )
+
+    const availableModules = Array.from(moduleMap.values())
+
+    // 3. Log Kayıtlarını Çek ve Dinamik Meta Bilgileriyle Zenginleştir
+    const rawLogs = await audit.search({
       q: searchQuery,
       module: selectedModule,
       action: selectedAction,
       limit: 100,
+    })
+
+    const logs = rawLogs.map((log) => {
+      const modMeta = moduleMap.get(log.module)
+      return {
+        id: log.id,
+        module: log.module,
+        moduleName: modMeta ? modMeta.name : (log.module.charAt(0).toUpperCase() + log.module.slice(1)),
+        moduleIcon: modMeta?.icon || 'ti ti-box',
+        moduleColor: modMeta?.color || '#475569',
+        action: log.action,
+        summary: log.summary,
+        details: log.details,
+        entityType: log.entityType,
+        entityId: log.entityId,
+        author: log.author || 'Sistem',
+        dateFormatted: log.createdAt ? log.createdAt.toFormat('yyyy-MM-dd HH:mm:ss') : '—',
+      }
     })
 
     // 4. İstatistikler
