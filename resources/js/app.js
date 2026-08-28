@@ -73,22 +73,48 @@ Alpine.data('commandPalette', function () {
   }
 })
 
-// ─── Flash Alert Component ───────────────────────────────────────────────────
-Alpine.data('alert', function () {
-  return {
-    isVisible: false,
-    dismiss() {
-      this.isVisible = false
-    },
-    init() {
+// ─── Toast Notification Store ───────────────────────────────────────────────
+Alpine.store('toasts', {
+  items: [],
+  add({ type = 'info', title = '', message = '', duration = 4500 }) {
+    const id = Date.now() + Math.random().toString(36).substring(2, 9)
+    const toast = { id, type, title, message, duration }
+    this.items.push(toast)
+
+    if (duration > 0) {
       setTimeout(() => {
-        this.isVisible = true
-      }, 80)
-      setTimeout(() => {
-        this.dismiss()
-      }, 5000)
-    },
+        this.remove(id)
+      }, duration)
+    }
+  },
+  remove(id) {
+    this.items = this.items.filter((t) => t.id !== id)
+  },
+  clear() {
+    this.items = []
+  },
+})
+
+// Global JS Helper: window.Atlas.toast
+window.Atlas = window.Atlas || {}
+window.Atlas.toast = {
+  show: (message, opts = {}) => Alpine.store('toasts').add({ message, ...opts }),
+  success: (message, title = 'İşlem Başarılı', opts = {}) =>
+    Alpine.store('toasts').add({ type: 'success', title, message, ...opts }),
+  error: (message, title = 'Hata Oluştu', opts = {}) =>
+    Alpine.store('toasts').add({ type: 'error', title, message, ...opts }),
+  warning: (message, title = 'Dikkat', opts = {}) =>
+    Alpine.store('toasts').add({ type: 'warning', title, message, ...opts }),
+  info: (message, title = 'Bilgilendirme', opts = {}) =>
+    Alpine.store('toasts').add({ type: 'info', title, message, ...opts }),
+}
+
+// Global Event listener for custom event dispatching
+window.addEventListener('atlas:toast', (e) => {
+  if (e.detail) {
+    Alpine.store('toasts').add(e.detail)
   }
 })
 
 Alpine.start()
+

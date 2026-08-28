@@ -1,0 +1,107 @@
+{{--
+  Atlas Corporate Toast Notification Container
+  Stacked at top-right corner. Powered by Alpine.js store('toasts').
+  Compatible with Turbo Drive and AdonisJS flashMessages.
+--}}
+<div
+  class="fixed top-4 right-4 sm:top-5 sm:right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none"
+  aria-live="assertive"
+>
+  <template x-for="toast in $store.toasts.items" :key="toast.id">
+    <div
+      x-show="true"
+      x-transition:enter="transform ease-out duration-300 transition"
+      x-transition:enter-start="translate-y-2 opacity-0 sm:translate-y-0 sm:translate-x-4 scale-95"
+      x-transition:enter-end="translate-y-0 opacity-100 sm:translate-x-0 scale-100"
+      x-transition:leave="transition ease-in duration-200"
+      x-transition:leave-start="opacity-100 scale-100"
+      x-transition:leave-end="opacity-0 scale-90 sm:translate-x-4"
+      class="pointer-events-auto w-full bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl shadow-xl shadow-slate-900/10 overflow-hidden relative group select-none"
+      role="status"
+    >
+      {{-- Progress countdown bar --}}
+      <div class="h-1 w-full bg-slate-100 overflow-hidden">
+        <div
+          class="h-full transition-all ease-linear"
+          :class="{
+            'bg-emerald-500': toast.type === 'success',
+            'bg-rose-500': toast.type === 'error',
+            'bg-amber-500': toast.type === 'warning',
+            'bg-indigo-500': toast.type === 'info' || !toast.type
+          }"
+          :style="{
+            animation: `shrinkWidth ${toast.duration || 4500}ms linear forwards`
+          }"
+        ></div>
+      </div>
+
+      <div class="p-4 flex items-start gap-3">
+        {{-- Type Icon Badge --}}
+        <div
+          class="w-9 h-9 rounded-xl border flex items-center justify-center text-lg shrink-0 shadow-2xs"
+          :class="{
+            'bg-emerald-50 border-emerald-200 text-emerald-600': toast.type === 'success',
+            'bg-rose-50 border-rose-200 text-rose-600': toast.type === 'error',
+            'bg-amber-50 border-amber-200 text-amber-600': toast.type === 'warning',
+            'bg-indigo-50 border-indigo-200 text-indigo-600': toast.type === 'info' || !toast.type
+          }"
+        >
+          <template x-if="toast.type === 'success'">
+            <i class="ti ti-circle-check"></i>
+          </template>
+          <template x-if="toast.type === 'error'">
+            <i class="ti ti-alert-circle"></i>
+          </template>
+          <template x-if="toast.type === 'warning'">
+            <i class="ti ti-alert-triangle"></i>
+          </template>
+          <template x-if="toast.type === 'info' || !toast.type">
+            <i class="ti ti-info-circle"></i>
+          </template>
+        </div>
+
+        {{-- Toast Body --}}
+        <div class="flex-1 min-w-0 pt-0.5">
+          <template x-if="toast.title">
+            <h4 class="text-xs sm:text-[13px] font-bold text-slate-900 leading-tight mb-1" x-text="toast.title"></h4>
+          </template>
+          <p class="text-xs text-slate-600 leading-relaxed font-medium break-words" x-text="toast.message"></p>
+        </div>
+
+        {{-- Close Button --}}
+        <button
+          type="button"
+          @click="$store.toasts.remove(toast.id)"
+          class="text-slate-400 hover:text-slate-700 hover:bg-slate-100 p-1.5 rounded-lg transition-colors cursor-pointer shrink-0"
+          aria-label="Kapat"
+        >
+          <i class="ti ti-x text-xs"></i>
+        </button>
+      </div>
+    </div>
+  </template>
+</div>
+
+{{-- ── Auto-Inject Server Flash Messages on Render ────────────────────────── --}}
+@if(flashMessages && (flashMessages.has('success') || flashMessages.has('error') || flashMessages.has('warning') || flashMessages.has('info') || flashMessages.has('notification')))
+  <div
+    x-data
+    x-init="
+      @if(flashMessages.has('success'))
+        $store.toasts.add({ type: 'success', title: 'Başarılı', message: '{{{ flashMessages.get('success') }}}' });
+      @end
+      @if(flashMessages.has('error'))
+        $store.toasts.add({ type: 'error', title: 'Hata', message: '{{{ flashMessages.get('error') }}}' });
+      @end
+      @if(flashMessages.has('warning'))
+        $store.toasts.add({ type: 'warning', title: 'Uyarı', message: '{{{ flashMessages.get('warning') }}}' });
+      @end
+      @if(flashMessages.has('info'))
+        $store.toasts.add({ type: 'info', title: 'Bilgi', message: '{{{ flashMessages.get('info') }}}' });
+      @end
+      @if(flashMessages.has('notification'))
+        $store.toasts.add({ type: 'info', title: 'Bildirim', message: '{{{ flashMessages.get('notification') }}}' });
+      @end
+    "
+  ></div>
+@end
