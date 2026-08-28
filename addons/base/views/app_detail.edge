@@ -1,7 +1,7 @@
 @layout('atlas::components/layout')
 
 @component('atlas::components/page_header', {
-  title: addon.manifest.name + ' Modülü',
+  title: addon.manifest.name,
   subtitle: addon.manifest.description || 'Modül tanımlaması, bağımlılıkları ve konfigürasyon merkezi',
   breadcrumbs: [
     { label: 'Uygulamalar', url: '/apps' },
@@ -10,15 +10,27 @@
 })
   @slot('actions')
     @!component('atlas::components/button', {
-      text: 'Modüllere Dön',
+      text: 'Tüm Modüllere Dön',
       href: '/apps',
       variant: 'outline',
       size: 'sm',
       icon: 'ti ti-arrow-left'
     })
 
+    @if(addon.manifest.routePrefix !== undefined && addon.manifest.active && addon.manifest.slug !== 'base')
+      @!component('atlas::components/button', {
+        text: 'Modülü Aç',
+        href: addon.manifest.routePrefix || ('/' + addon.manifest.slug),
+        variant: 'secondary',
+        size: 'sm',
+        icon: 'ti ti-external-link'
+      })
+    @end
+
     @if(addon.manifest.slug === 'base')
-      <span class="text-xs font-mono font-bold text-slate-400 px-3 py-1.5 bg-slate-100 rounded-xl">Çekirdek Sistem (Kilitli)</span>
+      <span class="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-slate-500 px-3 py-1.5 bg-slate-100 border border-slate-200/80 rounded-xl">
+        <i class="ti ti-lock text-xs"></i> Çekirdek Sistem (Kilitli)
+      </span>
     @elseif(addon.manifest.active)
       <form action="/apps/{{ addon.manifest.slug }}/deactivate" method="POST" onsubmit="return confirm('Bu modülü pasife almak istediğinize emin misiniz?');">
         <input type="hidden" name="_csrf" value="{{ csrfToken }}">
@@ -45,135 +57,219 @@
   @end
 @end
 
-<div class="space-y-8 max-w-6xl">
-  {{-- ── 1. Modül Kimlik & Durum Kartı ────────────────────────────────────────── --}}
-  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-    <div class="lg:col-span-2 space-y-6">
-      @component('atlas::components/card', {
-        title: 'Modül Tanımlaması & Açıklama',
-        subtitle: 'Atlas Addon Manifest tanımları'
-      })
-        <div class="flex items-start gap-4">
-          <div class="w-16 h-16 rounded-2xl bg-slate-900 text-white flex items-center justify-center text-3xl shadow-md shrink-0">
-            @if(addon.manifest.icon && addon.manifest.icon.startsWith('ti '))
-              <i class="{{ addon.manifest.icon }}"></i>
+<div class="space-y-6 pb-12">
+
+  {{-- ── 1. Hero Module Identity Banner ────────────────────────────────────────── --}}
+  <div class="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-8 shadow-xs">
+    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+      <div class="flex items-start gap-5">
+        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-slate-900 text-white flex items-center justify-center text-3xl sm:text-4xl shadow-md border border-slate-800 shrink-0">
+          @if(addon.manifest.icon && addon.manifest.icon.startsWith('ti '))
+            <i class="{{ addon.manifest.icon }}"></i>
+          @else
+            <i class="ti ti-box"></i>
+          @end
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex items-center gap-3 flex-wrap">
+            <h1 class="text-xl sm:text-2xl font-black tracking-tight text-slate-900">{{ addon.manifest.name }}</h1>
+            <span class="font-mono text-xs font-bold text-slate-600 bg-slate-100 border border-slate-200/90 px-2.5 py-0.5 rounded-lg">
+              {{ addon.manifest.slug }}
+            </span>
+            @if(addon.manifest.active)
+              @!component('atlas::components/badge', { text: 'Aktif Modül', variant: 'emerald', dot: true, size: 'sm' })
             @else
-              <i class="ti ti-box"></i>
+              @!component('atlas::components/badge', { text: 'Pasif', variant: 'neutral', size: 'sm' })
             @end
           </div>
-          <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <h2 class="text-xl font-black text-slate-900">{{ addon.manifest.name }}</h2>
-              <span class="font-mono text-xs font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-md">
-                {{ addon.manifest.slug }}
-              </span>
-              @if(addon.manifest.active)
-                @!component('atlas::components/badge', { text: 'Aktif Modül', variant: 'emerald', dot: true, size: 'sm' })
-              @else
-                @!component('atlas::components/badge', { text: 'Pasif', variant: 'neutral', size: 'sm' })
-              @end
-            </div>
-            <p class="text-sm text-slate-600 mt-2 leading-relaxed font-normal">
-              {{ addon.manifest.description || 'Bu modül için henüz detaylı bir açıklama girilmemiş.' }}
-            </p>
+
+          <p class="text-sm text-slate-600 max-w-3xl leading-relaxed font-normal">
+            {{ addon.manifest.description || 'Bu modül Atlas ERP ekosistemine entegre kurumsal bir eklentidir.' }}
+          </p>
+
+          <div class="flex items-center gap-4 pt-1 text-xs text-slate-400 font-mono flex-wrap">
+            <span>Sürüm: <strong class="text-slate-800 font-bold">v{{ addon.manifest.version }}</strong></span>
+            <span>•</span>
+            <span>Kategori: <strong class="text-slate-800 font-bold">{{ addon.manifest.category || 'Genel' }}</strong></span>
+            <span>•</span>
+            <span>Geliştirici: <strong class="text-slate-800 font-bold">{{ addon.manifest.author || 'Atlas Framework' }}</strong></span>
           </div>
         </div>
-      @end
+      </div>
+    </div>
+  </div>
 
-      {{-- ── 2. Bu Modüle Ait Ayarlar ───────────────────────────────────────── --}}
+  {{-- ── 2. Grid: 8 Cols (Settings & Files) + 4 Cols (Specs & Depends) ────────── --}}
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    {{-- ── Left Column (8 cols): Module Settings & File Architecture ─────────── --}}
+    <div class="lg:col-span-8 space-y-6">
+
+      {{-- Modüle Ait Ayarlar & Konfigürasyon --}}
       @component('atlas::components/card', {
         title: 'Modül Ayarları & Konfigürasyon',
-        subtitle: 'Bu modülün işleyiş kuralları ve parametreleri'
+        subtitle: 'Bu modülün kuralları ve çalışma parametreleri'
       })
         @if(addonSettings && addonSettings.length)
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             @each(setting in addonSettings)
               <a
                 href="{{ setting.route }}"
-                class="p-4 rounded-xl bg-slate-50 border border-slate-200/90 hover:border-slate-300 hover:bg-white transition-all flex items-start gap-3.5 group shadow-2xs"
+                class="p-5 rounded-xl bg-slate-50 border border-slate-200 hover:border-slate-300 hover:bg-white transition-all flex items-start gap-4 group shadow-2xs"
               >
-                <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 text-slate-900 flex items-center justify-center text-xl shadow-2xs group-hover:bg-slate-900 group-hover:text-white transition-all shrink-0">
+                <div class="w-12 h-12 rounded-xl bg-white border border-slate-200 text-slate-900 flex items-center justify-center text-2xl shadow-2xs group-hover:bg-slate-900 group-hover:text-white transition-all shrink-0">
                   <i class="{{ setting.icon || 'ti ti-settings' }}"></i>
                 </div>
                 <div class="flex-1 min-w-0">
-                  <div class="flex items-center justify-between">
-                    <h4 class="text-xs font-bold text-slate-900 group-hover:text-slate-950 truncate">{{ setting.name }}</h4>
-                    <i class="ti ti-chevron-right text-xs text-slate-400 group-hover:text-slate-900 transition-colors"></i>
+                  <div class="flex items-center justify-between gap-1">
+                    <h4 class="text-xs font-bold text-slate-900 group-hover:text-indigo-600 transition-colors truncate">
+                      {{ setting.name }}
+                    </h4>
+                    <i class="ti ti-chevron-right text-xs text-slate-400 group-hover:text-slate-900 transition-colors shrink-0"></i>
                   </div>
-                  <p class="text-[11px] text-slate-500 mt-1 line-clamp-2 leading-tight font-normal">{{ setting.description }}</p>
-                  <span class="inline-block mt-2 text-[10px] font-mono text-indigo-600 font-bold">Ayara Git →</span>
+                  <p class="text-xs text-slate-500 mt-1.5 line-clamp-2 leading-relaxed font-normal">
+                    {{ setting.description }}
+                  </p>
+                  <span class="inline-flex items-center gap-1 mt-3 text-[11px] font-bold text-indigo-600 font-mono">
+                    Ayara Git <i class="ti ti-arrow-right text-[10px]"></i>
+                  </span>
                 </div>
               </a>
             @end
           </div>
         @else
-          <div class="p-6 text-center text-slate-400 text-xs">
-            <i class="ti ti-settings-off text-2xl mb-1 block"></i>
-            <span>Bu modül için özel bir konfigürasyon gerekmemektedir.</span>
+          <div class="p-8 text-center text-slate-400 text-xs">
+            <i class="ti ti-settings-off text-3xl mb-2 text-slate-300 block"></i>
+            <span class="font-medium text-slate-500">Bu modül için harici bir ayar tanımı bulunmuyor.</span>
           </div>
         @end
       @end
+
+      {{-- Manifest & Dosya Mimarisi --}}
+      @component('atlas::components/card', {
+        title: 'Manifest & Dosya Mimarisi',
+        subtitle: 'Atlas Addon Loader tarafından taranan kayıtlı bileşenler'
+      })
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {{-- Rotalar --}}
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/90">
+            <div class="flex items-center gap-2 mb-2 text-xs font-bold text-slate-900">
+              <i class="ti ti-route text-indigo-600 text-sm"></i> Rota Dosyaları
+            </div>
+            @if(addon.manifest.routes && addon.manifest.routes.length)
+              <ul class="space-y-1.5">
+                @each(r in addon.manifest.routes)
+                  <li class="font-mono text-xs text-slate-700 bg-white px-2.5 py-1 rounded border border-slate-200/80">{{ r }}</li>
+                @end
+              </ul>
+            @else
+              <span class="text-xs text-slate-400">Tanımlanmamış</span>
+            @end
+          </div>
+
+          {{-- Menüler --}}
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/90">
+            <div class="flex items-center gap-2 mb-2 text-xs font-bold text-slate-900">
+              <i class="ti ti-menu-2 text-emerald-600 text-sm"></i> Menü Tanımları
+            </div>
+            @if(addon.manifest.menus && addon.manifest.menus.length)
+              <ul class="space-y-1.5">
+                @each(m in addon.manifest.menus)
+                  <li class="font-mono text-xs text-slate-700 bg-white px-2.5 py-1 rounded border border-slate-200/80">{{ m }}</li>
+                @end
+              </ul>
+            @else
+              <span class="text-xs text-slate-400">Tanımlanmamış</span>
+            @end
+          </div>
+
+          {{-- Ayarlar --}}
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/90">
+            <div class="flex items-center gap-2 mb-2 text-xs font-bold text-slate-900">
+              <i class="ti ti-settings text-purple-600 text-sm"></i> Ayar Tanımları
+            </div>
+            @if(addon.manifest.settings && addon.manifest.settings.length)
+              <ul class="space-y-1.5">
+                @each(s in addon.manifest.settings)
+                  <li class="font-mono text-xs text-slate-700 bg-white px-2.5 py-1 rounded border border-slate-200/80">{{ s }}</li>
+                @end
+              </ul>
+            @else
+              <span class="text-xs text-slate-400">Tanımlanmamış</span>
+            @end
+          </div>
+        </div>
+      @end
+
     </div>
 
-    {{-- ── 3. Teknik Detaylar & Manifest Bilgisi ─────────────────────────────── --}}
-    <div class="space-y-6">
+    {{-- ── Right Column (4 cols): Technical Specs & Dependencies ───────────── --}}
+    <div class="lg:col-span-4 space-y-6">
+
+      {{-- Teknik Künye --}}
       @component('atlas::components/card', {
-        title: 'Teknik Künye',
-        subtitle: 'Sistem parametreleri'
+        title: 'Teknik Bilgiler',
+        subtitle: 'Sistem parametreleri ve konfigürasyon'
       })
         <dl class="space-y-3.5 text-xs">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-            <dt class="text-slate-500 font-medium">Sürüm (Version)</dt>
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <dt class="text-slate-500 font-medium">Sürüm</dt>
             <dd class="font-mono font-bold text-slate-900">v{{ addon.manifest.version }}</dd>
           </div>
-          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
             <dt class="text-slate-500 font-medium">Kategori</dt>
             <dd class="font-bold text-slate-800">{{ addon.manifest.category || 'Genel' }}</dd>
           </div>
-          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-            <dt class="text-slate-500 font-medium">Geliştirici / Yazar</dt>
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <dt class="text-slate-500 font-medium">Yazar / Firma</dt>
             <dd class="font-bold text-slate-800">{{ addon.manifest.author || 'Atlas Framework' }}</dd>
           </div>
-          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
             <dt class="text-slate-500 font-medium">Lisans</dt>
-            <dd class="font-mono text-slate-700">{{ addon.manifest.license || 'MIT / Proprietary' }}</dd>
+            <dd class="font-mono text-slate-700 font-medium">{{ addon.manifest.license || 'MIT / Proprietary' }}</dd>
           </div>
-          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-            <dt class="text-slate-500 font-medium">URL Ön Ek (Prefix)</dt>
-            <dd class="font-mono text-indigo-600 font-bold">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <dt class="text-slate-500 font-medium">URL Ön Ek</dt>
+            <dd class="font-mono text-indigo-600 font-bold bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100">
               {{ addon.manifest.routePrefix !== undefined ? (addon.manifest.routePrefix || '/') : '/' + addon.manifest.slug }}
             </dd>
           </div>
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <dt class="text-slate-500 font-medium">Kurulabilirlik</dt>
+            <dd class="font-bold text-slate-800">{{ addon.manifest.installable ? 'Evet' : 'Hayır' }}</dd>
+          </div>
           <div class="flex items-center justify-between">
-            <dt class="text-slate-500 font-medium">Modül Yolu</dt>
-            <dd class="font-mono text-[10px] text-slate-500 truncate max-w-[140px]" title="{{ addon.path }}">
-              addons/{{ addon.manifest.slug }}
-            </dd>
+            <dt class="text-slate-500 font-medium">Uygulama Modu</dt>
+            <dd class="font-bold text-slate-800">{{ addon.manifest.application ? 'Bağımsız Uygulama' : 'Sistem Altyapısı' }}</dd>
           </div>
         </dl>
       @end
 
-      {{-- ── 4. Bağımlılıklar (Dependencies) ─────────────────────────────────── --}}
+      {{-- Bağımlılıklar --}}
       @component('atlas::components/card', {
-        title: 'Bağımlılıklar',
-        subtitle: 'Gereken diğer modüller'
+        title: 'Modül Bağımlılıkları',
+        subtitle: 'Çalışması için gereken diğer eklentiler'
       })
         @if(addon.manifest.depends && Object.keys(addon.manifest.depends).length)
-          <ul class="space-y-2">
+          <ul class="space-y-2.5">
             @each((ver, dep) in addon.manifest.depends)
-              <li class="flex items-center justify-between p-2 rounded-lg bg-slate-50 text-xs font-mono">
-                <span class="font-bold text-slate-800 flex items-center gap-1.5">
+              <li class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200/90 text-xs font-mono">
+                <span class="font-bold text-slate-900 flex items-center gap-2">
                   <i class="ti ti-link text-slate-400"></i>
                   {{ dep }}
                 </span>
-                <span class="text-slate-500 text-[11px]">{{ ver }}</span>
+                <span class="text-slate-600 font-bold bg-white px-2 py-0.5 rounded border border-slate-200 text-[10px]">{{ ver }}</span>
               </li>
             @end
           </ul>
         @else
-          <p class="text-xs text-slate-400">Bu modülün harici bir bağımlılığı yoktur (Bağımsız).</p>
+          <div class="p-4 text-center text-slate-400 text-xs font-medium">
+            Bu modülün herhangi bir harici bağımlılığı bulunmamaktadır (Bağımsız).
+          </div>
         @end
       @end
+
     </div>
   </div>
 </div>
