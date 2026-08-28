@@ -1,0 +1,120 @@
+import type { HttpContext } from '@adonisjs/core/http'
+import HrLeave from '../models/hr_leave.ts'
+import HrEmployee from '../models/hr_employee.ts'
+import audit from '../../../app/core/audit/audit_service.ts'
+
+export default class HrLeaveController {
+  /**
+   * 📋 İzin Talepleri Listesi
+   */
+  async index({ view, request }: HttpContext) {
+    const statusFilter = request.input('status', 'all')
+
+    let query = HrLeave.query().preload('employee').orderBy('id', 'desc')
+
+    if (statusFilter && statusFilter !== 'all') {
+      query = query.where('status', statusFilter)
+    }
+
+    const leaves = await query
+
+    return view.render('hr::leaves', {
+      leaves,
+      statusFilter,
+    })
+  }
+
+  /**
+   * ➕ Yeni İzin Talebi Formu
+   */
+  async create({ view }: HttpContext) {
+    const employees = await HrEmployee.query().where('status', '!=', 'inactive').orderBy('name', 'asc')
+    return view.render('hr::leave_form', { employees })
+  }
+
+  /**
+   * 💾 Yeni İzin Talebi Kaydet
+   */
+  async store({ request, response, session }: HttpContext) {
+    const employeeId = Number(request.input('employee_id'))
+    const leaveType = request.input('leave_type', 'annual')
+    const startDate = request.input('start_date')
+    const endDate = request.input('end_date') || startDate
+    const days = Number(request.input('days')) || 1
+    const notes = request.input('notes', '').trim()
+
+    if (!employeeId || !startDate) {
+      session.flash('error', 'Lütfen personel ve başlangıç tarihini seçin.')
+      return response.redirect().back()
+    }
+
+    const employee = await HrEmployee.find(employeeId)
+
+    const leave = new HrLeave()
+    leave.employeeId = employeeId
+    leave.leaveType = leaveType as any
+    leave.startDate = startDate
+    leave.endDate = endDate
+    leave.days = days
+    leave.status = 'approved' // Otomatik onay
+    leave.notes = notes || null
+    await leave.save()
+
+    if (employee) {
+      employee.status = 'on_leave'
+      await employee.save()
+    }
+
+    await audit.log({
+      module: 'hr',
+      action: 'İzin Talebi Onaylandı',
+      summary: `"${employee?.name}" için ${days} günlük ${leaveType === 'annual' ? 'yıllık izin' : 'izin'} kaydı oluşturuldu.`,
+      entityType: 'hr_leave',
+      entityId: leave.id,
+    })
+
+    session.flash('success', 'İzin talebi başarıyla kaydedildi.')
+    return response.redirect('/hr/leaves')
+  }
+
+  /**
+   * ✅ İzin Talebini Onayla
+   */
+  async approve({ params, response, session }: HttpContext) {
+    const leave = await HrLeave.query().where('id', params.id).preload('employee').first()
+    if (leave) {
+      leave.status = 'approved'
+      await leave.save()
+
+      if (leave.employee) {
+        leave.employee.status = 'on_leave'
+        await leave.employee.save()
+      }
+
+      await audit.log({
+        module: 'hr',
+        action: 'İzin Onaylandı',
+        summary: `"${leave.employee?.name}" personelinin izin talebi onaylandı.`,
+        entityType: 'hr_leave',
+        entityId: leave.id,
+      })
+
+      session.flash('success', 'İzin onaylandı.')
+    }
+    return response.redirect().back()
+  }
+
+  /**
+   * ❌ İzin Talebini Reddet
+   */
+  async reject({ params, response, session }: HttpContext) {
+    const leave = await HrLeave.find(params.id)
+    if (leave) {
+      leave.status = 'rejected'
+      await leave.save()
+
+      session.flash('warning', 'İzin talebi reddedildi.')
+    }
+    return response.redirect().back()
+  }
+}

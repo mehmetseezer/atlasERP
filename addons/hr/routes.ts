@@ -1,0 +1,27 @@
+import router from '@adonisjs/core/services/router'
+
+const HrController = () => import('./controllers/hr_controller.ts')
+const HrLeaveController = () => import('./controllers/hr_leave_controller.ts')
+const HrDepartmentController = () => import('./controllers/hr_department_controller.ts')
+
+export default function hrRoutes() {
+  // 👥 Çalışanlar & Rehber (Ana Görünüm)
+  router.get('/', [HrController, 'index']).as('hr.overview')
+  router.get('/employees/create', [HrController, 'create']).as('hr.employees.create')
+  router.post('/employees', [HrController, 'store']).as('hr.employees.store')
+  router.get('/employees/:id', [HrController, 'show']).as('hr.employees.show')
+  router.post('/employees/:id', [HrController, 'update']).as('hr.employees.update')
+  router.post('/employees/:id/delete', [HrController, 'destroy']).as('hr.employees.destroy')
+
+  // 🏖️ İzin Yönetimi
+  router.get('/leaves', [HrLeaveController, 'index']).as('hr.leaves.index')
+  router.get('/leaves/create', [HrLeaveController, 'create']).as('hr.leaves.create')
+  router.post('/leaves', [HrLeaveController, 'store']).as('hr.leaves.store')
+  router.post('/leaves/:id/approve', [HrLeaveController, 'approve']).as('hr.leaves.approve')
+  router.post('/leaves/:id/reject', [HrLeaveController, 'reject']).as('hr.leaves.reject')
+
+  // 🏢 Departmanlar
+  router.get('/departments', [HrDepartmentController, 'index']).as('hr.departments.index')
+  router.post('/departments', [HrDepartmentController, 'store']).as('hr.departments.store')
+  router.post('/departments/:id/delete', [HrDepartmentController, 'destroy']).as('hr.departments.destroy')
+}

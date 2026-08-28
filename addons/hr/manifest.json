@@ -1,0 +1,26 @@
+{
+  "name": "İnsan Kaynakları (HR)",
+  "slug": "hr",
+  "version": "1.0.0",
+  "description": "Çalışan kartları, organizasyon şeması, departmanlar ve izin yönetim süreçleri.",
+  "author": "Atlas Framework",
+  "icon": "ti ti-users-group",
+  "color": "#f59e0b",
+  "category": "İnsan Kaynakları",
+  "sequence": 60,
+  "active": true,
+  "installable": true,
+  "application": true,
+  "depends": {
+    "base": "^1.0.0"
+  },
+  "routes": [
+    "routes.ts"
+  ],
+  "menus": [
+    "menus.json"
+  ],
+  "settings": [
+    "settings.json"
+  ]
+}

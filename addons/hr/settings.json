@@ -1,0 +1,10 @@
+[
+  {
+    "id": "hr_general_settings",
+    "name": "İK & Çalışma Kuralları",
+    "description": "Yıllık izin hakları, mesai kuralları ve organizasyon ayarları",
+    "icon": "ti ti-users-group",
+    "route": "/hr/settings",
+    "group": "İnsan Kaynakları"
+  }
+]

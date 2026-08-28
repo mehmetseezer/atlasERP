@@ -1,0 +1,200 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: employee ? employee.name : 'Yeni Çalışan Kartı',
+  subtitle: employee ? (employee.jobTitle + ' — Personel ve istihdam özlük bilgileri') : 'Yeni çalışan özlük ve departman kaydı',
+  breadcrumbs: [
+    { label: 'İK', url: '/hr' },
+    { label: 'Çalışanlar', url: '/hr' },
+    { label: employee ? employee.name : 'Yeni Çalışan' }
+  ]
+})
+  @slot('actions')
+    @!component('atlas::components/button', {
+      text: 'Rehbere Dön',
+      href: '/hr',
+      variant: 'outline',
+      size: 'sm',
+      icon: 'ti ti-arrow-left'
+    })
+
+    @if(employee)
+      <form action="/hr/employees/{{ employee.id }}/delete" method="POST" class="inline" onsubmit="return confirm('Bu personeli sistemden silmek istediğinize emin misiniz?');">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+        @!component('atlas::components/button', {
+          text: 'Personeli Sil',
+          type: 'submit',
+          variant: 'danger',
+          size: 'sm',
+          icon: 'ti ti-trash'
+        })
+      </form>
+    @else
+      @!component('atlas::components/button', {
+        text: 'Personeli Kaydet',
+        type: 'submit',
+        form: 'employee-form',
+        variant: 'primary',
+        size: 'sm',
+        icon: 'ti ti-check'
+      })
+    @end
+  @end
+@end
+
+<div class="space-y-8 pb-12">
+  <form id="employee-form" method="POST" action="{{ employee ? '/hr/employees/' + employee.id : '/hr/employees' }}" class="space-y-6">
+    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+
+    @component('atlas::components/card', {
+      title: 'Özlük ve Pozisyon Bilgileri',
+      subtitle: 'Çalışan adı, departman ve unvan'
+    })
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1.5">
+            Adı Soyadı <span class="text-rose-500">*</span>
+          </label>
+          <input
+            type="text"
+            name="name"
+            value="{{ employee ? employee.name : '' }}"
+            placeholder="Örn: Ahmet Yılmaz"
+            required
+            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-amber-600 font-bold"
+          />
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1.5">
+            Unvan / Görev <span class="text-rose-500">*</span>
+          </label>
+          <input
+            type="text"
+            name="job_title"
+            value="{{ employee ? employee.jobTitle : '' }}"
+            placeholder="Örn: Kıdemli Otomasyon Mühendisi"
+            required
+            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-amber-600"
+          />
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1.5">Departman</label>
+          <select name="department_id" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none cursor-pointer">
+            <option value="">-- Departman Seçin --</option>
+            @each(dept in departments)
+              <option value="{{ dept.id }}" {{ employee && employee.departmentId == dept.id ? 'selected' : '' }}>{{ dept.name }}</option>
+            @end
+          </select>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1.5">Kurumsal E-posta</label>
+          <input
+            type="email"
+            name="email"
+            value="{{ employee ? (employee.email || '') : '' }}"
+            placeholder="ahmet.yilmaz@atlas.dev"
+            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1.5">Telefon Numarası</label>
+          <input
+            type="text"
+            name="phone"
+            value="{{ employee ? (employee.phone || '') : '' }}"
+            placeholder="0532 123 45 67"
+            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1.5">Çalışma Lokasyonu</label>
+          <input
+            type="text"
+            name="work_location"
+            value="{{ employee ? (employee.workLocation || 'Merkez Ofis') : 'Merkez Ofis' }}"
+            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1.5">Çalışma Türü</label>
+          <select name="employment_type" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none cursor-pointer">
+            <option value="full_time" {{ employee && employee.employmentType === 'full_time' ? 'selected' : '' }}>Tam Zamanlı</option>
+            <option value="part_time" {{ employee && employee.employmentType === 'part_time' ? 'selected' : '' }}>Yarı Zamanlı</option>
+            <option value="contractor" {{ employee && employee.employmentType === 'contractor' ? 'selected' : '' }}>Sözleşmeli / Dış Kaynak</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1.5">Mevcut Durum</label>
+          <select name="status" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none cursor-pointer">
+            <option value="active" {{ employee && employee.status === 'active' ? 'selected' : '' }}>Aktif Görevde</option>
+            <option value="on_leave" {{ employee && employee.status === 'on_leave' ? 'selected' : '' }}>İzinde / Raporlu</option>
+            <option value="inactive" {{ employee && employee.status === 'inactive' ? 'selected' : '' }}>Pasif / Ayrıldı</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1.5">İşe Başlama Tarihi</label>
+          <input
+            type="date"
+            name="hire_date"
+            value="{{ employee ? (employee.hireDate || '') : new Date().toISOString().split('T')[0] }}"
+            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none"
+          />
+        </div>
+      </div>
+
+      @if(employee)
+        <div class="mt-5 pt-4 border-t border-slate-100 flex justify-end">
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition-colors cursor-pointer shadow-2xs">
+            Bilgileri Güncelle
+          </button>
+        </div>
+      @end
+    @end
+  </form>
+
+  @if(employee)
+    {{-- İzin Geçmişi --}}
+    @component('atlas::components/card', {
+      title: 'İzin ve Rapor Geçmişi',
+      subtitle: employee.name + ' personeline ait izin kayıtları'
+    })
+      @if(employee.leaves && employee.leaves.length)
+        <div class="divide-y divide-slate-100 text-xs">
+          @each(leave in employee.leaves)
+            <div class="py-3 flex items-center justify-between">
+              <div>
+                <span class="font-bold text-slate-900 block text-xs">
+                  {{ leave.leaveType === 'annual' ? 'Yıllık İzin' : (leave.leaveType === 'sick' ? 'Hastalık / Rapor' : 'Ücretsiz İzin') }}
+                </span>
+                <span class="text-[11px] text-slate-400 font-mono">
+                  {{ leave.startDate }} — {{ leave.endDate }} ({{ leave.days }} gün)
+                </span>
+              </div>
+              <div>
+                @!component('atlas::components/badge', { text: leave.status === 'approved' ? 'Onaylandı' : leave.status, variant: leave.status === 'approved' ? 'emerald' : 'neutral', size: 'xs' })
+              </div>
+            </div>
+          @end
+        </div>
+      @else
+        <p class="text-xs text-slate-400 italic py-4 text-center">Kayıtlı bir izin bulunmuyor.</p>
+      @end
+    @end
+
+    {{-- Chatter --}}
+    @!component('atlas::components/chatter', {
+      logs: auditLogs,
+      title: employee.name + ' — Özlük Hareketleri'
+    })
+  @end
+</div>
+
+@end

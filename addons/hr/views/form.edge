@@ -1,0 +1,58 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: item ? 'İnsan Kaynakları (HR) Düzenle' : 'Yeni İnsan Kaynakları (HR) Oluştur',
+  subtitle: 'İnsan Kaynakları (HR) detay ve form bilgileri',
+  breadcrumbs: [
+    { label: 'İnsan Kaynakları (HR)', url: '/hr' },
+    { label: item ? 'Düzenle' : 'Yeni Kayıt' }
+  ]
+})
+  @slot('actions')
+    @!component('atlas::components/button', {
+      text: 'Listeye Dön',
+      href: '/hr',
+      variant: 'outline',
+      size: 'sm'
+    })
+    @!component('atlas::components/button', {
+      text: item ? 'Değişiklikleri Kaydet' : 'Kaydet',
+      type: 'submit',
+      form: 'hr-form',
+      variant: 'primary',
+      size: 'sm',
+      icon: 'ti ti-check'
+    })
+  @end
+@end
+
+<div class="max-w-3xl">
+  <form id="hr-form" method="POST" action="{{ item ? '/hr/' + item.id : '/hr' }}" class="space-y-6">
+    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+
+    @component('atlas::components/card', {
+      title: 'Genel Bilgiler',
+      subtitle: 'Kayıt detayları'
+    })
+      <div class="space-y-4">
+        @component('atlas::components/form_group', {
+          label: 'İnsan Kaynakları (HR) Adı',
+          id: 'name',
+          required: true
+        })
+          <input
+            type="text"
+            id="name"
+            name="name"
+            value="{{ item ? item.name : '' }}"
+            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+            placeholder="Örn: Yeni İnsan Kaynakları (HR) Kaydı"
+            required
+          />
+        @end
+      </div>
+    @end
+  </form>
+</div>
+
+@end

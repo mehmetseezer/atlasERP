@@ -1,0 +1,32 @@
+[
+  {
+    "id": "hr",
+    "name": "İnsan Kaynakları",
+    "icon": "ti ti-users-group",
+    "route": "/hr",
+    "sequence": 60,
+    "children": [
+      {
+        "id": "hr_employees",
+        "name": "Çalışan Rehberi",
+        "icon": "ti ti-id-badge-2",
+        "route": "/hr",
+        "sequence": 10
+      },
+      {
+        "id": "hr_leaves",
+        "name": "İzin Yönetimi",
+        "icon": "ti ti-calendar-time",
+        "route": "/hr/leaves",
+        "sequence": 20
+      },
+      {
+        "id": "hr_departments",
+        "name": "Departmanlar",
+        "icon": "ti ti-building-community",
+        "route": "/hr/departments",
+        "sequence": 30
+      }
+    ]
+  }
+]

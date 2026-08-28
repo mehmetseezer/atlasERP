@@ -148,6 +148,77 @@ export class CrmLeadSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class HrDepartmentSchema extends BaseModel {
+  static $columns = ['createdAt', 'description', 'id', 'managerName', 'name', 'updatedAt'] as const
+  $columns = HrDepartmentSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare description: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare managerName: string | null
+  @column()
+  declare name: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class HrEmployeeSchema extends BaseModel {
+  static $columns = ['createdAt', 'departmentId', 'email', 'employmentType', 'hireDate', 'id', 'jobTitle', 'name', 'phone', 'status', 'updatedAt', 'workLocation'] as const
+  $columns = HrEmployeeSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare departmentId: number | null
+  @column()
+  declare email: string | null
+  @column()
+  declare employmentType: string
+  @column()
+  declare hireDate: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare jobTitle: string
+  @column()
+  declare name: string
+  @column()
+  declare phone: string | null
+  @column()
+  declare status: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare workLocation: string | null
+}
+
+export class HrLeafSchema extends BaseModel {
+  static $columns = ['createdAt', 'days', 'employeeId', 'endDate', 'id', 'leaveType', 'notes', 'startDate', 'status', 'updatedAt'] as const
+  $columns = HrLeafSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare days: number
+  @column()
+  declare employeeId: number
+  @column()
+  declare endDate: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare leaveType: string
+  @column()
+  declare notes: string | null
+  @column()
+  declare startDate: string
+  @column()
+  declare status: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class InvoiceLineSchema extends BaseModel {
   static $columns = ['createdAt', 'id', 'invoiceId', 'productId', 'productName', 'qty', 'subtotal', 'taxAmount', 'taxRate', 'unitPrice', 'updatedAt'] as const
   $columns = InvoiceLineSchema.$columns

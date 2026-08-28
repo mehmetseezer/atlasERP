@@ -1,0 +1,39 @@
+import { DateTime } from 'luxon'
+import { BaseModel, column, belongsTo } from '@adonisjs/lucid/orm'
+import type { BelongsTo } from '@adonisjs/lucid/types/relations'
+import HrEmployee from './hr_employee.ts'
+
+export default class HrLeave extends BaseModel {
+  @column({ isPrimary: true })
+  declare id: number
+
+  @column({ columnName: 'employee_id' })
+  declare employeeId: number
+
+  @column({ columnName: 'leave_type' })
+  declare leaveType: 'annual' | 'sick' | 'unpaid' | 'other'
+
+  @column({ columnName: 'start_date' })
+  declare startDate: string
+
+  @column({ columnName: 'end_date' })
+  declare endDate: string
+
+  @column()
+  declare days: number
+
+  @column()
+  declare status: 'draft' | 'approved' | 'rejected'
+
+  @column()
+  declare notes: string | null
+
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+
+  @belongsTo(() => HrEmployee, { foreignKey: 'employeeId' })
+  declare employee: BelongsTo<typeof HrEmployee>
+}
