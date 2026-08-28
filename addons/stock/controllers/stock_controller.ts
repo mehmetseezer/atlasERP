@@ -1,22 +1,59 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import StockMove from '../models/stock_move.ts'
+import StockLocation from '../models/stock_location.ts'
+import ProductTemplate from '../../product/models/product_template.ts'
 
 export default class StockController {
   /**
    * Stok genel bakış
    */
   async index({ view }: HttpContext) {
-    const stats = {
-      totalLocations: 4,
-      totalValue: 1_250_000,
-      pendingMoves: 7,
-      lowStock: 3,
+    const locations = await StockLocation.all()
+    const allMoves = await StockMove.query().preload('sourceLocation').preload('destinationLocation').orderBy('id', 'desc')
+    const products = await ProductTemplate.query().where('status', 'active')
+
+    // Calculate total inventory valuation
+    // Product count on hand * price
+    const stockMap = new Map<number, number>()
+    for (const move of allMoves) {
+      if (move.status === 'done') {
+        const current = stockMap.get(move.productId) || 0
+        if (move.destinationLocationId === 1) {
+          stockMap.set(move.productId, current + move.quantity)
+        } else if (move.sourceLocationId === 1) {
+          stockMap.set(move.productId, current - move.quantity)
+        }
+      }
     }
 
-    const recentMoves = [
-      { id: 1, product: 'MacBook Pro 16"', from: 'Tedarikçi', to: 'Ana Depo', qty: 20, date: '2026-08-27', status: 'done' },
-      { id: 2, product: 'iPhone 16 Pro', from: 'Ana Depo', to: 'Mağaza', qty: 10, date: '2026-08-26', status: 'done' },
-      { id: 3, product: 'AirPods Pro 3', from: 'Tedarikçi', to: 'Ana Depo', qty: 50, date: '2026-08-25', status: 'pending' },
-    ]
+    let totalValue = 0
+    let lowStockCount = 0
+
+    for (const p of products) {
+      const qty = stockMap.get(p.id) || 0
+      totalValue += qty * Number(p.price || 0)
+      if (qty <= 3) {
+        lowStockCount++
+      }
+    }
+
+    const stats = {
+      totalLocations: locations.length || 2,
+      totalValue: totalValue,
+      pendingMoves: allMoves.filter((m) => m.status === 'pending' || m.status === 'draft').length,
+      lowStock: lowStockCount,
+    }
+
+    const recentMoves = allMoves.slice(0, 8).map((m) => ({
+      id: m.id,
+      ref: m.reference,
+      product: m.productName,
+      from: m.sourceLocation ? m.sourceLocation.name : 'Dış Kaynak',
+      to: m.destinationLocation ? m.destinationLocation.name : 'Müşteri',
+      qty: m.quantity,
+      date: m.createdAt ? m.createdAt.toFormat('yyyy-MM-dd HH:mm') : '—',
+      status: m.status,
+    }))
 
     return view.render('stock::overview', { stats, recentMoves })
   }
@@ -24,16 +61,32 @@ export default class StockController {
   /**
    * Stok hareketleri listesi
    */
-  async movements({ view }: HttpContext) {
-    const movements = [
-      { id: 1, product: 'MacBook Pro 16"', from: 'Tedarikçi', to: 'Ana Depo', qty: 20, date: '2026-08-27', status: 'done', ref: 'WH/IN/00042' },
-      { id: 2, product: 'iPhone 16 Pro', from: 'Ana Depo', to: 'İstanbul Mağaza', qty: 10, date: '2026-08-26', status: 'done', ref: 'WH/OUT/00038' },
-      { id: 3, product: 'AirPods Pro 3', from: 'Tedarikçi', to: 'Ana Depo', qty: 50, date: '2026-08-25', status: 'pending', ref: 'WH/IN/00043' },
-      { id: 4, product: 'iPad Air M3', from: 'Ana Depo', to: 'Ankara Depo', qty: 15, date: '2026-08-24', status: 'done', ref: 'WH/INT/00012' },
-      { id: 5, product: 'Apple Watch Ultra 3', from: 'Tedarikçi', to: 'Ana Depo', qty: 30, date: '2026-08-23', status: 'cancelled', ref: 'WH/IN/00041' },
-      { id: 6, product: 'MacBook Pro 16"', from: 'Ana Depo', to: 'Müşteri', qty: 2, date: '2026-08-22', status: 'done', ref: 'WH/OUT/00037' },
-    ]
+  async movements({ view, request }: HttpContext) {
+    const q = request.input('q', '').trim()
 
-    return view.render('stock::movements', { movements })
+    let query = StockMove.query().preload('sourceLocation').preload('destinationLocation').orderBy('id', 'desc')
+
+    if (q) {
+      query = query.where((builder) => {
+        builder
+          .whereILike('reference', `%${q}%`)
+          .orWhereILike('product_name', `%${q}%`)
+      })
+    }
+
+    const rawMoves = await query
+
+    const movements = rawMoves.map((m) => ({
+      id: m.id,
+      ref: m.reference,
+      product: m.productName,
+      from: m.sourceLocation ? m.sourceLocation.name : 'Dış Kaynak',
+      to: m.destinationLocation ? m.destinationLocation.name : 'Müşteri',
+      qty: m.quantity,
+      date: m.createdAt ? m.createdAt.toFormat('yyyy-MM-dd HH:mm') : '—',
+      status: m.status,
+    }))
+
+    return view.render('stock::movements', { movements, searchQuery: q })
   }
 }

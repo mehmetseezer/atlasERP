@@ -9,6 +9,19 @@
   ]
 })
   @slot('actions')
+    @if(product)
+      <form action="/product/{{ product.id }}/delete" method="POST" onsubmit="return confirm('Bu ürünü silmek istediğinize emin misiniz?');">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+        @!component('atlas::components/button', {
+          text: 'Sil',
+          type: 'submit',
+          variant: 'danger',
+          size: 'sm',
+          icon: 'ti ti-trash'
+        })
+      </form>
+    @end
+
     @!component('atlas::components/button', {
       text: 'Vazgeç',
       href: '/product',
@@ -28,6 +41,8 @@
 
 <div class="max-w-4xl">
   <form id="product-form" method="POST" action="/product{{ product ? '/' + product.id : '' }}" class="space-y-6">
+    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+
     {{-- ── 1. General Product Info ───────────────────────────────────────────── --}}
     @component('atlas::components/card', {
       title: 'Genel Bilgiler',
@@ -79,15 +94,31 @@
             <option value="">Kategori seçiniz...</option>
             @if(categories && categories.length)
               @each(cat in categories)
-                <option value="{{ cat.id }}">{{ cat.name }}</option>
+                <option value="{{ cat.id }}" {{ product?.categoryId == cat.id ? 'selected' : '' }}>{{ cat.name }}</option>
               @end
             @end
           </select>
         @end
 
         @component('atlas::components/form_group', {
+          label: 'Barkod (EAN / UPC)',
+          id: 'barcode',
+          hint: 'Opsiyonel'
+        })
+          <input
+            type="text"
+            id="barcode"
+            name="barcode"
+            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+            placeholder="8690000123456"
+            value="{{ product?.barcode || '' }}"
+          />
+        @end
+
+        @component('atlas::components/form_group', {
           label: 'Satış Fiyatı (₺)',
           id: 'price',
+          required: true,
           hint: 'Birim fiyat (KDV Hariç)'
         })
           <input
@@ -98,7 +129,58 @@
             class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
             placeholder="0.00"
             value="{{ product?.price || '' }}"
+            required
           />
+        @end
+
+        @component('atlas::components/form_group', {
+          label: 'Maliyet Fiyatı (₺)',
+          id: 'cost',
+          hint: 'Alış maliyeti'
+        })
+          <input
+            type="number"
+            id="cost"
+            name="cost"
+            step="0.01"
+            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+            placeholder="0.00"
+            value="{{ product?.cost || '' }}"
+          />
+        @end
+
+        @if(!product)
+          @component('atlas::components/form_group', {
+            label: 'Başlangıç Stok Miktarı (Adet)',
+            id: 'initial_stock',
+            hint: 'Ana depoya eklenecek'
+          })
+            <input
+              type="number"
+              id="initial_stock"
+              name="initial_stock"
+              step="1"
+              min="0"
+              class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+              placeholder="0"
+              value="10"
+            />
+          @end
+        @end
+
+        @component('atlas::components/form_group', {
+          label: 'Durum',
+          id: 'status'
+        })
+          <select
+            id="status"
+            name="status"
+            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all cursor-pointer"
+          >
+            <option value="active" {{ (!product || product?.status === 'active') ? 'selected' : '' }}>Aktif (Satışta)</option>
+            <option value="draft" {{ product?.status === 'draft' ? 'selected' : '' }}>Taslak</option>
+            <option value="archived" {{ product?.status === 'archived' ? 'selected' : '' }}>Arşivlendi</option>
+          </select>
         @end
       </div>
     @end

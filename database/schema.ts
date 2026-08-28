@@ -7,6 +7,43 @@
 import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
+export class ContactSchema extends BaseModel {
+  static $columns = ['address', 'city', 'company', 'createdAt', 'email', 'id', 'isCustomer', 'isSupplier', 'name', 'notes', 'phone', 'tags', 'taxId', 'type', 'updatedAt', 'website'] as const
+  $columns = ContactSchema.$columns
+  @column()
+  declare address: string | null
+  @column()
+  declare city: string | null
+  @column()
+  declare company: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare email: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isCustomer: boolean | null
+  @column()
+  declare isSupplier: boolean | null
+  @column()
+  declare name: string
+  @column()
+  declare notes: string | null
+  @column()
+  declare phone: string | null
+  @column()
+  declare tags: string | null
+  @column()
+  declare taxId: string | null
+  @column()
+  declare type: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare website: string | null
+}
+
 export class ProductCategorySchema extends BaseModel {
   static $columns = ['createdAt', 'id', 'name', 'parentId', 'sequence', 'updatedAt'] as const
   $columns = ProductCategorySchema.$columns
@@ -49,6 +86,52 @@ export class ProductTemplateSchema extends BaseModel {
   declare status: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+}
+
+export class SalesOrderLineSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'productId', 'productName', 'qty', 'salesOrderId', 'subtotal', 'unitPrice', 'updatedAt'] as const
+  $columns = SalesOrderLineSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare productId: number | null
+  @column()
+  declare productName: string
+  @column()
+  declare qty: number
+  @column()
+  declare salesOrderId: number | null
+  @column()
+  declare subtotal: number
+  @column()
+  declare unitPrice: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class SalesOrderSchema extends BaseModel {
+  static $columns = ['contactId', 'createdAt', 'id', 'notes', 'orderDate', 'ref', 'status', 'totalAmount', 'updatedAt'] as const
+  $columns = SalesOrderSchema.$columns
+  @column()
+  declare contactId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare notes: string | null
+  @column.date()
+  declare orderDate: DateTime
+  @column()
+  declare ref: string
+  @column()
+  declare status: string | null
+  @column()
+  declare totalAmount: number | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
 }
 
 export class StockLocationSchema extends BaseModel {

@@ -33,7 +33,7 @@ export default class ProductTemplate extends BaseModel {
   @column()
   declare barcode: string | null
 
-  @belongsTo(() => ProductCategory)
+  @belongsTo(() => ProductCategory, { foreignKey: 'categoryId' })
   declare category: BelongsTo<typeof ProductCategory>
 
   @column.dateTime({ autoCreate: true })

@@ -16,11 +16,33 @@
 @end
 
 @if(products && products.length)
-  @component('atlas::components/data_table', {
-    searchPlaceholder: 'Ürün adı veya kod ara...'
-  })
+  @component('atlas::components/data_table')
+    @slot('toolbar')
+      <form action="/product" method="GET" class="flex items-center gap-2.5 px-3.5 py-2 bg-white border border-slate-300/90 focus-within:border-slate-900 focus-within:ring-2 focus-within:ring-slate-900/5 rounded-xl text-slate-400 text-xs transition-all w-full sm:w-80 shadow-2xs">
+        <i class="ti ti-search text-sm text-slate-400 shrink-0"></i>
+        <input
+          type="text"
+          name="q"
+          placeholder="Ürün adı, barkod veya SKU ara..."
+          value="{{ searchQuery || '' }}"
+          class="w-full bg-transparent border-none outline-none text-slate-900 placeholder:text-slate-400 text-xs font-medium"
+        />
+        @if(searchQuery)
+          <a href="/product" class="text-slate-400 hover:text-slate-700 p-0.5" title="Aramayı Temizle">
+            <i class="ti ti-x text-xs"></i>
+          </a>
+        @end
+      </form>
+
+      <div class="flex items-center gap-2 ml-auto">
+        <a href="/product" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300/80 text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs">
+          <i class="ti ti-refresh text-xs"></i> Yenile
+        </a>
+      </div>
+    @end
+
     @slot('header')
-      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Ürün Adı</th>
+      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Ürün Adı & SKU</th>
       <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Kategori</th>
       <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Birim Fiyat</th>
       <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Mevcut Stok</th>
@@ -31,11 +53,16 @@
     @each(product in products)
       <tr class="hover:bg-slate-50/80 transition-colors group">
         <td class="py-3.5 px-5">
-          <a href="/product/{{ product.id }}" class="font-bold text-slate-900 group-hover:text-indigo-600 transition-colors flex items-center gap-2.5">
-            <span class="w-7 h-7 rounded-lg bg-slate-100 border border-slate-200 text-slate-600 flex items-center justify-center text-sm shrink-0">
+          <a href="/product/{{ product.id }}" class="font-bold text-slate-900 group-hover:text-indigo-600 transition-colors flex items-center gap-3">
+            <span class="w-8 h-8 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center text-sm shrink-0 shadow-2xs">
               <i class="ti ti-box"></i>
             </span>
-            <span>{{ product.name }}</span>
+            <div class="truncate">
+              <p class="font-bold truncate">{{ product.name }}</p>
+              @if(product.internalRef)
+                <p class="text-[10px] text-slate-400 font-mono font-medium">{{ product.internalRef }}</p>
+              @end
+            </div>
           </a>
         </td>
         <td class="py-3.5 px-5">
@@ -46,18 +73,18 @@
           })
         </td>
         <td class="py-3.5 px-5 text-xs font-mono font-bold text-slate-900">
-          ₺{{ product.price.toLocaleString('tr-TR') }}
+          ₺{{ Number(product.price).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
         </td>
         <td class="py-3.5 px-5 text-xs font-mono">
           @if(product.stock > 0)
-            <span class="font-bold text-emerald-600 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+            <span class="font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-full inline-flex items-center gap-1.5">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
               {{ product.stock }} adet
             </span>
           @else
-            <span class="font-bold text-rose-600 bg-rose-50 border border-rose-200/80 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+            <span class="font-bold text-rose-700 bg-rose-50 border border-rose-200/80 px-2 py-0.5 rounded-full inline-flex items-center gap-1.5">
               <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-              Tükendi
+              Tükendi (0)
             </span>
           @end
         </td>
@@ -81,7 +108,7 @@
     @end
 
     @slot('footer')
-      <span>Toplam <strong class="text-slate-800 font-mono">{{ products.length }}</strong> ürün kayıtlı</span>
+      <span>Toplam <strong class="text-slate-800 font-mono">{{ products.length }}</strong> ürün listelendi</span>
       <span class="text-slate-400">Sayfa 1 / 1</span>
     @end
   @end
@@ -90,7 +117,7 @@
     @!component('atlas::components/empty_state', {
       icon: 'ti ti-package',
       title: 'Ürün Bulunamadı',
-      description: 'Henüz ürün kataloğunuzda kayıtlı bir ürün bulunmuyor.',
+      description: searchQuery ? `"${searchQuery}" aramasıyla eşleşen ürün bulunamadı.` : 'Henüz ürün kataloğunuzda kayıtlı bir ürün bulunmuyor.',
       actionText: 'Yeni Ürün Ekle',
       actionHref: '/product/create'
     })

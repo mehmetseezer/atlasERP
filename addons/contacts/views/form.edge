@@ -9,6 +9,19 @@
   ]
 })
   @slot('actions')
+    @if(contact)
+      <form action="/contacts/{{ contact.id }}/delete" method="POST" onsubmit="return confirm('Bu kişiyi silmek istediğinize emin misiniz?');">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+        @!component('atlas::components/button', {
+          text: 'Sil',
+          type: 'submit',
+          variant: 'danger',
+          size: 'sm',
+          icon: 'ti ti-trash'
+        })
+      </form>
+    @end
+
     @!component('atlas::components/button', {
       text: 'Vazgeç',
       href: '/contacts',
@@ -28,6 +41,8 @@
 
 <div class="max-w-4xl">
   <form id="contact-form" method="POST" action="/contacts{{ contact ? '/' + contact.id : '' }}" class="space-y-6">
+    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+
     {{-- ── 1. General Information Card ────────────────────────────────────────── --}}
     @component('atlas::components/card', {
       title: 'Genel Bilgiler',
@@ -35,7 +50,7 @@
     })
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
         @component('atlas::components/form_group', {
-          label: 'Ad Soyad',
+          label: 'Ad Soyad / Yetkili',
           id: 'name',
           required: true,
           hint: 'Tam isim'
@@ -52,7 +67,7 @@
         @end
 
         @component('atlas::components/form_group', {
-          label: 'Şirket / Kurum',
+          label: 'Şirket / Kurum Ünvanı',
           id: 'company',
           hint: 'İsteğe bağlı'
         })
@@ -63,6 +78,35 @@
             class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
             placeholder="Örn: Atlas Teknoloji A.Ş."
             value="{{ contact?.company || '' }}"
+          />
+        @end
+
+        @component('atlas::components/form_group', {
+          label: 'Kayıt Türü',
+          id: 'type'
+        })
+          <select
+            id="type"
+            name="type"
+            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all cursor-pointer"
+          >
+            <option value="individual" {{ contact?.type === 'individual' ? 'selected' : '' }}>Bireysel / Şahıs</option>
+            <option value="company" {{ contact?.type === 'company' ? 'selected' : '' }}>Kurumsal / Şirket</option>
+          </select>
+        @end
+
+        @component('atlas::components/form_group', {
+          label: 'Etiketler (Virgülle ayırın)',
+          id: 'tags',
+          hint: 'Örn: Müşteri, VIP, Tedarikçi'
+        })
+          <input
+            type="text"
+            id="tags"
+            name="tags"
+            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+            placeholder="Müşteri, Tedarikçi, VIP"
+            value="{{ contact?.tags ? contact.tags.join(', ') : '' }}"
           />
         @end
 
