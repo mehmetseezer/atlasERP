@@ -8,7 +8,7 @@ import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
 export class AuditLogSchema extends BaseModel {
-  static $columns = ['action', 'author', 'createdAt', 'details', 'entityId', 'entityType', 'id', 'summary', 'updatedAt'] as const
+  static $columns = ['action', 'author', 'createdAt', 'details', 'entityId', 'entityType', 'id', 'ipAddress', 'module', 'summary', 'updatedAt', 'userId'] as const
   $columns = AuditLogSchema.$columns
   @column()
   declare action: string
@@ -25,9 +25,15 @@ export class AuditLogSchema extends BaseModel {
   @column({ isPrimary: true })
   declare id: number
   @column()
+  declare ipAddress: string | null
+  @column()
+  declare module: string | null
+  @column()
   declare summary: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+  @column()
+  declare userId: number | null
 }
 
 export class ContactSchema extends BaseModel {
@@ -109,6 +115,52 @@ export class ProductTemplateSchema extends BaseModel {
   declare status: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+}
+
+export class PurchaseOrderLineSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'productId', 'productName', 'purchaseOrderId', 'qty', 'subtotal', 'unitPrice', 'updatedAt'] as const
+  $columns = PurchaseOrderLineSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare productId: number
+  @column()
+  declare productName: string
+  @column()
+  declare purchaseOrderId: number
+  @column()
+  declare qty: number
+  @column()
+  declare subtotal: number
+  @column()
+  declare unitPrice: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class PurchaseOrderSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'notes', 'orderDate', 'ref', 'status', 'supplierId', 'totalAmount', 'updatedAt'] as const
+  $columns = PurchaseOrderSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare notes: string | null
+  @column()
+  declare orderDate: string
+  @column()
+  declare ref: string
+  @column()
+  declare status: string | null
+  @column()
+  declare supplierId: number
+  @column()
+  declare totalAmount: number | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
 }
 
 export class SalesOrderLineSchema extends BaseModel {

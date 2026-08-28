@@ -1,0 +1,290 @@
+import type { HttpContext } from '@adonisjs/core/http'
+import db from '@adonisjs/lucid/services/db'
+import emitter from '@adonisjs/core/services/emitter'
+import '../../../app/events.ts'
+import PurchaseOrder from '../models/purchase_order.ts'
+import PurchaseOrderLine from '../models/purchase_order_line.ts'
+import Contact from '../../contacts/models/contact.ts'
+import ProductTemplate from '../../product/models/product_template.ts'
+import purchaseService, { type ValidatedPurchaseLine } from '../services/purchase_service.ts'
+import audit from '../../../app/core/audit/audit_service.ts'
+
+export default class PurchaseController {
+  /**
+   * 📋 Satın Alma Siparişleri Listesi
+   */
+  async index({ view, request }: HttpContext) {
+    const searchQuery = request.input('q', '').trim()
+
+    let query = PurchaseOrder.query().preload('supplier').preload('lines').orderBy('id', 'desc')
+
+    if (searchQuery) {
+      query = query.where((builder) => {
+        builder
+          .whereILike('ref', `%${searchQuery}%`)
+          .orWhereHas('supplier', (sQuery) => {
+            sQuery.whereILike('name', `%${searchQuery}%`).orWhereILike('company', `%${searchQuery}%`)
+          })
+      })
+    }
+
+    const [rawOrders, stats] = await Promise.all([
+      query,
+      purchaseService.calculateStats(),
+    ])
+
+    const orders = rawOrders.map((order) => ({
+      id: order.id,
+      ref: order.ref,
+      supplier: order.supplier
+        ? (order.supplier.company ? `${order.supplier.name} (${order.supplier.company})` : order.supplier.name)
+        : 'Bilinmeyen Tedarikçi',
+      date: order.orderDate,
+      total: Number(order.totalAmount) || 0,
+      status: order.status,
+      itemCount: order.lines.reduce((sum: number, l: any) => sum + l.qty, 0),
+    }))
+
+    return view.render('purchase::list', { orders, stats, searchQuery })
+  }
+
+  /**
+   * ➕ Yeni Satın Alma Siparişi Formu
+   */
+  async create({ view }: HttpContext) {
+    const [suppliers, products] = await Promise.all([
+      Contact.query().orderBy('name', 'asc'),
+      ProductTemplate.query().where('status', 'active').orderBy('name', 'asc'),
+    ])
+
+    return view.render('purchase::form', {
+      order: null,
+      suppliers,
+      products,
+      auditLogs: [],
+    })
+  }
+
+  /**
+   * 💾 Yeni Satın Alma Siparişi Kaydet + Audit Log
+   */
+  async store({ request, response, session }: HttpContext) {
+    const supplierId = request.input('supplier_id')
+    const orderDate = request.input('order_date') || new Date().toISOString().split('T')[0]
+    const notes = request.input('notes')
+    const linesInput = request.input('lines', [])
+
+    if (!supplierId) {
+      session.flash('error', 'Lütfen sipariş için bir tedarikçi seçin.')
+      return response.redirect().back()
+    }
+
+    const validLines: ValidatedPurchaseLine[] = []
+
+    if (Array.isArray(linesInput)) {
+      for (const line of linesInput) {
+        const productId = Number(line.product_id)
+        const qty = Number(line.qty) || 1
+        const unitPrice = Number(line.unit_price) || 0
+
+        if (productId > 0 && qty > 0) {
+          const product = await ProductTemplate.find(productId)
+          validLines.push({
+            productId,
+            productName: product ? product.name : `Ürün #${productId}`,
+            qty,
+            unitPrice,
+            subtotal: qty * unitPrice,
+          })
+        }
+      }
+    }
+
+    if (validLines.length === 0) {
+      session.flash('error', 'Lütfen satın alma siparişine en az bir ürün kalemi ekleyin.')
+      return response.redirect().back()
+    }
+
+    const ref = await purchaseService.generateOrderReference()
+    const totalAmount = validLines.reduce((sum, l) => sum + l.subtotal, 0)
+
+    let createdOrderId = 0
+    await db.transaction(async (trx) => {
+      const order = new PurchaseOrder()
+      order.useTransaction(trx)
+      order.ref = ref
+      order.supplierId = Number(supplierId)
+      order.orderDate = orderDate
+      order.status = 'draft'
+      order.totalAmount = totalAmount
+      order.notes = notes ? notes.trim() : null
+      await order.save()
+
+      createdOrderId = order.id
+
+      for (const line of validLines) {
+        const orderLine = new PurchaseOrderLine()
+        orderLine.useTransaction(trx)
+        orderLine.purchaseOrderId = order.id
+        orderLine.productId = line.productId
+        orderLine.productName = line.productName
+        orderLine.qty = line.qty
+        orderLine.unitPrice = line.unitPrice
+        orderLine.subtotal = line.subtotal
+        await orderLine.save()
+      }
+    })
+
+    // 📜 Çekirdek Loglama
+    await audit.log({
+      module: 'purchase',
+      action: 'Satın Alma Oluşturuldu',
+      summary: `${ref} numaralı satın alma siparişi oluşturuldu.`,
+      details: `${validLines.length} kalem hammadde/ürün, Toplam: ₺${totalAmount.toLocaleString('tr-TR')}`,
+      entityType: 'purchase_order',
+      entityId: createdOrderId,
+    })
+
+    session.flash('success', `"${ref}" referanslı satın alma siparişi taslak olarak kaydedildi.`)
+    return response.redirect(`/purchase/${createdOrderId}`)
+  }
+
+  /**
+   * 🔍 Sipariş Detayı, Görüntüleme ve Aktivite Zaman Tüneli
+   */
+  async show({ view, params, response, session }: HttpContext) {
+    const [order, suppliers, products, auditLogs] = await Promise.all([
+      PurchaseOrder.query().where('id', params.id).preload('supplier').preload('lines').first(),
+      Contact.query().orderBy('name', 'asc'),
+      ProductTemplate.query().where('status', 'active').orderBy('name', 'asc'),
+      audit.getForEntity('purchase_order', Number(params.id)),
+    ])
+
+    if (!order) {
+      session.flash('error', 'Satın alma siparişi bulunamadı.')
+      return response.redirect('/purchase')
+    }
+
+    const formattedOrder = {
+      id: order.id,
+      ref: order.ref,
+      supplierId: order.supplierId,
+      supplier: order.supplier ? order.supplier.name : 'Bilinmeyen Tedarikçi',
+      supplierCompany: order.supplier?.company || '',
+      date: order.orderDate,
+      status: order.status,
+      total: Number(order.totalAmount) || 0,
+      notes: order.notes,
+      lines: order.lines.map((line: any) => ({
+        id: line.id,
+        productId: line.productId,
+        product: line.productName,
+        qty: line.qty,
+        unitPrice: Number(line.unitPrice) || 0,
+        subtotal: Number(line.subtotal) || 0,
+      })),
+    }
+
+    return view.render('purchase::form', {
+      order: formattedOrder,
+      suppliers,
+      products,
+      auditLogs,
+    })
+  }
+
+  /**
+   * ✅ Satın Alma Siparişini Onayla (Event Tetikleyerek Depoya Stok Girişi Yapar 📈 + Audit Log)
+   */
+  async confirm({ params, response, session }: HttpContext) {
+    const order = await PurchaseOrder.query().where('id', params.id).preload('lines').first()
+
+    if (!order) {
+      session.flash('error', 'Onaylanacak sipariş bulunamadı.')
+      return response.redirect('/purchase')
+    }
+
+    if (order.status === 'confirmed') {
+      session.flash('info', 'Bu sipariş zaten onaylanmış durumda.')
+      return response.redirect(`/purchase/${order.id}`)
+    }
+
+    order.status = 'confirmed'
+    await order.save()
+
+    // ⚡ Addon'lar Arası Event Yayını (Stok Modülü Tarafından Yakalanır ve Mal Kabul WH/IN yapılır)
+    await emitter.emit('purchase:order_confirmed', {
+      orderId: order.id,
+      ref: order.ref,
+      lines: order.lines.map((l: any) => ({
+        productId: l.productId,
+        productName: l.productName,
+        qty: l.qty,
+      })),
+    })
+
+    // 📜 Çekirdek Loglama
+    await audit.log({
+      module: 'purchase',
+      action: 'Satın Alma Onaylandı',
+      summary: `${order.ref} siparişi onaylandı ve depoya mal kabul girişi gerçekleştirildi.`,
+      entityType: 'purchase_order',
+      entityId: order.id,
+    })
+
+    session.flash('success', `"${order.ref}" siparişi onaylandı ve ürünler depoya kabul edildi!`)
+    return response.redirect(`/purchase/${order.id}`)
+  }
+
+  /**
+   * ❌ Siparişi İptal Et + Audit Log
+   */
+  async cancel({ params, response, session }: HttpContext) {
+    const order = await PurchaseOrder.find(params.id)
+
+    if (order) {
+      order.status = 'cancelled'
+      await order.save()
+
+      // 📜 Çekirdek Loglama
+      await audit.log({
+        module: 'purchase',
+        action: 'Satın Alma İptal Edildi',
+        summary: `${order.ref} numaralı satın alma siparişi iptal edildi.`,
+        entityType: 'purchase_order',
+        entityId: order.id,
+      })
+
+      session.flash('warning', `"${order.ref}" numaralı sipariş iptal edildi.`)
+      return response.redirect(`/purchase/${order.id}`)
+    }
+
+    return response.redirect('/purchase')
+  }
+
+  /**
+   * ⚙️ Modül Ayarları
+   */
+  async settings({ view }: HttpContext) {
+    const config = {
+      defaultPaymentTerm: '30_days',
+      autoReceipt: true,
+    }
+    return view.render('purchase::settings', { config })
+  }
+
+  /**
+   * 💾 Modül Ayarlarını Kaydet + Audit Log
+   */
+  async updateSettings({ response, session }: HttpContext) {
+    await audit.log({
+      module: 'purchase',
+      action: 'Ayar Değişikliği',
+      summary: 'Satın Alma parametreleri güncellendi.',
+      entityType: 'settings',
+    })
+
+    session.flash('success', 'Satın Alma ayarları başarıyla kaydedildi.')
+    return response.redirect('/purchase/settings')
+  }
+}

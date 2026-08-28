@@ -1,0 +1,32 @@
+import type { AddonContext } from '../../app/core/addons/types.ts'
+
+export default {
+  register({ addon }: AddonContext) {
+    console.log(`[atlas:${addon.manifest.slug}] ✓ Satın Alma servisleri kaydedildi`)
+  },
+
+  boot({ addon }: AddonContext) {
+    console.log(`[atlas:${addon.manifest.slug}] ✓ Satın Alma modülü boot edildi`)
+  },
+
+  /**
+   * 🚀 Modül aktif edildiğinde çalışacak yaşam döngüsü kancası
+   */
+  async activate({ addon, runMigrations }: AddonContext) {
+    console.log(`[atlas:${addon.manifest.slug}] 🚀 ${addon.manifest.name} aktif ediliyor...`)
+
+    if (runMigrations) {
+      const migrations = await runMigrations()
+      if (migrations.length > 0) {
+        console.log(`[atlas:${addon.manifest.slug}] ✓ ${migrations.length} migrasyon uygulandı.`)
+      }
+    }
+  },
+
+  /**
+   * ⏸️ Modül pasife alındığında çalışacak yaşam döngüsü kancası
+   */
+  async deactivate({ addon }: AddonContext) {
+    console.log(`[atlas:${addon.manifest.slug}] ⏸️ ${addon.manifest.name} pasife alındı.`)
+  },
+}

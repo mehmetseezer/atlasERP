@@ -1,0 +1,317 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: order ? ('Satın Alma ' + order.ref) : 'Yeni Satın Alma Siparişi',
+  subtitle: order ? (order.supplier + ' — ' + order.date) : 'Tedarikçiye yeni sipariş oluşturun ve mal kabul sürecini başlatın',
+  breadcrumbs: [
+    { label: 'Satın Alma', url: '/purchase' },
+    { label: order ? order.ref : 'Yeni Sipariş' }
+  ]
+})
+  @slot('actions')
+    @!component('atlas::components/button', {
+      text: 'Listeye Dön',
+      href: '/purchase',
+      variant: 'outline',
+      size: 'sm'
+    })
+
+    @if(order)
+      @if(order.status === 'draft')
+        <form action="/purchase/{{ order.id }}/confirm" method="POST" class="inline">
+          <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+          @!component('atlas::components/button', {
+            text: 'Siparişi Onayla & Mal Kabul Et',
+            type: 'submit',
+            variant: 'primary',
+            size: 'sm',
+            icon: 'ti ti-truck-delivery'
+          })
+        </form>
+        <form action="/purchase/{{ order.id }}/cancel" method="POST" class="inline" onsubmit="return confirm('Bu siparişi iptal etmek istediğinize emin misiniz?');">
+          <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+          @!component('atlas::components/button', {
+            text: 'İptal Et',
+            type: 'submit',
+            variant: 'danger',
+            size: 'sm'
+          })
+        </form>
+      @elseif(order.status === 'confirmed')
+        @!component('atlas::components/badge', {
+          text: '✓ Depoya Mal Kabul Yapıldı',
+          variant: 'emerald',
+          size: 'md',
+          dot: true
+        })
+      @elseif(order.status === 'cancelled')
+        @!component('atlas::components/badge', {
+          text: 'İptal Edildi',
+          variant: 'rose',
+          size: 'md'
+        })
+      @end
+    @else
+      @!component('atlas::components/button', {
+        text: 'Siparişi Kaydet (Taslak)',
+        type: 'submit',
+        form: 'purchase-order-form',
+        variant: 'primary',
+        size: 'sm',
+        icon: 'ti ti-check'
+      })
+    @end
+  @end
+@end
+
+<div
+  x-data="{
+    products: {{ JSON.stringify(products || []) }},
+    lines: {{ JSON.stringify(order ? order.lines : [{ productId: '', qty: 1, unitPrice: 0, subtotal: 0 }]) }},
+    notes: '{{ order ? (order.notes || '') : '' }}',
+
+    addLine() {
+      this.lines.push({ productId: '', qty: 1, unitPrice: 0, subtotal: 0 })
+    },
+
+    removeLine(index) {
+      if (this.lines.length > 1) {
+        this.lines.splice(index, 1)
+      }
+    },
+
+    onProductChange(index) {
+      const line = this.lines[index]
+      const selected = this.products.find(p => p.id == line.productId)
+      if (selected) {
+        line.unitPrice = Number(selected.cost) || Number(selected.price) || 0
+      }
+      this.recalc(index)
+    },
+
+    recalc(index) {
+      const line = this.lines[index]
+      line.subtotal = (Number(line.qty) || 0) * (Number(line.unitPrice) || 0)
+    },
+
+    get grandTotal() {
+      return this.lines.reduce((sum, l) => sum + (Number(l.subtotal) || 0), 0)
+    }
+  }"
+  class="space-y-6 pb-12"
+>
+  <form id="purchase-order-form" method="POST" action="/purchase" class="space-y-6">
+    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+
+    {{-- ── 1. Üst Bilgiler Kartı ─────────────────────────────────────────────── --}}
+    @component('atlas::components/card', {
+      title: 'Tedarikçi ve Tarih Bilgileri',
+      subtitle: 'Sipariş başlığı ve tedarikçi seçimi'
+    })
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        {{-- Tedarikçi Seçimi --}}
+        @component('atlas::components/form_group', {
+          label: 'Tedarikçi Firma / Kişi',
+          id: 'supplier_id',
+          required: true
+        })
+          @if(order)
+            <div class="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-800">
+              {{ order.supplier }}
+              @if(order.supplierCompany)
+                <span class="text-xs text-slate-500 font-normal">({{ order.supplierCompany }})</span>
+              @end
+            </div>
+          @else
+            <select
+              id="supplier_id"
+              name="supplier_id"
+              required
+              class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all cursor-pointer"
+            >
+              <option value="">Tedarikçi Seçiniz...</option>
+              @each(sup in suppliers)
+                <option value="{{ sup.id }}">
+                  {{ sup.name }}{{ sup.company ? ' (' + sup.company + ')' : '' }}
+                </option>
+              @end
+            </select>
+          @end
+        @end
+
+        {{-- Sipariş Tarihi --}}
+        @component('atlas::components/form_group', {
+          label: 'Sipariş Tarihi',
+          id: 'order_date',
+          required: true
+        })
+          @if(order)
+            <div class="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono text-slate-800">
+              {{ order.date }}
+            </div>
+          @else
+            <input
+              type="date"
+              id="order_date"
+              name="order_date"
+              value="{{ new Date().toISOString().split('T')[0] }}"
+              required
+              class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+            />
+          @end
+        @end
+      </div>
+    @end
+
+    {{-- ── 2. Sipariş Kalemleri Kartı ───────────────────────────────────────── --}}
+    @component('atlas::components/card', {
+      title: 'Satın Alınacak Ürünler / Hammaddeler',
+      subtitle: 'Alınacak ürün, adet ve tedarikçi birim alış fiyatı'
+    })
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider font-mono">
+            <tr>
+              <th class="py-3 px-3">Ürün / Malzeme</th>
+              <th class="py-3 px-3 w-28 text-center">Miktar</th>
+              <th class="py-3 px-3 w-36 text-right">Alış Fiyatı (₺)</th>
+              <th class="py-3 px-3 w-36 text-right">Ara Toplam (₺)</th>
+              @if(!order || order.status === 'draft')
+                <th class="py-3 px-2 w-12 text-center"></th>
+              @end
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 font-medium">
+            <template x-for="(line, index) in lines" :key="index">
+              <tr class="hover:bg-slate-50/50 transition-colors">
+                {{-- Ürün Seçimi --}}
+                <td class="py-2.5 px-3">
+                  @if(order)
+                    <span class="font-bold text-slate-800" x-text="line.product"></span>
+                  @else
+                    <select
+                      :name="'lines[' + index + '][product_id]'"
+                      x-model="line.productId"
+                      @change="onProductChange(index)"
+                      required
+                      class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-slate-900 transition-colors cursor-pointer"
+                    >
+                      <option value="">Ürün Seçiniz...</option>
+                      <template x-for="p in products" :key="p.id">
+                        <option :value="p.id" x-text="p.name + (p.internalRef ? ' (' + p.internalRef + ')' : '')"></option>
+                      </template>
+                    </select>
+                  @end
+                </td>
+
+                {{-- Miktar --}}
+                <td class="py-2.5 px-3 text-center">
+                  @if(order)
+                    <span class="font-mono font-bold text-slate-900" x-text="line.qty"></span>
+                  @else
+                    <input
+                      type="number"
+                      :name="'lines[' + index + '][qty]'"
+                      x-model.number="line.qty"
+                      @input="recalc(index)"
+                      min="1"
+                      required
+                      class="w-20 px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs text-center font-mono font-bold text-slate-900 focus:outline-none focus:border-slate-900 transition-colors"
+                    />
+                  @end
+                </td>
+
+                {{-- Birim Fiyat --}}
+                <td class="py-2.5 px-3 text-right">
+                  @if(order)
+                    <span class="font-mono" x-text="'₺' + Number(line.unitPrice).toLocaleString('tr-TR', { minimumFractionDigits: 2 })"></span>
+                  @else
+                    <input
+                      type="number"
+                      step="0.01"
+                      :name="'lines[' + index + '][unit_price]'"
+                      x-model.number="line.unitPrice"
+                      @input="recalc(index)"
+                      min="0"
+                      required
+                      class="w-28 px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs text-right font-mono font-bold text-slate-900 focus:outline-none focus:border-slate-900 transition-colors"
+                    />
+                  @end
+                </td>
+
+                {{-- Ara Toplam --}}
+                <td class="py-2.5 px-3 text-right font-mono font-bold text-slate-900">
+                  <span x-text="'₺' + (Number(line.subtotal) || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 })"></span>
+                </td>
+
+                {{-- Satır Sil --}}
+                @if(!order || order.status === 'draft')
+                  <td class="py-2.5 px-2 text-center">
+                    <button
+                      type="button"
+                      @click="removeLine(index)"
+                      :disabled="lines.length === 1"
+                      class="text-slate-400 hover:text-rose-600 disabled:opacity-30 transition-colors p-1 cursor-pointer"
+                    >
+                      <i class="ti ti-trash text-sm"></i>
+                    </button>
+                  </td>
+                @end
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+
+      {{-- Alt Buton ve Genel Toplam Barı --}}
+      <div class="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between">
+        <div>
+          @if(!order || order.status === 'draft')
+            <button
+              type="button"
+              @click="addLine()"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
+            >
+              <i class="ti ti-plus text-xs"></i> Yeni Satır Ekle
+            </button>
+          @end
+        </div>
+
+        <div class="text-right">
+          <span class="text-xs font-bold text-slate-400 uppercase tracking-wider font-mono mr-3">Genel Toplam:</span>
+          <span class="text-xl font-black font-mono text-slate-900" x-text="'₺' + grandTotal.toLocaleString('tr-TR', { minimumFractionDigits: 2 })"></span>
+        </div>
+      </div>
+    @end
+
+    {{-- ── 3. Açıklama & Notlar Kartı ──────────────────────────────────────── --}}
+    @component('atlas::components/card', {
+      title: 'Tedarikçi ve Mal Kabul Notları',
+      subtitle: 'Depoya veya tedarikçiye iletilecek açıklamalar'
+    })
+      @if(order)
+        <p class="text-xs text-slate-600 font-medium whitespace-pre-wrap">{{ order.notes || 'Herhangi bir not girilmemiş.' }}</p>
+      @else
+        <textarea
+          name="notes"
+          x-model="notes"
+          rows="3"
+          placeholder="Teslimat adresi, kargo anlaşması veya özel sipariş notları..."
+          class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-slate-900 transition-colors"
+        ></textarea>
+      @end
+    @end
+  </form>
+
+  {{-- ── 4. Chatter & Denetim İzi (Zaman Tüneli) ────────────────────────────── --}}
+  @if(order && order.id)
+    <div class="mt-6">
+      @!component('atlas::components/chatter', {
+        logs: auditLogs,
+        title: 'Satın Alma Denetim İzi & Aktivite Geçmişi'
+      })
+    </div>
+  @end
+</div>
+
+@end

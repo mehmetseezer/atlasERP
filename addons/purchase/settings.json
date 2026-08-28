@@ -1,0 +1,11 @@
+[
+  {
+    "id": "purchase_settings",
+    "name": "Satın Alma Parametreleri",
+    "description": "Satın Alma modülüne ait genel çalışma kuralları ve konfigürasyon",
+    "icon": "ti ti-settings",
+    "route": "/purchase/settings",
+    "group": "Satın Alma",
+    "sequence": 50
+  }
+]

@@ -1,0 +1,68 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Satın Alma Parametreleri',
+  subtitle: 'Tedarikçi sipariş onay kuralları ve otomatik mal kabul ayarları',
+  breadcrumbs: [
+    { label: 'Ayarlar', url: '/settings' },
+    { label: 'Satın Alma', url: '/purchase' },
+    { label: 'Konfigürasyon' }
+  ]
+})
+  @slot('actions')
+    @!component('atlas::components/button', {
+      text: 'Ayarlar Merkezine Dön',
+      href: '/settings',
+      variant: 'outline',
+      size: 'sm'
+    })
+    @!component('atlas::components/button', {
+      text: 'Ayarları Kaydet',
+      type: 'submit',
+      form: 'purchase-settings-form',
+      variant: 'primary',
+      size: 'sm',
+      icon: 'ti ti-check'
+    })
+  @end
+@end
+
+<div class="max-w-3xl space-y-6 pb-12">
+  <form id="purchase-settings-form" method="POST" action="/purchase/settings" class="space-y-6">
+    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+
+    @component('atlas::components/card', {
+      title: 'Tedarik ve Mal Kabul Tercihleri',
+      subtitle: 'Sipariş onaylarında otomatik stok artışı kuralları'
+    })
+      <div class="space-y-4">
+        @component('atlas::components/form_group', {
+          label: 'Varsayılan Ödeme Vadesi',
+          id: 'default_payment_term'
+        })
+          <select
+            id="default_payment_term"
+            name="default_payment_term"
+            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+          >
+            <option value="immediate">Peşin Ödeme</option>
+            <option value="15_days">15 Gün Vadeli</option>
+            <option value="30_days" selected>30 Gün Vadeli</option>
+            <option value="60_days">60 Gün Vadeli</option>
+            <option value="90_days">90 Gün Vadeli</option>
+          </select>
+        @end
+
+        <div class="p-4 bg-slate-50 border border-slate-200/80 rounded-xl flex items-start gap-3">
+          <i class="ti ti-info-circle text-sky-600 text-lg shrink-0 mt-0.5"></i>
+          <div class="text-xs text-slate-600">
+            <span class="font-bold text-slate-900 block mb-1">Otomatik Mal Kabul & Stok Girişi (WH/IN)</span>
+            Satın alma siparişi onaylandığında sistem otomatik olarak <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-mono text-[11px]">purchase:order_confirmed</code> event'ini tetikler ve Stok Modülü üzerinden Ana Depo'ya mal kabul girişi gerçekleştirir.
+          </div>
+        </div>
+      </div>
+    @end
+  </form>
+</div>
+
+@end

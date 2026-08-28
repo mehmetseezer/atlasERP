@@ -2,7 +2,7 @@ import app from '@adonisjs/core/services/app'
 import { DateTime } from 'luxon'
 import '../../app/events.ts'
 import type { AddonContext } from '../../app/core/addons/types.ts'
-import type { SalesOrderConfirmedPayload } from '../../app/events.ts'
+import type { SalesOrderConfirmedPayload, PurchaseOrderConfirmedPayload } from '../../app/events.ts'
 import StockMove from './models/stock_move.ts'
 import StockLocation from './models/stock_location.ts'
 
@@ -35,6 +35,10 @@ export default {
         { id: 2 },
         { id: 2, name: 'Müşteri Teslimat Lokasyonu', code: 'CUSTOMER-OUT', type: 'customer' }
       )
+      await StockLocation.firstOrCreate(
+        { id: 3 },
+        { id: 3, name: 'Tedarikçi Giriş Lokasyonu', code: 'SUPPLIER-IN', type: 'supplier' }
+      )
       console.log(`[atlas:${addon.manifest.slug}] ✓ Varsayılan depo lokasyonları hazır.`)
     } catch (e) {
       console.warn(`[atlas:${addon.manifest.slug}] Lokasyon kurulumu sırasında uyarı:`, e)
@@ -49,29 +53,17 @@ export default {
     try {
       const emitter = await app.container.make('emitter')
 
-      // ⚡ Inter-Addon Event Listener: Automatically execute stock movement when sales order is confirmed
+      // ⚡ 1. Satış Siparişi Onayı: Depodan ÇIKIŞ (WH/OUT)
       emitter.on('sales:order_confirmed', async (data: SalesOrderConfirmedPayload) => {
         try {
-          // Ensure default source & destination locations exist
-          let srcLoc = await StockLocation.find(1)
-          if (!srcLoc) {
-            srcLoc = await StockLocation.create({
-              id: 1,
-              name: 'Ana Depo (Merkez)',
-              code: 'WH-MAIN',
-              type: 'internal',
-            })
-          }
-
-          let destLoc = await StockLocation.find(2)
-          if (!destLoc) {
-            destLoc = await StockLocation.create({
-              id: 2,
-              name: 'Müşteri Teslimat Lokasyonu',
-              code: 'CUSTOMER-OUT',
-              type: 'customer',
-            })
-          }
+          await StockLocation.firstOrCreate(
+            { id: 1 },
+            { id: 1, name: 'Ana Depo (Merkez)', code: 'WH-MAIN', type: 'internal' }
+          )
+          await StockLocation.firstOrCreate(
+            { id: 2 },
+            { id: 2, name: 'Müşteri Teslimat Lokasyonu', code: 'CUSTOMER-OUT', type: 'customer' }
+          )
 
           if (data && data.lines && Array.isArray(data.lines)) {
             for (const line of data.lines) {
@@ -89,9 +81,43 @@ export default {
             }
           }
 
-          console.log(`[atlas:stock] ✓ Satış siparişi (${data.ref}) için depodan ${data.lines.length} kalem ürün çıkışı kaydedildi.`)
+          console.log(`[atlas:stock] 🔻 Satış (${data.ref}): ${data.lines.length} kalem ürün depodan çıkışı yapıldı.`)
         } catch (err) {
-          console.error('[atlas:stock] Hata - Stok hareketi oluşturulamadı:', err)
+          console.error('[atlas:stock] Hata - Satış stok çıkışı oluşturulamadı:', err)
+        }
+      })
+
+      // ⚡ 2. Satın Alma Siparişi Onayı: Depoya GİRİŞ / Mal Kabul (WH/IN) 📈
+      emitter.on('purchase:order_confirmed', async (data: PurchaseOrderConfirmedPayload) => {
+        try {
+          await StockLocation.firstOrCreate(
+            { id: 1 },
+            { id: 1, name: 'Ana Depo (Merkez)', code: 'WH-MAIN', type: 'internal' }
+          )
+          await StockLocation.firstOrCreate(
+            { id: 3 },
+            { id: 3, name: 'Tedarikçi Giriş Lokasyonu', code: 'SUPPLIER-IN', type: 'supplier' }
+          )
+
+          if (data && data.lines && Array.isArray(data.lines)) {
+            for (const line of data.lines) {
+              await StockMove.create({
+                reference: `WH/IN/${data.ref}`,
+                productId: line.productId,
+                productName: line.productName,
+                sourceLocationId: 3, // Tedarikçi
+                destinationLocationId: 1, // Ana Depo
+                quantity: line.qty,
+                status: 'done',
+                scheduledDate: DateTime.now(),
+                doneDate: DateTime.now(),
+              })
+            }
+          }
+
+          console.log(`[atlas:stock] 🔺 Satın Alma Mal Kabul (${data.ref}): ${data.lines.length} kalem ürün depoya giriş yaptı!`)
+        } catch (err) {
+          console.error('[atlas:stock] Hata - Satın alma stok girişi oluşturulamadı:', err)
         }
       })
     } catch (err) {

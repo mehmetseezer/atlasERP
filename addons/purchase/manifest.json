@@ -1,0 +1,28 @@
+{
+  "name": "Satın Alma",
+  "slug": "purchase",
+  "version": "1.0.0",
+  "description": "Tedarikçi siparişleri, mal kabul süreçleri ve hammadde alım yönetimi.",
+  "author": "Atlas Framework",
+  "icon": "ti ti-shopping-cart",
+  "color": "#0ea5e9",
+  "category": "Satın Alma & Tedarik",
+  "sequence": 18,
+  "active": true,
+  "installable": true,
+  "application": true,
+  "depends": {
+    "base": "^1.0.0",
+    "contacts": "^1.0.0",
+    "product": "^1.0.0"
+  },
+  "routes": [
+    "routes.ts"
+  ],
+  "menus": [
+    "menus.json"
+  ],
+  "settings": [
+    "settings.json"
+  ]
+}
