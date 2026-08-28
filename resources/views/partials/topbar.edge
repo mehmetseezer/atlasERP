@@ -19,6 +19,7 @@
     {{-- ── Dynamic Live Dropdown Search Bar ───────────────────────────────── --}}
     <div
       x-data="topbarSearch"
+      @click.outside="close()"
       class="relative flex-1 max-w-sm sm:max-w-md"
       @keydown.window.prevent.slash="$refs.searchInput.focus(); open()"
     >
@@ -29,6 +30,7 @@
           type="text"
           x-model="query"
           @focus="open()"
+          @click="open()"
           @input="open()"
           @keydown="handleKeydown($event)"
           placeholder="Modüllerde veya sayfalarda ara... (/)"
@@ -37,7 +39,7 @@
         <template x-if="query">
           <button
             type="button"
-            @click="query = ''; $refs.searchInput.focus()"
+            @click="query = ''; $refs.searchInput.focus(); open()"
             class="absolute right-3 text-slate-400 hover:text-slate-700 cursor-pointer p-0.5"
           >
             <i class="ti ti-x text-xs"></i>
@@ -48,23 +50,22 @@
       {{-- ── Dynamic Search Results Dropdown ──────────────────────────────── --}}
       <div
         x-show="isOpen"
-        @click.outside="close()"
         x-transition:enter="transition ease-out duration-150"
         x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
         x-transition:enter-end="opacity-100 scale-100 translate-y-0"
         x-transition:leave="transition ease-in duration-100"
         x-transition:leave-start="opacity-100 scale-100 translate-y-0"
         x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
-        class="absolute left-0 top-12 w-full min-w-[300px] sm:min-w-[380px] bg-white border border-slate-200/90 rounded-2xl shadow-xl shadow-slate-900/10 p-2 z-50 max-h-[360px] overflow-y-auto"
+        class="absolute left-0 top-12 w-full min-w-[300px] sm:min-w-[420px] bg-white border border-slate-200/90 rounded-2xl shadow-xl shadow-slate-900/10 p-2 z-50 max-h-[380px] overflow-y-auto"
         style="display: none;"
       >
         <div class="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider font-mono flex items-center justify-between border-b border-slate-100 mb-1">
-          <span x-text="query ? 'Arama Sonuçları' : 'Hızlı Menü & Sayfalar'"></span>
-          <span class="text-[9px] font-mono text-slate-400" x-text="filtered.length + ' sayfa'"></span>
+          <span x-text="query ? 'Arama Sonuçları' : 'Tüm Sayfalar ve Modüller'"></span>
+          <span class="text-[9px] font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full" x-text="filtered.length + ' sayfa'"></span>
         </div>
 
         <div class="space-y-0.5">
-          <template x-for="(item, idx) in filtered" :key="item.route || item.name">
+          <template x-for="(item, idx) in filtered" :key="item.id ? item.id : (item.route + '_' + item.name + '_' + idx)">
             <a
               :href="item.route"
               @click="navigate(item.route)"

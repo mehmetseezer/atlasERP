@@ -71,7 +71,7 @@ Alpine.data('topbarSearch', function () {
     get filtered() {
       const q = this.query.toLowerCase().trim()
       if (!q) {
-        return this.allItems.slice(0, 6)
+        return this.allItems
       }
       return this.allItems.filter(
         (item) =>
