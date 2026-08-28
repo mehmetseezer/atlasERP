@@ -1,0 +1,107 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: location ? 'Lokasyon Düzenle: ' + location.name : 'Yeni Depo / Lokasyon Ekle',
+  subtitle: 'Depo adı, benzersiz lokasyon kodu ve kullanım türünü belirleyin',
+  breadcrumbs: [
+    { label: 'Ayarlar', url: '/settings' },
+    { label: 'Lokasyonlar', url: '/stock/locations' },
+    { label: location ? 'Düzenle' : 'Yeni' }
+  ]
+})
+  @slot('actions')
+    @if(location && location.id !== 1)
+      <form action="/stock/locations/{{ location.id }}/delete" method="POST" onsubmit="return confirm('Bu lokasyonu silmek istediğinize emin misiniz?');">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+        @!component('atlas::components/button', {
+          text: 'Sil',
+          type: 'submit',
+          variant: 'danger',
+          size: 'sm',
+          icon: 'ti ti-trash'
+        })
+      </form>
+    @end
+
+    @!component('atlas::components/button', {
+      text: 'Vazgeç',
+      href: '/stock/locations',
+      variant: 'outline',
+      size: 'sm'
+    })
+    @!component('atlas::components/button', {
+      text: 'Kaydet',
+      type: 'submit',
+      form: 'location-form',
+      variant: 'primary',
+      size: 'sm',
+      icon: 'ti ti-check'
+    })
+  @end
+@end
+
+<div class="max-w-2xl">
+  <form id="location-form" method="POST" action="/stock/locations{{ location ? '/' + location.id : '' }}" class="space-y-6">
+    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+
+    @component('atlas::components/card', {
+      title: 'Lokasyon Bilgileri',
+      subtitle: 'Envanter hareketlerini takip etmek için kullanılan lokasyon tanımı'
+    })
+      <div class="space-y-5">
+        @component('atlas::components/form_group', {
+          label: 'Depo / Lokasyon Adı',
+          id: 'name',
+          required: true,
+          hint: 'Tanımlayıcı isim'
+        })
+          <input
+            type="text"
+            id="name"
+            name="name"
+            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+            placeholder="Örn: Kadıköy Şube Depo"
+            value="{{ location?.name || '' }}"
+            required
+          />
+        @end
+
+        @component('atlas::components/form_group', {
+          label: 'Lokasyon Kodu (SKU)',
+          id: 'code',
+          required: true,
+          hint: 'Benzersiz kod'
+        })
+          <input
+            type="text"
+            id="code"
+            name="code"
+            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-mono uppercase text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all w-48"
+            placeholder="Örn: WH-KDK-01"
+            value="{{ location?.code || '' }}"
+            required
+          />
+        @end
+
+        @component('atlas::components/form_group', {
+          label: 'Lokasyon Türü',
+          id: 'type',
+          required: true,
+          hint: 'Stok hareketinin yönünü belirler'
+        })
+          <select
+            id="type"
+            name="type"
+            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all cursor-pointer"
+          >
+            <option value="internal" {{ location?.type === 'internal' ? 'selected' : '' }}>Dahili Depo (Fiziksel depolama alanı)</option>
+            <option value="customer" {{ location?.type === 'customer' ? 'selected' : '' }}>Müşteri Lokasyonu (Satış çıkışları için sanal)</option>
+            <option value="supplier" {{ location?.type === 'supplier' ? 'selected' : '' }}>Tedarikçi Giriş Lokasyonu (Alım girişleri için sanal)</option>
+          </select>
+        @end
+      </div>
+    @end
+  </form>
+</div>
+
+@end

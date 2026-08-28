@@ -19,6 +19,13 @@
         "icon": "ti ti-plus",
         "route": "/product/create",
         "sequence": 20
+      },
+      {
+        "id": "product_categories",
+        "name": "Kategoriler",
+        "icon": "ti ti-category",
+        "route": "/product/categories",
+        "sequence": 30
       }
     ]
   }

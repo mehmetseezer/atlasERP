@@ -1,0 +1,88 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: category ? 'Kategori Düzenle: ' + category.name : 'Yeni Kategori Ekle',
+  subtitle: 'Ürün gruplandırması için kategori adı ve sıralamasını belirleyin',
+  breadcrumbs: [
+    { label: 'Ayarlar', url: '/settings' },
+    { label: 'Kategoriler', url: '/product/categories' },
+    { label: category ? 'Düzenle' : 'Yeni' }
+  ]
+})
+  @slot('actions')
+    @if(category)
+      <form action="/product/categories/{{ category.id }}/delete" method="POST" onsubmit="return confirm('Bu kategoriyi silmek istediğinize emin misiniz?');">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+        @!component('atlas::components/button', {
+          text: 'Sil',
+          type: 'submit',
+          variant: 'danger',
+          size: 'sm',
+          icon: 'ti ti-trash'
+        })
+      </form>
+    @end
+
+    @!component('atlas::components/button', {
+      text: 'Vazgeç',
+      href: '/product/categories',
+      variant: 'outline',
+      size: 'sm'
+    })
+    @!component('atlas::components/button', {
+      text: 'Kaydet',
+      type: 'submit',
+      form: 'category-form',
+      variant: 'primary',
+      size: 'sm',
+      icon: 'ti ti-check'
+    })
+  @end
+@end
+
+<div class="max-w-2xl">
+  <form id="category-form" method="POST" action="/product/categories{{ category ? '/' + category.id : '' }}" class="space-y-6">
+    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+
+    @component('atlas::components/card', {
+      title: 'Kategori Bilgileri',
+      subtitle: 'Katalog yapısını organize eden temel bilgiler'
+    })
+      <div class="space-y-5">
+        @component('atlas::components/form_group', {
+          label: 'Kategori Adı',
+          id: 'name',
+          required: true,
+          hint: 'Grup başlığı'
+        })
+          <input
+            type="text"
+            id="name"
+            name="name"
+            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+            placeholder="Örn: Sensör & Otomasyon"
+            value="{{ category?.name || '' }}"
+            required
+          />
+        @end
+
+        @component('atlas::components/form_group', {
+          label: 'Görüntüleme Sırası (Sequence)',
+          id: 'sequence',
+          hint: 'Düşük sayılar üstte listelenir'
+        })
+          <input
+            type="number"
+            id="sequence"
+            name="sequence"
+            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all w-32"
+            placeholder="10"
+            value="{{ category?.sequence || '10' }}"
+          />
+        @end
+      </div>
+    @end
+  </form>
+</div>
+
+@end

@@ -1,0 +1,11 @@
+[
+  {
+    "id": "product_categories",
+    "name": "Ürün Kategorileri",
+    "description": "Katalog hiyerarşisi, ürün grupları ve sınıflandırma kuralları",
+    "icon": "ti ti-category",
+    "route": "/product/categories",
+    "group": "Ürün Yönetimi",
+    "sequence": 10
+  }
+]

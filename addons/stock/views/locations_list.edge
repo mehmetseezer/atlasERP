@@ -1,0 +1,116 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Depolar & Lokasyonlar',
+  subtitle: 'Fiziksel depolar, transfer noktaları ve müşteri/tedarikçi lokasyonları',
+  breadcrumbs: [
+    { label: 'Ayarlar', url: '/settings' },
+    { label: 'Stok', url: '/stock' },
+    { label: 'Lokasyonlar' }
+  ]
+})
+  @slot('actions')
+    @!component('atlas::components/button', {
+      text: 'Ayarlar Merkezine Dön',
+      href: '/settings',
+      icon: 'ti ti-settings',
+      variant: 'outline',
+      size: 'sm'
+    })
+    @!component('atlas::components/button', {
+      text: 'Yeni Depo / Lokasyon Ekle',
+      href: '/stock/locations/create',
+      icon: 'ti ti-plus',
+      variant: 'primary',
+      size: 'sm'
+    })
+  @end
+@end
+
+@if(locations && locations.length)
+  @component('atlas::components/data_table')
+    @slot('toolbar')
+      <form action="/stock/locations" method="GET" class="flex items-center gap-2.5 px-3.5 py-2 bg-white border border-slate-300/90 focus-within:border-slate-900 focus-within:ring-2 focus-within:ring-slate-900/5 rounded-xl text-slate-400 text-xs transition-all w-full sm:w-80 shadow-2xs">
+        <i class="ti ti-search text-sm text-slate-400 shrink-0"></i>
+        <input
+          type="text"
+          name="q"
+          placeholder="Lokasyon veya kod ara..."
+          value="{{ searchQuery || '' }}"
+          class="w-full bg-transparent border-none outline-none text-slate-900 placeholder:text-slate-400 text-xs font-medium"
+        />
+        @if(searchQuery)
+          <a href="/stock/locations" class="text-slate-400 hover:text-slate-700 p-0.5" title="Aramayı Temizle">
+            <i class="ti ti-x text-xs"></i>
+          </a>
+        @end
+      </form>
+
+      <div class="flex items-center gap-2 ml-auto">
+        <a href="/stock/locations" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300/80 text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs">
+          <i class="ti ti-refresh text-xs"></i> Yenile
+        </a>
+      </div>
+    @end
+
+    @slot('header')
+      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Kod</th>
+      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Lokasyon / Depo Adı</th>
+      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Lokasyon Türü</th>
+      <th class="py-3 px-5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500">İşlemler</th>
+    @end
+
+    @each(loc in locations)
+      <tr class="hover:bg-slate-50/80 transition-colors group">
+        <td class="py-3.5 px-5 font-mono text-xs font-bold text-slate-900 w-32">
+          {{ loc.code }}
+        </td>
+        <td class="py-3.5 px-5">
+          <a href="/stock/locations/{{ loc.id }}" class="font-bold text-slate-900 group-hover:text-indigo-600 transition-colors flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-700 flex items-center justify-center text-sm shrink-0 shadow-2xs">
+              <i class="ti ti-building-warehouse"></i>
+            </span>
+            <span class="text-sm font-bold">{{ loc.name }}</span>
+          </a>
+        </td>
+        <td class="py-3.5 px-5">
+          @if(loc.type === 'internal')
+            @!component('atlas::components/badge', { text: 'Dahili Depo (Fiziksel)', variant: 'emerald', dot: true })
+          @elseif(loc.type === 'customer')
+            @!component('atlas::components/badge', { text: 'Müşteri Lokasyonu (Çıkış)', variant: 'indigo' })
+          @elseif(loc.type === 'supplier')
+            @!component('atlas::components/badge', { text: 'Tedarikçi Lokasyonu (Giriş)', variant: 'amber' })
+          @else
+            @!component('atlas::components/badge', { text: loc.type, variant: 'neutral' })
+          @end
+        </td>
+        <td class="py-3.5 px-5 text-right">
+          @!component('atlas::components/button', {
+            text: 'Düzenle',
+            href: '/stock/locations/' + loc.id,
+            icon: 'ti ti-pencil',
+            variant: 'secondary',
+            size: 'xs'
+          })
+        </td>
+      </tr>
+    @end
+
+    @slot('footer')
+      <span>Toplam <strong class="text-slate-800 font-mono">{{ locations.length }}</strong> lokasyon tanımlı</span>
+      <span class="text-slate-400">Sayfa 1 / 1</span>
+    @end
+  @end
+@else
+  @component('atlas::components/card')
+    @!component('atlas::components/empty_state', {
+      icon: 'ti ti-building-warehouse',
+      title: 'Lokasyon Bulunamadı',
+      description: searchQuery ? `"${searchQuery}" aramasıyla eşleşen lokasyon bulunamadı.` : 'Henüz depo lokasyonu eklenmemiş.',
+      actionText: 'Yeni Depo Ekle',
+      actionHref: '/stock/locations/create'
+    })
+  @end
+@end
+
+@end

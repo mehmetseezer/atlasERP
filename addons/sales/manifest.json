@@ -17,5 +17,6 @@
     "product": "^1.0.0"
   },
   "routes": ["routes.ts"],
-  "menus": ["menus.json"]
+  "menus": ["menus.json"],
+  "settings": ["settings.json"]
 }

@@ -14,5 +14,6 @@
   "routePrefix": "",
   "depends": {},
   "routes": ["routes.ts"],
-  "menus": ["menus.json"]
+  "menus": ["menus.json"],
+  "settings": ["settings.json"]
 }

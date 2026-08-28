@@ -1,0 +1,11 @@
+[
+  {
+    "id": "stock_locations",
+    "name": "Depo ve Lokasyonlar",
+    "description": "Fiziksel depolar, raf düzenleri ve müşteri/tedarikçi lokasyonları",
+    "icon": "ti ti-building-warehouse",
+    "route": "/stock/locations",
+    "group": "Stok & Depo",
+    "sequence": 20
+  }
+]

@@ -1,0 +1,11 @@
+[
+  {
+    "id": "general_settings",
+    "name": "Şirket ve Genel Sistem Ayarları",
+    "description": "Firma ünvanı, varsayılan para birimi, vergi oranları ve sistem tercihleri",
+    "icon": "ti ti-building",
+    "route": "/settings/general",
+    "group": "Genel Sistem",
+    "sequence": 5
+  }
+]

@@ -1,0 +1,121 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Ürün Kategorileri',
+  subtitle: 'Katalog sınıflandırması, ürün grupları ve hiyerarşi yönetimi',
+  breadcrumbs: [
+    { label: 'Ayarlar', url: '/settings' },
+    { label: 'Ürünler', url: '/product' },
+    { label: 'Kategoriler' }
+  ]
+})
+  @slot('actions')
+    @!component('atlas::components/button', {
+      text: 'Ayarlar Merkezine Dön',
+      href: '/settings',
+      icon: 'ti ti-settings',
+      variant: 'outline',
+      size: 'sm'
+    })
+    @!component('atlas::components/button', {
+      text: 'Yeni Kategori Ekle',
+      href: '/product/categories/create',
+      icon: 'ti ti-plus',
+      variant: 'primary',
+      size: 'sm'
+    })
+  @end
+@end
+
+@if(categories && categories.length)
+  @component('atlas::components/data_table')
+    @slot('toolbar')
+      <form action="/product/categories" method="GET" class="flex items-center gap-2.5 px-3.5 py-2 bg-white border border-slate-300/90 focus-within:border-slate-900 focus-within:ring-2 focus-within:ring-slate-900/5 rounded-xl text-slate-400 text-xs transition-all w-full sm:w-80 shadow-2xs">
+        <i class="ti ti-search text-sm text-slate-400 shrink-0"></i>
+        <input
+          type="text"
+          name="q"
+          placeholder="Kategori adı ara..."
+          value="{{ searchQuery || '' }}"
+          class="w-full bg-transparent border-none outline-none text-slate-900 placeholder:text-slate-400 text-xs font-medium"
+        />
+        @if(searchQuery)
+          <a href="/product/categories" class="text-slate-400 hover:text-slate-700 p-0.5" title="Aramayı Temizle">
+            <i class="ti ti-x text-xs"></i>
+          </a>
+        @end
+      </form>
+
+      <div class="flex items-center gap-2 ml-auto">
+        <a href="/product/categories" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300/80 text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs">
+          <i class="ti ti-refresh text-xs"></i> Yenile
+        </a>
+      </div>
+    @end
+
+    @slot('header')
+      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Sıra</th>
+      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Kategori Adı</th>
+      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Bağlı Ürün Sayısı</th>
+      <th class="py-3 px-5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500">İşlemler</th>
+    @end
+
+    @each(cat in categories)
+      <tr class="hover:bg-slate-50/80 transition-colors group">
+        <td class="py-3.5 px-5 font-mono text-xs font-bold text-slate-400 w-16">
+          #{{ cat.sequence }}
+        </td>
+        <td class="py-3.5 px-5">
+          <a href="/product/categories/{{ cat.id }}" class="font-bold text-slate-900 group-hover:text-indigo-600 transition-colors flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-xl bg-purple-50 border border-purple-200/80 text-purple-700 flex items-center justify-center text-sm shrink-0 shadow-2xs">
+              <i class="ti ti-category"></i>
+            </span>
+            <span class="text-sm font-bold">{{ cat.name }}</span>
+          </a>
+        </td>
+        <td class="py-3.5 px-5">
+          @if(cat.productCount > 0)
+            @!component('atlas::components/badge', {
+              text: cat.productCount + ' Ürün',
+              variant: 'indigo',
+              size: 'sm',
+              dot: true
+            })
+          @else
+            @!component('atlas::components/badge', {
+              text: '0 Ürün',
+              variant: 'neutral',
+              size: 'sm'
+            })
+          @end
+        </td>
+        <td class="py-3.5 px-5 text-right">
+          @!component('atlas::components/button', {
+            text: 'Düzenle',
+            href: '/product/categories/' + cat.id,
+            icon: 'ti ti-pencil',
+            variant: 'secondary',
+            size: 'xs'
+          })
+        </td>
+      </tr>
+    @end
+
+    @slot('footer')
+      <span>Toplam <strong class="text-slate-800 font-mono">{{ categories.length }}</strong> kategori tanımlı</span>
+      <span class="text-slate-400">Sayfa 1 / 1</span>
+    @end
+  @end
+@else
+  @component('atlas::components/card')
+    @!component('atlas::components/empty_state', {
+      icon: 'ti ti-category',
+      title: 'Kategori Bulunamadı',
+      description: searchQuery ? `"${searchQuery}" aramasıyla eşleşen kategori bulunamadı.` : 'Henüz ürün kategorisi eklenmemiş.',
+      actionText: 'Yeni Kategori Ekle',
+      actionHref: '/product/categories/create'
+    })
+  @end
+@end
+
+@end

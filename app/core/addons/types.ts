@@ -64,6 +64,9 @@ export interface AddonManifest {
   /** Menu definition files relative to addon root */
   menus?: string[]
 
+  /** Settings definition files relative to addon root */
+  settings?: string[]
+
   /** Frontend asset bundles */
   assets?: {
     styles?: string[]
@@ -127,4 +130,36 @@ export interface MenuItem {
 
   /** Which addon owns this item (set automatically) */
   addonSlug?: string
+}
+
+// ─── Settings System ─────────────────────────────────────────────────────────
+
+/** A configuration section registered by an addon */
+export interface SettingDefinition {
+  /** Unique identifier */
+  id: string
+
+  /** Display title */
+  name: string
+
+  /** Short description of the setting */
+  description: string
+
+  /** Icon class (Tabler icons) */
+  icon: string
+
+  /** Target configuration route */
+  route: string
+
+  /** Grouping category (e.g. "Ürün Yönetimi", "Stok & Depo", "Genel") */
+  group: string
+
+  /** Sort order within group */
+  sequence?: number
+
+  /** Owning addon slug */
+  addonSlug?: string
+
+  /** Optional count badge (e.g. "12 Kategori") */
+  badge?: string
 }

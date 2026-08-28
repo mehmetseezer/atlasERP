@@ -8,7 +8,7 @@
  *   2. VALIDATE  — Verify manifest integrity
  *   3. RESOLVE   — Topological sort by dependencies
  *   4. REGISTER  — Import entry points, call register() hooks
- *   5. MOUNT     — Register views, menus, routes
+ *   5. MOUNT     — Register views, menus, settings, routes
  *   6. BOOT      — Call boot() hooks
  *   7. READY     — Call ready() hooks, share globals
  */
@@ -22,12 +22,14 @@ import { AddonLoader, type LoadedAddon } from './loader.ts'
 import { AddonRouteLoader } from './router.ts'
 import { AddonViewManager } from './views.ts'
 import { MenuAggregator } from './menu.ts'
+import { SettingsAggregator } from './settings.ts'
 import { EventBus } from './hooks.ts'
 
 export class AddonManager {
   readonly registry = new AddonRegistry()
   readonly events = new EventBus()
   readonly menus = new MenuAggregator()
+  readonly settings = new SettingsAggregator()
 
   private readonly scanner: AddonScanner
   private readonly validator = new AddonValidator()
@@ -73,7 +75,7 @@ export class AddonManager {
       await this.events.emit('addon:registered', descriptor)
     }
 
-    // ── Phase 5: Mount (views, menus, routes) ───────────────────────────
+    // ── Phase 5: Mount (views, menus, settings, routes) ─────────────────
     this.viewManager.mountCoreDisk(this.viewsPath)
 
     for (const loaded of loadedAddons) {
@@ -84,6 +86,9 @@ export class AddonManager {
 
       // Load menu definitions
       await this.menus.loadFromAddon(descriptor)
+
+      // Load settings definitions
+      await this.settings.loadFromAddon(descriptor)
 
       // Queue route definitions (registered later in preload phase)
       this.routeLoader.queueRoutes(descriptor)
@@ -106,6 +111,8 @@ export class AddonManager {
 
     // ── Share globals with Edge ─────────────────────────────────────────
     this.viewManager.shareGlobal('sidebarMenus', this.menus.getTree())
+    this.viewManager.shareGlobal('settingsGrouped', this.settings.getGrouped())
+    this.viewManager.shareGlobal('allSettings', this.settings.getAll())
     this.viewManager.shareGlobal('activeAddons', this.registry.all())
     this.viewManager.shareGlobal('allAddons', this.allDescriptors)
 
