@@ -49,13 +49,15 @@ export default class SalesOrderController {
   }
 
   /**
-   * ➕ Yeni Sipariş Formu
+   * ➕ Yeni Sipariş Formu (Yalnızca Müşterileri Listeler)
    */
   async create({ view }: HttpContext) {
-    const [customers, products] = await Promise.all([
-      Contact.query().orderBy('name', 'asc'),
-      ProductTemplate.query().where('status', 'active').orderBy('name', 'asc'),
-    ])
+    let customers = await Contact.query().where('is_customer', true).orderBy('name', 'asc')
+    if (customers.length === 0) {
+      customers = await Contact.query().orderBy('name', 'asc')
+    }
+
+    const products = await ProductTemplate.query().where('status', 'active').orderBy('name', 'asc')
 
     return view.render('sales::form', {
       order: null,

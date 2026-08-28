@@ -1,15 +1,15 @@
 @layout('atlas::components/layout')
 
 @component('atlas::components/page_header', {
-  title: contact ? 'Kişi Düzenle: ' + contact.name : 'Yeni Kişi Ekle',
+  title: contact && contact.id ? ('Kişi Düzenle: ' + contact.name) : 'Yeni Kişi Ekle',
   subtitle: 'Kişi, müşteri veya tedarikçi iletişim detaylarını yapılandırın',
   breadcrumbs: [
     { label: 'Rehber', url: '/contacts' },
-    { label: contact ? 'Düzenle' : 'Yeni Kayıt' }
+    { label: contact && contact.id ? 'Düzenle' : 'Yeni Kayıt' }
   ]
 })
   @slot('actions')
-    @if(contact)
+    @if(contact && contact.id)
       <form action="/contacts/{{ contact.id }}/delete" method="POST" onsubmit="return confirm('Bu kişiyi silmek istediğinize emin misiniz?');">
         <input type="hidden" name="_csrf" value="{{ csrfToken }}">
         @!component('atlas::components/button', {
@@ -39,9 +39,59 @@
   @end
 @end
 
-<div class="max-w-4xl">
-  <form id="contact-form" method="POST" action="/contacts{{ contact ? '/' + contact.id : '' }}" class="space-y-6">
+<div class="max-w-4xl space-y-6 pb-12">
+  <form id="contact-form" method="POST" action="/contacts{{ (contact && contact.id) ? '/' + contact.id : '' }}" class="space-y-6">
     <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+
+    {{-- ── 0. Odoo Style Partner Roles (Müşteri & Tedarikçi Rolleri) ──────────── --}}
+    @component('atlas::components/card', {
+      title: 'Cari Rolleri & Tanımları',
+      subtitle: 'Bu kaydın sistemdeki kullanım alanlarını belirleyin (İkisi birden seçilebilir)'
+    })
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {{-- Müşteri Rolü --}}
+        <label class="relative flex items-start p-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-white hover:border-slate-300 transition-all cursor-pointer group">
+          <div class="flex items-center h-5">
+            <input
+              type="checkbox"
+              name="is_customer"
+              value="1"
+              {{ (contact && contact.isCustomer) ? 'checked' : '' }}
+              class="w-4 h-4 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500 cursor-pointer"
+            />
+          </div>
+          <div class="ml-3 text-xs">
+            <span class="font-bold text-slate-900 block group-hover:text-indigo-600 transition-colors flex items-center gap-1.5">
+              <i class="ti ti-user-check text-indigo-600"></i> Müşteri (Customer)
+            </span>
+            <span class="text-slate-500 font-normal mt-0.5 block">
+              Satış Modülünde sipariş ve teklif oluştururken müşteri olarak seçilebilir.
+            </span>
+          </div>
+        </label>
+
+        {{-- Tedarikçi Rolü --}}
+        <label class="relative flex items-start p-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-white hover:border-slate-300 transition-all cursor-pointer group">
+          <div class="flex items-center h-5">
+            <input
+              type="checkbox"
+              name="is_supplier"
+              value="1"
+              {{ (contact && contact.isSupplier) ? 'checked' : '' }}
+              class="w-4 h-4 text-sky-600 border-slate-300 rounded focus:ring-sky-500 cursor-pointer"
+            />
+          </div>
+          <div class="ml-3 text-xs">
+            <span class="font-bold text-slate-900 block group-hover:text-sky-600 transition-colors flex items-center gap-1.5">
+              <i class="ti ti-truck text-sky-600"></i> Tedarikçi (Vendor / Supplier)
+            </span>
+            <span class="text-slate-500 font-normal mt-0.5 block">
+              Satın Alma Modülünde sipariş ve mal kabul oluştururken tedarikçi olarak seçilebilir.
+            </span>
+          </div>
+        </label>
+      </div>
+    @end
 
     {{-- ── 1. General Information Card ────────────────────────────────────────── --}}
     @component('atlas::components/card', {
@@ -98,14 +148,14 @@
         @component('atlas::components/form_group', {
           label: 'Etiketler (Virgülle ayırın)',
           id: 'tags',
-          hint: 'Örn: Müşteri, VIP, Tedarikçi'
+          hint: 'Örn: VIP, Özel İskonto'
         })
           <input
             type="text"
             id="tags"
             name="tags"
             class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
-            placeholder="Müşteri, Tedarikçi, VIP"
+            placeholder="VIP, Distribütör..."
             value="{{ contact?.tags ? contact.tags.join(', ') : '' }}"
           />
         @end

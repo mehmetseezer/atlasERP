@@ -49,13 +49,16 @@ export default class PurchaseController {
   }
 
   /**
-   * ➕ Yeni Satın Alma Siparişi Formu
+   * ➕ Yeni Satın Alma Siparişi Formu (Yalnızca Tedarikçileri Listeler)
    */
   async create({ view }: HttpContext) {
-    const [suppliers, products] = await Promise.all([
-      Contact.query().orderBy('name', 'asc'),
-      ProductTemplate.query().where('status', 'active').orderBy('name', 'asc'),
-    ])
+    let suppliers = await Contact.query().where('is_supplier', true).orderBy('name', 'asc')
+    if (suppliers.length === 0) {
+      // Henüz tedarikçi olarak işaretlenmiş cari yoksa tüm carileri listele
+      suppliers = await Contact.query().orderBy('name', 'asc')
+    }
+
+    const products = await ProductTemplate.query().where('status', 'active').orderBy('name', 'asc')
 
     return view.render('purchase::form', {
       order: null,

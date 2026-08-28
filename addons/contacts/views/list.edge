@@ -1,12 +1,12 @@
 @layout('atlas::components/layout')
 
 @component('atlas::components/page_header', {
-  title: 'Rehber & Kişiler',
+  title: 'Rehber & Cariler',
   subtitle: 'Müşteri, tedarikçi ve kurumsal iş ortakları yönetimi'
 })
   @slot('actions')
     @!component('atlas::components/button', {
-      text: 'Yeni Kişi Ekle',
+      text: 'Yeni Kişi / Firma Ekle',
       href: '/contacts/create',
       icon: 'ti ti-plus',
       variant: 'primary',
@@ -15,107 +15,182 @@
   @end
 @end
 
-@if(contacts && contacts.length)
-  @component('atlas::components/data_table')
-    @slot('toolbar')
-      <form action="/contacts" method="GET" class="flex items-center gap-2.5 px-3.5 py-2 bg-white border border-slate-300/90 focus-within:border-slate-900 focus-within:ring-2 focus-within:ring-slate-900/5 rounded-xl text-slate-400 text-xs transition-all w-full sm:w-80 shadow-2xs">
-        <i class="ti ti-search text-sm text-slate-400 shrink-0"></i>
-        <input
-          type="text"
-          name="q"
-          placeholder="Kişi, şirket veya şehir ara..."
-          value="{{ searchQuery || '' }}"
-          class="w-full bg-transparent border-none outline-none text-slate-900 placeholder:text-slate-400 text-xs font-medium"
-        />
-        @if(searchQuery)
-          <a href="/contacts" class="text-slate-400 hover:text-slate-700 p-0.5" title="Aramayı Temizle">
-            <i class="ti ti-x text-xs"></i>
-          </a>
-        @end
-      </form>
+<div class="space-y-6 pb-12">
+  {{-- ── 1. Hızlı Rol Filtre Butonları (Odoo Standardı) ──────────────────────── --}}
+  <div class="flex items-center gap-2 flex-wrap">
+    <a
+      href="/contacts"
+      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ (!roleFilter || roleFilter === 'all') && !typeFilter ? 'bg-slate-900 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+    >
+      <i class="ti ti-users mr-1"></i> Tümü
+    </a>
+    <a
+      href="/contacts?role=customer"
+      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ roleFilter === 'customer' ? 'bg-indigo-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+    >
+      <i class="ti ti-user-check mr-1"></i> Müşteriler
+    </a>
+    <a
+      href="/contacts?role=supplier"
+      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ roleFilter === 'supplier' ? 'bg-sky-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+    >
+      <i class="ti ti-truck mr-1"></i> Tedarikçiler
+    </a>
+    <a
+      href="/contacts?type=company"
+      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ typeFilter === 'company' ? 'bg-slate-800 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+    >
+      <i class="ti ti-building mr-1"></i> Kurumsal Firmalar
+    </a>
+    <a
+      href="/contacts?type=individual"
+      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ typeFilter === 'individual' ? 'bg-slate-800 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+    >
+      <i class="ti ti-user mr-1"></i> Şahıslar
+    </a>
+  </div>
 
-      <div class="flex items-center gap-2 ml-auto">
-        <a href="/contacts" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300/80 text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs">
-          <i class="ti ti-refresh text-xs"></i> Yenile
-        </a>
-      </div>
-    @end
-
-    @slot('header')
-      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Ad Soyad</th>
-      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Şirket</th>
-      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">E-posta</th>
-      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Telefon</th>
-      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Şehir</th>
-      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Etiketler</th>
-      <th class="py-3 px-5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500">İşlemler</th>
-    @end
-
-    @each(contact in contacts)
-      <tr class="hover:bg-slate-50/80 transition-colors group">
-        <td class="py-3.5 px-5">
-          <a href="/contacts/{{ contact.id }}" class="font-bold text-slate-900 group-hover:text-indigo-600 transition-colors flex items-center gap-2.5">
-            <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0 border border-slate-200 shadow-2xs">
-              {{ (contact.name || 'K').substring(0, 2).toUpperCase() }}
-            </span>
-            <div class="truncate">
-              <p class="font-bold truncate">{{ contact.name }}</p>
-              <p class="text-[10px] text-slate-400 font-medium">{{ contact.type === 'company' ? 'Kurumsal' : 'Şahıs' }}</p>
-            </div>
-          </a>
-        </td>
-        <td class="py-3.5 px-5 text-slate-600 font-medium">
-          @if(contact.company)
-            <span>{{ contact.company }}</span>
-          @else
-            <span class="text-slate-400">—</span>
+  {{-- ── 2. Cari Listesi Tablosu ─────────────────────────────────────────────── --}}
+  @if(contacts && contacts.length)
+    @component('atlas::components/data_table')
+      @slot('toolbar')
+        <form action="/contacts" method="GET" class="flex items-center gap-2.5 px-3.5 py-2 bg-white border border-slate-300/90 focus-within:border-slate-900 focus-within:ring-2 focus-within:ring-slate-900/5 rounded-xl text-slate-400 text-xs transition-all w-full sm:w-80 shadow-2xs">
+          @if(roleFilter && roleFilter !== 'all')
+            <input type="hidden" name="role" value="{{ roleFilter }}">
           @end
-        </td>
-        <td class="py-3.5 px-5 text-xs font-mono text-slate-600">{{ contact.email || '—' }}</td>
-        <td class="py-3.5 px-5 text-slate-600 text-xs font-mono">{{ contact.phone || '—' }}</td>
-        <td class="py-3.5 px-5 text-slate-600">{{ contact.city || '—' }}</td>
-        <td class="py-3.5 px-5">
-          <div class="flex gap-1.5 flex-wrap">
-            @if(contact.tags && contact.tags.length)
-              @each(tag in contact.tags)
-                @!component('atlas::components/badge', {
-                  text: tag,
-                  variant: tag === 'VIP' ? 'amber' : (tag === 'Müşteri' ? 'indigo' : 'neutral'),
-                  size: 'sm'
-                })
-              @end
-            @else
-              <span class="text-slate-400 text-xs">—</span>
-            @end
-          </div>
-        </td>
-        <td class="py-3.5 px-5 text-right">
-          @!component('atlas::components/button', {
-            text: 'Düzenle',
-            href: '/contacts/' + contact.id,
-            icon: 'ti ti-pencil',
-            variant: 'secondary',
-            size: 'xs'
-          })
-        </td>
-      </tr>
-    @end
+          @if(typeFilter)
+            <input type="hidden" name="type" value="{{ typeFilter }}">
+          @end
+          <i class="ti ti-search text-sm text-slate-400 shrink-0"></i>
+          <input
+            type="text"
+            name="q"
+            placeholder="Kişi, şirket veya şehir ara..."
+            value="{{ searchQuery || '' }}"
+            class="w-full bg-transparent border-none outline-none text-slate-900 placeholder:text-slate-400 text-xs font-medium"
+          />
+          @if(searchQuery)
+            <a href="/contacts{{ roleFilter ? '?role=' + roleFilter : '' }}" class="text-slate-400 hover:text-slate-700 p-0.5" title="Aramayı Temizle">
+              <i class="ti ti-x text-xs"></i>
+            </a>
+          @end
+        </form>
 
-    @slot('footer')
-      <span>Toplam <strong class="text-slate-800 font-mono">{{ contacts.length }}</strong> kişi listelendi</span>
-      <span class="text-slate-400">Sayfa 1 / 1</span>
+        <div class="flex items-center gap-2 ml-auto">
+          <a href="/contacts" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300/80 text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs">
+            <i class="ti ti-refresh text-xs"></i> Yenile
+          </a>
+        </div>
+      @end
+
+      @slot('header')
+        <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Ad Soyad</th>
+        <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Şirket</th>
+        <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Roller</th>
+        <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">E-posta / Telefon</th>
+        <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Şehir</th>
+        <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Etiketler</th>
+        <th class="py-3 px-5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500">İşlemler</th>
+      @end
+
+      @each(contact in contacts)
+        <tr class="hover:bg-slate-50/80 transition-colors group">
+          {{-- Ad Soyad --}}
+          <td class="py-3.5 px-5">
+            <a href="/contacts/{{ contact.id }}" class="font-bold text-slate-900 group-hover:text-indigo-600 transition-colors flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0 border border-slate-200 shadow-2xs">
+                {{ (contact.name || 'K').substring(0, 2).toUpperCase() }}
+              </span>
+              <div class="truncate">
+                <p class="font-bold truncate text-slate-900">{{ contact.name }}</p>
+                <p class="text-[10px] text-slate-400 font-medium">{{ contact.type === 'company' ? 'Kurumsal' : 'Şahıs' }}</p>
+              </div>
+            </a>
+          </td>
+
+          {{-- Şirket --}}
+          <td class="py-3.5 px-5 text-slate-600 font-medium">
+            @if(contact.company)
+              <span>{{ contact.company }}</span>
+            @else
+              <span class="text-slate-400">—</span>
+            @end
+          </td>
+
+          {{-- Roller (Müşteri & Tedarikçi Rozetleri) --}}
+          <td class="py-3.5 px-5">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              @if(contact.isCustomer)
+                <span class="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200/80 px-2 py-0.5 rounded-md font-mono">
+                  <i class="ti ti-user-check text-[11px]"></i> Müşteri
+                </span>
+              @end
+              @if(contact.isSupplier)
+                <span class="inline-flex items-center gap-1 text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200/80 px-2 py-0.5 rounded-md font-mono">
+                  <i class="ti ti-truck text-[11px]"></i> Tedarikçi
+                </span>
+              @end
+              @if(!contact.isCustomer && !contact.isSupplier)
+                <span class="text-[10px] text-slate-400 italic">Genel</span>
+              @end
+            </div>
+          </td>
+
+          {{-- İletişim --}}
+          <td class="py-3.5 px-5 text-xs text-slate-600 font-mono">
+            <div>{{ contact.email || '—' }}</div>
+            <div class="text-[11px] text-slate-400">{{ contact.phone || '' }}</div>
+          </td>
+
+          {{-- Şehir --}}
+          <td class="py-3.5 px-5 text-slate-600 text-xs">{{ contact.city || '—' }}</td>
+
+          {{-- Etiketler --}}
+          <td class="py-3.5 px-5">
+            <div class="flex gap-1.5 flex-wrap">
+              @if(contact.tags && contact.tags.length)
+                @each(tag in contact.tags)
+                  @!component('atlas::components/badge', {
+                    text: tag,
+                    variant: tag === 'VIP' ? 'amber' : 'neutral',
+                    size: 'sm'
+                  })
+                @end
+              @else
+                <span class="text-slate-400 text-xs">—</span>
+              @end
+            </div>
+          </td>
+
+          {{-- İşlemler --}}
+          <td class="py-3.5 px-5 text-right">
+            @!component('atlas::components/button', {
+              text: 'Düzenle',
+              href: '/contacts/' + contact.id,
+              icon: 'ti ti-pencil',
+              variant: 'secondary',
+              size: 'xs'
+            })
+          </td>
+        </tr>
+      @end
+
+      @slot('footer')
+        <span>Toplam <strong class="text-slate-800 font-mono">{{ contacts.length }}</strong> cari listelendi</span>
+        <span class="text-slate-400">Sayfa 1 / 1</span>
+      @end
+    @end
+  @else
+    @component('atlas::components/card')
+      @!component('atlas::components/empty_state', {
+        icon: 'ti ti-users',
+        title: 'Rehberde Kayıt Bulunamadı',
+        description: searchQuery ? `"${searchQuery}" aramasıyla eşleşen kişi veya firma bulunamadı.` : 'Filtreye uygun müşteri veya tedarikçi bulunamadı.',
+        actionText: 'Yeni Kişi / Firma Ekle',
+        actionHref: '/contacts/create'
+      })
     @end
   @end
-@else
-  @component('atlas::components/card')
-    @!component('atlas::components/empty_state', {
-      icon: 'ti ti-users',
-      title: 'Rehberde Kayıt Bulunamadı',
-      description: searchQuery ? `"${searchQuery}" aramasıyla eşleşen kişi bulunamadı.` : 'Henüz müşteri veya tedarikçi eklenmemiş. Hemen ilk kişinizi oluşturun.',
-      actionText: 'Yeni Kişi Ekle',
-      actionHref: '/contacts/create'
-    })
-  @end
-@end
+</div>
 
 @end

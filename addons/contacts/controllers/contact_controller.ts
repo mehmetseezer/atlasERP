@@ -4,11 +4,12 @@ import audit from '../../../app/core/audit/audit_service.ts'
 
 export default class ContactController {
   /**
-   * List contacts with search & filter (Clean Code mapping & Array tags)
+   * List contacts with search & smart role filters (Odoo res.partner pattern)
    */
   async index({ view, request }: HttpContext) {
     const searchQuery = request.input('q', '').trim()
     const typeFilter = request.input('type', '')
+    const roleFilter = request.input('role', 'all') // 'all' | 'customer' | 'supplier'
 
     let query = Contact.query().orderBy('name', 'asc')
 
@@ -27,9 +28,15 @@ export default class ContactController {
       query = query.where('type', typeFilter)
     }
 
+    if (roleFilter === 'customer') {
+      query = query.where('is_customer', true)
+    } else if (roleFilter === 'supplier') {
+      query = query.where('is_supplier', true)
+    }
+
     const rawContacts = await query
 
-    // Format tags as string array
+    // Format contacts with array tags and boolean roles
     const contacts = rawContacts.map((c) => ({
       id: c.id,
       name: c.name,
@@ -41,6 +48,8 @@ export default class ContactController {
       address: c.address,
       website: c.website,
       taxId: c.taxId,
+      isCustomer: Boolean(c.isCustomer),
+      isSupplier: Boolean(c.isSupplier),
       tags: c.tags
         ? c.tags.split(',').map((t) => t.trim()).filter((t) => t.length > 0)
         : [],
@@ -50,6 +59,7 @@ export default class ContactController {
       contacts,
       searchQuery,
       typeFilter,
+      roleFilter,
     })
   }
 
@@ -57,7 +67,13 @@ export default class ContactController {
    * Render create form
    */
   async create({ view }: HttpContext) {
-    return view.render('contacts::form', { contact: null })
+    return view.render('contacts::form', {
+      contact: {
+        isCustomer: true,
+        isSupplier: false,
+        type: 'individual',
+      },
+    })
   }
 
   /**
@@ -83,6 +99,9 @@ export default class ContactController {
       return response.redirect().back()
     }
 
+    const isCustomer = request.input('is_customer') === 'on' || request.input('is_customer') === '1' || request.input('is_customer') === true
+    const isSupplier = request.input('is_supplier') === 'on' || request.input('is_supplier') === '1' || request.input('is_supplier') === true
+
     const contact = await Contact.create({
       name: data.name.trim(),
       company: data.company ? data.company.trim() : null,
@@ -95,16 +114,20 @@ export default class ContactController {
       taxId: data.tax_id ? data.tax_id.trim() : null,
       tags: data.tags ? data.tags.trim() : null,
       notes: data.notes ? data.notes.trim() : null,
-      isCustomer: true,
-      isSupplier: false,
+      isCustomer,
+      isSupplier,
     })
+
+    const roles: string[] = []
+    if (isCustomer) roles.push('Müşteri')
+    if (isSupplier) roles.push('Tedarikçi')
 
     // 📜 Çekirdek Loglama
     await audit.log({
       module: 'contacts',
       action: 'Cari Eklendi',
       summary: `"${contact.name}" rehbere yeni cari kart olarak kaydedildi.`,
-      details: `Tür: ${contact.type === 'company' ? 'Kurumsal Firma' : 'Bireysel Kişi'}, Şirket: ${contact.company || '—'}, Şehir: ${contact.city || '—'}`,
+      details: `Roller: ${roles.join(', ') || 'Tanımsız'}, Şirket: ${contact.company || '—'}, Şehir: ${contact.city || '—'}`,
       entityType: 'contact',
       entityId: contact.id,
     })
@@ -135,6 +158,8 @@ export default class ContactController {
       address: contact.address,
       website: contact.website,
       taxId: contact.taxId,
+      isCustomer: Boolean(contact.isCustomer),
+      isSupplier: Boolean(contact.isSupplier),
       tags: contact.tags ? contact.tags.split(',').map((t) => t.trim()) : [],
       notes: contact.notes,
     }
@@ -172,6 +197,9 @@ export default class ContactController {
       return response.redirect().back()
     }
 
+    const isCustomer = request.input('is_customer') === 'on' || request.input('is_customer') === '1' || request.input('is_customer') === true
+    const isSupplier = request.input('is_supplier') === 'on' || request.input('is_supplier') === '1' || request.input('is_supplier') === true
+
     contact.merge({
       name: data.name.trim(),
       company: data.company ? data.company.trim() : null,
@@ -184,16 +212,22 @@ export default class ContactController {
       taxId: data.tax_id ? data.tax_id.trim() : null,
       tags: data.tags ? data.tags.trim() : null,
       notes: data.notes ? data.notes.trim() : null,
+      isCustomer,
+      isSupplier,
     })
 
     await contact.save()
+
+    const roles: string[] = []
+    if (isCustomer) roles.push('Müşteri')
+    if (isSupplier) roles.push('Tedarikçi')
 
     // 📜 Çekirdek Loglama
     await audit.log({
       module: 'contacts',
       action: 'Cari Güncellendi',
       summary: `"${contact.name}" cari bilgileri güncellendi.`,
-      details: `E-Posta: ${contact.email || '—'}, Telefon: ${contact.phone || '—'}, Şehir: ${contact.city || '—'}`,
+      details: `Roller: ${roles.join(', ') || 'Tanımsız'}, E-Posta: ${contact.email || '—'}, Şehir: ${contact.city || '—'}`,
       entityType: 'contact',
       entityId: contact.id,
     })
