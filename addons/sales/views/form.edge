@@ -378,6 +378,16 @@
         @end
       @end
     </form>
+
+    {{-- ── 4. Chatter & Audit Activity History ──────────────────────────────── --}}
+    @if(order && order.id)
+      <div class="mt-6">
+        @!component('atlas::components/chatter', {
+          logs: auditLogs,
+          title: 'Sipariş Aktivite & İşlem Geçmişi'
+        })
+      </div>
+    @end
   </div>
 @end
 

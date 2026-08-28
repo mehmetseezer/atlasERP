@@ -7,6 +7,29 @@
 import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
+export class AuditLogSchema extends BaseModel {
+  static $columns = ['action', 'author', 'createdAt', 'details', 'entityId', 'entityType', 'id', 'summary', 'updatedAt'] as const
+  $columns = AuditLogSchema.$columns
+  @column()
+  declare action: string
+  @column()
+  declare author: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare details: string | null
+  @column()
+  declare entityId: number
+  @column()
+  declare entityType: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare summary: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class ContactSchema extends BaseModel {
   static $columns = ['address', 'city', 'company', 'createdAt', 'email', 'id', 'isCustomer', 'isSupplier', 'name', 'notes', 'phone', 'tags', 'taxId', 'type', 'updatedAt', 'website'] as const
   $columns = ContactSchema.$columns

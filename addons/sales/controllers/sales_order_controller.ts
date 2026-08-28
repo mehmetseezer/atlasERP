@@ -7,16 +7,15 @@ import SalesOrderLine from '../models/sales_order_line.ts'
 import Contact from '../../contacts/models/contact.ts'
 import ProductTemplate from '../../product/models/product_template.ts'
 import salesService, { type ValidatedOrderLine } from '../services/sales_service.ts'
+import auditService from '../../../app/core/audit/audit_service.ts'
 
 export default class SalesOrderController {
   /**
    * 📋 Satış Siparişleri Listesi & KPI İstatistikleri
    */
   async index({ view, request }: HttpContext) {
-    // 1. Filtre Parametresi
     const searchQuery = request.input('q', '').trim()
 
-    // 2. Sorgu Oluşturma
     let query = SalesOrder.query().preload('customer').preload('lines').orderBy('id', 'desc')
 
     if (searchQuery) {
@@ -29,13 +28,11 @@ export default class SalesOrderController {
       })
     }
 
-    // 3. Eşzamanlı Veri Çekme (Siparişler & KPI Servisi)
     const [rawOrders, stats] = await Promise.all([
       query,
       salesService.calculateStats(),
     ])
 
-    // 4. View Verisi Formatlama
     const orders = rawOrders.map((order) => ({
       id: order.id,
       ref: order.ref,
@@ -48,7 +45,6 @@ export default class SalesOrderController {
       itemCount: order.lines.reduce((sum, l) => sum + l.qty, 0),
     }))
 
-    // 5. View Render
     return view.render('sales::list', { orders, stats, searchQuery })
   }
 
@@ -65,26 +61,24 @@ export default class SalesOrderController {
       order: null,
       customers,
       products,
+      auditLogs: [],
     })
   }
 
   /**
-   * 💾 Yeni Sipariş Kaydet (İşlem & Satır Yönetimi)
+   * 💾 Yeni Sipariş Kaydet (İşlem & Satır Yönetimi + Otomatik Audit Log)
    */
   async store({ request, response, session }: HttpContext) {
-    // 1. Form Verisi Alma
     const contactId = request.input('contact_id')
     const orderDate = request.input('order_date') || new Date().toISOString().split('T')[0]
     const notes = request.input('notes')
     const linesInput = request.input('lines', [])
 
-    // 2. Doğrulama
     if (!contactId) {
       session.flash('error', 'Lütfen sipariş için bir müşteri seçin.')
       return response.redirect().back()
     }
 
-    // 3. Kalemleri Doğrulama ve Fiyatlandırma
     const validLines: ValidatedOrderLine[] = []
 
     if (Array.isArray(linesInput)) {
@@ -111,11 +105,9 @@ export default class SalesOrderController {
       return response.redirect().back()
     }
 
-    // 4. Seri No ve Toplam Tutar
     const ref = await salesService.generateOrderReference()
     const totalAmount = validLines.reduce((sum, l) => sum + l.subtotal, 0)
 
-    // 5. Veritabanı Transaction (Güvenli Çoklu Kayıt)
     let createdOrderId = 0
     await db.transaction(async (trx) => {
       const order = new SalesOrder()
@@ -143,18 +135,28 @@ export default class SalesOrderController {
       }
     })
 
+    // 📜 Audit Log Kaydı
+    await auditService.log({
+      entityType: 'sales_order',
+      entityId: createdOrderId,
+      action: 'Taslak Kaydedildi',
+      summary: `${ref} numaralı satış siparişi taslak olarak oluşturuldu.`,
+      details: `${validLines.length} kalem ürün, Toplam: ₺${totalAmount.toLocaleString('tr-TR')}`,
+    })
+
     session.flash('success', `"${ref}" referanslı satış siparişi taslak olarak kaydedildi.`)
     return response.redirect(`/sales/${createdOrderId}`)
   }
 
   /**
-   * 🔍 Sipariş Detayı ve Görüntüleme
+   * 🔍 Sipariş Detayı, Görüntüleme ve Aktivite Zaman Tüneli
    */
   async show({ view, params, response, session }: HttpContext) {
-    const [order, customers, products] = await Promise.all([
+    const [order, customers, products, auditLogs] = await Promise.all([
       SalesOrder.query().where('id', params.id).preload('customer').preload('lines').first(),
       Contact.query().orderBy('name', 'asc'),
       ProductTemplate.query().where('status', 'active').orderBy('name', 'asc'),
+      auditService.getHistory('sales_order', Number(params.id)),
     ])
 
     if (!order) {
@@ -186,11 +188,12 @@ export default class SalesOrderController {
       order: formattedOrder,
       customers,
       products,
+      auditLogs,
     })
   }
 
   /**
-   * ✅ Siparişi Onayla (Event Tetikleyerek Depodan Stok Çıkışı Yapar)
+   * ✅ Siparişi Onayla (Event Tetikleyerek Depodan Stok Çıkışı Yapar + Audit Log)
    */
   async confirm({ params, response, session }: HttpContext) {
     const order = await SalesOrder.query().where('id', params.id).preload('lines').first()
@@ -219,12 +222,20 @@ export default class SalesOrderController {
       })),
     })
 
+    // 📜 Audit Log Kaydı
+    await auditService.log({
+      entityType: 'sales_order',
+      entityId: order.id,
+      action: 'Sipariş Onaylandı',
+      summary: `${order.ref} numaralı sipariş onaylandı ve depodan stok çıkışı gerçekleştirildi.`,
+    })
+
     session.flash('success', `"${order.ref}" siparişi onaylandı ve stok çıkışı yapıldı!`)
     return response.redirect(`/sales/${order.id}`)
   }
 
   /**
-   * ❌ Siparişi İptal Et
+   * ❌ Siparişi İptal Et + Audit Log
    */
   async cancel({ params, response, session }: HttpContext) {
     const order = await SalesOrder.find(params.id)
@@ -232,6 +243,15 @@ export default class SalesOrderController {
     if (order) {
       order.status = 'cancelled'
       await order.save()
+
+      // 📜 Audit Log Kaydı
+      await auditService.log({
+        entityType: 'sales_order',
+        entityId: order.id,
+        action: 'Sipariş İptal Edildi',
+        summary: `${order.ref} numaralı sipariş iptal edildi.`,
+      })
+
       session.flash('warning', `"${order.ref}" numaralı sipariş iptal edildi.`)
       return response.redirect(`/sales/${order.id}`)
     }
