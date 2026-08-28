@@ -4,7 +4,7 @@ import audit from '../../../app/core/audit/audit_service.ts'
 
 export default class ContactController {
   /**
-   * List contacts with search & filter
+   * List contacts with search & filter (Clean Code mapping & Array tags)
    */
   async index({ view, request }: HttpContext) {
     const searchQuery = request.input('q', '').trim()
@@ -27,7 +27,24 @@ export default class ContactController {
       query = query.where('type', typeFilter)
     }
 
-    const contacts = await query
+    const rawContacts = await query
+
+    // Format tags as string array
+    const contacts = rawContacts.map((c) => ({
+      id: c.id,
+      name: c.name,
+      company: c.company,
+      type: c.type,
+      email: c.email,
+      phone: c.phone,
+      city: c.city,
+      address: c.address,
+      website: c.website,
+      taxId: c.taxId,
+      tags: c.tags
+        ? c.tags.split(',').map((t) => t.trim()).filter((t) => t.length > 0)
+        : [],
+    }))
 
     return view.render('contacts::list', {
       contacts,

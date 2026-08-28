@@ -31,19 +31,19 @@
   {{-- ── 1. KPI İstatistik Kartları ─────────────────────────────────────────── --}}
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
     @!component('atlas::components/stat_card', {
-      label: 'Toplam Sistem Günlüğü',
+      title: 'Toplam Sistem Günlüğü',
       value: stats.totalLogs + ' Kayıt',
       icon: 'ti ti-history',
       trend: 'Tüm Zamanlar'
     })
     @!component('atlas::components/stat_card', {
-      label: 'Görüntülenen Loglar',
+      title: 'Görüntülenen Loglar',
       value: stats.displayedLogs + ' Adet',
       icon: 'ti ti-list-check',
       trend: 'Filtre Sonucu'
     })
     @!component('atlas::components/stat_card', {
-      label: 'İzlenen Modüller',
+      title: 'İzlenen Modüller',
       value: stats.modulesCount + ' Aktif Modül',
       icon: 'ti ti-shield-check',
       trend: 'Otomatik Takip'
