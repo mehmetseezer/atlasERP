@@ -164,6 +164,17 @@ export class AddonManager {
   }
 
   /**
+   * 🔗 Belirtilen modüle bağımlı olan ve şu anda aktif durumda bulunan diğer modülleri döner
+   */
+  getActiveDependents(slug: string): AddonDescriptor[] {
+    return this.allDescriptors.filter((d) => {
+      if (!d.manifest.active || d.manifest.slug === slug) return false
+      const deps = Object.keys(d.manifest.depends ?? {})
+      return deps.includes(slug)
+    })
+  }
+
+  /**
    * Check whether a requested URL route belongs to a currently active addon
    */
   isRouteAllowed(urlPath: string): { allowed: boolean; addon?: AddonDescriptor } {
@@ -262,11 +273,12 @@ export class AddonManager {
 
   /**
    * Deactivate an addon:
-   * 1. Check if core addon
-   * 2. Call deactivate() lifecycle hook on addon.ts
-   * 3. Update manifest.json on disk to active: false
-   * 4. Rebuild in-memory menus and settings
-   * 5. Emit event
+   * 1. Check if core addon (Base)
+   * 2. Check if any active addon depends on this module (Prevents breaking dependent modules)
+   * 3. Call deactivate() lifecycle hook on addon.ts
+   * 4. Update manifest.json on disk to active: false
+   * 5. Rebuild in-memory menus and settings
+   * 6. Emit event
    */
   async deactivateAddon(slug: string): Promise<{ success: boolean; message: string }> {
     if (slug === 'base') {
@@ -276,6 +288,16 @@ export class AddonManager {
     const descriptor = this.allDescriptors.find((d) => d.manifest.slug === slug)
     if (!descriptor) {
       return { success: false, message: `"${slug}" modülü bulunamadı.` }
+    }
+
+    // 🛑 Güvenlik Kontrolü: Bu modüle bağımlı aktif modüller var mı?
+    const activeDependents = this.getActiveDependents(slug)
+    if (activeDependents.length > 0) {
+      const depNames = activeDependents.map((d) => `"${d.manifest.name}" (${d.manifest.slug})`).join(', ')
+      return {
+        success: false,
+        message: `"${descriptor.manifest.name}" modülü pasife alınamaz! Çünkü şu anda aktif olan ve bu modüle bağımlı çalışan modüller var: ${depNames}. Lütfen önce bu modülleri pasife alın.`,
+      }
     }
 
     try {

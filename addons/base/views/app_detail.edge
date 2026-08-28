@@ -32,16 +32,27 @@
         <i class="ti ti-lock text-xs"></i> Çekirdek Sistem (Kilitli)
       </span>
     @elseif(addon.manifest.active)
-      <form action="/apps/{{ addon.manifest.slug }}/deactivate" method="POST" onsubmit="return confirm('Bu modülü pasife almak istediğinize emin misiniz?');">
-        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-        @!component('atlas::components/button', {
-          text: 'Modülü Pasife Al',
-          type: 'submit',
-          variant: 'danger',
-          size: 'sm',
-          icon: 'ti ti-power'
-        })
-      </form>
+      @if(activeDependents && activeDependents.length)
+        <button
+          type="button"
+          disabled
+          title="Bu modüle bağımlı aktif modüller olduğu için pasife alınamaz"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 border border-slate-200 text-slate-400 cursor-not-allowed"
+        >
+          <i class="ti ti-lock text-xs"></i> Bağımlı Modüller Aktif
+        </button>
+      @else
+        <form action="/apps/{{ addon.manifest.slug }}/deactivate" method="POST" onsubmit="return confirm('Bu modülü pasife almak istediğinize emin misiniz?');">
+          <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+          @!component('atlas::components/button', {
+            text: 'Modülü Pasife Al',
+            type: 'submit',
+            variant: 'danger',
+            size: 'sm',
+            icon: 'ti ti-power'
+          })
+        </form>
+      @end
     @else
       <form action="/apps/{{ addon.manifest.slug }}/activate" method="POST">
         <input type="hidden" name="_csrf" value="{{ csrfToken }}">
@@ -58,6 +69,26 @@
 @end
 
 <div class="flex flex-col gap-6 pb-12">
+
+  {{-- ── 0. Bağımlı Aktif Modül Uyarı Paneli ────────────────────────────────── --}}
+  @if(activeDependents && activeDependents.length)
+    <div class="p-4 bg-amber-50/90 border border-amber-200 rounded-2xl flex items-start gap-3.5 shadow-2xs">
+      <i class="ti ti-alert-triangle text-amber-600 text-xl shrink-0 mt-0.5"></i>
+      <div class="text-xs">
+        <h4 class="font-bold text-amber-900 mb-1 flex items-center gap-1.5">
+          <span>Bu Modüle Bağımlı Çalışan Aktif Modüller Bulunuyor</span>
+          <span class="font-mono text-[10px] bg-amber-200/70 text-amber-900 px-2 py-0.5 rounded-full">{{ activeDependents.length }} modül</span>
+        </h4>
+        <p class="text-amber-800 leading-relaxed">
+          Bu modül pasife alınamaz çünkü şu anda sistemde aktif olan ve bu modülü temel alan modüller bulunmaktadır:
+          @each(dep in activeDependents)
+            <a href="/apps/{{ dep.manifest.slug }}" class="font-bold underline ml-1 hover:text-amber-950">{{ dep.manifest.name }}</a>{{ $loop.last ? '' : ',' }}
+          @end.
+          Bu modülü pasife alabilmek için önce bu bağımlı modülleri pasife almanız gerekmektedir.
+        </p>
+      </div>
+    </div>
+  @end
 
   {{-- ── 1. Hero Identity Banner ─────────────────────────────────────────────── --}}
   <div class="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-8 shadow-xs">
@@ -140,7 +171,7 @@
     @end
   @end
 
-  {{-- ── 3. İki Kolonlu Alt Panel: Teknik Künye + Dosya Mimarisi ─────────────── --}}
+  {{-- ── 3. İki Kolonlu Alt Panel: Teknik Künye + Bağımlılıklar ─────────────── --}}
   <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
 
     {{-- Sol Kart: Teknik Bilgiler --}}

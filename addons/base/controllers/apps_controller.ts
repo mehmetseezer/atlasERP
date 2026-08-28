@@ -27,13 +27,15 @@ export default class AppsController {
       return response.redirect('/apps')
     }
 
-    // Bu modüle ait ayarlar ve son denetim logları
+    // Bu modüle ait ayarlar, bağımlı çalışan aktif modüller ve son denetim logları
     const [addonSettings, moduleLogs] = await Promise.all([
       addonManager.settings.getAll().filter((s) => s.addonSlug === addon.manifest.slug),
       audit.getForModule(addon.manifest.slug, 8),
     ])
 
-    return view.render('base::app_detail', { addon, addonSettings, moduleLogs })
+    const activeDependents = addonManager.getActiveDependents(addon.manifest.slug)
+
+    return view.render('base::app_detail', { addon, addonSettings, moduleLogs, activeDependents })
   }
 
   /**
@@ -60,7 +62,7 @@ export default class AppsController {
   }
 
   /**
-   * Modülü pasifleştir + Audit Log
+   * Modülü pasifleştir + Bağımlılık Kontrolü + Audit Log
    */
   async deactivate({ params, response, session }: HttpContext) {
     const addonManager = (await app.container.make('addon.manager')) as AddonManager
