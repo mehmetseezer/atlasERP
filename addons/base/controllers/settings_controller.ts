@@ -1,25 +1,13 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import ProductCategory from '../../product/models/product_category.ts'
-import StockLocation from '../../stock/models/stock_location.ts'
-import Contact from '../../contacts/models/contact.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 
 export default class SettingsController {
   /**
-   * Merkezi Ayarlar Hub'ı
+   * ⚙️ Merkezi Ayarlar Hub'ı
+   * Tamamen AddonManager üzerinden dinamik olarak beslenir.
    */
   async index({ view }: HttpContext) {
-    const catCount = await ProductCategory.query().count('* as total')
-    const locCount = await StockLocation.query().count('* as total')
-    const contactCount = await Contact.query().count('* as total')
-
-    const stats = {
-      categories: Number(catCount[0]?.$extras.total || 0),
-      locations: Number(locCount[0]?.$extras.total || 0),
-      contacts: Number(contactCount[0]?.$extras.total || 0),
-    }
-
-    return view.render('base::settings_hub', { stats })
+    return view.render('base::settings_hub')
   }
 
   /**

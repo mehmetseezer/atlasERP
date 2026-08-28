@@ -6,7 +6,7 @@
 })
   @slot('actions')
     @!component('atlas::components/badge', {
-      text: (allAddons.length || 5) + ' Modül Bağlı',
+      text: (allAddons.length || 6) + ' Modül Bağlı',
       variant: 'indigo',
       size: 'md',
       dot: true
@@ -47,30 +47,13 @@
                   {{ setting.description }}
                 </p>
 
-                <div class="mt-3 flex items-center gap-2">
-                  @if(setting.id === 'product_categories' && stats)
-                    @!component('atlas::components/badge', {
-                      text: stats.categories + ' Kategori Tanımlı',
-                      variant: 'purple',
-                      size: 'xs'
-                    })
-                  @elseif(setting.id === 'stock_locations' && stats)
-                    @!component('atlas::components/badge', {
-                      text: stats.locations + ' Lokasyon Aktif',
-                      variant: 'emerald',
-                      size: 'xs'
-                    })
-                  @elseif(setting.id === 'contact_tags' && stats)
-                    @!component('atlas::components/badge', {
-                      text: stats.contacts + ' Cari Kayıtlı',
-                      variant: 'sky',
-                      size: 'xs'
-                    })
-                  @else
-                    <span class="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider">
-                      {{ setting.addonSlug }}
-                    </span>
-                  @end
+                <div class="mt-3 flex items-center justify-between pt-2 border-t border-slate-200/60">
+                  <span class="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider">
+                    {{ setting.addonSlug }}
+                  </span>
+                  <span class="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 font-mono group-hover:translate-x-0.5 transition-transform">
+                    Yapılandır <i class="ti ti-arrow-right text-[10px]"></i>
+                  </span>
                 </div>
               </div>
             </a>
