@@ -4,14 +4,15 @@ const SalesOrderController = () => import('./controllers/sales_order_controller.
 const SalesSettingsController = () => import('./controllers/sales_settings_controller.ts')
 
 export default function () {
+  // ── Sales Configuration (MUST be before /:id) ──────────────────────────────
+  router.get('/settings', [SalesSettingsController, 'index']).as('sales.settings.index')
+  router.post('/settings', [SalesSettingsController, 'update']).as('sales.settings.update')
+
+  // ── Sales Orders CRUD ──────────────────────────────────────────────────────
   router.get('/', [SalesOrderController, 'index']).as('sales.index')
   router.get('/create', [SalesOrderController, 'create']).as('sales.create')
   router.post('/', [SalesOrderController, 'store']).as('sales.store')
   router.get('/:id', [SalesOrderController, 'show']).as('sales.show')
   router.post('/:id/confirm', [SalesOrderController, 'confirm']).as('sales.confirm')
   router.post('/:id/cancel', [SalesOrderController, 'cancel']).as('sales.cancel')
-
-  // ── Sales Configuration ────────────────────────────────────────────────────
-  router.get('/settings', [SalesSettingsController, 'index']).as('sales.settings.index')
-  router.post('/settings', [SalesSettingsController, 'update']).as('sales.settings.update')
 }
