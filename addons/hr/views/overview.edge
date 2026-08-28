@@ -63,14 +63,14 @@
     <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
       <a
         href="/hr"
-        class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 {{ (!departmentFilter || departmentFilter === 'all') ? 'bg-slate-900 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+        class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 {{ (!departmentFilter || departmentFilter === 'all') ? 'bg-slate-950 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
       >
         Tüm Kadro
       </a>
       @each(dept in departments)
         <a
           href="/hr?department={{ dept.id }}"
-          class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 {{ departmentFilter == dept.id ? 'bg-amber-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 {{ departmentFilter == dept.id ? 'bg-slate-950 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
         >
           {{ dept.name }}
         </a>
@@ -96,36 +96,36 @@
   @if(employees && employees.length)
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
       @each(emp in employees)
-        <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs hover:shadow-xs hover:border-amber-300 transition-all flex flex-col justify-between group">
+        <div class="atlas-card atlas-card-hover rounded-2xl p-5 flex flex-col justify-between group">
           <div>
             <div class="flex items-start justify-between gap-3 mb-3">
-              <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center font-black text-base font-mono shadow-2xs group-hover:scale-105 transition-transform">
+              <div class="w-11 h-11 rounded-xl bg-slate-950 text-white border border-slate-800 flex items-center justify-center font-black text-sm font-mono shadow-xs group-hover:scale-105 transition-transform">
                 {{ emp.name.charAt(0) }}
               </div>
               <div>
                 @if(emp.status === 'active')
-                  @!component('atlas::components/badge', { text: 'Aktif', variant: 'emerald', size: 'xs', dot: true })
+                  @!component('atlas::components/badge', { text: 'Aktif', variant: 'slate', size: 'xs', dot: true })
                 @elseif(emp.status === 'on_leave')
-                  @!component('atlas::components/badge', { text: 'İzinde', variant: 'amber', size: 'xs', dot: true })
+                  @!component('atlas::components/badge', { text: 'İzinde', variant: 'neutral', size: 'xs', dot: true })
                 @else
                   @!component('atlas::components/badge', { text: 'Pasif', variant: 'neutral', size: 'xs' })
                 @end
               </div>
             </div>
 
-            <a href="/hr/employees/{{ emp.id }}" class="font-bold text-sm text-slate-900 group-hover:text-amber-700 transition-colors block">
+            <a href="/hr/employees/{{ emp.id }}" class="font-bold text-sm text-slate-900 group-hover:text-blue-600 transition-colors block">
               {{ emp.name }}
             </a>
-            <p class="text-xs font-semibold text-slate-600 mt-0.5">{{ emp.jobTitle }}</p>
+            <p class="text-xs font-medium text-slate-500 mt-0.5">{{ emp.jobTitle }}</p>
 
             @if(emp.department)
-              <span class="inline-block mt-2 text-[10px] font-bold font-mono text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+              <span class="inline-block mt-2 text-[10px] font-bold font-mono text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-200/80">
                 {{ emp.department.name }}
               </span>
             @end
           </div>
 
-          <div class="mt-4 pt-3 border-t border-slate-100 space-y-1.5 text-xs text-slate-500 font-mono">
+          <div class="mt-4 pt-3 border-t border-slate-100 space-y-1 text-xs text-slate-500 font-mono">
             @if(emp.email)
               <div class="flex items-center gap-1.5 truncate text-[11px]">
                 <i class="ti ti-mail text-slate-400"></i>

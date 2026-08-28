@@ -24,31 +24,31 @@
   <div class="flex items-center gap-2 flex-wrap">
     <a
       href="/invoicing/{{ type === 'out_invoice' ? 'invoices' : 'bills' }}"
-      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ (!statusFilter || statusFilter === 'all') ? 'bg-slate-900 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ (!statusFilter || statusFilter === 'all') ? 'bg-slate-950 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
     >
       <i class="ti ti-list mr-1"></i> Tümü
     </a>
     <a
       href="/invoicing/{{ type === 'out_invoice' ? 'invoices' : 'bills' }}?status=draft"
-      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ statusFilter === 'draft' ? 'bg-slate-700 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ statusFilter === 'draft' ? 'bg-slate-950 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
     >
       <i class="ti ti-pencil mr-1"></i> Taslaklar
     </a>
     <a
       href="/invoicing/{{ type === 'out_invoice' ? 'invoices' : 'bills' }}?status=not_paid"
-      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ statusFilter === 'not_paid' ? 'bg-amber-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ statusFilter === 'not_paid' ? 'bg-slate-950 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
     >
       <i class="ti ti-clock mr-1"></i> Ödeme Bekleyenler
     </a>
     <a
       href="/invoicing/{{ type === 'out_invoice' ? 'invoices' : 'bills' }}?status=paid"
-      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ statusFilter === 'paid' ? 'bg-emerald-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ statusFilter === 'paid' ? 'bg-slate-950 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
     >
       <i class="ti ti-circle-check mr-1"></i> Ödenenler
     </a>
     <a
       href="/invoicing/{{ type === 'out_invoice' ? 'invoices' : 'bills' }}?status=cancelled"
-      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ statusFilter === 'cancelled' ? 'bg-rose-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ statusFilter === 'cancelled' ? 'bg-slate-950 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
     >
       <i class="ti ti-ban mr-1"></i> İptal Edilenler
     </a>

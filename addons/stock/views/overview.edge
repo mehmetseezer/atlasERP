@@ -1,20 +1,21 @@
 @layout('atlas::components/layout')
 
 @component('atlas::components/page_header', {
-  title: 'Stok & Depo Yönetimi',
-  subtitle: 'Depo lokasyonları, anlık envanter değerlemesi ve transfer operasyonları'
+  title: 'Stok & Envanter Panosu',
+  subtitle: 'Depo durumları, toplam envanter değerlemesi ve sevkiyat/mal kabul akışı'
 })
   @slot('actions')
     @!component('atlas::components/button', {
-      text: 'Yeni Dahili Transfer Yap',
+      text: 'Yeni Stok Hareketi',
       href: '/stock/movements/create',
       icon: 'ti ti-arrows-exchange',
       variant: 'primary',
       size: 'sm'
     })
     @!component('atlas::components/button', {
-      text: 'Tüm Hareketler',
-      href: '/stock/movements',
+      text: 'Lokasyonlar & Depolar',
+      href: '/stock/locations',
+      icon: 'ti ti-building-warehouse',
       variant: 'outline',
       size: 'sm'
     })
@@ -22,37 +23,37 @@
 @end
 
 <div class="space-y-8 pb-12">
-  {{-- ── 1. Üst KPI Özet Kartları ─────────────────────────────────────────── --}}
+  {{-- ── 1. KPI İstatistik Kartları ─────────────────────────────────────────── --}}
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
     @!component('atlas::components/stat_card', {
       title: 'Toplam Envanter Değeri',
-      value: '₺' + stats.totalValue.toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
-      icon: 'ti ti-currency-lira',
-      trend: stats.totalItems + ' Adet Stok',
+      value: '₺' + valuation.totalValue.toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
+      icon: 'ti ti-coins',
+      trend: 'Maliyet Bazlı',
       trendType: 'up'
     })
 
     @!component('atlas::components/stat_card', {
-      title: 'Aktif Depo & Lokasyon',
-      value: stats.totalLocations + ' Lokasyon',
-      icon: 'ti ti-building-warehouse',
-      trend: 'Merkez & Müşteri/Tedarikçi',
+      title: 'Kayıtlı Ürün Çeşidi',
+      value: valuation.totalItems + ' Çeşit',
+      icon: 'ti ti-package',
+      trend: 'Aktif Katalog',
       trendType: 'neutral'
     })
 
     @!component('atlas::components/stat_card', {
-      title: 'Toplam Depo Girişi',
-      value: (opSummary?.receiptsQty || 0) + ' Adet',
-      icon: 'ti ti-arrow-down-left',
-      trend: (opSummary?.receiptsCount || 0) + ' Giriş Hareketi',
-      trendType: 'up'
+      title: 'Kritik Stok Uyarısı',
+      value: valuation.lowStockCount + ' Ürün',
+      icon: 'ti ti-alert-triangle',
+      trend: valuation.lowStockCount > 0 ? 'İkmal Gerekiyor' : 'Stoklar Yeterli',
+      trendType: valuation.lowStockCount > 0 ? 'down' : 'up'
     })
 
     @!component('atlas::components/stat_card', {
-      title: 'Toplam Sevkiyat Çıkışı',
-      value: (opSummary?.deliveriesQty || 0) + ' Adet',
-      icon: 'ti ti-arrow-up-right',
-      trend: (opSummary?.deliveriesCount || 0) + ' Çıkış Hareketi',
+      title: 'Toplam Hareket',
+      value: (recentIn?.length || 0) + (recentOut?.length || 0) + ' Kayıt',
+      icon: 'ti ti-activity',
+      trend: 'Son İşlemler',
       trendType: 'neutral'
     })
   </div>
@@ -60,17 +61,17 @@
   {{-- ── 2. Atlas Operasyon Kartları (Giriş, Çıkış, Dahili Transfer) ───────── --}}
   <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
     {{-- 1. Mal Kabul & Girişler (WH/IN) --}}
-    <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs hover:border-emerald-300 hover:shadow-xs transition-all flex flex-col justify-between group">
+    <div class="atlas-card atlas-card-hover rounded-2xl p-5 flex flex-col justify-between group">
       <div>
         <div class="flex items-center justify-between mb-3.5">
-          <span class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200/80 flex items-center justify-center text-xl shadow-2xs group-hover:scale-105 transition-transform">
+          <span class="w-11 h-11 rounded-xl bg-slate-950 text-white flex items-center justify-center text-xl shadow-xs group-hover:scale-105 transition-transform border border-slate-800">
             <i class="ti ti-truck-delivery"></i>
           </span>
-          <span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200/60 font-mono">
+          <span class="text-[11px] font-bold text-slate-700 bg-slate-100 px-2.5 py-0.5 rounded-md border border-slate-200/80 font-mono">
             WH/IN
           </span>
         </div>
-        <h3 class="text-base font-bold text-slate-900 group-hover:text-emerald-700 transition-colors">Mal Kabul & Girişler</h3>
+        <h3 class="text-base font-bold text-slate-900 group-hover:text-blue-600 transition-colors">Mal Kabul & Girişler</h3>
         <p class="text-xs text-slate-500 mt-1 leading-relaxed">Tedarikçi alımlarından ve başlangıç sayımlarından depoya giren ürünler</p>
         <div class="mt-4 pt-3.5 border-t border-slate-100 flex items-center justify-between text-xs">
           <span class="text-slate-400 font-medium">Toplam İşlem:</span>
@@ -78,24 +79,24 @@
         </div>
       </div>
       <div class="mt-4 pt-2">
-        <a href="/stock/movements?type=in" class="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition-colors cursor-pointer shadow-2xs">
+        <a href="/stock/movements?type=in" class="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-950 hover:bg-slate-800 text-white transition-colors cursor-pointer shadow-xs">
           Girişleri İncele <i class="ti ti-arrow-right text-[11px]"></i>
         </a>
       </div>
     </div>
 
     {{-- 2. Sevkiyat & Çıkışlar (WH/OUT) --}}
-    <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs hover:border-amber-300 hover:shadow-xs transition-all flex flex-col justify-between group">
+    <div class="atlas-card atlas-card-hover rounded-2xl p-5 flex flex-col justify-between group">
       <div>
         <div class="flex items-center justify-between mb-3.5">
-          <span class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 border border-amber-200/80 flex items-center justify-center text-xl shadow-2xs group-hover:scale-105 transition-transform">
+          <span class="w-11 h-11 rounded-xl bg-slate-950 text-white flex items-center justify-center text-xl shadow-xs group-hover:scale-105 transition-transform border border-slate-800">
             <i class="ti ti-package-export"></i>
           </span>
-          <span class="text-[11px] font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200/60 font-mono">
+          <span class="text-[11px] font-bold text-slate-700 bg-slate-100 px-2.5 py-0.5 rounded-md border border-slate-200/80 font-mono">
             WH/OUT
           </span>
         </div>
-        <h3 class="text-base font-bold text-slate-900 group-hover:text-amber-700 transition-colors">Sevkiyat & Çıkışlar</h3>
+        <h3 class="text-base font-bold text-slate-900 group-hover:text-blue-600 transition-colors">Sevkiyat & Çıkışlar</h3>
         <p class="text-xs text-slate-500 mt-1 leading-relaxed">Satış siparişleri onayıyla müşterilere sevk edilen ürünler</p>
         <div class="mt-4 pt-3.5 border-t border-slate-100 flex items-center justify-between text-xs">
           <span class="text-slate-400 font-medium">Toplam İşlem:</span>
@@ -103,24 +104,24 @@
         </div>
       </div>
       <div class="mt-4 pt-2">
-        <a href="/stock/movements?type=out" class="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition-colors cursor-pointer shadow-2xs">
+        <a href="/stock/movements?type=out" class="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-950 hover:bg-slate-800 text-white transition-colors cursor-pointer shadow-xs">
           Sevkiyatları İncele <i class="ti ti-arrow-right text-[11px]"></i>
         </a>
       </div>
     </div>
 
     {{-- 3. Dahili Depo Transferleri (WH/INT) --}}
-    <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs hover:border-indigo-300 hover:shadow-xs transition-all flex flex-col justify-between group">
+    <div class="atlas-card atlas-card-hover rounded-2xl p-5 flex flex-col justify-between group">
       <div>
         <div class="flex items-center justify-between mb-3.5">
-          <span class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-200/80 flex items-center justify-center text-xl shadow-2xs group-hover:scale-105 transition-transform">
+          <span class="w-11 h-11 rounded-xl bg-slate-950 text-white flex items-center justify-center text-xl shadow-xs group-hover:scale-105 transition-transform border border-slate-800">
             <i class="ti ti-arrows-exchange"></i>
           </span>
-          <span class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-200/60 font-mono">
+          <span class="text-[11px] font-bold text-slate-700 bg-slate-100 px-2.5 py-0.5 rounded-md border border-slate-200/80 font-mono">
             WH/INT
           </span>
         </div>
-        <h3 class="text-base font-bold text-slate-900 group-hover:text-indigo-700 transition-colors">Dahili Transferler</h3>
+        <h3 class="text-base font-bold text-slate-900 group-hover:text-blue-600 transition-colors">Dahili Transferler</h3>
         <p class="text-xs text-slate-500 mt-1 leading-relaxed">Ana depo, şubeler ve üretim lokasyonları arası ürün transferleri</p>
         <div class="mt-4 pt-3.5 border-t border-slate-100 flex items-center justify-between text-xs">
           <span class="text-slate-400 font-medium">Toplam İşlem:</span>
@@ -128,7 +129,7 @@
         </div>
       </div>
       <div class="mt-4 pt-2">
-        <a href="/stock/movements?type=int" class="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition-colors cursor-pointer shadow-2xs">
+        <a href="/stock/movements?type=int" class="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-950 hover:bg-slate-800 text-white transition-colors cursor-pointer shadow-xs">
           Transferleri İncele <i class="ti ti-arrow-right text-[11px]"></i>
         </a>
       </div>
@@ -139,55 +140,55 @@
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
     {{-- Sol Sütun: Son Girişler (Mal Kabul) --}}
     @component('atlas::components/card', {
-      title: 'Son Gelen Ürünler (Girişler)',
-      subtitle: 'Tedarikçi siparişlerinden depoya kabul edilen son hareketler'
+      title: 'Son Mal Girişleri (WH/IN)',
+      subtitle: 'En son depoya giren hammadde ve ticari mallar'
     })
-      @if(incomingMoves && incomingMoves.length)
+      @if(recentIn && recentIn.length)
         <div class="divide-y divide-slate-100 text-xs">
-          @each(m in incomingMoves)
+          @each(m in recentIn)
             <div class="py-3 flex items-center justify-between hover:bg-slate-50/60 rounded-xl px-2.5 transition-colors">
               <div>
-                <span class="font-bold text-slate-900 block text-xs">{{ m.product }}</span>
+                <span class="font-bold text-slate-900 block text-xs">{{ m.productName }}</span>
                 <span class="text-[11px] text-slate-400 font-mono flex items-center gap-1 mt-0.5">
-                  <span class="font-bold text-slate-600">{{ m.ref }}</span> • {{ m.from }} ➔ {{ m.to }}
+                  <span class="text-slate-700 font-bold">{{ m.reference }}</span> • {{ m.source }} ➔ {{ m.destination }}
                 </span>
               </div>
               <div class="text-right">
-                <span class="font-mono font-bold text-emerald-600 block text-xs bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/60">+{{ m.qty }} adet</span>
+                <span class="font-mono font-bold text-slate-900 block text-xs bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">+{{ m.qty }} adet</span>
                 <span class="text-[10px] text-slate-400 font-mono mt-1 block">{{ m.date }}</span>
               </div>
             </div>
           @end
         </div>
       @else
-        <p class="text-xs text-slate-400 italic py-6 text-center">Henüz kaydedilmiş bir mal kabul girişi yok.</p>
+        <p class="text-xs text-slate-400 italic py-6 text-center">Henüz bir mal girişi bulunmuyor.</p>
       @end
     @end
 
     {{-- Sağ Sütun: Son Çıkışlar (Sevkiyatlar) --}}
     @component('atlas::components/card', {
-      title: 'Son Çıkan Ürünler (Sevkiyatlar)',
-      subtitle: 'Müşteri siparişleriyle depodan çıkışı yapılan son hareketler'
+      title: 'Son Sevkiyat & Çıkışlar (WH/OUT)',
+      subtitle: 'Müşterilere sevk edilen veya sarf edilen ürünler'
     })
-      @if(outgoingMoves && outgoingMoves.length)
+      @if(recentOut && recentOut.length)
         <div class="divide-y divide-slate-100 text-xs">
-          @each(m in outgoingMoves)
+          @each(m in recentOut)
             <div class="py-3 flex items-center justify-between hover:bg-slate-50/60 rounded-xl px-2.5 transition-colors">
               <div>
-                <span class="font-bold text-slate-900 block text-xs">{{ m.product }}</span>
+                <span class="font-bold text-slate-900 block text-xs">{{ m.productName }}</span>
                 <span class="text-[11px] text-slate-400 font-mono flex items-center gap-1 mt-0.5">
-                  <span class="font-bold text-slate-600">{{ m.ref }}</span> • {{ m.from }} ➔ {{ m.to }}
+                  <span class="text-slate-700 font-bold">{{ m.reference }}</span> • {{ m.source }} ➔ {{ m.destination }}
                 </span>
               </div>
               <div class="text-right">
-                <span class="font-mono font-bold text-amber-600 block text-xs bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200/60">-{{ m.qty }} adet</span>
+                <span class="font-mono font-bold text-slate-900 block text-xs bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">-{{ m.qty }} adet</span>
                 <span class="text-[10px] text-slate-400 font-mono mt-1 block">{{ m.date }}</span>
               </div>
             </div>
           @end
         </div>
       @else
-        <p class="text-xs text-slate-400 italic py-6 text-center">Henüz kaydedilmiş bir sevkiyat çıkışı yok.</p>
+        <p class="text-xs text-slate-400 italic py-6 text-center">Henüz bir sevkiyat çıkışı bulunmuyor.</p>
       @end
     @end
   </div>

@@ -45,8 +45,8 @@
       title: 'Kazanma Oranı',
       value: '%' + stats.winRate,
       icon: 'ti ti-percentage',
-      trend: 'Satışa Dönüşüm',
-      trendType: stats.winRate >= 50 ? 'up' : 'neutral'
+      trend: 'Dönüşüm',
+      trendType: 'neutral'
     })
 
     @!component('atlas::components/stat_card', {
@@ -61,13 +61,13 @@
   {{-- ── 2. Odoo Kanban Pipeline Tahtası ────────────────────────────────────── --}}
   <div class="grid grid-cols-1 md:grid-cols-5 gap-4 items-start overflow-x-auto pb-4">
     @each(col in columns)
-      <div class="bg-slate-100/90 rounded-2xl p-3 border border-slate-200/80 flex flex-col min-w-[260px] shadow-2xs">
+      <div class="bg-slate-50/90 rounded-2xl p-3 border border-slate-200/80 flex flex-col min-w-[260px] shadow-2xs">
         {{-- Kolon Başlığı --}}
         <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-200/80">
           <div class="flex items-center gap-1.5 font-bold text-xs text-slate-800">
             <i class="{{ col.icon }} text-sm"></i>
             <span>{{ col.name }}</span>
-            <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-700 text-[10px] flex items-center justify-center font-mono">
+            <span class="w-5 h-5 rounded-md bg-white text-slate-700 text-[10px] flex items-center justify-center font-mono border border-slate-200">
               {{ col.count }}
             </span>
           </div>
@@ -80,9 +80,9 @@
         <div class="space-y-3 min-h-[300px]">
           @if(col.leads && col.leads.length)
             @each(lead in col.leads)
-              <div class="bg-white p-3.5 rounded-xl border border-slate-200/90 shadow-2xs hover:shadow-xs hover:border-slate-400/80 transition-all space-y-2.5 group relative">
+              <div class="atlas-card atlas-card-hover p-3.5 rounded-xl space-y-2.5 group relative">
                 <div>
-                  <a href="/crm/{{ lead.id }}" class="font-bold text-xs text-slate-900 group-hover:text-indigo-600 transition-colors block line-clamp-2">
+                  <a href="/crm/{{ lead.id }}" class="font-bold text-xs text-slate-900 group-hover:text-blue-600 transition-colors block line-clamp-2">
                     {{ lead.name }}
                   </a>
                   <p class="text-[11px] text-slate-500 font-medium truncate mt-0.5">
@@ -101,26 +101,26 @@
 
                 {{-- Hızlı Aşama Butonları --}}
                 <div class="pt-1.5 flex items-center justify-between text-[10px] text-slate-400">
-                  <span>{{ lead.closingDate || 'Vade yok' }}</span>
+                  <span class="font-mono">{{ lead.closingDate || 'Vade yok' }}</span>
                   <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                     @if(lead.stage !== 'won')
                       <form action="/crm/{{ lead.id }}/stage" method="POST" class="inline">
                         <input type="hidden" name="_csrf" value="{{ csrfToken }}">
                         <input type="hidden" name="stage" value="won">
-                        <button type="submit" class="p-1 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-100 cursor-pointer" title="Kazanıldı Olarak İşaretle">
-                          <i class="ti ti-check"></i>
+                        <button type="submit" class="p-1 rounded bg-slate-100 hover:bg-slate-900 hover:text-white text-slate-700 cursor-pointer transition-colors" title="Kazanıldı Olarak İşaretle">
+                          <i class="ti ti-check text-xs"></i>
                         </button>
                       </form>
                     @end
                     <a href="/crm/{{ lead.id }}" class="p-1 rounded bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer" title="İncele">
-                      <i class="ti ti-arrow-right"></i>
+                      <i class="ti ti-arrow-right text-xs"></i>
                     </a>
                   </div>
                 </div>
               </div>
             @end
           @else
-            <div class="h-32 border-2 border-dashed border-slate-200/80 rounded-xl flex items-center justify-center text-slate-400 text-[11px] italic">
+            <div class="h-32 border border-dashed border-slate-200/80 rounded-xl flex items-center justify-center text-slate-400 text-[11px] italic">
               Bu aşamada fırsat yok
             </div>
           @end

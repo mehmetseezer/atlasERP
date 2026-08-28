@@ -4,14 +4,17 @@
   :root {
     --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
     --font-mono: "SF Mono", "Menlo", "Consolas", monospace;
+    --color-atlas-cobalt: #2563eb;
+    --color-atlas-obsidian: #090d16;
   }
 
   body {
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    color: #334155;
+    color: #1e293b;
     background-color: #f8fafc;
+    letter-spacing: -0.01em;
   }
 
   .font-mono {
@@ -20,10 +23,10 @@
   }
 }
 
-/* ── Custom scrollbars ─────────────────────────────────────────────────────── */
+/* ── Custom Sleek Scrollbars ──────────────────────────────────────────────── */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
@@ -36,14 +39,11 @@
   background: #94a3b8;
 }
 
-/* ── Page Entry Animation ───────────────────────────────────────────────────
-   Runs every time the <main> element is inserted into the DOM by Turbo Drive.
-   Creates a smooth fade-in + subtle upward slide on page load / navigation.
-   ─────────────────────────────────────────────────────────────────────────── */
+/* ── Page Entry & Micro-Interactions ─────────────────────────────────────── */
 @keyframes page-enter {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(3px);
   }
   to {
     opacity: 1;
@@ -52,40 +52,43 @@
 }
 
 .page-enter {
-  animation: page-enter 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: page-enter 140ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* ── Turbo Drive Progress Bar ──────────────────────────────────────────────
-   Turbo shows a thin progress bar at the top of the viewport during navigation.
-   ─────────────────────────────────────────────────────────────────────────── */
+/* ── Turbo Drive Progress Bar with Atlas Cobalt Accent ───────────────────── */
 .turbo-progress-bar {
   height: 2px;
-  background: linear-gradient(to right, #0f172a 0%, #2563eb 50%, #38bdf8 100%);
-  box-shadow: 0 0 8px rgba(37, 99, 235, 0.4);
+  background: linear-gradient(to right, #090d16 0%, #2563eb 60%, #60a5fa 100%);
+  box-shadow: 0 0 10px rgba(37, 99, 235, 0.5);
 }
 
-/* ── Toast Progress Animation ───────────────────────────────────────────── */
-@keyframes shrinkWidth {
-  from {
-    width: 100%;
-  }
-  to {
-    width: 0%;
-  }
-}
-
-/* ── Enterprise UI Helpers ──────────────────────────────────────────────── */
+/* ── Precision Enterprise UI Elements ─────────────────────────────────────── */
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Smooth Interactive transitions */
-.interactive-card {
+.atlas-card {
+  background-color: #ffffff;
+  border: 1px solid rgba(226, 232, 240, 0.85);
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.02), 0 1px 2px -1px rgba(0, 0, 0, 0.02);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.interactive-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+
+.atlas-card-hover:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.05), 0 2px 6px -2px rgba(15, 23, 42, 0.03);
+  transform: translateY(-1px);
 }
 
+/* Cobalt Accent Highlight Pill */
+.atlas-pill-active {
+  background-color: #090d16;
+  color: #ffffff;
+  box-shadow: 0 1px 3px rgba(9, 13, 22, 0.15);
+}
 
+.atlas-focus-ring:focus {
+  outline: none;
+  border-color: #090d16;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+}
