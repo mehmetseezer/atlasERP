@@ -114,24 +114,24 @@
       @each(order in orders)
         <tr class="hover:bg-slate-50/80 transition-colors group">
           <td class="py-3.5 px-5">
-            <a href="/sales/{{ order.id }}" class="font-mono font-bold text-slate-900 group-hover:text-indigo-600 transition-colors flex items-center gap-2">
-              <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center text-xs shrink-0 border border-slate-200">
+            <a href="/sales/{{ order.id }}" class="font-bold text-slate-800 group-hover:text-blue-600 transition-colors flex items-center gap-2">
+              <span class="w-7 h-7 rounded-md bg-slate-100 text-slate-600 flex items-center justify-center text-xs shrink-0 border border-slate-200">
                 <i class="ti ti-file-invoice"></i>
               </span>
               <span>{{ order.ref }}</span>
             </a>
           </td>
-          <td class="py-3.5 px-5 font-semibold text-slate-800">{{ order.customer }}</td>
-          <td class="py-3.5 px-5 text-slate-600 text-xs font-mono">{{ order.date }}</td>
-          <td class="py-3.5 px-5 text-xs font-mono text-slate-600 text-center font-bold">{{ order.itemCount }} adet</td>
-          <td class="py-3.5 px-5 text-xs font-mono font-bold text-slate-900 text-right">
+          <td class="py-3.5 px-5 font-medium text-slate-800">{{ order.customer }}</td>
+          <td class="py-3.5 px-5 text-slate-600 text-xs">{{ order.date }}</td>
+          <td class="py-3.5 px-5 text-xs text-slate-600 text-center font-medium">{{ order.itemCount }} adet</td>
+          <td class="py-3.5 px-5 text-xs font-semibold text-slate-900 text-right">
             ₺{{ Number(order.total).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
           </td>
           <td class="py-3.5 px-5 text-center">
             @if(order.status === 'draft')
               @!component('atlas::components/badge', { text: 'Taslak Teklif', variant: 'amber' })
             @elseif(order.status === 'confirmed')
-              @!component('atlas::components/badge', { text: 'Onaylı Sipariş', variant: 'indigo', dot: true })
+              @!component('atlas::components/badge', { text: 'Onaylı Sipariş', variant: 'azure', dot: true })
             @elseif(order.status === 'done')
               @!component('atlas::components/badge', { text: 'Tamamlandı', variant: 'emerald', dot: true })
             @elseif(order.status === 'cancelled')

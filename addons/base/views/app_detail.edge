@@ -148,15 +148,15 @@
             </div>
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between gap-1">
-                <h4 class="text-xs font-bold text-slate-900 group-hover:text-indigo-600 transition-colors truncate">
+                <h4 class="text-xs font-semibold text-slate-800 group-hover:text-blue-600 transition-colors truncate">
                   {{ setting.name }}
                 </h4>
                 <i class="ti ti-chevron-right text-xs text-slate-400 group-hover:text-slate-900 transition-colors shrink-0"></i>
               </div>
-              <p class="text-xs text-slate-500 mt-1.5 line-clamp-2 leading-relaxed font-normal">
+              <p class="text-xs text-slate-500 mt-0.5 line-clamp-2 leading-normal font-normal">
                 {{ setting.description }}
               </p>
-              <span class="inline-flex items-center gap-1 mt-3 text-[11px] font-bold text-indigo-600 font-mono">
+              <span class="inline-flex items-center gap-1 mt-2.5 text-[11px] font-medium text-blue-600">
                 Ayara Git <i class="ti ti-arrow-right text-[10px]"></i>
               </span>
             </div>
@@ -197,8 +197,8 @@
           <dd class="font-mono text-slate-700 font-medium">{{ addon.manifest.license || 'MIT / Proprietary' }}</dd>
         </div>
         <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
-          <dt class="text-slate-500 font-medium">URL Ön Ek</dt>
-          <dd class="font-mono text-indigo-600 font-bold bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100">
+          <dt class="text-slate-500 font-normal">URL Ön Ek</dt>
+          <dd class="text-slate-800 font-semibold bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
             {{ addon.manifest.routePrefix !== undefined ? (addon.manifest.routePrefix || '/') : '/' + addon.manifest.slug }}
           </dd>
         </div>
@@ -247,14 +247,14 @@
       })
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {{-- Rotalar --}}
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/90">
-            <div class="flex items-center gap-1.5 mb-1.5 text-xs font-bold text-slate-900">
-              <i class="ti ti-route text-indigo-600 text-sm"></i> Rota
+          <div class="p-3 rounded-md bg-slate-50 border border-slate-200/90">
+            <div class="flex items-center gap-1.5 mb-1.5 text-xs font-semibold text-slate-800">
+              <i class="ti ti-route text-blue-600 text-sm"></i> Rota
             </div>
             @if(addon.manifest.routes && addon.manifest.routes.length)
               <ul class="space-y-1">
                 @each(r in addon.manifest.routes)
-                  <li class="font-mono text-[11px] text-slate-700 bg-white px-2 py-0.5 rounded border border-slate-200/80">{{ r }}</li>
+                  <li class="text-[11px] text-slate-700 bg-white px-2 py-0.5 rounded border border-slate-200/80">{{ r }}</li>
                 @end
               </ul>
             @else
@@ -263,14 +263,14 @@
           </div>
 
           {{-- Menüler --}}
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/90">
-            <div class="flex items-center gap-1.5 mb-1.5 text-xs font-bold text-slate-900">
+          <div class="p-3 rounded-md bg-slate-50 border border-slate-200/90">
+            <div class="flex items-center gap-1.5 mb-1.5 text-xs font-semibold text-slate-800">
               <i class="ti ti-menu-2 text-emerald-600 text-sm"></i> Menü
             </div>
             @if(addon.manifest.menus && addon.manifest.menus.length)
               <ul class="space-y-1">
                 @each(m in addon.manifest.menus)
-                  <li class="font-mono text-[11px] text-slate-700 bg-white px-2 py-0.5 rounded border border-slate-200/80">{{ m }}</li>
+                  <li class="text-[11px] text-slate-700 bg-white px-2 py-0.5 rounded border border-slate-200/80">{{ m }}</li>
                 @end
               </ul>
             @else
@@ -279,9 +279,9 @@
           </div>
 
           {{-- Ayarlar --}}
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/90">
-            <div class="flex items-center gap-1.5 mb-1.5 text-xs font-bold text-slate-900">
-              <i class="ti ti-settings text-purple-600 text-sm"></i> Ayar
+          <div class="p-3 rounded-md bg-slate-50 border border-slate-200/90">
+            <div class="flex items-center gap-1.5 mb-1.5 text-xs font-semibold text-slate-800">
+              <i class="ti ti-settings text-slate-600 text-sm"></i> Ayar
             </div>
             @if(addon.manifest.settings && addon.manifest.settings.length)
               <ul class="space-y-1">

@@ -36,8 +36,8 @@
       <div class="divide-y divide-slate-100">
         @each(item in items)
           <div class="p-4 flex items-center justify-between hover:bg-slate-50 transition-colors">
-            <span class="font-bold text-xs text-slate-900">{{ item.name }}</span>
-            <a href="/hr/{{ item.id }}" class="text-xs text-indigo-600 font-bold hover:underline">Düzenle</a>
+            <span class="font-semibold text-xs text-slate-800">{{ item.name }}</span>
+            <a href="/hr/{{ item.id }}" class="text-xs text-blue-600 font-medium hover:underline">Düzenle</a>
           </div>
         @end
       </div>

@@ -28,7 +28,7 @@
             'bg-emerald-500': toast.type === 'success',
             'bg-rose-500': toast.type === 'error',
             'bg-amber-500': toast.type === 'warning',
-            'bg-indigo-500': toast.type === 'info' || !toast.type
+            'bg-blue-500': toast.type === 'info' || !toast.type
           }"
           :style="{
             animation: `shrinkWidth ${toast.duration || 4500}ms linear forwards`
@@ -44,7 +44,7 @@
             'bg-emerald-50 border-emerald-200 text-emerald-600': toast.type === 'success',
             'bg-rose-50 border-rose-200 text-rose-600': toast.type === 'error',
             'bg-amber-50 border-amber-200 text-amber-600': toast.type === 'warning',
-            'bg-indigo-50 border-indigo-200 text-indigo-600': toast.type === 'info' || !toast.type
+            'bg-blue-50 border-blue-200 text-blue-600': toast.type === 'info' || !toast.type
           }"
         >
           <template x-if="toast.type === 'success'">

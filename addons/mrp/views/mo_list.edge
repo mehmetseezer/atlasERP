@@ -96,34 +96,34 @@
       @each(mo in orders)
         <tr class="hover:bg-slate-50/80 transition-colors">
           <td class="py-3.5 px-5">
-            <a href="/mrp/orders/{{ mo.id }}" class="font-mono font-bold text-slate-900 hover:text-violet-600 transition-colors text-xs flex items-center gap-1.5">
+            <a href="/mrp/orders/{{ mo.id }}" class="font-semibold text-slate-800 hover:text-blue-600 transition-colors text-xs flex items-center gap-1.5">
               <i class="ti ti-building-factory text-slate-400"></i>
               {{ mo.ref }}
             </a>
           </td>
-          <td class="py-3.5 px-5 font-bold text-slate-800 text-xs">
+          <td class="py-3.5 px-5 font-medium text-slate-800 text-xs">
             {{ mo.product ? mo.product.name : '—' }}
           </td>
           <td class="py-3.5 px-5 text-xs text-slate-600">
             @if(mo.bom)
-              <span class="font-mono font-bold text-violet-700 bg-violet-50 px-2 py-0.5 rounded border border-violet-200/60">
+              <span class="font-medium text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200/60">
                 {{ mo.bom.name }} ({{ mo.bom.code }})
               </span>
             @else
               <span class="text-slate-400 italic">Serbest Üretim</span>
             @end
           </td>
-          <td class="py-3.5 px-5 text-center font-mono font-bold text-slate-900 text-xs">
+          <td class="py-3.5 px-5 text-center font-semibold text-slate-800 text-xs">
             {{ mo.productQty }} adet
           </td>
-          <td class="py-3.5 px-5 text-xs font-mono text-slate-600">
+          <td class="py-3.5 px-5 text-xs text-slate-600">
             {{ mo.orderDate }}
           </td>
           <td class="py-3.5 px-5 text-right">
             @if(mo.status === 'done')
               @!component('atlas::components/badge', { text: '✓ Tamamlandı', variant: 'emerald', dot: true, size: 'sm' })
             @elseif(mo.status === 'confirmed')
-              @!component('atlas::components/badge', { text: 'Hazır (Onaylı)', variant: 'indigo', size: 'sm' })
+              @!component('atlas::components/badge', { text: 'Hazır (Onaylı)', variant: 'azure', size: 'sm' })
             @elseif(mo.status === 'draft')
               @!component('atlas::components/badge', { text: 'Taslak', variant: 'neutral', size: 'sm' })
             @elseif(mo.status === 'cancelled')

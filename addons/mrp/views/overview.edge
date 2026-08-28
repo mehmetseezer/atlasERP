@@ -59,52 +59,58 @@
   </div>
 
   {{-- ── 2. Hızlı Kartlar ────────────────────────────────────────────────────── --}}
-  <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
     {{-- Üretim Emirleri --}}
-    <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs hover:border-violet-300 hover:shadow-xs transition-all flex flex-col justify-between group">
+    <div class="atlas-card atlas-card-hover rounded-lg p-4 flex flex-col justify-between group">
       <div>
-        <div class="flex items-center justify-between mb-3.5">
-          <span class="w-11 h-11 rounded-xl bg-violet-50 text-violet-600 border border-violet-200/80 flex items-center justify-center text-xl shadow-2xs group-hover:scale-105 transition-transform">
+        <div class="flex items-center justify-between mb-3">
+          <span class="w-9 h-9 rounded-md bg-slate-50 text-slate-600 border border-slate-200 flex items-center justify-center text-lg group-hover:bg-blue-50 group-hover:text-blue-600 group-hover:border-blue-200 transition-colors shrink-0">
             <i class="ti ti-building-factory-2"></i>
           </span>
-          <span class="text-[11px] font-bold text-violet-700 bg-violet-50 px-2.5 py-1 rounded-lg border border-violet-200/60 font-mono">
+          <span class="text-[10px] font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
             İş Emirleri
           </span>
         </div>
-        <h3 class="text-base font-bold text-slate-900 group-hover:text-violet-700 transition-colors">Üretim & Montaj Emirleri</h3>
-        <p class="text-xs text-slate-500 mt-1 leading-relaxed">Depodaki hammaddeleri sarf ederek mamul üretimi gerçekleştiren üretim iş emirleri</p>
+        <h3 class="text-sm font-semibold text-slate-800 group-hover:text-blue-600 transition-colors">Üretim & Montaj Emirleri</h3>
+        <p class="text-xs text-slate-500 mt-0.5 leading-normal font-normal">Depodaki hammaddeleri sarf ederek mamul üretimi gerçekleştiren üretim iş emirleri</p>
       </div>
-      <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between">
-        <a href="/mrp/orders" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900 hover:text-violet-700 transition-colors">
+      <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+        <a href="/mrp/orders" class="inline-flex items-center gap-1 text-xs font-medium text-slate-700 hover:text-blue-600 transition-colors">
           Tüm Üretim Emirleri <i class="ti ti-arrow-right text-[11px]"></i>
         </a>
-        <a href="/mrp/orders/create" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition-colors cursor-pointer shadow-2xs">
-          + Yeni Emir Aç
-        </a>
+        @!component('atlas::components/button', {
+          text: '+ Yeni Emir Aç',
+          href: '/mrp/orders/create',
+          variant: 'primary',
+          size: 'xs'
+        })
       </div>
     </div>
 
     {{-- Ürün Reçeteleri --}}
-    <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs hover:border-sky-300 hover:shadow-xs transition-all flex flex-col justify-between group">
+    <div class="atlas-card atlas-card-hover rounded-lg p-4 flex flex-col justify-between group">
       <div>
-        <div class="flex items-center justify-between mb-3.5">
-          <span class="w-11 h-11 rounded-xl bg-sky-50 text-sky-600 border border-sky-200/80 flex items-center justify-center text-xl shadow-2xs group-hover:scale-105 transition-transform">
+        <div class="flex items-center justify-between mb-3">
+          <span class="w-9 h-9 rounded-md bg-slate-50 text-slate-600 border border-slate-200 flex items-center justify-center text-lg group-hover:bg-blue-50 group-hover:text-blue-600 group-hover:border-blue-200 transition-colors shrink-0">
             <i class="ti ti-clipboard-list"></i>
           </span>
-          <span class="text-[11px] font-bold text-sky-700 bg-sky-50 px-2.5 py-1 rounded-lg border border-sky-200/60 font-mono">
+          <span class="text-[10px] font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
             Reçeteler (BoM)
           </span>
         </div>
-        <h3 class="text-base font-bold text-slate-900 group-hover:text-sky-700 transition-colors">Ürün Reçeteleri (Bill of Materials)</h3>
-        <p class="text-xs text-slate-500 mt-1 leading-relaxed">1 adet mamul üretmek için gereken hammadde ve yarı mamul bileşen listeleri</p>
+        <h3 class="text-sm font-semibold text-slate-800 group-hover:text-blue-600 transition-colors">Ürün Reçeteleri (Bill of Materials)</h3>
+        <p class="text-xs text-slate-500 mt-0.5 leading-normal font-normal">1 adet mamul üretmek için gereken hammadde ve yarı mamul bileşen listeleri</p>
       </div>
-      <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between">
-        <a href="/mrp/boms" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900 hover:text-sky-700 transition-colors">
+      <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+        <a href="/mrp/boms" class="inline-flex items-center gap-1 text-xs font-medium text-slate-700 hover:text-blue-600 transition-colors">
           Tüm Reçeteleri Görüntüle <i class="ti ti-arrow-right text-[11px]"></i>
         </a>
-        <a href="/mrp/boms/create" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition-colors cursor-pointer shadow-2xs">
-          + Yeni Reçete
-        </a>
+        @!component('atlas::components/button', {
+          text: '+ Yeni Reçete',
+          href: '/mrp/boms/create',
+          variant: 'primary',
+          size: 'xs'
+        })
       </div>
     </div>
   </div>
@@ -121,10 +127,10 @@
           @each(mo in recentMos)
             <div class="py-3 flex items-center justify-between hover:bg-slate-50/60 rounded-xl px-2.5 transition-colors">
               <div>
-                <a href="/mrp/orders/{{ mo.id }}" class="font-bold text-slate-900 hover:text-violet-600 transition-colors block text-xs">
+                <a href="/mrp/orders/{{ mo.id }}" class="font-semibold text-slate-800 hover:text-blue-600 transition-colors block text-xs">
                   {{ mo.ref }} — {{ mo.product ? mo.product.name : 'Ürün' }}
                 </a>
-                <span class="text-[11px] text-slate-400 font-mono flex items-center gap-1 mt-0.5">
+                <span class="text-[11px] text-slate-400 flex items-center gap-1 mt-0.5">
                   Hedef: <strong class="text-slate-700">{{ mo.productQty }} adet</strong> • {{ mo.orderDate }}
                 </span>
               </div>
@@ -132,7 +138,7 @@
                 @if(mo.status === 'done')
                   @!component('atlas::components/badge', { text: 'Tamamlandı', variant: 'emerald', dot: true, size: 'xs' })
                 @elseif(mo.status === 'confirmed')
-                  @!component('atlas::components/badge', { text: 'Hazır', variant: 'indigo', size: 'xs' })
+                  @!component('atlas::components/badge', { text: 'Hazır', variant: 'azure', size: 'xs' })
                 @elseif(mo.status === 'draft')
                   @!component('atlas::components/badge', { text: 'Taslak', variant: 'neutral', size: 'xs' })
                 @elseif(mo.status === 'cancelled')

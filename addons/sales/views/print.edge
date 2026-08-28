@@ -19,7 +19,7 @@
     </div>
 
     <div class="text-left sm:text-right space-y-1">
-      <span class="inline-block font-mono text-[11px] font-bold uppercase tracking-wider bg-indigo-600 text-white px-3 py-1 rounded-lg">
+      <span class="inline-block text-[11px] font-semibold uppercase tracking-wider bg-slate-900 text-white px-3 py-1 rounded-md">
         {{ order.status === 'draft' ? 'SATIŞ TEKLİFİ' : 'SATIŞ SİPARİŞİ ONAY FORMU' }}
       </span>
       <h2 class="text-2xl font-black font-mono text-slate-900 tracking-tight">{{ order.ref }}</h2>
@@ -112,7 +112,7 @@
       </div>
       <div class="flex justify-between text-slate-900 font-bold text-sm border-t-2 border-slate-900 pt-2">
         <span>TOPLAM TEKLİF BEDELİ:</span>
-        <span class="text-base font-black text-indigo-600">₺{{ (order.total * 1.20).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+        <span class="text-base font-bold text-slate-900">₺{{ (order.total * 1.20).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
       </div>
     </div>
   </div>

@@ -26,13 +26,13 @@
     </a>
     <a
       href="/contacts?role=customer"
-      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ roleFilter === 'customer' ? 'bg-indigo-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ roleFilter === 'customer' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
     >
       <i class="ti ti-user-check mr-1"></i> Müşteriler
     </a>
     <a
       href="/contacts?role=supplier"
-      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ roleFilter === 'supplier' ? 'bg-sky-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ roleFilter === 'supplier' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
     >
       <i class="ti ti-truck mr-1"></i> Tedarikçiler
     </a>
@@ -97,19 +97,19 @@
         <tr class="hover:bg-slate-50/80 transition-colors group">
           {{-- Ad Soyad --}}
           <td class="py-3.5 px-5">
-            <a href="/contacts/{{ contact.id }}" class="font-bold text-slate-900 group-hover:text-indigo-600 transition-colors flex items-center gap-2.5">
-              <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0 border border-slate-200 shadow-2xs">
+            <a href="/contacts/{{ contact.id }}" class="font-semibold text-slate-800 group-hover:text-blue-600 transition-colors flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-md bg-slate-100 text-slate-700 font-semibold text-xs flex items-center justify-center shrink-0 border border-slate-200 shadow-2xs">
                 {{ (contact.name || 'K').substring(0, 2).toUpperCase() }}
               </span>
               <div class="truncate">
-                <p class="font-bold truncate text-slate-900">{{ contact.name }}</p>
-                <p class="text-[10px] text-slate-400 font-medium">{{ contact.type === 'company' ? 'Kurumsal' : 'Şahıs' }}</p>
+                <p class="font-semibold truncate text-slate-800">{{ contact.name }}</p>
+                <p class="text-[10px] text-slate-400 font-normal">{{ contact.type === 'company' ? 'Kurumsal' : 'Şahıs' }}</p>
               </div>
             </a>
           </td>
 
           {{-- Şirket --}}
-          <td class="py-3.5 px-5 text-slate-600 font-medium">
+          <td class="py-3.5 px-5 text-slate-600 font-normal">
             @if(contact.company)
               <span>{{ contact.company }}</span>
             @else
@@ -121,12 +121,12 @@
           <td class="py-3.5 px-5">
             <div class="flex items-center gap-1.5 flex-wrap">
               @if(contact.isCustomer)
-                <span class="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200/80 px-2 py-0.5 rounded-md font-mono">
+                <span class="inline-flex items-center gap-1 text-[10px] font-medium text-blue-700 bg-blue-50 border border-blue-200/80 px-2 py-0.5 rounded">
                   <i class="ti ti-user-check text-[11px]"></i> Müşteri
                 </span>
               @end
               @if(contact.isSupplier)
-                <span class="inline-flex items-center gap-1 text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200/80 px-2 py-0.5 rounded-md font-mono">
+                <span class="inline-flex items-center gap-1 text-[10px] font-medium text-slate-700 bg-slate-100 border border-slate-200/80 px-2 py-0.5 rounded">
                   <i class="ti ti-truck text-[11px]"></i> Tedarikçi
                 </span>
               @end

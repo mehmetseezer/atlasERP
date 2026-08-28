@@ -132,7 +132,7 @@
             @if(lead.stage === 'won')
               @!component('atlas::components/badge', { text: '✓ Kazanıldı', variant: 'emerald', dot: true, size: 'sm' })
             @elseif(lead.stage === 'proposition')
-              @!component('atlas::components/badge', { text: 'Teklif Aşaması', variant: 'violet', size: 'sm' })
+              @!component('atlas::components/badge', { text: 'Teklif Aşaması', variant: 'azure', size: 'sm' })
             @elseif(lead.stage === 'qualified')
               @!component('atlas::components/badge', { text: 'Nitelikli', variant: 'amber', size: 'sm' })
             @elseif(lead.stage === 'new')

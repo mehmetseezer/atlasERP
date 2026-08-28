@@ -33,7 +33,7 @@
           })
         </form>
       @elseif(order.status === 'confirmed')
-        @!component('atlas::components/badge', { text: 'Onaylandı (Stok Çıkışı Yapıldı)', variant: 'indigo', size: 'md', dot: true })
+        @!component('atlas::components/badge', { text: 'Onaylandı (Stok Çıkışı Yapıldı)', variant: 'azure', size: 'md', dot: true })
 
         @if(invoice)
           <a
@@ -121,7 +121,7 @@
             @if(order.status === 'draft')
               @!component('atlas::components/badge', { text: 'Taslak', variant: 'neutral' })
             @elseif(order.status === 'confirmed')
-              @!component('atlas::components/badge', { text: 'Onaylandı (Stok Düştü)', variant: 'indigo', dot: true })
+              @!component('atlas::components/badge', { text: 'Onaylandı (Stok Düştü)', variant: 'azure', dot: true })
             @elseif(order.status === 'cancelled')
               @!component('atlas::components/badge', { text: 'İptal Edildi', variant: 'rose' })
             @else

@@ -17,24 +17,28 @@
   neutral: 'bg-slate-50 text-slate-600 border border-slate-200',
   slate: 'bg-slate-800 text-white border border-slate-700',
   azure: 'bg-blue-50 text-blue-700 border border-blue-200',
+  blue: 'bg-blue-50 text-blue-700 border border-blue-200',
   emerald: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
-  indigo: 'bg-indigo-50 text-indigo-700 border border-indigo-200',
+  indigo: 'bg-blue-50 text-blue-700 border border-blue-200',
   amber: 'bg-amber-50 text-amber-700 border border-amber-200',
   rose: 'bg-rose-50 text-rose-700 border border-rose-200',
   sky: 'bg-sky-50 text-sky-700 border border-sky-200',
-  purple: 'bg-purple-50 text-purple-700 border border-purple-200'
+  purple: 'bg-slate-100 text-slate-700 border border-slate-200',
+  violet: 'bg-blue-50 text-blue-700 border border-blue-200'
 }[variant] || 'bg-slate-50 text-slate-600 border border-slate-200')
 
 @let(dotStyles = {
   neutral: 'bg-slate-400',
   slate: 'bg-blue-400',
   azure: 'bg-blue-600',
+  blue: 'bg-blue-600',
   emerald: 'bg-emerald-600',
-  indigo: 'bg-indigo-600',
+  indigo: 'bg-blue-600',
   amber: 'bg-amber-600',
   rose: 'bg-rose-600',
   sky: 'bg-sky-600',
-  purple: 'bg-purple-600'
+  purple: 'bg-slate-500',
+  violet: 'bg-blue-600'
 }[variant] || 'bg-slate-400')
 
 <span {{ $props.except(['variant', 'size', 'dot', 'icon', 'text', 'class']).merge({ class: `${baseStyles} ${sizeStyles} ${variantStyles} ${$props.get('class') || ''}` }).toAttrs() }}>

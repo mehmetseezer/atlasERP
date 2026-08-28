@@ -66,18 +66,18 @@
           {{ loc.code }}
         </td>
         <td class="py-3.5 px-5">
-          <a href="/stock/locations/{{ loc.id }}" class="font-bold text-slate-900 group-hover:text-indigo-600 transition-colors flex items-center gap-2.5">
-            <span class="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-700 flex items-center justify-center text-sm shrink-0 shadow-2xs">
+          <a href="/stock/locations/{{ loc.id }}" class="font-semibold text-slate-800 group-hover:text-blue-600 transition-colors flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-md bg-emerald-50 border border-emerald-200/80 text-emerald-700 flex items-center justify-center text-sm shrink-0 shadow-2xs">
               <i class="ti ti-building-warehouse"></i>
             </span>
-            <span class="text-sm font-bold">{{ loc.name }}</span>
+            <span class="text-xs font-semibold">{{ loc.name }}</span>
           </a>
         </td>
         <td class="py-3.5 px-5">
           @if(loc.type === 'internal')
             @!component('atlas::components/badge', { text: 'Dahili Depo (Fiziksel)', variant: 'emerald', dot: true })
           @elseif(loc.type === 'customer')
-            @!component('atlas::components/badge', { text: 'Müşteri Lokasyonu (Çıkış)', variant: 'indigo' })
+            @!component('atlas::components/badge', { text: 'Müşteri Lokasyonu (Çıkış)', variant: 'azure' })
           @elseif(loc.type === 'supplier')
             @!component('atlas::components/badge', { text: 'Tedarikçi Lokasyonu (Giriş)', variant: 'amber' })
           @else
