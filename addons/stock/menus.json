@@ -19,13 +19,6 @@
         "icon": "ti ti-arrows-exchange",
         "route": "/stock/movements",
         "sequence": 20
-      },
-      {
-        "id": "stock_locations",
-        "name": "Depo ve Lokasyonlar",
-        "icon": "ti ti-map-pin",
-        "route": "/stock/locations",
-        "sequence": 30
       }
     ]
   }

@@ -10,7 +10,8 @@ export type ScannedRoutes = {
     'session.store': { paramsTuple?: []; params?: {} }
     'session.destroy': { paramsTuple?: []; params?: {} }
     'dashboard': { paramsTuple?: []; params?: {} }
-    'apps': { paramsTuple?: []; params?: {} }
+    'apps.index': { paramsTuple?: []; params?: {} }
+    'apps.show': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'apps.activate': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'apps.deactivate': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'settings.index': { paramsTuple?: []; params?: {} }
@@ -57,7 +58,8 @@ export type ScannedRoutes = {
     'new_account.create': { paramsTuple?: []; params?: {} }
     'session.create': { paramsTuple?: []; params?: {} }
     'dashboard': { paramsTuple?: []; params?: {} }
-    'apps': { paramsTuple?: []; params?: {} }
+    'apps.index': { paramsTuple?: []; params?: {} }
+    'apps.show': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'settings.index': { paramsTuple?: []; params?: {} }
     'settings.general': { paramsTuple?: []; params?: {} }
     'contacts.index': { paramsTuple?: []; params?: {} }
@@ -84,7 +86,8 @@ export type ScannedRoutes = {
     'new_account.create': { paramsTuple?: []; params?: {} }
     'session.create': { paramsTuple?: []; params?: {} }
     'dashboard': { paramsTuple?: []; params?: {} }
-    'apps': { paramsTuple?: []; params?: {} }
+    'apps.index': { paramsTuple?: []; params?: {} }
+    'apps.show': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'settings.index': { paramsTuple?: []; params?: {} }
     'settings.general': { paramsTuple?: []; params?: {} }
     'contacts.index': { paramsTuple?: []; params?: {} }

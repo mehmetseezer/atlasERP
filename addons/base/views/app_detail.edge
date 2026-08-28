@@ -1,0 +1,181 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: addon.manifest.name + ' Modülü',
+  subtitle: addon.manifest.description || 'Modül tanımlaması, bağımlılıkları ve konfigürasyon merkezi',
+  breadcrumbs: [
+    { label: 'Uygulamalar', url: '/apps' },
+    { label: addon.manifest.name }
+  ]
+})
+  @slot('actions')
+    @!component('atlas::components/button', {
+      text: 'Modüllere Dön',
+      href: '/apps',
+      variant: 'outline',
+      size: 'sm',
+      icon: 'ti ti-arrow-left'
+    })
+
+    @if(addon.manifest.slug === 'base')
+      <span class="text-xs font-mono font-bold text-slate-400 px-3 py-1.5 bg-slate-100 rounded-xl">Çekirdek Sistem (Kilitli)</span>
+    @elseif(addon.manifest.active)
+      <form action="/apps/{{ addon.manifest.slug }}/deactivate" method="POST" onsubmit="return confirm('Bu modülü pasife almak istediğinize emin misiniz?');">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+        @!component('atlas::components/button', {
+          text: 'Modülü Pasife Al',
+          type: 'submit',
+          variant: 'danger',
+          size: 'sm',
+          icon: 'ti ti-power'
+        })
+      </form>
+    @else
+      <form action="/apps/{{ addon.manifest.slug }}/activate" method="POST">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+        @!component('atlas::components/button', {
+          text: 'Modülü Aktif Et',
+          type: 'submit',
+          variant: 'primary',
+          size: 'sm',
+          icon: 'ti ti-circle-check'
+        })
+      </form>
+    @end
+  @end
+@end
+
+<div class="space-y-8 max-w-6xl">
+  {{-- ── 1. Modül Kimlik & Durum Kartı ────────────────────────────────────────── --}}
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="lg:col-span-2 space-y-6">
+      @component('atlas::components/card', {
+        title: 'Modül Tanımlaması & Açıklama',
+        subtitle: 'Atlas Addon Manifest tanımları'
+      })
+        <div class="flex items-start gap-4">
+          <div class="w-16 h-16 rounded-2xl bg-slate-900 text-white flex items-center justify-center text-3xl shadow-md shrink-0">
+            @if(addon.manifest.icon && addon.manifest.icon.startsWith('ti '))
+              <i class="{{ addon.manifest.icon }}"></i>
+            @else
+              <i class="ti ti-box"></i>
+            @end
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 class="text-xl font-black text-slate-900">{{ addon.manifest.name }}</h2>
+              <span class="font-mono text-xs font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-md">
+                {{ addon.manifest.slug }}
+              </span>
+              @if(addon.manifest.active)
+                @!component('atlas::components/badge', { text: 'Aktif Modül', variant: 'emerald', dot: true, size: 'sm' })
+              @else
+                @!component('atlas::components/badge', { text: 'Pasif', variant: 'neutral', size: 'sm' })
+              @end
+            </div>
+            <p class="text-sm text-slate-600 mt-2 leading-relaxed font-normal">
+              {{ addon.manifest.description || 'Bu modül için henüz detaylı bir açıklama girilmemiş.' }}
+            </p>
+          </div>
+        </div>
+      @end
+
+      {{-- ── 2. Bu Modüle Ait Ayarlar ───────────────────────────────────────── --}}
+      @component('atlas::components/card', {
+        title: 'Modül Ayarları & Konfigürasyon',
+        subtitle: 'Bu modülün işleyiş kuralları ve parametreleri'
+      })
+        @if(addonSettings && addonSettings.length)
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            @each(setting in addonSettings)
+              <a
+                href="{{ setting.route }}"
+                class="p-4 rounded-xl bg-slate-50 border border-slate-200/90 hover:border-slate-300 hover:bg-white transition-all flex items-start gap-3.5 group shadow-2xs"
+              >
+                <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 text-slate-900 flex items-center justify-center text-xl shadow-2xs group-hover:bg-slate-900 group-hover:text-white transition-all shrink-0">
+                  <i class="{{ setting.icon || 'ti ti-settings' }}"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center justify-between">
+                    <h4 class="text-xs font-bold text-slate-900 group-hover:text-slate-950 truncate">{{ setting.name }}</h4>
+                    <i class="ti ti-chevron-right text-xs text-slate-400 group-hover:text-slate-900 transition-colors"></i>
+                  </div>
+                  <p class="text-[11px] text-slate-500 mt-1 line-clamp-2 leading-tight font-normal">{{ setting.description }}</p>
+                  <span class="inline-block mt-2 text-[10px] font-mono text-indigo-600 font-bold">Ayara Git →</span>
+                </div>
+              </a>
+            @end
+          </div>
+        @else
+          <div class="p-6 text-center text-slate-400 text-xs">
+            <i class="ti ti-settings-off text-2xl mb-1 block"></i>
+            <span>Bu modül için özel bir konfigürasyon gerekmemektedir.</span>
+          </div>
+        @end
+      @end
+    </div>
+
+    {{-- ── 3. Teknik Detaylar & Manifest Bilgisi ─────────────────────────────── --}}
+    <div class="space-y-6">
+      @component('atlas::components/card', {
+        title: 'Teknik Künye',
+        subtitle: 'Sistem parametreleri'
+      })
+        <dl class="space-y-3.5 text-xs">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <dt class="text-slate-500 font-medium">Sürüm (Version)</dt>
+            <dd class="font-mono font-bold text-slate-900">v{{ addon.manifest.version }}</dd>
+          </div>
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <dt class="text-slate-500 font-medium">Kategori</dt>
+            <dd class="font-bold text-slate-800">{{ addon.manifest.category || 'Genel' }}</dd>
+          </div>
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <dt class="text-slate-500 font-medium">Geliştirici / Yazar</dt>
+            <dd class="font-bold text-slate-800">{{ addon.manifest.author || 'Atlas Framework' }}</dd>
+          </div>
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <dt class="text-slate-500 font-medium">Lisans</dt>
+            <dd class="font-mono text-slate-700">{{ addon.manifest.license || 'MIT / Proprietary' }}</dd>
+          </div>
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <dt class="text-slate-500 font-medium">URL Ön Ek (Prefix)</dt>
+            <dd class="font-mono text-indigo-600 font-bold">
+              {{ addon.manifest.routePrefix !== undefined ? (addon.manifest.routePrefix || '/') : '/' + addon.manifest.slug }}
+            </dd>
+          </div>
+          <div class="flex items-center justify-between">
+            <dt class="text-slate-500 font-medium">Modül Yolu</dt>
+            <dd class="font-mono text-[10px] text-slate-500 truncate max-w-[140px]" title="{{ addon.path }}">
+              addons/{{ addon.manifest.slug }}
+            </dd>
+          </div>
+        </dl>
+      @end
+
+      {{-- ── 4. Bağımlılıklar (Dependencies) ─────────────────────────────────── --}}
+      @component('atlas::components/card', {
+        title: 'Bağımlılıklar',
+        subtitle: 'Gereken diğer modüller'
+      })
+        @if(addon.manifest.depends && Object.keys(addon.manifest.depends).length)
+          <ul class="space-y-2">
+            @each((ver, dep) in addon.manifest.depends)
+              <li class="flex items-center justify-between p-2 rounded-lg bg-slate-50 text-xs font-mono">
+                <span class="font-bold text-slate-800 flex items-center gap-1.5">
+                  <i class="ti ti-link text-slate-400"></i>
+                  {{ dep }}
+                </span>
+                <span class="text-slate-500 text-[11px]">{{ ver }}</span>
+              </li>
+            @end
+          </ul>
+        @else
+          <p class="text-xs text-slate-400">Bu modülün harici bir bağımlılığı yoktur (Bağımsız).</p>
+        @end
+      @end
+    </div>
+  </div>
+</div>
+
+@end

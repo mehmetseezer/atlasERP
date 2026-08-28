@@ -8,7 +8,8 @@ export default function () {
   router.get('/', [DashboardController, 'index']).as('dashboard')
 
   // ── Addon / Apps Management ────────────────────────────────────────────────
-  router.get('/apps', [AppsController, 'index']).as('apps')
+  router.get('/apps', [AppsController, 'index']).as('apps.index')
+  router.get('/apps/:slug', [AppsController, 'show']).as('apps.show')
   router.post('/apps/:slug/activate', [AppsController, 'activate']).as('apps.activate')
   router.post('/apps/:slug/deactivate', [AppsController, 'deactivate']).as('apps.deactivate')
 

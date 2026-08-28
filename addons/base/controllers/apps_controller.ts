@@ -14,6 +14,25 @@ export default class AppsController {
   }
 
   /**
+   * Modül detay & tanımlama sayfası
+   */
+  async show({ view, params, response, session }: HttpContext) {
+    const addonManager = (await app.container.make('addon.manager')) as AddonManager
+    const allAddons = addonManager.getAllDescriptors()
+    const addon = allAddons.find((a) => a.manifest.slug === params.slug)
+
+    if (!addon) {
+      session.flash('error', `"${params.slug}" modülü bulunamadı.`)
+      return response.redirect('/apps')
+    }
+
+    // Bu modüle ait ayarlar
+    const addonSettings = addonManager.settings.getAll().filter((s) => s.addonSlug === addon.manifest.slug)
+
+    return view.render('base::app_detail', { addon, addonSettings })
+  }
+
+  /**
    * Modülü aktifleştir (Migrasyonları çalıştır + activate hook)
    */
   async activate({ params, response, session }: HttpContext) {
@@ -26,7 +45,7 @@ export default class AppsController {
       session.flash('error', result.message)
     }
 
-    return response.redirect('/apps')
+    return response.redirect(`/apps/${params.slug}`)
   }
 
   /**
@@ -42,6 +61,6 @@ export default class AppsController {
       session.flash('error', result.message)
     }
 
-    return response.redirect('/apps')
+    return response.redirect(`/apps/${params.slug}`)
   }
 }
