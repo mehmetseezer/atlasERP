@@ -7,6 +7,7 @@ import SalesOrderLine from '../models/sales_order_line.ts'
 import Contact from '../../contacts/models/contact.ts'
 import ProductTemplate from '../../product/models/product_template.ts'
 import salesService, { type ValidatedOrderLine } from '../services/sales_service.ts'
+import stockService from '../../stock/services/stock_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 
 export default class SalesOrderController {
@@ -59,22 +60,32 @@ export default class SalesOrderController {
   }
 
   /**
-   * ➕ Yeni Sipariş Formu (Yalnızca Müşterileri ve Satılabilir Ürünleri Listeler)
+   * ➕ Yeni Sipariş Formu (Müşterileri ve Anlık Stok Bilgili Ürünleri Listeler)
    */
   async create({ view }: HttpContext) {
-    let customers = await Contact.query().where('is_customer', true).orderBy('name', 'asc')
+    let [customers, rawProducts, stockMap] = await Promise.all([
+      Contact.query().where('is_customer', true).orderBy('name', 'asc'),
+      ProductTemplate.query().where('status', 'active').where('can_be_sold', true).orderBy('name', 'asc'),
+      stockService.getStockOnHandMap(),
+    ])
+
     if (customers.length === 0) {
       customers = await Contact.query().orderBy('name', 'asc')
     }
 
-    let products = await ProductTemplate.query()
-      .where('status', 'active')
-      .where('can_be_sold', true)
-      .orderBy('name', 'asc')
-
-    if (products.length === 0) {
-      products = await ProductTemplate.query().where('status', 'active').orderBy('name', 'asc')
+    if (rawProducts.length === 0) {
+      rawProducts = await ProductTemplate.query().where('status', 'active').orderBy('name', 'asc')
     }
+
+    const products = rawProducts.map((p) => ({
+      id: p.id,
+      name: p.name,
+      price: Number(p.price) || 0,
+      cost: Number(p.cost) || 0,
+      internalRef: p.internalRef,
+      type: p.type || 'storable',
+      stock: p.type === 'service' ? null : (stockMap.get(p.id) || 0),
+    }))
 
     return view.render('sales::form', {
       order: null,
@@ -172,10 +183,11 @@ export default class SalesOrderController {
    * 🔍 Sipariş Detayı, Görüntüleme ve Aktivite Zaman Tüneli
    */
   async show({ view, params, response, session }: HttpContext) {
-    const [order, customers, products, auditLogs] = await Promise.all([
+    const [order, customers, rawProducts, stockMap, auditLogs] = await Promise.all([
       SalesOrder.query().where('id', params.id).preload('customer').preload('lines').first(),
       Contact.query().where('is_customer', true).orderBy('name', 'asc'),
       ProductTemplate.query().where('status', 'active').where('can_be_sold', true).orderBy('name', 'asc'),
+      stockService.getStockOnHandMap(),
       audit.getForEntity('sales_order', Number(params.id)),
     ])
 
@@ -204,6 +216,16 @@ export default class SalesOrderController {
       })),
     }
 
+    const products = rawProducts.map((p) => ({
+      id: p.id,
+      name: p.name,
+      price: Number(p.price) || 0,
+      cost: Number(p.cost) || 0,
+      internalRef: p.internalRef,
+      type: p.type || 'storable',
+      stock: p.type === 'service' ? null : (stockMap.get(p.id) || 0),
+    }))
+
     return view.render('sales::form', {
       order: formattedOrder,
       customers: customers.length ? customers : await Contact.query().orderBy('name', 'asc'),
@@ -213,7 +235,7 @@ export default class SalesOrderController {
   }
 
   /**
-   * ✅ Siparişi Onayla (Event Tetikleyerek Depodan Stok Çıkışı Yapar + Audit Log)
+   * ✅ Siparişi Onayla (Stok Yeterlilik Kontrolü + Depodan Çıkış + Audit Log)
    */
   async confirm({ params, response, session }: HttpContext) {
     const order = await SalesOrder.query().where('id', params.id).preload('lines').first()
@@ -228,10 +250,25 @@ export default class SalesOrderController {
       return response.redirect(`/sales/${order.id}`)
     }
 
+    // 🛑 1. Odoo Standart Stok Yeterlilik Kontrolü
+    for (const line of order.lines) {
+      const product = await ProductTemplate.find(line.productId)
+      if (product && product.type === 'storable') {
+        const availableStock = await stockService.getProductStock(line.productId)
+        if (availableStock < line.qty) {
+          session.flash(
+            'error',
+            `Yetersiz Stok! "${line.productName}" için depoda yalnızca ${availableStock} adet mevcut (Talep edilen: ${line.qty} adet). Lütfen önce Satın Alma / Mal Kabul işlemi yapın.`
+          )
+          return response.redirect(`/sales/${order.id}`)
+        }
+      }
+    }
+
     order.status = 'confirmed'
     await order.save()
 
-    // ⚡ Addon'lar Arası Event Yayını (Stok Modülü Tarafından Yakalanır)
+    // ⚡ 2. Addon'lar Arası Event Yayını (Stok Modülü Tarafından Yakalanır ve WH/OUT yapılır)
     await emitter.emit('sales:order_confirmed', {
       orderId: order.id,
       ref: order.ref,
@@ -242,7 +279,7 @@ export default class SalesOrderController {
       })),
     })
 
-    // 📜 Çekirdek Loglama
+    // 📜 3. Çekirdek Loglama
     await audit.log({
       module: 'sales',
       action: 'Sipariş Onaylandı',
@@ -251,7 +288,7 @@ export default class SalesOrderController {
       entityId: order.id,
     })
 
-    session.flash('success', `"${order.ref}" siparişi onaylandı ve stok çıkışı yapıldı!`)
+    session.flash('success', `"${order.ref}" siparişi onaylandı ve depodan sevkiyatı yapıldı!`)
     return response.redirect(`/sales/${order.id}`)
   }
 

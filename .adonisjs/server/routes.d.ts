@@ -56,6 +56,8 @@ export type ScannedRoutes = {
     'purchase.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.index': { paramsTuple?: []; params?: {} }
     'stock.movements': { paramsTuple?: []; params?: {} }
+    'stock.movements.create': { paramsTuple?: []; params?: {} }
+    'stock.movements.store': { paramsTuple?: []; params?: {} }
     'stock.locations.index': { paramsTuple?: []; params?: {} }
     'stock.locations.create': { paramsTuple?: []; params?: {} }
     'stock.locations.store': { paramsTuple?: []; params?: {} }
@@ -92,6 +94,7 @@ export type ScannedRoutes = {
     'purchase.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.index': { paramsTuple?: []; params?: {} }
     'stock.movements': { paramsTuple?: []; params?: {} }
+    'stock.movements.create': { paramsTuple?: []; params?: {} }
     'stock.locations.index': { paramsTuple?: []; params?: {} }
     'stock.locations.create': { paramsTuple?: []; params?: {} }
     'stock.locations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -125,6 +128,7 @@ export type ScannedRoutes = {
     'purchase.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.index': { paramsTuple?: []; params?: {} }
     'stock.movements': { paramsTuple?: []; params?: {} }
+    'stock.movements.create': { paramsTuple?: []; params?: {} }
     'stock.locations.index': { paramsTuple?: []; params?: {} }
     'stock.locations.create': { paramsTuple?: []; params?: {} }
     'stock.locations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -154,6 +158,7 @@ export type ScannedRoutes = {
     'purchase.store': { paramsTuple?: []; params?: {} }
     'purchase.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'purchase.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'stock.movements.store': { paramsTuple?: []; params?: {} }
     'stock.locations.store': { paramsTuple?: []; params?: {} }
     'stock.locations.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.locations.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

@@ -7,23 +7,25 @@ import audit from '../../../app/core/audit/audit_service.ts'
 
 export default class StockController {
   /**
-   * 📊 Stok Genel Bakış ve İstatistikler
+   * 📊 Stok Genel Bakış ve Odoo Operasyon Panosu
    */
   async index({ view }: HttpContext) {
-    const [locations, valuation, allMoves] = await Promise.all([
+    const [locations, valuation, opSummary, allMoves] = await Promise.all([
       StockLocation.all(),
       stockService.getInventoryValuation(),
+      stockService.getOperationSummary(),
       StockMove.query().preload('sourceLocation').preload('destinationLocation').orderBy('id', 'desc'),
     ])
 
     const stats = {
       totalLocations: locations.length || 2,
       totalValue: valuation.totalValue,
+      totalItems: valuation.totalItems,
       pendingMoves: allMoves.filter((m) => m.status === 'pending' || m.status === 'draft').length,
       lowStock: valuation.lowStockCount,
     }
 
-    const recentMoves = allMoves.slice(0, 8).map((move) => ({
+    const mapMove = (move: any) => ({
       id: move.id,
       ref: move.reference,
       product: move.productName,
@@ -32,9 +34,24 @@ export default class StockController {
       qty: move.quantity,
       date: move.createdAt ? move.createdAt.toFormat('yyyy-MM-dd HH:mm') : '—',
       status: move.status,
-    }))
+    })
 
-    return view.render('stock::overview', { stats, recentMoves })
+    const incomingMoves = allMoves
+      .filter((m) => m.reference.startsWith('WH/IN') || m.reference.startsWith('INIT'))
+      .slice(0, 5)
+      .map(mapMove)
+
+    const outgoingMoves = allMoves
+      .filter((m) => m.reference.startsWith('WH/OUT'))
+      .slice(0, 5)
+      .map(mapMove)
+
+    return view.render('stock::overview', {
+      stats,
+      opSummary,
+      incomingMoves,
+      outgoingMoves,
+    })
   }
 
   /**

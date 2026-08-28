@@ -1,127 +1,209 @@
 @layout('atlas::components/layout')
 
 @component('atlas::components/page_header', {
-  title: 'Stok Yönetimi & Depo',
-  subtitle: 'Depo lokasyonları, envanter değerlemesi ve transfer hareketleri'
+  title: 'Stok Yönetimi & Depo Panosu',
+  subtitle: 'Odoo envanter operasyonları, mal kabul (WH/IN), sevkiyat (WH/OUT) ve dahili transferler'
 })
   @slot('actions')
     @!component('atlas::components/button', {
-      text: 'Hareketleri İncele',
-      href: '/stock/movements',
+      text: 'Yeni Dahili Transfer Yap',
+      href: '/stock/movements/create',
       icon: 'ti ti-arrows-exchange',
       variant: 'primary',
+      size: 'sm'
+    })
+    @!component('atlas::components/button', {
+      text: 'Tüm Hareketler',
+      href: '/stock/movements',
+      variant: 'outline',
       size: 'sm'
     })
   @end
 @end
 
-{{-- ── Stat Cards ───────────────────────────────────────────────────────────── --}}
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-  @!component('atlas::components/stat_card', {
-    title: 'Depo & Lokasyon',
-    value: stats.totalLocations,
-    icon: 'ti ti-building-warehouse',
-    accent: 'slate',
-    trend: 'Lokasyonlar',
-    trendType: 'neutral',
-    trendLabel: 'Ana ve ara depolar'
-  })
-
-  @!component('atlas::components/stat_card', {
-    title: 'Toplam Stok Değeri',
-    value: '₺' + stats.totalValue.toLocaleString('tr-TR'),
-    icon: 'ti ti-currency-lira',
-    accent: 'emerald',
-    trend: 'Envanter',
-    trendType: 'up',
-    trendLabel: 'Mevcut maliyet değeri'
-  })
-
-  @!component('atlas::components/stat_card', {
-    title: 'Bekleyen Transfer',
-    value: stats.pendingMoves,
-    icon: 'ti ti-clock',
-    accent: 'amber',
-    trend: 'İşlemde',
-    trendType: 'neutral',
-    trendLabel: 'Kabul bekleyen sevkler'
-  })
-
-  @!component('atlas::components/stat_card', {
-    title: 'Kritik Stok Uyarısı',
-    value: stats.lowStock,
-    icon: 'ti ti-alert-triangle',
-    accent: stats.lowStock > 0 ? 'rose' : 'emerald',
-    trend: stats.lowStock > 0 ? 'Dikkat' : 'Normal',
-    trendType: stats.lowStock > 0 ? 'down' : 'up',
-    trendLabel: 'Eşik altındaki ürünler'
-  })
-</div>
-
-{{-- ── Recent Movements Table ────────────────────────────────────────────────── --}}
-<div class="mb-4 flex items-center justify-between">
-  <div>
-    <h2 class="text-base font-bold text-slate-900">Son Stok Hareketleri</h2>
-    <p class="text-xs text-slate-500 font-medium">Depolar arası son transfer ve giriş-çıkış işlemleri</p>
-  </div>
-  @!component('atlas::components/button', {
-    text: 'Tümünü Gör →',
-    href: '/stock/movements',
-    variant: 'secondary',
-    size: 'xs'
-  })
-</div>
-
-@if(recentMoves && recentMoves.length)
-  @component('atlas::components/data_table', {
-    search: false,
-    hasFilters: false,
-    hasExport: false
-  })
-    @slot('header')
-      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Ürün Adı</th>
-      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Çıkış Lokasyonu</th>
-      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Varış Lokasyonu</th>
-      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Miktar</th>
-      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Tarih</th>
-      <th class="py-3 px-5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500">Durum</th>
-    @end
-
-    @each(move in recentMoves)
-      <tr class="hover:bg-slate-50/80 transition-colors">
-        <td class="py-3.5 px-5 font-bold text-slate-900">{{ move.product }}</td>
-        <td class="py-3.5 px-5 text-slate-600 flex items-center gap-1.5">
-          <i class="ti ti-arrow-up-right text-xs text-slate-400"></i>
-          <span>{{ move.from }}</span>
-        </td>
-        <td class="py-3.5 px-5 text-slate-600">
-          <span class="inline-flex items-center gap-1.5">
-            <i class="ti ti-arrow-down-left text-xs text-slate-400"></i>
-            <span>{{ move.to }}</span>
-          </span>
-        </td>
-        <td class="py-3.5 px-5 font-mono font-bold text-slate-900 text-xs">{{ move.qty }} adet</td>
-        <td class="py-3.5 px-5 text-xs font-mono text-slate-600">{{ move.date }}</td>
-        <td class="py-3.5 px-5 text-right">
-          @if(move.status === 'done')
-            @!component('atlas::components/badge', { text: 'Tamamlandı', variant: 'emerald', dot: true })
-          @elseif(move.status === 'pending')
-            @!component('atlas::components/badge', { text: 'Bekliyor', variant: 'amber', dot: true })
-          @else
-            @!component('atlas::components/badge', { text: move.status, variant: 'neutral' })
-          @end
-        </td>
-      </tr>
-    @end
-  @end
-@else
-  @component('atlas::components/card')
-    @!component('atlas::components/empty_state', {
-      icon: 'ti ti-arrows-exchange',
-      title: 'Stok Hareketi Yok',
-      description: 'Henüz kaydedilmiş bir stok hareketi bulunmuyor.'
+<div class="space-y-8 pb-12">
+  {{-- ── 1. Üst KPI Özet Kartları ─────────────────────────────────────────── --}}
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+    @!component('atlas::components/stat_card', {
+      title: 'Toplam Envanter Değeri',
+      value: '₺' + stats.totalValue.toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
+      icon: 'ti ti-currency-lira',
+      trend: stats.totalItems + ' Adet Stok',
+      trendType: 'up'
     })
-  @end
-@end
+
+    @!component('atlas::components/stat_card', {
+      title: 'Aktif Depo & Lokasyon',
+      value: stats.totalLocations + ' Lokasyon',
+      icon: 'ti ti-building-warehouse',
+      trend: 'Merkez & Müşteri/Tedarikçi',
+      trendType: 'neutral'
+    })
+
+    @!component('atlas::components/stat_card', {
+      title: 'Toplam Gelen (Mal Kabul)',
+      value: (opSummary?.receiptsQty || 0) + ' Adet',
+      icon: 'ti ti-arrow-down-left',
+      trend: (opSummary?.receiptsCount || 0) + ' Giriş Hareketi',
+      trendType: 'up'
+    })
+
+    @!component('atlas::components/stat_card', {
+      title: 'Toplam Giden (Sevkiyat)',
+      value: (opSummary?.deliveriesQty || 0) + ' Adet',
+      icon: 'ti ti-arrow-up-right',
+      trend: (opSummary?.deliveriesCount || 0) + ' Çıkış Hareketi',
+      trendType: 'neutral'
+    })
+  </div>
+
+  {{-- ── 2. Odoo Operasyon Panosu Kartları (Receipts, Deliveries, Transfers) ─ --}}
+  <div>
+    <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 font-mono mb-4 flex items-center gap-2">
+      <i class="ti ti-layout-grid text-slate-700"></i> Envanter Operasyon Türleri (Odoo Standartı)
+    </h2>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+      {{-- 1. Mal Kabul & Girişler (WH/IN) --}}
+      <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs hover:border-emerald-300 hover:shadow-xs transition-all flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <span class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200/80 flex items-center justify-center text-lg">
+              <i class="ti ti-truck-delivery"></i>
+            </span>
+            <span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-mono">
+              WH/IN
+            </span>
+          </div>
+          <h3 class="text-base font-bold text-slate-900">Mal Kabul & Girişler</h3>
+          <p class="text-xs text-slate-500 mt-1">Tedarikçi satın almalarından ve başlangıç sayımlarından gelen ürünler</p>
+          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span class="text-slate-500">Tamamlanan:</span>
+            <span class="font-mono font-bold text-slate-900">{{ opSummary?.receiptsCount || 0 }} İşlem ({{ opSummary?.receiptsQty || 0 }} adet)</span>
+          </div>
+        </div>
+        <div class="mt-4 pt-3">
+          <a href="/stock/movements?type=in" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 transition-colors">
+            Gelenleri İncele →
+          </a>
+        </div>
+      </div>
+
+      {{-- 2. Sevkiyatlar & Çıkışlar (WH/OUT) --}}
+      <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs hover:border-amber-300 hover:shadow-xs transition-all flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <span class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 border border-amber-200/80 flex items-center justify-center text-lg">
+              <i class="ti ti-package-export"></i>
+            </span>
+            <span class="text-[11px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full font-mono">
+              WH/OUT
+            </span>
+          </div>
+          <h3 class="text-base font-bold text-slate-900">Sevkiyat & Çıkışlar</h3>
+          <p class="text-xs text-slate-500 mt-1">Satış siparişleri onayıyla müşterilere sevk edilen ürünler</p>
+          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span class="text-slate-500">Tamamlanan:</span>
+            <span class="font-mono font-bold text-slate-900">{{ opSummary?.deliveriesCount || 0 }} İşlem ({{ opSummary?.deliveriesQty || 0 }} adet)</span>
+          </div>
+        </div>
+        <div class="mt-4 pt-3">
+          <a href="/stock/movements?type=out" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 transition-colors">
+            Gidenleri İncele →
+          </a>
+        </div>
+      </div>
+
+      {{-- 3. Dahili Depo Transferleri (WH/INT) --}}
+      <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs hover:border-indigo-300 hover:shadow-xs transition-all flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <span class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-200/80 flex items-center justify-center text-lg">
+              <i class="ti ti-arrows-exchange"></i>
+            </span>
+            <span class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full font-mono">
+              WH/INT
+            </span>
+          </div>
+          <h3 class="text-base font-bold text-slate-900">Dahili Transferler</h3>
+          <p class="text-xs text-slate-500 mt-1">Ana depo, şubeler ve üretim lokasyonları arası ürün transferleri</p>
+          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span class="text-slate-500">Tamamlanan:</span>
+            <span class="font-mono font-bold text-slate-900">{{ opSummary?.transfersCount || 0 }} İşlem ({{ opSummary?.transfersQty || 0 }} adet)</span>
+          </div>
+        </div>
+        <div class="mt-4 pt-3">
+          <a href="/stock/movements?type=int" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 transition-colors">
+            Transferleri İncele →
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {{-- ── 3. Son Gelenler & Son Gidenler İki Sütunlu Canlı Akış ────────────── --}}
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    {{-- Sol Sütun: Son Girişler (Mal Kabul) --}}
+    <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+          <i class="ti ti-arrow-down-left text-emerald-600"></i> Son Gelenler (Depo Girişleri)
+        </h3>
+        <a href="/stock/movements?type=in" class="text-xs font-bold text-slate-500 hover:text-emerald-700 transition-colors">
+          Tüm Girişler →
+        </a>
+      </div>
+
+      @if(incomingMoves && incomingMoves.length)
+        <div class="divide-y divide-slate-100 text-xs">
+          @each(m in incomingMoves)
+            <div class="py-3 flex items-center justify-between hover:bg-slate-50/50 rounded-lg px-2 transition-colors">
+              <div>
+                <span class="font-bold text-slate-900 block">{{ m.product }}</span>
+                <span class="text-[11px] text-slate-400 font-mono">{{ m.ref }} • {{ m.from }} ➔ {{ m.to }}</span>
+              </div>
+              <div class="text-right">
+                <span class="font-mono font-bold text-emerald-600 block">+{{ m.qty }} adet</span>
+                <span class="text-[10px] text-slate-400 font-mono">{{ m.date }}</span>
+              </div>
+            </div>
+          @end
+        </div>
+      @else
+        <p class="text-xs text-slate-400 italic py-6 text-center">Henüz kaydedilmiş bir mal kabul girişi yok.</p>
+      @end
+    </div>
+
+    {{-- Sağ Sütun: Son Çıkışlar (Sevkiyatlar) --}}
+    <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+          <i class="ti ti-arrow-up-right text-amber-600"></i> Son Gidenler (Sevkiyatlar)
+        </h3>
+        <a href="/stock/movements?type=out" class="text-xs font-bold text-slate-500 hover:text-amber-700 transition-colors">
+          Tüm Sevkiyatlar →
+        </a>
+      </div>
+
+      @if(outgoingMoves && outgoingMoves.length)
+        <div class="divide-y divide-slate-100 text-xs">
+          @each(m in outgoingMoves)
+            <div class="py-3 flex items-center justify-between hover:bg-slate-50/50 rounded-lg px-2 transition-colors">
+              <div>
+                <span class="font-bold text-slate-900 block">{{ m.product }}</span>
+                <span class="text-[11px] text-slate-400 font-mono">{{ m.ref }} • {{ m.from }} ➔ {{ m.to }}</span>
+              </div>
+              <div class="text-right">
+                <span class="font-mono font-bold text-amber-600 block">-{{ m.qty }} adet</span>
+                <span class="text-[10px] text-slate-400 font-mono">{{ m.date }}</span>
+              </div>
+            </div>
+          @end
+        </div>
+      @else
+        <p class="text-xs text-slate-400 italic py-6 text-center">Henüz kaydedilmiş bir sevkiyat çıkışı yok.</p>
+      @end
+    </div>
+  </div>
+</div>
 
 @end
