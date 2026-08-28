@@ -28,40 +28,40 @@
 
 <div class="space-y-6 pb-12">
   {{-- ── 1. Aşama Filtre Sekmeleri ───────────────────────────────────────────── --}}
-  <div class="flex items-center gap-2 flex-wrap">
+  <div class="flex items-center gap-1.5 flex-wrap">
     <a
       href="/crm/list"
-      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ (!stageFilter || stageFilter === 'all') ? 'bg-slate-950 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ (!stageFilter || stageFilter === 'all') ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
     >
       <i class="ti ti-list mr-1"></i> Tümü
     </a>
     <a
       href="/crm/list?stage=new"
-      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ stageFilter === 'new' ? 'bg-slate-950 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ stageFilter === 'new' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
     >
       <i class="ti ti-sparkles mr-1"></i> Yeni Talep
     </a>
     <a
       href="/crm/list?stage=qualified"
-      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ stageFilter === 'qualified' ? 'bg-slate-950 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ stageFilter === 'qualified' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
     >
       <i class="ti ti-user-check mr-1"></i> Nitelikli Aday
     </a>
     <a
       href="/crm/list?stage=proposition"
-      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ stageFilter === 'proposition' ? 'bg-slate-950 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ stageFilter === 'proposition' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
     >
       <i class="ti ti-file-certificate mr-1"></i> Teklif Aşaması
     </a>
     <a
       href="/crm/list?stage=won"
-      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ stageFilter === 'won' ? 'bg-slate-950 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ stageFilter === 'won' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
     >
       <i class="ti ti-trophy mr-1"></i> Kazanılanlar
     </a>
     <a
       href="/crm/list?stage=lost"
-      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ stageFilter === 'lost' ? 'bg-slate-950 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ stageFilter === 'lost' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
     >
       <i class="ti ti-x mr-1"></i> Kaybedilenler
     </a>
@@ -71,7 +71,7 @@
   @if(leads && leads.length)
     @component('atlas::components/data_table')
       @slot('toolbar')
-        <form action="/crm/list" method="GET" class="flex items-center gap-2.5 px-3.5 py-2 bg-white border border-slate-300/90 focus-within:border-slate-900 focus-within:ring-2 focus-within:ring-slate-900/5 rounded-xl text-slate-400 text-xs transition-all w-full sm:w-80 shadow-2xs">
+        <form action="/crm/list" method="GET" class="flex items-center gap-2 px-2.5 py-1.5 bg-white border border-slate-200 focus-within:border-blue-600 focus-within:ring-1 focus-within:ring-blue-500/20 rounded-md text-slate-400 text-xs transition-all w-full sm:w-72 shadow-2xs">
           @if(stageFilter && stageFilter !== 'all')
             <input type="hidden" name="stage" value="{{ stageFilter }}">
           @end

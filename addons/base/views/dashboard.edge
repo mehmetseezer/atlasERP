@@ -57,10 +57,10 @@
 
 {{-- ── 3. Installed Applications Grid ────────────────────────────────────────── --}}
 <div class="mb-8">
-  <div class="flex items-center justify-between mb-4">
+  <div class="flex items-center justify-between mb-3.5">
     <div>
-      <h2 class="text-base font-bold text-slate-900">Yüklü Uygulamalar</h2>
-      <p class="text-xs text-slate-500 font-medium">Kullanıma hazır modüller</p>
+      <h2 class="text-sm font-semibold text-slate-800">Yüklü Uygulamalar</h2>
+      <p class="text-xs text-slate-400 font-normal">Kullanıma hazır modüller</p>
     </div>
     @!component('atlas::components/button', {
       text: 'Tümünü Gör →',
@@ -70,14 +70,14 @@
     })
   </div>
 
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
     @each(addon in activeAddons)
       @if(addon.manifest.application)
         <a
           href="/{{ addon.manifest.routePrefix !== undefined ? addon.manifest.routePrefix : addon.manifest.slug }}"
-          class="atlas-card atlas-card-hover rounded-xl p-4.5 flex items-start gap-3.5 group"
+          class="atlas-card atlas-card-hover rounded-lg p-3.5 flex items-start gap-3 group"
         >
-          <div class="w-11 h-11 rounded-lg bg-slate-950 text-white border border-slate-800 flex items-center justify-center text-xl shadow-xs group-hover:scale-105 transition-transform flex-shrink-0">
+          <div class="w-9 h-9 rounded-md bg-slate-50 text-slate-600 border border-slate-200/80 flex items-center justify-center text-lg group-hover:bg-blue-50 group-hover:text-blue-600 group-hover:border-blue-200 transition-colors shrink-0">
             @if(addon.manifest.icon && addon.manifest.icon.startsWith('ti '))
               <i class="{{ addon.manifest.icon }}"></i>
             @else
@@ -86,14 +86,14 @@
           </div>
           <div class="flex-1 min-w-0">
             <div class="flex items-center justify-between gap-2">
-              <h3 class="text-[15px] font-bold text-slate-900 group-hover:text-slate-950 transition-colors truncate">
+              <h3 class="text-[13px] font-semibold text-slate-800 group-hover:text-blue-600 transition-colors truncate">
                 {{ addon.manifest.name }}
               </h3>
-              <span class="text-[10px] font-bold text-slate-400 bg-slate-200 px-2 py-0.5 rounded-full flex-shrink-0">
+              <span class="text-[10px] font-mono text-slate-400 bg-slate-100 border border-slate-200/60 px-1.5 py-0.5 rounded shrink-0">
                 v{{ addon.manifest.version }}
               </span>
             </div>
-            <p class="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">
+            <p class="text-xs text-slate-500 mt-0.5 line-clamp-2 leading-normal font-normal">
               {{ addon.manifest.description || 'Açıklama yok' }}
             </p>
           </div>

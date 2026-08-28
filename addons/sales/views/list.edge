@@ -44,28 +44,28 @@
   </div>
 
   {{-- ── 2. Odoo Durum Filtre Sekmeleri ──────────────────────────────────────── --}}
-  <div class="flex items-center gap-2 flex-wrap">
+  <div class="flex items-center gap-1.5 flex-wrap">
     <a
       href="/sales"
-      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ (!statusFilter || statusFilter === 'all') ? 'bg-slate-950 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ (!statusFilter || statusFilter === 'all') ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
     >
       <i class="ti ti-list mr-1"></i> Tümü
     </a>
     <a
       href="/sales?status=draft"
-      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ statusFilter === 'draft' ? 'bg-slate-950 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ statusFilter === 'draft' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
     >
       <i class="ti ti-file-text mr-1"></i> Taslak Teklifler
     </a>
     <a
       href="/sales?status=confirmed"
-      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ statusFilter === 'confirmed' ? 'bg-slate-950 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ statusFilter === 'confirmed' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
     >
       <i class="ti ti-circle-check mr-1"></i> Onaylı Siparişler
     </a>
     <a
       href="/sales?status=cancelled"
-      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ statusFilter === 'cancelled' ? 'bg-slate-950 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ statusFilter === 'cancelled' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
     >
       <i class="ti ti-ban mr-1"></i> İptal Edilenler
     </a>

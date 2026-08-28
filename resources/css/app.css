@@ -2,23 +2,25 @@
 
 @layer base {
   :root {
-    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
-    --font-mono: "SF Mono", "Menlo", "Consolas", monospace;
+    /* ── Primary Inter Font Stack ──────────────────────────────────────────── */
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
+    --font-mono: "Cascadia Code", "SF Mono", "Consolas", "Menlo", monospace;
     
-    /* ── Atlas Corporate Color Matrix ────────────────────────────────────────── */
-    --color-atlas-obsidian: #090d16;   /* 1. Primary: Derin Obsidyen Siyah */
-    --color-atlas-cobalt: #2563eb;     /* 2. Secondary: Atlas Kobalt */
-    --color-atlas-azure: #3b82f6;      /* 3. Third: Elektrik Azure Mavisi */
-    --color-atlas-emerald: #50c878;    /* 4. Fourth: Zümrüt Nanesi (Emerald Mint) */
+    /* ── Corporate Color Matrix ────────────────────────────────────────── */
+    --color-slate-subtle: #f8fafc;
+    --color-slate-border: rgba(226, 232, 240, 0.9);
+    --color-accent-blue: #005fb8;
   }
 
   body {
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    color: #1e293b;
-    background-color: #f8fafc;
-    letter-spacing: -0.01em;
+    color: #334155;
+    background-color: #f1f5f9;
+    letter-spacing: -0.005em;
+    font-size: 13px;
+    line-height: 1.5;
   }
 
   .font-mono {
@@ -27,27 +29,27 @@
   }
 }
 
-/* ── Custom Sleek Scrollbars ──────────────────────────────────────────────── */
+/* ── Custom Subtle Scrollbars ─────────────────────────────────────────────── */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
   background: #cbd5e1;
-  border-radius: 6px;
+  border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
 
-/* ── Page Entry Animation ─────────────────────────────────────────────────── */
+/* ── Smooth Page Entry ────────────────────────────────────────────────────── */
 @keyframes page-enter {
   from {
     opacity: 0;
-    transform: translateY(3px);
+    transform: translateY(2px);
   }
   to {
     opacity: 1;
@@ -56,82 +58,92 @@
 }
 
 .page-enter {
-  animation: page-enter 140ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: page-enter 120ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* ── Turbo Drive Progress Bar with Multi-Accent Gradient ─────────────────── */
+/* ── Turbo Drive Progress Bar ─────────────────────────────────────────────── */
 .turbo-progress-bar {
-  height: 2.5px;
-  background: linear-gradient(to right, #090d16 0%, #2563eb 40%, #3b82f6 70%, #50c878 100%);
-  box-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+  height: 2px;
+  background: #005fb8;
+  box-shadow: 0 0 6px rgba(0, 95, 184, 0.4);
 }
 
-/* ── Precision Enterprise UI Elements & Crisp Card Geometry ─────────────── */
+/* ── Clean Corporate Cards & Windows Fluent Precision ────────────────────── */
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Semi-sharp, engineered modern card geometry (10px radius) */
+/* Eye-pleasing, clean card geometry */
 .atlas-card {
   background-color: #ffffff;
-  border: 1px solid rgba(226, 232, 240, 0.85);
-  border-radius: 10px;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.02), 0 1px 2px -1px rgba(0, 0, 0, 0.02);
-  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: 8px;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.03);
+  transition: all 0.15s ease-in-out;
 }
 
 .atlas-card-hover:hover {
   border-color: #cbd5e1;
-  box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.05), 0 2px 6px -2px rgba(15, 23, 42, 0.03);
-  transform: translateY(-1px);
+  box-shadow: 0 3px 8px -1px rgba(0, 0, 0, 0.05);
 }
 
-/* ── Accent Utility Classes ──────────────────────────────────────────────── */
-.text-atlas-azure {
-  color: #3b82f6;
+/* Subtle Icon Container (replaces heavy black boxes) */
+.atlas-icon-box {
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+  transition: all 0.15s ease-in-out;
 }
 
-.bg-atlas-azure {
-  background-color: #3b82f6;
-}
-
-.border-atlas-azure {
-  border-color: #3b82f6;
-}
-
-.text-atlas-emerald {
-  color: #50c878;
-}
-
-.bg-atlas-emerald {
-  background-color: #50c878;
-}
-
-.border-atlas-emerald {
-  border-color: #50c878;
-}
-
-.badge-emerald-mint {
-  background-color: rgba(80, 200, 120, 0.1);
-  color: #1b7a43;
-  border: 1px solid rgba(80, 200, 120, 0.3);
-}
-
-.badge-azure {
-  background-color: rgba(59, 130, 246, 0.08);
+.group:hover .atlas-icon-box {
+  background-color: #eff6ff;
+  border-color: #bfdbfe;
   color: #1d4ed8;
-  border: 1px solid rgba(59, 130, 246, 0.25);
 }
 
-/* Cobalt Accent Highlight Pill */
-.atlas-pill-active {
-  background-color: #090d16;
-  color: #ffffff;
-  box-shadow: 0 1px 3px rgba(9, 13, 22, 0.15);
+/* ── Windows Style Keycap Badge ──────────────────────────────────────────── */
+.atlas-kbd {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  background: #f1f5f9;
+  color: #64748b;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  padding: 1px 5px;
+  box-shadow: 0 1px 0 rgba(0,0,0,0.06);
 }
 
+/* ── Badges ───────────────────────────────────────────────────────────────── */
+.badge-subtle-green {
+  background-color: #f0fdf4;
+  color: #15803d;
+  border: 1px solid #bbf7d0;
+}
+
+.badge-subtle-blue {
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+
+.badge-subtle-slate {
+  background-color: #f8fafc;
+  color: #475569;
+  border: 1px solid #e2e8f0;
+}
+
+/* ── Focus Rings ──────────────────────────────────────────────────────────── */
 .atlas-focus-ring:focus {
   outline: none;
-  border-color: #090d16;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+  border-color: #005fb8;
+  box-shadow: 0 0 0 2px rgba(0, 95, 184, 0.15);
 }

@@ -6,31 +6,31 @@
 @let(trendLabel = $props.get('trendLabel'))
 @let(href = $props.get('href'))
 
-<div class="atlas-card atlas-card-hover rounded-xl p-4 sm:p-4.5 flex items-center gap-3.5 group relative">
+<div class="atlas-card atlas-card-hover rounded-lg p-3.5 sm:p-4 flex items-center gap-3 group relative">
   @if(href)
     <a href="{{ href }}" class="absolute inset-0 z-10" aria-label="{{ title }}"></a>
   @end
 
-  {{-- Left Sleek Semi-Sharp Obsidian Icon Box --}}
-  <div class="w-11 h-11 rounded-lg bg-slate-950 text-white flex items-center justify-center text-lg shadow-xs group-hover:scale-105 group-hover:bg-slate-900 transition-all shrink-0 border border-slate-800">
+  {{-- Subtle Windows Fluent Icon Box --}}
+  <div class="w-9 h-9 rounded-md bg-slate-50 text-slate-600 flex items-center justify-center text-base shrink-0 border border-slate-200/80 group-hover:bg-blue-50 group-hover:text-blue-600 group-hover:border-blue-200 transition-colors">
     <i class="{{ icon }}"></i>
   </div>
 
   {{-- Right Metrics & Title Column --}}
   <div class="flex flex-col flex-1 min-w-0">
     <div class="flex items-center justify-between gap-2">
-      <span class="text-xl font-black tracking-tight text-slate-950 font-mono tabular-nums leading-tight truncate">
+      <span class="text-lg font-semibold tracking-tight text-slate-800 font-mono tabular-nums leading-tight truncate">
         {{ value }}
       </span>
 
       @if(trend)
-        <span class="inline-flex items-center gap-1 text-[10px] font-bold font-mono text-slate-700 bg-slate-100 border border-slate-200/80 px-2 py-0.5 rounded-md shrink-0">
+        <span class="inline-flex items-center gap-1 text-[10px] font-medium font-mono text-slate-600 bg-slate-50 border border-slate-200/80 px-1.5 py-0.5 rounded shrink-0">
           @if(trendType === 'up')
-            <span class="w-1.5 h-1.5 rounded-full inline-block" style="background-color: #50C878; box-shadow: 0 0 5px rgba(80, 200, 120, 0.6);"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
           @elseif(trendType === 'down')
             <span class="w-1.5 h-1.5 rounded-full bg-rose-500 inline-block"></span>
           @elseif(trendType === 'azure')
-            <span class="w-1.5 h-1.5 rounded-full inline-block" style="background-color: #3B82F6; box-shadow: 0 0 5px rgba(59, 130, 246, 0.6);"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-blue-500 inline-block"></span>
           @else
             <span class="w-1.5 h-1.5 rounded-full bg-slate-400 inline-block"></span>
           @end
@@ -40,7 +40,7 @@
     </div>
 
     @if(title)
-      <span class="text-xs font-semibold text-slate-500 mt-0.5 truncate">
+      <span class="text-xs font-normal text-slate-500 mt-0.5 truncate">
         {{ title }}
       </span>
     @end

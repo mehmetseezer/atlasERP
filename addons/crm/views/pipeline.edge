@@ -59,42 +59,42 @@
   </div>
 
   {{-- ── 2. Odoo Kanban Pipeline Tahtası ────────────────────────────────────── --}}
-  <div class="grid grid-cols-1 md:grid-cols-5 gap-4 items-start overflow-x-auto pb-4">
+  <div class="grid grid-cols-1 md:grid-cols-5 gap-3.5 items-start overflow-x-auto pb-4">
     @each(col in columns)
-      <div class="bg-slate-50/90 rounded-xl p-3 border border-slate-200/80 flex flex-col min-w-[260px] shadow-2xs">
+      <div class="bg-slate-50/90 rounded-lg p-3 border border-slate-200/80 flex flex-col min-w-[250px] shadow-2xs">
         {{-- Kolon Başlığı --}}
-        <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-200/80">
-          <div class="flex items-center gap-1.5 font-bold text-xs text-slate-800">
-            <i class="{{ col.icon }} text-sm"></i>
+        <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-slate-200/80">
+          <div class="flex items-center gap-1.5 font-semibold text-xs text-slate-800">
+            <i class="{{ col.icon }} text-sm text-slate-500"></i>
             <span>{{ col.name }}</span>
-            <span class="w-5 h-5 rounded-md bg-white text-slate-700 text-[10px] flex items-center justify-center font-mono border border-slate-200">
+            <span class="w-5 h-5 rounded bg-white text-slate-600 text-[10px] flex items-center justify-center font-mono border border-slate-200">
               {{ col.count }}
             </span>
           </div>
-          <span class="text-[11px] font-mono font-bold text-slate-600">
+          <span class="text-[11px] font-mono font-semibold text-slate-600">
             ₺{{ col.total.toLocaleString('tr-TR') }}
           </span>
         </div>
 
         {{-- Kolon Kartları --}}
-        <div class="space-y-3 min-h-[300px]">
+        <div class="space-y-2.5 min-h-[300px]">
           @if(col.leads && col.leads.length)
             @each(lead in col.leads)
-              <div class="atlas-card atlas-card-hover p-3.5 rounded-xl space-y-2.5 group relative">
+              <div class="atlas-card atlas-card-hover p-3 rounded-lg space-y-2 group relative">
                 <div>
-                  <a href="/crm/{{ lead.id }}" class="font-bold text-xs text-slate-900 group-hover:text-blue-600 transition-colors block line-clamp-2">
+                  <a href="/crm/{{ lead.id }}" class="font-semibold text-xs text-slate-800 group-hover:text-blue-600 transition-colors block line-clamp-2">
                     {{ lead.name }}
                   </a>
-                  <p class="text-[11px] text-slate-500 font-medium truncate mt-0.5">
+                  <p class="text-[11px] text-slate-500 font-normal truncate mt-0.5">
                     {{ lead.contact ? lead.contact.name : (lead.partnerName || 'İsimsiz Aday') }}
                   </p>
                 </div>
 
                 <div class="flex items-center justify-between text-xs pt-1 border-t border-slate-100">
-                  <span class="font-mono font-black text-slate-900">
+                  <span class="font-mono font-semibold text-slate-800">
                     ₺{{ Number(lead.expectedRevenue).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
                   </span>
-                  <span class="text-[10px] font-mono font-bold bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded border border-slate-200">
+                  <span class="text-[10px] font-mono font-medium bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded border border-slate-200">
                     %{ lead.probability }
                   </span>
                 </div>

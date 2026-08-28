@@ -5,7 +5,7 @@
 @let(slotContent = await $slots.main())
 @let(content = slotContent ? slotContent.trim() : ($props.get('text') || ''))
 
-@let(baseStyles = 'inline-flex items-center gap-1.5 font-bold tracking-tight rounded-md select-none font-mono')
+@let(baseStyles = 'inline-flex items-center gap-1.5 font-medium tracking-tight rounded select-none font-mono')
 
 @let(sizeStyles = {
   xs: 'text-[10px] px-1.5 py-0.5',
@@ -14,22 +14,22 @@
 }[size] || 'text-[11px] px-2 py-0.5')
 
 @let(variantStyles = {
-  neutral: 'bg-slate-100 text-slate-700 border border-slate-200/90',
-  slate: 'bg-slate-950 text-white border border-slate-800 shadow-2xs',
-  azure: 'badge-azure font-bold',
-  emerald: 'badge-emerald-mint font-bold',
-  indigo: 'bg-indigo-50/80 text-indigo-800 border border-indigo-200/70',
-  amber: 'bg-amber-50/80 text-amber-800 border border-amber-200/70',
-  rose: 'bg-rose-50/80 text-rose-800 border border-rose-200/70',
-  sky: 'bg-sky-50/80 text-sky-800 border border-sky-200/70',
-  purple: 'bg-purple-50/80 text-purple-800 border border-purple-200/70'
-}[variant] || 'bg-slate-100 text-slate-700 border border-slate-200')
+  neutral: 'bg-slate-50 text-slate-600 border border-slate-200',
+  slate: 'bg-slate-800 text-white border border-slate-700',
+  azure: 'bg-blue-50 text-blue-700 border border-blue-200',
+  emerald: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+  indigo: 'bg-indigo-50 text-indigo-700 border border-indigo-200',
+  amber: 'bg-amber-50 text-amber-700 border border-amber-200',
+  rose: 'bg-rose-50 text-rose-700 border border-rose-200',
+  sky: 'bg-sky-50 text-sky-700 border border-sky-200',
+  purple: 'bg-purple-50 text-purple-700 border border-purple-200'
+}[variant] || 'bg-slate-50 text-slate-600 border border-slate-200')
 
 @let(dotStyles = {
   neutral: 'bg-slate-400',
   slate: 'bg-blue-400',
-  azure: 'bg-[#3B82F6] shadow-[0_0_5px_rgba(59,130,246,0.6)]',
-  emerald: 'bg-[#50C878] shadow-[0_0_5px_rgba(80,200,120,0.6)]',
+  azure: 'bg-blue-600',
+  emerald: 'bg-emerald-600',
   indigo: 'bg-indigo-600',
   amber: 'bg-amber-600',
   rose: 'bg-rose-600',

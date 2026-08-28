@@ -4,41 +4,41 @@
 @let(flush = $props.get('flush') || false)
 @let(customClass = $props.get('class') || '')
 
-<div class="atlas-card rounded-xl shadow-2xs overflow-hidden transition-all duration-200 {{ customClass }}">
+<div class="atlas-card rounded-lg shadow-2xs overflow-hidden transition-all duration-150 {{ customClass }}">
   @if($slots.header)
     {{{ await $slots.header() }}}
   @elseif(title || $slots.headerActions)
-    <div class="px-5 sm:px-6 py-3.5 border-b border-slate-100 flex items-center justify-between gap-4 bg-white">
-      <div class="flex items-center gap-2.5">
+    <div class="px-4 sm:px-5 py-3 border-b border-slate-100 flex items-center justify-between gap-3 bg-white">
+      <div class="flex items-center gap-2">
         @if(icon)
-          <div class="w-7 h-7 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-700 flex items-center justify-center text-xs shrink-0">
+          <div class="w-6 h-6 rounded bg-slate-50 border border-slate-200 text-slate-500 flex items-center justify-center text-xs shrink-0">
             <i class="{{ icon }}"></i>
           </div>
         @end
         <div>
           @if(title)
-            <h3 class="text-sm font-bold text-slate-900 leading-snug">{{ title }}</h3>
+            <h3 class="text-xs font-semibold text-slate-800 leading-snug">{{ title }}</h3>
           @end
           @if(subtitle)
-            <p class="text-[11px] font-medium text-slate-500 mt-0.5">{{ subtitle }}</p>
+            <p class="text-[11px] font-normal text-slate-400 mt-0.5">{{ subtitle }}</p>
           @end
         </div>
       </div>
 
       @if($slots.headerActions)
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1.5">
           {{{ await $slots.headerActions() }}}
         </div>
       @end
     </div>
   @end
 
-  <div class="{{ flush ? '' : 'p-5 sm:p-6' }}">
+  <div class="{{ flush ? '' : 'p-4 sm:p-5' }}">
     {{{ await $slots.main() }}}
   </div>
 
   @if($slots.footer)
-    <div class="px-5 sm:px-6 py-3 bg-slate-50/60 border-t border-slate-100 flex items-center justify-between">
+    <div class="px-4 sm:px-5 py-2.5 bg-slate-50/60 border-t border-slate-100 flex items-center justify-between text-xs">
       {{{ await $slots.footer() }}}
     </div>
   @end

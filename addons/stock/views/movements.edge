@@ -27,28 +27,28 @@
 
 <div class="space-y-6 pb-12">
   {{-- ── 1. Hareket Türü Filtre Sekmeleri ────────────────────────────────────── --}}
-  <div class="flex items-center gap-2 flex-wrap">
+  <div class="flex items-center gap-1.5 flex-wrap">
     <a
       href="/stock/movements"
-      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ (!typeFilter || typeFilter === 'all') ? 'bg-slate-950 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ (!typeFilter || typeFilter === 'all') ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
     >
       <i class="ti ti-list mr-1"></i> Tüm Hareketler
     </a>
     <a
       href="/stock/movements?type=in"
-      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ typeFilter === 'in' ? 'bg-slate-950 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ typeFilter === 'in' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
     >
       <i class="ti ti-arrow-down-left mr-1"></i> Mal Kabul (WH/IN)
     </a>
     <a
       href="/stock/movements?type=out"
-      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ typeFilter === 'out' ? 'bg-slate-950 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ typeFilter === 'out' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
     >
       <i class="ti ti-arrow-up-right mr-1"></i> Sevkiyatlar (WH/OUT)
     </a>
     <a
       href="/stock/movements?type=int"
-      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ typeFilter === 'int' ? 'bg-slate-950 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ typeFilter === 'int' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
     >
       <i class="ti ti-arrows-exchange mr-1"></i> Dahili Transferler (WH/INT)
     </a>

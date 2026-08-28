@@ -21,22 +21,22 @@
 
 <div class="space-y-6 pb-12">
   {{-- ── 1. Filtre Sekmeleri ─────────────────────────────────────────────────── --}}
-  <div class="flex items-center gap-2">
+  <div class="flex items-center gap-1.5">
     <a
       href="/hr/leaves"
-      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ (!statusFilter || statusFilter === 'all') ? 'bg-slate-950 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ (!statusFilter || statusFilter === 'all') ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
     >
       <i class="ti ti-list mr-1"></i> Tümü
     </a>
     <a
       href="/hr/leaves?status=approved"
-      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ statusFilter === 'approved' ? 'bg-slate-950 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ statusFilter === 'approved' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
     >
       <i class="ti ti-circle-check mr-1"></i> Onaylananlar
     </a>
     <a
       href="/hr/leaves?status=draft"
-      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ statusFilter === 'draft' ? 'bg-slate-950 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ statusFilter === 'draft' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
     >
       <i class="ti ti-clock mr-1"></i> Bekleyen Talepler
     </a>
