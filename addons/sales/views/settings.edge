@@ -1,0 +1,103 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Satış & Sipariş Ayarları',
+  subtitle: 'Sipariş seri numaraları, vade koşulları ve otomatik stok tetikleyicileri',
+  breadcrumbs: [
+    { label: 'Ayarlar', url: '/settings' },
+    { label: 'Satış', url: '/sales' },
+    { label: 'Konfigürasyon' }
+  ]
+})
+  @slot('actions')
+    @!component('atlas::components/button', {
+      text: 'Ayarlar Merkezine Dön',
+      href: '/settings',
+      variant: 'outline',
+      size: 'sm'
+    })
+    @!component('atlas::components/button', {
+      text: 'Ayarları Kaydet',
+      type: 'submit',
+      form: 'sales-settings-form',
+      variant: 'primary',
+      size: 'sm',
+      icon: 'ti ti-check'
+    })
+  @end
+@end
+
+<div class="max-w-3xl">
+  <form id="sales-settings-form" method="POST" action="/sales/settings" class="space-y-6">
+    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+
+    @component('atlas::components/card', {
+      title: 'Sipariş & Teklif Parametreleri',
+      subtitle: 'Sipariş oluşturma ve onay süreçlerini kontrol eden kurallar'
+    })
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        @component('atlas::components/form_group', {
+          label: 'Sipariş Seri Numarası Öneki',
+          id: 'order_prefix',
+          required: true,
+          hint: 'Her yıl için SO-2026-XXXX formatında üretilir'
+        })
+          <input
+            type="text"
+            id="order_prefix"
+            name="order_prefix"
+            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all w-40"
+            value="{{ config.orderPrefix || 'SO-' }}"
+            required
+          />
+        @end
+
+        @component('atlas::components/form_group', {
+          label: 'Varsayılan Ödeme Vadesi (Gün)',
+          id: 'default_payment_terms',
+          hint: 'Faturanın ödenmesi gereken standart gün'
+        })
+          <input
+            type="number"
+            id="default_payment_terms"
+            name="default_payment_terms"
+            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all w-32"
+            value="{{ config.defaultPaymentTerms || 30 }}"
+          />
+        @end
+
+        @component('atlas::components/form_group', {
+          label: 'Teklif Geçerlilik Süresi (Gün)',
+          id: 'quotation_expiry_days'
+        })
+          <input
+            type="number"
+            id="quotation_expiry_days"
+            name="quotation_expiry_days"
+            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all w-32"
+            value="{{ config.quotationExpiryDays || 14 }}"
+          />
+        @end
+
+        @component('atlas::components/form_group', {
+          label: 'Otomatik Stok Düşüşü',
+          id: 'auto_stock',
+          hint: 'Onaylanan siparişler için otomatik depo çıkış hareketi oluşturulur'
+        })
+          <div class="flex items-center gap-2 pt-2">
+            <input
+              type="checkbox"
+              id="auto_stock"
+              name="auto_stock"
+              checked
+              class="w-4 h-4 rounded text-slate-900 border-slate-300 focus:ring-slate-900"
+            />
+            <label for="auto_stock" class="text-xs font-bold text-slate-700">Sipariş onayında stoğu otomatik düş (Aktif)</label>
+          </div>
+        @end
+      </div>
+    @end
+  </form>
+</div>
+
+@end

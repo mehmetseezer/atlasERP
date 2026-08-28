@@ -53,6 +53,26 @@ export class AddonLoader {
   }
 
   /**
+   * Call `activate()` hook when an addon is enabled.
+   */
+  async activate(descriptor: AddonDescriptor): Promise<void> {
+    const lifecycle = await this.importEntryPoint(descriptor)
+    if (lifecycle.activate) {
+      await lifecycle.activate(this.createContext(descriptor))
+    }
+  }
+
+  /**
+   * Call `deactivate()` hook when an addon is disabled.
+   */
+  async deactivate(descriptor: AddonDescriptor): Promise<void> {
+    const lifecycle = await this.importEntryPoint(descriptor)
+    if (lifecycle.deactivate) {
+      await lifecycle.deactivate(this.createContext(descriptor))
+    }
+  }
+
+  /**
    * Call `shutdown()` on all loaded addons in reverse order.
    */
   async shutdownAll(): Promise<void> {

@@ -1,10 +1,10 @@
 [
   {
-    "id": "contact_tags",
-    "name": "Müşteri & Tedarikçi Etiketleri",
-    "description": "Cari sınıflandırması, VIP müşteri etiketleri ve sektör tanımlamaları",
+    "id": "contact_settings",
+    "name": "Müşteri & Cari Parametreleri",
+    "description": "Cari sınıflandırması, varsayılan etiketler (VIP, Bayi) ve sektör tanımlamaları",
     "icon": "ti ti-tags",
-    "route": "/settings/contacts",
+    "route": "/contacts/settings",
     "group": "Rehber & Müşteri",
     "sequence": 40
   }

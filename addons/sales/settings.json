@@ -1,10 +1,10 @@
 [
   {
-    "id": "sales_numbering",
-    "name": "Sipariş Numaralandırma & Vade",
-    "description": "Otomatik sipariş seri numaraları, teklif geçerlilik günleri ve varsayılan vade",
+    "id": "sales_settings",
+    "name": "Sipariş Numaralandırma & Koşullar",
+    "description": "Otomatik sipariş seri numaraları (SO-), teklif geçerlilik günleri ve varsayılan vade süresi",
     "icon": "ti ti-file-invoice",
-    "route": "/settings/sales",
+    "route": "/sales/settings",
     "group": "Satış & Sipariş",
     "sequence": 30
   }

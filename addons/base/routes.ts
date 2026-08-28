@@ -6,7 +6,11 @@ const SettingsController = () => import('./controllers/settings_controller.ts')
 
 export default function () {
   router.get('/', [DashboardController, 'index']).as('dashboard')
+
+  // ── Addon / Apps Management ────────────────────────────────────────────────
   router.get('/apps', [AppsController, 'index']).as('apps')
+  router.post('/apps/:slug/activate', [AppsController, 'activate']).as('apps.activate')
+  router.post('/apps/:slug/deactivate', [AppsController, 'deactivate']).as('apps.deactivate')
 
   // ── Central Settings Hub Routes ────────────────────────────────────────────
   router.get('/settings', [SettingsController, 'index']).as('settings.index')

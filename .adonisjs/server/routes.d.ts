@@ -11,74 +11,126 @@ export type ScannedRoutes = {
     'session.destroy': { paramsTuple?: []; params?: {} }
     'dashboard': { paramsTuple?: []; params?: {} }
     'apps': { paramsTuple?: []; params?: {} }
+    'apps.activate': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
+    'apps.deactivate': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
+    'settings.index': { paramsTuple?: []; params?: {} }
+    'settings.general': { paramsTuple?: []; params?: {} }
+    'settings.general.update': { paramsTuple?: []; params?: {} }
     'contacts.index': { paramsTuple?: []; params?: {} }
     'contacts.create': { paramsTuple?: []; params?: {} }
     'contacts.store': { paramsTuple?: []; params?: {} }
     'contacts.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'contacts.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'contacts.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'contacts.settings.index': { paramsTuple?: []; params?: {} }
+    'contacts.settings.update': { paramsTuple?: []; params?: {} }
     'product.index': { paramsTuple?: []; params?: {} }
     'product.create': { paramsTuple?: []; params?: {} }
     'product.store': { paramsTuple?: []; params?: {} }
     'product.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'product.categories.index': { paramsTuple?: []; params?: {} }
+    'product.categories.create': { paramsTuple?: []; params?: {} }
+    'product.categories.store': { paramsTuple?: []; params?: {} }
+    'product.categories.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'product.categories.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'product.categories.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'sales.index': { paramsTuple?: []; params?: {} }
     'sales.create': { paramsTuple?: []; params?: {} }
     'sales.store': { paramsTuple?: []; params?: {} }
     'sales.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'sales.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'sales.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'sales.settings.index': { paramsTuple?: []; params?: {} }
+    'sales.settings.update': { paramsTuple?: []; params?: {} }
     'stock.index': { paramsTuple?: []; params?: {} }
     'stock.movements': { paramsTuple?: []; params?: {} }
+    'stock.locations.index': { paramsTuple?: []; params?: {} }
+    'stock.locations.create': { paramsTuple?: []; params?: {} }
+    'stock.locations.store': { paramsTuple?: []; params?: {} }
+    'stock.locations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'stock.locations.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'stock.locations.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   GET: {
     'new_account.create': { paramsTuple?: []; params?: {} }
     'session.create': { paramsTuple?: []; params?: {} }
     'dashboard': { paramsTuple?: []; params?: {} }
     'apps': { paramsTuple?: []; params?: {} }
+    'settings.index': { paramsTuple?: []; params?: {} }
+    'settings.general': { paramsTuple?: []; params?: {} }
     'contacts.index': { paramsTuple?: []; params?: {} }
     'contacts.create': { paramsTuple?: []; params?: {} }
     'contacts.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'contacts.settings.index': { paramsTuple?: []; params?: {} }
     'product.index': { paramsTuple?: []; params?: {} }
     'product.create': { paramsTuple?: []; params?: {} }
     'product.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'product.categories.index': { paramsTuple?: []; params?: {} }
+    'product.categories.create': { paramsTuple?: []; params?: {} }
+    'product.categories.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'sales.index': { paramsTuple?: []; params?: {} }
     'sales.create': { paramsTuple?: []; params?: {} }
     'sales.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'sales.settings.index': { paramsTuple?: []; params?: {} }
     'stock.index': { paramsTuple?: []; params?: {} }
     'stock.movements': { paramsTuple?: []; params?: {} }
+    'stock.locations.index': { paramsTuple?: []; params?: {} }
+    'stock.locations.create': { paramsTuple?: []; params?: {} }
+    'stock.locations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   HEAD: {
     'new_account.create': { paramsTuple?: []; params?: {} }
     'session.create': { paramsTuple?: []; params?: {} }
     'dashboard': { paramsTuple?: []; params?: {} }
     'apps': { paramsTuple?: []; params?: {} }
+    'settings.index': { paramsTuple?: []; params?: {} }
+    'settings.general': { paramsTuple?: []; params?: {} }
     'contacts.index': { paramsTuple?: []; params?: {} }
     'contacts.create': { paramsTuple?: []; params?: {} }
     'contacts.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'contacts.settings.index': { paramsTuple?: []; params?: {} }
     'product.index': { paramsTuple?: []; params?: {} }
     'product.create': { paramsTuple?: []; params?: {} }
     'product.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'product.categories.index': { paramsTuple?: []; params?: {} }
+    'product.categories.create': { paramsTuple?: []; params?: {} }
+    'product.categories.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'sales.index': { paramsTuple?: []; params?: {} }
     'sales.create': { paramsTuple?: []; params?: {} }
     'sales.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'sales.settings.index': { paramsTuple?: []; params?: {} }
     'stock.index': { paramsTuple?: []; params?: {} }
     'stock.movements': { paramsTuple?: []; params?: {} }
+    'stock.locations.index': { paramsTuple?: []; params?: {} }
+    'stock.locations.create': { paramsTuple?: []; params?: {} }
+    'stock.locations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   POST: {
     'new_account.store': { paramsTuple?: []; params?: {} }
     'session.store': { paramsTuple?: []; params?: {} }
     'session.destroy': { paramsTuple?: []; params?: {} }
+    'apps.activate': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
+    'apps.deactivate': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
+    'settings.general.update': { paramsTuple?: []; params?: {} }
     'contacts.store': { paramsTuple?: []; params?: {} }
     'contacts.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'contacts.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'contacts.settings.update': { paramsTuple?: []; params?: {} }
     'product.store': { paramsTuple?: []; params?: {} }
     'product.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'product.categories.store': { paramsTuple?: []; params?: {} }
+    'product.categories.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'product.categories.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'sales.store': { paramsTuple?: []; params?: {} }
     'sales.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'sales.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'sales.settings.update': { paramsTuple?: []; params?: {} }
+    'stock.locations.store': { paramsTuple?: []; params?: {} }
+    'stock.locations.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'stock.locations.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
 }
 declare module '@adonisjs/core/types/http' {

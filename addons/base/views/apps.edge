@@ -1,7 +1,7 @@
 @layout('atlas::components/layout')
 
 @component('atlas::components/page_header', {
-  title: 'Uygulamalar & Modüller',
+  title: 'Uygulamalar & Modül Yönetimi',
   subtitle: 'Atlas üzerinde yüklü, aktif ve kullanılabilir tüm kurumsal iş modülleri'
 })
   @slot('actions')
@@ -14,12 +14,12 @@
   @end
 @end
 
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 max-w-6xl">
   @each(addon in allAddons)
-    <div class="interactive-card bg-white border border-slate-200/90 hover:border-slate-300 rounded-2xl p-6 flex flex-col justify-between group">
+    <div class="interactive-card bg-white border border-slate-200/90 hover:border-slate-300 rounded-2xl p-6 flex flex-col justify-between group shadow-2xs">
       <div>
         <div class="flex items-start justify-between gap-3 mb-4">
-          <div class="w-12 h-12 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 flex items-center justify-center text-2xl shadow-2xs group-hover:scale-105 group-hover:bg-slate-900 group-hover:text-white transition-all shrink-0">
+          <div class="w-13 h-13 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 flex items-center justify-center text-2xl shadow-2xs group-hover:scale-105 group-hover:bg-slate-900 group-hover:text-white transition-all shrink-0">
             @if(addon.manifest.icon && addon.manifest.icon.startsWith('ti '))
               <i class="{{ addon.manifest.icon }}"></i>
             @else
@@ -45,20 +45,61 @@
         <h3 class="text-base font-bold text-slate-900 mb-1.5 group-hover:text-slate-950 transition-colors">
           {{ addon.manifest.name }}
         </h3>
-        <p class="text-xs text-slate-500 line-clamp-3 leading-relaxed">
+        <p class="text-xs text-slate-500 line-clamp-3 leading-relaxed font-normal">
           {{ addon.manifest.description || 'Bu modül için henüz detaylı bir açıklama tanımlanmamış.' }}
         </p>
+
+        @if(addon.manifest.depends && Object.keys(addon.manifest.depends).length)
+          <div class="mt-3 flex items-center gap-1.5 flex-wrap">
+            <span class="text-[10px] font-mono text-slate-400 font-bold uppercase">Bağımlılık:</span>
+            @each((ver, dep) in addon.manifest.depends)
+              <span class="text-[10px] font-mono font-bold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">
+                {{ dep }}
+              </span>
+            @end
+          </div>
+        @end
       </div>
 
-      <div class="flex items-center justify-between pt-4 mt-6 border-t border-slate-100 text-xs">
-        <span class="font-mono font-bold text-slate-400">v{{ addon.manifest.version }}</span>
-        @if(addon.manifest.category)
-          @!component('atlas::components/badge', {
-            text: addon.manifest.category,
-            variant: 'neutral',
-            size: 'sm'
-          })
-        @end
+      <div class="pt-4 mt-6 border-t border-slate-100 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span class="font-mono font-bold text-[11px] text-slate-400">v{{ addon.manifest.version }}</span>
+          @if(addon.manifest.category)
+            @!component('atlas::components/badge', {
+              text: addon.manifest.category,
+              variant: 'neutral',
+              size: 'sm'
+            })
+          @end
+        </div>
+
+        <div>
+          @if(addon.manifest.slug === 'base')
+            <span class="text-[11px] font-mono font-bold text-slate-400 px-2 py-1 bg-slate-50 rounded-lg">Çekirdek Sistem</span>
+          @elseif(addon.manifest.active)
+            <form action="/apps/{{ addon.manifest.slug }}/deactivate" method="POST" onsubmit="return confirm('Bu modülü pasife almak istediğinize emin misiniz?');">
+              <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+              @!component('atlas::components/button', {
+                text: 'Pasife Al',
+                type: 'submit',
+                variant: 'outline',
+                size: 'xs',
+                icon: 'ti ti-power'
+              })
+            </form>
+          @else
+            <form action="/apps/{{ addon.manifest.slug }}/activate" method="POST">
+              <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+              @!component('atlas::components/button', {
+                text: 'Aktif Et',
+                type: 'submit',
+                variant: 'primary',
+                size: 'xs',
+                icon: 'ti ti-circle-check'
+              })
+            </form>
+          @end
+        </div>
       </div>
     </div>
   @end

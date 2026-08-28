@@ -15,6 +15,27 @@ export default {
     console.log(`[atlas:${addon.manifest.slug}] ✓ Stock module booted`)
   },
 
+  async activate({ addon }: AddonContext) {
+    console.log(`[atlas:${addon.manifest.slug}] 🚀 Stok & Depo modülü aktif edildi! Varsayılan lokasyonlar hazırlanıyor...`)
+    try {
+      await StockLocation.firstOrCreate(
+        { id: 1 },
+        { id: 1, name: 'Ana Depo (Merkez)', code: 'WH-MAIN', type: 'internal' }
+      )
+      await StockLocation.firstOrCreate(
+        { id: 2 },
+        { id: 2, name: 'Müşteri Teslimat Lokasyonu', code: 'CUSTOMER-OUT', type: 'customer' }
+      )
+      console.log(`[atlas:${addon.manifest.slug}] ✓ Varsayılan depo lokasyonları hazır.`)
+    } catch (e) {
+      console.warn(`[atlas:${addon.manifest.slug}] Lokasyon kurulumu sırasında uyarı:`, e)
+    }
+  },
+
+  async deactivate({ addon }: AddonContext) {
+    console.log(`[atlas:${addon.manifest.slug}] ⏸️ Stok & Depo modülü pasife alındı.`)
+  },
+
   async ready() {
     try {
       const emitter = await app.container.make('emitter')

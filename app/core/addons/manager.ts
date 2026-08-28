@@ -13,6 +13,12 @@
  *   7. READY     — Call ready() hooks, share globals
  */
 
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import db from '@adonisjs/lucid/services/db'
+import { MigrationRunner } from '@adonisjs/lucid/migration'
+import app from '@adonisjs/core/services/app'
+
 import type { AddonDescriptor } from './types.ts'
 import { AddonScanner } from './scanner.ts'
 import { AddonValidator } from './validator.ts'
@@ -119,6 +125,108 @@ export class AddonManager {
     console.log(
       `[atlas] ✅ ${this.registry.size} addon(s) loaded successfully`
     )
+  }
+
+  /**
+   * Run migrations for a specific addon automatically upon activation.
+   */
+  async runMigrationsForAddon(descriptor: AddonDescriptor): Promise<string[]> {
+    const migrationsPath = path.join(descriptor.path, 'migrations')
+    try {
+      const stats = await fs.stat(migrationsPath)
+      if (stats.isDirectory()) {
+        console.log(`[atlas:${descriptor.manifest.slug}] 📦 Migrasyonlar otomatik çalıştırılıyor...`)
+        const runner = new MigrationRunner(db, app, {
+          direction: 'up',
+          connectionName: 'sqlite',
+        })
+        await runner.run()
+        const migratedList = Object.keys(runner.migratedFiles)
+        console.log(`[atlas:${descriptor.manifest.slug}] ✓ ${migratedList.length} adet migrasyon dosyası işlendi.`)
+        return migratedList
+      }
+    } catch {
+      // Migrations folder does not exist for this addon
+    }
+    return []
+  }
+
+  /**
+   * Activate an addon:
+   * 1. Run migrations
+   * 2. Call activate() lifecycle hook on addon.ts
+   * 3. Update manifest.json on disk to active: true
+   * 4. Emit event
+   */
+  async activateAddon(slug: string): Promise<{ success: boolean; message: string; migrations: string[] }> {
+    const descriptor = this.allDescriptors.find((d) => d.manifest.slug === slug)
+    if (!descriptor) {
+      return { success: false, message: `"${slug}" modülü bulunamadı.`, migrations: [] }
+    }
+
+    try {
+      // 1. Run migrations automatically
+      const migrations = await this.runMigrationsForAddon(descriptor)
+
+      // 2. Run addon lifecycle activate hook
+      await this.loader.activate(descriptor)
+
+      // 3. Update manifest.json on disk
+      descriptor.manifest.active = true
+      const manifestPath = path.join(descriptor.path, 'manifest.json')
+      await fs.writeFile(manifestPath, JSON.stringify(descriptor.manifest, null, 2), 'utf-8')
+
+      // 4. Emit event
+      await this.events.emit('addon:activated', descriptor)
+
+      return {
+        success: true,
+        message: `${descriptor.manifest.name} modülü başarıyla aktif edildi.${migrations.length > 0 ? ` (${migrations.length} migrasyon uygulandı)` : ''}`,
+        migrations,
+      }
+    } catch (error: any) {
+      console.error(`[atlas:${slug}] Aktifleştirme hatası:`, error)
+      return { success: false, message: `Modül aktifleştirilirken hata oluştu: ${error.message}`, migrations: [] }
+    }
+  }
+
+  /**
+   * Deactivate an addon:
+   * 1. Check if core addon
+   * 2. Call deactivate() lifecycle hook on addon.ts
+   * 3. Update manifest.json on disk to active: false
+   * 4. Emit event
+   */
+  async deactivateAddon(slug: string): Promise<{ success: boolean; message: string }> {
+    if (slug === 'base') {
+      return { success: false, message: 'Çekirdek sistem modülü (Base) pasife alınamaz.' }
+    }
+
+    const descriptor = this.allDescriptors.find((d) => d.manifest.slug === slug)
+    if (!descriptor) {
+      return { success: false, message: `"${slug}" modülü bulunamadı.` }
+    }
+
+    try {
+      // 1. Run addon lifecycle deactivate hook
+      await this.loader.deactivate(descriptor)
+
+      // 2. Update manifest.json on disk
+      descriptor.manifest.active = false
+      const manifestPath = path.join(descriptor.path, 'manifest.json')
+      await fs.writeFile(manifestPath, JSON.stringify(descriptor.manifest, null, 2), 'utf-8')
+
+      // 3. Emit event
+      await this.events.emit('addon:deactivated', descriptor)
+
+      return {
+        success: true,
+        message: `${descriptor.manifest.name} modülü başarıyla pasife alındı.`,
+      }
+    } catch (error: any) {
+      console.error(`[atlas:${slug}] Pasifleştirme hatası:`, error)
+      return { success: false, message: `Modül pasife alınırken hata oluştu: ${error.message}` }
+    }
   }
 
   /**

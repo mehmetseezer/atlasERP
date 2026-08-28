@@ -104,6 +104,8 @@ export interface AddonLifecycle {
   boot?(ctx: AddonContext): void | Promise<void>
   ready?(ctx: AddonContext): void | Promise<void>
   shutdown?(ctx: AddonContext): void | Promise<void>
+  activate?(ctx: AddonContext): void | Promise<void>
+  deactivate?(ctx: AddonContext): void | Promise<void>
 }
 
 // ─── Menu System ─────────────────────────────────────────────────────────────

@@ -1,0 +1,89 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Rehber & Cari Ayarları',
+  subtitle: 'Cari türleri, etiketleme sistemi ve doğrulama kuralları',
+  breadcrumbs: [
+    { label: 'Ayarlar', url: '/settings' },
+    { label: 'Rehber', url: '/contacts' },
+    { label: 'Konfigürasyon' }
+  ]
+})
+  @slot('actions')
+    @!component('atlas::components/button', {
+      text: 'Ayarlar Merkezine Dön',
+      href: '/settings',
+      variant: 'outline',
+      size: 'sm'
+    })
+    @!component('atlas::components/button', {
+      text: 'Ayarları Kaydet',
+      type: 'submit',
+      form: 'contact-settings-form',
+      variant: 'primary',
+      size: 'sm',
+      icon: 'ti ti-check'
+    })
+  @end
+@end
+
+<div class="max-w-3xl">
+  <form id="contact-settings-form" method="POST" action="/contacts/settings" class="space-y-6">
+    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+
+    @component('atlas::components/card', {
+      title: 'Cari & İletişim Parametreleri',
+      subtitle: 'Müşteri ve tedarikçi kayıtlarında kullanılacak standartlar'
+    })
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div class="sm:col-span-2">
+          @component('atlas::components/form_group', {
+            label: 'Tanımlı Cari Etiketleri',
+            id: 'available_tags',
+            hint: 'Virgülle ayırarak yeni etiketler tanımlayabilirsiniz'
+          })
+            <input
+              type="text"
+              id="available_tags"
+              name="available_tags"
+              class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all font-mono"
+              value="{{ config.availableTags || 'Müşteri, Tedarikçi, VIP, Bayi, Stratejik Ortak' }}"
+            />
+          @end
+        </div>
+
+        @component('atlas::components/form_group', {
+          label: 'Varsayılan Cari Türü',
+          id: 'default_type'
+        })
+          <select
+            id="default_type"
+            name="default_type"
+            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all cursor-pointer"
+          >
+            <option value="company" selected>Kurumsal (Şirket)</option>
+            <option value="individual">Bireysel (Şahıs)</option>
+          </select>
+        @end
+
+        @component('atlas::components/form_group', {
+          label: 'Vergi No Zorunluluğu',
+          id: 'tax_rule'
+        })
+          <div class="flex items-center gap-2 pt-2">
+            <input
+              type="checkbox"
+              id="tax_rule"
+              name="tax_rule"
+              checked
+              class="w-4 h-4 rounded text-slate-900 border-slate-300 focus:ring-slate-900"
+            />
+            <label for="tax_rule" class="text-xs font-bold text-slate-700">Tüzel kişiler için Vergi No zorunlu olsun</label>
+          </div>
+        @end
+      </div>
+    @end
+  </form>
+</div>
+
+@end
