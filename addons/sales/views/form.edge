@@ -1,82 +1,134 @@
 @layout('atlas::components/layout')
 
-<div class="flex items-start justify-between mb-7 gap-4">
-  <div>
-    <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">{{ order ? order.ref : 'Yeni Satış Siparişi' }}</h1>
-    <p class="text-sm font-medium text-slate-500 mt-1">{{ order ? order.customer : 'Sipariş detaylarını ve kalemlerini girin' }}</p>
-  </div>
-  <div class="flex gap-2">
-    <a href="/sales" class="inline-flex items-center gap-1.5 px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-[13.5px] font-semibold rounded-xl transition-all">
-      ← Geri
-    </a>
+@component('atlas::components/page_header', {
+  title: order ? order.ref : 'Yeni Satış Siparişi',
+  subtitle: order ? (order.customer + ' sipariş detayları') : 'Sipariş detaylarını ve kalemlerini yapılandırın',
+  breadcrumbs: [
+    { label: 'Satışlar', url: '/sales' },
+    { label: order ? order.ref : 'Yeni Sipariş' }
+  ]
+})
+  @slot('actions')
+    @!component('atlas::components/button', {
+      text: 'Geri',
+      href: '/sales',
+      variant: 'outline',
+      size: 'sm'
+    })
     @if(order && order.status === 'draft')
-      <button class="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-[13.5px] font-semibold rounded-xl transition-all shadow-sm">
-        Siparişi Onayla
-      </button>
+      @!component('atlas::components/button', {
+        text: 'Siparişi Onayla',
+        variant: 'indigo',
+        size: 'sm',
+        icon: 'ti ti-circle-check'
+      })
     @end
-    <button type="submit" form="sales-form" class="inline-flex items-center gap-1.5 px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-[13.5px] font-semibold rounded-xl transition-all shadow-sm">
-      Kaydet
-    </button>
-  </div>
-</div>
+    @!component('atlas::components/button', {
+      text: 'Kaydet',
+      type: 'submit',
+      form: 'sales-form',
+      variant: 'primary',
+      size: 'sm',
+      icon: 'ti ti-check'
+    })
+  @end
+@end
 
-<div class="max-w-3xl">
-  <form id="sales-form" class="bg-slate-50 border border-slate-200 rounded-2xl overflow-hidden shadow-xs divide-y divide-slate-200" method="POST" action="/sales{{ order ? '/' + order.id : '' }}">
-    {{-- Header --}}
-    <div class="p-6">
-      <h3 class="text-sm font-bold text-slate-900 pb-3 mb-5 border-b border-slate-200">Sipariş Bilgileri</h3>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div class="flex flex-col gap-1.5">
-          <label class="text-xs font-semibold text-slate-600" for="customer">Müşteri</label>
-          <input type="text" id="customer" name="customer" class="px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all" placeholder="Müşteri seçin" value="{{ order?.customer || '' }}" required />
-        </div>
-        <div class="flex flex-col gap-1.5">
-          <label class="text-xs font-semibold text-slate-600" for="date">Sipariş Tarihi</label>
-          <input type="date" id="date" name="date" class="px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all" value="{{ order?.date || '' }}" />
-        </div>
+<div class="max-w-4xl">
+  <form id="sales-form" method="POST" action="/sales{{ order ? '/' + order.id : '' }}" class="space-y-6">
+    {{-- ── 1. Order Info Card ────────────────────────────────────────────────── --}}
+    @component('atlas::components/card', {
+      title: 'Sipariş Bilgileri',
+      subtitle: 'Müşteri seçimi ve tarih parametreleri'
+    })
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        @component('atlas::components/form_group', {
+          label: 'Müşteri',
+          id: 'customer',
+          required: true,
+          hint: 'Rehberden eşleştirin'
+        })
+          <input
+            type="text"
+            id="customer"
+            name="customer"
+            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+            placeholder="Müşteri adı veya şirket"
+            value="{{ order?.customer || '' }}"
+            required
+          />
+        @end
+
+        @component('atlas::components/form_group', {
+          label: 'Sipariş Tarihi',
+          id: 'date',
+          hint: 'Düzenleme tarihi'
+        })
+          <input
+            type="date"
+            id="date"
+            name="date"
+            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all font-mono"
+            value="{{ order?.date || '' }}"
+          />
+        @end
       </div>
-    </div>
+    @end
 
-    {{-- Line Items --}}
+    {{-- ── 2. Line Items Card ────────────────────────────────────────────────── --}}
     @if(order && order.lines)
-      <div class="p-6">
-        <h3 class="text-sm font-bold text-slate-900 pb-3 mb-5 border-b border-slate-200">Sipariş Kalemleri</h3>
-        <table class="w-full text-left border-collapse">
-          <thead>
-            <tr class="bg-slate-100/75 border-b border-slate-200">
-              <th class="py-2.5 px-4 text-xs font-bold text-slate-600">Ürün</th>
-              <th class="py-2.5 px-4 text-xs font-bold text-slate-600">Miktar</th>
-              <th class="py-2.5 px-4 text-xs font-bold text-slate-600">Birim Fiyat</th>
-              <th class="py-2.5 px-4 text-xs font-bold text-slate-600 text-right">Ara Toplam</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100">
-            @each(line in order.lines)
-              <tr>
-                <td class="py-3 px-4 text-sm font-semibold text-slate-800">{{ line.product }}</td>
-                <td class="py-3 px-4 text-xs font-mono text-slate-600">{{ line.qty }}</td>
-                <td class="py-3 px-4 text-xs font-mono text-slate-600">₺{{ line.unitPrice.toLocaleString('tr-TR') }}</td>
-                <td class="py-3 px-4 text-xs font-mono font-bold text-slate-900 text-right">₺{{ line.subtotal.toLocaleString('tr-TR') }}</td>
+      @component('atlas::components/card', {
+        title: 'Sipariş Kalemleri & Ürünler',
+        subtitle: 'Sipariş kapsamındaki ürünler ve birim fiyatlar',
+        flush: true
+      })
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50/75 border-b border-slate-200/90">
+                <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Ürün Adı</th>
+                <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Miktar</th>
+                <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Birim Fiyat</th>
+                <th class="py-3 px-5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500">Ara Toplam</th>
               </tr>
-            @end
-          </tbody>
-          <tfoot>
-            <tr class="border-t-2 border-slate-300 bg-white">
-              <td colspan="3" class="py-3 px-4 text-sm font-bold text-slate-900 text-right">Genel Toplam:</td>
-              <td class="py-3 px-4 text-sm font-mono font-black text-slate-900 text-right">₺{{ order.total.toLocaleString('tr-TR') }}</td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-[13.5px]">
+              @each(line in order.lines)
+                <tr class="hover:bg-slate-50/75 transition-colors">
+                  <td class="py-3.5 px-5 font-semibold text-slate-800">{{ line.product }}</td>
+                  <td class="py-3.5 px-5 font-mono text-slate-600">{{ line.qty }}</td>
+                  <td class="py-3.5 px-5 font-mono text-slate-600">₺{{ line.unitPrice.toLocaleString('tr-TR') }}</td>
+                  <td class="py-3.5 px-5 font-mono font-bold text-slate-900 text-right">₺{{ line.subtotal.toLocaleString('tr-TR') }}</td>
+                </tr>
+              @end
+            </tbody>
+            <tfoot>
+              <tr class="border-t-2 border-slate-200 bg-slate-50/75">
+                <td colspan="3" class="py-4 px-5 text-sm font-bold text-slate-900 text-right">Genel Toplam:</td>
+                <td class="py-4 px-5 text-base font-mono font-black text-slate-900 text-right">₺{{ order.total.toLocaleString('tr-TR') }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      @end
     @end
 
-    {{-- Notes --}}
-    <div class="p-6">
-      <h3 class="text-sm font-bold text-slate-900 pb-3 mb-5 border-b border-slate-200">Notlar</h3>
-      <div class="flex flex-col gap-1.5">
-        <textarea id="notes" name="notes" rows="3" class="px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all resize-y" placeholder="Sipariş notları...">{{ order?.notes || '' }}</textarea>
-      </div>
-    </div>
+    {{-- ── 3. Notes Card ─────────────────────────────────────────────────────── --}}
+    @component('atlas::components/card', {
+      title: 'Sipariş & Teslimat Notları'
+    })
+      @component('atlas::components/form_group', {
+        id: 'notes'
+      })
+        <textarea
+          id="notes"
+          name="notes"
+          rows="3"
+          class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all resize-y"
+          placeholder="Müşteriye veya depoya iletilecek özel sipariş notları..."
+        >{{ order?.notes || '' }}</textarea>
+      @end
+    @end
   </form>
 </div>
 

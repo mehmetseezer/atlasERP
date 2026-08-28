@@ -1,57 +1,125 @@
 @layout('atlas::components/layout')
 
-<div class="flex items-start justify-between mb-7 gap-4">
-  <div>
-    <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">{{ product ? 'Ürün Düzenle' : 'Yeni Ürün' }}</h1>
-    <p class="text-sm font-medium text-slate-500 mt-1">Ürün bilgilerini ve fiyatlandırmayı girin</p>
-  </div>
-  <div class="flex gap-2">
-    <a href="/product" class="inline-flex items-center gap-1.5 px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-[13.5px] font-semibold rounded-xl transition-all">
-      ← Geri
-    </a>
-    <button type="submit" form="product-form" class="inline-flex items-center gap-1.5 px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-[13.5px] font-semibold rounded-xl transition-all shadow-sm">
-      Kaydet
-    </button>
-  </div>
-</div>
+@component('atlas::components/page_header', {
+  title: product ? 'Ürün Düzenle: ' + product.name : 'Yeni Ürün Ekle',
+  subtitle: 'Ürün özellikleri, dahili SKU ve satış fiyatlandırmasını belirleyin',
+  breadcrumbs: [
+    { label: 'Ürünler', url: '/product' },
+    { label: product ? 'Düzenle' : 'Yeni Ürün' }
+  ]
+})
+  @slot('actions')
+    @!component('atlas::components/button', {
+      text: 'Vazgeç',
+      href: '/product',
+      variant: 'outline',
+      size: 'sm'
+    })
+    @!component('atlas::components/button', {
+      text: 'Kaydet',
+      type: 'submit',
+      form: 'product-form',
+      variant: 'primary',
+      size: 'sm',
+      icon: 'ti ti-check'
+    })
+  @end
+@end
 
-<div class="max-w-3xl">
-  <form id="product-form" class="bg-slate-50 border border-slate-200 rounded-2xl overflow-hidden shadow-xs divide-y divide-slate-200" method="POST" action="/product{{ product ? '/' + product.id : '' }}">
-    {{-- General --}}
-    <div class="p-6">
-      <h3 class="text-sm font-bold text-slate-900 pb-3 mb-5 border-b border-slate-200">Genel Bilgiler</h3>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div class="flex flex-col gap-1.5">
-          <label class="text-xs font-semibold text-slate-600" for="name">Ürün Adı</label>
-          <input type="text" id="name" name="name" class="px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all" placeholder="Ürün adı" value="{{ product?.name || '' }}" required />
-        </div>
-        <div class="flex flex-col gap-1.5">
-          <label class="text-xs font-semibold text-slate-600" for="internal_ref">Dahili Referans (SKU)</label>
-          <input type="text" id="internal_ref" name="internal_ref" class="px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all" placeholder="Örn: PRD-001" value="{{ product?.internalRef || '' }}" />
-        </div>
-        <div class="flex flex-col gap-1.5">
-          <label class="text-xs font-semibold text-slate-600" for="category">Kategori</label>
-          <select id="category" name="category_id" class="px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all">
-            <option value="">Kategori seçiniz</option>
-            @each(cat in categories)
-              <option value="{{ cat.id }}">{{ cat.name }}</option>
+<div class="max-w-4xl">
+  <form id="product-form" method="POST" action="/product{{ product ? '/' + product.id : '' }}" class="space-y-6">
+    {{-- ── 1. General Product Info ───────────────────────────────────────────── --}}
+    @component('atlas::components/card', {
+      title: 'Genel Bilgiler',
+      subtitle: 'Ürün tanımlamaları ve fiyatlama'
+    })
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        @component('atlas::components/form_group', {
+          label: 'Ürün Adı',
+          id: 'name',
+          required: true,
+          hint: 'Tam ticari isim'
+        })
+          <input
+            type="text"
+            id="name"
+            name="name"
+            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+            placeholder="Örn: Endüstriyel Sensör X1"
+            value="{{ product?.name || '' }}"
+            required
+          />
+        @end
+
+        @component('atlas::components/form_group', {
+          label: 'Dahili Referans (SKU)',
+          id: 'internal_ref',
+          hint: 'Stok kodu'
+        })
+          <input
+            type="text"
+            id="internal_ref"
+            name="internal_ref"
+            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+            placeholder="Örn: PRD-1002"
+            value="{{ product?.internalRef || '' }}"
+          />
+        @end
+
+        @component('atlas::components/form_group', {
+          label: 'Kategori',
+          id: 'category',
+          hint: 'Ürün grubu'
+        })
+          <select
+            id="category"
+            name="category_id"
+            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all cursor-pointer"
+          >
+            <option value="">Kategori seçiniz...</option>
+            @if(categories && categories.length)
+              @each(cat in categories)
+                <option value="{{ cat.id }}">{{ cat.name }}</option>
+              @end
             @end
           </select>
-        </div>
-        <div class="flex flex-col gap-1.5">
-          <label class="text-xs font-semibold text-slate-600" for="price">Satış Fiyatı (₺)</label>
-          <input type="number" id="price" name="price" step="0.01" class="px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all" placeholder="0.00" value="{{ product?.price || '' }}" />
-        </div>
-      </div>
-    </div>
+        @end
 
-    {{-- Description --}}
-    <div class="p-6">
-      <h3 class="text-sm font-bold text-slate-900 pb-3 mb-5 border-b border-slate-200">Açıklama</h3>
-      <div class="flex flex-col gap-1.5">
-        <textarea id="description" name="description" rows="4" class="px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all resize-y" placeholder="Ürün detay açıklaması...">{{ product?.description || '' }}</textarea>
+        @component('atlas::components/form_group', {
+          label: 'Satış Fiyatı (₺)',
+          id: 'price',
+          hint: 'Birim fiyat (KDV Hariç)'
+        })
+          <input
+            type="number"
+            id="price"
+            name="price"
+            step="0.01"
+            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+            placeholder="0.00"
+            value="{{ product?.price || '' }}"
+          />
+        @end
       </div>
-    </div>
+    @end
+
+    {{-- ── 2. Description Card ───────────────────────────────────────────────── --}}
+    @component('atlas::components/card', {
+      title: 'Ürün Açıklaması & Teknik Özellikler',
+      subtitle: 'Teklif ve faturalarda görüntülenecek detaylar'
+    })
+      @component('atlas::components/form_group', {
+        id: 'description'
+      })
+        <textarea
+          id="description"
+          name="description"
+          rows="4"
+          class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all resize-y"
+          placeholder="Ürünle ilgili teknik açıklamalar ve paket içeriği..."
+        >{{ product?.description || '' }}</textarea>
+      @end
+    @end
   </form>
 </div>
 

@@ -1,74 +1,80 @@
 @layout('atlas::components/layout')
 
-<div class="flex items-start justify-between mb-7 gap-4">
-  <div>
-    <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Stok Hareketleri</h1>
-    <p class="text-sm font-medium text-slate-500 mt-1">Tüm stok giriş, çıkış ve dahili transfer kayıtları</p>
-  </div>
-  <div class="flex gap-2">
-    <a
-      href="/stock"
-      class="inline-flex items-center gap-1.5 px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-[13.5px] font-semibold rounded-xl transition-all"
-    >
-      ← Genel Bakış
-    </a>
-  </div>
-</div>
+@component('atlas::components/page_header', {
+  title: 'Stok Hareketleri & Transferler',
+  subtitle: 'Tüm giriş, çıkış, sayım ve depolar arası transfer kayıtları',
+  breadcrumbs: [
+    { label: 'Stok', url: '/stock' },
+    { label: 'Hareketler' }
+  ]
+})
+  @slot('actions')
+    @!component('atlas::components/button', {
+      text: 'Genel Bakış',
+      href: '/stock',
+      variant: 'outline',
+      size: 'sm'
+    })
+  @end
+@end
 
-<div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
-  <div class="flex items-center justify-between p-4 border-b border-slate-100 bg-slate-50 gap-3">
-    <div class="flex items-center gap-2.5 px-3.5 py-1.5 bg-white border border-slate-300 rounded-xl text-slate-400 text-xs focus-within:border-slate-900 focus-within:ring-2 focus-within:ring-slate-900/5 transition-all w-80">
-      <i class="ti ti-search text-sm text-slate-400"></i>
-      <input type="text" placeholder="Hareket veya referans ara..." class="w-full bg-transparent border-none outline-none text-slate-900 placeholder:text-slate-400 text-xs" />
-    </div>
-    <div class="flex gap-2">
-      <button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all cursor-pointer">
-        <i class="ti ti-filter"></i> Filtrele
-      </button>
-      <button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-all cursor-pointer">
-        <i class="ti ti-download"></i> Dışa Aktar
-      </button>
-    </div>
-  </div>
+@if(movements && movements.length)
+  @component('atlas::components/data_table', {
+    searchPlaceholder: 'Referans veya ürün adı ara...'
+  })
+    @slot('header')
+      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Referans No</th>
+      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Ürün Adı</th>
+      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Çıkış Lokasyonu</th>
+      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Varış Lokasyonu</th>
+      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Miktar</th>
+      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">İşlem Tarihi</th>
+      <th class="py-3 px-5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500">Durum</th>
+    @end
 
-  <div class="overflow-x-auto">
-    <table class="w-full text-left border-collapse">
-      <thead>
-        <tr class="bg-slate-50/75 border-b border-slate-200">
-          <th class="py-3 px-5 text-[11.5px] font-bold uppercase tracking-wider text-slate-500">Referans</th>
-          <th class="py-3 px-5 text-[11.5px] font-bold uppercase tracking-wider text-slate-500">Ürün</th>
-          <th class="py-3 px-5 text-[11.5px] font-bold uppercase tracking-wider text-slate-500">Çıkış</th>
-          <th class="py-3 px-5 text-[11.5px] font-bold uppercase tracking-wider text-slate-500">Varış</th>
-          <th class="py-3 px-5 text-[11.5px] font-bold uppercase tracking-wider text-slate-500">Miktar</th>
-          <th class="py-3 px-5 text-[11.5px] font-bold uppercase tracking-wider text-slate-500">Tarih</th>
-          <th class="py-3 px-5 text-[11.5px] font-bold uppercase tracking-wider text-slate-500">Durum</th>
-        </tr>
-      </thead>
-      <tbody class="divide-y divide-slate-100">
-        @each(move in movements)
-          <tr class="hover:bg-slate-50/75 transition-colors">
-            <td class="py-3.5 px-5 text-[13px] font-mono font-bold text-slate-900">{{ move.ref }}</td>
-            <td class="py-3.5 px-5 text-[13.5px] font-semibold text-slate-800">{{ move.product }}</td>
-            <td class="py-3.5 px-5 text-[13.5px] text-slate-600">{{ move.from }}</td>
-            <td class="py-3.5 px-5 text-[13.5px] text-slate-600">{{ move.to }}</td>
-            <td class="py-3.5 px-5 text-[13px] font-mono font-bold text-slate-900">{{ move.qty }} adet</td>
-            <td class="py-3.5 px-5 text-[13.5px] text-slate-600">{{ move.date }}</td>
-            <td class="py-3.5 px-5 text-[13.5px]">
-              @if(move.status === 'done')
-                <span class="text-[11px] font-semibold px-2.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full">Tamamlandı</span>
-              @elseif(move.status === 'pending')
-                <span class="text-[11px] font-semibold px-2.5 py-0.5 bg-amber-50 text-amber-700 border border-amber-200 rounded-full">Bekliyor</span>
-              @elseif(move.status === 'cancelled')
-                <span class="text-[11px] font-semibold px-2.5 py-0.5 bg-rose-50 text-rose-700 border border-rose-200 rounded-full">İptal</span>
-              @else
-                <span class="text-[11px] font-semibold px-2.5 py-0.5 bg-slate-100 text-slate-600 rounded-full">{{ move.status }}</span>
-              @end
-            </td>
-          </tr>
-        @end
-      </tbody>
-    </table>
-  </div>
-</div>
+    @each(move in movements)
+      <tr class="hover:bg-slate-50/80 transition-colors">
+        <td class="py-3.5 px-5 font-mono font-bold text-slate-900">{{ move.ref }}</td>
+        <td class="py-3.5 px-5 font-semibold text-slate-800">{{ move.product }}</td>
+        <td class="py-3.5 px-5 text-slate-600 flex items-center gap-1.5">
+          <i class="ti ti-arrow-up-right text-xs text-slate-400"></i>
+          <span>{{ move.from }}</span>
+        </td>
+        <td class="py-3.5 px-5 text-slate-600">
+          <span class="inline-flex items-center gap-1.5">
+            <i class="ti ti-arrow-down-left text-xs text-slate-400"></i>
+            <span>{{ move.to }}</span>
+          </span>
+        </td>
+        <td class="py-3.5 px-5 font-mono font-bold text-slate-900 text-xs">{{ move.qty }} adet</td>
+        <td class="py-3.5 px-5 text-xs font-mono text-slate-600">{{ move.date }}</td>
+        <td class="py-3.5 px-5 text-right">
+          @if(move.status === 'done')
+            @!component('atlas::components/badge', { text: 'Tamamlandı', variant: 'emerald', dot: true })
+          @elseif(move.status === 'pending')
+            @!component('atlas::components/badge', { text: 'Bekliyor', variant: 'amber', dot: true })
+          @elseif(move.status === 'cancelled')
+            @!component('atlas::components/badge', { text: 'İptal Edildi', variant: 'rose' })
+          @else
+            @!component('atlas::components/badge', { text: move.status, variant: 'neutral' })
+          @end
+        </td>
+      </tr>
+    @end
+
+    @slot('footer')
+      <span>Toplam <strong class="text-slate-800 font-mono">{{ movements.length }}</strong> hareket kaydı</span>
+      <span class="text-slate-400">Sayfa 1 / 1</span>
+    @end
+  @end
+@else
+  @component('atlas::components/card')
+    @!component('atlas::components/empty_state', {
+      icon: 'ti ti-arrows-exchange',
+      title: 'Stok Hareketi Bulunamadı',
+      description: 'Henüz depolarda gerçekleşmiş bir stok transferi veya giriş-çıkış işlemi yok.'
+    })
+  @end
+@end
 
 @end

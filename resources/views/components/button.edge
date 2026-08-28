@@ -1,7 +1,65 @@
-@let(buttonTextFromSlot = await $slots.main())
-@let(buttonText = buttonTextFromSlot.trim() ? buttonTextFromSlot : ($props.get('text') ?? ''))
-@let(classes = [])
+@let(variant = $props.get('variant') || 'primary')
+@let(size = $props.get('size') || 'md')
+@let(href = $props.get('href'))
+@let(icon = $props.get('icon'))
+@let(iconRight = $props.get('iconRight'))
+@let(type = $props.get('type') || 'button')
+@let(disabled = $props.get('disabled') || false)
+@let(slotContent = await $slots.main())
+@let(content = slotContent ? slotContent.trim() : ($props.get('text') || ''))
 
-<button {{ $props.except(['text']).merge({ class: classes }).toAttrs() }}>
-  {{{ buttonText }}}
-</button>
+@let(baseStyles = 'inline-flex items-center justify-center font-semibold rounded-xl transition-all duration-150 cursor-pointer select-none disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none focus:outline-none focus:ring-2 focus:ring-offset-1')
+
+@let(sizeStyles = {
+  xs: 'gap-1.5 px-2.5 py-1 text-xs rounded-lg',
+  sm: 'gap-1.5 px-3 py-1.5 text-xs',
+  md: 'gap-2 px-4 py-2 text-sm',
+  lg: 'gap-2.5 px-5 py-2.5 text-base'
+}[size] || 'gap-2 px-4 py-2 text-sm')
+
+@let(variantStyles = {
+  primary: 'bg-slate-900 hover:bg-slate-800 text-white shadow-xs hover:shadow focus:ring-slate-900/20 active:translate-y-px',
+  secondary: 'bg-slate-100 hover:bg-slate-200 text-slate-800 focus:ring-slate-400/20 active:translate-y-px',
+  outline: 'bg-white border border-slate-300 hover:bg-slate-50 hover:border-slate-400 text-slate-700 shadow-2xs focus:ring-slate-400/20 active:translate-y-px',
+  ghost: 'bg-transparent hover:bg-slate-100 text-slate-600 hover:text-slate-900 focus:ring-slate-400/20',
+  indigo: 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs hover:shadow focus:ring-indigo-600/20 active:translate-y-px',
+  emerald: 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs hover:shadow focus:ring-emerald-600/20 active:translate-y-px',
+  danger: 'bg-rose-600 hover:bg-rose-700 text-white shadow-xs hover:shadow focus:ring-rose-600/20 active:translate-y-px'
+}[variant] || 'bg-slate-900 hover:bg-slate-800 text-white shadow-xs')
+
+@let(mergedClass = `${baseStyles} ${sizeStyles} ${variantStyles} ${$props.get('class') || ''}`)
+
+@if(href)
+  <a
+    href="{{ href }}"
+    {{ $props.except(['variant', 'size', 'href', 'icon', 'iconRight', 'text', 'class']).merge({ class: mergedClass }).toAttrs() }}
+  >
+    @if(icon)
+      <i class="{{ icon }} shrink-0"></i>
+    @end
+    @if(content)
+      <span>{{{ content }}}</span>
+    @end
+    @if(iconRight)
+      <i class="{{ iconRight }} shrink-0"></i>
+    @end
+  </a>
+@else
+  <button
+    {{ $props
+      .except(['variant', 'size', 'href', 'icon', 'iconRight', 'text', 'type', 'disabled', 'class'])
+      .merge({ class: mergedClass, type: type })
+      .mergeIf(disabled, { disabled: true })
+      .toAttrs() }}
+  >
+    @if(icon)
+      <i class="{{ icon }} shrink-0"></i>
+    @end
+    @if(content)
+      <span>{{{ content }}}</span>
+    @end
+    @if(iconRight)
+      <i class="{{ iconRight }} shrink-0"></i>
+    @end
+  </button>
+@end

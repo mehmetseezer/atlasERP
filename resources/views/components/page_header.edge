@@ -1,0 +1,43 @@
+@let(title = $props.get('title'))
+@let(subtitle = $props.get('subtitle'))
+@let(badge = $props.get('badge'))
+@let(badgeVariant = $props.get('badgeVariant') || 'neutral')
+@let(breadcrumbs = $props.get('breadcrumbs'))
+
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 sm:mb-7">
+  <div class="space-y-1">
+    @if(breadcrumbs && breadcrumbs.length)
+      <nav class="flex items-center gap-1.5 text-xs text-slate-400 font-medium mb-1">
+        @each((crumb, index) in breadcrumbs)
+          @if(index > 0)
+            <i class="ti ti-chevron-right text-[10px] text-slate-300"></i>
+          @end
+          @if(crumb.url)
+            <a href="{{ crumb.url }}" class="hover:text-slate-700 transition-colors">{{ crumb.label }}</a>
+          @else
+            <span class="text-slate-600 font-semibold">{{ crumb.label }}</span>
+          @end
+        @end
+      </nav>
+    @end
+
+    <div class="flex items-center gap-3">
+      <h1 class="text-xl sm:text-2xl font-black tracking-tight text-slate-900">
+        {{ title }}
+      </h1>
+      @if(badge)
+        @!component('atlas::components/badge', { text: badge, variant: badgeVariant })
+      @end
+    </div>
+
+    @if(subtitle)
+      <p class="text-xs sm:text-sm font-medium text-slate-500">{{ subtitle }}</p>
+    @end
+  </div>
+
+  @if($slots.actions)
+    <div class="flex items-center gap-2.5 flex-wrap shrink-0">
+      {{{ await $slots.actions() }}}
+    </div>
+  @end
+</div>

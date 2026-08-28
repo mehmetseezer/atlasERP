@@ -1,12 +1,23 @@
-<div class="flash-container">
+<div class="mb-4">
   @if(flashMessages.has('error'))
-    @alert.root({ variant: 'destructive', autoDismiss: true })
-      @!alert.description({ text: flashMessages.get('error') })
-    @end
+    @!component('atlas::components/alert', {
+      variant: 'danger',
+      message: flashMessages.get('error'),
+      dismissible: true
+    })
   @end
   @if(flashMessages.has('success'))
-    @alert.root({ variant: 'success', autoDismiss: true })
-      @!alert.description({ text: flashMessages.get('success') })
-    @end
+    @!component('atlas::components/alert', {
+      variant: 'success',
+      message: flashMessages.get('success'),
+      dismissible: true
+    })
+  @end
+  @if(flashMessages.has('info'))
+    @!component('atlas::components/alert', {
+      variant: 'info',
+      message: flashMessages.get('info'),
+      dismissible: true
+    })
   @end
 </div>

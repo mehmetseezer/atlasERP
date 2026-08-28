@@ -1,0 +1,40 @@
+@let(label = $props.get('label'))
+@let(id = $props.get('id') || $props.get('name'))
+@let(required = $props.get('required') || false)
+@let(hint = $props.get('hint'))
+@let(error = $props.get('error'))
+@let(customClass = $props.get('class') || '')
+
+<div class="flex flex-col gap-1.5 {{ customClass }}">
+  @if(label)
+    <div class="flex items-center justify-between">
+      @if(id)
+        <label for="{{ id }}" class="text-xs font-bold text-slate-700 select-none">
+          {{ label }}
+          @if(required)
+            <span class="text-rose-500 ml-0.5" title="Zorunlu alan">*</span>
+          @end
+        </label>
+      @else
+        <span class="text-xs font-bold text-slate-700 select-none">
+          {{ label }}
+          @if(required)
+            <span class="text-rose-500 ml-0.5" title="Zorunlu alan">*</span>
+          @end
+        </span>
+      @end
+
+      @if(hint)
+        <span class="text-[11px] text-slate-400 font-medium">{{ hint }}</span>
+      @end
+    </div>
+  @end
+
+  {{{ await $slots.main() }}}
+
+  @if(error)
+    <p class="text-[11.5px] font-semibold text-rose-600 flex items-center gap-1 mt-0.5">
+      <i class="ti ti-alert-circle text-xs"></i> {{ error }}
+    </p>
+  @end
+</div>

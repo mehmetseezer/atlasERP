@@ -1,18 +1,25 @@
 @layout('atlas::components/layout')
 
-<div class="flex items-start justify-between mb-7 gap-4">
-  <div>
-    <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Uygulamalar</h1>
-    <p class="text-sm font-medium text-slate-500 mt-1">Atlas üzerinde yüklü ve kullanılabilir tüm modüller</p>
-  </div>
-</div>
+@component('atlas::components/page_header', {
+  title: 'Uygulamalar & Modüller',
+  subtitle: 'Atlas üzerinde yüklü, aktif ve kullanılabilir tüm kurumsal iş modülleri'
+})
+  @slot('actions')
+    @!component('atlas::components/badge', {
+      text: allAddons.length + ' Modül Mevcut',
+      variant: 'indigo',
+      size: 'md',
+      dot: true
+    })
+  @end
+@end
 
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
   @each(addon in allAddons)
-    <div class="bg-slate-50 border border-slate-200 hover:border-slate-300 hover:bg-white rounded-2xl p-5 flex flex-col justify-between transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+    <div class="interactive-card bg-white border border-slate-200/90 hover:border-slate-300 rounded-2xl p-6 flex flex-col justify-between group">
       <div>
-        <div class="flex items-start justify-between mb-4">
-          <div class="w-12 h-12 rounded-xl bg-white border border-slate-200 text-slate-900 flex items-center justify-center text-2xl shadow-xs">
+        <div class="flex items-start justify-between gap-3 mb-4">
+          <div class="w-12 h-12 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 flex items-center justify-center text-2xl shadow-2xs group-hover:scale-105 group-hover:bg-slate-900 group-hover:text-white transition-all shrink-0">
             @if(addon.manifest.icon && addon.manifest.icon.startsWith('ti '))
               <i class="{{ addon.manifest.icon }}"></i>
             @else
@@ -21,27 +28,36 @@
           </div>
           <div>
             @if(addon.manifest.active)
-              <span class="text-[11px] font-semibold px-2.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full">Yüklü</span>
+              @!component('atlas::components/badge', {
+                text: 'Aktif',
+                variant: 'emerald',
+                dot: true
+              })
             @else
-              <span class="text-[11px] font-semibold px-2.5 py-0.5 bg-slate-100 text-slate-600 rounded-full">Pasif</span>
+              @!component('atlas::components/badge', {
+                text: 'Pasif',
+                variant: 'neutral'
+              })
             @end
           </div>
         </div>
 
-        <h3 class="text-[15px] font-bold text-slate-900 mb-1">
+        <h3 class="text-base font-bold text-slate-900 mb-1.5 group-hover:text-slate-950 transition-colors">
           {{ addon.manifest.name }}
         </h3>
         <p class="text-xs text-slate-500 line-clamp-3 leading-relaxed">
-          {{ addon.manifest.description || 'Açıklama yok' }}
+          {{ addon.manifest.description || 'Bu modül için henüz detaylı bir açıklama tanımlanmamış.' }}
         </p>
       </div>
 
-      <div class="flex items-center justify-between pt-4 mt-5 border-t border-slate-200 text-xs">
-        <span class="font-mono font-medium text-slate-400">v{{ addon.manifest.version }}</span>
+      <div class="flex items-center justify-between pt-4 mt-6 border-t border-slate-100 text-xs">
+        <span class="font-mono font-bold text-slate-400">v{{ addon.manifest.version }}</span>
         @if(addon.manifest.category)
-          <span class="text-[11px] font-semibold px-2.5 py-0.5 bg-slate-200 text-slate-700 rounded-full">
-            {{ addon.manifest.category }}
-          </span>
+          @!component('atlas::components/badge', {
+            text: addon.manifest.category,
+            variant: 'neutral',
+            size: 'sm'
+          })
         @end
       </div>
     </div>
