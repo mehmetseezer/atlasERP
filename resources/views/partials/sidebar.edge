@@ -287,7 +287,7 @@
       <div>
         <div class="flex items-center justify-between">
           <span class="text-[9px] font-bold text-slate-400 uppercase tracking-wider font-mono">POWERED BY</span>
-          <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0 inline-block shadow-[0_0_6px_rgba(16,185,129,0.8)] animate-pulse" title="Sistem Aktif"></span>
+          <span class="w-2 h-2 rounded-full bg-[#50C878] shrink-0 inline-block shadow-[0_0_6px_rgba(80,200,120,0.8)] animate-pulse" title="Sistem Aktif"></span>
         </div>
         <a
           class="text-sm font-black tracking-[0.08em] text-slate-900 flex items-center gap-1 group font-sans transition-colors cursor-pointer focus:outline-none mt-0.5"
@@ -303,16 +303,43 @@
     </template>
 
     <template x-if="$store.ui.isCollapsed">
-      <a
-        href="https://sezkon.com"
-        target="_blank"
-        class="flex flex-col items-center py-1 group cursor-pointer focus:outline-none"
-        title="Powered by SEZKON"
-        aria-label="SEZKON Ana Sayfa"
-      >
-        <span class="text-[10px] font-black text-slate-800 group-hover:text-blue-600 transition-colors">S</span>
-        <span class="w-1.5 h-1.5 rounded-full bg-blue-600 shadow-[0_0_6px_rgba(37,99,235,0.6)] mt-0.5 group-hover:scale-125 transition-transform"></span>
-      </a>
+      <div class="relative flex items-center justify-center w-full py-0.5 group" x-data="{ brandTooltip: false }">
+        <a
+          href="https://sezkon.com"
+          target="_blank"
+          @mouseenter="brandTooltip = true"
+          @mouseleave="brandTooltip = false"
+          class="w-10 h-10 rounded-xl bg-slate-950 text-white flex items-center justify-center shadow-xs border border-slate-800 transition-all duration-200 hover:scale-105 group-hover:bg-slate-900 group-hover:border-slate-700 relative focus:outline-none cursor-pointer"
+          title="SEZKON Enterprise Software"
+          aria-label="SEZKON Ana Sayfa"
+        >
+          <span class="text-xs font-black font-mono tracking-tighter text-white">S</span>
+          <span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#50C878] ring-2 ring-white shadow-[0_0_6px_rgba(80,200,120,0.8)] animate-pulse"></span>
+        </a>
+
+        {{-- Floating Brand Tooltip Card --}}
+        <div
+          x-show="brandTooltip"
+          x-transition:enter="transition ease-out duration-150"
+          x-transition:enter-start="opacity-0 scale-95 translate-x-1"
+          x-transition:enter-end="opacity-100 scale-100 translate-x-0"
+          x-transition:leave="transition ease-in duration-100"
+          x-transition:leave-start="opacity-100 scale-100 translate-x-0"
+          x-transition:leave-end="opacity-0 scale-95 translate-x-1"
+          class="fixed left-[78px] bottom-3 pl-2 z-50 pointer-events-none"
+          style="display: none;"
+        >
+          <div class="bg-slate-950 text-white rounded-xl py-2 px-3 shadow-xl border border-slate-800 flex items-center gap-2.5 whitespace-nowrap">
+            <div class="w-6 h-6 rounded-lg bg-slate-800 text-white flex items-center justify-center text-[10px] font-black font-mono">
+              S
+            </div>
+            <div>
+              <p class="text-xs font-bold text-white tracking-wide">SEZKON</p>
+              <p class="text-[10px] text-slate-400 font-mono">Enterprise Software • v1.0</p>
+            </div>
+          </div>
+        </div>
+      </div>
     </template>
   </footer>
 </aside>
