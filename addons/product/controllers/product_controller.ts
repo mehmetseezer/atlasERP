@@ -1,63 +1,54 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import ProductTemplate from '../models/product_template.ts'
 import ProductCategory from '../models/product_category.ts'
-import StockMove from '../../stock/models/stock_move.ts'
+import stockService from '../../stock/services/stock_service.ts'
 
 export default class ProductController {
   /**
-   * Ürün listesi
+   * 📋 Ürün Listesi
    */
   async index({ view, request }: HttpContext) {
-    const q = request.input('q', '').trim()
+    // 1. Parametreler & Filtreler
+    const searchQuery = request.input('q', '').trim()
 
+    // 2. Sorgu Oluşturma
     let query = ProductTemplate.query().preload('category').orderBy('id', 'desc')
 
-    if (q) {
+    if (searchQuery) {
       query = query.where((builder) => {
         builder
-          .whereILike('name', `%${q}%`)
-          .orWhereILike('internal_ref', `%${q}%`)
-          .orWhereILike('barcode', `%${q}%`)
+          .whereILike('name', `%${searchQuery}%`)
+          .orWhereILike('internal_ref', `%${searchQuery}%`)
+          .orWhereILike('barcode', `%${searchQuery}%`)
       })
     }
 
-    const rawProducts = await query
+    // 3. Eşzamanlı Veri Çekme (Ürünler & Stok Servisi)
+    const [rawProducts, stockMap] = await Promise.all([
+      query,
+      stockService.getStockOnHandMap(),
+    ])
 
-    // Calculate stock for each product from StockMoves (incoming - outgoing)
-    const stockMoves = await StockMove.query().where('status', 'done')
-    const stockMap = new Map<number, number>()
+    // 4. View Verisi Formatlama
+    const products = rawProducts.map((p) => ({
+      id: p.id,
+      name: p.name,
+      category: p.category ? p.category.name : 'Genel',
+      categoryId: p.categoryId,
+      price: p.price,
+      cost: p.cost,
+      stock: stockMap.get(p.id) || 0,
+      status: p.status,
+      internalRef: p.internalRef,
+      barcode: p.barcode,
+    }))
 
-    for (const move of stockMoves) {
-      const current = stockMap.get(move.productId) || 0
-      // Location 1 = Main Warehouse, Location 2 = Customer / Output
-      if (move.destinationLocationId === 1) {
-        stockMap.set(move.productId, current + move.quantity)
-      } else if (move.sourceLocationId === 1) {
-        stockMap.set(move.productId, current - move.quantity)
-      }
-    }
-
-    const products = rawProducts.map((p) => {
-      const calculatedStock = stockMap.get(p.id)
-      return {
-        id: p.id,
-        name: p.name,
-        category: p.category ? p.category.name : 'Genel',
-        categoryId: p.categoryId,
-        price: p.price,
-        cost: p.cost,
-        stock: calculatedStock !== undefined ? calculatedStock : 0,
-        status: p.status,
-        internalRef: p.internalRef,
-        barcode: p.barcode,
-      }
-    })
-
-    return view.render('product::list', { products, searchQuery: q })
+    // 5. View Render
+    return view.render('product::list', { products, searchQuery })
   }
 
   /**
-   * Yeni ürün formu
+   * ➕ Yeni Ürün Formu
    */
   async create({ view }: HttpContext) {
     const categories = await ProductCategory.query().orderBy('name', 'asc')
@@ -65,9 +56,10 @@ export default class ProductController {
   }
 
   /**
-   * Yeni ürün kaydet
+   * 💾 Yeni Ürün Kaydet
    */
   async store({ request, response, session }: HttpContext) {
+    // 1. Input Alma & Doğrulama
     const data = request.only([
       'name',
       'category_id',
@@ -80,13 +72,15 @@ export default class ProductController {
       'initial_stock',
     ])
 
-    if (!data.name || data.name.trim() === '') {
+    const name = data.name ? data.name.trim() : ''
+    if (!name) {
       session.flash('error', 'Ürün adı zorunludur.')
       return response.redirect().back()
     }
 
+    // 2. Ürün Kaydı Oluşturma
     const product = await ProductTemplate.create({
-      name: data.name.trim(),
+      name,
       categoryId: data.category_id ? Number(data.category_id) : null,
       price: Number(data.price) || 0,
       cost: Number(data.cost) || 0,
@@ -96,56 +90,59 @@ export default class ProductController {
       status: (data.status as any) || 'active',
     })
 
-    // If initial stock was provided, create an incoming stock move into Main Warehouse
+    // 3. Başlangıç Stoğu Varsa Stok Hareketi Tetikleme
     const initialQty = Number(data.initial_stock)
     if (initialQty > 0) {
-      await StockMove.create({
+      await stockService.recordMove({
         reference: `INIT-${product.id}`,
         productId: product.id,
         productName: product.name,
-        sourceLocationId: 2, // External supplier / adjustment
-        destinationLocationId: 1, // Main Warehouse
+        sourceLocationId: 2, // Harici tedarikçi / Sayım
+        destinationLocationId: 1, // Ana Depo
         quantity: initialQty,
         status: 'done',
       })
     }
 
-    session.flash('success', `${product.name} başarıyla ürün kataloğuna eklendi.`)
+    session.flash('success', `"${product.name}" başarıyla ürün kataloğuna eklendi.`)
     return response.redirect('/product')
   }
 
   /**
-   * Ürün detayı ve düzenleme
+   * 🔍 Ürün Detayı ve Düzenleme
    */
   async show({ view, params, response, session }: HttpContext) {
-    const product = await ProductTemplate.query().where('id', params.id).preload('category').first()
+    const [product, categories] = await Promise.all([
+      ProductTemplate.query().where('id', params.id).preload('category').first(),
+      ProductCategory.query().orderBy('name', 'asc'),
+    ])
 
     if (!product) {
       session.flash('error', 'Ürün bulunamadı.')
       return response.redirect('/product')
     }
 
-    const categories = await ProductCategory.query().orderBy('name', 'asc')
+    const formattedProduct = {
+      id: product.id,
+      name: product.name,
+      categoryId: product.categoryId,
+      category: product.category ? product.category.name : '',
+      price: product.price,
+      cost: product.cost,
+      internalRef: product.internalRef,
+      barcode: product.barcode,
+      description: product.description,
+      status: product.status,
+    }
 
     return view.render('product::form', {
-      product: {
-        id: product.id,
-        name: product.name,
-        categoryId: product.categoryId,
-        category: product.category ? product.category.name : '',
-        price: product.price,
-        cost: product.cost,
-        internalRef: product.internalRef,
-        barcode: product.barcode,
-        description: product.description,
-        status: product.status,
-      },
+      product: formattedProduct,
       categories,
     })
   }
 
   /**
-   * Ürün güncelle
+   * ✏️ Ürün Güncelle
    */
   async update({ request, params, response, session }: HttpContext) {
     const product = await ProductTemplate.find(params.id)
@@ -166,13 +163,14 @@ export default class ProductController {
       'status',
     ])
 
-    if (!data.name || data.name.trim() === '') {
+    const name = data.name ? data.name.trim() : ''
+    if (!name) {
       session.flash('error', 'Ürün adı zorunludur.')
       return response.redirect().back()
     }
 
     product.merge({
-      name: data.name.trim(),
+      name,
       categoryId: data.category_id ? Number(data.category_id) : null,
       price: Number(data.price) || 0,
       cost: Number(data.cost) || 0,
@@ -184,12 +182,12 @@ export default class ProductController {
 
     await product.save()
 
-    session.flash('success', `${product.name} bilgileri güncellendi.`)
+    session.flash('success', `"${product.name}" bilgileri güncellendi.`)
     return response.redirect('/product')
   }
 
   /**
-   * Ürün sil
+   * 🗑️ Ürün Sil
    */
   async destroy({ params, response, session }: HttpContext) {
     const product = await ProductTemplate.find(params.id)
@@ -197,7 +195,7 @@ export default class ProductController {
     if (product) {
       const name = product.name
       await product.delete()
-      session.flash('success', `${name} katalogdan silindi.`)
+      session.flash('success', `"${name}" katalogdan silindi.`)
     } else {
       session.flash('error', 'Silinecek ürün bulunamadı.')
     }
