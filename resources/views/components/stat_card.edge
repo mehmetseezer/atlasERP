@@ -7,50 +7,48 @@
 @let(href = $props.get('href'))
 @let(accent = $props.get('accent') || 'slate')
 
-@let(accentIcons = {
-  slate: 'text-slate-900 bg-slate-100 border-slate-200',
-  indigo: 'text-indigo-600 bg-indigo-50 border-indigo-100',
-  emerald: 'text-emerald-600 bg-emerald-50 border-emerald-100',
-  amber: 'text-amber-600 bg-amber-50 border-amber-100',
-  rose: 'text-rose-600 bg-rose-50 border-rose-100',
-  sky: 'text-sky-600 bg-sky-50 border-sky-100'
-}[accent] || 'text-slate-900 bg-slate-100 border-slate-200')
-
-<div class="group bg-white border border-slate-200/90 hover:border-slate-300 rounded-2xl p-5 transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 relative overflow-hidden flex flex-col justify-between">
+<div class="bg-slate-50 border border-slate-200/90 hover:border-slate-300 hover:bg-white rounded-2xl p-5 flex items-center gap-4 transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 group relative">
   @if(href)
     <a href="{{ href }}" class="absolute inset-0 z-10" aria-label="{{ title }}"></a>
   @end
 
-  <div class="flex items-center justify-between gap-3 mb-3">
-    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">{{ title }}</span>
-    <div class="w-10 h-10 rounded-xl border flex items-center justify-center text-lg transition-transform duration-200 group-hover:scale-105 shadow-2xs {{ accentIcons }}">
-      <i class="{{ icon }}"></i>
-    </div>
+  {{-- Left Big Icon Box --}}
+  <div class="w-13 h-13 rounded-xl bg-white border border-slate-200 text-slate-900 flex items-center justify-center text-2xl shadow-xs group-hover:scale-105 group-hover:bg-slate-900 group-hover:text-white transition-all shrink-0">
+    <i class="{{ icon }}"></i>
   </div>
 
-  <div class="flex items-baseline justify-between gap-2">
-    <span class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 font-mono">{{ value }}</span>
-    
-    @if(trend)
-      <div class="flex items-center gap-1">
+  {{-- Right Value & Title Column --}}
+  <div class="flex flex-col flex-1 min-w-0">
+    <div class="flex items-center justify-between gap-2">
+      <span class="text-2xl font-black tracking-tight text-slate-900 font-mono tabular-nums leading-tight truncate">
+        {{ value }}
+      </span>
+
+      @if(trend)
         @if(trendType === 'up')
-          <span class="inline-flex items-center gap-0.5 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-full font-mono">
-            <i class="ti ti-trending-up text-xs"></i> {{ trend }}
+          <span class="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-full font-mono shrink-0">
+            <i class="ti ti-trending-up text-[11px]"></i> {{ trend }}
           </span>
         @elseif(trendType === 'down')
-          <span class="inline-flex items-center gap-0.5 text-[11px] font-bold text-rose-700 bg-rose-50 border border-rose-200/80 px-2 py-0.5 rounded-full font-mono">
-            <i class="ti ti-trending-down text-xs"></i> {{ trend }}
+          <span class="inline-flex items-center gap-0.5 text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200/80 px-2 py-0.5 rounded-full font-mono shrink-0">
+            <i class="ti ti-trending-down text-[11px]"></i> {{ trend }}
           </span>
         @else
-          <span class="inline-flex items-center text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full font-mono">
+          <span class="inline-flex items-center text-[10px] font-bold text-slate-600 bg-white border border-slate-200 px-2 py-0.5 rounded-full font-mono shrink-0">
             {{ trend }}
           </span>
         @end
-      </div>
+      @end
+    </div>
+
+    <span class="text-xs font-semibold text-slate-500 mt-0.5 truncate">
+      {{ title }}
+    </span>
+
+    @if(trendLabel)
+      <span class="text-[10px] text-slate-400 mt-0.5 truncate font-medium">
+        {{ trendLabel }}
+      </span>
     @end
   </div>
-
-  @if(trendLabel)
-    <p class="text-[11px] font-medium text-slate-400 mt-2">{{ trendLabel }}</p>
-  @end
 </div>

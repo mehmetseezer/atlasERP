@@ -6,31 +6,31 @@
 
 <div class="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
   @if($slots.toolbar)
-    <div class="p-4 border-b border-slate-100 bg-slate-50/75 flex items-center justify-between gap-3 flex-wrap">
+    <div class="p-3.5 sm:p-4 border-b border-slate-100 bg-slate-50/60 flex items-center justify-between gap-3 flex-wrap">
       {{{ await $slots.toolbar() }}}
     </div>
   @elseif(search || hasFilters || hasExport)
     <div class="p-3.5 sm:p-4 border-b border-slate-100 bg-slate-50/60 flex items-center justify-between gap-3 flex-wrap">
       @if(search)
-        <div class="flex items-center gap-2.5 px-3 py-1.5 bg-white border border-slate-300/80 rounded-xl text-slate-400 text-xs focus-within:border-slate-900 focus-within:ring-2 focus-within:ring-slate-900/5 transition-all w-full sm:w-72 shadow-2xs">
+        <div class="flex items-center gap-2.5 px-3.5 py-2 bg-white border border-slate-300/90 focus-within:border-slate-900 focus-within:ring-2 focus-within:ring-slate-900/5 rounded-xl text-slate-400 text-xs transition-all w-full sm:w-80 shadow-2xs">
           <i class="ti ti-search text-sm text-slate-400 shrink-0"></i>
           <input
             type="text"
             placeholder="{{ searchPlaceholder }}"
             value="{{ searchValue }}"
-            class="w-full bg-transparent border-none outline-none text-slate-900 placeholder:text-slate-400 text-xs"
+            class="w-full bg-transparent border-none outline-none text-slate-900 placeholder:text-slate-400 text-xs font-medium"
           />
         </div>
       @end
 
       <div class="flex items-center gap-2 ml-auto">
         @if(hasFilters)
-          <button type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-300/80 text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs">
+          <button type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300/80 text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs hover:border-slate-400">
             <i class="ti ti-filter text-xs"></i> Filtrele
           </button>
         @end
         @if(hasExport)
-          <button type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-300/80 text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs">
+          <button type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300/80 text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs hover:border-slate-400">
             <i class="ti ti-download text-xs"></i> Dışa Aktar
           </button>
         @end
@@ -42,7 +42,7 @@
     <table class="w-full text-left border-collapse">
       @if($slots.header)
         <thead>
-          <tr class="bg-slate-50/75 border-b border-slate-200/90">
+          <tr class="bg-slate-50/80 border-b border-slate-200/90 select-none">
             {{{ await $slots.header() }}}
           </tr>
         </thead>
@@ -54,7 +54,7 @@
   </div>
 
   @if($slots.footer)
-    <div class="px-5 py-3.5 bg-slate-50/75 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 font-medium">
+    <div class="px-5 py-3.5 bg-slate-50/60 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 font-medium">
       {{{ await $slots.footer() }}}
     </div>
   @end

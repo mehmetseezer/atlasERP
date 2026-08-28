@@ -5,31 +5,32 @@
 @let(slotContent = await $slots.main())
 @let(content = slotContent ? slotContent.trim() : ($props.get('text') || ''))
 
-@let(baseStyles = 'inline-flex items-center gap-1.5 font-semibold rounded-full select-none')
+@let(baseStyles = 'inline-flex items-center gap-1.5 font-bold tracking-tight rounded-full select-none')
 
 @let(sizeStyles = {
+  xs: 'text-[10px] px-2 py-0.5',
   sm: 'text-[11px] px-2.5 py-0.5',
   md: 'text-xs px-3 py-1'
 }[size] || 'text-[11px] px-2.5 py-0.5')
 
 @let(variantStyles = {
   neutral: 'bg-slate-100 text-slate-700 border border-slate-200/80',
-  slate: 'bg-slate-900 text-white shadow-2xs',
-  indigo: 'bg-indigo-50 text-indigo-700 border border-indigo-200/80',
-  emerald: 'bg-emerald-50 text-emerald-700 border border-emerald-200/80',
-  amber: 'bg-amber-50 text-amber-700 border border-amber-200/80',
-  rose: 'bg-rose-50 text-rose-700 border border-rose-200/80',
-  sky: 'bg-sky-50 text-sky-700 border border-sky-200/80',
-  purple: 'bg-purple-50 text-purple-700 border border-purple-200/80'
+  slate: 'bg-slate-900 text-white border border-slate-800 shadow-2xs',
+  indigo: 'bg-indigo-50 text-indigo-700 border border-indigo-200/80 ring-1 ring-indigo-500/10',
+  emerald: 'bg-emerald-50 text-emerald-700 border border-emerald-200/80 ring-1 ring-emerald-500/10',
+  amber: 'bg-amber-50 text-amber-700 border border-amber-200/80 ring-1 ring-amber-500/10',
+  rose: 'bg-rose-50 text-rose-700 border border-rose-200/80 ring-1 ring-rose-500/10',
+  sky: 'bg-sky-50 text-sky-700 border border-sky-200/80 ring-1 ring-sky-500/10',
+  purple: 'bg-purple-50 text-purple-700 border border-purple-200/80 ring-1 ring-purple-500/10'
 }[variant] || 'bg-slate-100 text-slate-700 border border-slate-200')
 
 @let(dotStyles = {
   neutral: 'bg-slate-400',
   slate: 'bg-emerald-400',
   indigo: 'bg-indigo-500',
-  emerald: 'bg-emerald-500',
-  amber: 'bg-amber-500',
-  rose: 'bg-rose-500',
+  emerald: 'bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.5)]',
+  amber: 'bg-amber-500 shadow-[0_0_6px_rgba(245,158,11,0.5)]',
+  rose: 'bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.5)]',
   sky: 'bg-sky-500',
   purple: 'bg-purple-500'
 }[variant] || 'bg-slate-400')

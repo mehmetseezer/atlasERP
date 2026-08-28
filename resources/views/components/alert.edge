@@ -4,11 +4,11 @@
 @let(message = slotContent ? slotContent.trim() : ($props.get('message') || ''))
 
 @let(variantStyles = {
-  info: 'bg-indigo-50/80 border-indigo-200/80 text-indigo-900',
-  success: 'bg-emerald-50/80 border-emerald-200/80 text-emerald-900',
-  warning: 'bg-amber-50/80 border-amber-200/80 text-amber-900',
-  danger: 'bg-rose-50/80 border-rose-200/80 text-rose-900'
-}[variant] || 'bg-indigo-50 border-indigo-200 text-indigo-900')
+  info: 'bg-indigo-50/70 border-indigo-200/80 text-indigo-950',
+  success: 'bg-emerald-50/70 border-emerald-200/80 text-emerald-950',
+  warning: 'bg-amber-50/70 border-amber-200/80 text-amber-950',
+  danger: 'bg-rose-50/70 border-rose-200/80 text-rose-950'
+}[variant] || 'bg-indigo-50/70 border-indigo-200/80 text-indigo-950')
 
 @let(iconDefault = {
   info: 'ti ti-info-circle text-indigo-600',
@@ -25,26 +25,26 @@
   x-transition:leave="transition ease-in duration-150"
   x-transition:leave-start="opacity-100 scale-100"
   x-transition:leave-end="opacity-0 scale-95"
-  class="flex items-start gap-3 p-4 rounded-2xl border mb-4 text-xs sm:text-[13px] leading-relaxed shadow-2xs {{ variantStyles }}"
+  class="flex items-start gap-3.5 p-4 rounded-2xl border mb-4 text-xs sm:text-[13px] leading-relaxed shadow-2xs {{ variantStyles }}"
   role="alert"
 >
-  <div class="shrink-0 text-base mt-0.5">
+  <div class="shrink-0 text-lg mt-0.5">
     <i class="{{ icon }}"></i>
   </div>
-  <div class="flex-1">
+  <div class="flex-1 min-w-0">
     @if(title)
-      <h4 class="font-bold text-slate-900 mb-0.5 text-[13px]">{{ title }}</h4>
+      <h4 class="font-bold text-slate-900 mb-0.5 text-xs sm:text-[13px]">{{ title }}</h4>
     @end
-    <div>{{{ message }}}</div>
+    <div class="font-medium opacity-90">{{{ message }}}</div>
   </div>
   @if($props.get('dismissible'))
     <button
       type="button"
       @click="show = false"
-      class="text-slate-400 hover:text-slate-700 transition-colors p-1 rounded-lg cursor-pointer"
+      class="text-slate-400 hover:text-slate-700 hover:bg-black/5 transition-colors p-1 rounded-lg cursor-pointer shrink-0"
       aria-label="Kapat"
     >
-      <i class="ti ti-x text-sm"></i>
+      <i class="ti ti-x text-xs"></i>
     </button>
   @end
 </div>
