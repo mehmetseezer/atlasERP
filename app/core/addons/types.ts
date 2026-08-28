@@ -88,6 +88,9 @@ export interface AddonDescriptor {
 export interface AddonContext {
   /** The addon's descriptor (manifest + path) */
   addon: AddonDescriptor
+
+  /** Modüle ait migrasyonları isteğe bağlı olarak çalıştırmak için SDK fonksiyonu */
+  runMigrations?(): Promise<string[]>
 }
 
 /**

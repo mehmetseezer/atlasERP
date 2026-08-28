@@ -15,8 +15,17 @@ export default {
     console.log(`[atlas:${addon.manifest.slug}] ✓ Stock module booted`)
   },
 
-  async activate({ addon }: AddonContext) {
-    console.log(`[atlas:${addon.manifest.slug}] 🚀 Stok & Depo modülü aktif edildi! Varsayılan lokasyonlar hazırlanıyor...`)
+  async activate({ addon, runMigrations }: AddonContext) {
+    console.log(`[atlas:${addon.manifest.slug}] 🚀 Stok & Depo modülü aktif edildi!`)
+
+    // Geliştirici isteğe bağlı olarak migrasyonları tetikler
+    if (runMigrations) {
+      const migrations = await runMigrations()
+      if (migrations.length > 0) {
+        console.log(`[atlas:${addon.manifest.slug}] ✓ ${migrations.length} migrasyon uygulandı.`)
+      }
+    }
+
     try {
       await StockLocation.firstOrCreate(
         { id: 1 },

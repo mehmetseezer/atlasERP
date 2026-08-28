@@ -55,10 +55,14 @@ export class AddonLoader {
   /**
    * Call `activate()` hook when an addon is enabled.
    */
-  async activate(descriptor: AddonDescriptor): Promise<void> {
+  async activate(descriptor: AddonDescriptor, runMigrations?: () => Promise<string[]>): Promise<void> {
     const lifecycle = await this.importEntryPoint(descriptor)
     if (lifecycle.activate) {
-      await lifecycle.activate(this.createContext(descriptor))
+      const ctx = this.createContext(descriptor)
+      if (runMigrations) {
+        ctx.runMigrations = runMigrations
+      }
+      await lifecycle.activate(ctx)
     }
   }
 

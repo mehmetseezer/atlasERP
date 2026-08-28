@@ -153,10 +153,9 @@ export class AddonManager {
 
   /**
    * Activate an addon:
-   * 1. Run migrations
-   * 2. Call activate() lifecycle hook on addon.ts
-   * 3. Update manifest.json on disk to active: true
-   * 4. Emit event
+   * 1. Call activate(ctx) lifecycle hook on addon.ts (provides ctx.runMigrations helper)
+   * 2. Update manifest.json on disk to active: true
+   * 3. Emit event
    */
   async activateAddon(slug: string): Promise<{ success: boolean; message: string; migrations: string[] }> {
     const descriptor = this.allDescriptors.find((d) => d.manifest.slug === slug)
@@ -165,24 +164,27 @@ export class AddonManager {
     }
 
     try {
-      // 1. Run migrations automatically
-      const migrations = await this.runMigrationsForAddon(descriptor)
+      let appliedMigrations: string[] = []
 
-      // 2. Run addon lifecycle activate hook
-      await this.loader.activate(descriptor)
+      // 1. Run addon lifecycle activate hook, passing runMigrations helper
+      await this.loader.activate(descriptor, async () => {
+        const migs = await this.runMigrationsForAddon(descriptor)
+        appliedMigrations = migs
+        return migs
+      })
 
-      // 3. Update manifest.json on disk
+      // 2. Update manifest.json on disk
       descriptor.manifest.active = true
       const manifestPath = path.join(descriptor.path, 'manifest.json')
       await fs.writeFile(manifestPath, JSON.stringify(descriptor.manifest, null, 2), 'utf-8')
 
-      // 4. Emit event
+      // 3. Emit event
       await this.events.emit('addon:activated', descriptor)
 
       return {
         success: true,
-        message: `${descriptor.manifest.name} modülü başarıyla aktif edildi.${migrations.length > 0 ? ` (${migrations.length} migrasyon uygulandı)` : ''}`,
-        migrations,
+        message: `${descriptor.manifest.name} modülü başarıyla aktif edildi.${appliedMigrations.length > 0 ? ` (${appliedMigrations.length} migrasyon uygulandı)` : ''}`,
+        migrations: appliedMigrations,
       }
     } catch (error: any) {
       console.error(`[atlas:${slug}] Aktifleştirme hatası:`, error)
