@@ -73,6 +73,95 @@ export class ContactSchema extends BaseModel {
   declare website: string | null
 }
 
+export class InvoiceLineSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'invoiceId', 'productId', 'productName', 'qty', 'subtotal', 'taxAmount', 'taxRate', 'unitPrice', 'updatedAt'] as const
+  $columns = InvoiceLineSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare invoiceId: number
+  @column()
+  declare productId: number
+  @column()
+  declare productName: string
+  @column()
+  declare qty: number
+  @column()
+  declare subtotal: number
+  @column()
+  declare taxAmount: number
+  @column()
+  declare taxRate: number
+  @column()
+  declare unitPrice: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class InvoicePaymentSchema extends BaseModel {
+  static $columns = ['amount', 'createdAt', 'id', 'invoiceId', 'notes', 'paymentDate', 'paymentMethod', 'reference', 'updatedAt'] as const
+  $columns = InvoicePaymentSchema.$columns
+  @column()
+  declare amount: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare invoiceId: number
+  @column()
+  declare notes: string | null
+  @column()
+  declare paymentDate: string
+  @column()
+  declare paymentMethod: string
+  @column()
+  declare reference: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class InvoiceSchema extends BaseModel {
+  static $columns = ['amountPaid', 'amountResidual', 'contactId', 'createdAt', 'dueDate', 'id', 'invoiceDate', 'notes', 'paymentState', 'ref', 'sourceDocument', 'status', 'taxAmount', 'totalAmount', 'type', 'untaxedAmount', 'updatedAt'] as const
+  $columns = InvoiceSchema.$columns
+  @column()
+  declare amountPaid: number
+  @column()
+  declare amountResidual: number
+  @column()
+  declare contactId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare dueDate: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare invoiceDate: string
+  @column()
+  declare notes: string | null
+  @column()
+  declare paymentState: string
+  @column()
+  declare ref: string
+  @column()
+  declare sourceDocument: string | null
+  @column()
+  declare status: string
+  @column()
+  declare taxAmount: number
+  @column()
+  declare totalAmount: number
+  @column()
+  declare type: string
+  @column()
+  declare untaxedAmount: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class ProductCategorySchema extends BaseModel {
   static $columns = ['createdAt', 'id', 'name', 'parentId', 'sequence', 'updatedAt'] as const
   $columns = ProductCategorySchema.$columns
@@ -91,10 +180,14 @@ export class ProductCategorySchema extends BaseModel {
 }
 
 export class ProductTemplateSchema extends BaseModel {
-  static $columns = ['barcode', 'categoryId', 'cost', 'createdAt', 'description', 'id', 'internalRef', 'name', 'price', 'status', 'updatedAt'] as const
+  static $columns = ['barcode', 'canBePurchased', 'canBeSold', 'categoryId', 'cost', 'createdAt', 'description', 'id', 'internalRef', 'name', 'price', 'status', 'type', 'updatedAt'] as const
   $columns = ProductTemplateSchema.$columns
   @column()
   declare barcode: string | null
+  @column()
+  declare canBePurchased: number | null
+  @column()
+  declare canBeSold: number | null
   @column()
   declare categoryId: number | null
   @column()
@@ -113,6 +206,8 @@ export class ProductTemplateSchema extends BaseModel {
   declare price: number | null
   @column()
   declare status: string
+  @column()
+  declare type: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
 }

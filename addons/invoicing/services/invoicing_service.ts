@@ -1,0 +1,340 @@
+import Invoice from '../models/invoice.ts'
+import InvoiceLine from '../models/invoice_line.ts'
+import InvoicePayment from '../models/invoice_payment.ts'
+import SalesOrder from '../../sales/models/sales_order.ts'
+import PurchaseOrder from '../../purchase/models/purchase_order.ts'
+import audit from '../../../app/core/audit/audit_service.ts'
+import db from '@adonisjs/lucid/services/db'
+
+export interface InvoicingKPIs {
+  totalReceivables: number // Müşterilerden Toplam Alacak
+  totalPayables: number    // Tedarikçilere Toplam Borç
+  totalPaid: number        // Bu Dönem Tahsil Edilen/Ödenen
+  openInvoicesCount: number
+}
+
+export class InvoicingService {
+  /**
+   * 🔢 Otomatik Seri Numarası Üretimi (INV-2026-0001 veya BILL-2026-0001)
+   */
+  async generateInvoiceReference(type: 'out_invoice' | 'in_invoice'): Promise<string> {
+    const prefix = type === 'out_invoice' ? 'INV' : 'BILL'
+    const currentYear = new Date().getFullYear()
+
+    const lastInvoice = await Invoice.query()
+      .where('type', type)
+      .whereILike('ref', `${prefix}-${currentYear}-%`)
+      .orderBy('id', 'desc')
+      .first()
+
+    let nextNumber = 1
+    if (lastInvoice) {
+      const parts = lastInvoice.ref.split('-')
+      if (parts.length === 3) {
+        const lastNum = parseInt(parts[2], 10)
+        if (!isNaN(lastNum)) {
+          nextNumber = lastNum + 1
+        }
+      }
+    }
+
+    return `${prefix}-${currentYear}-${String(nextNumber).padStart(4, '0')}`
+  }
+
+  /**
+   * 📊 Finansal Gösterge Paneli İstatistikleri
+   */
+  async calculateStats(): Promise<InvoicingKPIs> {
+    const [invoices, payments] = await Promise.all([
+      Invoice.query().where('status', '!=', 'cancelled'),
+      InvoicePayment.all(),
+    ])
+
+    let totalReceivables = 0
+    let totalPayables = 0
+    let openInvoicesCount = 0
+
+    for (const inv of invoices) {
+      if (inv.paymentState !== 'paid') {
+        openInvoicesCount++
+        if (inv.type === 'out_invoice') {
+          totalReceivables += Number(inv.amountResidual) || 0
+        } else {
+          totalPayables += Number(inv.amountResidual) || 0
+        }
+      }
+    }
+
+    const totalPaid = payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0)
+
+    return {
+      totalReceivables,
+      totalPayables,
+      totalPaid,
+      openInvoicesCount,
+    }
+  }
+
+  /**
+   * 🧾 Satış Siparişinden Tek Tıkla Müşteri Faturası Oluşturma
+   */
+  async createFromSalesOrder(salesOrderId: number): Promise<Invoice> {
+    const order = await SalesOrder.query()
+      .where('id', salesOrderId)
+      .preload('lines')
+      .preload('customer')
+      .first()
+
+    if (!order) {
+      throw new Error('Satış siparişi bulunamadı.')
+    }
+
+    // Bu siparişe ait daha önce oluşturulmuş fatura var mı kontrol et
+    const existing = await Invoice.query()
+      .where('source_document', order.ref)
+      .where('status', '!=', 'cancelled')
+      .first()
+
+    if (existing) {
+      return existing
+    }
+
+    const ref = await this.generateInvoiceReference('out_invoice')
+    const today = new Date().toISOString().split('T')[0]
+
+    let invoice: Invoice = new Invoice()
+    await db.transaction(async (trx) => {
+      let untaxedAmount = 0
+      let taxAmount = 0
+
+      // Kalemleri hesapla
+      const linesData: any[] = []
+      for (const line of order.lines) {
+        const lineUntaxed = Number(line.subtotal) || (line.qty * line.unitPrice)
+        const lineTax = lineUntaxed * 0.20 // Standart %20 KDV
+        untaxedAmount += lineUntaxed
+        taxAmount += lineTax
+
+        linesData.push({
+          productId: line.productId,
+          productName: line.productName,
+          qty: line.qty,
+          unitPrice: line.unitPrice,
+          taxRate: 20,
+          taxAmount: lineTax,
+          subtotal: lineUntaxed + lineTax,
+        })
+      }
+
+      const totalAmount = untaxedAmount + taxAmount
+
+      invoice = new Invoice()
+      invoice.useTransaction(trx)
+      invoice.ref = ref
+      invoice.type = 'out_invoice'
+      invoice.contactId = order.contactId
+      invoice.invoiceDate = today
+      invoice.dueDate = today
+      invoice.status = 'posted' // Onaylı fatura
+      invoice.paymentState = 'not_paid'
+      invoice.sourceDocument = order.ref
+      invoice.untaxedAmount = untaxedAmount
+      invoice.taxAmount = taxAmount
+      invoice.totalAmount = totalAmount
+      invoice.amountPaid = 0
+      invoice.amountResidual = totalAmount
+      invoice.notes = `"${order.ref}" referanslı satış siparişinden otomatik oluşturuldu.`
+      await invoice.save()
+
+      for (const ld of linesData) {
+        const invLine = new InvoiceLine()
+        invLine.useTransaction(trx)
+        invLine.invoiceId = invoice.id
+        invLine.productId = ld.productId
+        invLine.productName = ld.productName
+        invLine.qty = ld.qty
+        invLine.unitPrice = ld.unitPrice
+        invLine.taxRate = ld.taxRate
+        invLine.taxAmount = ld.taxAmount
+        invLine.subtotal = ld.subtotal
+        await invLine.save()
+      }
+    })
+
+    await audit.log({
+      module: 'invoicing',
+      action: 'Müşteri Faturası Kesildi',
+      summary: `"${ref}" numaralı müşteri faturası oluşturuldu (${order.ref}).`,
+      details: `Toplam: ₺${invoice.totalAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} (KDV: ₺${invoice.taxAmount.toLocaleString('tr-TR')})`,
+      entityType: 'invoice',
+      entityId: invoice.id,
+    })
+
+    return invoice
+  }
+
+  /**
+   * 🧾 Satın Alma Siparişinden Tek Tıkla Tedarikçi Faturası Oluşturma
+   */
+  async createFromPurchaseOrder(purchaseOrderId: number): Promise<Invoice> {
+    const pOrder = await PurchaseOrder.query()
+      .where('id', purchaseOrderId)
+      .preload('lines')
+      .preload('supplier')
+      .first()
+
+    if (!pOrder) {
+      throw new Error('Satın alma siparişi bulunamadı.')
+    }
+
+    const existing = await Invoice.query()
+      .where('source_document', pOrder.ref)
+      .where('status', '!=', 'cancelled')
+      .first()
+
+    if (existing) {
+      return existing
+    }
+
+    const ref = await this.generateInvoiceReference('in_invoice')
+    const today = new Date().toISOString().split('T')[0]
+
+    let invoice: Invoice = new Invoice()
+    await db.transaction(async (trx) => {
+      let untaxedAmount = 0
+      let taxAmount = 0
+
+      const linesData: any[] = []
+      for (const line of pOrder.lines) {
+        const lineUntaxed = Number(line.subtotal) || (line.qty * line.unitPrice)
+        const lineTax = lineUntaxed * 0.20
+        untaxedAmount += lineUntaxed
+        taxAmount += lineTax
+
+        linesData.push({
+          productId: line.productId,
+          productName: line.productName,
+          qty: line.qty,
+          unitPrice: line.unitPrice,
+          taxRate: 20,
+          taxAmount: lineTax,
+          subtotal: lineUntaxed + lineTax,
+        })
+      }
+
+      const totalAmount = untaxedAmount + taxAmount
+
+      invoice = new Invoice()
+      invoice.useTransaction(trx)
+      invoice.ref = ref
+      invoice.type = 'in_invoice'
+      invoice.contactId = pOrder.supplierId
+      invoice.invoiceDate = today
+      invoice.dueDate = today
+      invoice.status = 'posted'
+      invoice.paymentState = 'not_paid'
+      invoice.sourceDocument = pOrder.ref
+      invoice.untaxedAmount = untaxedAmount
+      invoice.taxAmount = taxAmount
+      invoice.totalAmount = totalAmount
+      invoice.amountPaid = 0
+      invoice.amountResidual = totalAmount
+      invoice.notes = `"${pOrder.ref}" referanslı satın alma siparişinden otomatik oluşturuldu.`
+      await invoice.save()
+
+      for (const ld of linesData) {
+        const invLine = new InvoiceLine()
+        invLine.useTransaction(trx)
+        invLine.invoiceId = invoice.id
+        invLine.productId = ld.productId
+        invLine.productName = ld.productName
+        invLine.qty = ld.qty
+        invLine.unitPrice = ld.unitPrice
+        invLine.taxRate = ld.taxRate
+        invLine.taxAmount = ld.taxAmount
+        invLine.subtotal = ld.subtotal
+        await invLine.save()
+      }
+    })
+
+    await audit.log({
+      module: 'invoicing',
+      action: 'Tedarikçi Faturası İşlendi',
+      summary: `"${ref}" numaralı tedarikçi faturası kaydedildi (${pOrder.ref}).`,
+      details: `Toplam: ₺${invoice.totalAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2 })}`,
+      entityType: 'invoice',
+      entityId: invoice.id,
+    })
+
+    return invoice
+  }
+
+  /**
+   * 💳 Faturaya Ödeme / Tahsilat Kaydı İşleme
+   */
+  async registerPayment(
+    invoiceId: number,
+    amount: number,
+    paymentMethod: string,
+    reference?: string,
+    notes?: string
+  ): Promise<{ invoice: Invoice; payment: InvoicePayment }> {
+    const invoice = await Invoice.find(invoiceId)
+    if (!invoice) {
+      throw new Error('Fatura bulunamadı.')
+    }
+
+    if (amount <= 0) {
+      throw new Error('Ödeme tutarı 0\'dan büyük olmalıdır.')
+    }
+
+    if (amount > invoice.amountResidual) {
+      throw new Error(`Ödeme tutarı kalan borçtan (₺${invoice.amountResidual}) fazla olamaz.`)
+    }
+
+    const today = new Date().toISOString().split('T')[0]
+
+    let payment: InvoicePayment = new InvoicePayment()
+    await db.transaction(async (trx) => {
+      payment = new InvoicePayment()
+      payment.useTransaction(trx)
+      payment.invoiceId = invoice.id
+      payment.amount = amount
+      payment.paymentDate = today
+      payment.paymentMethod = paymentMethod
+      payment.reference = reference || null
+      payment.notes = notes || null
+      await payment.save()
+
+      const newPaid = Number(invoice.amountPaid) + amount
+      const newResidual = Number(invoice.totalAmount) - newPaid
+
+      invoice.useTransaction(trx)
+      invoice.amountPaid = newPaid
+      invoice.amountResidual = Math.max(0, newResidual)
+
+      if (invoice.amountResidual <= 0.01) {
+        invoice.paymentState = 'paid'
+      } else {
+        invoice.paymentState = 'partial'
+      }
+
+      await invoice.save()
+    })
+
+    const actionText = invoice.type === 'out_invoice' ? 'Tahsilat Alındı' : 'Ödeme Yapıldı'
+    await audit.log({
+      module: 'invoicing',
+      action: actionText,
+      summary: `"${invoice.ref}" faturası için ₺${amount.toLocaleString('tr-TR')} ${actionText.toLowerCase()}.`,
+      details: `Kalan Tutar: ₺${invoice.amountResidual.toLocaleString('tr-TR')}, Yöntem: ${paymentMethod}`,
+      entityType: 'invoice',
+      entityId: invoice.id,
+    })
+
+    return { invoice, payment }
+  }
+}
+
+const invoicingService = new InvoicingService()
+export default invoicingService

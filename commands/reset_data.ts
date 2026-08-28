@@ -4,7 +4,7 @@ import db from '@adonisjs/lucid/services/db'
 
 export default class ResetData extends BaseCommand {
   static commandName = 'data:reset'
-  static description = 'Kullanıcı hesapları hariç tüm operasyonel verileri (siparişler, stoklar, cariler, loglar) temizler'
+  static description = 'Kullanıcı hesapları hariç tüm operasyonel verileri (siparişler, faturalar, stoklar, cariler, loglar) temizler'
 
   static options: CommandOptions = {
     startApp: true,
@@ -20,6 +20,9 @@ export default class ResetData extends BaseCommand {
     this.logger.info('🧹 Atlas ERP veritabanı operasyonel verileri sıfırlanıyor...')
 
     const tablesToClear = [
+      'invoice_payments',
+      'invoice_lines',
+      'invoices',
       'purchase_order_lines',
       'purchase_orders',
       'sales_order_lines',
@@ -70,7 +73,7 @@ export default class ResetData extends BaseCommand {
       }
 
       this.logger.success('🎉 Operasyonel veritabanı sıfırlama işlemi başarıyla tamamlandı!')
-      this.logger.info('💡 Artık tarayıcınızdan yepyeni ve temiz sipariş/stok süreçlerini başlatabilirsiniz.')
+      this.logger.info('💡 Artık tarayıcınızdan yepyeni ve temiz sipariş/stok/fatura süreçlerini başlatabilirsiniz.')
     } catch (error: any) {
       this.logger.error(`Sıfırlama sırasında hata oluştu: ${error.message}`)
     }

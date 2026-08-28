@@ -1,0 +1,476 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: invoice ? invoice.ref : (type === 'out_invoice' ? 'Yeni Müşteri Faturası' : 'Yeni Tedarikçi Faturası'),
+  subtitle: invoice ? (invoice.type === 'out_invoice' ? 'Müşteri Satış Faturası' : 'Tedarikçi Alım Faturası') : 'Fatura bilgileri, ürün kalemleri ve vergi hesaplamaları',
+  breadcrumbs: [
+    { label: 'Faturalama', url: '/invoicing' },
+    { label: type === 'out_invoice' ? 'Müşteri Faturaları' : 'Tedarikçi Faturaları', url: type === 'out_invoice' ? '/invoicing/invoices' : '/invoicing/bills' },
+    { label: invoice ? invoice.ref : 'Yeni' }
+  ]
+})
+  @slot('actions')
+    @!component('atlas::components/button', {
+      text: 'Faturalara Dön',
+      href: type === 'out_invoice' ? '/invoicing/invoices' : '/invoicing/bills',
+      variant: 'outline',
+      size: 'sm',
+      icon: 'ti ti-arrow-left'
+    })
+
+    @if(invoice)
+      @if(invoice.status === 'posted' && invoice.paymentState !== 'paid')
+        <button
+          type="button"
+          onclick="document.getElementById('payment-modal').showModal()"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-all cursor-pointer shadow-sm"
+        >
+          <i class="ti ti-cash text-sm"></i>
+          {{ invoice.type === 'out_invoice' ? 'Tahsilat Kaydet' : 'Ödeme Kaydet' }}
+        </button>
+      @end
+
+      @if(invoice.status !== 'cancelled')
+        <form action="/invoicing/{{ invoice.id }}/cancel" method="POST" class="inline" onsubmit="return confirm('Bu faturayı iptal etmek istediğinize emin misiniz?');">
+          <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+          @!component('atlas::components/button', {
+            text: 'Faturayı İptal Et',
+            type: 'submit',
+            variant: 'danger',
+            size: 'sm',
+            icon: 'ti ti-ban'
+          })
+        </form>
+      @end
+    @else
+      @!component('atlas::components/button', {
+        text: 'Faturayı Kaydet ve Onayla',
+        type: 'submit',
+        form: 'invoice-form',
+        variant: 'primary',
+        size: 'sm',
+        icon: 'ti ti-check'
+      })
+    @end
+  @end
+@end
+
+<div class="space-y-8 pb-12">
+  @if(invoice)
+    {{-- ── 1. Fatura Görüntüleme Belgesi (Sheet View) ────────────────────────── --}}
+    <div class="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
+      {{-- Belge Başlığı & Rozetler --}}
+      <div class="p-6 sm:p-8 border-b border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-slate-50/40">
+        <div>
+          <div class="flex items-center gap-3">
+            <h2 class="text-2xl font-black text-slate-900 font-mono tracking-tight">{{ invoice.ref }}</h2>
+            @if(invoice.paymentState === 'paid')
+              @!component('atlas::components/badge', { text: 'Ödendi', variant: 'emerald', dot: true, size: 'md' })
+            @elseif(invoice.paymentState === 'partial')
+              @!component('atlas::components/badge', { text: 'Kısmi Ödendi', variant: 'amber', dot: true, size: 'md' })
+            @else
+              @!component('atlas::components/badge', { text: 'Ödeme Bekliyor', variant: 'neutral', size: 'md' })
+            @end
+
+            @if(invoice.status === 'cancelled')
+              @!component('atlas::components/badge', { text: 'İptal Edildi', variant: 'rose', size: 'md' })
+            @end
+          </div>
+          <p class="text-xs text-slate-500 mt-1 font-mono">
+            Tür: <strong class="text-slate-800">{{ invoice.type === 'out_invoice' ? 'Müşteri Satış Faturası' : 'Tedarikçi Alım Faturası' }}</strong>
+            @if(invoice.sourceDocument)
+              • Kaynak: <span class="text-indigo-600 font-bold bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100">{{ invoice.sourceDocument }}</span>
+            @end
+          </p>
+        </div>
+
+        <div class="text-right sm:text-right">
+          <span class="text-xs text-slate-400 font-medium block">Fatura Tarihi:</span>
+          <span class="text-sm font-bold text-slate-800 font-mono">{{ invoice.date }}</span>
+          @if(invoice.dueDate)
+            <span class="text-[11px] text-slate-400 block font-mono">Vade: {{ invoice.dueDate }}</span>
+          @end
+        </div>
+      </div>
+
+      {{-- Cari Bilgileri --}}
+      <div class="p-6 sm:p-8 grid grid-cols-1 md:grid-cols-2 gap-8 border-b border-slate-100">
+        <div>
+          <h4 class="text-[11px] font-bold text-slate-400 uppercase tracking-wider font-mono mb-2">
+            {{ invoice.type === 'out_invoice' ? 'Müşteri / Alıcı Bilgileri' : 'Tedarikçi / Satıcı Bilgileri' }}
+          </h4>
+          <h3 class="text-base font-bold text-slate-900">{{ invoice.contactName }}</h3>
+          @if(invoice.contactCompany)
+            <p class="text-xs font-semibold text-slate-600 mt-0.5">{{ invoice.contactCompany }}</p>
+          @end
+          @if(invoice.contactAddress)
+            <p class="text-xs text-slate-500 mt-1 leading-relaxed">{{ invoice.contactAddress }}</p>
+          @end
+          <p class="text-xs text-slate-400 font-mono mt-1">Vergi No / TCKN: {{ invoice.contactTaxId }}</p>
+        </div>
+
+        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/70 text-xs space-y-2">
+          <div class="flex justify-between">
+            <span class="text-slate-500">Fatura Durumu:</span>
+            <span class="font-bold text-slate-900 font-mono uppercase">{{ invoice.status }}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500">Ödeme Durumu:</span>
+            <span class="font-bold font-mono {{ invoice.paymentState === 'paid' ? 'text-emerald-600' : 'text-amber-600' }}">
+              {{ invoice.paymentState === 'paid' ? 'Tamamen Ödendi' : (invoice.paymentState === 'partial' ? 'Kısmi Tahsil Edildi' : 'Ödenmedi') }}
+            </span>
+          </div>
+          <div class="flex justify-between border-t border-slate-200 pt-2">
+            <span class="text-slate-500 font-bold">Kalan Bakiye:</span>
+            <span class="font-bold text-base font-mono {{ invoice.amountResidual > 0 ? 'text-amber-600' : 'text-slate-900' }}">
+              ₺{{ invoice.amountResidual.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {{-- Fatura Kalemleri Tablosu --}}
+      <div class="p-6 sm:p-8">
+        <h4 class="text-xs font-bold text-slate-900 uppercase font-mono tracking-wider mb-4">Fatura Kalemleri & Hizmetler</h4>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 text-slate-400 font-mono text-[11px] uppercase border-b border-slate-200">
+              <tr>
+                <th class="py-3 px-4">Ürün / Hizmet Açıklaması</th>
+                <th class="py-3 px-4 text-center">Miktar</th>
+                <th class="py-3 px-4 text-right">Birim Fiyat</th>
+                <th class="py-3 px-4 text-center">KDV (%)</th>
+                <th class="py-3 px-4 text-right">KDV Tutarı</th>
+                <th class="py-3 px-4 text-right">Toplam</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 font-normal">
+              @each(line in invoice.lines)
+                <tr>
+                  <td class="py-3.5 px-4 font-bold text-slate-900">{{ line.productName }}</td>
+                  <td class="py-3.5 px-4 font-mono font-bold text-slate-700 text-center">{{ line.qty }} adet</td>
+                  <td class="py-3.5 px-4 font-mono text-slate-700 text-right">₺{{ line.unitPrice.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+                  <td class="py-3.5 px-4 font-mono text-slate-500 text-center">%{ line.taxRate }</td>
+                  <td class="py-3.5 px-4 font-mono text-slate-500 text-right">₺{{ line.taxAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+                  <td class="py-3.5 px-4 font-mono font-bold text-slate-900 text-right">₺{{ line.subtotal.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+                </tr>
+              @end
+            </tbody>
+          </table>
+        </div>
+
+        {{-- Alt Toplamlar --}}
+        <div class="mt-6 pt-6 border-t border-slate-100 flex flex-col sm:flex-row justify-between items-start gap-6">
+          <div class="text-xs text-slate-500 max-w-md">
+            @if(invoice.notes)
+              <span class="font-bold text-slate-700 block mb-1">Fatura Notları:</span>
+              <p class="italic leading-relaxed">{{ invoice.notes }}</p>
+            @end
+          </div>
+
+          <div class="w-full sm:w-80 bg-slate-50 p-4 rounded-xl border border-slate-200/80 space-y-2 text-xs">
+            <div class="flex justify-between text-slate-600">
+              <span>Vergisiz Ara Toplam:</span>
+              <span class="font-mono font-bold">₺{{ invoice.untaxedAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+            </div>
+            <div class="flex justify-between text-slate-600">
+              <span>Toplam KDV:</span>
+              <span class="font-mono font-bold">₺{{ invoice.taxAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+            </div>
+            <div class="flex justify-between text-slate-900 font-bold text-sm border-t border-slate-200 pt-2">
+              <span>Genel Toplam:</span>
+              <span class="font-mono text-indigo-600">₺{{ invoice.totalAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+            </div>
+            <div class="flex justify-between text-emerald-700 font-medium">
+              <span>Ödenen / Tahsil Edilen:</span>
+              <span class="font-mono font-bold">₺{{ invoice.amountPaid.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+            </div>
+            <div class="flex justify-between text-amber-700 font-bold border-t border-slate-200 pt-2">
+              <span>Kalan Tutar:</span>
+              <span class="font-mono">₺{{ invoice.amountResidual.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {{-- ── 2. Ödeme ve Tahsilat Geçmişi ───────────────────────────────────────── --}}
+    @component('atlas::components/card', {
+      title: 'Ödeme & Tahsilat Hareketleri',
+      subtitle: 'Bu faturaya ait yapılan tüm kısmi veya tam ödeme kayıtları'
+    })
+      @if(invoice.payments && invoice.payments.length)
+        <div class="divide-y divide-slate-100 text-xs">
+          @each(p in invoice.payments)
+            <div class="py-3 flex items-center justify-between hover:bg-slate-50/60 px-2 rounded-xl transition-colors">
+              <div class="flex items-center gap-3">
+                <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200/80 flex items-center justify-center text-sm">
+                  <i class="ti ti-check"></i>
+                </span>
+                <div>
+                  <span class="font-bold text-slate-900 block font-mono">₺{{ p.amount.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+                  <span class="text-[11px] text-slate-400">
+                    {{ p.method === 'bank_transfer' ? 'Banka Havalesi / EFT' : (p.method === 'cash' ? 'Nakit Kasa' : 'Kredi Kartı') }}
+                    {{ p.reference ? '• Ref: ' + p.reference : '' }}
+                  </span>
+                </div>
+              </div>
+              <div class="text-right font-mono text-slate-500 text-xs">
+                {{ p.date }}
+              </div>
+            </div>
+          @end
+        </div>
+      @else
+        <p class="text-xs text-slate-400 italic py-4 text-center">Bu fatura için henüz kayıtlı bir ödeme bulunmuyor.</p>
+      @end
+    @end
+
+    {{-- ── 3. Aktivite & Chatter ─────────────────────────────────────────────── --}}
+    @!component('atlas::components/chatter', {
+      logs: auditLogs,
+      title: invoice.ref + ' — Denetim İzi & İşlem Geçmişi'
+    })
+
+    {{-- ── 4. Ödeme Kaydetme Modalı (Dialog) ─────────────────────────────────── --}}
+    <dialog id="payment-modal" class="p-0 rounded-2xl shadow-2xl border border-slate-200 backdrop:bg-slate-900/40 max-w-md w-full">
+      <div class="bg-white p-6 space-y-5">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i class="ti ti-cash text-emerald-600 text-lg"></i>
+            {{ invoice.type === 'out_invoice' ? 'Tahsilat Kaydet' : 'Ödeme Kaydet' }}
+          </h3>
+          <button type="button" onclick="document.getElementById('payment-modal').close()" class="text-slate-400 hover:text-slate-700">
+            <i class="ti ti-x text-base"></i>
+          </button>
+        </div>
+
+        <form action="/invoicing/{{ invoice.id }}/pay" method="POST" class="space-y-4 text-xs">
+          <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Ödeme Tutarı (₺)</label>
+            <input
+              type="number"
+              step="0.01"
+              name="amount"
+              value="{{ invoice.amountResidual }}"
+              max="{{ invoice.amountResidual }}"
+              min="0.01"
+              required
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-emerald-600"
+            />
+            <span class="text-[11px] text-slate-400 mt-1 block">Kalan Borç: ₺{{ invoice.amountResidual.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Ödeme Yöntemi</label>
+            <select name="payment_method" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-emerald-600 cursor-pointer">
+              <option value="bank_transfer">Banka Havalesi / EFT</option>
+              <option value="cash">Nakit (Kasa)</option>
+              <option value="credit_card">Kredi Kartı / POS</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Dekont / İşlem Referansı (Opsiyonel)</label>
+            <input
+              type="text"
+              name="reference"
+              placeholder="Örn: DEK-948271"
+              class="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onclick="document.getElementById('payment-modal').close()"
+              class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors"
+            >
+              Vazgeç
+            </button>
+            <button
+              type="submit"
+              class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer shadow-sm"
+            >
+              Ödemeyi Onayla
+            </button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+
+  @else
+    {{-- ── 2. Yeni Serbest Fatura Oluşturma Formu ─────────────────────────────── --}}
+    <form id="invoice-form" method="POST" action="/invoicing" class="space-y-6">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+      <input type="hidden" name="type" value="{{ type }}">
+
+      @component('atlas::components/card', {
+        title: 'Fatura Genel Bilgileri',
+        subtitle: 'Cari seçimi, fatura ve vade tarihleri'
+      })
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 text-xs">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1.5">
+              {{ type === 'out_invoice' ? 'Müşteri Seçin' : 'Tedarikçi Seçin' }} <span class="text-rose-500">*</span>
+            </label>
+            <select name="contact_id" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 cursor-pointer">
+              <option value="">-- Cari Seçiniz --</option>
+              @each(c in contacts)
+                <option value="{{ c.id }}">{{ c.name }} {{ c.company ? '(' + c.company + ')' : '' }}</option>
+              @end
+            </select>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1.5">Fatura Tarihi</label>
+            <input
+              type="date"
+              name="invoice_date"
+              value="{{ new Date().toISOString().split('T')[0] }}"
+              required
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1.5">Vade Tarihi</label>
+            <input
+              type="date"
+              name="due_date"
+              value="{{ new Date().toISOString().split('T')[0] }}"
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none"
+            />
+          </div>
+        </div>
+      @end
+
+      {{-- Kalemler Kartı --}}
+      @component('atlas::components/card', {
+        title: 'Fatura Kalemleri',
+        subtitle: 'Faturalandırılacak ürün ve hizmetler'
+      })
+        <div id="lines-container" class="space-y-3">
+          <div class="grid grid-cols-12 gap-3 items-center bg-slate-50/80 p-3.5 rounded-xl border border-slate-200/80 line-row">
+            <div class="col-span-12 sm:col-span-5">
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Ürün / Hizmet</label>
+              <select name="lines[0][product_id]" required class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none product-select cursor-pointer">
+                <option value="">-- Ürün Seçin --</option>
+                @each(p in products)
+                  <option value="{{ p.id }}" data-price="{{ type === 'out_invoice' ? p.price : p.cost }}">
+                    {{ p.name }} (₺{{ (type === 'out_invoice' ? p.price : p.cost).toLocaleString('tr-TR') }})
+                  </option>
+                @end
+              </select>
+            </div>
+
+            <div class="col-span-4 sm:col-span-2">
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Miktar</label>
+              <input type="number" name="lines[0][qty]" value="1" min="1" required class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none qty-input font-bold" />
+            </div>
+
+            <div class="col-span-4 sm:col-span-2">
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Birim Fiyat (₺)</label>
+              <input type="number" step="0.01" name="lines[0][unit_price]" value="0" required class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none price-input font-mono font-bold" />
+            </div>
+
+            <div class="col-span-4 sm:col-span-2">
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">KDV (%)</label>
+              <select name="lines[0][tax_rate]" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none tax-select cursor-pointer">
+                <option value="20" selected>%20</option>
+                <option value="10">%10</option>
+                <option value="1">%1</option>
+                <option value="0">%0</option>
+              </select>
+            </div>
+
+            <div class="col-span-12 sm:col-span-1 text-right pt-4 sm:pt-0">
+              <button type="button" class="text-rose-500 hover:text-rose-700 p-1 remove-line-btn" title="Kalemi Sil">
+                <i class="ti ti-trash text-base"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+          <button type="button" id="add-line-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 transition-colors">
+            <i class="ti ti-plus text-xs"></i> Yeni Satır Ekle
+          </button>
+        </div>
+      @end
+
+      {{-- Notlar --}}
+      @component('atlas::components/card', { title: 'Fatura Notları' })
+        <textarea
+          name="notes"
+          rows="3"
+          placeholder="Fatura üzerinde yer almasını istediğiniz ek açıklamalar veya ödeme şartları..."
+          class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900"
+        ></textarea>
+      @end
+    </form>
+
+    <script>
+      let lineIndex = 1;
+      const productsData = {{{ JSON.stringify(products.map(p => ({ id: p.id, name: p.name, price: (type === 'out_invoice' ? Number(p.price) : Number(p.cost)) }))) }}};
+
+      document.getElementById('add-line-btn')?.addEventListener('click', () => {
+        const container = document.getElementById('lines-container');
+        const row = document.createElement('div');
+        row.className = 'grid grid-cols-12 gap-3 items-center bg-slate-50/80 p-3.5 rounded-xl border border-slate-200/80 line-row';
+        row.innerHTML = `
+          <div class="col-span-12 sm:col-span-5">
+            <select name="lines[${lineIndex}][product_id]" required class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none product-select cursor-pointer">
+              <option value="">-- Ürün Seçin --</option>
+              ${productsData.map(p => `<option value="${p.id}" data-price="${p.price}">${p.name} (₺${p.price.toLocaleString('tr-TR')})</option>`).join('')}
+            </select>
+          </div>
+          <div class="col-span-4 sm:col-span-2">
+            <input type="number" name="lines[${lineIndex}][qty]" value="1" min="1" required class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none qty-input font-bold" />
+          </div>
+          <div class="col-span-4 sm:col-span-2">
+            <input type="number" step="0.01" name="lines[${lineIndex}][unit_price]" value="0" required class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none price-input font-mono font-bold" />
+          </div>
+          <div class="col-span-4 sm:col-span-2">
+            <select name="lines[${lineIndex}][tax_rate]" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none tax-select cursor-pointer">
+              <option value="20" selected>%20</option>
+              <option value="10">%10</option>
+              <option value="1">%1</option>
+              <option value="0">%0</option>
+            </select>
+          </div>
+          <div class="col-span-12 sm:col-span-1 text-right">
+            <button type="button" class="text-rose-500 hover:text-rose-700 p-1 remove-line-btn" title="Kalemi Sil">
+              <i class="ti ti-trash text-base"></i>
+            </button>
+          </div>
+        `;
+        container.appendChild(row);
+        lineIndex++;
+      });
+
+      document.addEventListener('change', (e) => {
+        if (e.target.classList.contains('product-select')) {
+          const selected = e.target.selectedOptions[0];
+          const price = selected?.getAttribute('data-price') || 0;
+          const row = e.target.closest('.line-row');
+          const priceInput = row.querySelector('.price-input');
+          if (priceInput) priceInput.value = price;
+        }
+      });
+
+      document.addEventListener('click', (e) => {
+        if (e.target.closest('.remove-line-btn')) {
+          const rows = document.querySelectorAll('.line-row');
+          if (rows.length > 1) {
+            e.target.closest('.line-row').remove();
+          }
+        }
+      });
+    </script>
+  @end
+</div>
+
+@end

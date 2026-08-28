@@ -1,0 +1,32 @@
+[
+  {
+    "id": "invoicing",
+    "name": "Faturalama & Finans",
+    "icon": "ti ti-file-dollar",
+    "route": "/invoicing",
+    "sequence": 25,
+    "children": [
+      {
+        "id": "invoicing_overview",
+        "name": "Finansal Pano",
+        "icon": "ti ti-layout-dashboard",
+        "route": "/invoicing",
+        "sequence": 10
+      },
+      {
+        "id": "invoicing_customer_invoices",
+        "name": "Müşteri Faturaları",
+        "icon": "ti ti-file-invoice",
+        "route": "/invoicing/invoices",
+        "sequence": 20
+      },
+      {
+        "id": "invoicing_vendor_bills",
+        "name": "Tedarikçi Faturaları",
+        "icon": "ti ti-receipt-2",
+        "route": "/invoicing/bills",
+        "sequence": 30
+      }
+    ]
+  }
+]

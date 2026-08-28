@@ -196,6 +196,17 @@ export default class SalesOrderController {
       return response.redirect('/sales')
     }
 
+    let linkedInvoice: any = null
+    try {
+      linkedInvoice = await db
+        .from('invoices')
+        .where('source_document', order.ref)
+        .where('status', '!=', 'cancelled')
+        .first()
+    } catch {
+      // Invoicing tablosu henüz yoksa veya hata verirse
+    }
+
     const formattedOrder = {
       id: order.id,
       ref: order.ref,
@@ -228,6 +239,7 @@ export default class SalesOrderController {
 
     return view.render('sales::form', {
       order: formattedOrder,
+      invoice: linkedInvoice ? { id: linkedInvoice.id, ref: linkedInvoice.ref, paymentState: linkedInvoice.payment_state } : null,
       customers: customers.length ? customers : await Contact.query().orderBy('name', 'asc'),
       products: products.length ? products : await ProductTemplate.query().orderBy('name', 'asc'),
       auditLogs,

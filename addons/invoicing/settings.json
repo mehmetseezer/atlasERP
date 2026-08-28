@@ -1,0 +1,10 @@
+[
+  {
+    "id": "invoicing_general_settings",
+    "name": "KDV & Finans Parametreleri",
+    "description": "Fatura varsayılan KDV oranları, ödeme vadeleri ve finansal kurallar",
+    "icon": "ti ti-file-dollar",
+    "route": "/invoicing/settings",
+    "group": "Finans & Muhasebe"
+  }
+]
