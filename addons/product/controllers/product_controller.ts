@@ -2,6 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import ProductTemplate from '../models/product_template.ts'
 import ProductCategory from '../models/product_category.ts'
 import stockService from '../../stock/services/stock_service.ts'
+import audit from '../../../app/core/audit/audit_service.ts'
 
 export default class ProductController {
   /**
@@ -23,27 +24,25 @@ export default class ProductController {
       })
     }
 
-    // 3. Eşzamanlı Veri Çekme (Ürünler & Stok Servisi)
+    // 3. Veri Çekme & Servis Çağrısı (Paralel)
     const [rawProducts, stockMap] = await Promise.all([
       query,
       stockService.getStockOnHandMap(),
     ])
 
-    // 4. View Verisi Formatlama
+    // 4. Görünüm İçin Eşleme & Formatlama
     const products = rawProducts.map((p) => ({
       id: p.id,
       name: p.name,
-      category: p.category ? p.category.name : 'Genel',
-      categoryId: p.categoryId,
-      price: p.price,
-      cost: p.cost,
-      stock: stockMap.get(p.id) || 0,
-      status: p.status,
+      category: p.category ? p.category.name : 'Kategorisiz',
+      price: Number(p.price) || 0,
+      cost: Number(p.cost) || 0,
       internalRef: p.internalRef,
       barcode: p.barcode,
+      stock: stockMap.get(p.id) || 0,
+      status: p.status,
     }))
 
-    // 5. View Render
     return view.render('product::list', { products, searchQuery })
   }
 
@@ -56,7 +55,7 @@ export default class ProductController {
   }
 
   /**
-   * 💾 Yeni Ürün Kaydet
+   * 💾 Yeni Ürün Kaydet + Otomatik Audit Log
    */
   async store({ request, response, session }: HttpContext) {
     // 1. Input Alma & Doğrulama
@@ -104,6 +103,16 @@ export default class ProductController {
       })
     }
 
+    // 📜 Çekirdek Loglama
+    await audit.log({
+      module: 'product',
+      action: 'Ürün Eklendi',
+      summary: `"${product.name}" kataloğa eklendi.`,
+      details: `Satış Fiyatı: ₺${product.price.toLocaleString('tr-TR')}, Maliyet: ₺${product.cost.toLocaleString('tr-TR')}, Başlangıç Stoğu: ${initialQty || 0} adet`,
+      entityType: 'product',
+      entityId: product.id,
+    })
+
     session.flash('success', `"${product.name}" başarıyla ürün kataloğuna eklendi.`)
     return response.redirect('/product')
   }
@@ -142,7 +151,7 @@ export default class ProductController {
   }
 
   /**
-   * ✏️ Ürün Güncelle
+   * ✏️ Ürün Güncelle + Otomatik Audit Log
    */
   async update({ request, params, response, session }: HttpContext) {
     const product = await ProductTemplate.find(params.id)
@@ -169,10 +178,13 @@ export default class ProductController {
       return response.redirect().back()
     }
 
+    const oldPrice = product.price
+    const newPrice = Number(data.price) || 0
+
     product.merge({
       name,
       categoryId: data.category_id ? Number(data.category_id) : null,
-      price: Number(data.price) || 0,
+      price: newPrice,
       cost: Number(data.cost) || 0,
       internalRef: data.internal_ref ? data.internal_ref.trim() : null,
       barcode: data.barcode ? data.barcode.trim() : null,
@@ -182,12 +194,22 @@ export default class ProductController {
 
     await product.save()
 
+    // 📜 Çekirdek Loglama
+    await audit.log({
+      module: 'product',
+      action: 'Ürün Güncellendi',
+      summary: `"${product.name}" ürün bilgileri güncellendi.`,
+      details: oldPrice !== newPrice ? `Fiyat Değişikliği: ₺${oldPrice} ➔ ₺${newPrice}` : `Durum: ${product.status}`,
+      entityType: 'product',
+      entityId: product.id,
+    })
+
     session.flash('success', `"${product.name}" bilgileri güncellendi.`)
     return response.redirect('/product')
   }
 
   /**
-   * 🗑️ Ürün Sil
+   * 🗑️ Ürün Sil + Otomatik Audit Log
    */
   async destroy({ params, response, session }: HttpContext) {
     const product = await ProductTemplate.find(params.id)
@@ -195,6 +217,16 @@ export default class ProductController {
     if (product) {
       const name = product.name
       await product.delete()
+
+      // 📜 Çekirdek Loglama
+      await audit.log({
+        module: 'product',
+        action: 'Ürün Silindi',
+        summary: `"${name}" ürünü katalogdan silindi.`,
+        entityType: 'product',
+        entityId: Number(params.id),
+      })
+
       session.flash('success', `"${name}" katalogdan silindi.`)
     } else {
       session.flash('error', 'Silinecek ürün bulunamadı.')

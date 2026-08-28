@@ -1,47 +1,115 @@
 import AuditLog from '../../../addons/base/models/audit_log.ts'
 
 export interface LogPayload {
-  entityType: string
-  entityId: number
-  action: 'create' | 'update' | 'confirm' | 'cancel' | 'delete' | string
-  summary: string
-  details?: any
+  module: 'sales' | 'product' | 'stock' | 'contacts' | 'base' | string
+  action: string // 'Oluşturuldu', 'Güncellendi', 'Onaylandı', 'İptal Edildi', 'Silindi', 'Ayar Değişikliği'
+  summary: string // Tek satır insan tarafından okunabilir özet
+  details?: string | null // Esnek serbest metin açıklama / diff / JSON string
+  entityType?: string | null // 'sales_order', 'product', 'contact', 'stock_location', 'settings'
+  entityId?: number | null
   author?: string
+  userId?: number | null
+  ipAddress?: string | null
+}
+
+export interface AuditSearchParams {
+  q?: string
+  module?: string
+  action?: string
+  limit?: number
 }
 
 /**
- * 📜 AuditService — Çekirdek Sistem Günlük & Değişiklik Takip Servisi (Odoo Chatter / Activity Log)
+ * 📜 AuditService — Atlas ERP Çekirdek Sistem Günlük & Değişiklik Takip Motoru
+ * Tek bir merkezden tüm modüllerin aktivitelerini esnek string detaylarla kaydeder.
  */
 export class AuditService {
   /**
-   * Yeni bir aktivite / log kaydı oluşturur
+   * ✍️ Sisteme yeni bir log / denetim kaydı ekler
    */
   async log(payload: LogPayload): Promise<AuditLog> {
-    const detailsStr = payload.details
-      ? typeof payload.details === 'string'
-        ? payload.details
-        : JSON.stringify(payload.details)
-      : null
-
-    return await AuditLog.create({
-      entityType: payload.entityType,
-      entityId: payload.entityId,
-      action: payload.action,
-      summary: payload.summary,
-      details: detailsStr,
-      author: payload.author || 'Sistem Yöneticisi',
-    })
+    try {
+      return await AuditLog.create({
+        module: payload.module || 'base',
+        action: payload.action,
+        summary: payload.summary,
+        details: payload.details ? String(payload.details) : null,
+        entityType: payload.entityType || null,
+        entityId: payload.entityId ? Number(payload.entityId) : null,
+        userId: payload.userId ? Number(payload.userId) : null,
+        author: payload.author || 'Sistem Yöneticisi',
+        ipAddress: payload.ipAddress || null,
+      })
+    } catch (error) {
+      console.error('[atlas:audit] Log kaydı oluşturulurken hata:', error)
+      throw error
+    }
   }
 
   /**
-   * Belirli bir kayda (örneğin satış siparişi #5) ait tüm geçmiş aktiviteleri listeler
+   * 📋 Belirli bir kayda (örneğin Sipariş #5 veya Ürün #12) ait logları döner
    */
-  async getHistory(entityType: string, entityId: number): Promise<AuditLog[]> {
+  async getForEntity(entityType: string, entityId: number, limit = 20): Promise<AuditLog[]> {
     return await AuditLog.query()
       .where('entity_type', entityType)
       .where('entity_id', entityId)
       .orderBy('id', 'desc')
+      .limit(limit)
+  }
+
+  /**
+   * 📦 Belirli bir modüle (örneğin Satış veya Stok) ait son logları döner
+   */
+  async getForModule(module: string, limit = 15): Promise<AuditLog[]> {
+    return await AuditLog.query()
+      .where('module', module)
+      .orderBy('id', 'desc')
+      .limit(limit)
+  }
+
+  /**
+   * 👤 Belirli bir kullanıcıya ait son hareketleri döner
+   */
+  async getForUser(userId: number, limit = 20): Promise<AuditLog[]> {
+    return await AuditLog.query()
+      .where('user_id', userId)
+      .orderBy('id', 'desc')
+      .limit(limit)
+  }
+
+  /**
+   * 🔍 Gelişmiş arama ve filtreleme ile tüm logları listeler
+   */
+  async search(params: AuditSearchParams = {}): Promise<AuditLog[]> {
+    let query = AuditLog.query().orderBy('id', 'desc')
+
+    if (params.module && params.module !== 'all') {
+      query = query.where('module', params.module)
+    }
+
+    if (params.action && params.action !== 'all') {
+      query = query.where('action', params.action)
+    }
+
+    if (params.q) {
+      const q = params.q.trim()
+      query = query.where((builder) => {
+        builder
+          .whereILike('summary', `%${q}%`)
+          .orWhereILike('details', `%${q}%`)
+          .orWhereILike('author', `%${q}%`)
+      })
+    }
+
+    if (params.limit) {
+      query = query.limit(params.limit)
+    } else {
+      query = query.limit(100)
+    }
+
+    return await query
   }
 }
 
-export default new AuditService()
+export const audit = new AuditService()
+export default audit

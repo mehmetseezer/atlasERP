@@ -7,5 +7,14 @@
     "route": "/settings/general",
     "group": "Genel Sistem",
     "sequence": 5
+  },
+  {
+    "id": "audit_logs",
+    "name": "Sistem Günlükleri & Denetim İzi",
+    "description": "Tüm modüllerdeki kullanıcı işlemleri, ayar güncellemeleri ve güvenlik aktiviteleri",
+    "icon": "ti ti-history",
+    "route": "/settings/audit-logs",
+    "group": "Genel Sistem",
+    "sequence": 6
   }
 ]

@@ -6,22 +6,31 @@ export default class AuditLog extends BaseModel {
   declare id: number
 
   @column()
-  declare entityType: string // 'sales_order', 'product', 'contact', 'stock_move'
+  declare module: string // 'sales', 'product', 'stock', 'contacts', 'base'
 
   @column()
-  declare entityId: number
-
-  @column()
-  declare action: string // 'create', 'update', 'confirm', 'cancel', 'delete'
+  declare action: string // 'Oluşturuldu', 'Güncellendi', 'Onaylandı', 'İptal Edildi', 'Ayar Değişikliği'
 
   @column()
   declare summary: string
 
   @column()
-  declare details: string | null
+  declare details: string | null // Esnek string / açıklama
+
+  @column()
+  declare entityType: string | null // 'sales_order', 'product', 'contact', 'stock_location', 'settings'
+
+  @column()
+  declare entityId: number | null
+
+  @column()
+  declare userId: number | null
 
   @column()
   declare author: string
+
+  @column()
+  declare ipAddress: string | null
 
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime

@@ -1,6 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import app from '@adonisjs/core/services/app'
 import type { AddonManager } from '../../../app/core/addons/manager.ts'
+import audit from '../../../app/core/audit/audit_service.ts'
 
 export default class AppsController {
   /**
@@ -14,7 +15,7 @@ export default class AppsController {
   }
 
   /**
-   * Modül detay & tanımlama sayfası
+   * Modül detay, künye ve bu modüle ait son aktiviteler
    */
   async show({ view, params, response, session }: HttpContext) {
     const addonManager = (await app.container.make('addon.manager')) as AddonManager
@@ -26,20 +27,30 @@ export default class AppsController {
       return response.redirect('/apps')
     }
 
-    // Bu modüle ait ayarlar
-    const addonSettings = addonManager.settings.getAll().filter((s) => s.addonSlug === addon.manifest.slug)
+    // Bu modüle ait ayarlar ve son denetim logları
+    const [addonSettings, moduleLogs] = await Promise.all([
+      addonManager.settings.getAll().filter((s) => s.addonSlug === addon.manifest.slug),
+      audit.getForModule(addon.manifest.slug, 8),
+    ])
 
-    return view.render('base::app_detail', { addon, addonSettings })
+    return view.render('base::app_detail', { addon, addonSettings, moduleLogs })
   }
 
   /**
-   * Modülü aktifleştir (Migrasyonları çalıştır + activate hook)
+   * Modülü aktifleştir + Audit Log
    */
   async activate({ params, response, session }: HttpContext) {
     const addonManager = (await app.container.make('addon.manager')) as AddonManager
     const result = await addonManager.activateAddon(params.slug)
 
     if (result.success) {
+      await audit.log({
+        module: params.slug,
+        action: 'Modül Aktifleştirildi',
+        summary: `"${params.slug}" modülü sisteme başarıyla aktif edildi.`,
+        details: result.migrations.length > 0 ? `${result.migrations.length} migrasyon dosyası işlendi.` : 'Migrasyon gerektirmedi.',
+        entityType: 'addon',
+      })
       session.flash('success', result.message)
     } else {
       session.flash('error', result.message)
@@ -49,13 +60,20 @@ export default class AppsController {
   }
 
   /**
-   * Modülü pasifleştir (deactivate hook)
+   * Modülü pasifleştir + Audit Log
    */
   async deactivate({ params, response, session }: HttpContext) {
     const addonManager = (await app.container.make('addon.manager')) as AddonManager
     const result = await addonManager.deactivateAddon(params.slug)
 
     if (result.success) {
+      await audit.log({
+        module: params.slug,
+        action: 'Modül Pasife Alındı',
+        summary: `"${params.slug}" modülü kullanıcı tarafından pasife alındı.`,
+        details: 'Modüle ait rotalar kısıtlandı ve menüden kaldırıldı.',
+        entityType: 'addon',
+      })
       session.flash('success', result.message)
     } else {
       session.flash('error', result.message)

@@ -1,5 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import StockLocation from '../models/stock_location.ts'
+import audit from '../../../app/core/audit/audit_service.ts'
 
 export default class StockLocationController {
   /**
@@ -18,26 +19,33 @@ export default class StockLocationController {
 
     const rawLocations = await query
 
-    const locations = rawLocations.map((l) => ({
-      id: l.id,
-      name: l.name,
-      code: l.code,
-      type: l.type,
-      typeName: l.type === 'internal' ? 'Dahili Depo' : (l.type === 'customer' ? 'Müşteri Lokasyonu' : (l.type === 'supplier' ? 'Tedarikçi Giriş' : 'Envanter')),
+    const typeLabels: Record<string, string> = {
+      internal: 'Dahili Depo',
+      customer: 'Müşteri Lokasyonu',
+      supplier: 'Tedarikçi Lokasyonu',
+      inventory: 'Kayıp / Sayım Lokasyonu',
+    }
+
+    const locations = rawLocations.map((loc) => ({
+      id: loc.id,
+      name: loc.name,
+      code: loc.code,
+      type: loc.type,
+      typeLabel: typeLabels[loc.type] || loc.type,
     }))
 
     return view.render('stock::locations_list', { locations, searchQuery: q })
   }
 
   /**
-   * Yeni depo/lokasyon formu
+   * Yeni lokasyon oluşturma formu
    */
   async create({ view }: HttpContext) {
     return view.render('stock::locations_form', { location: null })
   }
 
   /**
-   * Yeni lokasyon kaydet
+   * Yeni lokasyon kaydet + Otomatik Audit Log
    */
   async store({ request, response, session }: HttpContext) {
     const name = request.input('name', '').trim()
@@ -45,7 +53,7 @@ export default class StockLocationController {
     const type = request.input('type', 'internal')
 
     if (!name || !code) {
-      session.flash('error', 'Depo adı ve depo kodu zorunludur.')
+      session.flash('error', 'Depo adı ve kodu zorunludur.')
       return response.redirect().back()
     }
 
@@ -53,6 +61,16 @@ export default class StockLocationController {
       name,
       code,
       type: type as any,
+    })
+
+    // 📜 Çekirdek Loglama
+    await audit.log({
+      module: 'stock',
+      action: 'Depo Lokasyonu Eklendi',
+      summary: `"${location.name}" (${location.code}) depo lokasyonu oluşturuldu.`,
+      details: `Kod: ${location.code}, Tür: ${location.type}`,
+      entityType: 'stock_location',
+      entityId: location.id,
     })
 
     session.flash('success', `${location.name} lokasyonu başarıyla oluşturuldu.`)
@@ -74,7 +92,7 @@ export default class StockLocationController {
   }
 
   /**
-   * Lokasyon güncelle
+   * Lokasyon güncelle + Otomatik Audit Log
    */
   async update({ request, params, response, session }: HttpContext) {
     const location = await StockLocation.find(params.id)
@@ -98,12 +116,22 @@ export default class StockLocationController {
     location.type = type as any
     await location.save()
 
+    // 📜 Çekirdek Loglama
+    await audit.log({
+      module: 'stock',
+      action: 'Depo Lokasyonu Güncellendi',
+      summary: `"${location.name}" lokasyonu güncellendi.`,
+      details: `Kod: ${location.code}, Tür: ${location.type}`,
+      entityType: 'stock_location',
+      entityId: location.id,
+    })
+
     session.flash('success', `${location.name} lokasyonu güncellendi.`)
     return response.redirect('/stock/locations')
   }
 
   /**
-   * Lokasyon sil
+   * Lokasyon sil + Otomatik Audit Log
    */
   async destroy({ params, response, session }: HttpContext) {
     const location = await StockLocation.find(params.id)
@@ -120,6 +148,15 @@ export default class StockLocationController {
 
     const name = location.name
     await location.delete()
+
+    // 📜 Çekirdek Loglama
+    await audit.log({
+      module: 'stock',
+      action: 'Depo Lokasyonu Silindi',
+      summary: `"${name}" lokasyonu silindi.`,
+      entityType: 'stock_location',
+      entityId: Number(params.id),
+    })
 
     session.flash('success', `${name} lokasyonu silindi.`)
     return response.redirect('/stock/locations')

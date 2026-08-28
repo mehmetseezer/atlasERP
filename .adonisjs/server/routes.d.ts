@@ -17,6 +17,7 @@ export type ScannedRoutes = {
     'settings.index': { paramsTuple?: []; params?: {} }
     'settings.general': { paramsTuple?: []; params?: {} }
     'settings.general.update': { paramsTuple?: []; params?: {} }
+    'settings.audit_logs': { paramsTuple?: []; params?: {} }
     'contacts.settings.index': { paramsTuple?: []; params?: {} }
     'contacts.settings.update': { paramsTuple?: []; params?: {} }
     'contacts.index': { paramsTuple?: []; params?: {} }
@@ -62,6 +63,7 @@ export type ScannedRoutes = {
     'apps.show': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'settings.index': { paramsTuple?: []; params?: {} }
     'settings.general': { paramsTuple?: []; params?: {} }
+    'settings.audit_logs': { paramsTuple?: []; params?: {} }
     'contacts.settings.index': { paramsTuple?: []; params?: {} }
     'contacts.index': { paramsTuple?: []; params?: {} }
     'contacts.create': { paramsTuple?: []; params?: {} }
@@ -90,6 +92,7 @@ export type ScannedRoutes = {
     'apps.show': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'settings.index': { paramsTuple?: []; params?: {} }
     'settings.general': { paramsTuple?: []; params?: {} }
+    'settings.audit_logs': { paramsTuple?: []; params?: {} }
     'contacts.settings.index': { paramsTuple?: []; params?: {} }
     'contacts.index': { paramsTuple?: []; params?: {} }
     'contacts.create': { paramsTuple?: []; params?: {} }

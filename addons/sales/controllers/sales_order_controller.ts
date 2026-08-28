@@ -7,7 +7,7 @@ import SalesOrderLine from '../models/sales_order_line.ts'
 import Contact from '../../contacts/models/contact.ts'
 import ProductTemplate from '../../product/models/product_template.ts'
 import salesService, { type ValidatedOrderLine } from '../services/sales_service.ts'
-import auditService from '../../../app/core/audit/audit_service.ts'
+import audit from '../../../app/core/audit/audit_service.ts'
 
 export default class SalesOrderController {
   /**
@@ -42,7 +42,7 @@ export default class SalesOrderController {
       date: order.orderDate,
       total: Number(order.totalAmount) || 0,
       status: order.status,
-      itemCount: order.lines.reduce((sum, l) => sum + l.qty, 0),
+      itemCount: order.lines.reduce((sum: number, l: any) => sum + l.qty, 0),
     }))
 
     return view.render('sales::list', { orders, stats, searchQuery })
@@ -135,13 +135,14 @@ export default class SalesOrderController {
       }
     })
 
-    // 📜 Audit Log Kaydı
-    await auditService.log({
-      entityType: 'sales_order',
-      entityId: createdOrderId,
+    // 📜 Çekirdek Loglama
+    await audit.log({
+      module: 'sales',
       action: 'Taslak Kaydedildi',
       summary: `${ref} numaralı satış siparişi taslak olarak oluşturuldu.`,
       details: `${validLines.length} kalem ürün, Toplam: ₺${totalAmount.toLocaleString('tr-TR')}`,
+      entityType: 'sales_order',
+      entityId: createdOrderId,
     })
 
     session.flash('success', `"${ref}" referanslı satış siparişi taslak olarak kaydedildi.`)
@@ -156,7 +157,7 @@ export default class SalesOrderController {
       SalesOrder.query().where('id', params.id).preload('customer').preload('lines').first(),
       Contact.query().orderBy('name', 'asc'),
       ProductTemplate.query().where('status', 'active').orderBy('name', 'asc'),
-      auditService.getHistory('sales_order', Number(params.id)),
+      audit.getForEntity('sales_order', Number(params.id)),
     ])
 
     if (!order) {
@@ -174,7 +175,7 @@ export default class SalesOrderController {
       status: order.status,
       total: Number(order.totalAmount) || 0,
       notes: order.notes,
-      lines: order.lines.map((line) => ({
+      lines: order.lines.map((line: any) => ({
         id: line.id,
         productId: line.productId,
         product: line.productName,
@@ -215,19 +216,20 @@ export default class SalesOrderController {
     await emitter.emit('sales:order_confirmed', {
       orderId: order.id,
       ref: order.ref,
-      lines: order.lines.map((l) => ({
+      lines: order.lines.map((l: any) => ({
         productId: l.productId,
         productName: l.productName,
         qty: l.qty,
       })),
     })
 
-    // 📜 Audit Log Kaydı
-    await auditService.log({
-      entityType: 'sales_order',
-      entityId: order.id,
+    // 📜 Çekirdek Loglama
+    await audit.log({
+      module: 'sales',
       action: 'Sipariş Onaylandı',
       summary: `${order.ref} numaralı sipariş onaylandı ve depodan stok çıkışı gerçekleştirildi.`,
+      entityType: 'sales_order',
+      entityId: order.id,
     })
 
     session.flash('success', `"${order.ref}" siparişi onaylandı ve stok çıkışı yapıldı!`)
@@ -244,12 +246,13 @@ export default class SalesOrderController {
       order.status = 'cancelled'
       await order.save()
 
-      // 📜 Audit Log Kaydı
-      await auditService.log({
-        entityType: 'sales_order',
-        entityId: order.id,
+      // 📜 Çekirdek Loglama
+      await audit.log({
+        module: 'sales',
         action: 'Sipariş İptal Edildi',
         summary: `${order.ref} numaralı sipariş iptal edildi.`,
+        entityType: 'sales_order',
+        entityId: order.id,
       })
 
       session.flash('warning', `"${order.ref}" numaralı sipariş iptal edildi.`)

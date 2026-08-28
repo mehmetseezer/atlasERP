@@ -3,6 +3,7 @@ import router from '@adonisjs/core/services/router'
 const DashboardController = () => import('./controllers/dashboard_controller.ts')
 const AppsController = () => import('./controllers/apps_controller.ts')
 const SettingsController = () => import('./controllers/settings_controller.ts')
+const AuditLogController = () => import('./controllers/audit_log_controller.ts')
 
 export default function () {
   router.get('/', [DashboardController, 'index']).as('dashboard')
@@ -17,4 +18,5 @@ export default function () {
   router.get('/settings', [SettingsController, 'index']).as('settings.index')
   router.get('/settings/general', [SettingsController, 'general']).as('settings.general')
   router.post('/settings/general', [SettingsController, 'updateGeneral']).as('settings.general.update')
+  router.get('/settings/audit-logs', [AuditLogController, 'index']).as('settings.audit_logs')
 }
