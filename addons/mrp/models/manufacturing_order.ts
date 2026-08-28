@@ -6,6 +6,8 @@ import ProductTemplate from '../../product/models/product_template.ts'
 import ManufacturingOrderLine from './manufacturing_order_line.ts'
 
 export default class ManufacturingOrder extends BaseModel {
+  static table = 'manufacturing_orders'
+
   @column({ isPrimary: true })
   declare id: number
 
