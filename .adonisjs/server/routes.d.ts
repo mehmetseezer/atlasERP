@@ -47,6 +47,14 @@ export type ScannedRoutes = {
     'sales.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'sales.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'sales.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.pipeline': { paramsTuple?: []; params?: {} }
+    'crm.index': { paramsTuple?: []; params?: {} }
+    'crm.create': { paramsTuple?: []; params?: {} }
+    'crm.store': { paramsTuple?: []; params?: {} }
+    'crm.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.convert': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'purchase.settings': { paramsTuple?: []; params?: {} }
     'purchase.settings.update': { paramsTuple?: []; params?: {} }
     'purchase.index': { paramsTuple?: []; params?: {} }
@@ -79,6 +87,33 @@ export type ScannedRoutes = {
     'invoicing.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.pay': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'mrp.overview': { paramsTuple?: []; params?: {} }
+    'mrp.boms.index': { paramsTuple?: []; params?: {} }
+    'mrp.boms.create': { paramsTuple?: []; params?: {} }
+    'mrp.boms.store': { paramsTuple?: []; params?: {} }
+    'mrp.boms.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'mrp.orders.index': { paramsTuple?: []; params?: {} }
+    'mrp.orders.create': { paramsTuple?: []; params?: {} }
+    'mrp.orders.store': { paramsTuple?: []; params?: {} }
+    'mrp.orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'mrp.orders.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'mrp.orders.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'mrp.orders.produce': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'mrp.orders.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.overview': { paramsTuple?: []; params?: {} }
+    'hr.employees.create': { paramsTuple?: []; params?: {} }
+    'hr.employees.store': { paramsTuple?: []; params?: {} }
+    'hr.employees.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.employees.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.employees.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.leaves.index': { paramsTuple?: []; params?: {} }
+    'hr.leaves.create': { paramsTuple?: []; params?: {} }
+    'hr.leaves.store': { paramsTuple?: []; params?: {} }
+    'hr.leaves.approve': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.leaves.reject': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.departments.index': { paramsTuple?: []; params?: {} }
+    'hr.departments.store': { paramsTuple?: []; params?: {} }
+    'hr.departments.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   GET: {
     'new_account.create': { paramsTuple?: []; params?: {} }
@@ -104,6 +139,10 @@ export type ScannedRoutes = {
     'sales.create': { paramsTuple?: []; params?: {} }
     'sales.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'sales.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.pipeline': { paramsTuple?: []; params?: {} }
+    'crm.index': { paramsTuple?: []; params?: {} }
+    'crm.create': { paramsTuple?: []; params?: {} }
+    'crm.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'purchase.settings': { paramsTuple?: []; params?: {} }
     'purchase.index': { paramsTuple?: []; params?: {} }
     'purchase.create': { paramsTuple?: []; params?: {} }
@@ -122,6 +161,19 @@ export type ScannedRoutes = {
     'invoicing.create': { paramsTuple?: []; params?: {} }
     'invoicing.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'mrp.overview': { paramsTuple?: []; params?: {} }
+    'mrp.boms.index': { paramsTuple?: []; params?: {} }
+    'mrp.boms.create': { paramsTuple?: []; params?: {} }
+    'mrp.orders.index': { paramsTuple?: []; params?: {} }
+    'mrp.orders.create': { paramsTuple?: []; params?: {} }
+    'mrp.orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'mrp.orders.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.overview': { paramsTuple?: []; params?: {} }
+    'hr.employees.create': { paramsTuple?: []; params?: {} }
+    'hr.employees.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.leaves.index': { paramsTuple?: []; params?: {} }
+    'hr.leaves.create': { paramsTuple?: []; params?: {} }
+    'hr.departments.index': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
     'new_account.create': { paramsTuple?: []; params?: {} }
@@ -147,6 +199,10 @@ export type ScannedRoutes = {
     'sales.create': { paramsTuple?: []; params?: {} }
     'sales.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'sales.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.pipeline': { paramsTuple?: []; params?: {} }
+    'crm.index': { paramsTuple?: []; params?: {} }
+    'crm.create': { paramsTuple?: []; params?: {} }
+    'crm.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'purchase.settings': { paramsTuple?: []; params?: {} }
     'purchase.index': { paramsTuple?: []; params?: {} }
     'purchase.create': { paramsTuple?: []; params?: {} }
@@ -165,6 +221,19 @@ export type ScannedRoutes = {
     'invoicing.create': { paramsTuple?: []; params?: {} }
     'invoicing.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'mrp.overview': { paramsTuple?: []; params?: {} }
+    'mrp.boms.index': { paramsTuple?: []; params?: {} }
+    'mrp.boms.create': { paramsTuple?: []; params?: {} }
+    'mrp.orders.index': { paramsTuple?: []; params?: {} }
+    'mrp.orders.create': { paramsTuple?: []; params?: {} }
+    'mrp.orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'mrp.orders.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.overview': { paramsTuple?: []; params?: {} }
+    'hr.employees.create': { paramsTuple?: []; params?: {} }
+    'hr.employees.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.leaves.index': { paramsTuple?: []; params?: {} }
+    'hr.leaves.create': { paramsTuple?: []; params?: {} }
+    'hr.departments.index': { paramsTuple?: []; params?: {} }
   }
   POST: {
     'new_account.store': { paramsTuple?: []; params?: {} }
@@ -187,6 +256,10 @@ export type ScannedRoutes = {
     'sales.store': { paramsTuple?: []; params?: {} }
     'sales.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'sales.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.store': { paramsTuple?: []; params?: {} }
+    'crm.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.convert': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'purchase.settings.update': { paramsTuple?: []; params?: {} }
     'purchase.store': { paramsTuple?: []; params?: {} }
     'purchase.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -201,6 +274,20 @@ export type ScannedRoutes = {
     'invoicing.from_purchase': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.pay': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'mrp.boms.store': { paramsTuple?: []; params?: {} }
+    'mrp.boms.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'mrp.orders.store': { paramsTuple?: []; params?: {} }
+    'mrp.orders.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'mrp.orders.produce': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'mrp.orders.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.employees.store': { paramsTuple?: []; params?: {} }
+    'hr.employees.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.employees.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.leaves.store': { paramsTuple?: []; params?: {} }
+    'hr.leaves.approve': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.leaves.reject': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.departments.store': { paramsTuple?: []; params?: {} }
+    'hr.departments.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
 }
 declare module '@adonisjs/core/types/http' {

@@ -44,4 +44,4 @@ const { default: app } = await import('@adonisjs/core/services/app')
 const addonManager = (await app.container.make('addon.manager')) as AddonManager
 await addonManager.registerRoutes()
 
-
+// Atlas ERP 10 Active Modules Loaded

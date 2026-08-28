@@ -10,9 +10,23 @@ import SalesOrder from '../../addons/sales/models/sales_order.ts'
 import SalesOrderLine from '../../addons/sales/models/sales_order_line.ts'
 import PurchaseOrder from '../../addons/purchase/models/purchase_order.ts'
 import PurchaseOrderLine from '../../addons/purchase/models/purchase_order_line.ts'
+import Invoice from '../../addons/invoicing/models/invoice.ts'
+import InvoiceLine from '../../addons/invoicing/models/invoice_line.ts'
+import InvoicePayment from '../../addons/invoicing/models/invoice_payment.ts'
+import Bom from '../../addons/mrp/models/bom.ts'
+import BomLine from '../../addons/mrp/models/bom_line.ts'
+import ManufacturingOrder from '../../addons/mrp/models/manufacturing_order.ts'
+import ManufacturingOrderLine from '../../addons/mrp/models/manufacturing_order_line.ts'
+import CrmLead from '../../addons/crm/models/crm_lead.ts'
+import HrDepartment from '../../addons/hr/models/hr_department.ts'
+import HrEmployee from '../../addons/hr/models/hr_employee.ts'
+import HrLeave from '../../addons/hr/models/hr_leave.ts'
 
 export default class extends BaseSeeder {
   async run() {
+    const today = new Date().toISOString().split('T')[0]
+    const now = DateTime.now()
+
     // 0. Default Admin User
     const userCount = await User.query().count('* as total')
     if (Number(userCount[0].$extras.total) === 0) {
@@ -24,113 +38,125 @@ export default class extends BaseSeeder {
     }
 
     // 1. Stock Locations
-    await StockLocation.firstOrCreate(
+    const locMain = await StockLocation.firstOrCreate(
       { id: 1 },
       { id: 1, name: 'Ana Depo (Merkez)', code: 'WH-MAIN', type: 'internal' }
     )
-    await StockLocation.firstOrCreate(
+    const locCustomer = await StockLocation.firstOrCreate(
       { id: 2 },
       { id: 2, name: 'Müşteri Lokasyonu', code: 'CUSTOMER-OUT', type: 'customer' }
     )
-    await StockLocation.firstOrCreate(
+    const locSupplier = await StockLocation.firstOrCreate(
       { id: 3 },
       { id: 3, name: 'Tedarikçi Giriş', code: 'SUPPLIER-IN', type: 'supplier' }
     )
 
     // 2. Contacts (Customers & Partners)
-    const contactCount = await Contact.query().count('* as total')
-    if (Number(contactCount[0].$extras.total) === 0) {
-      await Contact.createMany([
-        {
-          name: 'Mehmet Yılmaz',
-          company: 'Atlas Teknoloji A.Ş.',
-          type: 'company',
-          email: 'mehmet@atlas.dev',
-          phone: '+90 532 111 2233',
-          city: 'İstanbul',
-          address: 'Büyükdere Cad. No:192 Levent',
-          website: 'https://atlas.dev',
-          taxId: '1234567890',
-          tags: 'Müşteri, VIP',
-          notes: 'Atlas ana iş ortağı ve stratejik müşteri.',
-          isCustomer: true,
-          isSupplier: false,
-        },
-        {
-          name: 'Ayşe Demir',
-          company: 'Demir İnşaat Sanayi',
-          type: 'company',
-          email: 'ayse@demirinsaat.com',
-          phone: '+90 535 222 3344',
-          city: 'Ankara',
-          address: 'Eskişehir Yolu 12. Km Çankaya',
-          taxId: '9876543210',
-          tags: 'Tedarikçi',
-          notes: 'Şantiye ve donanım tedarikçisi.',
-          isCustomer: false,
-          isSupplier: true,
-        },
-        {
-          name: 'Can Özkan',
-          company: null,
-          type: 'individual',
-          email: 'can.ozkan@outlook.com',
-          phone: '+90 541 333 4455',
-          city: 'İzmir',
-          address: 'Alsancak Mah. 1442 Sokak No:5',
-          tags: 'Müşteri',
-          isCustomer: true,
-          isSupplier: false,
-        },
-      ])
+    let mehmet = await Contact.findBy('name', 'Mehmet Yılmaz')
+    if (!mehmet) {
+      mehmet = await Contact.create({
+        name: 'Mehmet Yılmaz',
+        company: 'Atlas Teknoloji A.Ş.',
+        type: 'company',
+        email: 'mehmet@atlas.dev',
+        phone: '+90 532 111 2233',
+        city: 'İstanbul',
+        address: 'Büyükdere Cad. No:192 Levent',
+        website: 'https://atlas.dev',
+        taxId: '1234567890',
+        tags: 'Müşteri, VIP',
+        notes: 'Atlas ana iş ortağı ve stratejik müşteri.',
+        isCustomer: true,
+        isSupplier: false,
+      })
+    }
+
+    let ayse = await Contact.findBy('name', 'Ayşe Demir')
+    if (!ayse) {
+      ayse = await Contact.create({
+        name: 'Ayşe Demir',
+        company: 'Demir Elektronik & Donanım San.',
+        type: 'company',
+        email: 'ayse@demirelektronik.com',
+        phone: '+90 535 222 3344',
+        city: 'Ankara',
+        address: 'Eskişehir Yolu 12. Km Çankaya',
+        taxId: '9876543210',
+        tags: 'Tedarikçi',
+        notes: 'Elektronik bileşen ve hammadde tedarikçisi.',
+        isCustomer: false,
+        isSupplier: true,
+      })
+    }
+
+    let can = await Contact.findBy('name', 'Can Özkan')
+    if (!can) {
+      can = await Contact.create({
+        name: 'Can Özkan',
+        company: 'Özkan Otomasyon Ltd.',
+        type: 'company',
+        email: 'can.ozkan@ozkanoto.com',
+        phone: '+90 541 333 4455',
+        city: 'İzmir',
+        address: 'Alsancak Mah. 1442 Sokak No:5',
+        taxId: '5432167890',
+        tags: 'Müşteri',
+        isCustomer: true,
+        isSupplier: false,
+      })
     }
 
     // 3. Product Categories
     let cat1 = await ProductCategory.findBy('name', 'Endüstriyel Elektronik')
-    if (!cat1) {
-      cat1 = await ProductCategory.create({ name: 'Endüstriyel Elektronik', sequence: 10 })
-    }
-    let cat2 = await ProductCategory.findBy('name', 'Sensör & Otomasyon')
-    if (!cat2) {
-      cat2 = await ProductCategory.create({ name: 'Sensör & Otomasyon', sequence: 20 })
-    }
-    let cat3 = await ProductCategory.findBy('name', 'Yazılım & Lisans')
-    if (!cat3) {
-      cat3 = await ProductCategory.create({ name: 'Yazılım & Lisans', sequence: 30 })
-    }
+    if (!cat1) cat1 = await ProductCategory.create({ name: 'Endüstriyel Elektronik', sequence: 10 })
 
-    // 4. Products & Initial Stock Moves
-    const prodCount = await ProductTemplate.query().count('* as total')
-    if (Number(prodCount[0].$extras.total) === 0) {
-      const p1 = await ProductTemplate.create({
+    let cat2 = await ProductCategory.findBy('name', 'Sensör & Otomasyon')
+    if (!cat2) cat2 = await ProductCategory.create({ name: 'Sensör & Otomasyon', sequence: 20 })
+
+    let cat3 = await ProductCategory.findBy('name', 'Yazılım & Lisans')
+    if (!cat3) cat3 = await ProductCategory.create({ name: 'Yazılım & Lisans', sequence: 30 })
+
+    let cat4 = await ProductCategory.findBy('name', 'Hammadde & Bileşenler')
+    if (!cat4) cat4 = await ProductCategory.create({ name: 'Hammadde & Bileşenler', sequence: 40 })
+
+    // 4. Products (Finished Goods, Services, Raw Materials)
+    let p1 = await ProductTemplate.findBy('internalRef', 'PLC-MOD-2026')
+    if (!p1) {
+      p1 = await ProductTemplate.create({
         name: 'Endüstriyel PLC Kontrol Kartı v2',
         internalRef: 'PLC-MOD-2026',
         categoryId: cat1.id,
         price: 24500,
-        cost: 16000,
+        cost: 12000,
         barcode: '869012345601',
-        description: '32 Giriş / 16 Çıkış Modbus TCP destekli endüstriyel kontrol ünitesi.',
+        description: '32 Giriş / 16 Çıkış Modbus TCP destekli kontrol ünitesi.',
         status: 'active',
         canBeSold: true,
-        canBePurchased: true,
+        canBePurchased: false,
         type: 'storable',
       })
+    }
 
-      const p2 = await ProductTemplate.create({
+    let p2 = await ProductTemplate.findBy('internalRef', 'SNS-OPT-050')
+    if (!p2) {
+      p2 = await ProductTemplate.create({
         name: 'Optik Lazer Mesafe Sensörü 50m',
         internalRef: 'SNS-OPT-050',
         categoryId: cat2.id,
         price: 8900,
         cost: 5200,
         barcode: '869012345602',
-        description: 'IP67 korumalı, milimetrik hassasiyetli mesafe ve konum sensörü.',
+        description: 'IP67 korumalı milimetrik hassasiyetli mesafe sensörü.',
         status: 'active',
         canBeSold: true,
         canBePurchased: true,
         type: 'storable',
       })
+    }
 
-      const p3 = await ProductTemplate.create({
+    let p3 = await ProductTemplate.findBy('internalRef', 'SFT-SCD-001')
+    if (!p3) {
+      p3 = await ProductTemplate.create({
         name: 'Atlas SCADA Sunucu Lisansı',
         internalRef: 'SFT-SCD-001',
         categoryId: cat3.id,
@@ -143,97 +169,447 @@ export default class extends BaseSeeder {
         canBePurchased: false,
         type: 'service',
       })
+    }
 
-      // Initial Stock movements into Main Warehouse
+    // Raw Materials for BoM
+    let raw1 = await ProductTemplate.findBy('internalRef', 'RAW-PCB-001')
+    if (!raw1) {
+      raw1 = await ProductTemplate.create({
+        name: 'Boş 4 Katmanlı PCB Kartı',
+        internalRef: 'RAW-PCB-001',
+        categoryId: cat4.id,
+        price: 3500,
+        cost: 2200,
+        description: 'FR4 altın kaplama endüstriyel PCB plaket.',
+        status: 'active',
+        canBeSold: false,
+        canBePurchased: true,
+        type: 'storable',
+      })
+    }
+
+    let raw2 = await ProductTemplate.findBy('internalRef', 'RAW-RLY-24V')
+    if (!raw2) {
+      raw2 = await ProductTemplate.create({
+        name: '24V Endüstriyel Güç Rölesi (10A)',
+        internalRef: 'RAW-RLY-24V',
+        categoryId: cat4.id,
+        price: 850,
+        cost: 450,
+        description: 'DIN ray uyumlu opto-izole röle modülü.',
+        status: 'active',
+        canBeSold: false,
+        canBePurchased: true,
+        type: 'storable',
+      })
+    }
+
+    let raw3 = await ProductTemplate.findBy('internalRef', 'RAW-KLM-16P')
+    if (!raw3) {
+      raw3 = await ProductTemplate.create({
+        name: 'Vidalı Klemens Bloğu 16 Pin',
+        internalRef: 'RAW-KLM-16P',
+        categoryId: cat4.id,
+        price: 400,
+        cost: 200,
+        description: 'Yaylı endüstriyel klemens konnektörü.',
+        status: 'active',
+        canBeSold: false,
+        canBePurchased: true,
+        type: 'storable',
+      })
+    }
+
+    // 5. Initial Stock Moves (Depo Girişleri)
+    const stockMoveCount = await StockMove.query().count('* as total')
+    if (Number(stockMoveCount[0].$extras.total) === 0) {
       await StockMove.createMany([
         {
           reference: 'INIT-PLC-2026',
           productId: p1.id,
           productName: p1.name,
-          sourceLocationId: 3,
-          destinationLocationId: 1,
-          quantity: 25,
+          sourceLocationId: locSupplier.id,
+          destinationLocationId: locMain.id,
+          quantity: 20,
           status: 'done',
-          scheduledDate: DateTime.now(),
-          doneDate: DateTime.now(),
+          scheduledDate: now,
+          doneDate: now,
         },
         {
           reference: 'INIT-SNS-050',
           productId: p2.id,
           productName: p2.name,
-          sourceLocationId: 3,
-          destinationLocationId: 1,
-          quantity: 60,
+          sourceLocationId: locSupplier.id,
+          destinationLocationId: locMain.id,
+          quantity: 45,
           status: 'done',
-          scheduledDate: DateTime.now(),
-          doneDate: DateTime.now(),
+          scheduledDate: now,
+          doneDate: now,
         },
         {
-          reference: 'INIT-SFT-001',
-          productId: p3.id,
-          productName: p3.name,
-          sourceLocationId: 3,
-          destinationLocationId: 1,
-          quantity: 100,
+          reference: 'INIT-RAW-PCB',
+          productId: raw1.id,
+          productName: raw1.name,
+          sourceLocationId: locSupplier.id,
+          destinationLocationId: locMain.id,
+          quantity: 50,
           status: 'done',
-          scheduledDate: DateTime.now(),
-          doneDate: DateTime.now(),
+          scheduledDate: now,
+          doneDate: now,
+        },
+        {
+          reference: 'INIT-RAW-RLY',
+          productId: raw2.id,
+          productName: raw2.name,
+          sourceLocationId: locSupplier.id,
+          destinationLocationId: locMain.id,
+          quantity: 120,
+          status: 'done',
+          scheduledDate: now,
+          doneDate: now,
+        },
+        {
+          reference: 'INIT-RAW-KLM',
+          productId: raw3.id,
+          productName: raw3.name,
+          sourceLocationId: locSupplier.id,
+          destinationLocationId: locMain.id,
+          quantity: 80,
+          status: 'done',
+          scheduledDate: now,
+          doneDate: now,
         },
       ])
+    }
 
-      // 5. Initial Demo Sales Order
-      const mehmet = await Contact.findBy('name', 'Mehmet Yılmaz')
-      if (mehmet) {
-        const order = await SalesOrder.create({
-          ref: 'SO-2026-0001',
-          contactId: mehmet.id,
-          orderDate: '2026-08-28',
-          status: 'draft',
-          totalAmount: 57900,
-          notes: 'Test ortamı için örnek taslak sipariş.',
-        })
+    // 6. BoM (Ürün Ağacı Reçetesi)
+    let bom1 = await Bom.findBy('code', 'BOM-001')
+    if (!bom1) {
+      bom1 = await Bom.create({
+        code: 'BOM-001',
+        name: 'PLC Kontrol Kartı Montaj Reçetesi',
+        productId: p1.id,
+        productQty: 1,
+        notes: 'Standart fabrika montaj ve test reçetesi.',
+      })
 
-        await SalesOrderLine.createMany([
-          {
-            salesOrderId: order.id,
-            productId: p1.id,
-            productName: p1.name,
-            qty: 2,
-            unitPrice: p1.price,
-            subtotal: 2 * p1.price,
-          },
-          {
-            salesOrderId: order.id,
-            productId: p2.id,
-            productName: p2.name,
-            qty: 1,
-            unitPrice: p2.price,
-            subtotal: p2.price,
-          },
-        ])
-      }
+      await BomLine.createMany([
+        {
+          bomId: bom1.id,
+          productId: raw1.id,
+          productName: raw1.name,
+          qty: 1,
+        },
+        {
+          bomId: bom1.id,
+          productId: raw2.id,
+          productName: raw2.name,
+          qty: 4,
+        },
+        {
+          bomId: bom1.id,
+          productId: raw3.id,
+          productName: raw3.name,
+          qty: 2,
+        },
+      ])
+    }
 
-      // 6. Initial Demo Purchase Order
-      const ayse = await Contact.findBy('name', 'Ayşe Demir')
-      if (ayse) {
-        const pOrder = await PurchaseOrder.create({
-          ref: 'PO-2026-0001',
-          supplierId: ayse.id,
-          orderDate: '2026-08-28',
-          status: 'draft',
-          totalAmount: 32000,
-          notes: 'İlk hammadde tedarik taslağı.',
-        })
+    // 7. Manufacturing Order (İş Emri)
+    let mo1 = await ManufacturingOrder.findBy('ref', 'MO-2026-0001')
+    if (!mo1) {
+      mo1 = await ManufacturingOrder.create({
+        ref: 'MO-2026-0001',
+        bomId: bom1.id,
+        productId: p1.id,
+        productQty: 5,
+        orderDate: today,
+        status: 'confirmed',
+        notes: 'Parti #1 Üretim emri (Hazır durumda).',
+      })
 
-        await PurchaseOrderLine.create({
-          purchaseOrderId: pOrder.id,
+      await ManufacturingOrderLine.createMany([
+        {
+          moId: mo1.id,
+          productId: raw1.id,
+          productName: raw1.name,
+          plannedQty: 5,
+          consumedQty: 0,
+        },
+        {
+          moId: mo1.id,
+          productId: raw2.id,
+          productName: raw2.name,
+          plannedQty: 20,
+          consumedQty: 0,
+        },
+        {
+          moId: mo1.id,
+          productId: raw3.id,
+          productName: raw3.name,
+          plannedQty: 10,
+          consumedQty: 0,
+        },
+      ])
+    }
+
+    // 8. Sales Order & Customer Invoice
+    let so1 = await SalesOrder.findBy('ref', 'SO-2026-0001')
+    if (!so1) {
+      so1 = await SalesOrder.create({
+        ref: 'SO-2026-0001',
+        contactId: mehmet.id,
+        orderDate: today,
+        status: 'confirmed',
+        totalAmount: 57900,
+        notes: 'Örnek onaylanmış kurumsal sipariş.',
+      })
+
+      await SalesOrderLine.createMany([
+        {
+          salesOrderId: so1.id,
           productId: p1.id,
           productName: p1.name,
           qty: 2,
-          unitPrice: p1.cost,
-          subtotal: 2 * p1.cost,
-        })
-      }
+          unitPrice: p1.price,
+          subtotal: 2 * p1.price,
+        },
+        {
+          salesOrderId: so1.id,
+          productId: p2.id,
+          productName: p2.name,
+          qty: 1,
+          unitPrice: p2.price,
+          subtotal: p2.price,
+        },
+      ])
+
+      // Fatura (INV-2026-0001)
+      const inv1 = await Invoice.create({
+        ref: 'INV-2026-0001',
+        type: 'out_invoice',
+        contactId: mehmet.id,
+        invoiceDate: today,
+        dueDate: today,
+        status: 'posted',
+        paymentState: 'partial',
+        sourceDocument: so1.ref,
+        untaxedAmount: 57900,
+        taxAmount: 11580,
+        totalAmount: 69480,
+        amountPaid: 20000,
+        amountResidual: 49480,
+        notes: 'SO-2026-0001 satış siparişinden oluşturulmuştur.',
+      })
+
+      await InvoiceLine.createMany([
+        {
+          invoiceId: inv1.id,
+          productId: p1.id,
+          productName: p1.name,
+          qty: 2,
+          unitPrice: p1.price,
+          taxRate: 20,
+          taxAmount: 2 * p1.price * 0.20,
+          subtotal: 2 * p1.price * 1.20,
+        },
+        {
+          invoiceId: inv1.id,
+          productId: p2.id,
+          productName: p2.name,
+          qty: 1,
+          unitPrice: p2.price,
+          taxRate: 20,
+          taxAmount: p2.price * 0.20,
+          subtotal: p2.price * 1.20,
+        },
+      ])
+
+      await InvoicePayment.create({
+        invoiceId: inv1.id,
+        amount: 20000,
+        paymentDate: today,
+        paymentMethod: 'bank_transfer',
+        reference: 'EFT-8849201',
+        notes: 'Ön avans tahsilatı.',
+      })
+    }
+
+    // 9. Purchase Order & Vendor Bill
+    let po1 = await PurchaseOrder.findBy('ref', 'PO-2026-0001')
+    if (!po1) {
+      po1 = await PurchaseOrder.create({
+        ref: 'PO-2026-0001',
+        supplierId: ayse.id,
+        orderDate: today,
+        status: 'confirmed',
+        totalAmount: 32000,
+        notes: 'Tedarikçi alım siparişi.',
+      })
+
+      await PurchaseOrderLine.create({
+        purchaseOrderId: po1.id,
+        productId: raw1.id,
+        productName: raw1.name,
+        qty: 10,
+        unitPrice: raw1.cost,
+        subtotal: 10 * raw1.cost,
+      })
+
+      const bill1 = await Invoice.create({
+        ref: 'BILL-2026-0001',
+        type: 'in_invoice',
+        contactId: ayse.id,
+        invoiceDate: today,
+        dueDate: today,
+        status: 'posted',
+        paymentState: 'paid',
+        sourceDocument: po1.ref,
+        untaxedAmount: 22000,
+        taxAmount: 4400,
+        totalAmount: 26400,
+        amountPaid: 26400,
+        amountResidual: 0,
+        notes: 'PO-2026-0001 satın alma siparişinden oluşturulmuştur.',
+      })
+
+      await InvoiceLine.create({
+        invoiceId: bill1.id,
+        productId: raw1.id,
+        productName: raw1.name,
+        qty: 10,
+        unitPrice: raw1.cost,
+        taxRate: 20,
+        taxAmount: 4400,
+        subtotal: 26400,
+      })
+
+      await InvoicePayment.create({
+        invoiceId: bill1.id,
+        amount: 26400,
+        paymentDate: today,
+        paymentMethod: 'bank_transfer',
+        reference: 'DEK-9928172',
+        notes: 'Fatura bedeli ödendi.',
+      })
+    }
+
+    // 10. CRM Leads (Pipeline)
+    const crmCount = await CrmLead.query().count('* as total')
+    if (Number(crmCount[0].$extras.total) === 0) {
+      await CrmLead.createMany([
+        {
+          name: '50 Adet SCADA Lisansı & PLC Paketi',
+          contactId: mehmet.id,
+          expectedRevenue: 1225000,
+          probability: 80,
+          stage: 'proposition',
+          closingDate: '2026-09-30',
+          priority: 3,
+          notes: 'Teklif dosyası sunuldu, yönetim kurulu onayı bekleniyor.',
+        },
+        {
+          name: 'Otomotiv Fabrikası Konum Sensörleri',
+          partnerName: 'Oyak Renault Otomobil Fabrikaları',
+          email: 'tedarik@renault.com.tr',
+          phone: '+90 224 230 0000',
+          expectedRevenue: 445000,
+          probability: 50,
+          stage: 'qualified',
+          closingDate: '2026-10-15',
+          priority: 2,
+          notes: 'Teknik şartname incelendi, demo cihaz gönderilecek.',
+        },
+        {
+          name: 'Teknopark İklimlendirme Otomasyonu',
+          contactId: can.id,
+          expectedRevenue: 180000,
+          probability: 100,
+          stage: 'won',
+          closingDate: today,
+          priority: 2,
+          notes: 'Fırsat kazanıldı.',
+        },
+        {
+          name: 'Yeni Tesis Hat Genişletme Talebi',
+          partnerName: 'Tofaş Türk Otomobil Fabrikası',
+          email: 'info@tofas.com.tr',
+          phone: '+90 224 261 0350',
+          expectedRevenue: 650000,
+          probability: 20,
+          stage: 'new',
+          closingDate: '2026-11-01',
+          priority: 1,
+          notes: 'Web sitesi üzerinden gelen yeni talep formu.',
+        },
+      ])
+    }
+
+    // 11. HR Departments & Employees
+    const hrDeptCount = await HrDepartment.query().count('* as total')
+    if (Number(hrDeptCount[0].$extras.total) === 0) {
+      const d1 = await HrDepartment.create({ name: 'Üretim & Donanım', managerName: 'Ahmet Yılmaz', description: 'Fabrika montaj ve imalat operasyonları' })
+      const d2 = await HrDepartment.create({ name: 'Satış & İş Geliştirme', managerName: 'Elif Kaya', description: 'Müşteri ilişkileri ve kurumsal satış' })
+      const d3 = await HrDepartment.create({ name: 'Yazılım & Ar-Ge', managerName: 'Burak Demir', description: 'Atlas ERP ve SCADA ürün geliştirme' })
+      const d4 = await HrDepartment.create({ name: 'Finans & Muhasebe', managerName: 'Zeynep Şahin', description: 'Mali tablolar ve bütçe yönetimi' })
+
+      const emp1 = await HrEmployee.create({
+        name: 'Ahmet Yılmaz',
+        jobTitle: 'Kıdemli Otomasyon Mühendisi',
+        departmentId: d1.id,
+        email: 'ahmet.yilmaz@atlas.dev',
+        phone: '+90 532 123 4567',
+        workLocation: 'Fabrika - Gebze',
+        employmentType: 'full_time',
+        status: 'on_leave',
+        hireDate: '2023-03-15',
+      })
+
+      await HrEmployee.createMany([
+        {
+          name: 'Elif Kaya',
+          jobTitle: 'Kurumsal Satış Yöneticisi',
+          departmentId: d2.id,
+          email: 'elif.kaya@atlas.dev',
+          phone: '+90 533 234 5678',
+          workLocation: 'Merkez Ofis - Levent',
+          employmentType: 'full_time',
+          status: 'active',
+          hireDate: '2022-06-01',
+        },
+        {
+          name: 'Burak Demir',
+          jobTitle: 'Yazılım Mimarı',
+          departmentId: d3.id,
+          email: 'burak.demir@atlas.dev',
+          phone: '+90 534 345 6789',
+          workLocation: 'Merkez Ofis - Levent',
+          employmentType: 'full_time',
+          status: 'active',
+          hireDate: '2021-09-10',
+        },
+        {
+          name: 'Zeynep Şahin',
+          jobTitle: 'Mali İşler Sorumlusu',
+          departmentId: d4.id,
+          email: 'zeynep.sahin@atlas.dev',
+          phone: '+90 535 456 7890',
+          workLocation: 'Merkez Ofis - Levent',
+          employmentType: 'full_time',
+          status: 'active',
+          hireDate: '2024-01-08',
+        },
+      ])
+
+      await HrLeave.create({
+        employeeId: emp1.id,
+        leaveType: 'annual',
+        startDate: today,
+        endDate: '2026-09-04',
+        days: 5,
+        status: 'approved',
+        notes: 'Yıllık izin kullanımı.',
+      })
     }
   }
 }
