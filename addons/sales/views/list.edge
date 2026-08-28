@@ -2,7 +2,7 @@
 
 @component('atlas::components/page_header', {
   title: 'Satış Siparişleri',
-  subtitle: 'Teklifler, onaylanan siparişler ve faturalama süreçleri'
+  subtitle: 'Teklifler, onaylanan siparişler ve sevkiyat süreçleri'
 })
   @slot('actions')
     @!component('atlas::components/button', {
@@ -15,131 +15,159 @@
   @end
 @end
 
-{{-- ── Stats Overview ───────────────────────────────────────────────────────── --}}
-<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-  @!component('atlas::components/stat_card', {
-    title: 'Taslak Teklif',
-    value: stats.draft,
-    icon: 'ti ti-file-text',
-    trend: 'Teklif',
-    trendType: 'neutral',
-    trendLabel: 'Onay bekleyen siparişler'
-  })
-
-  @!component('atlas::components/stat_card', {
-    title: 'Onaylı Sipariş',
-    value: stats.confirmed,
-    icon: 'ti ti-circle-check',
-    trend: 'İşleniyor',
-    trendType: 'up',
-    trendLabel: 'Stoktan düşüşü yapılmış'
-  })
-
-  @!component('atlas::components/stat_card', {
-    title: 'Toplam Satış Hacmi',
-    value: '₺' + Number(stats.totalRevenue).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
-    icon: 'ti ti-currency-lira',
-    trend: 'Ciro',
-    trendType: 'up',
-    trendLabel: 'Geçerli sipariş toplamı'
-  })
-</div>
-
-{{-- ── Orders Table ─────────────────────────────────────────────────────────── --}}
-@if(orders && orders.length)
-  @component('atlas::components/data_table')
-    @slot('toolbar')
-      <form action="/sales" method="GET" class="flex items-center gap-2.5 px-3.5 py-2 bg-white border border-slate-300/90 focus-within:border-slate-900 focus-within:ring-2 focus-within:ring-slate-900/5 rounded-xl text-slate-400 text-xs transition-all w-full sm:w-80 shadow-2xs">
-        <i class="ti ti-search text-sm text-slate-400 shrink-0"></i>
-        <input
-          type="text"
-          name="q"
-          placeholder="Sipariş no veya müşteri ara..."
-          value="{{ searchQuery || '' }}"
-          class="w-full bg-transparent border-none outline-none text-slate-900 placeholder:text-slate-400 text-xs font-medium"
-        />
-        @if(searchQuery)
-          <a href="/sales" class="text-slate-400 hover:text-slate-700 p-0.5" title="Aramayı Temizle">
-            <i class="ti ti-x text-xs"></i>
-          </a>
-        @end
-      </form>
-
-      <div class="flex items-center gap-2 ml-auto">
-        <a href="/sales" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300/80 text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs">
-          <i class="ti ti-refresh text-xs"></i> Yenile
-        </a>
-      </div>
-    @end
-
-    @slot('header')
-      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Referans</th>
-      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Müşteri</th>
-      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Tarih</th>
-      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Toplam Miktar</th>
-      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Tutar</th>
-      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Durum</th>
-      <th class="py-3 px-5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500">İşlemler</th>
-    @end
-
-    @each(order in orders)
-      <tr class="hover:bg-slate-50/80 transition-colors group">
-        <td class="py-3.5 px-5">
-          <a href="/sales/{{ order.id }}" class="font-mono font-bold text-slate-900 group-hover:text-indigo-600 transition-colors flex items-center gap-2">
-            <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center text-xs shrink-0 border border-slate-200">
-              <i class="ti ti-file-invoice"></i>
-            </span>
-            <span>{{ order.ref }}</span>
-          </a>
-        </td>
-        <td class="py-3.5 px-5 font-semibold text-slate-800">{{ order.customer }}</td>
-        <td class="py-3.5 px-5 text-slate-600 text-xs font-mono">{{ order.date }}</td>
-        <td class="py-3.5 px-5 text-xs font-mono text-slate-600">{{ order.itemCount }} adet</td>
-        <td class="py-3.5 px-5 text-xs font-mono font-bold text-slate-900">
-          ₺{{ Number(order.total).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
-        </td>
-        <td class="py-3.5 px-5">
-          @if(order.status === 'draft')
-            @!component('atlas::components/badge', { text: 'Taslak', variant: 'neutral' })
-          @elseif(order.status === 'sent')
-            @!component('atlas::components/badge', { text: 'Gönderildi', variant: 'amber', dot: true })
-          @elseif(order.status === 'confirmed')
-            @!component('atlas::components/badge', { text: 'Onaylandı', variant: 'indigo', dot: true })
-          @elseif(order.status === 'done')
-            @!component('atlas::components/badge', { text: 'Tamamlandı', variant: 'emerald', dot: true })
-          @elseif(order.status === 'cancelled')
-            @!component('atlas::components/badge', { text: 'İptal Edildi', variant: 'rose' })
-          @else
-            @!component('atlas::components/badge', { text: order.status, variant: 'neutral' })
-          @end
-        </td>
-        <td class="py-3.5 px-5 text-right">
-          @!component('atlas::components/button', {
-            text: 'Detay',
-            href: '/sales/' + order.id,
-            icon: 'ti ti-eye',
-            variant: 'secondary',
-            size: 'xs'
-          })
-        </td>
-      </tr>
-    @end
-
-    @slot('footer')
-      <span>Toplam <strong class="text-slate-800 font-mono">{{ orders.length }}</strong> sipariş listelendi</span>
-      <span class="text-slate-400">Sayfa 1 / 1</span>
-    @end
-  @end
-@else
-  @component('atlas::components/card')
-    @!component('atlas::components/empty_state', {
-      icon: 'ti ti-file-dollar',
-      title: 'Sipariş Bulunamadı',
-      description: searchQuery ? `"${searchQuery}" aramasıyla eşleşen sipariş bulunamadı.` : 'Henüz sisteme kaydedilmiş satış siparişi bulunmuyor.',
-      actionText: 'Yeni Sipariş Oluştur',
-      actionHref: '/sales/create'
+<div class="space-y-6 pb-12">
+  {{-- ── 1. Stats Overview ─────────────────────────────────────────────────── --}}
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+    @!component('atlas::components/stat_card', {
+      title: 'Taslak Teklifler (Quotations)',
+      value: stats.draft + ' Teklif',
+      icon: 'ti ti-file-text',
+      trend: 'Onay Bekliyor',
+      trendType: 'neutral'
     })
+
+    @!component('atlas::components/stat_card', {
+      title: 'Onaylı Satış Siparişleri',
+      value: stats.confirmed + ' Sipariş',
+      icon: 'ti ti-circle-check',
+      trend: 'Stok Çıkışı Yapıldı',
+      trendType: 'up'
+    })
+
+    @!component('atlas::components/stat_card', {
+      title: 'Toplam Satış Ciro Hacmi',
+      value: '₺' + Number(stats.totalRevenue).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
+      icon: 'ti ti-currency-lira',
+      trend: 'Toplam Hacim',
+      trendType: 'up'
+    })
+  </div>
+
+  {{-- ── 2. Odoo Durum Filtre Sekmeleri ──────────────────────────────────────── --}}
+  <div class="flex items-center gap-2 flex-wrap">
+    <a
+      href="/sales"
+      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ (!statusFilter || statusFilter === 'all') ? 'bg-slate-900 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+    >
+      <i class="ti ti-list mr-1"></i> Tümü
+    </a>
+    <a
+      href="/sales?status=draft"
+      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ statusFilter === 'draft' ? 'bg-amber-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+    >
+      <i class="ti ti-file-text mr-1"></i> Taslak Teklifler (Quotations)
+    </a>
+    <a
+      href="/sales?status=confirmed"
+      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ statusFilter === 'confirmed' ? 'bg-indigo-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+    >
+      <i class="ti ti-circle-check mr-1"></i> Onaylı Satış Siparişleri
+    </a>
+    <a
+      href="/sales?status=cancelled"
+      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ statusFilter === 'cancelled' ? 'bg-rose-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+    >
+      <i class="ti ti-ban mr-1"></i> İptal Edilenler
+    </a>
+  </div>
+
+  {{-- ── 3. Sipariş Tablosu ──────────────────────────────────────────────────── --}}
+  @if(orders && orders.length)
+    @component('atlas::components/data_table')
+      @slot('toolbar')
+        <form action="/sales" method="GET" class="flex items-center gap-2.5 px-3.5 py-2 bg-white border border-slate-300/90 focus-within:border-slate-900 focus-within:ring-2 focus-within:ring-slate-900/5 rounded-xl text-slate-400 text-xs transition-all w-full sm:w-80 shadow-2xs">
+          @if(statusFilter && statusFilter !== 'all')
+            <input type="hidden" name="status" value="{{ statusFilter }}">
+          @end
+          <i class="ti ti-search text-sm text-slate-400 shrink-0"></i>
+          <input
+            type="text"
+            name="q"
+            placeholder="Sipariş no veya müşteri ara..."
+            value="{{ searchQuery || '' }}"
+            class="w-full bg-transparent border-none outline-none text-slate-900 placeholder:text-slate-400 text-xs font-medium"
+          />
+          @if(searchQuery)
+            <a href="/sales{{ statusFilter ? '?status=' + statusFilter : '' }}" class="text-slate-400 hover:text-slate-700 p-0.5" title="Aramayı Temizle">
+              <i class="ti ti-x text-xs"></i>
+            </a>
+          @end
+        </form>
+
+        <div class="flex items-center gap-2 ml-auto">
+          <a href="/sales" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300/80 text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs">
+            <i class="ti ti-refresh text-xs"></i> Yenile
+          </a>
+        </div>
+      @end
+
+      @slot('header')
+        <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Referans</th>
+        <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Müşteri</th>
+        <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Tarih</th>
+        <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500 text-center">Toplam Miktar</th>
+        <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500 text-right">Tutar</th>
+        <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500 text-center">Durum</th>
+        <th class="py-3 px-5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500">İşlemler</th>
+      @end
+
+      @each(order in orders)
+        <tr class="hover:bg-slate-50/80 transition-colors group">
+          <td class="py-3.5 px-5">
+            <a href="/sales/{{ order.id }}" class="font-mono font-bold text-slate-900 group-hover:text-indigo-600 transition-colors flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center text-xs shrink-0 border border-slate-200">
+                <i class="ti ti-file-invoice"></i>
+              </span>
+              <span>{{ order.ref }}</span>
+            </a>
+          </td>
+          <td class="py-3.5 px-5 font-semibold text-slate-800">{{ order.customer }}</td>
+          <td class="py-3.5 px-5 text-slate-600 text-xs font-mono">{{ order.date }}</td>
+          <td class="py-3.5 px-5 text-xs font-mono text-slate-600 text-center font-bold">{{ order.itemCount }} adet</td>
+          <td class="py-3.5 px-5 text-xs font-mono font-bold text-slate-900 text-right">
+            ₺{{ Number(order.total).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
+          </td>
+          <td class="py-3.5 px-5 text-center">
+            @if(order.status === 'draft')
+              @!component('atlas::components/badge', { text: 'Taslak Teklif', variant: 'amber' })
+            @elseif(order.status === 'confirmed')
+              @!component('atlas::components/badge', { text: 'Onaylı Sipariş', variant: 'indigo', dot: true })
+            @elseif(order.status === 'done')
+              @!component('atlas::components/badge', { text: 'Tamamlandı', variant: 'emerald', dot: true })
+            @elseif(order.status === 'cancelled')
+              @!component('atlas::components/badge', { text: 'İptal Edildi', variant: 'rose' })
+            @else
+              @!component('atlas::components/badge', { text: order.status, variant: 'neutral' })
+            @end
+          </td>
+          <td class="py-3.5 px-5 text-right">
+            @!component('atlas::components/button', {
+              text: 'Detay',
+              href: '/sales/' + order.id,
+              icon: 'ti ti-eye',
+              variant: 'secondary',
+              size: 'xs'
+            })
+          </td>
+        </tr>
+      @end
+
+      @slot('footer')
+        <span>Toplam <strong class="text-slate-800 font-mono">{{ orders.length }}</strong> sipariş listelendi</span>
+        <span class="text-slate-400">Sayfa 1 / 1</span>
+      @end
+    @end
+  @else
+    @component('atlas::components/card')
+      @!component('atlas::components/empty_state', {
+        icon: 'ti ti-file-dollar',
+        title: 'Sipariş Bulunamadı',
+        description: searchQuery ? `"${searchQuery}" aramasıyla eşleşen sipariş bulunamadı.` : 'Seçtiğiniz filtreye uygun satış siparişi bulunmuyor.',
+        actionText: 'Yeni Sipariş Oluştur',
+        actionHref: '/sales/create'
+      })
+    @end
   @end
-@end
+</div>
 
 @end

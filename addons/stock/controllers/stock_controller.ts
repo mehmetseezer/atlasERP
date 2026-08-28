@@ -1,21 +1,21 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import StockMove from '../models/stock_move.ts'
 import StockLocation from '../models/stock_location.ts'
+import ProductTemplate from '../../product/models/product_template.ts'
 import stockService from '../services/stock_service.ts'
+import audit from '../../../app/core/audit/audit_service.ts'
 
 export default class StockController {
   /**
    * 📊 Stok Genel Bakış ve İstatistikler
    */
   async index({ view }: HttpContext) {
-    // 1. Veri Kaynakları & Servis Çağrıları
     const [locations, valuation, allMoves] = await Promise.all([
       StockLocation.all(),
       stockService.getInventoryValuation(),
       StockMove.query().preload('sourceLocation').preload('destinationLocation').orderBy('id', 'desc'),
     ])
 
-    // 2. İstatistik Değişkenleri
     const stats = {
       totalLocations: locations.length || 2,
       totalValue: valuation.totalValue,
@@ -23,7 +23,6 @@ export default class StockController {
       lowStock: valuation.lowStockCount,
     }
 
-    // 3. Son Hareketler Listesi
     const recentMoves = allMoves.slice(0, 8).map((move) => ({
       id: move.id,
       ref: move.reference,
@@ -35,18 +34,16 @@ export default class StockController {
       status: move.status,
     }))
 
-    // 4. View Render
     return view.render('stock::overview', { stats, recentMoves })
   }
 
   /**
-   * 📋 Stok Hareketleri Listesi
+   * 📋 Stok Hareketleri Listesi & Odoo Tarzı Giriş/Çıkış/Transfer Sekmeleri
    */
   async movements({ view, request }: HttpContext) {
-    // 1. Parametreler & Filtreler
     const searchQuery = request.input('q', '').trim()
+    const typeFilter = request.input('type', 'all') // 'all' | 'in' | 'out' | 'int'
 
-    // 2. Sorgu Oluşturma
     let query = StockMove.query().preload('sourceLocation').preload('destinationLocation').orderBy('id', 'desc')
 
     if (searchQuery) {
@@ -57,9 +54,18 @@ export default class StockController {
       })
     }
 
+    if (typeFilter === 'in') {
+      query = query.whereILike('reference', 'WH/IN%')
+    } else if (typeFilter === 'out') {
+      query = query.whereILike('reference', 'WH/OUT%')
+    } else if (typeFilter === 'int') {
+      query = query.where((builder) => {
+        builder.whereILike('reference', 'WH/INT%').orWhereILike('reference', 'INIT%')
+      })
+    }
+
     const rawMoves = await query
 
-    // 3. View Verisi Formatlama
     const movements = rawMoves.map((move) => ({
       id: move.id,
       ref: move.reference,
@@ -71,7 +77,83 @@ export default class StockController {
       status: move.status,
     }))
 
-    // 4. View Render
-    return view.render('stock::movements', { movements, searchQuery })
+    return view.render('stock::movements', {
+      movements,
+      searchQuery,
+      typeFilter,
+    })
+  }
+
+  /**
+   * ➕ Yeni Dahili Transfer / Stok Hareketi Formu (Odoo Dahili Transfer)
+   */
+  async createMovement({ view }: HttpContext) {
+    const [products, locations] = await Promise.all([
+      ProductTemplate.query().where('status', 'active').where('type', 'storable').orderBy('name', 'asc'),
+      StockLocation.query().orderBy('name', 'asc'),
+    ])
+
+    return view.render('stock::movement_form', {
+      products,
+      locations,
+    })
+  }
+
+  /**
+   * 💾 Yeni Stok Hareketi Kaydet + Otomatik Audit Log
+   */
+  async storeMovement({ request, response, session }: HttpContext) {
+    const productId = Number(request.input('product_id'))
+    const sourceLocationId = Number(request.input('source_location_id'))
+    const destinationLocationId = Number(request.input('destination_location_id'))
+    const quantity = Number(request.input('quantity'))
+    const notes = request.input('notes', '').trim()
+
+    if (!productId || !sourceLocationId || !destinationLocationId || quantity <= 0) {
+      session.flash('error', 'Lütfen tüm alanları eksiksiz ve geçerli bir miktar girerek doldurun.')
+      return response.redirect().back()
+    }
+
+    if (sourceLocationId === destinationLocationId) {
+      session.flash('error', 'Çıkış ve varış lokasyonu aynı olamaz.')
+      return response.redirect().back()
+    }
+
+    const product = await ProductTemplate.find(productId)
+    if (!product) {
+      session.flash('error', 'Seçilen ürün bulunamadı.')
+      return response.redirect().back()
+    }
+
+    const [srcLoc, destLoc] = await Promise.all([
+      StockLocation.find(sourceLocationId),
+      StockLocation.find(destinationLocationId),
+    ])
+
+    const now = new Date()
+    const ref = `WH/INT/${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${Math.floor(1000 + Math.random() * 9000)}`
+
+    const move = await stockService.recordMove({
+      reference: ref,
+      productId: product.id,
+      productName: product.name,
+      sourceLocationId,
+      destinationLocationId,
+      quantity,
+      status: 'done',
+    })
+
+    // 📜 Çekirdek Loglama
+    await audit.log({
+      module: 'stock',
+      action: 'Dahili Transfer Yapıldı',
+      summary: `"${product.name}" (${quantity} adet) transfer edildi.`,
+      details: `Referans: ${ref}, Çıkış: ${srcLoc?.name || '—'} ➔ Varış: ${destLoc?.name || '—'}${notes ? ', Not: ' + notes : ''}`,
+      entityType: 'stock_move',
+      entityId: move.id,
+    })
+
+    session.flash('success', `"${product.name}" için ${quantity} adetlik transfer (${ref}) başarıyla gerçekleştirildi.`)
+    return response.redirect('/stock/movements')
   }
 }

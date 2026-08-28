@@ -11,10 +11,11 @@ import audit from '../../../app/core/audit/audit_service.ts'
 
 export default class SalesOrderController {
   /**
-   * 📋 Satış Siparişleri Listesi & KPI İstatistikleri
+   * 📋 Satış Siparişleri Listesi & Odoo Tarzı Durum Sekmeleri
    */
   async index({ view, request }: HttpContext) {
     const searchQuery = request.input('q', '').trim()
+    const statusFilter = request.input('status', 'all') // 'all' | 'draft' | 'confirmed' | 'cancelled'
 
     let query = SalesOrder.query().preload('customer').preload('lines').orderBy('id', 'desc')
 
@@ -26,6 +27,10 @@ export default class SalesOrderController {
             cQuery.whereILike('name', `%${searchQuery}%`).orWhereILike('company', `%${searchQuery}%`)
           })
       })
+    }
+
+    if (statusFilter && statusFilter !== 'all') {
+      query = query.where('status', statusFilter)
     }
 
     const [rawOrders, stats] = await Promise.all([
@@ -45,11 +50,16 @@ export default class SalesOrderController {
       itemCount: order.lines.reduce((sum: number, l: any) => sum + l.qty, 0),
     }))
 
-    return view.render('sales::list', { orders, stats, searchQuery })
+    return view.render('sales::list', {
+      orders,
+      stats,
+      searchQuery,
+      statusFilter,
+    })
   }
 
   /**
-   * ➕ Yeni Sipariş Formu (Yalnızca Müşterileri Listeler)
+   * ➕ Yeni Sipariş Formu (Yalnızca Müşterileri ve Satılabilir Ürünleri Listeler)
    */
   async create({ view }: HttpContext) {
     let customers = await Contact.query().where('is_customer', true).orderBy('name', 'asc')
@@ -57,7 +67,14 @@ export default class SalesOrderController {
       customers = await Contact.query().orderBy('name', 'asc')
     }
 
-    const products = await ProductTemplate.query().where('status', 'active').orderBy('name', 'asc')
+    let products = await ProductTemplate.query()
+      .where('status', 'active')
+      .where('can_be_sold', true)
+      .orderBy('name', 'asc')
+
+    if (products.length === 0) {
+      products = await ProductTemplate.query().where('status', 'active').orderBy('name', 'asc')
+    }
 
     return view.render('sales::form', {
       order: null,
@@ -157,8 +174,8 @@ export default class SalesOrderController {
   async show({ view, params, response, session }: HttpContext) {
     const [order, customers, products, auditLogs] = await Promise.all([
       SalesOrder.query().where('id', params.id).preload('customer').preload('lines').first(),
-      Contact.query().orderBy('name', 'asc'),
-      ProductTemplate.query().where('status', 'active').orderBy('name', 'asc'),
+      Contact.query().where('is_customer', true).orderBy('name', 'asc'),
+      ProductTemplate.query().where('status', 'active').where('can_be_sold', true).orderBy('name', 'asc'),
       audit.getForEntity('sales_order', Number(params.id)),
     ])
 
@@ -189,8 +206,8 @@ export default class SalesOrderController {
 
     return view.render('sales::form', {
       order: formattedOrder,
-      customers,
-      products,
+      customers: customers.length ? customers : await Contact.query().orderBy('name', 'asc'),
+      products: products.length ? products : await ProductTemplate.query().orderBy('name', 'asc'),
       auditLogs,
     })
   }

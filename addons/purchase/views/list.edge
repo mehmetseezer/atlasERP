@@ -19,7 +19,7 @@
   {{-- ── 1. KPI İstatistik Kartları ─────────────────────────────────────────── --}}
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
     @!component('atlas::components/stat_card', {
-      title: 'Toplam Satın Alma',
+      title: 'Toplam Satın Alma Tutarı',
       value: '₺' + (stats.totalSpend || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
       icon: 'ti ti-shopping-cart',
       trend: stats.totalOrders + ' Sipariş',
@@ -33,7 +33,7 @@
       trendType: 'up'
     })
     @!component('atlas::components/stat_card', {
-      title: 'Taslak Bekleyenler',
+      title: 'Teklif Talepleri (RFQ)',
       value: stats.draftOrders + ' Sipariş',
       icon: 'ti ti-clock',
       trend: 'Onay Bekliyor',
@@ -41,11 +41,42 @@
     })
   </div>
 
-  {{-- ── 2. Sipariş Listesi Tablosu ─────────────────────────────────────────── --}}
+  {{-- ── 2. Odoo Durum Filtre Sekmeleri ──────────────────────────────────────── --}}
+  <div class="flex items-center gap-2 flex-wrap">
+    <a
+      href="/purchase"
+      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ (!statusFilter || statusFilter === 'all') ? 'bg-slate-900 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+    >
+      <i class="ti ti-list mr-1"></i> Tümü
+    </a>
+    <a
+      href="/purchase?status=draft"
+      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ statusFilter === 'draft' ? 'bg-amber-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+    >
+      <i class="ti ti-clock mr-1"></i> Teklif Talepleri (RFQ)
+    </a>
+    <a
+      href="/purchase?status=confirmed"
+      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ statusFilter === 'confirmed' ? 'bg-sky-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+    >
+      <i class="ti ti-circle-check mr-1"></i> Onaylı Satın Almalar
+    </a>
+    <a
+      href="/purchase?status=cancelled"
+      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ statusFilter === 'cancelled' ? 'bg-rose-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+    >
+      <i class="ti ti-ban mr-1"></i> İptal Edilenler
+    </a>
+  </div>
+
+  {{-- ── 3. Sipariş Listesi Tablosu ─────────────────────────────────────────── --}}
   @if(orders && orders.length)
     @component('atlas::components/data_table')
       @slot('toolbar')
         <form action="/purchase" method="GET" class="flex items-center gap-2.5 px-3.5 py-2 bg-white border border-slate-300/90 focus-within:border-slate-900 focus-within:ring-2 focus-within:ring-slate-900/5 rounded-xl text-slate-400 text-xs transition-all w-full sm:w-80 shadow-2xs">
+          @if(statusFilter && statusFilter !== 'all')
+            <input type="hidden" name="status" value="{{ statusFilter }}">
+          @end
           <i class="ti ti-search text-sm text-slate-400 shrink-0"></i>
           <input
             type="text"
@@ -55,7 +86,7 @@
             class="w-full bg-transparent border-none outline-none text-slate-900 placeholder:text-slate-400 text-xs font-medium"
           />
           @if(searchQuery)
-            <a href="/purchase" class="text-slate-400 hover:text-slate-700 p-0.5" title="Aramayı Temizle">
+            <a href="/purchase{{ statusFilter ? '?status=' + statusFilter : '' }}" class="text-slate-400 hover:text-slate-700 p-0.5" title="Aramayı Temizle">
               <i class="ti ti-x text-xs"></i>
             </a>
           @end
@@ -102,7 +133,7 @@
             @elseif(order.status === 'cancelled')
               @!component('atlas::components/badge', { text: 'İptal', variant: 'rose', size: 'sm' })
             @else
-              @!component('atlas::components/badge', { text: 'Taslak', variant: 'amber', size: 'sm' })
+              @!component('atlas::components/badge', { text: 'Teklif Talebi (RFQ)', variant: 'amber', size: 'sm' })
             @end
           </td>
           <td class="py-3.5 px-5 text-right whitespace-nowrap">
@@ -126,8 +157,8 @@
     @component('atlas::components/card')
       @!component('atlas::components/empty_state', {
         icon: 'ti ti-shopping-cart',
-        title: 'Henüz Satın Alma Siparişi Yok',
-        description: searchQuery ? `"${searchQuery}" aramasıyla eşleşen satın alma siparişi bulunamadı.` : 'Tedarikçilerden malzeme veya hammadde almak için yeni bir sipariş oluşturun.',
+        title: 'Satın Alma Siparişi Bulunamadı',
+        description: searchQuery ? `"${searchQuery}" aramasıyla eşleşen sipariş bulunamadı.` : 'Seçtiğiniz filtreye uygun satın alma siparişi bulunmuyor.',
         actionText: 'Yeni Satın Alma Siparişi Oluştur',
         actionHref: '/purchase/create'
       })

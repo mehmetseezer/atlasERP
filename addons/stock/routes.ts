@@ -6,6 +6,8 @@ const StockLocationController = () => import('./controllers/stock_location_contr
 export default function () {
   router.get('/', [StockController, 'index']).as('stock.index')
   router.get('/movements', [StockController, 'movements']).as('stock.movements')
+  router.get('/movements/create', [StockController, 'createMovement']).as('stock.movements.create')
+  router.post('/movements', [StockController, 'storeMovement']).as('stock.movements.store')
 
   // ── Locations Configuration CRUD ───────────────────────────────────────────
   router.get('/locations', [StockLocationController, 'index']).as('stock.locations.index')

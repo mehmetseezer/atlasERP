@@ -33,6 +33,15 @@ export default class ProductTemplate extends BaseModel {
   @column()
   declare barcode: string | null
 
+  @column()
+  declare canBeSold: boolean
+
+  @column()
+  declare canBePurchased: boolean
+
+  @column()
+  declare type: 'storable' | 'service'
+
   @belongsTo(() => ProductCategory, { foreignKey: 'categoryId' })
   declare category: BelongsTo<typeof ProductCategory>
 

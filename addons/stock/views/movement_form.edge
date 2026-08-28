@@ -1,0 +1,133 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Yeni Dahili Transfer / Stok Hareketi',
+  subtitle: 'Depo lokasyonları arasında ürün transferi ve manuel stok aktarımı',
+  breadcrumbs: [
+    { label: 'Stok', url: '/stock' },
+    { label: 'Hareketler', url: '/stock/movements' },
+    { label: 'Yeni Transfer' }
+  ]
+})
+  @slot('actions')
+    @!component('atlas::components/button', {
+      text: 'Vazgeç',
+      href: '/stock/movements',
+      variant: 'outline',
+      size: 'sm'
+    })
+    @!component('atlas::components/button', {
+      text: 'Transferi Gerçekleştir',
+      type: 'submit',
+      form: 'movement-form',
+      variant: 'primary',
+      size: 'sm',
+      icon: 'ti ti-arrows-exchange'
+    })
+  @end
+@end
+
+<div class="max-w-3xl space-y-6 pb-12">
+  <form id="movement-form" method="POST" action="/stock/movements" class="space-y-6">
+    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+
+    @component('atlas::components/card', {
+      title: 'Transfer ve Lokasyon Parametreleri',
+      subtitle: 'Taşınacak ürün, miktar ve kaynak/hedef depoları seçin'
+    })
+      <div class="space-y-5">
+        {{-- Ürün Seçimi --}}
+        @component('atlas::components/form_group', {
+          label: 'Transfer Edilecek Ürün',
+          id: 'product_id',
+          required: true
+        })
+          <select
+            id="product_id"
+            name="product_id"
+            required
+            class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all cursor-pointer"
+          >
+            <option value="">Ürün Seçiniz...</option>
+            @each(p in products)
+              <option value="{{ p.id }}">{{ p.name }}{{ p.internalRef ? ' (' + p.internalRef + ')' : '' }}</option>
+            @end
+          </select>
+        @end
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          {{-- Çıkış Lokasyonu --}}
+          @component('atlas::components/form_group', {
+            label: 'Kaynak / Çıkış Lokasyonu',
+            id: 'source_location_id',
+            required: true
+          })
+            <select
+              id="source_location_id"
+              name="source_location_id"
+              required
+              class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all cursor-pointer"
+            >
+              <option value="">Kaynak Depo Seçiniz...</option>
+              @each(loc in locations)
+                <option value="{{ loc.id }}">{{ loc.name }} ({{ loc.code }})</option>
+              @end
+            </select>
+          @end
+
+          {{-- Hedef Lokasyon --}}
+          @component('atlas::components/form_group', {
+            label: 'Hedef / Varış Lokasyonu',
+            id: 'destination_location_id',
+            required: true
+          })
+            <select
+              id="destination_location_id"
+              name="destination_location_id"
+              required
+              class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all cursor-pointer"
+            >
+              <option value="">Hedef Depo Seçiniz...</option>
+              @each(loc in locations)
+                <option value="{{ loc.id }}">{{ loc.name }} ({{ loc.code }})</option>
+              @end
+            </select>
+          @end
+        </div>
+
+        {{-- Miktar --}}
+        @component('atlas::components/form_group', {
+          label: 'Transfer Miktarı (Adet)',
+          id: 'quantity',
+          required: true
+        })
+          <input
+            type="number"
+            id="quantity"
+            name="quantity"
+            min="1"
+            value="1"
+            required
+            class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+          />
+        @end
+
+        {{-- Açıklama / Not --}}
+        @component('atlas::components/form_group', {
+          label: 'Transfer Açıklaması / Referans Notu',
+          id: 'notes'
+        })
+          <textarea
+            id="notes"
+            name="notes"
+            rows="3"
+            placeholder="Transfer gerekçesi, sevk irsaliyesi veya depo sayım düzeltmesi..."
+            class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+          ></textarea>
+        @end
+      </div>
+    @end
+  </form>
+</div>
+
+@end

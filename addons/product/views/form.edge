@@ -1,15 +1,15 @@
 @layout('atlas::components/layout')
 
 @component('atlas::components/page_header', {
-  title: product ? 'Ürün Düzenle: ' + product.name : 'Yeni Ürün Ekle',
-  subtitle: 'Ürün özellikleri, dahili SKU ve satış fiyatlandırmasını belirleyin',
+  title: product && product.id ? ('Ürün Düzenle: ' + product.name) : 'Yeni Ürün Ekle',
+  subtitle: 'Ürün özellikleri, dahili SKU, satış/satın alma tercihleri ve fiyatlandırma',
   breadcrumbs: [
     { label: 'Ürünler', url: '/product' },
-    { label: product ? 'Düzenle' : 'Yeni Ürün' }
+    { label: product && product.id ? 'Düzenle' : 'Yeni Ürün' }
   ]
 })
   @slot('actions')
-    @if(product)
+    @if(product && product.id)
       <form action="/product/{{ product.id }}/delete" method="POST" onsubmit="return confirm('Bu ürünü silmek istediğinize emin misiniz?');">
         <input type="hidden" name="_csrf" value="{{ csrfToken }}">
         @!component('atlas::components/button', {
@@ -39,14 +39,64 @@
   @end
 @end
 
-<div class="max-w-4xl">
-  <form id="product-form" method="POST" action="/product{{ product ? '/' + product.id : '' }}" class="space-y-6">
+<div class="max-w-4xl space-y-6 pb-12">
+  <form id="product-form" method="POST" action="/product{{ (product && product.id) ? '/' + product.id : '' }}" class="space-y-6">
     <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+
+    {{-- ── 0. Odoo Style Product Usages & Roles ───────────────────────────────── --}}
+    @component('atlas::components/card', {
+      title: 'Kullanım Alanları & Modül Rolleri',
+      subtitle: 'Ürünün satış ve satın alma süreçlerindeki davranışını belirleyin'
+    })
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {{-- Satılabilir mi? --}}
+        <label class="relative flex items-start p-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-white hover:border-slate-300 transition-all cursor-pointer group">
+          <div class="flex items-center h-5">
+            <input
+              type="checkbox"
+              name="can_be_sold"
+              value="1"
+              {{ (product && product.canBeSold !== false) ? 'checked' : '' }}
+              class="w-4 h-4 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500 cursor-pointer"
+            />
+          </div>
+          <div class="ml-3 text-xs">
+            <span class="font-bold text-slate-900 block group-hover:text-indigo-600 transition-colors flex items-center gap-1.5">
+              <i class="ti ti-file-invoice text-indigo-600"></i> Satılabilir (Can be Sold)
+            </span>
+            <span class="text-slate-500 font-normal mt-0.5 block">
+              Satış Modülünde sipariş ve müşteri tekliflerinde ürün olarak seçilebilir.
+            </span>
+          </div>
+        </label>
+
+        {{-- Satın Alınabilir mi? --}}
+        <label class="relative flex items-start p-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-white hover:border-slate-300 transition-all cursor-pointer group">
+          <div class="flex items-center h-5">
+            <input
+              type="checkbox"
+              name="can_be_purchased"
+              value="1"
+              {{ (product && product.canBePurchased !== false) ? 'checked' : '' }}
+              class="w-4 h-4 text-sky-600 border-slate-300 rounded focus:ring-sky-500 cursor-pointer"
+            />
+          </div>
+          <div class="ml-3 text-xs">
+            <span class="font-bold text-slate-900 block group-hover:text-sky-600 transition-colors flex items-center gap-1.5">
+              <i class="ti ti-shopping-cart text-sky-600"></i> Satın Alınabilir (Can be Purchased)
+            </span>
+            <span class="text-slate-500 font-normal mt-0.5 block">
+              Satın Alma Modülünde tedarikçiden hammadde/malzeme siparişinde seçilebilir.
+            </span>
+          </div>
+        </label>
+      </div>
+    @end
 
     {{-- ── 1. General Product Info ───────────────────────────────────────────── --}}
     @component('atlas::components/card', {
       title: 'Genel Bilgiler',
-      subtitle: 'Ürün tanımlamaları ve fiyatlama'
+      subtitle: 'Ürün tanımlamaları, türü ve fiyatlandırma'
     })
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
         @component('atlas::components/form_group', {
@@ -64,6 +114,21 @@
             value="{{ product?.name || '' }}"
             required
           />
+        @end
+
+        @component('atlas::components/form_group', {
+          label: 'Ürün Türü',
+          id: 'type',
+          hint: 'Envanter takibi'
+        })
+          <select
+            id="type"
+            name="type"
+            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all cursor-pointer"
+          >
+            <option value="storable" {{ (!product || product?.type === 'storable') ? 'selected' : '' }}>📦 Stoklanabilir Ürün (Adet Takibi Yapılır)</option>
+            <option value="service" {{ product?.type === 'service' ? 'selected' : '' }}>🛠️ Hizmet / Danışmanlık (Stok Hareketi Yapılmaz)</option>
+          </select>
         @end
 
         @component('atlas::components/form_group', {
@@ -119,7 +184,7 @@
           label: 'Satış Fiyatı (₺)',
           id: 'price',
           required: true,
-          hint: 'Birim fiyat (KDV Hariç)'
+          hint: 'Müşteriye satış birim fiyatı'
         })
           <input
             type="number"
@@ -134,9 +199,9 @@
         @end
 
         @component('atlas::components/form_group', {
-          label: 'Maliyet Fiyatı (₺)',
+          label: 'Maliyet / Alış Fiyatı (₺)',
           id: 'cost',
-          hint: 'Alış maliyeti'
+          hint: 'Tedarikçiden alış maliyeti'
         })
           <input
             type="number"
@@ -149,11 +214,11 @@
           />
         @end
 
-        @if(!product)
+        @if(!product || !product.id)
           @component('atlas::components/form_group', {
             label: 'Başlangıç Stok Miktarı (Adet)',
             id: 'initial_stock',
-            hint: 'Ana depoya eklenecek'
+            hint: 'Ana depoya eklenecek (Hizmet için geçersiz)'
           })
             <input
               type="number"
@@ -177,7 +242,7 @@
             name="status"
             class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all cursor-pointer"
           >
-            <option value="active" {{ (!product || product?.status === 'active') ? 'selected' : '' }}>Aktif (Satışta)</option>
+            <option value="active" {{ (!product || product?.status === 'active') ? 'selected' : '' }}>Aktif (Kullanımda)</option>
             <option value="draft" {{ product?.status === 'draft' ? 'selected' : '' }}>Taslak</option>
             <option value="archived" {{ product?.status === 'archived' ? 'selected' : '' }}>Arşivlendi</option>
           </select>

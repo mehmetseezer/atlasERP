@@ -2,7 +2,7 @@
 
 @component('atlas::components/page_header', {
   title: 'Stok Hareketleri & Transferler',
-  subtitle: 'Tüm giriş, çıkış, sayım ve depolar arası transfer kayıtları',
+  subtitle: 'Tüm giriş (WH/IN), çıkış (WH/OUT), sayım ve depolar arası dahili transferler (WH/INT)',
   breadcrumbs: [
     { label: 'Stok', url: '/stock' },
     { label: 'Hareketler' }
@@ -15,88 +15,147 @@
       variant: 'outline',
       size: 'sm'
     })
-  @end
-@end
-
-@if(movements && movements.length)
-  @component('atlas::components/data_table')
-    @slot('toolbar')
-      <form action="/stock/movements" method="GET" class="flex items-center gap-2.5 px-3.5 py-2 bg-white border border-slate-300/90 focus-within:border-slate-900 focus-within:ring-2 focus-within:ring-slate-900/5 rounded-xl text-slate-400 text-xs transition-all w-full sm:w-80 shadow-2xs">
-        <i class="ti ti-search text-sm text-slate-400 shrink-0"></i>
-        <input
-          type="text"
-          name="q"
-          placeholder="Referans no veya ürün ara..."
-          value="{{ searchQuery || '' }}"
-          class="w-full bg-transparent border-none outline-none text-slate-900 placeholder:text-slate-400 text-xs font-medium"
-        />
-        @if(searchQuery)
-          <a href="/stock/movements" class="text-slate-400 hover:text-slate-700 p-0.5" title="Aramayı Temizle">
-            <i class="ti ti-x text-xs"></i>
-          </a>
-        @end
-      </form>
-
-      <div class="flex items-center gap-2 ml-auto">
-        <a href="/stock/movements" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300/80 text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs">
-          <i class="ti ti-refresh text-xs"></i> Yenile
-        </a>
-      </div>
-    @end
-
-    @slot('header')
-      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Referans No</th>
-      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Ürün Adı</th>
-      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Çıkış Lokasyonu</th>
-      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Varış Lokasyonu</th>
-      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Miktar</th>
-      <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">İşlem Tarihi</th>
-      <th class="py-3 px-5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500">Durum</th>
-    @end
-
-    @each(move in movements)
-      <tr class="hover:bg-slate-50/80 transition-colors">
-        <td class="py-3.5 px-5 font-mono font-bold text-slate-900">{{ move.ref }}</td>
-        <td class="py-3.5 px-5 font-semibold text-slate-800">{{ move.product }}</td>
-        <td class="py-3.5 px-5 text-slate-600 flex items-center gap-1.5">
-          <i class="ti ti-arrow-up-right text-xs text-slate-400"></i>
-          <span>{{ move.from }}</span>
-        </td>
-        <td class="py-3.5 px-5 text-slate-600">
-          <span class="inline-flex items-center gap-1.5">
-            <i class="ti ti-arrow-down-left text-xs text-slate-400"></i>
-            <span>{{ move.to }}</span>
-          </span>
-        </td>
-        <td class="py-3.5 px-5 font-mono font-bold text-slate-900 text-xs">{{ move.qty }} adet</td>
-        <td class="py-3.5 px-5 text-xs font-mono text-slate-600">{{ move.date }}</td>
-        <td class="py-3.5 px-5 text-right">
-          @if(move.status === 'done')
-            @!component('atlas::components/badge', { text: 'Tamamlandı', variant: 'emerald', dot: true })
-          @elseif(move.status === 'pending')
-            @!component('atlas::components/badge', { text: 'Bekliyor', variant: 'amber', dot: true })
-          @elseif(move.status === 'cancelled')
-            @!component('atlas::components/badge', { text: 'İptal Edildi', variant: 'rose' })
-          @else
-            @!component('atlas::components/badge', { text: move.status, variant: 'neutral' })
-          @end
-        </td>
-      </tr>
-    @end
-
-    @slot('footer')
-      <span>Toplam <strong class="text-slate-800 font-mono">{{ movements.length }}</strong> hareket kaydı</span>
-      <span class="text-slate-400">Sayfa 1 / 1</span>
-    @end
-  @end
-@else
-  @component('atlas::components/card')
-    @!component('atlas::components/empty_state', {
+    @!component('atlas::components/button', {
+      text: 'Yeni Dahili Transfer Yap',
+      href: '/stock/movements/create',
       icon: 'ti ti-arrows-exchange',
-      title: 'Stok Hareketi Bulunamadı',
-      description: searchQuery ? `"${searchQuery}" aramasıyla eşleşen hareket bulunamadı.` : 'Henüz depolarda gerçekleşmiş bir stok transferi veya giriş-çıkış işlemi yok.'
+      variant: 'primary',
+      size: 'sm'
     })
   @end
 @end
+
+<div class="space-y-6 pb-12">
+  {{-- ── 1. Odoo Hareket Türü Filtre Sekmeleri ───────────────────────────────── --}}
+  <div class="flex items-center gap-2 flex-wrap">
+    <a
+      href="/stock/movements"
+      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ (!typeFilter || typeFilter === 'all') ? 'bg-slate-900 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+    >
+      <i class="ti ti-list mr-1"></i> Tüm Hareketler
+    </a>
+    <a
+      href="/stock/movements?type=in"
+      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ typeFilter === 'in' ? 'bg-emerald-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+    >
+      <i class="ti ti-arrow-down-left mr-1"></i> 📥 Mal Kabul / Girişler (WH/IN)
+    </a>
+    <a
+      href="/stock/movements?type=out"
+      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ typeFilter === 'out' ? 'bg-amber-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+    >
+      <i class="ti ti-arrow-up-right mr-1"></i> 📤 Sevkiyat / Çıkışlar (WH/OUT)
+    </a>
+    <a
+      href="/stock/movements?type=int"
+      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ typeFilter === 'int' ? 'bg-indigo-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+    >
+      <i class="ti ti-arrows-exchange mr-1"></i> 🔄 Dahili Transferler (WH/INT)
+    </a>
+  </div>
+
+  {{-- ── 2. Hareket Tablosu ─────────────────────────────────────────────────── --}}
+  @if(movements && movements.length)
+    @component('atlas::components/data_table')
+      @slot('toolbar')
+        <form action="/stock/movements" method="GET" class="flex items-center gap-2.5 px-3.5 py-2 bg-white border border-slate-300/90 focus-within:border-slate-900 focus-within:ring-2 focus-within:ring-slate-900/5 rounded-xl text-slate-400 text-xs transition-all w-full sm:w-80 shadow-2xs">
+          @if(typeFilter && typeFilter !== 'all')
+            <input type="hidden" name="type" value="{{ typeFilter }}">
+          @end
+          <i class="ti ti-search text-sm text-slate-400 shrink-0"></i>
+          <input
+            type="text"
+            name="q"
+            placeholder="Referans no veya ürün ara..."
+            value="{{ searchQuery || '' }}"
+            class="w-full bg-transparent border-none outline-none text-slate-900 placeholder:text-slate-400 text-xs font-medium"
+          />
+          @if(searchQuery)
+            <a href="/stock/movements{{ typeFilter ? '?type=' + typeFilter : '' }}" class="text-slate-400 hover:text-slate-700 p-0.5" title="Aramayı Temizle">
+              <i class="ti ti-x text-xs"></i>
+            </a>
+          @end
+        </form>
+
+        <div class="flex items-center gap-2 ml-auto">
+          <a href="/stock/movements" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300/80 text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs">
+            <i class="ti ti-refresh text-xs"></i> Yenile
+          </a>
+        </div>
+      @end
+
+      @slot('header')
+        <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Referans No</th>
+        <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Tür</th>
+        <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Ürün Adı</th>
+        <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Çıkış Lokasyonu</th>
+        <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Varış Lokasyonu</th>
+        <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500 text-center">Miktar</th>
+        <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">İşlem Tarihi</th>
+        <th class="py-3 px-5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500">Durum</th>
+      @end
+
+      @each(move in movements)
+        <tr class="hover:bg-slate-50/80 transition-colors">
+          <td class="py-3.5 px-5 font-mono font-bold text-slate-900 text-xs">{{ move.ref }}</td>
+          <td class="py-3.5 px-5">
+            @if(move.ref.startsWith('WH/IN'))
+              <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded font-mono inline-flex items-center gap-1">
+                <i class="ti ti-arrow-down-left"></i> Giriş (IN)
+              </span>
+            @elseif(move.ref.startsWith('WH/OUT'))
+              <span class="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200/80 px-2 py-0.5 rounded font-mono inline-flex items-center gap-1">
+                <i class="ti ti-arrow-up-right"></i> Çıkış (OUT)
+              </span>
+            @else
+              <span class="text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200/80 px-2 py-0.5 rounded font-mono inline-flex items-center gap-1">
+                <i class="ti ti-arrows-exchange"></i> Transfer (INT)
+              </span>
+            @end
+          </td>
+          <td class="py-3.5 px-5 font-semibold text-slate-800 text-xs">{{ move.product }}</td>
+          <td class="py-3.5 px-5 text-slate-600 text-xs flex items-center gap-1.5">
+            <i class="ti ti-arrow-up-right text-xs text-slate-400"></i>
+            <span>{{ move.from }}</span>
+          </td>
+          <td class="py-3.5 px-5 text-slate-600 text-xs">
+            <span class="inline-flex items-center gap-1.5">
+              <i class="ti ti-arrow-down-left text-xs text-slate-400"></i>
+              <span>{{ move.to }}</span>
+            </span>
+          </td>
+          <td class="py-3.5 px-5 font-mono font-bold text-slate-900 text-xs text-center">{{ move.qty }} adet</td>
+          <td class="py-3.5 px-5 text-xs font-mono text-slate-600">{{ move.date }}</td>
+          <td class="py-3.5 px-5 text-right">
+            @if(move.status === 'done')
+              @!component('atlas::components/badge', { text: 'Tamamlandı', variant: 'emerald', dot: true, size: 'sm' })
+            @elseif(move.status === 'pending')
+              @!component('atlas::components/badge', { text: 'Bekliyor', variant: 'amber', dot: true, size: 'sm' })
+            @elseif(move.status === 'cancelled')
+              @!component('atlas::components/badge', { text: 'İptal Edildi', variant: 'rose', size: 'sm' })
+            @else
+              @!component('atlas::components/badge', { text: move.status, variant: 'neutral', size: 'sm' })
+            @end
+          </td>
+        </tr>
+      @end
+
+      @slot('footer')
+        <span>Toplam <strong class="text-slate-800 font-mono">{{ movements.length }}</strong> hareket kaydı</span>
+        <span class="text-slate-400">Sayfa 1 / 1</span>
+      @end
+    @end
+  @else
+    @component('atlas::components/card')
+      @!component('atlas::components/empty_state', {
+        icon: 'ti ti-arrows-exchange',
+        title: 'Stok Hareketi Bulunamadı',
+        description: searchQuery ? `"${searchQuery}" aramasıyla eşleşen hareket bulunamadı.` : 'Seçtiğiniz filtreye uygun stok hareketi bulunmuyor.',
+        actionText: 'Yeni Dahili Transfer Yap',
+        actionHref: '/stock/movements/create'
+      })
+    @end
+  @end
+</div>
 
 @end

@@ -11,10 +11,11 @@ import audit from '../../../app/core/audit/audit_service.ts'
 
 export default class PurchaseController {
   /**
-   * 📋 Satın Alma Siparişleri Listesi
+   * 📋 Satın Alma Siparişleri Listesi & Odoo Tarzı Durum Sekmeleri
    */
   async index({ view, request }: HttpContext) {
     const searchQuery = request.input('q', '').trim()
+    const statusFilter = request.input('status', 'all') // 'all' | 'draft' | 'confirmed' | 'cancelled'
 
     let query = PurchaseOrder.query().preload('supplier').preload('lines').orderBy('id', 'desc')
 
@@ -26,6 +27,10 @@ export default class PurchaseController {
             sQuery.whereILike('name', `%${searchQuery}%`).orWhereILike('company', `%${searchQuery}%`)
           })
       })
+    }
+
+    if (statusFilter && statusFilter !== 'all') {
+      query = query.where('status', statusFilter)
     }
 
     const [rawOrders, stats] = await Promise.all([
@@ -45,20 +50,31 @@ export default class PurchaseController {
       itemCount: order.lines.reduce((sum: number, l: any) => sum + l.qty, 0),
     }))
 
-    return view.render('purchase::list', { orders, stats, searchQuery })
+    return view.render('purchase::list', {
+      orders,
+      stats,
+      searchQuery,
+      statusFilter,
+    })
   }
 
   /**
-   * ➕ Yeni Satın Alma Siparişi Formu (Yalnızca Tedarikçileri Listeler)
+   * ➕ Yeni Satın Alma Siparişi Formu (Yalnızca Tedarikçileri ve Satın Alınabilir Ürünleri Listeler)
    */
   async create({ view }: HttpContext) {
     let suppliers = await Contact.query().where('is_supplier', true).orderBy('name', 'asc')
     if (suppliers.length === 0) {
-      // Henüz tedarikçi olarak işaretlenmiş cari yoksa tüm carileri listele
       suppliers = await Contact.query().orderBy('name', 'asc')
     }
 
-    const products = await ProductTemplate.query().where('status', 'active').orderBy('name', 'asc')
+    let products = await ProductTemplate.query()
+      .where('status', 'active')
+      .where('can_be_purchased', true)
+      .orderBy('name', 'asc')
+
+    if (products.length === 0) {
+      products = await ProductTemplate.query().where('status', 'active').orderBy('name', 'asc')
+    }
 
     return view.render('purchase::form', {
       order: null,
@@ -158,8 +174,8 @@ export default class PurchaseController {
   async show({ view, params, response, session }: HttpContext) {
     const [order, suppliers, products, auditLogs] = await Promise.all([
       PurchaseOrder.query().where('id', params.id).preload('supplier').preload('lines').first(),
-      Contact.query().orderBy('name', 'asc'),
-      ProductTemplate.query().where('status', 'active').orderBy('name', 'asc'),
+      Contact.query().where('is_supplier', true).orderBy('name', 'asc'),
+      ProductTemplate.query().where('status', 'active').where('can_be_purchased', true).orderBy('name', 'asc'),
       audit.getForEntity('purchase_order', Number(params.id)),
     ])
 
@@ -190,8 +206,8 @@ export default class PurchaseController {
 
     return view.render('purchase::form', {
       order: formattedOrder,
-      suppliers,
-      products,
+      suppliers: suppliers.length ? suppliers : await Contact.query().orderBy('name', 'asc'),
+      products: products.length ? products : await ProductTemplate.query().orderBy('name', 'asc'),
       auditLogs,
     })
   }
