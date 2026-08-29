@@ -8,6 +8,7 @@ import Contact from '../../contacts/models/contact.ts'
 import ProductTemplate from '../../product/models/product_template.ts'
 import purchaseService, { type ValidatedPurchaseLine } from '../services/purchase_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
+import { roundMoney } from '../../../app/utils/money.ts'
 
 export default class PurchaseController {
   /**
@@ -113,7 +114,7 @@ export default class PurchaseController {
             productName: product ? product.name : `Ürün #${productId}`,
             qty,
             unitPrice,
-            subtotal: qty * unitPrice,
+            subtotal: roundMoney(qty * unitPrice),
           })
         }
       }
@@ -125,7 +126,7 @@ export default class PurchaseController {
     }
 
     const ref = await purchaseService.generateOrderReference()
-    const totalAmount = validLines.reduce((sum, l) => sum + l.subtotal, 0)
+    const totalAmount = roundMoney(validLines.reduce((sum, l) => sum + l.subtotal, 0))
 
     let createdOrderId = 0
     await db.transaction(async (trx) => {

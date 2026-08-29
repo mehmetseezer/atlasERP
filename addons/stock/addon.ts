@@ -1,4 +1,5 @@
 import app from '@adonisjs/core/services/app'
+import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 import '../../app/events.ts'
 import type { AddonContext } from '../../app/core/addons/types.ts'
@@ -66,19 +67,22 @@ export default {
           )
 
           if (data && data.lines && Array.isArray(data.lines)) {
-            for (const line of data.lines) {
-              await StockMove.create({
-                reference: `WH/OUT/${data.ref}`,
-                productId: line.productId,
-                productName: line.productName,
-                sourceLocationId: 1,
-                destinationLocationId: 2,
-                quantity: line.qty,
-                status: 'done',
-                scheduledDate: DateTime.now(),
-                doneDate: DateTime.now(),
-              })
-            }
+            await db.transaction(async (trx) => {
+              for (const line of data.lines) {
+                const move = new StockMove()
+                move.useTransaction(trx)
+                move.reference = `WH/OUT/${data.ref}`
+                move.productId = line.productId
+                move.productName = line.productName
+                move.sourceLocationId = 1
+                move.destinationLocationId = 2
+                move.quantity = line.qty
+                move.status = 'done'
+                move.scheduledDate = DateTime.now()
+                move.doneDate = DateTime.now()
+                await move.save()
+              }
+            })
           }
 
           console.log(`[atlas:stock] 🔻 Satış (${data.ref}): ${data.lines.length} kalem ürün depodan çıkışı yapıldı.`)
@@ -100,19 +104,22 @@ export default {
           )
 
           if (data && data.lines && Array.isArray(data.lines)) {
-            for (const line of data.lines) {
-              await StockMove.create({
-                reference: `WH/IN/${data.ref}`,
-                productId: line.productId,
-                productName: line.productName,
-                sourceLocationId: 3, // Tedarikçi
-                destinationLocationId: 1, // Ana Depo
-                quantity: line.qty,
-                status: 'done',
-                scheduledDate: DateTime.now(),
-                doneDate: DateTime.now(),
-              })
-            }
+            await db.transaction(async (trx) => {
+              for (const line of data.lines) {
+                const move = new StockMove()
+                move.useTransaction(trx)
+                move.reference = `WH/IN/${data.ref}`
+                move.productId = line.productId
+                move.productName = line.productName
+                move.sourceLocationId = 3 // Tedarikçi
+                move.destinationLocationId = 1 // Ana Depo
+                move.quantity = line.qty
+                move.status = 'done'
+                move.scheduledDate = DateTime.now()
+                move.doneDate = DateTime.now()
+                await move.save()
+              }
+            })
           }
 
           console.log(`[atlas:stock] 🔺 Satın Alma Mal Kabul (${data.ref}): ${data.lines.length} kalem ürün depoya giriş yaptı!`)

@@ -9,6 +9,7 @@ import ProductTemplate from '../../product/models/product_template.ts'
 import salesService, { type ValidatedOrderLine } from '../services/sales_service.ts'
 import stockService from '../../stock/services/stock_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
+import { roundMoney } from '../../../app/utils/money.ts'
 
 export default class SalesOrderController {
   /**
@@ -114,17 +115,17 @@ export default class SalesOrderController {
     if (Array.isArray(linesInput)) {
       for (const line of linesInput) {
         const productId = Number(line.product_id)
+        const productName = line.product_name
         const qty = Number(line.qty) || 1
         const unitPrice = Number(line.unit_price) || 0
 
         if (productId > 0 && qty > 0) {
-          const product = await ProductTemplate.find(productId)
           validLines.push({
             productId,
-            productName: product ? product.name : `Ürün #${productId}`,
+            productName: productName || 'İsimsiz Ürün',
             qty,
             unitPrice,
-            subtotal: qty * unitPrice,
+            subtotal: roundMoney(qty * unitPrice),
           })
         }
       }
@@ -136,7 +137,7 @@ export default class SalesOrderController {
     }
 
     const ref = await salesService.generateOrderReference()
-    const totalAmount = validLines.reduce((sum, l) => sum + l.subtotal, 0)
+    const totalAmount = roundMoney(validLines.reduce((sum, l) => sum + l.subtotal, 0))
 
     let createdOrderId = 0
     await db.transaction(async (trx) => {

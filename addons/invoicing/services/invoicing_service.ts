@@ -4,6 +4,7 @@ import InvoicePayment from '../models/invoice_payment.ts'
 import SalesOrder from '../../sales/models/sales_order.ts'
 import PurchaseOrder from '../../purchase/models/purchase_order.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
+import { roundMoney, calcVat } from '../../../app/utils/money.ts'
 import db from '@adonisjs/lucid/services/db'
 
 export interface InvoicingKPIs {
@@ -110,10 +111,10 @@ export class InvoicingService {
       // Kalemleri hesapla
       const linesData: any[] = []
       for (const line of order.lines) {
-        const lineUntaxed = Number(line.subtotal) || (line.qty * line.unitPrice)
-        const lineTax = lineUntaxed * 0.20 // Standart %20 KDV
-        untaxedAmount += lineUntaxed
-        taxAmount += lineTax
+        const lineUntaxed = roundMoney(Number(line.subtotal) || (line.qty * line.unitPrice))
+        const { vat: lineTax, total: lineSubtotal } = calcVat(lineUntaxed, 20)
+        untaxedAmount = roundMoney(untaxedAmount + lineUntaxed)
+        taxAmount = roundMoney(taxAmount + lineTax)
 
         linesData.push({
           productId: line.productId,
@@ -122,11 +123,11 @@ export class InvoicingService {
           unitPrice: line.unitPrice,
           taxRate: 20,
           taxAmount: lineTax,
-          subtotal: lineUntaxed + lineTax,
+          subtotal: lineSubtotal,
         })
       }
 
-      const totalAmount = untaxedAmount + taxAmount
+      const totalAmount = roundMoney(untaxedAmount + taxAmount)
 
       invoice = new Invoice()
       invoice.useTransaction(trx)
@@ -206,10 +207,10 @@ export class InvoicingService {
 
       const linesData: any[] = []
       for (const line of pOrder.lines) {
-        const lineUntaxed = Number(line.subtotal) || (line.qty * line.unitPrice)
-        const lineTax = lineUntaxed * 0.20
-        untaxedAmount += lineUntaxed
-        taxAmount += lineTax
+        const lineUntaxed = roundMoney(Number(line.subtotal) || (line.qty * line.unitPrice))
+        const { vat: lineTax, total: lineSubtotal } = calcVat(lineUntaxed, 20)
+        untaxedAmount = roundMoney(untaxedAmount + lineUntaxed)
+        taxAmount = roundMoney(taxAmount + lineTax)
 
         linesData.push({
           productId: line.productId,
@@ -218,11 +219,11 @@ export class InvoicingService {
           unitPrice: line.unitPrice,
           taxRate: 20,
           taxAmount: lineTax,
-          subtotal: lineUntaxed + lineTax,
+          subtotal: lineSubtotal,
         })
       }
 
-      const totalAmount = untaxedAmount + taxAmount
+      const totalAmount = roundMoney(untaxedAmount + taxAmount)
 
       invoice = new Invoice()
       invoice.useTransaction(trx)
@@ -284,11 +285,12 @@ export class InvoicingService {
       throw new Error('Fatura bulunamadı.')
     }
 
-    if (amount <= 0) {
+    const cleanAmount = roundMoney(amount, 2)
+    if (cleanAmount <= 0) {
       throw new Error('Ödeme tutarı 0\'dan büyük olmalıdır.')
     }
 
-    if (amount > invoice.amountResidual) {
+    if (cleanAmount > roundMoney(invoice.amountResidual, 2)) {
       throw new Error(`Ödeme tutarı kalan borçtan (₺${invoice.amountResidual}) fazla olamaz.`)
     }
 
@@ -299,15 +301,15 @@ export class InvoicingService {
       payment = new InvoicePayment()
       payment.useTransaction(trx)
       payment.invoiceId = invoice.id
-      payment.amount = amount
+      payment.amount = cleanAmount
       payment.paymentDate = today
       payment.paymentMethod = paymentMethod
       payment.reference = reference || null
       payment.notes = notes || null
       await payment.save()
 
-      const newPaid = Number(invoice.amountPaid) + amount
-      const newResidual = Number(invoice.totalAmount) - newPaid
+      const newPaid = roundMoney(Number(invoice.amountPaid) + cleanAmount, 2)
+      const newResidual = roundMoney(Number(invoice.totalAmount) - newPaid, 2)
 
       invoice.useTransaction(trx)
       invoice.amountPaid = newPaid
