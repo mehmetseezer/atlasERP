@@ -23,12 +23,6 @@
         "name": "Yeni Proje Aç",
         "route": "/project/create",
         "icon": "ti ti-folder-plus"
-      },
-      {
-        "id": "menu-project-settings",
-        "name": "Proje Ayarları",
-        "route": "/project/settings",
-        "icon": "ti ti-adjustments-horizontal"
       }
     ]
   }
