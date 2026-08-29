@@ -20,33 +20,38 @@
   <div class="flex items-center gap-2 flex-wrap">
     <a
       href="/product"
-      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ (!roleFilter || roleFilter === 'all') && (!typeFilter || typeFilter === 'all') ? 'bg-slate-900 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ (!roleFilter || roleFilter === 'all') && (!typeFilter || typeFilter === 'all') ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
     >
-      <i class="ti ti-box mr-1"></i> Tümü
+      <i class="ti ti-box text-xs shrink-0"></i>
+      <span>Tümü</span>
     </a>
     <a
       href="/product?role=sold"
-      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ roleFilter === 'sold' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ roleFilter === 'sold' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
     >
-      <i class="ti ti-file-invoice mr-1"></i> Satılabilir Ürünler
+      <i class="ti ti-file-invoice text-xs shrink-0"></i>
+      <span>Satılabilir Ürünler</span>
     </a>
     <a
       href="/product?role=purchased"
-      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ roleFilter === 'purchased' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ roleFilter === 'purchased' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
     >
-      <i class="ti ti-shopping-cart mr-1"></i> Satın Alınabilir Hammaddeler
+      <i class="ti ti-shopping-cart text-xs shrink-0"></i>
+      <span>Satın Alınabilir Hammaddeler</span>
     </a>
     <a
       href="/product?type=storable"
-      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ typeFilter === 'storable' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ typeFilter === 'storable' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
     >
-      <i class="ti ti-building-warehouse mr-1"></i> Stoklu Ürünler
+      <i class="ti ti-building-warehouse text-xs shrink-0"></i>
+      <span>Stoklu Ürünler</span>
     </a>
     <a
       href="/product?type=service"
-      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ typeFilter === 'service' ? 'bg-emerald-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ typeFilter === 'service' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
     >
-      <i class="ti ti-tools mr-1"></i> Hizmetler / Lisanslar
+      <i class="ti ti-tools text-xs shrink-0"></i>
+      <span>Hizmetler / Lisanslar</span>
     </a>
   </div>
 

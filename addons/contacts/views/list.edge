@@ -20,33 +20,38 @@
   <div class="flex items-center gap-2 flex-wrap">
     <a
       href="/contacts"
-      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ (!roleFilter || roleFilter === 'all') && !typeFilter ? 'bg-slate-900 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ (!roleFilter || roleFilter === 'all') && !typeFilter ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
     >
-      <i class="ti ti-users mr-1"></i> Tümü
+      <i class="ti ti-users text-xs shrink-0"></i>
+      <span>Tümü</span>
     </a>
     <a
       href="/contacts?role=customer"
-      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ roleFilter === 'customer' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ roleFilter === 'customer' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
     >
-      <i class="ti ti-user-check mr-1"></i> Müşteriler
+      <i class="ti ti-user-check text-xs shrink-0"></i>
+      <span>Müşteriler</span>
     </a>
     <a
       href="/contacts?role=supplier"
-      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ roleFilter === 'supplier' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ roleFilter === 'supplier' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
     >
-      <i class="ti ti-truck mr-1"></i> Tedarikçiler
+      <i class="ti ti-truck text-xs shrink-0"></i>
+      <span>Tedarikçiler</span>
     </a>
     <a
       href="/contacts?type=company"
-      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ typeFilter === 'company' ? 'bg-slate-800 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ typeFilter === 'company' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
     >
-      <i class="ti ti-building mr-1"></i> Kurumsal Firmalar
+      <i class="ti ti-building text-xs shrink-0"></i>
+      <span>Kurumsal Firmalar</span>
     </a>
     <a
       href="/contacts?type=individual"
-      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ typeFilter === 'individual' ? 'bg-slate-800 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ typeFilter === 'individual' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
     >
-      <i class="ti ti-user mr-1"></i> Şahıslar
+      <i class="ti ti-user text-xs shrink-0"></i>
+      <span>Şahıslar</span>
     </a>
   </div>
 

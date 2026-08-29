@@ -21,36 +21,41 @@
 
 <div class="space-y-6 pb-12">
   {{-- ── 1. Odoo Durum Filtre Sekmeleri ──────────────────────────────────────── --}}
-  <div class="flex items-center gap-1.5 flex-wrap">
+  <div class="flex items-center gap-2 flex-wrap">
     <a
       href="/invoicing/{{ type === 'out_invoice' ? 'invoices' : 'bills' }}"
-      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ (!statusFilter || statusFilter === 'all') ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ (!statusFilter || statusFilter === 'all') ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
     >
-      <i class="ti ti-list mr-1"></i> Tümü
+      <i class="ti ti-list text-xs shrink-0"></i>
+      <span>Tümü</span>
     </a>
     <a
       href="/invoicing/{{ type === 'out_invoice' ? 'invoices' : 'bills' }}?status=draft"
-      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ statusFilter === 'draft' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ statusFilter === 'draft' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
     >
-      <i class="ti ti-pencil mr-1"></i> Taslaklar
+      <i class="ti ti-pencil text-xs shrink-0"></i>
+      <span>Taslaklar</span>
     </a>
     <a
       href="/invoicing/{{ type === 'out_invoice' ? 'invoices' : 'bills' }}?status=not_paid"
-      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ statusFilter === 'not_paid' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ statusFilter === 'not_paid' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
     >
-      <i class="ti ti-clock mr-1"></i> Ödeme Bekleyenler
+      <i class="ti ti-clock text-xs shrink-0"></i>
+      <span>Ödeme Bekleyenler</span>
     </a>
     <a
       href="/invoicing/{{ type === 'out_invoice' ? 'invoices' : 'bills' }}?status=paid"
-      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ statusFilter === 'paid' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ statusFilter === 'paid' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
     >
-      <i class="ti ti-circle-check mr-1"></i> Ödenenler
+      <i class="ti ti-circle-check text-xs shrink-0"></i>
+      <span>Ödenenler</span>
     </a>
     <a
       href="/invoicing/{{ type === 'out_invoice' ? 'invoices' : 'bills' }}?status=cancelled"
-      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ statusFilter === 'cancelled' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ statusFilter === 'cancelled' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
     >
-      <i class="ti ti-ban mr-1"></i> İptal Edilenler
+      <i class="ti ti-ban text-xs shrink-0"></i>
+      <span>İptal Edilenler</span>
     </a>
   </div>
 

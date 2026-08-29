@@ -44,30 +44,34 @@
   </div>
 
   {{-- ── 2. Odoo Durum Filtre Sekmeleri ──────────────────────────────────────── --}}
-  <div class="flex items-center gap-1.5 flex-wrap">
+  <div class="flex items-center gap-2 flex-wrap">
     <a
       href="/sales"
-      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ (!statusFilter || statusFilter === 'all') ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ (!statusFilter || statusFilter === 'all') ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
     >
-      <i class="ti ti-list mr-1"></i> Tümü
+      <i class="ti ti-list text-xs shrink-0"></i>
+      <span>Tümü</span>
     </a>
     <a
       href="/sales?status=draft"
-      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ statusFilter === 'draft' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ statusFilter === 'draft' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
     >
-      <i class="ti ti-file-text mr-1"></i> Taslak Teklifler
+      <i class="ti ti-file-text text-xs shrink-0"></i>
+      <span>Taslak Teklifler</span>
     </a>
     <a
       href="/sales?status=confirmed"
-      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ statusFilter === 'confirmed' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ statusFilter === 'confirmed' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
     >
-      <i class="ti ti-circle-check mr-1"></i> Onaylı Siparişler
+      <i class="ti ti-circle-check text-xs shrink-0"></i>
+      <span>Onaylı Siparişler</span>
     </a>
     <a
       href="/sales?status=cancelled"
-      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ statusFilter === 'cancelled' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ statusFilter === 'cancelled' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
     >
-      <i class="ti ti-ban mr-1"></i> İptal Edilenler
+      <i class="ti ti-ban text-xs shrink-0"></i>
+      <span>İptal Edilenler</span>
     </a>
   </div>
 

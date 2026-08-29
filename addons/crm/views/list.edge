@@ -28,42 +28,48 @@
 
 <div class="space-y-6 pb-12">
   {{-- ── 1. Aşama Filtre Sekmeleri ───────────────────────────────────────────── --}}
-  <div class="flex items-center gap-1.5 flex-wrap">
+  <div class="flex items-center gap-2 flex-wrap">
     <a
       href="/crm/list"
-      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ (!stageFilter || stageFilter === 'all') ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ (!stageFilter || stageFilter === 'all') ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
     >
-      <i class="ti ti-list mr-1"></i> Tümü
+      <i class="ti ti-list text-xs shrink-0"></i>
+      <span>Tümü</span>
     </a>
     <a
       href="/crm/list?stage=new"
-      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ stageFilter === 'new' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ stageFilter === 'new' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
     >
-      <i class="ti ti-sparkles mr-1"></i> Yeni Talep
+      <i class="ti ti-sparkles text-xs shrink-0"></i>
+      <span>Yeni Talep</span>
     </a>
     <a
       href="/crm/list?stage=qualified"
-      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ stageFilter === 'qualified' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ stageFilter === 'qualified' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
     >
-      <i class="ti ti-user-check mr-1"></i> Nitelikli Aday
+      <i class="ti ti-user-check text-xs shrink-0"></i>
+      <span>Nitelikli Aday</span>
     </a>
     <a
       href="/crm/list?stage=proposition"
-      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ stageFilter === 'proposition' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ stageFilter === 'proposition' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
     >
-      <i class="ti ti-file-certificate mr-1"></i> Teklif Aşaması
+      <i class="ti ti-file-certificate text-xs shrink-0"></i>
+      <span>Teklif Aşaması</span>
     </a>
     <a
       href="/crm/list?stage=won"
-      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ stageFilter === 'won' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ stageFilter === 'won' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
     >
-      <i class="ti ti-trophy mr-1"></i> Kazanılanlar
+      <i class="ti ti-trophy text-xs shrink-0"></i>
+      <span>Kazanılanlar</span>
     </a>
     <a
       href="/crm/list?stage=lost"
-      class="px-3 py-1.5 rounded-md text-xs font-medium transition-all {{ stageFilter === 'lost' ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}"
+      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ stageFilter === 'lost' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
     >
-      <i class="ti ti-x mr-1"></i> Kaybedilenler
+      <i class="ti ti-circle-x text-xs shrink-0"></i>
+      <span>Kaybedilenler</span>
     </a>
   </div>
 
