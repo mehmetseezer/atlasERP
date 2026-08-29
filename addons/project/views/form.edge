@@ -1,0 +1,225 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: project ? 'Projeyi Düzenle: ' + project.name : 'Yeni Proje Oluştur',
+  subtitle: 'Proje hedefleri, müşteri eşleşmesi, bütçe ve yönetici atamaları',
+  breadcrumbs: [
+    { label: 'Projeler', url: '/project' },
+    { label: project ? project.code : 'Yeni Proje' }
+  ]
+})
+  @slot('actions')
+    @!component('atlas::components/button', {
+      text: 'Vazgeç & Listeye Dön',
+      href: project ? '/project/' + project.id : '/project',
+      variant: 'outline',
+      size: 'sm',
+      icon: 'ti ti-arrow-left'
+    })
+  @end
+@end
+
+<div class="max-w-4xl pb-16">
+  <form method="POST" action="{{ project ? '/project/' + project.id : '/project' }}" class="space-y-6">
+    <div class="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
+      <h3 class="text-sm font-bold uppercase tracking-wider text-slate-800 border-b border-slate-100 pb-3 font-sans">
+        Genel Proje Bilgileri
+      </h3>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        {{-- Proje Adı --}}
+        <div class="sm:col-span-2">
+          @component('atlas::components/form_group', { label: 'Proje Adı', required: true })
+            <input
+              type="text"
+              name="name"
+              required
+              placeholder="Örn: E-Ticaret Platformu Entegrasyonu"
+              value="{{ project ? project.name : '' }}"
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 transition-colors font-medium"
+            />
+          @end
+        </div>
+
+        {{-- Proje Kodu --}}
+        <div>
+          @component('atlas::components/form_group', { label: 'Proje Referans Kodu', required: true, hint: 'Benzersiz proje kimlik kodu' })
+            <input
+              type="text"
+              name="code"
+              required
+              value="{{ project ? project.code : autoCode }}"
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono font-bold focus:bg-white focus:outline-none focus:border-slate-900 transition-colors"
+            />
+          @end
+        </div>
+
+        {{-- Durum --}}
+        <div>
+          @component('atlas::components/form_group', { label: 'Proje Durumu', required: true })
+            <select
+              name="status"
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 transition-colors font-medium"
+            >
+              <option value="in_progress" {{ (project && project.status === 'in_progress') || !project ? 'selected' : '' }}>Devam Ediyor (In Progress)</option>
+              <option value="planned" {{ project && project.status === 'planned' ? 'selected' : '' }}>Planlandı (Planned)</option>
+              <option value="on_hold" {{ project && project.status === 'on_hold' ? 'selected' : '' }}>Beklemede (On Hold)</option>
+              <option value="completed" {{ project && project.status === 'completed' ? 'selected' : '' }}>Tamamlandı (Completed)</option>
+              <option value="cancelled" {{ project && project.status === 'cancelled' ? 'selected' : '' }}>İptal Edildi (Cancelled)</option>
+            </select>
+          @end
+        </div>
+
+        {{-- Müşteri Seçimi --}}
+        <div>
+          @component('atlas::components/form_group', { label: 'Müşteri / Cari', hint: 'İlgili iş ortağı veya firma' })
+            <select
+              name="contact_id"
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 transition-colors font-medium"
+            >
+              <option value="">— Dahili / Firma İçi Proje —</option>
+              @each(contact in contacts)
+                <option value="{{ contact.id }}" {{ project && project.contactId === contact.id ? 'selected' : '' }}>
+                  {{ contact.name }} {{ contact.company ? '(' + contact.company + ')' : '' }}
+                </option>
+              @end
+            </select>
+          @end
+        </div>
+
+        {{-- Proje Yöneticisi --}}
+        <div>
+          @component('atlas::components/form_group', { label: 'Proje Yöneticisi (İK)', hint: 'Projeden sorumlu personel' })
+            <select
+              name="manager_id"
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 transition-colors font-medium"
+            >
+              <option value="">— Yönetici Seçiniz —</option>
+              @each(emp in employees)
+                <option value="{{ emp.id }}" {{ project && project.managerId === emp.id ? 'selected' : '' }}>
+                  {{ emp.name }} ({{ emp.jobTitle }})
+                </option>
+              @end
+            </select>
+          @end
+        </div>
+
+        {{-- Bütçe --}}
+        <div>
+          @component('atlas::components/form_group', { label: 'Tahmini Bütçe (₺)', hint: 'Toplam finansal kaynak' })
+            <input
+              type="number"
+              step="0.01"
+              name="budget"
+              placeholder="0.00"
+              value="{{ project ? project.budget : '' }}"
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono focus:bg-white focus:outline-none focus:border-slate-900 transition-colors font-bold"
+            />
+          @end
+        </div>
+
+        {{-- Öncelik --}}
+        <div>
+          @component('atlas::components/form_group', { label: 'Öncelik Derecesi' })
+            <select
+              name="priority"
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 transition-colors font-medium"
+            >
+              <option value="1" {{ project && project.priority === 1 ? 'selected' : '' }}>1 - Düşük</option>
+              <option value="2" {{ (project && project.priority === 2) || !project ? 'selected' : '' }}>2 - Normal</option>
+              <option value="3" {{ project && project.priority === 3 ? 'selected' : '' }}>3 - Yüksek</option>
+              <option value="4" {{ project && project.priority === 4 ? 'selected' : '' }}>4 - Kritik / Acil</option>
+            </select>
+          @end
+        </div>
+
+        {{-- Başlangıç Tarihi --}}
+        <div>
+          @component('atlas::components/form_group', { label: 'Başlangıç Tarihi' })
+            <input
+              type="date"
+              name="start_date"
+              value="{{ project ? project.startDate : '' }}"
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono focus:bg-white focus:outline-none focus:border-slate-900 transition-colors"
+            />
+          @end
+        </div>
+
+        {{-- Teslim / Bitiş Tarihi --}}
+        <div>
+          @component('atlas::components/form_group', { label: 'Teslim / Hedef Tarih' })
+            <input
+              type="date"
+              name="deadline"
+              value="{{ project ? project.deadline : '' }}"
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono focus:bg-white focus:outline-none focus:border-slate-900 transition-colors"
+            />
+          @end
+        </div>
+
+        {{-- Etiketler --}}
+        <div class="sm:col-span-2">
+          @component('atlas::components/form_group', { label: 'Etiketler', hint: 'Virgülle ayırarak yazın (Örn: Yazılım, Ar-Ge, Danışmanlık)' })
+            <input
+              type="text"
+              name="tags"
+              placeholder="Yazılım, Mobil, Entegrasyon"
+              value="{{ project && project.tags ? (Array.isArray(project.tags) ? project.tags.join(', ') : project.tags) : '' }}"
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 transition-colors"
+            />
+          @end
+        </div>
+
+        {{-- Açıklama --}}
+        <div class="sm:col-span-2">
+          @component('atlas::components/form_group', { label: 'Proje Detayları & Kapsamı' })
+            <textarea
+              name="description"
+              rows="4"
+              placeholder="Proje teslimat kriterleri, hedefler ve notlar..."
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 transition-colors font-normal leading-relaxed"
+            >{{ project ? (project.description || '') : '' }}</textarea>
+          @end
+        </div>
+      </div>
+
+      {{-- Form Aksiyonları --}}
+      <div class="pt-6 border-t border-slate-100 flex items-center justify-between">
+        @if(project)
+          <button
+            type="button"
+            onclick="if(confirm('Bu projeyi ve tüm görevlerini silmek istediğinize emin misiniz?')) { document.getElementById('delete-project-form').submit(); }"
+            class="text-xs font-bold text-rose-600 hover:text-rose-700 transition-colors flex items-center gap-1.5"
+          >
+            <i class="ti ti-trash"></i> Projeyi Sil
+          </button>
+        @else
+          <div></div>
+        @end
+
+        <div class="flex items-center gap-2.5">
+          <a
+            href="{{ project ? '/project/' + project.id : '/project' }}"
+            class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors"
+          >
+            İptal
+          </a>
+          @!component('atlas::components/button', {
+            text: project ? 'Değişiklikleri Kaydet' : 'Projeyi Oluştur',
+            type: 'submit',
+            variant: 'primary',
+            size: 'md',
+            icon: 'ti ti-device-floppy'
+          })
+        </div>
+      </div>
+    </div>
+  </form>
+
+  @if(project)
+    <form id="delete-project-form" method="POST" action="/project/{{ project.id }}/delete" class="hidden">
+    </form>
+  @end
+</div>
+
+@end

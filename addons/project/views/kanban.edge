@@ -1,0 +1,417 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Görev Panosu (Kanban)',
+  subtitle: 'Tüm projeler genelinde iş akışları, personel görev dağılımı ve ilerleme aşamaları',
+  breadcrumbs: [
+    { label: 'Projeler', url: '/project' },
+    { label: 'Kanban Görev Panosu' }
+  ]
+})
+  @slot('actions')
+    <div class="flex items-center gap-2">
+      @!component('atlas::components/button', {
+        text: 'Projeler Listesi',
+        href: '/project',
+        variant: 'outline',
+        size: 'sm',
+        icon: 'ti ti-folder'
+      })
+    </div>
+  @end
+@end
+
+<div class="space-y-6 pb-16" x-data="{ showQuickModal: false }">
+  {{-- ── 1. Filtreleme Araç Çubuğu ───────────────────────────────────────────── --}}
+  <div class="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
+    <form method="GET" action="/project/tasks" class="flex items-center gap-2.5 flex-wrap w-full sm:w-auto">
+      {{-- Proje Filtresi --}}
+      <select
+        name="project_id"
+        onchange="this.form.submit()"
+        class="px-3 py-1.5 bg-slate-50 border border-slate-200/90 rounded-lg text-xs font-semibold text-slate-700 outline-none hover:bg-slate-100 transition-colors cursor-pointer"
+      >
+        <option value="">Tüm Projeler</option>
+        @each(p in projects)
+          <option value="{{ p.id }}" {{ projectId == p.id ? 'selected' : '' }}>{{ p.code }} — {{ p.name }}</option>
+        @end
+      </select>
+
+      {{-- Personel Filtresi --}}
+      <select
+        name="assignee_id"
+        onchange="this.form.submit()"
+        class="px-3 py-1.5 bg-slate-50 border border-slate-200/90 rounded-lg text-xs font-semibold text-slate-700 outline-none hover:bg-slate-100 transition-colors cursor-pointer"
+      >
+        <option value="">Tüm Personel</option>
+        @each(emp in employees)
+          <option value="{{ emp.id }}" {{ assigneeId == emp.id ? 'selected' : '' }}>{{ emp.name }}</option>
+        @end
+      </select>
+
+      @if(projectId || assigneeId)
+        <a href="/project/tasks" class="text-xs font-bold text-slate-500 hover:text-slate-900 px-2 py-1">
+          <i class="ti ti-x"></i> Temizle
+        </a>
+      @end
+    </form>
+
+    <button
+      type="button"
+      @click="showQuickModal = true"
+      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-2xs cursor-pointer ml-auto shrink-0"
+    >
+      <i class="ti ti-plus text-xs"></i> Hızlı Görev Ekle
+    </button>
+  </div>
+
+  {{-- ── 2. 4 Sütunlu Modern Kanban Grid ─────────────────────────────────────── --}}
+  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4.5 items-start">
+    {{-- ── Sütun 1: Yapılacaklar (To Do) ──────────────────────────────────────── --}}
+    <div class="bg-slate-100/70 border border-slate-200/80 rounded-2xl p-3.5 flex flex-col gap-3 min-h-[480px]">
+      <div class="flex items-center justify-between px-1.5 pt-1">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 font-sans">Yapılacaklar</h3>
+        </div>
+        <span class="text-[11px] font-mono font-bold bg-white text-slate-600 px-2 py-0.5 rounded-full border border-slate-200/80">
+          {{ columns.todo.length }}
+        </span>
+      </div>
+
+      <div class="space-y-3">
+        @each(task in columns.todo)
+          <div class="atlas-card rounded-xl p-4 bg-white border border-slate-200/90 shadow-2xs hover:shadow-xs transition-all space-y-3 group">
+            <div class="flex items-center justify-between gap-1.5">
+              @if(task.project)
+                <a href="/project/{{ task.project.id }}" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100 truncate">
+                  {{ task.project.code }}
+                </a>
+              @end
+              <span class="text-[10px] font-bold text-slate-400">#{{ task.id }}</span>
+            </div>
+
+            <h4 class="text-xs font-bold text-slate-900 leading-snug font-sans">{{ task.title }}</h4>
+
+            @if(task.description)
+              <p class="text-[11px] text-slate-500 line-clamp-2 leading-relaxed font-normal">{{ task.description }}</p>
+            @end
+
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+              @if(task.assignee)
+                <span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-700" title="{{ task.assignee.name }}">
+                  <span class="w-5 h-5 rounded-full bg-slate-100 text-[9px] font-bold text-slate-600 flex items-center justify-center border border-slate-200">
+                    {{ task.assignee.name.substring(0, 1).toUpperCase() }}
+                  </span>
+                  <span class="truncate max-w-[90px]">{{ task.assignee.name }}</span>
+                </span>
+              @else
+                <span class="text-[10px] text-slate-400 italic">Atanmadı</span>
+              @end
+
+              <form method="POST" action="/project/tasks/{{ task.id }}/stage" class="inline">
+                <input type="hidden" name="stage" value="in_progress">
+                <button type="submit" class="px-2 py-1 rounded-md text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-600 hover:text-white transition-colors" title="Çalışmayı Başlat">
+                  Başlat →
+                </button>
+              </form>
+            </div>
+          </div>
+        @end
+
+        @if(!columns.todo.length)
+          <div class="text-center py-10 text-slate-400 text-xs font-medium italic">
+            Bu aşamada görev yok
+          </div>
+        @end
+      </div>
+    </div>
+
+    {{-- ── Sütun 2: Devam Edenler (In Progress) ────────────────────────────────── --}}
+    <div class="bg-blue-50/40 border border-blue-100 rounded-2xl p-3.5 flex flex-col gap-3 min-h-[480px]">
+      <div class="flex items-center justify-between px-1.5 pt-1">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-blue-900 font-sans">Devam Edenler</h3>
+        </div>
+        <span class="text-[11px] font-mono font-bold bg-white text-blue-700 px-2 py-0.5 rounded-full border border-blue-200">
+          {{ columns.in_progress.length }}
+        </span>
+      </div>
+
+      <div class="space-y-3">
+        @each(task in columns.in_progress)
+          <div class="atlas-card rounded-xl p-4 bg-white border border-slate-200/90 shadow-2xs hover:shadow-xs transition-all space-y-3 group">
+            <div class="flex items-center justify-between gap-1.5">
+              @if(task.project)
+                <a href="/project/{{ task.project.id }}" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100 truncate">
+                  {{ task.project.code }}
+                </a>
+              @end
+              <span class="text-[10px] font-bold text-slate-400">#{{ task.id }}</span>
+            </div>
+
+            <h4 class="text-xs font-bold text-slate-900 leading-snug font-sans">{{ task.title }}</h4>
+
+            @if(task.description)
+              <p class="text-[11px] text-slate-500 line-clamp-2 leading-relaxed font-normal">{{ task.description }}</p>
+            @end
+
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+              @if(task.assignee)
+                <span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-700" title="{{ task.assignee.name }}">
+                  <span class="w-5 h-5 rounded-full bg-blue-100 text-[9px] font-bold text-blue-700 flex items-center justify-center">
+                    {{ task.assignee.name.substring(0, 1).toUpperCase() }}
+                  </span>
+                  <span class="truncate max-w-[80px]">{{ task.assignee.name }}</span>
+                </span>
+              @else
+                <span class="text-[10px] text-slate-400 italic">Atanmadı</span>
+              @end
+
+              <div class="flex items-center gap-1">
+                <form method="POST" action="/project/tasks/{{ task.id }}/stage" class="inline">
+                  <input type="hidden" name="stage" value="todo">
+                  <button type="submit" class="p-1 rounded text-slate-400 hover:text-slate-700" title="Geri Al">
+                    <i class="ti ti-arrow-left text-xs"></i>
+                  </button>
+                </form>
+                <form method="POST" action="/project/tasks/{{ task.id }}/stage" class="inline">
+                  <input type="hidden" name="stage" value="review">
+                  <button type="submit" class="px-2 py-1 rounded-md text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-600 hover:text-white transition-colors" title="İncelemeye Gönder">
+                    İnceleme →
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        @end
+
+        @if(!columns.in_progress.length)
+          <div class="text-center py-10 text-slate-400 text-xs font-medium italic">
+            Bu aşamada görev yok
+          </div>
+        @end
+      </div>
+    </div>
+
+    {{-- ── Sütun 3: İncelemede (Review) ────────────────────────────────────────── --}}
+    <div class="bg-amber-50/40 border border-amber-100 rounded-2xl p-3.5 flex flex-col gap-3 min-h-[480px]">
+      <div class="flex items-center justify-between px-1.5 pt-1">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-amber-900 font-sans">İnceleme & Test</h3>
+        </div>
+        <span class="text-[11px] font-mono font-bold bg-white text-amber-700 px-2 py-0.5 rounded-full border border-amber-200">
+          {{ columns.review.length }}
+        </span>
+      </div>
+
+      <div class="space-y-3">
+        @each(task in columns.review)
+          <div class="atlas-card rounded-xl p-4 bg-white border border-slate-200/90 shadow-2xs hover:shadow-xs transition-all space-y-3 group">
+            <div class="flex items-center justify-between gap-1.5">
+              @if(task.project)
+                <a href="/project/{{ task.project.id }}" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100 truncate">
+                  {{ task.project.code }}
+                </a>
+              @end
+              <span class="text-[10px] font-bold text-slate-400">#{{ task.id }}</span>
+            </div>
+
+            <h4 class="text-xs font-bold text-slate-900 leading-snug font-sans">{{ task.title }}</h4>
+
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+              @if(task.assignee)
+                <span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-700">
+                  <span class="w-5 h-5 rounded-full bg-amber-100 text-[9px] font-bold text-amber-700 flex items-center justify-center">
+                    {{ task.assignee.name.substring(0, 1).toUpperCase() }}
+                  </span>
+                  <span class="truncate max-w-[80px]">{{ task.assignee.name }}</span>
+                </span>
+              @else
+                <span class="text-[10px] text-slate-400 italic">Atanmadı</span>
+              @end
+
+              <div class="flex items-center gap-1">
+                <form method="POST" action="/project/tasks/{{ task.id }}/stage" class="inline">
+                  <input type="hidden" name="stage" value="in_progress">
+                  <button type="submit" class="p-1 rounded text-slate-400 hover:text-slate-700" title="Geri Al">
+                    <i class="ti ti-arrow-left text-xs"></i>
+                  </button>
+                </form>
+                <form method="POST" action="/project/tasks/{{ task.id }}/stage" class="inline">
+                  <input type="hidden" name="stage" value="done">
+                  <button type="submit" class="px-2 py-1 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-colors" title="Tamamla">
+                    Tamamla ✅
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        @end
+
+        @if(!columns.review.length)
+          <div class="text-center py-10 text-slate-400 text-xs font-medium italic">
+            Bu aşamada görev yok
+          </div>
+        @end
+      </div>
+    </div>
+
+    {{-- ── Sütun 4: Tamamlananlar (Done) ───────────────────────────────────────── --}}
+    <div class="bg-emerald-50/40 border border-emerald-100 rounded-2xl p-3.5 flex flex-col gap-3 min-h-[480px]">
+      <div class="flex items-center justify-between px-1.5 pt-1">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-900 font-sans">Tamamlananlar</h3>
+        </div>
+        <span class="text-[11px] font-mono font-bold bg-white text-emerald-700 px-2 py-0.5 rounded-full border border-emerald-200">
+          {{ columns.done.length }}
+        </span>
+      </div>
+
+      <div class="space-y-3">
+        @each(task in columns.done)
+          <div class="atlas-card rounded-xl p-4 bg-white/90 border border-slate-200/70 opacity-90 hover:opacity-100 shadow-2xs transition-all space-y-3 group">
+            <div class="flex items-center justify-between gap-1.5">
+              @if(task.project)
+                <a href="/project/{{ task.project.id }}" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 truncate">
+                  {{ task.project.code }}
+                </a>
+              @end
+              <span class="text-[10px] font-bold text-slate-400">#{{ task.id }}</span>
+            </div>
+
+            <h4 class="text-xs font-bold text-slate-600 line-through leading-snug font-sans">{{ task.title }}</h4>
+
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+              @if(task.assignee)
+                <span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
+                  <span class="w-5 h-5 rounded-full bg-emerald-100 text-[9px] font-bold text-emerald-700 flex items-center justify-center">
+                    {{ task.assignee.name.substring(0, 1).toUpperCase() }}
+                  </span>
+                  <span class="truncate max-w-[80px]">{{ task.assignee.name }}</span>
+                </span>
+              @else
+                <span class="text-[10px] text-slate-400 italic">Atanmadı</span>
+              @end
+
+              <form method="POST" action="/project/tasks/{{ task.id }}/stage" class="inline">
+                <input type="hidden" name="stage" value="review">
+                <button type="submit" class="p-1 rounded text-slate-400 hover:text-slate-700" title="Yeniden Aç">
+                  <i class="ti ti-arrow-back-up text-xs"></i>
+                </button>
+              </form>
+            </div>
+          </div>
+        @end
+
+        @if(!columns.done.length)
+          <div class="text-center py-10 text-slate-400 text-xs font-medium italic">
+            Bu aşamada görev yok
+          </div>
+        @end
+      </div>
+    </div>
+  </div>
+
+  {{-- ── 3. Hızlı Görev Ekleme Modalı ────────────────────────────────────────── --}}
+  <div
+    x-show="showQuickModal"
+    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter-start="opacity-0"
+    x-transition:enter-end="opacity-100"
+    x-transition:leave="transition ease-in duration-150"
+    x-transition:leave-start="opacity-100"
+    x-transition:leave-end="opacity-0"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
+    style="display: none;"
+  >
+    <div
+      @click.away="showQuickModal = false"
+      class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg p-6 space-y-5"
+    >
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-sm font-bold text-slate-900 font-sans">Yeni Görev Ekle</h3>
+        <button type="button" @click="showQuickModal = false" class="text-slate-400 hover:text-slate-700 p-1">
+          <i class="ti ti-x text-base"></i>
+        </button>
+      </div>
+
+      <form method="POST" action="/project/tasks" class="space-y-4">
+        <input type="hidden" name="return_url" value="/project/tasks">
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">İlgili Proje *</label>
+          <select
+            name="project_id"
+            required
+            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 font-medium"
+          >
+            @each(p in projects)
+              <option value="{{ p.id }}" {{ projectId == p.id ? 'selected' : '' }}>{{ p.code }} — {{ p.name }}</option>
+            @end
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Görev Başlığı *</label>
+          <input
+            type="text"
+            name="title"
+            required
+            placeholder="Örn: API Entegrasyon Testleri"
+            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 font-medium"
+          />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Atanan Personel</label>
+            <select
+              name="assigned_to"
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 font-medium"
+            >
+              <option value="">— Personel Seçiniz —</option>
+              @each(emp in employees)
+                <option value="{{ emp.id }}">{{ emp.name }}</option>
+              @end
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Başlangıç Aşaması</label>
+            <select
+              name="stage"
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 font-medium"
+            >
+              <option value="todo">Yapılacak (To Do)</option>
+              <option value="in_progress">Devam Eden (In Progress)</option>
+              <option value="review">İnceleme (Review)</option>
+              <option value="done">Tamamlandı (Done)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
+          <button
+            type="button"
+            @click="showQuickModal = false"
+            class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors"
+          >
+            İptal
+          </button>
+          <button
+            type="submit"
+            class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-2xs"
+          >
+            Görevi Oluştur
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+@end

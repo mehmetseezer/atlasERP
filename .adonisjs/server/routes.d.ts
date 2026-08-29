@@ -124,6 +124,19 @@ export type ScannedRoutes = {
     'hr.departments.index': { paramsTuple?: []; params?: {} }
     'hr.departments.store': { paramsTuple?: []; params?: {} }
     'hr.departments.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.settings': { paramsTuple?: []; params?: {} }
+    'project.settings.update': { paramsTuple?: []; params?: {} }
+    'project.index': { paramsTuple?: []; params?: {} }
+    'project.create': { paramsTuple?: []; params?: {} }
+    'project.store': { paramsTuple?: []; params?: {} }
+    'project.tasks': { paramsTuple?: []; params?: {} }
+    'project.tasks.store': { paramsTuple?: []; params?: {} }
+    'project.tasks.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.tasks.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   GET: {
     'new_account.create': { paramsTuple?: []; params?: {} }
@@ -189,6 +202,12 @@ export type ScannedRoutes = {
     'hr.leaves.index': { paramsTuple?: []; params?: {} }
     'hr.leaves.create': { paramsTuple?: []; params?: {} }
     'hr.departments.index': { paramsTuple?: []; params?: {} }
+    'project.settings': { paramsTuple?: []; params?: {} }
+    'project.index': { paramsTuple?: []; params?: {} }
+    'project.create': { paramsTuple?: []; params?: {} }
+    'project.tasks': { paramsTuple?: []; params?: {} }
+    'project.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   HEAD: {
     'new_account.create': { paramsTuple?: []; params?: {} }
@@ -254,6 +273,12 @@ export type ScannedRoutes = {
     'hr.leaves.index': { paramsTuple?: []; params?: {} }
     'hr.leaves.create': { paramsTuple?: []; params?: {} }
     'hr.departments.index': { paramsTuple?: []; params?: {} }
+    'project.settings': { paramsTuple?: []; params?: {} }
+    'project.index': { paramsTuple?: []; params?: {} }
+    'project.create': { paramsTuple?: []; params?: {} }
+    'project.tasks': { paramsTuple?: []; params?: {} }
+    'project.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   POST: {
     'new_account.store': { paramsTuple?: []; params?: {} }
@@ -313,6 +338,13 @@ export type ScannedRoutes = {
     'hr.leaves.reject': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'hr.departments.store': { paramsTuple?: []; params?: {} }
     'hr.departments.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.settings.update': { paramsTuple?: []; params?: {} }
+    'project.store': { paramsTuple?: []; params?: {} }
+    'project.tasks.store': { paramsTuple?: []; params?: {} }
+    'project.tasks.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.tasks.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
 }
 declare module '@adonisjs/core/types/http' {

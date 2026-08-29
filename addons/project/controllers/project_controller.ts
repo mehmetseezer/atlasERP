@@ -1,0 +1,264 @@
+import type { HttpContext } from '@adonisjs/core/http'
+import Project from '../models/project.ts'
+import Contact from '../../contacts/models/contact.ts'
+import HrEmployee from '../../hr/models/hr_employee.ts'
+import AuditLog from '../../base/models/audit_log.ts'
+
+export default class ProjectController {
+  /**
+   * Projeler Listesi & Genel İstatistikler
+   */
+  async index({ request, view }: HttpContext) {
+    const statusFilter = request.input('status')
+    const priorityFilter = request.input('priority')
+    const searchQuery = request.input('q')
+
+    let query = Project.query().preload('customer').preload('manager').preload('tasks').orderBy('id', 'desc')
+
+    if (statusFilter && statusFilter !== 'all') {
+      query = query.where('status', statusFilter)
+    }
+
+    if (priorityFilter && priorityFilter !== 'all') {
+      query = query.where('priority', Number(priorityFilter))
+    }
+
+    if (searchQuery) {
+      query = query.where((q) => {
+        q.whereLike('name', `%${searchQuery}%`)
+          .orWhereLike('code', `%${searchQuery}%`)
+          .orWhereLike('description', `%${searchQuery}%`)
+      })
+    }
+
+    const projects = await query
+
+    // Toplam İstatistikler
+    const allProjects = await Project.query().preload('tasks')
+    const stats = {
+      total: allProjects.length,
+      inProgress: allProjects.filter((p) => p.status === 'in_progress').length,
+      completed: allProjects.filter((p) => p.status === 'completed').length,
+      totalBudget: allProjects.reduce((sum, p) => sum + (Number(p.budget) || 0), 0),
+    }
+
+    // Tamamlanma yüzdesi hesapla
+    const decoratedProjects = projects.map((p) => {
+      const totalTasks = p.tasks ? p.tasks.length : 0
+      const doneTasks = p.tasks ? p.tasks.filter((t) => t.stage === 'done' || t.isCompleted).length : 0
+      const progressPercent = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : (p.status === 'completed' ? 100 : 0)
+
+      return {
+        ...p.toJSON(),
+        customer: p.customer ? p.customer.toJSON() : null,
+        manager: p.manager ? p.manager.toJSON() : null,
+        totalTasks,
+        doneTasks,
+        progressPercent,
+      }
+    })
+
+    return view.render('project::overview', {
+      projects: decoratedProjects,
+      stats,
+      statusFilter,
+      priorityFilter,
+      searchQuery,
+    })
+  }
+
+  /**
+   * Yeni Proje Formu
+   */
+  async create({ view }: HttpContext) {
+    const contacts = await Contact.query().where('is_customer', true).orWhere('is_supplier', false).orderBy('name', 'asc')
+    const employees = await HrEmployee.query().where('status', 'active').orderBy('name', 'asc')
+
+    // Otomatik Proje Kodu Üret
+    const lastProject = await Project.query().orderBy('id', 'desc').first()
+    const nextId = (lastProject ? lastProject.id : 0) + 1
+    const autoCode = `PRJ-${new Date().getFullYear()}-${String(nextId).padStart(3, '0')}`
+
+    return view.render('project::form', {
+      project: null,
+      contacts,
+      employees,
+      autoCode,
+    })
+  }
+
+  /**
+   * Proje Kaydet
+   */
+  async store({ request, response, session }: HttpContext) {
+    const data = request.only([
+      'name',
+      'code',
+      'contact_id',
+      'manager_id',
+      'status',
+      'priority',
+      'budget',
+      'start_date',
+      'deadline',
+      'description',
+    ])
+
+    const tagsInput = request.input('tags')
+    const tags = typeof tagsInput === 'string'
+      ? tagsInput.split(',').map((t: string) => t.trim()).filter(Boolean)
+      : (Array.isArray(tagsInput) ? tagsInput : [])
+
+    const project = await Project.create({
+      name: data.name,
+      code: data.code,
+      contactId: data.contact_id ? Number(data.contact_id) : null,
+      managerId: data.manager_id ? Number(data.manager_id) : null,
+      status: data.status || 'in_progress',
+      priority: data.priority ? Number(data.priority) : 2,
+      budget: data.budget ? Number(data.budget) : 0,
+      startDate: data.start_date || null,
+      deadline: data.deadline || null,
+      description: data.description || null,
+      tags,
+    })
+
+    await AuditLog.log({
+      action: 'create',
+      module: 'project',
+      recordId: project.id,
+      description: `Yeni Proje Oluşturuldu: ${project.code} - ${project.name}`,
+    })
+
+    session.flash('success', `${project.name} projesi başarıyla açıldı.`)
+    return response.redirect(`/project/${project.id}`)
+  }
+
+  /**
+   * Proje Detay & Görev Panosu
+   */
+  async show({ params, view, response }: HttpContext) {
+    const project = await Project.query()
+      .where('id', params.id)
+      .preload('customer')
+      .preload('manager')
+      .preload('tasks', (tQuery) => {
+        tQuery.preload('assignee').orderBy('id', 'desc')
+      })
+      .first()
+
+    if (!project) {
+      return response.redirect('/project')
+    }
+
+    const totalTasks = project.tasks.length
+    const doneTasks = project.tasks.filter((t) => t.stage === 'done' || t.isCompleted).length
+    const progressPercent = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : (project.status === 'completed' ? 100 : 0)
+
+    const totalSpentHours = project.tasks.reduce((sum, t) => sum + (Number(t.spentHours) || 0), 0)
+    const totalEstimatedHours = project.tasks.reduce((sum, t) => sum + (Number(t.estimatedHours) || 0), 0)
+
+    const employees = await HrEmployee.query().where('status', 'active').orderBy('name', 'asc')
+
+    return view.render('project::show', {
+      project,
+      totalTasks,
+      doneTasks,
+      progressPercent,
+      totalSpentHours,
+      totalEstimatedHours,
+      employees,
+    })
+  }
+
+  /**
+   * Proje Düzenleme Formu
+   */
+  async edit({ params, view, response }: HttpContext) {
+    const project = await Project.find(params.id)
+    if (!project) {
+      return response.redirect('/project')
+    }
+
+    const contacts = await Contact.query().orderBy('name', 'asc')
+    const employees = await HrEmployee.query().where('status', 'active').orderBy('name', 'asc')
+
+    return view.render('project::form', {
+      project,
+      contacts,
+      employees,
+      autoCode: project.code,
+    })
+  }
+
+  /**
+   * Proje Güncelle
+   */
+  async update({ params, request, response, session }: HttpContext) {
+    const project = await Project.find(params.id)
+    if (!project) {
+      return response.redirect('/project')
+    }
+
+    const data = request.only([
+      'name',
+      'code',
+      'contact_id',
+      'manager_id',
+      'status',
+      'priority',
+      'budget',
+      'start_date',
+      'deadline',
+      'description',
+    ])
+
+    const tagsInput = request.input('tags')
+    const tags = typeof tagsInput === 'string'
+      ? tagsInput.split(',').map((t: string) => t.trim()).filter(Boolean)
+      : (Array.isArray(tagsInput) ? tagsInput : [])
+
+    project.name = data.name
+    project.code = data.code
+    project.contactId = data.contact_id ? Number(data.contact_id) : null
+    project.managerId = data.manager_id ? Number(data.manager_id) : null
+    project.status = data.status || 'in_progress'
+    project.priority = data.priority ? Number(data.priority) : 2
+    project.budget = data.budget ? Number(data.budget) : 0
+    project.startDate = data.start_date || null
+    project.deadline = data.deadline || null
+    project.description = data.description || null
+    project.tags = tags
+
+    await project.save()
+
+    await AuditLog.log({
+      action: 'update',
+      module: 'project',
+      recordId: project.id,
+      description: `Proje Güncellendi: ${project.code} - ${project.name}`,
+    })
+
+    session.flash('success', `${project.name} projesi güncellendi.`)
+    return response.redirect(`/project/${project.id}`)
+  }
+
+  /**
+   * Proje Sil
+   */
+  async destroy({ params, response, session }: HttpContext) {
+    const project = await Project.find(params.id)
+    if (project) {
+      const name = project.name
+      await project.delete()
+      await AuditLog.log({
+        action: 'delete',
+        module: 'project',
+        recordId: Number(params.id),
+        description: `Proje Silindi: ${name}`,
+      })
+      session.flash('success', `${name} projesi silindi.`)
+    }
+    return response.redirect('/project')
+  }
+}

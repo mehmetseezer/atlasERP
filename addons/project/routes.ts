@@ -1,0 +1,30 @@
+import router from '@adonisjs/core/services/router'
+
+const ProjectController = () => import('./controllers/project_controller.ts')
+const TaskController = () => import('./controllers/task_controller.ts')
+const ProjectSettingsController = () => import('./controllers/project_settings_controller.ts')
+
+export default function registerProjectRoutes() {
+  // ⚙️ Proje Ayarları
+  router.get('/settings', [ProjectSettingsController, 'index']).as('project.settings')
+  router.post('/settings', [ProjectSettingsController, 'update']).as('project.settings.update')
+
+  // 📋 Projeler Listesi (Ana Görünüm)
+  router.get('/', [ProjectController, 'index']).as('project.index')
+
+  // ➕ Yeni Proje
+  router.get('/create', [ProjectController, 'create']).as('project.create')
+  router.post('/', [ProjectController, 'store']).as('project.store')
+
+  // 📊 Görevler & Kanban Panosu
+  router.get('/tasks', [TaskController, 'kanban']).as('project.tasks')
+  router.post('/tasks', [TaskController, 'store']).as('project.tasks.store')
+  router.post('/tasks/:id/stage', [TaskController, 'updateStage']).as('project.tasks.stage')
+  router.post('/tasks/:id/delete', [TaskController, 'destroy']).as('project.tasks.destroy')
+
+  // 🔍 Proje Detay, Düzenleme & Silme
+  router.get('/:id', [ProjectController, 'show']).as('project.show')
+  router.get('/:id/edit', [ProjectController, 'edit']).as('project.edit')
+  router.post('/:id', [ProjectController, 'update']).as('project.update')
+  router.post('/:id/delete', [ProjectController, 'destroy']).as('project.destroy')
+}

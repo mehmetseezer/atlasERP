@@ -19,9 +19,9 @@ export class AuditLogSchema extends BaseModel {
   @column()
   declare details: string | null
   @column()
-  declare entityId: number
+  declare entityId: number | null
   @column()
-  declare entityType: string
+  declare entityType: string | null
   @column({ isPrimary: true })
   declare id: number
   @column()
@@ -402,6 +402,70 @@ export class ProductTemplateSchema extends BaseModel {
   declare type: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+}
+
+export class ProjectTaskSchema extends BaseModel {
+  static $columns = ['assignedTo', 'createdAt', 'deadline', 'description', 'estimatedHours', 'id', 'isCompleted', 'priority', 'projectId', 'spentHours', 'stage', 'title', 'updatedAt'] as const
+  $columns = ProjectTaskSchema.$columns
+  @column()
+  declare assignedTo: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare deadline: string | null
+  @column()
+  declare description: string | null
+  @column()
+  declare estimatedHours: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isCompleted: boolean
+  @column()
+  declare priority: number
+  @column()
+  declare projectId: number
+  @column()
+  declare spentHours: number
+  @column()
+  declare stage: string
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class ProjectSchema extends BaseModel {
+  static $columns = ['budget', 'code', 'contactId', 'createdAt', 'deadline', 'description', 'id', 'managerId', 'name', 'priority', 'startDate', 'status', 'tags', 'updatedAt'] as const
+  $columns = ProjectSchema.$columns
+  @column()
+  declare budget: number
+  @column()
+  declare code: string
+  @column()
+  declare contactId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare deadline: string | null
+  @column()
+  declare description: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare managerId: number | null
+  @column()
+  declare name: string
+  @column()
+  declare priority: number
+  @column()
+  declare startDate: string | null
+  @column()
+  declare status: string
+  @column()
+  declare tags: any | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
 }
 
 export class PurchaseOrderLineSchema extends BaseModel {

@@ -1,0 +1,95 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Proje & Görev Ayarları',
+  subtitle: 'Proje kodlama şablonu, varsayılan saatlik maliyet ve otomatik entegrasyonlar',
+  breadcrumbs: [
+    { label: 'Ayarlar', url: '/settings' },
+    { label: 'Proje', url: '/project' },
+    { label: 'Konfigürasyon' }
+  ]
+})
+  @slot('actions')
+    @!component('atlas::components/button', {
+      text: 'Ayarlar Merkezine Dön',
+      href: '/settings',
+      variant: 'outline',
+      size: 'sm'
+    })
+    @!component('atlas::components/button', {
+      text: 'Ayarları Kaydet',
+      type: 'submit',
+      form: 'project-settings-form',
+      variant: 'primary',
+      size: 'sm',
+      icon: 'ti ti-device-floppy'
+    })
+  @end
+@end
+
+<div class="max-w-3xl pb-16">
+  <form id="project-settings-form" method="POST" action="/project/settings" class="space-y-6">
+    @component('atlas::components/card', {
+      title: 'Kodlama & Maliyet Parametreleri',
+      subtitle: 'Otomatik proje kodu üretimi ve adam/saat hesaplama değerleri'
+    })
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        @component('atlas::components/form_group', { label: 'Proje Kodu Öneki (Prefix)', hint: 'Örn: PRJ-2026-XXXX formatında üretilir' })
+          <input
+            type="text"
+            name="projectCodePrefix"
+            value="{{ settings.projectCodePrefix }}"
+            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all w-40"
+          />
+        @end
+
+        @component('atlas::components/form_group', { label: 'Varsayılan Saatlik Maliyet (₺)', hint: 'Adam/saat efor maliyeti' })
+          <input
+            type="number"
+            step="0.01"
+            name="defaultHourlyRate"
+            value="{{ settings.defaultHourlyRate }}"
+            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all w-40"
+          />
+        @end
+      </div>
+    @end
+
+    @component('atlas::components/card', {
+      title: 'İş Akışı & Otomasyonlar',
+      subtitle: 'Satış siparişi tetikleyicileri ve geciken görev uyarıları'
+    })
+      <div class="space-y-4">
+        <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-100 hover:bg-slate-50 transition-colors cursor-pointer">
+          <input
+            type="checkbox"
+            name="autoCreateFromSales"
+            value="true"
+            {{ settings.autoCreateFromSales ? 'checked' : '' }}
+            class="mt-0.5 rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+          />
+          <div>
+            <span class="text-xs font-bold text-slate-900 block">Satış Siparişinden Otomatik Proje Başlatma</span>
+            <span class="text-xs text-slate-500 font-normal">Hizmet kalemi içeren satış siparişi onaylandığında otomatik proje kartı açılır.</span>
+          </div>
+        </label>
+
+        <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-100 hover:bg-slate-50 transition-colors cursor-pointer">
+          <input
+            type="checkbox"
+            name="enableDeadlineAlerts"
+            value="true"
+            {{ settings.enableDeadlineAlerts ? 'checked' : '' }}
+            class="mt-0.5 rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+          />
+          <div>
+            <span class="text-xs font-bold text-slate-900 block">Geciken Görev & SLA Bildirimleri</span>
+            <span class="text-xs text-slate-500 font-normal">Bitiş tarihi yaklaşan veya geciken görevler için proje yöneticisine bildirim gönderilir.</span>
+          </div>
+        </label>
+      </div>
+    @end
+  </form>
+</div>
+
+@end

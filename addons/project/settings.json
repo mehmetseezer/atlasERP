@@ -1,0 +1,10 @@
+[
+  {
+    "id": "project_general_settings",
+    "name": "Proje & Görev Parametreleri",
+    "description": "Varsayılan görev aşamaları, saatlik maliyet katsayısı, proje kodlama öneki ve SLA bildirimleri",
+    "icon": "ti ti-folder-cog",
+    "route": "/project/settings",
+    "group": "Hizmet & Projeler"
+  }
+]

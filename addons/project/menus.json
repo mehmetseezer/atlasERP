@@ -1,0 +1,35 @@
+[
+  {
+    "id": "menu-project",
+    "name": "Proje Yönetimi",
+    "icon": "ti ti-layout-kanban",
+    "route": "/project",
+    "sequence": 35,
+    "children": [
+      {
+        "id": "menu-project-list",
+        "name": "Tüm Projeler",
+        "route": "/project",
+        "icon": "ti ti-folder"
+      },
+      {
+        "id": "menu-project-tasks",
+        "name": "Görev Panosu (Kanban)",
+        "route": "/project/tasks",
+        "icon": "ti ti-layout-kanban"
+      },
+      {
+        "id": "menu-project-create",
+        "name": "Yeni Proje Aç",
+        "route": "/project/create",
+        "icon": "ti ti-folder-plus"
+      },
+      {
+        "id": "menu-project-settings",
+        "name": "Proje Ayarları",
+        "route": "/project/settings",
+        "icon": "ti ti-adjustments-horizontal"
+      }
+    ]
+  }
+]
