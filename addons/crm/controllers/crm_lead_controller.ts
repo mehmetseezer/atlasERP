@@ -152,14 +152,14 @@ export default class CrmLeadController {
 
     return view.render('crm::lead_form', {
       lead,
-      contacts: contacts.length ? contacts : await Contact.all(),
+      contacts: contacts.length ? contacts : await Contact.query().orderBy('name', 'asc'),
       auditLogs,
       stages: CRM_STAGE_DEFINITIONS,
     })
   }
 
   /**
-   * 🔀 Aşama Değiştir (Stage Update)
+   * 🔀 Aşama Değiştir (Stage Update - Odoo Crm.Stage Otomasyon Standardı)
    */
   async updateStage({ params, request, response, session }: HttpContext) {
     const lead = await CrmLead.find(params.id)
@@ -169,23 +169,24 @@ export default class CrmLeadController {
       const oldStage = lead.stage
       lead.stage = rawStage
 
-      if (rawStage === 'won') lead.probability = 100
-      if (rawStage === 'lost') lead.probability = 0
+      // 🎯 Odoo Standardı: Aşama değişiminde kazanma olasılığı hedef aşamanın varsayılan olasılığına otomatik senkronize edilir
+      const newMeta = getCrmStageMeta(rawStage)
+      lead.probability = newMeta.defaultProbability
 
       await lead.save()
 
       const oldMeta = getCrmStageMeta(oldStage)
-      const newMeta = getCrmStageMeta(rawStage)
 
       await audit.log({
         module: 'crm',
         action: 'Aşama Güncellendi',
         summary: `"${lead.name}" fırsatının aşaması "${oldMeta.label}" ➔ "${newMeta.label}" olarak değiştirildi.`,
+        details: `Kazanma Olasılığı: %${newMeta.defaultProbability}`,
         entityType: 'crm_lead',
         entityId: lead.id,
       })
 
-      session.flash('success', `Aşama "${newMeta.label}" olarak güncellendi.`)
+      session.flash('success', `Aşama "${newMeta.label}" (%${newMeta.defaultProbability}) olarak güncellendi.`)
     }
 
     return response.redirect().back()

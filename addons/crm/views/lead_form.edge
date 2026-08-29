@@ -68,15 +68,15 @@
     <div class="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs flex items-center justify-between gap-2 overflow-x-auto">
       <span class="text-xs font-bold text-slate-500 uppercase tracking-wider font-mono">Fırsat Aşaması:</span>
       <div class="flex items-center gap-2">
-        @each(st in [{ id: 'new', label: 'Yeni Talep' }, { id: 'qualified', label: 'Nitelikli' }, { id: 'proposition', label: 'Teklif' }, { id: 'won', label: 'Kazanıldı' }, { id: 'lost', label: 'Kaybedildi' }])
+        @each(st in Object.values(stages))
           <form action="/crm/{{ lead.id }}/stage" method="POST" class="inline">
             <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-            <input type="hidden" name="stage" value="{{ st.id }}">
+            <input type="hidden" name="stage" value="{{ st.code }}">
             <button
               type="submit"
-              class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer {{ lead.stage === st.id ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200/80' }}"
+              class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer {{ lead.stage === st.code ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200/80' }}"
             >
-              {{ st.label }}
+              {{ st.label }} (%{{ st.defaultProbability }})
             </button>
           </form>
         @end
