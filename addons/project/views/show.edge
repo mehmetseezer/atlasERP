@@ -170,6 +170,7 @@
     <div x-show="showAddTask" x-transition class="bg-slate-50 border border-slate-200 rounded-xl p-4.5 space-y-4 mb-4">
       <h4 class="text-xs font-bold text-slate-800">Yeni Görev Tanımla</h4>
       <form method="POST" action="/project/tasks" class="space-y-4">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
         <input type="hidden" name="project_id" value="{{ project.id }}">
         <input type="hidden" name="return_url" value="/project/{{ project.id }}">
 
@@ -232,13 +233,13 @@
           <button
             type="button"
             @click="showAddTask = false"
-            class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-200/60 transition-colors"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer"
           >
             Vazgeç
           </button>
           <button
             type="submit"
-            class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-2xs"
+            class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-2xs cursor-pointer"
           >
             Görevi Kaydet
           </button>
@@ -284,6 +285,7 @@
 
                 <td class="py-3 px-3">
                   <form method="POST" action="/project/tasks/{{ task.id }}/stage" class="inline">
+                    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
                     <input type="hidden" name="return_url" value="/project/{{ project.id }}">
                     <select
                       name="stage"
@@ -308,8 +310,9 @@
 
                 <td class="py-3 px-3 text-right">
                   <form method="POST" action="/project/tasks/{{ task.id }}/delete" onsubmit="return confirm('Bu görevi silmek istediğinize emin misiniz?');" class="inline">
+                    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
                     <input type="hidden" name="return_url" value="/project/{{ project.id }}">
-                    <button type="submit" class="text-slate-400 hover:text-rose-600 transition-colors p-1" title="Görevi Sil">
+                    <button type="submit" class="text-slate-400 hover:text-rose-600 transition-colors p-1 cursor-pointer" title="Görevi Sil">
                       <i class="ti ti-trash text-xs"></i>
                     </button>
                   </form>

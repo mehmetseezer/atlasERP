@@ -29,6 +29,8 @@
 
 <div class="max-w-3xl pb-16">
   <form id="project-settings-form" method="POST" action="/project/settings" class="space-y-6">
+    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+
     @component('atlas::components/card', {
       title: 'Kodlama & Maliyet Parametreleri',
       subtitle: 'Otomatik proje kodu üretimi ve adam/saat hesaplama değerleri'
