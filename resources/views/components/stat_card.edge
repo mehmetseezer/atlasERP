@@ -6,41 +6,39 @@
 @let(trendLabel = $props.get('trendLabel'))
 @let(href = $props.get('href'))
 
-<div class="atlas-card atlas-card-hover rounded-lg p-3.5 sm:p-4 flex items-center gap-3 group relative">
+<div class="atlas-card atlas-card-hover rounded-2xl p-4 sm:p-5 flex items-center gap-3.5 group relative select-none">
   @if(href)
     <a href="{{ href }}" class="absolute inset-0 z-10" aria-label="{{ title }}"></a>
   @end
 
-  {{-- Subtle Windows Fluent Icon Box --}}
-  <div class="w-9 h-9 rounded-md bg-slate-50 text-slate-600 flex items-center justify-center text-base shrink-0 border border-slate-200/80 group-hover:bg-blue-50 group-hover:text-blue-600 group-hover:border-blue-200 transition-colors">
+  {{-- 2026 Refined Icon Container --}}
+  <div class="w-11 h-11 rounded-xl bg-slate-50 text-slate-600 flex items-center justify-center text-lg shrink-0 border border-slate-200/80 group-hover:bg-sky-50 group-hover:text-sky-600 group-hover:border-sky-200 transition-all duration-200 shadow-2xs">
     <i class="{{ icon }}"></i>
   </div>
 
   {{-- Right Metrics & Title Column --}}
   <div class="flex flex-col flex-1 min-w-0">
     <div class="flex items-center justify-between gap-2">
-      <span class="text-lg font-semibold tracking-tight text-slate-800 font-sans tabular-nums leading-tight truncate">
+      <span class="text-xl font-bold tracking-tight text-slate-900 font-sans tabular-nums leading-tight truncate">
         {{ value }}
       </span>
 
       @if(trend)
-        <span class="inline-flex items-center gap-1 text-[10px] font-medium font-sans text-slate-600 bg-slate-50 border border-slate-200/80 px-1.5 py-0.5 rounded shrink-0">
+        <span class="inline-flex items-center gap-1 text-[11px] font-semibold font-sans px-2 py-0.5 rounded-full shrink-0 border {{ trendType === 'up' ? 'text-emerald-700 bg-emerald-50 border-emerald-200/80' : (trendType === 'down' ? 'text-rose-700 bg-rose-50 border-rose-200/80' : 'text-slate-600 bg-slate-50 border-slate-200/80') }}">
           @if(trendType === 'up')
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
+            <i class="ti ti-trending-up text-xs"></i>
           @elseif(trendType === 'down')
-            <span class="w-1.5 h-1.5 rounded-full bg-rose-500 inline-block"></span>
-          @elseif(trendType === 'azure')
-            <span class="w-1.5 h-1.5 rounded-full bg-blue-500 inline-block"></span>
+            <i class="ti ti-trending-down text-xs"></i>
           @else
             <span class="w-1.5 h-1.5 rounded-full bg-slate-400 inline-block"></span>
           @end
-          {{ trend }}
+          <span>{{ trend }}</span>
         </span>
       @end
     </div>
 
     @if(title)
-      <span class="text-xs font-normal text-slate-500 mt-0.5 truncate font-sans">
+      <span class="text-xs font-medium text-slate-500 mt-1 truncate font-sans">
         {{ title }}
       </span>
     @end

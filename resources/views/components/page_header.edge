@@ -4,11 +4,11 @@
 @let(badgeVariant = $props.get('badgeVariant') || 'azure')
 @let(breadcrumbs = $props.get('breadcrumbs'))
 
-<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 sm:mb-8">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 sm:mb-7">
   <div class="space-y-1.5">
     @if(breadcrumbs && breadcrumbs.length)
-      <nav class="flex items-center gap-1.5 text-xs text-slate-400 font-medium mb-1">
-        <a href="/" class="hover:text-slate-700 transition-colors flex items-center gap-1" title="Ana Panel">
+      <nav class="flex items-center gap-1.5 text-xs text-slate-400 font-medium mb-1.5">
+        <a href="/" class="hover:text-slate-800 transition-colors flex items-center gap-1" title="Ana Panel">
           <i class="ti ti-home text-xs"></i>
         </a>
         <i class="ti ti-chevron-right text-[10px] text-slate-300"></i>
@@ -17,16 +17,16 @@
             <i class="ti ti-chevron-right text-[10px] text-slate-300"></i>
           @end
           @if(crumb.url)
-            <a href="{{ crumb.url }}" class="hover:text-slate-800 transition-colors">{{ crumb.label }}</a>
+            <a href="{{ crumb.url }}" class="hover:text-slate-900 transition-colors">{{ crumb.label }}</a>
           @else
-            <span class="text-slate-700 font-bold">{{ crumb.label }}</span>
+            <span class="text-slate-800 font-semibold">{{ crumb.label }}</span>
           @end
         @end
       </nav>
     @end
 
     <div class="flex items-center gap-2.5 flex-wrap">
-      <h1 class="text-lg sm:text-xl font-semibold tracking-tight text-slate-800 font-sans">
+      <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 font-sans">
         {{ title }}
       </h1>
       @if(badge)
@@ -35,7 +35,7 @@
     </div>
 
     @if(subtitle)
-      <p class="text-xs text-slate-500 font-normal max-w-2xl leading-relaxed">{{ subtitle }}</p>
+      <p class="text-xs sm:text-[13px] text-slate-500 font-normal max-w-2xl leading-relaxed">{{ subtitle }}</p>
     @end
   </div>
 

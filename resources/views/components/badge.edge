@@ -5,40 +5,40 @@
 @let(slotContent = await $slots.main())
 @let(content = slotContent ? slotContent.trim() : ($props.get('text') || ''))
 
-@let(baseStyles = 'inline-flex items-center gap-1.5 font-medium tracking-tight rounded select-none font-sans')
+@let(baseStyles = 'inline-flex items-center gap-1.5 font-semibold tracking-tight rounded-full select-none font-sans')
 
 @let(sizeStyles = {
-  xs: 'text-[10px] px-1.5 py-0.5',
-  sm: 'text-[11px] px-2 py-0.5',
-  md: 'text-xs px-2.5 py-1'
-}[size] || 'text-[11px] px-2 py-0.5')
+  xs: 'text-[10px] px-2 py-0.5',
+  sm: 'text-[11px] px-2.5 py-0.5',
+  md: 'text-xs px-3 py-1'
+}[size] || 'text-[11px] px-2.5 py-0.5')
 
 @let(variantStyles = {
-  neutral: 'bg-slate-50 text-slate-600 border border-slate-200',
-  slate: 'bg-slate-800 text-white border border-slate-700',
-  azure: 'bg-blue-50 text-blue-700 border border-blue-200',
-  blue: 'bg-blue-50 text-blue-700 border border-blue-200',
-  emerald: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
-  indigo: 'bg-blue-50 text-blue-700 border border-blue-200',
-  amber: 'bg-amber-50 text-amber-700 border border-amber-200',
-  rose: 'bg-rose-50 text-rose-700 border border-rose-200',
-  sky: 'bg-sky-50 text-sky-700 border border-sky-200',
-  purple: 'bg-slate-100 text-slate-700 border border-slate-200',
-  violet: 'bg-blue-50 text-blue-700 border border-blue-200'
-}[variant] || 'bg-slate-50 text-slate-600 border border-slate-200')
+  neutral: 'bg-slate-100 text-slate-700 border border-slate-200/90',
+  slate: 'bg-slate-900 text-white border border-slate-800 shadow-2xs',
+  azure: 'bg-sky-50 text-sky-700 border border-sky-200/80',
+  blue: 'bg-blue-50 text-blue-700 border border-blue-200/80',
+  emerald: 'bg-emerald-50 text-emerald-700 border border-emerald-200/80',
+  indigo: 'bg-indigo-50 text-indigo-700 border border-indigo-200/80',
+  amber: 'bg-amber-50 text-amber-700 border border-amber-200/80',
+  rose: 'bg-rose-50 text-rose-700 border border-rose-200/80',
+  sky: 'bg-sky-50 text-sky-700 border border-sky-200/80',
+  purple: 'bg-purple-50 text-purple-700 border border-purple-200/80',
+  violet: 'bg-violet-50 text-violet-700 border border-violet-200/80'
+}[variant] || 'bg-slate-100 text-slate-700 border border-slate-200/90')
 
 @let(dotStyles = {
   neutral: 'bg-slate-400',
-  slate: 'bg-blue-400',
-  azure: 'bg-blue-600',
-  blue: 'bg-blue-600',
-  emerald: 'bg-emerald-600',
-  indigo: 'bg-blue-600',
-  amber: 'bg-amber-600',
-  rose: 'bg-rose-600',
-  sky: 'bg-sky-600',
-  purple: 'bg-slate-500',
-  violet: 'bg-blue-600'
+  slate: 'bg-sky-400',
+  azure: 'bg-sky-500 shadow-[0_0_6px_rgba(14,165,233,0.6)]',
+  blue: 'bg-blue-500 shadow-[0_0_6px_rgba(59,130,246,0.6)]',
+  emerald: 'bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.6)]',
+  indigo: 'bg-indigo-500 shadow-[0_0_6px_rgba(99,102,241,0.6)]',
+  amber: 'bg-amber-500 shadow-[0_0_6px_rgba(245,158,11,0.6)]',
+  rose: 'bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.6)]',
+  sky: 'bg-sky-500 shadow-[0_0_6px_rgba(14,165,233,0.6)]',
+  purple: 'bg-purple-500 shadow-[0_0_6px_rgba(168,85,247,0.6)]',
+  violet: 'bg-violet-500 shadow-[0_0_6px_rgba(139,92,246,0.6)]'
 }[variant] || 'bg-slate-400')
 
 <span {{ $props.except(['variant', 'size', 'dot', 'icon', 'text', 'class']).merge({ class: `${baseStyles} ${sizeStyles} ${variantStyles} ${$props.get('class') || ''}` }).toAttrs() }}>
