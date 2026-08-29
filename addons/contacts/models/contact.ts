@@ -1,5 +1,6 @@
 import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
+import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
 
 export default class Contact extends BaseModel {
   static table = 'contacts'
@@ -46,9 +47,9 @@ export default class Contact extends BaseModel {
   @column()
   declare isSupplier: boolean
 
-  @column.dateTime({ autoCreate: true })
+  @column.dateTime({ autoCreate: true, consume: (v) => safeDateTime(v) })
   declare createdAt: DateTime
 
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  @column.dateTime({ autoCreate: true, autoUpdate: true, consume: (v) => safeDateTime(v) })
   declare updatedAt: DateTime
 }

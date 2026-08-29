@@ -2,7 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import Project from '../models/project.ts'
 import Contact from '../../contacts/models/contact.ts'
 import HrEmployee from '../../hr/models/hr_employee.ts'
-import AuditLog from '../../base/models/audit_log.ts'
+import audit from '../../../app/core/audit/audit_service.ts'
 
 export default class ProjectController {
   /**
@@ -31,15 +31,19 @@ export default class ProjectController {
       })
     }
 
-    const projects = await query
+    const [projects, allProjects] = await Promise.all([
+      query,
+      (!statusFilter || statusFilter === 'all') && (!priorityFilter || priorityFilter === 'all') && !searchQuery
+        ? null
+        : Project.query().preload('tasks'),
+    ])
 
-    // Toplam İstatistikler
-    const allProjects = await Project.query().preload('tasks')
+    const statsSource = allProjects || projects
     const stats = {
-      total: allProjects.length,
-      inProgress: allProjects.filter((p) => p.status === 'in_progress').length,
-      completed: allProjects.filter((p) => p.status === 'completed').length,
-      totalBudget: allProjects.reduce((sum, p) => sum + (Number(p.budget) || 0), 0),
+      total: statsSource.length,
+      inProgress: statsSource.filter((p) => p.status === 'in_progress').length,
+      completed: statsSource.filter((p) => p.status === 'completed').length,
+      totalBudget: statsSource.reduce((sum, p) => sum + (Number(p.budget) || 0), 0),
     }
 
     // Tamamlanma yüzdesi hesapla
@@ -123,11 +127,11 @@ export default class ProjectController {
       tags,
     })
 
-    await AuditLog.log({
-      action: 'create',
+    await audit.log({
+      action: 'Oluşturuldu',
       module: 'project',
-      recordId: project.id,
-      description: `Yeni Proje Oluşturuldu: ${project.code} - ${project.name}`,
+      entityId: project.id,
+      summary: `Yeni Proje Oluşturuldu: ${project.code} - ${project.name}`,
     })
 
     session.flash('success', `${project.name} projesi başarıyla açıldı.`)
@@ -232,11 +236,11 @@ export default class ProjectController {
 
     await project.save()
 
-    await AuditLog.log({
-      action: 'update',
+    await audit.log({
+      action: 'Güncellendi',
       module: 'project',
-      recordId: project.id,
-      description: `Proje Güncellendi: ${project.code} - ${project.name}`,
+      entityId: project.id,
+      summary: `Proje Güncellendi: ${project.code} - ${project.name}`,
     })
 
     session.flash('success', `${project.name} projesi güncellendi.`)
@@ -251,11 +255,11 @@ export default class ProjectController {
     if (project) {
       const name = project.name
       await project.delete()
-      await AuditLog.log({
-        action: 'delete',
+      await audit.log({
+        action: 'Silindi',
         module: 'project',
-        recordId: Number(params.id),
-        description: `Proje Silindi: ${name}`,
+        entityId: Number(params.id),
+        summary: `Proje Silindi: ${name}`,
       })
       session.flash('success', `${name} projesi silindi.`)
     }

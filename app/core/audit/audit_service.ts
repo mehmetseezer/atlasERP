@@ -1,12 +1,14 @@
 import AuditLog from '../../../addons/base/models/audit_log.ts'
 
 export interface LogPayload {
-  module: 'sales' | 'product' | 'stock' | 'contacts' | 'base' | string
-  action: string // 'Oluşturuldu', 'Güncellendi', 'Onaylandı', 'İptal Edildi', 'Silindi', 'Ayar Değişikliği'
-  summary: string // Tek satır insan tarafından okunabilir özet
+  module: 'sales' | 'product' | 'stock' | 'contacts' | 'purchase' | 'invoicing' | 'crm' | 'mrp' | 'hr' | 'project' | 'base' | string
+  action: string // 'Oluşturuldu', 'Güncellendi', 'Onaylandı', 'İptal Edildi', 'Silindi', 'Ayar Değişikliği', 'Aşama Değişti'
+  summary?: string // Tek satır insan tarafından okunabilir özet
+  description?: string // summary alternatifi
   details?: string | null // Esnek serbest metin açıklama / diff / JSON string
-  entityType?: string | null // 'sales_order', 'product', 'contact', 'stock_location', 'settings'
+  entityType?: string | null // 'sales_order', 'product', 'contact', 'stock_location', 'settings', 'project', 'project_task' vb.
   entityId?: number | null
+  recordId?: number | null
   author?: string
   userId?: number | null
   ipAddress?: string | null
@@ -27,22 +29,22 @@ export class AuditService {
   /**
    * ✍️ Sisteme yeni bir log / denetim kaydı ekler
    */
-  async log(payload: LogPayload): Promise<AuditLog> {
+  async log(payload: LogPayload): Promise<AuditLog | null> {
     try {
       return await AuditLog.create({
         module: payload.module || 'base',
         action: payload.action,
-        summary: payload.summary,
-        details: payload.details ? String(payload.details) : null,
-        entityType: payload.entityType || null,
-        entityId: payload.entityId ? Number(payload.entityId) : null,
+        summary: payload.summary || payload.description || `${payload.module} ${payload.action}`,
+        details: payload.details ? String(payload.details) : (payload.description || null),
+        entityType: payload.entityType || payload.module || null,
+        entityId: payload.entityId ? Number(payload.entityId) : (payload.recordId ? Number(payload.recordId) : null),
         userId: payload.userId ? Number(payload.userId) : null,
         author: payload.author || 'Sistem Yöneticisi',
         ipAddress: payload.ipAddress || null,
       })
     } catch (error) {
-      console.error('[atlas:audit] Log kaydı oluşturulurken hata:', error)
-      throw error
+      console.warn('[atlas:audit] Log kaydı oluşturulurken hata:', error)
+      return null
     }
   }
 

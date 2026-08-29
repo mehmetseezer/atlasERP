@@ -1,5 +1,6 @@
 import { DateTime } from 'luxon'
 import { BaseModel, column } from '@adonisjs/lucid/orm'
+import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
 
 export default class AuditLog extends BaseModel {
   @column({ isPrimary: true })
@@ -32,10 +33,10 @@ export default class AuditLog extends BaseModel {
   @column()
   declare ipAddress: string | null
 
-  @column.dateTime({ autoCreate: true })
+  @column.dateTime({ autoCreate: true, consume: (v) => safeDateTime(v) })
   declare createdAt: DateTime
 
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  @column.dateTime({ autoCreate: true, autoUpdate: true, consume: (v) => safeDateTime(v) })
   declare updatedAt: DateTime | null
 
   /**

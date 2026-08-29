@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import audit from '../../../app/core/audit/audit_service.ts'
 
 export default class SalesSettingsController {
   /**
@@ -21,6 +22,15 @@ export default class SalesSettingsController {
    */
   async update({ request, response, session }: HttpContext) {
     const prefix = request.input('order_prefix', 'SO-').trim()
+
+    await audit.log({
+      action: 'Ayar Değişikliği',
+      module: 'sales',
+      entityType: 'settings',
+      summary: `Satış & Sipariş Ayarları Güncellendi (Önek: ${prefix})`,
+      details: JSON.stringify(request.all()),
+    })
+
     session.flash('success', `Satış ve sipariş ayarları (${prefix}) başarıyla güncellendi.`)
     return response.redirect('/sales/settings')
   }

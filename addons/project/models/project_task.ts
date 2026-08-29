@@ -1,6 +1,7 @@
 import { DateTime } from 'luxon'
 import { BaseModel, column, belongsTo } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
+import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
 import Project from './project.ts'
 import HrEmployee from '../../hr/models/hr_employee.ts'
 
@@ -40,31 +41,10 @@ export default class ProjectTask extends BaseModel {
   @column({ columnName: 'is_completed' })
   declare isCompleted: boolean
 
-  @column.dateTime({
-    autoCreate: true,
-    consume: (value) => {
-      if (!value) return null
-      if (typeof value === 'string') {
-        const dt = DateTime.fromSQL(value)
-        return dt.isValid ? dt : DateTime.fromISO(value)
-      }
-      return value
-    },
-  })
+  @column.dateTime({ autoCreate: true, consume: (v) => safeDateTime(v) })
   declare createdAt: DateTime
 
-  @column.dateTime({
-    autoCreate: true,
-    autoUpdate: true,
-    consume: (value) => {
-      if (!value) return null
-      if (typeof value === 'string') {
-        const dt = DateTime.fromSQL(value)
-        return dt.isValid ? dt : DateTime.fromISO(value)
-      }
-      return value
-    },
-  })
+  @column.dateTime({ autoCreate: true, autoUpdate: true, consume: (v) => safeDateTime(v) })
   declare updatedAt: DateTime | null
 
   @belongsTo(() => Project, {

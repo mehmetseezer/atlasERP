@@ -31,7 +31,8 @@ export class SettingsAggregator {
 
       try {
         const raw = await fs.readFile(filePath, 'utf-8')
-        const items = JSON.parse(raw) as SettingDefinition[]
+        const parsed = JSON.parse(raw)
+        const items = (Array.isArray(parsed) ? parsed : (parsed ? [parsed] : [])) as SettingDefinition[]
 
         for (const item of items) {
           item.addonSlug = addon.manifest.slug

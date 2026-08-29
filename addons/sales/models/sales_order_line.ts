@@ -1,6 +1,7 @@
 import { BaseModel, column, belongsTo } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import { DateTime } from 'luxon'
+import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
 import ProductTemplate from '../../product/models/product_template.ts'
 
 export default class SalesOrderLine extends BaseModel {
@@ -30,9 +31,9 @@ export default class SalesOrderLine extends BaseModel {
   @belongsTo(() => ProductTemplate, { foreignKey: 'productId' })
   declare product: BelongsTo<typeof ProductTemplate>
 
-  @column.dateTime({ autoCreate: true })
+  @column.dateTime({ autoCreate: true, consume: (v) => safeDateTime(v) })
   declare createdAt: DateTime
 
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  @column.dateTime({ autoCreate: true, autoUpdate: true, consume: (v) => safeDateTime(v) })
   declare updatedAt: DateTime
 }

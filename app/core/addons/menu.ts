@@ -32,7 +32,8 @@ export class MenuAggregator {
 
       try {
         const raw = await fs.readFile(filePath, 'utf-8')
-        const items = JSON.parse(raw) as MenuItem[]
+        const parsed = JSON.parse(raw)
+        const items = (Array.isArray(parsed) ? parsed : (parsed ? [parsed] : [])) as MenuItem[]
 
         for (const item of items) {
           this.tagItem(item, addon.manifest.slug)

@@ -1,6 +1,7 @@
 import { DateTime } from 'luxon'
 import { BaseModel, column, belongsTo, hasMany } from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
+import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
 import Contact from '../../contacts/models/contact.ts'
 import HrEmployee from '../../hr/models/hr_employee.ts'
 import ProjectTask from './project_task.ts'
@@ -58,31 +59,10 @@ export default class Project extends BaseModel {
   })
   declare tags: string[]
 
-  @column.dateTime({
-    autoCreate: true,
-    consume: (value) => {
-      if (!value) return null
-      if (typeof value === 'string') {
-        const dt = DateTime.fromSQL(value)
-        return dt.isValid ? dt : DateTime.fromISO(value)
-      }
-      return value
-    },
-  })
+  @column.dateTime({ autoCreate: true, consume: (v) => safeDateTime(v) })
   declare createdAt: DateTime
 
-  @column.dateTime({
-    autoCreate: true,
-    autoUpdate: true,
-    consume: (value) => {
-      if (!value) return null
-      if (typeof value === 'string') {
-        const dt = DateTime.fromSQL(value)
-        return dt.isValid ? dt : DateTime.fromISO(value)
-      }
-      return value
-    },
-  })
+  @column.dateTime({ autoCreate: true, autoUpdate: true, consume: (v) => safeDateTime(v) })
   declare updatedAt: DateTime | null
 
   @belongsTo(() => Contact, {

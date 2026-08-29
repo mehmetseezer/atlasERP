@@ -2,7 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import ProjectTask from '../models/project_task.ts'
 import Project from '../models/project.ts'
 import HrEmployee from '../../hr/models/hr_employee.ts'
-import AuditLog from '../../base/models/audit_log.ts'
+import audit from '../../../app/core/audit/audit_service.ts'
 
 export default class TaskController {
   /**
@@ -88,11 +88,11 @@ export default class TaskController {
       isCompleted: data.stage === 'done',
     })
 
-    await AuditLog.log({
-      action: 'create',
+    await audit.log({
+      action: 'Oluşturuldu',
       module: 'project_task',
-      recordId: task.id,
-      description: `Yeni Görev Açıldı: ${task.title}`,
+      entityId: task.id,
+      summary: `Yeni Görev Açıldı: ${task.title}`,
     })
 
     session.flash('success', `"${task.title}" görevi eklendi.`)
@@ -115,11 +115,11 @@ export default class TaskController {
       task.isCompleted = nextStage === 'done'
       await task.save()
 
-      await AuditLog.log({
-        action: 'update',
+      await audit.log({
+        action: 'Aşama Değişti',
         module: 'project_task',
-        recordId: task.id,
-        description: `Görev Aşaması Değiştirildi: ${task.title} -> ${nextStage}`,
+        entityId: task.id,
+        summary: `Görev Aşaması Değiştirildi: ${task.title} -> ${nextStage}`,
       })
 
       const stageLabels: Record<string, string> = {
@@ -145,11 +145,11 @@ export default class TaskController {
       const projectId = task.projectId
       await task.delete()
 
-      await AuditLog.log({
-        action: 'delete',
+      await audit.log({
+        action: 'Silindi',
         module: 'project_task',
-        recordId: Number(params.id),
-        description: `Görev Silindi: ${title}`,
+        entityId: Number(params.id),
+        summary: `Görev Silindi: ${title}`,
       })
 
       session.flash('success', `"${title}" görevi silindi.`)

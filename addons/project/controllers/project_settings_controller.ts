@@ -1,5 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import AuditLog from '../../base/models/audit_log.ts'
+import audit from '../../../app/core/audit/audit_service.ts'
 
 export default class ProjectSettingsController {
   /**
@@ -26,11 +26,12 @@ export default class ProjectSettingsController {
   async update({ request, response, session }: HttpContext) {
     const data = request.all()
 
-    await AuditLog.log({
-      action: 'update',
-      module: 'project_settings',
-      recordId: 1,
-      description: 'Proje ve Görev Ayarları Güncellendi',
+    await audit.log({
+      action: 'Ayar Değişikliği',
+      module: 'project',
+      entityType: 'settings',
+      entityId: 1,
+      summary: 'Proje ve Görev Parametreleri Güncellendi',
       details: JSON.stringify(data),
     })
 

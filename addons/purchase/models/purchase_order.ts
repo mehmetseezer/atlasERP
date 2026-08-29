@@ -1,6 +1,7 @@
 import { DateTime } from 'luxon'
 import { BaseModel, column, belongsTo, hasMany } from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
+import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
 import Contact from '../../contacts/models/contact.ts'
 import PurchaseOrderLine from './purchase_order_line.ts'
 
@@ -32,9 +33,9 @@ export default class PurchaseOrder extends BaseModel {
   @hasMany(() => PurchaseOrderLine, { foreignKey: 'purchaseOrderId' })
   declare lines: HasMany<typeof PurchaseOrderLine>
 
-  @column.dateTime({ autoCreate: true })
+  @column.dateTime({ autoCreate: true, consume: (v) => safeDateTime(v) })
   declare createdAt: DateTime
 
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  @column.dateTime({ autoCreate: true, autoUpdate: true, consume: (v) => safeDateTime(v) })
   declare updatedAt: DateTime | null
 }

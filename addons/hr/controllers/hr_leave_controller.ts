@@ -108,10 +108,18 @@ export default class HrLeaveController {
    * ❌ İzin Talebini Reddet
    */
   async reject({ params, response, session }: HttpContext) {
-    const leave = await HrLeave.find(params.id)
+    const leave = await HrLeave.query().where('id', params.id).preload('employee').first()
     if (leave) {
       leave.status = 'rejected'
       await leave.save()
+
+      await audit.log({
+        action: 'İzin Reddedildi',
+        module: 'hr',
+        summary: `"${leave.employee?.name || 'Personel'}" izin talebi reddedildi.`,
+        entityType: 'hr_leave',
+        entityId: leave.id,
+      })
 
       session.flash('warning', 'İzin talebi reddedildi.')
     }
