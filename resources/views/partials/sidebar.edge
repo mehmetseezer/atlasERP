@@ -118,19 +118,19 @@
         <div class="w-5 h-px bg-slate-200 mx-auto my-2"></div>
       </template>
 
-      <div class="space-y-0.5">
+      <div class="space-y-1.5">
         @each(item in sidebarMenus)
           @let(isActive = item.route && (item.route === '/' ? request.url() === '/' : request.url().startsWith(item.route) && item.route !== '/'))
           @let(hasChildren = item.children && item.children.length > 0)
           @let(hasActiveChild = hasChildren && item.children.some(c => c.route === request.url()))
 
           <template x-if="!$store.ui.isCollapsed">
-            <div>
+            <div class="w-full">
               @if(!hasChildren)
                 {{-- Single Menu Item (Expanded) --}}
                 <a
                   href="{{ item.route || '#' }}"
-                  class="group flex items-center justify-between px-3 py-2 rounded-xl text-xs transition-all duration-150 {{ isActive ? 'bg-slate-900 text-white font-semibold shadow-2xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70' }}"
+                  class="group flex items-center justify-between px-3 py-2.5 rounded-xl text-xs transition-all duration-150 {{ isActive ? 'bg-slate-900 text-white font-semibold shadow-2xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70' }}"
                 >
                   <div class="flex items-center gap-2.5 truncate">
                     <span class="w-4 text-center shrink-0 {{ isActive ? 'text-white' : 'text-slate-400 group-hover:text-slate-700' }}">
@@ -152,7 +152,7 @@
                     type="button"
                     @click="toggleSubmenu('{{ item.id }}')"
                     :aria-expanded="isSubmenuOpen('{{ item.id }}')"
-                    class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs transition-all duration-150 text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 group cursor-pointer focus:outline-none {{ (isActive || hasActiveChild) ? 'bg-slate-100/80 text-slate-900 font-semibold' : '' }}"
+                    class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs transition-all duration-150 text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 group cursor-pointer focus:outline-none {{ (isActive || hasActiveChild) ? 'bg-slate-100/80 text-slate-900 font-semibold' : '' }}"
                     :class="isSubmenuOpen('{{ item.id }}') ? 'bg-slate-50/90 text-slate-900' : ''"
                   >
                     <div class="flex items-center gap-2.5 truncate">
@@ -181,7 +181,7 @@
                     x-transition:leave="transition ease-in duration-100"
                     x-transition:leave-start="opacity-100 translate-y-0"
                     x-transition:leave-end="opacity-0 -translate-y-1"
-                    class="ml-4 pl-3 border-l-2 border-slate-100 mt-1 space-y-0.5 pt-0.5 pb-1"
+                    class="ml-4 pl-3 border-l-2 border-slate-100 mt-1.5 space-y-1 pt-0.5 pb-1"
                   >
                     @each(sub in item.children)
                       @let(isSubActive = sub.route && request.url() === sub.route)
@@ -207,16 +207,16 @@
           </template>
 
           <template x-if="$store.ui.isCollapsed">
-            {{-- Collapsed Mode: Centered Icon + Increased Vertical Gap + Flyout Menu on Hover --}}
+            {{-- Collapsed Mode: Centered Icon with identical space-y-1.5 gap --}}
             <div
-              class="relative flex items-center justify-center w-full my-1.5"
+              class="relative flex items-center justify-center w-full"
               @mouseenter="onFlyoutEnter('{{ item.id }}')"
               @mouseleave="onFlyoutLeave()"
             >
               <a
                 href="{{ item.route || (hasChildren ? item.children[0].route : '#') }}"
                 @click="closeFlyout()"
-                class="w-9 h-9 rounded-xl flex items-center justify-center transition-all duration-150 group cursor-pointer {{ (isActive || hasActiveChild) ? 'bg-slate-900 text-white font-semibold shadow-2xs' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100/80' }}"
+                class="w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-150 group cursor-pointer {{ (isActive || hasActiveChild) ? 'bg-slate-900 text-white font-semibold shadow-2xs' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100/80' }}"
                 title="{{ item.name }}"
               >
                 <span class="shrink-0 transition-transform duration-150 group-hover:scale-110">
