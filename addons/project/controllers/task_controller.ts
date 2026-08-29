@@ -100,8 +100,9 @@ export default class TaskController {
     })
 
     await audit.log({
-      action: 'Oluşturuldu',
-      module: 'project_task',
+      action: 'Görev Oluşturuldu',
+      module: 'project',
+      entityType: 'project_task',
       entityId: task.id,
       summary: `Yeni Görev Açıldı: ${task.title}`,
     })
@@ -131,8 +132,9 @@ export default class TaskController {
       const newMeta = getTaskStageMeta(nextStage)
 
       await audit.log({
-        action: 'Aşama Değişti',
-        module: 'project_task',
+        action: 'Görev Aşaması Değişti',
+        module: 'project',
+        entityType: 'project_task',
         entityId: task.id,
         summary: `Görev Aşaması: "${task.title}" (${oldMeta.label} ➔ ${newMeta.label})`,
       })
@@ -181,8 +183,9 @@ export default class TaskController {
     await task.save()
 
     await audit.log({
-      action: 'Güncellendi',
-      module: 'project_task',
+      action: 'Görev Güncellendi',
+      module: 'project',
+      entityType: 'project_task',
       entityId: task.id,
       summary: `Görev Güncellendi: ${task.title}`,
     })
@@ -203,8 +206,9 @@ export default class TaskController {
       await task.delete()
 
       await audit.log({
-        action: 'Silindi',
-        module: 'project_task',
+        action: 'Görev Silindi',
+        module: 'project',
+        entityType: 'project_task',
         entityId: Number(params.id),
         summary: `Görev Silindi: ${title}`,
       })
