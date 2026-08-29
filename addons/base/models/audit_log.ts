@@ -37,4 +37,36 @@ export default class AuditLog extends BaseModel {
 
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+
+  /**
+   * Statik log oluşturma yardımcısı
+   */
+  static async log(data: {
+    module: string
+    action: string
+    summary?: string
+    description?: string
+    details?: string
+    entityType?: string
+    recordId?: number
+    entityId?: number
+    author?: string
+    userId?: number
+  }) {
+    try {
+      return await this.create({
+        module: data.module,
+        action: data.action,
+        summary: data.summary || data.description || `${data.module} ${data.action}`,
+        details: data.details || data.description || null,
+        entityType: data.entityType || data.module,
+        entityId: data.entityId || data.recordId || null,
+        author: data.author || 'Sistem Yöneticisi',
+        userId: data.userId || null,
+      })
+    } catch (e) {
+      console.warn('[AuditLog] Log kaydedilemedi:', e)
+      return null
+    }
+  }
 }

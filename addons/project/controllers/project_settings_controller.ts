@@ -31,6 +31,7 @@ export default class ProjectSettingsController {
       module: 'project_settings',
       recordId: 1,
       description: 'Proje ve Görev Ayarları Güncellendi',
+      details: JSON.stringify(data),
     })
 
     session.flash('success', 'Proje parametreleri başarıyla güncellendi.')

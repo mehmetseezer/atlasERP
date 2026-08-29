@@ -121,6 +121,14 @@ export default class TaskController {
         recordId: task.id,
         description: `Görev Aşaması Değiştirildi: ${task.title} -> ${nextStage}`,
       })
+
+      const stageLabels: Record<string, string> = {
+        todo: 'Yapılacaklar',
+        in_progress: 'Devam Edenler',
+        review: 'İnceleme & Test',
+        done: 'Tamamlananlar',
+      }
+      session.flash('success', `"${task.title}" görevi ${stageLabels[nextStage] || nextStage} aşamasına taşındı.`)
     }
 
     const returnUrl = request.input('return_url') || '/project/tasks'
