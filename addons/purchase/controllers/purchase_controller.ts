@@ -101,19 +101,24 @@ export default class PurchaseController {
 
     const validLines: ValidatedPurchaseLine[] = []
 
-    if (Array.isArray(linesInput)) {
+    if (Array.isArray(linesInput) && linesInput.length > 0) {
+      const productIds = linesInput.map((l) => Number(l.product_id)).filter((id) => id > 0)
+      const products = productIds.length > 0 ? await ProductTemplate.query().whereIn('id', productIds) : []
+      const productMap = new Map(products.map((p) => [p.id, p]))
+
       for (const line of linesInput) {
         const productId = Number(line.product_id)
         const qty = Number(line.qty) || 1
-        const unitPrice = Number(line.unit_price) || 0
+        const product = productMap.get(productId)
+        const productName = (line.product_name || '').trim() || (product ? product.name : `Ürün #${productId}`)
+        const unitPrice = Number(line.unit_price) || (product ? Number(product.cost) : 0)
 
         if (productId > 0 && qty > 0) {
-          const product = await ProductTemplate.find(productId)
           validLines.push({
             productId,
-            productName: product ? product.name : `Ürün #${productId}`,
+            productName,
             qty,
-            unitPrice,
+            unitPrice: roundMoney(unitPrice),
             subtotal: roundMoney(qty * unitPrice),
           })
         }

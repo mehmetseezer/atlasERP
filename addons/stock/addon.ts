@@ -5,6 +5,7 @@ import '../../app/events.ts'
 import type { AddonContext } from '../../app/core/addons/types.ts'
 import type { SalesOrderConfirmedPayload, PurchaseOrderConfirmedPayload } from '../../app/events.ts'
 import StockMove from './models/stock_move.ts'
+import ProductTemplate from '../product/models/product_template.ts'
 import stockService from './services/stock_service.ts'
 
 export default {
@@ -51,11 +52,17 @@ export default {
           if (data && data.lines && Array.isArray(data.lines)) {
             await db.transaction(async (trx) => {
               for (const line of data.lines) {
+                let pName = (line.productName || '').trim()
+                if (!pName || pName === 'İsimsiz Ürün') {
+                  const prod = await ProductTemplate.find(line.productId)
+                  pName = prod ? prod.name : `Ürün #${line.productId}`
+                }
+
                 const move = new StockMove()
                 move.useTransaction(trx)
                 move.reference = `WH/OUT/${data.ref}`
                 move.productId = line.productId
-                move.productName = line.productName
+                move.productName = pName
                 move.sourceLocationId = sysLocs.internal.id
                 move.destinationLocationId = sysLocs.customer.id
                 move.quantity = line.qty
@@ -81,11 +88,17 @@ export default {
           if (data && data.lines && Array.isArray(data.lines)) {
             await db.transaction(async (trx) => {
               for (const line of data.lines) {
+                let pName = (line.productName || '').trim()
+                if (!pName || pName === 'İsimsiz Ürün') {
+                  const prod = await ProductTemplate.find(line.productId)
+                  pName = prod ? prod.name : `Ürün #${line.productId}`
+                }
+
                 const move = new StockMove()
                 move.useTransaction(trx)
                 move.reference = `WH/IN/${data.ref}`
                 move.productId = line.productId
-                move.productName = line.productName
+                move.productName = pName
                 move.sourceLocationId = sysLocs.supplier.id
                 move.destinationLocationId = sysLocs.internal.id
                 move.quantity = line.qty
