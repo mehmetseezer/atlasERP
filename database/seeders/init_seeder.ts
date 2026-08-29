@@ -21,6 +21,9 @@ import CrmLead from '../../addons/crm/models/crm_lead.ts'
 import HrDepartment from '../../addons/hr/models/hr_department.ts'
 import HrEmployee from '../../addons/hr/models/hr_employee.ts'
 import HrLeave from '../../addons/hr/models/hr_leave.ts'
+import Project from '../../addons/project/models/project.ts'
+import ProjectTask from '../../addons/project/models/project_task.ts'
+import ProjectTimesheet from '../../addons/project/models/project_timesheet.ts'
 
 export default class extends BaseSeeder {
   async run() {
@@ -610,6 +613,88 @@ export default class extends BaseSeeder {
         status: 'approved',
         notes: 'Yıllık izin kullanımı.',
       })
+    }
+
+    // 12. Projects, Tasks & Timesheets
+    const projectCount = await Project.query().count('* as total')
+    if (Number(projectCount[0].$extras.total) === 0) {
+      const devEmp = await HrEmployee.findBy('name', 'Burak Demir')
+      const salesEmp = await HrEmployee.findBy('name', 'Elif Kaya')
+      const customerMehmet = await Contact.findBy('name', 'Mehmet Yılmaz')
+
+      const prj1 = await Project.create({
+        name: 'Atlas SCADA v3.0 Entegrasyon Projesi',
+        code: 'PRJ-2026-001',
+        contactId: customerMehmet?.id || null,
+        managerId: devEmp?.id || null,
+        status: 'in_progress',
+        priority: 3,
+        budget: 350000,
+        startDate: today,
+        deadline: '2026-11-30',
+        description: 'SCADA sunucu mimarisi, Modbus TCP saha kontrolcüsü entegrasyonu ve web arayüzü geliştirmesi.',
+        tags: ['SCADA', 'Ar-Ge', 'Entegrasyon'],
+      })
+
+      const t1 = await ProjectTask.create({
+        projectId: prj1.id,
+        title: 'Modbus TCP Haberleşme Sürücüsü Geliştirme',
+        description: 'PLC donanımları ile gerçek zamanlı veri okuma sürücüsü mimarisi.',
+        assignedTo: devEmp?.id || null,
+        stage: 'in_progress',
+        priority: 3,
+        estimatedHours: 40,
+        spentHours: 16,
+        deadline: '2026-09-15',
+        isCompleted: false,
+      })
+
+      await ProjectTask.create({
+        projectId: prj1.id,
+        title: 'Kullanıcı Arayüzü & Alarm Paneli Tasarımı',
+        description: 'Edge.js ve Tailwind ile dinamik canlı telemetri ekranları.',
+        assignedTo: devEmp?.id || null,
+        stage: 'todo',
+        priority: 2,
+        estimatedHours: 24,
+        spentHours: 0,
+        deadline: '2026-09-30',
+        isCompleted: false,
+      })
+
+      await ProjectTask.create({
+        projectId: prj1.id,
+        title: 'Teknik Şartname & Saha Mimari Dokümantasyonu',
+        description: 'Müşteri onayına sunulacak teknik mimari teslim belgesi.',
+        assignedTo: salesEmp?.id || null,
+        stage: 'done',
+        priority: 1,
+        estimatedHours: 12,
+        spentHours: 12,
+        deadline: today,
+        isCompleted: true,
+      })
+
+      if (devEmp) {
+        await ProjectTimesheet.createMany([
+          {
+            projectId: prj1.id,
+            taskId: t1.id,
+            employeeId: devEmp.id,
+            date: today,
+            hours: 8,
+            description: 'Modbus TCP paket ayrıştırıcı kodlandı ve birim testleri yapıldı.',
+          },
+          {
+            projectId: prj1.id,
+            taskId: t1.id,
+            employeeId: devEmp.id,
+            date: today,
+            hours: 8,
+            description: 'Saha simülatörü ile eşzamanlı bağlantı stres testi gerçekleştirildi.',
+          },
+        ])
+      }
     }
   }
 }

@@ -73,32 +73,40 @@ export class CrmService {
     const serviceProduct = await ProductTemplate.query().where('can_be_sold', true).first()
     const productId = serviceProduct ? serviceProduct.id : 1
 
+    // 1. Cariyi belirle (Transaction öncesinde kontrol et)
+    let targetContactId = lead.contactId
+    let contactToCreate: Contact | null = null
+    if (!targetContactId) {
+      const customerName = lead.partnerName || lead.name
+      const existingContact = await Contact.findBy('name', customerName)
+      if (existingContact) {
+        targetContactId = existingContact.id
+      } else {
+        contactToCreate = new Contact()
+        contactToCreate.name = customerName
+        contactToCreate.email = lead.email || null
+        contactToCreate.phone = lead.phone || null
+        contactToCreate.isCustomer = true
+        contactToCreate.isSupplier = false
+      }
+    }
+
     let salesOrder: SalesOrder = new SalesOrder()
 
     await db.transaction(async (trx) => {
-      // 1. Cariyi belirle veya transaction içinde oluştur
-      let targetContactId = lead.contactId
-      if (!targetContactId) {
-        const customerName = lead.partnerName || lead.name
-        let contact = await Contact.findBy('name', customerName)
-        if (!contact) {
-          contact = new Contact()
-          contact.useTransaction(trx)
-          contact.name = customerName
-          contact.email = lead.email || null
-          contact.phone = lead.phone || null
-          contact.isCustomer = true
-          contact.isSupplier = false
-          await contact.save()
-        }
-        targetContactId = contact.id
+      if (contactToCreate) {
+        contactToCreate.useTransaction(trx)
+        await contactToCreate.save()
+        targetContactId = contactToCreate.id
       }
+
+      const finalContactId = targetContactId || (contactToCreate ? contactToCreate.id : 1)
 
       // 2. Satış Siparişi Başlığı
       salesOrder = new SalesOrder()
       salesOrder.useTransaction(trx)
       salesOrder.ref = soRef
-      salesOrder.contactId = targetContactId
+      salesOrder.contactId = finalContactId
       salesOrder.orderDate = today
       salesOrder.status = 'draft'
       salesOrder.totalAmount = revenue
@@ -118,7 +126,7 @@ export class CrmService {
 
       // 4. CRM Fırsatını Kazanıldı (Won) olarak güncelle
       lead.useTransaction(trx)
-      lead.contactId = targetContactId
+      lead.contactId = finalContactId
       lead.salesOrderId = salesOrder.id
       lead.stage = 'won'
       lead.probability = 100

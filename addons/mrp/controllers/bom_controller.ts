@@ -40,6 +40,16 @@ export default class BomController {
     }
 
     const code = await mrpService.generateBomReference()
+ 
+    // 🚀 Toplu Önbellekleme: SQLite kilitlenmesini önlemek için transaction öncesinde yükle
+    let compMap = new Map<number, ProductTemplate>()
+    if (Array.isArray(linesInput) && linesInput.length > 0) {
+      const compProductIds = linesInput.map((l) => Number(l.product_id)).filter((id) => id > 0)
+      if (compProductIds.length > 0) {
+        const compProducts = await ProductTemplate.query().whereIn('id', compProductIds)
+        compMap = new Map(compProducts.map((p) => [p.id, p]))
+      }
+    }
 
     let createdBomId = 0
     await db.transaction(async (trx) => {
@@ -55,13 +65,6 @@ export default class BomController {
       createdBomId = bom.id
 
       if (Array.isArray(linesInput) && linesInput.length > 0) {
-        // 🚀 Toplu Önbellekleme (N+1 Query Önleme)
-        const compProductIds = linesInput.map((l) => Number(l.product_id)).filter((id) => id > 0)
-        const compProducts = compProductIds.length > 0
-          ? await ProductTemplate.query().whereIn('id', compProductIds)
-          : []
-        const compMap = new Map(compProducts.map((p) => [p.id, p]))
-
         for (const line of linesInput) {
           const compProductId = Number(line.product_id)
           const qty = Number(line.qty) || 1

@@ -278,24 +278,41 @@ export default class ProductController {
       return response.redirect('/product')
     }
 
-    // 🛡️ Bütünlük Kalkanı: Bu ürüne bağlı stok hareketi, fatura, sipariş veya üretim emri var mı?
-    const [stockMovesCount, invoiceLinesCount, soLinesCount, poLinesCount] = await Promise.all([
+    // 🛡️ Bütünlük Kalkanı: Bu ürüne bağlı stok hareketi, fatura, sipariş, reçete veya üretim emri var mı?
+    const [
+      stockMovesCount,
+      invoiceLinesCount,
+      soLinesCount,
+      poLinesCount,
+      bomCount,
+      bomLinesCount,
+      moCount,
+      moLinesCount,
+    ] = await Promise.all([
       db.from('stock_moves').where('product_id', product.id).count('* as total'),
       db.from('invoice_lines').where('product_id', product.id).count('* as total'),
       db.from('sales_order_lines').where('product_id', product.id).count('* as total'),
       db.from('purchase_order_lines').where('product_id', product.id).count('* as total'),
+      db.from('boms').where('product_id', product.id).count('* as total'),
+      db.from('bom_lines').where('product_id', product.id).count('* as total'),
+      db.from('manufacturing_orders').where('product_id', product.id).count('* as total'),
+      db.from('manufacturing_order_lines').where('product_id', product.id).count('* as total'),
     ])
 
     const totalRelations =
       Number(stockMovesCount[0]?.total ?? 0) +
       Number(invoiceLinesCount[0]?.total ?? 0) +
       Number(soLinesCount[0]?.total ?? 0) +
-      Number(poLinesCount[0]?.total ?? 0)
+      Number(poLinesCount[0]?.total ?? 0) +
+      Number(bomCount[0]?.total ?? 0) +
+      Number(bomLinesCount[0]?.total ?? 0) +
+      Number(moCount[0]?.total ?? 0) +
+      Number(moLinesCount[0]?.total ?? 0)
 
     if (totalRelations > 0) {
       session.flash(
         'error',
-        `"${product.name}" ürününe ait geçmiş stok hareketi, sipariş veya fatura kayıtları bulunduğu için silinemez. Bunun yerine ürünü "Arşivlendi" durumuna alabilirsiniz.`
+        `"${product.name}" ürününe ait geçmiş stok hareketi, sipariş, fatura, reçete veya üretim emri kayıtları bulunduğu için silinemez. Bunun yerine ürünü "Arşivlendi" durumuna alabilirsiniz.`
       )
       return response.redirect('/product')
     }

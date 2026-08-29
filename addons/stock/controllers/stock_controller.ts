@@ -4,6 +4,7 @@ import StockLocation from '../models/stock_location.ts'
 import ProductTemplate from '../../product/models/product_template.ts'
 import stockService from '../services/stock_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
+import { generateSequence } from '../../../app/utils/sequence.ts'
 
 export default class StockController {
   /**
@@ -150,8 +151,7 @@ export default class StockController {
       StockLocation.find(destinationLocationId),
     ])
 
-    const now = new Date()
-    const ref = `WH/INT/${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${Math.floor(1000 + Math.random() * 9000)}`
+    const ref = await generateSequence(StockMove, { prefix: 'WH/INT', year: true, padding: 4, column: 'reference' })
 
     const move = await stockService.recordMove({
       reference: ref,
@@ -245,8 +245,7 @@ export default class StockController {
       return response.redirect().back()
     }
 
-    const now = new Date()
-    const ref = `WH/ADJ/${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${Math.floor(1000 + Math.random() * 9000)}`
+    const ref = await generateSequence(StockMove, { prefix: 'WH/ADJ', year: true, padding: 4, column: 'reference' })
 
     // Dinamik sistem lokasyonlarını çöz
     const sysLocs = await stockService.getSystemLocations()

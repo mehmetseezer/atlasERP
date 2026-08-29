@@ -97,6 +97,12 @@ export default class ManufacturingOrderController {
       return response.redirect().back()
     }
 
+    // 🚀 SQLite deadlock önlemi: Reçeteyi transaction öncesinde yükle
+    let bom: Bom | null = null
+    if (bomId) {
+      bom = await Bom.query().where('id', bomId).preload('lines').first()
+    }
+
     const ref = await mrpService.generateMoReference()
 
     let createdMoId = 0
@@ -115,20 +121,17 @@ export default class ManufacturingOrderController {
       createdMoId = mo.id
 
       // Eğer reçete seçildiyse kalemleri otomatik doldur
-      if (bomId) {
-        const bom = await Bom.query().where('id', bomId).preload('lines').first()
-        if (bom) {
-          const ratio = productQty / (bom.productQty || 1)
-          for (const bl of bom.lines) {
-            const line = new ManufacturingOrderLine()
-            line.useTransaction(trx)
-            line.moId = mo.id
-            line.productId = bl.productId
-            line.productName = bl.productName
-            line.plannedQty = bl.qty * ratio
-            line.consumedQty = 0
-            await line.save()
-          }
+      if (bom && bom.lines && bom.lines.length > 0) {
+        const ratio = productQty / (Number(bom.productQty) || 1)
+        for (const bl of bom.lines) {
+          const line = new ManufacturingOrderLine()
+          line.useTransaction(trx)
+          line.moId = mo.id
+          line.productId = bl.productId
+          line.productName = bl.productName
+          line.plannedQty = Number(bl.qty) * ratio
+          line.consumedQty = 0
+          await line.save()
         }
       }
     })
