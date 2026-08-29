@@ -101,7 +101,7 @@
       @each(mo in orders)
         <tr class="hover:bg-slate-50/80 transition-colors">
           <td class="py-3.5 px-5">
-            <a href="/mrp/orders/{{ mo.id }}" class="font-semibold text-slate-800 hover:text-blue-600 transition-colors text-xs flex items-center gap-1.5">
+            <a href="/mrp/orders/{{ mo.id }}" class="font-semibold text-slate-800 hover:text-pink-600 transition-colors text-xs flex items-center gap-1.5">
               <i class="ti ti-building-factory text-slate-400"></i>
               {{ mo.ref }}
             </a>
@@ -111,7 +111,7 @@
           </td>
           <td class="py-3.5 px-5 text-xs text-slate-600">
             @if(mo.bom)
-              <span class="font-medium text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200/60">
+              <span class="font-medium text-pink-700 bg-pink-50 px-2 py-0.5 rounded border border-pink-200/60">
                 {{ mo.bom.name }} ({{ mo.bom.code }})
               </span>
             @else

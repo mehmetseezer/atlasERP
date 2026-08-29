@@ -102,7 +102,7 @@
         <tr class="hover:bg-slate-50/80 transition-colors group">
           {{-- Ürün Adı & SKU --}}
           <td class="py-3.5 px-5">
-            <a href="/product/{{ product.id }}" class="font-semibold text-slate-800 group-hover:text-blue-600 transition-colors flex items-center gap-3">
+            <a href="/product/{{ product.id }}" class="font-semibold text-slate-800 group-hover:text-pink-600 transition-colors flex items-center gap-3">
               <span class="w-8 h-8 rounded-md bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center text-sm shrink-0 shadow-2xs">
                 @if(product.type === 'service')
                   <i class="ti ti-tools text-emerald-600"></i>
@@ -123,12 +123,12 @@
           <td class="py-3.5 px-5">
             <div class="flex items-center gap-1.5 flex-wrap">
               @if(product.canBeSold)
-                <span class="text-[10px] font-medium text-blue-700 bg-blue-50 border border-blue-200/80 px-1.5 py-0.5 rounded" title="Satış Modülünde Kullanılabilir">
+                <span class="text-[10px] font-medium text-pink-700 bg-pink-50 border border-pink-200/80 px-1.5 py-0.5 rounded" title="Satış Modülünde Kullanılabilir">
                   Satış
                 </span>
               @end
               @if(product.canBePurchased)
-                <span class="text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200/80 px-1.5 py-0.5 rounded font-mono" title="Satın Alma Modülünde Kullanılabilir">
+                <span class="text-[10px] font-bold text-pink-800 bg-pink-100/70 border border-pink-200/80 px-1.5 py-0.5 rounded font-mono" title="Satın Alma Modülünde Kullanılabilir">
                   Alım
                 </span>
               @end

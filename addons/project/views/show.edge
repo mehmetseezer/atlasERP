@@ -95,7 +95,7 @@
         <div class="pt-3 border-t border-slate-100 flex items-center gap-1.5 flex-wrap">
           <span class="text-[10px] font-mono text-slate-400 font-bold uppercase">Etiketler:</span>
           @each(tag in project.tags)
-            <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-100 text-[10px] font-bold">
+            <span class="px-2 py-0.5 rounded-md bg-pink-50 text-pink-700 border border-pink-200 text-[10px] font-bold">
               {{ tag }}
             </span>
           @end
@@ -118,7 +118,7 @@
                 {{ project.customer.name.substring(0, 1).toUpperCase() }}
               </span>
               <div>
-                <a href="/contacts/{{ project.customer.id }}" class="text-xs font-bold text-slate-900 hover:text-indigo-600 transition-colors">
+                <a href="/contacts/{{ project.customer.id }}" class="text-xs font-bold text-slate-900 hover:text-pink-600 transition-colors">
                   {{ project.customer.name }}
                 </a>
                 <p class="text-[10px] text-slate-400">{{ project.customer.email || project.customer.phone || 'İletişim yok' }}</p>
@@ -133,7 +133,7 @@
           <span class="text-[10px] font-mono text-slate-400 uppercase font-bold">Proje Yöneticisi:</span>
           @if(project.manager)
             <div class="flex items-center gap-2 mt-1">
-              <span class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center">
+              <span class="w-7 h-7 rounded-lg bg-pink-100 text-pink-700 text-xs font-bold flex items-center justify-center">
                 {{ project.manager.name.substring(0, 1).toUpperCase() }}
               </span>
               <div>
@@ -182,7 +182,7 @@
           <button
             type="button"
             @click="showAddTask = !showAddTask"
-            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-2xs cursor-pointer"
+            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer"
           >
             <i class="ti ti-plus text-xs"></i> Yeni Görev Ekle
           </button>
@@ -192,7 +192,7 @@
           <button
             type="button"
             @click="showLogTime = !showLogTime"
-            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-2xs cursor-pointer"
+            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer"
           >
             <i class="ti ti-clock-plus text-xs"></i> Süre Kaydı Ekle
           </button>
@@ -275,7 +275,7 @@
             </button>
             <button
               type="submit"
-              class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-2xs cursor-pointer"
+              class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer"
             >
               Görevi Kaydet
             </button>
@@ -326,7 +326,7 @@
                       <select
                         name="stage"
                         onchange="this.form.submit()"
-                        class="px-2 py-1 rounded-md text-[11px] font-bold border outline-none cursor-pointer {{ task.stage === 'done' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : (task.stage === 'in_progress' ? 'bg-blue-50 text-blue-700 border-blue-200' : (task.stage === 'review' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-slate-100 text-slate-600 border-slate-200')) }}"
+                        class="px-2 py-1 rounded-md text-[11px] font-bold border outline-none cursor-pointer {{ task.stage === 'done' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : (task.stage === 'in_progress' ? 'bg-pink-50 text-pink-700 border-pink-200' : (task.stage === 'review' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-slate-100 text-slate-600 border-slate-200')) }}"
                       >
                         <option value="todo" {{ task.stage === 'todo' ? 'selected' : '' }}>Yapılacak</option>
                         <option value="in_progress" {{ task.stage === 'in_progress' ? 'selected' : '' }}>Devam Ediyor</option>
@@ -448,7 +448,7 @@
             </button>
             <button
               type="submit"
-              class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-2xs cursor-pointer"
+              class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer"
             >
               Kaydı İşle
             </button>
@@ -477,7 +477,7 @@
                   <td class="py-3 px-3 font-bold text-slate-800">{{ ts.employee ? ts.employee.name : '—' }}</td>
                   <td class="py-3 px-3 text-slate-600">{{ ts.task ? ts.task.title : 'Genel Proje Eforu' }}</td>
                   <td class="py-3 px-3 text-slate-600">{{ ts.description || '—' }}</td>
-                  <td class="py-3 px-3 text-right font-mono font-bold text-indigo-600">{{ Number(ts.hours).toFixed(1) }} sa</td>
+                  <td class="py-3 px-3 text-right font-mono font-bold text-pink-600">{{ Number(ts.hours).toFixed(1) }} sa</td>
                   <td class="py-3 px-3 text-right">
                     <form method="POST" action="/project/timesheets/{{ ts.id }}/delete" onsubmit="return confirm('Bu çalışma kaydını silmek istediğinize emin misiniz?');" class="inline">
                       <input type="hidden" name="_csrf" value="{{ csrfToken }}">

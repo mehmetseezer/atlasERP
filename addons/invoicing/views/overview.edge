@@ -64,18 +64,18 @@
     <div class="atlas-card atlas-card-hover rounded-lg p-4 flex flex-col justify-between group">
       <div>
         <div class="flex items-center justify-between mb-3">
-          <span class="w-9 h-9 rounded-md bg-slate-50 text-slate-600 border border-slate-200 flex items-center justify-center text-lg group-hover:bg-blue-50 group-hover:text-blue-600 group-hover:border-blue-200 transition-colors shrink-0">
+          <span class="w-9 h-9 rounded-md bg-slate-50 text-slate-600 border border-slate-200 flex items-center justify-center text-lg group-hover:bg-pink-50 group-hover:text-pink-600 group-hover:border-pink-200 transition-colors shrink-0">
             <i class="ti ti-file-invoice"></i>
           </span>
           <span class="text-[10px] font-mono font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
             Müşteri Satış
           </span>
         </div>
-        <h3 class="text-sm font-semibold text-slate-800 group-hover:text-blue-600 transition-colors">Müşteri Faturaları</h3>
+        <h3 class="text-sm font-semibold text-slate-800 group-hover:text-pink-600 transition-colors">Müşteri Faturaları</h3>
         <p class="text-xs text-slate-500 mt-0.5 leading-normal font-normal">Satış siparişlerinden onaylanan veya serbest kesilen satış faturaları ve tahsilatlar</p>
       </div>
       <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-        <a href="/invoicing/invoices" class="inline-flex items-center gap-1 text-xs font-medium text-slate-700 hover:text-blue-600 transition-colors">
+        <a href="/invoicing/invoices" class="inline-flex items-center gap-1 text-xs font-medium text-slate-700 hover:text-pink-600 transition-colors">
           Tüm Müşteri Faturaları <i class="ti ti-arrow-right text-[11px]"></i>
         </a>
         @!component('atlas::components/button', {
@@ -91,18 +91,18 @@
     <div class="atlas-card atlas-card-hover rounded-lg p-4 flex flex-col justify-between group">
       <div>
         <div class="flex items-center justify-between mb-3">
-          <span class="w-9 h-9 rounded-md bg-slate-50 text-slate-600 border border-slate-200 flex items-center justify-center text-lg group-hover:bg-blue-50 group-hover:text-blue-600 group-hover:border-blue-200 transition-colors shrink-0">
+          <span class="w-9 h-9 rounded-md bg-slate-50 text-slate-600 border border-slate-200 flex items-center justify-center text-lg group-hover:bg-pink-50 group-hover:text-pink-600 group-hover:border-pink-200 transition-colors shrink-0">
             <i class="ti ti-receipt-2"></i>
           </span>
           <span class="text-[10px] font-mono font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
             Tedarikçi Alım
           </span>
         </div>
-        <h3 class="text-sm font-semibold text-slate-800 group-hover:text-blue-600 transition-colors">Tedarikçi Faturaları</h3>
+        <h3 class="text-sm font-semibold text-slate-800 group-hover:text-pink-600 transition-colors">Tedarikçi Faturaları</h3>
         <p class="text-xs text-slate-500 mt-0.5 leading-normal font-normal">Satın alma siparişlerinden işlenen hammadde/hizmet gider faturaları ve borç ödemeleri</p>
       </div>
       <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-        <a href="/invoicing/bills" class="inline-flex items-center gap-1 text-xs font-medium text-slate-700 hover:text-blue-600 transition-colors">
+        <a href="/invoicing/bills" class="inline-flex items-center gap-1 text-xs font-medium text-slate-700 hover:text-pink-600 transition-colors">
           Tüm Tedarikçi Faturaları <i class="ti ti-arrow-right text-[11px]"></i>
         </a>
         @!component('atlas::components/button', {
@@ -127,7 +127,7 @@
           @each(inv in recentInvoices)
             <div class="py-3 flex items-center justify-between hover:bg-slate-50/60 rounded-xl px-2.5 transition-colors">
               <div>
-                <a href="/invoicing/{{ inv.id }}" class="font-bold text-slate-900 hover:text-blue-600 transition-colors block text-xs">
+                <a href="/invoicing/{{ inv.id }}" class="font-bold text-slate-900 hover:text-pink-600 transition-colors block text-xs">
                   {{ inv.ref }} — {{ inv.contact }}
                 </a>
                 <span class="text-[11px] text-slate-400 font-mono flex items-center gap-1 mt-0.5">

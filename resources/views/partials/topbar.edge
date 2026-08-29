@@ -34,7 +34,7 @@
           @input="open()"
           @keydown="handleKeydown($event)"
           placeholder="Modüllerde, kayıtlarda ve sayfalarda ara..."
-          class="w-full pl-9.5 pr-14 py-2 bg-slate-50/80 hover:bg-white focus:bg-white border border-slate-200/90 hover:border-slate-300 focus:border-sky-600 focus:ring-3 focus:ring-sky-500/15 rounded-xl text-xs font-sans text-slate-800 placeholder:text-slate-400 transition-all outline-none"
+          class="w-full pl-9.5 pr-14 py-2 bg-slate-50/80 hover:bg-white focus:bg-white border border-slate-200/90 hover:border-slate-300 focus:border-pink-600 focus:ring-3 focus:ring-pink-500/15 rounded-xl text-xs font-sans text-slate-800 placeholder:text-slate-400 transition-all outline-none"
         />
         <div class="absolute right-2.5 flex items-center gap-1">
           <template x-if="query">
@@ -194,7 +194,7 @@
               <span class="text-[9px] font-bold text-slate-400 uppercase tracking-wider font-sans">YETKİ</span>
               @!component('atlas::components/badge', {
                 text: 'Sistem Yöneticisi',
-                variant: 'azure',
+                variant: 'secondary',
                 size: 'xs'
               })
             </div>

@@ -16,14 +16,14 @@
     --border-muted: rgba(203, 213, 225, 0.7);
     --border-highlight: rgba(255, 255, 255, 0.9);
 
-    /* ── Accent Colors ────────────────────────────────────────────────── */
-    --brand-primary: #0284c7;
-    --brand-primary-hover: #0369a1;
-    --brand-primary-subtle: #f0f9ff;
-    --brand-secondary: #db2777;
-    --brand-secondary-hover: #be185d;
-    --brand-secondary-subtle: #fdf2f8;
-    --brand-indigo: #2563eb;
+    /* ── Accent Colors (Rose / Pink / Deep Berry Spectrum) ────────────── */
+    --brand-primary: #db2777;
+    --brand-primary-hover: #be185d;
+    --brand-primary-subtle: #fdf2f8;
+    --brand-secondary: #9d174d;
+    --brand-secondary-hover: #831843;
+    --brand-secondary-subtle: #fce7f3;
+    --brand-indigo: #db2777;
     --brand-slate: #0f172a;
 
     /* ── Diffuse 2026 Shadow Matrix ───────────────────────────────────── */
@@ -32,8 +32,8 @@
     --shadow-sm: 0 2px 4px -1px rgba(15, 23, 42, 0.04), 0 1px 2px -1px rgba(15, 23, 42, 0.03);
     --shadow-md: 0 4px 12px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -2px rgba(15, 23, 42, 0.03);
     --shadow-lg: 0 12px 24px -4px rgba(15, 23, 42, 0.08), 0 4px 10px -2px rgba(15, 23, 42, 0.03);
-    --shadow-glow-blue: 0 0 16px -2px rgba(2, 132, 199, 0.18);
-    --shadow-glow-pink: 0 0 16px -2px rgba(219, 39, 119, 0.22);
+    --shadow-glow-pink: 0 0 16px -2px rgba(219, 39, 119, 0.25);
+    --shadow-glow-blue: 0 0 16px -2px rgba(219, 39, 119, 0.18);
   }
 
   body {
@@ -88,8 +88,8 @@
 /* ── Turbo Drive Progress Bar ─────────────────────────────────────────────── */
 .turbo-progress-bar {
   height: 2px;
-  background: linear-gradient(90deg, #0284c7, #2563eb);
-  box-shadow: 0 0 8px rgba(2, 132, 199, 0.5);
+  background: linear-gradient(90deg, #f472b6, #db2777, #be185d);
+  box-shadow: 0 0 8px rgba(219, 39, 119, 0.6);
 }
 
 /* ── 2026 Card Surface Geometry ──────────────────────────────────────────── */
@@ -102,8 +102,8 @@
 }
 
 .atlas-card-hover:hover {
-  border-color: #cbd5e1;
-  box-shadow: 0 6px 16px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.02);
+  border-color: #fbcfe8;
+  box-shadow: 0 6px 16px -2px rgba(219, 39, 119, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.02);
   transform: translateY(-1px);
 }
 
@@ -132,10 +132,10 @@
 }
 
 .group:hover .atlas-icon-box {
-  background-color: #f0f9ff;
-  border-color: #bae6fd;
-  color: #0284c7;
-  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.12);
+  background-color: #fdf2f8;
+  border-color: #fbcfe8;
+  color: #db2777;
+  box-shadow: 0 2px 6px rgba(219, 39, 119, 0.15);
 }
 
 /* ── 2026 Micro Keyboard Keycap ───────────────────────────────────────────── */
@@ -165,6 +165,6 @@ input:focus,
 select:focus,
 textarea:focus {
   outline: none !important;
-  border-color: #0284c7 !important;
-  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14) !important;
+  border-color: #db2777 !important;
+  box-shadow: 0 0 0 3px rgba(219, 39, 119, 0.16) !important;
 }
