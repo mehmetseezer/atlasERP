@@ -120,9 +120,22 @@ export default class HrLeaveController {
       leave.status = 'rejected'
       await leave.save()
 
+      if (leave.employee && leave.employee.status === 'on_leave') {
+        const otherActiveLeaves = await HrLeave.query()
+          .where('employee_id', leave.employee.id)
+          .where('status', 'approved')
+          .where('id', '!=', leave.id)
+          .count('* as total')
+        const count = Number((otherActiveLeaves[0] as unknown as { total: number })?.total ?? 0)
+        if (count === 0) {
+          leave.employee.status = 'active'
+          await leave.employee.save()
+        }
+      }
+
       await audit.log({
-        action: 'İzin Reddedildi',
         module: 'hr',
+        action: 'İzin Reddedildi',
         summary: `"${leave.employee?.name || 'Personel'}" izin talebi reddedildi.`,
         entityType: 'hr_leave',
         entityId: leave.id,
