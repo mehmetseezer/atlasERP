@@ -1,4 +1,7 @@
 import PurchaseOrder from '../models/purchase_order.ts'
+import db from '@adonisjs/lucid/services/db'
+import { generateSequence } from '../../../app/utils/sequence.ts'
+import { roundMoney } from '../../../app/utils/money.ts'
 
 export interface ValidatedPurchaseLine {
   productId: number
@@ -22,43 +25,30 @@ export class PurchaseService {
   /**
    * Sıralı ve kurumsal referans numarası üretir (Örn: PO-2026-0001)
    */
-  async generateOrderReference(): Promise<string> {
-    const currentYear = new Date().getFullYear()
-    const lastOrder = await PurchaseOrder.query()
-      .whereILike('ref', `PO-${currentYear}-%`)
-      .orderBy('id', 'desc')
-      .first()
-
-    let nextNumber = 1
-    if (lastOrder) {
-      const parts = lastOrder.ref.split('-')
-      const lastSeq = Number.parseInt(parts[2], 10)
-      if (!Number.isNaN(lastSeq)) {
-        nextNumber = lastSeq + 1
-      }
-    }
-
-    return `PO-${currentYear}-${String(nextNumber).padStart(4, '0')}`
+  async generateOrderReference(year = new Date().getFullYear()): Promise<string> {
+    return generateSequence(PurchaseOrder, { prefix: 'PO', year, padding: 4 })
   }
 
   /**
-   * Satın alma ve harcama KPI istatistiklerini hesaplar
+   * Satın alma ve harcama KPI istatistiklerini doğrudan SQL aggregate ile hesaplar
    */
   async calculateStats(): Promise<PurchaseStats> {
-    const allOrders = await PurchaseOrder.query()
+    const result = await db.rawQuery(`
+      SELECT 
+        COUNT(*) as totalOrders,
+        COUNT(CASE WHEN status = 'draft' THEN 1 END) as draftOrders,
+        COUNT(CASE WHEN status = 'confirmed' THEN 1 END) as confirmedOrders,
+        COALESCE(SUM(CASE WHEN status = 'confirmed' THEN total_amount ELSE 0 END), 0) as totalSpend
+      FROM purchase_orders
+    `)
 
-    const totalSpend = allOrders
-      .filter((o) => o.status === 'confirmed')
-      .reduce((sum, o) => sum + (Number(o.totalAmount) || 0), 0)
-
-    const draftOrders = allOrders.filter((o) => o.status === 'draft').length
-    const confirmedOrders = allOrders.filter((o) => o.status === 'confirmed').length
+    const row = Array.isArray(result) ? result[0] : result.rows?.[0]
 
     return {
-      totalSpend,
-      totalOrders: allOrders.length,
-      draftOrders,
-      confirmedOrders,
+      totalOrders: Number(row?.totalOrders ?? 0),
+      draftOrders: Number(row?.draftOrders ?? 0),
+      confirmedOrders: Number(row?.confirmedOrders ?? 0),
+      totalSpend: roundMoney(Number(row?.totalSpend ?? 0)),
     }
   }
 }

@@ -4,6 +4,7 @@ import Project from '../models/project.ts'
 import ProjectTask from '../models/project_task.ts'
 import HrEmployee from '../../hr/models/hr_employee.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
+import db from '@adonisjs/lucid/services/db'
 import { roundMoney } from '../../../app/utils/money.ts'
 
 export default class TimesheetController {
@@ -32,7 +33,7 @@ export default class TimesheetController {
 
     if (searchQuery) {
       query = query.where((q) => {
-        q.whereLike('description', `%${searchQuery}%`)
+        q.whereILike('description', `%${searchQuery}%`)
       })
     }
 
@@ -87,13 +88,12 @@ export default class TimesheetController {
       description: description || null,
     })
 
-    // Görev harcanan saatini otomatik güncelle
+    // Görev harcanan saatini SQL aggregate ile anında güncelle
     if (taskId) {
       const task = await ProjectTask.find(taskId)
       if (task) {
-        const allTaskTimesheets = await ProjectTimesheet.query().where('task_id', taskId)
-        const newSpent = roundMoney(allTaskTimesheets.reduce((sum, ts) => sum + Number(ts.hours || 0), 0))
-        task.spentHours = newSpent
+        const res = await db.from('project_timesheets').where('task_id', taskId).sum('hours as total')
+        task.spentHours = roundMoney(Number(res[0]?.total ?? 0))
         await task.save()
       }
     }
@@ -123,12 +123,12 @@ export default class TimesheetController {
       const hours = timesheet.hours
       await timesheet.delete()
 
-      // Görev harcanan saatini güncelle
+      // Görev harcanan saatini SQL aggregate ile anında güncelle
       if (taskId) {
         const task = await ProjectTask.find(taskId)
         if (task) {
-          const allTaskTimesheets = await ProjectTimesheet.query().where('task_id', taskId)
-          task.spentHours = roundMoney(allTaskTimesheets.reduce((sum, ts) => sum + Number(ts.hours || 0), 0))
+          const res = await db.from('project_timesheets').where('task_id', taskId).sum('hours as total')
+          task.spentHours = roundMoney(Number(res[0]?.total ?? 0))
           await task.save()
         }
       }

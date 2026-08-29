@@ -1,6 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import Bom from '../models/bom.ts'
 import BomLine from '../models/bom_line.ts'
+import ManufacturingOrder from '../models/manufacturing_order.ts'
 import ProductTemplate from '../../product/models/product_template.ts'
 import mrpService from '../services/mrp_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
@@ -53,13 +54,20 @@ export default class BomController {
 
       createdBomId = bom.id
 
-      if (Array.isArray(linesInput)) {
+      if (Array.isArray(linesInput) && linesInput.length > 0) {
+        // 🚀 Toplu Önbellekleme (N+1 Query Önleme)
+        const compProductIds = linesInput.map((l) => Number(l.product_id)).filter((id) => id > 0)
+        const compProducts = compProductIds.length > 0
+          ? await ProductTemplate.query().whereIn('id', compProductIds)
+          : []
+        const compMap = new Map(compProducts.map((p) => [p.id, p]))
+
         for (const line of linesInput) {
           const compProductId = Number(line.product_id)
           const qty = Number(line.qty) || 1
 
           if (compProductId > 0 && qty > 0) {
-            const compProduct = await ProductTemplate.find(compProductId)
+            const compProduct = compMap.get(compProductId)
             const bomLine = new BomLine()
             bomLine.useTransaction(trx)
             bomLine.bomId = bom.id
@@ -85,23 +93,38 @@ export default class BomController {
   }
 
   /**
-   * 🗑️ Reçete Sil
+   * 🗑️ Reçete Sil (İlişkisel Bütünlük Kalkanı ile Korunan)
    */
   async destroy({ params, response, session }: HttpContext) {
     const bom = await Bom.find(params.id)
-    if (bom) {
-      const bomName = bom.name
-      await bom.delete()
-
-      await audit.log({
-        module: 'mrp',
-        action: 'Reçete Silindi',
-        summary: `"${bomName}" ürün reçetesi silindi.`,
-        entityType: 'bom',
-      })
-
-      session.flash('success', `"${bomName}" reçetesi silindi.`)
+    if (!bom) {
+      session.flash('error', 'Reçete bulunamadı.')
+      return response.redirect('/mrp/boms')
     }
+
+    // 🛡️ İlişkisel Bütünlük Kalkanı: Bu reçeteye bağlı üretim emri var mı?
+    const activeMos = await ManufacturingOrder.query().where('bom_id', bom.id).count('* as total')
+    const moCount = Number((activeMos[0] as unknown as { total: number })?.total ?? 0)
+
+    if (moCount > 0) {
+      session.flash(
+        'error',
+        `Bu reçete silinemez! Bu reçeteyi kullanan ${moCount} adet üretim emri bulunmaktadır. Önce ilgili emirleri inceleyiniz.`
+      )
+      return response.redirect('/mrp/boms')
+    }
+
+    const bomName = bom.name
+    await bom.delete()
+
+    await audit.log({
+      module: 'mrp',
+      action: 'Reçete Silindi',
+      summary: `"${bomName}" ürün reçetesi silindi.`,
+      entityType: 'bom',
+    })
+
+    session.flash('success', `"${bomName}" reçetesi silindi.`)
     return response.redirect('/mrp/boms')
   }
 }

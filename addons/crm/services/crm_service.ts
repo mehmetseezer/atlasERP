@@ -6,6 +6,7 @@ import Contact from '../../contacts/models/contact.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import db from '@adonisjs/lucid/services/db'
 import { roundMoney } from '../../../app/utils/money.ts'
+import salesService from '../../sales/services/sales_service.ts'
 
 export interface PipelineStats {
   totalExpectedRevenue: number
@@ -64,17 +65,7 @@ export class CrmService {
     }
 
     // Sipariş seri numarası üretimi
-    const currentYear = new Date().getFullYear()
-    const lastSo = await SalesOrder.query().whereILike('ref', `SO-${currentYear}-%`).orderBy('id', 'desc').first()
-    let nextNum = 1
-    if (lastSo) {
-      const parts = lastSo.ref.split('-')
-      if (parts.length === 3) {
-        const parsed = parseInt(parts[2], 10)
-        if (!isNaN(parsed)) nextNum = parsed + 1
-      }
-    }
-    const soRef = `SO-${currentYear}-${String(nextNum).padStart(4, '0')}`
+    const soRef = await salesService.generateOrderReference()
     const today = new Date().toISOString().split('T')[0]
     const revenue = roundMoney(Number(lead.expectedRevenue) || 0)
 

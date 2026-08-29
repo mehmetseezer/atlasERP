@@ -11,7 +11,7 @@ export default class StockController {
    */
   async index({ view }: HttpContext) {
     const [locations, valuation, opSummary, allMoves] = await Promise.all([
-      StockLocation.all(),
+      StockLocation.query().orderBy('name', 'asc'),
       stockService.getInventoryValuation(),
       stockService.getOperationSummary(),
       StockMove.query().preload('sourceLocation').preload('destinationLocation').orderBy('id', 'desc'),

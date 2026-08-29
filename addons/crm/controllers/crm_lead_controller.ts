@@ -19,13 +19,12 @@ export default class CrmLeadController {
       CrmLead.query().preload('contact').preload('salesOrder').orderBy('priority', 'desc').orderBy('id', 'desc'),
     ])
 
-    const stages = [
-      { id: 'new', name: 'Yeni Talep', color: 'sky', icon: 'ti ti-sparkles' },
-      { id: 'qualified', name: 'Nitelikli Aday', color: 'amber', icon: 'ti ti-user-check' },
-      { id: 'proposition', name: 'Teklif Aşaması', color: 'violet', icon: 'ti ti-file-certificate' },
-      { id: 'won', name: 'Kazanıldı', color: 'emerald', icon: 'ti ti-trophy' },
-      { id: 'lost', name: 'Kaybedildi', color: 'rose', icon: 'ti ti-x' },
-    ]
+    const stages = Object.values(CRM_STAGE_DEFINITIONS).map((def) => ({
+      id: def.code,
+      name: def.label,
+      color: def.badgeColor,
+      icon: def.icon,
+    }))
 
     const columns = stages.map((st) => {
       const stageLeads = leads.filter((l) => l.stage === st.id)
@@ -82,7 +81,7 @@ export default class CrmLeadController {
     const contacts = await Contact.query().where('is_customer', true).orderBy('name', 'asc')
     return view.render('crm::lead_form', {
       lead: null,
-      contacts: contacts.length ? contacts : await Contact.all(),
+      contacts: contacts.length ? contacts : await Contact.query().orderBy('name', 'asc'),
       auditLogs: [],
     })
   }

@@ -187,8 +187,8 @@ export default class InvoiceController {
     return view.render('invoicing::form', {
       invoice: null,
       type,
-      contacts: contacts.length ? contacts : await Contact.all(),
-      products: products.length ? products : await ProductTemplate.all(),
+      contacts: contacts.length ? contacts : await Contact.query().orderBy('name', 'asc'),
+      products: products.length ? products : await ProductTemplate.query().where('status', 'active').orderBy('name', 'asc'),
       payments: [],
       auditLogs: [],
     })

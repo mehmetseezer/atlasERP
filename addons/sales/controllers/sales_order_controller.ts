@@ -281,11 +281,18 @@ export default class SalesOrderController {
       return response.redirect(`/sales/${order.id}`)
     }
 
-    // 🛑 1. Odoo Standart Stok Yeterlilik Kontrolü
+    // 🛑 1. Odoo Standart Stok Yeterlilik Kontrolü (Toplu Önbellekleme - N+1 Query Fix)
+    const productIds = order.lines.map((l) => l.productId)
+    const [products, stockMap] = await Promise.all([
+      ProductTemplate.query().whereIn('id', productIds),
+      stockService.getStockOnHandMap(),
+    ])
+    const productMap = new Map(products.map((p) => [p.id, p]))
+
     for (const line of order.lines) {
-      const product = await ProductTemplate.find(line.productId)
+      const product = productMap.get(line.productId)
       if (product && product.type === 'storable') {
-        const availableStock = await stockService.getProductStock(line.productId)
+        const availableStock = stockMap.get(line.productId) || 0
         if (availableStock < line.qty) {
           session.flash(
             'error',

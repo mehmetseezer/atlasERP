@@ -13,6 +13,8 @@ import {
   getInvoiceTypeMeta,
 } from '../constants.ts'
 
+import { generateSequence } from '../../../app/utils/sequence.ts'
+
 export interface InvoicingKPIs {
   totalReceivables: number // Müşterilerden Toplam Alacak
   totalPayables: number    // Tedarikçilere Toplam Borç
@@ -26,27 +28,7 @@ export class InvoicingService {
    */
   async generateInvoiceReference(type: InvoiceType): Promise<string> {
     const meta = getInvoiceTypeMeta(type)
-    const prefix = meta.prefix
-    const currentYear = new Date().getFullYear()
-
-    const lastInvoice = await Invoice.query()
-      .where('type', type)
-      .whereILike('ref', `${prefix}-${currentYear}-%`)
-      .orderBy('id', 'desc')
-      .first()
-
-    let nextNumber = 1
-    if (lastInvoice) {
-      const parts = lastInvoice.ref.split('-')
-      if (parts.length === 3) {
-        const lastNum = parseInt(parts[2], 10)
-        if (!isNaN(lastNum)) {
-          nextNumber = lastNum + 1
-        }
-      }
-    }
-
-    return `${prefix}-${currentYear}-${String(nextNumber).padStart(4, '0')}`
+    return generateSequence(Invoice, { prefix: meta.prefix, padding: 4 })
   }
 
   /**

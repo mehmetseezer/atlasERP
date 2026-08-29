@@ -1,4 +1,7 @@
 import SalesOrder from '../models/sales_order.ts'
+import db from '@adonisjs/lucid/services/db'
+import { generateSequence } from '../../../app/utils/sequence.ts'
+import { roundMoney } from '../../../app/utils/money.ts'
 
 export interface OrderStats {
   draft: number
@@ -22,24 +25,30 @@ export class SalesService {
    * Otomatik sıralı sipariş seri numarası üretir (SO-YYYY-XXXX)
    */
   async generateOrderReference(year = new Date().getFullYear()): Promise<string> {
-    const latestOrder = await SalesOrder.query().orderBy('id', 'desc').first()
-    const nextSequence = (latestOrder ? latestOrder.id + 1 : 1).toString().padStart(4, '0')
-    return `SO-${year}-${nextSequence}`
+    return generateSequence(SalesOrder, { prefix: 'SO', year, padding: 4 })
   }
 
   /**
-   * Satış KPI istatistiklerini hesaplar
+   * Satış KPI istatistiklerini doğrudan SQL toplamları ile hesaplar (O(1) Memory & High Performance)
    */
   async calculateStats(): Promise<OrderStats> {
-    const allOrders = await SalesOrder.all()
+    const result = await db.rawQuery(`
+      SELECT 
+        COUNT(CASE WHEN status = 'draft' THEN 1 END) as draft,
+        COUNT(CASE WHEN status IN ('confirmed', 'done') THEN 1 END) as confirmed,
+        COALESCE(SUM(CASE WHEN status IN ('confirmed', 'done') THEN total_amount ELSE 0 END), 0) as totalRevenue
+      FROM sales_orders
+    `)
 
-    const draft = allOrders.filter((o) => o.status === 'draft').length
-    const confirmedOrders = allOrders.filter((o) => o.status === 'confirmed' || o.status === 'done')
-    const confirmed = confirmedOrders.length
-    const totalRevenue = confirmedOrders.reduce((sum, o) => sum + Number(o.totalAmount || 0), 0)
+    const row = Array.isArray(result) ? result[0] : result.rows?.[0]
 
-    return { draft, confirmed, totalRevenue }
+    return {
+      draft: Number(row?.draft ?? 0),
+      confirmed: Number(row?.confirmed ?? 0),
+      totalRevenue: roundMoney(Number(row?.totalRevenue ?? 0)),
+    }
   }
 }
 
-export default new SalesService()
+export const salesService = new SalesService()
+export default salesService

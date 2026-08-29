@@ -4,6 +4,7 @@ import Contact from '../../contacts/models/contact.ts'
 import HrEmployee from '../../hr/models/hr_employee.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import { isProjectStatus } from '../constants.ts'
+import { generateSequence } from '../../../app/utils/sequence.ts'
 
 export default class ProjectController {
   /**
@@ -80,9 +81,7 @@ export default class ProjectController {
     const employees = await HrEmployee.query().where('status', 'active').orderBy('name', 'asc')
 
     // Otomatik Proje Kodu Üret
-    const lastProject = await Project.query().orderBy('id', 'desc').first()
-    const nextId = (lastProject ? lastProject.id : 0) + 1
-    const autoCode = `PRJ-${new Date().getFullYear()}-${String(nextId).padStart(3, '0')}`
+    const autoCode = await generateSequence(Project, { prefix: 'PRJ', year: true, padding: 3, column: 'code' })
 
     return view.render('project::form', {
       project: null,

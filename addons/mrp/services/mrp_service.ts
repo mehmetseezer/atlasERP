@@ -5,45 +5,21 @@ import StockMove from '../../stock/models/stock_move.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
+import { generateSequence } from '../../../app/utils/sequence.ts'
 
 export class MrpService {
   /**
    * 🔢 Üretim Emri Seri Numarası (MO-2026-0001)
    */
-  async generateMoReference(): Promise<string> {
-    const currentYear = new Date().getFullYear()
-    const lastMo = await ManufacturingOrder.query()
-      .whereILike('ref', `MO-${currentYear}-%`)
-      .orderBy('id', 'desc')
-      .first()
-
-    let nextNumber = 1
-    if (lastMo) {
-      const parts = lastMo.ref.split('-')
-      if (parts.length === 3) {
-        const lastNum = parseInt(parts[2], 10)
-        if (!isNaN(lastNum)) {
-          nextNumber = lastNum + 1
-        }
-      }
-    }
-
-    return `MO-${currentYear}-${String(nextNumber).padStart(4, '0')}`
+  async generateMoReference(year = new Date().getFullYear()): Promise<string> {
+    return generateSequence(ManufacturingOrder, { prefix: 'MO', year, padding: 4 })
   }
 
   /**
    * 🔢 Reçete Kodu Üretimi (BOM-001)
    */
   async generateBomReference(): Promise<string> {
-    const lastBom = await Bom.query().orderBy('id', 'desc').first()
-    let nextNumber = 1
-    if (lastBom && lastBom.code.startsWith('BOM-')) {
-      const lastNum = parseInt(lastBom.code.replace('BOM-', ''), 10)
-      if (!isNaN(lastNum)) {
-        nextNumber = lastNum + 1
-      }
-    }
-    return `BOM-${String(nextNumber).padStart(3, '0')}`
+    return generateSequence(Bom, { prefix: 'BOM', year: false, padding: 3, column: 'code' })
   }
 
   /**
