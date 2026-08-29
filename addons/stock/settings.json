@@ -1,10 +1,10 @@
 [
   {
-    "id": "stock_locations",
-    "name": "Depo ve Lokasyonlar",
-    "description": "Fiziksel depolar, raf düzenleri ve müşteri/tedarikçi lokasyonları",
-    "icon": "ti ti-building-warehouse",
-    "route": "/stock/locations",
+    "id": "stock_settings",
+    "name": "Stok & Depo Ayarları",
+    "description": "Depo kuralları, negatif stok izinleri ve lokasyon yönetimi",
+    "icon": "ti ti-box",
+    "route": "/stock/settings",
     "group": "Stok & Depo",
     "sequence": 20
   }

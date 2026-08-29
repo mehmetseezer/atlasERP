@@ -2,8 +2,13 @@ import router from '@adonisjs/core/services/router'
 
 const ProductController = () => import('./controllers/product_controller.ts')
 const ProductCategoryController = () => import('./controllers/product_category_controller.ts')
+const ProductSettingsController = () => import('./controllers/product_settings_controller.ts')
 
 export default function () {
+  // ── Product Settings ────────────────────────────────────────────────────────
+  router.get('/settings', [ProductSettingsController, 'index']).as('product.settings.index')
+  router.post('/settings', [ProductSettingsController, 'update']).as('product.settings.update')
+
   // ── Categories Configuration CRUD (MUST be before /:id) ───────────────────
   router.get('/categories', [ProductCategoryController, 'index']).as('product.categories.index')
   router.get('/categories/create', [ProductCategoryController, 'create']).as('product.categories.create')
@@ -20,3 +25,4 @@ export default function () {
   router.post('/:id', [ProductController, 'update']).as('product.update')
   router.post('/:id/delete', [ProductController, 'destroy']).as('product.destroy')
 }
+

@@ -1,0 +1,113 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Stok & Depo Ayarları',
+  subtitle: 'Depo kuralları, negatif stok kontrolü ve transfer onay mekanizmaları',
+  breadcrumbs: [
+    { label: 'Ayarlar', url: '/settings' },
+    { label: 'Stok', url: '/stock' },
+    { label: 'Konfigürasyon' }
+  ]
+})
+  @slot('actions')
+    @!component('atlas::components/button', {
+      text: 'Ayarlar Merkezine Dön',
+      href: '/settings',
+      variant: 'outline',
+      size: 'sm'
+    })
+    @!component('atlas::components/button', {
+      text: 'Ayarları Kaydet',
+      type: 'submit',
+      form: 'stock-settings-form',
+      variant: 'primary',
+      size: 'sm',
+      icon: 'ti ti-check'
+    })
+  @end
+@end
+
+<div class="max-w-3xl space-y-6 pb-12">
+  <form id="stock-settings-form" method="POST" action="/stock/settings" class="space-y-6">
+    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+
+    @component('atlas::components/card', {
+      title: 'Stok Kontrol & Hareket Parametreleri',
+      subtitle: 'Envanter hareketleri ve depo kurallarını yönetin'
+    })
+      <div class="space-y-4">
+        @component('atlas::components/form_group', {
+          label: 'Varsayılan Çıkış Deposu',
+          id: 'default_location'
+        })
+          <input
+            type="text"
+            id="default_location"
+            name="default_location"
+            class="px-3.5 py-2.5 bg-slate-100 border border-slate-300 rounded-xl text-sm font-medium text-slate-700 w-full max-w-sm"
+            value="{{ config?.defaultLocation || 'Ana Depo (WH/Stock)' }}"
+            readonly
+          />
+        @end
+
+        <div class="pt-2 border-t border-slate-100 space-y-3">
+          <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-slate-100/50 cursor-pointer transition-colors">
+            <input
+              type="checkbox"
+              id="allow_negative_stock"
+              name="allow_negative_stock"
+              class="w-4 h-4 mt-0.5 rounded text-slate-900 border-slate-300 focus:ring-slate-900"
+              {{ config?.allowNegativeStock ? 'checked' : '' }}
+            />
+            <div>
+              <span class="text-xs font-bold text-slate-900 block">Eksi (Negatif) Stoğa İzin Ver</span>
+              <span class="text-[11px] text-slate-500 block mt-0.5 leading-relaxed">Stok miktarı sıfır veya altında olsa dahi satış ve transfer çıkış hareketine izin verir.</span>
+            </div>
+          </label>
+
+          <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-slate-100/50 cursor-pointer transition-colors">
+            <input
+              type="checkbox"
+              id="auto_confirm_movements"
+              name="auto_confirm_movements"
+              class="w-4 h-4 mt-0.5 rounded text-slate-900 border-slate-300 focus:ring-slate-900"
+              checked
+            />
+            <div>
+              <span class="text-xs font-bold text-slate-900 block">Sipariş Kaynaklı Hareketleri Otomatik Tamamla</span>
+              <span class="text-[11px] text-slate-500 block mt-0.5 leading-relaxed">Satış veya üretimden gelen depo hareketleri otomatik olarak onaylanmış duruma geçer.</span>
+            </div>
+          </label>
+        </div>
+      </div>
+    @end
+
+    {{-- Lokasyonlar Hızlı Bağlantı Kartı --}}
+    @component('atlas::components/card', {
+      title: 'Depo & Lokasyon Yönetimi',
+      subtitle: 'Fiziksel depolar, raf düzenleri ve sanal transfer konumları'
+    })
+      <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200/80">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-700 flex items-center justify-center text-base">
+            <i class="ti ti-building-warehouse"></i>
+          </div>
+          <div>
+            <h4 class="text-xs font-bold text-slate-900">Depo ve Konum Yapılandırması</h4>
+            <p class="text-[11px] text-slate-500">Tüm iç depoları, müşteri ve tedarikçi lokasyonlarını listeleyin ve düzenleyin.</p>
+          </div>
+        </div>
+
+        <a
+          href="/stock/locations"
+          class="px-3.5 py-2 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-xs font-bold text-slate-800 transition-all flex items-center gap-1.5 shadow-2xs shrink-0"
+        >
+          <span>Lokasyonları Yönet</span>
+          <i class="ti ti-arrow-right text-xs"></i>
+        </a>
+      </div>
+    @end
+  </form>
+</div>
+
+@end

@@ -1,10 +1,10 @@
 [
   {
-    "id": "product_categories",
-    "name": "Ürün Kategorileri",
-    "description": "Katalog hiyerarşisi, ürün grupları ve sınıflandırma kuralları",
-    "icon": "ti ti-category",
-    "route": "/product/categories",
+    "id": "product_settings",
+    "name": "Ürün & Katalog Ayarları",
+    "description": "Barkod formatları, varsayılan birimler ve kategori hiyerarşisi",
+    "icon": "ti ti-tag",
+    "route": "/product/settings",
     "group": "Ürün Yönetimi",
     "sequence": 10
   }

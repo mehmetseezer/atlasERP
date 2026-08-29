@@ -2,8 +2,13 @@ import router from '@adonisjs/core/services/router'
 
 const StockController = () => import('./controllers/stock_controller.ts')
 const StockLocationController = () => import('./controllers/stock_location_controller.ts')
+const StockSettingsController = () => import('./controllers/stock_settings_controller.ts')
 
 export default function () {
+  // ── Stock Settings ──────────────────────────────────────────────────────────
+  router.get('/settings', [StockSettingsController, 'index']).as('stock.settings.index')
+  router.post('/settings', [StockSettingsController, 'update']).as('stock.settings.update')
+
   router.get('/', [StockController, 'index']).as('stock.index')
   router.get('/movements', [StockController, 'movements']).as('stock.movements')
   router.get('/movements/create', [StockController, 'createMovement']).as('stock.movements.create')
@@ -17,3 +22,4 @@ export default function () {
   router.post('/locations/:id', [StockLocationController, 'update']).as('stock.locations.update')
   router.post('/locations/:id/delete', [StockLocationController, 'destroy']).as('stock.locations.destroy')
 }
+
