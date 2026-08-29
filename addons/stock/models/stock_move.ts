@@ -2,6 +2,7 @@ import { BaseModel, column, belongsTo } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import { DateTime } from 'luxon'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
+import type { StockMoveStatus } from '../constants.ts'
 import StockLocation from './stock_location.ts'
 
 export default class StockMove extends BaseModel {
@@ -29,7 +30,7 @@ export default class StockMove extends BaseModel {
   declare quantity: number
 
   @column()
-  declare status: 'draft' | 'pending' | 'done' | 'cancelled'
+  declare status: StockMoveStatus
 
   @column.dateTime({ consume: (v) => safeDateTime(v) })
   declare scheduledDate: DateTime

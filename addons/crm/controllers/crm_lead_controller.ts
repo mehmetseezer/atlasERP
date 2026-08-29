@@ -3,6 +3,11 @@ import CrmLead from '../models/crm_lead.ts'
 import Contact from '../../contacts/models/contact.ts'
 import crmService from '../services/crm_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
+import {
+  isCrmStage,
+  CRM_STAGE_DEFINITIONS,
+  getCrmStageMeta,
+} from '../constants.ts'
 
 export default class CrmLeadController {
   /**
@@ -92,8 +97,10 @@ export default class CrmLeadController {
     const email = (request.input('email') || '').trim()
     const phone = (request.input('phone') || '').trim()
     const expectedRevenue = Number(request.input('expected_revenue')) || 0
-    const probability = Number(request.input('probability')) || 20
-    const stage = request.input('stage', 'new')
+    const rawStage = request.input('stage')
+    const stage = isCrmStage(rawStage) ? rawStage : 'new'
+    const stageMeta = getCrmStageMeta(stage)
+    const probability = Number(request.input('probability')) || stageMeta.defaultProbability
     const closingDate = request.input('closing_date') || null
     const priority = Number(request.input('priority')) || 1
     const notes = (request.input('notes') || '').trim()
@@ -112,8 +119,7 @@ export default class CrmLeadController {
     lead.expectedRevenue = expectedRevenue
     lead.probability = probability
     lead.closingDate = closingDate
-    const validStages: Array<'new' | 'qualified' | 'proposition' | 'won' | 'lost'> = ['new', 'qualified', 'proposition', 'won', 'lost']
-    lead.stage = validStages.includes(stage) ? stage : 'new'
+    lead.stage = stage
     lead.priority = priority
     lead.notes = notes || null
     await lead.save()
@@ -149,6 +155,7 @@ export default class CrmLeadController {
       lead,
       contacts: contacts.length ? contacts : await Contact.all(),
       auditLogs,
+      stages: CRM_STAGE_DEFINITIONS,
     })
   }
 
@@ -157,26 +164,29 @@ export default class CrmLeadController {
    */
   async updateStage({ params, request, response, session }: HttpContext) {
     const lead = await CrmLead.find(params.id)
-    const newStage = request.input('stage')
+    const rawStage = request.input('stage')
 
-    if (lead && newStage) {
+    if (lead && isCrmStage(rawStage)) {
       const oldStage = lead.stage
-      lead.stage = newStage
+      lead.stage = rawStage
 
-      if (newStage === 'won') lead.probability = 100
-      if (newStage === 'lost') lead.probability = 0
+      if (rawStage === 'won') lead.probability = 100
+      if (rawStage === 'lost') lead.probability = 0
 
       await lead.save()
+
+      const oldMeta = getCrmStageMeta(oldStage)
+      const newMeta = getCrmStageMeta(rawStage)
 
       await audit.log({
         module: 'crm',
         action: 'Aşama Güncellendi',
-        summary: `"${lead.name}" fırsatının aşaması "${oldStage}" ➔ "${newStage}" olarak değiştirildi.`,
+        summary: `"${lead.name}" fırsatının aşaması "${oldMeta.label}" ➔ "${newMeta.label}" olarak değiştirildi.`,
         entityType: 'crm_lead',
         entityId: lead.id,
       })
 
-      session.flash('success', 'Fırsat aşaması güncellendi.')
+      session.flash('success', `Aşama "${newMeta.label}" olarak güncellendi.`)
     }
 
     return response.redirect().back()

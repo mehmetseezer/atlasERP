@@ -2,6 +2,7 @@ import { DateTime } from 'luxon'
 import { BaseModel, column, belongsTo } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
+import type { LeaveType } from '../constants.ts'
 import HrEmployee from './hr_employee.ts'
 
 export default class HrLeave extends BaseModel {
@@ -12,7 +13,7 @@ export default class HrLeave extends BaseModel {
   declare employeeId: number
 
   @column({ columnName: 'leave_type' })
-  declare leaveType: 'annual' | 'sick' | 'unpaid' | 'other'
+  declare leaveType: LeaveType
 
   @column({ columnName: 'start_date' })
   declare startDate: string

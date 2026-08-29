@@ -6,6 +6,12 @@ import PurchaseOrder from '../../purchase/models/purchase_order.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import { roundMoney, calcVat } from '../../../app/utils/money.ts'
 import db from '@adonisjs/lucid/services/db'
+import {
+  type InvoiceType,
+  type PaymentMethod,
+  isPaymentMethod,
+  getInvoiceTypeMeta,
+} from '../constants.ts'
 
 export interface InvoicingKPIs {
   totalReceivables: number // Müşterilerden Toplam Alacak
@@ -18,8 +24,9 @@ export class InvoicingService {
   /**
    * 🔢 Otomatik Seri Numarası Üretimi (INV-2026-0001 veya BILL-2026-0001)
    */
-  async generateInvoiceReference(type: 'out_invoice' | 'in_invoice'): Promise<string> {
-    const prefix = type === 'out_invoice' ? 'INV' : 'BILL'
+  async generateInvoiceReference(type: InvoiceType): Promise<string> {
+    const meta = getInvoiceTypeMeta(type)
+    const prefix = meta.prefix
     const currentYear = new Date().getFullYear()
 
     const lastInvoice = await Invoice.query()
@@ -284,7 +291,7 @@ export class InvoicingService {
   async registerPayment(
     invoiceId: number,
     amount: number,
-    paymentMethod: string,
+    paymentMethod: PaymentMethod | string,
     reference?: string,
     notes?: string
   ): Promise<{ invoice: Invoice; payment: InvoicePayment }> {
@@ -311,7 +318,7 @@ export class InvoicingService {
       payment.invoiceId = invoice.id
       payment.amount = cleanAmount
       payment.paymentDate = today
-      payment.paymentMethod = paymentMethod
+      payment.paymentMethod = isPaymentMethod(paymentMethod) ? paymentMethod : 'bank_transfer'
       payment.reference = reference || null
       payment.notes = notes || null
       await payment.save()

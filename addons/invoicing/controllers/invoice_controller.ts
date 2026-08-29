@@ -7,6 +7,11 @@ import audit from '../../../app/core/audit/audit_service.ts'
 import db from '@adonisjs/lucid/services/db'
 import InvoiceLine from '../models/invoice_line.ts'
 import { roundMoney, calcVat } from '../../../app/utils/money.ts'
+import {
+  type InvoiceType,
+  isInvoiceType,
+  isPaymentMethod,
+} from '../constants.ts'
 
 export default class InvoiceController {
   /**
@@ -193,7 +198,8 @@ export default class InvoiceController {
    * 💾 Yeni Fatura Kaydet
    */
   async store({ request, response, session }: HttpContext) {
-    const type = request.input('type', 'out_invoice') as 'out_invoice' | 'in_invoice'
+    const rawType = request.input('type')
+    const type: InvoiceType = isInvoiceType(rawType) ? rawType : 'out_invoice'
     const contactId = Number(request.input('contact_id'))
     const invoiceDate = request.input('invoice_date') || new Date().toISOString().split('T')[0]
     const dueDate = request.input('due_date') || invoiceDate
@@ -380,7 +386,8 @@ export default class InvoiceController {
    */
   async pay({ params, request, response, session }: HttpContext) {
     const amount = Number(request.input('amount'))
-    const paymentMethod = request.input('payment_method', 'bank_transfer')
+    const rawPaymentMethod = request.input('payment_method')
+    const paymentMethod = isPaymentMethod(rawPaymentMethod) ? rawPaymentMethod : 'bank_transfer'
     const reference = request.input('reference')
     const notes = request.input('notes')
 

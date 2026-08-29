@@ -2,6 +2,7 @@ import { DateTime } from 'luxon'
 import { BaseModel, column, belongsTo } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
+import type { CrmStage } from '../constants.ts'
 import Contact from '../../contacts/models/contact.ts'
 import SalesOrder from '../../sales/models/sales_order.ts'
 
@@ -31,7 +32,7 @@ export default class CrmLead extends BaseModel {
   declare probability: number // %
 
   @column()
-  declare stage: 'new' | 'qualified' | 'proposition' | 'won' | 'lost'
+  declare stage: CrmStage
 
   @column({ columnName: 'closing_date' })
   declare closingDate: string | null

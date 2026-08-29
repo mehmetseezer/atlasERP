@@ -2,6 +2,7 @@ import { DateTime } from 'luxon'
 import { BaseModel, column, belongsTo, hasMany } from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
+import type { ManufacturingOrderStatus } from '../constants.ts'
 import Bom from './bom.ts'
 import ProductTemplate from '../../product/models/product_template.ts'
 import ManufacturingOrderLine from './manufacturing_order_line.ts'
@@ -28,7 +29,7 @@ export default class ManufacturingOrder extends BaseModel {
   declare orderDate: string
 
   @column()
-  declare status: 'draft' | 'confirmed' | 'done' | 'cancelled'
+  declare status: ManufacturingOrderStatus
 
   @column()
   declare notes: string | null

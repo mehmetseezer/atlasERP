@@ -3,6 +3,13 @@ import ProjectTask from '../models/project_task.ts'
 import Project from '../models/project.ts'
 import HrEmployee from '../../hr/models/hr_employee.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
+import {
+  type TaskStage,
+  isTaskStage,
+  TASK_STAGE_DEFINITIONS,
+  getTaskStageMeta,
+  PRIORITY_DEFINITIONS,
+} from '../constants.ts'
 
 export default class TaskController {
   /**
@@ -56,6 +63,8 @@ export default class TaskController {
       projectId,
       assigneeId,
       priority,
+      taskStages: TASK_STAGE_DEFINITIONS,
+      priorities: PRIORITY_DEFINITIONS,
     })
   }
 
@@ -75,17 +84,19 @@ export default class TaskController {
       'deadline',
     ])
 
+    const stage: TaskStage = isTaskStage(data.stage) ? data.stage : 'todo'
+
     const task = await ProjectTask.create({
       projectId: Number(data.project_id),
       title: data.title,
       description: data.description || null,
       assignedTo: data.assigned_to ? Number(data.assigned_to) : null,
-      stage: data.stage || 'todo',
+      stage,
       priority: data.priority ? Number(data.priority) : 2,
       estimatedHours: data.estimated_hours ? Number(data.estimated_hours) : 0,
       spentHours: data.spent_hours ? Number(data.spent_hours) : 0,
       deadline: data.deadline || null,
-      isCompleted: data.stage === 'done',
+      isCompleted: stage === 'done',
     })
 
     await audit.log({
@@ -110,35 +121,81 @@ export default class TaskController {
     }
 
     const nextStage = request.input('stage')
-    if (['todo', 'in_progress', 'review', 'done'].includes(nextStage)) {
+    if (isTaskStage(nextStage)) {
+      const oldStage = task.stage
       task.stage = nextStage
       task.isCompleted = nextStage === 'done'
       await task.save()
+
+      const oldMeta = getTaskStageMeta(oldStage)
+      const newMeta = getTaskStageMeta(nextStage)
 
       await audit.log({
         action: 'Aşama Değişti',
         module: 'project_task',
         entityId: task.id,
-        summary: `Görev Aşaması Değiştirildi: ${task.title} -> ${nextStage}`,
+        summary: `Görev Aşaması: "${task.title}" (${oldMeta.label} ➔ ${newMeta.label})`,
       })
 
-      const stageLabels: Record<string, string> = {
-        todo: 'Yapılacaklar',
-        in_progress: 'Devam Edenler',
-        review: 'İnceleme & Test',
-        done: 'Tamamlananlar',
-      }
-      session.flash('success', `"${task.title}" görevi ${stageLabels[nextStage] || nextStage} aşamasına taşındı.`)
+      session.flash('success', `Görev "${newMeta.label}" aşamasına taşındı.`)
     }
 
-    const returnUrl = request.input('return_url') || '/project/tasks'
+    return response.redirect().back()
+  }
+
+  /**
+   * Görevi Düzenle / Güncelle
+   */
+  async update({ params, request, response, session }: HttpContext) {
+    const task = await ProjectTask.find(params.id)
+    if (!task) {
+      session.flash('error', 'Görev bulunamadı.')
+      return response.redirect('/project/tasks')
+    }
+
+    const data = request.only([
+      'title',
+      'description',
+      'assigned_to',
+      'stage',
+      'priority',
+      'estimated_hours',
+      'spent_hours',
+      'deadline',
+    ])
+
+    task.title = data.title
+    task.description = data.description || null
+    task.assignedTo = data.assigned_to ? Number(data.assigned_to) : null
+    
+    if (isTaskStage(data.stage)) {
+      task.stage = data.stage
+      task.isCompleted = data.stage === 'done'
+    }
+
+    task.priority = data.priority ? Number(data.priority) : 2
+    task.estimatedHours = data.estimated_hours ? Number(data.estimated_hours) : 0
+    task.spentHours = data.spent_hours ? Number(data.spent_hours) : 0
+    task.deadline = data.deadline || null
+
+    await task.save()
+
+    await audit.log({
+      action: 'Güncellendi',
+      module: 'project_task',
+      entityId: task.id,
+      summary: `Görev Güncellendi: ${task.title}`,
+    })
+
+    session.flash('success', `"${task.title}" görevi güncellendi.`)
+    const returnUrl = request.input('return_url') || `/project/${task.projectId}`
     return response.redirect(returnUrl)
   }
 
   /**
-   * Görev Sil
+   * Görevi Sil
    */
-  async destroy({ params, request, response, session }: HttpContext) {
+  async destroy({ params, response, session }: HttpContext) {
     const task = await ProjectTask.find(params.id)
     if (task) {
       const title = task.title
@@ -153,9 +210,9 @@ export default class TaskController {
       })
 
       session.flash('success', `"${title}" görevi silindi.`)
-      const returnUrl = request.input('return_url') || `/project/${projectId}`
-      return response.redirect(returnUrl)
+      return response.redirect(`/project/${projectId}`)
     }
+
     return response.redirect('/project/tasks')
   }
 }

@@ -2,6 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import HrLeave from '../models/hr_leave.ts'
 import HrEmployee from '../models/hr_employee.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
+import { isLeaveType, LEAVE_TYPE_DEFINITIONS, getLeaveTypeMeta } from '../constants.ts'
 
 export default class HrLeaveController {
   /**
@@ -21,6 +22,7 @@ export default class HrLeaveController {
     return view.render('hr::leaves', {
       leaves,
       statusFilter,
+      leaveTypes: LEAVE_TYPE_DEFINITIONS,
     })
   }
 
@@ -29,7 +31,10 @@ export default class HrLeaveController {
    */
   async create({ view }: HttpContext) {
     const employees = await HrEmployee.query().where('status', '!=', 'inactive').orderBy('name', 'asc')
-    return view.render('hr::leave_form', { employees })
+    return view.render('hr::leave_form', {
+      employees,
+      leaveTypes: LEAVE_TYPE_DEFINITIONS,
+    })
   }
 
   /**
@@ -37,7 +42,7 @@ export default class HrLeaveController {
    */
   async store({ request, response, session }: HttpContext) {
     const employeeId = Number(request.input('employee_id'))
-    const leaveType = request.input('leave_type', 'annual')
+    const rawLeaveType = request.input('leave_type')
     const startDate = request.input('start_date')
     const endDate = request.input('end_date') || startDate
     const days = Number(request.input('days')) || 1
@@ -49,12 +54,12 @@ export default class HrLeaveController {
     }
 
     const employee = await HrEmployee.find(employeeId)
-
-    const validLeaveTypes: Array<'annual' | 'sick' | 'unpaid' | 'other'> = ['annual', 'sick', 'unpaid', 'other']
+    const validLeaveType = isLeaveType(rawLeaveType) ? rawLeaveType : 'annual'
+    const leaveMeta = getLeaveTypeMeta(validLeaveType)
 
     const leave = new HrLeave()
     leave.employeeId = employeeId
-    leave.leaveType = validLeaveTypes.includes(leaveType) ? leaveType : 'annual'
+    leave.leaveType = validLeaveType
     leave.startDate = startDate
     leave.endDate = endDate
     leave.days = days
@@ -70,7 +75,7 @@ export default class HrLeaveController {
     await audit.log({
       module: 'hr',
       action: 'İzin Talebi Onaylandı',
-      summary: `"${employee?.name}" için ${days} günlük ${leaveType === 'annual' ? 'yıllık izin' : 'izin'} kaydı oluşturuldu.`,
+      summary: `"${employee?.name}" için ${days} günlük ${leaveMeta.label} kaydı oluşturuldu.`,
       entityType: 'hr_leave',
       entityId: leave.id,
     })

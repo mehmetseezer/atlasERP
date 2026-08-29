@@ -2,6 +2,7 @@ import { DateTime } from 'luxon'
 import { BaseModel, column, belongsTo } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
+import type { PaymentMethod } from '../constants.ts'
 import Invoice from './invoice.ts'
 
 export default class InvoicePayment extends BaseModel {
@@ -18,7 +19,7 @@ export default class InvoicePayment extends BaseModel {
   declare paymentDate: string
 
   @column({ columnName: 'payment_method' })
-  declare paymentMethod: string // bank_transfer | cash | credit_card
+  declare paymentMethod: PaymentMethod
 
   @column()
   declare reference: string | null

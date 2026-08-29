@@ -2,6 +2,7 @@ import { DateTime } from 'luxon'
 import { BaseModel, column, belongsTo, hasMany } from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
+import type { ProjectStatus } from '../constants.ts'
 import Contact from '../../contacts/models/contact.ts'
 import HrEmployee from '../../hr/models/hr_employee.ts'
 import ProjectTask from './project_task.ts'
@@ -26,7 +27,7 @@ export default class Project extends BaseModel {
   declare managerId: number | null
 
   @column()
-  declare status: 'planned' | 'in_progress' | 'on_hold' | 'completed' | 'cancelled'
+  declare status: ProjectStatus
 
   @column()
   declare priority: number // 1: Low, 2: Normal, 3: High, 4: Urgent

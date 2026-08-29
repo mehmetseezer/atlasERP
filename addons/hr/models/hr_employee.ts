@@ -2,6 +2,7 @@ import { DateTime } from 'luxon'
 import { BaseModel, column, belongsTo, hasMany } from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
+import type { EmploymentType, EmployeeStatus } from '../constants.ts'
 import HrDepartment from './hr_department.ts'
 import HrLeave from './hr_leave.ts'
 
@@ -28,10 +29,10 @@ export default class HrEmployee extends BaseModel {
   declare workLocation: string | null
 
   @column({ columnName: 'employment_type' })
-  declare employmentType: 'full_time' | 'part_time' | 'contractor'
+  declare employmentType: EmploymentType
 
   @column()
-  declare status: 'active' | 'on_leave' | 'inactive'
+  declare status: EmployeeStatus
 
   @column({ columnName: 'hire_date' })
   declare hireDate: string | null

@@ -1,6 +1,7 @@
 import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
+import type { ContactType } from '../constants.ts'
 
 export default class Contact extends BaseModel {
   static table = 'contacts'
@@ -15,7 +16,7 @@ export default class Contact extends BaseModel {
   declare company: string | null
 
   @column()
-  declare type: 'individual' | 'company'
+  declare type: ContactType
 
   @column()
   declare email: string | null

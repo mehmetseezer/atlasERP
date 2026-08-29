@@ -2,6 +2,7 @@ import { BaseModel, column, belongsTo, hasMany } from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import { DateTime } from 'luxon'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
+import type { SalesOrderStatus } from '../constants.ts'
 import Contact from '../../contacts/models/contact.ts'
 import SalesOrderLine from './sales_order_line.ts'
 
@@ -21,7 +22,7 @@ export default class SalesOrder extends BaseModel {
   declare orderDate: string
 
   @column()
-  declare status: 'draft' | 'sent' | 'confirmed' | 'done' | 'cancelled'
+  declare status: SalesOrderStatus
 
   @column()
   declare totalAmount: number

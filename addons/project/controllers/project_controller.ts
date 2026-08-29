@@ -3,6 +3,7 @@ import Project from '../models/project.ts'
 import Contact from '../../contacts/models/contact.ts'
 import HrEmployee from '../../hr/models/hr_employee.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
+import { isProjectStatus } from '../constants.ts'
 
 export default class ProjectController {
   /**
@@ -118,7 +119,7 @@ export default class ProjectController {
       code: data.code,
       contactId: data.contact_id ? Number(data.contact_id) : null,
       managerId: data.manager_id ? Number(data.manager_id) : null,
-      status: data.status || 'in_progress',
+      status: isProjectStatus(data.status) ? data.status : 'planned',
       priority: data.priority ? Number(data.priority) : 2,
       budget: data.budget ? Number(data.budget) : 0,
       startDate: data.start_date || null,
@@ -231,7 +232,9 @@ export default class ProjectController {
     project.code = data.code
     project.contactId = data.contact_id ? Number(data.contact_id) : null
     project.managerId = data.manager_id ? Number(data.manager_id) : null
-    project.status = data.status || 'in_progress'
+    if (isProjectStatus(data.status)) {
+      project.status = data.status
+    }
     project.priority = data.priority ? Number(data.priority) : 2
     project.budget = data.budget ? Number(data.budget) : 0
     project.startDate = data.start_date || null

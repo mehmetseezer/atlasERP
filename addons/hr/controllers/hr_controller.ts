@@ -3,6 +3,12 @@ import HrEmployee from '../models/hr_employee.ts'
 import HrDepartment from '../models/hr_department.ts'
 import hrService from '../services/hr_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
+import {
+  isEmploymentType,
+  isEmployeeStatus,
+  EMPLOYMENT_TYPE_DEFINITIONS,
+  EMPLOYEE_STATUS_DEFINITIONS,
+} from '../constants.ts'
 
 export default class HrController {
   /**
@@ -65,8 +71,6 @@ export default class HrController {
     const email = (request.input('email') || '').trim()
     const phone = (request.input('phone') || '').trim()
     const workLocation = (request.input('work_location') || 'Merkez Ofis').trim()
-    const employmentType = request.input('employment_type', 'full_time')
-    const status = request.input('status', 'active')
     const hireDate = request.input('hire_date') || new Date().toISOString().split('T')[0]
 
     if (!name || !jobTitle) {
@@ -74,8 +78,8 @@ export default class HrController {
       return response.redirect().back()
     }
 
-    const validEmpTypes: Array<'full_time' | 'part_time' | 'contract' | 'intern'> = ['full_time', 'part_time', 'contract', 'intern']
-    const validStatuses: Array<'active' | 'on_leave' | 'terminated'> = ['active', 'on_leave', 'terminated']
+    const rawEmpType = request.input('employment_type')
+    const rawStatus = request.input('status')
 
     const employee = new HrEmployee()
     employee.name = name
@@ -84,8 +88,8 @@ export default class HrController {
     employee.email = email || null
     employee.phone = phone || null
     employee.workLocation = workLocation
-    employee.employmentType = validEmpTypes.includes(employmentType) ? employmentType : 'full_time'
-    employee.status = validStatuses.includes(status) ? status : 'active'
+    employee.employmentType = isEmploymentType(rawEmpType) ? rawEmpType : 'full_time'
+    employee.status = isEmployeeStatus(rawStatus) ? rawStatus : 'active'
     employee.hireDate = hireDate
     await employee.save()
 
@@ -120,6 +124,8 @@ export default class HrController {
       employee,
       departments,
       auditLogs,
+      employmentTypes: EMPLOYMENT_TYPE_DEFINITIONS,
+      employeeStatuses: EMPLOYEE_STATUS_DEFINITIONS,
     })
   }
 
@@ -133,9 +139,6 @@ export default class HrController {
       return response.redirect('/hr')
     }
 
-    const validEmpTypes: Array<'full_time' | 'part_time' | 'contract' | 'intern'> = ['full_time', 'part_time', 'contract', 'intern']
-    const validStatuses: Array<'active' | 'on_leave' | 'terminated'> = ['active', 'on_leave', 'terminated']
-
     employee.name = (request.input('name') || employee.name).trim()
     employee.jobTitle = (request.input('job_title') || employee.jobTitle).trim()
     employee.departmentId = Number(request.input('department_id')) || null
@@ -144,12 +147,12 @@ export default class HrController {
     employee.workLocation = (request.input('work_location') || employee.workLocation || 'Merkez Ofis').trim()
     
     const inputEmpType = request.input('employment_type')
-    if (validEmpTypes.includes(inputEmpType)) {
+    if (isEmploymentType(inputEmpType)) {
       employee.employmentType = inputEmpType
     }
 
     const inputStatus = request.input('status')
-    if (validStatuses.includes(inputStatus)) {
+    if (isEmployeeStatus(inputStatus)) {
       employee.status = inputStatus
     }
 

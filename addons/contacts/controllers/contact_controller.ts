@@ -1,6 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import Contact from '../models/contact.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
+import { isContactType } from '../constants.ts'
 
 export default class ContactController {
   /**
@@ -105,7 +106,7 @@ export default class ContactController {
     const contact = await Contact.create({
       name: data.name.trim(),
       company: data.company ? data.company.trim() : null,
-      type: data.type === 'company' ? 'company' : 'individual',
+      type: isContactType(data.type) ? data.type : 'individual',
       email: data.email ? data.email.trim() : null,
       phone: data.phone ? data.phone.trim() : null,
       city: data.city ? data.city.trim() : null,
@@ -203,7 +204,7 @@ export default class ContactController {
     contact.merge({
       name: data.name.trim(),
       company: data.company ? data.company.trim() : null,
-      type: data.type === 'company' ? 'company' : 'individual',
+      type: isContactType(data.type) ? data.type : 'individual',
       email: data.email ? data.email.trim() : null,
       phone: data.phone ? data.phone.trim() : null,
       city: data.city ? data.city.trim() : null,

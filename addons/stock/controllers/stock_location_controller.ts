@@ -2,8 +2,12 @@ import type { HttpContext } from '@adonisjs/core/http'
 import StockLocation from '../models/stock_location.ts'
 import StockMove from '../models/stock_move.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
-
-export type StockLocationType = 'internal' | 'supplier' | 'customer' | 'transit'
+import {
+  type StockLocationType,
+  STOCK_LOCATION_TYPE_DEFINITIONS,
+  isStockLocationType,
+  getStockLocationTypeMeta,
+} from '../constants.ts'
 
 export default class StockLocationController {
   /**
@@ -22,29 +26,34 @@ export default class StockLocationController {
 
     const rawLocations = await query
 
-    const typeLabels: Record<StockLocationType | string, string> = {
-      internal: 'Dahili Depo',
-      customer: 'Müşteri Lokasyonu',
-      supplier: 'Tedarikçi Lokasyonu',
-      transit: 'Kayıp / Sayım / Transfer Lokasyonu',
-    }
+    const locations = rawLocations.map((loc) => {
+      const meta = getStockLocationTypeMeta(loc.type)
+      return {
+        id: loc.id,
+        name: loc.name,
+        code: loc.code,
+        type: loc.type,
+        typeLabel: meta.label,
+        badgeColor: meta.badgeColor,
+        icon: meta.icon,
+      }
+    })
 
-    const locations = rawLocations.map((loc) => ({
-      id: loc.id,
-      name: loc.name,
-      code: loc.code,
-      type: loc.type,
-      typeLabel: typeLabels[loc.type] || loc.type,
-    }))
-
-    return view.render('stock::locations_list', { locations, searchQuery: q })
+    return view.render('stock::locations_list', {
+      locations,
+      searchQuery: q,
+      locationTypes: STOCK_LOCATION_TYPE_DEFINITIONS,
+    })
   }
 
   /**
    * Yeni lokasyon oluşturma formu
    */
   async create({ view }: HttpContext) {
-    return view.render('stock::locations_form', { location: null })
+    return view.render('stock::locations_form', {
+      location: null,
+      locationTypes: STOCK_LOCATION_TYPE_DEFINITIONS,
+    })
   }
 
   /**
@@ -53,10 +62,8 @@ export default class StockLocationController {
   async store({ request, response, session }: HttpContext) {
     const name = (request.input('name') || '').trim()
     const code = (request.input('code') || '').trim().toUpperCase()
-    const rawType = request.input('type', 'internal')
-    const type: StockLocationType = ['internal', 'supplier', 'customer', 'transit'].includes(rawType)
-      ? (rawType as StockLocationType)
-      : 'internal'
+    const rawType = request.input('type')
+    const type: StockLocationType = isStockLocationType(rawType) ? rawType : 'internal'
 
     if (!name || !code) {
       session.flash('error', 'Depo adı ve kodu zorunludur.')
@@ -94,7 +101,10 @@ export default class StockLocationController {
       return response.redirect('/stock/locations')
     }
 
-    return view.render('stock::locations_form', { location })
+    return view.render('stock::locations_form', {
+      location,
+      locationTypes: STOCK_LOCATION_TYPE_DEFINITIONS,
+    })
   }
 
   /**
@@ -110,10 +120,8 @@ export default class StockLocationController {
 
     const name = (request.input('name') || '').trim()
     const code = (request.input('code') || '').trim().toUpperCase()
-    const rawType = request.input('type', 'internal')
-    const type: StockLocationType = ['internal', 'supplier', 'customer', 'transit'].includes(rawType)
-      ? (rawType as StockLocationType)
-      : location.type
+    const rawType = request.input('type')
+    const type: StockLocationType = isStockLocationType(rawType) ? rawType : location.type
 
     if (!name || !code) {
       session.flash('error', 'Depo adı ve kodu boş bırakılamaz.')

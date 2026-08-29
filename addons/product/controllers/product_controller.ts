@@ -4,6 +4,12 @@ import ProductTemplate from '../models/product_template.ts'
 import ProductCategory from '../models/product_category.ts'
 import stockService from '../../stock/services/stock_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
+import {
+  type ProductType,
+  type ProductStatus,
+  isProductType,
+  isProductStatus,
+} from '../constants.ts'
 
 export default class ProductController {
   /**
@@ -112,8 +118,8 @@ export default class ProductController {
 
     const canBeSold = request.input('can_be_sold') === 'on' || request.input('can_be_sold') === '1' || request.input('can_be_sold') === true
     const canBePurchased = request.input('can_be_purchased') === 'on' || request.input('can_be_purchased') === '1' || request.input('can_be_purchased') === true
-    const type: 'storable' | 'service' = data.type === 'service' ? 'service' : 'storable'
-    const status: 'active' | 'archived' = data.status === 'archived' ? 'archived' : 'active'
+    const type: ProductType = isProductType(data.type) ? data.type : 'storable'
+    const status: ProductStatus = isProductStatus(data.status) ? data.status : 'active'
 
     const product = await ProductTemplate.create({
       name,
@@ -225,8 +231,8 @@ export default class ProductController {
 
     const canBeSold = request.input('can_be_sold') === 'on' || request.input('can_be_sold') === '1' || request.input('can_be_sold') === true
     const canBePurchased = request.input('can_be_purchased') === 'on' || request.input('can_be_purchased') === '1' || request.input('can_be_purchased') === true
-    const type: 'storable' | 'service' = data.type === 'service' ? 'service' : 'storable'
-    const status: 'active' | 'archived' = data.status === 'archived' ? 'archived' : 'active'
+    const type: ProductType = isProductType(data.type) ? data.type : 'storable'
+    const status: ProductStatus = isProductStatus(data.status) ? data.status : 'active'
 
     const oldPrice = product.price
     const newPrice = Number(data.price) || 0

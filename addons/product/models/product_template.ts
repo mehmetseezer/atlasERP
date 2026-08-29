@@ -2,6 +2,7 @@ import { BaseModel, column, belongsTo } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import { DateTime } from 'luxon'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
+import type { ProductType, ProductStatus } from '../constants.ts'
 import ProductCategory from './product_category.ts'
 
 export default class ProductTemplate extends BaseModel {
@@ -29,7 +30,7 @@ export default class ProductTemplate extends BaseModel {
   declare categoryId: number | null
 
   @column()
-  declare status: 'draft' | 'active' | 'archived'
+  declare status: ProductStatus
 
   @column()
   declare barcode: string | null
@@ -41,7 +42,7 @@ export default class ProductTemplate extends BaseModel {
   declare canBePurchased: boolean
 
   @column()
-  declare type: 'storable' | 'service'
+  declare type: ProductType
 
   @belongsTo(() => ProductCategory, { foreignKey: 'categoryId' })
   declare category: BelongsTo<typeof ProductCategory>

@@ -1,6 +1,7 @@
 import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
+import type { StockLocationType } from '../constants.ts'
 
 export default class StockLocation extends BaseModel {
   static table = 'stock_locations'
@@ -15,7 +16,7 @@ export default class StockLocation extends BaseModel {
   declare code: string
 
   @column()
-  declare type: 'internal' | 'supplier' | 'customer' | 'transit'
+  declare type: StockLocationType
 
   @column()
   declare parentId: number | null

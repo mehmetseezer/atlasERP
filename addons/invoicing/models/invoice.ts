@@ -2,6 +2,7 @@ import { DateTime } from 'luxon'
 import { BaseModel, column, belongsTo, hasMany } from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
+import type { InvoiceType, InvoiceStatus, PaymentState } from '../constants.ts'
 import Contact from '../../contacts/models/contact.ts'
 import InvoiceLine from './invoice_line.ts'
 import InvoicePayment from './invoice_payment.ts'
@@ -14,7 +15,7 @@ export default class Invoice extends BaseModel {
   declare ref: string // INV-2026-0001 or BILL-2026-0001
 
   @column()
-  declare type: 'out_invoice' | 'in_invoice'
+  declare type: InvoiceType
 
   @column({ columnName: 'contact_id' })
   declare contactId: number
@@ -26,10 +27,10 @@ export default class Invoice extends BaseModel {
   declare dueDate: string | null
 
   @column()
-  declare status: 'draft' | 'posted' | 'cancelled'
+  declare status: InvoiceStatus
 
   @column({ columnName: 'payment_state' })
-  declare paymentState: 'not_paid' | 'partial' | 'paid'
+  declare paymentState: PaymentState
 
   @column({ columnName: 'source_document' })
   declare sourceDocument: string | null
