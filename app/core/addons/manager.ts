@@ -265,9 +265,10 @@ export class AddonManager {
         message: `${descriptor.manifest.name} modülü başarıyla aktif edildi.${appliedMigrations.length > 0 ? ` (${appliedMigrations.length} migrasyon uygulandı)` : ''}`,
         migrations: appliedMigrations,
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error(`[atlas:${slug}] Aktifleştirme hatası:`, error)
-      return { success: false, message: `Modül aktifleştirilirken hata oluştu: ${error.message}`, migrations: [] }
+      const errorMsg = error instanceof Error ? error.message : String(error)
+      return { success: false, message: `Modül aktifleştirilirken hata oluştu: ${errorMsg}`, migrations: [] }
     }
   }
 
@@ -319,9 +320,10 @@ export class AddonManager {
         success: true,
         message: `${descriptor.manifest.name} modülü başarıyla pasife alındı.`,
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error(`[atlas:${slug}] Pasifleştirme hatası:`, error)
-      return { success: false, message: `Modül pasife alınırken hata oluştu: ${error.message}` }
+      const errorMsg = error instanceof Error ? error.message : String(error)
+      return { success: false, message: `Modül pasife alınırken hata oluştu: ${errorMsg}` }
     }
   }
 

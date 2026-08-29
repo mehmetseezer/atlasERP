@@ -219,8 +219,9 @@ export default class ManufacturingOrderController {
       const order = await mrpService.produce(Number(params.id))
       session.flash('success', `"${order.ref}" üretimi başarıyla tamamlandı! Hammaddeler düşüldü, mamul stoğu artırıldı.`)
       return response.redirect(`/mrp/orders/${order.id}`)
-    } catch (error: any) {
-      session.flash('error', error.message)
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Üretim tamamlanırken hata oluştu.'
+      session.flash('error', msg)
       return response.redirect().back()
     }
   }

@@ -1,7 +1,6 @@
 import ManufacturingOrder from '../models/manufacturing_order.ts'
 import Bom from '../models/bom.ts'
 import stockService from '../../stock/services/stock_service.ts'
-import StockLocation from '../../stock/models/stock_location.ts'
 import StockMove from '../../stock/models/stock_move.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import db from '@adonisjs/lucid/services/db'
@@ -48,24 +47,22 @@ export class MrpService {
   }
 
   /**
-   * 📊 Üretim Paneli İstatistikleri
+   * 📊 Üretim Paneli İstatistikleri (Optimize SQL)
    */
   async calculateStats() {
-    const [mos, boms] = await Promise.all([
-      ManufacturingOrder.all(),
-      Bom.all(),
+    const [moStats, bomStats] = await Promise.all([
+      db.rawQuery(`SELECT COUNT(*) as total, COUNT(CASE WHEN status IN ('confirmed', 'draft') THEN 1 END) as active, COUNT(CASE WHEN status = 'done' THEN 1 END) as done FROM manufacturing_orders`),
+      db.rawQuery(`SELECT COUNT(*) as total FROM boms`),
     ])
 
-    const totalMo = mos.length
-    const activeMo = mos.filter((m) => m.status === 'confirmed' || m.status === 'draft').length
-    const doneMo = mos.filter((m) => m.status === 'done').length
-    const totalBom = boms.length
+    const moRow = Array.isArray(moStats) ? moStats[0] : moStats.rows?.[0]
+    const bomRow = Array.isArray(bomStats) ? bomStats[0] : bomStats.rows?.[0]
 
     return {
-      totalMo,
-      activeMo,
-      doneMo,
-      totalBom,
+      totalMo: Number(moRow?.total ?? 0),
+      activeMo: Number(moRow?.active ?? 0),
+      doneMo: Number(moRow?.done ?? 0),
+      totalBom: Number(bomRow?.total ?? 0),
     }
   }
 
@@ -91,20 +88,11 @@ export class MrpService {
       throw new Error('İptal edilmiş üretim emri üretilemez.')
     }
 
-    // 1. Depoları belirle
-    let mainWarehouse = await StockLocation.findBy('type', 'internal')
-    if (!mainWarehouse) {
-      mainWarehouse = await StockLocation.first()
-    }
-    if (!mainWarehouse) {
-      throw new Error('Sistemde en az bir dahili stok lokasyonu bulunmalıdır.')
-    }
-
-    let customerLocation = await StockLocation.findBy('type', 'customer')
-    let supplierLocation = await StockLocation.findBy('type', 'supplier')
-
-    const outLocationId = customerLocation ? customerLocation.id : 2
-    const inLocationId = supplierLocation ? supplierLocation.id : 3
+    // 1. Dinamik Depoları belirle
+    const sysLocs = await stockService.getSystemLocations()
+    const mainWarehouse = sysLocs.internal
+    const outLocationId = sysLocs.customer.id
+    const inLocationId = sysLocs.supplier.id
 
     // 2. Hammadde stok kontrolü
     const stockMap = await stockService.getStockOnHandMap()

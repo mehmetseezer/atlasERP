@@ -43,36 +43,26 @@ export class InvoicingService {
   }
 
   /**
-   * 📊 Finansal Gösterge Paneli İstatistikleri
+   * 📊 Finansal Gösterge Paneli İstatistikleri (Optimize SQL Agregasyonu)
    */
   async calculateStats(): Promise<InvoicingKPIs> {
-    const [invoices, payments] = await Promise.all([
-      Invoice.query().where('status', '!=', 'cancelled'),
-      InvoicePayment.all(),
+    const [receivablesResult, payablesResult, openCountResult, paidResult] = await Promise.all([
+      db.rawQuery(`SELECT COALESCE(SUM(amount_residual), 0) AS total FROM invoices WHERE type = 'out_invoice' AND status != 'cancelled' AND payment_state != 'paid'`),
+      db.rawQuery(`SELECT COALESCE(SUM(amount_residual), 0) AS total FROM invoices WHERE type = 'in_invoice' AND status != 'cancelled' AND payment_state != 'paid'`),
+      db.rawQuery(`SELECT COUNT(*) AS total FROM invoices WHERE status != 'cancelled' AND payment_state != 'paid'`),
+      db.rawQuery(`SELECT COALESCE(SUM(amount), 0) AS total FROM invoice_payments`),
     ])
 
-    let totalReceivables = 0
-    let totalPayables = 0
-    let openInvoicesCount = 0
-
-    for (const inv of invoices) {
-      if (inv.paymentState !== 'paid') {
-        openInvoicesCount++
-        if (inv.type === 'out_invoice') {
-          totalReceivables += Number(inv.amountResidual) || 0
-        } else {
-          totalPayables += Number(inv.amountResidual) || 0
-        }
-      }
-    }
-
-    const totalPaid = payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0)
+    const recRow = Array.isArray(receivablesResult) ? receivablesResult[0] : receivablesResult.rows?.[0]
+    const payRow = Array.isArray(payablesResult) ? payablesResult[0] : payablesResult.rows?.[0]
+    const countRow = Array.isArray(openCountResult) ? openCountResult[0] : openCountResult.rows?.[0]
+    const paidRow = Array.isArray(paidResult) ? paidResult[0] : paidResult.rows?.[0]
 
     return {
-      totalReceivables,
-      totalPayables,
-      totalPaid,
-      openInvoicesCount,
+      totalReceivables: Number(recRow?.total ?? 0),
+      totalPayables: Number(payRow?.total ?? 0),
+      openInvoicesCount: Number(countRow?.total ?? 0),
+      totalPaid: Number(paidRow?.total ?? 0),
     }
   }
 
@@ -109,7 +99,16 @@ export class InvoicingService {
       let taxAmount = 0
 
       // Kalemleri hesapla
-      const linesData: any[] = []
+      interface InvoiceLineData {
+        productId: number
+        productName: string
+        qty: number
+        unitPrice: number
+        taxRate: number
+        taxAmount: number
+        subtotal: number
+      }
+      const linesData: InvoiceLineData[] = []
       for (const line of order.lines) {
         const lineUntaxed = roundMoney(Number(line.subtotal) || (line.qty * line.unitPrice))
         const { vat: lineTax, total: lineSubtotal } = calcVat(lineUntaxed, 20)
@@ -205,7 +204,16 @@ export class InvoicingService {
       let untaxedAmount = 0
       let taxAmount = 0
 
-      const linesData: any[] = []
+      interface PurchaseInvoiceLineData {
+        productId: number
+        productName: string
+        qty: number
+        unitPrice: number
+        taxRate: number
+        taxAmount: number
+        subtotal: number
+      }
+      const linesData: PurchaseInvoiceLineData[] = []
       for (const line of pOrder.lines) {
         const lineUntaxed = roundMoney(Number(line.subtotal) || (line.qty * line.unitPrice))
         const { vat: lineTax, total: lineSubtotal } = calcVat(lineUntaxed, 20)

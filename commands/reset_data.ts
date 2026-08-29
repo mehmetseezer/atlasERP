@@ -82,8 +82,9 @@ export default class ResetData extends BaseCommand {
 
       this.logger.success('🎉 Operasyonel veritabanı sıfırlama işlemi başarıyla tamamlandı!')
       this.logger.info('💡 Artık tarayıcınızdan yepyeni ve temiz sipariş/stok/fatura süreçlerini başlatabilirsiniz.')
-    } catch (error: any) {
-      this.logger.error(`Sıfırlama sırasında hata oluştu: ${error.message}`)
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : String(error)
+      this.logger.error(`Sıfırlama sırasında hata oluştu: ${msg}`)
     }
   }
 }

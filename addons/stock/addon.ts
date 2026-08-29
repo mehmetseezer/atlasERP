@@ -5,7 +5,7 @@ import '../../app/events.ts'
 import type { AddonContext } from '../../app/core/addons/types.ts'
 import type { SalesOrderConfirmedPayload, PurchaseOrderConfirmedPayload } from '../../app/events.ts'
 import StockMove from './models/stock_move.ts'
-import StockLocation from './models/stock_location.ts'
+import stockService from './services/stock_service.ts'
 
 export default {
   register({ addon }: AddonContext) {
@@ -28,18 +28,7 @@ export default {
     }
 
     try {
-      await StockLocation.firstOrCreate(
-        { id: 1 },
-        { id: 1, name: 'Ana Depo (Merkez)', code: 'WH-MAIN', type: 'internal' }
-      )
-      await StockLocation.firstOrCreate(
-        { id: 2 },
-        { id: 2, name: 'Müşteri Teslimat Lokasyonu', code: 'CUSTOMER-OUT', type: 'customer' }
-      )
-      await StockLocation.firstOrCreate(
-        { id: 3 },
-        { id: 3, name: 'Tedarikçi Giriş Lokasyonu', code: 'SUPPLIER-IN', type: 'supplier' }
-      )
+      await stockService.getSystemLocations()
       console.log(`[atlas:${addon.manifest.slug}] ✓ Varsayılan depo lokasyonları hazır.`)
     } catch (e) {
       console.warn(`[atlas:${addon.manifest.slug}] Lokasyon kurulumu sırasında uyarı:`, e)
@@ -57,14 +46,7 @@ export default {
       // ⚡ 1. Satış Siparişi Onayı: Depodan ÇIKIŞ (WH/OUT)
       emitter.on('sales:order_confirmed', async (data: SalesOrderConfirmedPayload) => {
         try {
-          await StockLocation.firstOrCreate(
-            { id: 1 },
-            { id: 1, name: 'Ana Depo (Merkez)', code: 'WH-MAIN', type: 'internal' }
-          )
-          await StockLocation.firstOrCreate(
-            { id: 2 },
-            { id: 2, name: 'Müşteri Teslimat Lokasyonu', code: 'CUSTOMER-OUT', type: 'customer' }
-          )
+          const sysLocs = await stockService.getSystemLocations()
 
           if (data && data.lines && Array.isArray(data.lines)) {
             await db.transaction(async (trx) => {
@@ -74,8 +56,8 @@ export default {
                 move.reference = `WH/OUT/${data.ref}`
                 move.productId = line.productId
                 move.productName = line.productName
-                move.sourceLocationId = 1
-                move.destinationLocationId = 2
+                move.sourceLocationId = sysLocs.internal.id
+                move.destinationLocationId = sysLocs.customer.id
                 move.quantity = line.qty
                 move.status = 'done'
                 move.scheduledDate = DateTime.now()
@@ -94,14 +76,7 @@ export default {
       // ⚡ 2. Satın Alma Siparişi Onayı: Depoya GİRİŞ / Mal Kabul (WH/IN) 📈
       emitter.on('purchase:order_confirmed', async (data: PurchaseOrderConfirmedPayload) => {
         try {
-          await StockLocation.firstOrCreate(
-            { id: 1 },
-            { id: 1, name: 'Ana Depo (Merkez)', code: 'WH-MAIN', type: 'internal' }
-          )
-          await StockLocation.firstOrCreate(
-            { id: 3 },
-            { id: 3, name: 'Tedarikçi Giriş Lokasyonu', code: 'SUPPLIER-IN', type: 'supplier' }
-          )
+          const sysLocs = await stockService.getSystemLocations()
 
           if (data && data.lines && Array.isArray(data.lines)) {
             await db.transaction(async (trx) => {
@@ -111,8 +86,8 @@ export default {
                 move.reference = `WH/IN/${data.ref}`
                 move.productId = line.productId
                 move.productName = line.productName
-                move.sourceLocationId = 3 // Tedarikçi
-                move.destinationLocationId = 1 // Ana Depo
+                move.sourceLocationId = sysLocs.supplier.id
+                move.destinationLocationId = sysLocs.internal.id
                 move.quantity = line.qty
                 move.status = 'done'
                 move.scheduledDate = DateTime.now()

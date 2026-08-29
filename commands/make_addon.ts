@@ -185,7 +185,7 @@ export default class ${className}Controller {
    */
   async index({ view, request }: HttpContext) {
     const searchQuery = request.input('q', '').trim()
-    const items: any[] = []
+    const items: unknown[] = []
 
     return view.render('${slug}::list', { items, searchQuery })
   }

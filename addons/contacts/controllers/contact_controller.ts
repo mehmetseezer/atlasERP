@@ -237,29 +237,55 @@ export default class ContactController {
   }
 
   /**
-   * Delete contact + Otomatik Audit Log
+   * Delete contact + İlişkisel Veri Bütünlüğü Kalkanı + Otomatik Audit Log
    */
   async destroy({ params, response, session }: HttpContext) {
     const contact = await Contact.find(params.id)
 
-    if (contact) {
-      const name = contact.name
-      await contact.delete()
-
-      // 📜 Çekirdek Loglama
-      await audit.log({
-        module: 'contacts',
-        action: 'Cari Silindi',
-        summary: `"${name}" cari kartı rehberden silindi.`,
-        entityType: 'contact',
-        entityId: Number(params.id),
-      })
-
-      session.flash('success', `${name} rehberden silindi.`)
-    } else {
+    if (!contact) {
       session.flash('error', 'Silinecek kişi bulunamadı.')
+      return response.redirect('/contacts')
     }
 
+    const { default: db } = await import('@adonisjs/lucid/services/db')
+
+    // 🛡️ Bütünlük Kalkanı: Bu cariye bağlı fatura, sipariş, CRM veya proje kaydı var mı?
+    const [invoicesCount, soCount, poCount, crmCount, projectCount] = await Promise.all([
+      db.from('invoices').where('contact_id', contact.id).count('* as total'),
+      db.from('sales_orders').where('contact_id', contact.id).count('* as total'),
+      db.from('purchase_orders').where('supplier_id', contact.id).count('* as total'),
+      db.from('crm_leads').where('contact_id', contact.id).count('* as total'),
+      db.from('projects').where('contact_id', contact.id).count('* as total'),
+    ])
+
+    const totalRelations =
+      Number(invoicesCount[0]?.total ?? 0) +
+      Number(soCount[0]?.total ?? 0) +
+      Number(poCount[0]?.total ?? 0) +
+      Number(crmCount[0]?.total ?? 0) +
+      Number(projectCount[0]?.total ?? 0)
+
+    if (totalRelations > 0) {
+      session.flash(
+        'error',
+        `"${contact.name}" carisine ait fatura, sipariş, fırsat veya proje kayıtları bulunduğu için bu kart silinemez.`
+      )
+      return response.redirect('/contacts')
+    }
+
+    const name = contact.name
+    await contact.delete()
+
+    // 📜 Çekirdek Loglama
+    await audit.log({
+      module: 'contacts',
+      action: 'Cari Silindi',
+      summary: `"${name}" cari kartı rehberden silindi.`,
+      entityType: 'contact',
+      entityId: Number(params.id),
+    })
+
+    session.flash('success', `${name} rehberden silindi.`)
     return response.redirect('/contacts')
   }
 

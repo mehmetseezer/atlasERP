@@ -1,6 +1,9 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import StockLocation from '../models/stock_location.ts'
+import StockMove from '../models/stock_move.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
+
+export type StockLocationType = 'internal' | 'supplier' | 'customer' | 'transit'
 
 export default class StockLocationController {
   /**
@@ -19,11 +22,11 @@ export default class StockLocationController {
 
     const rawLocations = await query
 
-    const typeLabels: Record<string, string> = {
+    const typeLabels: Record<StockLocationType | string, string> = {
       internal: 'Dahili Depo',
       customer: 'Müşteri Lokasyonu',
       supplier: 'Tedarikçi Lokasyonu',
-      inventory: 'Kayıp / Sayım Lokasyonu',
+      transit: 'Kayıp / Sayım / Transfer Lokasyonu',
     }
 
     const locations = rawLocations.map((loc) => ({
@@ -50,7 +53,10 @@ export default class StockLocationController {
   async store({ request, response, session }: HttpContext) {
     const name = (request.input('name') || '').trim()
     const code = (request.input('code') || '').trim().toUpperCase()
-    const type = request.input('type', 'internal')
+    const rawType = request.input('type', 'internal')
+    const type: StockLocationType = ['internal', 'supplier', 'customer', 'transit'].includes(rawType)
+      ? (rawType as StockLocationType)
+      : 'internal'
 
     if (!name || !code) {
       session.flash('error', 'Depo adı ve kodu zorunludur.')
@@ -60,7 +66,7 @@ export default class StockLocationController {
     const location = await StockLocation.create({
       name,
       code,
-      type: type as any,
+      type,
     })
 
     // 📜 Çekirdek Loglama
@@ -104,7 +110,10 @@ export default class StockLocationController {
 
     const name = (request.input('name') || '').trim()
     const code = (request.input('code') || '').trim().toUpperCase()
-    const type = request.input('type', 'internal')
+    const rawType = request.input('type', 'internal')
+    const type: StockLocationType = ['internal', 'supplier', 'customer', 'transit'].includes(rawType)
+      ? (rawType as StockLocationType)
+      : location.type
 
     if (!name || !code) {
       session.flash('error', 'Depo adı ve kodu boş bırakılamaz.')
@@ -113,7 +122,7 @@ export default class StockLocationController {
 
     location.name = name
     location.code = code
-    location.type = type as any
+    location.type = type
     await location.save()
 
     // 📜 Çekirdek Loglama
@@ -131,7 +140,7 @@ export default class StockLocationController {
   }
 
   /**
-   * Lokasyon sil + Otomatik Audit Log
+   * Lokasyon sil + Veri Bütünlüğü Kalkanı + Otomatik Audit Log
    */
   async destroy({ params, response, session }: HttpContext) {
     const location = await StockLocation.find(params.id)
@@ -141,8 +150,20 @@ export default class StockLocationController {
       return response.redirect('/stock/locations')
     }
 
-    if (location.id === 1) {
-      session.flash('error', 'Varsayılan Ana Depo (Merkez) silinemez.')
+    if (location.code === 'WH-MAIN' || location.code === 'CUSTOMER-OUT' || location.code === 'SUPPLIER-IN') {
+      session.flash('error', 'Sistem çekirdek depo lokasyonları silinemez.')
+      return response.redirect('/stock/locations')
+    }
+
+    // 🛡️ Bütünlük Kalkanı: Bu lokasyona bağlı stok hareketi var mı?
+    const movesCount = await StockMove.query()
+      .where('source_location_id', location.id)
+      .orWhere('destination_location_id', location.id)
+      .count('* as total')
+
+    const hasMoves = Number(movesCount[0]?.$extras?.total || 0) > 0
+    if (hasMoves) {
+      session.flash('error', `"${location.name}" lokasyonuna ait kayıtlı stok hareketleri bulunduğu için silinemez.`)
       return response.redirect('/stock/locations')
     }
 

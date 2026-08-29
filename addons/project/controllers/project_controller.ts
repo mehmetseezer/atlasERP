@@ -25,9 +25,9 @@ export default class ProjectController {
 
     if (searchQuery) {
       query = query.where((q) => {
-        q.whereLike('name', `%${searchQuery}%`)
-          .orWhereLike('code', `%${searchQuery}%`)
-          .orWhereLike('description', `%${searchQuery}%`)
+        q.whereILike('name', `%${searchQuery}%`)
+          .orWhereILike('code', `%${searchQuery}%`)
+          .orWhereILike('description', `%${searchQuery}%`)
       })
     }
 
@@ -253,21 +253,44 @@ export default class ProjectController {
   }
 
   /**
-   * Proje Sil
+   * Proje Sil + İlişkisel Veri Bütünlüğü Kalkanı + Otomatik Audit Log
    */
   async destroy({ params, response, session }: HttpContext) {
     const project = await Project.find(params.id)
-    if (project) {
-      const name = project.name
-      await project.delete()
-      await audit.log({
-        action: 'Silindi',
-        module: 'project',
-        entityId: Number(params.id),
-        summary: `Proje Silindi: ${name}`,
-      })
-      session.flash('success', `${name} projesi silindi.`)
+    if (!project) {
+      session.flash('error', 'Silinecek proje bulunamadı.')
+      return response.redirect('/project')
     }
+
+    const { default: db } = await import('@adonisjs/lucid/services/db')
+
+    // 🛡️ Bütünlük Kalkanı: Bu projeye bağlı görev veya zaman kaydı var mı?
+    const [tasksCount, timesheetsCount] = await Promise.all([
+      db.from('project_tasks').where('project_id', project.id).count('* as total'),
+      db.from('project_timesheets').where('project_id', project.id).count('* as total'),
+    ])
+
+    const totalRelations =
+      Number(tasksCount[0]?.total ?? 0) +
+      Number(timesheetsCount[0]?.total ?? 0)
+
+    if (totalRelations > 0) {
+      session.flash(
+        'error',
+        `"${project.name}" projesine ait kayıtlı görev veya zaman çizelgesi (efor) kayıtları bulunduğu için bu proje silinemez.`
+      )
+      return response.redirect('/project')
+    }
+
+    const name = project.name
+    await project.delete()
+    await audit.log({
+      action: 'Silindi',
+      module: 'project',
+      entityId: Number(params.id),
+      summary: `Proje Silindi: ${name}`,
+    })
+    session.flash('success', `${name} projesi silindi.`)
     return response.redirect('/project')
   }
 }

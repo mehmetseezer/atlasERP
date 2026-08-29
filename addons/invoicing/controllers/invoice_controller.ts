@@ -6,6 +6,7 @@ import invoicingService from '../services/invoicing_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import db from '@adonisjs/lucid/services/db'
 import InvoiceLine from '../models/invoice_line.ts'
+import { roundMoney, calcVat } from '../../../app/utils/money.ts'
 
 export default class InvoiceController {
   /**
@@ -204,24 +205,38 @@ export default class InvoiceController {
       return response.redirect().back()
     }
 
-    const validLines: any[] = []
+    interface ValidInvoiceLine {
+      productId: number
+      productName: string
+      qty: number
+      unitPrice: number
+      taxRate: number
+      taxAmount: number
+      subtotal: number
+    }
+
+    const validLines: ValidInvoiceLine[] = []
     let untaxedTotal = 0
     let taxTotal = 0
 
-    if (Array.isArray(linesInput)) {
+    if (Array.isArray(linesInput) && linesInput.length > 0) {
+      const productIds = linesInput.map((l) => Number(l.product_id)).filter((id) => id > 0)
+      const products = productIds.length > 0 ? await ProductTemplate.query().whereIn('id', productIds) : []
+      const productMap = new Map(products.map((p) => [p.id, p]))
+
       for (const line of linesInput) {
         const productId = Number(line.product_id)
         const qty = Number(line.qty) || 1
-        const unitPrice = Number(line.unit_price) || 0
+        const unitPrice = roundMoney(Number(line.unit_price) || 0)
         const taxRate = Number(line.tax_rate) || 20
 
         if (productId > 0 && qty > 0) {
-          const product = await ProductTemplate.find(productId)
-          const lineUntaxed = qty * unitPrice
-          const lineTax = lineUntaxed * (taxRate / 100)
+          const product = productMap.get(productId)
+          const lineUntaxed = roundMoney(qty * unitPrice)
+          const { vat: lineTax, total: lineSubtotal } = calcVat(lineUntaxed, taxRate)
 
-          untaxedTotal += lineUntaxed
-          taxTotal += lineTax
+          untaxedTotal = roundMoney(untaxedTotal + lineUntaxed)
+          taxTotal = roundMoney(taxTotal + lineTax)
 
           validLines.push({
             productId,
@@ -230,7 +245,7 @@ export default class InvoiceController {
             unitPrice,
             taxRate,
             taxAmount: lineTax,
-            subtotal: lineUntaxed + lineTax,
+            subtotal: lineSubtotal,
           })
         }
       }
@@ -242,7 +257,7 @@ export default class InvoiceController {
     }
 
     const ref = await invoicingService.generateInvoiceReference(type)
-    const totalAmount = untaxedTotal + taxTotal
+    const totalAmount = roundMoney(untaxedTotal + taxTotal)
 
     let createdInvoiceId = 0
     await db.transaction(async (trx) => {
@@ -380,8 +395,9 @@ export default class InvoiceController {
 
       session.flash('success', `₺${amount.toLocaleString('tr-TR')} tutarında ödeme/tahsilat başarıyla işlendi.`)
       return response.redirect(`/invoicing/${invoice.id}`)
-    } catch (error: any) {
-      session.flash('error', error.message)
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Ödeme işlenirken bir hata oluştu.'
+      session.flash('error', msg)
       return response.redirect().back()
     }
   }
@@ -419,8 +435,9 @@ export default class InvoiceController {
       const invoice = await invoicingService.createFromSalesOrder(Number(params.id))
       session.flash('success', `"${invoice.ref}" müşteri faturası başarıyla oluşturuldu!`)
       return response.redirect(`/invoicing/${invoice.id}`)
-    } catch (error: any) {
-      session.flash('error', error.message)
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Fatura oluşturulurken hata oluştu.'
+      session.flash('error', msg)
       return response.redirect().back()
     }
   }
@@ -433,8 +450,9 @@ export default class InvoiceController {
       const invoice = await invoicingService.createFromPurchaseOrder(Number(params.id))
       session.flash('success', `"${invoice.ref}" tedarikçi faturası başarıyla işlendi!`)
       return response.redirect(`/invoicing/${invoice.id}`)
-    } catch (error: any) {
-      session.flash('error', error.message)
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Tedarikçi faturası işlenirken hata oluştu.'
+      session.flash('error', msg)
       return response.redirect().back()
     }
   }

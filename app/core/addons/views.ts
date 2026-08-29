@@ -53,7 +53,7 @@ export class AddonViewManager {
    * Share global data with all Edge templates.
    * Used to inject menu tree, addon list, etc.
    */
-  shareGlobal(key: string, value: any): void {
+  shareGlobal(key: string, value: unknown): void {
     edge.global(key, value)
   }
 }

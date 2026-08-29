@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import db from '@adonisjs/lucid/services/db'
 import ProductTemplate from '../models/product_template.ts'
 import ProductCategory from '../models/product_category.ts'
 import stockService from '../../stock/services/stock_service.ts'
@@ -111,7 +112,8 @@ export default class ProductController {
 
     const canBeSold = request.input('can_be_sold') === 'on' || request.input('can_be_sold') === '1' || request.input('can_be_sold') === true
     const canBePurchased = request.input('can_be_purchased') === 'on' || request.input('can_be_purchased') === '1' || request.input('can_be_purchased') === true
-    const type = data.type === 'service' ? 'service' : 'storable'
+    const type: 'storable' | 'service' = data.type === 'service' ? 'service' : 'storable'
+    const status: 'active' | 'archived' = data.status === 'archived' ? 'archived' : 'active'
 
     const product = await ProductTemplate.create({
       name,
@@ -121,7 +123,7 @@ export default class ProductController {
       internalRef: data.internal_ref ? data.internal_ref.trim() : null,
       barcode: data.barcode ? data.barcode.trim() : null,
       description: data.description ? data.description.trim() : null,
-      status: (data.status as any) || 'active',
+      status,
       canBeSold,
       canBePurchased,
       type,
@@ -130,12 +132,13 @@ export default class ProductController {
     // Başlangıç stoğu sadece stoklanabilir ürünler için geçerlidir
     const initialQty = Number(data.initial_stock)
     if (type === 'storable' && initialQty > 0) {
+      const sysLocs = await stockService.getSystemLocations()
       await stockService.recordMove({
         reference: `INIT-${product.id}`,
         productId: product.id,
         productName: product.name,
-        sourceLocationId: 2,
-        destinationLocationId: 1,
+        sourceLocationId: sysLocs.supplier.id,
+        destinationLocationId: sysLocs.internal.id,
         quantity: initialQty,
         status: 'done',
       })
@@ -222,7 +225,8 @@ export default class ProductController {
 
     const canBeSold = request.input('can_be_sold') === 'on' || request.input('can_be_sold') === '1' || request.input('can_be_sold') === true
     const canBePurchased = request.input('can_be_purchased') === 'on' || request.input('can_be_purchased') === '1' || request.input('can_be_purchased') === true
-    const type = data.type === 'service' ? 'service' : 'storable'
+    const type: 'storable' | 'service' = data.type === 'service' ? 'service' : 'storable'
+    const status: 'active' | 'archived' = data.status === 'archived' ? 'archived' : 'active'
 
     const oldPrice = product.price
     const newPrice = Number(data.price) || 0
@@ -235,7 +239,7 @@ export default class ProductController {
       internalRef: data.internal_ref ? data.internal_ref.trim() : null,
       barcode: data.barcode ? data.barcode.trim() : null,
       description: data.description ? data.description.trim() : null,
-      status: (data.status as any) || 'active',
+      status,
       canBeSold,
       canBePurchased,
       type,
@@ -258,29 +262,51 @@ export default class ProductController {
   }
 
   /**
-   * 🗑️ Ürün Sil + Otomatik Audit Log
+   * 🗑️ Ürün Sil + İlişkisel Veri Bütünlüğü Kalkanı + Otomatik Audit Log
    */
   async destroy({ params, response, session }: HttpContext) {
     const product = await ProductTemplate.find(params.id)
 
-    if (product) {
-      const name = product.name
-      await product.delete()
-
-      // 📜 Çekirdek Loglama
-      await audit.log({
-        module: 'product',
-        action: 'Ürün Silindi',
-        summary: `"${name}" ürünü katalogdan silindi.`,
-        entityType: 'product',
-        entityId: Number(params.id),
-      })
-
-      session.flash('success', `"${name}" katalogdan silindi.`)
-    } else {
+    if (!product) {
       session.flash('error', 'Silinecek ürün bulunamadı.')
+      return response.redirect('/product')
     }
 
+    // 🛡️ Bütünlük Kalkanı: Bu ürüne bağlı stok hareketi, fatura, sipariş veya üretim emri var mı?
+    const [stockMovesCount, invoiceLinesCount, soLinesCount, poLinesCount] = await Promise.all([
+      db.from('stock_moves').where('product_id', product.id).count('* as total'),
+      db.from('invoice_lines').where('product_id', product.id).count('* as total'),
+      db.from('sales_order_lines').where('product_id', product.id).count('* as total'),
+      db.from('purchase_order_lines').where('product_id', product.id).count('* as total'),
+    ])
+
+    const totalRelations =
+      Number(stockMovesCount[0]?.total ?? 0) +
+      Number(invoiceLinesCount[0]?.total ?? 0) +
+      Number(soLinesCount[0]?.total ?? 0) +
+      Number(poLinesCount[0]?.total ?? 0)
+
+    if (totalRelations > 0) {
+      session.flash(
+        'error',
+        `"${product.name}" ürününe ait geçmiş stok hareketi, sipariş veya fatura kayıtları bulunduğu için silinemez. Bunun yerine ürünü "Arşivlendi" durumuna alabilirsiniz.`
+      )
+      return response.redirect('/product')
+    }
+
+    const name = product.name
+    await product.delete()
+
+    // 📜 Çekirdek Loglama
+    await audit.log({
+      module: 'product',
+      action: 'Ürün Silindi',
+      summary: `"${name}" ürünü katalogdan silindi.`,
+      entityType: 'product',
+      entityId: Number(params.id),
+    })
+
+    session.flash('success', `"${name}" katalogdan silindi.`)
     return response.redirect('/product')
   }
 }

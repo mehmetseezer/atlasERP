@@ -35,6 +35,50 @@ router
   .use(middleware.auth())
 
 /**
+ * 🏥 System Health & Readiness Probe (Docker / Kubernetes / Monitoring)
+ */
+router.get('/health', async ({ response }) => {
+  const startTime = Date.now()
+  let dbStatus = 'healthy'
+  let dbLatencyMs = 0
+
+  try {
+    const { default: db } = await import('@adonisjs/lucid/services/db')
+    const t0 = Date.now()
+    await db.rawQuery('SELECT 1')
+    dbLatencyMs = Date.now() - t0
+  } catch (error) {
+    dbStatus = 'unhealthy'
+  }
+
+  const memory = process.memoryUsage()
+  const activeCount = addonManager.getAllDescriptors().filter((d) => d.manifest.active).length
+  const totalCount = addonManager.getAllDescriptors().length
+
+  const isHealthy = dbStatus === 'healthy'
+
+  return response.status(isHealthy ? 200 : 503).json({
+    status: isHealthy ? 'healthy' : 'degraded',
+    timestamp: new Date().toISOString(),
+    uptimeSeconds: Math.floor(process.uptime()),
+    latencyMs: Date.now() - startTime,
+    database: {
+      status: dbStatus,
+      latencyMs: dbLatencyMs,
+    },
+    addons: {
+      active: activeCount,
+      total: totalCount,
+    },
+    system: {
+      nodeVersion: process.version,
+      heapUsedMb: Math.round((memory.heapUsed / 1024 / 1024) * 100) / 100,
+      heapTotalMb: Math.round((memory.heapTotal / 1024 / 1024) * 100) / 100,
+    },
+  })
+})
+
+/**
  * Addon routes — loaded from all active modules
  */
 import '../app/core/addons/bindings.ts'
@@ -44,4 +88,3 @@ const { default: app } = await import('@adonisjs/core/services/app')
 const addonManager = (await app.container.make('addon.manager')) as AddonManager
 await addonManager.registerRoutes()
 
-// Atlas ERP 11 Active Modules Loaded (including Project & Task Management)

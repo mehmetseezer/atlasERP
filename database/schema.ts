@@ -486,7 +486,7 @@ export class ProjectSchema extends BaseModel {
   @column()
   declare status: string
   @column()
-  declare tags: any | null
+  declare tags: string[] | string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }

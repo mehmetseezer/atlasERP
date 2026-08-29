@@ -11,7 +11,7 @@
  *   - `addon:shutdown`    — fired before an addon's shutdown() hook
  */
 
-type EventHandler = (...args: any[]) => void | Promise<void>
+type EventHandler = (...args: unknown[]) => void | Promise<void>
 
 export class EventBus {
   private readonly listeners = new Map<string, EventHandler[]>()
@@ -43,7 +43,7 @@ export class EventBus {
   }
 
   /** Emit an event, calling all registered handlers sequentially. */
-  async emit(event: string, ...args: any[]): Promise<void> {
+  async emit(event: string, ...args: unknown[]): Promise<void> {
     const handlers = this.listeners.get(event) ?? []
     for (const handler of handlers) {
       await handler(...args)

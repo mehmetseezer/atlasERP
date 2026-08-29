@@ -25,7 +25,7 @@ export default class StockController {
       lowStock: valuation.lowStockCount,
     }
 
-    const mapMove = (move: any) => ({
+    const mapMove = (move: StockMove) => ({
       id: move.id,
       ref: move.reference,
       product: move.productName,
@@ -248,10 +248,13 @@ export default class StockController {
     const now = new Date()
     const ref = `WH/ADJ/${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${Math.floor(1000 + Math.random() * 9000)}`
 
-    // diff > 0 (Fazlalık) -> Dış kaynaktan (3) Ana depoya (1) giriş
-    // diff < 0 (Eksiklik / Fire) -> Ana depodan (1) Dış çıkışa (2) çıkış
-    const sourceLocationId = diff > 0 ? 3 : 1
-    const destinationLocationId = diff > 0 ? 1 : 2
+    // Dinamik sistem lokasyonlarını çöz
+    const sysLocs = await stockService.getSystemLocations()
+
+    // diff > 0 (Fazlalık) -> Düzeltme lokasyonundan Ana depoya giriş
+    // diff < 0 (Eksiklik / Fire) -> Ana depodan Düzeltme lokasyonuna çıkış
+    const sourceLocationId = diff > 0 ? sysLocs.adjustment.id : sysLocs.internal.id
+    const destinationLocationId = diff > 0 ? sysLocs.internal.id : sysLocs.adjustment.id
     const moveQty = Math.abs(diff)
 
     const move = await stockService.recordMove({

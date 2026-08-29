@@ -74,6 +74,9 @@ export default class HrController {
       return response.redirect().back()
     }
 
+    const validEmpTypes: Array<'full_time' | 'part_time' | 'contract' | 'intern'> = ['full_time', 'part_time', 'contract', 'intern']
+    const validStatuses: Array<'active' | 'on_leave' | 'terminated'> = ['active', 'on_leave', 'terminated']
+
     const employee = new HrEmployee()
     employee.name = name
     employee.jobTitle = jobTitle
@@ -81,8 +84,8 @@ export default class HrController {
     employee.email = email || null
     employee.phone = phone || null
     employee.workLocation = workLocation
-    employee.employmentType = employmentType as any
-    employee.status = status as any
+    employee.employmentType = validEmpTypes.includes(employmentType) ? employmentType : 'full_time'
+    employee.status = validStatuses.includes(status) ? status : 'active'
     employee.hireDate = hireDate
     await employee.save()
 
@@ -130,14 +133,26 @@ export default class HrController {
       return response.redirect('/hr')
     }
 
+    const validEmpTypes: Array<'full_time' | 'part_time' | 'contract' | 'intern'> = ['full_time', 'part_time', 'contract', 'intern']
+    const validStatuses: Array<'active' | 'on_leave' | 'terminated'> = ['active', 'on_leave', 'terminated']
+
     employee.name = (request.input('name') || employee.name).trim()
     employee.jobTitle = (request.input('job_title') || employee.jobTitle).trim()
     employee.departmentId = Number(request.input('department_id')) || null
     employee.email = (request.input('email') || '').trim() || null
     employee.phone = (request.input('phone') || '').trim() || null
     employee.workLocation = (request.input('work_location') || employee.workLocation || 'Merkez Ofis').trim()
-    employee.employmentType = request.input('employment_type', employee.employmentType)
-    employee.status = request.input('status', employee.status)
+    
+    const inputEmpType = request.input('employment_type')
+    if (validEmpTypes.includes(inputEmpType)) {
+      employee.employmentType = inputEmpType
+    }
+
+    const inputStatus = request.input('status')
+    if (validStatuses.includes(inputStatus)) {
+      employee.status = inputStatus
+    }
+
     employee.hireDate = request.input('hire_date', employee.hireDate)
     await employee.save()
 
@@ -154,23 +169,48 @@ export default class HrController {
   }
 
   /**
-   * 🗑️ Çalışan Sil
+   * 🗑️ Çalışan Sil + İlişkisel Veri Bütünlüğü Kalkanı + Otomatik Audit Log
    */
   async destroy({ params, response, session }: HttpContext) {
     const employee = await HrEmployee.find(params.id)
-    if (employee) {
-      const name = employee.name
-      await employee.delete()
-
-      await audit.log({
-        module: 'hr',
-        action: 'Çalışan Silindi',
-        summary: `"${name}" personeli sistemden silindi.`,
-        entityType: 'hr_employee',
-      })
-
-      session.flash('success', `"${name}" personeli silindi.`)
+    if (!employee) {
+      session.flash('error', 'Silinecek çalışan bulunamadı.')
+      return response.redirect('/hr')
     }
+
+    const { default: db } = await import('@adonisjs/lucid/services/db')
+
+    // 🛡️ Bütünlük Kalkanı: Bu çalışana ait izin veya zaman çizelgesi kaydı var mı?
+    const [leavesCount, timesheetsCount, projectsCount] = await Promise.all([
+      db.from('hr_leaves').where('employee_id', employee.id).count('* as total'),
+      db.from('project_timesheets').where('employee_id', employee.id).count('* as total'),
+      db.from('projects').where('manager_id', employee.id).count('* as total'),
+    ])
+
+    const totalRelations =
+      Number(leavesCount[0]?.total ?? 0) +
+      Number(timesheetsCount[0]?.total ?? 0) +
+      Number(projectsCount[0]?.total ?? 0)
+
+    if (totalRelations > 0) {
+      session.flash(
+        'error',
+        `"${employee.name}" çalışanına ait izin, zaman çizelgesi veya yönettiği proje kayıtları bulunduğu için bu kart silinemez.`
+      )
+      return response.redirect('/hr')
+    }
+
+    const name = employee.name
+    await employee.delete()
+
+    await audit.log({
+      module: 'hr',
+      action: 'Çalışan Silindi',
+      summary: `"${name}" personeli sistemden silindi.`,
+      entityType: 'hr_employee',
+    })
+
+    session.flash('success', `"${name}" personeli silindi.`)
     return response.redirect('/hr')
   }
 }

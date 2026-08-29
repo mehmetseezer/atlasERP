@@ -50,9 +50,11 @@ export default class HrLeaveController {
 
     const employee = await HrEmployee.find(employeeId)
 
+    const validLeaveTypes: Array<'annual' | 'sick' | 'unpaid' | 'other'> = ['annual', 'sick', 'unpaid', 'other']
+
     const leave = new HrLeave()
     leave.employeeId = employeeId
-    leave.leaveType = leaveType as any
+    leave.leaveType = validLeaveTypes.includes(leaveType) ? leaveType : 'annual'
     leave.startDate = startDate
     leave.endDate = endDate
     leave.days = days

@@ -48,7 +48,7 @@ export default class PurchaseController {
       date: order.orderDate,
       total: Number(order.totalAmount) || 0,
       status: order.status,
-      itemCount: order.lines.reduce((sum: number, l: any) => sum + l.qty, 0),
+      itemCount: order.lines.reduce((sum: number, l) => sum + l.qty, 0),
     }))
 
     return view.render('purchase::list', {
@@ -185,13 +185,26 @@ export default class PurchaseController {
       return response.redirect('/purchase')
     }
 
-    let linkedInvoice: any = null
+    interface LinkedInvoiceRecord {
+      id: number
+      ref: string
+      payment_state: string
+    }
+
+    let linkedInvoice: LinkedInvoiceRecord | null = null
     try {
-      linkedInvoice = await db
+      const rawInv = await db
         .from('invoices')
         .where('source_document', order.ref)
         .where('status', '!=', 'cancelled')
         .first()
+      if (rawInv) {
+        linkedInvoice = {
+          id: rawInv.id,
+          ref: rawInv.ref,
+          payment_state: rawInv.payment_state,
+        }
+      }
     } catch {
       // Invoicing tablosu henüz yoksa veya hata verirse
     }
@@ -206,7 +219,7 @@ export default class PurchaseController {
       status: order.status,
       total: Number(order.totalAmount) || 0,
       notes: order.notes,
-      lines: order.lines.map((line: any) => ({
+      lines: order.lines.map((line) => ({
         id: line.id,
         productId: line.productId,
         product: line.productName,
@@ -248,7 +261,7 @@ export default class PurchaseController {
     await emitter.emit('purchase:order_confirmed', {
       orderId: order.id,
       ref: order.ref,
-      lines: order.lines.map((l: any) => ({
+      lines: order.lines.map((l) => ({
         productId: l.productId,
         productName: l.productName,
         qty: l.qty,
@@ -346,7 +359,7 @@ export default class PurchaseController {
       status: order.status,
       total: Number(order.totalAmount) || 0,
       notes: order.notes,
-      lines: order.lines.map((line: any) => ({
+      lines: order.lines.map((line) => ({
         id: line.id,
         productName: line.productName,
         qty: line.qty,

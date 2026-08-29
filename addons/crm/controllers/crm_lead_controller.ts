@@ -111,8 +111,9 @@ export default class CrmLeadController {
     lead.phone = phone || null
     lead.expectedRevenue = expectedRevenue
     lead.probability = probability
-    lead.stage = stage as any
     lead.closingDate = closingDate
+    const validStages: Array<'new' | 'qualified' | 'proposition' | 'won' | 'lost'> = ['new', 'qualified', 'proposition', 'won', 'lost']
+    lead.stage = validStages.includes(stage) ? stage : 'new'
     lead.priority = priority
     lead.notes = notes || null
     await lead.save()
@@ -189,8 +190,9 @@ export default class CrmLeadController {
       const salesOrder = await crmService.convertToSalesOrder(Number(params.id))
       session.flash('success', `Fırsat başarıyla "${salesOrder.ref}" satış siparişine dönüştürüldü!`)
       return response.redirect(`/sales/${salesOrder.id}`)
-    } catch (error: any) {
-      session.flash('error', error.message)
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Fırsat dönüştürülürken hata oluştu.'
+      session.flash('error', msg)
       return response.redirect().back()
     }
   }
