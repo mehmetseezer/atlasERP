@@ -262,4 +262,149 @@ export default class ContactController {
 
     return response.redirect('/contacts')
   }
+
+  /**
+   * 📄 Cari Hesap Ekstresi (Partner Ledger & Finansal Hesap Dökümü)
+   */
+  async statement({ params, view, response, session }: HttpContext) {
+    const contact = await Contact.find(params.id)
+    if (!contact) {
+      session.flash('error', 'Cari hesap bulunamadı.')
+      return response.redirect('/contacts')
+    }
+
+    const { ledgerItems, totalDebit, totalCredit, balance, openInvoicesCount } = await this.getLedgerData(contact.id)
+
+    return view.render('contacts::statement', {
+      contact,
+      ledgerItems,
+      totalDebit,
+      totalCredit,
+      balance,
+      openInvoicesCount,
+    })
+  }
+
+  /**
+   * 🖨️ Resmi Cari Hesap Ekstresi A4 Yazdırma / PDF
+   */
+  async printStatement({ params, view, response, session }: HttpContext) {
+    const contact = await Contact.find(params.id)
+    if (!contact) {
+      session.flash('error', 'Cari hesap bulunamadı.')
+      return response.redirect('/contacts')
+    }
+
+    const { ledgerItems, totalDebit, totalCredit, balance, openInvoicesCount } = await this.getLedgerData(contact.id)
+
+    return view.render('contacts::statement_print', {
+      contact,
+      ledgerItems,
+      totalDebit,
+      totalCredit,
+      balance,
+      openInvoicesCount,
+      printedAt: new Date().toLocaleString('tr-TR'),
+    })
+  }
+
+  /**
+   * 📊 Cari ekstre hareketlerini derleyen yardımcı fonksiyon
+   */
+  private async getLedgerData(contactId: number) {
+    // Dinamik import ile döngüsel bağımlılıkları engelle
+    const { default: Invoice } = await import('../../invoicing/models/invoice.ts')
+    const { default: InvoicePayment } = await import('../../invoicing/models/invoice_payment.ts')
+
+    const invoices = await Invoice.query()
+      .where('contact_id', contactId)
+      .where('status', '!=', 'cancelled')
+      .orderBy('invoice_date', 'asc')
+      .orderBy('id', 'asc')
+
+    const invoiceIds = invoices.map((inv) => inv.id)
+    const payments = invoiceIds.length > 0
+      ? await InvoicePayment.query().whereIn('invoice_id', invoiceIds).orderBy('payment_date', 'asc').orderBy('id', 'asc')
+      : []
+
+    interface LedgerEntry {
+      date: string
+      documentType: 'invoice' | 'bill' | 'payment'
+      ref: string
+      description: string
+      debit: number // Borç
+      credit: number // Alacak
+      balance: number // Yürüyen Bakiye
+      rawDate: string
+    }
+
+    const rawEntries: LedgerEntry[] = []
+
+    // 1. Faturaları ekle
+    for (const inv of invoices) {
+      const isCustomer = inv.type === 'out_invoice'
+      const amount = Number(inv.totalAmount) || 0
+      rawEntries.push({
+        date: inv.invoiceDate,
+        rawDate: inv.invoiceDate,
+        documentType: isCustomer ? 'invoice' : 'bill',
+        ref: inv.ref,
+        description: isCustomer
+          ? `Müşteri Satış Faturası (${inv.sourceDocument || 'Doğrudan'})`
+          : `Tedarikçi Alış Faturası (${inv.sourceDocument || 'Doğrudan'})`,
+        debit: isCustomer ? amount : 0,
+        credit: isCustomer ? 0 : amount,
+        balance: 0,
+      })
+    }
+
+    // 2. Ödemeleri ekle
+    const invMap = new Map(invoices.map((i) => [i.id, i]))
+    for (const pay of payments) {
+      const parentInv = invMap.get(pay.invoiceId)
+      const isCustomer = parentInv ? parentInv.type === 'out_invoice' : true
+      const amount = Number(pay.amount) || 0
+
+      rawEntries.push({
+        date: pay.paymentDate,
+        rawDate: pay.paymentDate,
+        documentType: 'payment',
+        ref: pay.reference || `PAY-${pay.id}`,
+        description: isCustomer
+          ? `Tahsilat Alındı (${parentInv?.ref || ''} - ${pay.paymentMethod})`
+          : `Tedarikçiye Ödeme Yapıldı (${parentInv?.ref || ''} - ${pay.paymentMethod})`,
+        debit: isCustomer ? 0 : amount,
+        credit: isCustomer ? amount : 0,
+        balance: 0,
+      })
+    }
+
+    // Tarihe göre kronolojik sırala
+    rawEntries.sort((a, b) => a.rawDate.localeCompare(b.rawDate))
+
+    // Yürüyen bakiye hesapla
+    let runningBalance = 0
+    let totalDebit = 0
+    let totalCredit = 0
+
+    const ledgerItems = rawEntries.map((item) => {
+      totalDebit += item.debit
+      totalCredit += item.credit
+      runningBalance = runningBalance + item.debit - item.credit
+      return {
+        ...item,
+        balance: runningBalance,
+      }
+    })
+
+    const openInvoicesCount = invoices.filter((i) => i.paymentState !== 'paid').length
+
+    return {
+      ledgerItems,
+      totalDebit,
+      totalCredit,
+      balance: runningBalance,
+      openInvoicesCount,
+    }
+  }
 }

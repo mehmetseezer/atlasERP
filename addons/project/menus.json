@@ -19,6 +19,12 @@
         "icon": "ti ti-layout-kanban"
       },
       {
+        "id": "menu-project-timesheets",
+        "name": "Zaman Çizelgeleri",
+        "route": "/project/timesheets",
+        "icon": "ti ti-clock-hour-4"
+      },
+      {
         "id": "menu-project-create",
         "name": "Yeni Proje Aç",
         "route": "/project/create",

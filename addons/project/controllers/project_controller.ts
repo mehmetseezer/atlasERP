@@ -149,6 +149,9 @@ export default class ProjectController {
       .preload('tasks', (tQuery) => {
         tQuery.preload('assignee').orderBy('id', 'desc')
       })
+      .preload('timesheets', (tsQuery) => {
+        tsQuery.preload('employee').preload('task').orderBy('date', 'desc').orderBy('id', 'desc')
+      })
       .first()
 
     if (!project) {
@@ -159,7 +162,9 @@ export default class ProjectController {
     const doneTasks = project.tasks.filter((t) => t.stage === 'done' || t.isCompleted).length
     const progressPercent = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : (project.status === 'completed' ? 100 : 0)
 
-    const totalSpentHours = project.tasks.reduce((sum, t) => sum + (Number(t.spentHours) || 0), 0)
+    const timesheetSpentHours = project.timesheets ? project.timesheets.reduce((sum, ts) => sum + (Number(ts.hours) || 0), 0) : 0
+    const taskSpentHours = project.tasks.reduce((sum, t) => sum + (Number(t.spentHours) || 0), 0)
+    const totalSpentHours = Math.max(timesheetSpentHours, taskSpentHours)
     const totalEstimatedHours = project.tasks.reduce((sum, t) => sum + (Number(t.estimatedHours) || 0), 0)
 
     const employees = await HrEmployee.query().where('status', 'active').orderBy('name', 'asc')

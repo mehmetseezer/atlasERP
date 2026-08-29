@@ -5,6 +5,7 @@ import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
 import Contact from '../../contacts/models/contact.ts'
 import HrEmployee from '../../hr/models/hr_employee.ts'
 import ProjectTask from './project_task.ts'
+import ProjectTimesheet from './project_timesheet.ts'
 
 export default class Project extends BaseModel {
   public static table = 'projects'
@@ -79,4 +80,9 @@ export default class Project extends BaseModel {
     foreignKey: 'projectId',
   })
   declare tasks: HasMany<typeof ProjectTask>
+
+  @hasMany(() => ProjectTimesheet, {
+    foreignKey: 'projectId',
+  })
+  declare timesheets: HasMany<typeof ProjectTimesheet>
 }

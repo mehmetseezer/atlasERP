@@ -1,9 +1,10 @@
 import { DateTime } from 'luxon'
-import { BaseModel, column, belongsTo } from '@adonisjs/lucid/orm'
-import type { BelongsTo } from '@adonisjs/lucid/types/relations'
+import { BaseModel, column, belongsTo, hasMany } from '@adonisjs/lucid/orm'
+import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
 import Project from './project.ts'
 import HrEmployee from '../../hr/models/hr_employee.ts'
+import ProjectTimesheet from './project_timesheet.ts'
 
 export default class ProjectTask extends BaseModel {
   public static table = 'project_tasks'
@@ -56,4 +57,9 @@ export default class ProjectTask extends BaseModel {
     foreignKey: 'assignedTo',
   })
   declare assignee: BelongsTo<typeof HrEmployee>
+
+  @hasMany(() => ProjectTimesheet, {
+    foreignKey: 'taskId',
+  })
+  declare timesheets: HasMany<typeof ProjectTimesheet>
 }

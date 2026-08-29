@@ -10,6 +10,14 @@
 })
   @slot('actions')
     @if(contact && contact.id)
+      <a
+        href="/contacts/{{ contact.id }}/statement"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100 transition-colors shadow-2xs cursor-pointer"
+      >
+        <i class="ti ti-file-text text-sm"></i>
+        <span>Cari Hesap Ekstresi</span>
+      </a>
+
       <form action="/contacts/{{ contact.id }}/delete" method="POST" onsubmit="return confirm('Bu kişiyi silmek istediğinize emin misiniz?');">
         <input type="hidden" name="_csrf" value="{{ csrfToken }}">
         @!component('atlas::components/button', {

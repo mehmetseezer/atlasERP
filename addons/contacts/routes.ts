@@ -13,6 +13,8 @@ export default function () {
   router.get('/create', [ContactController, 'create']).as('contacts.create')
   router.post('/', [ContactController, 'store']).as('contacts.store')
   router.get('/:id', [ContactController, 'show']).as('contacts.show')
+  router.get('/:id/statement', [ContactController, 'statement']).as('contacts.statement')
+  router.get('/:id/statement/print', [ContactController, 'printStatement']).as('contacts.statement.print')
   router.post('/:id', [ContactController, 'update']).as('contacts.update')
   router.post('/:id/delete', [ContactController, 'destroy']).as('contacts.destroy')
 }

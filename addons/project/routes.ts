@@ -2,6 +2,7 @@ import router from '@adonisjs/core/services/router'
 
 const ProjectController = () => import('./controllers/project_controller.ts')
 const TaskController = () => import('./controllers/task_controller.ts')
+const TimesheetController = () => import('./controllers/timesheet_controller.ts')
 const ProjectSettingsController = () => import('./controllers/project_settings_controller.ts')
 
 export default function registerProjectRoutes() {
@@ -21,6 +22,11 @@ export default function registerProjectRoutes() {
   router.post('/tasks', [TaskController, 'store']).as('project.tasks.store')
   router.post('/tasks/:id/stage', [TaskController, 'updateStage']).as('project.tasks.stage')
   router.post('/tasks/:id/delete', [TaskController, 'destroy']).as('project.tasks.destroy')
+
+  // ⏱️ Zaman Çizelgeleri (Timesheets)
+  router.get('/timesheets', [TimesheetController, 'index']).as('project.timesheets')
+  router.post('/timesheets', [TimesheetController, 'store']).as('project.timesheets.store')
+  router.post('/timesheets/:id/delete', [TimesheetController, 'destroy']).as('project.timesheets.destroy')
 
   // 🔍 Proje Detay, Düzenleme & Silme
   router.get('/:id', [ProjectController, 'show']).as('project.show')

@@ -14,6 +14,10 @@ export default function () {
   router.get('/movements/create', [StockController, 'createMovement']).as('stock.movements.create')
   router.post('/movements', [StockController, 'storeMovement']).as('stock.movements.store')
 
+  // 📦 Stok Sayımı & Düzeltmesi (Inventory Adjustment)
+  router.get('/adjustments', [StockController, 'adjustments']).as('stock.adjustments')
+  router.post('/adjustments', [StockController, 'applyAdjustment']).as('stock.adjustments.apply')
+
   // ── Locations Configuration CRUD ───────────────────────────────────────────
   router.get('/locations', [StockLocationController, 'index']).as('stock.locations.index')
   router.get('/locations/create', [StockLocationController, 'create']).as('stock.locations.create')

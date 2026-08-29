@@ -169,13 +169,23 @@
 
           {{-- İşlemler --}}
           <td class="py-3.5 px-5 text-right">
-            @!component('atlas::components/button', {
-              text: 'Düzenle',
-              href: '/contacts/' + contact.id,
-              icon: 'ti ti-pencil',
-              variant: 'secondary',
-              size: 'xs'
-            })
+            <div class="flex items-center justify-end gap-1.5">
+              <a
+                href="/contacts/{{ contact.id }}/statement"
+                class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
+                title="Cari Hesap Ekstresi"
+              >
+                <i class="ti ti-file-text text-sm"></i>
+              </a>
+
+              @!component('atlas::components/button', {
+                text: 'Düzenle',
+                href: '/contacts/' + contact.id,
+                icon: 'ti ti-pencil',
+                variant: 'secondary',
+                size: 'xs'
+              })
+            </div>
           </td>
         </tr>
       @end

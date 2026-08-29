@@ -435,6 +435,29 @@ export class ProjectTaskSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class ProjectTimesheetSchema extends BaseModel {
+  static $columns = ['createdAt', 'date', 'description', 'employeeId', 'hours', 'id', 'projectId', 'taskId', 'updatedAt'] as const
+  $columns = ProjectTimesheetSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare date: string
+  @column()
+  declare description: string | null
+  @column()
+  declare employeeId: number | null
+  @column()
+  declare hours: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare projectId: number
+  @column()
+  declare taskId: number | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class ProjectSchema extends BaseModel {
   static $columns = ['budget', 'code', 'contactId', 'createdAt', 'deadline', 'description', 'id', 'managerId', 'name', 'priority', 'startDate', 'status', 'tags', 'updatedAt'] as const
   $columns = ProjectSchema.$columns

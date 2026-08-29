@@ -19,6 +19,13 @@
         "icon": "ti ti-arrows-exchange",
         "route": "/stock/movements",
         "sequence": 20
+      },
+      {
+        "id": "stock_adjustments",
+        "name": "Sayım & Düzeltme",
+        "icon": "ti ti-checklist",
+        "route": "/stock/adjustments",
+        "sequence": 30
       }
     ]
   }

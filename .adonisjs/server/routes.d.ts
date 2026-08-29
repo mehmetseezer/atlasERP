@@ -24,6 +24,8 @@ export type ScannedRoutes = {
     'contacts.create': { paramsTuple?: []; params?: {} }
     'contacts.store': { paramsTuple?: []; params?: {} }
     'contacts.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'contacts.statement': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'contacts.statement.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'contacts.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'contacts.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.settings.index': { paramsTuple?: []; params?: {} }
@@ -74,6 +76,8 @@ export type ScannedRoutes = {
     'stock.movements': { paramsTuple?: []; params?: {} }
     'stock.movements.create': { paramsTuple?: []; params?: {} }
     'stock.movements.store': { paramsTuple?: []; params?: {} }
+    'stock.adjustments': { paramsTuple?: []; params?: {} }
+    'stock.adjustments.apply': { paramsTuple?: []; params?: {} }
     'stock.locations.index': { paramsTuple?: []; params?: {} }
     'stock.locations.create': { paramsTuple?: []; params?: {} }
     'stock.locations.store': { paramsTuple?: []; params?: {} }
@@ -133,6 +137,9 @@ export type ScannedRoutes = {
     'project.tasks.store': { paramsTuple?: []; params?: {} }
     'project.tasks.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.tasks.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.timesheets': { paramsTuple?: []; params?: {} }
+    'project.timesheets.store': { paramsTuple?: []; params?: {} }
+    'project.timesheets.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -151,6 +158,8 @@ export type ScannedRoutes = {
     'contacts.index': { paramsTuple?: []; params?: {} }
     'contacts.create': { paramsTuple?: []; params?: {} }
     'contacts.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'contacts.statement': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'contacts.statement.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.settings.index': { paramsTuple?: []; params?: {} }
     'product.categories.index': { paramsTuple?: []; params?: {} }
     'product.categories.create': { paramsTuple?: []; params?: {} }
@@ -177,6 +186,7 @@ export type ScannedRoutes = {
     'stock.index': { paramsTuple?: []; params?: {} }
     'stock.movements': { paramsTuple?: []; params?: {} }
     'stock.movements.create': { paramsTuple?: []; params?: {} }
+    'stock.adjustments': { paramsTuple?: []; params?: {} }
     'stock.locations.index': { paramsTuple?: []; params?: {} }
     'stock.locations.create': { paramsTuple?: []; params?: {} }
     'stock.locations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -206,6 +216,7 @@ export type ScannedRoutes = {
     'project.index': { paramsTuple?: []; params?: {} }
     'project.create': { paramsTuple?: []; params?: {} }
     'project.tasks': { paramsTuple?: []; params?: {} }
+    'project.timesheets': { paramsTuple?: []; params?: {} }
     'project.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
@@ -222,6 +233,8 @@ export type ScannedRoutes = {
     'contacts.index': { paramsTuple?: []; params?: {} }
     'contacts.create': { paramsTuple?: []; params?: {} }
     'contacts.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'contacts.statement': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'contacts.statement.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.settings.index': { paramsTuple?: []; params?: {} }
     'product.categories.index': { paramsTuple?: []; params?: {} }
     'product.categories.create': { paramsTuple?: []; params?: {} }
@@ -248,6 +261,7 @@ export type ScannedRoutes = {
     'stock.index': { paramsTuple?: []; params?: {} }
     'stock.movements': { paramsTuple?: []; params?: {} }
     'stock.movements.create': { paramsTuple?: []; params?: {} }
+    'stock.adjustments': { paramsTuple?: []; params?: {} }
     'stock.locations.index': { paramsTuple?: []; params?: {} }
     'stock.locations.create': { paramsTuple?: []; params?: {} }
     'stock.locations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -277,6 +291,7 @@ export type ScannedRoutes = {
     'project.index': { paramsTuple?: []; params?: {} }
     'project.create': { paramsTuple?: []; params?: {} }
     'project.tasks': { paramsTuple?: []; params?: {} }
+    'project.timesheets': { paramsTuple?: []; params?: {} }
     'project.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
@@ -313,6 +328,7 @@ export type ScannedRoutes = {
     'purchase.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.settings.update': { paramsTuple?: []; params?: {} }
     'stock.movements.store': { paramsTuple?: []; params?: {} }
+    'stock.adjustments.apply': { paramsTuple?: []; params?: {} }
     'stock.locations.store': { paramsTuple?: []; params?: {} }
     'stock.locations.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.locations.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -343,6 +359,8 @@ export type ScannedRoutes = {
     'project.tasks.store': { paramsTuple?: []; params?: {} }
     'project.tasks.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.tasks.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.timesheets.store': { paramsTuple?: []; params?: {} }
+    'project.timesheets.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
