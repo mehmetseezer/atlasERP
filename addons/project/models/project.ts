@@ -58,10 +58,31 @@ export default class Project extends BaseModel {
   })
   declare tags: string[]
 
-  @column.dateTime({ autoCreate: true })
+  @column.dateTime({
+    autoCreate: true,
+    consume: (value) => {
+      if (!value) return null
+      if (typeof value === 'string') {
+        const dt = DateTime.fromSQL(value)
+        return dt.isValid ? dt : DateTime.fromISO(value)
+      }
+      return value
+    },
+  })
   declare createdAt: DateTime
 
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  @column.dateTime({
+    autoCreate: true,
+    autoUpdate: true,
+    consume: (value) => {
+      if (!value) return null
+      if (typeof value === 'string') {
+        const dt = DateTime.fromSQL(value)
+        return dt.isValid ? dt : DateTime.fromISO(value)
+      }
+      return value
+    },
+  })
   declare updatedAt: DateTime | null
 
   @belongsTo(() => Contact, {

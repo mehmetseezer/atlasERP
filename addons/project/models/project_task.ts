@@ -40,10 +40,31 @@ export default class ProjectTask extends BaseModel {
   @column({ columnName: 'is_completed' })
   declare isCompleted: boolean
 
-  @column.dateTime({ autoCreate: true })
+  @column.dateTime({
+    autoCreate: true,
+    consume: (value) => {
+      if (!value) return null
+      if (typeof value === 'string') {
+        const dt = DateTime.fromSQL(value)
+        return dt.isValid ? dt : DateTime.fromISO(value)
+      }
+      return value
+    },
+  })
   declare createdAt: DateTime
 
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  @column.dateTime({
+    autoCreate: true,
+    autoUpdate: true,
+    consume: (value) => {
+      if (!value) return null
+      if (typeof value === 'string') {
+        const dt = DateTime.fromSQL(value)
+        return dt.isValid ? dt : DateTime.fromISO(value)
+      }
+      return value
+    },
+  })
   declare updatedAt: DateTime | null
 
   @belongsTo(() => Project, {
