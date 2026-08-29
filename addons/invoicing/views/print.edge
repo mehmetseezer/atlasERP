@@ -89,7 +89,7 @@
             <td class="py-3 px-3 font-bold text-slate-900">{{ line.productName }}</td>
             <td class="py-3 px-3 font-mono text-center">{{ line.qty }} adet</td>
             <td class="py-3 px-3 font-mono text-right">₺{{ line.unitPrice.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
-            <td class="py-3 px-3 font-mono text-center">%{ line.taxRate }</td>
+            <td class="py-3 px-3 font-mono text-center">%{{ line.taxRate }}</td>
             <td class="py-3 px-3 font-mono text-right">₺{{ line.taxAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
             <td class="py-3 px-3 font-mono font-bold text-slate-900 text-right">₺{{ line.subtotal.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
           </tr>

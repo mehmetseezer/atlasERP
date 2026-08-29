@@ -95,7 +95,7 @@
                     ₺{{ Number(lead.expectedRevenue).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
                   </span>
                   <span class="text-[10px] font-mono font-medium bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded border border-slate-200">
-                    %{ lead.probability }
+                    %{{ lead.probability ?? 0 }}
                   </span>
                 </div>
 
