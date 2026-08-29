@@ -16,5 +16,14 @@
     "route": "/settings/audit-logs",
     "group": "Genel Sistem",
     "sequence": 6
+  },
+  {
+    "id": "apps_management",
+    "name": "Modül & Eklenti Yönetimi",
+    "description": "Sistemdeki tüm modülleri inceleyin, aktif veya pasif duruma getirin",
+    "icon": "ti ti-packages",
+    "route": "/apps",
+    "group": "Genel Sistem",
+    "sequence": 7
   }
 ]

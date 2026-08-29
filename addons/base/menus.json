@@ -7,13 +7,6 @@
     "sequence": 1
   },
   {
-    "id": "base_apps",
-    "name": "Uygulamalar",
-    "icon": "ti ti-apps",
-    "route": "/apps",
-    "sequence": 90
-  },
-  {
     "id": "base_settings",
     "name": "Ayarlar",
     "icon": "ti ti-settings",
