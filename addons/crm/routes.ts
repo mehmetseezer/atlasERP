@@ -1,8 +1,13 @@
 import router from '@adonisjs/core/services/router'
 
 const CrmLeadController = () => import('./controllers/crm_lead_controller.ts')
+const CrmSettingsController = () => import('./controllers/crm_settings_controller.ts')
 
 export default function crmRoutes() {
+  // ⚙️ CRM Ayarları
+  router.get('/settings', [CrmSettingsController, 'index']).as('crm.settings')
+  router.post('/settings', [CrmSettingsController, 'update']).as('crm.settings.update')
+
   // 📊 Kanban Satış Hunisi (Ana Görünüm)
   router.get('/', [CrmLeadController, 'pipeline']).as('crm.pipeline')
 
@@ -19,3 +24,4 @@ export default function crmRoutes() {
   router.post('/:id/convert', [CrmLeadController, 'convertToSales']).as('crm.convert')
   router.post('/:id/delete', [CrmLeadController, 'destroy']).as('crm.destroy')
 }
+

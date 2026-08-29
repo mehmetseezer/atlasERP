@@ -32,10 +32,72 @@
     <input type="hidden" name="_csrf" value="{{ csrfToken }}">
 
     @component('atlas::components/card', {
-      title: 'Parametreler',
-      subtitle: 'İnsan Kaynakları (HR) çalışma kuralları'
+      title: 'İzin & Mesai Parametreleri',
+      subtitle: 'Personel hak edişleri, çalışma saatleri ve onay akışları'
     })
-      <p class="text-xs text-slate-500 font-medium">Bu modüle ait konfigürasyon seçeneklerini buraya ekleyebilirsiniz.</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        @component('atlas::components/form_group', {
+          label: 'Varsayılan Yıllık İzin Hakkı (Gün)',
+          id: 'annual_leave_days',
+          hint: 'Yeni başlayan personele tanımlanan taban izin hakkı'
+        })
+          <input
+            type="number"
+            id="annual_leave_days"
+            name="annual_leave_days"
+            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all w-32"
+            value="{{ config?.defaultAnnualLeaveDays || 14 }}"
+            min="1"
+          />
+        @end
+
+        @component('atlas::components/form_group', {
+          label: 'Standart Haftalık Mesai (Saat)',
+          id: 'weekly_work_hours',
+          hint: 'Haftalık yasal standart çalışma süresi'
+        })
+          <input
+            type="number"
+            id="weekly_work_hours"
+            name="weekly_work_hours"
+            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all w-32"
+            value="{{ config?.weeklyWorkHours || 45 }}"
+            min="1"
+          />
+        @end
+
+        @component('atlas::components/form_group', {
+          label: 'Deneme Süresi (Ay)',
+          id: 'probation_months',
+          hint: 'İşe alımlarda standart deneme periyodu'
+        })
+          <input
+            type="number"
+            id="probation_months"
+            name="probation_months"
+            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all w-32"
+            value="{{ config?.probationMonths || 2 }}"
+            min="0"
+          />
+        @end
+
+        @component('atlas::components/form_group', {
+          label: 'İzin Onay Kuralı',
+          id: 'require_manager_approval',
+          hint: 'İzin taleplerinin geçerli olması için departman yöneticisi onayı'
+        })
+          <div class="flex items-center gap-2 pt-2">
+            <input
+              type="checkbox"
+              id="require_manager_approval"
+              name="require_manager_approval"
+              checked
+              class="w-4 h-4 rounded text-slate-900 border-slate-300 focus:ring-slate-900"
+            />
+            <label for="require_manager_approval" class="text-xs font-bold text-slate-700">Departman onay süreci zorunlu (Aktif)</label>
+          </div>
+        @end
+      </div>
     @end
   </form>
 </div>

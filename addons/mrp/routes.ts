@@ -2,8 +2,13 @@ import router from '@adonisjs/core/services/router'
 
 const ManufacturingOrderController = () => import('./controllers/manufacturing_order_controller.ts')
 const BomController = () => import('./controllers/bom_controller.ts')
+const MrpSettingsController = () => import('./controllers/mrp_settings_controller.ts')
 
 export default function mrpRoutes() {
+  // ⚙️ MRP Ayarları
+  router.get('/settings', [MrpSettingsController, 'index']).as('mrp.settings')
+  router.post('/settings', [MrpSettingsController, 'update']).as('mrp.settings.update')
+
   // 📊 Üretim Gösterge Paneli
   router.get('/', [ManufacturingOrderController, 'overview']).as('mrp.overview')
 
@@ -23,3 +28,4 @@ export default function mrpRoutes() {
   router.post('/orders/:id/produce', [ManufacturingOrderController, 'produce']).as('mrp.orders.produce')
   router.post('/orders/:id/cancel', [ManufacturingOrderController, 'cancel']).as('mrp.orders.cancel')
 }
+

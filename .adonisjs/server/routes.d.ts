@@ -47,6 +47,8 @@ export type ScannedRoutes = {
     'sales.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'sales.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'sales.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.settings': { paramsTuple?: []; params?: {} }
+    'crm.settings.update': { paramsTuple?: []; params?: {} }
     'crm.pipeline': { paramsTuple?: []; params?: {} }
     'crm.index': { paramsTuple?: []; params?: {} }
     'crm.create': { paramsTuple?: []; params?: {} }
@@ -87,6 +89,8 @@ export type ScannedRoutes = {
     'invoicing.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.pay': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'mrp.settings': { paramsTuple?: []; params?: {} }
+    'mrp.settings.update': { paramsTuple?: []; params?: {} }
     'mrp.overview': { paramsTuple?: []; params?: {} }
     'mrp.boms.index': { paramsTuple?: []; params?: {} }
     'mrp.boms.create': { paramsTuple?: []; params?: {} }
@@ -100,6 +104,8 @@ export type ScannedRoutes = {
     'mrp.orders.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'mrp.orders.produce': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'mrp.orders.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.settings': { paramsTuple?: []; params?: {} }
+    'hr.settings.update': { paramsTuple?: []; params?: {} }
     'hr.overview': { paramsTuple?: []; params?: {} }
     'hr.employees.create': { paramsTuple?: []; params?: {} }
     'hr.employees.store': { paramsTuple?: []; params?: {} }
@@ -139,6 +145,7 @@ export type ScannedRoutes = {
     'sales.create': { paramsTuple?: []; params?: {} }
     'sales.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'sales.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.settings': { paramsTuple?: []; params?: {} }
     'crm.pipeline': { paramsTuple?: []; params?: {} }
     'crm.index': { paramsTuple?: []; params?: {} }
     'crm.create': { paramsTuple?: []; params?: {} }
@@ -161,6 +168,7 @@ export type ScannedRoutes = {
     'invoicing.create': { paramsTuple?: []; params?: {} }
     'invoicing.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'mrp.settings': { paramsTuple?: []; params?: {} }
     'mrp.overview': { paramsTuple?: []; params?: {} }
     'mrp.boms.index': { paramsTuple?: []; params?: {} }
     'mrp.boms.create': { paramsTuple?: []; params?: {} }
@@ -168,6 +176,7 @@ export type ScannedRoutes = {
     'mrp.orders.create': { paramsTuple?: []; params?: {} }
     'mrp.orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'mrp.orders.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.settings': { paramsTuple?: []; params?: {} }
     'hr.overview': { paramsTuple?: []; params?: {} }
     'hr.employees.create': { paramsTuple?: []; params?: {} }
     'hr.employees.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -199,6 +208,7 @@ export type ScannedRoutes = {
     'sales.create': { paramsTuple?: []; params?: {} }
     'sales.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'sales.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.settings': { paramsTuple?: []; params?: {} }
     'crm.pipeline': { paramsTuple?: []; params?: {} }
     'crm.index': { paramsTuple?: []; params?: {} }
     'crm.create': { paramsTuple?: []; params?: {} }
@@ -221,6 +231,7 @@ export type ScannedRoutes = {
     'invoicing.create': { paramsTuple?: []; params?: {} }
     'invoicing.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'mrp.settings': { paramsTuple?: []; params?: {} }
     'mrp.overview': { paramsTuple?: []; params?: {} }
     'mrp.boms.index': { paramsTuple?: []; params?: {} }
     'mrp.boms.create': { paramsTuple?: []; params?: {} }
@@ -228,6 +239,7 @@ export type ScannedRoutes = {
     'mrp.orders.create': { paramsTuple?: []; params?: {} }
     'mrp.orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'mrp.orders.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.settings': { paramsTuple?: []; params?: {} }
     'hr.overview': { paramsTuple?: []; params?: {} }
     'hr.employees.create': { paramsTuple?: []; params?: {} }
     'hr.employees.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -256,6 +268,7 @@ export type ScannedRoutes = {
     'sales.store': { paramsTuple?: []; params?: {} }
     'sales.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'sales.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.settings.update': { paramsTuple?: []; params?: {} }
     'crm.store': { paramsTuple?: []; params?: {} }
     'crm.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.convert': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -274,12 +287,14 @@ export type ScannedRoutes = {
     'invoicing.from_purchase': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.pay': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'mrp.settings.update': { paramsTuple?: []; params?: {} }
     'mrp.boms.store': { paramsTuple?: []; params?: {} }
     'mrp.boms.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'mrp.orders.store': { paramsTuple?: []; params?: {} }
     'mrp.orders.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'mrp.orders.produce': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'mrp.orders.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.settings.update': { paramsTuple?: []; params?: {} }
     'hr.employees.store': { paramsTuple?: []; params?: {} }
     'hr.employees.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'hr.employees.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

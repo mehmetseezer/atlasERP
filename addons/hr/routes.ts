@@ -3,8 +3,13 @@ import router from '@adonisjs/core/services/router'
 const HrController = () => import('./controllers/hr_controller.ts')
 const HrLeaveController = () => import('./controllers/hr_leave_controller.ts')
 const HrDepartmentController = () => import('./controllers/hr_department_controller.ts')
+const HrSettingsController = () => import('./controllers/hr_settings_controller.ts')
 
 export default function hrRoutes() {
+  // ⚙️ İK Ayarları
+  router.get('/settings', [HrSettingsController, 'index']).as('hr.settings')
+  router.post('/settings', [HrSettingsController, 'update']).as('hr.settings.update')
+
   // 👥 Çalışanlar & Rehber (Ana Görünüm)
   router.get('/', [HrController, 'index']).as('hr.overview')
   router.get('/employees/create', [HrController, 'create']).as('hr.employees.create')
@@ -25,3 +30,4 @@ export default function hrRoutes() {
   router.post('/departments', [HrDepartmentController, 'store']).as('hr.departments.store')
   router.post('/departments/:id/delete', [HrDepartmentController, 'destroy']).as('hr.departments.destroy')
 }
+
