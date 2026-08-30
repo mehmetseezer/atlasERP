@@ -1,0 +1,132 @@
+{{--
+  Atlas Enterprise 2026 Checkbox Component
+  Supports both standard compact inline style and interactive card tile style
+--}}
+@let(name = $props.get('name') || '')
+@let(id = $props.get('id') || name || ('cb_' + Math.random().toString(36).substring(2, 8)))
+@let(value = $props.get('value') !== undefined ? $props.get('value') : '1')
+@let(checked = $props.get('checked') || false)
+@let(label = $props.get('label') || '')
+@let(description = $props.get('description') || '')
+@let(icon = $props.get('icon'))
+@let(badge = $props.get('badge'))
+@let(card = $props.get('card') || false)
+@let(disabled = $props.get('disabled') || false)
+@let(required = $props.get('required') || false)
+@let(customClass = $props.get('class') || '')
+
+@if(card)
+  {{-- ── 1. Interactive Card Tile Checkbox ──────────────────────────────────── --}}
+  <label
+    for="{{ id }}"
+    class="relative flex items-start p-4 rounded-xl border border-slate-200/90 bg-slate-50/60 hover:bg-white hover:border-slate-300 transition-all duration-150 cursor-pointer group shadow-2xs {{ disabled ? 'opacity-50 cursor-not-allowed pointer-events-none' : '' }} {{ customClass }}"
+    x-data="{ isChecked: {{ checked ? 'true' : 'false' }} }"
+    :class="isChecked ? 'bg-pink-50/30 border-pink-200 ring-1 ring-pink-500/20' : ''"
+  >
+    <div class="flex items-center h-5">
+      <input
+        type="checkbox"
+        id="{{ id }}"
+        name="{{ name }}"
+        value="{{ value }}"
+        x-model="isChecked"
+        {{ checked ? 'checked' : '' }}
+        {{ disabled ? 'disabled' : '' }}
+        {{ required ? 'required' : '' }}
+        class="sr-only"
+      />
+      {{-- Custom Checkbox Box --}}
+      <div
+        class="w-4.5 h-4.5 rounded-lg border flex items-center justify-center transition-all duration-150 text-white"
+        :class="isChecked ? 'bg-pink-600 border-pink-600 shadow-2xs shadow-pink-500/30' : 'bg-white border-slate-300 group-hover:border-slate-400'"
+      >
+        <svg
+          class="w-3 h-3 stroke-current transition-transform duration-150"
+          :class="isChecked ? 'scale-100' : 'scale-0'"
+          viewBox="0 0 14 14"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path d="M3 7.5L5.5 10L11 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="ml-3 text-xs flex-1 min-w-0">
+      <div class="flex items-center justify-between gap-2">
+        <span
+          class="font-bold text-slate-800 flex items-center gap-1.5 transition-colors"
+          :class="isChecked ? 'text-pink-900' : 'group-hover:text-pink-600'"
+        >
+          @if(icon)
+            <i class="{{ icon }}" :class="isChecked ? 'text-pink-600' : 'text-slate-400 group-hover:text-pink-600'"></i>
+          @end
+          <span>{{{ label }}}</span>
+        </span>
+
+        @if(badge)
+          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded font-bold bg-slate-100 text-slate-600 border border-slate-200/80">
+            {{ badge }}
+          </span>
+        @end
+      </div>
+
+      @if(description)
+        <span class="text-slate-500 font-normal mt-0.5 block leading-relaxed">
+          {{{ description }}}
+        </span>
+      @end
+    </div>
+  </label>
+@else
+  {{-- ── 2. Compact Inline Checkbox ────────────────────────────────────────── --}}
+  <label
+    for="{{ id }}"
+    class="inline-flex items-start gap-2.5 cursor-pointer group select-none {{ disabled ? 'opacity-50 cursor-not-allowed pointer-events-none' : '' }} {{ customClass }}"
+    x-data="{ isChecked: {{ checked ? 'true' : 'false' }} }"
+  >
+    <div class="flex items-center h-4.5 mt-0.5">
+      <input
+        type="checkbox"
+        id="{{ id }}"
+        name="{{ name }}"
+        value="{{ value }}"
+        x-model="isChecked"
+        {{ checked ? 'checked' : '' }}
+        {{ disabled ? 'disabled' : '' }}
+        {{ required ? 'required' : '' }}
+        class="sr-only"
+      />
+      {{-- Custom Checkbox Box --}}
+      <div
+        class="w-4 h-4 rounded-md border flex items-center justify-center transition-all duration-150 text-white"
+        :class="isChecked ? 'bg-pink-600 border-pink-600 shadow-2xs shadow-pink-500/30' : 'bg-white border-slate-300 group-hover:border-slate-400'"
+      >
+        <svg
+          class="w-2.5 h-2.5 stroke-current transition-transform duration-150"
+          :class="isChecked ? 'scale-100' : 'scale-0'"
+          viewBox="0 0 14 14"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path d="M3 7.5L5.5 10L11 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+    </div>
+
+    @if(label || description)
+      <div class="text-xs">
+        @if(label)
+          <span class="font-medium text-slate-700 group-hover:text-slate-900 transition-colors block leading-tight">
+            {{{ label }}}
+          </span>
+        @end
+        @if(description)
+          <span class="text-[11px] text-slate-400 font-normal mt-0.5 block leading-tight">
+            {{{ description }}}
+          </span>
+        @end
+      </div>
+    @end
+  </label>
+@end

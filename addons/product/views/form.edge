@@ -49,47 +49,25 @@
       subtitle: 'Ürünün satış ve satın alma süreçlerindeki davranışını belirleyin'
     })
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {{-- Satılabilir mi? --}}
-        <label class="relative flex items-start p-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-white hover:border-slate-300 transition-all cursor-pointer group">
-          <div class="flex items-center h-5">
-            <input
-              type="checkbox"
-              name="can_be_sold"
-              value="1"
-              {{ (product && product.canBeSold !== false) ? 'checked' : '' }}
-              class="w-4 h-4 text-pink-600 border-slate-300 rounded focus:ring-pink-500 cursor-pointer"
-            />
-          </div>
-          <div class="ml-3 text-xs">
-            <span class="font-semibold text-slate-800 block group-hover:text-pink-600 transition-colors flex items-center gap-1.5">
-              <i class="ti ti-file-invoice text-pink-600"></i> Satılabilir (Can be Sold)
-            </span>
-            <span class="text-slate-500 font-normal mt-0.5 block">
-              Satış Modülünde sipariş ve müşteri tekliflerinde ürün olarak seçilebilir.
-            </span>
-          </div>
-        </label>
+        @!component('atlas::components/checkbox', {
+          card: true,
+          name: 'can_be_sold',
+          value: '1',
+          checked: product ? product.canBeSold !== false : true,
+          icon: 'ti ti-file-invoice',
+          label: 'Satılabilir (Can be Sold)',
+          description: 'Satış Modülünde sipariş ve müşteri tekliflerinde ürün olarak seçilebilir.'
+        })
 
-        {{-- Satın Alınabilir mi? --}}
-        <label class="relative flex items-start p-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-white hover:border-slate-300 transition-all cursor-pointer group">
-          <div class="flex items-center h-5">
-            <input
-              type="checkbox"
-              name="can_be_purchased"
-              value="1"
-              {{ (product && product.canBePurchased !== false) ? 'checked' : '' }}
-              class="w-4 h-4 text-pink-700 border-slate-300 rounded focus:ring-pink-500 cursor-pointer"
-            />
-          </div>
-          <div class="ml-3 text-xs">
-            <span class="font-bold text-slate-900 block group-hover:text-pink-700 transition-colors flex items-center gap-1.5">
-              <i class="ti ti-shopping-cart text-pink-700"></i> Satın Alınabilir (Can be Purchased)
-            </span>
-            <span class="text-slate-500 font-normal mt-0.5 block">
-              Satın Alma Modülünde tedarikçiden hammadde/malzeme siparişinde seçilebilir.
-            </span>
-          </div>
-        </label>
+        @!component('atlas::components/checkbox', {
+          card: true,
+          name: 'can_be_purchased',
+          value: '1',
+          checked: product ? product.canBePurchased !== false : true,
+          icon: 'ti ti-shopping-cart',
+          label: 'Satın Alınabilir (Can be Purchased)',
+          description: 'Satın Alma Modülünde tedarikçiden hammadde/malzeme siparişinde seçilebilir.'
+        })
       </div>
     @end
 

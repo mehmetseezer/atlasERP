@@ -1,0 +1,102 @@
+{{--
+  Atlas Enterprise 2026 Radio Component
+  Supports both standard compact inline radio and interactive card tile style
+--}}
+@let(name = $props.get('name') || '')
+@let(id = $props.get('id') || ('rb_' + Math.random().toString(36).substring(2, 8)))
+@let(value = $props.get('value') !== undefined ? $props.get('value') : '')
+@let(checked = $props.get('checked') || false)
+@let(label = $props.get('label') || '')
+@let(description = $props.get('description') || '')
+@let(icon = $props.get('icon'))
+@let(badge = $props.get('badge'))
+@let(card = $props.get('card') || false)
+@let(disabled = $props.get('disabled') || false)
+@let(required = $props.get('required') || false)
+@let(customClass = $props.get('class') || '')
+
+@if(card)
+  {{-- ── 1. Interactive Card Tile Radio ─────────────────────────────────────── --}}
+  <label
+    for="{{ id }}"
+    class="relative flex items-start p-4 rounded-xl border border-slate-200/90 bg-slate-50/60 hover:bg-white hover:border-slate-300 transition-all duration-150 cursor-pointer group shadow-2xs {{ disabled ? 'opacity-50 cursor-not-allowed pointer-events-none' : '' }} {{ customClass }}"
+  >
+    <div class="flex items-center h-5">
+      <input
+        type="radio"
+        id="{{ id }}"
+        name="{{ name }}"
+        value="{{ value }}"
+        {{ checked ? 'checked' : '' }}
+        {{ disabled ? 'disabled' : '' }}
+        {{ required ? 'required' : '' }}
+        class="sr-only peer"
+      />
+      {{-- Custom Radio Outer Circle --}}
+      <div class="w-4.5 h-4.5 rounded-full border border-slate-300 bg-white flex items-center justify-center transition-all duration-150 group-hover:border-slate-400 peer-checked:border-pink-600 peer-checked:bg-white peer-checked:ring-3 peer-checked:ring-pink-500/20">
+        <span class="w-2 h-2 rounded-full bg-pink-600 scale-0 peer-checked:scale-100 transition-transform duration-150"></span>
+      </div>
+    </div>
+
+    <div class="ml-3 text-xs flex-1 min-w-0">
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-bold text-slate-800 flex items-center gap-1.5 transition-colors group-hover:text-pink-600">
+          @if(icon)
+            <i class="{{ icon }} text-slate-400 group-hover:text-pink-600"></i>
+          @end
+          <span>{{{ label }}}</span>
+        </span>
+
+        @if(badge)
+          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded font-bold bg-slate-100 text-slate-600 border border-slate-200/80">
+            {{ badge }}
+          </span>
+        @end
+      </div>
+
+      @if(description)
+        <span class="text-slate-500 font-normal mt-0.5 block leading-relaxed">
+          {{{ description }}}
+        </span>
+      @end
+    </div>
+  </label>
+@else
+  {{-- ── 2. Compact Inline Radio ───────────────────────────────────────────── --}}
+  <label
+    for="{{ id }}"
+    class="inline-flex items-start gap-2.5 cursor-pointer group select-none {{ disabled ? 'opacity-50 cursor-not-allowed pointer-events-none' : '' }} {{ customClass }}"
+  >
+    <div class="flex items-center h-4.5 mt-0.5">
+      <input
+        type="radio"
+        id="{{ id }}"
+        name="{{ name }}"
+        value="{{ value }}"
+        {{ checked ? 'checked' : '' }}
+        {{ disabled ? 'disabled' : '' }}
+        {{ required ? 'required' : '' }}
+        class="sr-only peer"
+      />
+      {{-- Custom Radio Outer Circle --}}
+      <div class="w-4 h-4 rounded-full border border-slate-300 bg-white flex items-center justify-center transition-all duration-150 group-hover:border-slate-400 peer-checked:border-pink-600 peer-checked:bg-white peer-checked:ring-2 peer-checked:ring-pink-500/20">
+        <span class="w-1.5 h-1.5 rounded-full bg-pink-600 scale-0 peer-checked:scale-100 transition-transform duration-150"></span>
+      </div>
+    </div>
+
+    @if(label || description)
+      <div class="text-xs">
+        @if(label)
+          <span class="font-medium text-slate-700 group-hover:text-slate-900 transition-colors block leading-tight">
+            {{{ label }}}
+          </span>
+        @end
+        @if(description)
+          <span class="text-[11px] text-slate-400 font-normal mt-0.5 block leading-tight">
+            {{{ description }}}
+          </span>
+        @end
+      </div>
+    @end
+  </label>
+@end

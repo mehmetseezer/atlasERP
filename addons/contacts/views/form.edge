@@ -57,47 +57,25 @@
       subtitle: 'Bu kaydın sistemdeki kullanım alanlarını belirleyin (İkisi birden seçilebilir)'
     })
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {{-- Müşteri Rolü --}}
-        <label class="relative flex items-start p-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-white hover:border-slate-300 transition-all cursor-pointer group">
-          <div class="flex items-center h-5">
-            <input
-              type="checkbox"
-              name="is_customer"
-              value="1"
-              {{ (contact && contact.isCustomer) ? 'checked' : '' }}
-              class="w-4 h-4 text-pink-600 border-slate-300 rounded focus:ring-pink-500 cursor-pointer"
-            />
-          </div>
-          <div class="ml-3 text-xs">
-            <span class="font-semibold text-slate-800 block group-hover:text-pink-600 transition-colors flex items-center gap-1.5">
-              <i class="ti ti-user-check text-pink-600"></i> Müşteri (Customer)
-            </span>
-            <span class="text-slate-500 font-normal mt-0.5 block">
-              Satış Modülünde sipariş ve teklif oluştururken müşteri olarak seçilebilir.
-            </span>
-          </div>
-        </label>
+        @!component('atlas::components/checkbox', {
+          card: true,
+          name: 'is_customer',
+          value: '1',
+          checked: contact ? !!contact.isCustomer : false,
+          icon: 'ti ti-user-check',
+          label: 'Müşteri (Customer)',
+          description: 'Satış Modülünde sipariş ve teklif oluştururken müşteri olarak seçilebilir.'
+        })
 
-        {{-- Tedarikçi Rolü --}}
-        <label class="relative flex items-start p-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-white hover:border-slate-300 transition-all cursor-pointer group">
-          <div class="flex items-center h-5">
-            <input
-              type="checkbox"
-              name="is_supplier"
-              value="1"
-              {{ (contact && contact.isSupplier) ? 'checked' : '' }}
-              class="w-4 h-4 text-pink-700 border-slate-300 rounded focus:ring-pink-500 cursor-pointer"
-            />
-          </div>
-          <div class="ml-3 text-xs">
-            <span class="font-bold text-slate-900 block group-hover:text-pink-700 transition-colors flex items-center gap-1.5">
-              <i class="ti ti-truck text-pink-700"></i> Tedarikçi (Vendor / Supplier)
-            </span>
-            <span class="text-slate-500 font-normal mt-0.5 block">
-              Satın Alma Modülünde sipariş ve mal kabul oluştururken tedarikçi olarak seçilebilir.
-            </span>
-          </div>
-        </label>
+        @!component('atlas::components/checkbox', {
+          card: true,
+          name: 'is_supplier',
+          value: '1',
+          checked: contact ? !!contact.isSupplier : false,
+          icon: 'ti ti-truck',
+          label: 'Tedarikçi (Vendor / Supplier)',
+          description: 'Satın Alma Modülünde sipariş ve mal kabul oluştururken tedarikçi olarak seçilebilir.'
+        })
       </div>
     @end
 

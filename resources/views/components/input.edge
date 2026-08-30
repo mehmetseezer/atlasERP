@@ -1,0 +1,79 @@
+{{--
+  Atlas Enterprise 2026 Input Component
+  Standardized Text/Number/Email/Password Input with prefix/suffix & error handling
+--}}
+@let(name = $props.get('name') || '')
+@let(id = $props.get('id') || name || ('inp_' + Math.random().toString(36).substring(2, 8)))
+@let(type = $props.get('type') || 'text')
+@let(value = $props.get('value') !== undefined ? $props.get('value') : '')
+@let(placeholder = $props.get('placeholder') || '')
+@let(label = $props.get('label'))
+@let(hint = $props.get('hint'))
+@let(error = $props.get('error'))
+@let(icon = $props.get('icon'))
+@let(suffix = $props.get('suffix'))
+@let(required = $props.get('required') || false)
+@let(disabled = $props.get('disabled') || false)
+@let(readonly = $props.get('readonly') || false)
+@let(size = $props.get('size') || 'md')
+@let(step = $props.get('step'))
+@let(min = $props.get('min'))
+@let(max = $props.get('max'))
+@let(customClass = $props.get('class') || '')
+
+@let(sizeClasses = {
+  sm: 'py-1.5 text-xs',
+  md: 'py-2 text-xs',
+  lg: 'py-2.5 text-sm'
+}[size] || 'py-2 text-xs')
+
+<div class="flex flex-col gap-1 {{ customClass }}">
+  @if(label)
+    <div class="flex items-center justify-between">
+      <label for="{{ id }}" class="text-xs font-bold text-slate-700 font-sans">
+        {{ label }}
+        @if(required)
+          <span class="text-pink-600 ml-0.5">*</span>
+        @end
+      </label>
+      @if(hint)
+        <span class="text-[11px] text-slate-400 font-normal">{{ hint }}</span>
+      @end
+    </div>
+  @end
+
+  <div class="relative flex items-center">
+    @if(icon)
+      <div class="absolute left-3.5 text-slate-400 pointer-events-none flex items-center justify-center text-sm">
+        <i class="{{ icon }}"></i>
+      </div>
+    @end
+
+    <input
+      type="{{ type }}"
+      id="{{ id }}"
+      name="{{ name }}"
+      value="{{ value }}"
+      placeholder="{{ placeholder }}"
+      {{ required ? 'required' : '' }}
+      {{ disabled ? 'disabled' : '' }}
+      {{ readonly ? 'readonly' : '' }}
+      {{ step ? `step="${step}"` : '' }}
+      {{ min !== undefined && min !== '' ? `min="${min}"` : '' }}
+      {{ max !== undefined && max !== '' ? `max="${max}"` : '' }}
+      class="w-full bg-white border rounded-xl font-sans text-slate-800 placeholder:text-slate-400 transition-all outline-none shadow-2xs {{ icon ? 'pl-9.5' : 'pl-3.5' }} {{ suffix ? 'pr-10' : 'pr-3.5' }} {{ sizeClasses }} {{ error ? 'border-rose-400 focus:border-rose-600 focus:ring-3 focus:ring-rose-500/15' : 'border-slate-200/90 hover:border-slate-300 focus:border-pink-600 focus:ring-3 focus:ring-pink-500/15' }} {{ disabled ? 'bg-slate-50 opacity-60 cursor-not-allowed' : '' }}"
+    />
+
+    @if(suffix)
+      <div class="absolute right-3 text-slate-400 pointer-events-none font-mono text-xs font-bold">
+        {{ suffix }}
+      </div>
+    @end
+  </div>
+
+  @if(error)
+    <span class="text-[11px] font-medium text-rose-600 flex items-center gap-1 mt-0.5">
+      <i class="ti ti-alert-circle text-xs"></i> {{ error }}
+    </span>
+  @end
+</div>

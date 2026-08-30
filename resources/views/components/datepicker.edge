@@ -1,0 +1,265 @@
+{{--
+  Atlas Enterprise 2026 DatePicker Component
+  Self-contained Alpine.js Calendar Dropdown with Turkish Locale & Form Sync
+--}}
+@let(name = $props.get('name') || '')
+@let(id = $props.get('id') || name || ('dp_' + Math.random().toString(36).substring(2, 8)))
+@let(value = $props.get('value') || '')
+@let(placeholder = $props.get('placeholder') || 'Tarih seçin...')
+@let(label = $props.get('label'))
+@let(hint = $props.get('hint'))
+@let(required = $props.get('required') || false)
+@let(disabled = $props.get('disabled') || false)
+@let(min = $props.get('min') || '')
+@let(max = $props.get('max') || '')
+@let(size = $props.get('size') || 'md')
+@let(customClass = $props.get('class') || '')
+
+<div class="flex flex-col gap-1 {{ customClass }}">
+  @if(label)
+    <div class="flex items-center justify-between">
+      <label for="{{ id }}" class="text-xs font-bold text-slate-700 font-sans">
+        {{ label }}
+        @if(required)
+          <span class="text-pink-600 ml-0.5">*</span>
+        @end
+      </label>
+      @if(hint)
+        <span class="text-[11px] text-slate-400 font-normal">{{ hint }}</span>
+      @end
+    </div>
+  @end
+
+  <div
+    class="relative select-none"
+    x-data="{
+      isOpen: false,
+      selectedDate: '{{ value }}',
+      currentMonth: {{ value ? `new Date('${value}').getMonth()` : 'new Date().getMonth()' }},
+      currentYear: {{ value ? `new Date('${value}').getFullYear()` : 'new Date().getFullYear()' }},
+      monthNames: ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'],
+      dayNames: ['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pz'],
+
+      get formattedDisplay() {
+        if (!this.selectedDate) return ''
+        const parts = this.selectedDate.split('-')
+        if (parts.length === 3) {
+          return `${parts[2]}.${parts[1]}.${parts[0]}`
+        }
+        return this.selectedDate
+      },
+
+      get daysInMonth() {
+        const year = this.currentYear
+        const month = this.currentMonth
+        const firstDayIndex = (new Date(year, month, 1).getDay() + 6) % 7
+        const totalDays = new Date(year, month + 1, 0).getDate()
+        const prevMonthTotalDays = new Date(year, month, 0).getDate()
+
+        const days = []
+
+        // Previous month filler days
+        for (let i = firstDayIndex - 1; i >= 0; i--) {
+          days.push({
+            day: prevMonthTotalDays - i,
+            isCurrentMonth: false,
+            dateString: ''
+          })
+        }
+
+        // Current month days
+        for (let i = 1; i <= totalDays; i++) {
+          const dStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(i).padStart(2, '0')}`
+          days.push({
+            day: i,
+            isCurrentMonth: true,
+            dateString: dStr,
+            isToday: dStr === new Date().toISOString().split('T')[0],
+            isSelected: dStr === this.selectedDate
+          })
+        }
+
+        // Next month filler days to complete grid
+        const remaining = (7 - (days.length % 7)) % 7
+        for (let i = 1; i <= remaining; i++) {
+          days.push({
+            day: i,
+            isCurrentMonth: false,
+            dateString: ''
+          })
+        }
+
+        return days
+      },
+
+      prevMonth() {
+        if (this.currentMonth === 0) {
+          this.currentMonth = 11
+          this.currentYear--
+        } else {
+          this.currentMonth--
+        }
+      },
+
+      nextMonth() {
+        if (this.currentMonth === 11) {
+          this.currentMonth = 0
+          this.currentYear++
+        } else {
+          this.currentMonth++
+        }
+      },
+
+      selectDay(dayObj) {
+        if (!dayObj.isCurrentMonth || !dayObj.dateString) return
+        this.selectedDate = dayObj.dateString
+        this.isOpen = false
+        this.$dispatch('change', this.selectedDate)
+      },
+
+      setToday() {
+        const today = new Date().toISOString().split('T')[0]
+        this.selectedDate = today
+        this.currentMonth = new Date().getMonth()
+        this.currentYear = new Date().getFullYear()
+        this.isOpen = false
+        this.$dispatch('change', this.selectedDate)
+      },
+
+      clear() {
+        this.selectedDate = ''
+        this.isOpen = false
+        this.$dispatch('change', '')
+      }
+    }"
+    @click.outside="isOpen = false"
+    @keydown.escape="isOpen = false"
+  >
+    {{-- Form Target Input (Real HTML Value Sent to Server) --}}
+    <input
+      type="hidden"
+      name="{{ name }}"
+      id="{{ id }}"
+      :value="selectedDate"
+      {{ required ? 'required' : '' }}
+      {{ disabled ? 'disabled' : '' }}
+    />
+
+    {{-- Interactive Input Trigger Box --}}
+    <div
+      @click="if (!{{ disabled ? 'true' : 'false' }}) isOpen = !isOpen"
+      class="flex items-center justify-between w-full px-3.5 py-2 bg-white border border-slate-200/90 rounded-xl text-xs font-sans transition-all duration-150 shadow-2xs group cursor-pointer hover:border-slate-300 {{ disabled ? 'bg-slate-50 opacity-60 cursor-not-allowed pointer-events-none' : '' }}"
+      :class="isOpen ? 'border-pink-600 ring-3 ring-pink-500/15 shadow-sm' : ''"
+    >
+      <div class="flex items-center gap-2.5 min-w-0">
+        <i class="ti ti-calendar text-slate-400 text-sm group-hover:text-pink-600 transition-colors shrink-0"></i>
+        <span
+          class="font-medium truncate font-mono text-xs"
+          :class="selectedDate ? 'text-slate-900 font-semibold' : 'text-slate-400 font-normal'"
+          x-text="formattedDisplay || '{{ placeholder }}'"
+        ></span>
+      </div>
+
+      <div class="flex items-center gap-1 shrink-0 ml-2">
+        <template x-if="selectedDate && !{{ disabled ? 'true' : 'false' }}">
+          <button
+            type="button"
+            @click.stop="clear()"
+            class="p-0.5 text-slate-300 hover:text-slate-600 rounded cursor-pointer transition-colors"
+            title="Temizle"
+          >
+            <i class="ti ti-x text-xs"></i>
+          </button>
+        </template>
+        <i
+          class="ti ti-chevron-down text-xs text-slate-400 transition-transform duration-150"
+          :class="isOpen ? 'rotate-180 text-pink-600' : ''"
+        ></i>
+      </div>
+    </div>
+
+    {{-- ── Calendar Popover Dropdown ────────────────────────────────────────── --}}
+    <div
+      x-show="isOpen"
+      x-transition:enter="transition ease-out duration-150"
+      x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
+      x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+      x-transition:leave="transition ease-in duration-100"
+      x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+      x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
+      class="absolute left-0 top-11 z-50 w-72 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl shadow-xl shadow-slate-900/10 p-3.5"
+      style="display: none;"
+    >
+      {{-- Calendar Header: Month & Year Navigator --}}
+      <div class="flex items-center justify-between mb-3 px-1">
+        <button
+          type="button"
+          @click="prevMonth()"
+          class="p-1 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
+          title="Önceki Ay"
+        >
+          <i class="ti ti-chevron-left text-sm"></i>
+        </button>
+
+        <span class="text-xs font-bold text-slate-800 font-sans tracking-tight">
+          <span x-text="monthNames[currentMonth]"></span>
+          <span x-text="currentYear" class="font-mono text-slate-600 ml-1"></span>
+        </span>
+
+        <button
+          type="button"
+          @click="nextMonth()"
+          class="p-1 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
+          title="Sonraki Ay"
+        >
+          <i class="ti ti-chevron-right text-sm"></i>
+        </button>
+      </div>
+
+      {{-- Days of the week header --}}
+      <div class="grid grid-cols-7 gap-1 text-center mb-1">
+        <template x-for="dayName in dayNames" :key="dayName">
+          <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider py-1" x-text="dayName"></div>
+        </template>
+      </div>
+
+      {{-- Days Grid --}}
+      <div class="grid grid-cols-7 gap-1">
+        <template x-for="(dayObj, idx) in daysInMonth" :key="idx">
+          <button
+            type="button"
+            @click="selectDay(dayObj)"
+            :disabled="!dayObj.isCurrentMonth"
+            class="h-8 w-full rounded-lg text-xs font-mono flex items-center justify-center transition-all cursor-pointer font-medium"
+            :class="{
+              'text-slate-300 opacity-40 cursor-default pointer-events-none': !dayObj.isCurrentMonth,
+              'bg-pink-600 text-white font-bold shadow-2xs shadow-pink-500/40 scale-105': dayObj.isSelected,
+              'border border-pink-300 text-pink-700 font-bold bg-pink-50/70': dayObj.isToday && !dayObj.isSelected,
+              'text-slate-700 hover:bg-pink-50 hover:text-pink-700': dayObj.isCurrentMonth && !dayObj.isSelected && !dayObj.isToday
+            }"
+            x-text="dayObj.day"
+          ></button>
+        </template>
+      </div>
+
+      {{-- Bottom Quick Action Shortcuts --}}
+      <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px]">
+        <button
+          type="button"
+          @click="clear()"
+          class="text-slate-400 hover:text-slate-700 font-medium transition-colors cursor-pointer"
+        >
+          Temizle
+        </button>
+
+        <button
+          type="button"
+          @click="setToday()"
+          class="font-bold text-pink-600 hover:text-pink-700 transition-colors cursor-pointer flex items-center gap-1"
+        >
+          <i class="ti ti-calendar-event text-xs"></i> Bugün
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
