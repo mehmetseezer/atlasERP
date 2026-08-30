@@ -14,6 +14,7 @@ export default function () {
   router.get('/categories/create', [ProductCategoryController, 'create']).as('product.categories.create')
   router.post('/categories', [ProductCategoryController, 'store']).as('product.categories.store')
   router.get('/categories/:id', [ProductCategoryController, 'show']).as('product.categories.show')
+  router.get('/categories/:id/edit', [ProductCategoryController, 'show']).as('product.categories.edit')
   router.post('/categories/:id', [ProductCategoryController, 'update']).as('product.categories.update')
   router.post('/categories/:id/delete', [ProductCategoryController, 'destroy']).as('product.categories.destroy')
 

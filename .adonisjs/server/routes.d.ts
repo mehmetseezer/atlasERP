@@ -34,6 +34,7 @@ export type ScannedRoutes = {
     'product.categories.create': { paramsTuple?: []; params?: {} }
     'product.categories.store': { paramsTuple?: []; params?: {} }
     'product.categories.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'product.categories.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.categories.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.categories.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.index': { paramsTuple?: []; params?: {} }
@@ -164,6 +165,7 @@ export type ScannedRoutes = {
     'product.categories.index': { paramsTuple?: []; params?: {} }
     'product.categories.create': { paramsTuple?: []; params?: {} }
     'product.categories.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'product.categories.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.index': { paramsTuple?: []; params?: {} }
     'product.create': { paramsTuple?: []; params?: {} }
     'product.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -239,6 +241,7 @@ export type ScannedRoutes = {
     'product.categories.index': { paramsTuple?: []; params?: {} }
     'product.categories.create': { paramsTuple?: []; params?: {} }
     'product.categories.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'product.categories.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.index': { paramsTuple?: []; params?: {} }
     'product.create': { paramsTuple?: []; params?: {} }
     'product.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
