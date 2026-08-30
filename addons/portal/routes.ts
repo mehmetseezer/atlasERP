@@ -1,0 +1,21 @@
+import router from '@adonisjs/core/services/router'
+
+const PortalController = () => import('./controllers/portal_controller.ts')
+
+export default function portalRoutes() {
+  // 🏠 Portal Ana Sayfası (Dashboard)
+  router.get('/', [PortalController, 'dashboard']).as('portal.dashboard')
+  router.post('/switch-contact', [PortalController, 'switchContact']).as('portal.switchContact')
+
+  // 📄 Teklifler & Siparişler
+  router.get('/orders', [PortalController, 'orders']).as('portal.orders')
+  router.get('/orders/:id', [PortalController, 'orderDetail']).as('portal.orderDetail')
+  router.post('/orders/:id/sign', [PortalController, 'signOrder']).as('portal.signOrder')
+
+  // 💰 Faturalar
+  router.get('/invoices', [PortalController, 'invoices']).as('portal.invoices')
+
+  // 🎫 Destek Biletleri
+  router.get('/tickets', [PortalController, 'tickets']).as('portal.tickets')
+  router.post('/tickets/new', [PortalController, 'createTicket']).as('portal.createTicket')
+}

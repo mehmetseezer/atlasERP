@@ -1,0 +1,39 @@
+[
+  {
+    "id": "portal_root",
+    "name": "Müşteri Portalı",
+    "icon": "ti ti-user-check",
+    "route": "/portal",
+    "sequence": 95,
+    "children": [
+      {
+        "id": "portal_dashboard",
+        "name": "Portal Ana Sayfa",
+        "icon": "ti ti-dashboard",
+        "route": "/portal",
+        "sequence": 10
+      },
+      {
+        "id": "portal_orders",
+        "name": "Teklif & Siparişlerim",
+        "icon": "ti ti-file-text",
+        "route": "/portal/orders",
+        "sequence": 20
+      },
+      {
+        "id": "portal_invoices",
+        "name": "Faturalarım & Ödeme",
+        "icon": "ti ti-receipt-tax",
+        "route": "/portal/invoices",
+        "sequence": 30
+      },
+      {
+        "id": "portal_tickets",
+        "name": "Destek Taleplerim",
+        "icon": "ti ti-headset",
+        "route": "/portal/tickets",
+        "sequence": 40
+      }
+    ]
+  }
+]

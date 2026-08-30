@@ -1,0 +1,189 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Teknik Destek Taleplerim (Helpdesk)',
+  subtitle: 'Açtığınız destek biletleri, yanıt süreleri ve çözüm durumları',
+  breadcrumbs: [
+    { label: 'Portal', url: '/portal' },
+    { label: 'Destek' }
+  ]
+})
+  @slot('actions')
+    <div class="flex items-center gap-2">
+      @!component('atlas::components/button', {
+        text: 'Portal Ana Sayfa',
+        href: '/portal',
+        icon: 'ti ti-arrow-left',
+        size: 'sm'
+      })
+
+      <button
+        type="button"
+        @click="showTicketModal = true"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-pink-600 hover:bg-pink-700 text-white shadow-2xs transition-colors cursor-pointer"
+      >
+        <i class="ti ti-plus text-xs"></i>
+        <span>Yeni Destek Bileti Aç</span>
+      </button>
+    </div>
+  @end
+@end
+
+<div class="space-y-6 pb-12" x-data="{ showTicketModal: false }">
+  @if(tickets && tickets.length)
+    @component('atlas::components/card', { flush: true })
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead>
+            <tr class="bg-slate-50/80 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px] tracking-wider font-sans">
+              <th class="py-3 px-5 font-mono">Bilet No</th>
+              <th class="py-3 px-4">Talep Konusu</th>
+              <th class="py-3 px-4">Oluşturulma</th>
+              <th class="py-3 px-4 text-center">Öncelik</th>
+              <th class="py-3 px-4 text-center">Aşama / Durum</th>
+              <th class="py-3 px-5 text-right">Detay</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 font-sans">
+            @each(t in tickets)
+              <tr class="hover:bg-slate-50/80 transition-colors group">
+                <td class="py-3.5 px-5 font-mono font-bold text-slate-900">
+                  <div class="flex items-center gap-2">
+                    <span class="w-6 h-6 rounded bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center text-xs">
+                      <i class="ti ti-ticket"></i>
+                    </span>
+                    <span>{{ t.code }}</span>
+                  </div>
+                </td>
+
+                <td class="py-3.5 px-4 font-bold text-slate-900">
+                  {{ t.title }}
+                </td>
+
+                <td class="py-3.5 px-4 text-slate-600 font-mono text-[11px]">
+                  {{ t.createdAt ? t.createdAt.toFormat('yyyy-MM-dd HH:mm') : '—' }}
+                </td>
+
+                <td class="py-3.5 px-4 text-center">
+                  @if(t.priority === 'urgent' || t.priority === 'high' || t.priority === 3)
+                    @!component('atlas::components/badge', { text: 'Yüksek / Acil', variant: 'rose', size: 'xs' })
+                  @elseif(t.priority === 'low' || t.priority === 1)
+                    @!component('atlas::components/badge', { text: 'Düşük', variant: 'slate', size: 'xs' })
+                  @else
+                    @!component('atlas::components/badge', { text: 'Normal', variant: 'blue', size: 'xs' })
+                  @end
+                </td>
+
+                <td class="py-3.5 px-4 text-center">
+                  @if(t.stage && (t.stage.name === 'Çözüldü' || t.stage.name === 'Kapandı'))
+                    @!component('atlas::components/badge', { text: t.stage.name, variant: 'emerald', dot: true, size: 'xs' })
+                  @else
+                    @!component('atlas::components/badge', { text: t.stage ? t.stage.name : 'İşlemde', variant: 'amber', dot: true, size: 'xs' })
+                  @end
+                </td>
+
+                <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                  <span class="text-xs text-slate-400 font-mono">
+                    Portal Girişi
+                  </span>
+                </td>
+              </tr>
+            @end
+          </tbody>
+        </table>
+      </div>
+    @end
+  @else
+    @component('atlas::components/card')
+      @!component('atlas::components/empty_state', {
+        icon: 'ti ti-headset-off',
+        title: 'Açık Destek Bileti Bulunamadı',
+        description: 'Herhangi bir soru, teknik arıza veya yardım talebiniz için yukarıdaki butondan destek bileti açabilirsiniz.',
+        actionText: 'Yeni Destek Bileti Aç',
+        actionClick: 'showTicketModal = true'
+      })
+    @end
+  @end
+
+  {{-- ── 2. Yeni Destek Talebi Açma Modalı ───────────────────────────────────── --}}
+  <template x-teleport="body">
+    <div
+      x-show="showTicketModal"
+      x-transition
+      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
+      style="display: none;"
+    >
+      <div
+        @click.away="showTicketModal = false"
+        class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md p-6 space-y-5"
+      >
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-pink-50 text-pink-600 flex items-center justify-center text-base">
+              <i class="ti ti-headset"></i>
+            </div>
+            <h3 class="text-sm font-bold text-slate-900 font-sans">Yeni Destek Talebi Gönder</h3>
+          </div>
+          <button type="button" @click="showTicketModal = false" class="text-slate-400 hover:text-slate-700 p-1 cursor-pointer">
+            <i class="ti ti-x text-base"></i>
+          </button>
+        </div>
+
+        <form method="POST" action="/portal/tickets/new" class="space-y-4">
+          <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Talep Konusu / Başlık *</label>
+            <input
+              type="text"
+              name="subject"
+              required
+              placeholder="Örn: PLC Kartı Modbus bağlantı kopması hk."
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 font-bold"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Aciliyet / Öncelik</label>
+            <select
+              name="priority"
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 font-medium"
+            >
+              <option value="2">Normal (Standart Destek)</option>
+              <option value="3">Yüksek (Üretim Durdu / Acil)</option>
+              <option value="1">Düşük (Bilgi Edinme)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Sorunun Detayı & Açıklama</label>
+            <textarea
+              name="description"
+              rows="3"
+              placeholder="Karşılaştığınız hata kodu veya durumu detaylıca açıklayınız..."
+              class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 font-normal"
+            ></textarea>
+          </div>
+
+          <div class="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
+            <button
+              type="button"
+              @click="showTicketModal = false"
+              class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+            >
+              Vazgeç
+            </button>
+            <button
+              type="submit"
+              class="px-4 py-2 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
+            >
+              <i class="ti ti-send text-xs"></i> Talebi İlet
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </template>
+</div>
+
+@end

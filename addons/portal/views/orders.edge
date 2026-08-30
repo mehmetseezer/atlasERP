@@ -1,0 +1,100 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Tekliflerim & Satış Siparişlerim',
+  subtitle: 'Şirketinize ait teklifler, onay durumları ve sipariş geçmişi',
+  breadcrumbs: [
+    { label: 'Portal', url: '/portal' },
+    { label: 'Siparişler' }
+  ]
+})
+  @slot('actions')
+    <div class="flex items-center gap-2">
+      @!component('atlas::components/button', {
+        text: 'Portal Ana Sayfasına Dön',
+        href: '/portal',
+        icon: 'ti ti-arrow-left',
+        size: 'sm'
+      })
+    </div>
+  @end
+@end
+
+<div class="space-y-6 pb-12">
+  @if(orders && orders.length)
+    @component('atlas::components/card', { flush: true })
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead>
+            <tr class="bg-slate-50/80 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px] tracking-wider font-sans">
+              <th class="py-3 px-5 font-mono">Sipariş No</th>
+              <th class="py-3 px-4">Tarih</th>
+              <th class="py-3 px-4">Kalem Sayısı</th>
+              <th class="py-3 px-4 text-right">Toplam Tutar</th>
+              <th class="py-3 px-4 text-center">Durum</th>
+              <th class="py-3 px-5 text-right">İşlem</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 font-sans">
+            @each(o in orders)
+              <tr class="hover:bg-slate-50/80 transition-colors group">
+                <td class="py-3.5 px-5 font-mono font-bold text-slate-900">
+                  <div class="flex items-center gap-2">
+                    <span class="w-6 h-6 rounded bg-pink-50 border border-pink-200 text-pink-600 flex items-center justify-center text-xs">
+                      <i class="ti ti-file-invoice"></i>
+                    </span>
+                    <span>{{ o.ref }}</span>
+                  </div>
+                </td>
+
+                <td class="py-3.5 px-4 text-slate-600 font-mono">
+                  {{ o.orderDate }}
+                </td>
+
+                <td class="py-3.5 px-4 text-slate-700">
+                  {{ o.lines ? o.lines.length : 0 }} Çeşit Ürün
+                </td>
+
+                <td class="py-3.5 px-4 text-right font-mono font-bold text-sm text-pink-600">
+                  ₺{{ Number(o.totalAmount).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
+                </td>
+
+                <td class="py-3.5 px-4 text-center">
+                  @if(o.status === 'confirmed')
+                    @!component('atlas::components/badge', { text: 'Onaylandı (Sipariş)', variant: 'emerald', dot: true, size: 'xs' })
+                  @elseif(o.status === 'done')
+                    @!component('atlas::components/badge', { text: 'Teslim Edildi', variant: 'slate', size: 'xs' })
+                  @elseif(o.status === 'cancelled')
+                    @!component('atlas::components/badge', { text: 'İptal', variant: 'rose', size: 'xs' })
+                  @else
+                    @!component('atlas::components/badge', { text: 'Teklif / Onay Bekliyor', variant: 'amber', dot: true, size: 'xs' })
+                  @end
+                </td>
+
+                <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                  <a
+                    href="/portal/orders/{{ o.id }}"
+                    class="px-3 py-1.5 bg-slate-100 hover:bg-pink-600 hover:text-white text-slate-700 rounded-xl text-xs font-bold transition-colors inline-flex items-center gap-1 shadow-2xs"
+                  >
+                    <span>İncele</span>
+                    <i class="ti ti-chevron-right text-xs"></i>
+                  </a>
+                </td>
+              </tr>
+            @end
+          </tbody>
+        </table>
+      </div>
+    @end
+  @else
+    @component('atlas::components/card')
+      @!component('atlas::components/empty_state', {
+        icon: 'ti ti-file-off',
+        title: 'Kayıtlı Sipariş veya Teklif Bulunamadı',
+        description: 'Henüz firmanıza tanımlanmış aktif bir teklif ya da sipariş bulunmamaktadır.'
+      })
+    @end
+  @end
+</div>
+
+@end

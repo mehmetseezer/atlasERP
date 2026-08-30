@@ -1,0 +1,27 @@
+{
+  "name": "B2B Müşteri Portalı",
+  "slug": "portal",
+  "version": "1.0.0",
+  "description": "Müşteriler için online teklif onaylama, fatura takibi ve destek portalı",
+  "author": "Atlas",
+  "icon": "ti ti-user-check",
+  "color": "#ec4899",
+  "category": "Satış",
+  "sequence": 17,
+  "active": true,
+  "installable": true,
+  "application": true,
+  "depends": {
+    "base": "^1.0.0",
+    "contacts": "^1.0.0",
+    "sales": "^1.0.0",
+    "invoicing": "^1.0.0",
+    "helpdesk": "^1.0.0"
+  },
+  "routes": [
+    "routes.ts"
+  ],
+  "menus": [
+    "menus.json"
+  ]
+}

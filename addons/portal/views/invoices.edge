@@ -1,0 +1,108 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Faturalarım & Ödeme Durumları',
+  subtitle: 'Şirketinize kesilen faturalar, ödeme kayıtları ve kalan açık bakiye',
+  breadcrumbs: [
+    { label: 'Portal', url: '/portal' },
+    { label: 'Faturalar' }
+  ]
+})
+  @slot('actions')
+    <div class="flex items-center gap-2">
+      @!component('atlas::components/button', {
+        text: 'Portal Ana Sayfasına Dön',
+        href: '/portal',
+        icon: 'ti ti-arrow-left',
+        size: 'sm'
+      })
+    </div>
+  @end
+@end
+
+<div class="space-y-6 pb-12">
+  @if(invoices && invoices.length)
+    @component('atlas::components/card', { flush: true })
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead>
+            <tr class="bg-slate-50/80 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px] tracking-wider font-sans">
+              <th class="py-3 px-5 font-mono">Fatura No</th>
+              <th class="py-3 px-4">Fatura Tarihi</th>
+              <th class="py-3 px-4">Vade Tarihi</th>
+              <th class="py-3 px-4 text-right">Fatura Tutarı</th>
+              <th class="py-3 px-4 text-right">Ödenen Tutar</th>
+              <th class="py-3 px-4 text-right">Kalan Açık Bakiye</th>
+              <th class="py-3 px-4 text-center">Ödeme Durumu</th>
+              <th class="py-3 px-5 text-right">İşlem</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 font-sans">
+            @each(inv in invoices)
+              <tr class="hover:bg-slate-50/80 transition-colors group">
+                <td class="py-3.5 px-5 font-mono font-bold text-slate-900">
+                  <div class="flex items-center gap-2">
+                    <span class="w-6 h-6 rounded bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center text-xs">
+                      <i class="ti ti-receipt"></i>
+                    </span>
+                    <span>{{ inv.ref }}</span>
+                  </div>
+                </td>
+
+                <td class="py-3.5 px-4 text-slate-600 font-mono text-[11px]">
+                  {{ inv.invoiceDate }}
+                </td>
+
+                <td class="py-3.5 px-4 text-slate-600 font-mono text-[11px]">
+                  {{ inv.dueDate || 'Peşin' }}
+                </td>
+
+                <td class="py-3.5 px-4 text-right font-mono font-bold text-slate-900">
+                  ₺{{ Number(inv.totalAmount).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
+                </td>
+
+                <td class="py-3.5 px-4 text-right font-mono font-bold text-emerald-600">
+                  ₺{{ Number(inv.amountPaid).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
+                </td>
+
+                <td class="py-3.5 px-4 text-right font-mono font-bold text-rose-600">
+                  ₺{{ Number(inv.amountResidual).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
+                </td>
+
+                <td class="py-3.5 px-4 text-center">
+                  @if(inv.paymentState === 'paid')
+                    @!component('atlas::components/badge', { text: 'Ödendi', variant: 'emerald', dot: true, size: 'xs' })
+                  @elseif(inv.paymentState === 'partial')
+                    @!component('atlas::components/badge', { text: 'Kısmi Ödeme', variant: 'amber', dot: true, size: 'xs' })
+                  @else
+                    @!component('atlas::components/badge', { text: 'Ödenmedi', variant: 'rose', dot: true, size: 'xs' })
+                  @end
+                </td>
+
+                <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                  <a
+                    href="/invoicing/invoices/{{ inv.id }}"
+                    class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-colors inline-flex items-center gap-1 shadow-2xs"
+                  >
+                    <i class="ti ti-file-download text-xs"></i>
+                    <span>PDF Görüntüle</span>
+                  </a>
+                </td>
+              </tr>
+            @end
+          </tbody>
+        </table>
+      </div>
+    @end
+  @else
+    @component('atlas::components/card')
+      @!component('atlas::components/empty_state', {
+        icon: 'ti ti-receipt-off',
+        title: 'Kayıtlı Fatura Bulunamadı',
+        description: 'Henüz adınıza düzenlenmiş bir fatura kaydı bulunmamaktadır.'
+      })
+    @end
+  @end
+</div>
+
+@end

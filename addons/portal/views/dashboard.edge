@@ -1,0 +1,159 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'B2B Müşteri Portalı',
+  subtitle: customer ? (customer.company ? customer.company + ' — ' + customer.name : customer.name) + ' (' + (customer.email || 'Müşteri') + ')' : 'Müşteri Portalı',
+  breadcrumbs: [
+    { label: 'Ana Sayfa', url: '/' },
+    { label: 'Müşteri Portalı' }
+  ]
+})
+  @slot('actions')
+    <div class="flex items-center gap-2">
+      <form method="POST" action="/portal/switch-contact" class="flex items-center gap-2">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+        <select
+          name="contact_id"
+          onchange="this.form.submit()"
+          class="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 shadow-2xs focus:outline-none focus:border-pink-600 cursor-pointer"
+        >
+          @each(c in allCustomers)
+            <option value="{{ c.id }}" {{ customer && customer.id === c.id ? 'selected' : '' }}>
+              👤 {{ c.name }} ({{ c.company || 'Bireysel' }})
+            </option>
+          @end
+        </select>
+      </form>
+    </div>
+  @end
+@end
+
+<div class="space-y-6 pb-12">
+  {{-- ── 1. Portal Hoş Geldiniz Bannerı ─────────────────────────────────────── --}}
+  <div class="bg-gradient-to-r from-pink-600 via-rose-600 to-amber-500 rounded-3xl p-6 text-white shadow-lg space-y-2">
+    <div class="flex items-center justify-between">
+      <div>
+        <span class="text-[11px] font-bold uppercase tracking-wider bg-white/20 px-2.5 py-1 rounded-full text-white/90">
+          Atlas B2B Self-Servis Portalı
+        </span>
+        <h2 class="text-xl font-extrabold mt-2 font-sans">
+          Hoş Geldiniz, {{ customer ? customer.name : 'Değerli Müşterimiz' }}
+        </h2>
+        <p class="text-xs text-white/80 max-w-xl">
+          Şirketinize ait teklifleri online olarak inceleyip imzalayabilir, faturalarınızı kontrol edebilir ve teknik destek talepleri oluşturabilirsiniz.
+        </p>
+      </div>
+      <div class="hidden sm:block text-5xl opacity-80">
+        <i class="ti ti-shield-check"></i>
+      </div>
+    </div>
+  </div>
+
+  {{-- ── 2. KPI İstatistik Kartları ─────────────────────────────────────────── --}}
+  <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+    <a href="/portal/orders" class="group block">
+      @!component('atlas::components/stat_card', {
+        title: 'Onay Bekleyen Teklifler',
+        value: stats.openQuotes + ' Teklif',
+        icon: 'ti ti-file-certificate',
+        trend: 'İnceleme & İmza',
+        trendType: 'neutral'
+      })
+    </a>
+
+    <a href="/portal/orders" class="group block">
+      @!component('atlas::components/stat_card', {
+        title: 'Onaylı Satış Siparişleri',
+        value: stats.activeOrders + ' Sipariş',
+        icon: 'ti ti-package',
+        trend: 'İşleme Alınan',
+        trendType: 'up'
+      })
+    </a>
+
+    <a href="/portal/invoices" class="group block">
+      @!component('atlas::components/stat_card', {
+        title: 'Açık / Vadesi Gelen Fatura',
+        value: stats.pendingInvoices + ' Fatura',
+        icon: 'ti ti-receipt-2',
+        trend: 'Ödeme Bekleyen',
+        trendType: stats.pendingInvoices > 0 ? 'down' : 'up'
+      })
+    </a>
+
+    <a href="/portal/tickets" class="group block">
+      @!component('atlas::components/stat_card', {
+        title: 'Açık Destek Talepleri',
+        value: stats.openTickets + ' Talep',
+        icon: 'ti ti-lifebuoy',
+        trend: 'İşlemde',
+        trendType: 'neutral'
+      })
+    </a>
+  </div>
+
+  {{-- ── 3. Hızlı Menü Kartları Grid ─────────────────────────────────────────── --}}
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+    {{-- Teklif & Siparişler --}}
+    <div class="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-2xs space-y-3 flex flex-col justify-between">
+      <div class="space-y-2">
+        <div class="w-10 h-10 rounded-2xl bg-pink-50 text-pink-600 flex items-center justify-center text-xl">
+          <i class="ti ti-file-text"></i>
+        </div>
+        <h3 class="text-sm font-bold text-slate-900 font-sans">Teklifler & Siparişler</h3>
+        <p class="text-xs text-slate-500">
+          Size özel hazırlanan ürün tekliflerini inceleyin, fiyatları kontrol edin ve online onaylayın.
+        </p>
+      </div>
+      <a
+        href="/portal/orders"
+        class="inline-flex items-center justify-center gap-1.5 py-2.5 bg-slate-50 hover:bg-pink-50 text-slate-700 hover:text-pink-600 text-xs font-bold rounded-xl transition-colors"
+      >
+        <span>Siparişlerime Git</span>
+        <i class="ti ti-arrow-right text-xs"></i>
+      </a>
+    </div>
+
+    {{-- Faturalar & Ödemeler --}}
+    <div class="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-2xs space-y-3 flex flex-col justify-between">
+      <div class="space-y-2">
+        <div class="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
+          <i class="ti ti-receipt-tax"></i>
+        </div>
+        <h3 class="text-sm font-bold text-slate-900 font-sans">Faturalar & Ekstre</h3>
+        <p class="text-xs text-slate-500">
+          Kesilen tüm e-faturalarınızı, yapılan ödemeleri ve kalan açık cari bakiyenizi takip edin.
+        </p>
+      </div>
+      <a
+        href="/portal/invoices"
+        class="inline-flex items-center justify-center gap-1.5 py-2.5 bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-600 text-xs font-bold rounded-xl transition-colors"
+      >
+        <span>Faturaları İncele</span>
+        <i class="ti ti-arrow-right text-xs"></i>
+      </a>
+    </div>
+
+    {{-- Destek Masası --}}
+    <div class="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-2xs space-y-3 flex flex-col justify-between">
+      <div class="space-y-2">
+        <div class="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl">
+          <i class="ti ti-headset"></i>
+        </div>
+        <h3 class="text-sm font-bold text-slate-900 font-sans">7/24 Teknik Destek</h3>
+        <p class="text-xs text-slate-500">
+          Ürün ve hizmetlerle ilgili sorularınız veya arıza bildirimleriniz için anında bilet açın.
+        </p>
+      </div>
+      <a
+        href="/portal/tickets"
+        class="inline-flex items-center justify-center gap-1.5 py-2.5 bg-slate-50 hover:bg-blue-50 text-slate-700 hover:text-blue-600 text-xs font-bold rounded-xl transition-colors"
+      >
+        <span>Destek Taleplerim</span>
+        <i class="ti ti-arrow-right text-xs"></i>
+      </a>
+    </div>
+  </div>
+</div>
+
+@end
