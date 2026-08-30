@@ -5,6 +5,7 @@ import AccountJournalItem from '../models/account_journal_item.ts'
 import Invoice from '../models/invoice.ts'
 import { generateSequence } from '../../../app/utils/sequence.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
+import { roundMoney } from '../../../app/utils/money.ts'
 
 export interface TrialBalanceItem {
   id: number
@@ -57,9 +58,56 @@ export class GeneralLedgerService {
   }
 
   /**
+   * 🛡️ Tekdüzen Hesap Planı Standart Hesaplarının Varlığını Garanti Eder
+   */
+  async ensureDefaultAccounts(): Promise<void> {
+    const defaultAccounts: Array<{
+      code: string
+      name: string
+      type: 'asset' | 'liability' | 'equity' | 'income' | 'expense'
+      reconcile: boolean
+    }> = [
+      { code: '100', name: 'Kasa Hesabı (Nakit TL)', type: 'asset', reconcile: true },
+      { code: '102', name: 'Bankalar Hesabı (Vadesiz TL)', type: 'asset', reconcile: true },
+      { code: '108', name: 'Diğer Hazır Değerler (POS Kart Alacakları)', type: 'asset', reconcile: true },
+      { code: '120', name: 'Alıcılar (Müşteri Ticari Alacakları)', type: 'asset', reconcile: true },
+      { code: '150', name: 'İlk Madde ve Malzeme Deposu', type: 'asset', reconcile: true },
+      { code: '153', name: 'Ticari Mallar Depo Envanteri', type: 'asset', reconcile: true },
+      { code: '191', name: 'İndirilecek KDV Hesabı (%20)', type: 'asset', reconcile: true },
+      { code: '320', name: 'Satıcılar (Tedarikçi Ticari Borçları)', type: 'liability', reconcile: true },
+      { code: '335', name: 'Personele Borçlar (Maaş & Masraf)', type: 'liability', reconcile: true },
+      { code: '360', name: 'Ödenecek Vergi ve Fonlar (Stopaj/Damga)', type: 'liability', reconcile: true },
+      { code: '361', name: 'Ödenecek Sosyal Güvenlik Kesintileri (SGK)', type: 'liability', reconcile: true },
+      { code: '391', name: 'Hesaplanan KDV Hesabı (%20)', type: 'liability', reconcile: true },
+      { code: '500', name: 'Ödenmiş Kuruluş Sermayesi', type: 'equity', reconcile: false },
+      { code: '600', name: 'Yurtiçi Satışlar Hasılatı', type: 'income', reconcile: false },
+      { code: '601', name: 'Yurtdışı Satışlar Hasılatı', type: 'income', reconcile: false },
+      { code: '621', name: 'Satılan Ticari Mallar Maliyeti (STMM)', type: 'expense', reconcile: false },
+      { code: '646', name: 'Kambiyo Kârları (Döviz Gelirleri)', type: 'income', reconcile: false },
+      { code: '656', name: 'Kambiyo Zararları (Döviz Giderleri)', type: 'expense', reconcile: false },
+      { code: '770', name: 'Genel Yönetim & İşletme Giderleri', type: 'expense', reconcile: false },
+    ]
+
+    for (const acc of defaultAccounts) {
+      const exists = await AccountAccount.findBy('code', acc.code)
+      if (!exists) {
+        await AccountAccount.create({
+          code: acc.code,
+          name: acc.name,
+          type: acc.type,
+          currency: 'TRY',
+          reconcile: acc.reconcile,
+          isActive: true,
+        })
+      }
+    }
+  }
+
+  /**
    * 📊 Resmi Mizan Raporu Hesaplama (Trial Balance)
    */
   async getTrialBalance(): Promise<TrialBalanceReport> {
+    await this.ensureDefaultAccounts()
     const accounts = await AccountAccount.query().where('is_active', true).orderBy('code', 'asc')
 
     const result = await db.rawQuery(`
@@ -219,10 +267,16 @@ export class GeneralLedgerService {
   }
 
   /**
-   * ⚡ Fatura Kesildiğinde Otomatik Çift Taraflı Yevmiye Fişi Oluşturma (Auto Journal Post)
+   * ⚡ Fatura Kesildiğinde Otomatik Çift Taraflı Yevmiye Fişi Oluşturma (Auto Journal Post + COGS)
    */
   async createJournalFromInvoice(invoiceId: number): Promise<AccountJournalEntry | null> {
-    const invoice = await Invoice.query().where('id', invoiceId).preload('contact').first()
+    await this.ensureDefaultAccounts()
+    const invoice = await Invoice.query()
+      .where('id', invoiceId)
+      .preload('contact')
+      .preload('lines')
+      .first()
+
     if (!invoice) return null
 
     const ref = await this.generateJournalReference()
@@ -232,6 +286,8 @@ export class GeneralLedgerService {
     const accReceivable = await AccountAccount.findBy('code', '120') // Alıcılar
     const accPayable = await AccountAccount.findBy('code', '320') // Satıcılar
     const accSales = await AccountAccount.findBy('code', '600') // Yurtiçi Satışlar
+    const accInventory = await AccountAccount.findBy('code', '153') // Ticari Mallar
+    const accCogs = await AccountAccount.findBy('code', '621') // Satılan Ticari Mallar Maliyeti
     const accExpense = await AccountAccount.findBy('code', '770') // Genel Yönetim Gideri
     const accVatOut = await AccountAccount.findBy('code', '391') // Hesaplanan KDV
     const accVatIn = await AccountAccount.findBy('code', '191') // İndirilecek KDV
@@ -285,13 +341,51 @@ export class GeneralLedgerService {
           credit: taxAmount,
         })
       }
+
+      // 4. 📦 Stok Değerleme & Satılan Malın Maliyeti (COGS: 153 -> 621)
+      if (accCogs && accInventory && invoice.lines && invoice.lines.length) {
+        const ProductTemplate = (await import('../../product/models/product_template.ts')).default
+        let totalCogs = 0
+
+        for (const line of invoice.lines) {
+          if (line.productId) {
+            const prd = await ProductTemplate.find(line.productId)
+            if (prd && prd.type === 'storable' && Number(prd.cost || 0) > 0) {
+              totalCogs += roundMoney(Number(line.qty) * Number(prd.cost))
+            }
+          }
+        }
+
+        if (totalCogs > 0) {
+          // Borç: 621 Satılan Ticari Mallar Maliyeti
+          await AccountJournalItem.create({
+            entryId: entry.id,
+            accountId: accCogs.id,
+            contactId: invoice.contactId,
+            name: `${invoice.ref} Satılan Malın Maliyeti (COGS)`,
+            debit: totalCogs,
+            credit: 0,
+          })
+
+          // Alacak: 153 Ticari Mallar Depo Çıkışı
+          await AccountJournalItem.create({
+            entryId: entry.id,
+            accountId: accInventory.id,
+            contactId: invoice.contactId,
+            name: `${invoice.ref} Depo Stok Çıkış Değerlemesi`,
+            debit: 0,
+            credit: totalCogs,
+          })
+        }
+      }
     } else {
       // Tedarikçi Faturası:
-      // 1. Borç (Debit): 770/153 Gider/Mal (Matrah)
-      if (accExpense) {
+      // 1. Borç (Debit): 153/770 Depo Malı veya Gider (Matrah)
+      const targetDebitAcc = accInventory || accExpense
+      if (targetDebitAcc) {
         await AccountJournalItem.create({
           entryId: entry.id,
-          accountId: accExpense.id,
+          accountId: targetDebitAcc.id,
           contactId: invoice.contactId,
           name: 'Tedarikçi Mal / Hizmet Alımı',
           debit: untaxedAmount,
@@ -337,6 +431,7 @@ export class GeneralLedgerService {
    * ⚡ Tahsilat / Ödeme Yapıldığında Çift Taraflı Yevmiye Fişi Oluşturma (Auto Cash/Bank Journal)
    */
   async createJournalFromPayment(paymentId: number): Promise<AccountJournalEntry | null> {
+    await this.ensureDefaultAccounts()
     const InvoicePayment = (await import('../models/invoice_payment.ts')).default
     const payment = await InvoicePayment.query()
       .where('id', paymentId)
@@ -427,9 +522,158 @@ export class GeneralLedgerService {
   }
 
   /**
+   * ⚡ POS Oturumu Kapatıldığında (Z-Raporu) Otomatik Yevmiye Fişi Oluşturma (POS Auto Journal + COGS)
+   */
+  async createJournalFromPosSession(sessionId: number): Promise<AccountJournalEntry | null> {
+    await this.ensureDefaultAccounts()
+    const PosSession = (await import('../../pos/models/pos_session.ts')).default
+    const ProductTemplate = (await import('../../product/models/product_template.ts')).default
+
+    const posSession = await PosSession.query()
+      .where('id', sessionId)
+      .preload('orders', (oq) => oq.preload('lines'))
+      .first()
+
+    if (!posSession || !posSession.orders || posSession.orders.length === 0) {
+      return null
+    }
+
+    // Daha önce bu oturum için fiş kesilmiş mi kontrol et
+    const existing = await AccountJournalEntry.query().where('ref', posSession.name).first()
+    if (existing) {
+      return existing
+    }
+
+    const ref = await this.generateJournalReference()
+    const today = new Date().toISOString().split('T')[0]
+
+    let totalCash = 0
+    let totalCard = 0
+    let totalUntaxed = 0
+    let totalTax = 0
+    let totalCost = 0
+
+    for (const order of posSession.orders) {
+      if (order.paymentMethod === 'cash') {
+        totalCash += Number(order.totalAmount || 0)
+      } else {
+        totalCard += Number(order.totalAmount || 0)
+      }
+
+      for (const line of order.lines) {
+        const lineSubtotal = Number(line.subtotal || 0)
+        const lineTax = Number(line.taxAmount || 0)
+        totalTax += lineTax
+        totalUntaxed += roundMoney(lineSubtotal - lineTax)
+
+        if (line.productId) {
+          const prd = await ProductTemplate.find(line.productId)
+          if (prd && Number(prd.cost || 0) > 0) {
+            totalCost += roundMoney(Number(line.qty || 1) * Number(prd.cost))
+          }
+        }
+      }
+    }
+
+    const accCash = await AccountAccount.findBy('code', '100') // Kasa
+    const accCard = await AccountAccount.findBy('code', '108') // POS Kredi Kartları
+    const accSales = await AccountAccount.findBy('code', '600') // Yurtiçi Satışlar
+    const accVatOut = await AccountAccount.findBy('code', '391') // Hesaplanan KDV
+    const accCogs = await AccountAccount.findBy('code', '621') // Satılan Malın Maliyeti
+    const accInventory = await AccountAccount.findBy('code', '153') // Ticari Mallar
+
+    if (!accCash || !accCard || !accSales || !accVatOut) {
+      return null
+    }
+
+    const entry = await AccountJournalEntry.create({
+      name: ref,
+      date: today,
+      journalType: 'general',
+      ref: posSession.name,
+      notes: `[${posSession.name}] POS Kasa Gün Sonu Z-Raporu Satış & Maliyet Mahsubu.`,
+      status: 'posted',
+    })
+
+    // 1. Borç (Debit): 100 Kasa (Nakit Tahsilat)
+    if (totalCash > 0) {
+      await AccountJournalItem.create({
+        entryId: entry.id,
+        accountId: accCash.id,
+        name: `${posSession.name} Nakit Kasa Satış Tahsilatı`,
+        debit: totalCash,
+        credit: 0,
+      })
+    }
+
+    // 2. Borç (Debit): 108 POS Kredi Kartları (Kart Tahsilat)
+    if (totalCard > 0) {
+      await AccountJournalItem.create({
+        entryId: entry.id,
+        accountId: accCard.id,
+        name: `${posSession.name} Kredi Kartı POS Satış Tahsilatı`,
+        debit: totalCard,
+        credit: 0,
+      })
+    }
+
+    // 3. Alacak (Credit): 600 Yurtiçi Satışlar (Net Hasılat)
+    if (totalUntaxed > 0) {
+      await AccountJournalItem.create({
+        entryId: entry.id,
+        accountId: accSales.id,
+        name: `${posSession.name} Perakende Satış Hasılatı`,
+        debit: 0,
+        credit: totalUntaxed,
+      })
+    }
+
+    // 4. Alacak (Credit): 391 Hesaplanan KDV
+    if (totalTax > 0) {
+      await AccountJournalItem.create({
+        entryId: entry.id,
+        accountId: accVatOut.id,
+        name: `${posSession.name} Kasa Satış KDV Tahakkuku`,
+        debit: 0,
+        credit: totalTax,
+      })
+    }
+
+    // 5. 📦 POS Satılan Malların Maliyeti (COGS: 153 -> 621)
+    if (totalCost > 0 && accCogs && accInventory) {
+      await AccountJournalItem.create({
+        entryId: entry.id,
+        accountId: accCogs.id,
+        name: `${posSession.name} POS Satılan Malın Maliyeti (COGS)`,
+        debit: totalCost,
+        credit: 0,
+      })
+
+      await AccountJournalItem.create({
+        entryId: entry.id,
+        accountId: accInventory.id,
+        name: `${posSession.name} POS Depo Çıkış Değerlemesi`,
+        debit: 0,
+        credit: totalCost,
+      })
+    }
+
+    await audit.log({
+      module: 'pos',
+      action: 'POS Z-Raporu Muhasebeleşti',
+      summary: `[${posSession.name}] Z-Raporu için [${entry.name}] yevmiye kaydı oluşturuldu.`,
+      entityType: 'account_journal_entry',
+      entityId: entry.id,
+    })
+
+    return entry
+  }
+
+  /**
    * 🔄 Mevcut Onaylı Faturalar İçin Eksik Yevmiye Fişlerini Senkronize Et
    */
   async syncMissingInvoiceJournals(): Promise<number> {
+    await this.ensureDefaultAccounts()
     const postedInvoices = await Invoice.query()
       .where('status', '!=', 'cancelled')
       .where('status', '!=', 'draft')

@@ -101,9 +101,19 @@
                       <i class="ti ti-arrow-right text-xs"></i>
                     </a>
                   @else
-                    <span class="text-xs text-slate-400 font-mono">
-                      {{ s.orders ? s.orders.length : 0 }} Fiş Kesildi
-                    </span>
+                    <div class="flex items-center justify-end gap-2">
+                      <a
+                        href="/accounting/journals?q={{ s.name }}"
+                        class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-bold transition-colors inline-flex items-center gap-1"
+                        title="Yevmiye Fişini Görüntüle"
+                      >
+                        <i class="ti ti-file-analytics text-xs"></i>
+                        <span>Yevmiye Fişi</span>
+                      </a>
+                      <span class="text-xs text-slate-400 font-mono">
+                        {{ s.orders ? s.orders.length : 0 }} Fiş
+                      </span>
+                    </div>
                   @end
                 </td>
               </tr>

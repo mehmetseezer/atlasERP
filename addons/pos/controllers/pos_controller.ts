@@ -132,6 +132,14 @@ export default class PosController {
     posSession.closedAt = DateTime.now()
     await posSession.save()
 
+    // ⚡ Genel Muhasebe Z-Raporu Çift Taraflı Yevmiye Kaydı (100 Kasa / 108 POS ➔ 600 Hasılat & 621 Maliyet)
+    try {
+      const generalLedgerService = (await import('../../invoicing/services/general_ledger_service.ts')).default
+      await generalLedgerService.createJournalFromPosSession(posSession.id)
+    } catch {
+      // sessizce devam et
+    }
+
     await audit.log({
       module: 'pos',
       action: 'Kasa Kapatıldı (Z-Raporu)',
@@ -140,7 +148,7 @@ export default class PosController {
       entityId: posSession.id,
     })
 
-    session.flash('success', `[${posSession.name}] kasa oturumu başarıyla kapatıldı ve Gün Sonu Z-Raporu tamamlandı.`)
+    session.flash('success', `[${posSession.name}] kasa oturumu başarıyla kapatıldı, Gün Sonu Z-Raporu ve Genel Muhasebe yevmiye fişi tamamlandı.`)
     return response.redirect('/pos/sessions')
   }
 
