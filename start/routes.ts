@@ -79,6 +79,30 @@ router.get('/health', async ({ response }) => {
 })
 
 /**
+ * 📚 Genel Muhasebe & Mali Raporlar Rotaları (/accounting/*)
+ */
+const AccountingController = () => import('../addons/invoicing/controllers/accounting_controller.ts')
+
+router
+  .group(() => {
+    // 📜 Tekdüzen Hesap Planı (Chart of Accounts)
+    router.get('/chart-of-accounts', [AccountingController, 'chartOfAccounts']).as('top.accounting.chart')
+    router.post('/chart-of-accounts', [AccountingController, 'storeAccount']).as('top.accounting.chart.store')
+
+    // 📑 Yevmiye Defteri (Journal Entries)
+    router.get('/journals', [AccountingController, 'journalEntries']).as('top.accounting.journals.index')
+    router.get('/journals/create', [AccountingController, 'createJournalEntry']).as('top.accounting.journals.create')
+    router.post('/journals', [AccountingController, 'storeJournalEntry']).as('top.accounting.journals.store')
+    router.get('/journals/:id', [AccountingController, 'showJournalEntry']).as('top.accounting.journals.show')
+
+    // 📈 Mali Raporlar (Mizan, Bilanço, Gelir Tablosu)
+    router.get('/reports/trial-balance', [AccountingController, 'trialBalance']).as('top.accounting.reports.trial_balance')
+    router.get('/reports/balance-sheet', [AccountingController, 'balanceSheet']).as('top.accounting.reports.balance_sheet')
+    router.get('/reports/income-statement', [AccountingController, 'incomeStatement']).as('top.accounting.reports.income_statement')
+  })
+  .prefix('/accounting')
+
+/**
  * Addon routes — loaded from all active modules
  */
 import '../app/core/addons/bindings.ts'
