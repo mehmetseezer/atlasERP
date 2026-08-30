@@ -1,18 +1,26 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import audit from '../../../app/core/audit/audit_service.ts'
+import ProductCategory from '../models/product_category.ts'
 
 export default class ProductSettingsController {
   /**
    * Ürün modülü konfigürasyon sayfası
    */
   async index({ view }: HttpContext) {
+    const [categories] = await Promise.all([
+      ProductCategory.query().withCount('products').orderBy('name', 'asc'),
+    ])
+
     const config = {
       defaultUnitOfMeasure: 'Adet',
       autoGenerateBarcode: true,
       barcodePrefix: '290',
     }
 
-    return view.render('product::settings', { config })
+    return view.render('product::settings', {
+      config,
+      categories,
+    })
   }
 
   /**

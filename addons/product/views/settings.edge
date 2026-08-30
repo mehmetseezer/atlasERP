@@ -2,7 +2,7 @@
 
 @component('atlas::components/page_header', {
   title: 'Ürün & Katalog Ayarları',
-  subtitle: 'Barkod üretim kuralları, varsayılan ölçü birimleri ve kategori hiyerarşisi',
+  subtitle: 'Barkod üretim kuralları, kategori hiyerarşisi ve ürün sınıflandırma standartları',
   breadcrumbs: [
     { label: 'Ayarlar', url: '/settings' },
     { label: 'Ürünler', url: '/product' },
@@ -16,103 +16,280 @@
       variant: 'outline',
       size: 'sm'
     })
-    @!component('atlas::components/button', {
-      text: 'Ayarları Kaydet',
-      type: 'submit',
-      form: 'product-settings-form',
-      variant: 'primary',
-      size: 'sm',
-      icon: 'ti ti-check'
-    })
   @end
 @end
 
-<div class="max-w-3xl space-y-6 pb-12">
-  <form id="product-settings-form" method="POST" action="/product/settings" class="space-y-6">
-    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-
-    @component('atlas::components/card', {
-      title: 'Barkod ve Kodlama Parametreleri',
-      subtitle: 'Yeni ürünler için otomatik barkod ve ölçü birimi standartları'
+<div class="max-w-4xl space-y-6 pb-12" x-data="{ activeTab: 'categories', showAddCat: false }">
+  {{-- ── 1. Settings Section Tabs ────────────────────────────────────────────── --}}
+  <div class="flex items-center justify-between border-b border-slate-200/90 pb-3 flex-wrap gap-3">
+    @!component('atlas::components/tabs', {
+      model: 'activeTab',
+      tabs: [
+        { id: 'categories', label: 'Ürün Kategorileri', icon: 'ti ti-category', count: categories ? categories.length : 0 },
+        { id: 'barcode', label: 'Barkod & Kodlama', icon: 'ti ti-barcode' },
+        { id: 'uom', label: 'Ölçü Birimleri & Nitelikler', icon: 'ti ti-scale' }
+      ]
     })
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-        @component('atlas::components/form_group', {
-          label: 'EAN-13 Barkod Öneki',
-          id: 'barcode_prefix',
-          required: true,
-          hint: 'Dahili barkod üretimi için başlangıç 3 haneli kod'
-        })
-          <input
-            type="text"
-            id="barcode_prefix"
-            name="barcode_prefix"
-            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all w-40"
-            value="{{ config?.barcodePrefix || '290' }}"
-            required
-          />
-        @end
 
-        @component('atlas::components/form_group', {
-          label: 'Varsayılan Ölçü Birimi',
-          id: 'default_uom'
-        })
-          <select
-            id="default_uom"
-            name="default_uom"
-            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all cursor-pointer"
-          >
-            <option value="Adet" selected>Adet (Unit)</option>
-            <option value="Kg">Kilogram (Kg)</option>
-            <option value="Metre">Metre (m)</option>
-            <option value="Litre">Litre (L)</option>
-            <option value="Paket">Paket (Box)</option>
-          </select>
-        @end
+    <template x-if="activeTab === 'categories'">
+      <button
+        type="button"
+        @click="showAddCat = !showAddCat"
+        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer"
+      >
+        <i class="ti ti-plus text-xs"></i> Yeni Kategori Ekle
+      </button>
+    </template>
 
-        <div class="sm:col-span-2 pt-2 border-t border-slate-100">
-          <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-slate-100/50 cursor-pointer transition-colors">
-            <input
-              type="checkbox"
-              id="auto_generate_barcode"
-              name="auto_generate_barcode"
-              class="w-4 h-4 mt-0.5 rounded text-slate-900 border-slate-300 focus:ring-slate-900"
-              checked
-            />
-            <div>
-              <span class="text-xs font-bold text-slate-900 block">Yeni Ürünlerde Otomatik Barkod Üret</span>
-              <span class="text-[11px] text-slate-500 block mt-0.5 leading-relaxed">Barkod alanı boş bırakıldığında sistem otomatik benzersiz EAN-13 kodu atar.</span>
-            </div>
-          </label>
-        </div>
+    <template x-if="activeTab === 'barcode'">
+      @!component('atlas::components/button', {
+        text: 'Parametreleri Kaydet',
+        type: 'submit',
+        form: 'product-settings-form',
+        variant: 'primary',
+        size: 'sm',
+        icon: 'ti ti-check'
+      })
+    </template>
+  </div>
+
+  {{-- ── TAB 1: ÜRÜN KATEGORİLERİ (INTEGRATED CATEGORY MANAGEMENT) ──────────── --}}
+  <div x-show="activeTab === 'categories'" class="space-y-6">
+    {{-- Hızlı Kategori Ekleme Formu (Açılır / Kapanır) --}}
+    <div x-show="showAddCat" x-transition class="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xs">
+      <div class="flex items-center justify-between border-b border-slate-200/70 pb-2.5">
+        <h4 class="text-xs font-bold text-slate-900 flex items-center gap-2">
+          <i class="ti ti-folder-plus text-pink-600 text-sm"></i> Yeni Kategori Tanımla
+        </h4>
+        <button type="button" @click="showAddCat = false" class="text-slate-400 hover:text-slate-700">
+          <i class="ti ti-x text-xs"></i>
+        </button>
       </div>
-    @end
 
-    {{-- Kategoriler Hızlı Bağlantı Kartı --}}
-    @component('atlas::components/card', {
-      title: 'Ürün Kategori Hiyerarşisi',
-      subtitle: 'Katalog sınıflandırması ve ürün kategorilerini düzenleyin'
-    })
-      <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200/80">
-        <div class="flex items-center gap-3">
-          <div class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-700 flex items-center justify-center text-base">
-            <i class="ti ti-category"></i>
+      <form method="POST" action="/product/categories" class="space-y-4">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="sm:col-span-2">
+            @!component('atlas::components/input', {
+              label: 'Kategori Adı',
+              name: 'name',
+              placeholder: 'Örn: Elektronik Bileşenler, Hammaddeler',
+              required: true
+            })
           </div>
+
           <div>
-            <h4 class="text-xs font-bold text-slate-900">Kategori ve Gruplar</h4>
-            <p class="text-[11px] text-slate-500">Ürün kategorilerini ekleyin, silin ve hiyerarşik yapılandırın.</p>
+            @!component('atlas::components/input', {
+              label: 'Kategori Kodu',
+              name: 'code',
+              placeholder: 'Örn: ELK-01',
+              hint: 'Opsiyonel'
+            })
+          </div>
+
+          <div class="sm:col-span-3">
+            @!component('atlas::components/textarea', {
+              label: 'Açıklama',
+              name: 'description',
+              placeholder: 'Kategori kullanım amacı ve kapsamı...',
+              rows: 2
+            })
           </div>
         </div>
 
-        <a
-          href="/product/categories"
-          class="px-3.5 py-2 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-xs font-bold text-slate-800 transition-all flex items-center gap-1.5 shadow-2xs shrink-0"
-        >
-          <span>Kategorileri Yönet</span>
-          <i class="ti ti-arrow-right text-xs"></i>
-        </a>
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200/70">
+          <button
+            type="button"
+            @click="showAddCat = false"
+            class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer"
+          >
+            Vazgeç
+          </button>
+          <button
+            type="submit"
+            class="px-4 py-2 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
+          >
+            <i class="ti ti-check text-xs"></i> Kategoriyi Kaydet
+          </button>
+        </div>
+      </form>
+    </div>
+
+    {{-- Kategori Listesi Tablosu --}}
+    @if(categories && categories.length)
+      @component('atlas::components/card', { flush: true })
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead>
+              <tr class="bg-slate-50/80 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px] tracking-wider font-sans">
+                <th class="py-3 px-5">Kategori Adı</th>
+                <th class="py-3 px-4 font-mono">Kod</th>
+                <th class="py-3 px-4">Açıklama</th>
+                <th class="py-3 px-4 text-center">Bağlı Ürün</th>
+                <th class="py-3 px-5 text-right">İşlemler</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              @each(cat in categories)
+                <tr class="hover:bg-slate-50/80 transition-colors group">
+                  <td class="py-3.5 px-5 font-bold text-slate-900">
+                    <div class="flex items-center gap-2.5">
+                      <div class="w-7 h-7 rounded-lg bg-pink-50 border border-pink-200 text-pink-600 flex items-center justify-center text-xs shrink-0 group-hover:bg-pink-600 group-hover:text-white transition-colors">
+                        <i class="ti ti-category"></i>
+                      </div>
+                      <a href="/product/categories/{{ cat.id }}/edit" class="hover:text-pink-600 transition-colors">
+                        {{ cat.name }}
+                      </a>
+                    </div>
+                  </td>
+
+                  <td class="py-3.5 px-4 font-mono font-bold text-slate-600">
+                    {{ cat.code || '—' }}
+                  </td>
+
+                  <td class="py-3.5 px-4 text-slate-500 text-xs">
+                    {{ cat.description || '—' }}
+                  </td>
+
+                  <td class="py-3.5 px-4 text-center font-mono font-bold">
+                    <span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 text-slate-700 border border-slate-200/80">
+                      {{ cat.$extras.products_count ?? 0 }} ürün
+                    </span>
+                  </td>
+
+                  <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                    <div class="flex items-center justify-end gap-1.5">
+                      @!component('atlas::components/button', {
+                        text: 'Düzenle',
+                        href: '/product/categories/' + cat.id + '/edit',
+                        variant: 'secondary',
+                        size: 'xs',
+                        icon: 'ti ti-pencil'
+                      })
+
+                      <form
+                        method="POST"
+                        action="/product/categories/{{ cat.id }}/delete"
+                        class="inline"
+                        onsubmit="return confirm('Bu kategoriyi silmek istediğinize emin misiniz?');"
+                      >
+                        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+                        <button
+                          type="submit"
+                          class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer"
+                          title="Kategoriyi Sil"
+                        >
+                          <i class="ti ti-trash text-xs"></i>
+                        </button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              @end
+            </tbody>
+          </table>
+        </div>
+      @end
+    @else
+      @component('atlas::components/card')
+        @!component('atlas::components/empty_state', {
+          icon: 'ti ti-category',
+          title: 'Henüz Kategori Tanımlanmamış',
+          description: 'Ürünlerinizi düzenli gruplamak için yukarıdaki butondan ilk kategorinizi oluşturun.',
+          actionText: 'Yeni Kategori Ekle',
+          actionHref: '/product/categories/create'
+        })
+      @end
+    @end
+  </div>
+
+  {{-- ── TAB 2: BARKOD & KODLAMA AYARLARI ──────────────────────────────────── --}}
+  <div x-show="activeTab === 'barcode'" class="space-y-6" style="display: none;">
+    <form id="product-settings-form" method="POST" action="/product/settings" class="space-y-6">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+
+      @component('atlas::components/card', {
+        title: 'Barkod ve Kodlama Parametreleri',
+        subtitle: 'Yeni ürünler için otomatik barkod ve ölçü birimi standartları'
+      })
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div>
+            @!component('atlas::components/input', {
+              label: 'EAN-13 Barkod Öneki',
+              name: 'barcode_prefix',
+              id: 'barcode_prefix',
+              value: config?.barcodePrefix || '290',
+              hint: 'Dahili barkod üretimi için başlangıç 3 haneli kod',
+              required: true
+            })
+          </div>
+
+          <div>
+            @!component('atlas::components/select', {
+              label: 'Varsayılan Ölçü Birimi',
+              name: 'default_uom',
+              id: 'default_uom',
+              value: 'Adet',
+              options: [
+                { value: 'Adet', label: 'Adet (Unit)' },
+                { value: 'Kg', label: 'Kilogram (Kg)' },
+                { value: 'Metre', label: 'Metre (m)' },
+                { value: 'Litre', label: 'Litre (L)' },
+                { value: 'Paket', label: 'Paket (Box)' }
+              ]
+            })
+          </div>
+
+          <div class="sm:col-span-2 pt-2 border-t border-slate-100">
+            @!component('atlas::components/checkbox', {
+              card: true,
+              name: 'auto_generate_barcode',
+              id: 'auto_generate_barcode',
+              checked: true,
+              icon: 'ti ti-barcode',
+              label: 'Yeni Ürünlerde Otomatik Barkod Üret',
+              description: 'Barkod alanı boş bırakıldığında sistem otomatik benzersiz EAN-13 kodu atar.'
+            })
+          </div>
+        </div>
+      @end
+    </form>
+  </div>
+
+  {{-- ── TAB 3: ÖLÇÜ BİRİMLERİ & NİTELİKLER (UoM & ATTRIBUTES) ─────────────── --}}
+  <div x-show="activeTab === 'uom'" class="space-y-6" style="display: none;">
+    @component('atlas::components/card', {
+      title: 'Ölçü Birimleri Standartları (UoM)',
+      subtitle: 'Sistemde stok ve sipariş satırlarında geçerli standart birimler'
+    })
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-xs text-slate-800">Adet (Unit)</span>
+            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded font-bold bg-pink-50 text-pink-700 border border-pink-200">Varsayılan</span>
+          </div>
+          <p class="text-[11px] text-slate-500">Bireysel ve ambalajsız ürün adetleri</p>
+        </div>
+
+        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-xs text-slate-800">Kilogram (Kg)</span>
+            <span class="text-[10px] font-mono text-slate-400">Ağırlık</span>
+          </div>
+          <p class="text-[11px] text-slate-500">Hammadde ve tartılı malzeme takibi</p>
+        </div>
+
+        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-xs text-slate-800">Metre (m)</span>
+            <span class="text-[10px] font-mono text-slate-400">Uzunluk</span>
+          </div>
+          <p class="text-[11px] text-slate-500">Kablo, kumaş ve profil imalatı</p>
+        </div>
       </div>
     @end
-  </form>
+  </div>
 </div>
 
 @end
