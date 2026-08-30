@@ -241,7 +241,7 @@
                       type="number"
                       :name="'lines[' + index + '][qty]'"
                       x-model.number="line.qty"
-                      @input="recalc(index)"
+                      x-on:input="recalc(index)"
                       min="1"
                       required
                       class="w-20 px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs text-center font-mono font-bold text-slate-900 focus:outline-none focus:border-slate-900 transition-colors"
@@ -259,7 +259,7 @@
                       step="0.01"
                       :name="'lines[' + index + '][unit_price]'"
                       x-model.number="line.unitPrice"
-                      @input="recalc(index)"
+                      x-on:input="recalc(index)"
                       min="0"
                       required
                       class="w-28 px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs text-right font-mono font-bold text-slate-900 focus:outline-none focus:border-slate-900 transition-colors"

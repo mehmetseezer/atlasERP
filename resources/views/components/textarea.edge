@@ -50,7 +50,7 @@
     name="{{ name }}"
     rows="{{ rows }}"
     placeholder="{{ placeholder }}"
-    @input="currentLength = $el.value.length"
+    x-on:input="currentLength = $el.value.length"
     {{ maxlength ? `maxlength="${maxlength}"` : '' }}
     {{ required ? 'required' : '' }}
     {{ disabled ? 'disabled' : '' }}
