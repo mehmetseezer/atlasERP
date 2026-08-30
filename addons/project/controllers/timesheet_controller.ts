@@ -182,6 +182,7 @@ export default class TimesheetController {
 
     const Invoice = (await import('../../invoicing/models/invoice.ts')).default
     const InvoiceLine = (await import('../../invoicing/models/invoice_line.ts')).default
+    const ProductTemplate = (await import('../../product/models/product_template.ts')).default
     const { generateSequence } = await import('../../../app/utils/sequence.ts')
 
     const ref = await generateSequence(Invoice, {
@@ -210,9 +211,16 @@ export default class TimesheetController {
       notes: `[${project.code}] ${project.name} projesi kapsamında ${totalHours} saatlik mühendislik ve geliştirme eforu faturalandırması.`,
     })
 
+    const defaultProduct =
+      (await ProductTemplate.query().where('type', 'service').first()) ||
+      (await ProductTemplate.first())
+
+    const productId = defaultProduct ? defaultProduct.id : 1
+
     await InvoiceLine.create({
       invoiceId: invoice.id,
-      productName: `${project.name} — Adam/Saat Hizmet Bedeli`,
+      productId: productId,
+      productName: `${project.name} — Adam/Saat Hizmet Bedeli (${totalHours} Saat)`,
       qty: totalHours,
       unitPrice: hourlyRate,
       taxRate,
