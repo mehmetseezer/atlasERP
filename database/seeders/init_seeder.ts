@@ -21,6 +21,8 @@ import CrmLead from '../../addons/crm/models/crm_lead.ts'
 import HrDepartment from '../../addons/hr/models/hr_department.ts'
 import HrEmployee from '../../addons/hr/models/hr_employee.ts'
 import HrLeave from '../../addons/hr/models/hr_leave.ts'
+import HrExpense from '../../addons/hr/models/hr_expense.ts'
+import HrLeaveAllocation from '../../addons/hr/models/hr_leave_allocation.ts'
 import Project from '../../addons/project/models/project.ts'
 import ProjectTask from '../../addons/project/models/project_task.ts'
 import ProjectTimesheet from '../../addons/project/models/project_timesheet.ts'
@@ -1090,6 +1092,70 @@ export default class extends BaseSeeder {
       await AccountJournalItem.createMany([
         { entryId: entry5.id, accountId: acc320.id, contactId: ayse?.id || null, name: 'Tedarikçi Borç Kapatma', debit: 26400, credit: 0 },
         { entryId: entry5.id, accountId: acc102.id, name: 'Banka Hesabından Havale Çıkışı', debit: 0, credit: 26400 },
+      ])
+    }
+
+    // 22. Personel Yıllık İzin Hakedişleri (Leave Allocations)
+    const empList = await HrEmployee.all()
+    const currentYear = new Date().getFullYear()
+    for (const emp of empList) {
+      const existingAlloc = await HrLeaveAllocation.query().where('employee_id', emp.id).where('year', currentYear).first()
+      if (!existingAlloc) {
+        const used = emp.name === 'Ahmet Yılmaz' ? 5 : 0
+        await HrLeaveAllocation.create({
+          employeeId: emp.id,
+          year: currentYear,
+          totalDays: 14,
+          usedDays: used,
+          remainingDays: 14 - used,
+        })
+      }
+    }
+
+    // 23. Personel Masraf Fişleri (HR Expenses)
+    const expCount = await HrExpense.query().count('* as total')
+    if (Number(expCount[0].$extras.total) === 0) {
+      const devEmp = await HrEmployee.findBy('name', 'Burak Demir')
+      const salesEmp = await HrEmployee.findBy('name', 'Elif Kaya')
+
+      await HrExpense.createMany([
+        {
+          code: 'EXP-2026-0001',
+          employeeId: devEmp?.id || 1,
+          date: today,
+          category: 'travel',
+          name: 'Gebze Fabrika Saha Devreye Alma Ulaşım Masrafı',
+          amount: 850,
+          taxAmount: 170,
+          receiptRef: 'TK-881923',
+          status: 'approved',
+          approvedBy: 'Ahmet Yılmaz',
+          notes: 'PLC haberleşme testi için saha gidiş-dönüş taksi ve köprü geçiş bedeli.',
+        },
+        {
+          code: 'EXP-2026-0002',
+          employeeId: salesEmp?.id || 2,
+          date: today,
+          category: 'meals',
+          name: 'Atlas Teknoloji Müşteri İş Yemeği',
+          amount: 1650,
+          taxAmount: 330,
+          receiptRef: 'RST-55102',
+          status: 'submitted',
+          notes: 'SCADA projesi sözleşme aşaması müşteri ağırlama gideri.',
+        },
+        {
+          code: 'EXP-2026-0003',
+          employeeId: devEmp?.id || 1,
+          date: today,
+          category: 'supplies',
+          name: 'Ar-Ge Laboratuvarı RS485 USB Dönüştürücü Kablo',
+          amount: 450,
+          taxAmount: 90,
+          receiptRef: 'FAT-10291',
+          status: 'paid',
+          notes: 'Hızlı prototip geliştirme ve saha testi için sarf malzeme.',
+        },
       ])
     }
   }

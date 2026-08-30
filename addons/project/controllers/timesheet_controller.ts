@@ -148,4 +148,88 @@ export default class TimesheetController {
 
     return response.redirect('/project/timesheets')
   }
+
+  /**
+   * ⚡ Zaman Çizelgesinden Müşteri Satış Faturası Oluştur (Timesheet Billing)
+   */
+  async createInvoiceFromTimesheets({ request, response, session }: HttpContext) {
+    const projectId = Number(request.input('project_id'))
+    const hourlyRate = Number(request.input('hourly_rate')) || 1250
+
+    if (!projectId) {
+      session.flash('error', 'Lütfen faturalandırılacak projeyi seçiniz.')
+      return response.redirect().back()
+    }
+
+    const project = await Project.find(projectId)
+    if (!project || !project.contactId) {
+      session.flash('error', 'Bu projeye bağlı bir müşteri (Cari) bulunmuyor. Lütfen önce proje müşterisini tanımlayınız.')
+      return response.redirect().back()
+    }
+
+    const timesheets = await ProjectTimesheet.query().where('project_id', projectId)
+    const totalHours = timesheets.reduce((sum, t) => sum + Number(t.hours || 0), 0)
+
+    if (totalHours <= 0) {
+      session.flash('error', 'Faturalandırılacak kayıtlı çalışma saati bulunamadı.')
+      return response.redirect().back()
+    }
+
+    const untaxedAmount = roundMoney(totalHours * hourlyRate)
+    const taxRate = 20
+    const taxAmount = roundMoney(untaxedAmount * (taxRate / 100))
+    const totalAmount = roundMoney(untaxedAmount + taxAmount)
+
+    const Invoice = (await import('../../invoicing/models/invoice.ts')).default
+    const InvoiceLine = (await import('../../invoicing/models/invoice_line.ts')).default
+    const { generateSequence } = await import('../../../app/utils/sequence.ts')
+
+    const ref = await generateSequence(Invoice, {
+      prefix: 'INV',
+      year: new Date().getFullYear(),
+      padding: 4,
+      column: 'ref',
+    })
+
+    const today = new Date().toISOString().split('T')[0]
+
+    const invoice = await Invoice.create({
+      ref,
+      type: 'out_invoice',
+      contactId: project.contactId,
+      invoiceDate: today,
+      dueDate: today,
+      status: 'draft',
+      paymentState: 'not_paid',
+      sourceDocument: project.code,
+      untaxedAmount,
+      taxAmount,
+      totalAmount,
+      amountPaid: 0,
+      amountResidual: totalAmount,
+      notes: `[${project.code}] ${project.name} projesi kapsamında ${totalHours} saatlik mühendislik ve geliştirme eforu faturalandırması.`,
+    })
+
+    await InvoiceLine.create({
+      invoiceId: invoice.id,
+      productName: `${project.name} — Adam/Saat Hizmet Bedeli`,
+      qty: totalHours,
+      unitPrice: hourlyRate,
+      taxRate,
+      taxAmount,
+      subtotal: totalAmount,
+    })
+
+    await audit.log({
+      action: 'Efor Faturası Üretildi',
+      module: 'project',
+      entityType: 'invoice',
+      entityId: invoice.id,
+      summary: `[${project.code}] projesi için [${ref}] müşteri faturası (₺${totalAmount.toLocaleString('tr-TR')}) üretildi.`,
+    })
+
+    session.flash('success', `[${project.code}] projesi için [${ref}] müşteri faturası başarıyla oluşturuldu.`)
+    return response.redirect(`/invoicing/${invoice.id}`)
+  }
 }
+

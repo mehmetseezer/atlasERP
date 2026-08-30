@@ -21,6 +21,13 @@
         "sequence": 20
       },
       {
+        "id": "hr_expenses",
+        "name": "Personel Masrafları",
+        "icon": "ti ti-receipt-tax",
+        "route": "/hr/expenses",
+        "sequence": 25
+      },
+      {
         "id": "hr_departments",
         "name": "Departmanlar",
         "icon": "ti ti-building-community",

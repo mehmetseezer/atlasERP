@@ -2,28 +2,38 @@
 
 @component('atlas::components/page_header', {
   title: 'Zaman Çizelgeleri & Efor Takibi',
-  subtitle: 'Personel bazlı çalışma saatleri, görev eforları ve adam/saat dökümleri'
+  subtitle: 'Personel bazlı çalışma saatleri, görev eforları ve adam/saat faturalandırması'
 })
   @slot('actions')
-    @!component('atlas::components/button', {
-      text: 'Kanban Panosu',
-      href: '/project/tasks',
-      icon: 'ti ti-layout-kanban',
-      variant: 'outline',
-      size: 'sm'
-    })
-    <button
-      type="button"
-      @click="showModal = true"
-      class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-2xs transition-all cursor-pointer"
-    >
-      <i class="ti ti-clock-plus text-sm"></i>
-      <span>Süre Kaydı Ekle</span>
-    </button>
+    <div class="flex items-center gap-2">
+      @!component('atlas::components/button', {
+        text: 'Kanban Panosu',
+        href: '/project/tasks',
+        icon: 'ti ti-layout-kanban',
+        variant: 'outline',
+        size: 'sm'
+      })
+      <button
+        type="button"
+        @click="showBillModal = true"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-pink-600 hover:bg-pink-700 text-white shadow-2xs transition-all cursor-pointer"
+      >
+        <i class="ti ti-file-invoice text-sm"></i>
+        <span>Eforu Faturalandır</span>
+      </button>
+      <button
+        type="button"
+        @click="showModal = true"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white shadow-2xs transition-all cursor-pointer"
+      >
+        <i class="ti ti-clock-plus text-sm"></i>
+        <span>Süre Kaydı Ekle</span>
+      </button>
+    </div>
   @end
 @end
 
-<div x-data="{ showModal: false }" class="space-y-6 pb-12">
+<div x-data="{ showModal: false, showBillModal: false }" class="space-y-6 pb-12">
   {{-- ── 1. KPI İstatistik Kartları ─────────────────────────────────────────── --}}
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
     @!component('atlas::components/stat_card', {
@@ -100,7 +110,7 @@
 
   {{-- ── 3. Zaman Çizelgesi Tablosu ─────────────────────────────────────────── --}}
   @if(timesheets && timesheets.length)
-    <div class="atlas-card rounded-2xl overflow-hidden">
+    @component('atlas::components/card', { flush: true })
       <div class="overflow-x-auto">
         <table class="w-full text-left text-xs">
           <thead>
@@ -124,7 +134,7 @@
                 <td class="py-3.5 px-4">
                   @if(ts.employee)
                     <div class="flex items-center gap-2">
-                      <span class="w-6 h-6 rounded-full bg-indigo-50 border border-indigo-100 text-[10px] font-bold text-indigo-700 flex items-center justify-center shrink-0">
+                      <span class="w-6 h-6 rounded-full bg-pink-50 border border-pink-100 text-[10px] font-bold text-pink-700 flex items-center justify-center shrink-0">
                         {{ ts.employee.name.substring(0, 1).toUpperCase() }}
                       </span>
                       <span class="font-bold text-slate-800">{{ ts.employee.name }}</span>
@@ -136,7 +146,7 @@
 
                 <td class="py-3.5 px-4">
                   @if(ts.project)
-                    <a href="/project/{{ ts.project.id }}" class="font-semibold text-slate-900 hover:text-indigo-600 transition-colors">
+                    <a href="/project/{{ ts.project.id }}" class="font-semibold text-slate-900 hover:text-pink-600 transition-colors">
                       {{ ts.project.code }} — {{ ts.project.name }}
                     </a>
                   @else
@@ -147,7 +157,7 @@
                 <td class="py-3.5 px-4">
                   @if(ts.task)
                     <span class="inline-flex items-center gap-1 text-slate-700 font-medium">
-                      <i class="ti ti-checkbox text-indigo-500 text-xs"></i>
+                      <i class="ti ti-checkbox text-pink-500 text-xs"></i>
                       <span>{{ ts.task.title }}</span>
                     </span>
                   @else
@@ -159,7 +169,7 @@
                   {{ ts.description || '—' }}
                 </td>
 
-                <td class="py-3.5 px-4 text-right font-mono font-bold text-indigo-600 text-sm">
+                <td class="py-3.5 px-4 text-right font-mono font-bold text-pink-600 text-sm">
                   {{ Number(ts.hours).toFixed(1) }} sa
                 </td>
 
@@ -181,7 +191,7 @@
           </tbody>
         </table>
       </div>
-    </div>
+    @end
   @else
     @component('atlas::components/card')
       @!component('atlas::components/empty_state', {
@@ -194,16 +204,11 @@
     @end
   @end
 
-  {{-- ── 4. Süre Kaydı Ekleme Modalı (Teleport to body) ───────────────────────── --}}
+  {{-- ── 4. Süre Kaydı Ekleme Modalı ────────────────────────────────────────── --}}
   <template x-teleport="body">
     <div
       x-show="showModal"
-      x-transition:enter="transition ease-out duration-200"
-      x-transition:enter-start="opacity-0"
-      x-transition:enter-end="opacity-100"
-      x-transition:leave="transition ease-in duration-150"
-      x-transition:leave-start="opacity-100"
-      x-transition:leave-end="opacity-0"
+      x-transition
       class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
       style="display: none;"
     >
@@ -213,7 +218,7 @@
       >
         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
           <div class="flex items-center gap-2">
-            <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-base">
+            <div class="w-8 h-8 rounded-lg bg-pink-50 text-pink-600 flex items-center justify-center text-base">
               <i class="ti ti-clock-plus"></i>
             </div>
             <h3 class="text-sm font-bold text-slate-900 font-sans">Çalışma Süresi Kaydet</h3>
@@ -232,7 +237,7 @@
             <select
               name="project_id"
               required
-              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 font-medium"
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 font-medium"
             >
               @each(p in projects)
                 <option value="{{ p.id }}" {{ projectId == p.id ? 'selected' : '' }}>{{ p.code }} — {{ p.name }}</option>
@@ -245,7 +250,7 @@
             <select
               name="employee_id"
               required
-              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 font-medium"
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 font-medium"
             >
               @each(emp in employees)
                 <option value="{{ emp.id }}" {{ employeeId == emp.id ? 'selected' : '' }}>{{ emp.name }} ({{ emp.jobTitle || 'Personel' }})</option>
@@ -261,7 +266,7 @@
                 name="date"
                 required
                 value="{{ new Date().toISOString().split('T')[0] }}"
-                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono focus:bg-white focus:outline-none focus:border-slate-900"
+                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono focus:bg-white focus:outline-none focus:border-pink-600"
               />
             </div>
 
@@ -275,7 +280,7 @@
                 name="hours"
                 required
                 placeholder="Örn: 3.5"
-                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono font-bold focus:bg-white focus:outline-none focus:border-slate-900"
+                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono font-bold focus:bg-white focus:outline-none focus:border-pink-600"
               />
             </div>
           </div>
@@ -286,7 +291,7 @@
               name="description"
               rows="2"
               placeholder="Örn: REST API endpoint geliştirmeleri ve testleri tamamlandı."
-              class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 font-normal"
+              class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 font-normal"
             ></textarea>
           </div>
 
@@ -300,9 +305,85 @@
             </button>
             <button
               type="submit"
-              class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-2xs cursor-pointer"
+              class="px-4 py-2 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer"
             >
               Kaydı İşle
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </template>
+
+  {{-- ── 5. Eforu Faturalandır Modalı ───────────────────────────────────────── --}}
+  <template x-teleport="body">
+    <div
+      x-show="showBillModal"
+      x-transition
+      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
+      style="display: none;"
+    >
+      <div
+        @click.away="showBillModal = false"
+        class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md p-6 space-y-5"
+      >
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-pink-50 text-pink-600 flex items-center justify-center text-base">
+              <i class="ti ti-file-invoice"></i>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-slate-900 font-sans">Proje Eforunu Faturalandır</h3>
+              <p class="text-[11px] text-slate-500">Kayıtlı adam/saat eforunu tek tıkla satış faturasına dönüştürün</p>
+            </div>
+          </div>
+          <button type="button" @click="showBillModal = false" class="text-slate-400 hover:text-slate-700 p-1 cursor-pointer">
+            <i class="ti ti-x text-base"></i>
+          </button>
+        </div>
+
+        <form method="POST" action="/project/timesheets/invoice" class="space-y-4">
+          <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Faturalandırılacak Proje *</label>
+            <select
+              name="project_id"
+              required
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 font-medium"
+            >
+              @each(p in projects)
+                <option value="{{ p.id }}" {{ projectId == p.id ? 'selected' : '' }}>{{ p.code }} — {{ p.name }}</option>
+              @end
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Adam/Saat Birim Ücreti (₺) *</label>
+            <input
+              type="number"
+              step="50"
+              name="hourly_rate"
+              value="1250"
+              required
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono font-bold focus:bg-white focus:outline-none focus:border-pink-600"
+            />
+            <span class="text-[11px] text-slate-400 mt-0.5 block">Standart mühendislik/danışmanlık saatlik ücreti</span>
+          </div>
+
+          <div class="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
+            <button
+              type="button"
+              @click="showBillModal = false"
+              class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+            >
+              Vazgeç
+            </button>
+            <button
+              type="submit"
+              class="px-4 py-2 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
+            >
+              <i class="ti ti-check text-xs"></i> Satış Faturasını Oluştur
             </button>
           </div>
         </form>

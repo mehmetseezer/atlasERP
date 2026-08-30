@@ -26,6 +26,7 @@ export default function registerProjectRoutes() {
   // ⏱️ Zaman Çizelgeleri (Timesheets)
   router.get('/timesheets', [TimesheetController, 'index']).as('project.timesheets')
   router.post('/timesheets', [TimesheetController, 'store']).as('project.timesheets.store')
+  router.post('/timesheets/invoice', [TimesheetController, 'createInvoiceFromTimesheets']).as('project.timesheets.invoice')
   router.post('/timesheets/:id/delete', [TimesheetController, 'destroy']).as('project.timesheets.destroy')
 
   // 🔍 Proje Detay, Düzenleme & Silme

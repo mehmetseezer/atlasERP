@@ -375,6 +375,60 @@ export class HrEmployeeSchema extends BaseModel {
   declare workLocation: string | null
 }
 
+export class HrExpenseSchema extends BaseModel {
+  static $columns = ['amount', 'approvedBy', 'category', 'code', 'createdAt', 'date', 'employeeId', 'id', 'name', 'notes', 'receiptRef', 'status', 'taxAmount', 'updatedAt'] as const
+  $columns = HrExpenseSchema.$columns
+  @column()
+  declare amount: number
+  @column()
+  declare approvedBy: string | null
+  @column()
+  declare category: string
+  @column()
+  declare code: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.date()
+  declare date: DateTime
+  @column()
+  declare employeeId: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare name: string
+  @column()
+  declare notes: string | null
+  @column()
+  declare receiptRef: string | null
+  @column()
+  declare status: string
+  @column()
+  declare taxAmount: number | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class HrLeaveAllocationSchema extends BaseModel {
+  static $columns = ['createdAt', 'employeeId', 'id', 'remainingDays', 'totalDays', 'updatedAt', 'usedDays', 'year'] as const
+  $columns = HrLeaveAllocationSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare employeeId: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare remainingDays: number
+  @column()
+  declare totalDays: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare usedDays: number
+  @column()
+  declare year: number
+}
+
 export class HrLeafSchema extends BaseModel {
   static $columns = ['createdAt', 'days', 'employeeId', 'endDate', 'id', 'leaveType', 'notes', 'startDate', 'status', 'updatedAt'] as const
   $columns = HrLeafSchema.$columns

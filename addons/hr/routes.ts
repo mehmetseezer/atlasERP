@@ -3,6 +3,7 @@ import router from '@adonisjs/core/services/router'
 const HrController = () => import('./controllers/hr_controller.ts')
 const HrLeaveController = () => import('./controllers/hr_leave_controller.ts')
 const HrDepartmentController = () => import('./controllers/hr_department_controller.ts')
+const HrExpenseController = () => import('./controllers/hr_expense_controller.ts')
 const HrSettingsController = () => import('./controllers/hr_settings_controller.ts')
 
 export default function hrRoutes() {
@@ -25,9 +26,15 @@ export default function hrRoutes() {
   router.post('/leaves/:id/approve', [HrLeaveController, 'approve']).as('hr.leaves.approve')
   router.post('/leaves/:id/reject', [HrLeaveController, 'reject']).as('hr.leaves.reject')
 
+  // 💸 Personel Masrafları (Expenses)
+  router.get('/expenses', [HrExpenseController, 'index']).as('hr.expenses.index')
+  router.post('/expenses', [HrExpenseController, 'store']).as('hr.expenses.store')
+  router.post('/expenses/:id/approve', [HrExpenseController, 'approve']).as('hr.expenses.approve')
+  router.post('/expenses/:id/pay', [HrExpenseController, 'pay']).as('hr.expenses.pay')
+  router.post('/expenses/:id/delete', [HrExpenseController, 'destroy']).as('hr.expenses.destroy')
+
   // 🏢 Departmanlar
   router.get('/departments', [HrDepartmentController, 'index']).as('hr.departments.index')
   router.post('/departments', [HrDepartmentController, 'store']).as('hr.departments.store')
   router.post('/departments/:id/delete', [HrDepartmentController, 'destroy']).as('hr.departments.destroy')
 }
-

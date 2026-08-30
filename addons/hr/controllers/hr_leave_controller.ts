@@ -1,15 +1,17 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import HrLeave from '../models/hr_leave.ts'
 import HrEmployee from '../models/hr_employee.ts'
+import HrLeaveAllocation from '../models/hr_leave_allocation.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import { isLeaveType, LEAVE_TYPE_DEFINITIONS, getLeaveTypeMeta } from '../constants.ts'
 
 export default class HrLeaveController {
   /**
-   * 📋 İzin Talepleri Listesi
+   * 📋 İzin Talepleri ve Bakiye Hakediş Listesi
    */
   async index({ view, request }: HttpContext) {
     const statusFilter = request.input('status', 'all')
+    const currentYear = new Date().getFullYear()
 
     let query = HrLeave.query().preload('employee').orderBy('id', 'desc')
 
@@ -17,10 +19,15 @@ export default class HrLeaveController {
       query = query.where('status', statusFilter)
     }
 
-    const leaves = await query
+    const [leaves, allocations] = await Promise.all([
+      query,
+      HrLeaveAllocation.query().where('year', currentYear).preload('employee').orderBy('id', 'asc'),
+    ])
 
     return view.render('hr::leaves', {
       leaves,
+      allocations,
+      currentYear,
       statusFilter,
       leaveTypes: LEAVE_TYPE_DEFINITIONS,
     })
@@ -47,6 +54,7 @@ export default class HrLeaveController {
     const endDate = request.input('end_date') || startDate
     const days = Number(request.input('days')) || 1
     const notes = (request.input('notes') || '').trim()
+    const currentYear = new Date().getFullYear()
 
     if (!employeeId || !startDate) {
       session.flash('error', 'Lütfen personel ve başlangıç tarihini seçin.')
@@ -66,6 +74,23 @@ export default class HrLeaveController {
     leave.status = 'approved' // Otomatik onay
     leave.notes = notes || null
     await leave.save()
+
+    // Bakiye düşümü (Yıllık izin ise)
+    if (validLeaveType === 'annual') {
+      let alloc = await HrLeaveAllocation.query().where('employee_id', employeeId).where('year', currentYear).first()
+      if (!alloc) {
+        alloc = await HrLeaveAllocation.create({
+          employeeId,
+          year: currentYear,
+          totalDays: 14,
+          usedDays: 0,
+          remainingDays: 14,
+        })
+      }
+      alloc.usedDays += days
+      alloc.remainingDays = Math.max(0, alloc.totalDays - alloc.usedDays)
+      await alloc.save()
+    }
 
     if (employee) {
       employee.status = 'on_leave'
@@ -92,6 +117,16 @@ export default class HrLeaveController {
     if (leave) {
       leave.status = 'approved'
       await leave.save()
+
+      const currentYear = new Date().getFullYear()
+      if (leave.leaveType === 'annual') {
+        let alloc = await HrLeaveAllocation.query().where('employee_id', leave.employeeId).where('year', currentYear).first()
+        if (alloc) {
+          alloc.usedDays += Number(leave.days)
+          alloc.remainingDays = Math.max(0, alloc.totalDays - alloc.usedDays)
+          await alloc.save()
+        }
+      }
 
       if (leave.employee) {
         leave.employee.status = 'on_leave'
