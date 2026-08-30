@@ -12,6 +12,7 @@ export default class AccountingController {
    * 📜 Tekdüzen Hesap Planı Listesi (Chart of Accounts)
    */
   async chartOfAccounts({ view }: HttpContext) {
+    await generalLedgerService.syncMissingInvoiceJournals()
     const trial = await generalLedgerService.getTrialBalance()
 
     return view.render('invoicing::accounting/chart_of_accounts', {
@@ -65,6 +66,7 @@ export default class AccountingController {
    * 📑 Yevmiye Defteri (Journal Entries) Listesi
    */
   async journalEntries({ view, request }: HttpContext) {
+    await generalLedgerService.syncMissingInvoiceJournals()
     const searchQuery = (request.input('q') || '').trim()
     const typeFilter = request.input('type', 'all')
 
@@ -234,6 +236,7 @@ export default class AccountingController {
    * 📊 Mizan Raporu Ekranı (Trial Balance)
    */
   async trialBalance({ view }: HttpContext) {
+    await generalLedgerService.syncMissingInvoiceJournals()
     const report = await generalLedgerService.getTrialBalance()
     return view.render('invoicing::accounting/trial_balance', { report })
   }
@@ -242,6 +245,7 @@ export default class AccountingController {
    * 📑 Bilanço Raporu Ekranı (Balance Sheet)
    */
   async balanceSheet({ view }: HttpContext) {
+    await generalLedgerService.syncMissingInvoiceJournals()
     const report = await generalLedgerService.getBalanceSheet()
     return view.render('invoicing::accounting/balance_sheet', { report })
   }
@@ -250,6 +254,7 @@ export default class AccountingController {
    * 📈 Gelir Tablosu Raporu Ekranı (Income Statement)
    */
   async incomeStatement({ view }: HttpContext) {
+    await generalLedgerService.syncMissingInvoiceJournals()
     const report = await generalLedgerService.getIncomeStatement()
     return view.render('invoicing::accounting/income_statement', { report })
   }

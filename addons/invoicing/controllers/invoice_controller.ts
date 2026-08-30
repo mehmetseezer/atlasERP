@@ -301,6 +301,14 @@ export default class InvoiceController {
       }
     })
 
+    // ⚡ Genel Muhasebe Çift Taraflı Yevmiye Kaydı
+    try {
+      const generalLedgerService = (await import('../services/general_ledger_service.ts')).default
+      await generalLedgerService.createJournalFromInvoice(createdInvoiceId)
+    } catch {
+      // sessizce devam et
+    }
+
     const typeLabel = type === 'out_invoice' ? 'Müşteri Faturası' : 'Tedarikçi Faturası'
     await audit.log({
       module: 'invoicing',

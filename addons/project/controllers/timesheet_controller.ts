@@ -228,6 +228,14 @@ export default class TimesheetController {
       subtotal: totalAmount,
     })
 
+    // ⚡ Genel Muhasebe Çift Taraflı Yevmiye Kaydı
+    try {
+      const generalLedgerService = (await import('../../invoicing/services/general_ledger_service.ts')).default
+      await generalLedgerService.createJournalFromInvoice(invoice.id)
+    } catch {
+      // sessizce devam et
+    }
+
     await audit.log({
       action: 'Efor Faturası Üretildi',
       module: 'project',

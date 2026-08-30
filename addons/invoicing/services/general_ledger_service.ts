@@ -332,6 +332,119 @@ export class GeneralLedgerService {
 
     return entry
   }
+
+  /**
+   * ⚡ Tahsilat / Ödeme Yapıldığında Çift Taraflı Yevmiye Fişi Oluşturma (Auto Cash/Bank Journal)
+   */
+  async createJournalFromPayment(paymentId: number): Promise<AccountJournalEntry | null> {
+    const InvoicePayment = (await import('../models/invoice_payment.ts')).default
+    const payment = await InvoicePayment.query()
+      .where('id', paymentId)
+      .preload('invoice', (iq) => iq.preload('contact'))
+      .first()
+
+    if (!payment || !payment.invoice) return null
+
+    const invoice = payment.invoice
+    const isCustomer = invoice.type === 'out_invoice'
+    const isCash = payment.paymentMethod === 'cash'
+    const ref = await this.generateJournalReference()
+
+    const accBank = await AccountAccount.findBy('code', '102') // Bankalar
+    const accCash = await AccountAccount.findBy('code', '100') // Kasa
+    const accReceivable = await AccountAccount.findBy('code', '120') // Alıcılar
+    const accPayable = await AccountAccount.findBy('code', '320') // Satıcılar
+
+    const liquidityAcc = isCash ? (accCash || accBank) : (accBank || accCash)
+
+    if (!liquidityAcc || !accReceivable || !accPayable) {
+      return null
+    }
+
+    const entry = await AccountJournalEntry.create({
+      name: ref,
+      date: payment.paymentDate,
+      journalType: isCash ? 'cash' : 'bank',
+      ref: payment.reference || invoice.ref,
+      notes: `${invoice.ref} faturası için ${isCustomer ? 'müşteri tahsilatı' : 'tedarikçi ödemesi'}.`,
+      status: 'posted',
+    })
+
+    const amount = Number(payment.amount) || 0
+
+    if (isCustomer) {
+      // 1. Borç (Debit): 102 Banka / 100 Kasa (Giren Para)
+      await AccountJournalItem.create({
+        entryId: entry.id,
+        accountId: liquidityAcc.id,
+        contactId: invoice.contactId,
+        name: `Tahsilat - ${liquidityAcc.name}`,
+        debit: amount,
+        credit: 0,
+      })
+
+      // 2. Alacak (Credit): 120 Alıcılar (Müşteri Alacağı Kapandı)
+      await AccountJournalItem.create({
+        entryId: entry.id,
+        accountId: accReceivable.id,
+        contactId: invoice.contactId,
+        name: `${invoice.contact ? invoice.contact.name : 'Müşteri'} - Tahsilat Mahsubu`,
+        debit: 0,
+        credit: amount,
+      })
+    } else {
+      // Tedarikçiye Ödeme:
+      // 1. Borç (Debit): 320 Satıcılar (Borç Kapandı)
+      await AccountJournalItem.create({
+        entryId: entry.id,
+        accountId: accPayable.id,
+        contactId: invoice.contactId,
+        name: `${invoice.contact ? invoice.contact.name : 'Tedarikçi'} - Ödeme Mahsubu`,
+        debit: amount,
+        credit: 0,
+      })
+
+      // 2. Alacak (Credit): 102 Banka / 100 Kasa (Çıkan Para)
+      await AccountJournalItem.create({
+        entryId: entry.id,
+        accountId: liquidityAcc.id,
+        contactId: invoice.contactId,
+        name: `Ödeme Çıkışı - ${liquidityAcc.name}`,
+        debit: 0,
+        credit: amount,
+      })
+    }
+
+    await audit.log({
+      module: 'invoicing',
+      action: 'Kasa/Banka Yevmiye Fişi Kesildi',
+      summary: `"${invoice.ref}" faturası için [${entry.name}] tahsilat/ödeme kaydı oluşturuldu.`,
+      entityType: 'account_journal_entry',
+      entityId: entry.id,
+    })
+
+    return entry
+  }
+
+  /**
+   * 🔄 Mevcut Onaylı Faturalar İçin Eksik Yevmiye Fişlerini Senkronize Et
+   */
+  async syncMissingInvoiceJournals(): Promise<number> {
+    const postedInvoices = await Invoice.query()
+      .where('status', '!=', 'cancelled')
+      .where('status', '!=', 'draft')
+
+    let count = 0
+    for (const inv of postedInvoices) {
+      const exists = await AccountJournalEntry.query().where('ref', inv.ref).first()
+      if (!exists) {
+        await this.createJournalFromInvoice(inv.id)
+        count++
+      }
+    }
+
+    return count
+  }
 }
 
 export default new GeneralLedgerService()

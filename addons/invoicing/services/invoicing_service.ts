@@ -150,6 +150,14 @@ export class InvoicingService {
       }
     })
 
+    // ⚡ Genel Muhasebe Çift Taraflı Yevmiye Kaydı (120 Alıcılar ➔ 600 Hasılat & 391 KDV)
+    try {
+      const generalLedgerService = (await import('./general_ledger_service.ts')).default
+      await generalLedgerService.createJournalFromInvoice(invoice.id)
+    } catch {
+      // sessizce devam et
+    }
+
     await audit.log({
       module: 'invoicing',
       action: 'Müşteri Faturası Kesildi',
@@ -255,6 +263,14 @@ export class InvoicingService {
       }
     })
 
+    // ⚡ Genel Muhasebe Çift Taraflı Yevmiye Kaydı (770 Gider & 191 KDV ➔ 320 Satıcılar)
+    try {
+      const generalLedgerService = (await import('./general_ledger_service.ts')).default
+      await generalLedgerService.createJournalFromInvoice(invoice.id)
+    } catch {
+      // sessizce devam et
+    }
+
     await audit.log({
       module: 'invoicing',
       action: 'Tedarikçi Faturası İşlendi',
@@ -320,6 +336,14 @@ export class InvoicingService {
 
       await invoice.save()
     })
+
+    // ⚡ Genel Muhasebe Kasa / Banka Tahsilat/Ödeme Yevmiye Kaydı (100/102 ➔ 120/320)
+    try {
+      const generalLedgerService = (await import('./general_ledger_service.ts')).default
+      await generalLedgerService.createJournalFromPayment(payment.id)
+    } catch {
+      // sessizce devam et
+    }
 
     const actionText = invoice.type === 'out_invoice' ? 'Tahsilat Alındı' : 'Ödeme Yapıldı'
     await audit.log({
