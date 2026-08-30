@@ -2,6 +2,7 @@ import router from '@adonisjs/core/services/router'
 
 const InvoiceController = () => import('./controllers/invoice_controller.ts')
 const InvoicingSettingsController = () => import('./controllers/invoicing_settings_controller.ts')
+const AccountingController = () => import('./controllers/accounting_controller.ts')
 
 export default function invoicingRoutes() {
   // ⚙️ Ayarlar (Parametreli /:id rotalarından önce tanımlanmalıdır)
@@ -18,6 +19,21 @@ export default function invoicingRoutes() {
   // ➕ Yeni Fatura
   router.get('/create', [InvoiceController, 'create']).as('invoicing.create')
   router.post('/', [InvoiceController, 'store']).as('invoicing.store')
+
+  // 📜 Tekdüzen Hesap Planı (Chart of Accounts)
+  router.get('/chart-of-accounts', [AccountingController, 'chartOfAccounts']).as('accounting.chart')
+  router.post('/chart-of-accounts', [AccountingController, 'storeAccount']).as('accounting.chart.store')
+
+  // 📑 Yevmiye Defteri (Journal Entries)
+  router.get('/journals', [AccountingController, 'journalEntries']).as('accounting.journals.index')
+  router.get('/journals/create', [AccountingController, 'createJournalEntry']).as('accounting.journals.create')
+  router.post('/journals', [AccountingController, 'storeJournalEntry']).as('accounting.journals.store')
+  router.get('/journals/:id', [AccountingController, 'showJournalEntry']).as('accounting.journals.show')
+
+  // 📈 Mali Raporlar (Mizan, Bilanço, Gelir Tablosu)
+  router.get('/reports/trial-balance', [AccountingController, 'trialBalance']).as('accounting.reports.trial_balance')
+  router.get('/reports/balance-sheet', [AccountingController, 'balanceSheet']).as('accounting.reports.balance_sheet')
+  router.get('/reports/income-statement', [AccountingController, 'incomeStatement']).as('accounting.reports.income_statement')
 
   // ⚡ SO & PO'dan Tek Tık Fatura Üretme Rotaları
   router.post('/from-sales/:id', [InvoiceController, 'createFromSalesOrder']).as('invoicing.from_sales')

@@ -7,6 +7,77 @@
 import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
+export class AccountAccountSchema extends BaseModel {
+  static $columns = ['code', 'createdAt', 'currency', 'id', 'isActive', 'name', 'reconcile', 'type', 'updatedAt'] as const
+  $columns = AccountAccountSchema.$columns
+  @column()
+  declare code: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare currency: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isActive: boolean | null
+  @column()
+  declare name: string
+  @column()
+  declare reconcile: boolean | null
+  @column()
+  declare type: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class AccountJournalEntrySchema extends BaseModel {
+  static $columns = ['createdAt', 'date', 'id', 'journalType', 'name', 'notes', 'ref', 'status', 'updatedAt'] as const
+  $columns = AccountJournalEntrySchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.date()
+  declare date: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare journalType: string
+  @column()
+  declare name: string
+  @column()
+  declare notes: string | null
+  @column()
+  declare ref: string | null
+  @column()
+  declare status: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class AccountJournalItemSchema extends BaseModel {
+  static $columns = ['accountId', 'contactId', 'createdAt', 'credit', 'debit', 'entryId', 'id', 'matchingNumber', 'name', 'updatedAt'] as const
+  $columns = AccountJournalItemSchema.$columns
+  @column()
+  declare accountId: number
+  @column()
+  declare contactId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare credit: number | null
+  @column()
+  declare debit: number | null
+  @column()
+  declare entryId: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare matchingNumber: string | null
+  @column()
+  declare name: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class AuditLogSchema extends BaseModel {
   static $columns = ['action', 'author', 'createdAt', 'details', 'entityId', 'entityType', 'id', 'ipAddress', 'module', 'summary', 'updatedAt', 'userId'] as const
   $columns = AuditLogSchema.$columns

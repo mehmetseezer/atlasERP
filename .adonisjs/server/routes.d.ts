@@ -33,6 +33,9 @@ export type ScannedRoutes = {
     'product.settings.pricelists.store': { paramsTuple?: []; params?: {} }
     'product.settings.pricelists.items.store': { paramsTuple?: []; params?: {} }
     'product.settings.pricelists.delete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'product.settings.attributes.store': { paramsTuple?: []; params?: {} }
+    'product.settings.attributes.values.store': { paramsTuple?: []; params?: {} }
+    'product.settings.attributes.delete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.categories.index': { paramsTuple?: []; params?: {} }
     'product.categories.create': { paramsTuple?: []; params?: {} }
     'product.categories.store': { paramsTuple?: []; params?: {} }
@@ -101,6 +104,15 @@ export type ScannedRoutes = {
     'invoicing.bills': { paramsTuple?: []; params?: {} }
     'invoicing.create': { paramsTuple?: []; params?: {} }
     'invoicing.store': { paramsTuple?: []; params?: {} }
+    'accounting.chart': { paramsTuple?: []; params?: {} }
+    'accounting.chart.store': { paramsTuple?: []; params?: {} }
+    'accounting.journals.index': { paramsTuple?: []; params?: {} }
+    'accounting.journals.create': { paramsTuple?: []; params?: {} }
+    'accounting.journals.store': { paramsTuple?: []; params?: {} }
+    'accounting.journals.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'accounting.reports.trial_balance': { paramsTuple?: []; params?: {} }
+    'accounting.reports.balance_sheet': { paramsTuple?: []; params?: {} }
+    'accounting.reports.income_statement': { paramsTuple?: []; params?: {} }
     'invoicing.from_sales': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.from_purchase': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -114,6 +126,9 @@ export type ScannedRoutes = {
     'mrp.boms.create': { paramsTuple?: []; params?: {} }
     'mrp.boms.store': { paramsTuple?: []; params?: {} }
     'mrp.boms.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'mrp.workcenters.index': { paramsTuple?: []; params?: {} }
+    'mrp.workcenters.store': { paramsTuple?: []; params?: {} }
+    'mrp.workcenters.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'mrp.orders.index': { paramsTuple?: []; params?: {} }
     'mrp.orders.create': { paramsTuple?: []; params?: {} }
     'mrp.orders.store': { paramsTuple?: []; params?: {} }
@@ -215,12 +230,20 @@ export type ScannedRoutes = {
     'invoicing.invoices': { paramsTuple?: []; params?: {} }
     'invoicing.bills': { paramsTuple?: []; params?: {} }
     'invoicing.create': { paramsTuple?: []; params?: {} }
+    'accounting.chart': { paramsTuple?: []; params?: {} }
+    'accounting.journals.index': { paramsTuple?: []; params?: {} }
+    'accounting.journals.create': { paramsTuple?: []; params?: {} }
+    'accounting.journals.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'accounting.reports.trial_balance': { paramsTuple?: []; params?: {} }
+    'accounting.reports.balance_sheet': { paramsTuple?: []; params?: {} }
+    'accounting.reports.income_statement': { paramsTuple?: []; params?: {} }
     'invoicing.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'mrp.settings': { paramsTuple?: []; params?: {} }
     'mrp.overview': { paramsTuple?: []; params?: {} }
     'mrp.boms.index': { paramsTuple?: []; params?: {} }
     'mrp.boms.create': { paramsTuple?: []; params?: {} }
+    'mrp.workcenters.index': { paramsTuple?: []; params?: {} }
     'mrp.orders.index': { paramsTuple?: []; params?: {} }
     'mrp.orders.create': { paramsTuple?: []; params?: {} }
     'mrp.orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -298,12 +321,20 @@ export type ScannedRoutes = {
     'invoicing.invoices': { paramsTuple?: []; params?: {} }
     'invoicing.bills': { paramsTuple?: []; params?: {} }
     'invoicing.create': { paramsTuple?: []; params?: {} }
+    'accounting.chart': { paramsTuple?: []; params?: {} }
+    'accounting.journals.index': { paramsTuple?: []; params?: {} }
+    'accounting.journals.create': { paramsTuple?: []; params?: {} }
+    'accounting.journals.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'accounting.reports.trial_balance': { paramsTuple?: []; params?: {} }
+    'accounting.reports.balance_sheet': { paramsTuple?: []; params?: {} }
+    'accounting.reports.income_statement': { paramsTuple?: []; params?: {} }
     'invoicing.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'mrp.settings': { paramsTuple?: []; params?: {} }
     'mrp.overview': { paramsTuple?: []; params?: {} }
     'mrp.boms.index': { paramsTuple?: []; params?: {} }
     'mrp.boms.create': { paramsTuple?: []; params?: {} }
+    'mrp.workcenters.index': { paramsTuple?: []; params?: {} }
     'mrp.orders.index': { paramsTuple?: []; params?: {} }
     'mrp.orders.create': { paramsTuple?: []; params?: {} }
     'mrp.orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -343,6 +374,9 @@ export type ScannedRoutes = {
     'product.settings.pricelists.store': { paramsTuple?: []; params?: {} }
     'product.settings.pricelists.items.store': { paramsTuple?: []; params?: {} }
     'product.settings.pricelists.delete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'product.settings.attributes.store': { paramsTuple?: []; params?: {} }
+    'product.settings.attributes.values.store': { paramsTuple?: []; params?: {} }
+    'product.settings.attributes.delete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.categories.store': { paramsTuple?: []; params?: {} }
     'product.categories.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.categories.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -374,6 +408,8 @@ export type ScannedRoutes = {
     'stock.locations.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.settings.update': { paramsTuple?: []; params?: {} }
     'invoicing.store': { paramsTuple?: []; params?: {} }
+    'accounting.chart.store': { paramsTuple?: []; params?: {} }
+    'accounting.journals.store': { paramsTuple?: []; params?: {} }
     'invoicing.from_sales': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.from_purchase': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.pay': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -381,6 +417,8 @@ export type ScannedRoutes = {
     'mrp.settings.update': { paramsTuple?: []; params?: {} }
     'mrp.boms.store': { paramsTuple?: []; params?: {} }
     'mrp.boms.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'mrp.workcenters.store': { paramsTuple?: []; params?: {} }
+    'mrp.workcenters.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'mrp.orders.store': { paramsTuple?: []; params?: {} }
     'mrp.orders.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'mrp.orders.produce': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

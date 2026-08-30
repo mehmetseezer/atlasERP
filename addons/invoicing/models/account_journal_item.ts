@@ -1,0 +1,53 @@
+import { DateTime } from 'luxon'
+import { BaseModel, column, belongsTo } from '@adonisjs/lucid/orm'
+import type { BelongsTo } from '@adonisjs/lucid/types/relations'
+import AccountJournalEntry from './account_journal_entry.ts'
+import AccountAccount from './account_account.ts'
+import Contact from '../../contacts/models/contact.ts'
+
+export default class AccountJournalItem extends BaseModel {
+  @column({ isPrimary: true })
+  declare id: number
+
+  @column()
+  declare entryId: number
+
+  @column()
+  declare accountId: number
+
+  @column()
+  declare contactId: number | null
+
+  @column()
+  declare name: string
+
+  @column()
+  declare debit: number
+
+  @column()
+  declare credit: number
+
+  @column()
+  declare matchingNumber: string | null
+
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+
+  @belongsTo(() => AccountJournalEntry, {
+    foreignKey: 'entryId',
+  })
+  declare entry: BelongsTo<typeof AccountJournalEntry>
+
+  @belongsTo(() => AccountAccount, {
+    foreignKey: 'accountId',
+  })
+  declare account: BelongsTo<typeof AccountAccount>
+
+  @belongsTo(() => Contact, {
+    foreignKey: 'contactId',
+  })
+  declare contact: BelongsTo<typeof Contact>
+}

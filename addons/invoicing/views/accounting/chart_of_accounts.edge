@@ -1,0 +1,180 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Tekdüzen Hesap Planı (Chart of Accounts)',
+  subtitle: 'Resmi muhasebe hesap kodları, borç/alacak bakiyeleri ve hesap sınıflandırması',
+  breadcrumbs: [
+    { label: 'Muhasebe', url: '/invoicing' },
+    { label: 'Hesap Planı' }
+  ]
+})
+  @slot('actions')
+    <div class="flex items-center gap-2">
+      @!component('atlas::components/button', {
+        text: 'Mizan Raporu',
+        href: '/accounting/reports/trial-balance',
+        variant: 'outline',
+        size: 'sm',
+        icon: 'ti ti-file-analytics'
+      })
+      @!component('atlas::components/button', {
+        text: 'Yevmiye Defteri',
+        href: '/accounting/journals',
+        variant: 'outline',
+        size: 'sm',
+        icon: 'ti ti-notebook'
+      })
+    </div>
+  @end
+@end
+
+<div class="space-y-6 pb-12" x-data="{ showAddAccount: false }">
+  {{-- ── 1. Üst İşlem Barı ─────────────────────────────────────────────── --}}
+  <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs">
+    <button
+      type="button"
+      @click="showAddAccount = !showAddAccount"
+      class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer"
+    >
+      <i class="ti ti-plus text-xs"></i> Yeni Muhasebe Hesabı Aç
+    </button>
+
+    <div class="text-xs text-slate-500 font-medium">
+      Toplam <span class="font-bold text-slate-900">{{ accounts ? accounts.length : 0 }}</span> adet aktif hesap kodu
+    </div>
+  </div>
+
+  {{-- ── 2. Hızlı Hesap Ekleme Formu ────────────────────────────────────── --}}
+  <div x-show="showAddAccount" x-transition class="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xs">
+    <div class="flex items-center justify-between border-b border-slate-200/70 pb-2.5">
+      <h4 class="text-xs font-bold text-slate-900 flex items-center gap-2">
+        <i class="ti ti-book-2 text-pink-600 text-sm"></i> Yeni Tekdüzen Hesap Tanımla
+      </h4>
+      <button type="button" @click="showAddAccount = false" class="text-slate-400 hover:text-slate-700">
+        <i class="ti ti-x text-xs"></i>
+      </button>
+    </div>
+
+    <form method="POST" action="/accounting/chart-of-accounts" class="space-y-4">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div>
+          @!component('atlas::components/input', {
+            label: 'Hesap Kodu',
+            name: 'code',
+            placeholder: 'Örn: 102.01 veya 770.05',
+            required: true
+          })
+        </div>
+
+        <div class="sm:col-span-2">
+          @!component('atlas::components/input', {
+            label: 'Hesap Adı & Açıklaması',
+            name: 'name',
+            placeholder: 'Örn: Garanti BBVA TL Ticari Vadesiz Hesabı',
+            required: true
+          })
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 text-xs mb-1.5">
+            Hesap Sınıfı / Türü <span class="text-rose-500">*</span>
+          </label>
+          <select
+            name="type"
+            required
+            class="w-full px-3.5 py-2.5 bg-white border border-slate-200/90 rounded-xl text-xs text-slate-800 focus:border-pink-600 focus:outline-none cursor-pointer"
+          >
+            <option value="asset">1/2 - Varlıklar / Aktif (Asset)</option>
+            <option value="liability">3/4 - Yabancı Kaynaklar / Borçlar (Liability)</option>
+            <option value="equity">5 - Özkaynaklar (Equity)</option>
+            <option value="income">6 - Gelirler (Income)</option>
+            <option value="expense">7 - Giderler / Maliyet (Expense)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200/70">
+        <button type="button" @click="showAddAccount = false" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer">
+          Vazgeç
+        </button>
+        <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5">
+          <i class="ti ti-check text-xs"></i> Hesabı Kaydet
+        </button>
+      </div>
+    </form>
+  </div>
+
+  {{-- ── 3. Hesap Planı Tablosu ────────────────────────────────────────── --}}
+  @if(accounts && accounts.length)
+    @component('atlas::components/card', { flush: true })
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead>
+            <tr class="bg-slate-50/80 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px] tracking-wider font-sans">
+              <th class="py-3 px-5 font-mono">Hesap Kodu</th>
+              <th class="py-3 px-4">Hesap Adı</th>
+              <th class="py-3 px-4">Hesap Türü</th>
+              <th class="py-3 px-4 text-right font-mono">Borç Toplamı</th>
+              <th class="py-3 px-4 text-right font-mono">Alacak Toplamı</th>
+              <th class="py-3 px-5 text-right font-mono">Bakiye</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            @each(acc in accounts)
+              <tr class="hover:bg-slate-50/80 transition-colors group">
+                <td class="py-3.5 px-5 font-mono font-bold text-slate-900">
+                  <div class="flex items-center gap-2">
+                    <span class="w-6 h-6 rounded bg-pink-50 border border-pink-200 text-pink-600 flex items-center justify-center text-xs font-mono font-bold">
+                      {{ acc.code.substring(0, 1) }}
+                    </span>
+                    <span>{{ acc.code }}</span>
+                  </div>
+                </td>
+
+                <td class="py-3.5 px-4 font-bold text-slate-800">
+                  {{ acc.name }}
+                </td>
+
+                <td class="py-3.5 px-4">
+                  @if(acc.type === 'asset')
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">Dönen / Duran Varlık</span>
+                  @elseif(acc.type === 'liability')
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Yabancı Kaynak</span>
+                  @elseif(acc.type === 'equity')
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">Özkaynak</span>
+                  @elseif(acc.type === 'income')
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Gelir</span>
+                  @else
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">Gider / Maliyet</span>
+                  @end
+                </td>
+
+                <td class="py-3.5 px-4 text-right font-mono font-bold text-slate-700">
+                  ₺{{ Number(acc.totalDebit).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
+                </td>
+
+                <td class="py-3.5 px-4 text-right font-mono font-bold text-slate-700">
+                  ₺{{ Number(acc.totalCredit).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
+                </td>
+
+                <td class="py-3.5 px-5 text-right font-mono font-bold">
+                  @if(acc.balanceDebit > 0)
+                    <span class="text-blue-700">₺{{ Number(acc.balanceDebit).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }} (B)</span>
+                  @elseif(acc.balanceCredit > 0)
+                    <span class="text-purple-700">₺{{ Number(acc.balanceCredit).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }} (A)</span>
+                  @else
+                    <span class="text-slate-400">₺0,00</span>
+                  @end
+                </td>
+              </tr>
+            @end
+          </tbody>
+        </table>
+      </div>
+    @end
+  @end
+</div>
+
+@end

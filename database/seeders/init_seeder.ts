@@ -37,6 +37,9 @@ import ProductAttributeValue from '../../addons/product/models/product_attribute
 import StockOrderpoint from '../../addons/stock/models/stock_orderpoint.ts'
 import MrpWorkcenter from '../../addons/mrp/models/mrp_workcenter.ts'
 import BomOperation from '../../addons/mrp/models/bom_operation.ts'
+import AccountAccount from '../../addons/invoicing/models/account_account.ts'
+import AccountJournalEntry from '../../addons/invoicing/models/account_journal_entry.ts'
+import AccountJournalItem from '../../addons/invoicing/models/account_journal_item.ts'
 
 export default class extends BaseSeeder {
   async run() {
@@ -999,6 +1002,95 @@ export default class extends BaseSeeder {
           },
         ])
       }
+    }
+
+    // 20. Tekdüzen Hesap Planı (Chart of Accounts)
+    let acc100 = await AccountAccount.findBy('code', '100')
+    if (!acc100) {
+      acc100 = await AccountAccount.create({ code: '100', name: 'Kasa Hesabı (Nakit TL)', type: 'asset', currency: 'TRY', reconcile: true, isActive: true })
+      const acc102 = await AccountAccount.create({ code: '102', name: 'Bankalar Hesabı (Vadesiz TL)', type: 'asset', currency: 'TRY', reconcile: true, isActive: true })
+      const acc120 = await AccountAccount.create({ code: '120', name: 'Alıcılar (Müşteri Ticari Alacakları)', type: 'asset', currency: 'TRY', reconcile: true, isActive: true })
+      const acc153 = await AccountAccount.create({ code: '153', name: 'Ticari Mallar Depo Envanteri', type: 'asset', currency: 'TRY', reconcile: true, isActive: true })
+      const acc191 = await AccountAccount.create({ code: '191', name: 'İndirilecek KDV Hesabı (%20)', type: 'asset', currency: 'TRY', reconcile: true, isActive: true })
+      const acc320 = await AccountAccount.create({ code: '320', name: 'Satıcılar (Tedarikçi Ticari Borçları)', type: 'liability', currency: 'TRY', reconcile: true, isActive: true })
+      const acc391 = await AccountAccount.create({ code: '391', name: 'Hesaplanan KDV Hesabı (%20)', type: 'liability', currency: 'TRY', reconcile: true, isActive: true })
+      const acc500 = await AccountAccount.create({ code: '500', name: 'Ödenmiş Kuruluş Sermayesi', type: 'equity', currency: 'TRY', reconcile: false, isActive: true })
+      const acc600 = await AccountAccount.create({ code: '600', name: 'Yurtiçi Satışlar Hasılatı', type: 'income', currency: 'TRY', reconcile: false, isActive: true })
+      await AccountAccount.create({ code: '621', name: 'Satılan Ticari Mallar Maliyeti (STMM)', type: 'expense', currency: 'TRY', reconcile: false, isActive: true })
+      await AccountAccount.create({ code: '770', name: 'Genel Yönetim & İşletme Giderleri', type: 'expense', currency: 'TRY', reconcile: false, isActive: true })
+
+      // 21. Başlangıç Yevmiye Fişleri (Double-Entry Balanced Journals)
+      // Fiş 1: Sermaye ve Kasa Girişi (₺250.000)
+      const entry1 = await AccountJournalEntry.create({
+        name: 'YEV-2026-0001',
+        date: today,
+        journalType: 'bank',
+        ref: 'SERMAYE-01',
+        notes: 'Şirket sermaye taahhüdü banka hesabına yatırıldı.',
+        status: 'posted',
+      })
+      await AccountJournalItem.createMany([
+        { entryId: entry1.id, accountId: acc102.id, name: 'Banka Mevduat Girişi', debit: 250000, credit: 0 },
+        { entryId: entry1.id, accountId: acc500.id, name: 'Kuruluş Sermayesi', debit: 0, credit: 250000 },
+      ])
+
+      // Fiş 2: Müşteri Satış Faturası (INV-2026-0001) -> Toplam ₺69.480 (Matrah ₺57.900 + KDV ₺11.580)
+      const entry2 = await AccountJournalEntry.create({
+        name: 'YEV-2026-0002',
+        date: today,
+        journalType: 'sale',
+        ref: 'INV-2026-0001',
+        notes: 'Mehmet Yılmaz (Atlas Teknoloji) satış faturası tahakkuku.',
+        status: 'posted',
+      })
+      await AccountJournalItem.createMany([
+        { entryId: entry2.id, accountId: acc120.id, contactId: mehmet?.id || null, name: 'Müşteri Fatura Borcu', debit: 69480, credit: 0 },
+        { entryId: entry2.id, accountId: acc600.id, name: 'Yurtiçi Cihaz ve Lisans Satışı', debit: 0, credit: 57900 },
+        { entryId: entry2.id, accountId: acc391.id, name: 'Fatura KDV %20', debit: 0, credit: 11580 },
+      ])
+
+      // Fiş 3: Müşteri Ön Tahsilatı (₺20.000 EFT)
+      const entry3 = await AccountJournalEntry.create({
+        name: 'YEV-2026-0003',
+        date: today,
+        journalType: 'bank',
+        ref: 'EFT-8849201',
+        notes: 'Mehmet Yılmaz avans ödemesi tahsilatı.',
+        status: 'posted',
+      })
+      await AccountJournalItem.createMany([
+        { entryId: entry3.id, accountId: acc102.id, name: 'Banka Hesabına Gelen EFT', debit: 20000, credit: 0 },
+        { entryId: entry3.id, accountId: acc120.id, contactId: mehmet?.id || null, name: 'Müşteri Cari Alacak Kaydı', debit: 0, credit: 20000 },
+      ])
+
+      // Fiş 4: Tedarikçi Alış Faturası (BILL-2026-0001) -> Toplam ₺26.400 (Gider ₺22.000 + İnd KDV ₺4.400)
+      const entry4 = await AccountJournalEntry.create({
+        name: 'YEV-2026-0004',
+        date: today,
+        journalType: 'purchase',
+        ref: 'BILL-2026-0001',
+        notes: 'Demir Elektronik hammadde alım faturası tahakkuku.',
+        status: 'posted',
+      })
+      await AccountJournalItem.createMany([
+        { entryId: entry4.id, accountId: acc153.id, name: 'Depo Hammadde Girişi', debit: 22000, credit: 0 },
+        { entryId: entry4.id, accountId: acc191.id, name: 'İndirilecek KDV %20', debit: 4400, credit: 0 },
+        { entryId: entry4.id, accountId: acc320.id, contactId: ayse?.id || null, name: 'Tedarikçi Fatura Alacak Kaydı', debit: 0, credit: 26400 },
+      ])
+
+      // Fiş 5: Tedarikçi Fatura Ödemesi (₺26.400 Bankadan)
+      const entry5 = await AccountJournalEntry.create({
+        name: 'YEV-2026-0005',
+        date: today,
+        journalType: 'bank',
+        ref: 'DEK-9928172',
+        notes: 'Demir Elektronik fatura bedeli bankadan ödendi.',
+        status: 'posted',
+      })
+      await AccountJournalItem.createMany([
+        { entryId: entry5.id, accountId: acc320.id, contactId: ayse?.id || null, name: 'Tedarikçi Borç Kapatma', debit: 26400, credit: 0 },
+        { entryId: entry5.id, accountId: acc102.id, name: 'Banka Hesabından Havale Çıkışı', debit: 0, credit: 26400 },
+      ])
     }
   }
 }

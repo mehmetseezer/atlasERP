@@ -1,7 +1,7 @@
 [
   {
     "id": "invoicing",
-    "name": "Faturalama & Finans",
+    "name": "Faturalama & Muhasebe",
     "icon": "ti ti-file-dollar",
     "route": "/invoicing",
     "sequence": 25,
@@ -26,6 +26,27 @@
         "icon": "ti ti-receipt-2",
         "route": "/invoicing/bills",
         "sequence": 30
+      },
+      {
+        "id": "invoicing_chart",
+        "name": "Tekdüzen Hesap Planı",
+        "icon": "ti ti-book",
+        "route": "/accounting/chart-of-accounts",
+        "sequence": 40
+      },
+      {
+        "id": "invoicing_journals",
+        "name": "Yevmiye Defteri",
+        "icon": "ti ti-notebook",
+        "route": "/accounting/journals",
+        "sequence": 50
+      },
+      {
+        "id": "invoicing_reports",
+        "name": "Mizan & Bilanço Raporları",
+        "icon": "ti ti-file-analytics",
+        "route": "/accounting/reports/trial-balance",
+        "sequence": 60
       }
     ]
   }
