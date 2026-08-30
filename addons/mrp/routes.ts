@@ -2,6 +2,7 @@ import router from '@adonisjs/core/services/router'
 
 const ManufacturingOrderController = () => import('./controllers/manufacturing_order_controller.ts')
 const BomController = () => import('./controllers/bom_controller.ts')
+const WorkcenterController = () => import('./controllers/workcenter_controller.ts')
 const MrpSettingsController = () => import('./controllers/mrp_settings_controller.ts')
 
 export default function mrpRoutes() {
@@ -17,6 +18,11 @@ export default function mrpRoutes() {
   router.get('/boms/create', [BomController, 'create']).as('mrp.boms.create')
   router.post('/boms', [BomController, 'store']).as('mrp.boms.store')
   router.post('/boms/:id/delete', [BomController, 'destroy']).as('mrp.boms.destroy')
+
+  // 🏭 İş Merkezleri & İstasyonlar (Workcenters)
+  router.get('/workcenters', [WorkcenterController, 'index']).as('mrp.workcenters.index')
+  router.post('/workcenters', [WorkcenterController, 'store']).as('mrp.workcenters.store')
+  router.post('/workcenters/:id/delete', [WorkcenterController, 'destroy']).as('mrp.workcenters.destroy')
 
   // 🏭 Üretim Emirleri (MO)
   router.get('/orders', [ManufacturingOrderController, 'index']).as('mrp.orders.index')

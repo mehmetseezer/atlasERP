@@ -33,6 +33,13 @@
         "icon": "ti ti-barcode",
         "route": "/stock/lots",
         "sequence": 40
+      },
+      {
+        "id": "stock_orderpoints",
+        "name": "Otomatik İkmal (Min-Max)",
+        "icon": "ti ti-refresh-dot",
+        "route": "/stock/orderpoints",
+        "sequence": 50
       }
     ]
   }

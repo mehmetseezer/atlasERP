@@ -1,7 +1,13 @@
 import db from '@adonisjs/lucid/services/db'
 import StockMove from '../models/stock_move.ts'
 import StockLocation from '../models/stock_location.ts'
+import StockOrderpoint from '../models/stock_orderpoint.ts'
 import ProductTemplate from '../../product/models/product_template.ts'
+import PurchaseOrder from '../../purchase/models/purchase_order.ts'
+import PurchaseOrderLine from '../../purchase/models/purchase_order_line.ts'
+import Contact from '../../contacts/models/contact.ts'
+import purchaseService from '../../purchase/services/purchase_service.ts'
+import audit from '../../../app/core/audit/audit_service.ts'
 
 export interface InventoryValuation {
   totalValue: number
@@ -23,6 +29,18 @@ export interface SystemLocations {
   customer: StockLocation
   supplier: StockLocation
   adjustment: StockLocation
+}
+
+export interface ReorderingResult {
+  triggeredCount: number
+  createdPurchaseOrders: string[]
+  details: Array<{
+    productName: string
+    currentStock: number
+    minQty: number
+    orderQty: number
+    poRef: string
+  }>
 }
 
 /**
@@ -60,7 +78,7 @@ export class StockService {
 
     let adjustment = await StockLocation.query().where('type', 'transit').where('active', true).first()
     if (!adjustment) {
-      adjustment = supplier // Fallback to supplier/external location if no specific transit location
+      adjustment = supplier
     }
 
     return { internal, customer, supplier, adjustment }
@@ -81,7 +99,6 @@ export class StockService {
 
   /**
    * ⚡ Tüm ürünler için eldeki net stok miktarını yüksek performanslı SQL agregasyonu ile hesaplar.
-   * Bellek tüketimini (In-Memory Heap Overload) önler.
    */
   async getStockOnHandMap(): Promise<Map<number, number>> {
     const internalIds = await this.getInternalLocationIds()
@@ -244,6 +261,98 @@ export class StockService {
       quantity: data.quantity,
       status: data.status || 'done',
     })
+  }
+
+  /**
+   * ⚙️ Odoo Reordering Rules Engine: Kritik Stok İkmal Zamanlayıcısı
+   * Min-Max stok kurallarını tarar ve otomatik Taslak Satın Alma Siparişi (RFQ) oluşturur.
+   */
+  async runReorderingRules(): Promise<ReorderingResult> {
+    const orderpoints = await StockOrderpoint.query()
+      .where('auto_trigger', true)
+      .preload('product')
+      .preload('supplier')
+
+    const stockMap = await this.getStockOnHandMap()
+    const defaultSupplier = await Contact.query().where('is_supplier', true).first()
+
+    const createdPOs = new Set<string>()
+    const details: ReorderingResult['details'] = []
+
+    for (const op of orderpoints) {
+      if (!op.product) continue
+
+      const currentStock = stockMap.get(op.productId) || 0
+      if (currentStock < Number(op.minQty)) {
+        // Sipariş miktarını hesapla: (Max - Eldeki) veya Paket Katı
+        const needed = Number(op.maxQty) - currentStock
+        const mult = Number(op.qtyMultiple) || 1
+        const orderQty = Math.ceil(needed / mult) * mult
+
+        const supplierId = op.supplierId || (defaultSupplier ? defaultSupplier.id : 1)
+        const unitPrice = Number(op.product.cost) || Number(op.product.price) || 100
+        const subtotal = orderQty * unitPrice
+
+        // İlgili tedarikçi için açık Taslak PO var mı kontrol et veya yeni aç
+        let draftPO = await PurchaseOrder.query()
+          .where('supplier_id', supplierId)
+          .where('status', 'draft')
+          .preload('lines')
+          .first()
+
+        let poRef = ''
+        if (!draftPO) {
+          poRef = await purchaseService.generateOrderReference()
+          draftPO = await PurchaseOrder.create({
+            ref: poRef,
+            supplierId,
+            orderDate: new Date().toISOString().split('T')[0],
+            status: 'draft',
+            totalAmount: subtotal,
+            notes: `[Otomatik İkmal] Kritik stok seviyesi tetiklendi (${op.product.name} eldeki: ${currentStock} < min: ${op.minQty}).`,
+          })
+          createdPOs.add(poRef)
+        } else {
+          poRef = draftPO.ref
+          draftPO.totalAmount = Number(draftPO.totalAmount) + subtotal
+          await draftPO.save()
+          createdPOs.add(poRef)
+        }
+
+        // Satırı ekle
+        await PurchaseOrderLine.create({
+          purchaseOrderId: draftPO.id,
+          productId: op.productId,
+          productName: op.product.name,
+          qty: orderQty,
+          unitPrice,
+          subtotal,
+        })
+
+        details.push({
+          productName: op.product.name,
+          currentStock,
+          minQty: Number(op.minQty),
+          orderQty,
+          poRef,
+        })
+
+        await audit.log({
+          module: 'stock',
+          action: 'Otomatik İkmal Tetiklendi',
+          summary: `"${op.product.name}" için otomatik ${orderQty} adet satın alma talebi (${poRef}) açıldı.`,
+          details: `Eldeki Stok: ${currentStock}, Min Eşik: ${op.minQty}, Max Hedef: ${op.maxQty}`,
+          entityType: 'purchase_order',
+          entityId: draftPO.id,
+        })
+      }
+    }
+
+    return {
+      triggeredCount: details.length,
+      createdPurchaseOrders: Array.from(createdPOs),
+      details,
+    }
   }
 }
 

@@ -55,6 +55,29 @@ export class BomLineSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class BomOperationSchema extends BaseModel {
+  static $columns = ['bomId', 'createdAt', 'description', 'durationMinutes', 'id', 'name', 'sequence', 'updatedAt', 'workcenterId'] as const
+  $columns = BomOperationSchema.$columns
+  @column()
+  declare bomId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare description: string | null
+  @column()
+  declare durationMinutes: number | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare name: string
+  @column()
+  declare sequence: number | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare workcenterId: number
+}
+
 export class BomSchema extends BaseModel {
   static $columns = ['code', 'createdAt', 'id', 'name', 'notes', 'productId', 'productQty', 'updatedAt'] as const
   $columns = BomSchema.$columns
@@ -418,6 +441,31 @@ export class ManufacturingOrderLineSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class ManufacturingOrderOperationSchema extends BaseModel {
+  static $columns = ['actualDuration', 'createdAt', 'id', 'moId', 'name', 'plannedDuration', 'sequence', 'status', 'updatedAt', 'workcenterId'] as const
+  $columns = ManufacturingOrderOperationSchema.$columns
+  @column()
+  declare actualDuration: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare moId: number
+  @column()
+  declare name: string
+  @column()
+  declare plannedDuration: number | null
+  @column()
+  declare sequence: number | null
+  @column()
+  declare status: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare workcenterId: number
+}
+
 export class ManufacturingOrderSchema extends BaseModel {
   static $columns = ['bomId', 'createdAt', 'id', 'notes', 'orderDate', 'productId', 'productQty', 'ref', 'status', 'updatedAt'] as const
   $columns = ManufacturingOrderSchema.$columns
@@ -439,6 +487,31 @@ export class ManufacturingOrderSchema extends BaseModel {
   declare ref: string
   @column()
   declare status: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class MrpWorkcenterSchema extends BaseModel {
+  static $columns = ['capacity', 'code', 'costPerHour', 'createdAt', 'id', 'isActive', 'name', 'notes', 'timeEfficiency', 'updatedAt'] as const
+  $columns = MrpWorkcenterSchema.$columns
+  @column()
+  declare capacity: number | null
+  @column()
+  declare code: string
+  @column()
+  declare costPerHour: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isActive: boolean | null
+  @column()
+  declare name: string
+  @column()
+  declare notes: string | null
+  @column()
+  declare timeEfficiency: number | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }
@@ -502,6 +575,40 @@ export class PricelistItemSchema extends BaseModel {
   declare pricelistId: number
   @column()
   declare productId: number | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class ProductAttributeValueSchema extends BaseModel {
+  static $columns = ['attributeId', 'colorCode', 'createdAt', 'id', 'name', 'sequence', 'updatedAt'] as const
+  $columns = ProductAttributeValueSchema.$columns
+  @column()
+  declare attributeId: number
+  @column()
+  declare colorCode: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare name: string
+  @column()
+  declare sequence: number | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class ProductAttributeSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'name', 'sequence', 'updatedAt'] as const
+  $columns = ProductAttributeSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare name: string
+  @column()
+  declare sequence: number | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }
@@ -579,6 +686,33 @@ export class ProductTemplateSchema extends BaseModel {
   declare type: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+}
+
+export class ProductVariantSchema extends BaseModel {
+  static $columns = ['barcode', 'combinationName', 'costExtra', 'createdAt', 'id', 'isActive', 'onHand', 'priceExtra', 'productId', 'sku', 'updatedAt'] as const
+  $columns = ProductVariantSchema.$columns
+  @column()
+  declare barcode: string | null
+  @column()
+  declare combinationName: string
+  @column()
+  declare costExtra: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isActive: boolean | null
+  @column()
+  declare onHand: number | null
+  @column()
+  declare priceExtra: number | null
+  @column()
+  declare productId: number
+  @column()
+  declare sku: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
 }
 
 export class ProjectTaskSchema extends BaseModel {
@@ -841,6 +975,33 @@ export class StockMoveSchema extends BaseModel {
   declare status: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+}
+
+export class StockOrderpointSchema extends BaseModel {
+  static $columns = ['autoTrigger', 'createdAt', 'id', 'leadDays', 'locationId', 'maxQty', 'minQty', 'productId', 'qtyMultiple', 'supplierId', 'updatedAt'] as const
+  $columns = StockOrderpointSchema.$columns
+  @column()
+  declare autoTrigger: boolean | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare leadDays: number | null
+  @column()
+  declare locationId: number | null
+  @column()
+  declare maxQty: number | null
+  @column()
+  declare minQty: number | null
+  @column()
+  declare productId: number
+  @column()
+  declare qtyMultiple: number | null
+  @column()
+  declare supplierId: number | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
 }
 
 export class UserSchema extends BaseModel {

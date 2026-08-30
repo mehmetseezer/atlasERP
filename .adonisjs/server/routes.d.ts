@@ -84,6 +84,10 @@ export type ScannedRoutes = {
     'stock.adjustments.apply': { paramsTuple?: []; params?: {} }
     'stock.lots': { paramsTuple?: []; params?: {} }
     'stock.lots.store': { paramsTuple?: []; params?: {} }
+    'stock.orderpoints': { paramsTuple?: []; params?: {} }
+    'stock.orderpoints.store': { paramsTuple?: []; params?: {} }
+    'stock.orderpoints.run': { paramsTuple?: []; params?: {} }
+    'stock.orderpoints.delete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.locations.index': { paramsTuple?: []; params?: {} }
     'stock.locations.create': { paramsTuple?: []; params?: {} }
     'stock.locations.store': { paramsTuple?: []; params?: {} }
@@ -202,6 +206,7 @@ export type ScannedRoutes = {
     'stock.movements.create': { paramsTuple?: []; params?: {} }
     'stock.adjustments': { paramsTuple?: []; params?: {} }
     'stock.lots': { paramsTuple?: []; params?: {} }
+    'stock.orderpoints': { paramsTuple?: []; params?: {} }
     'stock.locations.index': { paramsTuple?: []; params?: {} }
     'stock.locations.create': { paramsTuple?: []; params?: {} }
     'stock.locations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -284,6 +289,7 @@ export type ScannedRoutes = {
     'stock.movements.create': { paramsTuple?: []; params?: {} }
     'stock.adjustments': { paramsTuple?: []; params?: {} }
     'stock.lots': { paramsTuple?: []; params?: {} }
+    'stock.orderpoints': { paramsTuple?: []; params?: {} }
     'stock.locations.index': { paramsTuple?: []; params?: {} }
     'stock.locations.create': { paramsTuple?: []; params?: {} }
     'stock.locations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -360,6 +366,9 @@ export type ScannedRoutes = {
     'stock.movements.store': { paramsTuple?: []; params?: {} }
     'stock.adjustments.apply': { paramsTuple?: []; params?: {} }
     'stock.lots.store': { paramsTuple?: []; params?: {} }
+    'stock.orderpoints.store': { paramsTuple?: []; params?: {} }
+    'stock.orderpoints.run': { paramsTuple?: []; params?: {} }
+    'stock.orderpoints.delete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.locations.store': { paramsTuple?: []; params?: {} }
     'stock.locations.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.locations.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

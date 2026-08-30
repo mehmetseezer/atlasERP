@@ -32,6 +32,11 @@ import PaymentTermLine from '../../addons/invoicing/models/payment_term_line.ts'
 import HelpdeskStage from '../../addons/helpdesk/models/helpdesk_stage.ts'
 import HelpdeskSla from '../../addons/helpdesk/models/helpdesk_sla.ts'
 import HelpdeskTicket from '../../addons/helpdesk/models/helpdesk_ticket.ts'
+import ProductAttribute from '../../addons/product/models/product_attribute.ts'
+import ProductAttributeValue from '../../addons/product/models/product_attribute_value.ts'
+import StockOrderpoint from '../../addons/stock/models/stock_orderpoint.ts'
+import MrpWorkcenter from '../../addons/mrp/models/mrp_workcenter.ts'
+import BomOperation from '../../addons/mrp/models/bom_operation.ts'
 
 export default class extends BaseSeeder {
   async run() {
@@ -884,6 +889,118 @@ export default class extends BaseSeeder {
         },
       ])
     }
+
+    // 17. Product Attributes & Values (Nitelikler & Varyant Değerleri)
+    let attrColor = await ProductAttribute.findBy('name', 'Gövde Rengi')
+    if (!attrColor) {
+      attrColor = await ProductAttribute.create({ name: 'Gövde Rengi', sequence: 10 })
+      await ProductAttributeValue.createMany([
+        { attributeId: attrColor.id, name: 'Endüstriyel Gri', colorCode: '#64748b', sequence: 10 },
+        { attributeId: attrColor.id, name: 'Mat Siyah', colorCode: '#1e293b', sequence: 20 },
+        { attributeId: attrColor.id, name: 'Sinyal Sarısı', colorCode: '#eab308', sequence: 30 },
+      ])
+    }
+
+    let attrVoltage = await ProductAttribute.findBy('name', 'Çalışma Voltajı')
+    if (!attrVoltage) {
+      attrVoltage = await ProductAttribute.create({ name: 'Çalışma Voltajı', sequence: 20 })
+      await ProductAttributeValue.createMany([
+        { attributeId: attrVoltage.id, name: '24V DC (Standart)', sequence: 10 },
+        { attributeId: attrVoltage.id, name: '220V AC (Şebeke)', sequence: 20 },
+        { attributeId: attrVoltage.id, name: '12V DC (Mobil/Akü)', sequence: 30 },
+      ])
+    }
+
+    // 18. Stock Orderpoints (Otomatik İkmal Min-Max Kuralları)
+    let op1 = await StockOrderpoint.findBy('productId', p1?.id || 1)
+    if (!op1 && p1) {
+      await StockOrderpoint.create({
+        productId: p1.id,
+        supplierId: ayse?.id || 2,
+        minQty: 5,
+        maxQty: 25,
+        qtyMultiple: 1,
+        leadDays: 5,
+        autoTrigger: true,
+      })
+    }
+
+    let op2 = await StockOrderpoint.findBy('productId', p2?.id || 2)
+    if (!op2 && p2) {
+      await StockOrderpoint.create({
+        productId: p2.id,
+        supplierId: ayse?.id || 2,
+        minQty: 10,
+        maxQty: 50,
+        qtyMultiple: 5,
+        leadDays: 3,
+        autoTrigger: true,
+      })
+    }
+
+    // 19. MRP Workcenters & BoM Operations
+    let wcCnc = await MrpWorkcenter.findBy('code', 'WC-CNC-01')
+    if (!wcCnc) {
+      wcCnc = await MrpWorkcenter.create({
+        code: 'WC-CNC-01',
+        name: 'CNC 5 Eksen Lazer Kesim İstasyonu',
+        costPerHour: 450.0,
+        capacity: 1.0,
+        timeEfficiency: 100.0,
+        isActive: true,
+        notes: '0.01 mm toleranslı lazer plaka kesim ve delme istasyonu.',
+      })
+
+      const wcAssy = await MrpWorkcenter.create({
+        code: 'WC-ASSY-01',
+        name: 'Elektronik Kart SMD Dizgi & Montaj Hattı',
+        costPerHour: 300.0,
+        capacity: 2.0,
+        timeEfficiency: 100.0,
+        isActive: true,
+        notes: 'Robotik SMD dizgi ve lehimleme montaj bandı.',
+      })
+
+      const wcQc = await MrpWorkcenter.create({
+        code: 'WC-QC-01',
+        name: 'Kalite Kontrol & Fonksiyonel Test İstasyonu',
+        costPerHour: 250.0,
+        capacity: 1.0,
+        timeEfficiency: 100.0,
+        isActive: true,
+        notes: 'Yüksek voltaj ve Modbus TCP fonksiyonel test laboratuvarı.',
+      })
+
+      if (bom1) {
+        await BomOperation.createMany([
+          {
+            bomId: bom1.id,
+            workcenterId: wcCnc.id,
+            name: '1. PCB Plaket Kesimi & Şasi Hazırlığı',
+            sequence: 10,
+            durationMinutes: 15,
+            description: 'Plaka lazer kesimi ve montaj deliklerinin delinmesi.',
+          },
+          {
+            bomId: bom1.id,
+            workcenterId: wcAssy.id,
+            name: '2. SMD Komponent Dizgisi & Röle Montajı',
+            sequence: 20,
+            durationMinutes: 45,
+            description: 'Yüzey montaj elemanları ve klemenslerin lehimlenmesi.',
+          },
+          {
+            bomId: bom1.id,
+            workcenterId: wcQc.id,
+            name: '3. İzolasyon & Modbus TCP Fonksiyonel Testi',
+            sequence: 30,
+            durationMinutes: 20,
+            description: '3000V dielektrik testi ve firmware yüklemesi.',
+          },
+        ])
+      }
+    }
   }
 }
+
 

@@ -22,6 +22,12 @@ export default function () {
   router.get('/lots', [StockController, 'lots']).as('stock.lots')
   router.post('/lots', [StockController, 'storeLot']).as('stock.lots.store')
 
+  // ⚡ Otomatik İkmal Kuralları (Reordering Rules / Min-Max)
+  router.get('/orderpoints', [StockController, 'orderpoints']).as('stock.orderpoints')
+  router.post('/orderpoints', [StockController, 'storeOrderpoint']).as('stock.orderpoints.store')
+  router.post('/orderpoints/run', [StockController, 'runReordering']).as('stock.orderpoints.run')
+  router.post('/orderpoints/:id/delete', [StockController, 'deleteOrderpoint']).as('stock.orderpoints.delete')
+
   // ── Locations Configuration CRUD ───────────────────────────────────────────
   router.get('/locations', [StockLocationController, 'index']).as('stock.locations.index')
   router.get('/locations/create', [StockLocationController, 'create']).as('stock.locations.create')

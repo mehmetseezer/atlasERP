@@ -3,7 +3,9 @@ import { DateTime } from 'luxon'
 import StockMove from '../models/stock_move.ts'
 import StockLocation from '../models/stock_location.ts'
 import StockLot from '../models/stock_lot.ts'
+import StockOrderpoint from '../models/stock_orderpoint.ts'
 import ProductTemplate from '../../product/models/product_template.ts'
+import Contact from '../../contacts/models/contact.ts'
 import stockService from '../services/stock_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import { generateSequence } from '../../../app/utils/sequence.ts'
@@ -351,4 +353,110 @@ export default class StockController {
     session.flash('success', `[${lot.name}] Lot/Seri numarası başarıyla kaydedildi.`)
     return response.redirect('/stock/lots')
   }
-}
+
+  /**
+   * ⚡ Otomatik İkmal Kuralları (Reordering Rules) Listesi
+   */
+  async orderpoints({ view }: HttpContext) {
+    const [orderpoints, products, suppliers, stockMap] = await Promise.all([
+      StockOrderpoint.query().preload('product').preload('supplier').orderBy('id', 'desc'),
+      ProductTemplate.query().where('status', 'active').where('type', 'storable').orderBy('name', 'asc'),
+      Contact.query().where('is_supplier', true).orderBy('name', 'asc'),
+      stockService.getStockOnHandMap(),
+    ])
+
+    const formattedOrderpoints = orderpoints.map((op) => {
+      const onHand = stockMap.get(op.productId) || 0
+      const isCritical = onHand < Number(op.minQty)
+      return {
+        id: op.id,
+        productId: op.productId,
+        productName: op.product ? op.product.name : '—',
+        supplierName: op.supplier ? op.supplier.name : 'Varsayılan Tedarikçi',
+        minQty: Number(op.minQty),
+        maxQty: Number(op.maxQty),
+        qtyMultiple: Number(op.qtyMultiple),
+        leadDays: op.leadDays,
+        autoTrigger: op.autoTrigger,
+        onHand,
+        isCritical,
+      }
+    })
+
+    return view.render('stock::orderpoints', {
+      orderpoints: formattedOrderpoints,
+      products,
+      suppliers,
+    })
+  }
+
+  /**
+   * ➕ Yeni Otomatik İkmal Kuralı Kaydet
+   */
+  async storeOrderpoint({ request, response, session }: HttpContext) {
+    const productId = Number(request.input('product_id'))
+    const supplierId = request.input('supplier_id') ? Number(request.input('supplier_id')) : null
+    const minQty = Number(request.input('min_qty')) || 10
+    const maxQty = Number(request.input('max_qty')) || 50
+    const qtyMultiple = Number(request.input('qty_multiple')) || 1
+    const leadDays = Number(request.input('lead_days')) || 3
+    const autoTrigger = request.input('auto_trigger') === 'on' || request.input('auto_trigger') === 'true'
+
+    if (!productId) {
+      session.flash('error', 'Lütfen kural için bir ürün seçiniz.')
+      return response.redirect().back()
+    }
+
+    const product = await ProductTemplate.find(productId)
+
+    await StockOrderpoint.create({
+      productId,
+      supplierId,
+      minQty,
+      maxQty,
+      qtyMultiple,
+      leadDays,
+      autoTrigger,
+    })
+
+    await audit.log({
+      module: 'stock',
+      action: 'İkmal Kuralı Oluşturuldu',
+      summary: `"${product?.name || 'Ürün'}" için Min: ${minQty}, Max: ${maxQty} ikmal kuralı tanımlandı.`,
+      entityType: 'stock_orderpoint',
+    })
+
+    session.flash('success', `"${product?.name || 'Ürün'}" için otomatik ikmal kuralı kaydedildi.`)
+    return response.redirect('/stock/orderpoints')
+  }
+
+  /**
+   * 🗑️ İkmal Kuralını Sil
+   */
+  async deleteOrderpoint({ params, response, session }: HttpContext) {
+    const op = await StockOrderpoint.find(params.id)
+    if (op) {
+      await op.delete()
+      session.flash('success', 'Otomatik ikmal kuralı silindi.')
+    }
+    return response.redirect('/stock/orderpoints')
+  }
+
+  /**
+   * ⚡ İkmal Motorunu Çalıştır (Run Scheduler)
+   */
+  async runReordering({ response, session }: HttpContext) {
+    const result = await stockService.runReorderingRules()
+
+    if (result.triggeredCount > 0) {
+      session.flash(
+        'success',
+        `İkmal motoru çalıştı: ${result.triggeredCount} adet kritik ürün tespit edildi ve ${result.createdPurchaseOrders.join(', ')} numaralı satın alma siparişleri (RFQ) oluşturuldu!`
+      )
+    } else {
+      session.flash('info', 'Tüm ürün stokları minimum eşik seviyelerinin üzerinde; yeni satın alma talebi oluşturulmasına gerek duyulmadı.')
+    }
+
+    return response.redirect('/stock/orderpoints')
+  }
+}

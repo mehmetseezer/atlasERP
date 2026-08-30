@@ -26,6 +26,13 @@
         "icon": "ti ti-clipboard-list",
         "route": "/mrp/boms",
         "sequence": 30
+      },
+      {
+        "id": "mrp_workcenters",
+        "name": "İş Merkezleri & İstasyonlar",
+        "icon": "ti ti-tool",
+        "route": "/mrp/workcenters",
+        "sequence": 40
       }
     ]
   }

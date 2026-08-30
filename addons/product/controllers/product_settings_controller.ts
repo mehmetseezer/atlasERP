@@ -4,15 +4,18 @@ import ProductCategory from '../models/product_category.ts'
 import ProductPricelist from '../models/product_pricelist.ts'
 import PricelistItem from '../models/pricelist_item.ts'
 import ProductTemplate from '../models/product_template.ts'
+import ProductAttribute from '../models/product_attribute.ts'
+import ProductAttributeValue from '../models/product_attribute_value.ts'
 
 export default class ProductSettingsController {
   /**
-   * Ürün modülü konfigürasyon sayfası (Kategoriler, Fiyat Listeleri, Barkod, UoM)
+   * Ürün modülü konfigürasyon sayfası (Kategoriler, Nitelikler, Fiyat Listeleri, Barkod, UoM)
    */
   async index({ view }: HttpContext) {
-    const [categories, pricelists, products] = await Promise.all([
+    const [categories, pricelists, attributes, products] = await Promise.all([
       ProductCategory.query().withCount('products').orderBy('name', 'asc'),
       ProductPricelist.query().preload('items', (q) => q.preload('product')).orderBy('id', 'asc'),
+      ProductAttribute.query().preload('values', (vq) => vq.orderBy('sequence', 'asc')).orderBy('sequence', 'asc'),
       ProductTemplate.query().where('status', 'active').orderBy('name', 'asc'),
     ])
 
@@ -26,6 +29,7 @@ export default class ProductSettingsController {
       config,
       categories,
       pricelists,
+      attributes,
       products,
     })
   }
@@ -130,6 +134,60 @@ export default class ProductSettingsController {
         entityId: Number(params.id),
       })
       session.flash('success', `"${name}" fiyat listesi silindi.`)
+    }
+    return response.redirect('/product/settings')
+  }
+
+  /**
+   * 🎨 Yeni Ürün Niteliği Ekle (Renk, Beden, Voltaj vb.)
+   */
+  async storeAttribute({ request, response, session }: HttpContext) {
+    const name = (request.input('name') || '').trim()
+    const sequence = Number(request.input('sequence')) || 10
+
+    if (!name) {
+      session.flash('error', 'Nitelik adı zorunludur.')
+      return response.redirect('/product/settings')
+    }
+
+    const attr = await ProductAttribute.create({ name, sequence })
+    session.flash('success', `"${attr.name}" niteliği eklendi.`)
+    return response.redirect('/product/settings')
+  }
+
+  /**
+   * ➕ Niteliğe Değer Ekle (Örn: Siyah, Mavi / S, M, L)
+   */
+  async storeAttributeValue({ request, response, session }: HttpContext) {
+    const attributeId = Number(request.input('attribute_id'))
+    const name = (request.input('name') || '').trim()
+    const colorCode = (request.input('color_code') || '').trim() || null
+
+    if (!attributeId || !name) {
+      session.flash('error', 'Nitelik ve değer adı zorunludur.')
+      return response.redirect('/product/settings')
+    }
+
+    await ProductAttributeValue.create({
+      attributeId,
+      name,
+      colorCode,
+      sequence: 10,
+    })
+
+    session.flash('success', `"${name}" seçeneği eklendi.`)
+    return response.redirect('/product/settings')
+  }
+
+  /**
+   * 🗑️ Nitelik Sil
+   */
+  async deleteAttribute({ params, response, session }: HttpContext) {
+    const attr = await ProductAttribute.find(params.id)
+    if (attr) {
+      const name = attr.name
+      await attr.delete()
+      session.flash('success', `"${name}" niteliği silindi.`)
     }
     return response.redirect('/product/settings')
   }
