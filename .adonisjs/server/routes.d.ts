@@ -197,9 +197,11 @@ export type ScannedRoutes = {
     'hr.recruitment.jobs': { paramsTuple?: []; params?: {} }
     'hr.recruitment.jobs.store': { paramsTuple?: []; params?: {} }
     'hr.recruitment.applicants': { paramsTuple?: []; params?: {} }
+    'hr.recruitment.kanban': { paramsTuple?: []; params?: {} }
     'hr.recruitment.applicants.store': { paramsTuple?: []; params?: {} }
     'hr.recruitment.applicants.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'hr.recruitment.applicants.hire': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.recruitment.applicants.convert': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'hr.departments.index': { paramsTuple?: []; params?: {} }
     'hr.departments.store': { paramsTuple?: []; params?: {} }
     'hr.departments.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -318,6 +320,7 @@ export type ScannedRoutes = {
     'hr.payroll.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'hr.recruitment.jobs': { paramsTuple?: []; params?: {} }
     'hr.recruitment.applicants': { paramsTuple?: []; params?: {} }
+    'hr.recruitment.kanban': { paramsTuple?: []; params?: {} }
     'hr.departments.index': { paramsTuple?: []; params?: {} }
     'project.settings': { paramsTuple?: []; params?: {} }
     'project.index': { paramsTuple?: []; params?: {} }
@@ -424,6 +427,7 @@ export type ScannedRoutes = {
     'hr.payroll.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'hr.recruitment.jobs': { paramsTuple?: []; params?: {} }
     'hr.recruitment.applicants': { paramsTuple?: []; params?: {} }
+    'hr.recruitment.kanban': { paramsTuple?: []; params?: {} }
     'hr.departments.index': { paramsTuple?: []; params?: {} }
     'project.settings': { paramsTuple?: []; params?: {} }
     'project.index': { paramsTuple?: []; params?: {} }
@@ -534,6 +538,7 @@ export type ScannedRoutes = {
     'hr.recruitment.applicants.store': { paramsTuple?: []; params?: {} }
     'hr.recruitment.applicants.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'hr.recruitment.applicants.hire': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.recruitment.applicants.convert': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'hr.departments.store': { paramsTuple?: []; params?: {} }
     'hr.departments.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.settings.update': { paramsTuple?: []; params?: {} }

@@ -47,11 +47,11 @@ export default class HrRecruitmentController {
       HrJobPosition.query().where('status', 'recruiting').orderBy('name', 'asc'),
     ])
 
-    // Kanban sütunları
+    // 5 Aşamalı Mülakat Kanbanı
     const stages = [
       { id: 'initial', name: 'Ön Değerlendirme', color: 'blue', items: applicants.filter((a) => a.stage === 'initial') },
-      { id: 'interview', name: 'Teknik / İK Mülakatı', color: 'amber', items: applicants.filter((a) => a.stage === 'interview') },
-      { id: 'offer', name: 'Teklif Aşaması', color: 'purple', items: applicants.filter((a) => a.stage === 'offer') },
+      { id: 'interview', name: 'Mülakat Aşaması', color: 'amber', items: applicants.filter((a) => a.stage === 'interview') },
+      { id: 'offer', name: 'Teklif Sunuldu', color: 'purple', items: applicants.filter((a) => a.stage === 'offer') },
       { id: 'hired', name: 'İşe Alındı 🎉', color: 'emerald', items: applicants.filter((a) => a.stage === 'hired') },
       { id: 'refused', name: 'Reddedildi', color: 'slate', items: applicants.filter((a) => a.stage === 'refused') },
     ]
@@ -59,7 +59,7 @@ export default class HrRecruitmentController {
     return view.render('hr::recruitment/kanban', {
       stages,
       jobs,
-      jobId,
+      selectedJobId: jobId,
       searchQuery,
       totalCount: applicants.length,
     })
@@ -158,7 +158,7 @@ export default class HrRecruitmentController {
       session.flash('success', 'Aday aşaması güncellendi.')
     }
 
-    return response.redirect().back()
+    return response.redirect('/hr/recruitment/applicants')
   }
 
   /**

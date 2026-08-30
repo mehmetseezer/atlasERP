@@ -108,28 +108,20 @@
                   @if(stage.id === 'initial')
                     <form method="POST" action="/hr/recruitment/applicants/{{ a.id }}/stage" class="w-full">
                       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                      <input type="hidden" name="stage" value="first_interview">
+                      <input type="hidden" name="stage" value="interview">
                       <button type="submit" class="w-full py-1 bg-slate-100 hover:bg-pink-50 hover:text-pink-600 text-slate-700 text-[10px] font-bold rounded-lg transition-colors flex items-center justify-center gap-1 cursor-pointer">
-                        <span>İK Mülakatı</span> <i class="ti ti-arrow-right text-[10px]"></i>
+                        <span>Mülakata Al</span> <i class="ti ti-arrow-right text-[10px]"></i>
                       </button>
                     </form>
-                  @elseif(stage.id === 'first_interview')
+                  @elseif(stage.id === 'interview')
                     <form method="POST" action="/hr/recruitment/applicants/{{ a.id }}/stage" class="w-full">
                       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                      <input type="hidden" name="stage" value="second_interview">
-                      <button type="submit" class="w-full py-1 bg-slate-100 hover:bg-pink-50 hover:text-pink-600 text-slate-700 text-[10px] font-bold rounded-lg transition-colors flex items-center justify-center gap-1 cursor-pointer">
-                        <span>Teknik Mülakat</span> <i class="ti ti-arrow-right text-[10px]"></i>
-                      </button>
-                    </form>
-                  @elseif(stage.id === 'second_interview')
-                    <form method="POST" action="/hr/recruitment/applicants/{{ a.id }}/stage" class="w-full">
-                      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                      <input type="hidden" name="stage" value="proposal">
+                      <input type="hidden" name="stage" value="offer">
                       <button type="submit" class="w-full py-1 bg-slate-100 hover:bg-pink-50 hover:text-pink-600 text-slate-700 text-[10px] font-bold rounded-lg transition-colors flex items-center justify-center gap-1 cursor-pointer">
                         <span>Teklif Sun</span> <i class="ti ti-arrow-right text-[10px]"></i>
                       </button>
                     </form>
-                  @elseif(stage.id === 'proposal')
+                  @elseif(stage.id === 'offer')
                     <form method="POST" action="/hr/recruitment/applicants/{{ a.id }}/stage" class="w-full">
                       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
                       <input type="hidden" name="stage" value="hired">
