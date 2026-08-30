@@ -1,35 +1,35 @@
 @layout('atlas::components/layout')
 
-@component('atlas::components/page_header', {
-  title: 'Dahili Depo Transferleri (Internal Transfers)',
-  subtitle: 'Merkez depo, şube depolar ve üretim alanları arası fiziksel malzeme sevk irsaliyeleri',
-  breadcrumbs: [
-    { label: 'Stok', url: '/stock' },
-    { label: 'Dahili Transferler' }
-  ]
-})
-  @slot('actions')
-    <div class="flex items-center gap-2">
-      @!component('atlas::components/button', {
-        text: 'Depo Hareketleri',
-        href: '/stock/movements',
-        icon: 'ti ti-arrows-exchange',
-        variant: 'outline',
-        size: 'sm'
-      })
-      <button
-        type="button"
-        @click="showAddTransfer = true"
-        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-pink-600 hover:bg-pink-700 text-white shadow-2xs transition-colors cursor-pointer"
-      >
-        <i class="ti ti-truck text-xs"></i>
-        <span>Yeni Transfer İrsaliyesi Aç</span>
-      </button>
-    </div>
-  @end
-@end
-
 <div class="space-y-6 pb-12" x-data="{ showAddTransfer: false }">
+  @component('atlas::components/page_header', {
+    title: 'Dahili Depo Transferleri (Internal Transfers)',
+    subtitle: 'Merkez depo, şube depolar ve üretim alanları arası fiziksel malzeme sevk irsaliyeleri',
+    breadcrumbs: [
+      { label: 'Stok', url: '/stock' },
+      { label: 'Dahili Transferler' }
+    ]
+  })
+    @slot('actions')
+      <div class="flex items-center gap-2">
+        @!component('atlas::components/button', {
+          text: 'Depo Hareketleri',
+          href: '/stock/movements',
+          icon: 'ti ti-arrows-exchange',
+          variant: 'outline',
+          size: 'sm'
+        })
+        <button
+          type="button"
+          @click="showAddTransfer = true"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-pink-600 hover:bg-pink-700 text-white shadow-2xs transition-colors cursor-pointer"
+        >
+          <i class="ti ti-truck text-xs"></i>
+          <span>Yeni Transfer İrsaliyesi Aç</span>
+        </button>
+      </div>
+    @end
+  @end
+
   {{-- ── 1. Filtre Barı ─────────────────────────────────────────────── --}}
   <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-2xs">
     <div class="flex items-center gap-2 flex-wrap">

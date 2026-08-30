@@ -1,39 +1,39 @@
 @layout('atlas::components/layout')
 
-@component('atlas::components/page_header', {
-  title: 'Zaman Çizelgeleri & Efor Takibi',
-  subtitle: 'Personel bazlı çalışma saatleri, görev eforları ve adam/saat faturalandırması'
-})
-  @slot('actions')
-    <div class="flex items-center gap-2">
-      @!component('atlas::components/button', {
-        text: 'Kanban Panosu',
-        href: '/project/tasks',
-        icon: 'ti ti-layout-kanban',
-        variant: 'outline',
-        size: 'sm'
-      })
-      <button
-        type="button"
-        @click="showBillModal = true"
-        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-pink-600 hover:bg-pink-700 text-white shadow-2xs transition-all cursor-pointer"
-      >
-        <i class="ti ti-file-invoice text-sm"></i>
-        <span>Eforu Faturalandır</span>
-      </button>
-      <button
-        type="button"
-        @click="showModal = true"
-        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white shadow-2xs transition-all cursor-pointer"
-      >
-        <i class="ti ti-clock-plus text-sm"></i>
-        <span>Süre Kaydı Ekle</span>
-      </button>
-    </div>
-  @end
-@end
-
 <div x-data="{ showModal: false, showBillModal: false }" class="space-y-6 pb-12">
+  @component('atlas::components/page_header', {
+    title: 'Zaman Çizelgeleri & Efor Takibi',
+    subtitle: 'Personel bazlı çalışma saatleri, görev eforları ve adam/saat faturalandırması'
+  })
+    @slot('actions')
+      <div class="flex items-center gap-2">
+        @!component('atlas::components/button', {
+          text: 'Kanban Panosu',
+          href: '/project/tasks',
+          icon: 'ti ti-layout-kanban',
+          variant: 'outline',
+          size: 'sm'
+        })
+        <button
+          type="button"
+          @click="showBillModal = true"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-pink-600 hover:bg-pink-700 text-white shadow-2xs transition-all cursor-pointer"
+        >
+          <i class="ti ti-file-invoice text-sm"></i>
+          <span>Eforu Faturalandır</span>
+        </button>
+        <button
+          type="button"
+          @click="showModal = true"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white shadow-2xs transition-all cursor-pointer"
+        >
+          <i class="ti ti-clock-plus text-sm"></i>
+          <span>Süre Kaydı Ekle</span>
+        </button>
+      </div>
+    @end
+  @end
+
   {{-- ── 1. KPI İstatistik Kartları ─────────────────────────────────────────── --}}
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
     @!component('atlas::components/stat_card', {

@@ -1,35 +1,35 @@
 @layout('atlas::components/layout')
 
-@component('atlas::components/page_header', {
-  title: 'İşe Alım & Açık Pozisyonlar (Recruitment)',
-  subtitle: 'Açık iş ilanları, kontenjanlar ve başvuru havuzu yönetimi',
-  breadcrumbs: [
-    { label: 'İnsan Kaynakları', url: '/hr' },
-    { label: 'İşe Alım' }
-  ]
-})
-  @slot('actions')
-    <div class="flex items-center gap-2">
-      @!component('atlas::components/button', {
-        text: 'Aday Kanban Panosu',
-        href: '/hr/recruitment/applicants',
-        icon: 'ti ti-layout-kanban',
-        variant: 'outline',
-        size: 'sm'
-      })
-      <button
-        type="button"
-        @click="showAddJob = !showAddJob"
-        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-pink-600 hover:bg-pink-700 text-white shadow-2xs transition-colors cursor-pointer"
-      >
-        <i class="ti ti-plus text-xs"></i>
-        <span>Yeni Pozisyon Aç</span>
-      </button>
-    </div>
-  @end
-@end
-
 <div class="space-y-6 pb-12" x-data="{ showAddJob: false }">
+  @component('atlas::components/page_header', {
+    title: 'İşe Alım & Açık Pozisyonlar (Recruitment)',
+    subtitle: 'Açık iş ilanları, kontenjanlar ve başvuru havuzu yönetimi',
+    breadcrumbs: [
+      { label: 'İnsan Kaynakları', url: '/hr' },
+      { label: 'İşe Alım' }
+    ]
+  })
+    @slot('actions')
+      <div class="flex items-center gap-2">
+        @!component('atlas::components/button', {
+          text: 'Aday Kanban Panosu',
+          href: '/hr/recruitment/applicants',
+          icon: 'ti ti-layout-kanban',
+          variant: 'outline',
+          size: 'sm'
+        })
+        <button
+          type="button"
+          @click="showAddJob = !showAddJob"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-pink-600 hover:bg-pink-700 text-white shadow-2xs transition-colors cursor-pointer"
+        >
+          <i class="ti ti-plus text-xs"></i>
+          <span>Yeni Pozisyon Aç</span>
+        </button>
+      </div>
+    @end
+  @end
+
   {{-- ── 1. Yeni Pozisyon Açma Formu ───────────────────────────────────────── --}}
   <div x-show="showAddJob" x-transition class="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xs">
     <div class="flex items-center justify-between border-b border-slate-200/70 pb-2.5">
