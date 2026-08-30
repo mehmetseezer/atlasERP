@@ -61,7 +61,7 @@ export default class ProductCategoryController {
     })
 
     session.flash('success', `"${category.name}" kategorisi oluşturuldu.`)
-    return response.redirect('/product/categories')
+    return response.redirect('/product/settings')
   }
 
   /**
@@ -72,7 +72,7 @@ export default class ProductCategoryController {
 
     if (!category) {
       session.flash('error', 'Kategori bulunamadı.')
-      return response.redirect('/product/categories')
+      return response.redirect('/product/settings')
     }
 
     return view.render('product::categories_form', {
@@ -93,7 +93,7 @@ export default class ProductCategoryController {
 
     if (!category) {
       session.flash('error', 'Güncellenecek kategori bulunamadı.')
-      return response.redirect('/product/categories')
+      return response.redirect('/product/settings')
     }
 
     const name = (request.input('name') || '').trim()
@@ -118,7 +118,7 @@ export default class ProductCategoryController {
     })
 
     session.flash('success', `"${category.name}" kategorisi güncellendi.`)
-    return response.redirect('/product/categories')
+    return response.redirect('/product/settings')
   }
 
   /**
@@ -129,12 +129,12 @@ export default class ProductCategoryController {
 
     if (!category) {
       session.flash('error', 'Silinecek kategori bulunamadı.')
-      return response.redirect('/product/categories')
+      return response.redirect('/product/settings')
     }
 
     if (category.products && category.products.length > 0) {
       session.flash('error', `Bu kategoriye bağlı ${category.products.length} adet ürün bulunmaktadır. Önce ürünlerin kategorisini değiştirin.`)
-      return response.redirect('/product/categories')
+      return response.redirect('/product/settings')
     }
 
     const name = category.name
@@ -150,6 +150,6 @@ export default class ProductCategoryController {
     })
 
     session.flash('success', `"${name}" kategorisi silindi.`)
-    return response.redirect('/product/categories')
+    return response.redirect('/product/settings')
   }
 }

@@ -5,8 +5,8 @@
   subtitle: 'Ürün gruplandırması için kategori adı ve sıralamasını belirleyin',
   breadcrumbs: [
     { label: 'Ayarlar', url: '/settings' },
-    { label: 'Kategoriler', url: '/product/categories' },
-    { label: category ? 'Düzenle' : 'Yeni' }
+    { label: 'Ürün & Katalog Ayarları', url: '/product/settings' },
+    { label: category ? category.name : 'Yeni Kategori' }
   ]
 })
   @slot('actions')
@@ -25,7 +25,7 @@
 
     @!component('atlas::components/button', {
       text: 'Vazgeç',
-      href: '/product/categories',
+      href: '/product/settings',
       variant: 'outline',
       size: 'sm'
     })
@@ -49,37 +49,24 @@
       subtitle: 'Katalog yapısını organize eden temel bilgiler'
     })
       <div class="space-y-5">
-        @component('atlas::components/form_group', {
+        @!component('atlas::components/input', {
           label: 'Kategori Adı',
+          name: 'name',
           id: 'name',
+          value: category?.name || '',
+          placeholder: 'Örn: Sensör & Otomasyon',
           required: true,
           hint: 'Grup başlığı'
         })
-          <input
-            type="text"
-            id="name"
-            name="name"
-            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
-            placeholder="Örn: Sensör & Otomasyon"
-            value="{{ category?.name || '' }}"
-            required
-          />
-        @end
 
-        @component('atlas::components/form_group', {
+        @!component('atlas::components/input', {
           label: 'Görüntüleme Sırası (Sequence)',
+          name: 'sequence',
           id: 'sequence',
+          type: 'number',
+          value: category?.sequence || '10',
           hint: 'Düşük sayılar üstte listelenir'
         })
-          <input
-            type="number"
-            id="sequence"
-            name="sequence"
-            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all w-32"
-            placeholder="10"
-            value="{{ category?.sequence || '10' }}"
-          />
-        @end
       </div>
     @end
   </form>

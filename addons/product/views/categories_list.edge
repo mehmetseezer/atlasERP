@@ -5,14 +5,14 @@
   subtitle: 'Katalog sınıflandırması, ürün grupları ve hiyerarşi yönetimi',
   breadcrumbs: [
     { label: 'Ayarlar', url: '/settings' },
-    { label: 'Ürünler', url: '/product' },
+    { label: 'Ürün & Katalog Ayarları', url: '/product/settings' },
     { label: 'Kategoriler' }
   ]
 })
   @slot('actions')
     @!component('atlas::components/button', {
-      text: 'Ayarlar Merkezine Dön',
-      href: '/settings',
+      text: 'Ürün Ayarlarına Dön',
+      href: '/product/settings',
       icon: 'ti ti-settings',
       variant: 'outline',
       size: 'sm'
