@@ -632,6 +632,39 @@ export class InvoiceSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class MaintenanceRequestSchema extends BaseModel {
+  static $columns = ['code', 'createdAt', 'description', 'durationHours', 'id', 'maintenanceType', 'name', 'priority', 'requestDate', 'scheduleDate', 'stage', 'technicianName', 'updatedAt', 'workcenterId'] as const
+  $columns = MaintenanceRequestSchema.$columns
+  @column()
+  declare code: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare description: string | null
+  @column()
+  declare durationHours: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare maintenanceType: string
+  @column()
+  declare name: string
+  @column()
+  declare priority: number
+  @column.date()
+  declare requestDate: DateTime
+  @column.date()
+  declare scheduleDate: DateTime | null
+  @column()
+  declare stage: string
+  @column()
+  declare technicianName: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare workcenterId: number | null
+}
+
 export class ManufacturingOrderLineSchema extends BaseModel {
   static $columns = ['consumedQty', 'createdAt', 'id', 'moId', 'plannedQty', 'productId', 'productName', 'updatedAt'] as const
   $columns = ManufacturingOrderLineSchema.$columns
@@ -1151,6 +1184,39 @@ export class PurchaseOrderSchema extends BaseModel {
   declare totalAmount: number | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+}
+
+export class QualityCheckSchema extends BaseModel {
+  static $columns = ['actualValue', 'code', 'createdAt', 'id', 'inspectorName', 'moId', 'normValue', 'notes', 'productId', 'status', 'testType', 'title', 'updatedAt', 'workcenterId'] as const
+  $columns = QualityCheckSchema.$columns
+  @column()
+  declare actualValue: string | null
+  @column()
+  declare code: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare inspectorName: string
+  @column()
+  declare moId: number | null
+  @column()
+  declare normValue: string | null
+  @column()
+  declare notes: string | null
+  @column()
+  declare productId: number
+  @column()
+  declare status: string
+  @column()
+  declare testType: string
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare workcenterId: number | null
 }
 
 export class SalesOrderLineSchema extends BaseModel {

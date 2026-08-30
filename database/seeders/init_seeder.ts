@@ -47,6 +47,8 @@ import ProductAttributeValue from '../../addons/product/models/product_attribute
 import StockOrderpoint from '../../addons/stock/models/stock_orderpoint.ts'
 import MrpWorkcenter from '../../addons/mrp/models/mrp_workcenter.ts'
 import BomOperation from '../../addons/mrp/models/bom_operation.ts'
+import MaintenanceRequest from '../../addons/mrp/models/maintenance_request.ts'
+import QualityCheck from '../../addons/mrp/models/quality_check.ts'
 import AccountAccount from '../../addons/invoicing/models/account_account.ts'
 import AccountJournalEntry from '../../addons/invoicing/models/account_journal_entry.ts'
 import AccountJournalItem from '../../addons/invoicing/models/account_journal_item.ts'
@@ -1335,6 +1337,103 @@ export default class extends BaseSeeder {
           taxRate: 20,
           taxAmount: 1780,
           subtotal: 8900,
+        },
+      ])
+    }
+
+    // 28. Ekipman & Makine Bakım Talepleri (MRP Maintenance)
+    const mntCount = await MaintenanceRequest.query().count('* as total')
+    if (Number(mntCount[0].$extras.total) === 0) {
+      const wcCNC = await MrpWorkcenter.findBy('code', 'WC-CNC-01')
+      const wcSMD = await MrpWorkcenter.findBy('code', 'WC-SMD-01')
+
+      await MaintenanceRequest.createMany([
+        {
+          code: 'MNT-2026-0001',
+          name: 'CNC Freze #1 Mil Yağlaması & Yatak Boşluk Ayarı',
+          workcenterId: wcCNC?.id || null,
+          maintenanceType: 'preventive',
+          technicianName: 'Ahmet Usta (Baş Teknisyen)',
+          requestDate: today,
+          scheduleDate: today,
+          priority: 2,
+          durationHours: 3,
+          stage: 'in_progress',
+          description: 'Aylık periyodik bakım kontrol listesi (ISO 9001 uyarınca).',
+        },
+        {
+          code: 'MNT-2026-0002',
+          name: 'SMD Dizgi Hattı Vakum Nozül Tıkanıklığı & Temizliği',
+          workcenterId: wcSMD?.id || null,
+          maintenanceType: 'corrective',
+          technicianName: 'Murat Can (Elektronik Teknisyeni)',
+          requestDate: today,
+          scheduleDate: null,
+          priority: 3,
+          durationHours: 1.5,
+          stage: 'new',
+          description: 'Hatta komponent alma hatası veriyor, acil nozül ultrasonik temizliği gerekli.',
+        },
+        {
+          code: 'MNT-2026-0003',
+          name: 'Dalga Lehimleme Kazanı Termokupl Değişimi',
+          workcenterId: null,
+          maintenanceType: 'preventive',
+          technicianName: 'Ahmet Usta (Baş Teknisyen)',
+          requestDate: today,
+          scheduleDate: today,
+          priority: 1,
+          durationHours: 2,
+          stage: 'repaired',
+          description: 'Sıcaklık sensörü kalibre edildi ve fırın testi yapıldı.',
+        },
+      ])
+    }
+
+    // 29. Üretim Kalite Kontrol Test Noktaları (Quality Control)
+    const qcCount = await QualityCheck.query().count('* as total')
+    if (Number(qcCount[0].$extras.total) === 0 && p1 && p2) {
+      const wcCNC = await MrpWorkcenter.findBy('code', 'WC-CNC-01')
+
+      await QualityCheck.createMany([
+        {
+          code: 'QC-2026-0001',
+          productId: p1.id,
+          moId: mo1?.id || null,
+          workcenterId: wcCNC?.id || null,
+          title: 'PLC 24V DC Giriş Voltaj Toleransı & Güç Tüketimi',
+          testType: 'measure',
+          normValue: '24V ± 0.5V (< 450mA)',
+          actualValue: '24.1V (380mA)',
+          status: 'pass',
+          inspectorName: 'Selin Yıldız (Kalite Mühendisi)',
+          notes: 'Test laboratuvarı yük altında tam onay verdi.',
+        },
+        {
+          code: 'QC-2026-0002',
+          productId: p2.id,
+          moId: null,
+          workcenterId: null,
+          title: '50m Lazer Mesafe Sensörü Kalibrasyon Doğrulaması',
+          testType: 'measure',
+          normValue: '± 1.0mm sapma',
+          actualValue: '+0.3mm',
+          status: 'pass',
+          inspectorName: 'Selin Yıldız (Kalite Mühendisi)',
+          notes: 'Optik mesafe kalibrasyon tezgahında test edildi.',
+        },
+        {
+          code: 'QC-2026-0003',
+          productId: p1.id,
+          moId: mo1?.id || null,
+          workcenterId: null,
+          title: 'Yüksek Gerilim İzolasyon & Kaçak Akım Testi (Hipot)',
+          testType: 'pass_fail',
+          normValue: '1500V AC (Kaçak < 1mA)',
+          actualValue: null,
+          status: 'none',
+          inspectorName: 'Kalite Kontrol Ekibi',
+          notes: 'Seri üretim öncesi parti bazlı izolasyon testi bekleniyor.',
         },
       ])
     }

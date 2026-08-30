@@ -30,9 +30,23 @@
       {
         "id": "mrp_workcenters",
         "name": "İş Merkezleri & İstasyonlar",
-        "icon": "ti ti-tool",
+        "icon": "ti ti-cpu",
         "route": "/mrp/workcenters",
         "sequence": 40
+      },
+      {
+        "id": "mrp_maintenance",
+        "name": "Makine Bakım & Arıza",
+        "icon": "ti ti-tool",
+        "route": "/mrp/maintenance",
+        "sequence": 45
+      },
+      {
+        "id": "mrp_quality",
+        "name": "Kalite Kontrol (QC)",
+        "icon": "ti ti-microscope",
+        "route": "/mrp/quality",
+        "sequence": 50
       }
     ]
   }

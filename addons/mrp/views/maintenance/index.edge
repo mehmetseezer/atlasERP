@@ -1,0 +1,290 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Makine & Ekipman Bakım Yönetimi (Maintenance)',
+  subtitle: 'İş merkezleri, arıza bildirimleri ve periyodik önleyici bakım takvimi',
+  breadcrumbs: [
+    { label: 'Üretim (MRP)', url: '/mrp' },
+    { label: 'Bakım Yönetimi' }
+  ]
+})
+  @slot('actions')
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        @click="showAddModal = true"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-pink-600 hover:bg-pink-700 text-white shadow-2xs transition-colors cursor-pointer"
+      >
+        <i class="ti ti-plus text-xs"></i>
+        <span>Yeni Bakım / Arıza Talebi Aç</span>
+      </button>
+    </div>
+  @end
+@end
+
+<div class="space-y-6 pb-12" x-data="{ showAddModal: false }">
+  {{-- ── 1. KPI İstatistik Kartları ─────────────────────────────────────────── --}}
+  <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+    @!component('atlas::components/stat_card', {
+      title: 'Toplam Bakım Talebi',
+      value: stats.total + ' Talep',
+      icon: 'ti ti-tool',
+      trend: 'Tüm Kayıtlar',
+      trendType: 'neutral'
+    })
+
+    @!component('atlas::components/stat_card', {
+      title: 'Aktif Arıza / İşlemde',
+      value: stats.activeIssues + ' Makine',
+      icon: 'ti ti-alert-triangle',
+      trend: 'Müdahale Bekleyen',
+      trendType: 'down'
+    })
+
+    @!component('atlas::components/stat_card', {
+      title: 'Önleyici / Periyodik',
+      value: stats.preventive + ' Bakım',
+      icon: 'ti ti-calendar-stats',
+      trend: 'Planlı Bakım',
+      trendType: 'neutral'
+    })
+
+    @!component('atlas::components/stat_card', {
+      title: 'Tamamlanan Onarımlar',
+      value: stats.repaired + ' Makine',
+      icon: 'ti ti-circle-check',
+      trend: 'Çalışır Durumda',
+      trendType: 'up'
+    })
+  </div>
+
+  {{-- ── 2. Filtre Barı ──────────────────────────────────────────────────────── --}}
+  <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-2xs">
+    <div class="flex items-center gap-2 flex-wrap">
+      <a href="/mrp/maintenance" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-colors {{ !typeFilter || typeFilter === 'all' ? 'bg-pink-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
+        Tüm Bakımlar
+      </a>
+      <a href="/mrp/maintenance?type=corrective" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-colors {{ typeFilter === 'corrective' ? 'bg-pink-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
+        🚨 Arıza Onarımları
+      </a>
+      <a href="/mrp/maintenance?type=preventive" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-colors {{ typeFilter === 'preventive' ? 'bg-pink-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
+        📅 Periyodik Bakımlar
+      </a>
+    </div>
+
+    <form method="GET" action="/mrp/maintenance" class="flex items-center gap-2">
+      <div class="relative w-full sm:w-64">
+        <i class="ti ti-search absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+        <input
+          type="text"
+          name="q"
+          value="{{ searchQuery || '' }}"
+          placeholder="Talep no, makine veya teknisyen..."
+          class="w-full pl-8.5 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-pink-600 transition-colors"
+        />
+      </div>
+      <button type="submit" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer">
+        Ara
+      </button>
+    </form>
+  </div>
+
+  {{-- ── 3. Bakım Kanban Sütunları ───────────────────────────────────────────── --}}
+  <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-start overflow-x-auto pb-4">
+    @each(stage in stages)
+      <div class="bg-slate-50/80 rounded-2xl border border-slate-200/80 p-3 space-y-3 min-w-[260px]">
+        {{-- Sütun Başlığı --}}
+        <div class="flex items-center justify-between px-1">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full {{ stage.id === 'repaired' ? 'bg-emerald-500' : (stage.id === 'in_progress' ? 'bg-amber-500' : (stage.id === 'scrap' ? 'bg-rose-500' : 'bg-blue-500')) }}"></span>
+            <h4 class="font-bold text-xs text-slate-800">{{ stage.name }}</h4>
+          </div>
+          <span class="font-mono font-bold text-[11px] px-2 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200">
+            {{ stage.items.length }}
+          </span>
+        </div>
+
+        {{-- Kartlar --}}
+        <div class="space-y-2.5">
+          @if(stage.items && stage.items.length)
+            @each(m in stage.items)
+              <div class="bg-white p-3.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5 hover:border-pink-300 transition-colors">
+                <div class="flex items-center justify-between">
+                  <span class="font-mono font-bold text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">
+                    {{ m.code }}
+                  </span>
+                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded {{ m.maintenanceType === 'preventive' ? 'bg-purple-50 text-purple-700' : 'bg-rose-50 text-rose-700' }}">
+                    {{ m.maintenanceType === 'preventive' ? 'Periyodik' : 'Arıza' }}
+                  </span>
+                </div>
+
+                <div>
+                  <h5 class="text-xs font-bold text-slate-900 line-clamp-2">{{ m.name }}</h5>
+                  <p class="text-[11px] text-slate-500 mt-1 flex items-center gap-1">
+                    <i class="ti ti-cpu text-xs text-pink-600"></i>
+                    <span>{{ m.workcenter ? m.workcenter.name : 'Genel Tesis' }}</span>
+                  </p>
+                </div>
+
+                <div class="flex items-center justify-between text-[10px] text-slate-400 pt-1 border-t border-slate-100">
+                  <span>👨‍🔧 {{ m.technicianName }}</span>
+                  <span class="font-mono">⏱️ {{ m.durationHours }} sa</span>
+                </div>
+
+                {{-- Aşama Aksiyonları --}}
+                <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-1 flex-wrap">
+                  @if(stage.id === 'new')
+                    <form method="POST" action="/mrp/maintenance/{{ m.id }}/stage" class="w-full">
+                      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+                      <input type="hidden" name="stage" value="in_progress">
+                      <button type="submit" class="w-full py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 text-[10px] font-bold rounded-lg transition-colors flex items-center justify-center gap-1 cursor-pointer">
+                        <span>Bakıma Al</span> <i class="ti ti-arrow-right text-[10px]"></i>
+                      </button>
+                    </form>
+                  @elseif(stage.id === 'in_progress')
+                    <form method="POST" action="/mrp/maintenance/{{ m.id }}/stage" class="w-full">
+                      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+                      <input type="hidden" name="stage" value="repaired">
+                      <button type="submit" class="w-full py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold rounded-lg transition-colors flex items-center justify-center gap-1 shadow-2xs cursor-pointer">
+                        <i class="ti ti-check text-xs"></i> <span>Onarıldı & Hazır</span>
+                      </button>
+                    </form>
+                  @elseif(stage.id === 'repaired')
+                    <span class="w-full text-center py-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 rounded-lg border border-emerald-200 block">
+                      ✓ Faal Durumda
+                    </span>
+                  @end
+                </div>
+              </div>
+            @end
+          @else
+            <div class="py-8 text-center text-slate-400 text-xs italic border border-dashed border-slate-200 rounded-xl">
+              Kayıt yok
+            </div>
+          @end
+        </div>
+      </div>
+    @end
+  </div>
+
+  {{-- ── 4. Yeni Bakım Talebi Modalı ────────────────────────────────────────── --}}
+  <template x-teleport="body">
+    <div
+      x-show="showAddModal"
+      x-transition
+      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
+      style="display: none;"
+    >
+      <div
+        @click.away="showAddModal = false"
+        class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md p-6 space-y-5"
+      >
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-pink-50 text-pink-600 flex items-center justify-center text-base">
+              <i class="ti ti-tool"></i>
+            </div>
+            <h3 class="text-sm font-bold text-slate-900 font-sans">Yeni Bakım / Arıza Talebi</h3>
+          </div>
+          <button type="button" @click="showAddModal = false" class="text-slate-400 hover:text-slate-700 p-1 cursor-pointer">
+            <i class="ti ti-x text-base"></i>
+          </button>
+        </div>
+
+        <form method="POST" action="/mrp/maintenance" class="space-y-4">
+          <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Bakım Konusu / Arıza Tanımı *</label>
+            <input
+              type="text"
+              name="name"
+              required
+              placeholder="Örn: CNC Freze Mil Yağlama & Kalibrasyon"
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 font-bold"
+            />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">İlgili İş Merkezi / Makine</label>
+              <select
+                name="workcenter_id"
+                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 font-medium"
+              >
+                <option value="">-- Genel / Tesis --</option>
+                @each(wc in workcenters)
+                  <option value="{{ wc.id }}">{{ wc.name }} ({{ wc.code }})</option>
+                @end
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Bakım Tipi *</label>
+              <select
+                name="maintenance_type"
+                required
+                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 font-medium"
+              >
+                <option value="corrective">🚨 Arıza / Düzeltici</option>
+                <option value="preventive">📅 Periyodik / Önleyici</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Görevli Teknisyen</label>
+              <input
+                type="text"
+                name="technician_name"
+                value="Ahmet Usta (Bakım Sorumlusu)"
+                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600"
+              />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Tahmini Süre (Saat)</label>
+              <input
+                type="number"
+                name="duration_hours"
+                value="2"
+                step="0.5"
+                min="0.5"
+                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono font-bold focus:bg-white focus:outline-none focus:border-pink-600 text-center"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Açıklama & Talimatlar</label>
+            <textarea
+              name="description"
+              rows="2"
+              placeholder="Bakımda kullanılacak sarf malzemeler, yağ tipi vb..."
+              class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 font-normal"
+            ></textarea>
+          </div>
+
+          <div class="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
+            <button
+              type="button"
+              @click="showAddModal = false"
+              class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+            >
+              Vazgeç
+            </button>
+            <button
+              type="submit"
+              class="px-4 py-2 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
+            >
+              <i class="ti ti-check text-xs"></i> Bakım Talebini Aç
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </template>
+</div>
+
+@end
