@@ -56,18 +56,18 @@ export default function invoicingRoutes() {
 
   // 🔍 Fatura Detayı & Aksiyonlar (Tüm URL Varyasyonları: /invoicing/:id, /invoicing/invoices/:id, /invoicing/bills/:id)
   router.get('/:id', [InvoiceController, 'show']).as('invoicing.show')
-  router.get('/invoices/:id', [InvoiceController, 'show'])
-  router.get('/bills/:id', [InvoiceController, 'show'])
+  router.get('/invoices/:id', [InvoiceController, 'show']).as('invoicing.invoices.show')
+  router.get('/bills/:id', [InvoiceController, 'show']).as('invoicing.bills.show')
 
   router.get('/:id/print', [InvoiceController, 'print']).as('invoicing.print')
-  router.get('/invoices/:id/print', [InvoiceController, 'print'])
-  router.get('/bills/:id/print', [InvoiceController, 'print'])
+  router.get('/invoices/:id/print', [InvoiceController, 'print']).as('invoicing.invoices.print')
+  router.get('/bills/:id/print', [InvoiceController, 'print']).as('invoicing.bills.print')
 
   router.get('/:id/ubl', [InvoiceController, 'downloadUbl']).as('invoicing.ubl')
-  router.get('/invoices/:id/ubl', [InvoiceController, 'downloadUbl'])
+  router.get('/invoices/:id/ubl', [InvoiceController, 'downloadUbl']).as('invoicing.invoices.ubl')
 
   router.get('/:id/ubl-preview', [InvoiceController, 'previewUbl']).as('invoicing.ubl_preview')
-  router.get('/invoices/:id/ubl-preview', [InvoiceController, 'previewUbl'])
+  router.get('/invoices/:id/ubl-preview', [InvoiceController, 'previewUbl']).as('invoicing.invoices.ubl_preview')
 
   router.post('/:id/pay', [InvoiceController, 'pay']).as('invoicing.pay')
   router.post('/:id/cancel', [InvoiceController, 'cancel']).as('invoicing.cancel')
