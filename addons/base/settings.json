@@ -9,13 +9,22 @@
     "sequence": 5
   },
   {
+    "id": "mail_settings",
+    "name": "E-Posta & SMTP Bildirimleri",
+    "description": "Giden e-posta sunucusu, otomatik fatura/sipariş tetikleyicileri ve iletim raporları",
+    "icon": "ti ti-mail-fast",
+    "route": "/settings/mail",
+    "group": "Genel Sistem",
+    "sequence": 6
+  },
+  {
     "id": "audit_logs",
     "name": "Sistem Günlükleri & Denetim İzi",
     "description": "Tüm modüllerdeki kullanıcı işlemleri, ayar güncellemeleri ve güvenlik aktiviteleri",
     "icon": "ti ti-history",
     "route": "/settings/audit-logs",
     "group": "Genel Sistem",
-    "sequence": 6
+    "sequence": 7
   },
   {
     "id": "apps_management",
@@ -24,6 +33,6 @@
     "icon": "ti ti-packages",
     "route": "/apps",
     "group": "Genel Sistem",
-    "sequence": 7
+    "sequence": 8
   }
 ]

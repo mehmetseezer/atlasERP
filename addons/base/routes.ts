@@ -4,6 +4,7 @@ const DashboardController = () => import('./controllers/dashboard_controller.ts'
 const AppsController = () => import('./controllers/apps_controller.ts')
 const SettingsController = () => import('./controllers/settings_controller.ts')
 const AuditLogController = () => import('./controllers/audit_log_controller.ts')
+const MailController = () => import('./controllers/mail_controller.ts')
 
 export default function () {
   router.get('/', [DashboardController, 'index']).as('dashboard')
@@ -19,4 +20,9 @@ export default function () {
   router.get('/settings/general', [SettingsController, 'general']).as('settings.general')
   router.post('/settings/general', [SettingsController, 'updateGeneral']).as('settings.general.update')
   router.get('/settings/audit-logs', [AuditLogController, 'index']).as('settings.audit_logs')
+
+  // ── E-Posta & SMTP Bildirim Sistemi ─────────────────────────────────────────
+  router.get('/settings/mail', [MailController, 'index']).as('settings.mail')
+  router.post('/settings/mail', [MailController, 'update']).as('settings.mail.update')
+  router.post('/settings/mail/test', [MailController, 'test']).as('settings.mail.test')
 }

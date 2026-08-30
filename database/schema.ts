@@ -688,6 +688,70 @@ export class InvoiceSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class MailLogSchema extends BaseModel {
+  static $columns = ['bodyHtml', 'createdAt', 'entityId', 'entityType', 'errorMessage', 'eventType', 'id', 'status', 'subject', 'toEmail', 'toName', 'updatedAt'] as const
+  $columns = MailLogSchema.$columns
+  @column()
+  declare bodyHtml: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare entityId: number | null
+  @column()
+  declare entityType: string | null
+  @column()
+  declare errorMessage: string | null
+  @column()
+  declare eventType: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare status: string | null
+  @column()
+  declare subject: string
+  @column()
+  declare toEmail: string
+  @column()
+  declare toName: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class MailSettingSchema extends BaseModel {
+  static $columns = ['autoEmailHelpdesk', 'autoEmailInvoice', 'autoEmailLeaves', 'autoEmailPurchaseOrder', 'autoEmailSaleOrder', 'createdAt', 'fromEmail', 'fromName', 'id', 'smtpHost', 'smtpPassword', 'smtpPort', 'smtpSecure', 'smtpUser', 'updatedAt'] as const
+  $columns = MailSettingSchema.$columns
+  @column()
+  declare autoEmailHelpdesk: boolean | null
+  @column()
+  declare autoEmailInvoice: boolean | null
+  @column()
+  declare autoEmailLeaves: boolean | null
+  @column()
+  declare autoEmailPurchaseOrder: boolean | null
+  @column()
+  declare autoEmailSaleOrder: boolean | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare fromEmail: string | null
+  @column()
+  declare fromName: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare smtpHost: string | null
+  @column()
+  declare smtpPassword: string | null
+  @column()
+  declare smtpPort: number | null
+  @column()
+  declare smtpSecure: boolean | null
+  @column()
+  declare smtpUser: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class MaintenanceRequestSchema extends BaseModel {
   static $columns = ['code', 'createdAt', 'description', 'durationHours', 'id', 'maintenanceType', 'name', 'priority', 'requestDate', 'scheduleDate', 'stage', 'technicianName', 'updatedAt', 'workcenterId'] as const
   $columns = MaintenanceRequestSchema.$columns

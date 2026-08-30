@@ -326,6 +326,15 @@ export default class SalesOrderController {
       entityId: order.id,
     })
 
+    // 📧 4. Otomatik E-Posta Bildirimi Gönder
+    try {
+      const mailService = (await import('../../base/services/mail_service.ts')).default
+      const loadedOrder = await SalesOrder.query().where('id', order.id).preload('customer').first()
+      if (loadedOrder) await mailService.onSaleOrderConfirmed(loadedOrder)
+    } catch {
+      // sessizce devam et
+    }
+
     session.flash('success', `"${order.ref}" siparişi onaylandı ve depodan sevkiyatı yapıldı!`)
     return response.redirect(`/sales/${order.id}`)
   }

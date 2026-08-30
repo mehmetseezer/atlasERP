@@ -31,6 +31,9 @@ export type ScannedRoutes = {
     'settings.general': { paramsTuple?: []; params?: {} }
     'settings.general.update': { paramsTuple?: []; params?: {} }
     'settings.audit_logs': { paramsTuple?: []; params?: {} }
+    'settings.mail': { paramsTuple?: []; params?: {} }
+    'settings.mail.update': { paramsTuple?: []; params?: {} }
+    'settings.mail.test': { paramsTuple?: []; params?: {} }
     'contacts.settings.index': { paramsTuple?: []; params?: {} }
     'contacts.settings.update': { paramsTuple?: []; params?: {} }
     'contacts.index': { paramsTuple?: []; params?: {} }
@@ -258,6 +261,7 @@ export type ScannedRoutes = {
     'settings.index': { paramsTuple?: []; params?: {} }
     'settings.general': { paramsTuple?: []; params?: {} }
     'settings.audit_logs': { paramsTuple?: []; params?: {} }
+    'settings.mail': { paramsTuple?: []; params?: {} }
     'contacts.settings.index': { paramsTuple?: []; params?: {} }
     'contacts.index': { paramsTuple?: []; params?: {} }
     'contacts.create': { paramsTuple?: []; params?: {} }
@@ -376,6 +380,7 @@ export type ScannedRoutes = {
     'settings.index': { paramsTuple?: []; params?: {} }
     'settings.general': { paramsTuple?: []; params?: {} }
     'settings.audit_logs': { paramsTuple?: []; params?: {} }
+    'settings.mail': { paramsTuple?: []; params?: {} }
     'contacts.settings.index': { paramsTuple?: []; params?: {} }
     'contacts.index': { paramsTuple?: []; params?: {} }
     'contacts.create': { paramsTuple?: []; params?: {} }
@@ -487,6 +492,8 @@ export type ScannedRoutes = {
     'apps.activate': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'apps.deactivate': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'settings.general.update': { paramsTuple?: []; params?: {} }
+    'settings.mail.update': { paramsTuple?: []; params?: {} }
+    'settings.mail.test': { paramsTuple?: []; params?: {} }
     'contacts.settings.update': { paramsTuple?: []; params?: {} }
     'contacts.store': { paramsTuple?: []; params?: {} }
     'contacts.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

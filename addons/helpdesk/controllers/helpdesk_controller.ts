@@ -130,6 +130,23 @@ export default class HelpdeskController {
       entityId: ticket.id,
     })
 
+    // 📧 Otomatik E-Posta Bildirimi
+    try {
+      const mailService = (await import('../../base/services/mail_service.ts')).default
+      await mailService.onTicketEvent(
+        {
+          id: ticket.id,
+          subject: ticket.title,
+          customerName: ticket.customerName,
+          customerEmail: ticket.customerEmail,
+          priority: ticket.priority,
+        },
+        'created'
+      )
+    } catch {
+      // sessizce devam et
+    }
+
     session.flash('success', `[${ticket.code}] Destek bileti başarıyla oluşturuldu.`)
     return response.redirect(`/helpdesk/${ticket.id}`)
   }

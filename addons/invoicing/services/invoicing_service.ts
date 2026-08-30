@@ -158,6 +158,15 @@ export class InvoicingService {
       // sessizce devam et
     }
 
+    // 📧 Otomatik E-Posta Bildirimi Gönder
+    try {
+      const mailService = (await import('../../base/services/mail_service.ts')).default
+      const loadedInvoice = await Invoice.query().where('id', invoice.id).preload('contact').first()
+      if (loadedInvoice) await mailService.onInvoicePosted(loadedInvoice)
+    } catch {
+      // sessizce devam et
+    }
+
     await audit.log({
       module: 'invoicing',
       action: 'Müşteri Faturası Kesildi',
