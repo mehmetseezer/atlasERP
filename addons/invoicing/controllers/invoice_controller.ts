@@ -520,4 +520,44 @@ export default class InvoiceController {
 
     return view.render('invoicing::print', { invoice: formattedInvoice })
   }
+
+  /**
+   * 📥 GİB UBL-TR 1.2 E-Fatura / E-Arşiv XML İndir
+   */
+  async downloadUbl({ params, response }: HttpContext) {
+    const ublTrService = (await import('../services/ubl_tr_service.ts')).default
+    const { xml, filename } = await ublTrService.generateUblXml(Number(params.id))
+
+    response.header('Content-Type', 'application/xml; charset=utf-8')
+    response.header('Content-Disposition', `attachment; filename="${filename}"`)
+    return response.send(xml)
+  }
+
+  /**
+   * 👁️ Resmi GİB E-Fatura / E-Arşiv Görsel Önizleme
+   */
+  async previewUbl({ params, view, response, session }: HttpContext) {
+    const invoice = await Invoice.query()
+      .where('id', params.id)
+      .preload('contact')
+      .preload('lines')
+      .preload('payments')
+      .first()
+
+    if (!invoice) {
+      session.flash('error', 'Fatura bulunamadı.')
+      return response.redirect('/invoicing')
+    }
+
+    const ublTrService = (await import('../services/ubl_tr_service.ts')).default
+    const { xml, filename } = await ublTrService.generateUblXml(invoice.id)
+
+    return view.render('invoicing::ubl_preview', {
+      invoice,
+      xml,
+      filename,
+      uuid: invoice.uuid,
+      profileId: invoice.profileId || 'TICARIFATURA',
+    })
+  }
 }

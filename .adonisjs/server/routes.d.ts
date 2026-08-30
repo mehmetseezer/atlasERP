@@ -141,6 +141,8 @@ export type ScannedRoutes = {
     'invoicing.from_purchase': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'invoicing.ubl': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'invoicing.ubl_preview': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.pay': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'pos.terminal': { paramsTuple?: []; params?: {} }
@@ -320,6 +322,8 @@ export type ScannedRoutes = {
     'accounting.bank_statements.reconcile': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'invoicing.ubl': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'invoicing.ubl_preview': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'pos.terminal': { paramsTuple?: []; params?: {} }
     'pos.sessions': { paramsTuple?: []; params?: {} }
     'helpdesk.sla': { paramsTuple?: []; params?: {} }
@@ -440,6 +444,8 @@ export type ScannedRoutes = {
     'accounting.bank_statements.reconcile': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'invoicing.ubl': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'invoicing.ubl_preview': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'pos.terminal': { paramsTuple?: []; params?: {} }
     'pos.sessions': { paramsTuple?: []; params?: {} }
     'helpdesk.sla': { paramsTuple?: []; params?: {} }

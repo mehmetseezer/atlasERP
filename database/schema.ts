@@ -648,7 +648,7 @@ export class InvoicePaymentSchema extends BaseModel {
 }
 
 export class InvoiceSchema extends BaseModel {
-  static $columns = ['amountPaid', 'amountResidual', 'contactId', 'createdAt', 'dueDate', 'id', 'invoiceDate', 'notes', 'paymentState', 'paymentTermId', 'ref', 'sourceDocument', 'status', 'taxAmount', 'totalAmount', 'type', 'untaxedAmount', 'updatedAt'] as const
+  static $columns = ['amountPaid', 'amountResidual', 'contactId', 'createdAt', 'dueDate', 'id', 'invoiceDate', 'invoiceTypeCode', 'notes', 'paymentState', 'paymentTermId', 'profileId', 'ref', 'sourceDocument', 'status', 'taxAmount', 'totalAmount', 'type', 'untaxedAmount', 'updatedAt', 'uuid'] as const
   $columns = InvoiceSchema.$columns
   @column()
   declare amountPaid: number
@@ -665,11 +665,15 @@ export class InvoiceSchema extends BaseModel {
   @column()
   declare invoiceDate: string
   @column()
+  declare invoiceTypeCode: string | null
+  @column()
   declare notes: string | null
   @column()
   declare paymentState: string
   @column()
   declare paymentTermId: number | null
+  @column()
+  declare profileId: string | null
   @column()
   declare ref: string
   @column()
@@ -686,6 +690,8 @@ export class InvoiceSchema extends BaseModel {
   declare untaxedAmount: number
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+  @column()
+  declare uuid: string | null
 }
 
 export class MailLogSchema extends BaseModel {

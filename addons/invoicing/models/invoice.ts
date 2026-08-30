@@ -15,6 +15,15 @@ export default class Invoice extends BaseModel {
   declare ref: string // INV-2026-0001 or BILL-2026-0001
 
   @column()
+  declare uuid: string | null // ETTN (36 karakter)
+
+  @column({ columnName: 'profile_id' })
+  declare profileId: string // TICARIFATURA, TEMELFATURA, EARSIVFATURA
+
+  @column({ columnName: 'invoice_type_code' })
+  declare invoiceTypeCode: string // SATIS, IADE, TEVKIFAT, ISTISNA
+
+  @column()
   declare type: InvoiceType
 
   @column({ columnName: 'contact_id' })

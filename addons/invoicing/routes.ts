@@ -49,6 +49,8 @@ export default function invoicingRoutes() {
   // 🔍 Fatura Detayı & Aksiyonlar
   router.get('/:id', [InvoiceController, 'show']).as('invoicing.show')
   router.get('/:id/print', [InvoiceController, 'print']).as('invoicing.print')
+  router.get('/:id/ubl', [InvoiceController, 'downloadUbl']).as('invoicing.ubl')
+  router.get('/:id/ubl-preview', [InvoiceController, 'previewUbl']).as('invoicing.ubl_preview')
   router.post('/:id/pay', [InvoiceController, 'pay']).as('invoicing.pay')
   router.post('/:id/cancel', [InvoiceController, 'cancel']).as('invoicing.cancel')
 }
