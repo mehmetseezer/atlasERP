@@ -32,6 +32,13 @@
             "icon": "ti ti-receipt",
             "route": "/invoicing/bills",
             "sequence": 30
+          },
+          {
+            "id": "invoicing_dms",
+            "name": "Belge Yönetimi & OCR",
+            "icon": "ti ti-folders",
+            "route": "/invoicing/dms",
+            "sequence": 40
           }
         ]
       },

@@ -4,11 +4,19 @@ const InvoiceController = () => import('./controllers/invoice_controller.ts')
 const InvoicingSettingsController = () => import('./controllers/invoicing_settings_controller.ts')
 const AccountingController = () => import('./controllers/accounting_controller.ts')
 const BankStatementController = () => import('./controllers/bank_statement_controller.ts')
+const DmsController = () => import('./controllers/dms_controller.ts')
 
 export default function invoicingRoutes() {
   // ⚙️ Ayarlar (Parametreli /:id rotalarından önce tanımlanmalıdır)
   router.get('/settings', [InvoicingSettingsController, 'index']).as('invoicing.settings')
   router.post('/settings', [InvoicingSettingsController, 'update']).as('invoicing.settings.update')
+
+  // 📁 Belge Yönetimi (DMS) & Akıllı Fatura Okuma (OCR)
+  router.get('/dms', [DmsController, 'index']).as('invoicing.dms.index')
+  router.post('/dms', [DmsController, 'store']).as('invoicing.dms.store')
+  router.get('/dms/:id/digitize', [DmsController, 'digitize']).as('invoicing.dms.digitize')
+  router.post('/dms/:id/convert', [DmsController, 'convertToBill']).as('invoicing.dms.convert')
+  router.post('/dms/:id/delete', [DmsController, 'destroy']).as('invoicing.dms.destroy')
 
   // 📊 Finansal Gösterge Paneli
   router.get('/', [InvoiceController, 'overview']).as('invoicing.overview')

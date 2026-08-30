@@ -13,7 +13,7 @@ export default class InvoiceLine extends BaseModel {
   declare invoiceId: number
 
   @column({ columnName: 'product_id' })
-  declare productId: number
+  declare productId: number | null
 
   @column({ columnName: 'product_name' })
   declare productName: string

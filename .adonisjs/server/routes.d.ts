@@ -119,6 +119,11 @@ export type ScannedRoutes = {
     'purchase.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.settings': { paramsTuple?: []; params?: {} }
     'invoicing.settings.update': { paramsTuple?: []; params?: {} }
+    'invoicing.dms.index': { paramsTuple?: []; params?: {} }
+    'invoicing.dms.store': { paramsTuple?: []; params?: {} }
+    'invoicing.dms.digitize': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'invoicing.dms.convert': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'invoicing.dms.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.overview': { paramsTuple?: []; params?: {} }
     'invoicing.invoices': { paramsTuple?: []; params?: {} }
     'invoicing.bills': { paramsTuple?: []; params?: {} }
@@ -307,6 +312,8 @@ export type ScannedRoutes = {
     'purchase.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'purchase.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.settings': { paramsTuple?: []; params?: {} }
+    'invoicing.dms.index': { paramsTuple?: []; params?: {} }
+    'invoicing.dms.digitize': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.overview': { paramsTuple?: []; params?: {} }
     'invoicing.invoices': { paramsTuple?: []; params?: {} }
     'invoicing.bills': { paramsTuple?: []; params?: {} }
@@ -429,6 +436,8 @@ export type ScannedRoutes = {
     'purchase.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'purchase.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.settings': { paramsTuple?: []; params?: {} }
+    'invoicing.dms.index': { paramsTuple?: []; params?: {} }
+    'invoicing.dms.digitize': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.overview': { paramsTuple?: []; params?: {} }
     'invoicing.invoices': { paramsTuple?: []; params?: {} }
     'invoicing.bills': { paramsTuple?: []; params?: {} }
@@ -548,6 +557,9 @@ export type ScannedRoutes = {
     'purchase.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'purchase.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.settings.update': { paramsTuple?: []; params?: {} }
+    'invoicing.dms.store': { paramsTuple?: []; params?: {} }
+    'invoicing.dms.convert': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'invoicing.dms.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.store': { paramsTuple?: []; params?: {} }
     'accounting.chart.store': { paramsTuple?: []; params?: {} }
     'accounting.journals.store': { paramsTuple?: []; params?: {} }

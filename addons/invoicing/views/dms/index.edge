@@ -1,0 +1,298 @@
+@layout('components/layout')
+  @slot('title')
+    Belge Yönetimi (DMS) & Akıllı Fatura Okuma — Atlas ERP
+  @end
+
+  @slot('header')
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2 mb-1">
+          <a href="/invoicing" class="text-xs font-bold text-slate-500 hover:text-slate-900 transition-colors flex items-center gap-1">
+            <i class="ti ti-arrow-left"></i>
+            <span>Faturalama & Muhasebe</span>
+          </a>
+        </div>
+        <h1 class="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-xl bg-pink-500/10 text-pink-600 flex items-center justify-center text-lg">
+            <i class="ti ti-folders"></i>
+          </span>
+          <span>Belge Yönetimi (DMS) & Akıllı OCR</span>
+        </h1>
+        <p class="text-xs text-slate-500 mt-0.5">Tedarikçi faturalarını yükleyin, yapay zeka ile otomatik ayrıştırıp tek tıkla sisteme kaydedin.</p>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          @click="$dispatch('open-modal', 'modal-upload-doc')"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-pink-600 text-white hover:bg-pink-700 text-xs font-bold transition-all shadow-xs cursor-pointer"
+        >
+          <i class="ti ti-file-upload text-sm"></i>
+          <span>Yeni Belge / Fatura Yükle</span>
+        </button>
+      </div>
+    </div>
+  @end
+
+  <div class="space-y-6 pb-12">
+    {{-- ── 1. KPI İstatistik Kartları ─────────────────────────────────────────── --}}
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center text-xl shrink-0">
+          <i class="ti ti-files"></i>
+        </div>
+        <div>
+          <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Toplam Belge</div>
+          <div class="text-lg font-extrabold text-slate-900 font-mono">{{ stats.total }} Adet</div>
+        </div>
+      </div>
+
+      <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-pink-50 text-pink-600 flex items-center justify-center text-xl shrink-0">
+          <i class="ti ti-receipt-2"></i>
+        </div>
+        <div>
+          <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Finans & Fatura Belgeleri</div>
+          <div class="text-lg font-extrabold text-slate-900 font-mono">{{ stats.finance }} Adet</div>
+        </div>
+      </div>
+
+      <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl shrink-0">
+          <i class="ti ti-circle-check"></i>
+        </div>
+        <div>
+          <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Faturaya Dönüştürülenler</div>
+          <div class="text-lg font-extrabold text-slate-900 font-mono">{{ stats.converted }} Adet</div>
+        </div>
+      </div>
+    </div>
+
+    {{-- ── 2. Filtreler & Klasör Çubuğu ──────────────────────────────────────── --}}
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs">
+      <div class="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+        <a
+          href="/invoicing/dms?category=all"
+          class="px-3 py-1.5 rounded-xl transition-all {{ category === 'all' ? 'bg-slate-900 text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-100' }}"
+        >
+          Tüm Klasörler
+        </a>
+        <a
+          href="/invoicing/dms?category=finance"
+          class="px-3 py-1.5 rounded-xl transition-all {{ category === 'finance' ? 'bg-slate-900 text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-100' }}"
+        >
+          📁 Finans & Faturalar
+        </a>
+        <a
+          href="/invoicing/dms?category=purchase"
+          class="px-3 py-1.5 rounded-xl transition-all {{ category === 'purchase' ? 'bg-slate-900 text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-100' }}"
+        >
+          📁 Satın Alma & İrsaliye
+        </a>
+        <a
+          href="/invoicing/dms?category=general"
+          class="px-3 py-1.5 rounded-xl transition-all {{ category === 'general' ? 'bg-slate-900 text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-100' }}"
+        >
+          📁 Genel Arşiv
+        </a>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span class="text-xs text-slate-500 font-medium">Toplam {{ documents.length }} kayıt</span>
+      </div>
+    </div>
+
+    {{-- ── 3. Belge Listesi Tablosu ──────────────────────────────────────────── --}}
+    <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
+      @if(documents.length === 0)
+        <div class="p-16 text-center space-y-3">
+          <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto text-2xl">
+            <i class="ti ti-folder-off"></i>
+          </div>
+          <h4 class="text-sm font-bold text-slate-800">Henüz Kayıtlı Belge Yok</h4>
+          <p class="text-xs text-slate-500">Tedarikçi faturalarını veya sözleşmeleri sisteme yükleyerek OCR ile işleyebilirsiniz.</p>
+          <button
+            type="button"
+            @click="$dispatch('open-modal', 'modal-upload-doc')"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-pink-600 text-white hover:bg-pink-700 text-xs font-bold shadow-xs cursor-pointer"
+          >
+            <i class="ti ti-plus text-xs"></i>
+            <span>İlk Belgeyi Yükle</span>
+          </button>
+        </div>
+      @else
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead>
+              <tr class="bg-slate-50/80 border-b border-slate-200/70 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                <th class="py-3 px-4">Belge Adı</th>
+                <th class="py-3 px-4">Ayrıştırılan Tedarikçi & Fatura</th>
+                <th class="py-3 px-4 text-right">Tespit Edilen Tutar</th>
+                <th class="py-3 px-4">Yükleme Tarihi</th>
+                <th class="py-3 px-4 text-center">Durum</th>
+                <th class="py-3 px-4 text-right">İşlemler</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-slate-700 font-medium">
+              @each(doc in documents)
+                <tr class="hover:bg-slate-50/70 transition-colors">
+                  <td class="py-3 px-4">
+                    <div class="flex items-center gap-2.5">
+                      <span class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center text-sm font-bold shrink-0">
+                        <i class="ti ti-file-type-pdf"></i>
+                      </span>
+                      <div class="truncate max-w-[200px]">
+                        <span class="font-bold text-slate-900 block truncate">{{ doc.name }}</span>
+                        <span class="text-[10px] text-slate-400 uppercase font-mono">{{ doc.category }}</span>
+                      </div>
+                    </div>
+                  </td>
+
+                  <td class="py-3 px-4">
+                    @if(doc.extractedSupplierName)
+                      <div class="font-bold text-slate-900 truncate max-w-[220px]">{{ doc.extractedSupplierName }}</div>
+                      <div class="text-[10px] text-slate-500 font-mono">{{ doc.extractedRef || '—' }}</div>
+                    @else
+                      <span class="text-slate-400 italic">Ayrıştırılmadı</span>
+                    @end
+                  </td>
+
+                  <td class="py-3 px-4 text-right font-mono font-bold text-slate-900">
+                    @if(doc.extractedTotalAmount > 0)
+                      ₺{{ Number(doc.extractedTotalAmount).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
+                    @else
+                      —
+                    @end
+                  </td>
+
+                  <td class="py-3 px-4 font-mono text-slate-500 text-[11px] whitespace-nowrap">
+                    {{ new Date(doc.createdAt).toLocaleDateString('tr-TR') }}
+                  </td>
+
+                  <td class="py-3 px-4 text-center">
+                    @if(doc.status === 'converted_to_bill')
+                      <span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+                        <i class="ti ti-check text-xs"></i>
+                        Faturaya Dönüştü
+                      </span>
+                    @elseif(doc.status === 'extracted')
+                      <span class="inline-flex items-center gap-1 text-[10px] font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full">
+                        <i class="ti ti-sparkles text-xs"></i>
+                        OCR Ayrıştırıldı
+                      </span>
+                    @else
+                      <span class="inline-flex items-center gap-1 text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">
+                        Taslak
+                      </span>
+                    @end
+                  </td>
+
+                  <td class="py-3 px-4 text-right">
+                    <div class="flex items-center justify-end gap-1.5">
+                      @if(doc.status === 'converted_to_bill' && doc.convertedInvoiceId)
+                        <a
+                          href="/invoicing/{{ doc.convertedInvoiceId }}"
+                          class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold transition-colors flex items-center gap-1"
+                        >
+                          <i class="ti ti-file-invoice"></i>
+                          <span>Faturayı Aç</span>
+                        </a>
+                      @else
+                        <a
+                          href="/invoicing/dms/{{ doc.id }}/digitize"
+                          class="px-2.5 py-1 rounded-lg bg-pink-50 text-pink-600 hover:bg-pink-100 text-xs font-bold transition-colors flex items-center gap-1"
+                        >
+                          <i class="ti ti-sparkles"></i>
+                          <span>Faturaya Dönüştür (OCR)</span>
+                        </a>
+                      @end
+
+                      <form action="/invoicing/dms/{{ doc.id }}/delete" method="POST" class="inline" onsubmit="return confirm('Bu belgeyi silmek istediğinize emin misiniz?');">
+                        {{ csrfField() }}
+                        <button type="submit" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 transition-colors cursor-pointer" title="Sil">
+                          <i class="ti ti-trash text-xs"></i>
+                        </button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              @end
+            </tbody>
+          </table>
+        </div>
+      @end
+    </div>
+
+    {{-- ── Yeni Belge / Fatura Yükleme Modalı ─────────────────────────────────── --}}
+    @component('components/modal', { id: 'modal-upload-doc', title: 'Yeni Belge / PDF Fatura Yükle & OCR Ayrıştır' })
+      <form action="/invoicing/dms" method="POST" class="space-y-4">
+        {{ csrfField() }}
+
+        <div class="space-y-1">
+          <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Belge / Dosya Adı</label>
+          <input
+            type="text"
+            name="name"
+            required
+            value="Tedarikci_Faturasi_{{ new Date().toISOString().split('T')[0] }}.pdf"
+            class="w-full text-xs rounded-xl border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2.5 bg-slate-50/50 font-medium"
+          />
+        </div>
+
+        <div class="space-y-1">
+          <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Belge Kategorisi</label>
+          <select
+            name="category"
+            class="w-full text-xs rounded-xl border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2.5 bg-slate-50/50"
+          >
+            <option value="finance">Finans & Tedarikçi Faturaları</option>
+            <option value="purchase">Satın Alma Siparişleri & İrsaliyeler</option>
+            <option value="hr">İnsan Kaynakları & Personel Belgeleri</option>
+            <option value="general">Genel Kurumsal Arşiv</option>
+          </select>
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex items-center justify-between">
+            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Fatura Metni / OCR Verisi</label>
+            <span class="text-[10px] text-pink-600 font-semibold">Akıllı Algoritma ile Otomatik Ayrıştırılır</span>
+          </div>
+          <textarea
+            name="raw_text"
+            rows="6"
+            class="w-full text-xs font-mono rounded-xl border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2.5 bg-slate-50/50 leading-relaxed"
+            placeholder="Fatura üzerindeki metinleri veya PDF içeriğini buraya yapıştırabilirsiniz..."
+          >SATICI: Siemens Sanayi ve Ticaret A.Ş.
+VKN: 7700019284
+Fatura No: FAT-2026-99214
+Tarih: {{ new Date().toISOString().split('T')[0] }}
+
+Kalem: Endüstriyel Switch Hub 24 Port, 2 Adet, ₺4.800,00
+Kalem: Cat6 Ağ Kablosu 305m Makara, 4 Adet, ₺1.250,00
+
+Matrah: ₺14.600,00
+Hesaplanan KDV (%20): ₺2.920,00
+Genel Toplam: ₺17.520,00</textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+          <button
+            type="button"
+            @click="$dispatch('close-modal', 'modal-upload-doc')"
+            class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-bold cursor-pointer"
+          >
+            İptal
+          </button>
+          <button
+            type="submit"
+            class="px-4 py-2 rounded-xl bg-pink-600 text-white hover:bg-pink-700 text-xs font-bold shadow-xs cursor-pointer flex items-center gap-1.5"
+          >
+            <i class="ti ti-sparkles text-xs"></i>
+            <span>Yükle ve OCR ile Ayrıştır</span>
+          </button>
+        </div>
+      </form>
+    @end
+
+  </div>
+@end

@@ -300,6 +300,49 @@ export class CrmLeadSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class DmsDocumentSchema extends BaseModel {
+  static $columns = ['category', 'convertedInvoiceId', 'createdAt', 'extractedDate', 'extractedLines', 'extractedRef', 'extractedSupplierName', 'extractedTaxAmount', 'extractedTaxId', 'extractedTotalAmount', 'extractedUntaxedAmount', 'filePath', 'fileSize', 'fileType', 'id', 'name', 'rawText', 'status', 'updatedAt'] as const
+  $columns = DmsDocumentSchema.$columns
+  @column()
+  declare category: string | null
+  @column()
+  declare convertedInvoiceId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare extractedDate: string | null
+  @column()
+  declare extractedLines: any | null
+  @column()
+  declare extractedRef: string | null
+  @column()
+  declare extractedSupplierName: string | null
+  @column()
+  declare extractedTaxAmount: number | null
+  @column()
+  declare extractedTaxId: string | null
+  @column()
+  declare extractedTotalAmount: number | null
+  @column()
+  declare extractedUntaxedAmount: number | null
+  @column()
+  declare filePath: string | null
+  @column()
+  declare fileSize: number | null
+  @column()
+  declare fileType: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare name: string
+  @column()
+  declare rawText: string | null
+  @column()
+  declare status: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class HelpdeskSlaSchema extends BaseModel {
   static $columns = ['createdAt', 'description', 'id', 'name', 'priority', 'targetResolveHours', 'targetResponseHours', 'updatedAt'] as const
   $columns = HelpdeskSlaSchema.$columns
