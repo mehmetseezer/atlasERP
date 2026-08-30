@@ -4,6 +4,7 @@ import StockMove from '../models/stock_move.ts'
 import StockLocation from '../models/stock_location.ts'
 import StockLot from '../models/stock_lot.ts'
 import StockOrderpoint from '../models/stock_orderpoint.ts'
+import StockTransfer from '../models/stock_transfer.ts'
 import ProductTemplate from '../../product/models/product_template.ts'
 import Contact from '../../contacts/models/contact.ts'
 import stockService from '../services/stock_service.ts'
@@ -459,4 +460,155 @@ export default class StockController {
 
     return response.redirect('/stock/orderpoints')
   }
-}
+
+  /**
+   * 🚚 Dahili Depo Transferleri Listesi (Internal Transfers)
+   */
+  async transfers({ view, request }: HttpContext) {
+    const statusFilter = request.input('status', 'all')
+    const searchQuery = (request.input('q') || '').trim()
+
+    let query = StockTransfer.query()
+      .preload('sourceLocation')
+      .preload('destLocation')
+      .preload('product')
+      .orderBy('id', 'desc')
+
+    if (statusFilter && statusFilter !== 'all') {
+      query = query.where('status', statusFilter)
+    }
+
+    if (searchQuery) {
+      query = query.where((q) => {
+        q.whereILike('reference', `%${searchQuery}%`).orWhereHas('product', (pq) => {
+          pq.whereILike('name', `%${searchQuery}%`)
+        })
+      })
+    }
+
+    const [transfers, locations, products] = await Promise.all([
+      query,
+      StockLocation.query().orderBy('name', 'asc'),
+      ProductTemplate.query().where('status', 'active').where('type', 'storable').orderBy('name', 'asc'),
+    ])
+
+    return view.render('stock::transfers', {
+      transfers,
+      locations,
+      products,
+      statusFilter,
+      searchQuery,
+      today: new Date().toISOString().split('T')[0],
+    })
+  }
+
+  /**
+   * ➕ Yeni Depo Transfer İrsaliyesi Oluştur
+   */
+  async storeTransfer({ request, response, session }: HttpContext) {
+    const sourceLocationId = Number(request.input('source_location_id'))
+    const destLocationId = Number(request.input('dest_location_id'))
+    const productId = Number(request.input('product_id'))
+    const quantity = Number(request.input('quantity')) || 1
+    const scheduledDate = request.input('scheduled_date') || new Date().toISOString().split('T')[0]
+    const notes = (request.input('notes') || '').trim() || null
+
+    if (!sourceLocationId || !destLocationId || !productId || quantity <= 0) {
+      session.flash('error', 'Lütfen çıkış deposu, hedef depo, ürün ve geçerli bir miktar seçiniz.')
+      return response.redirect().back()
+    }
+
+    if (sourceLocationId === destLocationId) {
+      session.flash('error', 'Çıkış ve hedef depo lokasyonu aynı olamaz.')
+      return response.redirect().back()
+    }
+
+    const ref = await generateSequence(StockTransfer, {
+      prefix: 'TRF',
+      year: new Date().getFullYear(),
+      padding: 4,
+      column: 'reference',
+    })
+
+    const transfer = await StockTransfer.create({
+      reference: ref,
+      sourceLocationId,
+      destLocationId,
+      productId,
+      quantity,
+      status: 'ready',
+      scheduledDate,
+      notes,
+    })
+
+    await audit.log({
+      module: 'stock',
+      action: 'Depo Transfer Talebi Oluşturuldu',
+      summary: `[${transfer.reference}] dahili transfer irsaliyesi açıldı (${quantity} adet).`,
+      entityType: 'stock_transfer',
+      entityId: transfer.id,
+    })
+
+    session.flash('success', `[${transfer.reference}] transfer irsaliyesi oluşturuldu ve transfere hazır duruma getirildi.`)
+    return response.redirect('/stock/transfers')
+  }
+
+  /**
+   * ✅ Transferi Onayla & Fiziksel Olarak Tamamla (Validate & Done)
+   */
+  async validateTransfer({ params, response, session }: HttpContext) {
+    const transfer = await StockTransfer.query()
+      .where('id', params.id)
+      .preload('product')
+      .preload('sourceLocation')
+      .preload('destLocation')
+      .first()
+
+    if (!transfer || transfer.status === 'done') {
+      session.flash('error', 'Transfer bulunamadı veya zaten tamamlanmış.')
+      return response.redirect().back()
+    }
+
+    const today = new Date().toISOString().split('T')[0]
+
+    // Gerçek StockMove kaydı oluştur
+    await stockService.recordMove({
+      reference: transfer.reference,
+      productId: transfer.productId,
+      productName: transfer.product ? transfer.product.name : 'Ürün',
+      sourceLocationId: transfer.sourceLocationId,
+      destinationLocationId: transfer.destLocationId,
+      quantity: transfer.quantity,
+      status: 'done',
+    })
+
+    transfer.status = 'done'
+    transfer.doneDate = today
+    await transfer.save()
+
+    await audit.log({
+      module: 'stock',
+      action: 'Depo Transferi Tamamlandı',
+      summary: `[${transfer.reference}] ${transfer.quantity} adet "${transfer.product?.name}" [${transfer.sourceLocation?.name}] ➔ [${transfer.destLocation?.name}] deposuna taşındı.`,
+      entityType: 'stock_transfer',
+      entityId: transfer.id,
+    })
+
+    session.flash('success', `[${transfer.reference}] transfer işlemi başarıyla tamamlandı ve stok bakiyeleri güncellendi!`)
+    return response.redirect('/stock/transfers')
+  }
+
+  /**
+   * ❌ Transferi İptal Et
+   */
+  async cancelTransfer({ params, response, session }: HttpContext) {
+    const transfer = await StockTransfer.find(params.id)
+    if (transfer && transfer.status !== 'done') {
+      transfer.status = 'cancelled'
+      await transfer.save()
+      session.flash('warning', `[${transfer.reference}] transferi iptal edildi.`)
+    }
+    return response.redirect('/stock/transfers')
+  }
+}
+

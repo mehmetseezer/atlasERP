@@ -23,6 +23,9 @@ import HrEmployee from '../../addons/hr/models/hr_employee.ts'
 import HrLeave from '../../addons/hr/models/hr_leave.ts'
 import HrExpense from '../../addons/hr/models/hr_expense.ts'
 import HrLeaveAllocation from '../../addons/hr/models/hr_leave_allocation.ts'
+import HrJobPosition from '../../addons/hr/models/hr_job_position.ts'
+import HrApplicant from '../../addons/hr/models/hr_applicant.ts'
+import StockTransfer from '../../addons/stock/models/stock_transfer.ts'
 import Project from '../../addons/project/models/project.ts'
 import ProjectTask from '../../addons/project/models/project_task.ts'
 import ProjectTimesheet from '../../addons/project/models/project_timesheet.ts'
@@ -1155,6 +1158,87 @@ export default class extends BaseSeeder {
           receiptRef: 'FAT-10291',
           status: 'paid',
           notes: 'Hızlı prototip geliştirme ve saha testi için sarf malzeme.',
+        },
+      ])
+    }
+
+    // 24. İşe Alım Pozisyonları & Aday Başvuruları (Recruitment Pipeline)
+    let jobDev = await HrJobPosition.findBy('name', 'Kıdemli Gömülü Sistemler Mühendisi')
+    if (!jobDev) {
+      const devDept = await HrDepartment.findBy('name', 'Yazılım & Ar-Ge')
+      const salesDept = await HrDepartment.findBy('name', 'Satış & İş Geliştirme')
+
+      jobDev = await HrJobPosition.create({
+        name: 'Kıdemli Gömülü Sistemler Mühendisi',
+        departmentId: devDept?.id || null,
+        expectedEmployees: 2,
+        status: 'recruiting',
+        description: 'STM32 / ARM Cortex mimarisinde C/C++ firmware ve Modbus/CAN bus sürücü geliştirme.',
+      })
+
+      const jobSales = await HrJobPosition.create({
+        name: 'Endüstriyel Otomasyon Satış Uzmanı',
+        departmentId: salesDept?.id || null,
+        expectedEmployees: 1,
+        status: 'recruiting',
+        description: 'Fabrika otomasyonu ve PLC/SCADA çözümleri kurumsal portföy yönetimi.',
+      })
+
+      await HrApplicant.createMany([
+        {
+          jobId: jobDev.id,
+          name: 'Burcu Aydın',
+          email: 'burcu.aydin@gmail.com',
+          phone: '+90 532 999 1122',
+          stage: 'interview',
+          evaluationScore: 5,
+          notes: '6 yıl gömülü Linux ve RTOS deneyimi var. Teknik mülakatı son derece başarılı geçti.',
+        },
+        {
+          jobId: jobDev.id,
+          name: 'Murat Aktaş',
+          email: 'murat.aktas@gmail.com',
+          phone: '+90 544 888 2233',
+          stage: 'offer',
+          evaluationScore: 4,
+          notes: 'İş teklifi mektubu iletildi, yanıt bekleniyor.',
+        },
+        {
+          jobId: jobSales.id,
+          name: 'Ceren Yücel',
+          email: 'ceren.yucel@hotmail.com',
+          phone: '+90 535 777 3344',
+          stage: 'initial',
+          evaluationScore: 3,
+          notes: 'B2B endüstriyel donanım satışında 3 yıl tecrübeli.',
+        },
+      ])
+    }
+
+    // 25. Dahili Depo Transferleri (Internal Stock Transfers)
+    const trfCount = await StockTransfer.query().count('* as total')
+    if (Number(trfCount[0].$extras.total) === 0 && p1 && raw1) {
+      await StockTransfer.createMany([
+        {
+          reference: 'TRF-2026-0001',
+          sourceLocationId: locMain.id,
+          destLocationId: locSupplier.id,
+          productId: p1.id,
+          quantity: 5,
+          status: 'ready',
+          scheduledDate: today,
+          notes: 'Fabrika saha test laboratuvarına aktarım.',
+        },
+        {
+          reference: 'TRF-2026-0002',
+          sourceLocationId: locSupplier.id,
+          destLocationId: locMain.id,
+          productId: raw1.id,
+          quantity: 20,
+          status: 'done',
+          scheduledDate: today,
+          doneDate: today,
+          notes: 'Tedarikçi kabul alanından ana raflara aktarıldı.',
         },
       ])
     }

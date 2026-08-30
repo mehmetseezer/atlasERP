@@ -329,6 +329,31 @@ export class HelpdeskTicketSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class HrApplicantSchema extends BaseModel {
+  static $columns = ['createdAt', 'email', 'evaluationScore', 'id', 'jobId', 'name', 'notes', 'phone', 'stage', 'updatedAt'] as const
+  $columns = HrApplicantSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare email: string
+  @column()
+  declare evaluationScore: number | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare jobId: number
+  @column()
+  declare name: string
+  @column()
+  declare notes: string | null
+  @column()
+  declare phone: string | null
+  @column()
+  declare stage: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class HrDepartmentSchema extends BaseModel {
   static $columns = ['createdAt', 'description', 'id', 'managerName', 'name', 'updatedAt'] as const
   $columns = HrDepartmentSchema.$columns
@@ -404,6 +429,27 @@ export class HrExpenseSchema extends BaseModel {
   declare status: string
   @column()
   declare taxAmount: number | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class HrJobPositionSchema extends BaseModel {
+  static $columns = ['createdAt', 'departmentId', 'description', 'expectedEmployees', 'id', 'name', 'status', 'updatedAt'] as const
+  $columns = HrJobPositionSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare departmentId: number | null
+  @column()
+  declare description: string | null
+  @column()
+  declare expectedEmployees: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare name: string
+  @column()
+  declare status: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }
@@ -1125,6 +1171,35 @@ export class StockOrderpointSchema extends BaseModel {
   declare qtyMultiple: number | null
   @column()
   declare supplierId: number | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class StockTransferSchema extends BaseModel {
+  static $columns = ['createdAt', 'destLocationId', 'doneDate', 'id', 'notes', 'productId', 'quantity', 'reference', 'scheduledDate', 'sourceLocationId', 'status', 'updatedAt'] as const
+  $columns = StockTransferSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare destLocationId: number
+  @column.date()
+  declare doneDate: DateTime | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare notes: string | null
+  @column()
+  declare productId: number
+  @column()
+  declare quantity: number
+  @column()
+  declare reference: string
+  @column.date()
+  declare scheduledDate: DateTime
+  @column()
+  declare sourceLocationId: number
+  @column()
+  declare status: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }

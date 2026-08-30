@@ -4,6 +4,7 @@ const HrController = () => import('./controllers/hr_controller.ts')
 const HrLeaveController = () => import('./controllers/hr_leave_controller.ts')
 const HrDepartmentController = () => import('./controllers/hr_department_controller.ts')
 const HrExpenseController = () => import('./controllers/hr_expense_controller.ts')
+const HrRecruitmentController = () => import('./controllers/hr_recruitment_controller.ts')
 const HrSettingsController = () => import('./controllers/hr_settings_controller.ts')
 
 export default function hrRoutes() {
@@ -32,6 +33,14 @@ export default function hrRoutes() {
   router.post('/expenses/:id/approve', [HrExpenseController, 'approve']).as('hr.expenses.approve')
   router.post('/expenses/:id/pay', [HrExpenseController, 'pay']).as('hr.expenses.pay')
   router.post('/expenses/:id/delete', [HrExpenseController, 'destroy']).as('hr.expenses.destroy')
+
+  // 🎯 İşe Alım & Aday Takip Sistemi (Recruitment)
+  router.get('/recruitment', [HrRecruitmentController, 'jobs']).as('hr.recruitment.jobs')
+  router.post('/recruitment/jobs', [HrRecruitmentController, 'storeJob']).as('hr.recruitment.jobs.store')
+  router.get('/recruitment/applicants', [HrRecruitmentController, 'applicants']).as('hr.recruitment.applicants')
+  router.post('/recruitment/applicants', [HrRecruitmentController, 'storeApplicant']).as('hr.recruitment.applicants.store')
+  router.post('/recruitment/applicants/:id/stage', [HrRecruitmentController, 'updateStage']).as('hr.recruitment.applicants.stage')
+  router.post('/recruitment/applicants/:id/hire', [HrRecruitmentController, 'hireApplicant']).as('hr.recruitment.applicants.hire')
 
   // 🏢 Departmanlar
   router.get('/departments', [HrDepartmentController, 'index']).as('hr.departments.index')

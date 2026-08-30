@@ -14,6 +14,12 @@ export default function () {
   router.get('/movements/create', [StockController, 'createMovement']).as('stock.movements.create')
   router.post('/movements', [StockController, 'storeMovement']).as('stock.movements.store')
 
+  // 🚚 Dahili Depo Transferleri (Internal Transfers)
+  router.get('/transfers', [StockController, 'transfers']).as('stock.transfers')
+  router.post('/transfers', [StockController, 'storeTransfer']).as('stock.transfers.store')
+  router.post('/transfers/:id/validate', [StockController, 'validateTransfer']).as('stock.transfers.validate')
+  router.post('/transfers/:id/cancel', [StockController, 'cancelTransfer']).as('stock.transfers.cancel')
+
   // 📦 Stok Sayımı & Düzeltmesi (Inventory Adjustment)
   router.get('/adjustments', [StockController, 'adjustments']).as('stock.adjustments')
   router.post('/adjustments', [StockController, 'applyAdjustment']).as('stock.adjustments.apply')
@@ -36,4 +42,3 @@ export default function () {
   router.post('/locations/:id', [StockLocationController, 'update']).as('stock.locations.update')
   router.post('/locations/:id/delete', [StockLocationController, 'destroy']).as('stock.locations.destroy')
 }
-

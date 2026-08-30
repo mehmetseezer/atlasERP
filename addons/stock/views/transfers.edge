@@ -1,0 +1,291 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Dahili Depo Transferleri (Internal Transfers)',
+  subtitle: 'Merkez depo, şube depolar ve üretim alanları arası fiziksel malzeme sevk irsaliyeleri',
+  breadcrumbs: [
+    { label: 'Stok', url: '/stock' },
+    { label: 'Dahili Transferler' }
+  ]
+})
+  @slot('actions')
+    <div class="flex items-center gap-2">
+      @!component('atlas::components/button', {
+        text: 'Depo Hareketleri',
+        href: '/stock/movements',
+        icon: 'ti ti-arrows-exchange',
+        variant: 'outline',
+        size: 'sm'
+      })
+      <button
+        type="button"
+        @click="showAddTransfer = true"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-pink-600 hover:bg-pink-700 text-white shadow-2xs transition-colors cursor-pointer"
+      >
+        <i class="ti ti-truck text-xs"></i>
+        <span>Yeni Transfer İrsaliyesi Aç</span>
+      </button>
+    </div>
+  @end
+@end
+
+<div class="space-y-6 pb-12" x-data="{ showAddTransfer: false }">
+  {{-- ── 1. Filtre Barı ─────────────────────────────────────────────── --}}
+  <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-2xs">
+    <div class="flex items-center gap-2 flex-wrap">
+      <a href="/stock/transfers" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-colors {{ !statusFilter || statusFilter === 'all' ? 'bg-pink-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
+        Tüm Transferler
+      </a>
+      <a href="/stock/transfers?status=ready" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-colors {{ statusFilter === 'ready' ? 'bg-pink-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
+        Hazır / Sevke Bekleyenler
+      </a>
+      <a href="/stock/transfers?status=done" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-colors {{ statusFilter === 'done' ? 'bg-pink-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
+        Tamamlananlar
+      </a>
+    </div>
+
+    <form method="GET" action="/stock/transfers" class="flex items-center gap-2">
+      <div class="relative w-full sm:w-64">
+        <i class="ti ti-search absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+        <input
+          type="text"
+          name="q"
+          value="{{ searchQuery || '' }}"
+          placeholder="İrsaliye no, ürün adı..."
+          class="w-full pl-8.5 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-pink-600 transition-colors"
+        />
+      </div>
+      <button type="submit" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer">
+        Ara
+      </button>
+    </form>
+  </div>
+
+  {{-- ── 2. Transferler Listesi Tablosu ──────────────────────────────── --}}
+  @if(transfers && transfers.length)
+    @component('atlas::components/card', { flush: true })
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead>
+            <tr class="bg-slate-50/80 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px] tracking-wider font-sans">
+              <th class="py-3 px-5 font-mono">İrsaliye No</th>
+              <th class="py-3 px-4">Planlanan Tarih</th>
+              <th class="py-3 px-4">Transfer Edilen Malzeme</th>
+              <th class="py-3 px-4">Çıkış Deposu (Kaynak)</th>
+              <th class="py-3 px-4">Hedef Depo (Varış)</th>
+              <th class="py-3 px-4 text-center font-mono">Miktar</th>
+              <th class="py-3 px-4 text-center">Durum</th>
+              <th class="py-3 px-5 text-right">İşlem</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            @each(t in transfers)
+              <tr class="hover:bg-slate-50/80 transition-colors group">
+                <td class="py-3.5 px-5 font-mono font-bold text-slate-900">
+                  <div class="flex items-center gap-2">
+                    <span class="w-6 h-6 rounded bg-pink-50 border border-pink-200 text-pink-600 flex items-center justify-center text-xs">
+                      <i class="ti ti-truck"></i>
+                    </span>
+                    <span>{{ t.reference }}</span>
+                  </div>
+                </td>
+
+                <td class="py-3.5 px-4 font-semibold text-slate-600">
+                  {{ t.scheduledDate }}
+                </td>
+
+                <td class="py-3.5 px-4 font-bold text-slate-900">
+                  {{ t.product ? t.product.name : '—' }}
+                </td>
+
+                <td class="py-3.5 px-4 text-slate-700">
+                  <span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 font-medium">
+                    {{ t.sourceLocation ? t.sourceLocation.name : '—' }}
+                  </span>
+                </td>
+
+                <td class="py-3.5 px-4 text-slate-700">
+                  <span class="px-2 py-0.5 rounded bg-pink-50 border border-pink-200 text-pink-700 font-bold flex items-center gap-1 w-max">
+                    <i class="ti ti-arrow-right text-[10px]"></i>
+                    {{ t.destLocation ? t.destLocation.name : '—' }}
+                  </span>
+                </td>
+
+                <td class="py-3.5 px-4 text-center font-mono font-bold text-pink-600 text-sm">
+                  {{ t.quantity }} Adet
+                </td>
+
+                <td class="py-3.5 px-4 text-center">
+                  @if(t.status === 'done')
+                    @!component('atlas::components/badge', { text: 'Tamamlandı', variant: 'emerald', dot: true, size: 'xs' })
+                  @elseif(t.status === 'ready')
+                    @!component('atlas::components/badge', { text: 'Sevke Hazır', variant: 'blue', dot: true, size: 'xs' })
+                  @else
+                    @!component('atlas::components/badge', { text: 'İptal', variant: 'slate', size: 'xs' })
+                  @end
+                </td>
+
+                <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                  @if(t.status === 'ready')
+                    <div class="flex items-center justify-end gap-1.5">
+                      <form method="POST" action="/stock/transfers/{{ t.id }}/validate" class="inline">
+                        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+                        <button type="submit" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1 shadow-2xs cursor-pointer" title="Transferi Tamamla">
+                          <i class="ti ti-check text-xs"></i> Onayla & Taşı
+                        </button>
+                      </form>
+
+                      <form method="POST" action="/stock/transfers/{{ t.id }}/cancel" class="inline" onsubmit="return confirm('Bu transferi iptal etmek istediğinize emin misiniz?');">
+                        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+                        <button type="submit" class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer" title="İptal Et">
+                          <i class="ti ti-x text-xs"></i>
+                        </button>
+                      </form>
+                    </div>
+                  @else
+                    <span class="text-xs text-slate-400 font-mono">{{ t.doneDate ? t.doneDate + ' Sevk Edildi' : '—' }}</span>
+                  @end
+                </td>
+              </tr>
+            @end
+          </tbody>
+        </table>
+      </div>
+    @end
+  @else
+    @component('atlas::components/card')
+      @!component('atlas::components/empty_state', {
+        icon: 'ti ti-truck-off',
+        title: 'Transfer İrsaliyesi Bulunamadı',
+        description: searchQuery ? `"${searchQuery}" aramasıyla eşleşen irsaliye kaydı yok.` : 'Henüz sisteme girilmiş bir dahili depo transferi bulunmuyor.',
+        actionText: 'Yeni Transfer İrsaliyesi Aç',
+        actionClick: 'showAddTransfer = true'
+      })
+    @end
+  @end
+
+  {{-- ── 3. Yeni Transfer Modalı ────────────────────────────────────────────── --}}
+  <template x-teleport="body">
+    <div
+      x-show="showAddTransfer"
+      x-transition
+      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
+      style="display: none;"
+    >
+      <div
+        @click.away="showAddTransfer = false"
+        class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md p-6 space-y-5"
+      >
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-pink-50 text-pink-600 flex items-center justify-center text-base">
+              <i class="ti ti-truck"></i>
+            </div>
+            <h3 class="text-sm font-bold text-slate-900 font-sans">Yeni Dahili Depo Sevk İrsaliyesi</h3>
+          </div>
+          <button type="button" @click="showAddTransfer = false" class="text-slate-400 hover:text-slate-700 p-1 cursor-pointer">
+            <i class="ti ti-x text-base"></i>
+          </button>
+        </div>
+
+        <form method="POST" action="/stock/transfers" class="space-y-4">
+          <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Sevk Edilecek Malzeme *</label>
+            <select
+              name="product_id"
+              required
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 font-medium"
+            >
+              @each(p in products)
+                <option value="{{ p.id }}">{{ p.name }} ({{ p.internalRef || 'Kodsuz' }})</option>
+              @end
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Çıkış Lokasyonu *</label>
+              <select
+                name="source_location_id"
+                required
+                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 font-medium"
+              >
+                @each(loc in locations)
+                  <option value="{{ loc.id }}">{{ loc.name }}</option>
+                @end
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Hedef Lokasyon *</label>
+              <select
+                name="dest_location_id"
+                required
+                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 font-medium"
+              >
+                @each(loc in locations)
+                  <option value="{{ loc.id }}" {{ loc.id === 2 ? 'selected' : '' }}>{{ loc.name }}</option>
+                @end
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Sevk Miktarı *</label>
+              <input
+                type="number"
+                name="quantity"
+                value="5"
+                min="1"
+                required
+                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono font-bold focus:bg-white focus:outline-none focus:border-pink-600 text-center"
+              />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Planlanan Tarih *</label>
+              <input
+                type="date"
+                name="scheduled_date"
+                required
+                value="{{ today }}"
+                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono focus:bg-white focus:outline-none focus:border-pink-600"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Sevk Notu / Açıklama</label>
+            <input
+              type="text"
+              name="notes"
+              placeholder="Örn: Fabrika montaj hattı talebi için aktarım"
+              class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 font-normal"
+            />
+          </div>
+
+          <div class="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
+            <button
+              type="button"
+              @click="showAddTransfer = false"
+              class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+            >
+              Vazgeç
+            </button>
+            <button
+              type="submit"
+              class="px-4 py-2 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
+            >
+              <i class="ti ti-check text-xs"></i> İrsaliyeyi Oluştur
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </template>
+</div>
+
+@end
