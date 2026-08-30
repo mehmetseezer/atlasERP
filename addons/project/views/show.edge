@@ -150,7 +150,7 @@
   </div>
 
   {{-- ── 3. Proje Görevleri & Zaman Çizelgesi Sekmeleri ──────────────────────── --}}
-  <div class="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs space-y-5" x-data="{ activeTab: 'tasks', showAddTask: false, showLogTime: false }">
+  <div class="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs space-y-5" x-data="{ activeTab: 'tasks', showAddTask: false, showLogTime: false, showBillModal: false }">
     {{-- Sekme Başlıkları & Hızlı Aksiyonlar --}}
     <div class="flex items-center justify-between border-b border-slate-100 pb-3.5 flex-wrap gap-3">
       @!component('atlas::components/tabs', {
@@ -173,13 +173,22 @@
         </template>
 
         <template x-if="activeTab === 'timesheets'">
-          <button
-            type="button"
-            @click="showLogTime = !showLogTime"
-            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer"
-          >
-            <i class="ti ti-clock-plus text-xs"></i> Süre Kaydı Ekle
-          </button>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              @click="showBillModal = true"
+              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer"
+            >
+              <i class="ti ti-file-invoice text-xs"></i> Seçili Kayıtları Müşteriye Faturalandır
+            </button>
+            <button
+              type="button"
+              @click="showLogTime = !showLogTime"
+              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition-colors shadow-2xs cursor-pointer"
+            >
+              <i class="ti ti-clock-plus text-xs"></i> Süre Kaydı Ekle
+            </button>
+          </div>
         </template>
       </div>
     </div>
@@ -481,6 +490,82 @@
       @end
     </div>
   </div>
+
+  {{-- ── 4. Efor Faturalandırma Modalı ────────────────────────────────────────── --}}
+  <template x-teleport="body">
+    <div
+      x-show="showBillModal"
+      x-transition
+      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
+      style="display: none;"
+    >
+      <div
+        @click.away="showBillModal = false"
+        class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md p-6 space-y-5"
+      >
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-pink-50 text-pink-600 flex items-center justify-center text-base">
+              <i class="ti ti-file-invoice"></i>
+            </div>
+            <h3 class="text-sm font-bold text-slate-900 font-sans">Proje Eforunu Müşteriye Faturalandır</h3>
+          </div>
+          <button type="button" @click="showBillModal = false" class="text-slate-400 hover:text-slate-700 p-1 cursor-pointer">
+            <i class="ti ti-x text-base"></i>
+          </button>
+        </div>
+
+        <form method="POST" action="/project/timesheets/invoice" class="space-y-4">
+          <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+          <input type="hidden" name="project_id" value="{{ project.id }}">
+
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs text-slate-600 space-y-1.5">
+            <div class="flex justify-between">
+              <span class="text-slate-500">Proje:</span>
+              <span class="font-bold text-slate-900">{{ project.name }} ({{ project.code }})</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">Müşteri (Cari):</span>
+              <span class="font-bold text-slate-900">{{ project.contact ? project.contact.name : 'Mehmet Yılmaz' }}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">Toplam Harcanan Efor:</span>
+              <span class="font-mono font-bold text-pink-600">{{ project.timesheets ? project.timesheets.reduce((s, t) => s + Number(t.hours || 0), 0) : 0 }} Saat</span>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Adam/Saat Hizmet Birim Ücreti (₺) *</label>
+            <input
+              type="number"
+              name="hourly_rate"
+              value="1250"
+              step="50"
+              required
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono font-bold focus:bg-white focus:outline-none focus:border-pink-600 text-center"
+            />
+            <span class="text-[11px] text-slate-400 mt-0.5 block">Standart mühendislik/yazılım danışmanlık saatlik birim ücreti</span>
+          </div>
+
+          <div class="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
+            <button
+              type="button"
+              @click="showBillModal = false"
+              class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+            >
+              Vazgeç
+            </button>
+            <button
+              type="submit"
+              class="px-4 py-2 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
+            >
+              <i class="ti ti-check text-xs"></i> Satış Faturasını Oluştur
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </template>
 </div>
 
 @end
