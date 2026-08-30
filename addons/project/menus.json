@@ -19,6 +19,12 @@
         "icon": "ti ti-layout-kanban"
       },
       {
+        "id": "menu-project-gantt",
+        "name": "Gantt Şeması",
+        "route": "/project/gantt",
+        "icon": "ti ti-chart-gantt"
+      },
+      {
         "id": "menu-project-timesheets",
         "name": "Zaman Çizelgeleri",
         "route": "/project/timesheets",

@@ -234,6 +234,8 @@ export type ScannedRoutes = {
     'project.tasks.store': { paramsTuple?: []; params?: {} }
     'project.tasks.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.tasks.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.gantt': { paramsTuple?: []; params?: {} }
+    'project.tasks.gantt': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.timesheets': { paramsTuple?: []; params?: {} }
     'project.timesheets.store': { paramsTuple?: []; params?: {} }
     'project.timesheets.invoice': { paramsTuple?: []; params?: {} }
@@ -358,6 +360,7 @@ export type ScannedRoutes = {
     'project.index': { paramsTuple?: []; params?: {} }
     'project.create': { paramsTuple?: []; params?: {} }
     'project.tasks': { paramsTuple?: []; params?: {} }
+    'project.gantt': { paramsTuple?: []; params?: {} }
     'project.timesheets': { paramsTuple?: []; params?: {} }
     'project.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -477,6 +480,7 @@ export type ScannedRoutes = {
     'project.index': { paramsTuple?: []; params?: {} }
     'project.create': { paramsTuple?: []; params?: {} }
     'project.tasks': { paramsTuple?: []; params?: {} }
+    'project.gantt': { paramsTuple?: []; params?: {} }
     'project.timesheets': { paramsTuple?: []; params?: {} }
     'project.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -598,6 +602,7 @@ export type ScannedRoutes = {
     'project.tasks.store': { paramsTuple?: []; params?: {} }
     'project.tasks.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.tasks.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.tasks.gantt': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.timesheets.store': { paramsTuple?: []; params?: {} }
     'project.timesheets.invoice': { paramsTuple?: []; params?: {} }
     'project.timesheets.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

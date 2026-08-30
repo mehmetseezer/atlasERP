@@ -1168,7 +1168,7 @@ export class ProductVariantSchema extends BaseModel {
 }
 
 export class ProjectTaskSchema extends BaseModel {
-  static $columns = ['assignedTo', 'createdAt', 'deadline', 'description', 'estimatedHours', 'id', 'isCompleted', 'priority', 'projectId', 'spentHours', 'stage', 'title', 'updatedAt'] as const
+  static $columns = ['assignedTo', 'createdAt', 'deadline', 'dependsOnTaskId', 'description', 'estimatedHours', 'id', 'isCompleted', 'priority', 'progress', 'projectId', 'spentHours', 'stage', 'startDate', 'title', 'updatedAt'] as const
   $columns = ProjectTaskSchema.$columns
   @column()
   declare assignedTo: number | null
@@ -1176,6 +1176,8 @@ export class ProjectTaskSchema extends BaseModel {
   declare createdAt: DateTime
   @column()
   declare deadline: string | null
+  @column()
+  declare dependsOnTaskId: number | null
   @column()
   declare description: string | null
   @column()
@@ -1187,11 +1189,15 @@ export class ProjectTaskSchema extends BaseModel {
   @column()
   declare priority: number
   @column()
+  declare progress: number | null
+  @column()
   declare projectId: number
   @column()
   declare spentHours: number
   @column()
   declare stage: string
+  @column()
+  declare startDate: string | null
   @column()
   declare title: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })

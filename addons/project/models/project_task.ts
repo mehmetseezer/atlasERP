@@ -37,8 +37,17 @@ export default class ProjectTask extends BaseModel {
   @column({ columnName: 'spent_hours' })
   declare spentHours: number
 
+  @column({ columnName: 'start_date' })
+  declare startDate: string | null
+
   @column()
   declare deadline: string | null
+
+  @column()
+  declare progress: number
+
+  @column({ columnName: 'depends_on_task_id' })
+  declare dependsOnTaskId: number | null
 
   @column({ columnName: 'is_completed' })
   declare isCompleted: boolean
@@ -58,6 +67,11 @@ export default class ProjectTask extends BaseModel {
     foreignKey: 'assignedTo',
   })
   declare assignee: BelongsTo<typeof HrEmployee>
+
+  @belongsTo(() => ProjectTask, {
+    foreignKey: 'dependsOnTaskId',
+  })
+  declare dependsOn: BelongsTo<typeof ProjectTask>
 
   @hasMany(() => ProjectTimesheet, {
     foreignKey: 'taskId',

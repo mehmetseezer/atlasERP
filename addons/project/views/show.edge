@@ -11,6 +11,13 @@
   @slot('actions')
     <div class="flex items-center gap-2">
       @!component('atlas::components/button', {
+        text: 'Gantt Şeması',
+        href: '/project/gantt?project_id=' + project.id,
+        variant: 'outline',
+        size: 'sm',
+        icon: 'ti ti-chart-gantt'
+      })
+      @!component('atlas::components/button', {
         text: 'Kanban Görünümü',
         href: '/project/tasks?project_id=' + project.id,
         variant: 'outline',

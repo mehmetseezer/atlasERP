@@ -4,6 +4,7 @@ const ProjectController = () => import('./controllers/project_controller.ts')
 const TaskController = () => import('./controllers/task_controller.ts')
 const TimesheetController = () => import('./controllers/timesheet_controller.ts')
 const ProjectSettingsController = () => import('./controllers/project_settings_controller.ts')
+const GanttController = () => import('./controllers/gantt_controller.ts')
 
 export default function registerProjectRoutes() {
   // ⚙️ Proje Ayarları
@@ -22,6 +23,10 @@ export default function registerProjectRoutes() {
   router.post('/tasks', [TaskController, 'store']).as('project.tasks.store')
   router.post('/tasks/:id/stage', [TaskController, 'updateStage']).as('project.tasks.stage')
   router.post('/tasks/:id/delete', [TaskController, 'destroy']).as('project.tasks.destroy')
+
+  // 📈 Gantt Şeması & Zaman Çizelgesi
+  router.get('/gantt', [GanttController, 'index']).as('project.gantt')
+  router.post('/tasks/:id/gantt', [GanttController, 'updateDates']).as('project.tasks.gantt')
 
   // ⏱️ Zaman Çizelgeleri (Timesheets)
   router.get('/timesheets', [TimesheetController, 'index']).as('project.timesheets')
