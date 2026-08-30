@@ -1,35 +1,35 @@
 @layout('atlas::components/layout')
 
-@component('atlas::components/page_header', {
-  title: 'Teknik Destek Taleplerim (Helpdesk)',
-  subtitle: 'Açtığınız destek biletleri, yanıt süreleri ve çözüm durumları',
-  breadcrumbs: [
-    { label: 'Portal', url: '/portal' },
-    { label: 'Destek' }
-  ]
-})
-  @slot('actions')
-    <div class="flex items-center gap-2">
-      @!component('atlas::components/button', {
-        text: 'Portal Ana Sayfa',
-        href: '/portal',
-        icon: 'ti ti-arrow-left',
-        size: 'sm'
-      })
-
-      <button
-        type="button"
-        @click="showTicketModal = true"
-        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-pink-600 hover:bg-pink-700 text-white shadow-2xs transition-colors cursor-pointer"
-      >
-        <i class="ti ti-plus text-xs"></i>
-        <span>Yeni Destek Bileti Aç</span>
-      </button>
-    </div>
-  @end
-@end
-
 <div class="space-y-6 pb-12" x-data="{ showTicketModal: false }">
+  @component('atlas::components/page_header', {
+    title: 'Teknik Destek Taleplerim (Helpdesk)',
+    subtitle: 'Açtığınız destek biletleri, yanıt süreleri ve çözüm durumları',
+    breadcrumbs: [
+      { label: 'Portal', url: '/portal' },
+      { label: 'Destek' }
+    ]
+  })
+    @slot('actions')
+      <div class="flex items-center gap-2">
+        @!component('atlas::components/button', {
+          text: 'Portal Ana Sayfa',
+          href: '/portal',
+          icon: 'ti ti-arrow-left',
+          size: 'sm'
+        })
+
+        <button
+          type="button"
+          @click="showTicketModal = true"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-pink-600 hover:bg-pink-700 text-white shadow-2xs transition-colors cursor-pointer"
+        >
+          <i class="ti ti-plus text-xs"></i>
+          <span>Yeni Destek Bileti Aç</span>
+        </button>
+      </div>
+    @end
+  @end
+
   @if(tickets && tickets.length)
     @component('atlas::components/card', { flush: true })
       <div class="overflow-x-auto">
@@ -149,9 +149,9 @@
               name="priority"
               class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 font-medium"
             >
-              <option value="2">Normal (Standart Destek)</option>
-              <option value="3">Yüksek (Üretim Durdu / Acil)</option>
-              <option value="1">Düşük (Bilgi Edinme)</option>
+              <option value="medium">Normal (Standart Destek)</option>
+              <option value="high">Yüksek (Üretim Durdu / Acil)</option>
+              <option value="low">Düşük (Bilgi Edinme)</option>
             </select>
           </div>
 

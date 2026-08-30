@@ -1,28 +1,28 @@
 @layout('atlas::components/layout')
 
-@component('atlas::components/page_header', {
-  title: 'Makine & Ekipman Bakım Yönetimi (Maintenance)',
-  subtitle: 'İş merkezleri, arıza bildirimleri ve periyodik önleyici bakım takvimi',
-  breadcrumbs: [
-    { label: 'Üretim (MRP)', url: '/mrp' },
-    { label: 'Bakım Yönetimi' }
-  ]
-})
-  @slot('actions')
-    <div class="flex items-center gap-2">
-      <button
-        type="button"
-        @click="showAddModal = true"
-        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-pink-600 hover:bg-pink-700 text-white shadow-2xs transition-colors cursor-pointer"
-      >
-        <i class="ti ti-plus text-xs"></i>
-        <span>Yeni Bakım / Arıza Talebi Aç</span>
-      </button>
-    </div>
-  @end
-@end
-
 <div class="space-y-6 pb-12" x-data="{ showAddModal: false }">
+  @component('atlas::components/page_header', {
+    title: 'Makine & Ekipman Bakım Yönetimi (Maintenance)',
+    subtitle: 'İş merkezleri, arıza bildirimleri ve periyodik önleyici bakım takvimi',
+    breadcrumbs: [
+      { label: 'Üretim (MRP)', url: '/mrp' },
+      { label: 'Bakım Yönetimi' }
+    ]
+  })
+    @slot('actions')
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          @click="showAddModal = true"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-pink-600 hover:bg-pink-700 text-white shadow-2xs transition-colors cursor-pointer"
+        >
+          <i class="ti ti-plus text-xs"></i>
+          <span>Yeni Bakım / Arıza Talebi Aç</span>
+        </button>
+      </div>
+    @end
+  @end
+
   {{-- ── 1. KPI İstatistik Kartları ─────────────────────────────────────────── --}}
   <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
     @!component('atlas::components/stat_card', {

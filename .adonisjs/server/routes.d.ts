@@ -68,21 +68,16 @@ export type ScannedRoutes = {
     'crm.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.convert': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'purchase.settings': { paramsTuple?: []; params?: {} }
-    'purchase.settings.update': { paramsTuple?: []; params?: {} }
-    'purchase.index': { paramsTuple?: []; params?: {} }
-    'purchase.create': { paramsTuple?: []; params?: {} }
-    'purchase.store': { paramsTuple?: []; params?: {} }
-    'purchase.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'purchase.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'purchase.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'purchase.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.settings.index': { paramsTuple?: []; params?: {} }
     'stock.settings.update': { paramsTuple?: []; params?: {} }
     'stock.index': { paramsTuple?: []; params?: {} }
     'stock.movements': { paramsTuple?: []; params?: {} }
     'stock.movements.create': { paramsTuple?: []; params?: {} }
     'stock.movements.store': { paramsTuple?: []; params?: {} }
+    'stock.transfers': { paramsTuple?: []; params?: {} }
+    'stock.transfers.store': { paramsTuple?: []; params?: {} }
+    'stock.transfers.validate': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'stock.transfers.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.adjustments': { paramsTuple?: []; params?: {} }
     'stock.adjustments.apply': { paramsTuple?: []; params?: {} }
     'stock.lots': { paramsTuple?: []; params?: {} }
@@ -97,6 +92,15 @@ export type ScannedRoutes = {
     'stock.locations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.locations.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.locations.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchase.settings': { paramsTuple?: []; params?: {} }
+    'purchase.settings.update': { paramsTuple?: []; params?: {} }
+    'purchase.index': { paramsTuple?: []; params?: {} }
+    'purchase.create': { paramsTuple?: []; params?: {} }
+    'purchase.store': { paramsTuple?: []; params?: {} }
+    'purchase.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchase.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchase.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchase.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.settings': { paramsTuple?: []; params?: {} }
     'invoicing.settings.update': { paramsTuple?: []; params?: {} }
     'invoicing.overview': { paramsTuple?: []; params?: {} }
@@ -119,6 +123,26 @@ export type ScannedRoutes = {
     'invoicing.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.pay': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'pos.terminal': { paramsTuple?: []; params?: {} }
+    'pos.checkout': { paramsTuple?: []; params?: {} }
+    'pos.sessions': { paramsTuple?: []; params?: {} }
+    'pos.sessions.open': { paramsTuple?: []; params?: {} }
+    'pos.sessions.close': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'helpdesk.sla': { paramsTuple?: []; params?: {} }
+    'helpdesk.settings': { paramsTuple?: []; params?: {} }
+    'helpdesk.index': { paramsTuple?: []; params?: {} }
+    'helpdesk.create': { paramsTuple?: []; params?: {} }
+    'helpdesk.store': { paramsTuple?: []; params?: {} }
+    'helpdesk.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'helpdesk.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'portal.dashboard': { paramsTuple?: []; params?: {} }
+    'portal.switchContact': { paramsTuple?: []; params?: {} }
+    'portal.orders': { paramsTuple?: []; params?: {} }
+    'portal.orderDetail': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'portal.signOrder': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'portal.invoices': { paramsTuple?: []; params?: {} }
+    'portal.tickets': { paramsTuple?: []; params?: {} }
+    'portal.createTicket': { paramsTuple?: []; params?: {} }
     'mrp.settings': { paramsTuple?: []; params?: {} }
     'mrp.settings.update': { paramsTuple?: []; params?: {} }
     'mrp.overview': { paramsTuple?: []; params?: {} }
@@ -129,6 +153,14 @@ export type ScannedRoutes = {
     'mrp.workcenters.index': { paramsTuple?: []; params?: {} }
     'mrp.workcenters.store': { paramsTuple?: []; params?: {} }
     'mrp.workcenters.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'mrp.maintenance.index': { paramsTuple?: []; params?: {} }
+    'mrp.maintenance.store': { paramsTuple?: []; params?: {} }
+    'mrp.maintenance.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'mrp.maintenance.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'mrp.quality.index': { paramsTuple?: []; params?: {} }
+    'mrp.quality.store': { paramsTuple?: []; params?: {} }
+    'mrp.quality.pass': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'mrp.quality.fail': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'mrp.orders.index': { paramsTuple?: []; params?: {} }
     'mrp.orders.create': { paramsTuple?: []; params?: {} }
     'mrp.orders.store': { paramsTuple?: []; params?: {} }
@@ -150,6 +182,24 @@ export type ScannedRoutes = {
     'hr.leaves.store': { paramsTuple?: []; params?: {} }
     'hr.leaves.approve': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'hr.leaves.reject': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.expenses.index': { paramsTuple?: []; params?: {} }
+    'hr.expenses.store': { paramsTuple?: []; params?: {} }
+    'hr.expenses.approve': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.expenses.pay': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.expenses.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.payroll.index': { paramsTuple?: []; params?: {} }
+    'hr.payroll.generate': { paramsTuple?: []; params?: {} }
+    'hr.payroll.store': { paramsTuple?: []; params?: {} }
+    'hr.payroll.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.payroll.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.payroll.pay': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.payroll.post_accounting': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.recruitment.jobs': { paramsTuple?: []; params?: {} }
+    'hr.recruitment.jobs.store': { paramsTuple?: []; params?: {} }
+    'hr.recruitment.applicants': { paramsTuple?: []; params?: {} }
+    'hr.recruitment.applicants.store': { paramsTuple?: []; params?: {} }
+    'hr.recruitment.applicants.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.recruitment.applicants.hire': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'hr.departments.index': { paramsTuple?: []; params?: {} }
     'hr.departments.store': { paramsTuple?: []; params?: {} }
     'hr.departments.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -164,18 +214,12 @@ export type ScannedRoutes = {
     'project.tasks.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.timesheets': { paramsTuple?: []; params?: {} }
     'project.timesheets.store': { paramsTuple?: []; params?: {} }
+    'project.timesheets.invoice': { paramsTuple?: []; params?: {} }
     'project.timesheets.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'helpdesk.sla': { paramsTuple?: []; params?: {} }
-    'helpdesk.settings': { paramsTuple?: []; params?: {} }
-    'helpdesk.index': { paramsTuple?: []; params?: {} }
-    'helpdesk.create': { paramsTuple?: []; params?: {} }
-    'helpdesk.store': { paramsTuple?: []; params?: {} }
-    'helpdesk.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'helpdesk.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   GET: {
     'new_account.create': { paramsTuple?: []; params?: {} }
@@ -210,21 +254,22 @@ export type ScannedRoutes = {
     'crm.index': { paramsTuple?: []; params?: {} }
     'crm.create': { paramsTuple?: []; params?: {} }
     'crm.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'purchase.settings': { paramsTuple?: []; params?: {} }
-    'purchase.index': { paramsTuple?: []; params?: {} }
-    'purchase.create': { paramsTuple?: []; params?: {} }
-    'purchase.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'purchase.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.settings.index': { paramsTuple?: []; params?: {} }
     'stock.index': { paramsTuple?: []; params?: {} }
     'stock.movements': { paramsTuple?: []; params?: {} }
     'stock.movements.create': { paramsTuple?: []; params?: {} }
+    'stock.transfers': { paramsTuple?: []; params?: {} }
     'stock.adjustments': { paramsTuple?: []; params?: {} }
     'stock.lots': { paramsTuple?: []; params?: {} }
     'stock.orderpoints': { paramsTuple?: []; params?: {} }
     'stock.locations.index': { paramsTuple?: []; params?: {} }
     'stock.locations.create': { paramsTuple?: []; params?: {} }
     'stock.locations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchase.settings': { paramsTuple?: []; params?: {} }
+    'purchase.index': { paramsTuple?: []; params?: {} }
+    'purchase.create': { paramsTuple?: []; params?: {} }
+    'purchase.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchase.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.settings': { paramsTuple?: []; params?: {} }
     'invoicing.overview': { paramsTuple?: []; params?: {} }
     'invoicing.invoices': { paramsTuple?: []; params?: {} }
@@ -239,11 +284,25 @@ export type ScannedRoutes = {
     'accounting.reports.income_statement': { paramsTuple?: []; params?: {} }
     'invoicing.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'pos.terminal': { paramsTuple?: []; params?: {} }
+    'pos.sessions': { paramsTuple?: []; params?: {} }
+    'helpdesk.sla': { paramsTuple?: []; params?: {} }
+    'helpdesk.settings': { paramsTuple?: []; params?: {} }
+    'helpdesk.index': { paramsTuple?: []; params?: {} }
+    'helpdesk.create': { paramsTuple?: []; params?: {} }
+    'helpdesk.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'portal.dashboard': { paramsTuple?: []; params?: {} }
+    'portal.orders': { paramsTuple?: []; params?: {} }
+    'portal.orderDetail': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'portal.invoices': { paramsTuple?: []; params?: {} }
+    'portal.tickets': { paramsTuple?: []; params?: {} }
     'mrp.settings': { paramsTuple?: []; params?: {} }
     'mrp.overview': { paramsTuple?: []; params?: {} }
     'mrp.boms.index': { paramsTuple?: []; params?: {} }
     'mrp.boms.create': { paramsTuple?: []; params?: {} }
     'mrp.workcenters.index': { paramsTuple?: []; params?: {} }
+    'mrp.maintenance.index': { paramsTuple?: []; params?: {} }
+    'mrp.quality.index': { paramsTuple?: []; params?: {} }
     'mrp.orders.index': { paramsTuple?: []; params?: {} }
     'mrp.orders.create': { paramsTuple?: []; params?: {} }
     'mrp.orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -254,6 +313,11 @@ export type ScannedRoutes = {
     'hr.employees.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'hr.leaves.index': { paramsTuple?: []; params?: {} }
     'hr.leaves.create': { paramsTuple?: []; params?: {} }
+    'hr.expenses.index': { paramsTuple?: []; params?: {} }
+    'hr.payroll.index': { paramsTuple?: []; params?: {} }
+    'hr.payroll.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.recruitment.jobs': { paramsTuple?: []; params?: {} }
+    'hr.recruitment.applicants': { paramsTuple?: []; params?: {} }
     'hr.departments.index': { paramsTuple?: []; params?: {} }
     'project.settings': { paramsTuple?: []; params?: {} }
     'project.index': { paramsTuple?: []; params?: {} }
@@ -262,11 +326,6 @@ export type ScannedRoutes = {
     'project.timesheets': { paramsTuple?: []; params?: {} }
     'project.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'helpdesk.sla': { paramsTuple?: []; params?: {} }
-    'helpdesk.settings': { paramsTuple?: []; params?: {} }
-    'helpdesk.index': { paramsTuple?: []; params?: {} }
-    'helpdesk.create': { paramsTuple?: []; params?: {} }
-    'helpdesk.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   HEAD: {
     'new_account.create': { paramsTuple?: []; params?: {} }
@@ -301,21 +360,22 @@ export type ScannedRoutes = {
     'crm.index': { paramsTuple?: []; params?: {} }
     'crm.create': { paramsTuple?: []; params?: {} }
     'crm.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'purchase.settings': { paramsTuple?: []; params?: {} }
-    'purchase.index': { paramsTuple?: []; params?: {} }
-    'purchase.create': { paramsTuple?: []; params?: {} }
-    'purchase.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'purchase.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.settings.index': { paramsTuple?: []; params?: {} }
     'stock.index': { paramsTuple?: []; params?: {} }
     'stock.movements': { paramsTuple?: []; params?: {} }
     'stock.movements.create': { paramsTuple?: []; params?: {} }
+    'stock.transfers': { paramsTuple?: []; params?: {} }
     'stock.adjustments': { paramsTuple?: []; params?: {} }
     'stock.lots': { paramsTuple?: []; params?: {} }
     'stock.orderpoints': { paramsTuple?: []; params?: {} }
     'stock.locations.index': { paramsTuple?: []; params?: {} }
     'stock.locations.create': { paramsTuple?: []; params?: {} }
     'stock.locations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchase.settings': { paramsTuple?: []; params?: {} }
+    'purchase.index': { paramsTuple?: []; params?: {} }
+    'purchase.create': { paramsTuple?: []; params?: {} }
+    'purchase.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchase.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.settings': { paramsTuple?: []; params?: {} }
     'invoicing.overview': { paramsTuple?: []; params?: {} }
     'invoicing.invoices': { paramsTuple?: []; params?: {} }
@@ -330,11 +390,25 @@ export type ScannedRoutes = {
     'accounting.reports.income_statement': { paramsTuple?: []; params?: {} }
     'invoicing.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'pos.terminal': { paramsTuple?: []; params?: {} }
+    'pos.sessions': { paramsTuple?: []; params?: {} }
+    'helpdesk.sla': { paramsTuple?: []; params?: {} }
+    'helpdesk.settings': { paramsTuple?: []; params?: {} }
+    'helpdesk.index': { paramsTuple?: []; params?: {} }
+    'helpdesk.create': { paramsTuple?: []; params?: {} }
+    'helpdesk.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'portal.dashboard': { paramsTuple?: []; params?: {} }
+    'portal.orders': { paramsTuple?: []; params?: {} }
+    'portal.orderDetail': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'portal.invoices': { paramsTuple?: []; params?: {} }
+    'portal.tickets': { paramsTuple?: []; params?: {} }
     'mrp.settings': { paramsTuple?: []; params?: {} }
     'mrp.overview': { paramsTuple?: []; params?: {} }
     'mrp.boms.index': { paramsTuple?: []; params?: {} }
     'mrp.boms.create': { paramsTuple?: []; params?: {} }
     'mrp.workcenters.index': { paramsTuple?: []; params?: {} }
+    'mrp.maintenance.index': { paramsTuple?: []; params?: {} }
+    'mrp.quality.index': { paramsTuple?: []; params?: {} }
     'mrp.orders.index': { paramsTuple?: []; params?: {} }
     'mrp.orders.create': { paramsTuple?: []; params?: {} }
     'mrp.orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -345,6 +419,11 @@ export type ScannedRoutes = {
     'hr.employees.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'hr.leaves.index': { paramsTuple?: []; params?: {} }
     'hr.leaves.create': { paramsTuple?: []; params?: {} }
+    'hr.expenses.index': { paramsTuple?: []; params?: {} }
+    'hr.payroll.index': { paramsTuple?: []; params?: {} }
+    'hr.payroll.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.recruitment.jobs': { paramsTuple?: []; params?: {} }
+    'hr.recruitment.applicants': { paramsTuple?: []; params?: {} }
     'hr.departments.index': { paramsTuple?: []; params?: {} }
     'project.settings': { paramsTuple?: []; params?: {} }
     'project.index': { paramsTuple?: []; params?: {} }
@@ -353,11 +432,6 @@ export type ScannedRoutes = {
     'project.timesheets': { paramsTuple?: []; params?: {} }
     'project.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'helpdesk.sla': { paramsTuple?: []; params?: {} }
-    'helpdesk.settings': { paramsTuple?: []; params?: {} }
-    'helpdesk.index': { paramsTuple?: []; params?: {} }
-    'helpdesk.create': { paramsTuple?: []; params?: {} }
-    'helpdesk.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   POST: {
     'new_account.store': { paramsTuple?: []; params?: {} }
@@ -392,12 +466,11 @@ export type ScannedRoutes = {
     'crm.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.convert': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'purchase.settings.update': { paramsTuple?: []; params?: {} }
-    'purchase.store': { paramsTuple?: []; params?: {} }
-    'purchase.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'purchase.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.settings.update': { paramsTuple?: []; params?: {} }
     'stock.movements.store': { paramsTuple?: []; params?: {} }
+    'stock.transfers.store': { paramsTuple?: []; params?: {} }
+    'stock.transfers.validate': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'stock.transfers.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.adjustments.apply': { paramsTuple?: []; params?: {} }
     'stock.lots.store': { paramsTuple?: []; params?: {} }
     'stock.orderpoints.store': { paramsTuple?: []; params?: {} }
@@ -406,6 +479,10 @@ export type ScannedRoutes = {
     'stock.locations.store': { paramsTuple?: []; params?: {} }
     'stock.locations.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.locations.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchase.settings.update': { paramsTuple?: []; params?: {} }
+    'purchase.store': { paramsTuple?: []; params?: {} }
+    'purchase.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchase.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.settings.update': { paramsTuple?: []; params?: {} }
     'invoicing.store': { paramsTuple?: []; params?: {} }
     'accounting.chart.store': { paramsTuple?: []; params?: {} }
@@ -414,11 +491,25 @@ export type ScannedRoutes = {
     'invoicing.from_purchase': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.pay': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'pos.checkout': { paramsTuple?: []; params?: {} }
+    'pos.sessions.open': { paramsTuple?: []; params?: {} }
+    'pos.sessions.close': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'helpdesk.store': { paramsTuple?: []; params?: {} }
+    'helpdesk.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'portal.switchContact': { paramsTuple?: []; params?: {} }
+    'portal.signOrder': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'portal.createTicket': { paramsTuple?: []; params?: {} }
     'mrp.settings.update': { paramsTuple?: []; params?: {} }
     'mrp.boms.store': { paramsTuple?: []; params?: {} }
     'mrp.boms.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'mrp.workcenters.store': { paramsTuple?: []; params?: {} }
     'mrp.workcenters.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'mrp.maintenance.store': { paramsTuple?: []; params?: {} }
+    'mrp.maintenance.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'mrp.maintenance.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'mrp.quality.store': { paramsTuple?: []; params?: {} }
+    'mrp.quality.pass': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'mrp.quality.fail': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'mrp.orders.store': { paramsTuple?: []; params?: {} }
     'mrp.orders.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'mrp.orders.produce': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -430,6 +521,19 @@ export type ScannedRoutes = {
     'hr.leaves.store': { paramsTuple?: []; params?: {} }
     'hr.leaves.approve': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'hr.leaves.reject': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.expenses.store': { paramsTuple?: []; params?: {} }
+    'hr.expenses.approve': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.expenses.pay': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.expenses.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.payroll.generate': { paramsTuple?: []; params?: {} }
+    'hr.payroll.store': { paramsTuple?: []; params?: {} }
+    'hr.payroll.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.payroll.pay': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.payroll.post_accounting': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.recruitment.jobs.store': { paramsTuple?: []; params?: {} }
+    'hr.recruitment.applicants.store': { paramsTuple?: []; params?: {} }
+    'hr.recruitment.applicants.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.recruitment.applicants.hire': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'hr.departments.store': { paramsTuple?: []; params?: {} }
     'hr.departments.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.settings.update': { paramsTuple?: []; params?: {} }
@@ -438,11 +542,10 @@ export type ScannedRoutes = {
     'project.tasks.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.tasks.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.timesheets.store': { paramsTuple?: []; params?: {} }
+    'project.timesheets.invoice': { paramsTuple?: []; params?: {} }
     'project.timesheets.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'helpdesk.store': { paramsTuple?: []; params?: {} }
-    'helpdesk.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
 }
 declare module '@adonisjs/core/types/http' {

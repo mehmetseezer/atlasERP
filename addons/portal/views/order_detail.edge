@@ -1,38 +1,38 @@
 @layout('atlas::components/layout')
 
-@component('atlas::components/page_header', {
-  title: order.status === 'confirmed' ? 'Satış Siparişi: ' + order.ref : 'Teklif İnceleme: ' + order.ref,
-  subtitle: 'Tarih: ' + order.orderDate + ' — Müşteri: ' + customer.name + ' (' + (customer.company || 'Bireysel') + ')',
-  breadcrumbs: [
-    { label: 'Portal', url: '/portal' },
-    { label: 'Siparişler', url: '/portal/orders' },
-    { label: order.ref }
-  ]
-})
-  @slot('actions')
-    <div class="flex items-center gap-2">
-      @!component('atlas::components/button', {
-        text: 'Sipariş Listesi',
-        href: '/portal/orders',
-        icon: 'ti ti-arrow-left',
-        size: 'sm'
-      })
-
-      @if(order.status !== 'confirmed' && order.status !== 'done' && order.status !== 'cancelled')
-        <button
-          type="button"
-          @click="showSignModal = true"
-          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-pink-600 hover:bg-pink-700 text-white shadow-md shadow-pink-500/25 transition-colors cursor-pointer"
-        >
-          <i class="ti ti-signature text-sm"></i>
-          <span>Teklifi İmzala & Onayla</span>
-        </button>
-      @endif
-    </div>
-  @end
-@end
-
 <div class="space-y-6 pb-12" x-data="{ showSignModal: false }">
+  @component('atlas::components/page_header', {
+    title: order.status === 'confirmed' ? 'Satış Siparişi: ' + order.ref : 'Teklif İnceleme: ' + order.ref,
+    subtitle: 'Tarih: ' + order.orderDate + ' — Müşteri: ' + customer.name + ' (' + (customer.company || 'Bireysel') + ')',
+    breadcrumbs: [
+      { label: 'Portal', url: '/portal' },
+      { label: 'Siparişler', url: '/portal/orders' },
+      { label: order.ref }
+    ]
+  })
+    @slot('actions')
+      <div class="flex items-center gap-2">
+        @!component('atlas::components/button', {
+          text: 'Sipariş Listesi',
+          href: '/portal/orders',
+          icon: 'ti ti-arrow-left',
+          size: 'sm'
+        })
+
+        @if(order.status !== 'confirmed' && order.status !== 'done' && order.status !== 'cancelled')
+          <button
+            type="button"
+            @click="showSignModal = true"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-pink-600 hover:bg-pink-700 text-white shadow-md shadow-pink-500/25 transition-colors cursor-pointer"
+          >
+            <i class="ti ti-signature text-sm"></i>
+            <span>Teklifi İmzala & Onayla</span>
+          </button>
+        @endif
+      </div>
+    @end
+  @end
+
   {{-- ── 1. Durum Bildirim Kartı ────────────────────────────────────────────── --}}
   @if(order.status === 'confirmed')
     <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-center justify-between">
