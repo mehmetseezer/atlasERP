@@ -5,9 +5,12 @@ const ProductCategoryController = () => import('./controllers/product_category_c
 const ProductSettingsController = () => import('./controllers/product_settings_controller.ts')
 
 export default function () {
-  // ── Product Settings ────────────────────────────────────────────────────────
+  // ── Product Settings & Pricelists ──────────────────────────────────────────
   router.get('/settings', [ProductSettingsController, 'index']).as('product.settings.index')
   router.post('/settings', [ProductSettingsController, 'update']).as('product.settings.update')
+  router.post('/settings/pricelists', [ProductSettingsController, 'storePricelist']).as('product.settings.pricelists.store')
+  router.post('/settings/pricelists/items', [ProductSettingsController, 'storePricelistItem']).as('product.settings.pricelists.items.store')
+  router.post('/settings/pricelists/:id/delete', [ProductSettingsController, 'deletePricelist']).as('product.settings.pricelists.delete')
 
   // ── Categories Configuration CRUD (MUST be before /:id) ───────────────────
   router.get('/categories', [ProductCategoryController, 'index']).as('product.categories.index')

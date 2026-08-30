@@ -1,0 +1,32 @@
+[
+  {
+    "id": "helpdesk_root",
+    "name": "Destek Masası",
+    "icon": "ti ti-headset",
+    "route": "/helpdesk",
+    "sequence": 45,
+    "children": [
+      {
+        "id": "helpdesk_tickets",
+        "name": "Tüm Talepler",
+        "icon": "ti ti-ticket",
+        "route": "/helpdesk",
+        "sequence": 1
+      },
+      {
+        "id": "helpdesk_new_ticket",
+        "name": "Yeni Talep Oluştur",
+        "icon": "ti ti-plus",
+        "route": "/helpdesk/create",
+        "sequence": 2
+      },
+      {
+        "id": "helpdesk_sla",
+        "name": "SLA & Yanıt Hedefleri",
+        "icon": "ti ti-clock-check",
+        "route": "/helpdesk/sla",
+        "sequence": 3
+      }
+    ]
+  }
+]

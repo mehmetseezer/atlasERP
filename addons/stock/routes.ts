@@ -18,6 +18,10 @@ export default function () {
   router.get('/adjustments', [StockController, 'adjustments']).as('stock.adjustments')
   router.post('/adjustments', [StockController, 'applyAdjustment']).as('stock.adjustments.apply')
 
+  // 🏷️ Lot ve Seri Numaraları & SKT Takibi
+  router.get('/lots', [StockController, 'lots']).as('stock.lots')
+  router.post('/lots', [StockController, 'storeLot']).as('stock.lots.store')
+
   // ── Locations Configuration CRUD ───────────────────────────────────────────
   router.get('/locations', [StockLocationController, 'index']).as('stock.locations.index')
   router.get('/locations/create', [StockLocationController, 'create']).as('stock.locations.create')

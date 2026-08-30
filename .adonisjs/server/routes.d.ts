@@ -30,6 +30,9 @@ export type ScannedRoutes = {
     'contacts.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.settings.index': { paramsTuple?: []; params?: {} }
     'product.settings.update': { paramsTuple?: []; params?: {} }
+    'product.settings.pricelists.store': { paramsTuple?: []; params?: {} }
+    'product.settings.pricelists.items.store': { paramsTuple?: []; params?: {} }
+    'product.settings.pricelists.delete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.categories.index': { paramsTuple?: []; params?: {} }
     'product.categories.create': { paramsTuple?: []; params?: {} }
     'product.categories.store': { paramsTuple?: []; params?: {} }
@@ -79,6 +82,8 @@ export type ScannedRoutes = {
     'stock.movements.store': { paramsTuple?: []; params?: {} }
     'stock.adjustments': { paramsTuple?: []; params?: {} }
     'stock.adjustments.apply': { paramsTuple?: []; params?: {} }
+    'stock.lots': { paramsTuple?: []; params?: {} }
+    'stock.lots.store': { paramsTuple?: []; params?: {} }
     'stock.locations.index': { paramsTuple?: []; params?: {} }
     'stock.locations.create': { paramsTuple?: []; params?: {} }
     'stock.locations.store': { paramsTuple?: []; params?: {} }
@@ -145,6 +150,13 @@ export type ScannedRoutes = {
     'project.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'helpdesk.sla': { paramsTuple?: []; params?: {} }
+    'helpdesk.settings': { paramsTuple?: []; params?: {} }
+    'helpdesk.index': { paramsTuple?: []; params?: {} }
+    'helpdesk.create': { paramsTuple?: []; params?: {} }
+    'helpdesk.store': { paramsTuple?: []; params?: {} }
+    'helpdesk.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'helpdesk.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   GET: {
     'new_account.create': { paramsTuple?: []; params?: {} }
@@ -189,6 +201,7 @@ export type ScannedRoutes = {
     'stock.movements': { paramsTuple?: []; params?: {} }
     'stock.movements.create': { paramsTuple?: []; params?: {} }
     'stock.adjustments': { paramsTuple?: []; params?: {} }
+    'stock.lots': { paramsTuple?: []; params?: {} }
     'stock.locations.index': { paramsTuple?: []; params?: {} }
     'stock.locations.create': { paramsTuple?: []; params?: {} }
     'stock.locations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -221,6 +234,11 @@ export type ScannedRoutes = {
     'project.timesheets': { paramsTuple?: []; params?: {} }
     'project.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'helpdesk.sla': { paramsTuple?: []; params?: {} }
+    'helpdesk.settings': { paramsTuple?: []; params?: {} }
+    'helpdesk.index': { paramsTuple?: []; params?: {} }
+    'helpdesk.create': { paramsTuple?: []; params?: {} }
+    'helpdesk.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   HEAD: {
     'new_account.create': { paramsTuple?: []; params?: {} }
@@ -265,6 +283,7 @@ export type ScannedRoutes = {
     'stock.movements': { paramsTuple?: []; params?: {} }
     'stock.movements.create': { paramsTuple?: []; params?: {} }
     'stock.adjustments': { paramsTuple?: []; params?: {} }
+    'stock.lots': { paramsTuple?: []; params?: {} }
     'stock.locations.index': { paramsTuple?: []; params?: {} }
     'stock.locations.create': { paramsTuple?: []; params?: {} }
     'stock.locations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -297,6 +316,11 @@ export type ScannedRoutes = {
     'project.timesheets': { paramsTuple?: []; params?: {} }
     'project.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'helpdesk.sla': { paramsTuple?: []; params?: {} }
+    'helpdesk.settings': { paramsTuple?: []; params?: {} }
+    'helpdesk.index': { paramsTuple?: []; params?: {} }
+    'helpdesk.create': { paramsTuple?: []; params?: {} }
+    'helpdesk.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   POST: {
     'new_account.store': { paramsTuple?: []; params?: {} }
@@ -310,6 +334,9 @@ export type ScannedRoutes = {
     'contacts.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'contacts.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.settings.update': { paramsTuple?: []; params?: {} }
+    'product.settings.pricelists.store': { paramsTuple?: []; params?: {} }
+    'product.settings.pricelists.items.store': { paramsTuple?: []; params?: {} }
+    'product.settings.pricelists.delete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.categories.store': { paramsTuple?: []; params?: {} }
     'product.categories.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.categories.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -332,6 +359,7 @@ export type ScannedRoutes = {
     'stock.settings.update': { paramsTuple?: []; params?: {} }
     'stock.movements.store': { paramsTuple?: []; params?: {} }
     'stock.adjustments.apply': { paramsTuple?: []; params?: {} }
+    'stock.lots.store': { paramsTuple?: []; params?: {} }
     'stock.locations.store': { paramsTuple?: []; params?: {} }
     'stock.locations.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.locations.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -366,6 +394,8 @@ export type ScannedRoutes = {
     'project.timesheets.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'helpdesk.store': { paramsTuple?: []; params?: {} }
+    'helpdesk.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
 }
 declare module '@adonisjs/core/types/http' {

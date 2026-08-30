@@ -1,0 +1,78 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Hizmet Seviyesi Anlaşmaları (SLA)',
+  subtitle: 'Öncelik derecelerine göre yanıt verme ve çözüm üretme süre taahhütleri',
+  breadcrumbs: [
+    { label: 'Destek Masası', url: '/helpdesk' },
+    { label: 'SLA Kuralları' }
+  ]
+})
+  @slot('actions')
+    @!component('atlas::components/button', {
+      text: 'Biletlere Dön',
+      href: '/helpdesk',
+      variant: 'outline',
+      size: 'sm'
+    })
+  @end
+@end
+
+<div class="max-w-4xl space-y-6 pb-12">
+  @component('atlas::components/card', {
+    title: 'SLA Politikaları ve Süre Eşikleri',
+    subtitle: 'Müşteri taleplerinin önceliklerine göre otomatik atanan hedef tamamlama süreleri'
+  })
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead>
+          <tr class="bg-slate-50 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px] tracking-wider">
+            <th class="py-3 px-4">Öncelik Seviyesi</th>
+            <th class="py-3 px-4 text-center">İlk Yanıt Hedefi</th>
+            <th class="py-3 px-4 text-center">Çözüm Hedefi</th>
+            <th class="py-3 px-4">Kapsam & Açıklama</th>
+            <th class="py-3 px-4 text-right">Durum</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          @each(sla in slas)
+            <tr>
+              <td class="py-3.5 px-4 font-bold text-slate-900">
+                <div class="flex items-center gap-2">
+                  @if(sla.priority === 'urgent')
+                    <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                  @elseif(sla.priority === 'high')
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                  @elseif(sla.priority === 'medium')
+                    <span class="w-2.5 h-2.5 rounded-full bg-pink-500"></span>
+                  @else
+                    <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+                  @end
+                  <span>{{ sla.name }}</span>
+                </div>
+              </td>
+
+              <td class="py-3.5 px-4 text-center font-mono font-bold text-slate-800">
+                {{ sla.targetResponseHours }} Saat
+              </td>
+
+              <td class="py-3.5 px-4 text-center font-mono font-bold text-pink-600">
+                {{ sla.targetResolveHours }} Saat
+              </td>
+
+              <td class="py-3.5 px-4 text-slate-500 text-xs">
+                {{ sla.description || '—' }}
+              </td>
+
+              <td class="py-3.5 px-4 text-right">
+                @!component('atlas::components/badge', { text: 'Aktif Politika', variant: 'emerald', dot: true, size: 'xs' })
+              </td>
+            </tr>
+          @end
+        </tbody>
+      </table>
+    </div>
+  @end
+</div>
+
+@end

@@ -1,0 +1,212 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Lot & Seri Numaraları Yönetimi',
+  subtitle: 'Parti/seri numarası izlenebilirliği, üretim lotları ve son kullanma tarihi (SKT) kontrolü',
+  breadcrumbs: [
+    { label: 'Stok', url: '/stock' },
+    { label: 'Lot & Seri No' }
+  ]
+})
+  @slot('actions')
+    @!component('atlas::components/button', {
+      text: 'Stok Genel Bakış',
+      href: '/stock',
+      variant: 'outline',
+      size: 'sm'
+    })
+  @end
+@end
+
+<div class="space-y-6 pb-12" x-data="{ showAddLot: false }">
+  {{-- ── 1. Üst İşlem & Filtre Barı ────────────────────────────────────────── --}}
+  <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs">
+    <button
+      type="button"
+      @click="showAddLot = !showAddLot"
+      class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer"
+    >
+      <i class="ti ti-plus text-xs"></i> Yeni Lot / Seri No Tanımla
+    </button>
+
+    <form method="GET" action="/stock/lots" class="flex items-center gap-2">
+      <div class="relative w-full sm:w-64">
+        <i class="ti ti-search absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+        <input
+          type="text"
+          name="q"
+          value="{{ searchQuery || '' }}"
+          placeholder="Lot no veya ürün adı..."
+          class="w-full pl-8.5 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-pink-600 transition-colors"
+        />
+      </div>
+      <button
+        type="submit"
+        class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
+      >
+        Ara
+      </button>
+    </form>
+  </div>
+
+  {{-- ── 2. Hızlı Lot Ekleme Formu ─────────────────────────────────────────── --}}
+  <div x-show="showAddLot" x-transition class="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xs">
+    <div class="flex items-center justify-between border-b border-slate-200/70 pb-2.5">
+      <h4 class="text-xs font-bold text-slate-900 flex items-center gap-2">
+        <i class="ti ti-barcode text-pink-600 text-sm"></i> Yeni Lot / Seri Numarası Kaydet
+      </h4>
+      <button type="button" @click="showAddLot = false" class="text-slate-400 hover:text-slate-700">
+        <i class="ti ti-x text-xs"></i>
+      </button>
+    </div>
+
+    <form method="POST" action="/stock/lots" class="space-y-4">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div>
+          @!component('atlas::components/input', {
+            label: 'Lot / Seri Numarası',
+            name: 'name',
+            placeholder: 'Örn: LOT-2026-08-01 veya SN-8849',
+            required: true
+          })
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 text-xs mb-1.5">
+            İlişkili Ürün <span class="text-rose-500">*</span>
+          </label>
+          <select
+            name="product_id"
+            required
+            class="w-full px-3.5 py-2.5 bg-white border border-slate-200/90 hover:border-slate-300 focus:border-pink-600 focus:ring-3 focus:ring-pink-500/15 rounded-xl text-xs text-slate-800 transition-all outline-none cursor-pointer"
+          >
+            <option value="">-- Ürün Seçiniz --</option>
+            @each(p in products)
+              <option value="{{ p.id }}">{{ p.name }} ({{ p.internalRef || 'Kodu Yok' }})</option>
+            @end
+          </select>
+        </div>
+
+        <div>
+          @!component('atlas::components/datepicker', {
+            label: 'Son Kullanma Tarihi (SKT)',
+            name: 'expiration_date',
+            value: ''
+          })
+        </div>
+
+        <div>
+          @!component('atlas::components/input', {
+            label: 'Mevcut Miktar',
+            name: 'on_hand',
+            type: 'number',
+            value: '0',
+            hint: 'Partideki adet sayısı'
+          })
+        </div>
+
+        <div class="sm:col-span-2">
+          @!component('atlas::components/input', {
+            label: 'Not & Parti Açıklaması',
+            name: 'notes',
+            placeholder: 'Tedarikçi parti no, depo raf konumu vb.'
+          })
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200/70">
+        <button
+          type="button"
+          @click="showAddLot = false"
+          class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer"
+        >
+          Vazgeç
+        </button>
+        <button
+          type="submit"
+          class="px-4 py-2 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
+        >
+          <i class="ti ti-check text-xs"></i> Lot / Seri No Kaydet
+        </button>
+      </div>
+    </form>
+  </div>
+
+  {{-- ── 3. Lot / Seri Numaraları Listesi Tablosu ──────────────────────────── --}}
+  @if(lots && lots.length)
+    @component('atlas::components/card', { flush: true })
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead>
+            <tr class="bg-slate-50/80 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px] tracking-wider font-sans">
+              <th class="py-3 px-5 font-mono">Lot / Seri Kodu</th>
+              <th class="py-3 px-4">Ürün Adı</th>
+              <th class="py-3 px-4 text-center">Parti Stok Miktarı</th>
+              <th class="py-3 px-4 text-center">Son Kullanma Tarihi (SKT)</th>
+              <th class="py-3 px-4">Açıklama</th>
+              <th class="py-3 px-5 text-right">Durum</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            @each(l in lots)
+              <tr class="hover:bg-slate-50/80 transition-colors group">
+                <td class="py-3.5 px-5 font-mono font-bold text-slate-900">
+                  <div class="flex items-center gap-2">
+                    <span class="w-6 h-6 rounded bg-pink-50 border border-pink-200 text-pink-600 flex items-center justify-center text-xs">
+                      <i class="ti ti-barcode"></i>
+                    </span>
+                    <span>{{ l.name }}</span>
+                  </div>
+                </td>
+
+                <td class="py-3.5 px-4 font-bold text-slate-800">
+                  {{ l.product ? l.product.name : '—' }}
+                </td>
+
+                <td class="py-3.5 px-4 text-center font-mono font-bold text-slate-800">
+                  {{ l.onHand }} adet
+                </td>
+
+                <td class="py-3.5 px-4 text-center font-mono text-xs">
+                  @if(l.expirationDate)
+                    <span class="px-2 py-0.5 rounded-md bg-slate-100 font-semibold text-slate-700">
+                      {{ l.expirationDate.toFormat('dd.MM.yyyy') }}
+                    </span>
+                  @else
+                    <span class="text-slate-400 font-mono">—</span>
+                  @end
+                </td>
+
+                <td class="py-3.5 px-4 text-slate-500 text-xs">
+                  {{ l.notes || '—' }}
+                </td>
+
+                <td class="py-3.5 px-5 text-right">
+                  @if(l.onHand > 0)
+                    @!component('atlas::components/badge', { text: 'Mevcut', variant: 'emerald', dot: true, size: 'xs' })
+                  @else
+                    @!component('atlas::components/badge', { text: 'Tükendi', variant: 'neutral', size: 'xs' })
+                  @end
+                </td>
+              </tr>
+            @end
+          </tbody>
+        </table>
+      </div>
+    @end
+  @else
+    @component('atlas::components/card')
+      @!component('atlas::components/empty_state', {
+        icon: 'ti ti-barcode',
+        title: 'Lot / Seri Numarası Bulunamadı',
+        description: searchQuery ? `"${searchQuery}" aramasıyla eşleşen Lot bulunamadı.` : 'Henüz tanımlanmış bir parti veya seri numarası bulunmuyor.',
+        actionText: 'Yeni Lot Tanımla',
+        actionHref: 'javascript:void(0)'
+      })
+    @end
+  @end
+</div>
+
+@end

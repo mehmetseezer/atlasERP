@@ -1,0 +1,225 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Müşteri Destek Masası (Helpdesk)',
+  subtitle: 'Destek biletleri, servis talepleri ve SLA çözüm süresi takibi',
+  breadcrumbs: [
+    { label: 'Destek Masası', url: '/helpdesk' },
+    { label: 'Tüm Talepler' }
+  ]
+})
+  @slot('actions')
+    @!component('atlas::components/button', {
+      text: 'SLA Hedefleri',
+      href: '/helpdesk/sla',
+      icon: 'ti ti-clock-check',
+      variant: 'outline',
+      size: 'sm'
+    })
+    @!component('atlas::components/button', {
+      text: 'Yeni Destek Bileti Aç',
+      href: '/helpdesk/create',
+      icon: 'ti ti-plus',
+      variant: 'primary',
+      size: 'sm'
+    })
+  @end
+@end
+
+<div class="space-y-6 pb-12">
+  {{-- ── 1. Üst İstatistik Kartları ────────────────────────────────────────── --}}
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    @!component('atlas::components/stat_card', {
+      title: 'Toplam Destek Talebi',
+      value: metrics.total + ' Talep',
+      icon: 'ti ti-ticket',
+      color: 'slate',
+      subtitle: 'Sistemdeki tüm kayıtlar'
+    })
+
+    @!component('atlas::components/stat_card', {
+      title: 'Açık / İşlemde Talepler',
+      value: metrics.open + ' Bilet',
+      icon: 'ti ti-clock',
+      color: 'pink',
+      subtitle: 'Çözüm bekleyen biletler'
+    })
+
+    @!component('atlas::components/stat_card', {
+      title: 'Acil & Kritik Öncelik',
+      value: metrics.urgent + ' Acil',
+      icon: 'ti ti-alert-triangle',
+      color: metrics.urgent > 0 ? 'rose' : 'emerald',
+      subtitle: '1 saat içinde yanıt gerekenler'
+    })
+
+    @!component('atlas::components/stat_card', {
+      title: 'Çözümlenen & Kapanan',
+      value: metrics.resolved + ' Çözüldü',
+      icon: 'ti ti-circle-check',
+      color: 'emerald',
+      subtitle: 'Başarıyla sonuçlananlar'
+    })
+  </div>
+
+  {{-- ── 2. Arama ve Aşama Filtre Barı ──────────────────────────────────────── --}}
+  <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs">
+    <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+      <a
+        href="/helpdesk"
+        class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 {{ !currentStage ? 'bg-pink-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100' }}"
+      >
+        Tümü
+      </a>
+      @each(stg in stages)
+        <a
+          href="/helpdesk?stage={{ stg.id }}"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 {{ currentStage == stg.id ? 'bg-pink-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100' }}"
+        >
+          {{ stg.name }}
+        </a>
+      @end
+    </div>
+
+    <form method="GET" action="/helpdesk" class="flex items-center gap-2">
+      @if(currentStage)
+        <input type="hidden" name="stage" value="{{ currentStage }}">
+      @end
+      <div class="relative w-full sm:w-64">
+        <i class="ti ti-search absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+        <input
+          type="text"
+          name="q"
+          value="{{ searchQuery || '' }}"
+          placeholder="Bilet no, başlık veya müşteri..."
+          class="w-full pl-8.5 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-pink-600 transition-colors"
+        />
+      </div>
+      <button
+        type="submit"
+        class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
+      >
+        Ara
+      </button>
+    </form>
+  </div>
+
+  {{-- ── 3. Biletler Tablosu ────────────────────────────────────────────────── --}}
+  @if(tickets && tickets.length)
+    @component('atlas::components/card', { flush: true })
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead>
+            <tr class="bg-slate-50/80 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px] tracking-wider font-sans">
+              <th class="py-3 px-5 font-mono">Bilet No</th>
+              <th class="py-3 px-4">Talep Başlığı & Detay</th>
+              <th class="py-3 px-4">Müşteri / Cari</th>
+              <th class="py-3 px-4 text-center">Öncelik</th>
+              <th class="py-3 px-4 text-center">Aşama</th>
+              <th class="py-3 px-4 text-center">SLA Durumu</th>
+              <th class="py-3 px-5 text-right">İşlem</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            @each(t in tickets)
+              <tr class="hover:bg-slate-50/80 transition-colors group">
+                {{-- Kod --}}
+                <td class="py-3.5 px-5 font-mono font-bold text-slate-800">
+                  <a href="/helpdesk/{{ t.id }}" class="hover:text-pink-600 transition-colors">
+                    {{ t.code }}
+                  </a>
+                </td>
+
+                {{-- Başlık --}}
+                <td class="py-3.5 px-4 max-w-xs">
+                  <a href="/helpdesk/{{ t.id }}" class="font-bold text-slate-900 group-hover:text-pink-600 transition-colors block truncate">
+                    {{ t.title }}
+                  </a>
+                  <span class="text-[11px] text-slate-400 block mt-0.5">
+                    Atanan: <span class="font-semibold text-slate-600">{{ t.assignedTo || 'Atanmamış' }}</span>
+                  </span>
+                </td>
+
+                {{-- Müşteri --}}
+                <td class="py-3.5 px-4 font-semibold text-slate-800">
+                  <div class="flex items-center gap-2">
+                    <i class="ti ti-building text-slate-400 text-xs"></i>
+                    <span>{{ t.customer ? t.customer.name : (t.customerName || 'Anonim') }}</span>
+                  </div>
+                </td>
+
+                {{-- Öncelik --}}
+                <td class="py-3.5 px-4 text-center">
+                  @if(t.priority === 'urgent')
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                      <i class="ti ti-flame"></i> Acil / Kritik
+                    </span>
+                  @elseif(t.priority === 'high')
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                      <i class="ti ti-alert-circle"></i> Yüksek
+                    </span>
+                  @elseif(t.priority === 'medium')
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-pink-50 text-pink-700 border border-pink-200">
+                      Standart
+                    </span>
+                  @else
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                      Düşük
+                    </span>
+                  @end
+                </td>
+
+                {{-- Aşama --}}
+                <td class="py-3.5 px-4 text-center">
+                  @if(t.stage?.isCloseStage)
+                    @!component('atlas::components/badge', { text: t.stage.name, variant: 'emerald', dot: true, size: 'xs' })
+                  @else
+                    @!component('atlas::components/badge', { text: t.stage ? t.stage.name : 'Açık', variant: 'pink', size: 'xs' })
+                  @end
+                </td>
+
+                {{-- SLA Durumu --}}
+                <td class="py-3.5 px-4 text-center font-mono text-[11px]">
+                  @if(t.stage?.isCloseStage)
+                    <span class="text-emerald-600 font-semibold flex items-center justify-center gap-1">
+                      <i class="ti ti-check text-xs"></i> Çözümlendi
+                    </span>
+                  @elseif(t.resolveDeadline)
+                    <span class="text-slate-600 font-semibold">
+                      Hedef: {{ t.resolveDeadline.toFormat('dd.MM HH:mm') }}
+                    </span>
+                  @else
+                    <span class="text-slate-400">—</span>
+                  @end
+                </td>
+
+                {{-- İşlem --}}
+                <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                  @!component('atlas::components/button', {
+                    text: 'İncele',
+                    href: '/helpdesk/' + t.id,
+                    variant: 'secondary',
+                    size: 'xs',
+                    icon: 'ti ti-arrow-right'
+                  })
+                </td>
+              </tr>
+            @end
+          </tbody>
+        </table>
+      </div>
+    @end
+  @else
+    @component('atlas::components/card')
+      @!component('atlas::components/empty_state', {
+        icon: 'ti ti-headset',
+        title: 'Destek Talebi Bulunamadı',
+        description: searchQuery ? `"${searchQuery}" kriterine uyan destek talebi bulunamadı.` : 'Henüz sisteme kaydedilmiş aktif bir müşteri destek talebi bulunmuyor.',
+        actionText: 'Yeni Destek Bileti Aç',
+        actionHref: '/helpdesk/create'
+      })
+    @end
+  @end
+</div>
+
+@end

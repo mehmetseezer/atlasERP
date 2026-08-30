@@ -26,6 +26,13 @@
         "icon": "ti ti-checklist",
         "route": "/stock/adjustments",
         "sequence": 30
+      },
+      {
+        "id": "stock_lots",
+        "name": "Lot & Seri Numaraları",
+        "icon": "ti ti-barcode",
+        "route": "/stock/lots",
+        "sequence": 40
       }
     ]
   }

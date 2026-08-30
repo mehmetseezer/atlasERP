@@ -24,6 +24,14 @@ import HrLeave from '../../addons/hr/models/hr_leave.ts'
 import Project from '../../addons/project/models/project.ts'
 import ProjectTask from '../../addons/project/models/project_task.ts'
 import ProjectTimesheet from '../../addons/project/models/project_timesheet.ts'
+import ProductPricelist from '../../addons/product/models/product_pricelist.ts'
+import PricelistItem from '../../addons/product/models/pricelist_item.ts'
+import StockLot from '../../addons/stock/models/stock_lot.ts'
+import PaymentTerm from '../../addons/invoicing/models/payment_term.ts'
+import PaymentTermLine from '../../addons/invoicing/models/payment_term_line.ts'
+import HelpdeskStage from '../../addons/helpdesk/models/helpdesk_stage.ts'
+import HelpdeskSla from '../../addons/helpdesk/models/helpdesk_sla.ts'
+import HelpdeskTicket from '../../addons/helpdesk/models/helpdesk_ticket.ts'
 
 export default class extends BaseSeeder {
   async run() {
@@ -696,5 +704,186 @@ export default class extends BaseSeeder {
         ])
       }
     }
+
+    // 13. Product Pricelists & Tiered Rules
+    let plWholesale = await ProductPricelist.findBy('code', 'PL-WHOLESALE')
+    if (!plWholesale) {
+      plWholesale = await ProductPricelist.create({
+        name: 'Toptan Satış Fiyat Listesi (%15 İskonto)',
+        code: 'PL-WHOLESALE',
+        currency: 'TRY',
+        discountPolicy: 'with_discount',
+        isActive: true,
+        notes: '10+ adet alımlarda otomatik %15 iskonto uygular.',
+      })
+
+      await PricelistItem.create({
+        pricelistId: plWholesale.id,
+        productId: null, // Tüm ürünler
+        minQuantity: 10,
+        computePrice: 'percentage',
+        percentDiscount: 15,
+      })
+    }
+
+    let plVip = await ProductPricelist.findBy('code', 'PL-VIP')
+    if (!plVip) {
+      plVip = await ProductPricelist.create({
+        name: 'VIP Distribütör Fiyat Listesi (%25 İskonto)',
+        code: 'PL-VIP',
+        currency: 'TRY',
+        discountPolicy: 'with_discount',
+        isActive: true,
+        notes: 'Stratejik kurumsal bayiler ve 50+ adet siparişler için.',
+      })
+
+      await PricelistItem.create({
+        pricelistId: plVip.id,
+        productId: null,
+        minQuantity: 50,
+        computePrice: 'percentage',
+        percentDiscount: 25,
+      })
+    }
+
+    // 14. Stock Lots & Expiration Dates
+    let lot1 = await StockLot.findBy('name', 'LOT-2026-08-A')
+    if (!lot1 && p1) {
+      await StockLot.create({
+        name: 'LOT-2026-08-A',
+        productId: p1.id,
+        expirationDate: DateTime.fromISO('2028-12-31'),
+        onHand: 20,
+        notes: 'Fabrika 1. Parti PLC Üretimi',
+      })
+    }
+
+    let lot2 = await StockLot.findBy('name', 'LOT-2026-08-B')
+    if (!lot2 && p2) {
+      await StockLot.create({
+        name: 'LOT-2026-08-B',
+        productId: p2.id,
+        expirationDate: DateTime.fromISO('2027-06-30'),
+        onHand: 45,
+        notes: 'Almanya İthal Lazer Sensör Partisi',
+      })
+    }
+
+    // 15. Payment Terms (Vade & Ödeme Koşulları)
+    let termImmediate = await PaymentTerm.findBy('name', 'Peşin (Nakit / Havale)')
+    if (!termImmediate) {
+      termImmediate = await PaymentTerm.create({
+        name: 'Peşin (Nakit / Havale)',
+        code: 'IMMEDIATE',
+        description: 'Sipariş veya fatura anında tam tahsilat.',
+        isActive: true,
+      })
+      await PaymentTermLine.create({
+        paymentTermId: termImmediate.id,
+        valueType: 'percent',
+        value: 100,
+        days: 0,
+      })
+    }
+
+    let term30 = await PaymentTerm.findBy('name', '30 Gün Net')
+    if (!term30) {
+      term30 = await PaymentTerm.create({
+        name: '30 Gün Net',
+        code: 'NET30',
+        description: 'Fatura tarihinden 30 gün sonra tek seferde ödeme.',
+        isActive: true,
+      })
+      await PaymentTermLine.create({
+        paymentTermId: term30.id,
+        valueType: 'percent',
+        value: 100,
+        days: 30,
+      })
+    }
+
+    let term3Inst = await PaymentTerm.findBy('name', '3 Eşit Taksit (30-60-90 Gün)')
+    if (!term3Inst) {
+      term3Inst = await PaymentTerm.create({
+        name: '3 Eşit Taksit (30-60-90 Gün)',
+        code: '3x30',
+        description: '30, 60 ve 90 günlük vadelerle 3 eşit taksitte ödeme.',
+        isActive: true,
+      })
+      await PaymentTermLine.createMany([
+        { paymentTermId: term3Inst.id, valueType: 'percent', value: 33.33, days: 30 },
+        { paymentTermId: term3Inst.id, valueType: 'percent', value: 33.33, days: 60 },
+        { paymentTermId: term3Inst.id, valueType: 'percent', value: 33.34, days: 90 },
+      ])
+    }
+
+    // 16. Helpdesk Stages, SLAs & Demo Tickets
+    let stageNew = await HelpdeskStage.findBy('name', 'Yeni Talep')
+    if (!stageNew) {
+      stageNew = await HelpdeskStage.create({ name: 'Yeni Talep', sequence: 10, isCloseStage: false, color: 'blue' })
+      const stageProg = await HelpdeskStage.create({ name: 'İnceleniyor', sequence: 20, isCloseStage: false, color: 'amber' })
+      await HelpdeskStage.create({ name: 'Müşteri Yanıtı Bekleniyor', sequence: 30, isCloseStage: false, color: 'purple' })
+      const stageDone = await HelpdeskStage.create({ name: 'Çözümlendi', sequence: 40, isCloseStage: true, color: 'emerald' })
+
+      let slaUrgent = await HelpdeskSla.create({
+        name: 'Kritik / Acil SLA',
+        priority: 'urgent',
+        targetResponseHours: 1.0,
+        targetResolveHours: 4.0,
+        description: 'Üretim duruşu veya kritik sistem arızaları',
+      })
+
+      let slaStd = await HelpdeskSla.create({
+        name: 'Standart / Orta SLA',
+        priority: 'medium',
+        targetResponseHours: 4.0,
+        targetResolveHours: 24.0,
+        description: 'Rutin teknik destek ve kullanım soruları',
+      })
+
+      await HelpdeskSla.create({
+        name: 'Yüksek Öncelikli SLA',
+        priority: 'high',
+        targetResponseHours: 2.0,
+        targetResolveHours: 12.0,
+        description: 'Önemli iş aksaklıkları',
+      })
+
+      const cust1 = await Contact.findBy('name', 'Mehmet Yılmaz')
+      const cust2 = await Contact.findBy('name', 'Can Özkan')
+
+      await HelpdeskTicket.createMany([
+        {
+          code: 'TCK-2026-0001',
+          title: 'PLC Modbus TCP Bağlantı Kopması Yaşanıyor',
+          description: 'Gebze fabrikasındaki 2 numaralı hatta PLC ünitesi 30 dakikada bir timeout hatası veriyor.',
+          customerId: cust1?.id || null,
+          customerName: cust1?.name || 'Mehmet Yılmaz',
+          customerEmail: cust1?.email || 'mehmet@atlas.dev',
+          assignedTo: 'Ahmet Yılmaz',
+          stageId: stageProg.id,
+          slaId: slaUrgent.id,
+          priority: 'urgent',
+          responseDeadline: now.plus({ hours: 1 }),
+          resolveDeadline: now.plus({ hours: 4 }),
+        },
+        {
+          code: 'TCK-2026-0002',
+          title: 'SCADA Sunucu İstemci Lisans Aktivasyonu',
+          description: 'Yeni devreye alınan operatör paneli için SCADA istemci lisans anahtarı talep ediliyor.',
+          customerId: cust2?.id || null,
+          customerName: cust2?.name || 'Can Özkan',
+          customerEmail: cust2?.email || 'can.ozkan@ozkanoto.com',
+          assignedTo: 'Burak Demir',
+          stageId: stageDone.id,
+          slaId: slaStd.id,
+          priority: 'medium',
+          resolvedAt: now,
+          closedAt: now,
+          resolutionNotes: 'İstemci lisans anahtarı üretildi ve müşteriye e-posta ile iletildi.',
+        },
+      ])
+    }
   }
 }
+

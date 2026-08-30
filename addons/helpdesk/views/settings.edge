@@ -1,0 +1,62 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Helpdesk & Destek Ayarları',
+  subtitle: 'Aşama yapılandırmaları, otomatik SLA eşikleri ve servis parametreleri',
+  breadcrumbs: [
+    { label: 'Ayarlar', url: '/settings' },
+    { label: 'Destek Masası', url: '/helpdesk' },
+    { label: 'Konfigürasyon' }
+  ]
+})
+  @slot('actions')
+    @!component('atlas::components/button', {
+      text: 'Ayarlar Merkezine Dön',
+      href: '/settings',
+      variant: 'outline',
+      size: 'sm'
+    })
+  @end
+@end
+
+<div class="max-w-4xl space-y-6 pb-12">
+  @component('atlas::components/card', {
+    title: 'Destek Süreç Aşamaları (Stages)',
+    subtitle: 'Taleplerin takip edildiği iş akışı ve kapanış tanımları'
+  })
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead>
+          <tr class="bg-slate-50 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px]">
+            <th class="py-3 px-4">Sıra</th>
+            <th class="py-3 px-4">Aşama Adı</th>
+            <th class="py-3 px-4 text-center">Kapanış Aşaması mı?</th>
+            <th class="py-3 px-4 text-right">Durum</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          @each(stg in stages)
+            <tr>
+              <td class="py-3 px-4 font-mono font-bold text-slate-400">#{{ stg.sequence }}</td>
+              <td class="py-3 px-4 font-bold text-slate-800">{{ stg.name }}</td>
+              <td class="py-3 px-4 text-center">
+                @if(stg.isCloseStage)
+                  <span class="inline-flex items-center gap-1 text-emerald-600 font-bold">
+                    <i class="ti ti-check"></i> Evet (Çözümlendi)
+                  </span>
+                @else
+                  <span class="text-slate-400 font-medium">Hayır (Açık Süreç)</span>
+                @end
+              </td>
+              <td class="py-3 px-4 text-right">
+                @!component('atlas::components/badge', { text: 'Aktif', variant: 'emerald', dot: true, size: 'xs' })
+              </td>
+            </tr>
+          @end
+        </tbody>
+      </table>
+    </div>
+  @end
+</div>
+
+@end

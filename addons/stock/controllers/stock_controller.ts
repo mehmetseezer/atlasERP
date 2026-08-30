@@ -1,6 +1,8 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import { DateTime } from 'luxon'
 import StockMove from '../models/stock_move.ts'
 import StockLocation from '../models/stock_location.ts'
+import StockLot from '../models/stock_lot.ts'
 import ProductTemplate from '../../product/models/product_template.ts'
 import stockService from '../services/stock_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
@@ -278,5 +280,75 @@ export default class StockController {
 
     session.flash('success', `"${product.name}" stok miktarı ${currentStock} ➔ ${countedQty} olarak eşitlendi (${ref}).`)
     return response.redirect('/stock/adjustments')
+  }
+
+  /**
+   * 🏷️ Lot ve Seri Numaraları Takip Listesi
+   */
+  async lots({ view, request }: HttpContext) {
+    const searchQuery = (request.input('q') || '').trim()
+
+    let query = StockLot.query().preload('product').orderBy('id', 'desc')
+
+    if (searchQuery) {
+      query = query.where((q) => {
+        q.whereILike('name', `%${searchQuery}%`).orWhereHas('product', (pq) => {
+          pq.whereILike('name', `%${searchQuery}%`)
+        })
+      })
+    }
+
+    const [lots, products] = await Promise.all([
+      query,
+      ProductTemplate.query().where('status', 'active').where('type', 'storable').orderBy('name', 'asc'),
+    ])
+
+    return view.render('stock::lots', {
+      lots,
+      products,
+      searchQuery,
+    })
+  }
+
+  /**
+   * 💾 Yeni Lot / Seri Numarası Kaydet
+   */
+  async storeLot({ request, response, session }: HttpContext) {
+    const name = (request.input('name') || '').trim()
+    const productId = Number(request.input('product_id'))
+    const expirationDate = request.input('expiration_date') || null
+    const onHand = Number(request.input('on_hand')) || 0
+    const notes = request.input('notes')
+
+    if (!name || !productId) {
+      session.flash('error', 'Lot/Seri numarası ve ürün seçimi zorunludur.')
+      return response.redirect().back()
+    }
+
+    const product = await ProductTemplate.find(productId)
+    if (!product) {
+      session.flash('error', 'Ürün bulunamadı.')
+      return response.redirect().back()
+    }
+
+    const lot = await StockLot.create({
+      name,
+      productId,
+      expirationDate: expirationDate ? DateTime.fromISO(expirationDate) : null,
+      onHand,
+      notes,
+    })
+
+    await audit.log({
+      module: 'stock',
+      action: 'Lot / Seri No Oluşturuldu',
+      summary: `"${product.name}" için [${lot.name}] Lot/Seri kaydı açıldı.`,
+      details: `Stok Miktarı: ${onHand}, SKT: ${expirationDate || 'Belirtilmedi'}`,
+      entityType: 'stock_lot',
+      entityId: lot.id,
+    })
+
+    session.flash('success', `[${lot.name}] Lot/Seri numarası başarıyla kaydedildi.`)
+    return response.redirect('/stock/lots')
   }
 }
