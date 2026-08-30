@@ -1,0 +1,25 @@
+[
+  {
+    "id": "pos_root",
+    "name": "Kasa & POS",
+    "icon": "ti ti-device-desktop-analytics",
+    "route": "/pos",
+    "sequence": 25,
+    "children": [
+      {
+        "id": "pos_terminal",
+        "name": "Kasa Satış Terminali",
+        "icon": "ti ti-calculator",
+        "route": "/pos",
+        "sequence": 10
+      },
+      {
+        "id": "pos_sessions",
+        "name": "Kasa Oturumları & Z-Raporu",
+        "icon": "ti ti-history",
+        "route": "/pos/sessions",
+        "sequence": 20
+      }
+    ]
+  }
+]

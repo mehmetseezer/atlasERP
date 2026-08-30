@@ -28,6 +28,9 @@ import HrApplicant from '../../addons/hr/models/hr_applicant.ts'
 import HrPayslip from '../../addons/hr/models/hr_payslip.ts'
 import payrollService from '../../addons/hr/services/payroll_service.ts'
 import StockTransfer from '../../addons/stock/models/stock_transfer.ts'
+import PosSession from '../../addons/pos/models/pos_session.ts'
+import PosOrder from '../../addons/pos/models/pos_order.ts'
+import PosOrderLine from '../../addons/pos/models/pos_order_line.ts'
 import Project from '../../addons/project/models/project.ts'
 import ProjectTask from '../../addons/project/models/project_task.ts'
 import ProjectTimesheet from '../../addons/project/models/project_timesheet.ts'
@@ -1283,6 +1286,57 @@ export default class extends BaseSeeder {
 
         index++
       }
+    }
+
+    // 27. Kasa & POS Satış Oturumları ve Örnek Kasa Satışı
+    const posCount = await PosSession.query().count('* as total')
+    if (Number(posCount[0].$extras.total) === 0 && p1 && p2) {
+      const posSession = await PosSession.create({
+        name: 'POS/2026/0001',
+        cashierName: 'Admin Kasa Personeli',
+        openingCash: 1500,
+        closingCash: 0,
+        totalSales: 33400,
+        status: 'opened',
+        openedAt: now,
+        notes: 'Günlük perakende mağaza kasası.',
+      })
+
+      const posOrder = await PosOrder.create({
+        ref: 'POS-ORD-2026-0001',
+        sessionId: posSession.id,
+        contactId: mehmet?.id || null,
+        totalAmount: 33400,
+        paymentMethod: 'credit_card',
+        amountTendered: 33400,
+        amountChange: 0,
+        status: 'paid',
+        orderDate: today,
+        notes: 'Kasa tezgah satışı.',
+      })
+
+      await PosOrderLine.createMany([
+        {
+          orderId: posOrder.id,
+          productId: p1.id,
+          productName: p1.name,
+          qty: 1,
+          unitPrice: 24500,
+          taxRate: 20,
+          taxAmount: 4900,
+          subtotal: 24500,
+        },
+        {
+          orderId: posOrder.id,
+          productId: p2.id,
+          productName: p2.name,
+          qty: 1,
+          unitPrice: 8900,
+          taxRate: 20,
+          taxAmount: 1780,
+          subtotal: 8900,
+        },
+      ])
     }
   }
 }

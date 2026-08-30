@@ -766,6 +766,93 @@ export class PaymentTermSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class PosOrderLineSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'orderId', 'productId', 'productName', 'qty', 'subtotal', 'taxAmount', 'taxRate', 'unitPrice', 'updatedAt'] as const
+  $columns = PosOrderLineSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare orderId: number
+  @column()
+  declare productId: number | null
+  @column()
+  declare productName: string
+  @column()
+  declare qty: number
+  @column()
+  declare subtotal: number
+  @column()
+  declare taxAmount: number
+  @column()
+  declare taxRate: number
+  @column()
+  declare unitPrice: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class PosOrderSchema extends BaseModel {
+  static $columns = ['amountChange', 'amountTendered', 'contactId', 'createdAt', 'id', 'notes', 'orderDate', 'paymentMethod', 'ref', 'sessionId', 'status', 'totalAmount', 'updatedAt'] as const
+  $columns = PosOrderSchema.$columns
+  @column()
+  declare amountChange: number
+  @column()
+  declare amountTendered: number
+  @column()
+  declare contactId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare notes: string | null
+  @column.date()
+  declare orderDate: DateTime
+  @column()
+  declare paymentMethod: string
+  @column()
+  declare ref: string
+  @column()
+  declare sessionId: number
+  @column()
+  declare status: string
+  @column()
+  declare totalAmount: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class PosSessionSchema extends BaseModel {
+  static $columns = ['cashierName', 'closedAt', 'closingCash', 'createdAt', 'id', 'name', 'notes', 'openedAt', 'openingCash', 'status', 'totalSales', 'updatedAt'] as const
+  $columns = PosSessionSchema.$columns
+  @column()
+  declare cashierName: string
+  @column.dateTime()
+  declare closedAt: DateTime | null
+  @column()
+  declare closingCash: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare name: string
+  @column()
+  declare notes: string | null
+  @column.dateTime()
+  declare openedAt: DateTime
+  @column()
+  declare openingCash: number
+  @column()
+  declare status: string
+  @column()
+  declare totalSales: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class PricelistItemSchema extends BaseModel {
   static $columns = ['categoryId', 'computePrice', 'createdAt', 'fixedPrice', 'id', 'minQuantity', 'percentDiscount', 'pricelistId', 'productId', 'updatedAt'] as const
   $columns = PricelistItemSchema.$columns
