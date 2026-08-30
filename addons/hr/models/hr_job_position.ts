@@ -4,6 +4,7 @@ import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import HrDepartment from './hr_department.ts'
 import HrApplicant from './hr_applicant.ts'
 
+
 export default class HrJobPosition extends BaseModel {
   @column({ isPrimary: true })
   declare id: number

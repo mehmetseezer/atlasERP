@@ -25,6 +25,8 @@ import HrExpense from '../../addons/hr/models/hr_expense.ts'
 import HrLeaveAllocation from '../../addons/hr/models/hr_leave_allocation.ts'
 import HrJobPosition from '../../addons/hr/models/hr_job_position.ts'
 import HrApplicant from '../../addons/hr/models/hr_applicant.ts'
+import HrPayslip from '../../addons/hr/models/hr_payslip.ts'
+import payrollService from '../../addons/hr/services/payroll_service.ts'
 import StockTransfer from '../../addons/stock/models/stock_transfer.ts'
 import Project from '../../addons/project/models/project.ts'
 import ProjectTask from '../../addons/project/models/project_task.ts'
@@ -1241,6 +1243,46 @@ export default class extends BaseSeeder {
           notes: 'Tedarikçi kabul alanından ana raflara aktarıldı.',
         },
       ])
+    }
+
+    // 26. Personel Maaş Bordroları (HR Payroll)
+    const payslipCount = await HrPayslip.query().count('* as total')
+    if (Number(payslipCount[0].$extras.total) === 0) {
+      const allEmps = await HrEmployee.query().where('status', 'active')
+      const period = today.substring(0, 7) // '2026-08'
+      let index = 1
+
+      for (const emp of allEmps) {
+        let gross = 45000
+        if (emp.jobTitle?.includes('Mühendis') || emp.jobTitle?.includes('Mimar')) {
+          gross = 62000
+        } else if (emp.jobTitle?.includes('Yönetici') || emp.jobTitle?.includes('Müdür')) {
+          gross = 70000
+        }
+
+        const calc = payrollService.calculate(gross)
+        const code = `PAY-${period.replace('-', '')}-${String(index).padStart(4, '0')}`
+
+        await HrPayslip.create({
+          code,
+          employeeId: emp.id,
+          period,
+          grossSalary: calc.grossSalary,
+          sgkWorker: calc.sgkWorker,
+          unemploymentWorker: calc.unemploymentWorker,
+          incomeTax: calc.incomeTax,
+          stampTax: calc.stampTax,
+          netSalary: calc.netSalary,
+          sgkEmployer: calc.sgkEmployer,
+          unemploymentEmployer: calc.unemploymentEmployer,
+          totalCost: calc.totalCost,
+          status: index === 1 ? 'paid' : (index === 2 ? 'confirmed' : 'draft'),
+          paymentDate: index === 1 ? today : null,
+          notes: `${period} dönemi resmi maaş tahakkuku.`,
+        })
+
+        index++
+      }
     }
   }
 }

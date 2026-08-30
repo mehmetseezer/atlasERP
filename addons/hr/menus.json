@@ -14,6 +14,13 @@
         "sequence": 10
       },
       {
+        "id": "hr_payroll",
+        "name": "Maaş & Bordro",
+        "icon": "ti ti-file-dollar",
+        "route": "/hr/payroll",
+        "sequence": 12
+      },
+      {
         "id": "hr_recruitment",
         "name": "İşe Alım & Adaylar",
         "icon": "ti ti-briefcase",

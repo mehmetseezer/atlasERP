@@ -500,6 +500,47 @@ export class HrLeafSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class HrPayslipSchema extends BaseModel {
+  static $columns = ['code', 'createdAt', 'employeeId', 'grossSalary', 'id', 'incomeTax', 'netSalary', 'notes', 'paymentDate', 'period', 'sgkEmployer', 'sgkWorker', 'stampTax', 'status', 'totalCost', 'unemploymentEmployer', 'unemploymentWorker', 'updatedAt'] as const
+  $columns = HrPayslipSchema.$columns
+  @column()
+  declare code: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare employeeId: number
+  @column()
+  declare grossSalary: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare incomeTax: number
+  @column()
+  declare netSalary: number
+  @column()
+  declare notes: string | null
+  @column.date()
+  declare paymentDate: DateTime | null
+  @column()
+  declare period: string
+  @column()
+  declare sgkEmployer: number
+  @column()
+  declare sgkWorker: number
+  @column()
+  declare stampTax: number
+  @column()
+  declare status: string
+  @column()
+  declare totalCost: number
+  @column()
+  declare unemploymentEmployer: number
+  @column()
+  declare unemploymentWorker: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class InvoiceLineSchema extends BaseModel {
   static $columns = ['createdAt', 'id', 'invoiceId', 'productId', 'productName', 'qty', 'subtotal', 'taxAmount', 'taxRate', 'unitPrice', 'updatedAt'] as const
   $columns = InvoiceLineSchema.$columns

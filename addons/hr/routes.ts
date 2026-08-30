@@ -5,6 +5,7 @@ const HrLeaveController = () => import('./controllers/hr_leave_controller.ts')
 const HrDepartmentController = () => import('./controllers/hr_department_controller.ts')
 const HrExpenseController = () => import('./controllers/hr_expense_controller.ts')
 const HrRecruitmentController = () => import('./controllers/hr_recruitment_controller.ts')
+const HrPayrollController = () => import('./controllers/hr_payroll_controller.ts')
 const HrSettingsController = () => import('./controllers/hr_settings_controller.ts')
 
 export default function hrRoutes() {
@@ -33,6 +34,15 @@ export default function hrRoutes() {
   router.post('/expenses/:id/approve', [HrExpenseController, 'approve']).as('hr.expenses.approve')
   router.post('/expenses/:id/pay', [HrExpenseController, 'pay']).as('hr.expenses.pay')
   router.post('/expenses/:id/delete', [HrExpenseController, 'destroy']).as('hr.expenses.destroy')
+
+  // 💰 Maaş & Bordro Yönetimi (Payroll)
+  router.get('/payroll', [HrPayrollController, 'index']).as('hr.payroll.index')
+  router.post('/payroll/generate', [HrPayrollController, 'generateBatch']).as('hr.payroll.generate')
+  router.post('/payroll/store', [HrPayrollController, 'storeSingle']).as('hr.payroll.store')
+  router.get('/payroll/:id', [HrPayrollController, 'show']).as('hr.payroll.show')
+  router.post('/payroll/:id/confirm', [HrPayrollController, 'confirm']).as('hr.payroll.confirm')
+  router.post('/payroll/:id/pay', [HrPayrollController, 'pay']).as('hr.payroll.pay')
+  router.post('/payroll/:id/post-accounting', [HrPayrollController, 'postToAccounting']).as('hr.payroll.post_accounting')
 
   // 🎯 İşe Alım & Aday Takip Sistemi (Recruitment)
   router.get('/recruitment', [HrRecruitmentController, 'jobs']).as('hr.recruitment.jobs')

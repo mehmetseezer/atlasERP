@@ -1,0 +1,186 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Bordro Hesap Pusulası',
+  subtitle: payslip.code + ' — ' + (payslip.employee ? payslip.employee.name : '') + ' (' + payslip.period + ')',
+  breadcrumbs: [
+    { label: 'İnsan Kaynakları', url: '/hr' },
+    { label: 'Maaş & Bordro', url: '/hr/payroll' },
+    { label: payslip.code }
+  ]
+})
+  @slot('actions')
+    <div class="flex items-center gap-2">
+      @!component('atlas::components/button', {
+        text: 'Bordro Listesi',
+        href: '/hr/payroll',
+        icon: 'ti ti-arrow-left',
+        variant: 'outline',
+        size: 'sm'
+      })
+      <button
+        type="button"
+        onclick="window.print()"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white shadow-2xs transition-colors cursor-pointer"
+      >
+        <i class="ti ti-printer text-xs"></i>
+        <span>Pusulayı Yazdır / PDF</span>
+      </button>
+    </div>
+  @end
+@end
+
+<div class="max-w-4xl mx-auto space-y-6 pb-16">
+  {{-- ── 1. Resmi Bordro Pusulası Kartı (Printable Sheet) ───────────────────── --}}
+  <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-8 space-y-6 text-slate-800 print:shadow-none print:border-none print:p-0">
+    {{-- Başlık & Şirket Bilgileri --}}
+    <div class="flex items-center justify-between border-b border-slate-200 pb-5">
+      <div>
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-pink-600 text-white flex items-center justify-center font-bold text-sm">
+            A
+          </div>
+          <span class="font-bold text-base tracking-tight text-slate-900">ATLAS ERP TEKNOLOJİ A.Ş.</span>
+        </div>
+        <p class="text-xs text-slate-500 mt-1">Büyükdere Cad. No:192 Levent, İstanbul • info@atlas.dev</p>
+      </div>
+
+      <div class="text-right">
+        <h3 class="font-bold text-sm text-slate-900 uppercase tracking-wider">MAAŞ BORDRO HESAP PUSULASI</h3>
+        <div class="font-mono text-xs font-bold text-pink-600 mt-0.5">{{ payslip.code }}</div>
+        <div class="text-xs text-slate-500 font-semibold mt-0.5">Dönem: {{ payslip.period }}</div>
+      </div>
+    </div>
+
+    {{-- Personel Bilgi Kartı --}}
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 bg-slate-50 rounded-2xl border border-slate-200/70 text-xs">
+      <div>
+        <span class="text-slate-400 font-bold block text-[10px] uppercase">Personel Adı Soyadı</span>
+        <span class="font-bold text-slate-900 text-sm mt-0.5 block">{{ payslip.employee ? payslip.employee.name : '—' }}</span>
+      </div>
+
+      <div>
+        <span class="text-slate-400 font-bold block text-[10px] uppercase">Görevi / Pozisyon</span>
+        <span class="font-semibold text-slate-800 mt-0.5 block">{{ payslip.employee ? payslip.employee.jobTitle : '—' }}</span>
+      </div>
+
+      <div>
+        <span class="text-slate-400 font-bold block text-[10px] uppercase">Departman</span>
+        <span class="font-semibold text-slate-800 mt-0.5 block">{{ payslip.employee?.department ? payslip.employee.department.name : '—' }}</span>
+      </div>
+
+      <div>
+        <span class="text-slate-400 font-bold block text-[10px] uppercase">İşe Başlama Tarihi</span>
+        <span class="font-mono font-semibold text-slate-800 mt-0.5 block">{{ payslip.employee ? payslip.employee.hireDate : '—' }}</span>
+      </div>
+    </div>
+
+    {{-- Kazançlar ve Yasal Kesintiler Tabloları --}}
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+      {{-- Sol: Kazançlar --}}
+      <div class="space-y-3">
+        <h4 class="font-bold text-xs text-slate-900 uppercase tracking-wider border-b border-slate-200 pb-1.5 flex items-center justify-between">
+          <span>KAZANÇLAR (HAKEDİŞ)</span>
+          <span class="text-slate-400 font-normal">Tutar (TL)</span>
+        </h4>
+
+        <div class="space-y-2 text-xs">
+          <div class="flex items-center justify-between py-1 border-b border-slate-100">
+            <span class="text-slate-600">Temel Brüt Ücret</span>
+            <span class="font-mono font-bold text-slate-900">₺{{ Number(payslip.grossSalary).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+          </div>
+          <div class="flex items-center justify-between py-1 border-b border-slate-100">
+            <span class="text-slate-600">Yol & Yemek Yardımı</span>
+            <span class="font-mono text-slate-400">₺0,00</span>
+          </div>
+          <div class="flex items-center justify-between py-1 border-b border-slate-100">
+            <span class="text-slate-600">Prim & Ek Mesai</span>
+            <span class="font-mono text-slate-400">₺0,00</span>
+          </div>
+          <div class="flex items-center justify-between pt-2 font-bold text-slate-900">
+            <span>TOPLAM BRÜT KAZANÇ</span>
+            <span class="font-mono text-sm text-pink-600">₺{{ Number(payslip.grossSalary).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+          </div>
+        </div>
+      </div>
+
+      {{-- Sağ: Yasal Kesintiler --}}
+      <div class="space-y-3">
+        <h4 class="font-bold text-xs text-slate-900 uppercase tracking-wider border-b border-slate-200 pb-1.5 flex items-center justify-between">
+          <span>YASAL KESİNTİLER</span>
+          <span class="text-slate-400 font-normal">Tutar (TL)</span>
+        </h4>
+
+        <div class="space-y-2 text-xs">
+          <div class="flex items-center justify-between py-1 border-b border-slate-100">
+            <span class="text-slate-600">SGK İşçi Primi (%14)</span>
+            <span class="font-mono font-medium text-slate-800">₺{{ Number(payslip.sgkWorker).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+          </div>
+          <div class="flex items-center justify-between py-1 border-b border-slate-100">
+            <span class="text-slate-600">İşsizlik Sigortası Primi (%1)</span>
+            <span class="font-mono font-medium text-slate-800">₺{{ Number(payslip.unemploymentWorker).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+          </div>
+          <div class="flex items-center justify-between py-1 border-b border-slate-100">
+            <span class="text-slate-600">Gelir Vergisi (%15)</span>
+            <span class="font-mono font-medium text-slate-800">₺{{ Number(payslip.incomeTax).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+          </div>
+          <div class="flex items-center justify-between py-1 border-b border-slate-100">
+            <span class="text-slate-600">Damga Vergisi (%0.759)</span>
+            <span class="font-mono font-medium text-slate-800">₺{{ Number(payslip.stampTax).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+          </div>
+          <div class="flex items-center justify-between pt-2 font-bold text-rose-600">
+            <span>TOPLAM KESİNTİLER</span>
+            <span class="font-mono text-sm">₺{{ Number(payslip.grossSalary - payslip.netSalary).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {{-- Net Ele Geçen Vurgulu Kutu --}}
+    <div class="bg-emerald-50/80 border-2 border-emerald-300 rounded-2xl p-5 flex items-center justify-between">
+      <div>
+        <span class="text-[11px] font-bold text-emerald-800 uppercase tracking-wider block">NET ÖDENECEK MAAŞ TUTARI</span>
+        <span class="text-xs text-emerald-600 mt-0.5 block">Personelin banka hesabına aktarılacak net tutardır.</span>
+      </div>
+      <div class="text-right">
+        <span class="font-mono font-extrabold text-2xl sm:text-3xl text-emerald-700">
+          ₺{{ Number(payslip.netSalary).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
+        </span>
+      </div>
+    </div>
+
+    {{-- İşveren Maliyet Detayı (İkincil Bilgi) --}}
+    <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 text-xs space-y-2">
+      <h5 class="font-bold text-[11px] text-slate-700 uppercase tracking-wider">Şirket / İşveren Ek Yükü & Toplam Maliyeti</h5>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 text-slate-600">
+        <div>
+          <span>SGK İşveren Payı (%20.5):</span>
+          <span class="font-mono font-bold text-slate-900 ml-1">₺{{ Number(payslip.sgkEmployer).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+        </div>
+        <div>
+          <span>İşsizlik İşveren Payı (%2):</span>
+          <span class="font-mono font-bold text-slate-900 ml-1">₺{{ Number(payslip.unemploymentEmployer).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+        </div>
+        <div>
+          <span>Toplam Şirket Maliyeti:</span>
+          <span class="font-mono font-bold text-pink-600 ml-1">₺{{ Number(payslip.totalCost).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+        </div>
+      </div>
+    </div>
+
+    {{-- İmza Alanları --}}
+    <div class="grid grid-cols-2 gap-12 pt-12 text-center text-xs">
+      <div class="space-y-12">
+        <span class="font-bold text-slate-700 block">DÜZENLEYEN (İK / MUHASEBE)</span>
+        <div class="border-t border-slate-300 w-48 mx-auto pt-1 text-slate-400">İmza & Kaşe</div>
+      </div>
+
+      <div class="space-y-12">
+        <span class="font-bold text-slate-700 block">TESLİM ALAN (PERSONEL)</span>
+        <div class="border-t border-slate-300 w-48 mx-auto pt-1 text-slate-400">İmza</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+@end
