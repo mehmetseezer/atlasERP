@@ -1,8 +1,11 @@
 @layout('atlas::components/layout')
 
 @component('atlas::components/page_header', {
-  title: 'Ürün Kataloğu',
-  subtitle: 'Ürünler, stok mevcudu, satış/satın alma tercihleri ve kategoriler'
+  title: 'Ürünler',
+  subtitle: 'Kayıtlı ürünler, stok durumları, satış ve maliyet fiyatları',
+  breadcrumbs: [
+    { label: 'Ürünler', url: '/product' }
+  ]
 })
   @slot('actions')
     @!component('atlas::components/button', {

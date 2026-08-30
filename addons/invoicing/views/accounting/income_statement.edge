@@ -1,11 +1,10 @@
 @layout('atlas::components/layout')
 
 @component('atlas::components/page_header', {
-  title: 'Dönem Gelir Tablosu (Income Statement / P&L)',
-  subtitle: 'Şirketin belirli dönemdeki Brüt Satışları, Maliyetleri, Faaliyet Giderleri ve Net Dönem Karı/Zararı',
+  title: 'Gelir Tablosu',
+  subtitle: 'Şirketin belirli dönemdeki Brüt Satışları, Satılan Malın Maliyeti, Faaliyet Giderleri ve Net Dönem Karı/Zararı',
   breadcrumbs: [
     { label: 'Muhasebe', url: '/invoicing' },
-    { label: 'Mali Raporlar' },
     { label: 'Gelir Tablosu' }
   ]
 })
@@ -14,25 +13,13 @@
       <button onclick="window.print()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer">
         <i class="ti ti-printer text-xs"></i> Gelir Tablosunu Yazdır
       </button>
-      @!component('atlas::components/button', {
-        text: 'Bilanço',
-        href: '/accounting/reports/balance-sheet',
-        variant: 'outline',
-        size: 'sm',
-        icon: 'ti ti-scale'
-      })
-      @!component('atlas::components/button', {
-        text: 'Mizan Raporu',
-        href: '/accounting/reports/trial-balance',
-        variant: 'outline',
-        size: 'sm',
-        icon: 'ti ti-file-analytics'
-      })
     </div>
   @end
 @end
 
 <div class="space-y-6 pb-12">
+  @!component('invoicing::accounting/partials/nav_tabs', { currentTab: 'income-statement' })
+
   {{-- Gelir Tablosu KPI Kartları --}}
   <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
     <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">

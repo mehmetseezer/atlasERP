@@ -12,13 +12,6 @@
         "icon": "ti ti-file-invoice",
         "route": "/sales",
         "sequence": 10
-      },
-      {
-        "id": "sales_create",
-        "name": "Yeni Sipariş",
-        "icon": "ti ti-plus",
-        "route": "/sales/create",
-        "sequence": 20
       }
     ]
   }

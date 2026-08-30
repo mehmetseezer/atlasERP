@@ -1,8 +1,12 @@
 @layout('atlas::components/layout')
 
 @component('atlas::components/page_header', {
-  title: 'Faturalama & Finans Panosu',
-  subtitle: 'Müşteri alacakları, tedarikçi borçları, KDV dökümleri ve anlık finansal göstergeler'
+  title: 'Genel Bakış',
+  subtitle: 'Müşteri alacakları, tedarikçi borçları ve finansal göstergeler',
+  breadcrumbs: [
+    { label: 'Muhasebe', url: '/invoicing' },
+    { label: 'Genel Bakış' }
+  ]
 })
   @slot('actions')
     @!component('atlas::components/button', {

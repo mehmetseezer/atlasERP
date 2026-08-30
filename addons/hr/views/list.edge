@@ -1,12 +1,16 @@
 @layout('atlas::components/layout')
 
 @component('atlas::components/page_header', {
-  title: 'İnsan Kaynakları (HR)',
-  subtitle: 'İnsan Kaynakları (HR) operasyonları ve kayıt listesi'
+  title: 'Çalışanlar',
+  subtitle: 'Şirket personelleri, departman dağılımı ve özlük kayıtları',
+  breadcrumbs: [
+    { label: 'İnsan Kaynakları', url: '/hr' },
+    { label: 'Çalışanlar' }
+  ]
 })
   @slot('actions')
     @!component('atlas::components/button', {
-      text: 'Yeni İnsan Kaynakları (HR) Ekle',
+      text: 'Yeni Çalışan Ekle',
       href: '/hr/create',
       variant: 'primary',
       size: 'sm',

@@ -1,10 +1,10 @@
 @layout('atlas::components/layout')
 
 @component('atlas::components/page_header', {
-  title: item ? 'İnsan Kaynakları (HR) Düzenle' : 'Yeni İnsan Kaynakları (HR) Oluştur',
-  subtitle: 'İnsan Kaynakları (HR) detay ve form bilgileri',
+  title: item ? 'Çalışan Düzenle' : 'Yeni Çalışan Ekle',
+  subtitle: 'Personel özlük bilgileri ve kayıt formu',
   breadcrumbs: [
-    { label: 'İnsan Kaynakları (HR)', url: '/hr' },
+    { label: 'İnsan Kaynakları', url: '/hr' },
     { label: item ? 'Düzenle' : 'Yeni Kayıt' }
   ]
 })
@@ -36,7 +36,7 @@
     })
       <div class="space-y-4">
         @component('atlas::components/form_group', {
-          label: 'İnsan Kaynakları (HR) Adı',
+          label: 'Çalışan Adı & Soyadı',
           id: 'name',
           required: true
         })
@@ -46,7 +46,7 @@
             name="name"
             value="{{ item ? item.name : '' }}"
             class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
-            placeholder="Örn: Yeni İnsan Kaynakları (HR) Kaydı"
+            placeholder="Örn: Ahmet Yılmaz"
             required
           />
         @end

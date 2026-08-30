@@ -1,7 +1,7 @@
 @layout('atlas::components/layout')
 
 @component('atlas::components/page_header', {
-  title: 'Tekdüzen Hesap Planı (Chart of Accounts)',
+  title: 'Hesap Planı',
   subtitle: 'Resmi muhasebe hesap kodları, borç/alacak bakiyeleri ve hesap sınıflandırması',
   breadcrumbs: [
     { label: 'Muhasebe', url: '/invoicing' },
@@ -10,41 +10,21 @@
 })
   @slot('actions')
     <div class="flex items-center gap-2">
-      @!component('atlas::components/button', {
-        text: 'Mizan Raporu',
-        href: '/accounting/reports/trial-balance',
-        variant: 'outline',
-        size: 'sm',
-        icon: 'ti ti-file-analytics'
-      })
-      @!component('atlas::components/button', {
-        text: 'Yevmiye Defteri',
-        href: '/accounting/journals',
-        variant: 'outline',
-        size: 'sm',
-        icon: 'ti ti-notebook'
-      })
+      <button
+        type="button"
+        @click="showAddAccount = !showAddAccount"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer"
+      >
+        <i class="ti ti-plus text-xs"></i> Yeni Hesap Tanımla
+      </button>
     </div>
   @end
 @end
 
 <div class="space-y-6 pb-12" x-data="{ showAddAccount: false }">
-  {{-- ── 1. Üst İşlem Barı ─────────────────────────────────────────────── --}}
-  <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs">
-    <button
-      type="button"
-      @click="showAddAccount = !showAddAccount"
-      class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer"
-    >
-      <i class="ti ti-plus text-xs"></i> Yeni Muhasebe Hesabı Aç
-    </button>
+  @!component('invoicing::accounting/partials/nav_tabs', { currentTab: 'chart-of-accounts' })
 
-    <div class="text-xs text-slate-500 font-medium">
-      Toplam <span class="font-bold text-slate-900">{{ accounts ? accounts.length : 0 }}</span> adet aktif hesap kodu
-    </div>
-  </div>
-
-  {{-- ── 2. Hızlı Hesap Ekleme Formu ────────────────────────────────────── --}}
+  {{-- ── 1. Hızlı Hesap Ekleme Formu ────────────────────────────────────── --}}
   <div x-show="showAddAccount" x-transition class="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xs">
     <div class="flex items-center justify-between border-b border-slate-200/70 pb-2.5">
       <h4 class="text-xs font-bold text-slate-900 flex items-center gap-2">
@@ -106,7 +86,7 @@
     </form>
   </div>
 
-  {{-- ── 3. Hesap Planı Tablosu ────────────────────────────────────────── --}}
+  {{-- ── 2. Hesap Planı Tablosu ────────────────────────────────────────── --}}
   @if(accounts && accounts.length)
     @component('atlas::components/card', { flush: true })
       <div class="overflow-x-auto">

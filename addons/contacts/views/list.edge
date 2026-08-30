@@ -1,8 +1,11 @@
 @layout('atlas::components/layout')
 
 @component('atlas::components/page_header', {
-  title: 'Rehber & Cariler',
-  subtitle: 'Müşteri, tedarikçi ve kurumsal iş ortakları yönetimi'
+  title: 'Kişiler & Firmalar',
+  subtitle: 'Müşteriler, tedarikçiler ve kurumsal iş ortakları',
+  breadcrumbs: [
+    { label: 'Rehber', url: '/contacts' }
+  ]
 })
   @slot('actions')
     @!component('atlas::components/button', {

@@ -1,8 +1,12 @@
 @layout('atlas::components/layout')
 
 @component('atlas::components/page_header', {
-  title: 'Satış Hunisi (Pipeline)',
-  subtitle: 'Aday müşteri fırsatları, tahmini cirolar, teklifler ve satışa dönüşüm takibi'
+  title: 'Satış Hunisi',
+  subtitle: 'Aday müşteri fırsatları, tahmini cirolar, teklifler ve satışa dönüşüm takibi',
+  breadcrumbs: [
+    { label: 'CRM', url: '/crm' },
+    { label: 'Satış Hunisi' }
+  ]
 })
   @slot('actions')
     @!component('atlas::components/button', {

@@ -11,7 +11,12 @@
     openSubmenus: {
       @each(menu in sidebarMenus)
         @if(menu.children && menu.children.length)
-          '{{ menu.id }}': {{ (menu.route && request.url().startsWith(menu.route) && menu.route !== '/') || menu.children.some(c => c.route === request.url()) ? 'true' : 'false' }},
+          '{{ menu.id }}': {{ (menu.route && request.url().startsWith(menu.route) && menu.route !== '/') || menu.children.some(c => c.route === request.url() || (c.children && c.children.some(sc => sc.route === request.url()))) ? 'true' : 'false' }},
+          @each(c in menu.children)
+            @if(c.children && c.children.length)
+              '{{ c.id }}': {{ (c.route && request.url().startsWith(c.route) && c.route !== '/') || c.children.some(sc => sc.route === request.url()) ? 'true' : 'false' }},
+            @end
+          @end
         @end
       @end
     },
@@ -122,7 +127,7 @@
         @each(item in sidebarMenus)
           @let(isActive = item.route && (item.route === '/' ? request.url() === '/' : request.url().startsWith(item.route) && item.route !== '/'))
           @let(hasChildren = item.children && item.children.length > 0)
-          @let(hasActiveChild = hasChildren && item.children.some(c => c.route === request.url()))
+          @let(hasActiveChild = hasChildren && item.children.some(c => (c.route && request.url() === c.route) || (c.children && c.children.some(sc => sc.route === request.url()))))
 
           <template x-if="!$store.ui.isCollapsed">
             <div class="w-full">
@@ -184,21 +189,54 @@
                     class="ml-4 pl-3 border-l-2 border-slate-100 mt-1.5 space-y-1 pt-0.5 pb-1"
                   >
                     @each(sub in item.children)
-                      @let(isSubActive = sub.route && request.url() === sub.route)
-                      <a
-                        href="{{ sub.route }}"
-                        class="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-colors group/sub {{ isSubActive ? 'text-slate-900 font-bold bg-slate-100/90' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}"
-                      >
-                        <div class="flex items-center gap-2 truncate">
-                          @if(sub.icon && sub.icon.startsWith('ti '))
-                            <i class="{{ sub.icon }} text-xs text-slate-400 group-hover/sub:text-slate-600"></i>
-                          @else
-                            <span class="w-1.5 h-1.5 rounded-full bg-slate-300 shrink-0"></span>
-                          @end
-                          <span class="truncate">{{ sub.name }}</span>
+                      @if(!sub.children || sub.children.length === 0)
+                        @let(isSubActive = sub.route && request.url() === sub.route)
+                        <a
+                          href="{{ sub.route }}"
+                          class="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-colors group/sub {{ isSubActive ? 'text-slate-900 font-bold bg-slate-100/90' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}"
+                        >
+                          <div class="flex items-center gap-2 truncate">
+                            @if(sub.icon && sub.icon.startsWith('ti '))
+                              <i class="{{ sub.icon }} text-xs text-slate-400 group-hover/sub:text-slate-600"></i>
+                            @else
+                              <span class="w-1.5 h-1.5 rounded-full bg-slate-300 shrink-0"></span>
+                            @end
+                            <span class="truncate">{{ sub.name }}</span>
+                          </div>
+                          <i class="ti ti-chevron-right text-xs text-slate-300 opacity-0 group-hover/sub:opacity-100 transition-opacity"></i>
+                        </a>
+                      @else
+                        {{-- Nested Sub-Group (e.g. Faturalama / Muhasebe) --}}
+                        @let(isNestedGroupActive = (sub.route && request.url().startsWith(sub.route)) || sub.children.some(sc => sc.route === request.url()))
+                        <div class="pt-2 pb-1 first:pt-0">
+                          <div class="px-2 py-1 flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider text-slate-400 font-sans">
+                            <span class="flex items-center gap-1.5">
+                              @if(sub.icon && sub.icon.startsWith('ti '))
+                                <i class="{{ sub.icon }} text-xs text-slate-400"></i>
+                              @end
+                              <span>{{ sub.name }}</span>
+                            </span>
+                          </div>
+                          <div class="pl-1 space-y-0.5 mt-0.5">
+                            @each(nestedItem in sub.children)
+                              @let(isNestedActive = nestedItem.route && request.url() === nestedItem.route)
+                              <a
+                                href="{{ nestedItem.route }}"
+                                class="flex items-center justify-between px-2 py-1.5 rounded-lg text-xs transition-colors group/nested {{ isNestedActive ? 'text-slate-900 font-bold bg-slate-100/90' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}"
+                              >
+                                <div class="flex items-center gap-2 truncate">
+                                  @if(nestedItem.icon && nestedItem.icon.startsWith('ti '))
+                                    <i class="{{ nestedItem.icon }} text-xs text-slate-400 group-hover/nested:text-slate-600"></i>
+                                  @else
+                                    <span class="w-1 h-1 rounded-full bg-slate-300 shrink-0"></span>
+                                  @end
+                                  <span class="truncate">{{ nestedItem.name }}</span>
+                                </div>
+                              </a>
+                            @end
+                          </div>
                         </div>
-                        <i class="ti ti-chevron-right text-xs text-slate-300 opacity-0 group-hover/sub:opacity-100 transition-opacity"></i>
-                      </a>
+                      @end
                     @end
                   </div>
                 </div>
@@ -255,19 +293,42 @@
                   @if(hasChildren)
                     <div class="space-y-0.5">
                       @each(sub in item.children)
-                        @let(isSubActive = sub.route && request.url() === sub.route)
-                        <a
-                          href="{{ sub.route }}"
-                          @click="closeFlyout()"
-                          class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-colors {{ isSubActive ? 'bg-slate-900 text-white font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' }}"
-                        >
-                          @if(sub.icon && sub.icon.startsWith('ti '))
-                            <i class="{{ sub.icon }} text-xs"></i>
-                          @else
-                            <span class="w-1.5 h-1.5 rounded-full bg-slate-300 shrink-0"></span>
-                          @end
-                          <span class="truncate">{{ sub.name }}</span>
-                        </a>
+                        @if(!sub.children || sub.children.length === 0)
+                          @let(isSubActive = sub.route && request.url() === sub.route)
+                          <a
+                            href="{{ sub.route }}"
+                            @click="closeFlyout()"
+                            class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-colors {{ isSubActive ? 'bg-slate-900 text-white font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' }}"
+                          >
+                            @if(sub.icon && sub.icon.startsWith('ti '))
+                              <i class="{{ sub.icon }} text-xs"></i>
+                            @else
+                              <span class="w-1.5 h-1.5 rounded-full bg-slate-300 shrink-0"></span>
+                            @end
+                            <span class="truncate">{{ sub.name }}</span>
+                          </a>
+                        @else
+                          <div class="pt-1.5 pb-0.5 border-t border-slate-100 mt-1 first:border-t-0 first:mt-0 first:pt-0">
+                            <div class="px-2.5 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider font-sans">
+                              {{ sub.name }}
+                            </div>
+                            @each(nestedItem in sub.children)
+                              @let(isNestedActive = nestedItem.route && request.url() === nestedItem.route)
+                              <a
+                                href="{{ nestedItem.route }}"
+                                @click="closeFlyout()"
+                                class="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs transition-colors {{ isNestedActive ? 'bg-slate-900 text-white font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' }}"
+                              >
+                                @if(nestedItem.icon && nestedItem.icon.startsWith('ti '))
+                                  <i class="{{ nestedItem.icon }} text-xs"></i>
+                                @else
+                                  <span class="w-1 h-1 rounded-full bg-slate-300 shrink-0"></span>
+                                @end
+                                <span class="truncate">{{ nestedItem.name }}</span>
+                              </a>
+                            @end
+                          </div>
+                        @end
                       @end
                     </div>
                   @end
@@ -416,7 +477,7 @@
             @each(item in sidebarMenus)
               @let(isActive = item.route && (item.route === '/' ? request.url() === '/' : request.url().startsWith(item.route) && item.route !== '/'))
               @let(hasChildren = item.children && item.children.length > 0)
-              @let(hasActiveChild = hasChildren && item.children.some(c => c.route === request.url()))
+              @let(hasActiveChild = hasChildren && item.children.some(c => (c.route && request.url() === c.route) || (c.children && c.children.some(sc => sc.route === request.url()))))
 
               @if(!hasChildren)
                 <a
@@ -453,19 +514,44 @@
 
                   <div x-show="open" class="pl-4 pr-1 py-1 space-y-0.5 border-l border-slate-200 ml-5 my-1">
                     @each(sub in item.children)
-                      @let(isSubActive = sub.route && request.url() === sub.route)
-                      <a
-                        href="{{ sub.route }}"
-                        @click="$store.ui.isMobileOpen = false"
-                        class="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs transition-colors {{ isSubActive ? 'text-slate-900 font-bold bg-slate-100' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70' }}"
-                      >
-                        @if(sub.icon && sub.icon.startsWith('ti '))
-                          <i class="{{ sub.icon }} text-xs text-slate-400"></i>
-                        @else
-                          <span class="w-1.5 h-1.5 rounded-full bg-slate-300 shrink-0"></span>
-                        @end
-                        <span class="truncate">{{ sub.name }}</span>
-                      </a>
+                      @if(!sub.children || sub.children.length === 0)
+                        @let(isSubActive = sub.route && request.url() === sub.route)
+                        <a
+                          href="{{ sub.route }}"
+                          @click="$store.ui.isMobileOpen = false"
+                          class="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs transition-colors {{ isSubActive ? 'text-slate-900 font-bold bg-slate-100' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70' }}"
+                        >
+                          @if(sub.icon && sub.icon.startsWith('ti '))
+                            <i class="{{ sub.icon }} text-xs text-slate-400"></i>
+                          @else
+                            <span class="w-1.5 h-1.5 rounded-full bg-slate-300 shrink-0"></span>
+                          @end
+                          <span class="truncate">{{ sub.name }}</span>
+                        </a>
+                      @else
+                        <div class="pt-1.5 pb-0.5">
+                          <div class="px-2 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider font-sans">
+                            {{ sub.name }}
+                          </div>
+                          <div class="pl-2 border-l border-slate-200 ml-2 space-y-0.5">
+                            @each(nestedItem in sub.children)
+                              @let(isNestedActive = nestedItem.route && request.url() === nestedItem.route)
+                              <a
+                                href="{{ nestedItem.route }}"
+                                @click="$store.ui.isMobileOpen = false"
+                                class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs transition-colors {{ isNestedActive ? 'text-slate-900 font-bold bg-slate-100' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70' }}"
+                              >
+                                @if(nestedItem.icon && nestedItem.icon.startsWith('ti '))
+                                  <i class="{{ nestedItem.icon }} text-xs text-slate-400"></i>
+                                @else
+                                  <span class="w-1.5 h-1.5 rounded-full bg-slate-300 shrink-0"></span>
+                                @end
+                                <span class="truncate">{{ nestedItem.name }}</span>
+                              </a>
+                            @end
+                          </div>
+                        </div>
+                      @end
                     @end
                   </div>
                 </div>

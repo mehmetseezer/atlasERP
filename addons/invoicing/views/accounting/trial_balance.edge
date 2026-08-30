@@ -1,11 +1,10 @@
 @layout('atlas::components/layout')
 
 @component('atlas::components/page_header', {
-  title: 'Genel Geçici Mizan Raporu (Trial Balance)',
+  title: 'Mizan',
   subtitle: 'Hesapların borç/alacak toplamları ve dönem sonu kalan bakiye dökümü',
   breadcrumbs: [
     { label: 'Muhasebe', url: '/invoicing' },
-    { label: 'Mali Raporlar' },
     { label: 'Mizan' }
   ]
 })
@@ -14,25 +13,13 @@
       <button onclick="window.print()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer">
         <i class="ti ti-printer text-xs"></i> Raporu Yazdır
       </button>
-      @!component('atlas::components/button', {
-        text: 'Bilanço',
-        href: '/accounting/reports/balance-sheet',
-        variant: 'outline',
-        size: 'sm',
-        icon: 'ti ti-scale'
-      })
-      @!component('atlas::components/button', {
-        text: 'Gelir Tablosu',
-        href: '/accounting/reports/income-statement',
-        variant: 'outline',
-        size: 'sm',
-        icon: 'ti ti-chart-arrows-vertical'
-      })
     </div>
   @end
 @end
 
 <div class="space-y-6 pb-12">
+  @!component('invoicing::accounting/partials/nav_tabs', { currentTab: 'trial-balance' })
+
   {{-- Mizan Özet Kartları --}}
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
     <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">

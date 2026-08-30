@@ -689,6 +689,60 @@ export class GeneralLedgerService {
 
     return count
   }
+
+  /**
+   * ✍️ Manuel / Doğrudan Yevmiye Fişi Oluşturur
+   */
+  async createManualJournalEntry(data: {
+    name?: string
+    date: string
+    journalType?: 'general' | 'sale' | 'purchase' | 'bank' | 'cash'
+    ref?: string
+    notes?: string
+    items: Array<{
+      accountId: number
+      contactId?: number | null
+      name: string
+      debit: number
+      credit: number
+    }>
+  }): Promise<AccountJournalEntry> {
+    await this.ensureDefaultAccounts()
+    const name = data.name || (await this.generateJournalReference())
+
+    let entry = new AccountJournalEntry()
+    await db.transaction(async (trx) => {
+      entry = await AccountJournalEntry.create(
+        {
+          name,
+          date: data.date,
+          journalType: data.journalType || 'general',
+          ref: data.ref || null,
+          notes: data.notes || null,
+          status: 'posted',
+        },
+        { client: trx }
+      )
+
+      for (const item of data.items) {
+        if (item.debit > 0 || item.credit > 0) {
+          await AccountJournalItem.create(
+            {
+              entryId: entry.id,
+              accountId: item.accountId,
+              contactId: item.contactId || null,
+              name: item.name,
+              debit: roundMoney(item.debit),
+              credit: roundMoney(item.credit),
+            },
+            { client: trx }
+          )
+        }
+      }
+    })
+
+    return entry
+  }
 }
 
 export default new GeneralLedgerService()

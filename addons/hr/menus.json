@@ -1,42 +1,42 @@
 [
   {
     "id": "hr",
-    "name": "İnsan Kaynakları",
+    "name": "Çalışanlar",
     "icon": "ti ti-users-group",
     "route": "/hr",
     "sequence": 60,
     "children": [
       {
         "id": "hr_employees",
-        "name": "Çalışan Rehberi",
+        "name": "Çalışanlar",
         "icon": "ti ti-id-badge-2",
         "route": "/hr",
         "sequence": 10
       },
       {
         "id": "hr_payroll",
-        "name": "Maaş & Bordro",
+        "name": "Bordro",
         "icon": "ti ti-file-dollar",
         "route": "/hr/payroll",
         "sequence": 12
       },
       {
         "id": "hr_recruitment",
-        "name": "İşe Alım & Adaylar",
+        "name": "İşe Alım",
         "icon": "ti ti-briefcase",
         "route": "/hr/recruitment",
         "sequence": 15
       },
       {
         "id": "hr_leaves",
-        "name": "İzin Yönetimi",
+        "name": "İzinler",
         "icon": "ti ti-calendar-time",
         "route": "/hr/leaves",
         "sequence": 20
       },
       {
         "id": "hr_expenses",
-        "name": "Personel Masrafları",
+        "name": "Masraflar",
         "icon": "ti ti-receipt-tax",
         "route": "/hr/expenses",
         "sequence": 25

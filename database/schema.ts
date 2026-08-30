@@ -107,6 +107,62 @@ export class AuditLogSchema extends BaseModel {
   declare userId: number | null
 }
 
+export class BankStatementLineSchema extends BaseModel {
+  static $columns = ['amount', 'createdAt', 'date', 'id', 'invoiceId', 'isReconciled', 'journalEntryId', 'notes', 'partnerId', 'partnerName', 'paymentRef', 'statementId', 'updatedAt'] as const
+  $columns = BankStatementLineSchema.$columns
+  @column()
+  declare amount: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.date()
+  declare date: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare invoiceId: number | null
+  @column()
+  declare isReconciled: boolean | null
+  @column()
+  declare journalEntryId: number | null
+  @column()
+  declare notes: string | null
+  @column()
+  declare partnerId: number | null
+  @column()
+  declare partnerName: string | null
+  @column()
+  declare paymentRef: string
+  @column()
+  declare statementId: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class BankStatementSchema extends BaseModel {
+  static $columns = ['accountId', 'createdAt', 'date', 'endingBalance', 'id', 'name', 'notes', 'startingBalance', 'status', 'updatedAt'] as const
+  $columns = BankStatementSchema.$columns
+  @column()
+  declare accountId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.date()
+  declare date: DateTime
+  @column()
+  declare endingBalance: number | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare name: string
+  @column()
+  declare notes: string | null
+  @column()
+  declare startingBalance: number | null
+  @column()
+  declare status: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class BomLineSchema extends BaseModel {
   static $columns = ['bomId', 'createdAt', 'id', 'productId', 'productName', 'qty', 'updatedAt'] as const
   $columns = BomLineSchema.$columns

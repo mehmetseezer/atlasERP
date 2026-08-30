@@ -1,8 +1,12 @@
 @layout('atlas::components/layout')
 
 @component('atlas::components/page_header', {
-  title: 'Stok & Envanter Panosu',
-  subtitle: 'Depo durumları, toplam envanter değerlemesi ve sevkiyat/mal kabul akışı'
+  title: 'Genel Bakış',
+  subtitle: 'Depo durumları, toplam envanter değerlemesi ve sevkiyat/mal kabul akışı',
+  breadcrumbs: [
+    { label: 'Stok', url: '/stock' },
+    { label: 'Genel Bakış' }
+  ]
 })
   @slot('actions')
     @!component('atlas::components/button', {
@@ -158,7 +162,7 @@
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
     {{-- Sol Sütun: Son Girişler (Mal Kabul) --}}
     @component('atlas::components/card', {
-      title: 'Son Mal Girişleri (WH/IN)',
+      title: 'Son Mal Girişleri',
       subtitle: 'En son depoya giren hammadde ve ticari mallar'
     })
       @if(inMoves && inMoves.length)
@@ -185,7 +189,7 @@
 
     {{-- Sağ Sütun: Son Çıkışlar (Sevkiyatlar) --}}
     @component('atlas::components/card', {
-      title: 'Son Sevkiyat & Çıkışlar (WH/OUT)',
+      title: 'Son Sevkiyat & Çıkışlar',
       subtitle: 'Müşterilere sevk edilen veya sarf edilen ürünler'
     })
       @if(outMoves && outMoves.length)

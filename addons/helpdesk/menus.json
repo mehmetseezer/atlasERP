@@ -8,24 +8,10 @@
     "children": [
       {
         "id": "helpdesk_tickets",
-        "name": "Tüm Talepler",
+        "name": "Destek Talepleri",
         "icon": "ti ti-ticket",
         "route": "/helpdesk",
-        "sequence": 1
-      },
-      {
-        "id": "helpdesk_new_ticket",
-        "name": "Yeni Talep Oluştur",
-        "icon": "ti ti-plus",
-        "route": "/helpdesk/create",
-        "sequence": 2
-      },
-      {
-        "id": "helpdesk_sla",
-        "name": "SLA & Yanıt Hedefleri",
-        "icon": "ti ti-clock-check",
-        "route": "/helpdesk/sla",
-        "sequence": 3
+        "sequence": 10
       }
     ]
   }

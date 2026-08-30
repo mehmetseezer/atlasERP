@@ -2,23 +2,16 @@
   {
     "id": "purchase_root",
     "name": "Satın Alma",
-    "icon": "ti ti-shopping-cart",
+    "icon": "ti ti-truck-delivery",
     "route": "/purchase",
     "sequence": 16,
     "children": [
       {
         "id": "purchase_list",
-        "name": "Satın Alma Siparişleri",
-        "icon": "ti ti-list",
+        "name": "Siparişler",
+        "icon": "ti ti-list-details",
         "route": "/purchase",
         "sequence": 10
-      },
-      {
-        "id": "purchase_create",
-        "name": "Yeni Sipariş Oluştur",
-        "icon": "ti ti-plus",
-        "route": "/purchase/create",
-        "sequence": 20
       }
     ]
   }

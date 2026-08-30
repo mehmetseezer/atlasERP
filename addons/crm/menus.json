@@ -1,21 +1,21 @@
 [
   {
     "id": "crm",
-    "name": "CRM & Fırsatlar",
+    "name": "CRM",
     "icon": "ti ti-target-arrow",
     "route": "/crm",
-    "sequence": 15,
+    "sequence": 12,
     "children": [
       {
         "id": "crm_pipeline",
-        "name": "Satış Hunisi (Kanban)",
+        "name": "Satış Hunisi",
         "icon": "ti ti-layout-kanban",
         "route": "/crm",
         "sequence": 10
       },
       {
         "id": "crm_list",
-        "name": "Tüm Fırsatlar",
+        "name": "Müşteri Adayları & Fırsatlar",
         "icon": "ti ti-list",
         "route": "/crm/list",
         "sequence": 20

@@ -1,7 +1,7 @@
 [
   {
     "id": "contacts_root",
-    "name": "Rehber",
+    "name": "Kişiler",
     "icon": "ti ti-users",
     "route": "/contacts",
     "sequence": 5,
@@ -12,13 +12,6 @@
         "icon": "ti ti-address-book",
         "route": "/contacts",
         "sequence": 10
-      },
-      {
-        "id": "contacts_create",
-        "name": "Yeni Kişi",
-        "icon": "ti ti-user-plus",
-        "route": "/contacts/create",
-        "sequence": 20
       }
     ]
   }

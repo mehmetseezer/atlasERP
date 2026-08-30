@@ -3,6 +3,7 @@ import router from '@adonisjs/core/services/router'
 const InvoiceController = () => import('./controllers/invoice_controller.ts')
 const InvoicingSettingsController = () => import('./controllers/invoicing_settings_controller.ts')
 const AccountingController = () => import('./controllers/accounting_controller.ts')
+const BankStatementController = () => import('./controllers/bank_statement_controller.ts')
 
 export default function invoicingRoutes() {
   // ⚙️ Ayarlar (Parametreli /:id rotalarından önce tanımlanmalıdır)
@@ -34,6 +35,12 @@ export default function invoicingRoutes() {
   router.get('/reports/trial-balance', [AccountingController, 'trialBalance']).as('accounting.reports.trial_balance')
   router.get('/reports/balance-sheet', [AccountingController, 'balanceSheet']).as('accounting.reports.balance_sheet')
   router.get('/reports/income-statement', [AccountingController, 'incomeStatement']).as('accounting.reports.income_statement')
+
+  // 🏦 Banka Ekstreleri & Otomatik Mutabakat (Bank Reconciliation)
+  router.get('/bank-statements', [BankStatementController, 'index']).as('accounting.bank_statements.index')
+  router.post('/bank-statements', [BankStatementController, 'store']).as('accounting.bank_statements.store')
+  router.get('/bank-statements/:id/reconcile', [BankStatementController, 'reconcile']).as('accounting.bank_statements.reconcile')
+  router.post('/bank-statements/reconcile-line/:lineId', [BankStatementController, 'processReconcile']).as('accounting.bank_statements.process_line')
 
   // ⚡ SO & PO'dan Tek Tık Fatura Üretme Rotaları
   router.post('/from-sales/:id', [InvoiceController, 'createFromSalesOrder']).as('invoicing.from_sales')

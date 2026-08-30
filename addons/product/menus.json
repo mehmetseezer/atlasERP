@@ -8,16 +8,16 @@
     "children": [
       {
         "id": "product_list",
-        "name": "Ürün Listesi",
-        "icon": "ti ti-list",
+        "name": "Ürünler",
+        "icon": "ti ti-box",
         "route": "/product",
         "sequence": 10
       },
       {
-        "id": "product_create",
-        "name": "Yeni Ürün",
-        "icon": "ti ti-plus",
-        "route": "/product/create",
+        "id": "product_pricelists",
+        "name": "Fiyat Listeleri",
+        "icon": "ti ti-file-percent",
+        "route": "/product/pricelists",
         "sequence": 20
       }
     ]

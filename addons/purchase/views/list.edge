@@ -1,8 +1,12 @@
 @layout('atlas::components/layout')
 
 @component('atlas::components/page_header', {
-  title: 'Satın Alma & Tedarik',
-  subtitle: 'Tedarikçi siparişleri, hammadde alımları ve mal kabul yönetimi'
+  title: 'Satın Alma Siparişleri',
+  subtitle: 'Tedarikçi siparişleri, hammadde alımları ve mal kabul yönetimi',
+  breadcrumbs: [
+    { label: 'Satın Alma', url: '/purchase' },
+    { label: 'Siparişler' }
+  ]
 })
   @slot('actions')
     @!component('atlas::components/button', {
@@ -33,7 +37,7 @@
       trendType: 'up'
     })
     @!component('atlas::components/stat_card', {
-      title: 'Teklif Talepleri (RFQ)',
+      title: 'Teklif Talepleri',
       value: stats.draftOrders + ' Sipariş',
       icon: 'ti ti-clock',
       trend: 'Onay Bekliyor',
@@ -55,7 +59,7 @@
       class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ statusFilter === 'draft' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
     >
       <i class="ti ti-clock text-xs shrink-0"></i>
-      <span>Teklif Talepleri (RFQ)</span>
+      <span>Teklif Talepleri</span>
     </a>
     <a
       href="/purchase?status=confirmed"
@@ -137,7 +141,7 @@
             @elseif(order.status === 'cancelled')
               @!component('atlas::components/badge', { text: 'İptal', variant: 'rose', size: 'sm' })
             @else
-              @!component('atlas::components/badge', { text: 'Teklif Talebi (RFQ)', variant: 'amber', size: 'sm' })
+              @!component('atlas::components/badge', { text: 'Teklif Talebi', variant: 'amber', size: 'sm' })
             @end
           </td>
           <td class="py-3.5 px-5 text-right whitespace-nowrap">

@@ -7,46 +7,83 @@
     "sequence": 25,
     "children": [
       {
-        "id": "invoicing_overview",
-        "name": "Finansal Pano",
-        "icon": "ti ti-layout-dashboard",
-        "route": "/invoicing",
-        "sequence": 10
-      },
-      {
-        "id": "invoicing_customer_invoices",
-        "name": "Müşteri Faturaları",
-        "icon": "ti ti-file-invoice",
-        "route": "/invoicing/invoices",
-        "sequence": 20
-      },
-      {
-        "id": "invoicing_vendor_bills",
-        "name": "Tedarikçi Faturaları",
+        "id": "invoicing_section",
+        "name": "Faturalama",
         "icon": "ti ti-receipt-2",
-        "route": "/invoicing/bills",
-        "sequence": 30
+        "route": "/invoicing",
+        "children": [
+          {
+            "id": "invoicing_overview",
+            "name": "Genel Bakış",
+            "icon": "ti ti-layout-dashboard",
+            "route": "/invoicing",
+            "sequence": 10
+          },
+          {
+            "id": "invoicing_customer_invoices",
+            "name": "Müşteri Faturaları",
+            "icon": "ti ti-file-invoice",
+            "route": "/invoicing/invoices",
+            "sequence": 20
+          },
+          {
+            "id": "invoicing_vendor_bills",
+            "name": "Tedarikçi Faturaları",
+            "icon": "ti ti-receipt",
+            "route": "/invoicing/bills",
+            "sequence": 30
+          }
+        ]
       },
       {
-        "id": "invoicing_chart",
-        "name": "Tekdüzen Hesap Planı",
-        "icon": "ti ti-book",
-        "route": "/accounting/chart-of-accounts",
-        "sequence": 40
-      },
-      {
-        "id": "invoicing_journals",
-        "name": "Yevmiye Defteri",
-        "icon": "ti ti-notebook",
-        "route": "/accounting/journals",
-        "sequence": 50
-      },
-      {
-        "id": "invoicing_reports",
-        "name": "Mizan & Bilanço Raporları",
-        "icon": "ti ti-file-analytics",
-        "route": "/accounting/reports/trial-balance",
-        "sequence": 60
+        "id": "accounting_section",
+        "name": "Muhasebe",
+        "icon": "ti ti-scale",
+        "route": "/accounting",
+        "children": [
+          {
+            "id": "accounting_bank_statements",
+            "name": "Banka Mutabakatı",
+            "icon": "ti ti-building-bank",
+            "route": "/accounting/bank-statements",
+            "sequence": 5
+          },
+          {
+            "id": "accounting_journals",
+            "name": "Yevmiye Defteri",
+            "icon": "ti ti-notebook",
+            "route": "/accounting/journals",
+            "sequence": 10
+          },
+          {
+            "id": "accounting_chart",
+            "name": "Hesap Planı",
+            "icon": "ti ti-book",
+            "route": "/accounting/chart-of-accounts",
+            "sequence": 20
+          },
+          {
+            "id": "accounting_trial_balance",
+            "name": "Mizan",
+            "icon": "ti ti-file-analytics",
+            "route": "/accounting/reports/trial-balance",
+            "sequence": 30
+          },
+          {
+            "id": "accounting_balance_sheet",
+            "name": "Bilanço",
+            "icon": "ti ti-scale",
+            "route": "/accounting/reports/balance-sheet",
+            "sequence": 40
+          },
+          {
+            "id": "accounting_income_statement",
+            "name": "Gelir Tablosu",
+            "icon": "ti ti-chart-arrows-vertical",
+            "route": "/accounting/reports/income-statement",
+            "sequence": 50
+          }
+        ]
       }
     ]
   }

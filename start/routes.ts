@@ -82,9 +82,13 @@ router.get('/health', async ({ response }) => {
  * 📚 Genel Muhasebe & Mali Raporlar Rotaları (/accounting/*)
  */
 const AccountingController = () => import('../addons/invoicing/controllers/accounting_controller.ts')
+const BankStatementController = () => import('../addons/invoicing/controllers/bank_statement_controller.ts')
 
 router
   .group(() => {
+    // 📊 Muhasebe Ana Yönlendirme (Mizan)
+    router.get('/', ({ response }) => response.redirect('/accounting/reports/trial-balance'))
+
     // 📜 Tekdüzen Hesap Planı (Chart of Accounts)
     router.get('/chart-of-accounts', [AccountingController, 'chartOfAccounts']).as('top.accounting.chart')
     router.post('/chart-of-accounts', [AccountingController, 'storeAccount']).as('top.accounting.chart.store')
@@ -99,6 +103,12 @@ router
     router.get('/reports/trial-balance', [AccountingController, 'trialBalance']).as('top.accounting.reports.trial_balance')
     router.get('/reports/balance-sheet', [AccountingController, 'balanceSheet']).as('top.accounting.reports.balance_sheet')
     router.get('/reports/income-statement', [AccountingController, 'incomeStatement']).as('top.accounting.reports.income_statement')
+
+    // 🏦 Banka Ekstreleri & Otomatik Mutabakat
+    router.get('/bank-statements', [BankStatementController, 'index']).as('top.accounting.bank_statements.index')
+    router.post('/bank-statements', [BankStatementController, 'store']).as('top.accounting.bank_statements.store')
+    router.get('/bank-statements/:id/reconcile', [BankStatementController, 'reconcile']).as('top.accounting.bank_statements.reconcile')
+    router.post('/bank-statements/reconcile-line/:lineId', [BankStatementController, 'processReconcile']).as('top.accounting.bank_statements.process_line')
   })
   .prefix('/accounting')
 

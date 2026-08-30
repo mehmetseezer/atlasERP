@@ -1,14 +1,14 @@
 [
   {
     "id": "base_dashboard",
-    "name": "Dashboard",
+    "name": "Genel Bakış",
     "icon": "ti ti-layout-dashboard",
     "route": "/",
     "sequence": 1
   },
   {
     "id": "base_settings",
-    "name": "Ayarlar",
+    "name": "Sistem Ayarları",
     "icon": "ti ti-settings",
     "route": "/settings",
     "sequence": 100

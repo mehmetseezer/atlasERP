@@ -1,20 +1,20 @@
 [
   {
     "id": "menu-project",
-    "name": "Proje Yönetimi",
+    "name": "Projeler",
     "icon": "ti ti-layout-kanban",
     "route": "/project",
     "sequence": 35,
     "children": [
       {
         "id": "menu-project-list",
-        "name": "Tüm Projeler",
+        "name": "Projeler",
         "route": "/project",
         "icon": "ti ti-folder"
       },
       {
         "id": "menu-project-tasks",
-        "name": "Görev Panosu (Kanban)",
+        "name": "Görevler",
         "route": "/project/tasks",
         "icon": "ti ti-layout-kanban"
       },
@@ -23,12 +23,6 @@
         "name": "Zaman Çizelgeleri",
         "route": "/project/timesheets",
         "icon": "ti ti-clock-hour-4"
-      },
-      {
-        "id": "menu-project-create",
-        "name": "Yeni Proje Aç",
-        "route": "/project/create",
-        "icon": "ti ti-folder-plus"
       }
     ]
   }

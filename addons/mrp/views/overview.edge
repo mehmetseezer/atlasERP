@@ -1,8 +1,12 @@
 @layout('atlas::components/layout')
 
 @component('atlas::components/page_header', {
-  title: 'Üretim & Fabrika Panosu',
-  subtitle: 'Ürün reçeteleri (BoM), üretim emirleri, hammadde sarfiyatı ve mamul üretim süreçleri'
+  title: 'Genel Bakış',
+  subtitle: 'Ürün reçeteleri, üretim emirleri, hammadde sarfiyatı ve mamul üretim süreçleri',
+  breadcrumbs: [
+    { label: 'Üretim', url: '/mrp' },
+    { label: 'Genel Bakış' }
+  ]
 })
   @slot('actions')
     @!component('atlas::components/button', {
@@ -13,7 +17,7 @@
       size: 'sm'
     })
     @!component('atlas::components/button', {
-      text: 'Yeni Reçete (BoM)',
+      text: 'Yeni Reçete',
       href: '/mrp/boms/create',
       icon: 'ti ti-clipboard-plus',
       variant: 'outline',
@@ -95,10 +99,10 @@
             <i class="ti ti-clipboard-list"></i>
           </span>
           <span class="text-[10px] font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
-            Reçeteler (BoM)
+            Ürün Reçeteleri
           </span>
         </div>
-        <h3 class="text-sm font-semibold text-slate-800 group-hover:text-pink-600 transition-colors">Ürün Reçeteleri (Bill of Materials)</h3>
+        <h3 class="text-sm font-semibold text-slate-800 group-hover:text-pink-600 transition-colors">Ürün Reçeteleri</h3>
         <p class="text-xs text-slate-500 mt-0.5 leading-normal font-normal">1 adet mamul üretmek için gereken hammadde ve yarı mamul bileşen listeleri</p>
       </div>
       <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
@@ -155,7 +159,7 @@
 
     {{-- Sağ: Tanımlı Reçeteler --}}
     @component('atlas::components/card', {
-      title: 'Tanımlı Ürün Reçeteleri (BoM)',
+      title: 'Tanımlı Ürün Reçeteleri',
       subtitle: 'Sistemde kayıtlı hammadde ağaçları'
     })
       @if(boms && boms.length)

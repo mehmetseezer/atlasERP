@@ -1,0 +1,275 @@
+@layout('components/layout')
+  @slot('title')
+    {{ statement.name }} — Banka Mutabakatı — Atlas ERP
+  @end
+
+  @slot('header')
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2 mb-1">
+          <a
+            href="/accounting/bank-statements"
+            class="text-xs font-bold text-slate-500 hover:text-slate-900 transition-colors flex items-center gap-1"
+          >
+            <i class="ti ti-arrow-left"></i>
+            <span>Banka Ekstreleri</span>
+          </a>
+          <span class="text-slate-300">/</span>
+          <span class="text-xs font-bold text-slate-700">{{ statement.name }}</span>
+        </div>
+        <h1 class="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-xl bg-pink-500/10 text-pink-600 flex items-center justify-center text-lg">
+            <i class="ti ti-adjustments-horizontal"></i>
+          </span>
+          <span>Banka Mutabakat Çalışma Masası</span>
+        </h1>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <a
+          href="/accounting/bank-statements"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold transition-all shadow-2xs"
+        >
+          <i class="ti ti-list text-sm"></i>
+          <span>Ekstrelere Dön</span>
+        </a>
+      </div>
+    </div>
+  @end
+
+  @let(totalLines = statement.lines.length)
+  @let(reconciledCount = statement.lines.filter(l => l.isReconciled).length)
+  @let(progressPercent = totalLines > 0 ? Math.round((reconciledCount / totalLines) * 100) : 100)
+
+  <div class="space-y-6 pb-12">
+    @!component('invoicing::accounting/partials/nav_tabs', { currentTab: 'bank-statements' })
+
+    {{-- Ekstre Bilgi & İlerleme Paneli --}}
+    <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <h3 class="text-sm font-bold text-slate-900">{{ statement.name }}</h3>
+            @if(progressPercent === 100)
+              <span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-100/70 px-2 py-0.5 rounded-full">
+                <i class="ti ti-check"></i>
+                Tamamlandı
+              </span>
+            @else
+              <span class="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-100/70 px-2 py-0.5 rounded-full">
+                {{ totalLines - reconciledCount }} Satır Bekliyor
+              </span>
+            @end
+          </div>
+          <p class="text-xs text-slate-500 font-mono">
+            Tarih: {{ new Date(statement.date).toLocaleDateString('tr-TR') }} |
+            Banka: {{ statement.account ? statement.account.code + ' - ' + statement.account.name : '102 Bankalar' }}
+          </p>
+        </div>
+
+        <div class="flex items-center gap-6 text-right">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Açılış Bakiye</span>
+            <span class="font-mono text-xs text-slate-700">₺{{ Number(statement.startingBalance || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+          </div>
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Kapanış Bakiye</span>
+            <span class="font-mono text-xs font-bold text-slate-900">₺{{ Number(statement.endingBalance || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+          </div>
+        </div>
+      </div>
+
+      {{-- İlerleme Çubuğu --}}
+      <div class="space-y-1.5 pt-2 border-t border-slate-100">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-bold text-slate-700">Mutabakat İlerlemesi</span>
+          <span class="font-mono font-bold text-pink-600">%{{ progressPercent }} ({{ reconciledCount }} / {{ totalLines }} Satır)</span>
+        </div>
+        <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+          <div
+            class="bg-pink-600 h-2.5 rounded-full transition-all duration-500"
+            style="width: {{ progressPercent }}%"
+          ></div>
+        </div>
+      </div>
+    </div>
+
+    {{-- Mutabakat Satırları --}}
+    <div class="space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">Ekstre Hareketleri & Eşleşme Önerileri</h3>
+      </div>
+
+      @each(item in linesWithSuggestions)
+        @let(line = item.line)
+        @let(suggestions = item.suggestions)
+        @let(isIncome = Number(line.amount) > 0)
+        @let(absAmount = Math.abs(Number(line.amount)))
+
+        @if(line.isReconciled)
+          {{-- ── 1. Tamamlanmış (Mutabık) Satır ────────────────────────────────── --}}
+          <div class="bg-emerald-50/40 border border-emerald-200/80 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+            <div class="flex items-center gap-3">
+              <span class="w-7 h-7 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm shrink-0">
+                <i class="ti ti-check"></i>
+              </span>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold text-slate-900">{{ line.paymentRef }}</span>
+                  <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.2 rounded-full">Mutabakat Sağlandı</span>
+                </div>
+                <p class="text-[11px] text-slate-500 font-mono mt-0.5">
+                  {{ new Date(line.date).toLocaleDateString('tr-TR') }}
+                  @if(line.partnerName)
+                    • {{ line.partnerName }}
+                  @end
+                  @if(line.notes)
+                    • {{ line.notes }}
+                  @end
+                </p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-3 text-right">
+              <span class="font-mono text-xs font-extrabold {{ isIncome ? 'text-emerald-700' : 'text-slate-700' }}">
+                {{ isIncome ? '+' : '-' }}₺{{ absAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
+              </span>
+            </div>
+          </div>
+        @else
+          {{-- ── 2. Eşleştirme Bekleyen İnteraktif Kart (Odoo 2-Column Style) ───── --}}
+          <div class="bg-white border-2 border-slate-200/90 rounded-2xl overflow-hidden shadow-2xs hover:border-pink-300 transition-colors">
+            <div class="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-100">
+
+              {{-- SOL SÜTUN: Banka Hareketi --}}
+              <div class="lg:col-span-5 p-5 bg-slate-50/50 space-y-3 flex flex-col justify-between">
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono">
+                      {{ new Date(line.date).toLocaleDateString('tr-TR') }}
+                    </span>
+                    <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full {{ isIncome ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' }}">
+                      {{ isIncome ? 'Gelen Para (Tahsilat)' : 'Giden Para (Ödeme)' }}
+                    </span>
+                  </div>
+
+                  <h4 class="text-xs font-bold text-slate-900">{{ line.paymentRef }}</h4>
+
+                  @if(line.partnerName)
+                    <div class="flex items-center gap-1.5 text-xs text-slate-600">
+                      <i class="ti ti-user text-slate-400"></i>
+                      <span class="font-semibold">{{ line.partnerName }}</span>
+                    </div>
+                  @end
+                </div>
+
+                <div class="pt-3 border-t border-slate-200/60 flex items-center justify-between">
+                  <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">İşlem Tutarı:</span>
+                  <span class="font-mono text-base font-black {{ isIncome ? 'text-emerald-700' : 'text-rose-600' }}">
+                    {{ isIncome ? '+' : '-' }}₺{{ absAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
+                  </span>
+                </div>
+              </div>
+
+              {{-- SAĞ SÜTUN: Akıllı Eşleştirme Önerileri & Aksiyonlar --}}
+              <div class="lg:col-span-7 p-5 space-y-4">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                    <i class="ti ti-sparkles text-pink-600"></i>
+                    <span>Sistem Eşleştirme Önerileri</span>
+                  </span>
+                  <span class="text-[10px] text-slate-500">
+                    {{ suggestions.length }} Olası Eşleşme
+                  </span>
+                </div>
+
+                @if(suggestions.length > 0)
+                  <div class="space-y-2">
+                    @each(sug in suggestions)
+                      @let(inv = sug.invoice)
+                      @let(invResidual = Number(inv.amountResidual) || Number(inv.totalAmount) || 0)
+                      <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-pink-50/30 transition-colors">
+                        <div class="space-y-1">
+                          <div class="flex items-center gap-2">
+                            <span class="font-mono font-bold text-xs text-slate-900">{{ inv.ref }}</span>
+                            @if(sug.confidence >= 90)
+                              <span class="text-[9px] font-extrabold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-sans">
+                                %{{ sug.confidence }} Tam Eşleşme
+                              </span>
+                            @else
+                              <span class="text-[9px] font-extrabold bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full font-sans">
+                                %{{ sug.confidence }} Olası
+                              </span>
+                            @end
+                          </div>
+
+                          <p class="text-[11px] text-slate-600">
+                            {{ inv.contact ? inv.contact.name : 'Cari Tanımsız' }}
+                            <span class="text-slate-400 font-mono">• {{ new Date(inv.date).toLocaleDateString('tr-TR') }}</span>
+                          </p>
+                        </div>
+
+                        <div class="flex items-center gap-3 shrink-0">
+                          <div class="text-right">
+                            <span class="text-[10px] text-slate-400 block">Kalan Tutar</span>
+                            <span class="font-mono text-xs font-bold text-slate-900">
+                              ₺{{ invResidual.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
+                            </span>
+                          </div>
+
+                          <form action="/accounting/bank-statements/reconcile-line/{{ line.id }}" method="POST">
+                            {{ csrfField() }}
+                            <input type="hidden" name="invoice_id" value="{{ inv.id }}" />
+                            <button
+                              type="submit"
+                              class="px-3.5 py-1.5 rounded-xl bg-pink-600 text-white hover:bg-pink-700 text-xs font-bold transition-all shadow-xs cursor-pointer flex items-center gap-1"
+                            >
+                              <i class="ti ti-check text-xs"></i>
+                              <span>Eşle ve Kapat</span>
+                            </button>
+                          </form>
+                        </div>
+                      </div>
+                    @end
+                  </div>
+                @else
+                  <div class="bg-slate-50/60 border border-dashed border-slate-200 rounded-xl p-3 text-center text-xs text-slate-500 space-y-1">
+                    <p class="font-semibold text-slate-700">Otomatik açık fatura eşleşmesi bulunamadı.</p>
+                    <p class="text-[11px]">Aşağıdan doğrudan bir muhasebe hesabı seçerek satırı kapatabilirsiniz.</p>
+                  </div>
+                @end
+
+                {{-- Doğrudan Muhasebe Hesabı ile Kapatma (Banka Masrafı, Faiz vb.) --}}
+                <div class="pt-3 border-t border-slate-100">
+                  <form action="/accounting/bank-statements/reconcile-line/{{ line.id }}" method="POST" class="flex flex-col sm:flex-row items-center gap-2">
+                    {{ csrfField() }}
+                    <select
+                      name="account_code"
+                      required
+                      class="w-full sm:flex-1 text-xs rounded-xl border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2 bg-slate-50/50"
+                    >
+                      <option value="" disabled selected>Doğrudan Muhasebe Hesabı Seçin (Örn: 770 Banka Masrafları)...</option>
+                      @each(acc in chartOfAccounts)
+                        <option value="{{ acc.code }}">
+                          [{{ acc.code }}] {{ acc.name }}
+                        </option>
+                      @end
+                    </select>
+
+                    <button
+                      type="submit"
+                      class="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-slate-800 text-white hover:bg-slate-900 text-xs font-bold transition-all shrink-0 cursor-pointer"
+                    >
+                      <span>Hesaba Kapat</span>
+                    </button>
+                  </form>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        @end
+      @end
+    </div>
+  </div>
+@end

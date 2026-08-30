@@ -1,14 +1,14 @@
 [
   {
     "id": "mrp",
-    "name": "Üretim & MRP",
+    "name": "Üretim",
     "icon": "ti ti-assembly",
     "route": "/mrp",
     "sequence": 35,
     "children": [
       {
         "id": "mrp_overview",
-        "name": "Üretim Panosu",
+        "name": "Genel Bakış",
         "icon": "ti ti-layout-dashboard",
         "route": "/mrp",
         "sequence": 10
@@ -22,28 +22,28 @@
       },
       {
         "id": "mrp_boms",
-        "name": "Ürün Reçeteleri (BoM)",
+        "name": "Ürün Reçeteleri",
         "icon": "ti ti-clipboard-list",
         "route": "/mrp/boms",
         "sequence": 30
       },
       {
         "id": "mrp_workcenters",
-        "name": "İş Merkezleri & İstasyonlar",
+        "name": "İş Merkezleri",
         "icon": "ti ti-cpu",
         "route": "/mrp/workcenters",
         "sequence": 40
       },
       {
         "id": "mrp_maintenance",
-        "name": "Makine Bakım & Arıza",
+        "name": "Bakım",
         "icon": "ti ti-tool",
         "route": "/mrp/maintenance",
         "sequence": 45
       },
       {
         "id": "mrp_quality",
-        "name": "Kalite Kontrol (QC)",
+        "name": "Kalite Kontrol",
         "icon": "ti ti-microscope",
         "route": "/mrp/quality",
         "sequence": 50

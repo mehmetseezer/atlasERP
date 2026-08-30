@@ -15,35 +15,35 @@
       },
       {
         "id": "stock_transfers",
-        "name": "Dahili Transferler",
+        "name": "Transferler",
         "icon": "ti ti-truck",
         "route": "/stock/transfers",
         "sequence": 15
       },
       {
         "id": "stock_movements",
-        "name": "Hareketler",
+        "name": "Stok Hareketleri",
         "icon": "ti ti-arrows-exchange",
         "route": "/stock/movements",
         "sequence": 20
       },
       {
         "id": "stock_adjustments",
-        "name": "Sayım & Düzeltme",
+        "name": "Fiziksel Envanter",
         "icon": "ti ti-checklist",
         "route": "/stock/adjustments",
         "sequence": 30
       },
       {
         "id": "stock_lots",
-        "name": "Lot & Seri Numaraları",
+        "name": "Lot / Seri Numaraları",
         "icon": "ti ti-barcode",
         "route": "/stock/lots",
         "sequence": 40
       },
       {
         "id": "stock_orderpoints",
-        "name": "Otomatik İkmal (Min-Max)",
+        "name": "İkmal Kuralları",
         "icon": "ti ti-refresh-dot",
         "route": "/stock/orderpoints",
         "sequence": 50

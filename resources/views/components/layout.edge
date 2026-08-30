@@ -41,7 +41,10 @@
     {{-- Active module pages for dynamic search (refreshed on every Turbo navigation) --}}
     @let(flatMenuItems = sidebarMenus.flatMap(item => [
       ...(item.route ? [{ id: item.id || item.name, name: item.name, route: item.route, icon: item.icon, parent: 'Ana Menü' }] : []),
-      ...((item.children || []).map(c => ({ id: c.id || c.name, name: c.name, route: c.route, icon: c.icon || item.icon, parent: item.name })))
+      ...((item.children || []).flatMap(c => [
+        ...(c.route && (!c.children || c.children.length === 0) ? [{ id: c.id || c.name, name: c.name, route: c.route, icon: c.icon || item.icon, parent: item.name }] : []),
+        ...((c.children || []).map(sub => ({ id: sub.id || sub.name, name: sub.name, route: sub.route, icon: sub.icon || c.icon || item.icon, parent: `${item.name} > ${c.name}` })))
+      ]))
     ]))
     <script id="atlas-menus" type="application/json">{{{ JSON.stringify(flatMenuItems) }}}</script>
 
