@@ -142,6 +142,9 @@ export default class HrRecruitmentController {
   async updateStage({ params, request, response, session }: HttpContext) {
     const applicant = await HrApplicant.find(params.id)
     const stage = request.input('stage')
+    const wantsJson =
+      request.header('accept')?.includes('application/json') ||
+      request.header('x-requested-with') === 'XMLHttpRequest'
 
     if (applicant && stage) {
       applicant.stage = stage
@@ -155,10 +158,25 @@ export default class HrRecruitmentController {
         entityId: applicant.id,
       })
 
+      if (wantsJson) {
+        return response.json({
+          success: true,
+          message: `"${applicant.name}" adayı aşaması güncellendi.`,
+          applicant: {
+            id: applicant.id,
+            stage: applicant.stage,
+          },
+        })
+      }
+
       session.flash('success', 'Aday aşaması güncellendi.')
     }
 
-    return response.redirect('/hr/recruitment/applicants')
+    if (wantsJson) {
+      return response.status(400).json({ success: false, message: 'Aday veya aşama bulunamadı.' })
+    }
+
+    return response.redirect().back()
   }
 
   /**

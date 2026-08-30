@@ -65,8 +65,11 @@
     </button>
   </div>
 
-  {{-- ── 2. 4 Sütunlu Modern Kanban Grid ─────────────────────────────────────── --}}
-  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4.5 items-start">
+  {{-- ── 2. 4 Sütunlu Modern Kanban Grid (Drag & Drop Sortable) ────────────── --}}
+  <div
+    class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4.5 items-start"
+    x-data="kanbanBoard({ updateUrlTemplate: '/project/tasks/:id/stage', group: 'project-tasks' })"
+  >
     {{-- ── Sütun 1: Yapılacaklar (To Do) ──────────────────────────────────────── --}}
     <div class="bg-slate-100/70 border border-slate-200/80 rounded-2xl p-3.5 flex flex-col gap-3 min-h-[480px]">
       <div class="flex items-center justify-between px-1.5 pt-1">
@@ -74,14 +77,26 @@
           <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
           <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 font-sans">Yapılacaklar</h3>
         </div>
-        <span class="text-[11px] font-mono font-bold bg-white text-slate-600 px-2 py-0.5 rounded-full border border-slate-200/80">
+        <span
+          data-count-badge="todo"
+          class="text-[11px] font-mono font-bold bg-white text-slate-600 px-2 py-0.5 rounded-full border border-slate-200/80"
+        >
           {{ columns.todo.length }}
         </span>
       </div>
 
-      <div class="space-y-3">
+      <div
+        data-kanban-column="todo"
+        data-stage="todo"
+        class="space-y-3 min-h-[380px] p-0.5"
+      >
         @each(task in columns.todo)
-          <div class="atlas-card rounded-xl p-4 bg-white border border-slate-200/90 shadow-2xs hover:shadow-xs transition-all space-y-3 group">
+          <div
+            data-kanban-card
+            data-id="{{ task.id }}"
+            data-stage="todo"
+            class="atlas-card rounded-xl p-4 bg-white border border-slate-200/90 shadow-2xs hover:shadow-xs transition-all space-y-3 group cursor-grab active:cursor-grabbing"
+          >
             <div class="flex items-center justify-between gap-1.5">
               @if(task.project)
                 <a href="/project/{{ task.project.id }}" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100 truncate">
@@ -91,7 +106,7 @@
               <span class="text-[10px] font-bold text-slate-400">#{{ task.id }}</span>
             </div>
 
-            <h4 class="text-xs font-bold text-slate-900 leading-snug font-sans">{{ task.title }}</h4>
+            <h4 data-kanban-title class="text-xs font-bold text-slate-900 leading-snug font-sans">{{ task.title }}</h4>
 
             @if(task.description)
               <p class="text-[11px] text-slate-500 line-clamp-2 leading-relaxed font-normal">{{ task.description }}</p>
@@ -120,11 +135,13 @@
           </div>
         @end
 
-        @if(!columns.todo.length)
-          <div class="text-center py-10 text-slate-400 text-xs font-medium italic">
-            Bu aşamada görev yok
-          </div>
-        @end
+        <div
+          data-empty-placeholder
+          class="text-center py-10 text-slate-400 text-xs font-medium italic border border-dashed border-slate-200/80 rounded-xl"
+          style="{{ columns.todo.length ? 'display: none;' : '' }}"
+        >
+          Bu aşamada görev yok
+        </div>
       </div>
     </div>
 
@@ -135,14 +152,26 @@
           <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
           <h3 class="text-xs font-bold uppercase tracking-wider text-blue-900 font-sans">Devam Edenler</h3>
         </div>
-        <span class="text-[11px] font-mono font-bold bg-white text-blue-700 px-2 py-0.5 rounded-full border border-blue-200">
+        <span
+          data-count-badge="in_progress"
+          class="text-[11px] font-mono font-bold bg-white text-blue-700 px-2 py-0.5 rounded-full border border-blue-200"
+        >
           {{ columns.in_progress.length }}
         </span>
       </div>
 
-      <div class="space-y-3">
+      <div
+        data-kanban-column="in_progress"
+        data-stage="in_progress"
+        class="space-y-3 min-h-[380px] p-0.5"
+      >
         @each(task in columns.in_progress)
-          <div class="atlas-card rounded-xl p-4 bg-white border border-slate-200/90 shadow-2xs hover:shadow-xs transition-all space-y-3 group">
+          <div
+            data-kanban-card
+            data-id="{{ task.id }}"
+            data-stage="in_progress"
+            class="atlas-card rounded-xl p-4 bg-white border border-slate-200/90 shadow-2xs hover:shadow-xs transition-all space-y-3 group cursor-grab active:cursor-grabbing"
+          >
             <div class="flex items-center justify-between gap-1.5">
               @if(task.project)
                 <a href="/project/{{ task.project.id }}" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100 truncate">
@@ -152,7 +181,7 @@
               <span class="text-[10px] font-bold text-slate-400">#{{ task.id }}</span>
             </div>
 
-            <h4 class="text-xs font-bold text-slate-900 leading-snug font-sans">{{ task.title }}</h4>
+            <h4 data-kanban-title class="text-xs font-bold text-slate-900 leading-snug font-sans">{{ task.title }}</h4>
 
             @if(task.description)
               <p class="text-[11px] text-slate-500 line-clamp-2 leading-relaxed font-normal">{{ task.description }}</p>
@@ -190,11 +219,13 @@
           </div>
         @end
 
-        @if(!columns.in_progress.length)
-          <div class="text-center py-10 text-slate-400 text-xs font-medium italic">
-            Bu aşamada görev yok
-          </div>
-        @end
+        <div
+          data-empty-placeholder
+          class="text-center py-10 text-slate-400 text-xs font-medium italic border border-dashed border-slate-200/80 rounded-xl"
+          style="{{ columns.in_progress.length ? 'display: none;' : '' }}"
+        >
+          Bu aşamada görev yok
+        </div>
       </div>
     </div>
 
@@ -205,14 +236,26 @@
           <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
           <h3 class="text-xs font-bold uppercase tracking-wider text-amber-900 font-sans">İnceleme & Test</h3>
         </div>
-        <span class="text-[11px] font-mono font-bold bg-white text-amber-700 px-2 py-0.5 rounded-full border border-amber-200">
+        <span
+          data-count-badge="review"
+          class="text-[11px] font-mono font-bold bg-white text-amber-700 px-2 py-0.5 rounded-full border border-amber-200"
+        >
           {{ columns.review.length }}
         </span>
       </div>
 
-      <div class="space-y-3">
+      <div
+        data-kanban-column="review"
+        data-stage="review"
+        class="space-y-3 min-h-[380px] p-0.5"
+      >
         @each(task in columns.review)
-          <div class="atlas-card rounded-xl p-4 bg-white border border-slate-200/90 shadow-2xs hover:shadow-xs transition-all space-y-3 group">
+          <div
+            data-kanban-card
+            data-id="{{ task.id }}"
+            data-stage="review"
+            class="atlas-card rounded-xl p-4 bg-white border border-slate-200/90 shadow-2xs hover:shadow-xs transition-all space-y-3 group cursor-grab active:cursor-grabbing"
+          >
             <div class="flex items-center justify-between gap-1.5">
               @if(task.project)
                 <a href="/project/{{ task.project.id }}" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100 truncate">
@@ -222,7 +265,7 @@
               <span class="text-[10px] font-bold text-slate-400">#{{ task.id }}</span>
             </div>
 
-            <h4 class="text-xs font-bold text-slate-900 leading-snug font-sans">{{ task.title }}</h4>
+            <h4 data-kanban-title class="text-xs font-bold text-slate-900 leading-snug font-sans">{{ task.title }}</h4>
 
             <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
               @if(task.assignee)
@@ -256,11 +299,13 @@
           </div>
         @end
 
-        @if(!columns.review.length)
-          <div class="text-center py-10 text-slate-400 text-xs font-medium italic">
-            Bu aşamada görev yok
-          </div>
-        @end
+        <div
+          data-empty-placeholder
+          class="text-center py-10 text-slate-400 text-xs font-medium italic border border-dashed border-slate-200/80 rounded-xl"
+          style="{{ columns.review.length ? 'display: none;' : '' }}"
+        >
+          Bu aşamada görev yok
+        </div>
       </div>
     </div>
 
@@ -271,14 +316,26 @@
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
           <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-900 font-sans">Tamamlananlar</h3>
         </div>
-        <span class="text-[11px] font-mono font-bold bg-white text-emerald-700 px-2 py-0.5 rounded-full border border-emerald-200">
+        <span
+          data-count-badge="done"
+          class="text-[11px] font-mono font-bold bg-white text-emerald-700 px-2 py-0.5 rounded-full border border-emerald-200"
+        >
           {{ columns.done.length }}
         </span>
       </div>
 
-      <div class="space-y-3">
+      <div
+        data-kanban-column="done"
+        data-stage="done"
+        class="space-y-3 min-h-[380px] p-0.5"
+      >
         @each(task in columns.done)
-          <div class="atlas-card rounded-xl p-4 bg-white/90 border border-slate-200/70 opacity-90 hover:opacity-100 shadow-2xs transition-all space-y-3 group">
+          <div
+            data-kanban-card
+            data-id="{{ task.id }}"
+            data-stage="done"
+            class="atlas-card rounded-xl p-4 bg-white/90 border border-slate-200/70 opacity-90 hover:opacity-100 shadow-2xs transition-all space-y-3 group cursor-grab active:cursor-grabbing"
+          >
             <div class="flex items-center justify-between gap-1.5">
               @if(task.project)
                 <a href="/project/{{ task.project.id }}" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 truncate">
@@ -288,7 +345,7 @@
               <span class="text-[10px] font-bold text-slate-400">#{{ task.id }}</span>
             </div>
 
-            <h4 class="text-xs font-bold text-slate-600 line-through leading-snug font-sans">{{ task.title }}</h4>
+            <h4 data-kanban-title class="text-xs font-bold text-slate-600 line-through leading-snug font-sans">{{ task.title }}</h4>
 
             <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
               @if(task.assignee)
@@ -313,11 +370,13 @@
           </div>
         @end
 
-        @if(!columns.done.length)
-          <div class="text-center py-10 text-slate-400 text-xs font-medium italic">
-            Bu aşamada görev yok
-          </div>
-        @end
+        <div
+          data-empty-placeholder
+          class="text-center py-10 text-slate-400 text-xs font-medium italic border border-dashed border-slate-200/80 rounded-xl"
+          style="{{ columns.done.length ? 'display: none;' : '' }}"
+        >
+          Bu aşamada görev yok
+        </div>
       </div>
     </div>
   </div>

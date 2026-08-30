@@ -164,6 +164,9 @@ export default class CrmLeadController {
   async updateStage({ params, request, response, session }: HttpContext) {
     const lead = await CrmLead.find(params.id)
     const rawStage = request.input('stage')
+    const wantsJson =
+      request.header('accept')?.includes('application/json') ||
+      request.header('x-requested-with') === 'XMLHttpRequest'
 
     if (lead && isCrmStage(rawStage)) {
       const oldStage = lead.stage
@@ -186,7 +189,24 @@ export default class CrmLeadController {
         entityId: lead.id,
       })
 
+      if (wantsJson) {
+        return response.json({
+          success: true,
+          message: `Aşama "${newMeta.label}" (%${newMeta.defaultProbability}) olarak güncellendi.`,
+          lead: {
+            id: lead.id,
+            stage: lead.stage,
+            probability: lead.probability,
+            expectedRevenue: lead.expectedRevenue,
+          },
+        })
+      }
+
       session.flash('success', `Aşama "${newMeta.label}" (%${newMeta.defaultProbability}) olarak güncellendi.`)
+    }
+
+    if (wantsJson) {
+      return response.status(400).json({ success: false, message: 'Fırsat veya geçerli aşama bulunamadı.' })
     }
 
     return response.redirect().back()

@@ -64,8 +64,11 @@
     </form>
   </div>
 
-  {{-- ── 2. Kanban Sütunları ─────────────────────────────────────────── --}}
-  <div class="grid grid-cols-1 md:grid-cols-5 gap-4 items-start overflow-x-auto pb-4">
+  {{-- ── 2. Kanban Sütunları (Drag & Drop Sortable) ────────────────────────── --}}
+  <div
+    class="grid grid-cols-1 md:grid-cols-5 gap-4 items-start overflow-x-auto pb-4"
+    x-data="kanbanBoard({ updateUrlTemplate: '/hr/recruitment/applicants/:id/stage', group: 'hr-applicants' })"
+  >
     @each(stage in stages)
       <div class="bg-slate-50/80 rounded-2xl border border-slate-200/80 p-3 space-y-3 min-w-[240px]">
         {{-- Sütun Başlığı --}}
@@ -74,77 +77,91 @@
             <span class="w-2.5 h-2.5 rounded-full {{ stage.id === 'hired' ? 'bg-emerald-500' : (stage.id === 'refused' ? 'bg-rose-500' : 'bg-pink-600') }}"></span>
             <h4 class="font-bold text-xs text-slate-800">{{ stage.name }}</h4>
           </div>
-          <span class="font-mono font-bold text-[11px] px-2 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200">
+          <span
+            data-count-badge="{{ stage.id }}"
+            class="font-mono font-bold text-[11px] px-2 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200"
+          >
             {{ stage.items.length }}
           </span>
         </div>
 
         {{-- Kartlar --}}
-        <div class="space-y-2.5">
-          @if(stage.items && stage.items.length)
-            @each(a in stage.items)
-              <div class="bg-white p-3.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2 hover:border-pink-300 transition-colors">
-                <div class="flex items-start justify-between gap-1">
-                  <div>
-                    <h5 class="text-xs font-bold text-slate-900">{{ a.name }}</h5>
-                    <p class="text-[11px] text-pink-600 font-semibold">{{ a.job ? a.job.name : 'Genel Başvuru' }}</p>
-                  </div>
-                  <span class="text-[10px] font-mono text-slate-400">{{ a.rating }} ⭐</span>
+        <div
+          data-kanban-column="{{ stage.id }}"
+          data-stage="{{ stage.id }}"
+          class="space-y-2.5 min-h-[300px] p-0.5"
+        >
+          @each(a in stage.items)
+            <div
+              data-kanban-card
+              data-id="{{ a.id }}"
+              data-stage="{{ stage.id }}"
+              class="atlas-card p-3.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2 hover:border-pink-300 transition-colors bg-white cursor-grab active:cursor-grabbing"
+            >
+              <div class="flex items-start justify-between gap-1">
+                <div>
+                  <h5 data-kanban-title class="text-xs font-bold text-slate-900 {{ stage.id === 'hired' ? 'line-through text-slate-400' : '' }}">{{ a.name }}</h5>
+                  <p class="text-[11px] text-pink-600 font-semibold">{{ a.job ? a.job.name : 'Genel Başvuru' }}</p>
                 </div>
-
-                <div class="text-[11px] text-slate-500 space-y-0.5 pt-1 border-t border-slate-100 font-mono">
-                  @if(a.email)
-                    <div class="flex items-center gap-1 truncate"><i class="ti ti-mail text-xs"></i> {{ a.email }}</div>
-                  @end
-                  @if(a.salaryExpected)
-                    <div class="flex items-center gap-1 text-slate-700 font-bold">
-                      <i class="ti ti-cash text-xs text-emerald-600"></i> ₺{{ Number(a.salaryExpected).toLocaleString('tr-TR') }}
-                    </div>
-                  @end
-                </div>
-
-                {{-- Aşama İlerleme Aksiyonları --}}
-                <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-1">
-                  @if(stage.id === 'initial')
-                    <form method="POST" action="/hr/recruitment/applicants/{{ a.id }}/stage" class="w-full">
-                      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                      <input type="hidden" name="stage" value="interview">
-                      <button type="submit" class="w-full py-1 bg-slate-100 hover:bg-pink-50 hover:text-pink-600 text-slate-700 text-[10px] font-bold rounded-lg transition-colors flex items-center justify-center gap-1 cursor-pointer">
-                        <span>Mülakata Al</span> <i class="ti ti-arrow-right text-[10px]"></i>
-                      </button>
-                    </form>
-                  @elseif(stage.id === 'interview')
-                    <form method="POST" action="/hr/recruitment/applicants/{{ a.id }}/stage" class="w-full">
-                      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                      <input type="hidden" name="stage" value="offer">
-                      <button type="submit" class="w-full py-1 bg-slate-100 hover:bg-pink-50 hover:text-pink-600 text-slate-700 text-[10px] font-bold rounded-lg transition-colors flex items-center justify-center gap-1 cursor-pointer">
-                        <span>Teklif Sun</span> <i class="ti ti-arrow-right text-[10px]"></i>
-                      </button>
-                    </form>
-                  @elseif(stage.id === 'offer')
-                    <form method="POST" action="/hr/recruitment/applicants/{{ a.id }}/stage" class="w-full">
-                      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                      <input type="hidden" name="stage" value="hired">
-                      <button type="submit" class="w-full py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold rounded-lg transition-colors flex items-center justify-center gap-1 cursor-pointer shadow-2xs">
-                        <i class="ti ti-check text-[10px]"></i> <span>İşe Alındı</span>
-                      </button>
-                    </form>
-                  @elseif(stage.id === 'hired')
-                    <form method="POST" action="/hr/recruitment/applicants/{{ a.id }}/convert" class="w-full">
-                      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                      <button type="submit" class="w-full py-1.5 bg-pink-600 hover:bg-pink-700 text-white text-[11px] font-bold rounded-lg transition-colors flex items-center justify-center gap-1 cursor-pointer shadow-2xs">
-                        <i class="ti ti-user-check text-xs"></i> <span>Personele Dönüştür</span>
-                      </button>
-                    </form>
-                  @end
-                </div>
+                <span class="text-[10px] font-mono text-slate-400">{{ a.rating }} ⭐</span>
               </div>
-            @end
-          @else
-            <div class="py-8 text-center text-slate-400 text-xs italic border border-dashed border-slate-200 rounded-xl">
-              Aday yok
+
+              <div class="text-[11px] text-slate-500 space-y-0.5 pt-1 border-t border-slate-100 font-mono">
+                @if(a.email)
+                  <div class="flex items-center gap-1 truncate"><i class="ti ti-mail text-xs"></i> {{ a.email }}</div>
+                @end
+                @if(a.salaryExpected)
+                  <div class="flex items-center gap-1 text-slate-700 font-bold">
+                    <i class="ti ti-cash text-xs text-emerald-600"></i> ₺{{ Number(a.salaryExpected).toLocaleString('tr-TR') }}
+                  </div>
+                @end
+              </div>
+
+              {{-- Aşama İlerleme Aksiyonları --}}
+              <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-1">
+                @if(stage.id === 'initial')
+                  <form method="POST" action="/hr/recruitment/applicants/{{ a.id }}/stage" class="w-full">
+                    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+                    <input type="hidden" name="stage" value="interview">
+                    <button type="submit" class="w-full py-1 bg-slate-100 hover:bg-pink-50 hover:text-pink-600 text-slate-700 text-[10px] font-bold rounded-lg transition-colors flex items-center justify-center gap-1 cursor-pointer">
+                      <span>Mülakata Al</span> <i class="ti ti-arrow-right text-[10px]"></i>
+                    </button>
+                  </form>
+                @elseif(stage.id === 'interview')
+                  <form method="POST" action="/hr/recruitment/applicants/{{ a.id }}/stage" class="w-full">
+                    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+                    <input type="hidden" name="stage" value="offer">
+                    <button type="submit" class="w-full py-1 bg-slate-100 hover:bg-pink-50 hover:text-pink-600 text-slate-700 text-[10px] font-bold rounded-lg transition-colors flex items-center justify-center gap-1 cursor-pointer">
+                      <span>Teklif Sun</span> <i class="ti ti-arrow-right text-[10px]"></i>
+                    </button>
+                  </form>
+                @elseif(stage.id === 'offer')
+                  <form method="POST" action="/hr/recruitment/applicants/{{ a.id }}/stage" class="w-full">
+                    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+                    <input type="hidden" name="stage" value="hired">
+                    <button type="submit" class="w-full py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold rounded-lg transition-colors flex items-center justify-center gap-1 cursor-pointer shadow-2xs">
+                      <i class="ti ti-check text-[10px]"></i> <span>İşe Alındı</span>
+                    </button>
+                  </form>
+                @elseif(stage.id === 'hired')
+                  <form method="POST" action="/hr/recruitment/applicants/{{ a.id }}/convert" class="w-full">
+                    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+                    <button type="submit" class="w-full py-1.5 bg-pink-600 hover:bg-pink-700 text-white text-[11px] font-bold rounded-lg transition-colors flex items-center justify-center gap-1 cursor-pointer shadow-2xs">
+                      <i class="ti ti-user-check text-xs"></i> <span>Personele Dönüştür</span>
+                    </button>
+                  </form>
+                @end
+              </div>
             </div>
           @end
+
+          <div
+            data-empty-placeholder
+            class="py-8 text-center text-slate-400 text-xs italic border border-dashed border-slate-200 rounded-xl"
+            style="{{ stage.items && stage.items.length ? 'display: none;' : '' }}"
+          >
+            Aday yok
+          </div>
         </div>
       </div>
     @end

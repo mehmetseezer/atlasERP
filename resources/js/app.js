@@ -1,7 +1,17 @@
 import '@hotwired/turbo'
 import Alpine from 'alpinejs'
+import Sortable from 'sortablejs'
 
 window.Alpine = Alpine
+window.Sortable = Sortable
+
+// ─── CSRF Token Helper ───────────────────────────────────────────────────────
+function getCsrfToken() {
+  const meta = document.querySelector('meta[name="csrf-token"]')
+  if (meta && meta.content) return meta.content
+  const input = document.querySelector('input[name="_csrf"]')
+  return input ? input.value : ''
+}
 
 // ─── Global UI Store ────────────────────────────────────────────────────────
 Alpine.store('ui', {
@@ -121,9 +131,500 @@ Alpine.data('topbarSearch', function () {
   }
 })
 
-// ─── Turbo Drive Hooks ───────────────────────────────────────────────────────
+// ─── Reusable Modular Kanban Board Component (SortableJS + Drag & Drop) ───
+Alpine.data('kanbanBoard', function (options = {}) {
+  return {
+    sortables: [],
+    config: {
+      group: 'atlas-kanban',
+      updateUrlTemplate: '',
+      ...options,
+    },
+
+    init() {
+      this.$nextTick(() => {
+        this.initSortable()
+      })
+    },
+
+    initSortable() {
+      this.destroySortable()
+      const columnEls = this.$el.querySelectorAll('[data-kanban-column]')
+
+      columnEls.forEach((col) => {
+        const sortable = new Sortable(col, {
+          group: this.config.group || 'atlas-kanban',
+          animation: 200,
+          ghostClass: 'kanban-ghost',
+          chosenClass: 'kanban-chosen',
+          dragClass: 'kanban-drag',
+          fallbackOnBody: true,
+          swapThreshold: 0.65,
+          emptyInsertThreshold: 15,
+          handle: '[data-kanban-card], .atlas-card',
+          onEnd: async (evt) => {
+            const itemEl = evt.item
+            const fromCol = evt.from
+            const toCol = evt.to
+            const fromStage = fromCol.dataset.stage || fromCol.dataset.kanbanColumn
+            const toStage = toCol.dataset.stage || toCol.dataset.kanbanColumn
+            const itemId = itemEl.dataset.id
+
+            if (!toStage || !itemId || (fromStage === toStage && evt.oldIndex === evt.newIndex)) {
+              this.updateColumnCounts()
+              return
+            }
+
+            // Optimistic UI updates
+            this.updateColumnCounts()
+            this.updateCardAppearance(itemEl, toStage, fromStage)
+            this.recalculateCrmTotals()
+
+            // Prepare URL and CSRF Token
+            const csrf = getCsrfToken()
+            let endpoint = (this.config.updateUrlTemplate || itemEl.dataset.updateUrl || '')
+              .replace(':id', itemId)
+
+            if (!endpoint) {
+              endpoint = itemEl.dataset.actionUrl || ''
+            }
+
+            if (!endpoint) {
+              console.warn('Kanban: No update URL defined for item', itemId)
+              return
+            }
+
+            try {
+              const response = await fetch(endpoint, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Accept': 'application/json',
+                  'X-Requested-With': 'XMLHttpRequest',
+                  'X-CSRF-TOKEN': csrf,
+                },
+                body: JSON.stringify({
+                  stage: toStage,
+                  _csrf: csrf,
+                }),
+              })
+
+              const data = await response.json().catch(() => ({}))
+
+              if (response.ok && data.success !== false) {
+                itemEl.dataset.stage = toStage
+                window.Atlas.toast.success(data.message || 'Aşama başarıyla güncellendi.')
+              } else {
+                throw new Error(data.message || 'Aşama güncellenemedi.')
+              }
+            } catch (err) {
+              console.error('Kanban Update Failed:', err)
+              window.Atlas.toast.error(err.message || 'Bağlantı hatası: Aşama güncellenemedi.')
+
+              // Rollback card to original position
+              if (fromCol && itemEl) {
+                const targetSibling = fromCol.children[evt.oldIndex] || null
+                fromCol.insertBefore(itemEl, targetSibling)
+                this.updateColumnCounts()
+                this.updateCardAppearance(itemEl, fromStage, toStage)
+                this.recalculateCrmTotals()
+              }
+            }
+          },
+        })
+
+        this.sortables.push(sortable)
+      })
+
+      this.updateColumnCounts()
+    },
+
+    updateColumnCounts() {
+      const columnEls = this.$el.querySelectorAll('[data-kanban-column]')
+      columnEls.forEach((col) => {
+        const stage = col.dataset.stage || col.dataset.kanbanColumn
+        const items = col.querySelectorAll('[data-id]')
+        const badge = this.$el.querySelector(`[data-count-badge="${stage}"]`)
+        if (badge) {
+          badge.textContent = items.length
+        }
+
+        // Empty state container visibility
+        const emptyState = col.querySelector('[data-empty-placeholder]')
+        if (emptyState) {
+          emptyState.style.display = items.length === 0 ? 'block' : 'none'
+        }
+      })
+    },
+
+    updateCardAppearance(itemEl, toStage, fromStage) {
+      const titleEl = itemEl.querySelector('[data-kanban-title]')
+      if (titleEl) {
+        if (['done', 'hired', 'won', 'repaired'].includes(toStage)) {
+          titleEl.classList.add('line-through', 'text-slate-400')
+        } else {
+          titleEl.classList.remove('line-through', 'text-slate-400')
+        }
+      }
+    },
+
+    recalculateCrmTotals() {
+      const columnEls = this.$el.querySelectorAll('[data-kanban-column]')
+      let totalExpected = 0
+      let totalWon = 0
+      let activeCount = 0
+      let wonCount = 0
+
+      columnEls.forEach((col) => {
+        const stage = col.dataset.stage || col.dataset.kanbanColumn
+        const items = col.querySelectorAll('[data-id]')
+        let colTotal = 0
+
+        items.forEach((item) => {
+          const rev = parseFloat(item.dataset.revenue || '0') || 0
+          colTotal += rev
+
+          if (stage === 'won') {
+            totalWon += rev
+            wonCount++
+          } else {
+            totalExpected += rev
+            activeCount++
+          }
+        })
+
+        const colTotalBadge = this.$el.querySelector(`[data-col-total="${stage}"]`)
+        if (colTotalBadge) {
+          colTotalBadge.textContent = '₺' + colTotal.toLocaleString('tr-TR')
+        }
+      })
+
+      // Update KPI stat cards if present on page
+      const kpiExpected = document.querySelector('[data-kpi="totalExpectedRevenue"]')
+      if (kpiExpected) {
+        kpiExpected.textContent = '₺' + totalExpected.toLocaleString('tr-TR', { minimumFractionDigits: 2 })
+      }
+      const kpiWon = document.querySelector('[data-kpi="totalWonRevenue"]')
+      if (kpiWon) {
+        kpiWon.textContent = '₺' + totalWon.toLocaleString('tr-TR', { minimumFractionDigits: 2 })
+      }
+    },
+
+    destroySortable() {
+      this.sortables.forEach((s) => {
+        try {
+          s.destroy()
+        } catch {
+          // ignore
+        }
+      })
+      this.sortables = []
+    },
+
+    destroy() {
+      this.destroySortable()
+    },
+  }
+})
+
+// ─── Interactive Gantt Timeline Component (Drag, Resize & SVG Dependencies) ──
+Alpine.data('ganttTimeline', function (initialData = {}) {
+  return {
+    tasks: initialData.tasks || [],
+    timelineDays: initialData.timelineDays || [],
+    timelineWeeks: initialData.timelineWeeks || [],
+    totalDays: initialData.totalDays || 30,
+    minDateStr: initialData.minDateStr || '',
+    todayLeftPercent: initialData.todayLeftPercent || 50,
+
+    // Controls State
+    viewMode: 'hafta', // 'gun', 'hafta', 'ay'
+    isFilterOpen: false,
+    collapsedPhases: {},
+
+    // Drag / Resize State
+    isDragging: false,
+    dragType: null, // 'move', 'resize-left', 'resize-right'
+    draggedTask: null,
+    startX: 0,
+    currentX: 0,
+    startLeftPercent: 0,
+    startWidthPercent: 0,
+    previewStartDate: '',
+    previewDeadline: '',
+    previewDaysDelta: 0,
+
+    // Modal Edit Task
+    editTask: {
+      id: null,
+      title: '',
+      startDate: '',
+      deadline: '',
+      progress: 0,
+      stage: 'todo',
+      dependsOnId: '',
+    },
+
+    // Modal New Task
+    showNewTaskModal: false,
+
+    // Dependency lines data
+    dependencyLines: [],
+
+    init() {
+      this.$nextTick(() => {
+        this.calculateDependencies()
+        window.addEventListener('resize', () => this.calculateDependencies())
+        const scrollContainer = this.$refs.ganttScrollContainer
+        if (scrollContainer) {
+          scrollContainer.addEventListener('scroll', () => this.calculateDependencies())
+        }
+      })
+    },
+
+    togglePhase(phaseId) {
+      this.collapsedPhases[phaseId] = !this.collapsedPhases[phaseId]
+      this.$nextTick(() => this.calculateDependencies())
+    },
+
+    isPhaseCollapsed(phaseId) {
+      return !!this.collapsedPhases[phaseId]
+    },
+
+    setViewMode(mode) {
+      this.viewMode = mode
+      this.$nextTick(() => this.calculateDependencies())
+    },
+
+    // Scroll to Today column or center
+    scrollToToday() {
+      const todayEl = this.$el.querySelector('[data-today-col="true"]')
+      if (todayEl) {
+        todayEl.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
+        window.Atlas.toast.info('Bugünün tarihine odaklanıldı.')
+      } else {
+        const container = this.$refs.ganttScrollContainer
+        if (container) {
+          container.scrollTo({ left: (container.scrollWidth * (this.todayLeftPercent / 100)) - (container.clientWidth / 2), behavior: 'smooth' })
+          window.Atlas.toast.info('Bugün çizgisine odaklanıldı.')
+        }
+      }
+    },
+
+    shiftTime(direction) {
+      const container = this.$refs.ganttScrollContainer
+      if (container) {
+        const scrollAmount = direction * 280
+        container.scrollBy({ left: scrollAmount, behavior: 'smooth' })
+      }
+    },
+
+    // Start Dragging Task Bar (Move or Resize)
+    startDrag(e, task, type = 'move') {
+      // Prevent text selection
+      e.preventDefault()
+      e.stopPropagation()
+
+      this.isDragging = true
+      this.dragType = type
+      this.draggedTask = task
+      this.startX = e.clientX || (e.touches ? e.touches[0].clientX : 0)
+      this.currentX = this.startX
+      this.startLeftPercent = task.leftPercent
+      this.startWidthPercent = task.widthPercent
+      this.previewStartDate = task.startDate
+      this.previewDeadline = task.deadline
+      this.previewDaysDelta = 0
+
+      const onMouseMove = (moveEvent) => {
+        if (!this.isDragging) return
+        const clientX = moveEvent.clientX || (moveEvent.touches ? moveEvent.touches[0].clientX : 0)
+        this.currentX = clientX
+
+        const timelineGridEl = this.$refs.timelineGrid
+        if (!timelineGridEl) return
+        const gridWidth = timelineGridEl.getBoundingClientRect().width
+        const deltaX = clientX - this.startX
+        const deltaPercent = (deltaX / gridWidth) * 100
+        const deltaDays = Math.round((deltaPercent / 100) * this.totalDays)
+        this.previewDaysDelta = deltaDays
+
+        if (this.dragType === 'move') {
+          let newLeft = Math.max(0, Math.min(100 - task.widthPercent, this.startLeftPercent + deltaPercent))
+          task.leftPercent = newLeft
+          this.computePreviewDates(task, deltaDays, 'move')
+        } else if (this.dragType === 'resize-left') {
+          let newLeft = Math.max(0, Math.min(this.startLeftPercent + this.startWidthPercent - 2, this.startLeftPercent + deltaPercent))
+          let newWidth = Math.max(2, this.startWidthPercent - (newLeft - this.startLeftPercent))
+          task.leftPercent = newLeft
+          task.widthPercent = newWidth
+          this.computePreviewDates(task, deltaDays, 'resize-left')
+        } else if (this.dragType === 'resize-right') {
+          let newWidth = Math.max(2, Math.min(100 - task.leftPercent, this.startWidthPercent + deltaPercent))
+          task.widthPercent = newWidth
+          this.computePreviewDates(task, deltaDays, 'resize-right')
+        }
+
+        this.calculateDependencies()
+      }
+
+      const onMouseUp = async () => {
+        if (!this.isDragging) return
+        this.isDragging = false
+        window.removeEventListener('mousemove', onMouseMove)
+        window.removeEventListener('mouseup', onMouseUp)
+        window.removeEventListener('touchmove', onMouseMove)
+        window.removeEventListener('touchend', onMouseUp)
+
+        // Save updated dates via AJAX
+        await this.saveTaskDates(this.draggedTask)
+        this.draggedTask = null
+        this.dragType = null
+      }
+
+      window.addEventListener('mousemove', onMouseMove)
+      window.addEventListener('mouseup', onMouseUp)
+      window.addEventListener('touchmove', onMouseMove)
+      window.addEventListener('touchend', onMouseUp)
+    },
+
+    computePreviewDates(task, deltaDays, type) {
+      if (!this.minDateStr) return
+      const baseMin = new Date(this.minDateStr)
+
+      // Calculate approximate day from left percent
+      const startDayOffset = Math.round((task.leftPercent / 100) * this.totalDays)
+      const durationDays = Math.max(1, Math.round((task.widthPercent / 100) * this.totalDays))
+
+      const newStart = new Date(baseMin)
+      newStart.setDate(newStart.getDate() + startDayOffset)
+
+      const newEnd = new Date(newStart)
+      newEnd.setDate(newEnd.getDate() + durationDays - 1)
+
+      this.previewStartDate = newStart.toISOString().split('T')[0]
+      this.previewDeadline = newEnd.toISOString().split('T')[0]
+    },
+
+    async saveTaskDates(task) {
+      if (!task) return
+
+      // Commit preview dates to task
+      if (this.previewStartDate) task.startDate = this.previewStartDate
+      if (this.previewDeadline) task.deadline = this.previewDeadline
+
+      const csrf = getCsrfToken()
+      try {
+        const response = await fetch(`/project/tasks/${task.id}/gantt`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRF-TOKEN': csrf,
+          },
+          body: JSON.stringify({
+            start_date: task.startDate,
+            deadline: task.deadline,
+            progress: task.progress,
+            stage: task.stage,
+            depends_on_task_id: task.dependsOnId,
+            _csrf: csrf,
+          }),
+        })
+
+        const data = await response.json().catch(() => ({}))
+        if (response.ok && data.success !== false) {
+          window.Atlas.toast.success(`"${task.title}" zaman planı kaydedildi.`)
+        } else {
+          throw new Error(data.message || 'Güncelleme başarısız')
+        }
+      } catch (err) {
+        console.error('Gantt Save Error:', err)
+        window.Atlas.toast.error(err.message || 'Zaman planı güncellenirken hata oluştu.')
+      }
+
+      this.calculateDependencies()
+    },
+
+    // Calculate Stepped Orthogonal SVG dependency paths (┌───┘)
+    calculateDependencies() {
+      const lines = []
+      const containerEl = this.$refs.ganttScrollContainer
+      if (!containerEl) return
+
+      const containerRect = containerEl.getBoundingClientRect()
+
+      this.tasks.forEach((t) => {
+        if (!t.dependsOnId) return
+        const fromBar = document.getElementById(`gantt-bar-${t.dependsOnId}`)
+        const toBar = document.getElementById(`gantt-bar-${t.id}`)
+
+        if (fromBar && toBar) {
+          const fromRect = fromBar.getBoundingClientRect()
+          const toRect = toBar.getBoundingClientRect()
+
+          // Relative coords inside container
+          const scrollLeft = containerEl.scrollLeft
+          const scrollTop = containerEl.scrollTop
+
+          const x1 = fromRect.right - containerRect.left + scrollLeft
+          const y1 = fromRect.top + fromRect.height / 2 - containerRect.top + scrollTop
+
+          const x2 = toRect.left - containerRect.left + scrollLeft
+          const y2 = toRect.top + toRect.height / 2 - containerRect.top + scrollTop
+
+          const isConflict = x1 > x2
+
+          // Clean Stepped Orthogonal Path: ┌───┘
+          let path = ''
+          if (x2 > x1 + 10) {
+            const midX = x1 + Math.max(12, (x2 - x1) / 2)
+            path = `M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2} ${y2}`
+          } else {
+            // Loop around if predecessor is ahead
+            const loopX = x1 + 16
+            const midY = (y1 + y2) / 2
+            path = `M ${x1} ${y1} L ${loopX} ${y1} L ${loopX} ${midY} L ${x2 - 14} ${midY} L ${x2 - 14} ${y2} L ${x2} ${y2}`
+          }
+
+          lines.push({
+            id: `${t.dependsOnId}-${t.id}`,
+            path,
+            isConflict,
+            fromTitle: t.dependsOnTitle,
+            toTitle: t.title,
+          })
+        }
+      })
+
+      this.dependencyLines = lines
+    },
+
+    openEditModal(task) {
+      this.editTask = {
+        id: task.id,
+        title: task.title,
+        startDate: task.startDate || '',
+        deadline: task.deadline || '',
+        progress: task.progress || 0,
+        stage: task.stage || 'todo',
+        dependsOnId: task.dependsOnId || '',
+      }
+      this.$dispatch('open-modal', 'modal-edit-gantt')
+    },
+  }
+})
+
+// ─── Turbo Drive Lifecycle Hooks ─────────────────────────────────────────────
 document.addEventListener('turbo:visit', () => {
   Alpine.store('ui').isMobileOpen = false
 })
 
+document.addEventListener('turbo:load', () => {
+  // Turbo navigation complete
+})
+
 Alpine.start()
+
+

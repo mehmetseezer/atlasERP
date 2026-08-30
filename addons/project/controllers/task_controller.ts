@@ -117,7 +117,14 @@ export default class TaskController {
    */
   async updateStage({ params, request, response, session }: HttpContext) {
     const task = await ProjectTask.find(params.id)
+    const wantsJson =
+      request.header('accept')?.includes('application/json') ||
+      request.header('x-requested-with') === 'XMLHttpRequest'
+
     if (!task) {
+      if (wantsJson) {
+        return response.status(404).json({ success: false, message: 'Görev bulunamadı.' })
+      }
       return response.redirect('/project/tasks')
     }
 
@@ -126,6 +133,11 @@ export default class TaskController {
       const oldStage = task.stage
       task.stage = nextStage
       task.isCompleted = nextStage === 'done'
+      if (nextStage === 'done') {
+        task.progress = 100
+      } else if (oldStage === 'done' && task.progress === 100) {
+        task.progress = 50
+      }
       await task.save()
 
       const oldMeta = getTaskStageMeta(oldStage)
@@ -138,6 +150,19 @@ export default class TaskController {
         entityId: task.id,
         summary: `Görev Aşaması: "${task.title}" (${oldMeta.label} ➔ ${newMeta.label})`,
       })
+
+      if (wantsJson) {
+        return response.json({
+          success: true,
+          message: `Görev "${newMeta.label}" aşamasına taşındı.`,
+          task: {
+            id: task.id,
+            stage: task.stage,
+            isCompleted: task.isCompleted,
+            progress: task.progress,
+          },
+        })
+      }
 
       session.flash('success', `Görev "${newMeta.label}" aşamasına taşındı.`)
     }

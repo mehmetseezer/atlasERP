@@ -114,6 +114,9 @@ export default class MaintenanceController {
   async updateStage({ params, request, response, session }: HttpContext) {
     const mnt = await MaintenanceRequest.find(params.id)
     const stage = request.input('stage')
+    const wantsJson =
+      request.header('accept')?.includes('application/json') ||
+      request.header('x-requested-with') === 'XMLHttpRequest'
 
     if (mnt && stage) {
       mnt.stage = stage
@@ -127,7 +130,22 @@ export default class MaintenanceController {
         entityId: mnt.id,
       })
 
+      if (wantsJson) {
+        return response.json({
+          success: true,
+          message: `[${mnt.code}] bakım aşaması güncellendi.`,
+          maintenance: {
+            id: mnt.id,
+            stage: mnt.stage,
+          },
+        })
+      }
+
       session.flash('success', 'Bakım aşaması güncellendi.')
+    }
+
+    if (wantsJson) {
+      return response.status(400).json({ success: false, message: 'Bakım kaydı veya aşama bulunamadı.' })
     }
 
     return response.redirect().back()

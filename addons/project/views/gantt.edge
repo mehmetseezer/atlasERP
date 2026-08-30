@@ -1,211 +1,610 @@
 @layout('components/layout')
   @slot('title')
-    Gantt Şeması & Zaman Çizelgesi — Atlas ERP
-  @end
-
-  @slot('header')
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div>
-        <div class="flex items-center gap-2 mb-1">
-          <a href="/project" class="text-xs font-bold text-slate-500 hover:text-slate-900 transition-colors flex items-center gap-1">
-            <i class="ti ti-arrow-left"></i>
-            <span>Projeler</span>
-          </a>
-        </div>
-        <h1 class="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
-          <span class="w-8 h-8 rounded-xl bg-pink-500/10 text-pink-600 flex items-center justify-center text-lg">
-            <i class="ti ti-chart-gantt"></i>
-          </span>
-          <span>Gantt Şeması & Görev Bağımlılıkları</span>
-        </h1>
-        <p class="text-xs text-slate-500 mt-0.5">Projelerin zaman planını, görev sürelerini ve öncel/ardıl bağımlılıkları görsel olarak yönetin.</p>
-      </div>
-
-      <div class="flex items-center gap-2">
-        <a
-          href="/project/tasks"
-          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold transition-all shadow-2xs"
-        >
-          <i class="ti ti-layout-kanban text-sm"></i>
-          <span>Kanban Panosu</span>
-        </a>
-      </div>
-    </div>
+    Gantt Şeması — Atlas ERP
   @end
 
   <div
-    class="space-y-6 pb-12"
-    x-data="{
-      editTask: { id: null, title: '', startDate: '', deadline: '', progress: 0, stage: 'todo', dependsOnId: null },
-      openEditModal(task) {
-        this.editTask = {
-          id: task.id,
-          title: task.title,
-          startDate: task.startDate || '',
-          deadline: task.deadline || '',
-          progress: task.progress || 0,
-          stage: task.stage || 'todo',
-          dependsOnId: task.dependsOnId || ''
-        };
-        $dispatch('open-modal', 'modal-edit-gantt');
-      }
-    }"
+    class="space-y-5 pb-14"
+    x-data="ganttTimeline({
+      tasks: {{ JSON.stringify(ganttTasks) }},
+      timelineDays: {{ JSON.stringify(timelineDays) }},
+      timelineWeeks: {{ JSON.stringify(timelineWeeks) }},
+      todayLeftPercent: {{ todayLeftPercent }},
+      totalDays: {{ totalDays }},
+      minDateStr: '{{ minDateStr }}'
+    })"
+    @gantt-scroll-today.window="scrollToToday()"
   >
-    {{-- ── Filtreler & KPI Barı ─────────────────────────────────────────────── --}}
-    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs">
-      <form action="/project/gantt" method="GET" class="flex flex-wrap items-center gap-2.5">
-        <select
-          name="project_id"
-          onchange="this.form.submit()"
-          class="text-xs rounded-xl border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2 bg-slate-50/50 font-medium"
-        >
-          <option value="all">Tüm Projeler (Genel Zaman Çizelgesi)</option>
-          @each(prj in projects)
-            <option value="{{ prj.id }}" {{ selectedProjectId == prj.id ? 'selected' : '' }}>
-              {{ prj.code }} - {{ prj.name }}
-            </option>
-          @end
-        </select>
+    {{-- ── 1. Üst Başlık & Aksiyon Butonları (Header Bar) ───────────────────── --}}
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
+      <div>
+        <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight font-sans">
+          Gantt Şeması
+        </h1>
+        <p class="text-xs text-slate-500 font-medium mt-0.5">
+          Proje zaman çizelgeleri ve görev bağımlılıkları
+        </p>
+      </div>
 
-        <select
-          name="assignee_id"
-          onchange="this.form.submit()"
-          class="text-xs rounded-xl border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2 bg-slate-50/50 font-medium"
+      <div class="flex items-center gap-2.5">
+        {{-- Filtrele Butonu --}}
+        <button
+          type="button"
+          @click="isFilterOpen = !isFilterOpen"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold transition-all shadow-2xs cursor-pointer"
         >
-          <option value="all">Tüm Personeller</option>
-          @each(emp in employees)
-            <option value="{{ emp.id }}" {{ selectedAssigneeId == emp.id ? 'selected' : '' }}>
-              {{ emp.name }}
-            </option>
-          @end
-        </select>
-      </form>
+          <i class="ti ti-filter text-slate-500"></i>
+          <span>Filtrele</span>
+        </button>
 
-      <div class="flex items-center gap-3 text-xs">
-        <div class="flex items-center gap-1.5">
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-          <span class="text-slate-600 font-medium">Tamamlandı</span>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
-          <span class="text-slate-600 font-medium">Sürüyor</span>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
-          <span class="text-slate-600 font-medium">Bekliyor</span>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
-          <span class="text-rose-600 font-bold">Geciken</span>
-        </div>
+        {{-- + Yeni Görev Butonu (Black Pill Button) --}}
+        <button
+          type="button"
+          @click="showNewTaskModal = true"
+          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-950 hover:bg-slate-900 text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
+        >
+          <i class="ti ti-plus text-xs"></i>
+          <span>Yeni Görev</span>
+        </button>
       </div>
     </div>
 
-    {{-- ── Ana İnteraktif Gantt Zaman Çizelgesi Çalışma Masası ─────────────── --}}
+    {{-- ── 2. Kontrol & Görünüm Paneli (Proje Seçimi, Görünüm, Navigasyon) ── --}}
+    <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 shadow-2xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+      {{-- Sol: Proje Seçimi --}}
+      <div class="flex items-center gap-6 flex-wrap">
+        <form action="/project/gantt" method="GET" class="flex flex-col gap-1">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">PROJE SEÇİN</span>
+          <div class="relative min-w-[260px]">
+            <select
+              name="project_id"
+              onchange="this.form.submit()"
+              class="w-full text-xs font-bold text-slate-800 rounded-xl border border-slate-200 focus:border-slate-900 focus:ring-slate-900 py-2 px-3 bg-slate-50/70 cursor-pointer appearance-none pr-8"
+            >
+              <option value="all">Tüm Projeler (Genel Zaman Çizelgesi)</option>
+              @each(prj in projects)
+                <option value="{{ prj.id }}" {{ selectedProjectId == prj.id ? 'selected' : '' }}>
+                  {{ prj.code }} - {{ prj.name }}
+                </option>
+              @end
+            </select>
+            <i class="ti ti-chevron-down absolute right-3 top-2.5 text-xs text-slate-400 pointer-events-none"></i>
+          </div>
+        </form>
+
+        {{-- Orta: Görünüm Segmented Switch (Gün / Hafta / Ay) --}}
+        <div class="flex flex-col gap-1">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">GÖRÜNÜM</span>
+          <div class="inline-flex items-center p-1 bg-slate-100/80 rounded-xl border border-slate-200/80 text-xs font-semibold">
+            <button
+              type="button"
+              @click="setViewMode('gun')"
+              :class="viewMode === 'gun' ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-500 hover:text-slate-800'"
+              class="px-3 py-1 rounded-lg transition-all cursor-pointer"
+            >
+              Gün
+            </button>
+            <button
+              type="button"
+              @click="setViewMode('hafta')"
+              :class="viewMode === 'hafta' ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-500 hover:text-slate-800'"
+              class="px-3 py-1 rounded-lg transition-all cursor-pointer"
+            >
+              Hafta
+            </button>
+            <button
+              type="button"
+              @click="setViewMode('ay')"
+              :class="viewMode === 'ay' ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-500 hover:text-slate-800'"
+              class="px-3 py-1 rounded-lg transition-all cursor-pointer"
+            >
+              Ay
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {{-- Sağ: Navigasyon Butonları (<, Bugün, >) --}}
+      <div class="flex items-center gap-1.5 self-end md:self-center">
+        <button
+          type="button"
+          @click="shiftTime(-1)"
+          class="w-8 h-8 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900 flex items-center justify-center text-xs transition-colors shadow-2xs cursor-pointer"
+          title="Önceki Zaman Aralığı"
+        >
+          <i class="ti ti-chevron-left text-sm"></i>
+        </button>
+
+        <button
+          type="button"
+          @click="scrollToToday()"
+          class="px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-800 hover:bg-slate-50 text-xs font-bold transition-colors shadow-2xs cursor-pointer flex items-center gap-1"
+        >
+          <span>Bugün</span>
+        </button>
+
+        <button
+          type="button"
+          @click="shiftTime(1)"
+          class="w-8 h-8 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900 flex items-center justify-center text-xs transition-colors shadow-2xs cursor-pointer"
+          title="Sonraki Zaman Aralığı"
+        >
+          <i class="ti ti-chevron-right text-sm"></i>
+        </button>
+      </div>
+    </div>
+
+    {{-- Açılır Filtre Paneli (Filter Popover) --}}
+    <div
+      x-show="isFilterOpen"
+      x-transition
+      class="p-4 bg-white rounded-2xl border border-slate-200/90 shadow-xs flex flex-wrap items-center gap-4 text-xs"
+      style="display: none;"
+    >
+      <form action="/project/gantt" method="GET" class="flex flex-wrap items-center gap-3 w-full">
+        @if(selectedProjectId)
+          <input type="hidden" name="project_id" value="{{ selectedProjectId }}">
+        @end
+
+        <div class="flex items-center gap-2">
+          <label class="font-bold text-slate-600">Personel:</label>
+          <select
+            name="assignee_id"
+            onchange="this.form.submit()"
+            class="text-xs rounded-xl border-slate-200 p-2 bg-slate-50 font-medium"
+          >
+            <option value="all">Tüm Personeller</option>
+            @each(emp in employees)
+              <option value="{{ emp.id }}" {{ selectedAssigneeId == emp.id ? 'selected' : '' }}>
+                {{ emp.name }}
+              </option>
+            @end
+          </select>
+        </div>
+
+        <a href="/project/gantt" class="text-xs font-bold text-rose-600 hover:underline ml-auto">
+          Filtreleri Sıfırla
+        </a>
+      </form>
+    </div>
+
+    {{-- ── Canlı Sürükleme / Boyutlandırma Bilgi Balonu (Floating Live Tooltip) ── --}}
+    <template x-if="isDragging && draggedTask">
+      <div
+        class="fixed z-50 pointer-events-none px-3.5 py-1.5 rounded-xl bg-slate-900/95 text-white text-xs font-mono shadow-2xl backdrop-blur-md border border-slate-700 flex items-center gap-2 transform -translate-x-1/2 -translate-y-12"
+        :style="'left: ' + currentX + 'px; top: 120px;'"
+      >
+        <i class="ti ti-arrows-horizontal text-pink-400"></i>
+        <span class="font-bold text-pink-300" x-text="draggedTask.title"></span>
+        <span class="text-slate-400">|</span>
+        <span x-text="previewStartDate + ' ➔ ' + previewDeadline"></span>
+        <span
+          class="px-1.5 py-0.5 rounded text-[10px] font-bold"
+          :class="previewDaysDelta > 0 ? 'bg-emerald-500/30 text-emerald-300' : (previewDaysDelta < 0 ? 'bg-amber-500/30 text-amber-300' : 'bg-slate-700 text-slate-300')"
+          x-text="(previewDaysDelta > 0 ? '+' : '') + previewDaysDelta + ' gün'"
+        ></span>
+      </div>
+    </template>
+
+    {{-- ── 3. Ana İnteraktif Gantt Çalışma Masası (Split Table + Timeline) ────── --}}
     <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden flex flex-col">
       @if(ganttTasks.length === 0)
         <div class="p-16 text-center space-y-3">
           <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto text-2xl">
             <i class="ti ti-calendar-off"></i>
           </div>
-          <h4 class="text-sm font-bold text-slate-800">Görev Bulunamadı</h4>
+          <h4 class="text-sm font-bold text-slate-800">Planlanmış Görev Yok</h4>
           <p class="text-xs text-slate-500">Seçili proje veya filtre kriterlerine uygun planlanmış bir görev bulunmuyor.</p>
         </div>
       @else
-        <div class="overflow-x-auto">
-          <div class="min-w-[900px]">
-            {{-- Gantt Başlık Satırı --}}
-            <div class="flex border-b border-slate-200 bg-slate-50/80 sticky top-0 z-20">
-              {{-- Sol Başlık: Görev Bilgisi --}}
-              <div class="w-72 shrink-0 p-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-r border-slate-200">
-                Görev & Sorumlu
-              </div>
+        <div class="flex overflow-hidden relative">
 
-              {{-- Sağ Başlık: Günlük Takvim Izgarası --}}
-              <div class="flex-1 grid" style="grid-template-columns: repeat({{ timelineDays.length }}, minmax(28px, 1fr));">
-                @each(day in timelineDays)
-                  <div class="p-1.5 text-center border-r border-slate-100 flex flex-col items-center justify-center {{ day.isToday ? 'bg-pink-100/70 text-pink-700 font-black' : (day.isWeekend ? 'bg-slate-100/60 text-slate-400' : 'text-slate-600') }}">
-                    <span class="text-[9px] font-semibold uppercase">{{ day.dayName }}</span>
-                    <span class="text-xs font-bold font-mono">{{ day.dayNum }}</span>
-                  </div>
-                @end
-              </div>
+          {{-- ── Sol Bölüm: Görev Listesi Tablosu (Fixed Table Panel) ─────────── --}}
+          <div class="w-[380px] sm:w-[420px] shrink-0 border-r border-slate-200 bg-white flex flex-col z-20 shadow-xs">
+            {{-- Tablo Başlık Satırı --}}
+            <div class="h-14 flex items-center px-4 bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <div class="flex-1 font-bold">GÖREV ADI</div>
+              <div class="w-28 text-left font-bold">SORUMLU</div>
+              <div class="w-16 text-center font-bold">DURUM</div>
             </div>
 
-            {{-- Gantt Görev Satırları --}}
-            <div class="divide-y divide-slate-100 text-xs relative">
-              @each(task in ganttTasks)
-                <div class="flex hover:bg-slate-50/70 transition-colors group relative items-stretch min-h-[48px]">
+            {{-- Tablo Fazları & Görev Satırları --}}
+            <div class="divide-y divide-slate-100 text-xs">
+              @each(phase in phases)
+                <div>
+                  {{-- Faz Başlık Satırı (Collapsible Header) --}}
+                  <div
+                    @click="togglePhase('{{ phase.id }}')"
+                    class="h-11 flex items-center justify-between px-4 bg-slate-50/60 font-bold text-xs text-slate-800 border-b border-slate-100/90 cursor-pointer hover:bg-slate-100/70 select-none transition-colors"
+                  >
+                    <div class="flex items-center gap-2">
+                      <i
+                        class="ti ti-chevron-down text-xs text-slate-400 transition-transform duration-200"
+                        :class="isPhaseCollapsed('{{ phase.id }}') ? '-rotate-90' : ''"
+                      ></i>
+                      <span class="font-bold text-slate-900 truncate">{{ phase.name }}</span>
+                    </div>
+                    <span class="text-[10px] font-mono text-slate-400 font-semibold">
+                      {{ phase.tasks.length }} görev
+                    </span>
+                  </div>
 
-                  {{-- Sol Panel: Görev Özeti & Aksiyon --}}
-                  <div class="w-72 shrink-0 p-2.5 border-r border-slate-200 flex items-center justify-between gap-2 bg-white/90 group-hover:bg-slate-50/90 z-10">
-                    <div class="truncate space-y-0.5">
-                      <div class="flex items-center gap-1.5">
-                        <span class="font-bold text-slate-900 truncate hover:text-pink-600 cursor-pointer" @click="openEditModal({{ JSON.stringify(task) }})">
-                          {{ task.title }}
-                        </span>
-                      </div>
-                      <div class="flex items-center gap-2 text-[10px] text-slate-400">
-                        <span class="truncate">{{ task.projectName }}</span>
-                        <span>•</span>
-                        <span class="text-slate-600 font-semibold">{{ task.assigneeName }}</span>
-                      </div>
-                      @if(task.dependsOnTitle)
-                        <div class="text-[9px] text-indigo-600 font-bold flex items-center gap-1">
-                          <i class="ti ti-link text-[10px]"></i>
-                          <span class="truncate">Öncel: {{ task.dependsOnTitle }}</span>
+                  {{-- Faz İçindeki Görev Satırları --}}
+                  <div x-show="!isPhaseCollapsed('{{ phase.id }}')" class="divide-y divide-slate-100">
+                    @each(task in phase.tasks)
+                      <div class="h-12 flex items-center px-4 hover:bg-slate-50/80 transition-colors group">
+                        {{-- Görev Adı & İkon --}}
+                        <div class="flex-1 min-w-0 flex items-center gap-2 pr-2">
+                          @if(task.isMilestone)
+                            <span class="w-2.5 h-2.5 rotate-45 bg-slate-900 shrink-0 inline-block rounded-[1px]"></span>
+                          @elseif(task.isDelayed)
+                            <i class="ti ti-alert-triangle text-rose-500 shrink-0 text-xs"></i>
+                          @else
+                            <span class="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></span>
+                          @end
+
+                          <span
+                            class="font-medium text-slate-800 truncate hover:text-pink-600 cursor-pointer text-xs"
+                            @click="openEditModal({{ JSON.stringify(task) }})"
+                            title="{{ task.title }}"
+                          >
+                            {{ task.title }}
+                          </span>
                         </div>
-                      @end
-                    </div>
 
-                    <button
-                      type="button"
-                      @click="openEditModal({{ JSON.stringify(task) }})"
-                      class="p-1 text-slate-400 hover:text-pink-600 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer shrink-0"
-                      title="Zaman Planını Düzenle"
-                    >
-                      <i class="ti ti-edit text-xs"></i>
-                    </button>
-                  </div>
+                        {{-- Sorumlu Personel --}}
+                        <div class="w-28 shrink-0 flex items-center gap-1.5">
+                          @if(task.hasAssignee)
+                            <span class="w-5 h-5 rounded-full {{ task.assigneeBg }} text-[9px] font-bold flex items-center justify-center shrink-0">
+                              {{ task.assigneeInitials }}
+                            </span>
+                            <span class="truncate text-[11px] font-medium text-slate-700" title="{{ task.assigneeName }}">
+                              {{ task.assigneeName }}
+                            </span>
+                          @else
+                            <span class="text-[11px] text-slate-400 italic">Atanmadı</span>
+                          @end
+                        </div>
 
-                  {{-- Sağ Panel: Zaman Çizelgesi Izgarası & Görev Barı --}}
-                  <div class="flex-1 relative flex items-center px-1">
-                    {{-- Dikey Izgara Çizgileri --}}
-                    <div class="absolute inset-0 grid pointer-events-none" style="grid-template-columns: repeat({{ timelineDays.length }}, minmax(28px, 1fr));">
-                      @each(day in timelineDays)
-                        <div class="border-r border-slate-100 h-full {{ day.isToday ? 'bg-pink-50/30' : (day.isWeekend ? 'bg-slate-50/50' : '') }}"></div>
-                      @end
-                    </div>
-
-                    {{-- Görev Çubuğu (Gantt Task Bar) --}}
-                    <div
-                      class="relative h-7 rounded-lg shadow-xs flex items-center px-2 z-10 transition-all duration-200 cursor-pointer select-none group/bar overflow-hidden {{ task.stage === 'done' ? 'bg-emerald-500 text-white' : (task.isDelayed ? 'bg-rose-500 text-white ring-2 ring-rose-300' : (task.stage === 'in_progress' ? 'bg-blue-600 text-white' : (task.stage === 'review' ? 'bg-amber-500 text-white' : 'bg-slate-500 text-white'))) }}"
-                      style="left: {{ task.leftPercent }}%; width: {{ task.widthPercent }}%; min-width: 40px;"
-                      @click="openEditModal({{ JSON.stringify(task) }})"
-                      title="{{ task.title }} (%{{ task.progress }} İlerleme)"
-                    >
-                      {{-- İlerleme Dolgusu (Progress Fill Overlay) --}}
-                      <div
-                        class="absolute left-0 top-0 bottom-0 bg-black/20 pointer-events-none"
-                        style="width: {{ task.progress }}%;"
-                      ></div>
-
-                      <div class="relative z-10 flex items-center justify-between w-full text-[10px] font-bold truncate gap-1">
-                        <span class="truncate">{{ task.title }}</span>
-                        <span class="font-mono text-[9px] shrink-0 opacity-90">%{{ task.progress }}</span>
+                        {{-- Durum / Tamamlanma Yüzdesi --}}
+                        <div class="w-16 shrink-0 text-center">
+                          @if(task.isMilestone)
+                            <span class="font-mono text-[10px] font-bold text-slate-600">
+                              {{ task.deadlineDisplay || 'Milestone' }}
+                            </span>
+                          @elseif(task.isDelayed)
+                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-700">
+                              Gecikti
+                            </span>
+                          @elseif(task.stage === 'done')
+                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700 font-mono">
+                              %100
+                            </span>
+                          @elseif(task.stage === 'in_progress')
+                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-100 text-indigo-700 font-mono">
+                              %{{ task.progress }}
+                            </span>
+                          @else
+                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-50 text-slate-500 font-mono border border-slate-200/60">
+                              %{{ task.progress }}
+                            </span>
+                          @end
+                        </div>
                       </div>
-                    </div>
+                    @end
                   </div>
-
                 </div>
               @end
             </div>
           </div>
+
+          {{-- ── Sağ Bölüm: Gantt Zaman Çizelgesi Izgarası (Timeline Canvas) ────── --}}
+          <div class="flex-1 overflow-x-auto relative" x-ref="ganttScrollContainer">
+            <div class="min-w-[900px] relative">
+
+              {{-- Dikey Bugün Çizgisi (Full-Height Red Today Line) --}}
+              <div
+                class="absolute top-0 bottom-0 w-[2px] bg-rose-500 z-15 pointer-events-none shadow-xs"
+                :style="'left: ' + todayLeftPercent + '%;'"
+              >
+                <span class="absolute -top-0.5 transform -translate-x-1/2 px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-600 text-white shadow-xs">
+                  Bugün
+                </span>
+              </div>
+
+              {{-- SVG Basamaklı Bağımlılık Okları (Stepped Orthogonal Dependency Lines: ┌───┘) --}}
+              <svg class="absolute inset-0 pointer-events-none w-full h-full z-15 overflow-visible">
+                <defs>
+                  <marker
+                    id="gantt-arrow-stepped"
+                    viewBox="0 0 10 10"
+                    refX="6"
+                    refY="5"
+                    markerWidth="6"
+                    markerHeight="6"
+                    orient="auto-start-reverse"
+                  >
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+                  </marker>
+                  <marker
+                    id="gantt-arrow-conflict"
+                    viewBox="0 0 10 10"
+                    refX="6"
+                    refY="5"
+                    markerWidth="6"
+                    markerHeight="6"
+                    orient="auto-start-reverse"
+                  >
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#ef4444" />
+                  </marker>
+                </defs>
+
+                <template x-for="line in dependencyLines" :key="line.id">
+                  <g>
+                    <path
+                      :d="line.path"
+                      fill="none"
+                      :stroke="line.isConflict ? '#ef4444' : '#475569'"
+                      :stroke-width="line.isConflict ? '2' : '1.5'"
+                      stroke-dasharray="4,4"
+                      :marker-end="line.isConflict ? 'url(#gantt-arrow-conflict)' : 'url(#gantt-arrow-stepped)'"
+                      class="gantt-dependency-line pointer-events-auto cursor-help opacity-70 hover:opacity-100 transition-opacity"
+                    >
+                      <title x-text="line.fromTitle + ' ➔ ' + line.toTitle + (line.isConflict ? ' (⚠️ Bağımlılık Çakışması!)' : ' (Bağımlılık)')"></title>
+                    </path>
+                  </g>
+                </template>
+              </svg>
+
+              {{-- 2 Kademeli Zaman Çizelgesi Başlık Satırı (2-Tier Header) --}}
+              <div class="h-14 flex flex-col border-b border-slate-200 bg-slate-50/80 sticky top-0 z-20 select-none">
+                {{-- Üst Kademe: Haftalar / Aylar (Hafta 41 Eki, Hafta 42 Eki...) --}}
+                <div class="h-7 flex border-b border-slate-200/70 text-[11px] font-bold text-slate-700">
+                  @each(w in timelineWeeks)
+                    <div
+                      class="border-r border-slate-200/70 px-2 flex items-center justify-center text-center truncate"
+                      style="flex: {{ w.dayCount }} {{ w.dayCount }} 0%;"
+                    >
+                      <span>{{ w.label }}</span>
+                    </div>
+                  @end
+                </div>
+
+                {{-- Alt Kademe: Günler (Pzt, Çar, Cum...) --}}
+                <div
+                  x-ref="timelineGrid"
+                  class="h-7 grid flex-1"
+                  style="grid-template-columns: repeat({{ timelineDays.length }}, minmax(32px, 1fr));"
+                >
+                  @each(day in timelineDays)
+                    <div
+                      data-today-col="{{ day.isToday ? 'true' : 'false' }}"
+                      class="border-r border-slate-100 flex items-center justify-center text-[10px] {{ day.isToday ? 'font-black text-rose-600 bg-rose-50/50' : (day.isWeekend ? 'bg-slate-100/50 text-slate-400' : 'text-slate-500 font-semibold') }}"
+                    >
+                      <span>{{ day.dayName }}</span>
+                    </div>
+                  @end
+                </div>
+              </div>
+
+              {{-- Görev Satırları & Barlar (Row Heights perfectly matching left table) --}}
+              <div class="divide-y divide-slate-100 relative">
+                @each(phase in phases)
+                  <div>
+                    {{-- Faz Boşluk Satırı (Matching Left Phase Header Height h-11) --}}
+                    <div class="h-11 bg-slate-50/30 border-b border-slate-100/90 relative">
+                      {{-- Dikey Izgara Çizgileri --}}
+                      <div
+                        class="absolute inset-0 grid pointer-events-none"
+                        style="grid-template-columns: repeat({{ timelineDays.length }}, minmax(32px, 1fr));"
+                      >
+                        @each(day in timelineDays)
+                          <div class="border-r border-slate-100/80 h-full {{ day.isWeekend ? 'bg-slate-50/40' : '' }}"></div>
+                        @end
+                      </div>
+                    </div>
+
+                    {{-- Görev Barları (Matching Left Task Row Height h-12) --}}
+                    <div x-show="!isPhaseCollapsed('{{ phase.id }}')" class="divide-y divide-slate-100">
+                      @each(task in phase.tasks)
+                        <div class="h-12 relative flex items-center px-1">
+                          {{-- Dikey Izgara Çizgileri --}}
+                          <div
+                            class="absolute inset-0 grid pointer-events-none"
+                            style="grid-template-columns: repeat({{ timelineDays.length }}, minmax(32px, 1fr));"
+                          >
+                            @each(day in timelineDays)
+                              <div class="border-r border-slate-100/80 h-full {{ day.isWeekend ? 'bg-slate-50/40' : '' }}"></div>
+                            @end
+                          </div>
+
+                          {{-- Milestone Diamond Marker veya Gantt Bar --}}
+                          @if(task.isMilestone)
+                            <div
+                              :id="'gantt-bar-{{ task.id }}'"
+                              class="absolute z-10 flex flex-col items-center cursor-pointer group/m"
+                              style="left: {{ task.leftPercent }}%;"
+                              @click="openEditModal({{ JSON.stringify(task) }})"
+                            >
+                              <div class="gantt-milestone-diamond"></div>
+                              <span class="mt-1 text-[10px] font-bold text-slate-800 bg-white/90 px-1 py-0.5 rounded shadow-2xs border border-slate-200/80 whitespace-nowrap">
+                                {{ task.title }}
+                              </span>
+                            </div>
+                          @else
+                            {{-- İnteraktif Görev Çubuğu (Gantt Task Bar) --}}
+                            <div
+                              :id="'gantt-bar-{{ task.id }}'"
+                              class="gantt-bar-draggable relative h-7.5 rounded-lg shadow-2xs flex items-center px-2.5 z-10 select-none group/bar overflow-hidden {{ task.stage === 'done' ? 'gantt-bar-done' : (task.isDelayed ? 'gantt-bar-delayed' : (task.stage === 'in_progress' ? 'gantt-bar-in-progress' : 'bg-slate-200 text-slate-800 border border-slate-300')) }}"
+                              :style="'left: ' + tasks.find(t => t.id === {{ task.id }})?.leftPercent + '%; width: ' + tasks.find(t => t.id === {{ task.id }})?.widthPercent + '%; min-width: 36px;'"
+                              @mousedown="startDrag($event, tasks.find(t => t.id === {{ task.id }}), 'move')"
+                              @touchstart="startDrag($event, tasks.find(t => t.id === {{ task.id }}), 'move')"
+                              @dblclick="openEditModal({{ JSON.stringify(task) }})"
+                              title="{{ task.title }} (%{{ task.progress }})"
+                            >
+                              {{-- Sol Boyutlandırma Tutamacı --}}
+                              <div
+                                class="gantt-resize-handle gantt-resize-handle-left"
+                                @mousedown.stop="startDrag($event, tasks.find(t => t.id === {{ task.id }}), 'resize-left')"
+                                @touchstart.stop="startDrag($event, tasks.find(t => t.id === {{ task.id }}), 'resize-left')"
+                                title="Başlangıç Tarihini Kaydır"
+                              ></div>
+
+                              {{-- İlerleme Dolgusu (Progress Fill Overlay) --}}
+                              <div
+                                class="absolute left-0 top-0 bottom-0 pointer-events-none {{ task.stage === 'done' ? 'bg-slate-400/30' : (task.stage === 'in_progress' ? 'bg-indigo-600/30' : 'bg-slate-400/20') }}"
+                                :style="'width: ' + (tasks.find(t => t.id === {{ task.id }})?.progress || 0) + '%;'"
+                              ></div>
+
+                              <div class="relative z-10 flex items-center justify-between w-full text-[10px] font-bold truncate gap-1 pointer-events-none">
+                                <span class="truncate">{{ task.title }}</span>
+                                <span class="font-mono text-[9px] shrink-0 opacity-80">%{{ task.progress }}</span>
+                              </div>
+
+                              {{-- Sağ Boyutlandırma Tutamacı --}}
+                              <div
+                                class="gantt-resize-handle gantt-resize-handle-right"
+                                @mousedown.stop="startDrag($event, tasks.find(t => t.id === {{ task.id }}), 'resize-right')"
+                                @touchstart.stop="startDrag($event, tasks.find(t => t.id === {{ task.id }}), 'resize-right')"
+                                title="Teslim Tarihini Uzat-Kısalt"
+                              ></div>
+                            </div>
+                          @end
+                        </div>
+                      @end
+                    </div>
+                  </div>
+                @end
+              </div>
+
+            </div>
+          </div>
+
         </div>
       @end
     </div>
 
-    {{-- ── Görev Zaman Planı & Bağımlılık Düzenleme Modalı ───────────────────── --}}
+    {{-- ── 4. Yeni Görev Ekleme Modalı (Quick New Task Modal) ──────────────── --}}
+    <template x-teleport="body">
+      <div
+        x-show="showNewTaskModal"
+        x-transition:enter="transition ease-out duration-200"
+        x-transition:enter-start="opacity-0"
+        x-transition:enter-end="opacity-100"
+        x-transition:leave="transition ease-in duration-150"
+        x-transition:leave-start="opacity-100"
+        x-transition:leave-end="opacity-0"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
+        style="display: none;"
+      >
+        <div
+          @click.away="showNewTaskModal = false"
+          class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg p-6 space-y-5"
+        >
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h3 class="text-sm font-bold text-slate-900 font-sans">Yeni Görev Ekle</h3>
+            <button type="button" @click="showNewTaskModal = false" class="text-slate-400 hover:text-slate-700 p-1 cursor-pointer">
+              <i class="ti ti-x text-base"></i>
+            </button>
+          </div>
+
+          <form method="POST" action="/project/tasks" class="space-y-4">
+            <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+            <input type="hidden" name="return_url" value="/project/gantt{{ selectedProjectId ? '?project_id=' + selectedProjectId : '' }}">
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">İlgili Proje *</label>
+              <select
+                name="project_id"
+                required
+                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 font-medium"
+              >
+                @each(p in projects)
+                  <option value="{{ p.id }}" {{ selectedProjectId == p.id ? 'selected' : '' }}>{{ p.code }} — {{ p.name }}</option>
+                @end
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Görev Başlığı *</label>
+              <input
+                type="text"
+                name="title"
+                required
+                placeholder="Örn: API Tasarımı & Entegrasyonu"
+                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 font-medium"
+              />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3.5">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Başlangıç Tarihi</label>
+                <input
+                  type="date"
+                  name="start_date"
+                  class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900"
+                />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Bitiş / Teslim</label>
+                <input
+                  type="date"
+                  name="deadline"
+                  class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3.5">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Atanan Personel</label>
+                <select
+                  name="assigned_to"
+                  class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 font-medium"
+                >
+                  <option value="">— Personel Seçiniz —</option>
+                  @each(emp in employees)
+                    <option value="{{ emp.id }}">{{ emp.name }}</option>
+                  @end
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Başlangıç Aşaması</label>
+                <select
+                  name="stage"
+                  class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 font-medium"
+                >
+                  <option value="todo">Yapılacak (To Do)</option>
+                  <option value="in_progress">Sürüyor (In Progress)</option>
+                  <option value="review">İnceleme (Review)</option>
+                  <option value="done">Tamamlandı (Done)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
+              <button
+                type="button"
+                @click="showNewTaskModal = false"
+                class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+              >
+                İptal
+              </button>
+              <button
+                type="submit"
+                class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-950 text-white hover:bg-slate-900 transition-colors shadow-2xs cursor-pointer"
+              >
+                Görevi Oluştur
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </template>
+
+    {{-- ── 5. Görev Zaman Planı & Bağımlılık Düzenleme Modalı ───────────────────── --}}
     @component('components/modal', { id: 'modal-edit-gantt', title: 'Görev Zaman Planı ve Bağımlılıkları' })
       <form :action="'/project/tasks/' + editTask.id + '/gantt'" method="POST" class="space-y-4">
         {{ csrfField() }}
@@ -222,7 +621,7 @@
               type="date"
               name="start_date"
               x-model="editTask.startDate"
-              class="w-full text-xs rounded-xl border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2.5 bg-slate-50/50"
+              class="w-full text-xs rounded-xl border-slate-200 focus:border-slate-900 focus:ring-slate-900 p-2.5 bg-slate-50/50"
             />
           </div>
 
@@ -232,7 +631,7 @@
               type="date"
               name="deadline"
               x-model="editTask.deadline"
-              class="w-full text-xs rounded-xl border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2.5 bg-slate-50/50"
+              class="w-full text-xs rounded-xl border-slate-200 focus:border-slate-900 focus:ring-slate-900 p-2.5 bg-slate-50/50"
             />
           </div>
         </div>
@@ -240,7 +639,7 @@
         <div class="space-y-2">
           <div class="flex items-center justify-between text-xs">
             <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Tamamlanma Yüzdesi</label>
-            <span class="font-mono font-bold text-pink-600" x-text="'%' + editTask.progress"></span>
+            <span class="font-mono font-bold text-slate-900" x-text="'%' + editTask.progress"></span>
           </div>
           <input
             type="range"
@@ -249,7 +648,7 @@
             max="100"
             step="5"
             x-model="editTask.progress"
-            class="w-full accent-pink-600 cursor-pointer"
+            class="w-full accent-slate-900 cursor-pointer"
           />
         </div>
 
@@ -259,7 +658,7 @@
             <select
               name="stage"
               x-model="editTask.stage"
-              class="w-full text-xs rounded-xl border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2.5 bg-slate-50/50"
+              class="w-full text-xs rounded-xl border-slate-200 focus:border-slate-900 focus:ring-slate-900 p-2.5 bg-slate-50/50"
             >
               <option value="todo">Yapılacak (To Do)</option>
               <option value="in_progress">Sürüyor (In Progress)</option>
@@ -276,7 +675,7 @@
             <select
               name="depends_on_task_id"
               x-model="editTask.dependsOnId"
-              class="w-full text-xs rounded-xl border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2.5 bg-slate-50/50"
+              class="w-full text-xs rounded-xl border-slate-200 focus:border-slate-900 focus:ring-slate-900 p-2.5 bg-slate-50/50"
             >
               <option value="">Bağımsız (Öncel Görev Yok)</option>
               @each(otherTask in allTasks)
@@ -298,7 +697,7 @@
           </button>
           <button
             type="submit"
-            class="px-4 py-2 rounded-xl bg-pink-600 text-white hover:bg-pink-700 text-xs font-bold shadow-xs cursor-pointer flex items-center gap-1.5"
+            class="px-4 py-2 rounded-xl bg-slate-950 text-white hover:bg-slate-900 text-xs font-bold shadow-xs cursor-pointer flex items-center gap-1.5"
           >
             <i class="ti ti-check text-xs"></i>
             <span>Zaman Planını Kaydet</span>
