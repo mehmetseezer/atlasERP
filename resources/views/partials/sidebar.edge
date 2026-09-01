@@ -72,29 +72,16 @@
           </div>
         </a>
 
-        <div class="flex items-center gap-1">
-          <!-- Odoo App Launcher Icon -->
-          <button
-            type="button"
-            @click="$store.ui.isAppDrawerOpen = true"
-            class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100/80 transition-colors cursor-pointer focus:outline-none"
-            title="Tüm Uygulamalar (Alt + A)"
-            aria-label="Tüm Uygulamalar"
-          >
-            <i class="ti ti-layout-grid text-sm"></i>
-          </button>
-
-          <!-- Collapse Toggle Button -->
-          <button
-            type="button"
-            @click="$store.ui.isCollapsed = true"
-            class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100/80 transition-colors cursor-pointer focus:outline-none"
-            title="Sidebar Daralt"
-            aria-label="Sidebar Daralt"
-          >
-            <i class="ti ti-chevrons-left text-sm"></i>
-          </button>
-        </div>
+        <!-- Collapse Toggle Button -->
+        <button
+          type="button"
+          @click="$store.ui.isCollapsed = true"
+          class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100/80 transition-colors cursor-pointer focus:outline-none"
+          title="Sidebar Daralt"
+          aria-label="Sidebar Daralt"
+        >
+          <i class="ti ti-chevrons-left text-sm"></i>
+        </button>
       </div>
     </template>
 
@@ -133,17 +120,7 @@
         </div>
       </template>
       <template x-if="$store.ui.isCollapsed">
-        <div class="mb-2 flex flex-col items-center gap-1.5">
-          <button
-            type="button"
-            @click="$store.ui.isAppDrawerOpen = true"
-            class="w-10 h-10 rounded-xl bg-slate-100/90 hover:bg-slate-900 text-slate-600 hover:text-white flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
-            title="Tüm Uygulamalar (Alt + A)"
-          >
-            <i class="ti ti-layout-grid text-base"></i>
-          </button>
-          <div class="w-5 h-px bg-slate-200 mx-auto my-1"></div>
-        </div>
+        <div class="w-5 h-px bg-slate-200 mx-auto my-2"></div>
       </template>
 
       <div class="space-y-1.5">
