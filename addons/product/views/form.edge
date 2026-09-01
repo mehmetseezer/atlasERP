@@ -1,16 +1,16 @@
 @layout('atlas::components/layout')
 
 @component('atlas::components/page_header', {
-  title: product && product.id ? ('Ürün Düzenle: ' + product.name) : 'Yeni Ürün Ekle',
-  subtitle: 'Ürün özellikleri, dahili SKU, satış/satın alma tercihleri ve fiyatlandırma',
+  title: product && product.id ? ('Ürün: ' + product.name) : 'Yeni Ürün Oluştur',
+  subtitle: 'Ürün kartı parametreleri, satış/satın alma tercihleri, stok rotaları ve varyant yönetimi',
   breadcrumbs: [
     { label: 'Ürünler', url: '/product' },
-    { label: product && product.id ? 'Düzenle' : 'Yeni Ürün' }
+    { label: product && product.id ? product.name : 'Yeni Ürün' }
   ]
 })
   @slot('actions')
     @if(product && product.id)
-      <form action="/product/{{ product.id }}/delete" method="POST" onsubmit="return confirm('Bu ürünü silmek istediğinize emin misiniz?');">
+      <form action="/product/{{ product.id }}/delete" method="POST" onsubmit="return confirm('Bu ürünü silmek istediğinize emin misiniz?');" class="inline">
         <input type="hidden" name="_csrf" value="{{ csrfToken }}">
         @!component('atlas::components/button', {
           text: 'Sil',
@@ -39,213 +39,504 @@
   @end
 @end
 
-<div class="max-w-4xl space-y-6 pb-12">
-  <form id="product-form" method="POST" action="/product{{ (product && product.id) ? '/' + product.id : '' }}" class="space-y-6">
-    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+<div class="max-w-5xl space-y-6 pb-16" x-data="{ activeTab: 'general' }">
+  {{-- ── Odoo Sheet Card Container ───────────────────────────────────────────── --}}
+  <div class="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
+    
+    {{-- ── 1. Odoo Akıllı Butonlar Barı (Smart Buttons) ──────────────────────── --}}
+    @if(product && product.id)
+      <div class="border-b border-slate-100 bg-slate-50/60 p-2.5 flex items-center justify-end gap-2 flex-wrap">
+        {{-- Smart Button: Eldeki Stok --}}
+        @if(product.type === 'storable')
+          <a
+            href="/stock/movements"
+            class="flex items-center gap-2.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 transition-all text-left shadow-2xs group cursor-pointer"
+            title="Stok Hareketlerini İncele"
+          >
+            <div class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm group-hover:scale-105 transition-transform">
+              <i class="ti ti-building-warehouse"></i>
+            </div>
+            <div>
+              <div class="text-[10px] uppercase font-bold text-slate-400 leading-none">Eldeki Stok</div>
+              <div class="text-xs font-extrabold font-mono text-slate-800">{{ stats?.onHand ?? 0 }} Adet</div>
+            </div>
+          </a>
+        @end
 
-    {{-- ── 0. Odoo Style Product Usages & Roles ───────────────────────────────── --}}
-    @component('atlas::components/card', {
-      title: 'Kullanım Alanları & Modül Rolleri',
-      subtitle: 'Ürünün satış ve satın alma süreçlerindeki davranışını belirleyin'
-    })
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        @!component('atlas::components/checkbox', {
-          card: true,
-          name: 'can_be_sold',
-          value: '1',
-          checked: product ? product.canBeSold !== false : true,
-          icon: 'ti ti-file-invoice',
-          label: 'Satılabilir (Can be Sold)',
-          description: 'Satış Modülünde sipariş ve müşteri tekliflerinde ürün olarak seçilebilir.'
-        })
+        {{-- Smart Button: Satışlar --}}
+        <a
+          href="/sales"
+          class="flex items-center gap-2.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 transition-all text-left shadow-2xs group cursor-pointer"
+          title="Satış Siparişlerini Gör"
+        >
+          <div class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-sm group-hover:scale-105 transition-transform">
+            <i class="ti ti-shopping-cart"></i>
+          </div>
+          <div>
+            <div class="text-[10px] uppercase font-bold text-slate-400 leading-none">Satışlar</div>
+            <div class="text-xs font-extrabold font-mono text-slate-800">{{ stats?.salesCount ?? 0 }} Sipariş</div>
+          </div>
+        </a>
 
-        @!component('atlas::components/checkbox', {
-          card: true,
-          name: 'can_be_purchased',
-          value: '1',
-          checked: product ? product.canBePurchased !== false : true,
-          icon: 'ti ti-shopping-cart',
-          label: 'Satın Alınabilir (Can be Purchased)',
-          description: 'Satın Alma Modülünde tedarikçiden hammadde/malzeme siparişinde seçilebilir.'
-        })
+        {{-- Smart Button: Satın Almalar --}}
+        <a
+          href="/purchase"
+          class="flex items-center gap-2.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 transition-all text-left shadow-2xs group cursor-pointer"
+          title="Satın Alma Siparişlerini Gör"
+        >
+          <div class="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center text-sm group-hover:scale-105 transition-transform">
+            <i class="ti ti-truck-delivery"></i>
+          </div>
+          <div>
+            <div class="text-[10px] uppercase font-bold text-slate-400 leading-none">Satın Alma</div>
+            <div class="text-xs font-extrabold font-mono text-slate-800">{{ stats?.purchasesCount ?? 0 }} Sipariş</div>
+          </div>
+        </a>
+
+        {{-- Smart Button: Varyantlar --}}
+        <a
+          href="/product/variants"
+          class="flex items-center gap-2.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 transition-all text-left shadow-2xs group cursor-pointer"
+          title="Varyantları Yönet"
+        >
+          <div class="w-7 h-7 rounded-lg bg-pink-50 text-pink-600 flex items-center justify-center text-sm group-hover:scale-105 transition-transform">
+            <i class="ti ti-versions"></i>
+          </div>
+          <div>
+            <div class="text-[10px] uppercase font-bold text-slate-400 leading-none">Varyantlar</div>
+            <div class="text-xs font-extrabold font-mono text-slate-800">{{ stats?.variantsCount ?? 0 }} Tanımlı</div>
+          </div>
+        </a>
       </div>
     @end
 
-    {{-- ── 1. General Product Info ───────────────────────────────────────────── --}}
-    @component('atlas::components/card', {
-      title: 'Genel Bilgiler',
-      subtitle: 'Ürün tanımlamaları, türü ve fiyatlandırma'
-    })
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-        @component('atlas::components/form_group', {
-          label: 'Ürün Adı',
-          id: 'name',
-          required: true,
-          hint: 'Tam ticari isim'
-        })
-          <input
-            type="text"
-            id="name"
-            name="name"
-            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
-            placeholder="Örn: Endüstriyel Sensör X1"
-            value="{{ product?.name || '' }}"
-            required
-          />
-        @end
+    {{-- ── 2. Odoo Form Ana Gövdesi ─────────────────────────────────────────── --}}
+    <form id="product-form" method="POST" action="/product{{ (product && product.id) ? '/' + product.id : '' }}" class="p-6 space-y-6">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
 
-        @component('atlas::components/form_group', {
-          label: 'Ürün Türü',
-          id: 'type',
-          hint: 'Envanter takibi'
-        })
-          <select
-            id="type"
-            name="type"
-            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all cursor-pointer"
-          >
-            <option value="storable" {{ (!product || product?.type === 'storable') ? 'selected' : '' }}>📦 Stoklanabilir Ürün (Adet Takibi Yapılır)</option>
-            <option value="service" {{ product?.type === 'service' ? 'selected' : '' }}>🛠️ Hizmet / Danışmanlık (Stok Hareketi Yapılmaz)</option>
-          </select>
-        @end
-
-        @component('atlas::components/form_group', {
-          label: 'Dahili Referans (SKU)',
-          id: 'internal_ref',
-          hint: 'Stok kodu'
-        })
-          <input
-            type="text"
-            id="internal_ref"
-            name="internal_ref"
-            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
-            placeholder="Örn: PRD-1002"
-            value="{{ product?.internalRef || '' }}"
-          />
-        @end
-
-        @component('atlas::components/form_group', {
-          label: 'Kategori',
-          id: 'category',
-          hint: 'Ürün grubu'
-        })
-          <select
-            id="category"
-            name="category_id"
-            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all cursor-pointer"
-          >
-            <option value="">Kategori seçiniz...</option>
-            @if(categories && categories.length)
-              @each(cat in categories)
-                <option value="{{ cat.id }}" {{ product?.categoryId == cat.id ? 'selected' : '' }}>{{ cat.name }}</option>
-              @end
-            @end
-          </select>
-        @end
-
-        @component('atlas::components/form_group', {
-          label: 'Barkod (EAN / UPC)',
-          id: 'barcode',
-          hint: 'Opsiyonel'
-        })
-          <input
-            type="text"
-            id="barcode"
-            name="barcode"
-            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
-            placeholder="8690000123456"
-            value="{{ product?.barcode || '' }}"
-          />
-        @end
-
-        @component('atlas::components/form_group', {
-          label: 'Satış Fiyatı (₺)',
-          id: 'price',
-          required: true,
-          hint: 'Müşteriye satış birim fiyatı'
-        })
-          <input
-            type="number"
-            id="price"
-            name="price"
-            step="0.01"
-            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
-            placeholder="0.00"
-            value="{{ product?.price || '' }}"
-            required
-          />
-        @end
-
-        @component('atlas::components/form_group', {
-          label: 'Maliyet / Alış Fiyatı (₺)',
-          id: 'cost',
-          hint: 'Tedarikçiden alış maliyeti'
-        })
-          <input
-            type="number"
-            id="cost"
-            name="cost"
-            step="0.01"
-            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
-            placeholder="0.00"
-            value="{{ product?.cost || '' }}"
-          />
-        @end
-
-        @if(!product || !product.id)
-          @component('atlas::components/form_group', {
-            label: 'Başlangıç Stok Miktarı (Adet)',
-            id: 'initial_stock',
-            hint: 'Ana depoya eklenecek (Hizmet için geçersiz)'
-          })
+      {{-- Ürün Başlık Alanı (Name + Can be Sold / Purchased Checkboxes) --}}
+      <div class="space-y-4 border-b border-slate-100 pb-5">
+        <div class="flex items-start justify-between gap-4 flex-wrap">
+          <div class="flex-1 min-w-[280px]">
+            <label for="name" class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">
+              Ürün Adı <span class="text-rose-500">*</span>
+            </label>
             <input
-              type="number"
-              id="initial_stock"
-              name="initial_stock"
-              step="1"
-              min="0"
-              class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
-              placeholder="0"
-              value="10"
+              type="text"
+              id="name"
+              name="name"
+              value="{{ product?.name || '' }}"
+              placeholder="Örn: 15.6 inç Taşınabilir Monitör veya Danışmanlık Hizmeti"
+              class="w-full text-xl sm:text-2xl font-extrabold text-slate-900 border-b-2 border-slate-300 focus:border-pink-600 outline-none pb-1 bg-transparent placeholder:text-slate-300 transition-colors"
+              required
             />
-          @end
-        @end
+          </div>
 
-        @component('atlas::components/form_group', {
-          label: 'Durum',
-          id: 'status'
-        })
-          <select
-            id="status"
-            name="status"
-            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all cursor-pointer"
+          <div class="flex items-center gap-3 self-center">
+            @if(product && product.id)
+              @!component('atlas::components/badge', {
+                text: product.status === 'active' ? 'Aktif Ürün' : 'Pasif',
+                variant: product.status === 'active' ? 'success' : 'neutral',
+                size: 'md',
+                dot: true
+              })
+            @end
+          </div>
+        </div>
+
+        {{-- Odoo Style Roles: Can be Sold / Can be Purchased --}}
+        <div class="flex items-center gap-6 pt-1 flex-wrap">
+          <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              name="can_be_sold"
+              value="1"
+              {{ (product ? product.canBeSold !== false : true) ? 'checked' : '' }}
+              class="w-4 h-4 rounded text-pink-600 focus:ring-pink-500 border-slate-300 cursor-pointer"
+            />
+            <span>Satılabilir (Can be Sold)</span>
+          </label>
+
+          <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              name="can_be_purchased"
+              value="1"
+              {{ (product ? product.canBePurchased !== false : true) ? 'checked' : '' }}
+              class="w-4 h-4 rounded text-pink-600 focus:ring-pink-500 border-slate-300 cursor-pointer"
+            />
+            <span>Satın Alınabilir (Can be Purchased)</span>
+          </label>
+        </div>
+      </div>
+
+      {{-- ── 3. Odoo Sekmeler (Tabs) ────────────────────────────────────────── --}}
+      <div class="border-b border-slate-200">
+        <nav class="flex space-x-6 overflow-x-auto pb-px" aria-label="Tabs">
+          <button
+            type="button"
+            @click="activeTab = 'general'"
+            :class="activeTab === 'general' ? 'border-pink-600 text-pink-600 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 font-medium'"
+            class="whitespace-nowrap py-3 px-1 border-b-2 text-xs transition-colors flex items-center gap-2 cursor-pointer"
           >
-            <option value="active" {{ (!product || product?.status === 'active') ? 'selected' : '' }}>Aktif (Kullanımda)</option>
-            <option value="draft" {{ product?.status === 'draft' ? 'selected' : '' }}>Taslak</option>
-            <option value="archived" {{ product?.status === 'archived' ? 'selected' : '' }}>Arşivlendi</option>
-          </select>
+            <i class="ti ti-info-circle text-sm"></i>
+            <span>Genel Bilgiler</span>
+          </button>
+
+          <button
+            type="button"
+            @click="activeTab = 'variants'"
+            :class="activeTab === 'variants' ? 'border-pink-600 text-pink-600 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 font-medium'"
+            class="whitespace-nowrap py-3 px-1 border-b-2 text-xs transition-colors flex items-center gap-2 cursor-pointer"
+          >
+            <i class="ti ti-versions text-sm"></i>
+            <span>Nitelikler & Varyantlar</span>
+          </button>
+
+          <button
+            type="button"
+            @click="activeTab = 'sales'"
+            :class="activeTab === 'sales' ? 'border-pink-600 text-pink-600 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 font-medium'"
+            class="whitespace-nowrap py-3 px-1 border-b-2 text-xs transition-colors flex items-center gap-2 cursor-pointer"
+          >
+            <i class="ti ti-shopping-cart text-sm"></i>
+            <span>Satış</span>
+          </button>
+
+          <button
+            type="button"
+            @click="activeTab = 'purchase'"
+            :class="activeTab === 'purchase' ? 'border-pink-600 text-pink-600 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 font-medium'"
+            class="whitespace-nowrap py-3 px-1 border-b-2 text-xs transition-colors flex items-center gap-2 cursor-pointer"
+          >
+            <i class="ti ti-truck-delivery text-sm"></i>
+            <span>Satın Alma</span>
+          </button>
+
+          <button
+            type="button"
+            @click="activeTab = 'inventory'"
+            :class="activeTab === 'inventory' ? 'border-pink-600 text-pink-600 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 font-medium'"
+            class="whitespace-nowrap py-3 px-1 border-b-2 text-xs transition-colors flex items-center gap-2 cursor-pointer"
+          >
+            <i class="ti ti-building-warehouse text-sm"></i>
+            <span>Stok</span>
+          </button>
+
+          <button
+            type="button"
+            @click="activeTab = 'accounting'"
+            :class="activeTab === 'accounting' ? 'border-pink-600 text-pink-600 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 font-medium'"
+            class="whitespace-nowrap py-3 px-1 border-b-2 text-xs transition-colors flex items-center gap-2 cursor-pointer"
+          >
+            <i class="ti ti-scale text-sm"></i>
+            <span>Muhasebe</span>
+          </button>
+        </nav>
+      </div>
+
+      {{-- ── TAB 1: GENEL BİLGİLER ──────────────────────────────────────────── --}}
+      <div x-show="activeTab === 'general'" class="space-y-6 pt-2">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {{-- Sol Kolon: Ürün Türü, Kategori, Fiyatlandırma --}}
+          <div class="space-y-4">
+            <div>
+              <label for="type" class="block text-xs font-bold text-slate-700 mb-1">
+                Ürün Türü (Product Type) <span class="text-rose-500">*</span>
+              </label>
+              <select
+                id="type"
+                name="type"
+                class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-slate-900 font-medium"
+              >
+                <option value="storable" {{ product?.type === 'storable' ? 'selected' : '' }}>Stoklanabilir Ürün (Envanter takip edilir)</option>
+                <option value="service" {{ product?.type === 'service' ? 'selected' : '' }}>Hizmet / Servis (Stok tutulmaz)</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="category_id" class="block text-xs font-bold text-slate-700 mb-1">
+                Ürün Kategorisi
+              </label>
+              <select
+                id="category_id"
+                name="category_id"
+                class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-slate-900 font-medium"
+              >
+                <option value="">Kategori Seçiniz</option>
+                @each(cat in categories)
+                  <option value="{{ cat.id }}" {{ product?.categoryId == cat.id ? 'selected' : '' }}>
+                    {{ cat.name }}
+                  </option>
+                @end
+              </select>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="price" class="block text-xs font-bold text-slate-700 mb-1">
+                  Satış Fiyatı (₺) <span class="text-rose-500">*</span>
+                </label>
+                <div class="relative">
+                  <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 font-mono text-xs">₺</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    id="price"
+                    name="price"
+                    value="{{ product?.price ?? 0 }}"
+                    class="w-full pl-8 pr-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-slate-900"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label for="cost" class="block text-xs font-bold text-slate-700 mb-1">
+                  Maliyet Fiyatı (₺)
+                </label>
+                <div class="relative">
+                  <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 font-mono text-xs">₺</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    id="cost"
+                    name="cost"
+                    value="{{ product?.cost ?? 0 }}"
+                    class="w-full pl-8 pr-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-xs font-mono font-medium text-slate-900 focus:outline-none focus:border-slate-900"
+                  />
+                </div>
+              </div>
+            </div>
+
+            @if(!product || !product.id)
+              <div>
+                <label for="initial_stock" class="block text-xs font-bold text-slate-700 mb-1">
+                  Başlangıç Stoğu (Adet)
+                </label>
+                <input
+                  type="number"
+                  id="initial_stock"
+                  name="initial_stock"
+                  value="0"
+                  min="0"
+                  class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-xs font-mono text-slate-900 focus:outline-none focus:border-slate-900"
+                />
+              </div>
+            @end
+          </div>
+
+          {{-- Sağ Kolon: Dahili Referans (SKU), Barkod, Durum --}}
+          <div class="space-y-4">
+            <div>
+              <label for="internal_ref" class="block text-xs font-bold text-slate-700 mb-1">
+                Dahili Referans (SKU / Ürün Kodu)
+              </label>
+              <input
+                type="text"
+                id="internal_ref"
+                name="internal_ref"
+                value="{{ product?.internalRef || '' }}"
+                placeholder="Örn: SKU-2026-X1"
+                class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-xs font-mono text-slate-900 focus:outline-none focus:border-slate-900"
+              />
+            </div>
+
+            <div>
+              <label for="barcode" class="block text-xs font-bold text-slate-700 mb-1">
+                Barkod (EAN13 / Code128)
+              </label>
+              <input
+                type="text"
+                id="barcode"
+                name="barcode"
+                value="{{ product?.barcode || '' }}"
+                placeholder="Örn: 8690000012345"
+                class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-xs font-mono text-slate-900 focus:outline-none focus:border-slate-900"
+              />
+            </div>
+
+            <div>
+              <label for="status" class="block text-xs font-bold text-slate-700 mb-1">
+                Yayın / Kart Durumu
+              </label>
+              <select
+                id="status"
+                name="status"
+                class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-slate-900 font-medium"
+              >
+                <option value="active" {{ (product?.status || 'active') === 'active' ? 'selected' : '' }}>Aktif (Kullanımda)</option>
+                <option value="archived" {{ product?.status === 'archived' ? 'selected' : '' }}>Arşivlendi (Kullanım dışı)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {{-- Açıklama / Dahili Notlar --}}
+        <div>
+          <label for="description" class="block text-xs font-bold text-slate-700 mb-1">
+            Ürün Açıklaması & Dahili Notlar
+          </label>
+          <textarea
+            id="description"
+            name="description"
+            rows="3"
+            class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-slate-900 placeholder:text-slate-400"
+            placeholder="Teknik detaylar, kullanım kılavuzu notları veya ürün özellikleri..."
+          >{{ product?.description || '' }}</textarea>
+        </div>
+      </div>
+
+      {{-- ── TAB 2: NİTELİKLER & VARYANTLAR ─────────────────────────────────── --}}
+      <div x-show="activeTab === 'variants'" class="space-y-4 pt-2">
+        <div class="flex items-center justify-between">
+          <div>
+            <h4 class="text-xs font-bold text-slate-900">Varyant Matrisi & Nitelik Tanımları</h4>
+            <p class="text-[11px] text-slate-500">Bu ürünün renk, boyut, kapasite vb. nitelik kombinasyonlarını yönetin</p>
+          </div>
+          <a
+            href="/product/attributes"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors shadow-2xs"
+          >
+            <i class="ti ti-palette text-xs"></i> Nitelikleri Yönet
+          </a>
+        </div>
+
+        @if(variants && variants.length)
+          <div class="border border-slate-200 rounded-xl overflow-hidden">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase text-[10px]">
+                <tr>
+                  <th class="py-2.5 px-4">Kombinasyon</th>
+                  <th class="py-2.5 px-4">SKU / Barkod</th>
+                  <th class="py-2.5 px-4 text-right">Ek Fiyat Farkı</th>
+                  <th class="py-2.5 px-4 text-center">Stok</th>
+                  <th class="py-2.5 px-4 text-center">Durum</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                @each(v in variants)
+                  <tr class="hover:bg-slate-50/70 transition-colors">
+                    <td class="py-2.5 px-4 font-semibold text-slate-800">
+                      {{ v.combinationName || 'Varsayılan' }}
+                    </td>
+                    <td class="py-2.5 px-4 font-mono text-slate-600 text-[11px]">
+                      {{ v.sku || '-' }}
+                    </td>
+                    <td class="py-2.5 px-4 text-right font-mono font-bold {{ v.priceExtra > 0 ? 'text-emerald-600' : 'text-slate-600' }}">
+                      {{ v.priceExtra > 0 ? '+' : '' }}₺{{ Number(v.priceExtra || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
+                    </td>
+                    <td class="py-2.5 px-4 text-center font-mono font-bold text-slate-700">
+                      {{ v.onHand || 0 }} adet
+                    </td>
+                    <td class="py-2.5 px-4 text-center">
+                      @!component('atlas::components/badge', {
+                        text: v.isActive !== false ? 'Aktif' : 'Pasif',
+                        variant: v.isActive !== false ? 'success' : 'neutral',
+                        size: 'xs'
+                      })
+                    </td>
+                  </tr>
+                @end
+              </tbody>
+            </table>
+          </div>
+        @else
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-6 text-center text-xs text-slate-500 space-y-2">
+            <i class="ti ti-versions text-2xl text-slate-400 block"></i>
+            <span>Bu ürün için henüz özel varyant tanımlanmamış.</span>
+            <div>
+              <a href="/product/attributes" class="text-pink-600 font-bold hover:underline">Nitelik ve Değerler sayfasına git ➔</a>
+            </div>
+          </div>
         @end
       </div>
-    @end
 
-    {{-- ── 2. Description Card ───────────────────────────────────────────────── --}}
-    @component('atlas::components/card', {
-      title: 'Ürün Açıklaması & Teknik Özellikler',
-      subtitle: 'Teklif ve faturalarda görüntülenecek detaylar'
-    })
-      @component('atlas::components/form_group', {
-        id: 'description'
-      })
-        <textarea
-          id="description"
-          name="description"
-          rows="4"
-          class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all resize-y"
-          placeholder="Ürünle ilgili teknik açıklamalar ve paket içeriği..."
-        >{{ product?.description || '' }}</textarea>
-      @end
-    @end
-  </form>
+      {{-- ── TAB 3: SATIŞ ───────────────────────────────────────────────────── --}}
+      <div x-show="activeTab === 'sales'" class="space-y-6 pt-2">
+        <div class="bg-slate-50/70 border border-slate-200 rounded-xl p-4 space-y-3">
+          <h4 class="text-xs font-bold text-slate-900 flex items-center gap-2">
+            <i class="ti ti-tag text-pink-600 text-sm"></i> Fiyat Listesi & İskonto Kuralları
+          </h4>
+          <p class="text-[11px] text-slate-500">
+            Müşteri bazlı özel iskonto ve kademeli fiyatlandırma politikaları Fiyat Listeleri üzerinden uygulanır.
+          </p>
+          <a
+            href="/product/pricelists"
+            class="inline-flex items-center gap-1.5 text-xs font-bold text-pink-600 hover:underline"
+          >
+            Fiyat Listeleri Yönetimine Git ➔
+          </a>
+        </div>
+      </div>
+
+      {{-- ── TAB 4: SATIN ALMA ──────────────────────────────────────────────── --}}
+      <div x-show="activeTab === 'purchase'" class="space-y-6 pt-2">
+        <div class="bg-slate-50/70 border border-slate-200 rounded-xl p-4 space-y-3">
+          <h4 class="text-xs font-bold text-slate-900 flex items-center gap-2">
+            <i class="ti ti-truck-delivery text-purple-600 text-sm"></i> Tedarikçi & Satın Alma Tercihleri
+          </h4>
+          <p class="text-[11px] text-slate-500">
+            Bu ürünün tedarik edileceği varsayılan satıcılar, teslimat süreleri ve asgari sipariş miktarları.
+          </p>
+          <a
+            href="/contacts?type=vendor"
+            class="inline-flex items-center gap-1.5 text-xs font-bold text-purple-600 hover:underline"
+          >
+            Kayıtlı Tedarikçileri İncele ➔
+          </a>
+        </div>
+      </div>
+
+      {{-- ── TAB 5: STOK (ENVANTER) ─────────────────────────────────────────── --}}
+      <div x-show="activeTab === 'inventory'" class="space-y-6 pt-2">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+            <h4 class="text-xs font-bold text-slate-800 flex items-center gap-2">
+              <i class="ti ti-route text-emerald-600"></i> Lojistik Rotaları
+            </h4>
+            <div class="space-y-1.5 text-xs text-slate-600">
+              <label class="flex items-center gap-2">
+                <input type="checkbox" checked disabled class="rounded text-emerald-600">
+                <span>Satın Al (Depoya tedarik et)</span>
+              </label>
+              <label class="flex items-center gap-2">
+                <input type="checkbox" {{ product?.type === 'storable' ? 'checked' : '' }} disabled class="rounded text-emerald-600">
+                <span>İmalat / Üret (MRP Reçetesiyle)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+            <h4 class="text-xs font-bold text-slate-800 flex items-center gap-2">
+              <i class="ti ti-refresh-dot text-blue-600"></i> Otomatik İkmal
+            </h4>
+            <p class="text-[11px] text-slate-500">
+              Stok seviyesi kritik limitin altına düştüğünde otomatik satınalma talebi oluşturulur.
+            </p>
+            <a href="/stock/orderpoints" class="text-xs font-bold text-blue-600 hover:underline block">
+              İkmal Kurallarını Yönet ➔
+            </a>
+          </div>
+        </div>
+      </div>
+
+      {{-- ── TAB 6: MUHASEBE ────────────────────────────────────────────────── --}}
+      <div x-show="activeTab === 'accounting'" class="space-y-6 pt-2">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+          <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+            <span class="font-bold text-slate-700 block mb-1">Gelir Hesabı (Gelir Tablosu):</span>
+            <span class="font-mono text-slate-600">600 - Yurtiçi Satışlar Hesabı</span>
+          </div>
+          <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+            <span class="font-bold text-slate-700 block mb-1">Gider / Maliyet Hesabı:</span>
+            <span class="font-mono text-slate-600">621 - Satılan Ticari Mallar Maliyeti</span>
+          </div>
+        </div>
+      </div>
+
+    </form>
+  </div>
 </div>
 
 @end

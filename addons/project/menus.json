@@ -7,28 +7,55 @@
     "sequence": 35,
     "children": [
       {
-        "id": "menu-project-list",
-        "name": "Projeler",
+        "id": "project_planning_section",
+        "name": "Projeler & Planlama",
+        "icon": "ti ti-layout-kanban",
         "route": "/project",
-        "icon": "ti ti-folder"
+        "children": [
+          {
+            "id": "menu-project-list",
+            "name": "Projeler",
+            "route": "/project",
+            "icon": "ti ti-folder",
+            "sequence": 10
+          },
+          {
+            "id": "menu-project-tasks",
+            "name": "Görevler",
+            "route": "/project/tasks",
+            "icon": "ti ti-layout-kanban",
+            "sequence": 20
+          },
+          {
+            "id": "menu-project-gantt",
+            "name": "Gantt Şeması",
+            "route": "/project/gantt",
+            "icon": "ti ti-timeline",
+            "sequence": 30
+          },
+          {
+            "id": "menu-project-timesheets",
+            "name": "Zaman Çizelgeleri",
+            "route": "/project/timesheets",
+            "icon": "ti ti-clock-hour-4",
+            "sequence": 40
+          }
+        ]
       },
       {
-        "id": "menu-project-tasks",
-        "name": "Görevler",
-        "route": "/project/tasks",
-        "icon": "ti ti-layout-kanban"
-      },
-      {
-        "id": "menu-project-gantt",
-        "name": "Gantt Şeması",
-        "route": "/project/gantt",
-        "icon": "ti ti-chart-gantt"
-      },
-      {
-        "id": "menu-project-timesheets",
-        "name": "Zaman Çizelgeleri",
-        "route": "/project/timesheets",
-        "icon": "ti ti-clock-hour-4"
+        "id": "project_config_section",
+        "name": "Yapılandırma",
+        "icon": "ti ti-settings",
+        "route": "/project/settings",
+        "children": [
+          {
+            "id": "menu-project-settings",
+            "name": "Proje Ayarları",
+            "route": "/project/settings",
+            "icon": "ti ti-settings",
+            "sequence": 10
+          }
+        ]
       }
     ]
   }

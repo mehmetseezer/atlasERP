@@ -46,12 +46,15 @@ export type ScannedRoutes = {
     'contacts.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.settings.index': { paramsTuple?: []; params?: {} }
     'product.settings.update': { paramsTuple?: []; params?: {} }
+    'product.pricelists.index': { paramsTuple?: []; params?: {} }
     'product.settings.pricelists.store': { paramsTuple?: []; params?: {} }
     'product.settings.pricelists.items.store': { paramsTuple?: []; params?: {} }
     'product.settings.pricelists.delete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'product.attributes.index': { paramsTuple?: []; params?: {} }
     'product.settings.attributes.store': { paramsTuple?: []; params?: {} }
     'product.settings.attributes.values.store': { paramsTuple?: []; params?: {} }
     'product.settings.attributes.delete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'product.variants.index': { paramsTuple?: []; params?: {} }
     'product.categories.index': { paramsTuple?: []; params?: {} }
     'product.categories.create': { paramsTuple?: []; params?: {} }
     'product.categories.store': { paramsTuple?: []; params?: {} }
@@ -284,6 +287,9 @@ export type ScannedRoutes = {
     'contacts.statement': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'contacts.statement.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.settings.index': { paramsTuple?: []; params?: {} }
+    'product.pricelists.index': { paramsTuple?: []; params?: {} }
+    'product.attributes.index': { paramsTuple?: []; params?: {} }
+    'product.variants.index': { paramsTuple?: []; params?: {} }
     'product.categories.index': { paramsTuple?: []; params?: {} }
     'product.categories.create': { paramsTuple?: []; params?: {} }
     'product.categories.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -414,6 +420,9 @@ export type ScannedRoutes = {
     'contacts.statement': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'contacts.statement.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.settings.index': { paramsTuple?: []; params?: {} }
+    'product.pricelists.index': { paramsTuple?: []; params?: {} }
+    'product.attributes.index': { paramsTuple?: []; params?: {} }
+    'product.variants.index': { paramsTuple?: []; params?: {} }
     'product.categories.index': { paramsTuple?: []; params?: {} }
     'product.categories.create': { paramsTuple?: []; params?: {} }
     'product.categories.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

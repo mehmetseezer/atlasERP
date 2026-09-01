@@ -7,11 +7,63 @@
     "sequence": 16,
     "children": [
       {
-        "id": "purchase_list",
+        "id": "purchase_orders_section",
         "name": "Siparişler",
-        "icon": "ti ti-list-details",
+        "icon": "ti ti-file-text",
         "route": "/purchase",
-        "sequence": 10
+        "children": [
+          {
+            "id": "purchase_orders",
+            "name": "Satın Alma Siparişleri",
+            "icon": "ti ti-file-text",
+            "route": "/purchase",
+            "sequence": 10
+          },
+          {
+            "id": "purchase_vendors",
+            "name": "Tedarikçiler",
+            "icon": "ti ti-building",
+            "route": "/contacts?type=vendor",
+            "sequence": 20
+          }
+        ]
+      },
+      {
+        "id": "purchase_products_section",
+        "name": "Ürünler & Fiyatlar",
+        "icon": "ti ti-box",
+        "route": "/product?role=purchased",
+        "children": [
+          {
+            "id": "purchase_products",
+            "name": "Satın Alınabilir Ürünler",
+            "icon": "ti ti-box",
+            "route": "/product?role=purchased",
+            "sequence": 10
+          },
+          {
+            "id": "purchase_pricelists",
+            "name": "Fiyat Listeleri",
+            "icon": "ti ti-file-percent",
+            "route": "/product/pricelists",
+            "sequence": 20
+          }
+        ]
+      },
+      {
+        "id": "purchase_config_section",
+        "name": "Yapılandırma",
+        "icon": "ti ti-settings",
+        "route": "/purchase/settings",
+        "children": [
+          {
+            "id": "purchase_settings",
+            "name": "Satın Alma Ayarları",
+            "icon": "ti ti-settings",
+            "route": "/purchase/settings",
+            "sequence": 10
+          }
+        ]
       }
     ]
   }

@@ -21,22 +21,22 @@ export default function registerProjectRoutes() {
   // 📊 Görevler & Kanban Panosu
   router.get('/tasks', [TaskController, 'kanban']).as('project.tasks')
   router.post('/tasks', [TaskController, 'store']).as('project.tasks.store')
-  router.post('/tasks/:id/stage', [TaskController, 'updateStage']).as('project.tasks.stage')
-  router.post('/tasks/:id/delete', [TaskController, 'destroy']).as('project.tasks.destroy')
+  router.post('/tasks/:id/stage', [TaskController, 'updateStage']).as('project.tasks.stage').where('id', router.matchers.number())
+  router.post('/tasks/:id/delete', [TaskController, 'destroy']).as('project.tasks.destroy').where('id', router.matchers.number())
 
   // 📈 Gantt Şeması & Zaman Çizelgesi
   router.get('/gantt', [GanttController, 'index']).as('project.gantt')
-  router.post('/tasks/:id/gantt', [GanttController, 'updateDates']).as('project.tasks.gantt')
+  router.post('/tasks/:id/gantt', [GanttController, 'updateDates']).as('project.tasks.gantt').where('id', router.matchers.number())
 
   // ⏱️ Zaman Çizelgeleri (Timesheets)
   router.get('/timesheets', [TimesheetController, 'index']).as('project.timesheets')
   router.post('/timesheets', [TimesheetController, 'store']).as('project.timesheets.store')
   router.post('/timesheets/invoice', [TimesheetController, 'createInvoiceFromTimesheets']).as('project.timesheets.invoice')
-  router.post('/timesheets/:id/delete', [TimesheetController, 'destroy']).as('project.timesheets.destroy')
+  router.post('/timesheets/:id/delete', [TimesheetController, 'destroy']).as('project.timesheets.destroy').where('id', router.matchers.number())
 
   // 🔍 Proje Detay, Düzenleme & Silme
-  router.get('/:id', [ProjectController, 'show']).as('project.show')
-  router.get('/:id/edit', [ProjectController, 'edit']).as('project.edit')
-  router.post('/:id', [ProjectController, 'update']).as('project.update')
-  router.post('/:id/delete', [ProjectController, 'destroy']).as('project.destroy')
+  router.get('/:id', [ProjectController, 'show']).as('project.show').where('id', router.matchers.number())
+  router.get('/:id/edit', [ProjectController, 'edit']).as('project.edit').where('id', router.matchers.number())
+  router.post('/:id', [ProjectController, 'update']).as('project.update').where('id', router.matchers.number())
+  router.post('/:id/delete', [ProjectController, 'destroy']).as('project.destroy').where('id', router.matchers.number())
 }

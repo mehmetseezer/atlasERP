@@ -31,6 +31,61 @@ export default class ProductSettingsController {
       pricelists,
       attributes,
       products,
+      initialTab: 'categories',
+    })
+  }
+
+  /**
+   * 🏷️ Fiyat Listeleri Sekmesi / Sayfası (Odoo Menü Uyumu)
+   */
+  async pricelists(ctx: HttpContext) {
+    const [categories, pricelists, attributes, products] = await Promise.all([
+      ProductCategory.query().withCount('products').orderBy('name', 'asc'),
+      ProductPricelist.query().preload('items', (q) => q.preload('product')).orderBy('id', 'asc'),
+      ProductAttribute.query().preload('values', (vq) => vq.orderBy('sequence', 'asc')).orderBy('sequence', 'asc'),
+      ProductTemplate.query().where('status', 'active').orderBy('name', 'asc'),
+    ])
+
+    const config = {
+      defaultUnitOfMeasure: 'Adet',
+      autoGenerateBarcode: true,
+      barcodePrefix: '290',
+    }
+
+    return ctx.view.render('product::settings', {
+      config,
+      categories,
+      pricelists,
+      attributes,
+      products,
+      initialTab: 'pricelists',
+    })
+  }
+
+  /**
+   * 🎨 Nitelikler & Özellikler Sekmesi / Sayfası (Odoo Menü Uyumu)
+   */
+  async attributes(ctx: HttpContext) {
+    const [categories, pricelists, attributes, products] = await Promise.all([
+      ProductCategory.query().withCount('products').orderBy('name', 'asc'),
+      ProductPricelist.query().preload('items', (q) => q.preload('product')).orderBy('id', 'asc'),
+      ProductAttribute.query().preload('values', (vq) => vq.orderBy('sequence', 'asc')).orderBy('sequence', 'asc'),
+      ProductTemplate.query().where('status', 'active').orderBy('name', 'asc'),
+    ])
+
+    const config = {
+      defaultUnitOfMeasure: 'Adet',
+      autoGenerateBarcode: true,
+      barcodePrefix: '290',
+    }
+
+    return ctx.view.render('product::settings', {
+      config,
+      categories,
+      pricelists,
+      attributes,
+      products,
+      initialTab: 'attributes',
     })
   }
 

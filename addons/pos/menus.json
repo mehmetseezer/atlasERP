@@ -8,17 +8,24 @@
     "children": [
       {
         "id": "pos_terminal",
-        "name": "Satış Noktası",
+        "name": "Satış Noktası (POS)",
         "icon": "ti ti-calculator",
         "route": "/pos",
         "sequence": 10
       },
       {
         "id": "pos_sessions",
-        "name": "Oturumlar",
+        "name": "Kasa Oturumları & Raporlar",
         "icon": "ti ti-history",
         "route": "/pos/sessions",
         "sequence": 20
+      },
+      {
+        "id": "pos_products",
+        "name": "Ürünler",
+        "icon": "ti ti-box",
+        "route": "/product",
+        "sequence": 30
       }
     ]
   }

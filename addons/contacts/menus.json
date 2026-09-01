@@ -7,11 +7,32 @@
     "sequence": 5,
     "children": [
       {
-        "id": "contacts_list",
-        "name": "Kişiler",
-        "icon": "ti ti-address-book",
+        "id": "contacts_all",
+        "name": "Tüm Kişiler",
+        "icon": "ti ti-users",
         "route": "/contacts",
         "sequence": 10
+      },
+      {
+        "id": "contacts_customers",
+        "name": "Müşteriler",
+        "icon": "ti ti-user-check",
+        "route": "/contacts?type=customer",
+        "sequence": 20
+      },
+      {
+        "id": "contacts_vendors",
+        "name": "Tedarikçiler",
+        "icon": "ti ti-building",
+        "route": "/contacts?type=vendor",
+        "sequence": 30
+      },
+      {
+        "id": "contacts_settings",
+        "name": "Ayarlar",
+        "icon": "ti ti-settings",
+        "route": "/contacts/settings",
+        "sequence": 40
       }
     ]
   }

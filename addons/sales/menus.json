@@ -7,11 +7,70 @@
     "sequence": 15,
     "children": [
       {
-        "id": "sales_orders",
+        "id": "sales_orders_section",
         "name": "Siparişler",
-        "icon": "ti ti-file-invoice",
+        "icon": "ti ti-file-text",
         "route": "/sales",
-        "sequence": 10
+        "children": [
+          {
+            "id": "sales_orders_all",
+            "name": "Satış Siparişleri",
+            "icon": "ti ti-file-text",
+            "route": "/sales",
+            "sequence": 10
+          },
+          {
+            "id": "sales_customers",
+            "name": "Müşteriler",
+            "icon": "ti ti-users",
+            "route": "/contacts?type=customer",
+            "sequence": 20
+          }
+        ]
+      },
+      {
+        "id": "sales_products_section",
+        "name": "Ürünler & Fiyatlandırma",
+        "icon": "ti ti-box",
+        "route": "/product",
+        "children": [
+          {
+            "id": "sales_products",
+            "name": "Ürünler",
+            "icon": "ti ti-box",
+            "route": "/product",
+            "sequence": 10
+          },
+          {
+            "id": "sales_variants",
+            "name": "Ürün Varyantları",
+            "icon": "ti ti-versions",
+            "route": "/product/variants",
+            "sequence": 20
+          },
+          {
+            "id": "sales_pricelists",
+            "name": "Fiyat Listeleri",
+            "icon": "ti ti-file-percent",
+            "route": "/product/pricelists",
+            "sequence": 30
+          }
+        ]
+      },
+      {
+        "id": "sales_config_section",
+        "name": "Yapılandırma",
+        "icon": "ti ti-settings",
+        "route": "/sales/settings",
+        "children": [
+          {
+            "id": "sales_settings",
+            "name": "Satış Ayarları",
+            "icon": "ti ti-settings",
+            "route": "/sales/settings",
+            "sequence": 10
+          }
+        ]
       }
     ]
   }

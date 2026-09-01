@@ -14,9 +14,9 @@ export default function invoicingRoutes() {
   // 📁 Belge Yönetimi (DMS) & Akıllı Fatura Okuma (OCR)
   router.get('/dms', [DmsController, 'index']).as('invoicing.dms.index')
   router.post('/dms', [DmsController, 'store']).as('invoicing.dms.store')
-  router.get('/dms/:id/digitize', [DmsController, 'digitize']).as('invoicing.dms.digitize')
-  router.post('/dms/:id/convert', [DmsController, 'convertToBill']).as('invoicing.dms.convert')
-  router.post('/dms/:id/delete', [DmsController, 'destroy']).as('invoicing.dms.destroy')
+  router.get('/dms/:id/digitize', [DmsController, 'digitize']).as('invoicing.dms.digitize').where('id', router.matchers.number())
+  router.post('/dms/:id/convert', [DmsController, 'convertToBill']).as('invoicing.dms.convert').where('id', router.matchers.number())
+  router.post('/dms/:id/delete', [DmsController, 'destroy']).as('invoicing.dms.destroy').where('id', router.matchers.number())
 
   // 📊 Finansal Gösterge Paneli
   router.get('/', [InvoiceController, 'overview']).as('invoicing.overview')
@@ -37,7 +37,7 @@ export default function invoicingRoutes() {
   router.get('/journals', [AccountingController, 'journalEntries']).as('accounting.journals.index')
   router.get('/journals/create', [AccountingController, 'createJournalEntry']).as('accounting.journals.create')
   router.post('/journals', [AccountingController, 'storeJournalEntry']).as('accounting.journals.store')
-  router.get('/journals/:id', [AccountingController, 'showJournalEntry']).as('accounting.journals.show')
+  router.get('/journals/:id', [AccountingController, 'showJournalEntry']).as('accounting.journals.show').where('id', router.matchers.number())
 
   // 📈 Mali Raporlar (Mizan, Bilanço, Gelir Tablosu)
   router.get('/reports/trial-balance', [AccountingController, 'trialBalance']).as('accounting.reports.trial_balance')
@@ -47,28 +47,28 @@ export default function invoicingRoutes() {
   // 🏦 Banka Ekstreleri & Otomatik Mutabakat (Bank Reconciliation)
   router.get('/bank-statements', [BankStatementController, 'index']).as('accounting.bank_statements.index')
   router.post('/bank-statements', [BankStatementController, 'store']).as('accounting.bank_statements.store')
-  router.get('/bank-statements/:id/reconcile', [BankStatementController, 'reconcile']).as('accounting.bank_statements.reconcile')
-  router.post('/bank-statements/reconcile-line/:lineId', [BankStatementController, 'processReconcile']).as('accounting.bank_statements.process_line')
+  router.get('/bank-statements/:id/reconcile', [BankStatementController, 'reconcile']).as('accounting.bank_statements.reconcile').where('id', router.matchers.number())
+  router.post('/bank-statements/reconcile-line/:lineId', [BankStatementController, 'processReconcile']).as('accounting.bank_statements.process_line').where('lineId', router.matchers.number())
 
   // ⚡ SO & PO'dan Tek Tık Fatura Üretme Rotaları
-  router.post('/from-sales/:id', [InvoiceController, 'createFromSalesOrder']).as('invoicing.from_sales')
-  router.post('/from-purchase/:id', [InvoiceController, 'createFromPurchaseOrder']).as('invoicing.from_purchase')
+  router.post('/from-sales/:id', [InvoiceController, 'createFromSalesOrder']).as('invoicing.from_sales').where('id', router.matchers.number())
+  router.post('/from-purchase/:id', [InvoiceController, 'createFromPurchaseOrder']).as('invoicing.from_purchase').where('id', router.matchers.number())
 
   // 🔍 Fatura Detayı & Aksiyonlar (Tüm URL Varyasyonları: /invoicing/:id, /invoicing/invoices/:id, /invoicing/bills/:id)
-  router.get('/:id', [InvoiceController, 'show']).as('invoicing.show')
-  router.get('/invoices/:id', [InvoiceController, 'show']).as('invoicing.invoices.show')
-  router.get('/bills/:id', [InvoiceController, 'show']).as('invoicing.bills.show')
+  router.get('/:id', [InvoiceController, 'show']).as('invoicing.show').where('id', router.matchers.number())
+  router.get('/invoices/:id', [InvoiceController, 'show']).as('invoicing.invoices.show').where('id', router.matchers.number())
+  router.get('/bills/:id', [InvoiceController, 'show']).as('invoicing.bills.show').where('id', router.matchers.number())
 
-  router.get('/:id/print', [InvoiceController, 'print']).as('invoicing.print')
-  router.get('/invoices/:id/print', [InvoiceController, 'print']).as('invoicing.invoices.print')
-  router.get('/bills/:id/print', [InvoiceController, 'print']).as('invoicing.bills.print')
+  router.get('/:id/print', [InvoiceController, 'print']).as('invoicing.print').where('id', router.matchers.number())
+  router.get('/invoices/:id/print', [InvoiceController, 'print']).as('invoicing.invoices.print').where('id', router.matchers.number())
+  router.get('/bills/:id/print', [InvoiceController, 'print']).as('invoicing.bills.print').where('id', router.matchers.number())
 
-  router.get('/:id/ubl', [InvoiceController, 'downloadUbl']).as('invoicing.ubl')
-  router.get('/invoices/:id/ubl', [InvoiceController, 'downloadUbl']).as('invoicing.invoices.ubl')
+  router.get('/:id/ubl', [InvoiceController, 'downloadUbl']).as('invoicing.ubl').where('id', router.matchers.number())
+  router.get('/invoices/:id/ubl', [InvoiceController, 'downloadUbl']).as('invoicing.invoices.ubl').where('id', router.matchers.number())
 
-  router.get('/:id/ubl-preview', [InvoiceController, 'previewUbl']).as('invoicing.ubl_preview')
-  router.get('/invoices/:id/ubl-preview', [InvoiceController, 'previewUbl']).as('invoicing.invoices.ubl_preview')
+  router.get('/:id/ubl-preview', [InvoiceController, 'previewUbl']).as('invoicing.ubl_preview').where('id', router.matchers.number())
+  router.get('/invoices/:id/ubl-preview', [InvoiceController, 'previewUbl']).as('invoicing.invoices.ubl_preview').where('id', router.matchers.number())
 
-  router.post('/:id/pay', [InvoiceController, 'pay']).as('invoicing.pay')
-  router.post('/:id/cancel', [InvoiceController, 'cancel']).as('invoicing.cancel')
+  router.post('/:id/pay', [InvoiceController, 'pay']).as('invoicing.pay').where('id', router.matchers.number())
+  router.post('/:id/cancel', [InvoiceController, 'cancel']).as('invoicing.cancel').where('id', router.matchers.number())
 }

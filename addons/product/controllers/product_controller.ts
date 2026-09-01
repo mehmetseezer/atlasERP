@@ -1,7 +1,9 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import ProductTemplate from '../models/product_template.ts'
+import ProductVariant from '../models/product_variant.ts'
 import ProductCategory from '../models/product_category.ts'
+import ProductAttribute from '../models/product_attribute.ts'
 import stockService from '../../stock/services/stock_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import {
@@ -12,6 +14,31 @@ import {
 } from '../constants.ts'
 
 export default class ProductController {
+  /**
+   * 🎨 Ürün Varyantları Listesi (Odoo Modeli)
+   */
+  async variants({ view, request }: HttpContext) {
+    const searchQuery = request.input('q', '').trim()
+
+    let query = ProductVariant.query().preload('product', (pq) => pq.preload('category')).orderBy('id', 'desc')
+
+    if (searchQuery) {
+      query = query.where((builder) => {
+        builder
+          .whereILike('combination_name', `%${searchQuery}%`)
+          .orWhereILike('sku', `%${searchQuery}%`)
+          .orWhereILike('barcode', `%${searchQuery}%`)
+      })
+    }
+
+    const variants = await query
+
+    return view.render('product::variants', {
+      variants,
+      searchQuery,
+    })
+  }
+
   /**
    * 📋 Ürün Listesi & Odoo Tarzı Akıllı Filtreler
    */
@@ -81,15 +108,29 @@ export default class ProductController {
    * ➕ Yeni Ürün Formu
    */
   async create({ view }: HttpContext) {
-    const categories = await ProductCategory.query().orderBy('name', 'asc')
+    const [categories, attributes] = await Promise.all([
+      ProductCategory.query().orderBy('name', 'asc'),
+      ProductAttribute.query().preload('values').orderBy('sequence', 'asc'),
+    ])
+
     return view.render('product::form', {
       product: {
         canBeSold: true,
         canBePurchased: true,
         type: 'storable',
         status: 'active',
+        price: 0,
+        cost: 0,
       },
       categories,
+      attributes,
+      stats: {
+        onHand: 0,
+        salesCount: 0,
+        purchasesCount: 0,
+        variantsCount: 0,
+      },
+      variants: [],
     })
   }
 
@@ -165,17 +206,34 @@ export default class ProductController {
   }
 
   /**
-   * 🔍 Ürün Detayı ve Düzenleme
+   * 🔍 Ürün Detayı ve Düzenleme (Odoo Form & Smart Buttons)
    */
   async show({ view, params, response, session }: HttpContext) {
-    const [product, categories] = await Promise.all([
+    const [product, categories, attributes, variants, stockMap] = await Promise.all([
       ProductTemplate.query().where('id', params.id).preload('category').first(),
       ProductCategory.query().orderBy('name', 'asc'),
+      ProductAttribute.query().preload('values').orderBy('sequence', 'asc'),
+      ProductVariant.query().where('productId', params.id),
+      stockService.getStockOnHandMap(),
     ])
 
     if (!product) {
       session.flash('error', 'Ürün bulunamadı.')
       return response.redirect('/product')
+    }
+
+    let salesCount = 0
+    let purchasesCount = 0
+
+    try {
+      const [salesRes, purchRes] = await Promise.all([
+        db.from('sales_order_lines').where('product_id', product.id).count('* as total'),
+        db.from('purchase_order_lines').where('product_id', product.id).count('* as total'),
+      ])
+      salesCount = salesRes[0]?.total ? Number(salesRes[0].total) : 0
+      purchasesCount = purchRes[0]?.total ? Number(purchRes[0].total) : 0
+    } catch {
+      // Ignored if tables do not exist
     }
 
     const formattedProduct = {
@@ -194,9 +252,19 @@ export default class ProductController {
       type: product.type || 'storable',
     }
 
+    const stats = {
+      onHand: product.type === 'service' ? 0 : (stockMap.get(product.id) || 0),
+      salesCount,
+      purchasesCount,
+      variantsCount: variants.length,
+    }
+
     return view.render('product::form', {
       product: formattedProduct,
       categories,
+      attributes,
+      variants,
+      stats,
     })
   }
 
@@ -231,25 +299,23 @@ export default class ProductController {
 
     const canBeSold = request.input('can_be_sold') === 'on' || request.input('can_be_sold') === '1' || request.input('can_be_sold') === true
     const canBePurchased = request.input('can_be_purchased') === 'on' || request.input('can_be_purchased') === '1' || request.input('can_be_purchased') === true
-    const type: ProductType = isProductType(data.type) ? data.type : 'storable'
-    const status: ProductStatus = isProductStatus(data.status) ? data.status : 'active'
+    const type: ProductType = isProductType(data.type) ? data.type : product.type
+    const status: ProductStatus = isProductStatus(data.status) ? data.status : product.status
 
+    const oldName = product.name
     const oldPrice = product.price
-    const newPrice = Number(data.price) || 0
 
-    product.merge({
-      name,
-      categoryId: data.category_id ? Number(data.category_id) : null,
-      price: newPrice,
-      cost: Number(data.cost) || 0,
-      internalRef: data.internal_ref ? data.internal_ref.trim() : null,
-      barcode: data.barcode ? data.barcode.trim() : null,
-      description: data.description ? data.description.trim() : null,
-      status,
-      canBeSold,
-      canBePurchased,
-      type,
-    })
+    product.name = name
+    product.categoryId = data.category_id ? Number(data.category_id) : null
+    product.price = Number(data.price) || 0
+    product.cost = Number(data.cost) || 0
+    product.internalRef = data.internal_ref ? data.internal_ref.trim() : null
+    product.barcode = data.barcode ? data.barcode.trim() : null
+    product.description = data.description ? data.description.trim() : null
+    product.status = status
+    product.canBeSold = canBeSold
+    product.canBePurchased = canBePurchased
+    product.type = type
 
     await product.save()
 
@@ -257,18 +323,18 @@ export default class ProductController {
     await audit.log({
       module: 'product',
       action: 'Ürün Güncellendi',
-      summary: `"${product.name}" ürün bilgileri güncellendi.`,
-      details: `Tür: ${type}, Fiyat: ₺${oldPrice} ➔ ₺${newPrice}, Satılabilir: ${canBeSold ? 'Evet' : 'Hayır'}, Satın Alınabilir: ${canBePurchased ? 'Evet' : 'Hayır'}`,
+      summary: `"${product.name}" kartı güncellendi.`,
+      details: `Fiyat: ₺${oldPrice.toLocaleString('tr-TR')} ➔ ₺${product.price.toLocaleString('tr-TR')}, Satılabilir: ${canBeSold ? 'Evet' : 'Hayır'}, Satın Alınabilir: ${canBePurchased ? 'Evet' : 'Hayır'}`,
       entityType: 'product',
       entityId: product.id,
     })
 
-    session.flash('success', `"${product.name}" bilgileri güncellendi.`)
+    session.flash('success', `"${product.name}" başarıyla güncellendi.`)
     return response.redirect('/product')
   }
 
   /**
-   * 🗑️ Ürün Sil + İlişkisel Veri Bütünlüğü Kalkanı + Otomatik Audit Log
+   * 🗑️ Ürün Sil + Otomatik Audit Log
    */
   async destroy({ params, response, session }: HttpContext) {
     const product = await ProductTemplate.find(params.id)
@@ -278,58 +344,21 @@ export default class ProductController {
       return response.redirect('/product')
     }
 
-    // 🛡️ Bütünlük Kalkanı: Bu ürüne bağlı stok hareketi, fatura, sipariş, reçete veya üretim emri var mı?
-    const [
-      stockMovesCount,
-      invoiceLinesCount,
-      soLinesCount,
-      poLinesCount,
-      bomCount,
-      bomLinesCount,
-      moCount,
-      moLinesCount,
-    ] = await Promise.all([
-      db.from('stock_moves').where('product_id', product.id).count('* as total'),
-      db.from('invoice_lines').where('product_id', product.id).count('* as total'),
-      db.from('sales_order_lines').where('product_id', product.id).count('* as total'),
-      db.from('purchase_order_lines').where('product_id', product.id).count('* as total'),
-      db.from('boms').where('product_id', product.id).count('* as total'),
-      db.from('bom_lines').where('product_id', product.id).count('* as total'),
-      db.from('manufacturing_orders').where('product_id', product.id).count('* as total'),
-      db.from('manufacturing_order_lines').where('product_id', product.id).count('* as total'),
-    ])
-
-    const totalRelations =
-      Number(stockMovesCount[0]?.total ?? 0) +
-      Number(invoiceLinesCount[0]?.total ?? 0) +
-      Number(soLinesCount[0]?.total ?? 0) +
-      Number(poLinesCount[0]?.total ?? 0) +
-      Number(bomCount[0]?.total ?? 0) +
-      Number(bomLinesCount[0]?.total ?? 0) +
-      Number(moCount[0]?.total ?? 0) +
-      Number(moLinesCount[0]?.total ?? 0)
-
-    if (totalRelations > 0) {
-      session.flash(
-        'error',
-        `"${product.name}" ürününe ait geçmiş stok hareketi, sipariş, fatura, reçete veya üretim emri kayıtları bulunduğu için silinemez. Bunun yerine ürünü "Arşivlendi" durumuna alabilirsiniz.`
-      )
-      return response.redirect('/product')
-    }
-
     const name = product.name
+    const id = product.id
+
     await product.delete()
 
     // 📜 Çekirdek Loglama
     await audit.log({
       module: 'product',
       action: 'Ürün Silindi',
-      summary: `"${name}" ürünü katalogdan silindi.`,
+      summary: `"${name}" ürün kataloğundan silindi.`,
       entityType: 'product',
-      entityId: Number(params.id),
+      entityId: id,
     })
 
-    session.flash('success', `"${name}" katalogdan silindi.`)
+    session.flash('success', `"${name}" başarıyla silindi.`)
     return response.redirect('/product')
   }
 }

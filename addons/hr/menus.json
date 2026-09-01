@@ -1,52 +1,98 @@
 [
   {
     "id": "hr",
-    "name": "Çalışanlar",
+    "name": "İnsan Kaynakları",
     "icon": "ti ti-users-group",
     "route": "/hr",
     "sequence": 60,
     "children": [
       {
-        "id": "hr_employees",
-        "name": "Çalışanlar",
-        "icon": "ti ti-id-badge-2",
+        "id": "hr_employees_section",
+        "name": "Çalışanlar & Departmanlar",
+        "icon": "ti ti-users",
         "route": "/hr",
-        "sequence": 10
+        "children": [
+          {
+            "id": "hr_employees",
+            "name": "Çalışanlar",
+            "icon": "ti ti-id-badge-2",
+            "route": "/hr",
+            "sequence": 10
+          },
+          {
+            "id": "hr_departments",
+            "name": "Departmanlar",
+            "icon": "ti ti-building-community",
+            "route": "/hr/departments",
+            "sequence": 20
+          }
+        ]
       },
       {
-        "id": "hr_payroll",
-        "name": "Bordro",
-        "icon": "ti ti-file-dollar",
-        "route": "/hr/payroll",
-        "sequence": 12
-      },
-      {
-        "id": "hr_recruitment",
-        "name": "İşe Alım",
+        "id": "hr_recruitment_section",
+        "name": "İşe Alım & Adaylar",
         "icon": "ti ti-briefcase",
         "route": "/hr/recruitment",
-        "sequence": 15
+        "children": [
+          {
+            "id": "hr_recruitment_jobs",
+            "name": "İş İlanları & Pozisyonlar",
+            "icon": "ti ti-briefcase",
+            "route": "/hr/recruitment",
+            "sequence": 10
+          },
+          {
+            "id": "hr_recruitment_applicants",
+            "name": "Başvuru Havuzu & Adaylar",
+            "icon": "ti ti-user-search",
+            "route": "/hr/recruitment/applicants",
+            "sequence": 20
+          }
+        ]
       },
       {
-        "id": "hr_leaves",
-        "name": "İzinler",
+        "id": "hr_time_section",
+        "name": "Zaman & Masraf",
         "icon": "ti ti-calendar-time",
         "route": "/hr/leaves",
-        "sequence": 20
+        "children": [
+          {
+            "id": "hr_leaves",
+            "name": "İzin Talepleri",
+            "icon": "ti ti-calendar-time",
+            "route": "/hr/leaves",
+            "sequence": 10
+          },
+          {
+            "id": "hr_expenses",
+            "name": "Personel Masrafları",
+            "icon": "ti ti-receipt-tax",
+            "route": "/hr/expenses",
+            "sequence": 20
+          },
+          {
+            "id": "hr_payroll",
+            "name": "Maaş & Bordro",
+            "icon": "ti ti-file-dollar",
+            "route": "/hr/payroll",
+            "sequence": 30
+          }
+        ]
       },
       {
-        "id": "hr_expenses",
-        "name": "Masraflar",
-        "icon": "ti ti-receipt-tax",
-        "route": "/hr/expenses",
-        "sequence": 25
-      },
-      {
-        "id": "hr_departments",
-        "name": "Departmanlar",
-        "icon": "ti ti-building-community",
-        "route": "/hr/departments",
-        "sequence": 30
+        "id": "hr_config_section",
+        "name": "Yapılandırma",
+        "icon": "ti ti-settings",
+        "route": "/hr/settings",
+        "children": [
+          {
+            "id": "hr_settings",
+            "name": "İK Ayarları",
+            "icon": "ti ti-settings",
+            "route": "/hr/settings",
+            "sequence": 10
+          }
+        ]
       }
     ]
   }

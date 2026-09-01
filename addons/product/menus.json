@@ -7,18 +7,70 @@
     "sequence": 10,
     "children": [
       {
-        "id": "product_list",
+        "id": "product_catalog_section",
         "name": "Ürünler",
         "icon": "ti ti-box",
         "route": "/product",
-        "sequence": 10
+        "children": [
+          {
+            "id": "product_list",
+            "name": "Ürünler",
+            "icon": "ti ti-box",
+            "route": "/product",
+            "sequence": 10
+          },
+          {
+            "id": "product_variants",
+            "name": "Ürün Varyantları",
+            "icon": "ti ti-versions",
+            "route": "/product/variants",
+            "sequence": 20
+          }
+        ]
       },
       {
-        "id": "product_pricelists",
-        "name": "Fiyat Listeleri",
-        "icon": "ti ti-file-percent",
+        "id": "product_pricing_section",
+        "name": "Fiyatlandırma & Nitelikler",
+        "icon": "ti ti-palette",
         "route": "/product/pricelists",
-        "sequence": 20
+        "children": [
+          {
+            "id": "product_pricelists",
+            "name": "Fiyat Listeleri & İskontolar",
+            "icon": "ti ti-file-percent",
+            "route": "/product/pricelists",
+            "sequence": 10
+          },
+          {
+            "id": "product_attributes",
+            "name": "Nitelikler & Özellikler",
+            "icon": "ti ti-palette",
+            "route": "/product/attributes",
+            "sequence": 20
+          },
+          {
+            "id": "product_categories",
+            "name": "Ürün Kategorileri",
+            "icon": "ti ti-category",
+            "route": "/product/categories",
+            "sequence": 30
+          }
+        ]
+      },
+      {
+        "id": "product_config_section",
+        "name": "Yapılandırma",
+        "icon": "ti ti-settings",
+        "route": "/product/settings",
+        "children": [
+          {
+            "id": "product_settings",
+            "name": "Ürün Ayarları",
+            "icon": "ti ti-settings",
+            "route": "/product/settings",
+            "sequence": 10
+          }
+        ]
       }
     ]
   }

@@ -7,10 +7,40 @@
     "sequence": 1
   },
   {
+    "id": "base_apps",
+    "name": "Uygulamalar",
+    "icon": "ti ti-apps",
+    "route": "/apps",
+    "sequence": 98
+  },
+  {
     "id": "base_settings",
     "name": "Sistem Ayarları",
     "icon": "ti ti-settings",
     "route": "/settings",
-    "sequence": 100
+    "sequence": 99,
+    "children": [
+      {
+        "id": "base_settings_general",
+        "name": "Genel Ayarlar",
+        "icon": "ti ti-adjustments",
+        "route": "/settings",
+        "sequence": 10
+      },
+      {
+        "id": "base_settings_audit",
+        "name": "Denetim Günlüğü",
+        "icon": "ti ti-history",
+        "route": "/settings/audit-logs",
+        "sequence": 20
+      },
+      {
+        "id": "base_settings_mail",
+        "name": "E-Posta & SMTP",
+        "icon": "ti ti-mail",
+        "route": "/settings/mail",
+        "sequence": 30
+      }
+    ]
   }
 ]

@@ -19,9 +19,8 @@ export default function crmRoutes() {
   router.post('/', [CrmLeadController, 'store']).as('crm.store')
 
   // 🔍 Fırsat Detayı, Aşama Değişimi & Siparişe Dönüştürme
-  router.get('/:id', [CrmLeadController, 'show']).as('crm.show')
-  router.post('/:id/stage', [CrmLeadController, 'updateStage']).as('crm.stage')
-  router.post('/:id/convert', [CrmLeadController, 'convertToSales']).as('crm.convert')
-  router.post('/:id/delete', [CrmLeadController, 'destroy']).as('crm.destroy')
+  router.get('/:id', [CrmLeadController, 'show']).as('crm.show').where('id', router.matchers.number())
+  router.post('/:id/stage', [CrmLeadController, 'updateStage']).as('crm.stage').where('id', router.matchers.number())
+  router.post('/:id/convert', [CrmLeadController, 'convertToSales']).as('crm.convert').where('id', router.matchers.number())
+  router.post('/:id/delete', [CrmLeadController, 'destroy']).as('crm.destroy').where('id', router.matchers.number())
 }
-

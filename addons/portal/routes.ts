@@ -9,8 +9,8 @@ export default function portalRoutes() {
 
   // 📄 Teklifler & Siparişler
   router.get('/orders', [PortalController, 'orders']).as('portal.orders')
-  router.get('/orders/:id', [PortalController, 'orderDetail']).as('portal.orderDetail')
-  router.post('/orders/:id/sign', [PortalController, 'signOrder']).as('portal.signOrder')
+  router.get('/orders/:id', [PortalController, 'orderDetail']).as('portal.orderDetail').where('id', router.matchers.number())
+  router.post('/orders/:id/sign', [PortalController, 'signOrder']).as('portal.signOrder').where('id', router.matchers.number())
 
   // 💰 Faturalar
   router.get('/invoices', [PortalController, 'invoices']).as('portal.invoices')

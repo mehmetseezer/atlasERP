@@ -9,9 +9,30 @@
       {
         "id": "helpdesk_tickets",
         "name": "Destek Talepleri",
-        "icon": "ti ti-ticket",
+        "icon": "ti ti-headset",
         "route": "/helpdesk",
         "sequence": 10
+      },
+      {
+        "id": "helpdesk_sla",
+        "name": "SLA Politikaları",
+        "icon": "ti ti-clock-bolt",
+        "route": "/helpdesk/sla",
+        "sequence": 20
+      },
+      {
+        "id": "helpdesk_customers",
+        "name": "Müşteriler",
+        "icon": "ti ti-users",
+        "route": "/contacts?type=customer",
+        "sequence": 30
+      },
+      {
+        "id": "helpdesk_settings",
+        "name": "Ayarlar",
+        "icon": "ti ti-settings",
+        "route": "/helpdesk/settings",
+        "sequence": 40
       }
     ]
   }

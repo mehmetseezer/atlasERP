@@ -19,6 +19,20 @@
         "icon": "ti ti-list",
         "route": "/crm/list",
         "sequence": 20
+      },
+      {
+        "id": "crm_customers",
+        "name": "Müşteriler",
+        "icon": "ti ti-users",
+        "route": "/contacts?type=customer",
+        "sequence": 30
+      },
+      {
+        "id": "crm_settings",
+        "name": "Ayarlar",
+        "icon": "ti ti-settings",
+        "route": "/crm/settings",
+        "sequence": 40
       }
     ]
   }

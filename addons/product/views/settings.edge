@@ -19,7 +19,7 @@
   @end
 @end
 
-<div class="max-w-4xl space-y-6 pb-12" x-data="{ activeTab: 'categories', showAddCat: false, showAddAttr: false, showAddPricelist: false, selectedPricelistId: null, selectedAttrId: null }">
+<div class="max-w-4xl space-y-6 pb-12" x-data="{ activeTab: '{{ initialTab || 'categories' }}', showAddCat: false, showAddAttr: false, showAddPricelist: false, selectedPricelistId: null, selectedAttrId: null }">
   {{-- ── 1. Settings Section Tabs ────────────────────────────────────────────── --}}
   <div class="flex items-center justify-between border-b border-slate-200/90 pb-3 flex-wrap gap-3">
     @!component('atlas::components/tabs', {

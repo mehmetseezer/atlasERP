@@ -12,8 +12,8 @@ export default function () {
   router.get('/', [SalesOrderController, 'index']).as('sales.index')
   router.get('/create', [SalesOrderController, 'create']).as('sales.create')
   router.post('/', [SalesOrderController, 'store']).as('sales.store')
-  router.get('/:id', [SalesOrderController, 'show']).as('sales.show')
-  router.get('/:id/print', [SalesOrderController, 'print']).as('sales.print')
-  router.post('/:id/confirm', [SalesOrderController, 'confirm']).as('sales.confirm')
-  router.post('/:id/cancel', [SalesOrderController, 'cancel']).as('sales.cancel')
+  router.get('/:id', [SalesOrderController, 'show']).as('sales.show').where('id', router.matchers.number())
+  router.get('/:id/print', [SalesOrderController, 'print']).as('sales.print').where('id', router.matchers.number())
+  router.post('/:id/confirm', [SalesOrderController, 'confirm']).as('sales.confirm').where('id', router.matchers.number())
+  router.post('/:id/cancel', [SalesOrderController, 'cancel']).as('sales.cancel').where('id', router.matchers.number())
 }
