@@ -17,6 +17,7 @@ function getCsrfToken() {
 Alpine.store('ui', {
   isCollapsed: false,
   isMobileOpen: false,
+  isMobileSearchOpen: false,
   isAppDrawerOpen: false,
   navMode: localStorage.getItem('atlas_nav_mode') || 'scoped',
   toggleAppDrawer() {

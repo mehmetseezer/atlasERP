@@ -39,8 +39,9 @@
       </div>
     </div>
 
-    {{-- Mobile Bottom Navigation Dock --}}
+    {{-- Mobile Bottom Navigation Dock & Search Modal --}}
     @include('partials/mobile_bottom_dock')
+    @include('partials/mobile_search_modal')
 
     {{-- Active module pages for dynamic search (refreshed on every Turbo navigation) --}}
     @let(flatMenuItems = sidebarMenus.flatMap(item => [

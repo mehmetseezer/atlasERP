@@ -6,18 +6,19 @@
 @let(currentPath = request.url().split('?')[0])
 @let(activeModule = sidebarMenus.find(m => m.route && m.route !== '/' && (currentPath === m.route.split('?')[0] || currentPath.startsWith(m.route.split('?')[0] + '/') || (m.children && m.children.some(c => (c.route && c.route !== '/' && (currentPath === c.route.split('?')[0] || currentPath.startsWith(c.route.split('?')[0] + '/'))) || (c.children && c.children.some(sc => sc.route && sc.route !== '/' && (currentPath === sc.route.split('?')[0] || currentPath.startsWith(sc.route.split('?')[0] + '/')))))))))
 
-<header class="h-14 sm:h-16 px-3.5 sm:px-6 border-b border-slate-100 flex items-center justify-between gap-3 sm:gap-4 bg-white shrink-0 z-30">
+<header class="h-14 sm:h-16 px-3.5 sm:px-6 border-b border-slate-200/85 shadow-2xs flex items-center justify-between gap-3 sm:gap-4 bg-white/95 backdrop-blur-md shrink-0 z-20">
 
   {{-- ── 1. MOBILE ONLY: Brand & Active Module Context Badge ──────────────── --}}
-  <div class="flex lg:hidden items-center gap-2 min-w-0">
-    <a href="/" class="flex items-center gap-2 focus:outline-none">
-      <div class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center text-xs shadow-2xs shrink-0">
-        <svg class="w-3.5 h-3.5 text-white" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M12 2L3 7V17L12 22L21 17V7L12 2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-          <circle cx="12" cy="12" r="2.5" fill="currentColor"/>
+  <div class="flex lg:hidden items-center gap-2.5 min-w-0">
+    <a href="/" class="flex items-center gap-2 focus:outline-none group">
+      <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center text-xs shadow-2xs shrink-0 border border-slate-800">
+        <svg class="w-4.5 h-4.5 text-white" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 2L3 7V17L12 22L21 17V7L12 2Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>
+          <path d="M12 6L7 9V15L12 18L17 15V9L12 6Z" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          <circle cx="12" cy="12" r="2" fill="currentColor"/>
         </svg>
       </div>
-      <span class="text-xs font-extrabold tracking-tight text-slate-900 font-sans">ATLAS</span>
+      <span class="text-[13px] font-extrabold tracking-tight text-slate-900 font-sans">ATLAS</span>
     </a>
 
     @if(activeModule)

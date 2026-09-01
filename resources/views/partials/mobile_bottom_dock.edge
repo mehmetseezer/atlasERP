@@ -60,7 +60,7 @@
   {{-- 4. Arama --}}
   <button
     type="button"
-    @click="window.scrollTo({top:0, behavior:'smooth'}); const el = document.querySelector('input[x-ref=searchInput]'); if(el) { el.focus(); el.click(); }"
+    @click="$store.ui.isMobileSearchOpen = true"
     class="flex flex-col items-center justify-center gap-0.5 py-1 px-2.5 rounded-xl text-slate-500 hover:text-slate-900 transition-colors cursor-pointer"
   >
     <i class="ti ti-search text-lg"></i>
