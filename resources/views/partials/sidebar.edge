@@ -1,8 +1,9 @@
 {{--
   Atlas Enterprise 2026 - Senior Odoo-Style Scoped Navigation Sidebar
   - Lightweight, refined design system
+  - Ultra-reliable x-show directives (flawless collapsed / expanded logo & icons)
   - Exact route-matching (no false "Genel Bakış" activation on sub-pages)
-  - Soft, modern active item styling (no harsh pitch-black blocks)
+  - Soft, modern active item styling
   - Seamless desktop & mobile UX
 --}}
 @let(currentPath = request.url().split('?')[0])
@@ -10,78 +11,72 @@
 
 <aside
   class="hidden lg:flex flex-col bg-white border border-slate-200/85 rounded-2xl transition-all duration-200 ease-out select-none z-30 shrink-0 h-full overflow-hidden shadow-xs"
-  :class="$store.ui.isCollapsed ? 'w-20' : 'w-64'"
+  :class="$store.ui.isCollapsed ? 'w-18' : 'w-64'"
   role="navigation"
   aria-label="Ana Menü"
 >
   <!-- ── 1. Clean Header (Logo + Collapse) ────────────────────────────────── -->
   <header
-    class="h-16 border-b border-slate-100 flex items-center bg-white shrink-0 transition-all duration-200"
-    :class="$store.ui.isCollapsed ? 'px-2 justify-center' : 'px-4 justify-between'"
+    class="h-16 border-b border-slate-100 flex items-center bg-white shrink-0 px-3 transition-all duration-200"
+    :class="$store.ui.isCollapsed ? 'justify-center' : 'justify-between'"
   >
-    <template x-if="!$store.ui.isCollapsed">
-      <div class="flex items-center justify-between w-full">
-        <a href="/" class="flex items-center gap-3 overflow-hidden group focus:outline-none">
-          <!-- Monogram Logo -->
-          <div class="relative w-8 h-8 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0 border border-slate-800 shadow-2xs group-hover:scale-105 transition-transform duration-200">
-            <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M12 2L3 7V17L12 22L21 17V7L12 2Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>
-              <path d="M12 6L7 9V15L12 18L17 15V9L12 6Z" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-              <circle cx="12" cy="12" r="2" fill="currentColor"/>
-            </svg>
-          </div>
-
-          <div class="truncate">
-            <div class="flex items-center gap-1.5">
-              <span class="text-[13px] font-extrabold tracking-tight text-slate-900 font-sans">ATLAS</span>
-              @if(activeModule)
-                <span class="text-[10px] font-bold text-slate-600 bg-slate-100 border border-slate-200/90 px-1.5 py-0.2 rounded-md font-sans truncate max-w-[90px]">
-                  {{ activeModule.name }}
-                </span>
-              @else
-                <span class="text-[9px] font-bold bg-slate-100 text-slate-700 border border-slate-200/90 px-1.5 py-0.5 rounded-full font-sans">ERP</span>
-              @end
-            </div>
-            <span class="text-[9px] text-slate-400 font-semibold tracking-wider uppercase block font-sans">
-              {{ activeModule ? 'MODÜL ÇALIŞMA ALANI' : 'MODÜLER SİSTEM' }}
-            </span>
-          </div>
-        </a>
-
-        <!-- Collapse Toggle Button -->
-        <button
-          type="button"
-          @click="$store.ui.isCollapsed = true"
-          class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100/80 transition-colors cursor-pointer focus:outline-none"
-          title="Sidebar Daralt"
-          aria-label="Sidebar Daralt"
-        >
-          <i class="ti ti-chevrons-left text-sm"></i>
-        </button>
-      </div>
-    </template>
-
-    <template x-if="$store.ui.isCollapsed">
-      <!-- Mini Collapsed Mode Header -->
-      <div class="flex items-center justify-center w-full">
-        <button
-          type="button"
-          @click="$store.ui.isCollapsed = false"
-          class="relative w-8 h-8 rounded-xl bg-slate-900 text-white flex items-center justify-center border border-slate-800 shadow-2xs transition-all duration-200 hover:bg-slate-800 group cursor-pointer focus:outline-none"
-          title="Sidebar Genişlet"
-          aria-label="Sidebar Genişlet"
-        >
-          <svg class="w-4 h-4 text-white transition-opacity duration-150 group-hover:opacity-0" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- Expanded Mode Header -->
+    <div x-show="!$store.ui.isCollapsed" class="flex items-center justify-between w-full">
+      <a href="/" class="flex items-center gap-2.5 overflow-hidden group focus:outline-none">
+        <!-- Monogram Logo -->
+        <div class="w-8 h-8 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0 border border-slate-800 shadow-2xs group-hover:scale-105 transition-transform duration-200">
+          <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M12 2L3 7V17L12 22L21 17V7L12 2Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>
             <path d="M12 6L7 9V15L12 18L17 15V9L12 6Z" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
             <circle cx="12" cy="12" r="2" fill="currentColor"/>
           </svg>
-          <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-150">
-            <i class="ti ti-chevrons-right text-sm"></i>
+        </div>
+
+        <div class="truncate">
+          <div class="flex items-center gap-1.5">
+            <span class="text-[13px] font-extrabold tracking-tight text-slate-900 font-sans">ATLAS</span>
+            @if(activeModule)
+              <span class="text-[10px] font-bold text-slate-600 bg-slate-100 border border-slate-200/90 px-1.5 py-0.2 rounded-md font-sans truncate max-w-[90px]">
+                {{ activeModule.name }}
+              </span>
+            @else
+              <span class="text-[9px] font-bold bg-slate-100 text-slate-700 border border-slate-200/90 px-1.5 py-0.5 rounded-full font-sans">ERP</span>
+            @end
           </div>
-        </button>
-      </div>
-    </template>
+          <span class="text-[9px] text-slate-400 font-semibold tracking-wider uppercase block font-sans">
+            {{ activeModule ? 'MODÜL ÇALIŞMA ALANI' : 'MODÜLER SİSTEM' }}
+          </span>
+        </div>
+      </a>
+
+      <!-- Collapse Toggle Button -->
+      <button
+        type="button"
+        @click="$store.ui.isCollapsed = true"
+        class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100/80 transition-colors cursor-pointer focus:outline-none"
+        title="Sidebar Daralt"
+        aria-label="Sidebar Daralt"
+      >
+        <i class="ti ti-chevrons-left text-sm"></i>
+      </button>
+    </div>
+
+    <!-- Mini Collapsed Mode Header (ALWAYS VISIBLE LOGO & EXPAND BUTTON) -->
+    <div x-show="$store.ui.isCollapsed" class="flex items-center justify-center">
+      <button
+        type="button"
+        @click="$store.ui.isCollapsed = false"
+        class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center border border-slate-800 shadow-2xs transition-all duration-200 hover:bg-slate-800 cursor-pointer focus:outline-none group"
+        title="Sidebar Genişlet"
+        aria-label="Sidebar Genişlet"
+      >
+        <svg class="w-4 h-4 text-white group-hover:scale-110 transition-transform" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 2L3 7V17L12 22L21 17V7L12 2Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>
+          <path d="M12 6L7 9V15L12 18L17 15V9L12 6Z" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          <circle cx="12" cy="12" r="2" fill="currentColor"/>
+        </svg>
+      </button>
+    </div>
   </header>
 
   <!-- ── 2. Navigation Sub-Menu Area ────────────────────────────────────────── -->
@@ -95,7 +90,7 @@
             @let(subPath = (sub.route || '').split('?')[0])
             @let(isExactActive = sub.route ? (currentPath === subPath && (!sub.route.includes('?') || request.url() === sub.route)) : false)
 
-            <template x-if="!$store.ui.isCollapsed">
+            <div x-show="!$store.ui.isCollapsed">
               <a
                 href="{{ sub.route }}"
                 class="flex items-center justify-between px-3 py-2 rounded-xl text-xs transition-all duration-150 group cursor-pointer {{ isExactActive ? 'bg-slate-100/90 text-slate-950 font-semibold border border-slate-200/90 shadow-2xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50/80 font-medium' }}"
@@ -116,42 +111,35 @@
                   <i class="ti ti-chevron-right text-xs opacity-0 group-hover:opacity-40 text-slate-400 transition-opacity"></i>
                 @end
               </a>
-            </template>
+            </div>
 
-            <template x-if="$store.ui.isCollapsed">
-              <div class="flex justify-center">
-                <a
-                  href="{{ sub.route }}"
-                  class="w-10 h-10 rounded-xl flex items-center justify-center text-sm transition-all duration-150 {{ isExactActive ? 'bg-slate-100 text-slate-950 border border-slate-200 shadow-2xs font-bold' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50' }}"
-                  title="{{ sub.name }}"
-                >
-                  <i class="{{ sub.icon || 'ti ti-circle' }}"></i>
-                </a>
-              </div>
-            </template>
+            <div x-show="$store.ui.isCollapsed" class="flex justify-center">
+              <a
+                href="{{ sub.route }}"
+                class="w-10 h-10 rounded-xl flex items-center justify-center text-sm transition-all duration-150 {{ isExactActive ? 'bg-slate-100 text-slate-950 border border-slate-200 shadow-2xs font-bold' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50' }}"
+                title="{{ sub.name }}"
+              >
+                <i class="{{ sub.icon || 'ti ti-circle' }}"></i>
+              </a>
+            </div>
           @else
             {{-- Nested Group / Section --}}
             <div class="pt-2 first:pt-0">
-              <template x-if="!$store.ui.isCollapsed">
-                <div class="px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 font-sans flex items-center gap-1.5">
-                  @if(sub.icon && sub.icon.startsWith('ti '))
-                    <i class="{{ sub.icon }} text-xs"></i>
-                  @end
-                  <span>{{ sub.name }}</span>
-                </div>
-              </template>
+              <div x-show="!$store.ui.isCollapsed" class="px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 font-sans flex items-center gap-1.5">
+                @if(sub.icon && sub.icon.startsWith('ti '))
+                  <i class="{{ sub.icon }} text-xs"></i>
+                @end
+                <span>{{ sub.name }}</span>
+              </div>
 
-              <template x-if="$store.ui.isCollapsed">
-                <div class="w-5 h-px bg-slate-200 mx-auto my-1.5"></div>
-              </template>
+              <div x-show="$store.ui.isCollapsed" class="w-5 h-px bg-slate-200 mx-auto my-1.5"></div>
 
               <div class="space-y-0.5 mt-0.5">
                 @each(nestedItem in sub.children)
-                  {{-- Exact match calculation for sub-items --}}
                   @let(nestedPath = (nestedItem.route || '').split('?')[0])
                   @let(isNestedExactActive = nestedItem.route ? (currentPath === nestedPath && (!nestedItem.route.includes('?') || request.url() === nestedItem.route)) : false)
 
-                  <template x-if="!$store.ui.isCollapsed">
+                  <div x-show="!$store.ui.isCollapsed">
                     <a
                       href="{{ nestedItem.route }}"
                       class="flex items-center justify-between px-3 py-1.5 rounded-xl text-xs transition-all duration-150 group cursor-pointer {{ isNestedExactActive ? 'bg-slate-100/90 text-slate-950 font-semibold border border-slate-200/90 shadow-2xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50/80 font-medium' }}"
@@ -172,19 +160,17 @@
                         <i class="ti ti-chevron-right text-xs opacity-0 group-hover:opacity-40 text-slate-400 transition-opacity"></i>
                       @end
                     </a>
-                  </template>
+                  </div>
 
-                  <template x-if="$store.ui.isCollapsed">
-                    <div class="flex justify-center">
-                      <a
-                        href="{{ nestedItem.route }}"
-                        class="w-9 h-9 rounded-xl flex items-center justify-center text-xs transition-all duration-150 {{ isNestedExactActive ? 'bg-slate-100 text-slate-950 border border-slate-200 shadow-2xs font-bold' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50' }}"
-                        title="{{ nestedItem.name }}"
-                      >
-                        <i class="{{ nestedItem.icon || 'ti ti-circle' }}"></i>
-                      </a>
-                    </div>
-                  </template>
+                  <div x-show="$store.ui.isCollapsed" class="flex justify-center">
+                    <a
+                      href="{{ nestedItem.route }}"
+                      class="w-9 h-9 rounded-xl flex items-center justify-center text-xs transition-all duration-150 {{ isNestedExactActive ? 'bg-slate-100 text-slate-950 border border-slate-200 shadow-2xs font-bold' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50' }}"
+                      title="{{ nestedItem.name }}"
+                    >
+                      <i class="{{ nestedItem.icon || 'ti ti-circle' }}"></i>
+                    </a>
+                  </div>
                 @end
               </div>
             </div>
@@ -194,48 +180,70 @@
     @else
       {{-- Overview Hub Navigation (When on Dashboard / Apps) --}}
       <div class="space-y-1">
-        <template x-if="!$store.ui.isCollapsed">
-          <div class="px-2.5 mb-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider font-sans">
-            GENEL BAKIŞ
-          </div>
-        </template>
+        <div x-show="!$store.ui.isCollapsed" class="px-2.5 mb-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider font-sans">
+          GENEL BAKIŞ
+        </div>
 
-        <a
-          href="/"
-          class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all duration-150 {{ currentPath === '/' ? 'bg-slate-100/90 text-slate-950 font-semibold border border-slate-200/90 shadow-2xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50/80 font-medium' }}"
-        >
-          <i class="ti ti-layout-dashboard text-sm"></i>
-          <template x-if="!$store.ui.isCollapsed">
+        <!-- Expanded links -->
+        <div x-show="!$store.ui.isCollapsed" class="space-y-1">
+          <a
+            href="/"
+            class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all duration-150 {{ currentPath === '/' ? 'bg-slate-100/90 text-slate-950 font-semibold border border-slate-200/90 shadow-2xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50/80 font-medium' }}"
+          >
+            <i class="ti ti-layout-dashboard text-sm"></i>
             <span>Kontrol Paneli</span>
-          </template>
-        </a>
+          </a>
 
-        <a
-          href="/apps"
-          class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all duration-150 {{ currentPath === '/apps' ? 'bg-slate-100/90 text-slate-950 font-semibold border border-slate-200/90 shadow-2xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50/80 font-medium' }}"
-        >
-          <i class="ti ti-apps text-sm"></i>
-          <template x-if="!$store.ui.isCollapsed">
+          <a
+            href="/apps"
+            class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all duration-150 {{ currentPath === '/apps' ? 'bg-slate-100/90 text-slate-950 font-semibold border border-slate-200/90 shadow-2xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50/80 font-medium' }}"
+          >
+            <i class="ti ti-apps text-sm"></i>
             <span>Uygulama Mağazası</span>
-          </template>
-        </a>
+          </a>
 
-        <a
-          href="/settings"
-          class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all duration-150 {{ currentPath === '/settings' ? 'bg-slate-100/90 text-slate-950 font-semibold border border-slate-200/90 shadow-2xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50/80 font-medium' }}"
-        >
-          <i class="ti ti-settings text-sm"></i>
-          <template x-if="!$store.ui.isCollapsed">
+          <a
+            href="/settings"
+            class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all duration-150 {{ currentPath === '/settings' ? 'bg-slate-100/90 text-slate-950 font-semibold border border-slate-200/90 shadow-2xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50/80 font-medium' }}"
+          >
+            <i class="ti ti-settings text-sm"></i>
             <span>Sistem Ayarları</span>
-          </template>
-        </a>
+          </a>
+        </div>
+
+        <!-- Collapsed centered icon buttons -->
+        <div x-show="$store.ui.isCollapsed" class="space-y-1.5 flex flex-col items-center">
+          <a
+            href="/"
+            class="w-10 h-10 rounded-xl flex items-center justify-center text-sm transition-all duration-150 {{ currentPath === '/' ? 'bg-slate-100 text-slate-950 border border-slate-200 shadow-2xs' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50' }}"
+            title="Kontrol Paneli"
+          >
+            <i class="ti ti-layout-dashboard text-base"></i>
+          </a>
+
+          <a
+            href="/apps"
+            class="w-10 h-10 rounded-xl flex items-center justify-center text-sm transition-all duration-150 {{ currentPath === '/apps' ? 'bg-slate-100 text-slate-950 border border-slate-200 shadow-2xs' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50' }}"
+            title="Uygulama Mağazası"
+          >
+            <i class="ti ti-apps text-base"></i>
+          </a>
+
+          <a
+            href="/settings"
+            class="w-10 h-10 rounded-xl flex items-center justify-center text-sm transition-all duration-150 {{ currentPath === '/settings' ? 'bg-slate-100 text-slate-950 border border-slate-200 shadow-2xs' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50' }}"
+            title="Sistem Ayarları"
+          >
+            <i class="ti ti-settings text-base"></i>
+          </a>
+        </div>
       </div>
     @end
   </div>
 
   <!-- ── 3. Sidebar Footer ────────────────────────────────────────────────── -->
   <footer class="p-2.5 border-t border-slate-100 bg-slate-50/40 shrink-0">
-    <template x-if="!$store.ui.isCollapsed">
+    <div x-show="!$store.ui.isCollapsed">
       <a
         href="/"
         class="flex items-center justify-between p-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-white border border-transparent hover:border-slate-200/80 transition-all shadow-2xs"
@@ -246,19 +254,17 @@
         </div>
         <i class="ti ti-arrow-left text-xs text-slate-400"></i>
       </a>
-    </template>
+    </div>
 
-    <template x-if="$store.ui.isCollapsed">
-      <div class="flex justify-center">
-        <a
-          href="/"
-          class="w-10 h-10 rounded-xl bg-white hover:bg-slate-100 text-slate-600 flex items-center justify-center border border-slate-200/80 transition-colors shadow-2xs"
-          title="Ana Menüye Dön"
-        >
-          <i class="ti ti-home text-base"></i>
-        </a>
-      </div>
-    </template>
+    <div x-show="$store.ui.isCollapsed" class="flex justify-center">
+      <a
+        href="/"
+        class="w-10 h-10 rounded-xl bg-white hover:bg-slate-100 text-slate-600 flex items-center justify-center border border-slate-200/80 transition-colors shadow-2xs"
+        title="Ana Menüye Dön"
+      >
+        <i class="ti ti-home text-base"></i>
+      </a>
+    </div>
   </footer>
 </aside>
 
