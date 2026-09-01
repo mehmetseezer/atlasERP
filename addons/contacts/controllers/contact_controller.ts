@@ -10,7 +10,7 @@ export default class ContactController {
   async index({ view, request }: HttpContext) {
     const searchQuery = request.input('q', '').trim()
     const typeFilter = request.input('type', '')
-    const roleFilter = request.input('role', 'all') // 'all' | 'customer' | 'supplier'
+    const roleFilter = request.input('role', '')
 
     let query = Contact.query().orderBy('name', 'asc')
 
@@ -25,13 +25,14 @@ export default class ContactController {
       })
     }
 
-    if (typeFilter && (typeFilter === 'individual' || typeFilter === 'company')) {
+    if (typeFilter === 'individual' || typeFilter === 'company') {
       query = query.where('type', typeFilter)
     }
 
-    if (roleFilter === 'customer') {
+    // Customer & Vendor/Supplier filters
+    if (typeFilter === 'customer' || roleFilter === 'customer') {
       query = query.where('is_customer', true)
-    } else if (roleFilter === 'supplier') {
+    } else if (typeFilter === 'vendor' || typeFilter === 'supplier' || roleFilter === 'supplier' || roleFilter === 'vendor') {
       query = query.where('is_supplier', true)
     }
 

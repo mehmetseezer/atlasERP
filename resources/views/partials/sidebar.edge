@@ -6,7 +6,8 @@
   - Soft, modern 2026 active item styling
   - Seamless desktop & mobile UX
 --}}
-@let(currentPath = request.url().split('?')[0])
+@let(currentPath = request.url())
+@let(currentFullUrl = request.url(true))
 @let(activeModule = sidebarMenus.find(m => m.route && m.route !== '/' && (currentPath === m.route.split('?')[0] || currentPath.startsWith(m.route.split('?')[0] + '/') || (m.children && m.children.some(c => (c.route && c.route !== '/' && (currentPath === c.route.split('?')[0] || currentPath.startsWith(c.route.split('?')[0] + '/'))) || (c.children && c.children.some(sc => sc.route && sc.route !== '/' && (currentPath === sc.route.split('?')[0] || currentPath.startsWith(sc.route.split('?')[0] + '/')))))))))
 
 <aside
@@ -95,7 +96,7 @@
           @if(!sub.children || sub.children.length === 0)
             {{-- Direct link (Exact Match Checker) --}}
             @let(subPath = (sub.route || '').split('?')[0])
-            @let(isExactActive = sub.route ? (currentPath === subPath && (!sub.route.includes('?') || request.url() === sub.route)) : false)
+            @let(isExactActive = sub.route ? (sub.route.includes('?') ? (currentFullUrl === sub.route) : (currentPath === subPath && (!currentFullUrl.includes('?') || currentFullUrl === subPath))) : false)
 
             <a
               href="{{ sub.route }}"
@@ -141,7 +142,7 @@
               <div class="space-y-1 mt-0.5">
                 @each(nestedItem in sub.children)
                   @let(nestedPath = (nestedItem.route || '').split('?')[0])
-                  @let(isNestedExactActive = nestedItem.route ? (currentPath === nestedPath && (!nestedItem.route.includes('?') || request.url() === nestedItem.route)) : false)
+                  @let(isNestedExactActive = nestedItem.route ? (nestedItem.route.includes('?') ? (currentFullUrl === nestedItem.route) : (currentPath === nestedPath && (!currentFullUrl.includes('?') || currentFullUrl === nestedPath))) : false)
 
                   <a
                     href="{{ nestedItem.route }}"
@@ -333,7 +334,7 @@
         @each(sub in activeModule.children)
           @if(!sub.children || sub.children.length === 0)
             @let(subPath = (sub.route || '').split('?')[0])
-            @let(isExactActive = sub.route ? (currentPath === subPath && (!sub.route.includes('?') || request.url() === sub.route)) : false)
+            @let(isExactActive = sub.route ? (sub.route.includes('?') ? (currentFullUrl === sub.route) : (currentPath === subPath && (!currentFullUrl.includes('?') || currentFullUrl === subPath))) : false)
 
             <a
               href="{{ sub.route }}"
@@ -365,7 +366,7 @@
               <div class="space-y-1 mt-1">
                 @each(nestedItem in sub.children)
                   @let(nestedPath = (nestedItem.route || '').split('?')[0])
-                  @let(isNestedExactActive = nestedItem.route ? (currentPath === nestedPath && (!nestedItem.route.includes('?') || request.url() === nestedItem.route)) : false)
+                  @let(isNestedExactActive = nestedItem.route ? (nestedItem.route.includes('?') ? (currentFullUrl === nestedItem.route) : (currentPath === nestedPath && (!currentFullUrl.includes('?') || currentFullUrl === nestedPath))) : false)
 
                   <a
                     href="{{ nestedItem.route }}"
