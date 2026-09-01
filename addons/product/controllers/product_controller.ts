@@ -324,7 +324,7 @@ export default class ProductController {
       module: 'product',
       action: 'Ürün Güncellendi',
       summary: `"${product.name}" kartı güncellendi.`,
-      details: `Fiyat: ₺${oldPrice.toLocaleString('tr-TR')} ➔ ₺${product.price.toLocaleString('tr-TR')}, Satılabilir: ${canBeSold ? 'Evet' : 'Hayır'}, Satın Alınabilir: ${canBePurchased ? 'Evet' : 'Hayır'}`,
+      details: `${oldName !== product.name ? `İsim: "${oldName}" ➔ "${product.name}", ` : ''}Fiyat: ₺${oldPrice.toLocaleString('tr-TR')} ➔ ₺${product.price.toLocaleString('tr-TR')}, Satılabilir: ${canBeSold ? 'Evet' : 'Hayır'}, Satın Alınabilir: ${canBePurchased ? 'Evet' : 'Hayır'}`,
       entityType: 'product',
       entityId: product.id,
     })
