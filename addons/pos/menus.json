@@ -19,13 +19,6 @@
         "icon": "ti ti-history",
         "route": "/pos/sessions",
         "sequence": 20
-      },
-      {
-        "id": "pos_products",
-        "name": "Ürünler",
-        "icon": "ti ti-box",
-        "route": "/product",
-        "sequence": 30
       }
     ]
   }

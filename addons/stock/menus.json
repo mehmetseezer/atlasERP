@@ -7,98 +7,60 @@
     "sequence": 20,
     "children": [
       {
-        "id": "stock_ops_section",
-        "name": "Operasyonlar",
-        "icon": "ti ti-arrows-exchange",
+        "id": "stock_overview",
+        "name": "Genel Bakış",
+        "icon": "ti ti-chart-bar",
         "route": "/stock",
-        "children": [
-          {
-            "id": "stock_overview",
-            "name": "Genel Bakış",
-            "icon": "ti ti-chart-bar",
-            "route": "/stock",
-            "sequence": 10
-          },
-          {
-            "id": "stock_transfers",
-            "name": "Dahili Transferler",
-            "icon": "ti ti-truck",
-            "route": "/stock/transfers",
-            "sequence": 20
-          },
-          {
-            "id": "stock_adjustments",
-            "name": "Fiziksel Envanter & Sayım",
-            "icon": "ti ti-checklist",
-            "route": "/stock/adjustments",
-            "sequence": 30
-          },
-          {
-            "id": "stock_movements",
-            "name": "Stok Hareketleri",
-            "icon": "ti ti-arrows-exchange",
-            "route": "/stock/movements",
-            "sequence": 40
-          }
-        ]
+        "sequence": 10
       },
       {
-        "id": "stock_products_section",
-        "name": "Ürünler & Takip",
-        "icon": "ti ti-box",
+        "id": "stock_transfers",
+        "name": "Dahili Transferler",
+        "icon": "ti ti-truck",
+        "route": "/stock/transfers",
+        "sequence": 20
+      },
+      {
+        "id": "stock_adjustments",
+        "name": "Fiziksel Envanter & Sayım",
+        "icon": "ti ti-checklist",
+        "route": "/stock/adjustments",
+        "sequence": 30
+      },
+      {
+        "id": "stock_movements",
+        "name": "Stok Hareketleri",
+        "icon": "ti ti-arrows-exchange",
+        "route": "/stock/movements",
+        "sequence": 40
+      },
+      {
+        "id": "stock_lots",
+        "name": "Lot / Seri Numaraları",
+        "icon": "ti ti-barcode",
         "route": "/stock/lots",
-        "children": [
-          {
-            "id": "stock_products",
-            "name": "Stoklu Ürünler",
-            "icon": "ti ti-box",
-            "route": "/product?type=storable",
-            "sequence": 10
-          },
-          {
-            "id": "stock_variants",
-            "name": "Ürün Varyantları",
-            "icon": "ti ti-versions",
-            "route": "/product/variants",
-            "sequence": 20
-          },
-          {
-            "id": "stock_lots",
-            "name": "Lot / Seri Numaraları",
-            "icon": "ti ti-barcode",
-            "route": "/stock/lots",
-            "sequence": 30
-          },
-          {
-            "id": "stock_orderpoints",
-            "name": "İkmal Kuralları",
-            "icon": "ti ti-refresh-dot",
-            "route": "/stock/orderpoints",
-            "sequence": 40
-          }
-        ]
+        "sequence": 50
       },
       {
-        "id": "stock_config_section",
-        "name": "Yapılandırma",
+        "id": "stock_orderpoints",
+        "name": "İkmal Kuralları",
+        "icon": "ti ti-refresh-dot",
+        "route": "/stock/orderpoints",
+        "sequence": 60
+      },
+      {
+        "id": "stock_locations",
+        "name": "Depolar & Konumlar",
+        "icon": "ti ti-map-pin",
+        "route": "/stock/locations",
+        "sequence": 70
+      },
+      {
+        "id": "stock_settings",
+        "name": "Stok Ayarları",
         "icon": "ti ti-settings",
         "route": "/stock/settings",
-        "children": [
-          {
-            "id": "stock_locations",
-            "name": "Depolar & Konumlar",
-            "icon": "ti ti-map-pin",
-            "route": "/stock/locations",
-            "sequence": 10
-          },
-          {
-            "id": "stock_settings",
-            "name": "Stok Ayarları",
-            "icon": "ti ti-settings",
-            "route": "/stock/settings",
-            "sequence": 20
-          }
-        ]
+        "sequence": 80
       }
     ]
   }

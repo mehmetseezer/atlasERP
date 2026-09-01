@@ -39,20 +39,6 @@
             "icon": "ti ti-folders",
             "route": "/invoicing/dms",
             "sequence": 40
-          },
-          {
-            "id": "invoicing_customers",
-            "name": "Müşteriler",
-            "icon": "ti ti-users",
-            "route": "/contacts?type=customer",
-            "sequence": 50
-          },
-          {
-            "id": "invoicing_vendors",
-            "name": "Tedarikçiler",
-            "icon": "ti ti-building",
-            "route": "/contacts?type=vendor",
-            "sequence": 60
           }
         ]
       },

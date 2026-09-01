@@ -21,18 +21,11 @@
         "sequence": 20
       },
       {
-        "id": "helpdesk_customers",
-        "name": "Müşteriler",
-        "icon": "ti ti-users",
-        "route": "/contacts?type=customer",
-        "sequence": 30
-      },
-      {
         "id": "helpdesk_settings",
-        "name": "Ayarlar",
+        "name": "Destek Ayarları",
         "icon": "ti ti-settings",
         "route": "/helpdesk/settings",
-        "sequence": 40
+        "sequence": 30
       }
     ]
   }
