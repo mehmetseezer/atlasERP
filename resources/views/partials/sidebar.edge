@@ -26,16 +26,33 @@
       :class="$store.ui.isCollapsed ? 'justify-center' : ''"
       title="Atlas ERP"
     >
-      <!-- Monogram Logo -->
+      <!-- Monogram Logo / Expand Button in Collapsed Mode -->
       <div
-        class="w-8 h-8 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0 border border-slate-800 shadow-2xs group-hover:scale-105 transition-transform duration-200 cursor-pointer"
+        class="relative w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0 border border-slate-800 shadow-2xs transition-all duration-200 cursor-pointer overflow-hidden group/logo"
         @click.prevent="$store.ui.isCollapsed ? $store.ui.isCollapsed = false : null"
+        :title="$store.ui.isCollapsed ? 'Sidebar Genişlet' : 'Atlas ERP'"
       >
-        <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Logo SVG (Normal, fades on collapsed hover) -->
+        <svg
+          class="w-5 h-5 text-white transition-all duration-200"
+          :class="$store.ui.isCollapsed ? 'group-hover/logo:opacity-0 group-hover/logo:scale-75' : ''"
+          viewBox="0 0 24 24"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
           <path d="M12 2L3 7V17L12 22L21 17V7L12 2Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>
           <path d="M12 6L7 9V15L12 18L17 15V9L12 6Z" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
           <circle cx="12" cy="12" r="2" fill="currentColor"/>
         </svg>
+
+        <!-- Right Expand Chevron on Hover (when collapsed) -->
+        <div
+          x-show="$store.ui.isCollapsed"
+          x-cloak
+          class="absolute inset-0 flex items-center justify-center opacity-0 group-hover/logo:opacity-100 transition-all duration-200 transform -translate-x-1 group-hover/logo:translate-x-0"
+        >
+          <i class="ti ti-chevrons-right text-base text-white"></i>
+        </div>
       </div>
 
       <div class="truncate" x-show="!$store.ui.isCollapsed" x-cloak>
