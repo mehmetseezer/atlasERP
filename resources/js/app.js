@@ -17,6 +17,15 @@ function getCsrfToken() {
 Alpine.store('ui', {
   isCollapsed: false,
   isMobileOpen: false,
+  isAppDrawerOpen: false,
+  navMode: localStorage.getItem('atlas_nav_mode') || 'scoped',
+  toggleAppDrawer() {
+    this.isAppDrawerOpen = !this.isAppDrawerOpen
+  },
+  setNavMode(mode) {
+    this.navMode = mode
+    localStorage.setItem('atlas_nav_mode', mode)
+  }
 })
 
 // ─── Toast Notification Store ───────────────────────────────────────────────
