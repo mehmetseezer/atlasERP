@@ -244,13 +244,17 @@
     @click="$store.ui.isMobileOpen = false"
   ></div>
 
-  {{-- Drawer Container --}}
-  <div class="relative flex-1 flex flex-col max-w-xs w-full bg-white shadow-2xl z-10">
+  {{-- Drawer Container with Crisp Right Border --}}
+  <div class="relative flex-1 flex flex-col max-w-xs w-full bg-white border-r border-slate-200/90 shadow-2xl z-10 overflow-hidden">
     {{-- Drawer Header --}}
     <div class="h-16 px-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
       <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-xl bg-slate-900 text-white flex items-center justify-center text-sm shadow-2xs">
-          <i class="{{ activeModule ? (activeModule.icon || 'ti ti-apps') : 'ti ti-apps' }}"></i>
+        <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center text-xs shadow-2xs shrink-0 border border-slate-800">
+          <svg class="w-4.5 h-4.5 text-white" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2L3 7V17L12 22L21 17V7L12 2Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>
+            <path d="M12 6L7 9V15L12 18L17 15V9L12 6Z" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+            <circle cx="12" cy="12" r="2" fill="currentColor"/>
+          </svg>
         </div>
         <div>
           <span class="text-xs font-extrabold text-slate-900 font-sans uppercase tracking-wide block">
@@ -270,8 +274,8 @@
       </button>
     </div>
 
-    {{-- Quick App Switcher Chips (Senior Mobile Feature) --}}
-    <div class="px-3 py-2.5 border-b border-slate-100 bg-white overflow-x-auto flex items-center gap-1.5 no-scrollbar">
+    {{-- Quick App Switcher Chips --}}
+    <div class="px-3 py-2.5 border-b border-slate-100 bg-white overflow-x-auto flex items-center gap-1.5 no-scrollbar touch-pan-x">
       <a
         href="/sales"
         @click="$store.ui.isMobileOpen = false"
@@ -334,14 +338,20 @@
             <a
               href="{{ sub.route }}"
               @click="$store.ui.isMobileOpen = false"
-              class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs transition-colors {{ isExactActive ? 'bg-slate-100/90 text-slate-950 font-bold border border-slate-200/90' : 'text-slate-700 hover:bg-slate-50 font-medium' }}"
+              class="flex items-center justify-between px-3 py-2 rounded-xl text-xs transition-colors {{ isExactActive ? 'bg-slate-100/90 text-slate-950 font-bold border border-slate-200/90 shadow-2xs' : 'text-slate-700 hover:bg-slate-50 font-medium' }}"
             >
-              <div class="flex items-center gap-2.5">
-                <i class="{{ sub.icon || 'ti ti-circle' }} text-sm {{ isExactActive ? 'text-slate-900' : 'text-slate-400' }}"></i>
-                <span>{{ sub.name }}</span>
+              <div class="flex items-center gap-2.5 truncate">
+                <div class="w-7 h-7 rounded-lg flex items-center justify-center text-xs shrink-0 {{ isExactActive ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600' }}">
+                  @if(sub.icon && sub.icon.startsWith('ti '))
+                    <i class="{{ sub.icon }}"></i>
+                  @else
+                    <i class="ti ti-circle-filled text-[8px]"></i>
+                  @end
+                </div>
+                <span class="truncate">{{ sub.name }}</span>
               </div>
               @if(isExactActive)
-                <span class="w-1.5 h-1.5 rounded-full bg-slate-900"></span>
+                <span class="w-1.5 h-1.5 rounded-full bg-slate-900 shrink-0"></span>
               @end
             </a>
           @else
@@ -360,14 +370,20 @@
                   <a
                     href="{{ nestedItem.route }}"
                     @click="$store.ui.isMobileOpen = false"
-                    class="flex items-center justify-between px-3.5 py-2 rounded-xl text-xs transition-colors {{ isNestedExactActive ? 'bg-slate-100/90 text-slate-950 font-bold border border-slate-200/90' : 'text-slate-700 hover:bg-slate-50 font-medium' }}"
+                    class="flex items-center justify-between px-3 py-2 rounded-xl text-xs transition-colors {{ isNestedExactActive ? 'bg-slate-100/90 text-slate-950 font-bold border border-slate-200/90 shadow-2xs' : 'text-slate-700 hover:bg-slate-50 font-medium' }}"
                   >
-                    <div class="flex items-center gap-2.5">
-                      <i class="{{ nestedItem.icon || 'ti ti-circle' }} text-sm {{ isNestedExactActive ? 'text-slate-900' : 'text-slate-400' }}"></i>
-                      <span>{{ nestedItem.name }}</span>
+                    <div class="flex items-center gap-2.5 truncate">
+                      <div class="w-7 h-7 rounded-lg flex items-center justify-center text-xs shrink-0 {{ isNestedExactActive ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600' }}">
+                        @if(nestedItem.icon && nestedItem.icon.startsWith('ti '))
+                          <i class="{{ nestedItem.icon }}"></i>
+                        @else
+                          <i class="ti ti-circle-filled text-[8px]"></i>
+                        @end
+                      </div>
+                      <span class="truncate">{{ nestedItem.name }}</span>
                     </div>
                     @if(isNestedExactActive)
-                      <span class="w-1.5 h-1.5 rounded-full bg-slate-900"></span>
+                      <span class="w-1.5 h-1.5 rounded-full bg-slate-900 shrink-0"></span>
                     @end
                   </a>
                 @end
@@ -376,15 +392,58 @@
           @end
         @end
       @else
+        {{-- Overview Mode Menu List in Mobile Drawer --}}
         <div class="space-y-1">
-          <a href="/" @click="$store.ui.isMobileOpen = false" class="block px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-800 hover:bg-slate-100">
-            Kontrol Paneli
+          <div class="px-2.5 mb-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider font-sans">
+            GENEL BAKIŞ & YÖNETİM
+          </div>
+
+          <a
+            href="/"
+            @click="$store.ui.isMobileOpen = false"
+            class="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs transition-colors {{ currentPath === '/' ? 'bg-slate-100/90 text-slate-950 font-bold border border-slate-200/90 shadow-2xs' : 'text-slate-700 hover:bg-slate-50 font-medium' }}"
+          >
+            <div class="flex items-center gap-2.5">
+              <div class="w-7 h-7 rounded-lg flex items-center justify-center text-xs shrink-0 {{ currentPath === '/' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600' }}">
+                <i class="ti ti-layout-dashboard"></i>
+              </div>
+              <span>Kontrol Paneli</span>
+            </div>
+            @if(currentPath === '/')
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-900"></span>
+            @end
           </a>
-          <a href="/apps" @click="$store.ui.isMobileOpen = false" class="block px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-800 hover:bg-slate-100">
-            Uygulama Mağazası
+
+          <a
+            href="/apps"
+            @click="$store.ui.isMobileOpen = false"
+            class="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs transition-colors {{ currentPath === '/apps' ? 'bg-slate-100/90 text-slate-950 font-bold border border-slate-200/90 shadow-2xs' : 'text-slate-700 hover:bg-slate-50 font-medium' }}"
+          >
+            <div class="flex items-center gap-2.5">
+              <div class="w-7 h-7 rounded-lg flex items-center justify-center text-xs shrink-0 {{ currentPath === '/apps' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600' }}">
+                <i class="ti ti-apps"></i>
+              </div>
+              <span>Uygulama Mağazası</span>
+            </div>
+            @if(currentPath === '/apps')
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-900"></span>
+            @end
           </a>
-          <a href="/settings" @click="$store.ui.isMobileOpen = false" class="block px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-800 hover:bg-slate-100">
-            Sistem Ayarları
+
+          <a
+            href="/settings"
+            @click="$store.ui.isMobileOpen = false"
+            class="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs transition-colors {{ currentPath === '/settings' ? 'bg-slate-100/90 text-slate-950 font-bold border border-slate-200/90 shadow-2xs' : 'text-slate-700 hover:bg-slate-50 font-medium' }}"
+          >
+            <div class="flex items-center gap-2.5">
+              <div class="w-7 h-7 rounded-lg flex items-center justify-center text-xs shrink-0 {{ currentPath === '/settings' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600' }}">
+                <i class="ti ti-settings"></i>
+              </div>
+              <span>Sistem Ayarları</span>
+            </div>
+            @if(currentPath === '/settings')
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-900"></span>
+            @end
           </a>
         </div>
       @end
