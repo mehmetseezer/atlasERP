@@ -46,7 +46,7 @@
   </div>
 
   {{-- ── 2. Odoo Durum Filtre Sekmeleri ──────────────────────────────────────── --}}
-  <div class="flex items-center gap-2 flex-wrap">
+  <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1 no-scrollbar touch-pan-x flex-nowrap sm:flex-wrap">
     <a
       href="/purchase"
       class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ (!statusFilter || statusFilter === 'all') ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"

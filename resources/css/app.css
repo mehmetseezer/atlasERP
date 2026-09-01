@@ -78,6 +78,43 @@
   display: none !important;
 }
 
+/* ── Mobile Utilities & Touch Optimizations ───────────────────────────────── */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Touch momentum scrolling */
+.touch-pan-x,
+.overflow-x-auto,
+.overflow-y-auto {
+  -webkit-overflow-scrolling: touch;
+}
+
+/* iOS Safari Safe Area Padding */
+.safe-area-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.safe-area-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* Form input touch font-size safety (prevent zoom on iOS) */
+@media (max-width: 640px) {
+  input[type="text"],
+  input[type="email"],
+  input[type="number"],
+  input[type="password"],
+  input[type="search"],
+  select,
+  textarea {
+    font-size: 14px !important;
+  }
+}
+
 /* ── Modern Smooth Page Entry ─────────────────────────────────────────────── */
 @keyframes page-enter {
   from {

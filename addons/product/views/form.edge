@@ -45,7 +45,7 @@
     
     {{-- ── 1. Odoo Akıllı Butonlar Barı (Smart Buttons) ──────────────────────── --}}
     @if(product && product.id)
-      <div class="border-b border-slate-100 bg-slate-50/60 p-2.5 flex items-center justify-end gap-2 flex-wrap">
+      <div class="border-b border-slate-100 bg-slate-50/60 p-2.5 grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2">
         {{-- Smart Button: Eldeki Stok --}}
         @if(product.type === 'storable')
           <a
@@ -172,7 +172,7 @@
 
       {{-- ── 3. Odoo Sekmeler (Tabs) ────────────────────────────────────────── --}}
       <div class="border-b border-slate-200">
-        <nav class="flex space-x-6 overflow-x-auto pb-px" aria-label="Tabs">
+        <nav class="flex space-x-4 sm:space-x-6 overflow-x-auto pb-px no-scrollbar touch-pan-x" aria-label="Tabs">
           <button
             type="button"
             @click="activeTab = 'general'"
