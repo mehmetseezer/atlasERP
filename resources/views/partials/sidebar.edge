@@ -1,36 +1,20 @@
 {{--
-  Atlas Enterprise 2026 - Odoo Style Scoped Sidebar
-  Displays ONLY the sub-menus of the currently active module/app.
-  Module switching is handled via the Topbar Apps Menu or the Sidebar App Switcher.
+  Atlas Enterprise 2026 - Senior Odoo-Style Scoped Navigation Sidebar
+  - Lightweight, refined design system
+  - Exact route-matching (no false "Genel Bakış" activation on sub-pages)
+  - Soft, modern active item styling (no harsh pitch-black blocks)
+  - Seamless desktop & mobile UX
 --}}
-@let(currentUrl = request.url())
-@let(activeModule = sidebarMenus.find(m => m.route && m.route !== '/' && (currentUrl.startsWith(m.route) || (m.children && m.children.some(c => c.route === currentUrl || (c.children && c.children.some(sc => sc.route === currentUrl)))))))
-@let(activeModuleTarget = activeModule || sidebarMenus.find(m => m.id === 'base_dashboard' || m.route === '/'))
+@let(currentPath = request.url().split('?')[0])
+@let(activeModule = sidebarMenus.find(m => m.route && m.route !== '/' && (currentPath === m.route.split('?')[0] || currentPath.startsWith(m.route.split('?')[0] + '/') || (m.children && m.children.some(c => (c.route && c.route !== '/' && (currentPath === c.route.split('?')[0] || currentPath.startsWith(c.route.split('?')[0] + '/'))) || (c.children && c.children.some(sc => sc.route && sc.route !== '/' && (currentPath === sc.route.split('?')[0] || currentPath.startsWith(sc.route.split('?')[0] + '/')))))))))
 
 <aside
   class="hidden lg:flex flex-col bg-white border border-slate-200/85 rounded-2xl transition-all duration-200 ease-out select-none z-30 shrink-0 h-full overflow-hidden shadow-xs"
   :class="$store.ui.isCollapsed ? 'w-20' : 'w-64'"
   role="navigation"
   aria-label="Ana Menü"
-  x-data="{
-    activeFlyout: null,
-    flyoutTimer: null,
-    onFlyoutEnter(id) {
-      if (this.flyoutTimer) clearTimeout(this.flyoutTimer)
-      this.activeFlyout = id
-    },
-    onFlyoutLeave() {
-      this.flyoutTimer = setTimeout(() => {
-        this.activeFlyout = null
-      }, 150)
-    },
-    closeFlyout() {
-      if (this.flyoutTimer) clearTimeout(this.flyoutTimer)
-      this.activeFlyout = null
-    }
-  }"
 >
-  <!-- Brand Logo & Header -->
+  <!-- ── 1. Clean Header (Logo + Collapse) ────────────────────────────────── -->
   <header
     class="h-16 border-b border-slate-100 flex items-center bg-white shrink-0 transition-all duration-200"
     :class="$store.ui.isCollapsed ? 'px-2 justify-center' : 'px-4 justify-between'"
@@ -38,7 +22,7 @@
     <template x-if="!$store.ui.isCollapsed">
       <div class="flex items-center justify-between w-full">
         <a href="/" class="flex items-center gap-3 overflow-hidden group focus:outline-none">
-          <!-- Logo Monogram Mark -->
+          <!-- Monogram Logo -->
           <div class="relative w-8 h-8 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0 border border-slate-800 shadow-2xs group-hover:scale-105 transition-transform duration-200">
             <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M12 2L3 7V17L12 22L21 17V7L12 2Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>
@@ -50,9 +34,17 @@
           <div class="truncate">
             <div class="flex items-center gap-1.5">
               <span class="text-[13px] font-extrabold tracking-tight text-slate-900 font-sans">ATLAS</span>
-              <span class="text-[9px] font-bold bg-slate-100 text-slate-700 border border-slate-200/90 px-1.5 py-0.5 rounded-full font-sans">ERP</span>
+              @if(activeModule)
+                <span class="text-[10px] font-bold text-slate-600 bg-slate-100 border border-slate-200/90 px-1.5 py-0.2 rounded-md font-sans truncate max-w-[90px]">
+                  {{ activeModule.name }}
+                </span>
+              @else
+                <span class="text-[9px] font-bold bg-slate-100 text-slate-700 border border-slate-200/90 px-1.5 py-0.5 rounded-full font-sans">ERP</span>
+              @end
             </div>
-            <span class="text-[9px] text-slate-400 font-semibold tracking-wider uppercase block font-sans">MODÜLER SİSTEM</span>
+            <span class="text-[9px] text-slate-400 font-semibold tracking-wider uppercase block font-sans">
+              {{ activeModule ? 'MODÜL ÇALIŞMA ALANI' : 'MODÜLER SİSTEM' }}
+            </span>
           </div>
         </a>
 
@@ -92,61 +84,37 @@
     </template>
   </header>
 
-  <!-- ── Odoo Active Module Banner ──────────────────────────────────────────── -->
-  @if(activeModule)
-    <div class="p-3 border-b border-slate-100 bg-slate-50/50">
-      <template x-if="!$store.ui.isCollapsed">
-        <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center text-base shadow-2xs shrink-0">
-            <i class="{{ activeModule.icon || 'ti ti-apps' }}"></i>
-          </div>
-          <div class="min-w-0 flex-1">
-            <h2 class="text-xs font-extrabold text-slate-900 truncate font-sans uppercase tracking-wide">
-              {{ activeModule.name }}
-            </h2>
-            <div class="flex items-center gap-1 text-[10px] text-slate-400 font-medium">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-              <span>Aktif Uygulama</span>
-            </div>
-          </div>
-        </div>
-      </template>
-
-      <template x-if="$store.ui.isCollapsed">
-        <div class="flex justify-center">
-          <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center text-lg shadow-2xs" title="{{ activeModule.name }}">
-            <i class="{{ activeModule.icon || 'ti ti-apps' }}"></i>
-          </div>
-        </div>
-      </template>
-    </div>
-  @end
-
-  <!-- ── Navigation Sub-Menu Tree (Scoped to Active Module) ────────────────── -->
-  <div class="flex-1 overflow-y-auto p-2.5 space-y-3">
+  <!-- ── 2. Navigation Sub-Menu Area ────────────────────────────────────────── -->
+  <div class="flex-1 overflow-y-auto p-2.5 space-y-2.5">
     @if(activeModule && activeModule.children && activeModule.children.length)
-      {{-- ── 1. Scoped Module Sub-Menus ─────────────────────────────────────── --}}
+      {{-- Active Module Sub-Navigation --}}
       <div class="space-y-2">
         @each(sub in activeModule.children)
           @if(!sub.children || sub.children.length === 0)
-            {{-- Direct Sub-Link --}}
-            @let(isSubActive = sub.route && (sub.route === request.url() || (sub.route !== '/' && request.url().startsWith(sub.route) && !sub.route.includes('?'))))
+            {{-- Direct link (Exact Match Checker) --}}
+            @let(subPath = (sub.route || '').split('?')[0])
+            @let(isExactActive = sub.route ? (currentPath === subPath && (!sub.route.includes('?') || request.url() === sub.route)) : false)
+
             <template x-if="!$store.ui.isCollapsed">
               <a
                 href="{{ sub.route }}"
-                class="flex items-center justify-between px-3 py-2 rounded-xl text-xs transition-colors group cursor-pointer {{ isSubActive ? 'bg-slate-900 text-white font-semibold shadow-2xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 font-medium' }}"
+                class="flex items-center justify-between px-3 py-2 rounded-xl text-xs transition-all duration-150 group cursor-pointer {{ isExactActive ? 'bg-slate-100/90 text-slate-950 font-semibold border border-slate-200/90 shadow-2xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50/80 font-medium' }}"
               >
                 <div class="flex items-center gap-2.5 truncate">
-                  <span class="w-4 text-center shrink-0 {{ isSubActive ? 'text-white' : 'text-slate-400 group-hover:text-slate-700' }}">
+                  <span class="w-4 text-center shrink-0 {{ isExactActive ? 'text-slate-900' : 'text-slate-400 group-hover:text-slate-700' }}">
                     @if(sub.icon && sub.icon.startsWith('ti '))
                       <i class="{{ sub.icon }} text-sm"></i>
                     @else
-                      <span class="w-1.5 h-1.5 rounded-full {{ isSubActive ? 'bg-white' : 'bg-slate-300' }} inline-block"></span>
+                      <span class="w-1.5 h-1.5 rounded-full {{ isExactActive ? 'bg-slate-900' : 'bg-slate-300' }} inline-block"></span>
                     @end
                   </span>
                   <span class="truncate">{{ sub.name }}</span>
                 </div>
-                <i class="ti ti-chevron-right text-xs {{ isSubActive ? 'text-slate-400' : 'opacity-0 group-hover:opacity-40' }} transition-opacity"></i>
+                @if(isExactActive)
+                  <span class="w-1.5 h-1.5 rounded-full bg-slate-900 shrink-0"></span>
+                @else
+                  <i class="ti ti-chevron-right text-xs opacity-0 group-hover:opacity-40 text-slate-400 transition-opacity"></i>
+                @end
               </a>
             </template>
 
@@ -154,7 +122,7 @@
               <div class="flex justify-center">
                 <a
                   href="{{ sub.route }}"
-                  class="w-10 h-10 rounded-xl flex items-center justify-center text-sm transition-colors {{ isSubActive ? 'bg-slate-900 text-white' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100' }}"
+                  class="w-10 h-10 rounded-xl flex items-center justify-center text-sm transition-all duration-150 {{ isExactActive ? 'bg-slate-100 text-slate-950 border border-slate-200 shadow-2xs font-bold' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50' }}"
                   title="{{ sub.name }}"
                 >
                   <i class="{{ sub.icon || 'ti ti-circle' }}"></i>
@@ -162,7 +130,7 @@
               </div>
             </template>
           @else
-            {{-- Nested Section (e.g. Siparişler, Ürünler & Fiyatlandırma, Yapılandırma) --}}
+            {{-- Nested Group / Section --}}
             <div class="pt-2 first:pt-0">
               <template x-if="!$store.ui.isCollapsed">
                 <div class="px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 font-sans flex items-center gap-1.5">
@@ -179,23 +147,30 @@
 
               <div class="space-y-0.5 mt-0.5">
                 @each(nestedItem in sub.children)
-                  @let(isNestedActive = nestedItem.route && (nestedItem.route === request.url() || (nestedItem.route !== '/' && request.url().startsWith(nestedItem.route) && !nestedItem.route.includes('?'))))
+                  {{-- Exact match calculation for sub-items --}}
+                  @let(nestedPath = (nestedItem.route || '').split('?')[0])
+                  @let(isNestedExactActive = nestedItem.route ? (currentPath === nestedPath && (!nestedItem.route.includes('?') || request.url() === nestedItem.route)) : false)
+
                   <template x-if="!$store.ui.isCollapsed">
                     <a
                       href="{{ nestedItem.route }}"
-                      class="flex items-center justify-between px-3 py-1.5 rounded-xl text-xs transition-colors group cursor-pointer {{ isNestedActive ? 'bg-slate-900 text-white font-semibold shadow-2xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 font-medium' }}"
+                      class="flex items-center justify-between px-3 py-1.5 rounded-xl text-xs transition-all duration-150 group cursor-pointer {{ isNestedExactActive ? 'bg-slate-100/90 text-slate-950 font-semibold border border-slate-200/90 shadow-2xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50/80 font-medium' }}"
                     >
                       <div class="flex items-center gap-2.5 truncate">
-                        <span class="w-4 text-center shrink-0 {{ isNestedActive ? 'text-white' : 'text-slate-400 group-hover:text-slate-700' }}">
+                        <span class="w-4 text-center shrink-0 {{ isNestedExactActive ? 'text-slate-900' : 'text-slate-400 group-hover:text-slate-700' }}">
                           @if(nestedItem.icon && nestedItem.icon.startsWith('ti '))
                             <i class="{{ nestedItem.icon }} text-sm"></i>
                           @else
-                            <span class="w-1.5 h-1.5 rounded-full {{ isNestedActive ? 'bg-white' : 'bg-slate-300' }} inline-block"></span>
+                            <span class="w-1.5 h-1.5 rounded-full {{ isNestedExactActive ? 'bg-slate-900' : 'bg-slate-300' }} inline-block"></span>
                           @end
                         </span>
                         <span class="truncate">{{ nestedItem.name }}</span>
                       </div>
-                      <i class="ti ti-chevron-right text-xs {{ isNestedActive ? 'text-slate-400' : 'opacity-0 group-hover:opacity-40' }} transition-opacity"></i>
+                      @if(isNestedExactActive)
+                        <span class="w-1.5 h-1.5 rounded-full bg-slate-900 shrink-0"></span>
+                      @else
+                        <i class="ti ti-chevron-right text-xs opacity-0 group-hover:opacity-40 text-slate-400 transition-opacity"></i>
+                      @end
                     </a>
                   </template>
 
@@ -203,7 +178,7 @@
                     <div class="flex justify-center">
                       <a
                         href="{{ nestedItem.route }}"
-                        class="w-9 h-9 rounded-xl flex items-center justify-center text-xs transition-colors {{ isNestedActive ? 'bg-slate-900 text-white' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100' }}"
+                        class="w-9 h-9 rounded-xl flex items-center justify-center text-xs transition-all duration-150 {{ isNestedExactActive ? 'bg-slate-100 text-slate-950 border border-slate-200 shadow-2xs font-bold' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50' }}"
                         title="{{ nestedItem.name }}"
                       >
                         <i class="{{ nestedItem.icon || 'ti ti-circle' }}"></i>
@@ -217,7 +192,7 @@
         @end
       </div>
     @else
-      {{-- ── 2. Overview / Main Dashboard Mode (When at / or /apps) ─────────── --}}
+      {{-- Overview Hub Navigation (When on Dashboard / Apps) --}}
       <div class="space-y-1">
         <template x-if="!$store.ui.isCollapsed">
           <div class="px-2.5 mb-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider font-sans">
@@ -227,7 +202,7 @@
 
         <a
           href="/"
-          class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold {{ request.url() === '/' ? 'bg-slate-900 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70' }}"
+          class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all duration-150 {{ currentPath === '/' ? 'bg-slate-100/90 text-slate-950 font-semibold border border-slate-200/90 shadow-2xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50/80 font-medium' }}"
         >
           <i class="ti ti-layout-dashboard text-sm"></i>
           <template x-if="!$store.ui.isCollapsed">
@@ -237,7 +212,7 @@
 
         <a
           href="/apps"
-          class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold {{ request.url() === '/apps' ? 'bg-slate-900 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70' }}"
+          class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all duration-150 {{ currentPath === '/apps' ? 'bg-slate-100/90 text-slate-950 font-semibold border border-slate-200/90 shadow-2xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50/80 font-medium' }}"
         >
           <i class="ti ti-apps text-sm"></i>
           <template x-if="!$store.ui.isCollapsed">
@@ -247,7 +222,7 @@
 
         <a
           href="/settings"
-          class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold {{ request.url().startsWith('/settings') ? 'bg-slate-900 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70' }}"
+          class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all duration-150 {{ currentPath === '/settings' ? 'bg-slate-100/90 text-slate-950 font-semibold border border-slate-200/90 shadow-2xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50/80 font-medium' }}"
         >
           <i class="ti ti-settings text-sm"></i>
           <template x-if="!$store.ui.isCollapsed">
@@ -258,15 +233,15 @@
     @end
   </div>
 
-  <!-- ── Sidebar Footer: App Switcher Quick Link ───────────────────────────── -->
-  <footer class="p-3 border-t border-slate-100 bg-white shrink-0">
+  <!-- ── 3. Sidebar Footer ────────────────────────────────────────────────── -->
+  <footer class="p-2.5 border-t border-slate-100 bg-slate-50/40 shrink-0">
     <template x-if="!$store.ui.isCollapsed">
       <a
         href="/"
-        class="flex items-center justify-between p-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 transition-colors"
+        class="flex items-center justify-between p-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-white border border-transparent hover:border-slate-200/80 transition-all shadow-2xs"
       >
         <div class="flex items-center gap-2">
-          <i class="ti ti-layout-grid text-slate-400 text-sm"></i>
+          <i class="ti ti-home text-slate-400 text-sm"></i>
           <span>Ana Menüye Dön</span>
         </div>
         <i class="ti ti-arrow-left text-xs text-slate-400"></i>
@@ -277,7 +252,7 @@
       <div class="flex justify-center">
         <a
           href="/"
-          class="w-10 h-10 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-600 flex items-center justify-center transition-colors"
+          class="w-10 h-10 rounded-xl bg-white hover:bg-slate-100 text-slate-600 flex items-center justify-center border border-slate-200/80 transition-colors shadow-2xs"
           title="Ana Menüye Dön"
         >
           <i class="ti ti-home text-base"></i>
@@ -287,69 +262,143 @@
   </footer>
 </aside>
 
-{{-- ── Mobile Drawer (Scoped Navigation) ────────────────────────────────────── --}}
+{{-- ── 4. Senior Mobile Drawer & Navigation ─────────────────────────────────── --}}
 <div
   x-show="$store.ui.isMobileOpen"
   class="fixed inset-0 z-50 lg:hidden flex"
   style="display: none;"
 >
+  {{-- Backdrop --}}
   <div
-    class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
+    class="fixed inset-0 bg-slate-950/40 backdrop-blur-sm transition-opacity duration-200"
     @click="$store.ui.isMobileOpen = false"
   ></div>
 
-  <div class="relative flex-1 flex flex-col max-w-xs w-full bg-white shadow-xl">
-    <div class="h-16 px-4 border-b border-slate-100 flex items-center justify-between">
+  {{-- Drawer Container --}}
+  <div class="relative flex-1 flex flex-col max-w-xs w-full bg-white shadow-2xl z-10">
+    {{-- Drawer Header --}}
+    <div class="h-16 px-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
       <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-xl bg-slate-900 text-white flex items-center justify-center text-sm font-bold">
+        <div class="w-8 h-8 rounded-xl bg-slate-900 text-white flex items-center justify-center text-sm shadow-2xs">
           <i class="{{ activeModule ? (activeModule.icon || 'ti ti-apps') : 'ti ti-apps' }}"></i>
         </div>
-        <span class="text-sm font-bold text-slate-900 font-sans uppercase">
-          {{ activeModule ? activeModule.name : 'Atlas ERP' }}
-        </span>
+        <div>
+          <span class="text-xs font-extrabold text-slate-900 font-sans uppercase tracking-wide block">
+            {{ activeModule ? activeModule.name : 'ATLAS ERP' }}
+          </span>
+          <span class="text-[10px] text-slate-400 font-medium">Modüler Çalışma Alanı</span>
+        </div>
       </div>
 
       <button
         type="button"
         @click="$store.ui.isMobileOpen = false"
-        class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 flex items-center justify-center"
+        class="w-8 h-8 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-slate-200/60 flex items-center justify-center transition-colors cursor-pointer"
+        aria-label="Kapat"
       >
         <i class="ti ti-x text-base"></i>
       </button>
     </div>
 
+    {{-- Quick App Switcher Chips (Senior Mobile Feature) --}}
+    <div class="px-3 py-2.5 border-b border-slate-100 bg-white overflow-x-auto flex items-center gap-1.5 no-scrollbar">
+      <a
+        href="/sales"
+        @click="$store.ui.isMobileOpen = false"
+        class="px-2.5 py-1 rounded-lg text-[11px] font-semibold shrink-0 transition-colors {{ activeModule && activeModule.id === 'sales_root' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}"
+      >
+        Satış
+      </a>
+      <a
+        href="/purchase"
+        @click="$store.ui.isMobileOpen = false"
+        class="px-2.5 py-1 rounded-lg text-[11px] font-semibold shrink-0 transition-colors {{ activeModule && activeModule.id === 'purchase_root' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}"
+      >
+        Satın Alma
+      </a>
+      <a
+        href="/stock"
+        @click="$store.ui.isMobileOpen = false"
+        class="px-2.5 py-1 rounded-lg text-[11px] font-semibold shrink-0 transition-colors {{ activeModule && activeModule.id === 'stock_root' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}"
+      >
+        Stok
+      </a>
+      <a
+        href="/invoicing"
+        @click="$store.ui.isMobileOpen = false"
+        class="px-2.5 py-1 rounded-lg text-[11px] font-semibold shrink-0 transition-colors {{ activeModule && activeModule.id === 'invoicing' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}"
+      >
+        Faturalama
+      </a>
+      <a
+        href="/product"
+        @click="$store.ui.isMobileOpen = false"
+        class="px-2.5 py-1 rounded-lg text-[11px] font-semibold shrink-0 transition-colors {{ activeModule && activeModule.id === 'product_root' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}"
+      >
+        Ürünler
+      </a>
+      <a
+        href="/crm"
+        @click="$store.ui.isMobileOpen = false"
+        class="px-2.5 py-1 rounded-lg text-[11px] font-semibold shrink-0 transition-colors {{ activeModule && activeModule.id === 'crm' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}"
+      >
+        CRM
+      </a>
+      <a
+        href="/apps"
+        @click="$store.ui.isMobileOpen = false"
+        class="px-2 py-1 rounded-lg text-[11px] font-bold text-pink-600 bg-pink-50 hover:bg-pink-100 shrink-0"
+      >
+        Tümü +
+      </a>
+    </div>
+
+    {{-- Mobile Menu Body --}}
     <div class="flex-1 overflow-y-auto p-3 space-y-2">
       @if(activeModule && activeModule.children && activeModule.children.length)
         @each(sub in activeModule.children)
           @if(!sub.children || sub.children.length === 0)
-            @let(isSubActive = sub.route && request.url() === sub.route)
+            @let(subPath = (sub.route || '').split('?')[0])
+            @let(isExactActive = sub.route ? (currentPath === subPath && (!sub.route.includes('?') || request.url() === sub.route)) : false)
+
             <a
               href="{{ sub.route }}"
               @click="$store.ui.isMobileOpen = false"
-              class="flex items-center justify-between px-3 py-2 rounded-xl text-xs transition-colors {{ isSubActive ? 'bg-slate-900 text-white font-bold' : 'text-slate-700 hover:bg-slate-100' }}"
+              class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs transition-colors {{ isExactActive ? 'bg-slate-100/90 text-slate-950 font-bold border border-slate-200/90' : 'text-slate-700 hover:bg-slate-50 font-medium' }}"
             >
               <div class="flex items-center gap-2.5">
-                <i class="{{ sub.icon || 'ti ti-circle' }} text-sm"></i>
+                <i class="{{ sub.icon || 'ti ti-circle' }} text-sm {{ isExactActive ? 'text-slate-900' : 'text-slate-400' }}"></i>
                 <span>{{ sub.name }}</span>
               </div>
+              @if(isExactActive)
+                <span class="w-1.5 h-1.5 rounded-full bg-slate-900"></span>
+              @end
             </a>
           @else
             <div class="pt-2">
-              <div class="px-2 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 font-sans">
-                {{ sub.name }}
+              <div class="px-2 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 font-sans flex items-center gap-1.5">
+                @if(sub.icon && sub.icon.startsWith('ti '))
+                  <i class="{{ sub.icon }} text-xs"></i>
+                @end
+                <span>{{ sub.name }}</span>
               </div>
-              <div class="space-y-0.5 mt-1">
+              <div class="space-y-1 mt-1">
                 @each(nestedItem in sub.children)
-                  @let(isNestedActive = nestedItem.route && request.url() === nestedItem.route)
+                  @let(nestedPath = (nestedItem.route || '').split('?')[0])
+                  @let(isNestedExactActive = nestedItem.route ? (currentPath === nestedPath && (!nestedItem.route.includes('?') || request.url() === nestedItem.route)) : false)
+
                   <a
                     href="{{ nestedItem.route }}"
                     @click="$store.ui.isMobileOpen = false"
-                    class="flex items-center justify-between px-3 py-2 rounded-xl text-xs transition-colors {{ isNestedActive ? 'bg-slate-900 text-white font-bold' : 'text-slate-700 hover:bg-slate-100' }}"
+                    class="flex items-center justify-between px-3.5 py-2 rounded-xl text-xs transition-colors {{ isNestedExactActive ? 'bg-slate-100/90 text-slate-950 font-bold border border-slate-200/90' : 'text-slate-700 hover:bg-slate-50 font-medium' }}"
                   >
                     <div class="flex items-center gap-2.5">
-                      <i class="{{ nestedItem.icon || 'ti ti-circle' }} text-sm"></i>
+                      <i class="{{ nestedItem.icon || 'ti ti-circle' }} text-sm {{ isNestedExactActive ? 'text-slate-900' : 'text-slate-400' }}"></i>
                       <span>{{ nestedItem.name }}</span>
                     </div>
+                    @if(isNestedExactActive)
+                      <span class="w-1.5 h-1.5 rounded-full bg-slate-900"></span>
+                    @end
                   </a>
                 @end
               </div>
@@ -357,16 +406,30 @@
           @end
         @end
       @else
-        <a href="/" @click="$store.ui.isMobileOpen = false" class="block px-3 py-2 rounded-xl text-xs font-semibold text-slate-800 hover:bg-slate-100">
-          Kontrol Paneli
-        </a>
-        <a href="/apps" @click="$store.ui.isMobileOpen = false" class="block px-3 py-2 rounded-xl text-xs font-semibold text-slate-800 hover:bg-slate-100">
-          Uygulama Mağazası
-        </a>
-        <a href="/settings" @click="$store.ui.isMobileOpen = false" class="block px-3 py-2 rounded-xl text-xs font-semibold text-slate-800 hover:bg-slate-100">
-          Sistem Ayarları
-        </a>
+        <div class="space-y-1">
+          <a href="/" @click="$store.ui.isMobileOpen = false" class="block px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-800 hover:bg-slate-100">
+            Kontrol Paneli
+          </a>
+          <a href="/apps" @click="$store.ui.isMobileOpen = false" class="block px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-800 hover:bg-slate-100">
+            Uygulama Mağazası
+          </a>
+          <a href="/settings" @click="$store.ui.isMobileOpen = false" class="block px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-800 hover:bg-slate-100">
+            Sistem Ayarları
+          </a>
+        </div>
       @end
+    </div>
+
+    {{-- Drawer Bottom Profile/Home Strip --}}
+    <div class="p-3 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between text-xs">
+      <a href="/" @click="$store.ui.isMobileOpen = false" class="flex items-center gap-2 font-semibold text-slate-700 hover:text-slate-900">
+        <i class="ti ti-home text-sm"></i>
+        <span>Ana Sayfa</span>
+      </a>
+      <a href="/settings" @click="$store.ui.isMobileOpen = false" class="flex items-center gap-1 text-slate-500 hover:text-slate-800">
+        <i class="ti ti-settings text-sm"></i>
+        <span>Ayarlar</span>
+      </a>
     </div>
   </div>
 </div>
