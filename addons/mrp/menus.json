@@ -7,53 +7,84 @@
     "sequence": 35,
     "children": [
       {
-        "id": "mrp_overview",
-        "name": "Genel Bakış",
-        "icon": "ti ti-layout-dashboard",
-        "route": "/mrp",
-        "sequence": 10
-      },
-      {
-        "id": "mrp_orders",
-        "name": "Üretim Emirleri",
+        "id": "mrp_ops_section",
+        "name": "Operasyonlar",
         "icon": "ti ti-building-factory-2",
-        "route": "/mrp/orders",
-        "sequence": 20
+        "route": "/mrp",
+        "children": [
+          {
+            "id": "mrp_overview",
+            "name": "Genel Bakış",
+            "icon": "ti ti-layout-dashboard",
+            "route": "/mrp",
+            "sequence": 10
+          },
+          {
+            "id": "mrp_orders",
+            "name": "Üretim Emirleri",
+            "icon": "ti ti-building-factory-2",
+            "route": "/mrp/orders",
+            "sequence": 20
+          },
+          {
+            "id": "mrp_maintenance",
+            "name": "Bakım Talepleri",
+            "icon": "ti ti-tool",
+            "route": "/mrp/maintenance",
+            "sequence": 30
+          },
+          {
+            "id": "mrp_quality",
+            "name": "Kalite Kontrol",
+            "icon": "ti ti-microscope",
+            "route": "/mrp/quality",
+            "sequence": 40
+          }
+        ]
       },
       {
-        "id": "mrp_boms",
-        "name": "Ürün Reçeteleri (BoM)",
+        "id": "mrp_master_section",
+        "name": "Ana Veriler",
         "icon": "ti ti-clipboard-list",
         "route": "/mrp/boms",
-        "sequence": 30
+        "children": [
+          {
+            "id": "mrp_boms",
+            "name": "Ürün Reçeteleri (BoM)",
+            "icon": "ti ti-clipboard-list",
+            "route": "/mrp/boms",
+            "sequence": 10
+          },
+          {
+            "id": "mrp_workcenters",
+            "name": "İş Merkezleri & İstasyonlar",
+            "icon": "ti ti-cpu",
+            "route": "/mrp/workcenters",
+            "sequence": 20
+          },
+          {
+            "id": "mrp_products",
+            "name": "Ürünler",
+            "icon": "ti ti-box",
+            "route": "/product",
+            "sequence": 30
+          }
+        ]
       },
       {
-        "id": "mrp_workcenters",
-        "name": "İş Merkezleri & İstasyonlar",
-        "icon": "ti ti-cpu",
-        "route": "/mrp/workcenters",
-        "sequence": 40
-      },
-      {
-        "id": "mrp_maintenance",
-        "name": "Bakım Talepleri",
-        "icon": "ti ti-tool",
-        "route": "/mrp/maintenance",
-        "sequence": 50
-      },
-      {
-        "id": "mrp_quality",
-        "name": "Kalite Kontrol",
-        "icon": "ti ti-microscope",
-        "route": "/mrp/quality",
-        "sequence": 60
-      },
-      {
-        "id": "mrp_settings",
-        "name": "Üretim Ayarları",
+        "id": "mrp_config_section",
+        "name": "Yapılandırma",
         "icon": "ti ti-settings",
         "route": "/mrp/settings",
-        "sequence": 70
+        "children": [
+          {
+            "id": "mrp_settings",
+            "name": "Üretim Ayarları",
+            "icon": "ti ti-settings",
+            "route": "/mrp/settings",
+            "sequence": 10
+          }
+        ]
       }
     ]
   }
