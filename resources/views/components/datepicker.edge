@@ -148,11 +148,11 @@
     {{-- Interactive Input Trigger Box --}}
     <div
       @click="if (!{{ disabled ? 'true' : 'false' }}) isOpen = !isOpen"
-      class="flex items-center justify-between w-full px-3.5 py-2 bg-white border border-slate-200/90 rounded-xl text-xs font-sans transition-all duration-150 shadow-2xs group cursor-pointer hover:border-slate-300 {{ disabled ? 'bg-slate-50 opacity-60 cursor-not-allowed pointer-events-none' : '' }}"
-      :class="isOpen ? 'border-pink-600 ring-3 ring-pink-500/15 shadow-sm' : ''"
+      class="flex items-center justify-between w-full px-3.5 py-2.5 bg-white border border-slate-200/90 rounded-xl text-xs font-sans transition-all duration-150 shadow-2xs group cursor-pointer hover:border-slate-300 {{ disabled ? 'bg-slate-50 opacity-60 cursor-not-allowed pointer-events-none' : '' }}"
+      :class="isOpen ? 'border-slate-900 ring-2 ring-slate-900/10 shadow-sm' : ''"
     >
       <div class="flex items-center gap-2.5 min-w-0">
-        <i class="ti ti-calendar text-slate-400 text-sm group-hover:text-pink-600 transition-colors shrink-0"></i>
+        <i class="ti ti-calendar text-slate-400 text-sm group-hover:text-slate-900 transition-colors shrink-0"></i>
         <span
           class="font-medium truncate font-mono text-xs"
           :class="selectedDate ? 'text-slate-900 font-semibold' : 'text-slate-400 font-normal'"
@@ -173,7 +173,7 @@
         </template>
         <i
           class="ti ti-chevron-down text-xs text-slate-400 transition-transform duration-150"
-          :class="isOpen ? 'rotate-180 text-pink-600' : ''"
+          :class="isOpen ? 'rotate-180 text-slate-900' : ''"
         ></i>
       </div>
     </div>
@@ -187,7 +187,7 @@
       x-transition:leave="transition ease-in duration-100"
       x-transition:leave-start="opacity-100 scale-100 translate-y-0"
       x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
-      class="absolute left-0 top-11 z-50 w-72 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl shadow-xl shadow-slate-900/10 p-3.5"
+      class="absolute left-0 top-12 z-50 w-72 bg-white border border-slate-200/90 rounded-2xl shadow-xl shadow-slate-900/10 p-3.5"
       style="display: none;"
     >
       {{-- Calendar Header: Month & Year Navigator --}}
@@ -233,9 +233,9 @@
             class="h-8 w-full rounded-lg text-xs font-mono flex items-center justify-center transition-all cursor-pointer font-medium"
             :class="{
               'text-slate-300 opacity-40 cursor-default pointer-events-none': !dayObj.isCurrentMonth,
-              'bg-pink-600 text-white font-bold shadow-2xs shadow-pink-500/40 scale-105': dayObj.isSelected,
-              'border border-pink-300 text-pink-700 font-bold bg-pink-50/70': dayObj.isToday && !dayObj.isSelected,
-              'text-slate-700 hover:bg-pink-50 hover:text-pink-700': dayObj.isCurrentMonth && !dayObj.isSelected && !dayObj.isToday
+              'bg-slate-900 text-white font-bold shadow-2xs scale-105': dayObj.isSelected,
+              'border border-slate-300 text-slate-900 font-bold bg-slate-100': dayObj.isToday && !dayObj.isSelected,
+              'text-slate-700 hover:bg-slate-100 hover:text-slate-950': dayObj.isCurrentMonth && !dayObj.isSelected && !dayObj.isToday
             }"
             x-text="dayObj.day"
           ></button>
@@ -255,7 +255,7 @@
         <button
           type="button"
           @click="setToday()"
-          class="font-bold text-pink-600 hover:text-pink-700 transition-colors cursor-pointer flex items-center gap-1"
+          class="font-bold text-slate-900 hover:text-slate-700 transition-colors cursor-pointer flex items-center gap-1"
         >
           <i class="ti ti-calendar-event text-xs"></i> Bugün
         </button>
