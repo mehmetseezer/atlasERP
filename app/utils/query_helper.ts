@@ -20,11 +20,11 @@ export function getPaginationParams(request: HttpContext['request'], defaultLimi
 /**
  * Apply case-insensitive multi-field search to a Lucid query builder
  */
-export function applySearch<T>(query: any, searchTerm: string, fields: string[]) {
+export function applySearch<T = any>(query: T, searchTerm: string, fields: string[]): T {
   if (!searchTerm || !searchTerm.trim() || !fields.length) return query
 
   const term = `%${searchTerm.trim()}%`
-  return query.where((builder: any) => {
+  return (query as any).where((builder: any) => {
     fields.forEach((field, index) => {
       if (index === 0) {
         builder.whereILike(field, term)
