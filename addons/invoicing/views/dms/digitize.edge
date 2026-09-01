@@ -119,25 +119,21 @@
               />
             </div>
 
-            <div class="space-y-1">
-              <label class="font-bold text-slate-600 uppercase tracking-wider text-[10px]">Fatura Tarihi</label>
-              <input
-                type="date"
-                name="invoice_date"
-                required
-                value="{{ document.extractedDate || new Date().toISOString().split('T')[0] }}"
-                class="w-full text-xs rounded-xl border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2.5 bg-slate-50/50"
-              />
+            <div>
+              @!component('atlas::components/datepicker', {
+                label: 'Fatura Tarihi',
+                name: 'invoice_date',
+                required: true,
+                value: document.extractedDate || new Date().toISOString().split('T')[0]
+              })
             </div>
 
-            <div class="space-y-1">
-              <label class="font-bold text-slate-600 uppercase tracking-wider text-[10px]">Vade Tarihi</label>
-              <input
-                type="date"
-                name="due_date"
-                value="{{ new Date(Date.now() + 30*24*60*60*1000).toISOString().split('T')[0] }}"
-                class="w-full text-xs rounded-xl border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2.5 bg-slate-50/50"
-              />
+            <div>
+              @!component('atlas::components/datepicker', {
+                label: 'Vade Tarihi',
+                name: 'due_date',
+                value: new Date(Date.now() + 30*24*60*60*1000).toISOString().split('T')[0]
+              })
             </div>
           </div>
 

@@ -136,26 +136,20 @@
 
         {{-- Başlangıç Tarihi --}}
         <div>
-          @component('atlas::components/form_group', { label: 'Başlangıç Tarihi' })
-            <input
-              type="date"
-              name="start_date"
-              value="{{ project ? project.startDate : '' }}"
-              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono focus:bg-white focus:outline-none focus:border-slate-900 transition-colors"
-            />
-          @end
+          @!component('atlas::components/datepicker', {
+            label: 'Başlangıç Tarihi',
+            name: 'start_date',
+            value: project ? project.startDate : ''
+          })
         </div>
 
         {{-- Teslim / Bitiş Tarihi --}}
         <div>
-          @component('atlas::components/form_group', { label: 'Teslim / Hedef Tarih' })
-            <input
-              type="date"
-              name="deadline"
-              value="{{ project ? project.deadline : '' }}"
-              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono focus:bg-white focus:outline-none focus:border-slate-900 transition-colors"
-            />
-          @end
+          @!component('atlas::components/datepicker', {
+            label: 'Teslim / Hedef Tarih',
+            name: 'deadline',
+            value: project ? project.deadline : ''
+          })
         </div>
 
         {{-- Etiketler --}}

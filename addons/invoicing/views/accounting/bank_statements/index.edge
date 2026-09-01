@@ -185,15 +185,13 @@
             />
           </div>
 
-          <div class="space-y-1">
-            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Ekstre Tarihi</label>
-            <input
-              type="date"
-              name="date"
-              required
-              value="{{ new Date().toISOString().split('T')[0] }}"
-              class="w-full text-xs rounded-xl border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2.5 bg-slate-50/50"
-            />
+          <div>
+            @!component('atlas::components/datepicker', {
+              label: 'Ekstre Tarihi',
+              name: 'date',
+              required: true,
+              value: new Date().toISOString().split('T')[0]
+            })
           </div>
         </div>
 
