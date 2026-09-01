@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+[x-cloak] {
+  display: none !important;
+}
+
 @layer base {
   :root {
     /* ── 2026 Typography Stack ────────────────────────────────────────── */
