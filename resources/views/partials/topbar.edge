@@ -56,7 +56,7 @@
         x-transition:leave="transition ease-in duration-100"
         x-transition:leave-start="opacity-100 scale-100 translate-y-0"
         x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
-        class="absolute left-0 top-11 w-[380px] sm:w-[440px] bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl shadow-xl shadow-slate-900/10 p-3 z-50 overflow-hidden"
+        class="absolute left-0 sm:left-0 top-11 w-[calc(100vw-2.5rem)] max-w-xs sm:max-w-none sm:w-[440px] bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl shadow-xl shadow-slate-900/10 p-3 z-50 overflow-hidden"
         style="display: none;"
       >
         <div class="px-2 pb-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider font-sans flex items-center justify-between border-b border-slate-100 mb-2">
@@ -248,8 +248,8 @@
           @click="open()"
           x-on:input="open()"
           @keydown="handleKeydown($event)"
-          placeholder="Modüllerde, kayıtlarda ve sayfalarda ara..."
-          class="w-full pl-9.5 pr-14 py-2 bg-slate-50/80 hover:bg-white focus:bg-white border border-slate-200/90 hover:border-slate-300 focus:border-pink-600 focus:ring-3 focus:ring-pink-500/15 rounded-xl text-xs font-sans text-slate-800 placeholder:text-slate-400 transition-all outline-none"
+          placeholder="Modüllerde ve sayfalarda ara..."
+          class="w-full pl-9 pr-6 sm:pr-14 py-2 bg-slate-50/80 hover:bg-white focus:bg-white border border-slate-200/90 hover:border-slate-300 focus:border-pink-600 focus:ring-3 focus:ring-pink-500/15 rounded-xl text-xs font-sans text-slate-800 placeholder:text-slate-400 transition-all outline-none"
         />
         <div class="absolute right-2.5 flex items-center gap-1">
           <template x-if="query">
@@ -261,7 +261,7 @@
               <i class="ti ti-x text-xs"></i>
             </button>
           </template>
-          <span class="atlas-kbd pointer-events-none">/</span>
+          <span class="atlas-kbd pointer-events-none hidden sm:inline-flex">/</span>
         </div>
       </div>
 
@@ -274,7 +274,7 @@
         x-transition:leave="transition ease-in duration-100"
         x-transition:leave-start="opacity-100 scale-100 translate-y-0"
         x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
-        class="absolute left-0 top-12 w-full min-w-[300px] sm:min-w-[420px] bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl shadow-xl shadow-slate-900/10 p-2 z-50 max-h-[380px] overflow-y-auto"
+        class="absolute -left-12 sm:left-0 top-12 w-[calc(100vw-2rem)] sm:w-full min-w-0 sm:min-w-[420px] bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl shadow-xl shadow-slate-900/10 p-2 z-50 max-h-[380px] overflow-y-auto"
         style="display: none;"
       >
         <div class="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider font-sans flex items-center justify-between border-b border-slate-100 mb-1">
