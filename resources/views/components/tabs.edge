@@ -10,56 +10,60 @@
 
 @if(variant === 'underline')
   {{-- ── 1. Underline Style Tabs ────────────────────────────────────────────── --}}
-  <div class="flex items-center gap-6 border-b border-slate-200/90 font-sans {{ customClass }}">
-    @each(tab in tabs)
-      <button
-        type="button"
-        @click="{{ model }} = '{{ tab.id }}'"
-        class="pb-3 text-xs font-bold transition-all cursor-pointer relative flex items-center gap-2"
-        :class="{{ model }} === '{{ tab.id }}' ? 'text-pink-600' : 'text-slate-500 hover:text-slate-800'"
-      >
-        @if(tab.icon)
-          <i class="{{ tab.icon }} text-sm"></i>
-        @end
-        <span>{{ tab.label }}</span>
-        @if(tab.count !== undefined)
+  <div class="max-w-full overflow-x-auto scrollbar-none pb-0.5">
+    <div class="flex items-center gap-6 border-b border-slate-200/90 font-sans min-w-max {{ customClass }}">
+      @each(tab in tabs)
+        <button
+          type="button"
+          @click="{{ model }} = '{{ tab.id }}'"
+          class="pb-3 text-xs font-bold transition-all cursor-pointer relative flex items-center gap-2 whitespace-nowrap shrink-0"
+          :class="{{ model }} === '{{ tab.id }}' ? 'text-pink-600' : 'text-slate-500 hover:text-slate-800'"
+        >
+          @if(tab.icon)
+            <i class="{{ tab.icon }} text-sm"></i>
+          @end
+          <span>{{ tab.label }}</span>
+          @if(tab.count !== undefined)
+            <span
+              class="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold"
+              :class="{{ model }} === '{{ tab.id }}' ? 'bg-pink-100 text-pink-700' : 'bg-slate-100 text-slate-500'"
+            >
+              {{ tab.count }}
+            </span>
+          @end
           <span
-            class="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold"
-            :class="{{ model }} === '{{ tab.id }}' ? 'bg-pink-100 text-pink-700' : 'bg-slate-100 text-slate-500'"
-          >
-            {{ tab.count }}
-          </span>
-        @end
-        <span
-          class="absolute bottom-0 left-0 right-0 h-0.5 bg-pink-600 rounded-full transition-all duration-150"
-          :class="{{ model }} === '{{ tab.id }}' ? 'opacity-100' : 'opacity-0'"
-        ></span>
-      </button>
-    @end
+            class="absolute bottom-0 left-0 right-0 h-0.5 bg-pink-600 rounded-full transition-all duration-150"
+            :class="{{ model }} === '{{ tab.id }}' ? 'opacity-100' : 'opacity-0'"
+          ></span>
+        </button>
+      @end
+    </div>
   </div>
 @else
   {{-- ── 2. Pill Style Tabs ────────────────────────────────────────────────── --}}
-  <div class="inline-flex items-center gap-1.5 p-1 bg-slate-100 rounded-xl font-sans {{ customClass }}">
-    @each(tab in tabs)
-      <button
-        type="button"
-        @click="{{ model }} = '{{ tab.id }}'"
-        class="flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer"
-        :class="{{ model }} === '{{ tab.id }}' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'"
-      >
-        @if(tab.icon)
-          <i class="{{ tab.icon }} text-sm" :class="{{ model }} === '{{ tab.id }}' ? 'text-pink-600' : 'text-slate-400'"></i>
-        @end
-        <span>{{ tab.label }}</span>
-        @if(tab.count !== undefined)
-          <span
-            class="px-1.5 py-0.2 rounded-full text-[10px] font-mono"
-            :class="{{ model }} === '{{ tab.id }}' ? 'bg-pink-50 text-pink-700 font-bold' : 'bg-slate-200/80 text-slate-600'"
-          >
-            {{ tab.count }}
-          </span>
-        @end
-      </button>
-    @end
+  <div class="max-w-full overflow-x-auto scrollbar-none py-0.5">
+    <div class="inline-flex items-center gap-1.5 p-1 bg-slate-100/90 border border-slate-200/60 rounded-xl font-sans min-w-max {{ customClass }}">
+      @each(tab in tabs)
+        <button
+          type="button"
+          @click="{{ model }} = '{{ tab.id }}'"
+          class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0"
+          :class="{{ model }} === '{{ tab.id }}' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'"
+        >
+          @if(tab.icon)
+            <i class="{{ tab.icon }} text-sm" :class="{{ model }} === '{{ tab.id }}' ? 'text-pink-600' : 'text-slate-400'"></i>
+          @end
+          <span>{{ tab.label }}</span>
+          @if(tab.count !== undefined)
+            <span
+              class="px-1.5 py-0.2 rounded-full text-[10px] font-mono"
+              :class="{{ model }} === '{{ tab.id }}' ? 'bg-pink-50 text-pink-700 font-bold' : 'bg-slate-200/80 text-slate-600'"
+            >
+              {{ tab.count }}
+            </span>
+          @end
+        </button>
+      @end
+    </div>
   </div>
 @end
