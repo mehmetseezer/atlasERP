@@ -36,19 +36,15 @@
     <span class="text-[10px] tracking-tight">Ana Sayfa</span>
   </a>
 
-  {{-- 2. Uygulamalar & Modüller --}}
-  <a
-    href="/apps"
-    class="flex flex-col items-center justify-center gap-0.5 py-1 px-2.5 rounded-xl transition-colors {{ currentPath === '/apps' ? 'text-slate-950 font-bold' : 'text-slate-500 hover:text-slate-900' }}"
+  {{-- 2. Modüller / Uygulama Menüsü --}}
+  <button
+    type="button"
+    @click="$store.ui.isMobileOpen = true"
+    class="flex flex-col items-center justify-center gap-0.5 py-1 px-2.5 rounded-xl text-slate-500 hover:text-slate-900 transition-colors cursor-pointer"
   >
-    <div class="relative">
-      <i class="ti ti-layout-grid text-lg"></i>
-      @if(currentPath === '/apps')
-        <span class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-slate-950"></span>
-      @end
-    </div>
-    <span class="text-[10px] tracking-tight">Uygulamalar</span>
-  </a>
+    <i class="ti ti-layout-grid text-lg"></i>
+    <span class="text-[10px] tracking-tight">Modüller</span>
+  </button>
 
   {{-- 3. Floating Quick Action Button (Center FAB) --}}
   <div class="relative -top-3">

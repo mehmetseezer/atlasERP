@@ -8,16 +8,10 @@
 
 <header class="h-14 sm:h-16 px-3.5 sm:px-6 border-b border-slate-200/85 shadow-2xs flex items-center justify-between gap-3 sm:gap-4 bg-white/95 backdrop-blur-md shrink-0 z-20">
 
-  {{-- ── 1. MOBILE ONLY: Brand + Menu Trigger + Active Module Context Badge ─ --}}
-  <div class="flex lg:hidden items-center gap-2 min-w-0">
-    <button
-      type="button"
-      @click="$store.ui.isMobileOpen = true"
-      class="flex items-center gap-2 p-1 -ml-1 rounded-xl text-slate-700 hover:text-slate-950 hover:bg-slate-100 transition-colors focus:outline-none cursor-pointer group"
-      title="Menüyü Aç"
-      aria-label="Menüyü Aç"
-    >
-      <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center text-xs shadow-2xs shrink-0 border border-slate-800 group-hover:scale-105 transition-transform">
+  {{-- ── 1. MOBILE ONLY: Brand & Active Module Context Badge ──────────────── --}}
+  <div class="flex lg:hidden items-center gap-2.5 min-w-0">
+    <a href="/" class="flex items-center gap-2 focus:outline-none group">
+      <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center text-xs shadow-2xs shrink-0 border border-slate-800">
         <svg class="w-4.5 h-4.5 text-white" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
           <path d="M12 2L3 7V17L12 22L21 17V7L12 2Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>
           <path d="M12 6L7 9V15L12 18L17 15V9L12 6Z" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
@@ -25,20 +19,13 @@
         </svg>
       </div>
       <span class="text-[13px] font-extrabold tracking-tight text-slate-900 font-sans">ATLAS</span>
-      <i class="ti ti-menu-2 text-slate-400 text-sm group-hover:text-slate-700 transition-colors"></i>
-    </button>
+    </a>
 
     @if(activeModule)
       <span class="text-slate-300 text-xs">/</span>
-      <button
-        type="button"
-        @click="$store.ui.isMobileOpen = true"
-        class="text-[11px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200/90 px-2 py-0.5 rounded-lg truncate max-w-[130px] flex items-center gap-1 transition-colors cursor-pointer"
-        title="Modül Menüsü"
-      >
-        <span class="truncate">{{ activeModule.name }}</span>
-        <i class="ti ti-chevron-down text-[10px] text-slate-400"></i>
-      </button>
+      <span class="text-[11px] font-bold text-slate-700 bg-slate-100 border border-slate-200/90 px-2 py-0.5 rounded-lg truncate max-w-[140px]">
+        {{ activeModule.name }}
+      </span>
     @end
   </div>
 
