@@ -10,6 +10,7 @@ import stockService from '../../stock/services/stock_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import { generateSequence } from '../../../app/utils/sequence.ts'
 import { roundMoney } from '../../../app/utils/money.ts'
+import { isPosPaymentMethod } from '../constants.ts'
 
 export default class PosController {
   /**
@@ -158,7 +159,8 @@ export default class PosController {
   async checkout({ request, response, session }: HttpContext) {
     const sessionId = Number(request.input('session_id'))
     const contactId = request.input('contact_id') ? Number(request.input('contact_id')) : null
-    const paymentMethod = request.input('payment_method') || 'cash'
+    const rawPaymentMethod = request.input('payment_method')
+    const paymentMethod = isPosPaymentMethod(rawPaymentMethod) ? rawPaymentMethod : 'cash'
     const amountTendered = Number(request.input('amount_tendered')) || 0
     let items = request.input('items')
 

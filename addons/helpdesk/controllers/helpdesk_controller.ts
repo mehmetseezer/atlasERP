@@ -6,6 +6,8 @@ import HelpdeskSla from '../models/helpdesk_sla.ts'
 import Contact from '../../contacts/models/contact.ts'
 import helpdeskService from '../services/helpdesk_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
+import { isHelpdeskPriority } from '../constants.ts'
+import { applySearch } from '../../../app/utils/query_helper.ts'
 
 export default class HelpdeskController {
   /**
@@ -13,7 +15,8 @@ export default class HelpdeskController {
    */
   async index({ view, request }: HttpContext) {
     const stageFilter = request.input('stage')
-    const priorityFilter = request.input('priority')
+    const rawPriority = request.input('priority')
+    const priorityFilter = isHelpdeskPriority(rawPriority) ? rawPriority : undefined
     const searchQuery = (request.input('q') || '').trim()
 
     const [stages, metrics] = await Promise.all([
@@ -36,11 +39,7 @@ export default class HelpdeskController {
     }
 
     if (searchQuery) {
-      query = query.where((q) => {
-        q.whereILike('title', `%${searchQuery}%`)
-          .orWhereILike('code', `%${searchQuery}%`)
-          .orWhereILike('customerName', `%${searchQuery}%`)
-      })
+      query = applySearch(query, searchQuery, ['title', 'code', 'customerName'])
     }
 
     const tickets = await query

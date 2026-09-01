@@ -4,6 +4,7 @@ import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import PosSession from './pos_session.ts'
 import PosOrderLine from './pos_order_line.ts'
 import Contact from '../../contacts/models/contact.ts'
+import type { PosPaymentMethod, PosOrderStatus } from '../constants.ts'
 
 export default class PosOrder extends BaseModel {
   @column({ isPrimary: true })
@@ -22,7 +23,7 @@ export default class PosOrder extends BaseModel {
   declare totalAmount: number
 
   @column()
-  declare paymentMethod: 'cash' | 'credit_card' | 'split'
+  declare paymentMethod: PosPaymentMethod
 
   @column()
   declare amountTendered: number
@@ -31,7 +32,7 @@ export default class PosOrder extends BaseModel {
   declare amountChange: number
 
   @column()
-  declare status: 'paid' | 'cancelled'
+  declare status: PosOrderStatus
 
   @column()
   declare orderDate: string

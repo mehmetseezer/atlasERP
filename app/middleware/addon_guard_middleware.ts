@@ -13,13 +13,17 @@ export default class AddonGuardMiddleware {
     const { request, response, session } = ctx
     const currentPath = request.url()
 
-    // Apps ve Settings sayfaları her zaman erişilebilir olmalıdır
+    // Core platform, auth and settings pages are always allowed
     if (
       currentPath === '/' ||
       currentPath.startsWith('/apps') ||
       currentPath.startsWith('/settings') ||
       currentPath.startsWith('/assets') ||
-      currentPath.startsWith('/auth')
+      currentPath.startsWith('/auth') ||
+      currentPath.startsWith('/login') ||
+      currentPath.startsWith('/signup') ||
+      currentPath.startsWith('/logout') ||
+      currentPath.startsWith('/health')
     ) {
       return next()
     }
