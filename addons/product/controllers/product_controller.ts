@@ -162,6 +162,12 @@ export default class ProductController {
     const type: ProductType = isProductType(data.type) ? data.type : 'storable'
     const status: ProductStatus = isProductStatus(data.status) ? data.status : 'active'
 
+    const trackingType = request.input('tracking_type', 'none')
+    const useExpirationDate = request.input('use_expiration_date') === '1' || request.input('use_expiration_date') === 'on' || request.input('use_expiration_date') === true
+    const shelfLifeDays = Number(request.input('shelf_life_days')) || 0
+    const alertDays = Number(request.input('alert_days')) || 0
+    const removalDays = Number(request.input('removal_days')) || 0
+
     const product = await ProductTemplate.create({
       name,
       categoryId: data.category_id ? Number(data.category_id) : null,
@@ -174,6 +180,11 @@ export default class ProductController {
       canBeSold,
       canBePurchased,
       type,
+      trackingType: ['none', 'lot', 'serial'].includes(trackingType) ? trackingType : 'none',
+      useExpirationDate,
+      shelfLifeDays,
+      alertDays,
+      removalDays,
     })
 
     // Başlangıç stoğu sadece stoklanabilir ürünler için geçerlidir
@@ -302,6 +313,12 @@ export default class ProductController {
     const type: ProductType = isProductType(data.type) ? data.type : product.type
     const status: ProductStatus = isProductStatus(data.status) ? data.status : product.status
 
+    const trackingType = request.input('tracking_type', product.trackingType || 'none')
+    const useExpirationDate = request.input('use_expiration_date') === '1' || request.input('use_expiration_date') === 'on' || request.input('use_expiration_date') === true
+    const shelfLifeDays = Number(request.input('shelf_life_days')) || 0
+    const alertDays = Number(request.input('alert_days')) || 0
+    const removalDays = Number(request.input('removal_days')) || 0
+
     const oldName = product.name
     const oldPrice = product.price
 
@@ -316,6 +333,11 @@ export default class ProductController {
     product.canBeSold = canBeSold
     product.canBePurchased = canBePurchased
     product.type = type
+    product.trackingType = ['none', 'lot', 'serial'].includes(trackingType) ? trackingType : 'none'
+    product.useExpirationDate = useExpirationDate
+    product.shelfLifeDays = shelfLifeDays
+    product.alertDays = alertDays
+    product.removalDays = removalDays
 
     await product.save()
 

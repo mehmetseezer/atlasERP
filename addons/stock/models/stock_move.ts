@@ -32,6 +32,12 @@ export default class StockMove extends BaseModel {
   @column()
   declare status: StockMoveStatus
 
+  @column({ columnName: 'lot_id' })
+  declare lotId: number | null
+
+  @column({ columnName: 'lot_name' })
+  declare lotName: string | null
+
   @column.dateTime({ consume: (v) => safeDateTime(v) })
   declare scheduledDate: DateTime
 

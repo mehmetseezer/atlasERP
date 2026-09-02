@@ -1,12 +1,21 @@
 [
   {
+    "id": "currencies_settings",
+    "name": "Para Birimleri & TCMB Kurları",
+    "description": "TCMB resmi günlük kurları, çoklu para birimleri ve otomatik kur çevirim parametreleri",
+    "icon": "ti ti-coins",
+    "route": "/settings/currencies",
+    "group": "Genel Sistem",
+    "sequence": 5
+  },
+  {
     "id": "general_settings",
     "name": "Şirket ve Genel Sistem Ayarları",
     "description": "Firma ünvanı, varsayılan para birimi, vergi oranları ve sistem tercihleri",
     "icon": "ti ti-building",
     "route": "/settings/general",
     "group": "Genel Sistem",
-    "sequence": 5
+    "sequence": 6
   },
   {
     "id": "mail_settings",

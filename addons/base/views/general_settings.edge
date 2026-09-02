@@ -54,18 +54,33 @@
         </div>
 
         @component('atlas::components/form_group', {
-          label: 'Varsayılan Para Birimi',
+          label: 'Şirket Varsayılan / Raporlama Para Birimi',
+          hint: 'Tüm bilanço, mizan ve mali raporların tutulacağı ana baz para birimi',
           id: 'currency'
         })
           <select
             id="currency"
             name="currency"
-            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all cursor-pointer font-mono"
+            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all cursor-pointer font-mono font-bold"
           >
-            <option value="TRY" selected>₺ Türk Lirası (TRY)</option>
-            <option value="USD">$ Amerikan Doları (USD)</option>
-            <option value="EUR">€ Euro (EUR)</option>
+            @if(currencies && currencies.length)
+              @each(c in currencies)
+                <option value="{{ c.code }}" {{ (config.currency === c.code || c.isBase) ? 'selected' : '' }}>
+                  {{ c.symbol }} {{ c.name }} ({{ c.code }}) {{ c.isBase ? '★ [Mevcut Baz]' : '' }}
+                </option>
+              @end
+            @else
+              <option value="TRY" selected>₺ Türk Lirası (TRY)</option>
+              <option value="USD">$ Amerikan Doları (USD)</option>
+              <option value="EUR">€ Euro (EUR)</option>
+              <option value="GBP">£ İngiliz Sterlini (GBP)</option>
+            @endif
           </select>
+          <div class="mt-1 text-right">
+            <a href="/settings/currencies" class="text-[11px] font-bold text-pink-600 hover:text-pink-700 inline-flex items-center gap-1">
+              <i class="ti ti-coins"></i> Kurları ve TCMB Senkronizasyonunu Yönet <i class="ti ti-arrow-right text-[10px]"></i>
+            </a>
+          </div>
         @end
 
         @component('atlas::components/form_group', {

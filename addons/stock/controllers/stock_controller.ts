@@ -306,10 +306,17 @@ export default class StockController {
       ProductTemplate.query().where('status', 'active').where('type', 'storable').orderBy('name', 'asc'),
     ])
 
+    const expiringSoonCount = lots.filter((l) => l.expirationStatus === 'expiring_soon').length
+    const expiredCount = lots.filter((l) => l.expirationStatus === 'expired').length
+    const totalOnHand = lots.reduce((sum, l) => sum + (Number(l.onHand) || 0), 0)
+
     return view.render('stock::lots', {
       lots,
       products,
       searchQuery,
+      expiringSoonCount,
+      expiredCount,
+      totalOnHand,
     })
   }
 
@@ -351,8 +358,61 @@ export default class StockController {
       entityId: lot.id,
     })
 
-    session.flash('success', `[${lot.name}] Lot/Seri numarası başarıyla kaydedildi.`)
+    session.flash('success', `[${lot.name}] başarıyla kaydedildi.`)
     return response.redirect('/stock/lots')
+  }
+
+  /**
+   * 🔍 Uçtan Uca Lot İzlenebilirlik Raporu (Traceability Matrix)
+   */
+  async lotTraceability({ params, view }: HttpContext) {
+    const lot = await StockLot.query().where('id', params.id).preload('product').firstOrFail()
+
+    // Bu lota ait stok hareketlerini ve transferleri getir
+    const moves = await StockMove.query()
+      .where((q) => {
+        q.where('lotId', lot.id).orWhere('lotName', lot.name)
+      })
+      .preload('sourceLocation')
+      .preload('destinationLocation')
+      .orderBy('scheduledDate', 'asc')
+
+    // Upstream (Giriş) Verileri: Tedarikçi / Mal Kabul
+    const upstreamData = moves
+      .filter((m) => m.reference.startsWith('IN-') || m.reference.startsWith('PO-') || m.reference.startsWith('REC-'))
+      .map((m) => ({
+        supplierName: 'Tedarikçi Girişi (Satın Alma)',
+        date: m.scheduledDate ? (m.scheduledDate.toFormat ? m.scheduledDate.toFormat('dd.MM.yyyy') : String(m.scheduledDate)) : '-',
+        reference: m.reference,
+        quantity: m.quantity,
+      }))
+
+    // MRP (Üretim) Verileri
+    const mrpData = moves
+      .filter((m) => m.reference.startsWith('MO-') || m.reference.startsWith('PROD-'))
+      .map((m) => ({
+        moReference: m.reference,
+        status: m.status === 'done' ? 'Tamamlandı' : 'İşlemde',
+        productName: lot.product?.name || 'Üretilen Mamul',
+      }))
+
+    // Downstream (Çıkış) Verileri: Satış & Müşteri Sevkiyatı
+    const downstreamData = moves
+      .filter((m) => m.reference.startsWith('OUT-') || m.reference.startsWith('SO-') || m.reference.startsWith('SHP-') || m.reference.startsWith('DEL-'))
+      .map((m) => ({
+        customerName: 'Müşteri Sevkiyatı',
+        date: m.scheduledDate ? (m.scheduledDate.toFormat ? m.scheduledDate.toFormat('dd.MM.yyyy') : String(m.scheduledDate)) : '-',
+        orderReference: m.reference,
+        quantity: m.quantity,
+      }))
+
+    return view.render('stock::lot_traceability', {
+      lot,
+      moves,
+      upstreamData,
+      mrpData,
+      downstreamData,
+    })
   }
 
   /**

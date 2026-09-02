@@ -27,6 +27,7 @@ export default function () {
   // 🏷️ Lot ve Seri Numaraları & SKT Takibi
   router.get('/lots', [StockController, 'lots']).as('stock.lots')
   router.post('/lots', [StockController, 'storeLot']).as('stock.lots.store')
+  router.get('/lots/:id/traceability', [StockController, 'lotTraceability']).as('stock.lots.traceability').where('id', router.matchers.number())
 
   // ⚡ Otomatik İkmal Kuralları (Reordering Rules / Min-Max)
   router.get('/orderpoints', [StockController, 'orderpoints']).as('stock.orderpoints')

@@ -44,6 +44,21 @@ export default class ProductTemplate extends BaseModel {
   @column()
   declare type: ProductType
 
+  @column({ columnName: 'tracking_type' })
+  declare trackingType: 'none' | 'lot' | 'serial'
+
+  @column({ columnName: 'use_expiration_date' })
+  declare useExpirationDate: boolean
+
+  @column({ columnName: 'shelf_life_days' })
+  declare shelfLifeDays: number
+
+  @column({ columnName: 'alert_days' })
+  declare alertDays: number
+
+  @column({ columnName: 'removal_days' })
+  declare removalDays: number
+
   @belongsTo(() => ProductCategory, { foreignKey: 'categoryId' })
   declare category: BelongsTo<typeof ProductCategory>
 

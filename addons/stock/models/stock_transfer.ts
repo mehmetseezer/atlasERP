@@ -41,6 +41,12 @@ export default class StockTransfer extends BaseModel {
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 
+  @column({ columnName: 'lot_id' })
+  declare lotId: number | null
+
+  @column({ columnName: 'lot_name' })
+  declare lotName: string | null
+
   @belongsTo(() => StockLocation, {
     foreignKey: 'sourceLocationId',
   })
@@ -55,4 +61,9 @@ export default class StockTransfer extends BaseModel {
     foreignKey: 'productId',
   })
   declare product: BelongsTo<typeof ProductTemplate>
+
+  @belongsTo(() => (import('./stock_lot.ts').then((m) => m.default) as any), {
+    foreignKey: 'lotId',
+  })
+  declare lot: BelongsTo<any>
 }

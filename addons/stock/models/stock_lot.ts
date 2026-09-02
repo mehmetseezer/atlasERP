@@ -19,6 +19,12 @@ export default class StockLot extends BaseModel {
   @column.date()
   declare alertDate: DateTime | null
 
+  @column.date({ columnName: 'removal_date' })
+  declare removalDate: DateTime | null
+
+  @column.date({ columnName: 'use_date' })
+  declare useDate: DateTime | null
+
   @column()
   declare onHand: number
 
@@ -35,4 +41,28 @@ export default class StockLot extends BaseModel {
     foreignKey: 'productId',
   })
   declare product: BelongsTo<typeof ProductTemplate>
+
+  /**
+   * ⏳ SKT Kalan Gün Sayısı
+   */
+  get daysUntilExpiration(): number | null {
+    if (!this.expirationDate) return null
+    const today = DateTime.now().startOf('day')
+    const exp = (this.expirationDate as any).diff
+      ? (this.expirationDate as any).startOf('day')
+      : DateTime.fromISO(String(this.expirationDate)).startOf('day')
+    return Math.floor(exp.diff(today, 'days').days)
+  }
+
+  /**
+   * 🚦 SKT Sağlık / Erken Uyarı Durumu
+   */
+  get expirationStatus(): 'valid' | 'expiring_soon' | 'expired' | 'none' {
+    if (!this.expirationDate) return 'none'
+    const days = this.daysUntilExpiration
+    if (days === null) return 'none'
+    if (days < 0) return 'expired'
+    if (days <= 30) return 'expiring_soon'
+    return 'valid'
+  }
 }

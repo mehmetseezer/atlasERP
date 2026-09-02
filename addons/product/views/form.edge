@@ -489,7 +489,84 @@
       </div>
 
       {{-- ── TAB 5: STOK (ENVANTER) ─────────────────────────────────────────── --}}
-      <div x-show="activeTab === 'inventory'" class="space-y-6 pt-2">
+      <div x-show="activeTab === 'inventory'" class="space-y-6 pt-2" x-data="{ useExp: {{ product?.useExpirationDate ? 'true' : 'false' }} }">
+        {{-- İzlenebilirlik & Parti/Seri No Takibi --}}
+        <div class="bg-pink-50/40 border border-pink-100 rounded-xl p-4.5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold text-slate-900 flex items-center gap-2">
+              <i class="ti ti-barcode text-pink-600 text-sm"></i> İzlenebilirlik (Traceability) & Seri No Yönetimi
+            </h4>
+            <span class="text-[10px] font-bold text-pink-700 bg-pink-100/80 px-2 py-0.5 rounded-md">Stok Takibi</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 bg-white hover:border-pink-300 cursor-pointer transition-colors">
+              <input type="radio" name="tracking_type" value="none" {{ (!product?.trackingType || product?.trackingType === 'none') ? 'checked' : '' }} class="mt-0.5 text-pink-600 focus:ring-pink-500">
+              <div>
+                <div class="text-xs font-bold text-slate-900">İzleme Yok</div>
+                <div class="text-[11px] text-slate-500">Genel miktar bazında basit stok takibi</div>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 bg-white hover:border-pink-300 cursor-pointer transition-colors">
+              <input type="radio" name="tracking_type" value="lot" {{ product?.trackingType === 'lot' ? 'checked' : '' }} class="mt-0.5 text-pink-600 focus:ring-pink-500">
+              <div>
+                <div class="text-xs font-bold text-slate-900">Parti / Lot Takibi</div>
+                <div class="text-[11px] text-slate-500">Üretim veya tedarik partileri bazında izleme</div>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 bg-white hover:border-pink-300 cursor-pointer transition-colors">
+              <input type="radio" name="tracking_type" value="serial" {{ product?.trackingType === 'serial' ? 'checked' : '' }} class="mt-0.5 text-pink-600 focus:ring-pink-500">
+              <div>
+                <div class="text-xs font-bold text-slate-900">Benzersiz Seri No</div>
+                <div class="text-[11px] text-slate-500">Her adet için tekil seri numarası (1 Adet/SN)</div>
+              </div>
+            </label>
+          </div>
+
+          {{-- Son Kullanma Tarihi (SKT) & Raf Ömrü Ayarları --}}
+          <div class="pt-3 border-t border-pink-100/70 space-y-3">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" name="use_expiration_date" value="1" x-model="useExp" class="rounded text-pink-600 focus:ring-pink-500">
+              <span class="text-xs font-bold text-slate-800">Son Kullanma Tarihi (SKT) ve Raf Ömrü Takibi Yapılsın</span>
+            </label>
+
+            <div x-show="useExp" x-transition class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white p-3 rounded-xl border border-pink-100">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Toplam Raf Ömrü (Gün)</label>
+                <input
+                  type="number"
+                  name="shelf_life_days"
+                  value="{{ product?.shelfLifeDays || 0 }}"
+                  class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600"
+                  placeholder="Örn: 365"
+                />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">SKT Erken Uyarı (Gün)</label>
+                <input
+                  type="number"
+                  name="alert_days"
+                  value="{{ product?.alertDays || 30 }}"
+                  class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600"
+                  placeholder="Örn: 30"
+                />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Raftan Kaldırma Süresi (Gün)</label>
+                <input
+                  type="number"
+                  name="removal_days"
+                  value="{{ product?.removalDays || 7 }}"
+                  class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600"
+                  placeholder="Örn: 7"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
           <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
             <h4 class="text-xs font-bold text-slate-800 flex items-center gap-2">

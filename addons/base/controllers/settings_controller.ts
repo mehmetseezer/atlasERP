@@ -1,5 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import audit from '../../../app/core/audit/audit_service.ts'
+import currencyService from '../services/currency_service.ts'
 
 export default class SettingsController {
   /**
@@ -14,16 +15,20 @@ export default class SettingsController {
    * Genel Sistem ve Şirket Ayarları
    */
   async general({ view }: HttpContext) {
+    await currencyService.ensureSeed()
+    const baseCurrency = await currencyService.getBaseCurrency()
+    const currencies = await currencyService.getActiveCurrencies()
+
     const config = {
       companyName: 'Atlas Teknoloji A.Ş.',
-      currency: 'TRY',
-      currencySymbol: '₺',
+      currency: baseCurrency.code,
+      currencySymbol: baseCurrency.symbol,
       defaultVat: 20,
       country: 'Türkiye',
       timezone: 'Europe/Istanbul',
     }
 
-    return view.render('base::general_settings', { config })
+    return view.render('base::general_settings', { config, currencies, baseCurrency })
   }
 
   /**
@@ -33,6 +38,8 @@ export default class SettingsController {
     const companyName = request.input('company_name', 'Atlas Teknoloji A.Ş.').trim()
     const currency = request.input('currency', 'TRY')
     const defaultVat = request.input('default_vat', '20')
+
+    await currencyService.setBaseCurrency(currency)
 
     // 📜 Çekirdek Loglama
     await audit.log({

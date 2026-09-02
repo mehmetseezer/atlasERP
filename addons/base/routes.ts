@@ -25,4 +25,14 @@ export default function () {
   router.get('/settings/mail', [MailController, 'index']).as('settings.mail')
   router.post('/settings/mail', [MailController, 'update']).as('settings.mail.update')
   router.post('/settings/mail/test', [MailController, 'test']).as('settings.mail.test')
+
+  // ── Çoklu Para Birimi & TCMB Kur Motoru ─────────────────────────────────────
+  router.get('/settings/currencies', [() => import('./controllers/currency_controller.ts'), 'index']).as('settings.currencies')
+  router.post('/settings/currencies/sync-tcmb', [() => import('./controllers/currency_controller.ts'), 'syncTcmb']).as('settings.currencies.sync_tcmb')
+  router.post('/settings/currencies', [() => import('./controllers/currency_controller.ts'), 'store']).as('settings.currencies.store')
+  router.post('/settings/currencies/:id', [() => import('./controllers/currency_controller.ts'), 'update']).as('settings.currencies.update')
+  router.post('/settings/currencies/:id/set-base', [() => import('./controllers/currency_controller.ts'), 'setBase']).as('settings.currencies.set_base')
+  router.get('/settings/currencies/:id/history', [() => import('./controllers/currency_controller.ts'), 'history']).as('settings.currencies.history')
+  router.get('/api/currencies/convert', [() => import('./controllers/currency_controller.ts'), 'convertApi']).as('api.currencies.convert')
+  router.get('/api/currencies/rates', [() => import('./controllers/currency_controller.ts'), 'listApi']).as('api.currencies.rates')
 }
