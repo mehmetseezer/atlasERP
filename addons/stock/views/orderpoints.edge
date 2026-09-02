@@ -145,6 +145,36 @@
     </form>
   </div>
 
+  {{-- ── 0. Odoo Style MPS & Procurement Engine Info Banner ─────────────────── --}}
+  <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white rounded-2xl p-5 shadow-sm border border-slate-700/80">
+    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div class="space-y-1">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded-md bg-pink-500/20 text-pink-300 font-mono text-[10px] font-bold border border-pink-500/30 uppercase tracking-wider">
+            Akıllı İhtiyaç Planlayıcısı (MPS Engine)
+          </span>
+          <span class="text-xs text-slate-300 font-mono">Otomatik Tedarik & Üretim</span>
+        </div>
+        <h3 class="text-sm font-bold text-white">Sanal Stok (Forecast) Tabanlı Dinamik Tedarik</h3>
+        <p class="text-xs text-slate-300 font-normal max-w-2xl leading-relaxed">
+          Formül: <span class="font-mono text-pink-300 font-bold">Sanal Stok = Eldeki + Beklenen Gelen (Açık PO & MO) - Rezerve Çıkışlar (Onaylı SO & Üretim Sarfiyatı)</span>.
+          Sanal stok minimum eşiğin altına indiğinde, reçeteli ürünler için <span class="text-emerald-300 font-bold">Üretim Emri (MO)</span>, satın alınan ürünler için <span class="text-sky-300 font-bold">Satın Alma Talebi (RFQ)</span> otomatik oluşturulur.
+        </p>
+      </div>
+
+      <form method="POST" action="/stock/orderpoints/run" class="shrink-0">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+        <button
+          type="submit"
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-pink-600 hover:bg-pink-500 text-white transition-all shadow-md hover:shadow-lg cursor-pointer"
+        >
+          <i class="ti ti-player-play text-sm"></i>
+          <span>Planlayıcıyı Şimdi Çalıştır</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
   {{-- ── 3. Kurallar Listesi Tablosu ────────────────────────────────────────── --}}
   @if(orderpoints && orderpoints.length)
     @component('atlas::components/card', { flush: true })
@@ -152,12 +182,13 @@
         <table class="w-full text-left text-xs">
           <thead>
             <tr class="bg-slate-50/80 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px] tracking-wider font-sans">
-              <th class="py-3 px-5">Ürün Adı</th>
-              <th class="py-3 px-4">Tedarikçi</th>
-              <th class="py-3 px-4 text-center">Mevcut Stok</th>
-              <th class="py-3 px-4 text-center">Min. Eşik</th>
-              <th class="py-3 px-4 text-center">Max. Hedef</th>
-              <th class="py-3 px-4 text-center">Durum</th>
+              <th class="py-3 px-5">Ürün & Rota</th>
+              <th class="py-3 px-4">Tedarikçi / Reçete</th>
+              <th class="py-3 px-3 text-center">Eldeki Net</th>
+              <th class="py-3 px-3 text-center">Beklenen (+/-)</th>
+              <th class="py-3 px-3 text-center">Tahmini Sanal Stok</th>
+              <th class="py-3 px-3 text-center">Min / Max Eşik</th>
+              <th class="py-3 px-4 text-center">İkmal Durumu</th>
               <th class="py-3 px-5 text-right">İşlemler</th>
             </tr>
           </thead>
@@ -165,40 +196,68 @@
             @each(op in orderpoints)
               <tr class="hover:bg-slate-50/80 transition-colors group">
                 <td class="py-3.5 px-5 font-bold text-slate-900">
-                  <div class="flex items-center gap-2">
-                    <span class="w-6 h-6 rounded bg-pink-50 border border-pink-200 text-pink-600 flex items-center justify-center text-xs">
-                      <i class="ti ti-box"></i>
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-7 h-7 rounded-lg bg-pink-50 border border-pink-200 text-pink-600 flex items-center justify-center text-xs shrink-0">
+                      <i class="ti {{ op.route === 'manufacture' ? 'ti-assembly' : 'ti-box' }}"></i>
                     </span>
-                    <span>{{ op.productName }}</span>
+                    <div>
+                      <span class="block text-slate-900">{{ op.productName }}</span>
+                      <span class="inline-flex items-center gap-1 text-[10px] font-semibold {{ op.route === 'manufacture' ? 'text-emerald-700 bg-emerald-50 border border-emerald-200' : 'text-sky-700 bg-sky-50 border border-sky-200' }} px-1.5 py-0.2 rounded-md">
+                        <i class="ti {{ op.route === 'manufacture' ? 'ti-tools' : 'ti-shopping-cart' }} text-[10px]"></i>
+                        {{ op.route === 'manufacture' ? 'Üretim (Manufacture)' : 'Satın Alma (Buy)' }}
+                      </span>
+                    </div>
                   </div>
                 </td>
 
                 <td class="py-3.5 px-4 font-semibold text-slate-700">
-                  {{ op.supplierName }}
+                  @if(op.route === 'manufacture')
+                    <span class="text-emerald-700 font-medium flex items-center gap-1">
+                      <i class="ti ti-file-settings text-xs"></i>
+                      {{ op.bomName || 'Standart Reçete' }}
+                    </span>
+                  @else
+                    <span class="text-slate-700 font-medium flex items-center gap-1">
+                      <i class="ti ti-truck text-xs text-slate-400"></i>
+                      {{ op.supplierName }}
+                    </span>
+                  @end
                 </td>
 
-                <td class="py-3.5 px-4 text-center font-mono font-bold text-slate-900">
-                  {{ op.onHand }} adet
+                <td class="py-3.5 px-3 text-center font-mono font-bold text-slate-900">
+                  {{ op.onHand }}
                 </td>
 
-                <td class="py-3.5 px-4 text-center font-mono font-bold text-slate-500">
-                  {{ op.minQty }} adet
+                <td class="py-3.5 px-3 text-center font-mono text-xs">
+                  <div class="flex items-center justify-center gap-1.5">
+                    <span class="text-emerald-600 font-semibold" title="Beklenen Gelen (PO/MO)">+{{ op.incoming }}</span>
+                    <span class="text-slate-300">/</span>
+                    <span class="text-rose-600 font-semibold" title="Rezerve Çıkacak (SO/Sarf)">-{{ op.outgoing }}</span>
+                  </div>
                 </td>
 
-                <td class="py-3.5 px-4 text-center font-mono font-bold text-slate-800">
-                  {{ op.maxQty }} adet
+                <td class="py-3.5 px-3 text-center font-mono font-bold">
+                  <span class="px-2 py-0.5 rounded-lg text-xs {{ op.virtual < op.minQty ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-slate-100 text-slate-900 border border-slate-200' }}">
+                    {{ op.virtual }} Adet
+                  </span>
+                </td>
+
+                <td class="py-3.5 px-3 text-center font-mono text-xs text-slate-600">
+                  <span class="font-bold text-slate-500">{{ op.minQty }}</span>
+                  <span class="text-slate-300"> ➔ </span>
+                  <span class="font-bold text-slate-800">{{ op.maxQty }}</span>
                 </td>
 
                 <td class="py-3.5 px-4 text-center">
                   @if(op.isCritical)
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 flex items-center gap-1 justify-center w-fit mx-auto">
+                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 flex items-center gap-1 justify-center w-fit mx-auto shadow-2xs">
                       <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
-                      Kritik (İkmal Gerekiyor)
+                      Kritik (Tedarik Bekleniyor)
                     </span>
                   @else
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1 justify-center w-fit mx-auto">
+                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1 justify-center w-fit mx-auto">
                       <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                      Yeterli Seviyede
+                      Yeterli (Güvenli)
                     </span>
                   @end
                 </td>
@@ -231,7 +290,7 @@
       @!component('atlas::components/empty_state', {
         icon: 'ti ti-refresh-dot',
         title: 'İkmal Kuralı Bulunamadı',
-        description: 'Stokta azalan hammaddeler ve ürünler için otomatik satın alma talebi oluşturmak üzere yukarıdan kural ekleyin.',
+        description: 'Stokta azalan hammaddeler ve ürünler için otomatik satın alma veya üretim talebi oluşturmak üzere yukarıdan kural ekleyin.',
         actionText: 'Yeni Kural Tanımla',
         actionHref: 'javascript:void(0)'
       })

@@ -356,30 +356,53 @@ export default class StockController {
   }
 
   /**
-   * ⚡ Otomatik İkmal Kuralları (Reordering Rules) Listesi
+   * ⚙️ Otomatik İkmal Kuralları (Reordering Rules & Forecasted Virtual Stock)
    */
   async orderpoints({ view }: HttpContext) {
-    const [orderpoints, products, suppliers, stockMap] = await Promise.all([
+    const procurementService = (await import('../services/procurement_service.ts')).default
+    const Bom = (await import('../../mrp/models/bom.ts')).default
+
+    const [orderpoints, products, suppliers, forecastMap, boms] = await Promise.all([
       StockOrderpoint.query().preload('product').preload('supplier').orderBy('id', 'desc'),
       ProductTemplate.query().where('status', 'active').where('type', 'storable').orderBy('name', 'asc'),
       Contact.query().where('is_supplier', true).orderBy('name', 'asc'),
-      stockService.getStockOnHandMap(),
+      procurementService.getForecastedStockMap(),
+      Bom.query().orderBy('name', 'asc').catch(() => []),
     ])
 
+    const bomProductMap = new Map<number, any>()
+    for (const b of boms) {
+      bomProductMap.set(Number(b.productId), b)
+    }
+
     const formattedOrderpoints = orderpoints.map((op) => {
-      const onHand = stockMap.get(op.productId) || 0
-      const isCritical = onHand < Number(op.minQty)
+      const forecast = forecastMap.get(op.productId) || {
+        onHand: 0,
+        incoming: 0,
+        outgoing: 0,
+        virtual: 0,
+      }
+
+      const bom = bomProductMap.get(op.productId)
+      const route: 'manufacture' | 'buy' = bom ? 'manufacture' : 'buy'
+      const isCritical = forecast.virtual < Number(op.minQty)
+
       return {
         id: op.id,
         productId: op.productId,
         productName: op.product ? op.product.name : '—',
         supplierName: op.supplier ? op.supplier.name : 'Varsayılan Tedarikçi',
+        bomName: bom ? bom.name : null,
+        route,
         minQty: Number(op.minQty),
         maxQty: Number(op.maxQty),
         qtyMultiple: Number(op.qtyMultiple),
         leadDays: op.leadDays,
         autoTrigger: op.autoTrigger,
-        onHand,
+        onHand: forecast.onHand,
+        incoming: forecast.incoming,
+        outgoing: forecast.outgoing,
+        virtual: forecast.virtual,
         isCritical,
       }
     })
@@ -444,18 +467,30 @@ export default class StockController {
   }
 
   /**
-   * ⚡ İkmal Motorunu Çalıştır (Run Scheduler)
+   * ⚡ İkmal Motorunu Çalıştır (Run Procurement Scheduler)
    */
   async runReordering({ response, session }: HttpContext) {
-    const result = await stockService.runReorderingRules()
+    const procurementService = (await import('../services/procurement_service.ts')).default
+    const result = await procurementService.runReorderingScheduler()
 
     if (result.triggeredCount > 0) {
+      const parts: string[] = []
+      if (result.createdPurchaseOrders.length > 0) {
+        parts.push(`Satın Alma Siparişleri: ${result.createdPurchaseOrders.join(', ')}`)
+      }
+      if (result.createdManufacturingOrders.length > 0) {
+        parts.push(`Üretim Emirleri: ${result.createdManufacturingOrders.join(', ')}`)
+      }
+
       session.flash(
         'success',
-        `İkmal motoru çalıştı: ${result.triggeredCount} adet kritik ürün tespit edildi ve ${result.createdPurchaseOrders.join(', ')} numaralı satın alma siparişleri (RFQ) oluşturuldu!`
+        `İkmal motoru başarıyla çalıştırıldı: ${result.triggeredCount} adet kritik ürün tespit edildi. Oluşturulan belgeler: ${parts.join(' | ')}.`
       )
     } else {
-      session.flash('info', 'Tüm ürün stokları minimum eşik seviyelerinin üzerinde; yeni satın alma talebi oluşturulmasına gerek duyulmadı.')
+      session.flash(
+        'info',
+        'Tüm ürünlerin sanal stok seviyeleri (Eldeki + Beklenen Gelenler - Çıkışlar) asgari sınırların üzerindedir. Yeni sipariş açılması gerekmedi.'
+      )
     }
 
     return response.redirect('/stock/orderpoints')
