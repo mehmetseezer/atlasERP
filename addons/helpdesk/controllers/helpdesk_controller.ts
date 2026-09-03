@@ -1,5 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { DateTime } from 'luxon'
+import db from '@adonisjs/lucid/services/db'
 import HelpdeskTicket from '../models/helpdesk_ticket.ts'
 import HelpdeskStage from '../models/helpdesk_stage.ts'
 import HelpdeskSla from '../models/helpdesk_sla.ts'
@@ -77,8 +78,8 @@ export default class HelpdeskController {
    */
   async store({ request, response, session }: HttpContext) {
     const title = (request.input('title') || '').trim()
-    const description = request.input('description')
-    const priority = request.input('priority') || 'medium'
+    const rawPriority = request.input('priority')
+    const priority = isHelpdeskPriority(rawPriority) ? rawPriority : 'medium'
     const customerId = request.input('customer_id') ? Number(request.input('customer_id')) : null
     const assignedTo = request.input('assigned_to') || 'Destek Ekibi'
 
@@ -101,23 +102,25 @@ export default class HelpdeskController {
     }
 
     const defaultStage = await helpdeskService.getDefaultStage()
-    const code = await helpdeskService.generateTicketCode()
     const { sla, responseDeadline, resolveDeadline } = await helpdeskService.calculateSlaDeadlines(priority)
 
-    const ticket = await HelpdeskTicket.create({
-      code,
-      title,
-      description,
-      customerId,
-      customerName,
-      customerEmail,
-      customerPhone,
-      assignedTo,
-      stageId: defaultStage.id,
-      slaId: sla?.id || null,
-      priority,
-      responseDeadline,
-      resolveDeadline,
+    const ticket = await db.transaction(async (trx) => {
+      const code = await helpdeskService.generateTicketCode(trx)
+      return await HelpdeskTicket.create({
+        code,
+        title,
+        description,
+        customerId,
+        customerName,
+        customerEmail,
+        customerPhone,
+        assignedTo,
+        stageId: defaultStage.id,
+        slaId: sla?.id || null,
+        priority,
+        responseDeadline,
+        resolveDeadline,
+      }, { client: trx })
     })
 
     await audit.log({
@@ -195,7 +198,8 @@ export default class HelpdeskController {
     }
 
     const stageId = Number(request.input('stage_id')) || ticket.stageId
-    const priority = request.input('priority') || ticket.priority
+    const rawPriority = request.input('priority')
+    const priority = isHelpdeskPriority(rawPriority) ? rawPriority : ticket.priority
     const assignedTo = request.input('assigned_to') || ticket.assignedTo
     const resolutionNotes = request.input('resolution_notes')
     const title = (request.input('title') || ticket.title).trim()
@@ -214,7 +218,8 @@ export default class HelpdeskController {
     })
 
     // Aşama kapandıysa resolved_at / closed_at doldur
-    if (newStage?.isCloseStage && !ticket.resolvedAt) {
+    const isNowClosed = Boolean(newStage?.isCloseStage)
+    if (isNowClosed && !ticket.resolvedAt) {
       ticket.resolvedAt = DateTime.now()
       ticket.closedAt = DateTime.now()
     }
@@ -229,6 +234,26 @@ export default class HelpdeskController {
         entityType: 'helpdesk_ticket',
         entityId: ticket.id,
       })
+
+      // 📧 Çözüldüğünde bildirim gönder
+      if (isNowClosed) {
+        try {
+          const mailService = (await import('../../base/services/mail_service.ts')).default
+          await mailService.onTicketEvent(
+            {
+              id: ticket.id,
+              ticketNumber: ticket.code ?? String(ticket.id),
+              subject: ticket.title,
+              customerName: ticket.customerName ?? undefined,
+              customerEmail: ticket.customerEmail ?? undefined,
+              priority: ticket.priority,
+            },
+            'resolved'
+          )
+        } catch {
+          // sessizce devam et
+        }
+      }
     }
 
     session.flash('success', `[${ticket.code}] Destek bileti güncellendi.`)

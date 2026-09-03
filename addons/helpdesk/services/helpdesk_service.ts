@@ -1,27 +1,42 @@
 import { DateTime } from 'luxon'
+import db from '@adonisjs/lucid/services/db'
 import HelpdeskTicket from '../models/helpdesk_ticket.ts'
 import HelpdeskStage from '../models/helpdesk_stage.ts'
 import HelpdeskSla from '../models/helpdesk_sla.ts'
+import { generateSequence } from '../../../app/utils/sequence.ts'
+import { isHelpdeskPriority, type HelpdeskPriority } from '../constants.ts'
+
+export interface HelpdeskMetrics {
+  total: number
+  open: number
+  urgent: number
+  resolved: number
+}
 
 export class HelpdeskService {
   /**
-   * Benzersiz Bilet Kodu Üret (Örn: TCK-2026-0001)
+   * 🔢 Benzersiz Bilet Kodu Üret (Örn: TCK-2026-0001)
    */
-  async generateTicketCode(): Promise<string> {
+  async generateTicketCode(client?: any): Promise<string> {
     const year = new Date().getFullYear()
-    const count = await HelpdeskTicket.query().count('* as total')
-    const nextNum = Number(count[0].$extras.total || 0) + 1
-    return `TCK-${year}-${String(nextNum).padStart(4, '0')}`
+    return generateSequence(HelpdeskTicket, {
+      prefix: 'TCK',
+      year,
+      padding: 4,
+      column: 'code',
+      client,
+    })
   }
 
   /**
-   * Önceliğe Göre Uygun SLA Politikasını Bul ve Bitiş Sürelerini Hesapla
+   * ⏱️ Önceliğe Göre Uygun SLA Politikasını Bul ve Bitiş Sürelerini Hesapla
    */
-  async calculateSlaDeadlines(priority: string): Promise<{
+  async calculateSlaDeadlines(priorityInput: string | HelpdeskPriority): Promise<{
     sla: HelpdeskSla | null
     responseDeadline: DateTime
     resolveDeadline: DateTime
   }> {
+    const priority = isHelpdeskPriority(priorityInput) ? priorityInput : 'medium'
     const sla = await HelpdeskSla.query().where('priority', priority).first()
     const now = DateTime.now()
 
@@ -36,7 +51,7 @@ export class HelpdeskService {
   }
 
   /**
-   * Varsayılan Başlangıç Aşamasını Getir
+   * 🎯 Varsayılan Başlangıç Aşamasını Getir
    */
   async getDefaultStage(): Promise<HelpdeskStage> {
     let stage = await HelpdeskStage.query().orderBy('sequence', 'asc').first()
@@ -52,24 +67,30 @@ export class HelpdeskService {
   }
 
   /**
-   * İstatistik Özeti
+   * 📊 İstatistik Özeti (Tekil SQL Agregasyonu)
    */
-  async getMetrics() {
-    const [total, open, urgent, resolved] = await Promise.all([
-      HelpdeskTicket.query().count('* as total'),
-      HelpdeskTicket.query().whereHas('stage', (q) => q.where('is_close_stage', false)).count('* as total'),
-      HelpdeskTicket.query().where('priority', 'urgent').whereHas('stage', (q) => q.where('is_close_stage', false)).count('* as total'),
-      HelpdeskTicket.query().whereHas('stage', (q) => q.where('is_close_stage', true)).count('* as total'),
-    ])
+  async getMetrics(): Promise<HelpdeskMetrics> {
+    const result = await db.rawQuery(`
+      SELECT
+        COUNT(t.id) AS total,
+        COUNT(CASE WHEN s.is_close_stage = 0 OR s.is_close_stage IS NULL THEN 1 END) AS open_count,
+        COUNT(CASE WHEN t.priority = 'urgent' AND (s.is_close_stage = 0 OR s.is_close_stage IS NULL) THEN 1 END) AS urgent_count,
+        COUNT(CASE WHEN s.is_close_stage = 1 THEN 1 END) AS resolved_count
+      FROM helpdesk_tickets t
+      LEFT JOIN helpdesk_stages s ON t.stage_id = s.id
+    `)
+
+    const row = Array.isArray(result) ? result[0] : result.rows?.[0]
 
     return {
-      total: Number(total[0].$extras.total || 0),
-      open: Number(open[0].$extras.total || 0),
-      urgent: Number(urgent[0].$extras.total || 0),
-      resolved: Number(resolved[0].$extras.total || 0),
+      total: Number(row?.total ?? 0),
+      open: Number(row?.open_count ?? 0),
+      urgent: Number(row?.urgent_count ?? 0),
+      resolved: Number(row?.resolved_count ?? 0),
     }
   }
 }
 
 const helpdeskService = new HelpdeskService()
 export default helpdeskService
+
