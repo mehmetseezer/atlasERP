@@ -31,7 +31,6 @@ export default class MrpSettingsController {
       summary: 'Üretim (MRP) Parametreleri güncellendi.',
       details: `Üretim Emri Seri Öneki: ${prefix}`,
       entityType: 'settings',
-      formData: request.all(),
     })
 
     session.flash('success', 'Üretim & MRP parametreleri başarıyla kaydedildi.')

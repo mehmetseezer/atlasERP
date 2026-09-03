@@ -33,7 +33,6 @@ export default class HrSettingsController {
       summary: 'İnsan Kaynakları (HR) Parametreleri güncellendi.',
       details: `Yıllık İzin: ${annualLeave} gün, Haftalık Çalışma: ${weeklyHours} saat`,
       entityType: 'settings',
-      formData: request.all(),
     })
 
     session.flash('success', 'İnsan Kaynakları çalışma kuralları ve parametreleri kaydedildi.')
