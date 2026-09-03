@@ -1,7 +1,7 @@
 [
   {
     "id": "helpdesk_settings",
-    "title": "Helpdesk & Destek Parametreleri",
+    "name": "Helpdesk & Destek Parametreleri",
     "description": "Otomatik SLA atama, öncelik eşikleri ve bildirim ayarları",
     "icon": "ti ti-headset",
     "route": "/helpdesk/settings",
