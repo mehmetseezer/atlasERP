@@ -7,13 +7,13 @@ export default class ProductAttributeValue extends BaseModel {
   @column({ isPrimary: true })
   declare id: number
 
-  @column()
+  @column({ columnName: 'attribute_id' })
   declare attributeId: number
 
   @column()
   declare name: string
 
-  @column()
+  @column({ columnName: 'color_code' })
   declare colorCode: string | null
 
   @column()
