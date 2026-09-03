@@ -5,6 +5,7 @@ import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
 import type { PurchaseOrderStatus } from '../constants.ts'
 import Contact from '../../contacts/models/contact.ts'
 import PurchaseOrderLine from './purchase_order_line.ts'
+import Currency from '../../base/models/currency.ts'
 
 export default class PurchaseOrder extends BaseModel {
   @column({ isPrimary: true })
@@ -27,6 +28,18 @@ export default class PurchaseOrder extends BaseModel {
 
   @column()
   declare totalAmount: number
+
+  @column({ columnName: 'currency_id' })
+  declare currencyId: number | null
+
+  @column({ columnName: 'currency_rate' })
+  declare currencyRate: number | null
+
+  @column({ columnName: 'amount_total_currency' })
+  declare amountTotalCurrency: number | null
+
+  @belongsTo(() => Currency, { foreignKey: 'currencyId' })
+  declare currency: BelongsTo<typeof Currency>
 
   @column()
   declare notes: string | null

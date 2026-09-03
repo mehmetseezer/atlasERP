@@ -24,12 +24,16 @@ export class CurrencyService {
 
     if (total === 0) {
       for (const curr of DEFAULT_CURRENCIES) {
+        const rate = curr.rate || 1.0
         await Currency.create({
           code: curr.code,
           name: curr.name,
           symbol: curr.symbol,
-          rate: curr.rate,
+          rate: rate,
+          inverseRate: rate > 0 ? 1 / rate : 1.0,
           rounding: 0.01,
+          decimalPlaces: 2,
+          position: curr.code === 'USD' || curr.code === 'GBP' ? 'before' : 'after',
           isBase: curr.isBase,
           isActive: curr.isActive,
         })
@@ -75,6 +79,8 @@ export class CurrencyService {
 
       for (const tcmbRate of parsedRates) {
         let currency = await Currency.query().where('code', tcmbRate.code).first()
+        const effectiveRate = isTryBase ? tcmbRate.forexSelling : (1 / tcmbRate.forexSelling)
+        const inverseRate = effectiveRate > 0 ? (1 / effectiveRate) : 1.0
 
         if (!currency) {
           // Sistemde olmayan aktif para birimini ekle
@@ -82,14 +88,18 @@ export class CurrencyService {
             code: tcmbRate.code,
             name: tcmbRate.name,
             symbol: this.getSymbolForCode(tcmbRate.code),
-            rate: isTryBase ? tcmbRate.forexSelling : 1 / tcmbRate.forexSelling,
+            rate: effectiveRate,
+            inverseRate: inverseRate,
             rounding: 0.01,
+            decimalPlaces: 2,
+            position: tcmbRate.code === 'USD' || tcmbRate.code === 'GBP' ? 'before' : 'after',
             isBase: false,
             isActive: ['USD', 'EUR', 'GBP', 'CHF'].includes(tcmbRate.code),
           })
         } else {
           if (!currency.isBase) {
-            currency.rate = isTryBase ? tcmbRate.forexSelling : (1 / tcmbRate.forexSelling)
+            currency.rate = effectiveRate
+            currency.inverseRate = inverseRate
             await currency.save()
           }
         }
@@ -106,6 +116,7 @@ export class CurrencyService {
           existingRate.banknoteBuying = tcmbRate.banknoteBuying
           existingRate.banknoteSelling = tcmbRate.banknoteSelling
           existingRate.rate = tcmbRate.forexSelling
+          existingRate.inverseRate = tcmbRate.forexSelling > 0 ? (1 / tcmbRate.forexSelling) : 1.0
           existingRate.source = 'TCMB'
           await existingRate.save()
         } else {
@@ -117,6 +128,7 @@ export class CurrencyService {
             banknoteBuying: tcmbRate.banknoteBuying,
             banknoteSelling: tcmbRate.banknoteSelling,
             rate: tcmbRate.forexSelling,
+            inverseRate: tcmbRate.forexSelling > 0 ? (1 / tcmbRate.forexSelling) : 1.0,
             source: 'TCMB',
           })
         }
@@ -222,6 +234,34 @@ export class CurrencyService {
   }
 
   /**
+   * 🧮 Odoo res.currency._compute standardı
+   * Bir para biriminden diğerine çevrim yapar ve hedef para biriminin rounding / decimal_places değerine göre yuvarlar.
+   */
+  async compute(
+    fromAmount: number,
+    fromCurrency: Currency,
+    toCurrency: Currency,
+    round: boolean = true
+  ): Promise<number> {
+    if (fromCurrency.id === toCurrency.id || fromAmount === 0) {
+      return fromAmount
+    }
+
+    const fromRate = Number(fromCurrency.rate) || 1.0
+    const toRate = Number(toCurrency.rate) || 1.0
+
+    const converted = fromAmount * (fromRate / toRate)
+
+    if (round) {
+      const decimals = toCurrency.decimalPlaces || 2
+      const factor = Math.pow(10, decimals)
+      return Math.round(converted * factor) / factor
+    }
+
+    return converted
+  }
+
+  /**
    * 🏢 Şirket Baz Para Birimini Getir
    */
   async getBaseCurrency(): Promise<Currency> {
@@ -309,6 +349,124 @@ export class CurrencyService {
     const symbol = this.getSymbolForCode(currencyCode)
     const formatted = val.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
     return `${symbol}${formatted}`
+  }
+
+  /**
+   * 📅 Belirli Bir Tarihteki Kuru Getir (Odoo get_rate_at_date standardı)
+   * Eğer o güne ait kur yoksa (hafta sonu / tatil vb.), o tarihten önceki en son geçerli kuru getirir.
+   */
+  async getRateAtDate(code: string, date?: string): Promise<{ rate: number; inverseRate: number; date: string; source: string; forexBuying: number | null; forexSelling: number | null } | null> {
+    await this.ensureSeed()
+    const currency = await Currency.query().where('code', code).first()
+    if (!currency) return null
+
+    if (currency.isBase) {
+      return {
+        rate: 1.0,
+        inverseRate: 1.0,
+        date: date || DateTime.now().toFormat('yyyy-MM-dd'),
+        source: 'BASE',
+        forexBuying: 1.0,
+        forexSelling: 1.0,
+      }
+    }
+
+    const query = CurrencyRate.query().where('currencyId', currency.id)
+    if (date) {
+      query.where('date', '<=', date)
+    }
+    const rateRecord = await query.orderBy('date', 'desc').first()
+
+    if (rateRecord) {
+      const rateVal = Number(rateRecord.rate)
+      const invVal = Number(rateRecord.inverseRate) || (rateVal > 0 ? 1 / rateVal : 1.0)
+      return {
+        rate: rateVal,
+        inverseRate: invVal,
+        date: rateRecord.date,
+        source: rateRecord.source,
+        forexBuying: rateRecord.forexBuying ? Number(rateRecord.forexBuying) : null,
+        forexSelling: rateRecord.forexSelling ? Number(rateRecord.forexSelling) : null,
+      }
+    }
+
+    const currentRate = Number(currency.rate) || 1.0
+    return {
+      rate: currentRate,
+      inverseRate: Number(currency.inverseRate) || (currentRate > 0 ? 1 / currentRate : 1.0),
+      date: DateTime.now().toFormat('yyyy-MM-dd'),
+      source: 'SYSTEM',
+      forexBuying: currentRate,
+      forexSelling: currentRate,
+    }
+  }
+
+  /**
+   * ✍️ Manuel Kur Girişi veya Güncelleme (Odoo res.currency.rate standardı)
+   */
+  async addOrUpdateRate(
+    currencyId: number,
+    data: {
+      date: string
+      rate: number
+      forexBuying?: number
+      forexSelling?: number
+      banknoteBuying?: number
+      banknoteSelling?: number
+      source?: string
+    }
+  ): Promise<CurrencyRate> {
+    const currency = await Currency.findOrFail(currencyId)
+    const rate = Number(data.rate)
+    const inverseRate = rate > 0 ? 1 / rate : 1.0
+
+    let existingRate = await CurrencyRate.query()
+      .where('currencyId', currency.id)
+      .where('date', data.date)
+      .first()
+
+    if (existingRate) {
+      existingRate.rate = rate
+      existingRate.inverseRate = inverseRate
+      existingRate.forexBuying = data.forexBuying ?? rate
+      existingRate.forexSelling = data.forexSelling ?? rate
+      existingRate.banknoteBuying = data.banknoteBuying ?? null
+      existingRate.banknoteSelling = data.banknoteSelling ?? null
+      existingRate.source = data.source || 'MANUAL'
+      await existingRate.save()
+    } else {
+      existingRate = await CurrencyRate.create({
+        currencyId: currency.id,
+        date: data.date,
+        rate: rate,
+        inverseRate: inverseRate,
+        forexBuying: data.forexBuying ?? rate,
+        forexSelling: data.forexSelling ?? rate,
+        banknoteBuying: data.banknoteBuying ?? null,
+        banknoteSelling: data.banknoteSelling ?? null,
+        source: data.source || 'MANUAL',
+      })
+    }
+
+    // Güncel kura eşit veya daha yeni ise currency tablosunu da güncelle
+    const todayStr = DateTime.now().toFormat('yyyy-MM-dd')
+    if (data.date >= todayStr && !currency.isBase) {
+      currency.rate = rate
+      currency.inverseRate = inverseRate
+      await currency.save()
+    }
+
+    return existingRate
+  }
+
+  /**
+   * 🗑️ Kur Kaydını Sil
+   */
+  async deleteRate(rateId: number): Promise<boolean> {
+    const rate = await CurrencyRate.find(rateId)
+    if (!rate) return false
+    await rate.delete()
+    return true
   }
 }
 

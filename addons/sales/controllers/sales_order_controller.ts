@@ -10,6 +10,8 @@ import salesService, { type ValidatedOrderLine } from '../services/sales_service
 import stockService from '../../stock/services/stock_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import { roundMoney } from '../../../app/utils/money.ts'
+import Currency from '../../base/models/currency.ts'
+import currencyService from '../../base/services/currency_service.ts'
 
 export default class SalesOrderController {
   /**
@@ -19,7 +21,11 @@ export default class SalesOrderController {
     const searchQuery = request.input('q', '').trim()
     const statusFilter = request.input('status', 'all') // 'all' | 'draft' | 'confirmed' | 'cancelled'
 
-    let query = SalesOrder.query().preload('customer').preload('lines').orderBy('id', 'desc')
+    let query = SalesOrder.query()
+      .preload('customer')
+      .preload('currency')
+      .preload('lines')
+      .orderBy('id', 'desc')
 
     if (searchQuery) {
       query = query.where((builder) => {
@@ -48,6 +54,11 @@ export default class SalesOrderController {
         : 'Bilinmeyen Müşteri',
       date: order.orderDate,
       total: Number(order.totalAmount) || 0,
+      totalCurrency: Number(order.amountTotalCurrency) || Number(order.totalAmount) || 0,
+      currencyCode: order.currency?.code || 'TRY',
+      currencySymbol: order.currency?.symbol || '₺',
+      currencyPosition: order.currency?.position || 'after',
+      currencyRate: Number(order.currencyRate) || 1.0,
       status: order.status,
       itemCount: order.lines.reduce((sum: number, l) => sum + l.qty, 0),
     }))
@@ -64,10 +75,12 @@ export default class SalesOrderController {
    * ➕ Yeni Sipariş Formu (Müşterileri ve Anlık Stok Bilgili Ürünleri Listeler)
    */
   async create({ view }: HttpContext) {
-    let [customers, rawProducts, stockMap] = await Promise.all([
+    let [customers, rawProducts, stockMap, currencies, baseCurrency] = await Promise.all([
       Contact.query().where('is_customer', true).orderBy('name', 'asc'),
       ProductTemplate.query().where('status', 'active').where('can_be_sold', true).orderBy('name', 'asc'),
       stockService.getStockOnHandMap(),
+      currencyService.getActiveCurrencies(),
+      currencyService.getBaseCurrency(),
     ])
 
     if (customers.length === 0) {
@@ -92,6 +105,8 @@ export default class SalesOrderController {
       order: null,
       customers,
       products,
+      currencies,
+      baseCurrency,
       auditLogs: [],
     })
   }
@@ -104,10 +119,21 @@ export default class SalesOrderController {
     const orderDate = request.input('order_date') || new Date().toISOString().split('T')[0]
     const notes = request.input('notes')
     const linesInput = request.input('lines', [])
+    const currencyId = Number(request.input('currency_id')) || null
+    let currencyRate = Number(request.input('currency_rate')) || 1.0
 
     if (!contactId) {
       session.flash('error', 'Lütfen sipariş için bir müşteri seçin.')
       return response.redirect().back()
+    }
+
+    let currency = currencyId ? await Currency.find(currencyId) : await currencyService.getBaseCurrency()
+    if (!currency) {
+      currency = await currencyService.getBaseCurrency()
+    }
+
+    if (currency.isBase) {
+      currencyRate = 1.0
     }
 
     const validLines: ValidatedOrderLine[] = []
@@ -142,7 +168,9 @@ export default class SalesOrderController {
     }
 
     const ref = await salesService.generateOrderReference()
-    const totalAmount = roundMoney(validLines.reduce((sum, l) => sum + l.subtotal, 0))
+    const linesTotal = roundMoney(validLines.reduce((sum, l) => sum + l.subtotal, 0))
+    const amountTotalCurrency = linesTotal
+    const totalAmount = currency.isBase ? linesTotal : roundMoney(linesTotal * currencyRate)
 
     let createdOrderId = 0
     await db.transaction(async (trx) => {
@@ -152,6 +180,9 @@ export default class SalesOrderController {
       order.contactId = Number(contactId)
       order.orderDate = orderDate
       order.status = 'draft'
+      order.currencyId = currency.id
+      order.currencyRate = currencyRate
+      order.amountTotalCurrency = amountTotalCurrency
       order.totalAmount = totalAmount
       order.notes = notes ? notes.trim() : null
       await order.save()
@@ -176,7 +207,7 @@ export default class SalesOrderController {
       module: 'sales',
       action: 'Taslak Kaydedildi',
       summary: `${ref} numaralı satış siparişi taslak olarak oluşturuldu.`,
-      details: `${validLines.length} kalem ürün, Toplam: ₺${totalAmount.toLocaleString('tr-TR')}`,
+      details: `${validLines.length} kalem ürün, Döviz: ${currency.code}, Toplam: ${currency.symbol}${amountTotalCurrency} (TRY: ₺${totalAmount})`,
       entityType: 'sales_order',
       entityId: createdOrderId,
     })
@@ -189,11 +220,13 @@ export default class SalesOrderController {
    * 🔍 Sipariş Detayı, Görüntüleme ve Aktivite Zaman Tüneli
    */
   async show({ view, params, response, session }: HttpContext) {
-    const [order, customers, rawProducts, stockMap, auditLogs] = await Promise.all([
-      SalesOrder.query().where('id', params.id).preload('customer').preload('lines').first(),
+    const [order, customers, rawProducts, stockMap, currencies, baseCurrency, auditLogs] = await Promise.all([
+      SalesOrder.query().where('id', params.id).preload('customer').preload('currency').preload('lines').first(),
       Contact.query().where('is_customer', true).orderBy('name', 'asc'),
       ProductTemplate.query().where('status', 'active').where('can_be_sold', true).orderBy('name', 'asc'),
       stockService.getStockOnHandMap(),
+      currencyService.getActiveCurrencies(),
+      currencyService.getBaseCurrency(),
       audit.getForEntity('sales_order', Number(params.id)),
     ])
 
@@ -234,6 +267,12 @@ export default class SalesOrderController {
       customerCompany: order.customer?.company || '',
       date: order.orderDate,
       status: order.status,
+      currencyId: order.currencyId || baseCurrency.id,
+      currencyCode: order.currency?.code || 'TRY',
+      currencySymbol: order.currency?.symbol || '₺',
+      currencyPosition: order.currency?.position || 'after',
+      currencyRate: Number(order.currencyRate) || 1.0,
+      amountTotalCurrency: Number(order.amountTotalCurrency) || Number(order.totalAmount) || 0,
       total: Number(order.totalAmount) || 0,
       notes: order.notes,
       lines: order.lines.map((line) => ({
@@ -261,6 +300,8 @@ export default class SalesOrderController {
       invoice: linkedInvoice ? { id: linkedInvoice.id, ref: linkedInvoice.ref, paymentState: linkedInvoice.payment_state } : null,
       customers: customers.length ? customers : await Contact.query().orderBy('name', 'asc'),
       products: products.length ? products : await ProductTemplate.query().orderBy('name', 'asc'),
+      currencies,
+      baseCurrency,
       auditLogs,
     })
   }

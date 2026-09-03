@@ -30,6 +30,9 @@ export default class CurrencyRate extends BaseModel {
   @column()
   declare rate: number
 
+  @column({ columnName: 'inverse_rate' })
+  declare inverseRate: number | null
+
   @column()
   declare source: string
 

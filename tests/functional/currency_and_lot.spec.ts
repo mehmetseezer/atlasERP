@@ -32,6 +32,45 @@ test.group('Enterprise Multi-Currency & TCMB Engine', () => {
     assert.isBoolean(result.success)
     assert.isString(result.date)
   })
+
+  test('getRateAtDate returns accurate fallback rate and handles manual rates', async ({ assert }) => {
+    await currencyService.ensureSeed()
+    const usd = await Currency.query().where('code', 'USD').firstOrFail()
+
+    // Add a manual rate for a specific historical date
+    const testDate = '2026-08-01'
+    await currencyService.addOrUpdateRate(usd.id, {
+      rate: 45.50,
+      date: testDate,
+      source: 'manual',
+    })
+
+    const historicalRate = await currencyService.getRateAtDate('USD', '2026-08-05')
+    assert.isNotNull(historicalRate)
+    assert.equal(historicalRate!.rate, 45.50)
+    assert.closeTo(historicalRate!.inverseRate, 1 / 45.50, 0.0001)
+
+    // Base currency should always return 1.0
+    const tryRate = await currencyService.getRateAtDate('TRY', '2026-08-05')
+    assert.isNotNull(tryRate)
+    assert.equal(tryRate!.rate, 1.0)
+    assert.equal(tryRate!.inverseRate, 1.0)
+  })
+
+  test('compute converts correctly across foreign currencies using company base', async ({ assert }) => {
+    await currencyService.ensureSeed()
+    const usd = await Currency.query().where('code', 'USD').firstOrFail()
+    const eur = await Currency.query().where('code', 'EUR').firstOrFail()
+
+    // 100 USD to EUR
+    const computedEur = await currencyService.compute(100, usd, eur)
+    assert.isNumber(computedEur)
+    assert.isAbove(computedEur, 0)
+
+    // Convert back should yield approximately 100 USD
+    const backToUsd = await currencyService.compute(computedEur, eur, usd)
+    assert.closeTo(backToUsd, 100, 0.05)
+  })
 })
 
 test.group('Stock Lots, SKT & Traceability', () => {

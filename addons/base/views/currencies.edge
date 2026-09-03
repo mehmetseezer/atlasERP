@@ -198,9 +198,9 @@
     <div class="p-4.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
       <div>
         <h3 class="text-xs font-bold text-slate-900 flex items-center gap-2">
-          <i class="ti ti-coins text-indigo-600 text-sm"></i> Sistemde Tanımlı Para Birimleri
+          <i class="ti ti-coins text-indigo-600 text-sm"></i> Sistemde Tanımlı Para Birimleri (Odoo Çoklu Kur Mimarisi)
         </h3>
-        <p class="text-[11px] text-slate-500 mt-0.5">Satış, satın alma ve muhasebe modüllerinde kullanılabilecek aktif kurlar</p>
+        <p class="text-[11px] text-slate-500 mt-0.5">Satış, satın alma, faturalama ve genel muhasebe modüllerinde kullanılan resmi ve serbest kurlar</p>
       </div>
 
       <button
@@ -214,7 +214,7 @@
       </button>
     </div>
 
-    {{-- Satır İçi Yeni Para Birimi Ekleme Paneli --}}
+    {{-- Satır İçi Yeni Para Birimi Ekleme Paneli (Odoo Standardı) --}}
     <div
       x-show="showAddPanel"
       x-cloak
@@ -233,7 +233,7 @@
           </span>
           <div>
             <h4 class="text-xs font-bold text-slate-900">Yeni Para Birimi Tanımla</h4>
-            <p class="text-[11px] text-slate-500">Sisteme yeni para birimi ekleyin</p>
+            <p class="text-[11px] text-slate-500">Odoo res.currency standardında sisteme yeni döviz cinsi ekleyin</p>
           </div>
         </div>
         <button type="button" @click="showAddPanel = false" class="text-slate-400 hover:text-slate-700 p-1 cursor-pointer">
@@ -244,7 +244,7 @@
       <form method="POST" action="/settings/currencies" class="space-y-4">
         <input type="hidden" name="_csrf" value="{{ csrfToken }}">
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Döviz Kodu (ISO) *</label>
             <input
@@ -277,6 +277,16 @@
             />
           </div>
           <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Sembol Konumu</label>
+            <select
+              name="position"
+              class="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:border-indigo-600 cursor-pointer"
+            >
+              <option value="after">Arkada (100 ₺)</option>
+              <option value="before">Önde ($ 100)</option>
+            </select>
+          </div>
+          <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">TRY Karşılık Kuru</label>
             <input
               type="number"
@@ -287,14 +297,16 @@
             />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Yuvarlama</label>
-            <input
-              type="number"
-              name="rounding"
-              value="0.01"
-              step="0.01"
-              class="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono text-slate-900 focus:outline-none focus:border-indigo-600"
-            />
+            <label class="block text-xs font-bold text-slate-700 mb-1">Ondalık Basamak</label>
+            <select
+              name="decimal_places"
+              class="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:border-indigo-600 cursor-pointer"
+            >
+              <option value="2" selected>2 Hane (0.01)</option>
+              <option value="0">0 Hane (1)</option>
+              <option value="3">3 Hane (0.001)</option>
+              <option value="4">4 Hane (0.0001)</option>
+            </select>
           </div>
         </div>
 
@@ -336,9 +348,10 @@
         <thead>
           <tr class="border-b border-slate-100 text-[11px] font-bold text-slate-400 bg-slate-50/30 uppercase tracking-wider">
             <th class="py-3 px-4">Para Birimi</th>
-            <th class="py-3 px-4">Sembol</th>
-            <th class="py-3 px-4 text-right">Güncel Kur (TRY Karşılığı)</th>
-            <th class="py-3 px-4 text-center">Hassasiyet</th>
+            <th class="py-3 px-4">Sembol & Konum</th>
+            <th class="py-3 px-4 text-right">Güncel Kur (TRY)</th>
+            <th class="py-3 px-4 text-right">Ters Kur (1 TRY Değeri)</th>
+            <th class="py-3 px-4 text-center">Basamak</th>
             <th class="py-3 px-4 text-center">Baz Birim</th>
             <th class="py-3 px-4 text-center">Durum</th>
             <th class="py-3 px-4 text-right">İşlemler</th>
@@ -371,8 +384,9 @@
                   </div>
                 </div>
               </td>
-              <td class="py-3.5 px-4 font-mono font-bold text-slate-700">
-                {{ curr.symbol }}
+              <td class="py-3.5 px-4 font-mono font-medium text-slate-700">
+                <span class="font-bold text-slate-900">{{ curr.symbol }}</span>
+                <span class="text-[10px] text-slate-400 ml-1">({{ curr.position === 'before' ? 'Önde: ' + curr.symbol + ' 100' : 'Arkada: 100 ' + curr.symbol }})</span>
               </td>
               <td class="py-3.5 px-4 text-right font-mono font-bold {{ curr.isBase ? 'text-slate-400' : 'text-slate-900' }}">
                 @if(curr.isBase)
@@ -381,8 +395,15 @@
                   ₺{{ Number(curr.rate).toFixed(4) }}
                 @endif
               </td>
-              <td class="py-3.5 px-4 text-center font-mono text-slate-500">
-                {{ curr.rounding }}
+              <td class="py-3.5 px-4 text-right font-mono text-[11px] {{ curr.isBase ? 'text-slate-400' : 'text-indigo-600 font-bold' }}">
+                @if(curr.isBase)
+                  1.000000
+                @else
+                  {{ Number(curr.inverseRate || (1 / curr.rate)).toFixed(6) }} {{ curr.code }}
+                @endif
+              </td>
+              <td class="py-3.5 px-4 text-center font-mono text-slate-600">
+                <span class="px-2 py-0.5 rounded-md bg-slate-100 font-bold text-[11px]">{{ curr.decimalPlaces || 2 }} hane</span>
               </td>
               <td class="py-3.5 px-4 text-center" @click.stop>
                 @if(curr.isBase)
@@ -394,7 +415,7 @@
                     <input type="hidden" name="_csrf" value="{{ csrfToken }}">
                     <button
                       type="submit"
-                      onclick="return confirm('Şirket baz para birimini {{ curr.code }} olarak değiştirmek istediğinize emin misiniz?')"
+                      onclick="return confirm('Şirket baz para birimini {{ curr.code }} olarak değiştirmek istediğinize emin misiniz? Tüm defter kayıtları bu para birimine oranlanacaktır.')"
                       class="text-[10px] font-bold text-slate-500 hover:text-indigo-600 hover:underline cursor-pointer"
                     >
                       Baz Yap
@@ -441,7 +462,7 @@
 
             {{-- Genişleyen Satır İçi Detay ve Düzenleme Alanı (Accordion Row) --}}
             <tr x-show="expandedRowId === {{ curr.id }}" x-cloak class="bg-indigo-50/20 border-b border-indigo-100/60">
-              <td colspan="7" class="p-3 sm:p-4.5">
+              <td colspan="8" class="p-3 sm:p-4.5">
                 <div
                   x-show="expandedRowId === {{ curr.id }}"
                   x-transition:enter="transition ease-out duration-200"
@@ -458,7 +479,7 @@
                         class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
                         :class="(rowTab[{{ curr.id }}] || 'history') === 'history' ? 'bg-indigo-600 text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-200/60'"
                       >
-                        <i class="ti ti-history text-xs"></i> TCMB Kur Geçmişi
+                        <i class="ti ti-history text-xs"></i> TCMB & Tarihsel Kurlar
                       </button>
                       <button
                         type="button"
@@ -466,13 +487,13 @@
                         class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
                         :class="rowTab[{{ curr.id }}] === 'edit' ? 'bg-slate-900 text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-200/60'"
                       >
-                        <i class="ti ti-edit text-xs"></i> Para Birimini Düzenle
+                        <i class="ti ti-settings text-xs"></i> Para Birimi Ayarları
                       </button>
                     </div>
 
                     <div class="flex items-center gap-3">
-                      <span class="text-[11px] font-mono text-slate-400">
-                        {{ curr.code }} / {{ baseCurrency.code }}
+                      <span class="text-[11px] font-mono font-bold text-slate-500">
+                        {{ curr.name }} ({{ curr.code }})
                       </span>
                       <button
                         type="button"
@@ -488,72 +509,179 @@
                   <div class="p-5">
                     {{-- 1. Kur Geçmişi Sekmesi --}}
                     <div x-show="(rowTab[{{ curr.id }}] || 'history') === 'history'" class="space-y-4">
-                      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
-                          <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Güncel Sistem Kuru</span>
-                          <span class="text-base font-black font-mono text-slate-900 mt-0.5 block">
-                            @if(curr.isBase)
-                              1.0000 (Ana Baz)
-                            @else
-                              ₺{{ Number(curr.rate).toFixed(4) }}
-                            @endif
-                          </span>
-                        </div>
-                        <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
-                          <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Yuvarlama & Basamak</span>
-                          <span class="text-base font-black font-mono text-slate-900 mt-0.5 block">{{ curr.rounding }} ({{ curr.decimalPlaces }} hane)</span>
-                        </div>
-                        <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between">
-                          <div>
-                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">TCMB Entegrasyonu</span>
-                            <span class="text-xs font-bold text-emerald-700 flex items-center gap-1 mt-0.5">
-                              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Otomatik Güncel
-                            </span>
-                          </div>
-                          <form method="POST" action="/settings/currencies/sync-tcmb">
-                            <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                            <button
-                              type="submit"
-                              class="px-2.5 py-1.5 bg-white hover:bg-indigo-50 border border-slate-200 hover:border-indigo-200 text-indigo-600 rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer flex items-center gap-1"
-                            >
-                              <i class="ti ti-refresh text-xs"></i> Çek
-                            </button>
-                          </form>
-                        </div>
-                      </div>
-
-                      {{-- Geçmiş Kurlar Tablosu --}}
-                      <div>
-                        <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">
-                          Son TCMB Efektif Kur Hareketleri (Son 30 Gün)
-                        </div>
-
-                        <div x-show="loadingHistoryId === {{ curr.id }}" class="py-6 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
-                          <i class="ti ti-loader animate-spin text-indigo-600 text-base"></i> Kur geçmişi yükleniyor...
-                        </div>
-
-                        <div x-show="loadingHistoryId !== {{ curr.id }} && (!ratesCache[{{ curr.id }}] || ratesCache[{{ curr.id }}].length === 0)" class="py-6 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl bg-slate-50/50">
-                          Bu para birimine ait geçmiş TCMB kaydı henüz çekilmemiş.
-                        </div>
-
-                        <div x-show="loadingHistoryId !== {{ curr.id }} && ratesCache[{{ curr.id }}] && ratesCache[{{ curr.id }}].length > 0" class="max-h-60 overflow-y-auto border border-slate-100 rounded-xl divide-y divide-slate-100">
-                          <template x-for="r in (ratesCache[{{ curr.id }}] || [])" :key="r.id">
-                            <div class="p-2.5 hover:bg-slate-50/80 flex items-center justify-between text-xs transition-colors">
-                              <div class="flex items-center gap-2.5">
-                                <span class="font-mono font-bold text-slate-800" x-text="r.date"></span>
-                                <span class="text-[10px] font-semibold text-slate-400 uppercase px-1.5 py-0.5 rounded bg-slate-100" x-text="r.source || 'TCMB'"></span>
+                      
+                      {{-- ŞİRKET BAZ PARA BİRİMİ ÖZEL KARTI (Odoo Standardı) --}}
+                      @if(curr.isBase)
+                        <div class="p-5 rounded-2xl bg-gradient-to-br from-amber-500/10 via-amber-50/50 to-white border border-amber-200/80 shadow-2xs">
+                          <div class="flex items-start gap-3.5">
+                            <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center text-lg shrink-0 shadow-xs">
+                              <i class="ti ti-star-filled"></i>
+                            </div>
+                            <div class="flex-1">
+                              <div class="flex items-center gap-2">
+                                <h4 class="text-sm font-bold text-amber-950">Şirket Raporlama & Muhasebe Ana Para Birimi</h4>
+                                <span class="px-2 py-0.5 rounded-md bg-amber-200/70 text-amber-900 font-mono font-bold text-[10px]">1.0000 SABİT</span>
                               </div>
-                              <div class="flex items-center gap-4 font-mono">
-                                <span class="text-slate-400 text-[11px]" x-text="`Alış: ₺${Number(r.forexBuying || r.rate).toFixed(4)}`"></span>
-                                <span class="font-black text-slate-900" x-text="`Satış: ₺${Number(r.rate).toFixed(4)}`"></span>
+                              <p class="text-xs text-amber-800/90 mt-1 leading-relaxed">
+                                Bu para birimi şirketinizin resmi defter ve mali tablo para birimidir. VUK ve Türk Ticaret Kanunu gereği tüm yevmiye kayıtları, mizan, gelir tablosu ve bilançolar <strong>{{ curr.name }} ({{ curr.code }})</strong> üzerinden tutulur. Diğer tüm döviz kurları bu ana para birimi referans alınarak hesaplanır.
+                              </p>
+                              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 pt-3 border-t border-amber-200/60 text-xs">
+                                <div>
+                                  <span class="text-[10px] text-amber-700 font-bold uppercase block">Baz Değer</span>
+                                  <span class="font-mono font-black text-amber-950">1.000000</span>
+                                </div>
+                                <div>
+                                  <span class="text-[10px] text-amber-700 font-bold uppercase block">Sembol & Konum</span>
+                                  <span class="font-bold text-amber-950">{{ curr.symbol }} ({{ curr.position === 'before' ? 'Önde' : 'Arkada' }})</span>
+                                </div>
+                                <div>
+                                  <span class="text-[10px] text-amber-700 font-bold uppercase block">Ondalık Basamak</span>
+                                  <span class="font-bold text-amber-950">{{ curr.decimalPlaces || 2 }} Hane ({{ curr.rounding }})</span>
+                                </div>
+                                <div>
+                                  <span class="text-[10px] text-amber-700 font-bold uppercase block">Sistem Durumu</span>
+                                  <span class="font-bold text-emerald-700 flex items-center gap-1">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Aktif & Kilitli
+                                  </span>
+                                </div>
                               </div>
                             </div>
-                          </template>
+                          </div>
                         </div>
-                      </div>
+                      @else
+                        {{-- Yabancı Para Birimi Metrik Kartları --}}
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                          <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
+                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Güncel Doğrudan Kur</span>
+                            <span class="text-base font-black font-mono text-slate-900 mt-0.5 block">
+                              ₺{{ Number(curr.rate).toFixed(4) }}
+                            </span>
+                            <span class="text-[10px] text-slate-400 font-mono">1 {{ curr.code }} = ? TRY</span>
+                          </div>
+                          <div class="p-3.5 bg-indigo-50/50 rounded-xl border border-indigo-100">
+                            <span class="text-[10px] font-bold text-indigo-500 uppercase tracking-wider block">Ters Kur (Odoo Standardı)</span>
+                            <span class="text-base font-black font-mono text-indigo-700 mt-0.5 block">
+                              {{ Number(curr.inverseRate || (1 / curr.rate)).toFixed(6) }}
+                            </span>
+                            <span class="text-[10px] text-indigo-400 font-mono">1 TRY = ? {{ curr.code }}</span>
+                          </div>
+                          <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
+                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Basamak & Yuvarlama</span>
+                            <span class="text-base font-black font-mono text-slate-900 mt-0.5 block">{{ curr.decimalPlaces || 2 }} Hane ({{ curr.rounding }})</span>
+                            <span class="text-[10px] text-slate-400 font-mono">Sembol: {{ curr.symbol }} ({{ curr.position === 'before' ? 'Önde' : 'Arkada' }})</span>
+                          </div>
+                          <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between">
+                            <div>
+                              <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">TCMB Entegrasyonu</span>
+                              <span class="text-xs font-bold text-emerald-700 flex items-center gap-1 mt-0.5">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Otomatik Güncel
+                              </span>
+                            </div>
+                            <form method="POST" action="/settings/currencies/sync-tcmb">
+                              <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+                              <button
+                                type="submit"
+                                class="px-2.5 py-1.5 bg-white hover:bg-indigo-50 border border-slate-200 hover:border-indigo-200 text-indigo-600 rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer flex items-center gap-1"
+                              >
+                                <i class="ti ti-refresh text-xs"></i> Çek
+                              </button>
+                            </form>
+                          </div>
+                        </div>
+
+                        {{-- ODOO MANUEL KUR GİRİŞİ FORMU --}}
+                        <div class="p-4 bg-slate-50/70 border border-slate-200/80 rounded-2xl space-y-3">
+                          <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                              <i class="ti ti-calendar-plus text-indigo-600"></i> Özel / Manuel Tarihli Kur Girişi (Odoo res.currency.rate)
+                            </span>
+                            <span class="text-[11px] text-slate-400">Gümrük, sözleşme veya özel gün kuru girin</span>
+                          </div>
+
+                          <form action="/settings/currencies/{{ curr.id }}/rates" method="POST" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-end">
+                            <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+                            <div>
+                              <label class="block text-[11px] font-bold text-slate-600 mb-1">İşlem Tarihi</label>
+                              <input
+                                type="date"
+                                name="date"
+                                required
+                                value="{{ new Date().toISOString().split('T')[0] }}"
+                                class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-mono text-slate-800 focus:outline-none focus:border-indigo-600"
+                              />
+                            </div>
+                            <div>
+                              <label class="block text-[11px] font-bold text-slate-600 mb-1">Kur Değeri (TRY)</label>
+                              <input
+                                type="number"
+                                step="0.0001"
+                                name="rate"
+                                placeholder="Örn: 48.5000"
+                                required
+                                class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-mono text-slate-800 focus:outline-none focus:border-indigo-600"
+                              />
+                            </div>
+                            <div>
+                              <label class="block text-[11px] font-bold text-slate-600 mb-1">Döviz Alış (Opsiyonel)</label>
+                              <input
+                                type="number"
+                                step="0.0001"
+                                name="forex_buying"
+                                placeholder="Örn: 48.4000"
+                                class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-mono text-slate-800 focus:outline-none focus:border-indigo-600"
+                              />
+                            </div>
+                            <div>
+                              <button
+                                type="submit"
+                                class="w-full px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-colors shadow-2xs cursor-pointer flex items-center justify-center gap-1"
+                              >
+                                <i class="ti ti-plus text-xs"></i> Kuru Kaydet
+                              </button>
+                            </div>
+                          </form>
+                        </div>
+
+                        {{-- Geçmiş Kurlar Tablosu --}}
+                        <div>
+                          <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2 flex items-center justify-between">
+                            <span>Tarihsel Kur Oranları (Son 30 Gün)</span>
+                            <span class="text-[10px] text-slate-400 font-normal">TCMB ve Manuel Girilen Kayıtlar</span>
+                          </div>
+
+                          <div x-show="loadingHistoryId === {{ curr.id }}" class="py-6 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
+                            <i class="ti ti-loader animate-spin text-indigo-600 text-base"></i> Kur geçmişi yükleniyor...
+                          </div>
+
+                          <div x-show="loadingHistoryId !== {{ curr.id }} && (!ratesCache[{{ curr.id }}] || ratesCache[{{ curr.id }}].length === 0)" class="py-6 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl bg-slate-50/50">
+                            Bu para birimine ait kur kaydı henüz bulunamadı. Üstteki formdan manuel kur ekleyebilir veya 'Çek' butonu ile TCMB kurlarını getirebilirsiniz.
+                          </div>
+
+                          <div x-show="loadingHistoryId !== {{ curr.id }} && ratesCache[{{ curr.id }}] && ratesCache[{{ curr.id }}].length > 0" class="max-h-60 overflow-y-auto border border-slate-100 rounded-xl divide-y divide-slate-100">
+                            <template x-for="r in (ratesCache[{{ curr.id }}] || [])" :key="r.id">
+                              <div class="p-2.5 hover:bg-slate-50/80 flex items-center justify-between text-xs transition-colors">
+                                <div class="flex items-center gap-2.5">
+                                  <span class="font-mono font-bold text-slate-800" x-text="r.date"></span>
+                                  <span
+                                    class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded"
+                                    :class="r.source === 'MANUAL' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-500'"
+                                    x-text="r.source || 'TCMB'"
+                                  ></span>
+                                </div>
+                                <div class="flex items-center gap-4 font-mono">
+                                  <span class="text-slate-400 text-[11px]" x-text="`Alış: ₺${Number(r.forexBuying || r.rate).toFixed(4)}`"></span>
+                                  <span class="font-black text-slate-900" x-text="`Satış: ₺${Number(r.rate).toFixed(4)}`"></span>
+                                  <span class="text-indigo-600 text-[10px] hidden sm:inline" x-text="`Ters: ${Number(r.inverseRate || (1/r.rate)).toFixed(6)}`"></span>
+                                </div>
+                              </div>
+                            </template>
+                          </div>
+                        </div>
+                      @endif
+
                     </div>
 
-                    {{-- 2. Para Birimini Düzenle Sekmesi --}}
+                    {{-- 2. Para Birimini Düzenle Sekmesi (Odoo Ayarları) --}}
                     <div x-show="rowTab[{{ curr.id }}] === 'edit'">
                       <form action="/settings/currencies/{{ curr.id }}" method="POST" class="space-y-4">
                         <input type="hidden" name="_csrf" value="{{ csrfToken }}">
@@ -565,7 +693,7 @@
                           </div>
                         @endif
 
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                           <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">Para Birimi & Kod</label>
                             <input
@@ -586,7 +714,35 @@
                             />
                           </div>
                           <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Güncel Kur (TRY Karşılığı)</label>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Sembol Konumu</label>
+                            <select
+                              name="position"
+                              class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-600 cursor-pointer"
+                            >
+                              <option value="after" {{ curr.position === 'after' ? 'selected' : '' }}>Arkada (100 ₺)</option>
+                              <option value="before" {{ curr.position === 'before' ? 'selected' : '' }}>Önde ($ 100)</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Ondalık Basamak</label>
+                            <select
+                              name="decimal_places"
+                              class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-600 cursor-pointer"
+                            >
+                              <option value="2" {{ (curr.decimalPlaces || 2) == 2 ? 'selected' : '' }}>2 Hane (0.01)</option>
+                              <option value="0" {{ curr.decimalPlaces == 0 ? 'selected' : '' }}>0 Hane (1)</option>
+                              <option value="3" {{ curr.decimalPlaces == 3 ? 'selected' : '' }}>3 Hane (0.001)</option>
+                              <option value="4" {{ curr.decimalPlaces == 4 ? 'selected' : '' }}>4 Hane (0.0001)</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">
+                              Güncel Kur (TRY Karşılığı)
+                              <span class="text-[10px] font-normal text-slate-400 font-mono">(1 {{ curr.code }} = ? TRY)</span>
+                            </label>
                             <input
                               type="number"
                               step="0.0001"
@@ -594,6 +750,18 @@
                               value="{{ curr.rate }}"
                               {{ curr.isBase ? 'disabled' : '' }}
                               class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-600 disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed transition-colors"
+                            />
+                          </div>
+                          <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">
+                              Ters Kur Değeri
+                              <span class="text-[10px] font-normal text-slate-400 font-mono">(1 TRY = ? {{ curr.code }})</span>
+                            </label>
+                            <input
+                              type="text"
+                              disabled
+                              value="{{ curr.isBase ? '1.000000' : Number(curr.inverseRate || (1 / curr.rate)).toFixed(6) }}"
+                              class="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-xs font-mono text-slate-500 cursor-not-allowed"
                             />
                           </div>
                         </div>
@@ -608,7 +776,7 @@
                               class="rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer"
                             >
                             <label for="active_check_{{ curr.id }}" class="text-xs font-bold text-slate-700 cursor-pointer select-none">
-                              Aktif olarak kullanılsın
+                              Aktif olarak kullanılsın (Satış ve muhasebede listelensin)
                             </label>
                           </div>
 

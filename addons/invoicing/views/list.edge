@@ -97,10 +97,15 @@
             @end
           </td>
           <td class="py-3.5 px-5 text-right font-mono font-bold text-slate-900 text-xs">
-            ₺{{ inv.total.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
+            @if(inv.currencyCode && inv.currencyCode !== 'TRY')
+              <div>{{ inv.currencySymbol }}{{ Number(inv.totalCurrency).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</div>
+              <div class="text-[10px] text-slate-400 font-normal">(₺{{ inv.total.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }})</div>
+            @else
+              ₺{{ inv.total.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
+            @endif
           </td>
           <td class="py-3.5 px-5 text-right font-mono text-xs {{ inv.residual > 0 ? 'text-amber-600 font-bold' : 'text-slate-400' }}">
-            ₺{{ inv.residual.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
+            {{ inv.currencySymbol || '₺' }}{{ inv.residual.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
           </td>
           <td class="py-3.5 px-5 text-center">
             @if(inv.paymentState === 'paid')

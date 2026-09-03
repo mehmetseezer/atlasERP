@@ -111,8 +111,19 @@
           <td class="py-3.5 px-5 text-center font-mono text-xs text-slate-600 font-bold">
             {{ order.itemCount }} adet
           </td>
-          <td class="py-3.5 px-5 text-right font-mono font-bold text-xs text-slate-900">
-            ₺{{ (order.total || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
+          <td class="py-3.5 px-5 text-right font-mono">
+            @if(order.currencyCode && order.currencyCode !== 'TRY')
+              <div class="text-xs font-bold text-slate-900">
+                {{ order.currencySymbol }}{{ Number(order.totalCurrency).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
+              </div>
+              <div class="text-[10px] text-slate-400">
+                (₺{{ (order.total || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }})
+              </div>
+            @else
+              <span class="text-xs font-bold text-slate-900">
+                ₺{{ (order.total || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
+              </span>
+            @endif
           </td>
           <td class="py-3.5 px-5 text-center">
             @if(order.status === 'confirmed')

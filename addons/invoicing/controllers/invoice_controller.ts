@@ -12,6 +12,8 @@ import {
   isInvoiceType,
   isPaymentMethod,
 } from '../constants.ts'
+import Currency from '../../base/models/currency.ts'
+import currencyService from '../../base/services/currency_service.ts'
 
 export default class InvoiceController {
   /**
@@ -60,7 +62,12 @@ export default class InvoiceController {
     const searchQuery = (request.input('q') || '').trim()
     const statusFilter = request.input('status', 'all') // all | not_paid | paid | draft | cancelled
 
-    let query = Invoice.query().where('type', 'out_invoice').preload('contact').preload('lines').orderBy('id', 'desc')
+    let query = Invoice.query()
+      .where('type', 'out_invoice')
+      .preload('contact')
+      .preload('currency')
+      .preload('lines')
+      .orderBy('id', 'desc')
 
     if (searchQuery) {
       query = query.where((builder) => {
@@ -94,6 +101,11 @@ export default class InvoiceController {
       dueDate: inv.dueDate || '—',
       sourceDocument: inv.sourceDocument || '—',
       total: Number(inv.totalAmount) || 0,
+      totalCurrency: Number(inv.amountTotalCurrency) || Number(inv.totalAmount) || 0,
+      currencyCode: inv.currency?.code || 'TRY',
+      currencySymbol: inv.currency?.symbol || '₺',
+      currencyPosition: inv.currency?.position || 'after',
+      currencyRate: Number(inv.currencyRate) || 1.0,
       paid: Number(inv.amountPaid) || 0,
       residual: Number(inv.amountResidual) || 0,
       status: inv.status,
@@ -117,7 +129,12 @@ export default class InvoiceController {
     const searchQuery = (request.input('q') || '').trim()
     const statusFilter = request.input('status', 'all')
 
-    let query = Invoice.query().where('type', 'in_invoice').preload('contact').preload('lines').orderBy('id', 'desc')
+    let query = Invoice.query()
+      .where('type', 'in_invoice')
+      .preload('contact')
+      .preload('currency')
+      .preload('lines')
+      .orderBy('id', 'desc')
 
     if (searchQuery) {
       query = query.where((builder) => {
@@ -151,6 +168,11 @@ export default class InvoiceController {
       dueDate: inv.dueDate || '—',
       sourceDocument: inv.sourceDocument || '—',
       total: Number(inv.totalAmount) || 0,
+      totalCurrency: Number(inv.amountTotalCurrency) || Number(inv.totalAmount) || 0,
+      currencyCode: inv.currency?.code || 'TRY',
+      currencySymbol: inv.currency?.symbol || '₺',
+      currencyPosition: inv.currency?.position || 'after',
+      currencyRate: Number(inv.currencyRate) || 1.0,
       paid: Number(inv.amountPaid) || 0,
       residual: Number(inv.amountResidual) || 0,
       status: inv.status,
@@ -174,7 +196,7 @@ export default class InvoiceController {
     const type = request.input('type', 'out_invoice') as 'out_invoice' | 'in_invoice'
     const isCustomer = type === 'out_invoice'
 
-    const [contacts, products] = await Promise.all([
+    const [contacts, products, currencies, baseCurrency] = await Promise.all([
       Contact.query()
         .where(isCustomer ? 'is_customer' : 'is_supplier', true)
         .orderBy('name', 'asc'),
@@ -182,6 +204,8 @@ export default class InvoiceController {
         .where('status', 'active')
         .where(isCustomer ? 'can_be_sold' : 'can_be_purchased', true)
         .orderBy('name', 'asc'),
+      currencyService.getActiveCurrencies(),
+      currencyService.getBaseCurrency(),
     ])
 
     return view.render('invoicing::form', {
@@ -189,6 +213,8 @@ export default class InvoiceController {
       type,
       contacts: contacts.length ? contacts : await Contact.query().orderBy('name', 'asc'),
       products: products.length ? products : await ProductTemplate.query().where('status', 'active').orderBy('name', 'asc'),
+      currencies,
+      baseCurrency,
       payments: [],
       auditLogs: [],
     })
@@ -205,10 +231,21 @@ export default class InvoiceController {
     const dueDate = request.input('due_date') || invoiceDate
     const notes = (request.input('notes') || '').trim()
     const linesInput = request.input('lines', [])
+    const currencyId = Number(request.input('currency_id')) || null
+    let currencyRate = Number(request.input('currency_rate')) || 1.0
 
     if (!contactId) {
       session.flash('error', 'Lütfen bir cari (Müşteri/Tedarikçi) seçin.')
       return response.redirect().back()
+    }
+
+    let currency = currencyId ? await Currency.find(currencyId) : await currencyService.getBaseCurrency()
+    if (!currency) {
+      currency = await currencyService.getBaseCurrency()
+    }
+
+    if (currency.isBase) {
+      currencyRate = 1.0
     }
 
     interface ValidInvoiceLine {
@@ -222,8 +259,8 @@ export default class InvoiceController {
     }
 
     const validLines: ValidInvoiceLine[] = []
-    let untaxedTotal = 0
-    let taxTotal = 0
+    let untaxedTotalCurrency = 0
+    let taxTotalCurrency = 0
 
     if (Array.isArray(linesInput) && linesInput.length > 0) {
       const productIds = linesInput.map((l) => Number(l.product_id)).filter((id) => id > 0)
@@ -241,8 +278,8 @@ export default class InvoiceController {
           const lineUntaxed = roundMoney(qty * unitPrice)
           const { vat: lineTax, total: lineSubtotal } = calcVat(lineUntaxed, taxRate)
 
-          untaxedTotal = roundMoney(untaxedTotal + lineUntaxed)
-          taxTotal = roundMoney(taxTotal + lineTax)
+          untaxedTotalCurrency = roundMoney(untaxedTotalCurrency + lineUntaxed)
+          taxTotalCurrency = roundMoney(taxTotalCurrency + lineTax)
 
           validLines.push({
             productId,
@@ -263,7 +300,12 @@ export default class InvoiceController {
     }
 
     const ref = await invoicingService.generateInvoiceReference(type)
-    const totalAmount = roundMoney(untaxedTotal + taxTotal)
+    const amountTotalCurrency = roundMoney(untaxedTotalCurrency + taxTotalCurrency)
+
+    // Base currency equivalents
+    const untaxedAmount = currency.isBase ? untaxedTotalCurrency : roundMoney(untaxedTotalCurrency * currencyRate)
+    const taxAmount = currency.isBase ? taxTotalCurrency : roundMoney(taxTotalCurrency * currencyRate)
+    const totalAmount = currency.isBase ? amountTotalCurrency : roundMoney(amountTotalCurrency * currencyRate)
 
     let createdInvoiceId = 0
     await db.transaction(async (trx) => {
@@ -276,8 +318,11 @@ export default class InvoiceController {
       invoice.dueDate = dueDate
       invoice.status = 'posted'
       invoice.paymentState = 'not_paid'
-      invoice.untaxedAmount = untaxedTotal
-      invoice.taxAmount = taxTotal
+      invoice.currencyId = currency.id
+      invoice.currencyRate = currencyRate
+      invoice.amountTotalCurrency = amountTotalCurrency
+      invoice.untaxedAmount = untaxedAmount
+      invoice.taxAmount = taxAmount
       invoice.totalAmount = totalAmount
       invoice.amountPaid = 0
       invoice.amountResidual = totalAmount
@@ -314,7 +359,7 @@ export default class InvoiceController {
       module: 'invoicing',
       action: `${typeLabel} Kesildi`,
       summary: `"${ref}" referanslı ${typeLabel.toLowerCase()} oluşturuldu.`,
-      details: `Toplam: ₺${totalAmount.toLocaleString('tr-TR')} (KDV: ₺${taxTotal.toLocaleString('tr-TR')})`,
+      details: `Döviz: ${currency.code}, Toplam: ${currency.symbol}${amountTotalCurrency} (TRY: ₺${totalAmount.toLocaleString('tr-TR')})`,
       entityType: 'invoice',
       entityId: createdInvoiceId,
     })
@@ -327,13 +372,16 @@ export default class InvoiceController {
    * 🔍 Fatura Detayı ve Ödeme Zaman Tüneli
    */
   async show({ view, params, response, session }: HttpContext) {
-    const [invoice, auditLogs] = await Promise.all([
+    const [invoice, currencies, baseCurrency, auditLogs] = await Promise.all([
       Invoice.query()
         .where('id', params.id)
         .preload('contact')
+        .preload('currency')
         .preload('lines')
         .preload('payments', (pQuery) => pQuery.orderBy('id', 'desc'))
         .first(),
+      currencyService.getActiveCurrencies(),
+      currencyService.getBaseCurrency(),
       audit.getForEntity('invoice', Number(params.id)),
     ])
 
@@ -356,6 +404,12 @@ export default class InvoiceController {
       status: invoice.status,
       paymentState: invoice.paymentState,
       sourceDocument: invoice.sourceDocument,
+      currencyId: invoice.currencyId || baseCurrency.id,
+      currencyCode: invoice.currency?.code || 'TRY',
+      currencySymbol: invoice.currency?.symbol || '₺',
+      currencyPosition: invoice.currency?.position || 'after',
+      currencyRate: Number(invoice.currencyRate) || 1.0,
+      amountTotalCurrency: Number(invoice.amountTotalCurrency) || Number(invoice.totalAmount) || 0,
       untaxedAmount: Number(invoice.untaxedAmount) || 0,
       taxAmount: Number(invoice.taxAmount) || 0,
       totalAmount: Number(invoice.totalAmount) || 0,
@@ -385,6 +439,8 @@ export default class InvoiceController {
     return view.render('invoicing::form', {
       invoice: formattedInvoice,
       type: invoice.type,
+      currencies,
+      baseCurrency,
       auditLogs,
     })
   }

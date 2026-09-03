@@ -97,8 +97,32 @@
 <div
   x-data="{
     products: {{ JSON.stringify(products || []) }},
+    currencies: {{ JSON.stringify((currencies || []).map(c => ({ id: c.id, code: c.code, name: c.name, symbol: c.symbol, position: c.position, rate: Number(c.rate) || 1.0, isBase: Boolean(c.isBase) }))) }},
     lines: {{ JSON.stringify(order ? order.lines : [{ productId: '', qty: 1, unitPrice: 0, subtotal: 0 }]) }},
     notes: '{{ order ? (order.notes || '') : '' }}',
+    orderDate: '{{ order ? order.date : new Date().toISOString().split('T')[0] }}',
+    currencyId: '{{ order ? (order.currencyId || (baseCurrency ? baseCurrency.id : 1)) : (baseCurrency ? baseCurrency.id : 1) }}',
+    currencyRate: {{ order ? (order.currencyRate || 1.0) : 1.0 }},
+
+    get selectedCurrency() {
+      return this.currencies.find(c => c.id == this.currencyId) || this.currencies[0] || { symbol: '₺', code: 'TRY', rate: 1.0, isBase: true }
+    },
+
+    async onCurrencyChange() {
+      if (this.selectedCurrency.isBase) {
+        this.currencyRate = 1.0
+        return
+      }
+      try {
+        const res = await fetch(`/api/currencies/rate-at-date?code=${this.selectedCurrency.code}&date=${this.orderDate}`)
+        if (res.ok) {
+          const data = await res.json()
+          this.currencyRate = Number(data.rate) || Number(this.selectedCurrency.rate) || 1.0
+        }
+      } catch {
+        this.currencyRate = Number(this.selectedCurrency.rate) || 1.0
+      }
+    },
 
     addLine() {
       this.lines.push({ productId: '', qty: 1, unitPrice: 0, subtotal: 0 })
@@ -135,10 +159,10 @@
 
     {{-- ── 1. Üst Bilgiler Kartı ─────────────────────────────────────────────── --}}
     @component('atlas::components/card', {
-      title: 'Tedarikçi ve Tarih Bilgileri',
-      subtitle: 'Sipariş başlığı ve tedarikçi seçimi'
+      title: 'Tedarikçi, Tarih ve Para Birimi Bilgileri',
+      subtitle: 'Sipariş başlığı, tedarikçi ve Odoo çoklu kur seçimi'
     })
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {{-- Tedarikçi Seçimi --}}
         @component('atlas::components/form_group', {
           label: 'Tedarikçi Firma / Kişi',
@@ -170,24 +194,68 @@
         @end
 
         {{-- Sipariş Tarihi --}}
-        @component('atlas::components/form_group', {
-          label: 'Sipariş Tarihi',
-          id: 'order_date',
-          required: true
-        })
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Sipariş Tarihi *</label>
           @if(order)
             <div class="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono font-medium text-slate-800">
               {{ order.date }}
             </div>
           @else
-            @!component('atlas::components/datepicker', {
-              name: 'order_date',
-              id: 'order_date',
-              value: new Date().toISOString().split('T')[0],
-              required: true
-            })
+            <input
+              type="date"
+              name="order_date"
+              id="order_date"
+              x-model="orderDate"
+              @change="onCurrencyChange()"
+              required
+              class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all font-mono"
+            />
           @end
-        @end
+        </div>
+
+        {{-- Para Birimi Seçimi --}}
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Para Birimi *</label>
+          @if(order)
+            <div class="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 font-mono">
+              {{ order.currencyCode }} ({{ order.currencySymbol }})
+            </div>
+          @else
+            <select
+              id="currency_id"
+              name="currency_id"
+              x-model="currencyId"
+              @change="onCurrencyChange()"
+              class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all cursor-pointer"
+            >
+              <template x-for="c in currencies" :key="c.id">
+                <option :value="c.id" x-text="`${c.code} (${c.symbol} - ${c.name}) ${c.isBase ? '[Ana Baz]' : ''}`"></option>
+              </template>
+            </select>
+          @end
+        </div>
+
+        {{-- İşlem Kuru --}}
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">İşlem Kuru (TRY Karşılığı)</label>
+          @if(order)
+            <div class="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono font-bold text-slate-900">
+              ₺{{ Number(order.currencyRate).toFixed(4) }}
+            </div>
+          @else
+            <input
+              type="number"
+              step="0.0001"
+              name="currency_rate"
+              x-model="currencyRate"
+              :disabled="selectedCurrency.isBase"
+              class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all disabled:bg-slate-100 disabled:text-slate-400"
+            />
+            <span class="text-[10px] text-slate-400 font-mono mt-0.5 block" x-show="!selectedCurrency.isBase">
+              1 <span x-text="selectedCurrency.code"></span> = <span x-text="Number(currencyRate).toFixed(4)"></span> ₺
+            </span>
+          @end
+        </div>
       </div>
     @end
 
@@ -202,8 +270,8 @@
             <tr>
               <th class="py-3 px-3">Ürün / Malzeme</th>
               <th class="py-3 px-3 w-28 text-center">Miktar</th>
-              <th class="py-3 px-3 w-36 text-right">Alış Fiyatı (₺)</th>
-              <th class="py-3 px-3 w-36 text-right">Ara Toplam (₺)</th>
+              <th class="py-3 px-3 w-36 text-right">Alış Fiyatı (<span x-text="selectedCurrency.symbol"></span>)</th>
+              <th class="py-3 px-3 w-36 text-right">Ara Toplam (<span x-text="selectedCurrency.symbol"></span>)</th>
               @if(!order || order.status === 'draft')
                 <th class="py-3 px-2 w-12 text-center"></th>
               @end
@@ -252,7 +320,7 @@
                 {{-- Birim Fiyat --}}
                 <td class="py-2.5 px-3 text-right">
                   @if(order)
-                    <span class="font-mono" x-text="'₺' + Number(line.unitPrice).toLocaleString('tr-TR', { minimumFractionDigits: 2 })"></span>
+                    <span class="font-mono" x-text="selectedCurrency.symbol + ' ' + Number(line.unitPrice).toLocaleString('tr-TR', { minimumFractionDigits: 2 })"></span>
                   @else
                     <input
                       type="number"
@@ -269,7 +337,7 @@
 
                 {{-- Ara Toplam --}}
                 <td class="py-2.5 px-3 text-right font-mono font-bold text-slate-900">
-                  <span x-text="'₺' + (Number(line.subtotal) || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 })"></span>
+                  <span x-text="selectedCurrency.symbol + ' ' + (Number(line.subtotal) || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 })"></span>
                 </td>
 
                 {{-- Satır Sil --}}
@@ -292,7 +360,7 @@
       </div>
 
       {{-- Alt Buton ve Genel Toplam Barı --}}
-      <div class="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between">
+      <div class="mt-4 pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           @if(!order || order.status === 'draft')
             <button
@@ -305,9 +373,16 @@
           @end
         </div>
 
-        <div class="text-right">
-          <span class="text-xs font-bold text-slate-400 uppercase tracking-wider font-mono mr-3">Genel Toplam:</span>
-          <span class="text-xl font-black font-mono text-slate-900" x-text="'₺' + grandTotal.toLocaleString('tr-TR', { minimumFractionDigits: 2 })"></span>
+        <div class="text-right bg-slate-50 border border-slate-200 rounded-xl p-3 min-w-[260px]">
+          <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider font-mono block">
+            GENEL TOPLAM (<span x-text="selectedCurrency.code"></span>)
+          </span>
+          <span class="text-xl font-black font-mono text-slate-900 mt-0.5 block" x-text="selectedCurrency.symbol + ' ' + grandTotal.toLocaleString('tr-TR', { minimumFractionDigits: 2 })"></span>
+
+          <div x-show="!selectedCurrency.isBase" class="mt-2 pt-2 border-t border-slate-200 text-xs text-indigo-700 flex items-center justify-between">
+            <span class="font-medium">Şirket Ana Bazı (TRY):</span>
+            <span class="font-mono font-bold">₺<span x-text="(grandTotal * currencyRate).toLocaleString('tr-TR', { minimumFractionDigits: 2 })"></span></span>
+          </div>
         </div>
       </div>
     @end

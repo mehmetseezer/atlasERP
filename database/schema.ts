@@ -54,16 +54,20 @@ export class AccountJournalEntrySchema extends BaseModel {
 }
 
 export class AccountJournalItemSchema extends BaseModel {
-  static $columns = ['accountId', 'contactId', 'createdAt', 'credit', 'debit', 'entryId', 'id', 'matchingNumber', 'name', 'updatedAt'] as const
+  static $columns = ['accountId', 'amountCurrency', 'contactId', 'createdAt', 'credit', 'currencyId', 'debit', 'entryId', 'id', 'matchingNumber', 'name', 'updatedAt'] as const
   $columns = AccountJournalItemSchema.$columns
   @column()
   declare accountId: number
+  @column()
+  declare amountCurrency: number | null
   @column()
   declare contactId: number | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
   declare credit: number | null
+  @column()
+  declare currencyId: number | null
   @column()
   declare debit: number | null
   @column()
@@ -691,16 +695,22 @@ export class InvoicePaymentSchema extends BaseModel {
 }
 
 export class InvoiceSchema extends BaseModel {
-  static $columns = ['amountPaid', 'amountResidual', 'contactId', 'createdAt', 'dueDate', 'id', 'invoiceDate', 'invoiceTypeCode', 'notes', 'paymentState', 'paymentTermId', 'profileId', 'ref', 'sourceDocument', 'status', 'taxAmount', 'totalAmount', 'type', 'untaxedAmount', 'updatedAt', 'uuid'] as const
+  static $columns = ['amountPaid', 'amountResidual', 'amountTotalCurrency', 'contactId', 'createdAt', 'currencyId', 'currencyRate', 'dueDate', 'id', 'invoiceDate', 'invoiceTypeCode', 'notes', 'paymentState', 'paymentTermId', 'profileId', 'ref', 'sourceDocument', 'status', 'taxAmount', 'totalAmount', 'type', 'untaxedAmount', 'updatedAt', 'uuid'] as const
   $columns = InvoiceSchema.$columns
   @column()
   declare amountPaid: number
   @column()
   declare amountResidual: number
   @column()
+  declare amountTotalCurrency: number | null
+  @column()
   declare contactId: number
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
+  @column()
+  declare currencyId: number | null
+  @column()
+  declare currencyRate: number | null
   @column()
   declare dueDate: string | null
   @column({ isPrimary: true })
@@ -1345,10 +1355,16 @@ export class PurchaseOrderLineSchema extends BaseModel {
 }
 
 export class PurchaseOrderSchema extends BaseModel {
-  static $columns = ['createdAt', 'id', 'matchingStatus', 'notes', 'orderDate', 'ref', 'status', 'supplierId', 'totalAmount', 'updatedAt'] as const
+  static $columns = ['amountTotalCurrency', 'createdAt', 'currencyId', 'currencyRate', 'id', 'matchingStatus', 'notes', 'orderDate', 'ref', 'status', 'supplierId', 'totalAmount', 'updatedAt'] as const
   $columns = PurchaseOrderSchema.$columns
+  @column()
+  declare amountTotalCurrency: number | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
+  @column()
+  declare currencyId: number | null
+  @column()
+  declare currencyRate: number | null
   @column({ isPrimary: true })
   declare id: number
   @column()
@@ -1403,20 +1419,26 @@ export class QualityCheckSchema extends BaseModel {
 }
 
 export class ResCurrencySchema extends BaseModel {
-  static $columns = ['code', 'createdAt', 'id', 'isActive', 'isBase', 'name', 'rate', 'rounding', 'symbol', 'updatedAt'] as const
+  static $columns = ['code', 'createdAt', 'decimalPlaces', 'id', 'inverseRate', 'isActive', 'isBase', 'name', 'position', 'rate', 'rounding', 'symbol', 'updatedAt'] as const
   $columns = ResCurrencySchema.$columns
   @column()
   declare code: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
+  @column()
+  declare decimalPlaces: number
   @column({ isPrimary: true })
   declare id: number
+  @column()
+  declare inverseRate: number | null
   @column()
   declare isActive: boolean
   @column()
   declare isBase: boolean
   @column()
   declare name: string
+  @column()
+  declare position: string
   @column()
   declare rate: number
   @column()
@@ -1428,7 +1450,7 @@ export class ResCurrencySchema extends BaseModel {
 }
 
 export class ResCurrencyRateSchema extends BaseModel {
-  static $columns = ['banknoteBuying', 'banknoteSelling', 'createdAt', 'currencyId', 'date', 'forexBuying', 'forexSelling', 'id', 'rate', 'source', 'updatedAt'] as const
+  static $columns = ['banknoteBuying', 'banknoteSelling', 'createdAt', 'currencyId', 'date', 'forexBuying', 'forexSelling', 'id', 'inverseRate', 'rate', 'source', 'updatedAt'] as const
   $columns = ResCurrencyRateSchema.$columns
   @column()
   declare banknoteBuying: number | null
@@ -1446,6 +1468,8 @@ export class ResCurrencyRateSchema extends BaseModel {
   declare forexSelling: number | null
   @column({ isPrimary: true })
   declare id: number
+  @column()
+  declare inverseRate: number | null
   @column()
   declare rate: number
   @column()
@@ -1478,12 +1502,18 @@ export class SalesOrderLineSchema extends BaseModel {
 }
 
 export class SalesOrderSchema extends BaseModel {
-  static $columns = ['contactId', 'createdAt', 'id', 'notes', 'orderDate', 'paymentTermId', 'ref', 'status', 'totalAmount', 'updatedAt'] as const
+  static $columns = ['amountTotalCurrency', 'contactId', 'createdAt', 'currencyId', 'currencyRate', 'id', 'notes', 'orderDate', 'paymentTermId', 'ref', 'status', 'totalAmount', 'updatedAt'] as const
   $columns = SalesOrderSchema.$columns
+  @column()
+  declare amountTotalCurrency: number | null
   @column()
   declare contactId: number | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
+  @column()
+  declare currencyId: number | null
+  @column()
+  declare currencyRate: number | null
   @column({ isPrimary: true })
   declare id: number
   @column()

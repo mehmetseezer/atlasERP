@@ -58,12 +58,17 @@ export default class CurrencyController {
   /**
    * ➕ Yeni Para Birimi Ekle
    */
+  /**
+   * ➕ Yeni Para Birimi Tanımla (Odoo res.currency standardı)
+   */
   async store({ request, response, session }: HttpContext) {
     const code = request.input('code', '').trim().toUpperCase()
     const name = request.input('name', '').trim()
     const symbol = request.input('symbol', '').trim() || code
     const rate = Number(request.input('rate', 1.0)) || 1.0
     const rounding = Number(request.input('rounding', 0.01)) || 0.01
+    const decimalPlaces = Number(request.input('decimal_places', 2)) || 2
+    const position = request.input('position') === 'before' ? 'before' : 'after'
     const isActive = request.input('is_active') === 'on' || request.input('is_active') === 'true'
 
     if (!code || !name) {
@@ -77,12 +82,17 @@ export default class CurrencyController {
       return response.redirect('/settings/currencies')
     }
 
+    const inverseRate = rate > 0 ? (1 / rate) : 1.0
+
     const currency = await Currency.create({
       code,
       name,
       symbol,
       rate,
+      inverseRate,
       rounding,
+      decimalPlaces,
+      position,
       isActive,
       isBase: false,
     })
@@ -91,7 +101,7 @@ export default class CurrencyController {
       module: 'base',
       action: 'Yeni Para Birimi',
       summary: `${currency.code} (${currency.name}) para birimi eklendi.`,
-      details: `Kod: ${code}, Sembol: ${symbol}, Kur: ${rate}`,
+      details: `Kod: ${code}, Sembol: ${symbol}, Kur: ${rate}, Konum: ${position}`,
       entityType: 'currency',
       entityId: currency.id,
     })
@@ -101,18 +111,23 @@ export default class CurrencyController {
   }
 
   /**
-   * ✏️ Para Birimi Kur / Bilgi Güncelleme
+   * ✏️ Para Birimi Kur / Bilgi Güncelleme (Odoo Standardı)
    */
   async update({ params, request, response, session }: HttpContext) {
     const currency = await Currency.findOrFail(params.id)
     const rate = Number(request.input('rate'))
     const symbol = request.input('symbol', currency.symbol).trim()
+    const decimalPlaces = Number(request.input('decimal_places', currency.decimalPlaces || 2))
+    const position = request.input('position') === 'before' ? 'before' : 'after'
     const isActive = request.input('is_active') === 'on' || request.input('is_active') === 'true'
 
     if (!isNaN(rate) && rate > 0 && !currency.isBase) {
       currency.rate = rate
+      currency.inverseRate = 1 / rate
     }
     currency.symbol = symbol
+    currency.decimalPlaces = decimalPlaces
+    currency.position = position
     currency.isActive = isActive
     await currency.save()
 
@@ -120,13 +135,63 @@ export default class CurrencyController {
       module: 'base',
       action: 'Para Birimi Güncelleme',
       summary: `${currency.code} parametreleri güncellendi.`,
-      details: `Yeni Kur: ${currency.rate}, Sembol: ${currency.symbol}, Aktif: ${currency.isActive}`,
+      details: `Kur: ${currency.rate}, Sembol: ${currency.symbol}, Konum: ${currency.position}, Basamak: ${currency.decimalPlaces}`,
       entityType: 'currency',
       entityId: currency.id,
     })
 
     session.flash('success', `${currency.code} para birimi güncellendi.`)
     return response.redirect('/settings/currencies')
+  }
+
+  /**
+   * ✍️ Manuel Tarihli Kur Ekleme / Güncelleme (Odoo res.currency.rate standardı)
+   */
+  async addRate({ params, request, response, session }: HttpContext) {
+    const currency = await Currency.findOrFail(params.id)
+    const date = request.input('date', DateTime.now().toFormat('yyyy-MM-dd'))
+    const rate = Number(request.input('rate'))
+    const forexBuying = request.input('forex_buying') ? Number(request.input('forex_buying')) : undefined
+    const forexSelling = request.input('forex_selling') ? Number(request.input('forex_selling')) : undefined
+
+    if (isNaN(rate) || rate <= 0) {
+      session.flash('error', 'Geçerli bir kur değeri girmelisiniz.')
+      return response.redirect('/settings/currencies')
+    }
+
+    await currencyService.addOrUpdateRate(currency.id, {
+      date,
+      rate,
+      forexBuying: forexBuying ?? rate,
+      forexSelling: forexSelling ?? rate,
+      source: 'MANUAL',
+    })
+
+    session.flash('success', `${currency.code} için ${date} tarihli manuel kur kaydedildi.`)
+    return response.redirect('/settings/currencies')
+  }
+
+  /**
+   * 🗑️ Manuel Kur Kaydını Sil
+   */
+  async deleteRate({ params, response, session }: HttpContext) {
+    await currencyService.deleteRate(params.id)
+    session.flash('success', 'Kur kaydı başarıyla silindi.')
+    return response.redirect('/settings/currencies')
+  }
+
+  /**
+   * 🔍 Tarihe Göre Kur Sorgulama JSON API (Modüller için: Satış, Satın Alma, Fatura)
+   * GET /api/currencies/rate-at-date?code=USD&date=2026-09-02
+   */
+  async getRateAtDateApi({ request, response }: HttpContext) {
+    const code = request.input('code', 'USD').toUpperCase()
+    const date = request.input('date')
+    const result = await currencyService.getRateAtDate(code, date)
+    if (!result) {
+      return response.status(404).json({ error: 'Para birimi bulunamadı' })
+    }
+    return response.json(result)
   }
 
   /**

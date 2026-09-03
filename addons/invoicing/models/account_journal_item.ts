@@ -4,6 +4,7 @@ import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import AccountJournalEntry from './account_journal_entry.ts'
 import AccountAccount from './account_account.ts'
 import Contact from '../../contacts/models/contact.ts'
+import Currency from '../../base/models/currency.ts'
 
 export default class AccountJournalItem extends BaseModel {
   @column({ isPrimary: true })
@@ -27,6 +28,12 @@ export default class AccountJournalItem extends BaseModel {
   @column()
   declare credit: number
 
+  @column({ columnName: 'currency_id' })
+  declare currencyId: number | null
+
+  @column({ columnName: 'amount_currency' })
+  declare amountCurrency: number | null
+
   @column()
   declare matchingNumber: string | null
 
@@ -35,6 +42,11 @@ export default class AccountJournalItem extends BaseModel {
 
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+
+  @belongsTo(() => Currency, {
+    foreignKey: 'currencyId',
+  })
+  declare currency: BelongsTo<typeof Currency>
 
   @belongsTo(() => AccountJournalEntry, {
     foreignKey: 'entryId',

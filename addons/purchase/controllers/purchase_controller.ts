@@ -9,6 +9,8 @@ import ProductTemplate from '../../product/models/product_template.ts'
 import purchaseService, { type ValidatedPurchaseLine } from '../services/purchase_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import { roundMoney } from '../../../app/utils/money.ts'
+import Currency from '../../base/models/currency.ts'
+import currencyService from '../../base/services/currency_service.ts'
 
 export default class PurchaseController {
   /**
@@ -18,7 +20,11 @@ export default class PurchaseController {
     const searchQuery = request.input('q', '').trim()
     const statusFilter = request.input('status', 'all') // 'all' | 'draft' | 'confirmed' | 'cancelled'
 
-    let query = PurchaseOrder.query().preload('supplier').preload('lines').orderBy('id', 'desc')
+    let query = PurchaseOrder.query()
+      .preload('supplier')
+      .preload('currency')
+      .preload('lines')
+      .orderBy('id', 'desc')
 
     if (searchQuery) {
       query = query.where((builder) => {
@@ -47,6 +53,11 @@ export default class PurchaseController {
         : 'Bilinmeyen Tedarikçi',
       date: order.orderDate,
       total: Number(order.totalAmount) || 0,
+      totalCurrency: Number(order.amountTotalCurrency) || Number(order.totalAmount) || 0,
+      currencyCode: order.currency?.code || 'TRY',
+      currencySymbol: order.currency?.symbol || '₺',
+      currencyPosition: order.currency?.position || 'after',
+      currencyRate: Number(order.currencyRate) || 1.0,
       status: order.status,
       itemCount: order.lines.reduce((sum: number, l) => sum + l.qty, 0),
     }))
@@ -63,15 +74,16 @@ export default class PurchaseController {
    * ➕ Yeni Satın Alma Siparişi Formu (Yalnızca Tedarikçileri ve Satın Alınabilir Ürünleri Listeler)
    */
   async create({ view }: HttpContext) {
-    let suppliers = await Contact.query().where('is_supplier', true).orderBy('name', 'asc')
+    let [suppliers, products, currencies, baseCurrency] = await Promise.all([
+      Contact.query().where('is_supplier', true).orderBy('name', 'asc'),
+      ProductTemplate.query().where('status', 'active').where('can_be_purchased', true).orderBy('name', 'asc'),
+      currencyService.getActiveCurrencies(),
+      currencyService.getBaseCurrency(),
+    ])
+
     if (suppliers.length === 0) {
       suppliers = await Contact.query().orderBy('name', 'asc')
     }
-
-    let products = await ProductTemplate.query()
-      .where('status', 'active')
-      .where('can_be_purchased', true)
-      .orderBy('name', 'asc')
 
     if (products.length === 0) {
       products = await ProductTemplate.query().where('status', 'active').orderBy('name', 'asc')
@@ -81,6 +93,8 @@ export default class PurchaseController {
       order: null,
       suppliers,
       products,
+      currencies,
+      baseCurrency,
       auditLogs: [],
     })
   }
@@ -93,10 +107,21 @@ export default class PurchaseController {
     const orderDate = request.input('order_date') || new Date().toISOString().split('T')[0]
     const notes = request.input('notes')
     const linesInput = request.input('lines', [])
+    const currencyId = Number(request.input('currency_id')) || null
+    let currencyRate = Number(request.input('currency_rate')) || 1.0
 
     if (!supplierId) {
       session.flash('error', 'Lütfen sipariş için bir tedarikçi seçin.')
       return response.redirect().back()
+    }
+
+    let currency = currencyId ? await Currency.find(currencyId) : await currencyService.getBaseCurrency()
+    if (!currency) {
+      currency = await currencyService.getBaseCurrency()
+    }
+
+    if (currency.isBase) {
+      currencyRate = 1.0
     }
 
     const validLines: ValidatedPurchaseLine[] = []
@@ -131,7 +156,9 @@ export default class PurchaseController {
     }
 
     const ref = await purchaseService.generateOrderReference()
-    const totalAmount = roundMoney(validLines.reduce((sum, l) => sum + l.subtotal, 0))
+    const linesTotal = roundMoney(validLines.reduce((sum, l) => sum + l.subtotal, 0))
+    const amountTotalCurrency = linesTotal
+    const totalAmount = currency.isBase ? linesTotal : roundMoney(linesTotal * currencyRate)
 
     let createdOrderId = 0
     await db.transaction(async (trx) => {
@@ -141,6 +168,9 @@ export default class PurchaseController {
       order.supplierId = Number(supplierId)
       order.orderDate = orderDate
       order.status = 'draft'
+      order.currencyId = currency.id
+      order.currencyRate = currencyRate
+      order.amountTotalCurrency = amountTotalCurrency
       order.totalAmount = totalAmount
       order.notes = notes ? notes.trim() : null
       await order.save()
@@ -165,7 +195,7 @@ export default class PurchaseController {
       module: 'purchase',
       action: 'Satın Alma Oluşturuldu',
       summary: `${ref} numaralı satın alma siparişi oluşturuldu.`,
-      details: `${validLines.length} kalem hammadde/ürün, Toplam: ₺${totalAmount.toLocaleString('tr-TR')}`,
+      details: `${validLines.length} kalem hammadde/ürün, Döviz: ${currency.code}, Toplam: ${currency.symbol}${amountTotalCurrency} (TRY: ₺${totalAmount})`,
       entityType: 'purchase_order',
       entityId: createdOrderId,
     })
@@ -178,10 +208,12 @@ export default class PurchaseController {
    * 🔍 Sipariş Detayı, Görüntüleme ve Aktivite Zaman Tüneli
    */
   async show({ view, params, response, session }: HttpContext) {
-    const [order, suppliers, products, auditLogs] = await Promise.all([
-      PurchaseOrder.query().where('id', params.id).preload('supplier').preload('lines').first(),
+    const [order, suppliers, products, currencies, baseCurrency, auditLogs] = await Promise.all([
+      PurchaseOrder.query().where('id', params.id).preload('supplier').preload('currency').preload('lines').first(),
       Contact.query().where('is_supplier', true).orderBy('name', 'asc'),
       ProductTemplate.query().where('status', 'active').where('can_be_purchased', true).orderBy('name', 'asc'),
+      currencyService.getActiveCurrencies(),
+      currencyService.getBaseCurrency(),
       audit.getForEntity('purchase_order', Number(params.id)),
     ])
 
@@ -222,6 +254,12 @@ export default class PurchaseController {
       supplierCompany: order.supplier?.company || '',
       date: order.orderDate,
       status: order.status,
+      currencyId: order.currencyId || baseCurrency.id,
+      currencyCode: order.currency?.code || 'TRY',
+      currencySymbol: order.currency?.symbol || '₺',
+      currencyPosition: order.currency?.position || 'after',
+      currencyRate: Number(order.currencyRate) || 1.0,
+      amountTotalCurrency: Number(order.amountTotalCurrency) || Number(order.totalAmount) || 0,
       total: Number(order.totalAmount) || 0,
       notes: order.notes,
       lines: order.lines.map((line) => ({
@@ -239,6 +277,8 @@ export default class PurchaseController {
       invoice: linkedInvoice ? { id: linkedInvoice.id, ref: linkedInvoice.ref, paymentState: linkedInvoice.payment_state } : null,
       suppliers: suppliers.length ? suppliers : await Contact.query().orderBy('name', 'asc'),
       products: products.length ? products : await ProductTemplate.query().orderBy('name', 'asc'),
+      currencies,
+      baseCurrency,
       auditLogs,
     })
   }

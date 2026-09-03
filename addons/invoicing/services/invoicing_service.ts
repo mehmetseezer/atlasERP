@@ -130,6 +130,9 @@ export class InvoicingService {
       invoice.untaxedAmount = untaxedAmount
       invoice.taxAmount = taxAmount
       invoice.totalAmount = totalAmount
+      invoice.currencyId = order.currencyId || null
+      invoice.currencyRate = order.currencyRate || 1.0
+      invoice.amountTotalCurrency = order.amountTotalCurrency ? roundMoney(order.amountTotalCurrency * 1.20) : totalAmount
       invoice.amountPaid = 0
       invoice.amountResidual = totalAmount
       invoice.notes = `"${order.ref}" referanslı satış siparişinden otomatik oluşturuldu.`
@@ -252,6 +255,9 @@ export class InvoicingService {
       invoice.untaxedAmount = untaxedAmount
       invoice.taxAmount = taxAmount
       invoice.totalAmount = totalAmount
+      invoice.currencyId = pOrder.currencyId || null
+      invoice.currencyRate = pOrder.currencyRate || 1.0
+      invoice.amountTotalCurrency = pOrder.amountTotalCurrency ? roundMoney(pOrder.amountTotalCurrency * 1.20) : totalAmount
       invoice.amountPaid = 0
       invoice.amountResidual = totalAmount
       invoice.notes = `"${pOrder.ref}" referanslı satın alma siparişinden otomatik oluşturuldu.`

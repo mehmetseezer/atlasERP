@@ -5,6 +5,7 @@ import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
 import type { SalesOrderStatus } from '../constants.ts'
 import Contact from '../../contacts/models/contact.ts'
 import SalesOrderLine from './sales_order_line.ts'
+import Currency from '../../base/models/currency.ts'
 
 export default class SalesOrder extends BaseModel {
   static table = 'sales_orders'
@@ -27,11 +28,23 @@ export default class SalesOrder extends BaseModel {
   @column()
   declare totalAmount: number
 
+  @column({ columnName: 'currency_id' })
+  declare currencyId: number | null
+
+  @column({ columnName: 'currency_rate' })
+  declare currencyRate: number | null
+
+  @column({ columnName: 'amount_total_currency' })
+  declare amountTotalCurrency: number | null
+
   @column()
   declare notes: string | null
 
   @belongsTo(() => Contact, { foreignKey: 'contactId' })
   declare customer: BelongsTo<typeof Contact>
+
+  @belongsTo(() => Currency, { foreignKey: 'currencyId' })
+  declare currency: BelongsTo<typeof Currency>
 
   @hasMany(() => SalesOrderLine)
   declare lines: HasMany<typeof SalesOrderLine>

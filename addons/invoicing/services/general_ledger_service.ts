@@ -318,6 +318,8 @@ export class GeneralLedgerService {
         name: `${invoice.contact ? invoice.contact.name : 'Müşteri'} - Fatura Tahakkuku`,
         debit: totalAmount,
         credit: 0,
+        currencyId: invoice.currencyId || null,
+        amountCurrency: invoice.currencyId ? (Number(invoice.amountTotalCurrency) || totalAmount) : null,
       })
 
       // 2. Alacak (Credit): 600 Yurtiçi Satışlar (Matrah)
@@ -413,6 +415,8 @@ export class GeneralLedgerService {
         name: `${invoice.contact ? invoice.contact.name : 'Tedarikçi'} - Borç Tahakkuku`,
         debit: 0,
         credit: totalAmount,
+        currencyId: invoice.currencyId || null,
+        amountCurrency: invoice.currencyId ? -(Number(invoice.amountTotalCurrency) || totalAmount) : null,
       })
     }
 

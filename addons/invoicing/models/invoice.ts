@@ -6,6 +6,7 @@ import type { InvoiceType, InvoiceStatus, PaymentState } from '../constants.ts'
 import Contact from '../../contacts/models/contact.ts'
 import InvoiceLine from './invoice_line.ts'
 import InvoicePayment from './invoice_payment.ts'
+import Currency from '../../base/models/currency.ts'
 
 export default class Invoice extends BaseModel {
   @column({ isPrimary: true })
@@ -53,11 +54,23 @@ export default class Invoice extends BaseModel {
   @column({ columnName: 'total_amount' })
   declare totalAmount: number
 
+  @column({ columnName: 'currency_id' })
+  declare currencyId: number | null
+
+  @column({ columnName: 'currency_rate' })
+  declare currencyRate: number | null
+
+  @column({ columnName: 'amount_total_currency' })
+  declare amountTotalCurrency: number | null
+
   @column({ columnName: 'amount_paid' })
   declare amountPaid: number
 
   @column({ columnName: 'amount_residual' })
   declare amountResidual: number
+
+  @belongsTo(() => Currency, { foreignKey: 'currencyId' })
+  declare currency: BelongsTo<typeof Currency>
 
   @column()
   declare notes: string | null

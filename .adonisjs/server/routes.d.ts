@@ -31,8 +31,11 @@ export type ScannedRoutes = {
     'settings.currencies.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'settings.currencies.set_base': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'settings.currencies.history': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'settings.currencies.add_rate': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'settings.currencies.delete_rate': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'api.currencies.convert': { paramsTuple?: []; params?: {} }
     'api.currencies.rates': { paramsTuple?: []; params?: {} }
+    'api.currencies.rate_at_date': { paramsTuple?: []; params?: {} }
     'contacts.settings.index': { paramsTuple?: []; params?: {} }
     'contacts.settings.update': { paramsTuple?: []; params?: {} }
     'contacts.index': { paramsTuple?: []; params?: {} }
@@ -275,6 +278,7 @@ export type ScannedRoutes = {
     'settings.currencies.history': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'api.currencies.convert': { paramsTuple?: []; params?: {} }
     'api.currencies.rates': { paramsTuple?: []; params?: {} }
+    'api.currencies.rate_at_date': { paramsTuple?: []; params?: {} }
     'contacts.settings.index': { paramsTuple?: []; params?: {} }
     'contacts.index': { paramsTuple?: []; params?: {} }
     'contacts.create': { paramsTuple?: []; params?: {} }
@@ -404,6 +408,7 @@ export type ScannedRoutes = {
     'settings.currencies.history': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'api.currencies.convert': { paramsTuple?: []; params?: {} }
     'api.currencies.rates': { paramsTuple?: []; params?: {} }
+    'api.currencies.rate_at_date': { paramsTuple?: []; params?: {} }
     'contacts.settings.index': { paramsTuple?: []; params?: {} }
     'contacts.index': { paramsTuple?: []; params?: {} }
     'contacts.create': { paramsTuple?: []; params?: {} }
@@ -536,6 +541,8 @@ export type ScannedRoutes = {
     'settings.currencies.store': { paramsTuple?: []; params?: {} }
     'settings.currencies.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'settings.currencies.set_base': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'settings.currencies.add_rate': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'settings.currencies.delete_rate': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'contacts.settings.update': { paramsTuple?: []; params?: {} }
     'contacts.store': { paramsTuple?: []; params?: {} }
     'contacts.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

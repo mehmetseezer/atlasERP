@@ -33,6 +33,9 @@ export default function () {
   router.post('/settings/currencies/:id', [() => import('./controllers/currency_controller.ts'), 'update']).as('settings.currencies.update')
   router.post('/settings/currencies/:id/set-base', [() => import('./controllers/currency_controller.ts'), 'setBase']).as('settings.currencies.set_base')
   router.get('/settings/currencies/:id/history', [() => import('./controllers/currency_controller.ts'), 'history']).as('settings.currencies.history')
+  router.post('/settings/currencies/:id/rates', [() => import('./controllers/currency_controller.ts'), 'addRate']).as('settings.currencies.add_rate')
+  router.post('/settings/currencies/rates/:id/delete', [() => import('./controllers/currency_controller.ts'), 'deleteRate']).as('settings.currencies.delete_rate')
   router.get('/api/currencies/convert', [() => import('./controllers/currency_controller.ts'), 'convertApi']).as('api.currencies.convert')
   router.get('/api/currencies/rates', [() => import('./controllers/currency_controller.ts'), 'listApi']).as('api.currencies.rates')
+  router.get('/api/currencies/rate-at-date', [() => import('./controllers/currency_controller.ts'), 'getRateAtDateApi']).as('api.currencies.rate_at_date')
 }
