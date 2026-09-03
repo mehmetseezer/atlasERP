@@ -78,6 +78,7 @@ export default class HelpdeskController {
    */
   async store({ request, response, session }: HttpContext) {
     const title = (request.input('title') || '').trim()
+    const description = request.input('description') || null
     const rawPriority = request.input('priority')
     const priority = isHelpdeskPriority(rawPriority) ? rawPriority : 'medium'
     const customerId = request.input('customer_id') ? Number(request.input('customer_id')) : null
