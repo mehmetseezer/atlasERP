@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import db from '@adonisjs/lucid/services/db'
 import Project from '../models/project.ts'
 import Contact from '../../contacts/models/contact.ts'
 import HrEmployee from '../../hr/models/hr_employee.ts'
@@ -113,18 +114,21 @@ export default class ProjectController {
       ? tagsInput.split(',').map((t: string) => t.trim()).filter(Boolean)
       : (Array.isArray(tagsInput) ? tagsInput : [])
 
-    const project = await Project.create({
-      name: data.name,
-      code: data.code,
-      contactId: data.contact_id ? Number(data.contact_id) : null,
-      managerId: data.manager_id ? Number(data.manager_id) : null,
-      status: isProjectStatus(data.status) ? data.status : 'planned',
-      priority: data.priority ? Number(data.priority) : 2,
-      budget: data.budget ? Number(data.budget) : 0,
-      startDate: data.start_date || null,
-      deadline: data.deadline || null,
-      description: data.description || null,
-      tags,
+    const project = await db.transaction(async (trx) => {
+      const code = data.code?.trim() || (await generateSequence(Project, { prefix: 'PRJ', year: true, padding: 3, column: 'code', client: trx }))
+      return await Project.create({
+        name: data.name,
+        code,
+        contactId: data.contact_id ? Number(data.contact_id) : null,
+        managerId: data.manager_id ? Number(data.manager_id) : null,
+        status: isProjectStatus(data.status) ? data.status : 'planned',
+        priority: data.priority ? Number(data.priority) : 2,
+        budget: data.budget ? Number(data.budget) : 0,
+        startDate: data.start_date || null,
+        deadline: data.deadline || null,
+        description: data.description || null,
+        tags,
+      }, { client: trx })
     })
 
     await audit.log({
