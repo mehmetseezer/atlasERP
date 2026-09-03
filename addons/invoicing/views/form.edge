@@ -377,11 +377,11 @@
                     step="0.01"
                     name="amount_currency"
                     x-model.number="amountCurr"
-                    @input="syncFromCurrency()"
+                    x-on:input="syncFromCurrency()"
                     required
                     class="w-full px-3 py-2 bg-white border border-indigo-300 rounded-lg text-sm font-mono font-black text-indigo-950 focus:outline-none focus:ring-2 focus:ring-indigo-400"
                   />
-                  <span class="text-[10px] text-indigo-600 mt-0.5 block font-mono">Kalan: {{ invoice.currencySymbol }}{{ ((invoice.amountResidual / (invoice.currencyRate || 1.0)).toFixed(2)) }}</span>
+                  <span class="text-[10px] text-indigo-600 mt-0.5 block font-mono">Kalan: {{ invoice.currencySymbol }}{{ (invoice.amountResidual / (invoice.currencyRate || 1.0)).toFixed(2) }}</span>
                 </div>
 
                 <div>
@@ -391,7 +391,7 @@
                     step="0.0001"
                     name="currency_rate"
                     x-model.number="payRate"
-                    @input="syncFromCurrency()"
+                    x-on:input="syncFromCurrency()"
                     required
                     class="w-full px-3 py-2 bg-white border border-indigo-300 rounded-lg text-sm font-mono font-black text-indigo-950 focus:outline-none focus:ring-2 focus:ring-indigo-400"
                   />
@@ -445,10 +445,11 @@
               step="0.01"
               name="amount"
               x-model.number="amountTry"
-              @input="syncFromTry()"
+              x-on:input="syncFromTry()"
               required
               class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-emerald-600"
             />
+
             <span class="text-[11px] text-slate-400 mt-1 block">Muhasebede 102/100 likidite hesabına işlenecek net TL tutarıdır.</span>
           </div>
 
