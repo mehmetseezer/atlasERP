@@ -24,20 +24,20 @@ export default class DmsController {
 
     const documents = await query
 
-    const stats = {
-      total: await DmsDocument.query().count('* as count'),
-      finance: await DmsDocument.query().where('category', 'finance').count('* as count'),
-      converted: await DmsDocument.query().where('status', 'converted_to_bill').count('* as count'),
-    }
+    const [totalRow, financeRow, convertedRow] = await Promise.all([
+      DmsDocument.query().count('* as count').first(),
+      DmsDocument.query().where('category', 'finance').count('* as count').first(),
+      DmsDocument.query().where('status', 'converted_to_bill').count('* as count').first(),
+    ])
 
     return view.render('invoicing::dms/index', {
       documents,
       category,
       status,
       stats: {
-        total: (stats.total[0] as any).$extras.count || 0,
-        finance: (stats.finance[0] as any).$extras.count || 0,
-        converted: (stats.converted[0] as any).$extras.count || 0,
+        total: Number(totalRow?.$extras?.count || 0),
+        finance: Number(financeRow?.$extras?.count || 0),
+        converted: Number(convertedRow?.$extras?.count || 0),
       },
     })
   }

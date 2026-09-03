@@ -6,6 +6,7 @@ import Contact from '../../contacts/models/contact.ts'
 import generalLedgerService from '../services/general_ledger_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import db from '@adonisjs/lucid/services/db'
+import currencyService from '../../base/services/currency_service.ts'
 
 export default class AccountingController {
   /**
@@ -41,11 +42,13 @@ export default class AccountingController {
       return response.redirect().back()
     }
 
+    const baseCurrency = await currencyService.getBaseCurrency()
+
     const account = await AccountAccount.create({
       code,
       name,
       type,
-      currency: 'TRY',
+      currency: baseCurrency.code,
       reconcile: true,
       isActive: true,
     })

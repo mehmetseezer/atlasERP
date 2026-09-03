@@ -218,9 +218,10 @@ export class BankReconciliationService {
         .where('statementId', statement.id)
         .where('isReconciled', false)
         .count('* as count')
+        .first()
 
-      const count = (remainingUnreconciled[0] as any).$extras.count || 0
-      if (Number(count) === 0) {
+      const count = Number(remainingUnreconciled?.$extras?.count || 0)
+      if (count === 0) {
         statement.status = 'posted'
         await statement.save()
       }
@@ -279,7 +280,8 @@ export class BankReconciliationService {
         .where('statementId', statement.id)
         .where('isReconciled', false)
         .count('* as count')
-      if (Number((remaining[0] as any).$extras.count || 0) === 0) {
+        .first()
+      if (Number(remaining?.$extras?.count || 0) === 0) {
         statement.status = 'posted'
         await statement.save()
       }

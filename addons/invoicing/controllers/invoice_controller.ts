@@ -90,27 +90,33 @@ export default class InvoiceController {
       query = query.where('status', 'cancelled')
     }
 
-    const rawInvoices = await query
+    const [rawInvoices, baseCurrency] = await Promise.all([
+      query,
+      currencyService.getBaseCurrency(),
+    ])
 
-    const invoices = rawInvoices.map((inv) => ({
-      id: inv.id,
-      ref: inv.ref,
-      type: inv.type,
-      contact: inv.contact ? (inv.contact.company ? `${inv.contact.name} (${inv.contact.company})` : inv.contact.name) : '—',
-      date: inv.invoiceDate,
-      dueDate: inv.dueDate || '—',
-      sourceDocument: inv.sourceDocument || '—',
-      total: Number(inv.totalAmount) || 0,
-      totalCurrency: Number(inv.amountTotalCurrency) || Number(inv.totalAmount) || 0,
-      currencyCode: inv.currency?.code || 'TRY',
-      currencySymbol: inv.currency?.symbol || '₺',
-      currencyPosition: inv.currency?.position || 'after',
-      currencyRate: Number(inv.currencyRate) || 1.0,
-      paid: Number(inv.amountPaid) || 0,
-      residual: Number(inv.amountResidual) || 0,
-      status: inv.status,
-      paymentState: inv.paymentState,
-    }))
+    const invoices = rawInvoices.map((inv) => {
+      const curr = inv.currency || baseCurrency
+      return {
+        id: inv.id,
+        ref: inv.ref,
+        type: inv.type,
+        contact: inv.contact ? (inv.contact.company ? `${inv.contact.name} (${inv.contact.company})` : inv.contact.name) : '—',
+        date: inv.invoiceDate,
+        dueDate: inv.dueDate || '—',
+        sourceDocument: inv.sourceDocument || '—',
+        total: Number(inv.totalAmount) || 0,
+        totalCurrency: Number(inv.amountTotalCurrency) || Number(inv.totalAmount) || 0,
+        currencyCode: curr.code,
+        currencySymbol: curr.symbol,
+        currencyPosition: curr.position,
+        currencyRate: Number(inv.currencyRate) || Number(curr.rate) || 1.0,
+        paid: Number(inv.amountPaid) || 0,
+        residual: Number(inv.amountResidual) || 0,
+        status: inv.status,
+        paymentState: inv.paymentState,
+      }
+    })
 
     return view.render('invoicing::list', {
       title: 'Müşteri Faturaları',
@@ -157,27 +163,33 @@ export default class InvoiceController {
       query = query.where('status', 'cancelled')
     }
 
-    const rawInvoices = await query
+    const [rawInvoices, baseCurrency] = await Promise.all([
+      query,
+      currencyService.getBaseCurrency(),
+    ])
 
-    const invoices = rawInvoices.map((inv) => ({
-      id: inv.id,
-      ref: inv.ref,
-      type: inv.type,
-      contact: inv.contact ? (inv.contact.company ? `${inv.contact.name} (${inv.contact.company})` : inv.contact.name) : '—',
-      date: inv.invoiceDate,
-      dueDate: inv.dueDate || '—',
-      sourceDocument: inv.sourceDocument || '—',
-      total: Number(inv.totalAmount) || 0,
-      totalCurrency: Number(inv.amountTotalCurrency) || Number(inv.totalAmount) || 0,
-      currencyCode: inv.currency?.code || 'TRY',
-      currencySymbol: inv.currency?.symbol || '₺',
-      currencyPosition: inv.currency?.position || 'after',
-      currencyRate: Number(inv.currencyRate) || 1.0,
-      paid: Number(inv.amountPaid) || 0,
-      residual: Number(inv.amountResidual) || 0,
-      status: inv.status,
-      paymentState: inv.paymentState,
-    }))
+    const invoices = rawInvoices.map((inv) => {
+      const curr = inv.currency || baseCurrency
+      return {
+        id: inv.id,
+        ref: inv.ref,
+        type: inv.type,
+        contact: inv.contact ? (inv.contact.company ? `${inv.contact.name} (${inv.contact.company})` : inv.contact.name) : '—',
+        date: inv.invoiceDate,
+        dueDate: inv.dueDate || '—',
+        sourceDocument: inv.sourceDocument || '—',
+        total: Number(inv.totalAmount) || 0,
+        totalCurrency: Number(inv.amountTotalCurrency) || Number(inv.totalAmount) || 0,
+        currencyCode: curr.code,
+        currencySymbol: curr.symbol,
+        currencyPosition: curr.position,
+        currencyRate: Number(inv.currencyRate) || Number(curr.rate) || 1.0,
+        paid: Number(inv.amountPaid) || 0,
+        residual: Number(inv.amountResidual) || 0,
+        status: inv.status,
+        paymentState: inv.paymentState,
+      }
+    })
 
     return view.render('invoicing::list', {
       title: 'Tedarikçi Faturaları',
@@ -405,10 +417,10 @@ export default class InvoiceController {
       paymentState: invoice.paymentState,
       sourceDocument: invoice.sourceDocument,
       currencyId: invoice.currencyId || baseCurrency.id,
-      currencyCode: invoice.currency?.code || 'TRY',
-      currencySymbol: invoice.currency?.symbol || '₺',
-      currencyPosition: invoice.currency?.position || 'after',
-      currencyRate: Number(invoice.currencyRate) || 1.0,
+      currencyCode: (invoice.currency || baseCurrency).code,
+      currencySymbol: (invoice.currency || baseCurrency).symbol,
+      currencyPosition: (invoice.currency || baseCurrency).position,
+      currencyRate: Number(invoice.currencyRate) || Number((invoice.currency || baseCurrency).rate) || 1.0,
       amountTotalCurrency: Number(invoice.amountTotalCurrency) || Number(invoice.totalAmount) || 0,
       untaxedAmount: Number(invoice.untaxedAmount) || 0,
       taxAmount: Number(invoice.taxAmount) || 0,

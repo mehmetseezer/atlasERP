@@ -157,8 +157,8 @@ export class InvoicingService {
     try {
       const generalLedgerService = (await import('./general_ledger_service.ts')).default
       await generalLedgerService.createJournalFromInvoice(invoice.id)
-    } catch {
-      // sessizce devam et
+    } catch (err) {
+      console.warn(`[atlas:invoicing] Fatura #${invoice.id} (${invoice.ref}) için otomatik yevmiye oluşturulamadı:`, err)
     }
 
     // 📧 Otomatik E-Posta Bildirimi Gönder
@@ -166,8 +166,8 @@ export class InvoicingService {
       const mailService = (await import('../../base/services/mail_service.ts')).default
       const loadedInvoice = await Invoice.query().where('id', invoice.id).preload('contact').first()
       if (loadedInvoice) await mailService.onInvoicePosted(loadedInvoice)
-    } catch {
-      // sessizce devam et
+    } catch (err) {
+      console.warn(`[atlas:invoicing] Fatura #${invoice.id} için bildirim e-postası gönderilemedi:`, err)
     }
 
     await audit.log({
@@ -396,14 +396,14 @@ export class InvoicingService {
       if (entry) {
         payment.journalEntryId = entry.id
       }
-    } catch {
-      // sessizce devam et
+    } catch (err) {
+      console.warn(`[atlas:invoicing] Ödeme #${payment.id} için tahsilat yevmiye fişi oluşturulamadı:`, err)
     }
 
     try {
       await payment.refresh()
-    } catch {
-      // ignore
+    } catch (err) {
+      console.warn(`[atlas:invoicing] Ödeme #${payment.id} modeli yenilenemedi:`, err)
     }
 
     const actionText = invoice.type === 'out_invoice' ? 'Tahsilat Alındı' : 'Ödeme Yapıldı'

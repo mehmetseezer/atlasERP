@@ -1,15 +1,18 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import audit from '../../../app/core/audit/audit_service.ts'
+import currencyService from '../../base/services/currency_service.ts'
 
 export default class InvoicingSettingsController {
   /**
    * Faturalama & Muhasebe Ayarları (URL tab parametresi: ?tab=taxes, ?tab=terms, ?tab=fiscal)
    */
   async index({ view, request }: HttpContext) {
+    const baseCurrency = await currencyService.getBaseCurrency()
+
     const settings = {
       defaultTaxRate: 20,
-      currency: 'TRY',
-      currencySymbol: '₺',
+      currency: baseCurrency.code,
+      currencySymbol: baseCurrency.symbol,
       paymentTermsDays: 14,
       autoPostInvoices: true,
       withholdingRate: 0,
