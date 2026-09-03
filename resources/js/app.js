@@ -367,6 +367,11 @@ Alpine.data('ganttTimeline', function (initialData = {}) {
     minDateStr: initialData.minDateStr || '',
     todayLeftPercent: initialData.todayLeftPercent || 50,
 
+    // Zoom & Timeline Scale State
+    zoomLevel: 100, // percentage 50 - 200
+    columnWidth: 40, // px width per day column
+    isFullscreen: false,
+
     // Controls State
     viewMode: 'hafta', // 'gun', 'hafta', 'ay'
     isFilterOpen: false,
@@ -462,6 +467,48 @@ Alpine.data('ganttTimeline', function (initialData = {}) {
 
     setViewMode(mode) {
       this.viewMode = mode
+      if (mode === 'gun') {
+        this.zoomLevel = 150
+        this.columnWidth = 60
+      } else if (mode === 'hafta') {
+        this.zoomLevel = 100
+        this.columnWidth = 40
+      } else if (mode === 'ay') {
+        this.zoomLevel = 70
+        this.columnWidth = 28
+      }
+      this.applyZoom()
+    },
+
+    applyZoom() {
+      this.columnWidth = Math.max(24, Math.min(96, Math.round(40 * (this.zoomLevel / 100))))
+      this.$nextTick(() => {
+        this.calculateDependencies()
+      })
+    },
+
+    zoomIn() {
+      this.zoomLevel = Math.min(200, this.zoomLevel + 15)
+      this.applyZoom()
+    },
+
+    zoomOut() {
+      this.zoomLevel = Math.max(50, this.zoomLevel - 15)
+      this.applyZoom()
+    },
+
+    toggleFullscreen() {
+      this.isFullscreen = !this.isFullscreen
+      const el = this.$el
+      if (this.isFullscreen) {
+        if (el.requestFullscreen) {
+          el.requestFullscreen().catch(() => {})
+        }
+      } else {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {})
+        }
+      }
       this.$nextTick(() => this.calculateDependencies())
     },
 
