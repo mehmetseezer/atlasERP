@@ -13,31 +13,31 @@ export default class QualityPoint extends BaseModel {
   @column()
   declare title: string
 
-  @column()
+  @column({ columnName: 'product_id' })
   declare productId: number | null
 
-  @column()
+  @column({ columnName: 'operation_type' })
   declare operationType: 'receipt' | 'delivery' | 'manufacturing'
 
-  @column()
+  @column({ columnName: 'test_type' })
   declare testType: 'pass_fail' | 'measure' | 'instructions'
 
-  @column()
+  @column({ columnName: 'norm_value' })
   declare normValue: string | null
 
-  @column()
+  @column({ columnName: 'tolerance_min' })
   declare toleranceMin: number | null
 
-  @column()
+  @column({ columnName: 'tolerance_max' })
   declare toleranceMax: number | null
 
-  @column()
+  @column({ columnName: 'norm_unit' })
   declare normUnit: string | null // 'mm', 'kg', '°C', 'bar', '%'
 
   @column()
   declare frequency: 'all' | 'random' | 'periodic'
 
-  @column()
+  @column({ columnName: 'random_percentage' })
   declare randomPercentage: number // e.g. 20 (%)
 
   @column()

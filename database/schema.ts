@@ -1396,12 +1396,16 @@ export class PurchaseOrderSchema extends BaseModel {
 }
 
 export class QualityAlertSchema extends BaseModel {
-  static $columns = ['actionPlan', 'author', 'code', 'createdAt', 'id', 'priority', 'productId', 'rootCause', 'stage', 'title', 'updatedAt'] as const
+  static $columns = ['actionPlan', 'assignedTo', 'author', 'checkId', 'code', 'createdAt', 'id', 'partnerId', 'priority', 'productId', 'rootCause', 'rootCauseType', 'stage', 'title', 'updatedAt'] as const
   $columns = QualityAlertSchema.$columns
   @column()
   declare actionPlan: string | null
   @column()
+  declare assignedTo: string | null
+  @column()
   declare author: string
+  @column()
+  declare checkId: number | null
   @column()
   declare code: string
   @column.dateTime({ autoCreate: true })
@@ -1409,11 +1413,15 @@ export class QualityAlertSchema extends BaseModel {
   @column({ isPrimary: true })
   declare id: number
   @column()
+  declare partnerId: number | null
+  @column()
   declare priority: number
   @column()
   declare productId: number | null
   @column()
   declare rootCause: string | null
+  @column()
+  declare rootCauseType: string
   @column()
   declare stage: string
   @column()
@@ -1423,32 +1431,50 @@ export class QualityAlertSchema extends BaseModel {
 }
 
 export class QualityCheckSchema extends BaseModel {
-  static $columns = ['actualValue', 'code', 'createdAt', 'id', 'inspectorName', 'moId', 'normValue', 'notes', 'productId', 'status', 'testType', 'title', 'updatedAt', 'workcenterId'] as const
+  static $columns = ['actualMeasure', 'actualValue', 'code', 'createdAt', 'failureReason', 'id', 'inspectorName', 'lotId', 'moId', 'normUnit', 'normValue', 'notes', 'operationType', 'pointId', 'productId', 'status', 'team', 'testType', 'title', 'toleranceMax', 'toleranceMin', 'updatedAt', 'workcenterId'] as const
   $columns = QualityCheckSchema.$columns
+  @column()
+  declare actualMeasure: number | null
   @column()
   declare actualValue: string | null
   @column()
   declare code: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
+  @column()
+  declare failureReason: string | null
   @column({ isPrimary: true })
   declare id: number
   @column()
   declare inspectorName: string
   @column()
+  declare lotId: number | null
+  @column()
   declare moId: number | null
+  @column()
+  declare normUnit: string | null
   @column()
   declare normValue: string | null
   @column()
   declare notes: string | null
   @column()
+  declare operationType: string
+  @column()
+  declare pointId: number | null
+  @column()
   declare productId: number
   @column()
   declare status: string
   @column()
+  declare team: string
+  @column()
   declare testType: string
   @column()
   declare title: string
+  @column()
+  declare toleranceMax: number | null
+  @column()
+  declare toleranceMin: number | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
   @column()

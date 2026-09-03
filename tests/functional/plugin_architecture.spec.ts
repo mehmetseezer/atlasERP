@@ -124,7 +124,6 @@ test.group('🏛️ True Plugin Architecture & Extensibility Subsystem', (group)
       // 3. Schedules extension point
       assert.isTrue(addonManager.schedules.has('quality.pending_checks_monitor'))
 
-
       // 4. Views extension point
       const html = await edge.render('quality::index', {
         checks: [],
@@ -136,6 +135,20 @@ test.group('🏛️ True Plugin Architecture & Extensibility Subsystem', (group)
         auth: { user: { fullName: 'Quality Inspector', email: 'qc@atlas.local', initials: 'QI' } },
       })
       assert.include(html, 'Kalite Muayeneleri &amp; Test Listesi')
+
+      // 5. Database Preload Integrity Test
+      const QualityCheck = (await import('../../addons/quality/models/quality_check.ts')).default
+      const QualityAlert = (await import('../../addons/quality/models/quality_alert.ts')).default
+      const QualityPoint = (await import('../../addons/quality/models/quality_point.ts')).default
+
+      const dbChecks = await QualityCheck.query().preload('point').preload('product').preload('manufacturingOrder')
+      assert.isDefined(dbChecks)
+
+      const dbAlerts = await QualityAlert.query().preload('product').preload('partner').preload('check')
+      assert.isDefined(dbAlerts)
+
+      const dbPoints = await QualityPoint.query().preload('product')
+      assert.isDefined(dbPoints)
     }
   })
 })

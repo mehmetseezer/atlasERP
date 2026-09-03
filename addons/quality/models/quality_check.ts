@@ -12,55 +12,55 @@ export default class QualityCheck extends BaseModel {
   @column()
   declare code: string // 'QC-2026-0001'
 
-  @column()
+  @column({ columnName: 'point_id' })
   declare pointId: number | null
 
-  @column()
+  @column({ columnName: 'product_id' })
   declare productId: number
 
-  @column()
+  @column({ columnName: 'lot_id' })
   declare lotId: number | null
 
-  @column()
+  @column({ columnName: 'mo_id' })
   declare moId: number | null
 
   @column()
   declare title: string
 
-  @column()
+  @column({ columnName: 'operation_type' })
   declare operationType: 'receipt' | 'delivery' | 'manufacturing'
 
-  @column()
+  @column({ columnName: 'test_type' })
   declare testType: 'pass_fail' | 'measure' | 'instructions'
 
-  @column()
+  @column({ columnName: 'norm_value' })
   declare normValue: string | null
 
-  @column()
+  @column({ columnName: 'tolerance_min' })
   declare toleranceMin: number | null
 
-  @column()
+  @column({ columnName: 'tolerance_max' })
   declare toleranceMax: number | null
 
-  @column()
+  @column({ columnName: 'norm_unit' })
   declare normUnit: string | null
 
-  @column()
+  @column({ columnName: 'actual_value' })
   declare actualValue: string | null
 
-  @column()
+  @column({ columnName: 'actual_measure' })
   declare actualMeasure: number | null
 
   @column()
   declare status: 'none' | 'pass' | 'fail'
 
-  @column()
+  @column({ columnName: 'failure_reason' })
   declare failureReason: string | null
 
   @column()
   declare team: string
 
-  @column()
+  @column({ columnName: 'inspector_name' })
   declare inspectorName: string
 
   @column()

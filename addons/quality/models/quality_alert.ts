@@ -15,13 +15,13 @@ export default class QualityAlert extends BaseModel {
   @column()
   declare title: string
 
-  @column()
+  @column({ columnName: 'check_id' })
   declare checkId: number | null
 
-  @column()
+  @column({ columnName: 'product_id' })
   declare productId: number | null
 
-  @column()
+  @column({ columnName: 'partner_id' })
   declare partnerId: number | null // Tedarikçi veya Müşteri
 
   @column()
@@ -30,19 +30,19 @@ export default class QualityAlert extends BaseModel {
   @column()
   declare stage: 'new' | 'in_progress' | 'root_cause' | 'action_taken' | 'solved'
 
-  @column()
+  @column({ columnName: 'root_cause_type' })
   declare rootCauseType: 'supplier' | 'machine' | 'operator' | 'design' | 'material' | 'process'
 
-  @column()
+  @column({ columnName: 'root_cause' })
   declare rootCause: string | null
 
-  @column()
+  @column({ columnName: 'action_plan' })
   declare actionPlan: string | null // DÖF / Önleyici Faaliyet Planı
 
   @column()
   declare author: string
 
-  @column()
+  @column({ columnName: 'assigned_to' })
   declare assignedTo: string | null
 
   @column.dateTime({ autoCreate: true })
