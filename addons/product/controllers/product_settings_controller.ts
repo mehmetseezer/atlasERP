@@ -80,6 +80,7 @@ export default class ProductSettingsController {
    */
   async storePricelist({ request, response, session }: HttpContext) {
     const name = (request.input('name') || '').trim()
+    const code = (request.input('code') || '').trim() || null
     const baseCurrency = await currencyService.getBaseCurrency()
     const currency = request.input('currency') || baseCurrency.code
     const discountPolicy = request.input('discount_policy') || 'with_discount'
