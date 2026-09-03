@@ -5,6 +5,7 @@ export interface SequenceOptions {
   year?: number | boolean
   padding?: number
   column?: string
+  client?: any
 }
 
 /**
@@ -26,12 +27,14 @@ export async function generateSequence(
     year = true,
     padding = 4,
     column = 'ref',
+    client,
   } = options
 
   const currentYear = year === true ? new Date().getFullYear() : (typeof year === 'number' ? year : null)
   const patternPrefix = currentYear ? `${prefix}-${currentYear}-` : `${prefix}-`
 
-  const lastRecord = await model.query()
+  const query = client ? model.query({ client }) : model.query()
+  const lastRecord = await query
     .whereILike(column, `${patternPrefix}%`)
     .orderBy('id', 'desc')
     .first()

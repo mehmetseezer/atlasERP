@@ -36,11 +36,12 @@ export function calcVat(
 }
 
 /**
- * 💵 Para Birimi Formatlama (Örn: ₺12.450,75)
+ * 💵 Para Tutarı Formatlama (Örn: ₺12.450,75 veya 12.450,75 EUR)
+ * Sembol veya para kodu doğrudan parametre olarak aktarılır (Hardcoded sözlük içermez)
  */
 export function formatMoney(
   amount: unknown,
-  currency: string = 'TRY',
+  currencySymbolOrCode: string = '₺',
   locale: string = 'tr-TR'
 ): string {
   const num = roundMoney(amount)
@@ -49,15 +50,12 @@ export function formatMoney(
     maximumFractionDigits: 2,
   })
 
-  if (currency === 'TRY' || currency === 'TL') {
-    return `₺${formatted}`
-  }
-  if (currency === 'USD') {
-    return `$${formatted}`
-  }
-  if (currency === 'EUR') {
-    return `€${formatted}`
+  if (!currencySymbolOrCode) return formatted
+
+  // Tek karakterlik semboller (₺, $, €, £, ¥) başa, uzun kodlar (EUR, USD, CHF) sona eklenir
+  if (currencySymbolOrCode.length === 1) {
+    return `${currencySymbolOrCode}${formatted}`
   }
 
-  return `${formatted} ${currency}`
+  return `${formatted} ${currencySymbolOrCode}`
 }
