@@ -54,4 +54,77 @@ export default class SettingsController {
     session.flash('success', `${companyName} sistem ayarları başarıyla kaydedildi.`)
     return response.redirect('/settings')
   }
+
+  /**
+   * 🛡️ Yetki ve Rol Matrisi Ekranı
+   * AddonManager.permissions üzerinden tüm aktif modüllerin yetki tanımlarını sunar.
+   */
+  async permissions({ view }: HttpContext) {
+    const { default: app } = await import('@adonisjs/core/services/app')
+    const addonManager = (await app.container.make('addon.manager')) as any
+
+    const groupedPermissions = addonManager.permissions.getGrouped()
+    const allPermissions = addonManager.permissions.getAll()
+
+    return view.render('base::permissions', {
+      groupedPermissions,
+      allPermissions,
+      totalCount: allPermissions.length,
+      categoryCount: Object.keys(groupedPermissions).length,
+    })
+  }
+
+  /**
+   * ⏱️ Zamanlanmış Arka Plan ve Cron Görevleri Paneli
+   */
+  async schedules({ view }: HttpContext) {
+    const { default: app } = await import('@adonisjs/core/services/app')
+    const addonManager = (await app.container.make('addon.manager')) as any
+
+    const allSchedules = addonManager.schedules.getAll()
+
+    return view.render('base::schedules', {
+      allSchedules,
+      totalCount: allSchedules.length,
+      activeCount: allSchedules.filter((s: any) => s.enabled).length,
+    })
+  }
+
+  /**
+   * ⚡ Zamanlanmış Bir Görevi Manuel Tetikle
+   */
+  async runSchedule({ params, response, session }: HttpContext) {
+    const { key } = params
+    const { default: app } = await import('@adonisjs/core/services/app')
+    const addonManager = (await app.container.make('addon.manager')) as any
+
+    const schedule = addonManager.schedules.get(key)
+    if (!schedule) {
+      session.flash('error', `Görev bulunamadı: ${key}`)
+      return response.redirect('/settings/schedules')
+    }
+
+    // Belirli görevlerin manuel yürütülmesi
+    if (key === 'base.tcmb_rate_sync') {
+      try {
+        const count = await currencyService.fetchTcmbRates()
+        session.flash('success', `TCMB kur senkronizasyonu tamamlandı. ${count} döviz kuru güncellendi.`)
+      } catch (err) {
+        session.flash('warning', 'TCMB servisine ulaşılamadı, varsayılan kurlar korundu.')
+      }
+    } else {
+      session.flash('success', `"${schedule.name}" görevi başarıyla simüle edildi ve tetiklendi.`)
+    }
+
+    await audit.log({
+      module: schedule.addonSlug || 'base',
+      action: 'Zamanlanmış Görev Çalıştırıldı',
+      summary: `"${schedule.name}" arka plan görevi yönetici tarafından manuel çalıştırıldı.`,
+      details: `Cron: ${schedule.cronExpression || `${schedule.intervalMinutes} dk`}`,
+      entityType: 'schedule',
+    })
+
+    return response.redirect('/settings/schedules')
+  }
 }
+

@@ -17,6 +17,9 @@ export type ScannedRoutes = {
     'settings.index': { paramsTuple?: []; params?: {} }
     'settings.general': { paramsTuple?: []; params?: {} }
     'settings.general.update': { paramsTuple?: []; params?: {} }
+    'settings.permissions': { paramsTuple?: []; params?: {} }
+    'settings.schedules': { paramsTuple?: []; params?: {} }
+    'settings.schedules.run': { paramsTuple: [ParamValue]; params: {'key': ParamValue} }
     'settings.audit_logs': { paramsTuple?: []; params?: {} }
     'settings.mail': { paramsTuple?: []; params?: {} }
     'settings.mail.update': { paramsTuple?: []; params?: {} }
@@ -276,6 +279,8 @@ export type ScannedRoutes = {
     'apps.show': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'settings.index': { paramsTuple?: []; params?: {} }
     'settings.general': { paramsTuple?: []; params?: {} }
+    'settings.permissions': { paramsTuple?: []; params?: {} }
+    'settings.schedules': { paramsTuple?: []; params?: {} }
     'settings.audit_logs': { paramsTuple?: []; params?: {} }
     'settings.mail': { paramsTuple?: []; params?: {} }
     'settings.currencies': { paramsTuple?: []; params?: {} }
@@ -406,6 +411,8 @@ export type ScannedRoutes = {
     'apps.show': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'settings.index': { paramsTuple?: []; params?: {} }
     'settings.general': { paramsTuple?: []; params?: {} }
+    'settings.permissions': { paramsTuple?: []; params?: {} }
+    'settings.schedules': { paramsTuple?: []; params?: {} }
     'settings.audit_logs': { paramsTuple?: []; params?: {} }
     'settings.mail': { paramsTuple?: []; params?: {} }
     'settings.currencies': { paramsTuple?: []; params?: {} }
@@ -535,6 +542,7 @@ export type ScannedRoutes = {
     'apps.activate': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'apps.deactivate': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'settings.general.update': { paramsTuple?: []; params?: {} }
+    'settings.schedules.run': { paramsTuple: [ParamValue]; params: {'key': ParamValue} }
     'settings.mail.update': { paramsTuple?: []; params?: {} }
     'settings.mail.test': { paramsTuple?: []; params?: {} }
     'settings.currencies.sync_tcmb': { paramsTuple?: []; params?: {} }

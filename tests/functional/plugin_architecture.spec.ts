@@ -1,8 +1,15 @@
 import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
+import edge from 'edge.js'
 import type { AddonManager } from '../../app/core/addons/manager.ts'
 
-test.group('🏛️ True Plugin Architecture & Extensibility Subsystem', () => {
+test.group('🏛️ True Plugin Architecture & Extensibility Subsystem', (group) => {
+  group.setup(() => {
+    edge.global('request', { url: () => '/settings' })
+    edge.global('csrfField', () => '<input type="hidden" name="_csrf" value="" />')
+    edge.global('flashMessages', { has: () => false, get: () => null })
+  })
+
   test('AddonManager resolves and boots active addons in topological DAG order without circular dependencies', async ({ assert }) => {
     const addonManager = (await app.container.make('addon.manager')) as AddonManager
     assert.isNotNull(addonManager)
@@ -52,4 +59,55 @@ test.group('🏛️ True Plugin Architecture & Extensibility Subsystem', () => {
     assert.equal(tcmbSchedule?.cronExpression, '30 15 * * 1-5')
     assert.equal(tcmbSchedule?.addonSlug, 'base')
   })
+
+  test('base::permissions view renders permission matrix correctly', async ({ assert }) => {
+    const addonManager = (await app.container.make('addon.manager')) as AddonManager
+    const groupedPermissions = addonManager.permissions.getGrouped()
+    const allPermissions = addonManager.permissions.getAll()
+
+    const html = await edge.render('base::permissions', {
+      groupedPermissions,
+      allPermissions,
+      totalCount: allPermissions.length,
+      categoryCount: Object.keys(groupedPermissions).length,
+      request: {
+        url: () => '/settings/permissions',
+      },
+      auth: {
+        user: { fullName: 'System Admin', email: 'admin@atlas.local', initials: 'SA' },
+      },
+    })
+
+    assert.include(html, 'Yetki &amp; İzin Matrisi')
+    assert.include(html, 'sales.order.create')
+    assert.include(html, 'stock.inventory.view')
+    assert.include(html, 'invoicing.invoice.create')
+  })
+
+  test('base::schedules view renders scheduled tasks dashboard correctly', async ({ assert }) => {
+    const addonManager = (await app.container.make('addon.manager')) as AddonManager
+    const allSchedules = addonManager.schedules.getAll()
+
+    const html = await edge.render('base::schedules', {
+      allSchedules,
+      totalCount: allSchedules.length,
+      activeCount: allSchedules.filter((s: any) => s.enabled).length,
+      csrfField: () => '<input type="hidden" name="_csrf" value="" />',
+      request: {
+        url: () => '/settings/schedules',
+      },
+      auth: {
+        user: { fullName: 'System Admin', email: 'admin@atlas.local', initials: 'SA' },
+      },
+    })
+
+    assert.include(html, 'Zamanlanmış Arka Plan &amp; Cron Görevleri')
+    assert.include(html, 'base.tcmb_rate_sync')
+    assert.include(html, 'helpdesk.sla_breach_monitor')
+  })
 })
+
+
+
+
+

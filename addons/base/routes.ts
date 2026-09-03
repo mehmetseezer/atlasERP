@@ -19,6 +19,9 @@ export default function () {
   router.get('/settings', [SettingsController, 'index']).as('settings.index')
   router.get('/settings/general', [SettingsController, 'general']).as('settings.general')
   router.post('/settings/general', [SettingsController, 'updateGeneral']).as('settings.general.update')
+  router.get('/settings/permissions', [SettingsController, 'permissions']).as('settings.permissions')
+  router.get('/settings/schedules', [SettingsController, 'schedules']).as('settings.schedules')
+  router.post('/settings/schedules/:key/run', [SettingsController, 'runSchedule']).as('settings.schedules.run')
   router.get('/settings/audit-logs', [AuditLogController, 'index']).as('settings.audit_logs')
 
   // ── E-Posta & SMTP Bildirim Sistemi ─────────────────────────────────────────
