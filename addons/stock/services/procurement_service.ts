@@ -82,8 +82,8 @@ export class ProcurementService {
       for (const row of incomingMoRows) {
         incomingMoMap.set(Number(row.product_id), Number(row.total_producing || 0))
       }
-    } catch {
-      // MRP tablosu henüz yoksa devam et
+    } catch (err) {
+      console.debug('[atlas:procurement] MRP tablosu sorgulanamadı (opsiyonel modül):', (err as Error)?.message)
     }
 
     // 4. Rezerve Edilmiş Çıkacak Satış Siparişleri (Confirmed Sales Orders)
@@ -114,8 +114,8 @@ export class ProcurementService {
       for (const row of rawDemandRows) {
         outgoingMoRawMap.set(Number(row.product_id), Number(row.total_raw_needed || 0))
       }
-    } catch {
-      // MRP tablosu henüz yoksa devam et
+    } catch (err) {
+      console.debug('[atlas:procurement] MRP hammadde talepleri sorgulanamadı (opsiyonel modül):', (err as Error)?.message)
     }
 
     // Bütün aktif ürünleri topla
@@ -178,8 +178,8 @@ export class ProcurementService {
         let bom: Bom | null = null
         try {
           bom = await Bom.query().where('product_id', op.productId).preload('lines').first()
-        } catch {
-          // Reçete tablosu yoksa null
+        } catch (err) {
+          console.debug(`[atlas:procurement] Ürün #${op.productId} için reçete sorgulanamadı:`, (err as Error)?.message)
         }
 
         const isManufactured = Boolean(bom)

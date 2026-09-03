@@ -3,6 +3,7 @@ import { BaseModel, column, belongsTo } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import StockLocation from './stock_location.ts'
 import ProductTemplate from '../../product/models/product_template.ts'
+import StockLot from './stock_lot.ts'
 
 export default class StockTransfer extends BaseModel {
   @column({ isPrimary: true })
@@ -62,8 +63,8 @@ export default class StockTransfer extends BaseModel {
   })
   declare product: BelongsTo<typeof ProductTemplate>
 
-  @belongsTo(() => (import('./stock_lot.ts').then((m) => m.default) as any), {
+  @belongsTo(() => StockLot, {
     foreignKey: 'lotId',
   })
-  declare lot: BelongsTo<any>
+  declare lot: BelongsTo<typeof StockLot>
 }

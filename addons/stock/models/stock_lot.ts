@@ -2,6 +2,7 @@ import { DateTime } from 'luxon'
 import { BaseModel, column, belongsTo } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import ProductTemplate from '../../product/models/product_template.ts'
+import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
 
 export default class StockLot extends BaseModel {
   @column({ isPrimary: true })
@@ -47,10 +48,10 @@ export default class StockLot extends BaseModel {
    */
   get daysUntilExpiration(): number | null {
     if (!this.expirationDate) return null
+    const expDate = safeDateTime(this.expirationDate)
+    if (!expDate) return null
     const today = DateTime.now().startOf('day')
-    const exp = (this.expirationDate as any).diff
-      ? (this.expirationDate as any).startOf('day')
-      : DateTime.fromISO(String(this.expirationDate)).startOf('day')
+    const exp = expDate.startOf('day')
     return Math.floor(exp.diff(today, 'days').days)
   }
 
