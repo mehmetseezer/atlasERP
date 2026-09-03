@@ -57,6 +57,10 @@ export type ScannedRoutes = {
     'product.settings.attributes.values.store': { paramsTuple?: []; params?: {} }
     'product.settings.attributes.delete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.variants.index': { paramsTuple?: []; params?: {} }
+    'product.variants.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'product.variants.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'product.variants.generate': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'product.variants.add': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.categories.index': { paramsTuple?: []; params?: {} }
     'product.categories.create': { paramsTuple?: []; params?: {} }
     'product.categories.store': { paramsTuple?: []; params?: {} }
@@ -554,6 +558,10 @@ export type ScannedRoutes = {
     'product.settings.attributes.store': { paramsTuple?: []; params?: {} }
     'product.settings.attributes.values.store': { paramsTuple?: []; params?: {} }
     'product.settings.attributes.delete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'product.variants.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'product.variants.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'product.variants.generate': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'product.variants.add': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.categories.store': { paramsTuple?: []; params?: {} }
     'product.categories.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.categories.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

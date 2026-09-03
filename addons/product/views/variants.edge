@@ -2,7 +2,7 @@
 
 @component('atlas::components/page_header', {
   title: 'Ürün Varyantları',
-  subtitle: 'Nitelik kombinasyonları (renk, beden, voltaj vb.), varyant özel fiyatları ve stok durumları',
+  subtitle: 'Tüm sistemdeki nitelik kombinasyonları (renk, beden vb.), varyant özel fiyatları, barkodları ve stok durumları',
   breadcrumbs: [
     { label: 'Ürünler', url: '/product' },
     { label: 'Ürün Varyantları' }
@@ -10,14 +10,14 @@
 })
   @slot('actions')
     @!component('atlas::components/button', {
-      text: 'Nitelik Tanımları',
+      text: 'Genel Nitelik Kataloğu (Ayarlar)',
       href: '/product/attributes',
       icon: 'ti ti-palette',
       variant: 'outline',
       size: 'sm'
     })
     @!component('atlas::components/button', {
-      text: 'Ürünlere Dön',
+      text: 'Ürün Kataloğuna Git',
       href: '/product',
       icon: 'ti ti-box',
       variant: 'primary',
@@ -26,7 +26,23 @@
   @end
 @end
 
-<div class="space-y-6 pb-12">
+<div class="space-y-6 pb-12" x-data="{
+  editModalOpen: false,
+  activeVariant: { id: null, combinationName: '', sku: '', barcode: '', priceExtra: 0, costExtra: 0, onHand: 0, isActive: true },
+  openEdit(v) {
+    this.activeVariant = {
+      id: v.id,
+      combinationName: v.combinationName || '',
+      sku: v.sku || '',
+      barcode: v.barcode || '',
+      priceExtra: Number(v.priceExtra || 0),
+      costExtra: Number(v.costExtra || 0),
+      onHand: Number(v.onHand || 0),
+      isActive: v.isActive !== false
+    };
+    this.editModalOpen = true;
+  }
+}">
   @if(variants && variants.length)
     @component('atlas::components/data_table')
       @slot('toolbar')
@@ -84,7 +100,7 @@
           </td>
 
           <td class="py-3.5 px-5 font-mono text-xs text-slate-600">
-            <div>{{ v.sku || '-' }}</div>
+            <div class="font-bold">{{ v.sku || '-' }}</div>
             @if(v.barcode)
               <div class="text-[10px] text-slate-400">{{ v.barcode }}</div>
             @end
@@ -116,15 +132,42 @@
           </td>
 
           <td class="py-3.5 px-5 text-right">
-            @if(v.product)
-              @!component('atlas::components/button', {
-                text: 'Ana Ürüne Git',
-                href: '/product/' + v.product.id,
-                icon: 'ti ti-external-link',
-                variant: 'secondary',
-                size: 'xs'
-              })
-            @end
+            <div class="inline-flex items-center gap-1.5">
+              <button
+                type="button"
+                @click="openEdit({
+                  id: {{ v.id }},
+                  combinationName: '{{ v.combinationName }}',
+                  sku: '{{ v.sku || '' }}',
+                  barcode: '{{ v.barcode || '' }}',
+                  priceExtra: {{ v.priceExtra || 0 }},
+                  costExtra: {{ v.costExtra || 0 }},
+                  onHand: {{ v.onHand || 0 }},
+                  isActive: {{ v.isActive !== false ? 'true' : 'false' }}
+                })"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 transition-colors shadow-2xs cursor-pointer"
+                title="Varyantı Düzenle"
+              >
+                <i class="ti ti-edit text-xs"></i> Düzenle
+              </button>
+
+              @if(v.product)
+                <a
+                  href="/product/{{ v.product.id }}"
+                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
+                  title="Ana Ürün Kartını Aç"
+                >
+                  <i class="ti ti-external-link text-xs"></i>
+                </a>
+              @end
+
+              <form action="/product/variants/{{ v.id }}/delete" method="POST" onsubmit="return confirm('Bu varyant kombinasyonunu silmek istediğinize emin misiniz?');" class="inline">
+                <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+                <button type="submit" class="p-1 text-slate-400 hover:text-rose-600 transition-colors" title="Varyantı Sil">
+                  <i class="ti ti-trash text-sm"></i>
+                </button>
+              </form>
+            </div>
           </td>
         </tr>
       @end
@@ -138,13 +181,138 @@
     @component('atlas::components/card')
       @!component('atlas::components/empty_state', {
         icon: 'ti ti-versions',
-        title: 'Varyant Bulunamadı',
-        description: searchQuery ? `"${searchQuery}" aramasıyla eşleşen varyant bulunamadı.` : 'Henüz tanımlı ürün varyantı bulunmuyor. Ürün detayından veya Nitelikler sekmesinden varyant oluşturabilirsiniz.',
-        actionText: 'Nitelik Tanımla',
-        actionHref: '/product/attributes'
+        title: 'Henüz Ürün Varyantı Oluşturulmamış',
+        description: searchQuery ? `"${searchQuery}" aramasıyla eşleşen varyant bulunamadı.` : 'Varyantlar ürün şablonları üzerinden türetilir. Bir ürüne varyant eklemek için Ürün Kataloğuna gidip ilgili ürünün detayındaki "Nitelikler & Varyantlar" sekmesinden nitelikleri seçebilirsiniz.',
+        actionText: 'Ürün Kataloğuna Git',
+        actionHref: '/product'
       })
     @end
   @end
+
+  {{-- ── 🌟 Hızlı Varyant Düzenleme Modalı (Quick Edit Modal) ────────────────────── --}}
+  <div
+    x-show="editModalOpen"
+    x-cloak
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter-start="opacity-0"
+    x-transition:enter-end="opacity-100"
+    x-transition:leave="transition ease-in duration-150"
+    x-transition:leave-start="opacity-100"
+    x-transition:leave-end="opacity-0"
+  >
+    <div
+      @click.away="editModalOpen = false"
+      class="bg-white border border-slate-200 rounded-2xl shadow-xl max-w-lg w-full overflow-hidden"
+    >
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-pink-50 text-pink-600 flex items-center justify-center">
+            <i class="ti ti-versions text-base"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Varyantı Düzenle</h3>
+            <p class="text-[11px] text-slate-500 font-mono" x-text="activeVariant.combinationName"></p>
+          </div>
+        </div>
+        <button type="button" @click="editModalOpen = false" class="text-slate-400 hover:text-slate-600 p-1">
+          <i class="ti ti-x text-base"></i>
+        </button>
+      </div>
+
+      <form :action="'/product/variants/' + activeVariant.id" method="POST" class="p-6 space-y-4 text-xs">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">SKU / Ürün Kodu</label>
+            <input
+              type="text"
+              name="sku"
+              x-model="activeVariant.sku"
+              placeholder="Örn: PRD-SIYAH-M"
+              class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900"
+            />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Barkod (EAN / UPC)</label>
+            <input
+              type="text"
+              name="barcode"
+              x-model="activeVariant.barcode"
+              placeholder="Örn: 869000123456"
+              class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Ek Satış Fiyat Farkı (₺)</label>
+            <input
+              type="number"
+              step="0.01"
+              name="price_extra"
+              x-model="activeVariant.priceExtra"
+              class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900"
+            />
+            <span class="text-[10px] text-slate-400 block mt-0.5">Ana ürün fiyatına eklenecek tutar</span>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Ek Maliyet Farkı (₺)</label>
+            <input
+              type="number"
+              step="0.01"
+              name="cost_extra"
+              x-model="activeVariant.costExtra"
+              class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900"
+            />
+            <span class="text-[10px] text-slate-400 block mt-0.5">Maliyete eklenecek tutar</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Depo Stoğu (Adet)</label>
+            <input
+              type="number"
+              step="1"
+              name="on_hand"
+              x-model="activeVariant.onHand"
+              class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900"
+            />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Varyant Durumu</label>
+            <select
+              name="is_active"
+              x-model="activeVariant.isActive"
+              class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900"
+            >
+              <option :value="true">Aktif (Satışta)</option>
+              <option :value="false">Pasif (Gizli)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-2.5">
+          <button
+            type="button"
+            @click="editModalOpen = false"
+            class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs transition-colors"
+          >
+            İptal
+          </button>
+          <button
+            type="submit"
+            class="px-5 py-2 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-bold text-xs transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
+          >
+            <i class="ti ti-check text-xs"></i> Değişiklikleri Kaydet
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
 </div>
 
 @end

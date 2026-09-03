@@ -21,8 +21,12 @@ export default function () {
   router.post('/settings/attributes/values', [ProductSettingsController, 'storeAttributeValue']).as('product.settings.attributes.values.store')
   router.post('/settings/attributes/:id/delete', [ProductSettingsController, 'deleteAttribute']).as('product.settings.attributes.delete').where('id', router.matchers.number())
 
-  // 🔀 Ürün Varyantları Listesi
+  // 🔀 Ürün Varyantları Listesi & Hızlı İşlemler
   router.get('/variants', [ProductController, 'variants']).as('product.variants.index')
+  router.post('/variants/:id', [ProductController, 'updateVariant']).as('product.variants.update').where('id', router.matchers.number())
+  router.post('/variants/:id/delete', [ProductController, 'destroyVariant']).as('product.variants.destroy').where('id', router.matchers.number())
+  router.post('/:id/variants/generate', [ProductController, 'generateVariants']).as('product.variants.generate').where('id', router.matchers.number())
+  router.post('/:id/variants/add', [ProductController, 'addVariant']).as('product.variants.add').where('id', router.matchers.number())
 
   // ── Categories Configuration CRUD ──────────────────────────────────────────
   router.get('/categories', [ProductCategoryController, 'index']).as('product.categories.index')

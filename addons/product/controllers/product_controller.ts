@@ -383,4 +383,199 @@ export default class ProductController {
     session.flash('success', `"${name}" başarıyla silindi.`)
     return response.redirect('/product')
   }
+
+  /**
+   * ⚡ Odoo Standart Varyant Türetici (Seçilen Nitelik Değerlerinden Kartezyen Çarpım İle Varyant Oluşturma)
+   */
+  async generateVariants({ params, request, response, session }: HttpContext) {
+    const product = await ProductTemplate.find(params.id)
+    if (!product) {
+      session.flash('error', 'Ürün bulunamadı.')
+      return response.redirect('/product')
+    }
+
+    // Seçilen nitelik değerleri: request.input('attributes') -> { [attrId: string]: string[] } veya 'selected_values'
+    // Örnek payload: { "attr_1": ["Siyah", "Beyaz"], "attr_2": ["S", "M", "L"] }
+    const allInputs = request.all()
+    const attributeGroups: string[][] = []
+
+    for (const key of Object.keys(allInputs)) {
+      if (key.startsWith('attr_') && Array.isArray(allInputs[key]) && allInputs[key].length > 0) {
+        attributeGroups.push(allInputs[key].filter(Boolean))
+      }
+    }
+
+    if (attributeGroups.length === 0) {
+      session.flash('error', 'Lütfen varyant türetmek için en az bir nitelik ve değer seçin.')
+      return response.redirect(`/product/${product.id}`)
+    }
+
+    // Kartezyen Çarpım
+    const cartesian = (arrays: string[][]): string[][] => {
+      return arrays.reduce<string[][]>(
+        (acc, curr) => acc.flatMap((x) => curr.map((y) => [...x, y])),
+        [[]]
+      )
+    }
+
+    const combinations = cartesian(attributeGroups)
+    let createdCount = 0
+
+    for (const combo of combinations) {
+      const combinationName = combo.join(' / ')
+      
+      // Mevcut varyant var mı kontrol et
+      const existing = await ProductVariant.query()
+        .where('productId', product.id)
+        .where('combinationName', combinationName)
+        .first()
+
+      if (!existing) {
+        const skuSuffix = combo
+          .map((c) => c.toLowerCase().replace(/[^a-z0-9]/g, ''))
+          .filter(Boolean)
+          .join('-')
+        const autoSku = `${product.internalRef || 'PRD'}-${skuSuffix}-${Math.floor(100 + Math.random() * 900)}`
+
+        await ProductVariant.create({
+          productId: product.id,
+          combinationName,
+          sku: autoSku,
+          barcode: null,
+          priceExtra: 0,
+          costExtra: 0,
+          onHand: 0,
+          isActive: true,
+        })
+        createdCount++
+      }
+    }
+
+    await audit.log({
+      module: 'product',
+      action: 'Varyantlar Türetildi',
+      summary: `"${product.name}" için ${createdCount} yeni varyant kombinasyonu oluşturuldu.`,
+      entityType: 'product',
+      entityId: product.id,
+    })
+
+    session.flash('success', `${createdCount} adet yeni varyant kombinasyonu başarıyla oluşturuldu.`)
+    return response.redirect(`/product/${product.id}`)
+  }
+
+  /**
+   * ➕ Manuel Tekil Varyant Ekle
+   */
+  async addVariant({ params, request, response, session }: HttpContext) {
+    const product = await ProductTemplate.find(params.id)
+    if (!product) {
+      session.flash('error', 'Ürün bulunamadı.')
+      return response.redirect('/product')
+    }
+
+    const combinationName = request.input('combination_name', '').trim()
+    if (!combinationName) {
+      session.flash('error', 'Varyant kombinasyon adı zorunludur (örn: Kırmızı / XL).')
+      return response.redirect(`/product/${product.id}`)
+    }
+
+    const sku = request.input('sku', '').trim() || null
+    const barcode = request.input('barcode', '').trim() || null
+    const priceExtra = Number(request.input('price_extra')) || 0
+    const costExtra = Number(request.input('cost_extra')) || 0
+    const onHand = Number(request.input('on_hand')) || 0
+
+    await ProductVariant.create({
+      productId: product.id,
+      combinationName,
+      sku,
+      barcode,
+      priceExtra,
+      costExtra,
+      onHand,
+      isActive: true,
+    })
+
+    await audit.log({
+      module: 'product',
+      action: 'Varyant Eklendi',
+      summary: `"${product.name}" için [${combinationName}] varyantı eklendi.`,
+      entityType: 'product',
+      entityId: product.id,
+    })
+
+    session.flash('success', `"${combinationName}" varyantı başarıyla eklendi.`)
+    return response.redirect(`/product/${product.id}`)
+  }
+
+  /**
+   * ✏️ Varyant Güncelle (SKU, Barkod, Ek Fiyat, Durum)
+   */
+  async updateVariant({ params, request, response, session }: HttpContext) {
+    const variant = await ProductVariant.find(params.id)
+    if (!variant) {
+      if (request.ajax() || request.header('accept')?.includes('json')) {
+        return response.status(404).json({ error: 'Varyant bulunamadı.' })
+      }
+      session.flash('error', 'Varyant bulunamadı.')
+      return response.redirect().back()
+    }
+
+    const sku = request.input('sku') !== undefined ? (request.input('sku') || null) : variant.sku
+    const barcode = request.input('barcode') !== undefined ? (request.input('barcode') || null) : variant.barcode
+    const priceExtra = request.input('price_extra') !== undefined ? (Number(request.input('price_extra')) || 0) : variant.priceExtra
+    const costExtra = request.input('cost_extra') !== undefined ? (Number(request.input('cost_extra')) || 0) : variant.costExtra
+    const onHand = request.input('on_hand') !== undefined ? (Number(request.input('on_hand')) || 0) : variant.onHand
+    const isActive = request.input('is_active') !== undefined
+      ? (request.input('is_active') === '1' || request.input('is_active') === true || request.input('is_active') === 'true')
+      : variant.isActive
+
+    variant.sku = sku ? sku.trim() : null
+    variant.barcode = barcode ? barcode.trim() : null
+    variant.priceExtra = priceExtra
+    variant.costExtra = costExtra
+    variant.onHand = onHand
+    variant.isActive = isActive
+    await variant.save()
+
+    await audit.log({
+      module: 'product',
+      action: 'Varyant Güncellendi',
+      summary: `[${variant.combinationName}] varyantı güncellendi.`,
+      entityType: 'product_variant',
+      entityId: variant.id,
+    })
+
+    if (request.ajax() || request.header('accept')?.includes('json')) {
+      return response.json({ success: true, variant })
+    }
+
+    session.flash('success', `"${variant.combinationName}" varyantı güncellendi.`)
+    return response.redirect().back()
+  }
+
+  /**
+   * 🗑️ Varyant Sil
+   */
+  async destroyVariant({ params, response, session }: HttpContext) {
+    const variant = await ProductVariant.find(params.id)
+    if (!variant) {
+      session.flash('error', 'Varyant bulunamadı.')
+      return response.redirect().back()
+    }
+
+    const name = variant.combinationName
+    await variant.delete()
+
+    await audit.log({
+      module: 'product',
+      action: 'Varyant Silindi',
+      summary: `[${name}] varyantı silindi.`,
+      entityType: 'product_variant',
+      entityId: variant.id,
+    })
+
+    session.flash('success', `"${name}" varyantı başarıyla silindi.`)
+    return response.redirect().back()
+  }
 }
