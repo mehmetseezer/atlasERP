@@ -268,12 +268,20 @@ export default class GanttController {
       return response.redirect().back()
     }
 
+    const title = request.input('title')
+    const assignedTo = request.input('assigned_to')
     const startDate = request.input('start_date')
     const deadline = request.input('deadline')
     const progress = request.input('progress') !== undefined ? Number(request.input('progress')) : task.progress
     const dependsOnTaskId = request.input('depends_on_task_id') ? Number(request.input('depends_on_task_id')) : null
     const stage = request.input('stage')
 
+    if (title && typeof title === 'string' && title.trim()) {
+      task.title = title.trim()
+    }
+    if (assignedTo !== undefined) {
+      task.assignedTo = assignedTo ? Number(assignedTo) : null
+    }
     task.startDate = startDate || null
     task.deadline = deadline || null
     task.progress = Math.min(100, Math.max(0, progress))

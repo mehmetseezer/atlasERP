@@ -357,7 +357,7 @@ Alpine.data('kanbanBoard', function (options = {}) {
   }
 })
 
-// ─── Interactive Gantt Timeline Component (Drag, Resize & SVG Dependencies) ──
+// ─── Interactive Gantt Timeline Component (Drag, Resize, Selection & Level 3 Drawer) ──
 Alpine.data('ganttTimeline', function (initialData = {}) {
   return {
     tasks: initialData.tasks || [],
@@ -372,8 +372,31 @@ Alpine.data('ganttTimeline', function (initialData = {}) {
     isFilterOpen: false,
     collapsedPhases: {},
 
+    // Selection & Level 3 Task Detail Drawer State
+    selectedTaskId: null,
+    isDrawerOpen: false,
+    selectedTask: {
+      id: null,
+      title: '',
+      projectId: null,
+      projectName: '',
+      projectCode: '',
+      assigneeName: '',
+      assigneeId: '',
+      stage: 'todo',
+      priority: 'medium',
+      progress: 0,
+      startDate: '',
+      deadline: '',
+      dependsOnId: '',
+      dependsOnTitle: '',
+      estimatedHours: 0,
+      spentHours: 0,
+    },
+
     // Drag / Resize State
     isDragging: false,
+    hasMoved: false,
     dragType: null, // 'move', 'resize-left', 'resize-right'
     draggedTask: null,
     startX: 0,
@@ -383,20 +406,6 @@ Alpine.data('ganttTimeline', function (initialData = {}) {
     previewStartDate: '',
     previewDeadline: '',
     previewDaysDelta: 0,
-
-    // Modal Edit Task
-    editTask: {
-      id: null,
-      title: '',
-      startDate: '',
-      deadline: '',
-      progress: 0,
-      stage: 'todo',
-      dependsOnId: '',
-    },
-
-    // Modal New Task
-    showNewTaskModal: false,
 
     // Dependency lines data
     dependencyLines: [],
@@ -410,6 +419,36 @@ Alpine.data('ganttTimeline', function (initialData = {}) {
           scrollContainer.addEventListener('scroll', () => this.calculateDependencies())
         }
       })
+    },
+
+    // Select Task & Open Level 3 Task Detail Drawer
+    selectTask(task) {
+      if (!task || !task.id) return
+      this.selectedTaskId = task.id
+      this.selectedTask = {
+        id: task.id,
+        title: task.title || '',
+        projectId: task.projectId || null,
+        projectName: task.projectName || 'Genel Proje',
+        projectCode: task.projectCode || 'PRJ',
+        assigneeName: task.assigneeName || 'Atanmadı',
+        assigneeId: task.assigneeId || (task.hasAssignee ? task.assigneeId : ''),
+        stage: task.stage || 'todo',
+        priority: task.priority || 'medium',
+        progress: task.progress || 0,
+        startDate: task.startDate || '',
+        deadline: task.deadline || '',
+        dependsOnId: task.dependsOnId || '',
+        dependsOnTitle: task.dependsOnTitle || '',
+        estimatedHours: task.estimatedHours || 0,
+        spentHours: task.spentHours || 0,
+      }
+      this.isDrawerOpen = true
+    },
+
+    closeDrawer() {
+      this.isDrawerOpen = false
+      this.selectedTaskId = null
     },
 
     togglePhase(phaseId) {
@@ -449,13 +488,19 @@ Alpine.data('ganttTimeline', function (initialData = {}) {
       }
     },
 
-    // Start Dragging Task Bar (Move or Resize)
+    // Start Dragging Task Bar (Move or Resize) with click distinction
     startDrag(e, task, type = 'move') {
-      // Prevent text selection
-      e.preventDefault()
-      e.stopPropagation()
+      if (!task) return
 
-      this.isDragging = true
+      // Do not prevent default completely if we want to allow clicks, but prevent text selection
+      if (e.type === 'touchstart') {
+        // Touch interaction
+      } else {
+        e.preventDefault()
+      }
+
+      this.hasMoved = false
+      this.isDragging = false
       this.dragType = type
       this.draggedTask = task
       this.startX = e.clientX || (e.touches ? e.touches[0].clientX : 0)
@@ -467,8 +512,16 @@ Alpine.data('ganttTimeline', function (initialData = {}) {
       this.previewDaysDelta = 0
 
       const onMouseMove = (moveEvent) => {
-        if (!this.isDragging) return
         const clientX = moveEvent.clientX || (moveEvent.touches ? moveEvent.touches[0].clientX : 0)
+        const diffX = Math.abs(clientX - this.startX)
+
+        // Threshold of 5px to distinguish between click vs drag
+        if (!this.hasMoved && diffX > 4) {
+          this.hasMoved = true
+          this.isDragging = true
+        }
+
+        if (!this.isDragging) return
         this.currentX = clientX
 
         const timelineGridEl = this.$refs.timelineGrid
@@ -499,17 +552,24 @@ Alpine.data('ganttTimeline', function (initialData = {}) {
       }
 
       const onMouseUp = async () => {
-        if (!this.isDragging) return
-        this.isDragging = false
         window.removeEventListener('mousemove', onMouseMove)
         window.removeEventListener('mouseup', onMouseUp)
         window.removeEventListener('touchmove', onMouseMove)
         window.removeEventListener('touchend', onMouseUp)
 
-        // Save updated dates via AJAX
-        await this.saveTaskDates(this.draggedTask)
+        if (this.hasMoved && this.isDragging) {
+          // It was a real drag event -> save updated dates
+          this.isDragging = false
+          await this.saveTaskDates(this.draggedTask)
+        } else {
+          // It was a normal click! -> Open Task Detail Drawer
+          this.selectTask(this.draggedTask)
+        }
+
         this.draggedTask = null
         this.dragType = null
+        this.hasMoved = false
+        this.isDragging = false
       }
 
       window.addEventListener('mousemove', onMouseMove)
@@ -622,26 +682,13 @@ Alpine.data('ganttTimeline', function (initialData = {}) {
             id: `${t.dependsOnId}-${t.id}`,
             path,
             isConflict,
-            fromTitle: t.dependsOnTitle,
+            fromTitle: t.dependsOnTitle || 'Öncel Görev',
             toTitle: t.title,
           })
         }
       })
 
       this.dependencyLines = lines
-    },
-
-    openEditModal(task) {
-      this.editTask = {
-        id: task.id,
-        title: task.title,
-        startDate: task.startDate || '',
-        deadline: task.deadline || '',
-        progress: task.progress || 0,
-        stage: task.stage || 'todo',
-        dependsOnId: task.dependsOnId || '',
-      }
-      this.$dispatch('open-modal', 'modal-edit-gantt')
     },
   }
 })
