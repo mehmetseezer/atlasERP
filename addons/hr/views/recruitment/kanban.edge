@@ -1,6 +1,6 @@
 @layout('atlas::components/layout')
 
-<div class="space-y-6 pb-12" x-data="{ showAddApplicant: false }">
+<div class="space-y-6 pb-12 max-w-7xl">
   @component('atlas::components/page_header', {
     title: 'Aday Havuzu',
     subtitle: 'İşe alım hunisi, mülakat aşamaları ve tek tıkla personele dönüştürme',
@@ -19,317 +19,243 @@
           variant: 'outline',
           size: 'sm'
         })
-        <button
-          type="button"
-          @click="showAddApplicant = true"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-pink-600 hover:bg-pink-700 text-white shadow-2xs transition-colors cursor-pointer"
-        >
-          <i class="ti ti-user-plus text-xs"></i>
-          <span>Yeni Aday Başvurusu</span>
-        </button>
+
+        <div x-data="{ showAddApplicantPopover: false }" class="relative">
+          <button
+            type="button"
+            @click="showAddApplicantPopover = !showAddApplicantPopover"
+            class="atlas-btn atlas-btn-primary text-xs flex items-center gap-1.5 cursor-pointer shadow-2xs"
+            :class="showAddApplicantPopover ? 'ring-2 ring-pink-500/30' : ''"
+          >
+            <i class="ti ti-user-plus text-xs"></i>
+            <span>Yeni Aday Başvurusu</span>
+            <i class="ti ti-chevron-down text-[10px] transition-transform" :class="showAddApplicantPopover ? 'rotate-180' : ''"></i>
+          </button>
+
+          {{-- 📌 Topbar Stili Yüzen Popover Form Kartı --}}
+          @component('atlas::components/popover', {
+            id: 'showAddApplicantPopover',
+            title: 'Yeni Aday Başvurusu',
+            subtitle: 'İşe alım havuzuna yeni aday özgeçmişi ekleyin',
+            icon: 'ti ti-user-plus',
+            align: 'right'
+          })
+            <form method="POST" action="/hr/recruitment/applicants" class="space-y-3.5 text-xs text-left">
+              <input type="hidden" name="_csrf" value="" />
+
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Aday Adı Soyadı *</label>
+                <input
+                  type="text"
+                  name="name"
+                  required
+                  placeholder="Örn: Caner Erkin"
+                  class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 font-bold"
+                />
+              </div>
+
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Başvurulan Pozisyon</label>
+                <select
+                  name="job_id"
+                  class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 font-medium"
+                >
+                  <option value="">-- Genel Başvuru Havuzu --</option>
+                  @each(j in jobs)
+                    <option value="{{ j.id }}" {{ selectedJobId == j.id ? 'selected' : '' }}>{{ j.name }}</option>
+                  @end
+                </select>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">E-Posta Adresi</label>
+                  <input
+                    type="email"
+                    name="email"
+                    placeholder="ornek@domain.com"
+                    class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600"
+                  />
+                </div>
+
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Telefon Numarası</label>
+                  <input
+                    type="text"
+                    name="partner_phone"
+                    placeholder="05XX XXX XX XX"
+                    class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono focus:bg-white focus:outline-none focus:border-pink-600"
+                  />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Beklenen Ücret (Net ₺)</label>
+                  <input
+                    type="number"
+                    name="salary_expected"
+                    placeholder="Örn: 45000"
+                    class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono focus:bg-white focus:outline-none focus:border-pink-600"
+                  />
+                </div>
+
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">İlk Başvuru Aşaması</label>
+                  <select
+                    name="stage"
+                    class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 font-medium"
+                  >
+                    <option value="initial" selected>İlk Başvuru</option>
+                    <option value="first_interview">1. Mülakat</option>
+                    <option value="second_interview">Teknik Mülakat</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  @click="showAddApplicantPopover = false"
+                  class="atlas-btn atlas-btn-ghost text-xs cursor-pointer"
+                >
+                  İptal
+                </button>
+                <button
+                  type="submit"
+                  class="atlas-btn atlas-btn-primary text-xs cursor-pointer"
+                >
+                  Adayı Kaydet
+                </button>
+              </div>
+            </form>
+          @end
+        </div>
       </div>
     @end
   @end
 
   {{-- ── 1. Filtre Barı ─────────────────────────────────────────────── --}}
   <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-2xs">
-    <div class="flex items-center gap-2 flex-wrap">
-      <a href="/hr/recruitment/kanban" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-colors {{ !selectedJobId ? 'bg-pink-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
-        Tüm Başvurular
+    <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+      <a
+        href="/hr/recruitment/applicants"
+        class="px-3 py-1.5 rounded-xl text-xs font-bold transition-colors shrink-0 {{ !selectedJobId ? 'bg-pink-600 text-white shadow-2xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}"
+      >
+        Tüm Pozisyonlar
       </a>
       @each(j in jobs)
-        <a href="/hr/recruitment/kanban?job_id={{ j.id }}" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-colors {{ selectedJobId == j.id ? 'bg-pink-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
+        <a
+          href="/hr/recruitment/applicants?job_id={{ j.id }}"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold transition-colors shrink-0 {{ selectedJobId == j.id ? 'bg-pink-600 text-white shadow-2xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}"
+        >
           {{ j.name }}
         </a>
       @end
     </div>
 
-    <form method="GET" action="/hr/recruitment/kanban" class="flex items-center gap-2">
-      @if(selectedJobId)
-        <input type="hidden" name="job_id" value="{{ selectedJobId }}">
-      @end
-      <div class="relative w-full sm:w-64">
-        <i class="ti ti-search absolute left-3 top-2.5 text-slate-400 text-xs"></i>
-        <input
-          type="text"
-          name="q"
-          value="{{ searchQuery || '' }}"
-          placeholder="Aday adı, e-posta..."
-          class="w-full pl-8.5 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-pink-600 transition-colors"
-        />
-      </div>
-      <button type="submit" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer">
-        Ara
-      </button>
-    </form>
+    <div class="text-xs text-slate-400 font-medium text-right shrink-0">
+      Toplam <strong class="text-slate-800 font-mono">{{ applicants.length }}</strong> aday listelendi
+    </div>
   </div>
 
-  {{-- ── 2. Kanban Sütunları (Drag & Drop Sortable) ────────────────────────── --}}
-  <div
-    class="grid grid-cols-1 md:grid-cols-5 gap-4 items-start overflow-x-auto pb-4"
-    x-data="kanbanBoard({ updateUrlTemplate: '/hr/recruitment/applicants/:id/stage', group: 'hr-applicants' })"
-  >
-    @each(stage in stages)
-      <div class="bg-slate-50/80 rounded-2xl border border-slate-200/80 p-3 space-y-3 min-w-[240px]">
-        {{-- Sütun Başlığı --}}
-        <div class="flex items-center justify-between px-1">
-          <div class="flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full {{ stage.id === 'hired' ? 'bg-emerald-500' : (stage.id === 'refused' ? 'bg-rose-500' : 'bg-pink-600') }}"></span>
-            <h4 class="font-bold text-xs text-slate-800">{{ stage.name }}</h4>
-          </div>
-          <span
-            data-count-badge="{{ stage.id }}"
-            class="font-mono font-bold text-[11px] px-2 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200"
-          >
-            {{ stage.items.length }}
-          </span>
-        </div>
-
-        {{-- Kartlar --}}
-        <div
-          data-kanban-column="{{ stage.id }}"
-          data-stage="{{ stage.id }}"
-          class="space-y-2.5 min-h-[300px] p-0.5"
-        >
-          @each(a in stage.items)
-            <div
-              data-kanban-card
-              data-id="{{ a.id }}"
-              data-stage="{{ stage.id }}"
-              class="atlas-card p-3.5 rounded-xl border border-slate-200/90 shadow-2xs space-y-2.5 hover:border-pink-300 transition-all bg-white cursor-grab active:cursor-grabbing"
-            >
-              <div class="flex items-start justify-between gap-1">
-                <div>
-                  <h5 data-kanban-title class="text-xs font-bold text-slate-900 {{ stage.id === 'hired' ? 'text-emerald-700' : (stage.id === 'refused' ? 'line-through text-slate-400' : '') }}">{{ a.name }}</h5>
-                  <p class="text-[11px] text-pink-600 font-semibold">{{ a.job ? a.job.name : 'Genel Başvuru' }}</p>
-                </div>
-                <div class="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-50 border border-amber-200/70 text-amber-700 text-[10px] font-bold font-mono" title="Değerlendirme: {{ a.evaluationScore || 3 }}/5">
-                  <span>{{ a.evaluationScore || 3 }}</span>
-                  <i class="ti ti-star-filled text-[11px] text-amber-500"></i>
-                </div>
-              </div>
-
-              <div class="text-[11px] text-slate-500 space-y-1 pt-1.5 border-t border-slate-100">
-                @if(a.email)
-                  <div class="flex items-center gap-1.5 truncate text-slate-600">
-                    <i class="ti ti-mail text-xs text-slate-400"></i>
-                    <a href="mailto:{{ a.email }}" class="hover:text-pink-600 transition-colors truncate">{{ a.email }}</a>
-                  </div>
-                @end
-                @if(a.phone)
-                  <div class="flex items-center gap-1.5 text-slate-600">
-                    <i class="ti ti-phone text-xs text-slate-400"></i>
-                    <a href="tel:{{ a.phone }}" class="hover:text-pink-600 transition-colors font-mono">{{ a.phone }}</a>
-                  </div>
-                @end
-                @if(a.notes)
-                  <p class="text-[10.5px] text-slate-500 bg-slate-50 p-2 rounded-lg border border-slate-100 line-clamp-2 italic">
-                    "{{ a.notes }}"
-                  </p>
-                @end
-              </div>
-
-              {{-- Aşama İlerleme Aksiyonları & Personele Dönüştür --}}
-              <div class="pt-2 border-t border-slate-100 flex flex-col gap-1.5">
-                @if(stage.id === 'initial')
-                  <div class="flex items-center gap-1">
-                    <form method="POST" action="/hr/recruitment/applicants/{{ a.id }}/stage" class="flex-1">
-                      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                      <input type="hidden" name="stage" value="interview">
-                      <button type="submit" class="w-full py-1.5 bg-pink-50 hover:bg-pink-100 text-pink-700 text-[10.5px] font-bold rounded-lg transition-colors flex items-center justify-center gap-1 cursor-pointer">
-                        <span>Mülakata Al</span> <i class="ti ti-arrow-right text-[10px]"></i>
-                      </button>
-                    </form>
-                    <form method="POST" action="/hr/recruitment/applicants/{{ a.id }}/convert" title="Doğrudan İşe Al ve Personele Dönüştür">
-                      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                      <button type="submit" class="p-1.5 bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 text-[11px] font-bold rounded-lg transition-colors cursor-pointer" title="Tek tıkla personele dönüştür">
-                        <i class="ti ti-user-check"></i>
-                      </button>
-                    </form>
-                  </div>
-                @elseif(stage.id === 'interview')
-                  <div class="flex items-center gap-1">
-                    <form method="POST" action="/hr/recruitment/applicants/{{ a.id }}/stage" class="flex-1">
-                      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                      <input type="hidden" name="stage" value="offer">
-                      <button type="submit" class="w-full py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 text-[10.5px] font-bold rounded-lg transition-colors flex items-center justify-center gap-1 cursor-pointer">
-                        <span>Teklif Sun</span> <i class="ti ti-arrow-right text-[10px]"></i>
-                      </button>
-                    </form>
-                    <form method="POST" action="/hr/recruitment/applicants/{{ a.id }}/convert" title="Doğrudan İşe Al ve Personele Dönüştür">
-                      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                      <button type="submit" class="px-2 py-1.5 bg-pink-600 hover:bg-pink-700 text-white text-[10.5px] font-bold rounded-lg transition-colors flex items-center gap-1 cursor-pointer shadow-2xs" title="Personele Dönüştür">
-                        <i class="ti ti-user-check text-xs"></i> <span>Personele Dönüştür</span>
-                      </button>
-                    </form>
-                  </div>
-                @elseif(stage.id === 'offer')
-                  <div class="flex items-center gap-1">
-                    <form method="POST" action="/hr/recruitment/applicants/{{ a.id }}/convert" class="flex-1">
-                      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                      <button type="submit" class="w-full py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-bold rounded-lg transition-colors flex items-center justify-center gap-1 cursor-pointer shadow-2xs">
-                        <i class="ti ti-user-check text-xs"></i> <span>İşe Al & Personel Yap</span>
-                      </button>
-                    </form>
-                    <form method="POST" action="/hr/recruitment/applicants/{{ a.id }}/stage" title="Reddedildi Olarak İşaretle">
-                      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                      <input type="hidden" name="stage" value="refused">
-                      <button type="submit" class="p-1.5 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-500 text-[11px] rounded-lg transition-colors cursor-pointer" title="Reddet">
-                        <i class="ti ti-x"></i>
-                      </button>
-                    </form>
-                  </div>
-                @elseif(stage.id === 'hired')
-                  <form method="POST" action="/hr/recruitment/applicants/{{ a.id }}/convert" class="w-full">
-                    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                    <button type="submit" class="w-full py-1.5 bg-pink-600 hover:bg-pink-700 text-white text-[11px] font-bold rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs">
-                      <i class="ti ti-user-check text-xs"></i> <span>Personele Dönüştür</span>
-                    </button>
-                  </form>
-                @elseif(stage.id === 'refused')
-                  <form method="POST" action="/hr/recruitment/applicants/{{ a.id }}/stage" class="w-full">
-                    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                    <input type="hidden" name="stage" value="initial">
-                    <button type="submit" class="w-full py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10.5px] font-bold rounded-lg transition-colors flex items-center justify-center gap-1 cursor-pointer">
-                      <i class="ti ti-refresh text-xs"></i> <span>Yeniden Değerlendir</span>
-                    </button>
-                  </form>
-                @end
-              </div>
-            </div>
-          @end
-
-          <div
-            data-empty-placeholder
-            class="py-8 text-center text-slate-400 text-xs italic border border-dashed border-slate-200 rounded-xl"
-            style="{{ stage.items && stage.items.length ? 'display: none;' : '' }}"
-          >
-            Aday yok
-          </div>
-        </div>
+  {{-- ── 2. İşe Alım Kanban Panosu ───────────────────────────────────────────── --}}
+  <div class="grid grid-cols-1 md:grid-cols-5 gap-4 items-start">
+    {{-- Aşama 1: İlk Başvuru --}}
+    <div class="bg-slate-100/70 border border-slate-200/90 rounded-2xl p-4 space-y-3 min-h-[500px] flex flex-col">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-200">
+        <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5 font-sans">
+          <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+          İlk Başvuru
+        </span>
+        <span class="text-xs font-mono font-bold bg-white text-slate-600 px-2 py-0.5 rounded-full border border-slate-200">
+          {{ (columns.initial || []).length }}
+        </span>
       </div>
-    @end
-  </div>
 
-  {{-- ── 3. Yeni Aday Başvuru Modalı ─────────────────────────────────── --}}
-  <template x-teleport="body">
-    <div
-      x-show="showAddApplicant"
-      x-transition
-      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
-      style="display: none;"
-    >
-      <div
-        @click.away="showAddApplicant = false"
-        class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md p-6 space-y-5"
-      >
-        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-          <div class="flex items-center gap-2">
-            <div class="w-8 h-8 rounded-lg bg-pink-50 text-pink-600 flex items-center justify-center text-base">
-              <i class="ti ti-user-plus"></i>
-            </div>
-            <h3 class="text-sm font-bold text-slate-900 font-sans">Yeni Aday Başvurusu</h3>
-          </div>
-          <button type="button" @click="showAddApplicant = false" class="text-slate-400 hover:text-slate-700 p-1 cursor-pointer">
-            <i class="ti ti-x text-base"></i>
-          </button>
-        </div>
-
-        <form method="POST" action="/hr/recruitment/applicants" class="space-y-4">
-          <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Aday Adı Soyadı *</label>
-            <input
-              type="text"
-              name="name"
-              required
-              placeholder="Örn: Caner Erkin"
-              class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 font-bold"
-            />
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Başvurulan Pozisyon</label>
-            <select
-              name="job_id"
-              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 font-medium"
-            >
-              <option value="">-- Genel Başvuru Havuzu --</option>
-              @each(j in jobs)
-                <option value="{{ j.id }}" {{ selectedJobId == j.id ? 'selected' : '' }}>{{ j.name }}</option>
-              @end
-            </select>
-          </div>
-
-          <div class="grid grid-cols-2 gap-3.5">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">E-Posta Adresi</label>
-              <input
-                type="email"
-                name="email"
-                placeholder="ornek@mail.com"
-                class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600"
-              />
-            </div>
-
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Telefon</label>
-              <input
-                type="text"
-                name="phone"
-                placeholder="+90 5XX..."
-                class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600"
-              />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-3.5">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Maaş Beklentisi (₺)</label>
-              <input
-                type="number"
-                name="salary_expected"
-                step="1000"
-                placeholder="Örn: 45000"
-                class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono focus:bg-white focus:outline-none focus:border-pink-600"
-              />
-            </div>
-
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Aday Değerlendirme</label>
-              <select
-                name="rating"
-                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 font-medium"
-              >
-                <option value="3">⭐⭐⭐ (3/5)</option>
-                <option value="4">⭐⭐⭐⭐ (4/5)</option>
-                <option value="5">⭐⭐⭐⭐⭐ (5/5)</option>
-                <option value="2">⭐⭐ (2/5)</option>
-                <option value="1">⭐ (1/5)</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
-            <button
-              type="button"
-              @click="showAddApplicant = false"
-              class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-            >
-              Vazgeç
-            </button>
-            <button
-              type="submit"
-              class="px-4 py-2 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
-            >
-              <i class="ti ti-check text-xs"></i> Adayı Kaydet
-            </button>
-          </div>
-        </form>
+      <div class="space-y-3 flex-1">
+        @each(a in (columns.initial || []))
+          @include('hr::recruitment/partials/applicant_card')
+        @end
       </div>
     </div>
-  </template>
+
+    {{-- Aşama 2: 1. Mülakat --}}
+    <div class="bg-sky-50/50 border border-sky-200/70 rounded-2xl p-4 space-y-3 min-h-[500px] flex flex-col">
+      <div class="flex items-center justify-between pb-2 border-b border-sky-200">
+        <span class="text-xs font-bold text-sky-800 flex items-center gap-1.5 font-sans">
+          <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
+          1. Mülakat
+        </span>
+        <span class="text-xs font-mono font-bold bg-white text-sky-700 px-2 py-0.5 rounded-full border border-sky-200">
+          {{ (columns.first_interview || []).length }}
+        </span>
+      </div>
+
+      <div class="space-y-3 flex-1">
+        @each(a in (columns.first_interview || []))
+          @include('hr::recruitment/partials/applicant_card')
+        @end
+      </div>
+    </div>
+
+    {{-- Aşama 3: 2. Mülakat / Teknik --}}
+    <div class="bg-indigo-50/50 border border-indigo-200/70 rounded-2xl p-4 space-y-3 min-h-[500px] flex flex-col">
+      <div class="flex items-center justify-between pb-2 border-b border-indigo-200">
+        <span class="text-xs font-bold text-indigo-800 flex items-center gap-1.5 font-sans">
+          <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+          Teknik Mülakat
+        </span>
+        <span class="text-xs font-mono font-bold bg-white text-indigo-700 px-2 py-0.5 rounded-full border border-indigo-200">
+          {{ (columns.second_interview || []).length }}
+        </span>
+      </div>
+
+      <div class="space-y-3 flex-1">
+        @each(a in (columns.second_interview || []))
+          @include('hr::recruitment/partials/applicant_card')
+        @end
+      </div>
+    </div>
+
+    {{-- Aşama 4: Teklif Sunuldu --}}
+    <div class="bg-amber-50/50 border border-amber-200/70 rounded-2xl p-4 space-y-3 min-h-[500px] flex flex-col">
+      <div class="flex items-center justify-between pb-2 border-b border-amber-200">
+        <span class="text-xs font-bold text-amber-800 flex items-center gap-1.5 font-sans">
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+          Teklif Sunuldu
+        </span>
+        <span class="text-xs font-mono font-bold bg-white text-amber-700 px-2 py-0.5 rounded-full border border-amber-200">
+          {{ (columns.offer || []).length }}
+        </span>
+      </div>
+
+      <div class="space-y-3 flex-1">
+        @each(a in (columns.offer || []))
+          @include('hr::recruitment/partials/applicant_card')
+        @end
+      </div>
+    </div>
+
+    {{-- Aşama 5: İşe Alındı / İmzalandı --}}
+    <div class="bg-emerald-50/50 border border-emerald-200/70 rounded-2xl p-4 space-y-3 min-h-[500px] flex flex-col">
+      <div class="flex items-center justify-between pb-2 border-b border-emerald-200">
+        <span class="text-xs font-bold text-emerald-800 flex items-center gap-1.5 font-sans">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          İşe Alındı
+        </span>
+        <span class="text-xs font-mono font-bold bg-white text-emerald-700 px-2 py-0.5 rounded-full border border-emerald-200">
+          {{ (columns.hired || []).length }}
+        </span>
+      </div>
+
+      <div class="space-y-3 flex-1">
+        @each(a in (columns.hired || []))
+          @include('hr::recruitment/partials/applicant_card')
+        @end
+      </div>
+    </div>
+  </div>
 </div>
 
 @end

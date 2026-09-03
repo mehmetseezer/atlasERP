@@ -16,14 +16,134 @@
       </div>
 
       <div class="flex items-center gap-2">
-        <button
-          type="button"
-          @click="$dispatch('open-modal', 'modal-new-statement')"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 text-white hover:bg-slate-800 text-xs font-bold transition-all shadow-xs cursor-pointer"
-        >
-          <i class="ti ti-upload text-sm"></i>
-          <span>Yeni Ekstre / CSV Yükle</span>
-        </button>
+        <div x-data="{ showNewStatementPopover: false }" class="relative">
+          <button
+            type="button"
+            @click="showNewStatementPopover = !showNewStatementPopover"
+            class="atlas-btn atlas-btn-primary text-xs flex items-center gap-1.5 cursor-pointer shadow-2xs"
+            :class="showNewStatementPopover ? 'ring-2 ring-slate-900/30' : ''"
+          >
+            <i class="ti ti-upload text-sm"></i>
+            <span>Yeni Ekstre / CSV Yükle</span>
+            <i class="ti ti-chevron-down text-[10px] transition-transform" :class="showNewStatementPopover ? 'rotate-180' : ''"></i>
+          </button>
+
+          {{-- 📌 Topbar Stili Yüzen Popover Form Kartı --}}
+          @component('atlas::components/popover', {
+            id: 'showNewStatementPopover',
+            title: 'Yeni Banka Ekstresi Yükle',
+            subtitle: 'CSV dosyası veya metniyle banka hareketlerini aktarın',
+            icon: 'ti ti-upload',
+            align: 'right'
+          })
+            <form action="/invoicing/bank-statements" method="POST" enctype="multipart/form-data" class="space-y-3.5 text-xs text-left">
+              {{ csrfField() }}
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Ekstre Adı / Dönem *</label>
+                  <input
+                    type="text"
+                    name="name"
+                    required
+                    placeholder="Örn: Garanti TL - Ağustos 2026"
+                    class="w-full text-xs rounded-xl border border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2 bg-slate-50/50"
+                  />
+                </div>
+
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Ekstre Tarihi *</label>
+                  <input
+                    type="date"
+                    name="date"
+                    required
+                    value="{{ new Date().toISOString().split('T')[0] }}"
+                    class="w-full text-xs rounded-xl border border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2 bg-slate-50/50 font-mono"
+                  />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Banka Hesabı</label>
+                  <select
+                    name="account_id"
+                    class="w-full text-xs rounded-xl border border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2 bg-slate-50/50"
+                  >
+                    @each(acc in bankAccounts)
+                      <option value="{{ acc.id }}" {{ acc.code === '102' ? 'selected' : '' }}>
+                        {{ acc.code }} - {{ acc.name }}
+                      </option>
+                    @end
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Açılış Bakiye (₺)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    name="starting_balance"
+                    placeholder="0.00"
+                    class="w-full text-xs rounded-xl border border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2 bg-slate-50/50 font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Kapanış Bakiye (₺)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    name="ending_balance"
+                    placeholder="0.00"
+                    class="w-full text-xs rounded-xl border border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2 bg-slate-50/50 font-mono"
+                  />
+                </div>
+              </div>
+
+              {{-- CSV İçe Aktarma Alanı --}}
+              <div class="space-y-2 pt-2 border-t border-slate-100">
+                <label class="block font-bold text-slate-700 mb-0.5">
+                  Banka Ekstresi CSV Dosyası veya Metni
+                </label>
+
+                <input
+                  type="file"
+                  name="csv_file"
+                  accept=".csv,.txt"
+                  class="w-full text-xs rounded-xl border border-slate-200 p-1.5 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-900 file:text-white"
+                />
+
+                <div class="space-y-1 pt-1">
+                  <span class="text-[10px] text-slate-500">veya CSV verisini buraya yapıştırın:</span>
+                  <textarea
+                    name="csv_content"
+                    rows="3"
+                    placeholder="2026-08-30 ; Fatura Tahsilatı INV/2026/0001 ; Atlas SCADA A.Ş. ; 24000.00&#10;2026-08-30 ; Tedarikçi Ödemesi ; Örnek Tedarikçi Ltd. ; -5000.00"
+                    class="w-full text-xs rounded-xl border border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2 font-mono bg-slate-50/50"
+                  ></textarea>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  @click="showNewStatementPopover = false"
+                  class="atlas-btn atlas-btn-ghost text-xs cursor-pointer"
+                >
+                  İptal
+                </button>
+                <button
+                  type="submit"
+                  class="atlas-btn atlas-btn-primary text-xs cursor-pointer flex items-center gap-1.5"
+                >
+                  <i class="ti ti-upload text-sm"></i>
+                  <span>Yükle ve Mutabakata Başla</span>
+                </button>
+              </div>
+            </form>
+          @end
+        </div>
       </div>
     </div>
   @end
@@ -33,119 +153,86 @@
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
       <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
         <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Toplam Ekstre</span>
-        <div class="text-2xl font-black text-slate-900">{{ stats.totalStatements }}</div>
-        <p class="text-[11px] text-slate-500">Sisteme yüklenen ekstre kaydı</p>
+        <div class="text-2xl font-black font-mono text-slate-900">{{ (statements || []).length }}</div>
+        <p class="text-[11px] text-slate-400">Sisteme yüklenen tüm hesap özetleri</p>
       </div>
 
       <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
-        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-500">Mutabakat Bekleyen</span>
-        <div class="text-2xl font-black {{ stats.totalUnreconciledLines > 0 ? 'text-amber-600' : 'text-slate-900' }}">
-          {{ stats.totalUnreconciledLines }}
+        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-500">Açık / Eşleşmeyen Hareket</span>
+        <div class="text-2xl font-black font-mono text-amber-600">
+          {{ (statements || []).reduce((acc, st) => acc + (st.lines ? st.lines.filter(l => !l.isReconciled).length : 0), 0) }}
         </div>
-        <p class="text-[11px] text-slate-500">Eşleştirme bekleyen banka hareketi</p>
+        <p class="text-[11px] text-slate-400">Mutabakat bekleyen satırlar</p>
       </div>
 
       <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
-        <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-600">Mutabakat Durumu</span>
-        <div class="text-2xl font-black text-emerald-600">
-          {{ stats.totalUnreconciledLines === 0 && stats.totalStatements > 0 ? '100% Güncel' : 'İşlem Gerekiyor' }}
+        <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-500">Tamamlanan Mutabakat</span>
+        <div class="text-2xl font-black font-mono text-emerald-600">
+          {{ (statements || []).filter(st => st.status === 'confirmed').length }}
         </div>
-        <p class="text-[11px] text-slate-500">Defterler ve banka bakiyesi</p>
+        <p class="text-[11px] text-slate-400">Yevmiye kaydı kesinleşen ekstreler</p>
       </div>
     </div>
 
-    {{-- Ekstreler Tablosu --}}
+    {{-- Ekstreler Listesi Tablosu --}}
     <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
       <div class="p-4 border-b border-slate-100 flex items-center justify-between">
-        <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">Yüklenen Banka Ekstreleri</h3>
+        <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+          <i class="ti ti-list text-pink-600"></i>
+          <span>Yüklü Banka Hesap Ekstreleri</span>
+        </h3>
       </div>
 
-      @if(statements.length === 0)
+      @if(!statements || statements.length === 0)
         <div class="p-12 text-center space-y-3">
-          <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto text-2xl">
-            <i class="ti ti-receipt-off"></i>
+          <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto text-xl">
+            <i class="ti ti-file-analytics"></i>
           </div>
-          <div>
-            <h4 class="text-sm font-bold text-slate-800">Henüz Banka Ekstresi Yüklenmedi</h4>
-            <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-              Bankanızdan indirdiğiniz CSV ekstresini yükleyerek müşteri tahsilatlarını ve tedarikçi ödemelerini saniyeler içinde otomatik mutabakat yapabilirsiniz.
-            </p>
+          <div class="space-y-1">
+            <h4 class="text-sm font-bold text-slate-800">Henüz Yüklenmiş Bir Ekstre Yok</h4>
+            <p class="text-xs text-slate-400 max-w-sm mx-auto">Banka hareketlerinizi içeri aktarmak için yukarıdaki "Yeni Ekstre / CSV Yükle" butonunu kullanın.</p>
           </div>
-          <button
-            type="button"
-            @click="$dispatch('open-modal', 'modal-new-statement')"
-            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-pink-600 text-white hover:bg-pink-700 text-xs font-bold transition-all shadow-xs cursor-pointer"
-          >
-            <i class="ti ti-upload text-sm"></i>
-            <span>İlk Ekstreyi Yükle</span>
-          </button>
         </div>
       @else
         <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
+          <table class="w-full text-left text-xs border-collapse">
             <thead>
-              <tr class="bg-slate-50/80 border-b border-slate-200/70 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+              <tr class="bg-slate-50/75 border-b border-slate-200/80 text-slate-500 font-bold uppercase text-[10px] tracking-wider">
                 <th class="py-3 px-4">Tarih</th>
-                <th class="py-3 px-4">Ekstre Adı / Referans</th>
+                <th class="py-3 px-4">Ekstre Referansı</th>
                 <th class="py-3 px-4">Banka Hesabı</th>
                 <th class="py-3 px-4 text-right">Açılış Bakiye</th>
                 <th class="py-3 px-4 text-right">Kapanış Bakiye</th>
-                <th class="py-3 px-4 text-center">Satır Durumu</th>
                 <th class="py-3 px-4 text-center">Durum</th>
                 <th class="py-3 px-4 text-right">İşlem</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100 text-slate-700 font-medium">
+            <tbody class="divide-y divide-slate-100 text-slate-700">
               @each(st in statements)
-                @let(unreconciledCount = st.lines.filter(l => !l.isReconciled).length)
-                <tr class="hover:bg-slate-50/70 transition-colors">
+                @let(unreconciledCount = st.lines ? st.lines.filter(l => !l.isReconciled).length : 0)
+                <tr class="hover:bg-slate-50/50 transition-colors">
+                  <td class="py-3.5 px-4 font-mono text-slate-500">{{ st.date ? st.date.toFormat('dd.MM.yyyy') : '-' }}</td>
+                  <td class="py-3.5 px-4 font-bold text-slate-900">{{ st.name }}</td>
                   <td class="py-3.5 px-4 font-mono text-slate-600">
-                    {{ new Date(st.date).toLocaleDateString('tr-TR') }}
+                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-100 border border-slate-200">
+                      <i class="ti ti-building-bank text-slate-400"></i>
+                      <span>{{ st.account ? (st.account.code + ' ' + st.account.name) : 'Genel Banka' }}</span>
+                    </span>
                   </td>
-                  <td class="py-3.5 px-4">
-                    <a
-                      href="/invoicing/bank-statements/{{ st.id }}/reconcile"
-                      class="font-bold text-slate-900 hover:text-pink-600 transition-colors"
-                    >
-                      {{ st.name }}
-                    </a>
-                  </td>
-                  <td class="py-3.5 px-4">
-                    @if(st.account)
-                      <span class="inline-flex items-center gap-1 text-[11px] text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md font-mono">
-                        {{ st.account.code }} - {{ st.account.name }}
-                      </span>
-                    @else
-                      <span class="text-slate-400 text-[11px]">102 Bankalar</span>
-                    @end
-                  </td>
-                  <td class="py-3.5 px-4 text-right font-mono">
-                    ₺{{ Number(st.startingBalance || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
-                  </td>
-                  <td class="py-3.5 px-4 text-right font-mono font-bold text-slate-900">
-                    ₺{{ Number(st.endingBalance || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
-                  </td>
+                  <td class="py-3.5 px-4 text-right font-mono font-semibold">₺{{ Number(st.balanceStart || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+                  <td class="py-3.5 px-4 text-right font-mono font-bold text-slate-900">₺{{ Number(st.balanceEndReal || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
                   <td class="py-3.5 px-4 text-center">
-                    @if(unreconciledCount === 0)
-                      <span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/60 px-2 py-0.5 rounded-full">
-                        <i class="ti ti-check"></i>
-                        {{ st.lines.length }} / {{ st.lines.length }} Mutabık
+                    @if(st.status === 'confirmed')
+                      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <i class="ti ti-check text-[10px]"></i> Mutabakat Tamam
+                      </span>
+                    @elseif(unreconciledCount === 0)
+                      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200">
+                        Eşleşti, Onay Bekliyor
                       </span>
                     @else
-                      <span class="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200/60 px-2 py-0.5 rounded-full">
-                        <i class="ti ti-clock"></i>
-                        {{ unreconciledCount }} Satır Bekliyor
-                      </span>
-                    @end
-                  </td>
-                  <td class="py-3.5 px-4 text-center">
-                    @if(st.status === 'posted' || unreconciledCount === 0)
-                      <span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-100/70 px-2 py-0.5 rounded-full">
-                        Tamamlandı
-                      </span>
-                    @else
-                      <span class="inline-flex items-center gap-1 text-[10px] font-bold text-blue-700 bg-blue-100/70 px-2 py-0.5 rounded-full">
-                        İşleniyor
+                      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                        {{ unreconciledCount }} Açık Hareket
                       </span>
                     @end
                   </td>
@@ -165,114 +252,5 @@
         </div>
       @end
     </div>
-
-    {{-- Yeni Ekstre / CSV Yükleme Modalı --}}
-    @component('components/modal', { id: 'modal-new-statement', title: 'Yeni Banka Ekstresi Yükle' })
-      <form action="/invoicing/bank-statements" method="POST" enctype="multipart/form-data" class="space-y-4">
-        {{ csrfField() }}
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div class="space-y-1">
-            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Ekstre Adı / Dönem</label>
-            <input
-              type="text"
-              name="name"
-              required
-              placeholder="Örn: Garanti TL - Ağustos 2026"
-              class="w-full text-xs rounded-xl border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2.5 bg-slate-50/50"
-            />
-          </div>
-
-          <div>
-            @!component('atlas::components/datepicker', {
-              label: 'Ekstre Tarihi',
-              name: 'date',
-              required: true,
-              value: new Date().toISOString().split('T')[0]
-            })
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div class="space-y-1">
-            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Banka Hesabı</label>
-            <select
-              name="account_id"
-              class="w-full text-xs rounded-xl border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2.5 bg-slate-50/50"
-            >
-              @each(acc in bankAccounts)
-                <option value="{{ acc.id }}" {{ acc.code === '102' ? 'selected' : '' }}>
-                  {{ acc.code }} - {{ acc.name }}
-                </option>
-              @end
-            </select>
-          </div>
-
-          <div class="space-y-1">
-            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Açılış Bakiye (₺)</label>
-            <input
-              type="number"
-              step="0.01"
-              name="starting_balance"
-              placeholder="0.00"
-              class="w-full text-xs rounded-xl border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2.5 bg-slate-50/50 font-mono"
-            />
-          </div>
-
-          <div class="space-y-1">
-            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Kapanış Bakiye (₺)</label>
-            <input
-              type="number"
-              step="0.01"
-              name="ending_balance"
-              placeholder="0.00"
-              class="w-full text-xs rounded-xl border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2.5 bg-slate-50/50 font-mono"
-            />
-          </div>
-        </div>
-
-        {{-- CSV İçe Aktarma Alanı --}}
-        <div class="space-y-2 pt-2 border-t border-slate-100">
-          <label class="text-[11px] font-bold uppercase tracking-wider text-slate-700 flex items-center justify-between">
-            <span>Banka Ekstresi CSV Dosyası veya Metni</span>
-            <span class="text-[10px] text-slate-400 font-normal">Format: Tarih ; Açıklama ; Cari Adı ; Tutar</span>
-          </label>
-
-          <input
-            type="file"
-            name="csv_file"
-            accept=".csv,.txt"
-            class="w-full text-xs rounded-xl border border-slate-200 p-2 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-900 file:text-white hover:file:bg-slate-800"
-          />
-
-          <div class="space-y-1 pt-1">
-            <span class="text-[10px] text-slate-500">veya CSV verisini buraya yapıştırın:</span>
-            <textarea
-              name="csv_content"
-              rows="4"
-              placeholder="2026-08-30 ; Fatura Tahsilatı INV/2026/0001 ; Atlas SCADA A.Ş. ; 24000.00&#10;2026-08-30 ; Tedarikçi Ödemesi ; Örnek Tedarikçi Ltd. ; -5000.00"
-              class="w-full text-xs rounded-xl border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2.5 font-mono bg-slate-50/50"
-            ></textarea>
-          </div>
-        </div>
-
-        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
-          <button
-            type="button"
-            @click="$dispatch('close-modal', 'modal-new-statement')"
-            class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-bold cursor-pointer"
-          >
-            İptal
-          </button>
-          <button
-            type="submit"
-            class="px-4 py-2 rounded-xl bg-pink-600 text-white hover:bg-pink-700 text-xs font-bold shadow-xs cursor-pointer flex items-center gap-1.5"
-          >
-            <i class="ti ti-upload text-sm"></i>
-            <span>Ekstreyi Yükle ve Mutabakata Başla</span>
-          </button>
-        </div>
-      </form>
-    @end
   </div>
 @end
