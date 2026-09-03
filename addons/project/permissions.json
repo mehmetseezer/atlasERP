@@ -1,0 +1,20 @@
+[
+  {
+    "key": "project.view",
+    "name": "Projeleri Görüntüleme",
+    "category": "Proje Yönetimi",
+    "description": "Projeleri, görev Kanban panolarını ve iş listelerini görüntüleyebilir."
+  },
+  {
+    "key": "project.create",
+    "name": "Yeni Proje Açma",
+    "category": "Proje Yönetimi",
+    "description": "Yeni proje ve bütçe planı tanımlayabilir."
+  },
+  {
+    "key": "project.task.manage",
+    "name": "Görev ve Aşama Yönetimi",
+    "category": "Proje Yönetimi",
+    "description": "Görev oluşturabilir, personele atayabilir ve tamamlandı olarak işaretleyebilir."
+  }
+]

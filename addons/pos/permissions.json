@@ -1,0 +1,20 @@
+[
+  {
+    "key": "pos.terminal.use",
+    "name": "POS Kasa Terminalini Kullanma",
+    "category": "Kasa & POS",
+    "description": "Perakende hızlı satış arayüzünü açıp barkodlu ürün satışı yapabilir."
+  },
+  {
+    "key": "pos.discount.apply",
+    "name": "Kasa İndirimi Uygulama",
+    "category": "Kasa & POS",
+    "description": "Kasa satışında satır veya toplam fatura altı indirim uygulayabilir."
+  },
+  {
+    "key": "pos.z_report.generate",
+    "name": "Gün Sonu Z-Raporu Alma",
+    "category": "Kasa & POS",
+    "description": "Kasa kapanışı yapabilir ve mali Z-raporu dökümü alabilir."
+  }
+]

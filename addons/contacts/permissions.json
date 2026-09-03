@@ -1,0 +1,26 @@
+[
+  {
+    "key": "contacts.view",
+    "name": "Cari Kartları Görüntüleme",
+    "category": "Cari & İletişim",
+    "description": "Müşteri ve tedarikçi kartlarını ve iletişim bilgilerini görüntüleyebilir."
+  },
+  {
+    "key": "contacts.create",
+    "name": "Yeni Cari Kart Açma",
+    "category": "Cari & İletişim",
+    "description": "Yeni müşteri veya tedarikçi kartı oluşturabilir."
+  },
+  {
+    "key": "contacts.edit",
+    "name": "Cari Kart Düzenleme",
+    "category": "Cari & İletişim",
+    "description": "Cari kart detaylarını, adres ve vergi bilgilerini güncelleyebilir."
+  },
+  {
+    "key": "contacts.delete",
+    "name": "Cari Kart Silme",
+    "category": "Cari & İletişim",
+    "description": "Hareket görmemiş cari kartları sistemden silebilir."
+  }
+]

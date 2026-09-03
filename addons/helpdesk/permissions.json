@@ -1,0 +1,20 @@
+[
+  {
+    "key": "helpdesk.ticket.view",
+    "name": "Destek Biletlerini Görüntüleme",
+    "category": "Destek & Servis",
+    "description": "Açık ve kapalı müşteri destek taleplerini görüntüleyebilir."
+  },
+  {
+    "key": "helpdesk.ticket.reply",
+    "name": "Bilet Yanıtlama & Çözümleme",
+    "category": "Destek & Servis",
+    "description": "Müşteri biletlerine yanıt yazabilir, durumunu ve aşamasını güncelleyebilir."
+  },
+  {
+    "key": "helpdesk.sla.manage",
+    "name": "SLA Politikalarını Yönetme",
+    "category": "Destek & Servis",
+    "description": "Destek yanıt ve çözüm süre eşiklerini (SLA) belirleyebilir."
+  }
+]

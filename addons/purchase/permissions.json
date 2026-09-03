@@ -1,0 +1,20 @@
+[
+  {
+    "key": "purchase.order.view",
+    "name": "Satın Alma Siparişlerini Görüntüleme",
+    "category": "Satın Alma",
+    "description": "Tedarikçi teklif taleplerini ve onaylı siparişleri görüntüleyebilir."
+  },
+  {
+    "key": "purchase.order.create",
+    "name": "Satın Alma Talebi / Siparişi Açma",
+    "category": "Satın Alma",
+    "description": "Yeni tedarikçi siparişi veya teklif talebi oluşturabilir."
+  },
+  {
+    "key": "purchase.order.confirm",
+    "name": "Satın Alma Siparişi Onaylama",
+    "category": "Satın Alma",
+    "description": "Satın alma siparişini onaylayarak depoya mal kabul sürecini tetikleyebilir."
+  }
+]

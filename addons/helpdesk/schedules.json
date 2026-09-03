@@ -1,0 +1,10 @@
+[
+  {
+    "key": "helpdesk.sla_breach_monitor",
+    "name": "Helpdesk SLA Süre Aşımı ve Escalation Motoru",
+    "description": "Her 30 dakikada bir açık destek biletlerinin ilk yanıt ve çözüm SLA sürelerini denetler, geciken biletleri eskalasyona yönlendirir.",
+    "cronExpression": "*/30 * * * *",
+    "intervalMinutes": 30,
+    "enabled": true
+  }
+]

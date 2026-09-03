@@ -38,6 +38,31 @@ export class AddonValidator {
     if (manifest.sequence !== undefined && typeof manifest.sequence !== 'number') {
       this.fail(manifest.slug, '"sequence" must be a number')
     }
+
+    if (manifest.permissions !== undefined && !Array.isArray(manifest.permissions)) {
+      this.fail(manifest.slug, '"permissions" must be an array of file paths')
+    }
+
+    if (manifest.schedules !== undefined && !Array.isArray(manifest.schedules)) {
+      this.fail(manifest.slug, '"schedules" must be an array of file paths')
+    }
+  }
+
+  /**
+   * Validate that an addon's physical cross-addon imports are explicitly declared in manifest.depends.
+   */
+  validateUndeclaredDependencies(manifest: AddonManifest, discoveredAddonSlugs: string[], importedAddonSlugs: string[]): void {
+    const declaredDeps = new Set(Object.keys(manifest.depends ?? {}))
+    declaredDeps.add('base') // base is implicitly foundational
+
+    for (const imported of importedAddonSlugs) {
+      if (imported === manifest.slug) continue
+      if (discoveredAddonSlugs.includes(imported) && !declaredDeps.has(imported)) {
+        console.warn(
+          `[atlas:${manifest.slug}] ⚠️ Undeclared cross-addon dependency: imports "${imported}" but "${imported}" is missing in manifest.depends.`
+        )
+      }
+    }
   }
 
   /**
@@ -82,3 +107,4 @@ export class AddonValidator {
     throw new Error(`[addon:${slug}] Validation failed — ${message}`)
   }
 }
+

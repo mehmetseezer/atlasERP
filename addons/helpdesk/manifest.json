@@ -17,5 +17,9 @@
   },
   "routes": ["routes.ts"],
   "menus": ["menus.json"],
-  "settings": ["settings.json"]
+  "settings": ["settings.json"],
+  "permissions": ["permissions.json"],
+  "schedules": ["schedules.json"]
 }
+
+

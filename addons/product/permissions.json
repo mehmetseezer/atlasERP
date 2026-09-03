@@ -1,0 +1,26 @@
+[
+  {
+    "key": "product.view",
+    "name": "Ürünleri Görüntüleme",
+    "category": "Ürün & Katalog",
+    "description": "Ürün ve hizmet kartlarını, stok kodlarını ve satış fiyatlarını görüntüleyebilir."
+  },
+  {
+    "key": "product.create",
+    "name": "Yeni Ürün Tanımlama",
+    "category": "Ürün & Katalog",
+    "description": "Yeni ürün, hizmet veya hammadde kartı oluşturabilir."
+  },
+  {
+    "key": "product.price.edit",
+    "name": "Satış/Alış Fiyatı Düzenleme",
+    "category": "Ürün & Katalog",
+    "description": "Ürünlerin standart satış ve maliyet fiyatlarını değiştirebilir."
+  },
+  {
+    "key": "product.variant.manage",
+    "name": "Varyant ve Nitelik Yönetimi",
+    "category": "Ürün & Katalog",
+    "description": "Renk, beden gibi varyant nitelikleri ekleyebilir ve varyant matrisi üretebilir."
+  }
+]

@@ -1,0 +1,9 @@
+[
+  {
+    "key": "base.tcmb_rate_sync",
+    "name": "TCMB Günlük Döviz Kurlarını Senkronize Et",
+    "description": "Her iş günü 15:30'da TCMB XML servisinden güncel döviz kurlarını çeker ve sisteme kaydeder.",
+    "cronExpression": "30 15 * * 1-5",
+    "enabled": true
+  }
+]

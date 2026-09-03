@@ -23,5 +23,9 @@
   ],
   "menus": [
     "menus.json"
+  ],
+  "permissions": [
+    "permissions.json"
   ]
 }
+

@@ -70,12 +70,45 @@ export interface AddonManifest {
   /** Permission definition files relative to addon root */
   permissions?: string[]
 
+  /** Schedule/Cron definition files relative to addon root */
+  schedules?: string[]
+
+  /** Custom CLI command files relative to addon root */
+  commands?: string[]
+
   /** Frontend asset bundles */
   assets?: {
     styles?: string[]
     scripts?: string[]
   }
 }
+
+// ─── Schedule / Cron System ──────────────────────────────────────────────────
+
+/** A background cron/interval task registered by an addon */
+export interface ScheduleDefinition {
+  /** Unique schedule identifier (e.g. "base.tcmb_sync", "helpdesk.sla_check") */
+  key: string
+
+  /** Display title */
+  name: string
+
+  /** Description of what this scheduled job does */
+  description?: string
+
+  /** Standard 5-field cron expression (e.g. "0 15 * * 1-5") */
+  cronExpression?: string
+
+  /** Or fixed interval in minutes (e.g. 30) */
+  intervalMinutes?: number
+
+  /** Owning addon slug (set automatically) */
+  addonSlug?: string
+
+  /** Whether this scheduled task is currently enabled */
+  enabled?: boolean
+}
+
 
 // ─── Permission System ───────────────────────────────────────────────────────
 

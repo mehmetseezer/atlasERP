@@ -1,0 +1,20 @@
+[
+  {
+    "key": "mrp.bom.manage",
+    "name": "Ürün Reçetesi (BoM) Yönetimi",
+    "category": "Üretim & MRP",
+    "description": "Mamul ve yarı mamul reçeteleri oluşturabilir, hammadde bileşenlerini belirleyebilir."
+  },
+  {
+    "key": "mrp.order.create",
+    "name": "Üretim Emri Açma",
+    "category": "Üretim & MRP",
+    "description": "Yeni üretim iş emri açabilir ve planlayabilir."
+  },
+  {
+    "key": "mrp.order.produce",
+    "name": "Üretimi Tamamlama & Stok Sarfiyatı",
+    "category": "Üretim & MRP",
+    "description": "Üretimi tamamlayarak hammaddeyi sarf edip mamulü stoğa alabilir."
+  }
+]

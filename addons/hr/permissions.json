@@ -1,0 +1,26 @@
+[
+  {
+    "key": "hr.employee.view",
+    "name": "Çalışan Listesini Görüntüleme",
+    "category": "İnsan Kaynakları",
+    "description": "Personel kartlarını ve iletişim bilgilerini görüntüleyebilir."
+  },
+  {
+    "key": "hr.employee.manage",
+    "name": "Personel Kartı Yönetimi",
+    "category": "İnsan Kaynakları",
+    "description": "Yeni çalışan ekleyebilir, departman ve unvan atayabilir."
+  },
+  {
+    "key": "hr.leave.approve",
+    "name": "İzin Taleplerini Onaylama",
+    "category": "İnsan Kaynakları",
+    "description": "Personel yıllık veya mazeret izin taleplerini onaylayabilir."
+  },
+  {
+    "key": "hr.payroll.compute",
+    "name": "Bordro ve Maaş Hesaplama",
+    "category": "İnsan Kaynakları",
+    "description": "Aylık bordro tahakkuklarını hesaplayabilir ve onaylayabilir."
+  }
+]

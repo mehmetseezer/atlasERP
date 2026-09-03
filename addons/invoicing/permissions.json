@@ -1,0 +1,26 @@
+[
+  {
+    "key": "invoicing.invoice.view",
+    "name": "Faturaları Görüntüleme",
+    "category": "Muhasebe & Finans",
+    "description": "Müşteri ve tedarikçi faturalarını görüntüleyebilir."
+  },
+  {
+    "key": "invoicing.invoice.create",
+    "name": "Yeni Fatura Kesme",
+    "category": "Muhasebe & Finans",
+    "description": "Müşteriye satış faturası düzenleyebilir veya tedarikçi faturası kaydedebilir."
+  },
+  {
+    "key": "invoicing.payment.register",
+    "name": "Tahsilat & Ödeme Kaydetme",
+    "category": "Muhasebe & Finans",
+    "description": "Faturaya istinaden kasa veya bankadan ödeme/tahsilat işleyebilir."
+  },
+  {
+    "key": "invoicing.accounting.journals",
+    "name": "Yevmiye ve Defter Kayıtları Yönetimi",
+    "category": "Muhasebe & Finans",
+    "description": "Yevmiye maddesi girebilir, mizan ve bilanço raporlarını alabilir."
+  }
+]

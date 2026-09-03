@@ -30,6 +30,7 @@ import { AddonViewManager } from './views.ts'
 import { MenuAggregator } from './menu.ts'
 import { SettingsAggregator } from './settings.ts'
 import { PermissionAggregator } from './permissions.ts'
+import { ScheduleAggregator } from './scheduler.ts'
 import { EventBus } from './hooks.ts'
 
 export class AddonManager {
@@ -38,6 +39,7 @@ export class AddonManager {
   readonly menus = new MenuAggregator()
   readonly settings = new SettingsAggregator()
   readonly permissions = new PermissionAggregator()
+  readonly schedules = new ScheduleAggregator()
 
   private readonly scanner: AddonScanner
   private readonly validator = new AddonValidator()
@@ -83,7 +85,7 @@ export class AddonManager {
       await this.events.emit('addon:registered', descriptor)
     }
 
-    // ── Phase 5: Mount (views, menus, settings, permissions, routes) ─────
+    // ── Phase 5: Mount (views, menus, settings, permissions, schedules, routes) ─
     this.viewManager.mountCoreDisk(this.viewsPath)
 
     for (const loaded of loadedAddons) {
@@ -95,11 +97,12 @@ export class AddonManager {
       // Queue route definitions for all discovered addons (guarded at runtime by AddonGuardMiddleware)
       this.routeLoader.queueRoutes(descriptor)
 
-      // Only active addons populate menus, settings, permissions and registry
+      // Only active addons populate menus, settings, permissions, schedules and registry
       if (descriptor.manifest.active) {
         await this.menus.loadFromAddon(descriptor)
         await this.settings.loadFromAddon(descriptor)
         await this.permissions.loadFromAddon(descriptor)
+        await this.schedules.loadFromAddon(descriptor)
         this.registry.register(descriptor)
       }
     }
@@ -137,19 +140,20 @@ export class AddonManager {
     this.viewManager.shareGlobal('allSettings', this.settings.getAll())
     this.viewManager.shareGlobal('permissionsGrouped', this.permissions.getGrouped())
     this.viewManager.shareGlobal('allPermissions', this.permissions.getAll())
+    this.viewManager.shareGlobal('allSchedules', this.schedules.getAll())
     this.viewManager.shareGlobal('activeAddons', this.registry.all())
     this.viewManager.shareGlobal('allAddons', this.allDescriptors)
   }
 
-
   /**
-   * Rebuild in-memory menus, settings and registry after activation / deactivation
+   * Rebuild in-memory menus, settings, permissions, schedules and registry after activation / deactivation
    */
   async refreshActiveAddons(): Promise<void> {
     this.registry.clear()
     this.menus.clear()
     this.settings.clear()
     this.permissions.clear()
+    this.schedules.clear()
 
     const activeDescriptors = this.allDescriptors.filter((d) => d.manifest.active)
 
@@ -158,10 +162,12 @@ export class AddonManager {
       await this.menus.loadFromAddon(descriptor)
       await this.settings.loadFromAddon(descriptor)
       await this.permissions.loadFromAddon(descriptor)
+      await this.schedules.loadFromAddon(descriptor)
     }
 
     this.shareGlobals()
   }
+
 
 
   /**

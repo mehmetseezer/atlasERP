@@ -1,0 +1,20 @@
+[
+  {
+    "key": "crm.lead.view",
+    "name": "Müşteri Adayı & Fırsatları Görüntüleme",
+    "category": "CRM & Satış Hunisi",
+    "description": "Satış hunisindeki potansiyel fırsatları ve aşamalarını görüntüleyebilir."
+  },
+  {
+    "key": "crm.lead.create",
+    "name": "Yeni Fırsat Ekleme",
+    "category": "CRM & Satış Hunisi",
+    "description": "Yeni satış fırsatı veya potansiyel müşteri kaydedebilir."
+  },
+  {
+    "key": "crm.lead.convert",
+    "name": "Fırsatı Satış Siparişine Dönüştürme",
+    "category": "CRM & Satış Hunisi",
+    "description": "Kazanılan CRM fırsatını doğrudan satış teklifine dönüştürebilir."
+  }
+]

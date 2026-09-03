@@ -26,5 +26,8 @@
   ],
   "settings": [
     "settings.json"
+  ],
+  "permissions": [
+    "permissions.json"
   ]
 }
