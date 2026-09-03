@@ -369,6 +369,33 @@ export default class ProductController {
     const name = product.name
     const id = product.id
 
+    // 🛡️ Bütünlük Kalkanı: Bu ürüne bağlı sipariş, stok hareketi veya üretim kaydı var mı?
+    let totalRelations = 0
+    try {
+      const [soLines, poLines, stockMoves, posLines] = await Promise.all([
+        db.from('sales_order_lines').where('product_id', id).count('* as total'),
+        db.from('purchase_order_lines').where('product_id', id).count('* as total'),
+        db.from('stock_moves').where('product_id', id).count('* as total'),
+        db.from('pos_order_lines').where('product_id', id).count('* as total'),
+      ])
+
+      totalRelations =
+        Number(soLines[0]?.total ?? 0) +
+        Number(poLines[0]?.total ?? 0) +
+        Number(stockMoves[0]?.total ?? 0) +
+        Number(posLines[0]?.total ?? 0)
+    } catch {
+      // Tablolardan bazıları henüz migrate edilmemişse
+    }
+
+    if (totalRelations > 0) {
+      session.flash(
+        'error',
+        `"${name}" ürününe bağlı satış/satın alma siparişleri veya stok hareketleri bulunduğu için silinemez. Dilerseniz ürün durumunu "Arşivlendi" yapabilirsiniz.`
+      )
+      return response.redirect('/product')
+    }
+
     await product.delete()
 
     // 📜 Çekirdek Loglama
