@@ -1,0 +1,80 @@
+{{--
+  Atlas Enterprise Drawer / Side Panel Component (LEVEL 3 INTERACTION)
+  Desktop: Right slide-in inspector card (500px-600px).
+  Mobile: Bottom sheet / Full sheet with touch handle.
+  Context-Preserving: Keeps underlying Kanban/Gantt/Table visible.
+--}}
+@let(id = $props.get('id') || 'isDrawerOpen')
+@let(title = $props.get('title') || '')
+@let(subtitle = $props.get('subtitle') || '')
+@let(icon = $props.get('icon'))
+@let(width = $props.get('width') || 'sm:max-w-lg md:max-w-xl')
+@let(customClass = $props.get('class') || '')
+
+<div
+  x-show="{{ id }}"
+  x-transition:enter="transition-opacity ease-out duration-200"
+  x-transition:enter-start="opacity-0"
+  x-transition:enter-end="opacity-100"
+  x-transition:leave="transition-opacity ease-in duration-150"
+  x-transition:leave-start="opacity-100"
+  x-transition:leave-end="opacity-0"
+  class="fixed inset-0 bg-slate-950/30 backdrop-blur-[2px] z-50 overflow-hidden flex justify-end"
+  style="display: none;"
+  @keydown.escape.window="{{ id }} = false"
+>
+  {{-- Drawer Body Panel --}}
+  <div
+    x-show="{{ id }}"
+    x-transition:enter="transition transform ease-out duration-300"
+    x-transition:enter-start="translate-x-full sm:translate-x-full translate-y-full sm:translate-y-0"
+    x-transition:enter-end="translate-x-0 translate-y-0"
+    x-transition:leave="transition transform ease-in duration-200"
+    x-transition:leave-start="translate-x-0 translate-y-0"
+    x-transition:leave-end="translate-x-full sm:translate-x-full translate-y-full sm:translate-y-0"
+    @click.outside="{{ id }} = false"
+    class="w-full {{ width }} bg-white h-full max-h-screen shadow-2xl border-l border-slate-200/90 flex flex-col z-50 {{ customClass }}"
+  >
+    {{-- Header --}}
+    <div class="px-6 py-4.5 border-b border-slate-100/90 flex items-center justify-between gap-4 bg-white sticky top-0 z-10 shrink-0">
+      @if($slots.header)
+        {{{ await $slots.header() }}}
+      @else
+        <div class="flex items-center gap-3 min-w-0">
+          @if(icon)
+            <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-800 border border-slate-200/70 flex items-center justify-center text-base shrink-0 shadow-2xs">
+              <i class="{{ icon }}"></i>
+            </div>
+          @end
+          <div class="truncate">
+            <h3 class="text-sm font-bold text-slate-900 font-sans truncate leading-tight">{{ title }}</h3>
+            @if(subtitle)
+              <p class="text-xs text-slate-400 truncate mt-0.5">{{ subtitle }}</p>
+            @end
+          </div>
+        </div>
+      @end
+
+      <button
+        type="button"
+        @click="{{ id }} = false"
+        class="w-8 h-8 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer text-sm shrink-0"
+        aria-label="Kapat"
+      >
+        <i class="ti ti-x"></i>
+      </button>
+    </div>
+
+    {{-- Main Scrollable Content --}}
+    <div class="flex-1 overflow-y-auto p-6 space-y-6 select-text">
+      {{{ await $slots.main() }}}
+    </div>
+
+    {{-- Footer --}}
+    @if($slots.footer)
+      <div class="px-6 py-4 bg-slate-50/80 border-t border-slate-100 shrink-0 sticky bottom-0 z-10">
+        {{{ await $slots.footer() }}}
+      </div>
+    @end
+  </div>
+</div>

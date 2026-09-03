@@ -21,7 +21,32 @@
   @end
 @end
 
-<div class="space-y-6 pb-16" x-data="{ showQuickModal: false }">
+<div
+  class="space-y-6 pb-16"
+  x-data="{
+    showQuickModal: false,
+    showAddTaskPopover: false,
+    isDrawerOpen: false,
+    activeTask: {
+      id: null,
+      title: '',
+      description: '',
+      stage: 'todo',
+      progress: 0,
+      startDate: '',
+      deadline: '',
+      assigneeId: '',
+      assigneeName: '',
+      projectId: '',
+      projectCode: '',
+      projectName: ''
+    },
+    inspectTask(data) {
+      this.activeTask = Object.assign({}, data);
+      this.isDrawerOpen = true;
+    }
+  }"
+>
   {{-- ── 1. Filtreleme Araç Çubuğu ───────────────────────────────────────────── --}}
   <div class="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
     <form method="GET" action="/project/tasks" class="flex items-center gap-2.5 flex-wrap w-full sm:w-auto">
@@ -215,7 +240,14 @@
               <span class="text-[10px] font-bold text-slate-400">#{{ task.id }}</span>
             </div>
 
-            <h4 data-kanban-title class="text-xs font-bold text-slate-900 leading-snug font-sans">{{ task.title }}</h4>
+            <h4
+              data-kanban-title
+              @click="inspectTask({ id: {{ task.id }}, title: '{{ task.title }}', description: '{{ task.description || '' }}', stage: '{{ task.stage }}', progress: {{ task.progress || 0 }}, startDate: '{{ task.startDate ? (task.startDate.toISODate ? task.startDate.toISODate() : task.startDate) : '' }}', deadline: '{{ task.deadline ? (task.deadline.toISODate ? task.deadline.toISODate() : task.deadline) : '' }}', assigneeId: '{{ task.assignedTo || '' }}', assigneeName: '{{ task.assignee ? task.assignee.name : '' }}', projectId: '{{ task.projectId || '' }}', projectCode: '{{ task.project ? task.project.code : '' }}', projectName: '{{ task.project ? task.project.name : '' }}' })"
+              class="text-xs font-bold text-slate-900 leading-snug font-sans cursor-pointer hover:text-indigo-600 transition-colors flex items-center justify-between gap-1"
+            >
+              <span>{{ task.title }}</span>
+              <i class="ti ti-arrow-up-right text-[11px] text-slate-300 group-hover:text-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+            </h4>
 
             @if(task.description)
               <p class="text-[11px] text-slate-500 line-clamp-2 leading-relaxed font-normal">{{ task.description }}</p>
@@ -290,7 +322,14 @@
               <span class="text-[10px] font-bold text-slate-400">#{{ task.id }}</span>
             </div>
 
-            <h4 data-kanban-title class="text-xs font-bold text-slate-900 leading-snug font-sans">{{ task.title }}</h4>
+            <h4
+              data-kanban-title
+              @click="inspectTask({ id: {{ task.id }}, title: '{{ task.title }}', description: '{{ task.description || '' }}', stage: '{{ task.stage }}', progress: {{ task.progress || 0 }}, startDate: '{{ task.startDate ? (task.startDate.toISODate ? task.startDate.toISODate() : task.startDate) : '' }}', deadline: '{{ task.deadline ? (task.deadline.toISODate ? task.deadline.toISODate() : task.deadline) : '' }}', assigneeId: '{{ task.assignedTo || '' }}', assigneeName: '{{ task.assignee ? task.assignee.name : '' }}', projectId: '{{ task.projectId || '' }}', projectCode: '{{ task.project ? task.project.code : '' }}', projectName: '{{ task.project ? task.project.name : '' }}' })"
+              class="text-xs font-bold text-slate-900 leading-snug font-sans cursor-pointer hover:text-indigo-600 transition-colors flex items-center justify-between gap-1"
+            >
+              <span>{{ task.title }}</span>
+              <i class="ti ti-arrow-up-right text-[11px] text-slate-300 group-hover:text-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+            </h4>
 
             @if(task.description)
               <p class="text-[11px] text-slate-500 line-clamp-2 leading-relaxed font-normal">{{ task.description }}</p>
@@ -374,7 +413,14 @@
               <span class="text-[10px] font-bold text-slate-400">#{{ task.id }}</span>
             </div>
 
-            <h4 data-kanban-title class="text-xs font-bold text-slate-900 leading-snug font-sans">{{ task.title }}</h4>
+            <h4
+              data-kanban-title
+              @click="inspectTask({ id: {{ task.id }}, title: '{{ task.title }}', description: '{{ task.description || '' }}', stage: '{{ task.stage }}', progress: {{ task.progress || 0 }}, startDate: '{{ task.startDate ? (task.startDate.toISODate ? task.startDate.toISODate() : task.startDate) : '' }}', deadline: '{{ task.deadline ? (task.deadline.toISODate ? task.deadline.toISODate() : task.deadline) : '' }}', assigneeId: '{{ task.assignedTo || '' }}', assigneeName: '{{ task.assignee ? task.assignee.name : '' }}', projectId: '{{ task.projectId || '' }}', projectCode: '{{ task.project ? task.project.code : '' }}', projectName: '{{ task.project ? task.project.name : '' }}' })"
+              class="text-xs font-bold text-slate-900 leading-snug font-sans cursor-pointer hover:text-indigo-600 transition-colors flex items-center justify-between gap-1"
+            >
+              <span>{{ task.title }}</span>
+              <i class="ti ti-arrow-up-right text-[11px] text-slate-300 group-hover:text-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+            </h4>
 
             <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
               @if(task.assignee)
@@ -454,7 +500,14 @@
               <span class="text-[10px] font-bold text-slate-400">#{{ task.id }}</span>
             </div>
 
-            <h4 data-kanban-title class="text-xs font-bold text-slate-600 line-through leading-snug font-sans">{{ task.title }}</h4>
+            <h4
+              data-kanban-title
+              @click="inspectTask({ id: {{ task.id }}, title: '{{ task.title }}', description: '{{ task.description || '' }}', stage: '{{ task.stage }}', progress: {{ task.progress || 0 }}, startDate: '{{ task.startDate ? (task.startDate.toISODate ? task.startDate.toISODate() : task.startDate) : '' }}', deadline: '{{ task.deadline ? (task.deadline.toISODate ? task.deadline.toISODate() : task.deadline) : '' }}', assigneeId: '{{ task.assignedTo || '' }}', assigneeName: '{{ task.assignee ? task.assignee.name : '' }}', projectId: '{{ task.projectId || '' }}', projectCode: '{{ task.project ? task.project.code : '' }}', projectName: '{{ task.project ? task.project.name : '' }}' })"
+              class="text-xs font-bold text-slate-600 line-through leading-snug font-sans cursor-pointer hover:text-indigo-600 transition-colors flex items-center justify-between gap-1"
+            >
+              <span>{{ task.title }}</span>
+              <i class="ti ti-arrow-up-right text-[11px] text-slate-300 group-hover:text-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+            </h4>
 
             <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
               @if(task.assignee)
@@ -488,7 +541,133 @@
         </div>
       </div>
     </div>
-  </div>
+  {{-- ── 3. Level 3: Görev Detay İnceleme Çekmecesi (Side Panel Drawer) ─────── --}}
+  @component('atlas::components/drawer', {
+    id: 'isDrawerOpen',
+    title: 'Görev Detay İnceleyici',
+    subtitle: 'Panoyu terk etmeden görev özelliklerini düzenleyin',
+    icon: 'ti ti-checkbox',
+    width: 'sm:max-w-lg md:max-w-xl'
+  })
+    <form :action="'/project/tasks/' + activeTask.id + '/gantt'" method="POST" class="space-y-4 text-xs text-left">
+      {{ csrfField() }}
+
+      <div class="p-3 bg-slate-50 rounded-xl border border-slate-200/80 flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">İlgili Proje</span>
+          <span class="font-bold text-slate-900 font-mono text-xs" x-text="(activeTask.projectCode || '') + ' — ' + (activeTask.projectName || 'Genel Proje')"></span>
+        </div>
+        <span class="font-mono text-xs font-bold text-slate-400" x-text="'#' + activeTask.id"></span>
+      </div>
+
+      <div>
+        <label class="block font-bold text-slate-700 mb-1">Görev Başlığı *</label>
+        <input
+          type="text"
+          name="title"
+          x-model="activeTask.title"
+          required
+          class="w-full text-xs rounded-xl border border-slate-200 focus:border-indigo-600 focus:ring-indigo-600 p-2.5 bg-slate-50/50 font-bold text-slate-900"
+        />
+      </div>
+
+      <div>
+        <label class="block font-bold text-slate-700 mb-1">Açıklama / İş Tanımı</label>
+        <textarea
+          name="description"
+          x-model="activeTask.description"
+          rows="3"
+          placeholder="Görev kapsamı, checklist veya teknik notlar..."
+          class="w-full text-xs rounded-xl border border-slate-200 focus:border-indigo-600 focus:ring-indigo-600 p-2.5 bg-slate-50/50 resize-none font-medium text-slate-800"
+        ></textarea>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Aşama / Durum</label>
+          <select
+            name="stage"
+            x-model="activeTask.stage"
+            class="w-full text-xs rounded-xl border border-slate-200 focus:border-indigo-600 focus:ring-indigo-600 p-2.5 bg-slate-50/50 font-medium"
+          >
+            <option value="todo">Yapılacak (To Do)</option>
+            <option value="in_progress">Sürüyor (In Progress)</option>
+            <option value="review">İncelemede (Review)</option>
+            <option value="done">Tamamlandı (Done)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Atanan Personel</label>
+          <select
+            name="assigned_to"
+            x-model="activeTask.assigneeId"
+            class="w-full text-xs rounded-xl border border-slate-200 focus:border-indigo-600 focus:ring-indigo-600 p-2.5 bg-slate-50/50 font-medium"
+          >
+            <option value="">— Personel Seçiniz —</option>
+            @each(emp in employees)
+              <option value="{{ emp.id }}">{{ emp.name }}</option>
+            @end
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Başlangıç Tarihi</label>
+          <input
+            type="date"
+            name="start_date"
+            x-model="activeTask.startDate"
+            class="w-full text-xs rounded-xl border border-slate-200 focus:border-indigo-600 focus:ring-indigo-600 p-2 bg-slate-50/50 font-mono"
+          />
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Bitiş / Teslim</label>
+          <input
+            type="date"
+            name="deadline"
+            x-model="activeTask.deadline"
+            class="w-full text-xs rounded-xl border border-slate-200 focus:border-indigo-600 focus:ring-indigo-600 p-2 bg-slate-50/50 font-mono"
+          />
+        </div>
+      </div>
+
+      <div class="space-y-1.5 pt-1">
+        <div class="flex items-center justify-between">
+          <label class="font-bold text-slate-700">Tamamlanma Yüzdesi</label>
+          <span class="font-mono font-bold text-indigo-600" x-text="'%' + (activeTask.progress || 0)"></span>
+        </div>
+        <input
+          type="range"
+          name="progress"
+          min="0"
+          max="100"
+          step="5"
+          x-model="activeTask.progress"
+          class="w-full accent-indigo-600 cursor-pointer"
+        />
+      </div>
+
+      <div class="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
+        <button
+          type="button"
+          @click="isDrawerOpen = false"
+          class="atlas-btn atlas-btn-ghost text-xs cursor-pointer"
+        >
+          Kapat
+        </button>
+        <button
+          type="submit"
+          class="atlas-btn atlas-btn-primary text-xs cursor-pointer flex items-center gap-1.5"
+        >
+          <i class="ti ti-check text-xs"></i>
+          <span>Değişiklikleri Kaydet</span>
+        </button>
+      </div>
+    </form>
+  @end
 
 </div>
 
