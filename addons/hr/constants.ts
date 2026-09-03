@@ -122,3 +122,22 @@ export function getEmployeeStatusMeta(status: unknown) {
   }
   return EMPLOYEE_STATUS_DEFINITIONS.active
 }
+
+/**
+ * 📊 SGK Yasal Bordro Oranları (2024 Türkiye Yürürlük Oranları)
+ * Kaynak: Sosyal Güvenlik Kurumu (SGK) 4/a (SSK) Tablosu
+ */
+export const PAYROLL_RATES = {
+  /** İşçi SGK Primi (Kısa Vadeli + Uzun Vadeli Sigorta) */
+  SGK_WORKER: 0.14,
+  /** İşsizlik Sigortası İşçi Payı */
+  UNEMPLOYMENT_WORKER: 0.01,
+  /** Gelir Vergisi Oranı (İlk dilim basit hesap için standart) */
+  INCOME_TAX: 0.15,
+  /** Damga Vergisi Oranı */
+  STAMP_TAX: 0.00759,
+  /** İşveren SGK Primi (Tüm primler dahil) */
+  SGK_EMPLOYER: 0.205,
+  /** İşsizlik Sigortası İşveren Payı */
+  UNEMPLOYMENT_EMPLOYER: 0.02,
+} as const

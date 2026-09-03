@@ -1,5 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { DateTime } from 'luxon'
+import db from '@adonisjs/lucid/services/db'
 import PosSession from '../models/pos_session.ts'
 import PosOrder from '../models/pos_order.ts'
 import PosOrderLine from '../models/pos_order_line.ts'
@@ -11,6 +12,7 @@ import audit from '../../../app/core/audit/audit_service.ts'
 import { generateSequence } from '../../../app/utils/sequence.ts'
 import { roundMoney } from '../../../app/utils/money.ts'
 import { isPosPaymentMethod } from '../constants.ts'
+import { SYSTEM_DEFAULTS } from '../../base/constants.ts'
 
 export default class PosController {
   /**
@@ -193,64 +195,71 @@ export default class PosController {
 
     const amountChange = amountTendered >= grandTotal ? roundMoney(amountTendered - grandTotal) : 0
     const today = new Date().toISOString().split('T')[0]
+    const vatRate = SYSTEM_DEFAULTS.defaultVatRate
 
-    const ref = await generateSequence(PosOrder, {
-      prefix: 'POS-ORD',
-      year: new Date().getFullYear(),
-      padding: 4,
-      column: 'ref',
-    })
-
-    const order = await PosOrder.create({
-      ref,
-      sessionId: posSession.id,
-      contactId,
-      totalAmount: grandTotal,
-      paymentMethod,
-      amountTendered: amountTendered || grandTotal,
-      amountChange,
-      status: 'paid',
-      orderDate: today,
-      notes: `Kasa: ${posSession.name} (${posSession.cashierName})`,
-    })
-
-    // Sipariş kalemlerini ve gerçek stok çıkışlarını işle
-    const sysLocs = await stockService.getSystemLocations()
-
-    for (const item of items) {
-      const qty = Number(item.qty) || 1
-      const unitPrice = Number(item.unit_price) || 0
-      const subtotal = roundMoney(qty * unitPrice)
-      const taxAmount = roundMoney(subtotal * 0.20)
-
-      await PosOrderLine.create({
-        orderId: order.id,
-        productId: item.product_id ? Number(item.product_id) : null,
-        productName: item.product_name || 'Ürün',
-        qty,
-        unitPrice,
-        taxRate: 20,
-        taxAmount,
-        subtotal,
+    // 🔒 Atomik Transaction: Sipariş + Kalemler + Stok Hareketi + Oturum Güncellemesi
+    const { order } = await db.transaction(async (trx) => {
+      const ref = await generateSequence(PosOrder, {
+        prefix: 'POS-ORD',
+        year: new Date().getFullYear(),
+        padding: 4,
+        column: 'ref',
+        client: trx,
       })
 
-      // Gerçek Stok Hareketi (WH/OUT)
-      if (item.product_id) {
-        await stockService.recordMove({
-          reference: `${order.ref}-${item.product_id}`,
-          productId: Number(item.product_id),
-          productName: item.product_name,
-          sourceLocationId: sysLocs.internal.id,
-          destinationLocationId: sysLocs.customer.id,
-          quantity: qty,
-          status: 'done',
-        })
-      }
-    }
+      const createdOrder = await PosOrder.create({
+        ref,
+        sessionId: posSession.id,
+        contactId,
+        totalAmount: grandTotal,
+        paymentMethod,
+        amountTendered: amountTendered || grandTotal,
+        amountChange,
+        status: 'paid',
+        orderDate: today,
+        notes: `Kasa: ${posSession.name} (${posSession.cashierName})`,
+      }, { client: trx })
 
-    // Kasa oturumu toplam cirosunu güncelle
-    posSession.totalSales = roundMoney(Number(posSession.totalSales || 0) + grandTotal)
-    await posSession.save()
+      // Sipariş kalemlerini ve gerçek stok çıkışlarını işle
+      const sysLocs = await stockService.getSystemLocations()
+
+      for (const item of items) {
+        const qty = Number(item.qty) || 1
+        const unitPrice = Number(item.unit_price) || 0
+        const subtotal = roundMoney(qty * unitPrice)
+        const taxAmount = roundMoney(subtotal * vatRate)
+
+        await PosOrderLine.create({
+          orderId: createdOrder.id,
+          productId: item.product_id ? Number(item.product_id) : null,
+          productName: item.product_name || 'Ürün',
+          qty,
+          unitPrice,
+          taxRate: vatRate * 100,
+          taxAmount,
+          subtotal,
+        }, { client: trx })
+
+        // Gerçek Stok Hareketi (WH/OUT)
+        if (item.product_id) {
+          await stockService.recordMove({
+            reference: `${createdOrder.ref}-${item.product_id}`,
+            productId: Number(item.product_id),
+            productName: item.product_name,
+            sourceLocationId: sysLocs.internal.id,
+            destinationLocationId: sysLocs.customer.id,
+            quantity: qty,
+            status: 'done',
+          })
+        }
+      }
+
+      // Kasa oturumu toplam cirosunu güncelle
+      posSession.totalSales = roundMoney(Number(posSession.totalSales || 0) + grandTotal)
+      await posSession.useTransaction(trx).save()
+
+      return { order: createdOrder }
+    })
 
     await audit.log({
       module: 'pos',
