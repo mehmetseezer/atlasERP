@@ -372,6 +372,11 @@ export default class PurchaseController {
       return response.redirect('/purchase')
     }
 
+    if (order.status === 'cancelled') {
+      session.flash('error', 'İptal edilmiş bir sipariş tekrar onaylanamaz.')
+      return response.redirect(`/purchase/${order.id}`)
+    }
+
     if (order.status === 'confirmed') {
       session.flash('info', 'Bu sipariş zaten onaylanmış durumda.')
       return response.redirect(`/purchase/${order.id}`)

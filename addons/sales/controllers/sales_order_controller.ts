@@ -395,6 +395,11 @@ export default class SalesOrderController {
       return response.redirect('/sales')
     }
 
+    if (order.status === 'cancelled') {
+      session.flash('error', 'İptal edilmiş bir sipariş tekrar onaylanamaz.')
+      return response.redirect(`/sales/${order.id}`)
+    }
+
     if (order.status === 'confirmed' || order.status === 'done') {
       session.flash('info', 'Bu sipariş zaten onaylanmış durumda.')
       return response.redirect(`/sales/${order.id}`)
@@ -449,7 +454,19 @@ export default class SalesOrderController {
     try {
       const mailService = (await import('../../base/services/mail_service.ts')).default
       const loadedOrder = await SalesOrder.query().where('id', order.id).preload('customer').first()
-      if (loadedOrder) await mailService.onSaleOrderConfirmed(loadedOrder)
+      if (loadedOrder) {
+        const curr = loadedOrder.currency || await currencyService.getBaseCurrency()
+        await mailService.onSaleOrderConfirmed({
+          id: loadedOrder.id,
+          ref: loadedOrder.ref,
+          orderDate: loadedOrder.orderDate,
+          totalAmount: Number(loadedOrder.totalAmount) || 0,
+          currencySymbol: curr.symbol,
+          customer: loadedOrder.customer
+            ? { name: loadedOrder.customer.name || undefined, email: loadedOrder.customer.email }
+            : undefined,
+        })
+      }
     } catch {
       // sessizce devam et
     }
