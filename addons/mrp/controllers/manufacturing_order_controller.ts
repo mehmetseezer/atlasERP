@@ -103,10 +103,12 @@ export default class ManufacturingOrderController {
       bom = await Bom.query().where('id', bomId).preload('lines').first()
     }
 
-    const ref = await mrpService.generateMoReference()
-
     let createdMoId = 0
+    let createdRef = ''
     await db.transaction(async (trx) => {
+      const ref = await mrpService.generateMoReference(undefined, trx)
+      createdRef = ref
+
       const mo = new ManufacturingOrder()
       mo.useTransaction(trx)
       mo.ref = ref
@@ -139,12 +141,12 @@ export default class ManufacturingOrderController {
     await audit.log({
       module: 'mrp',
       action: 'Üretim Emri Oluşturuldu',
-      summary: `"${ref}" üretim emri taslağı açıldı (${productQty} adet ${product.name}).`,
+      summary: `"${createdRef}" üretim emri taslağı açıldı (${productQty} adet ${product.name}).`,
       entityType: 'manufacturing_order',
       entityId: createdMoId,
     })
 
-    session.flash('success', `"${ref}" üretim emri başarıyla oluşturuldu.`)
+    session.flash('success', `"${createdRef}" üretim emri başarıyla oluşturuldu.`)
     return response.redirect(`/mrp/orders/${createdMoId}`)
   }
 

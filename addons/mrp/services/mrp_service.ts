@@ -11,23 +11,29 @@ export class MrpService {
   /**
    * 🔢 Üretim Emri Seri Numarası (MO-2026-0001)
    */
-  async generateMoReference(year = new Date().getFullYear()): Promise<string> {
-    return generateSequence(ManufacturingOrder, { prefix: 'MO', year, padding: 4 })
+  async generateMoReference(year = new Date().getFullYear(), client?: any): Promise<string> {
+    return generateSequence(ManufacturingOrder, { prefix: 'MO', year, padding: 4, client })
   }
 
   /**
    * 🔢 Reçete Kodu Üretimi (BOM-001)
    */
-  async generateBomReference(): Promise<string> {
-    return generateSequence(Bom, { prefix: 'BOM', year: false, padding: 3, column: 'code' })
+  async generateBomReference(client?: any): Promise<string> {
+    return generateSequence(Bom, { prefix: 'BOM', year: false, padding: 3, column: 'code', client })
   }
 
   /**
-   * 📊 Üretim Paneli İstatistikleri (Optimize SQL)
+   * 📊 Üretim Paneli İstatistikleri (Tekil SQL Agregasyonu)
    */
   async calculateStats() {
     const [moStats, bomStats] = await Promise.all([
-      db.rawQuery(`SELECT COUNT(*) as total, COUNT(CASE WHEN status IN ('confirmed', 'draft') THEN 1 END) as active, COUNT(CASE WHEN status = 'done' THEN 1 END) as done FROM manufacturing_orders`),
+      db.rawQuery(`
+        SELECT
+          COUNT(*) as total,
+          COUNT(CASE WHEN status IN ('confirmed', 'draft') THEN 1 END) as active,
+          COUNT(CASE WHEN status = 'done' THEN 1 END) as done
+        FROM manufacturing_orders
+      `),
       db.rawQuery(`SELECT COUNT(*) as total FROM boms`),
     ])
 

@@ -39,8 +39,6 @@ export default class BomController {
       return response.redirect().back()
     }
 
-    const code = await mrpService.generateBomReference()
- 
     // 🚀 Toplu Önbellekleme: SQLite kilitlenmesini önlemek için transaction öncesinde yükle
     let compMap = new Map<number, ProductTemplate>()
     if (Array.isArray(linesInput) && linesInput.length > 0) {
@@ -52,7 +50,11 @@ export default class BomController {
     }
 
     let createdBomId = 0
+    let createdCode = ''
     await db.transaction(async (trx) => {
+      const code = await mrpService.generateBomReference(trx)
+      createdCode = code
+
       const bom = new Bom()
       bom.useTransaction(trx)
       bom.code = code
@@ -86,7 +88,7 @@ export default class BomController {
     await audit.log({
       module: 'mrp',
       action: 'Reçete Oluşturuldu',
-      summary: `"${name}" (${code}) ürün reçetesi tanımlandı.`,
+      summary: `"${name}" (${createdCode}) ürün reçetesi tanımlandı.`,
       entityType: 'bom',
       entityId: createdBomId,
     })
