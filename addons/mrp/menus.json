@@ -32,16 +32,10 @@
             "icon": "ti ti-tool",
             "route": "/mrp/maintenance",
             "sequence": 30
-          },
-          {
-            "id": "mrp_quality",
-            "name": "Kalite Kontrol",
-            "icon": "ti ti-microscope",
-            "route": "/mrp/quality",
-            "sequence": 40
           }
         ]
       },
+
       {
         "id": "mrp_master_section",
         "name": "Ana Veriler",

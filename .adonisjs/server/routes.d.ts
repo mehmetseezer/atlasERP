@@ -203,10 +203,6 @@ export type ScannedRoutes = {
     'mrp.maintenance.store': { paramsTuple?: []; params?: {} }
     'mrp.maintenance.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'mrp.maintenance.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'mrp.quality.index': { paramsTuple?: []; params?: {} }
-    'mrp.quality.store': { paramsTuple?: []; params?: {} }
-    'mrp.quality.pass': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'mrp.quality.fail': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'mrp.orders.index': { paramsTuple?: []; params?: {} }
     'mrp.orders.create': { paramsTuple?: []; params?: {} }
     'mrp.orders.store': { paramsTuple?: []; params?: {} }
@@ -376,7 +372,6 @@ export type ScannedRoutes = {
     'mrp.boms.create': { paramsTuple?: []; params?: {} }
     'mrp.workcenters.index': { paramsTuple?: []; params?: {} }
     'mrp.maintenance.index': { paramsTuple?: []; params?: {} }
-    'mrp.quality.index': { paramsTuple?: []; params?: {} }
     'mrp.orders.index': { paramsTuple?: []; params?: {} }
     'mrp.orders.create': { paramsTuple?: []; params?: {} }
     'mrp.orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -508,7 +503,6 @@ export type ScannedRoutes = {
     'mrp.boms.create': { paramsTuple?: []; params?: {} }
     'mrp.workcenters.index': { paramsTuple?: []; params?: {} }
     'mrp.maintenance.index': { paramsTuple?: []; params?: {} }
-    'mrp.quality.index': { paramsTuple?: []; params?: {} }
     'mrp.orders.index': { paramsTuple?: []; params?: {} }
     'mrp.orders.create': { paramsTuple?: []; params?: {} }
     'mrp.orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -631,9 +625,6 @@ export type ScannedRoutes = {
     'mrp.maintenance.store': { paramsTuple?: []; params?: {} }
     'mrp.maintenance.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'mrp.maintenance.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'mrp.quality.store': { paramsTuple?: []; params?: {} }
-    'mrp.quality.pass': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'mrp.quality.fail': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'mrp.orders.store': { paramsTuple?: []; params?: {} }
     'mrp.orders.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'mrp.orders.produce': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
