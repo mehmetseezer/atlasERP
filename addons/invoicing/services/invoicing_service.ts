@@ -81,11 +81,12 @@ export class InvoicingService {
 
     const today = new Date().toISOString().split('T')[0]
     const vatRate = SYSTEM_DEFAULTS.defaultVatRate
+    const outMeta = getInvoiceTypeMeta('out_invoice')
 
     let invoice: Invoice = new Invoice()
     await db.transaction(async (trx) => {
       // 🔒 Sequence transaction içinde alınıyor — mükerrer ref önlendi
-      const ref = await generateSequence(Invoice, { prefix: meta.prefix, padding: 4, client: trx })
+      const ref = await generateSequence(Invoice, { prefix: outMeta.prefix, padding: 4, client: trx })
       let untaxedAmount = 0
       let taxAmount = 0
 
