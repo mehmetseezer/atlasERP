@@ -2,20 +2,13 @@
 
 @component('atlas::components/page_header', {
   title: 'Satın Alma Parametreleri',
-  subtitle: 'Tedarikçi sipariş onay kuralları ve otomatik mal kabul ayarları',
+  subtitle: 'Tedarikçi sipariş onay limitleri, vade kuralları ve otomatik mal kabul ayarları',
   breadcrumbs: [
-    { label: 'Ayarlar', url: '/settings' },
     { label: 'Satın Alma', url: '/purchase' },
-    { label: 'Konfigürasyon' }
+    { label: 'Ayarlar' }
   ]
 })
   @slot('actions')
-    @!component('atlas::components/button', {
-      text: 'Ayarlar Merkezine Dön',
-      href: '/settings',
-      variant: 'outline',
-      size: 'sm'
-    })
     @!component('atlas::components/button', {
       text: 'Ayarları Kaydet',
       type: 'submit',
@@ -27,41 +20,100 @@
   @end
 @end
 
-<div class="max-w-3xl space-y-6 pb-12">
+<div class="space-y-6 pb-12" x-data="{ currentTab: '{{ currentTab || 'orders' }}' }">
+  {{-- ── 1. Ayar Sekmeleri (URL Tab Parametresi ile Uyumlu) ───────────────────── --}}
+  <div class="border-b border-slate-200/90 pb-3">
+    @!component('atlas::components/tabs', {
+      tabs: [
+        { id: 'orders', label: 'Sipariş & Onay Limitleri', icon: 'ti ti-shopping-bag', href: '/purchase/settings?tab=orders', active: (currentTab || 'orders') === 'orders' },
+        { id: 'reception', label: 'Mal Kabul & İrsaliye', icon: 'ti ti-truck-loading', href: '/purchase/settings?tab=reception', active: (currentTab || 'orders') === 'reception' }
+      ],
+      variant: 'pill'
+    })
+  </div>
+
   <form id="purchase-settings-form" method="POST" action="/purchase/settings" class="space-y-6">
     <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+    <input type="hidden" name="tab" :value="currentTab">
 
-    @component('atlas::components/card', {
-      title: 'Tedarik ve Mal Kabul Tercihleri',
-      subtitle: 'Sipariş onaylarında otomatik stok artışı kuralları'
-    })
-      <div class="space-y-4">
-        @component('atlas::components/form_group', {
-          label: 'Varsayılan Ödeme Vadesi',
-          id: 'default_payment_term'
-        })
-          <select
-            id="default_payment_term"
-            name="default_payment_term"
-            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
-          >
-            <option value="immediate">Peşin Ödeme</option>
-            <option value="15_days">15 Gün Vadeli</option>
-            <option value="30_days" selected>30 Gün Vadeli</option>
-            <option value="60_days">60 Gün Vadeli</option>
-            <option value="90_days">90 Gün Vadeli</option>
-          </select>
-        @end
+    {{-- ── TAB 1: SİPARİŞ & ONAY LİMİTLERİ ─────────────────────────────────── --}}
+    <div x-show="currentTab === 'orders'" class="space-y-6">
+      @component('atlas::components/card', {
+        title: 'Tedarikçi Sipariş Politikası',
+        subtitle: 'Sipariş kodlama, varsayılan ödeme vadesi ve yetki onay sınırları'
+      })
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 text-xs">
+          <div>
+            @!component('atlas::components/input', {
+              label: 'Satın Alma Sipariş Öneki',
+              name: 'order_prefix',
+              id: 'order_prefix',
+              value: config.orderPrefix || 'PO-',
+              hint: 'Her yıl için PO-2026-XXXX formatında otomatik üretilir',
+              required: true
+            })
+          </div>
 
-        <div class="p-4 bg-slate-50 border border-slate-200/80 rounded-xl flex items-start gap-3">
-          <i class="ti ti-info-circle text-sky-600 text-lg shrink-0 mt-0.5"></i>
-          <div class="text-xs text-slate-600">
-            <span class="font-bold text-slate-900 block mb-1">Otomatik Mal Kabul & Stok Girişi (WH/IN)</span>
-            Satın alma siparişi onaylandığında sistem otomatik olarak <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-mono text-[11px]">purchase:order_confirmed</code> event'ini tetikler ve Stok Modülü üzerinden Ana Depo'ya mal kabul girişi gerçekleştirir.
+          <div>
+            <label for="default_payment_term" class="block font-bold text-slate-700 mb-1.5">
+              Varsayılan Satıcı Ödeme Vadesi
+            </label>
+            <select
+              id="default_payment_term"
+              name="default_payment_term"
+              class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-slate-900 font-medium"
+            >
+              <option value="immediate" {{ config.defaultPaymentTerm === 'immediate' ? 'selected' : '' }}>Peşin Ödeme</option>
+              <option value="15_days" {{ config.defaultPaymentTerm === '15_days' ? 'selected' : '' }}>15 Gün Vadeli</option>
+              <option value="30_days" {{ config.defaultPaymentTerm === '30_days' ? 'selected' : '' }}>30 Gün Vadeli (Standart)</option>
+              <option value="60_days" {{ config.defaultPaymentTerm === '60_days' ? 'selected' : '' }}>60 Gün Vadeli</option>
+              <option value="90_days" {{ config.defaultPaymentTerm === '90_days' ? 'selected' : '' }}>90 Gün Vadeli</option>
+            </select>
+          </div>
+
+          <div class="sm:col-span-2 pt-3 border-t border-slate-100">
+            @!component('atlas::components/input', {
+              label: 'Yönetici Çift Onay Tutarı Eşiği (₺)',
+              name: 'approval_limit',
+              id: 'approval_limit',
+              type: 'number',
+              value: config.approvalLimit || 50000,
+              hint: 'Bu tutarın üzerindeki satın alma siparişlerinde direktör onayı zorunlu kılınır'
+            })
           </div>
         </div>
-      </div>
-    @end
+      @end
+    </div>
+
+    {{-- ── TAB 2: MAL KABUL & İRSALİYE ──────────────────────────────────────── --}}
+    <div x-show="currentTab === 'reception'" class="space-y-6">
+      @component('atlas::components/card', {
+        title: 'Depo Girişi & 3\'lü Eşleştirme (3-Way Matching)',
+        subtitle: 'Tedarikçi teslimatları ve stok girişlerinin muhasebe eşleşme kuralları'
+      })
+        <div class="space-y-4 text-xs">
+          @!component('atlas::components/checkbox', {
+            card: true,
+            name: 'auto_receipt',
+            id: 'auto_receipt',
+            checked: config.autoReceipt !== false,
+            icon: 'ti ti-truck-delivery',
+            label: 'Sipariş Onayında Otomatik Mal Kabul (WH/IN) Hareketi Aç',
+            description: 'Satın alma emri onaylandığı anda Stok modülünde Ana Depo için teslimat irsaliyesi ve mal kabul fişi otomatik tetiklenir.'
+          })
+
+          @!component('atlas::components/checkbox', {
+            card: true,
+            name: 'three_way_matching',
+            id: 'three_way_matching',
+            checked: config.threeWayMatching !== false,
+            icon: 'ti ti-checks',
+            label: '3\'lü Eşleştirme Kontrolü (Sipariş + İrsaliye + Fatura)',
+            description: 'Tedarikçi faturası onaylanmadan önce depoya fiili mal girişinin (İrsaliye) tamamlanmış olması şart koşulur.'
+          })
+        </div>
+      @end
+    </div>
   </form>
 </div>
 

@@ -2,21 +2,30 @@ import type { HttpContext } from '@adonisjs/core/http'
 import audit from '../../../app/core/audit/audit_service.ts'
 
 export default class InvoicingSettingsController {
-  async index({ view }: HttpContext) {
+  /**
+   * Faturalama & Muhasebe Ayarları (URL tab parametresi: ?tab=taxes, ?tab=terms, ?tab=fiscal)
+   */
+  async index({ view, request }: HttpContext) {
     const settings = {
       defaultTaxRate: 20,
       currency: 'TRY',
       currencySymbol: '₺',
       paymentTermsDays: 14,
       autoPostInvoices: true,
+      withholdingRate: 0,
+      lockDate: '2025-12-31',
+      fiscalYearStart: '01-01',
     }
 
-    return view.render('invoicing::settings', { settings })
+    const currentTab = request.input('tab', 'taxes')
+
+    return view.render('invoicing::settings', { settings, currentTab })
   }
 
   async update({ request, response, session }: HttpContext) {
     const taxRate = Number(request.input('default_tax_rate')) || 20
     const paymentTerms = Number(request.input('payment_terms_days')) || 14
+    const tab = request.input('tab') || 'taxes'
 
     await audit.log({
       module: 'invoicing',
@@ -27,6 +36,6 @@ export default class InvoicingSettingsController {
     })
 
     session.flash('success', 'Faturalama ayarları başarıyla kaydedildi.')
-    return response.redirect('/invoicing/settings')
+    return response.redirect(`/invoicing/settings?tab=${tab}`)
   }
 }

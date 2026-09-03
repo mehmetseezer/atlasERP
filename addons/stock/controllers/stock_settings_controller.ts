@@ -3,16 +3,22 @@ import audit from '../../../app/core/audit/audit_service.ts'
 
 export default class StockSettingsController {
   /**
-   * Stok modülü konfigürasyon sayfası
+   * Stok modülü konfigürasyon sayfası (URL tab parametresi: ?tab=operations, ?tab=traceability, ?tab=warehouses)
    */
-  async index({ view }: HttpContext) {
+  async index({ view, request }: HttpContext) {
     const config = {
       allowNegativeStock: false,
       autoConfirmMovements: true,
       defaultLocation: 'Ana Depo (WH/Stock)',
+      trackLots: true,
+      trackExpiration: true,
+      alertDaysBeforeExpiry: 30,
+      autoReserveStock: true,
     }
 
-    return view.render('stock::settings', { config })
+    const currentTab = request.input('tab', 'operations')
+
+    return view.render('stock::settings', { config, currentTab })
   }
 
   /**
@@ -21,6 +27,7 @@ export default class StockSettingsController {
   async update({ request, response, session }: HttpContext) {
     const allowNegative = request.input('allow_negative_stock') === 'on' || request.input('allow_negative_stock') === 'true'
     const autoConfirm = request.input('auto_confirm_movements') === 'on' || request.input('auto_confirm_movements') === 'true'
+    const tab = request.input('tab') || 'operations'
 
     await audit.log({
       module: 'stock',
@@ -31,6 +38,6 @@ export default class StockSettingsController {
     })
 
     session.flash('success', 'Stok ve depo çalışma parametreleri kaydedildi.')
-    return response.redirect('/stock/settings')
+    return response.redirect(`/stock/settings?tab=${tab}`)
   }
 }

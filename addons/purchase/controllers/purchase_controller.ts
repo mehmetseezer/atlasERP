@@ -353,29 +353,36 @@ export default class PurchaseController {
   }
 
   /**
-   * ⚙️ Modül Ayarları
+   * ⚙️ Modül Ayarları (URL Tab Parametresi Desteği: ?tab=orders, ?tab=reception)
    */
-  async settings({ view }: HttpContext) {
+  async settings({ view, request }: HttpContext) {
     const config = {
+      orderPrefix: 'PO-',
       defaultPaymentTerm: '30_days',
       autoReceipt: true,
+      approvalLimit: 50000,
+      threeWayMatching: true,
     }
-    return view.render('purchase::settings', { config })
+    const currentTab = request.input('tab', 'orders')
+    return view.render('purchase::settings', { config, currentTab })
   }
 
   /**
    * 💾 Modül Ayarlarını Kaydet + Audit Log
    */
-  async updateSettings({ response, session }: HttpContext) {
+  async updateSettings({ request, response, session }: HttpContext) {
+    const tab = request.input('tab') || 'orders'
+
     await audit.log({
       module: 'purchase',
       action: 'Ayar Değişikliği',
       summary: 'Satın Alma parametreleri güncellendi.',
       entityType: 'settings',
+      details: JSON.stringify(request.all()),
     })
 
     session.flash('success', 'Satın Alma ayarları başarıyla kaydedildi.')
-    return response.redirect('/purchase/settings')
+    return response.redirect(`/purchase/settings?tab=${tab}`)
   }
 
   /**
