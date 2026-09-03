@@ -1,6 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import audit from '../../../app/core/audit/audit_service.ts'
-import ProductCategory from '../models/product_category.ts'
 import ProductPricelist from '../models/product_pricelist.ts'
 import PricelistItem from '../models/pricelist_item.ts'
 import ProductTemplate from '../models/product_template.ts'
