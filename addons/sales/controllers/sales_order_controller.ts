@@ -41,27 +41,31 @@ export default class SalesOrderController {
       query = query.where('status', statusFilter)
     }
 
-    const [rawOrders, stats] = await Promise.all([
+    const [rawOrders, stats, baseCurrency] = await Promise.all([
       query,
       salesService.calculateStats(),
+      currencyService.getBaseCurrency(),
     ])
 
-    const orders = rawOrders.map((order) => ({
-      id: order.id,
-      ref: order.ref,
-      customer: order.customer
-        ? (order.customer.company ? `${order.customer.name} (${order.customer.company})` : order.customer.name)
-        : 'Bilinmeyen Müşteri',
-      date: order.orderDate,
-      total: Number(order.totalAmount) || 0,
-      totalCurrency: Number(order.amountTotalCurrency) || Number(order.totalAmount) || 0,
-      currencyCode: order.currency?.code || 'TRY',
-      currencySymbol: order.currency?.symbol || '₺',
-      currencyPosition: order.currency?.position || 'after',
-      currencyRate: Number(order.currencyRate) || 1.0,
-      status: order.status,
-      itemCount: order.lines.reduce((sum: number, l) => sum + l.qty, 0),
-    }))
+    const orders = rawOrders.map((order) => {
+      const curr = order.currency || baseCurrency
+      return {
+        id: order.id,
+        ref: order.ref,
+        customer: order.customer
+          ? (order.customer.company ? `${order.customer.name} (${order.customer.company})` : order.customer.name)
+          : 'Bilinmeyen Müşteri',
+        date: order.orderDate,
+        total: Number(order.totalAmount) || 0,
+        totalCurrency: Number(order.amountTotalCurrency) || Number(order.totalAmount) || 0,
+        currencyCode: curr.code,
+        currencySymbol: curr.symbol,
+        currencyPosition: curr.position,
+        currencyRate: Number(order.currencyRate) || Number(curr.rate) || 1.0,
+        status: order.status,
+        itemCount: order.lines.reduce((sum: number, l) => sum + l.qty, 0),
+      }
+    })
 
     return view.render('sales::list', {
       orders,
@@ -303,10 +307,10 @@ export default class SalesOrderController {
       status: order.status,
       lifecycleState,
       currencyId: order.currencyId || baseCurrency.id,
-      currencyCode: order.currency?.code || 'TRY',
-      currencySymbol: order.currency?.symbol || '₺',
-      currencyPosition: order.currency?.position || 'after',
-      currencyRate: Number(order.currencyRate) || 1.0,
+      currencyCode: (order.currency || baseCurrency).code,
+      currencySymbol: (order.currency || baseCurrency).symbol,
+      currencyPosition: (order.currency || baseCurrency).position,
+      currencyRate: Number(order.currencyRate) || Number((order.currency || baseCurrency).rate) || 1.0,
       amountTotalCurrency: Number(order.amountTotalCurrency) || Number(order.totalAmount) || 0,
       total: Number(order.totalAmount) || 0,
       notes: order.notes,
@@ -336,8 +340,12 @@ export default class SalesOrderController {
     const smartButtons = {
       deliveries: {
         count: isConfirmed ? (stockMovesCount > 0 ? stockMovesCount : 1) : 0,
-        status: isConfirmed ? 'done' : 'waiting',
-        statusLabel: isConfirmed ? 'Tamamlandı' : 'Bekliyor',
+        status: isConfirmed ? stockStatus : 'waiting',
+        statusLabel: isConfirmed
+          ? stockStatus === 'done'
+            ? 'Tamamlandı'
+            : 'Hazırlanıyor'
+          : 'Bekliyor',
         url: `/stock/movements?search=${encodeURIComponent(order.ref)}`,
       },
       invoices: {
