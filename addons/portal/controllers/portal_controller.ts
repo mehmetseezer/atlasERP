@@ -1,11 +1,13 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import db from '@adonisjs/lucid/services/db'
+import emitter from '@adonisjs/core/services/emitter'
 import Contact from '../../contacts/models/contact.ts'
 import SalesOrder from '../../sales/models/sales_order.ts'
 import Invoice from '../../invoicing/models/invoice.ts'
 import HelpdeskTicket from '../../helpdesk/models/helpdesk_ticket.ts'
-import HelpdeskStage from '../../helpdesk/models/helpdesk_stage.ts'
+import helpdeskService from '../../helpdesk/services/helpdesk_service.ts'
+import { isHelpdeskPriority } from '../../helpdesk/constants.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
-import { generateSequence } from '../../../app/utils/sequence.ts'
 
 export default class PortalController {
   /**
@@ -54,7 +56,7 @@ export default class PortalController {
       openQuotes: orders.filter((o) => o.status === 'draft' || o.status === 'sent').length,
       activeOrders: orders.filter((o) => o.status === 'confirmed').length,
       pendingInvoices: invoices.filter((i) => i.paymentState !== 'paid').length,
-      openTickets: tickets.filter((t) => t.stage && t.stage.name !== 'Çözüldü' && t.stage.name !== 'Kapandı').length,
+      openTickets: tickets.filter((t) => t.stage && !t.stage.isCloseStage).length,
     }
 
     return view.render('portal::dashboard', {
@@ -128,6 +130,7 @@ export default class PortalController {
     const order = await SalesOrder.query()
       .where('id', params.id)
       .where('contact_id', customer.id)
+      .preload('lines')
       .first()
 
     if (!order) {
@@ -135,11 +138,32 @@ export default class PortalController {
       return response.redirect('/portal/orders')
     }
 
+    if (order.status === 'confirmed' || order.status === 'done') {
+      session.flash('info', 'Bu teklif zaten onaylanmış durumda.')
+      return response.redirect(`/portal/orders/${order.id}`)
+    }
+
+    if (order.status === 'cancelled') {
+      session.flash('error', 'İptal edilmiş bir teklif onaylanamaz.')
+      return response.redirect(`/portal/orders/${order.id}`)
+    }
+
     const signerName = (request.input('signer_name') || customer.name).trim()
 
     order.status = 'confirmed'
     order.notes = (order.notes ? order.notes + '\n' : '') + `[Portal Onayı] ${new Date().toLocaleDateString('tr-TR')} tarihinde ${signerName} tarafından online olarak onaylandı ve imzalandı.`
     await order.save()
+
+    // ⚡ Addon'lar Arası Event Yayını (Stok Modülü Tarafından Yakalanır)
+    await emitter.emit('sales:order_confirmed', {
+      orderId: order.id,
+      ref: order.ref,
+      lines: order.lines.map((l) => ({
+        productId: l.productId,
+        productName: l.productName,
+        qty: l.qty,
+      })),
+    })
 
     await audit.log({
       module: 'portal',
@@ -192,31 +216,33 @@ export default class PortalController {
 
     const title = (request.input('title') || request.input('subject') || '').trim()
     const description = (request.input('description') || '').trim()
-    const priority = request.input('priority') || 'medium'
+    const rawPriority = request.input('priority')
+    const priority = isHelpdeskPriority(rawPriority) ? rawPriority : 'medium'
 
     if (!title) {
       session.flash('error', 'Lütfen destek talebi konusunu giriniz.')
       return response.redirect('/portal/tickets')
     }
 
-    const firstStage = await HelpdeskStage.query().orderBy('sequence', 'asc').first()
-    const ticketRef = await generateSequence(HelpdeskTicket, {
-      prefix: 'TICK',
-      year: new Date().getFullYear(),
-      padding: 4,
-      column: 'code',
-    })
+    const defaultStage = await helpdeskService.getDefaultStage()
+    const { sla, responseDeadline, resolveDeadline } = await helpdeskService.calculateSlaDeadlines(priority)
 
-    const ticket = await HelpdeskTicket.create({
-      code: ticketRef,
-      title,
-      description,
-      customerId: customer.id,
-      customerName: customer.name,
-      customerEmail: customer.email,
-      customerPhone: customer.phone,
-      stageId: firstStage?.id || 1,
-      priority,
+    const ticket = await db.transaction(async (trx) => {
+      const ticketRef = await helpdeskService.generateTicketCode(trx)
+      return await HelpdeskTicket.create({
+        code: ticketRef,
+        title,
+        description,
+        customerId: customer.id,
+        customerName: customer.name,
+        customerEmail: customer.email,
+        customerPhone: customer.phone,
+        stageId: defaultStage.id,
+        slaId: sla?.id || null,
+        priority,
+        responseDeadline,
+        resolveDeadline,
+      }, { client: trx })
     })
 
     await audit.log({
@@ -227,7 +253,26 @@ export default class PortalController {
       entityId: ticket.id,
     })
 
+    // 📧 Otomatik E-Posta Bildirimi
+    try {
+      const mailService = (await import('../../base/services/mail_service.ts')).default
+      await mailService.onTicketEvent(
+        {
+          id: ticket.id,
+          ticketNumber: ticket.code ?? String(ticket.id),
+          subject: ticket.title,
+          customerName: ticket.customerName ?? undefined,
+          customerEmail: ticket.customerEmail ?? undefined,
+          priority: ticket.priority,
+        },
+        'created'
+      )
+    } catch {
+      // sessizce devam et
+    }
+
     session.flash('success', `[${ticket.code}] nolu destek talebiniz müşteri hizmetlerine iletildi.`)
     return response.redirect('/portal/tickets')
   }
 }
+
