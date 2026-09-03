@@ -97,7 +97,8 @@ export default class CrmLeadController {
     const phone = (request.input('phone') || '').trim()
     const expectedRevenue = Number(request.input('expected_revenue')) || 0
     const rawStage = request.input('stage')
-    const stage = isCrmStage(rawStage) ? rawStage : 'new'
+    // Won/Lost aşaması doğrudan kayıt oluşturma ile girilemez
+    const stage = isCrmStage(rawStage) && rawStage !== 'won' && rawStage !== 'lost' ? rawStage : 'new'
     const stageMeta = getCrmStageMeta(stage)
     const probability = Number(request.input('probability')) || stageMeta.defaultProbability
     const closingDate = request.input('closing_date') || null
@@ -233,6 +234,12 @@ export default class CrmLeadController {
   async destroy({ params, response, session }: HttpContext) {
     const lead = await CrmLead.find(params.id)
     if (lead) {
+      // Won stage'indeki ve sipariş bağlantılı fırsatlar korunur
+      if (lead.stage === 'won' && lead.salesOrderId) {
+        session.flash('error', `Kazanılmış ve satışa dönüştürülmüş bir fırsat silinemez. Önce bağlantılı siparişi iptal edin.`)
+        return response.redirect(`/crm/${lead.id}`)
+      }
+
       const name = lead.name
       await lead.delete()
 

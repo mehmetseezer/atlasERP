@@ -21,28 +21,30 @@ export class CrmService {
    * 📊 Satış Hunisi İstatistikleri (Optimize SQL Agregasyonu)
    */
   async calculatePipelineKPIs(): Promise<PipelineStats> {
-    const [wonStats, activeStats, lostStats] = await Promise.all([
-      db.rawQuery(`SELECT COUNT(*) as count, COALESCE(SUM(expected_revenue), 0) as revenue FROM crm_leads WHERE stage = 'won'`),
-      db.rawQuery(`SELECT COUNT(*) as count, COALESCE(SUM(expected_revenue), 0) as revenue FROM crm_leads WHERE stage != 'lost' AND stage != 'won'`),
-      db.rawQuery(`SELECT COUNT(*) as count FROM crm_leads WHERE stage = 'lost'`),
-    ])
+    const result = await db.rawQuery(`
+      SELECT
+        COALESCE(SUM(CASE WHEN stage = 'won'  THEN expected_revenue ELSE 0 END), 0) AS won_revenue,
+        COUNT(CASE WHEN stage = 'won'  THEN 1 END)                                    AS won_count,
+        COUNT(CASE WHEN stage = 'lost' THEN 1 END)                                    AS lost_count,
+        COALESCE(SUM(CASE WHEN stage NOT IN ('won','lost') THEN expected_revenue ELSE 0 END), 0) AS active_revenue,
+        COUNT(CASE WHEN stage NOT IN ('won','lost') THEN 1 END)                       AS active_count
+      FROM crm_leads
+    `)
 
-    const wonRow = Array.isArray(wonStats) ? wonStats[0] : wonStats.rows?.[0]
-    const activeRow = Array.isArray(activeStats) ? activeStats[0] : activeStats.rows?.[0]
-    const lostRow = Array.isArray(lostStats) ? lostStats[0] : lostStats.rows?.[0]
+    const row = Array.isArray(result) ? result[0] : result.rows?.[0]
 
-    const wonCount = Number(wonRow?.count ?? 0)
-    const wonRevenue = Number(wonRow?.revenue ?? 0)
-    const activeCount = Number(activeRow?.count ?? 0)
-    const activeRevenue = Number(activeRow?.revenue ?? 0)
-    const lostCount = Number(lostRow?.count ?? 0)
+    const wonCount    = Number(row?.won_count    ?? 0)
+    const lostCount   = Number(row?.lost_count   ?? 0)
+    const wonRevenue  = Number(row?.won_revenue  ?? 0)
+    const activeCount = Number(row?.active_count ?? 0)
+    const activeRevenue = Number(row?.active_revenue ?? 0)
 
     const totalResolved = wonCount + lostCount
     const winRate = totalResolved > 0 ? Math.round((wonCount / totalResolved) * 100) : 0
 
     return {
-      totalExpectedRevenue: activeRevenue,
-      totalWonRevenue: wonRevenue,
+      totalExpectedRevenue: roundMoney(activeRevenue),
+      totalWonRevenue: roundMoney(wonRevenue),
       activeCount,
       wonCount,
       winRate,
@@ -58,20 +60,20 @@ export class CrmService {
       throw new Error('Fırsat kaydı bulunamadı.')
     }
 
-    // Eğer zaten siparişe dönüştürülmüşse mevcut siparişi döndür
+    // Eğer zaten siparişe dönüştürülmüşse mevcut siparişi döndür (idempotent)
     if (lead.salesOrderId) {
       const existing = await SalesOrder.find(lead.salesOrderId)
       if (existing) return existing
     }
 
-    // Sipariş seri numarası üretimi
-    const soRef = await salesService.generateOrderReference()
     const today = new Date().toISOString().split('T')[0]
     const revenue = roundMoney(Number(lead.expectedRevenue) || 0)
 
     // Hizmet veya varsayılan ürün şablonu
     const serviceProduct = await ProductTemplate.query().where('can_be_sold', true).first()
-    const productId = serviceProduct ? serviceProduct.id : 1
+    if (!serviceProduct) {
+      throw new Error('Satışa uygun hiçbir ürün bulunamadı. Lütfen önce bir ürün tanımlayın.')
+    }
 
     // 1. Cariyi belirle (Transaction öncesinde kontrol et)
     let targetContactId = lead.contactId
@@ -91,16 +93,25 @@ export class CrmService {
       }
     }
 
+    // Carisi belirsiz ve oluşturulamazsa hata ver
+    if (!targetContactId && !contactToCreate) {
+      throw new Error('Fırsat için cari belirlenemedi.')
+    }
+
     let salesOrder: SalesOrder = new SalesOrder()
+    let soRef = ''
 
     await db.transaction(async (trx) => {
+      // 🔒 Sequence transaction içinde alınıyor — mükerrer ref önlendi
+      soRef = await salesService.generateOrderReference()
+
       if (contactToCreate) {
         contactToCreate.useTransaction(trx)
         await contactToCreate.save()
         targetContactId = contactToCreate.id
       }
 
-      const finalContactId = targetContactId || (contactToCreate ? contactToCreate.id : 1)
+      const finalContactId = targetContactId!
 
       // 2. Satış Siparişi Başlığı
       salesOrder = new SalesOrder()
@@ -117,8 +128,8 @@ export class CrmService {
       const orderLine = new SalesOrderLine()
       orderLine.useTransaction(trx)
       orderLine.salesOrderId = salesOrder.id
-      orderLine.productId = productId
-      orderLine.productName = lead.name || (serviceProduct ? serviceProduct.name : 'Teklif Kalemi')
+      orderLine.productId = serviceProduct.id
+      orderLine.productName = lead.name || serviceProduct.name
       orderLine.qty = 1
       orderLine.unitPrice = revenue
       orderLine.subtotal = revenue
