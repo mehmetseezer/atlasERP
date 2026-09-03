@@ -226,25 +226,56 @@ export default class PurchaseController {
       id: number
       ref: string
       payment_state: string
+      total_amount: number
     }
 
-    let linkedInvoice: LinkedInvoiceRecord | null = null
+    let linkedInvoices: LinkedInvoiceRecord[] = []
     try {
-      const rawInv = await db
+      const rawInvs = await db
         .from('invoices')
         .where('source_document', order.ref)
         .where('status', '!=', 'cancelled')
-        .first()
-      if (rawInv) {
-        linkedInvoice = {
-          id: rawInv.id,
-          ref: rawInv.ref,
-          payment_state: rawInv.payment_state,
-        }
-      }
+        .select('id', 'ref', 'payment_state', 'total_amount')
+      linkedInvoices = rawInvs.map((inv) => ({
+        id: inv.id,
+        ref: inv.ref,
+        payment_state: inv.payment_state,
+        total_amount: Number(inv.total_amount) || 0,
+      }))
     } catch {
       // Invoicing tablosu henüz yoksa veya hata verirse
     }
+
+    const linkedInvoice = linkedInvoices.length > 0 ? linkedInvoices[0] : null
+
+    // 📦 Bağlı Mal Kabul (WH/IN) Sorgusu
+    let stockMovesCount = 0
+    let stockStatus: 'waiting' | 'done' = 'waiting'
+    try {
+      const rawMoves = await db
+        .from('stock_moves')
+        .where('reference', `WH/IN/${order.ref}`)
+        .select('id', 'status', 'quantity')
+      stockMovesCount = rawMoves.length
+      if (stockMovesCount > 0) {
+        stockStatus = rawMoves.every((m) => m.status === 'done') ? 'done' : 'waiting'
+      }
+    } catch {
+      // Stock tablosu henüz yoksa
+    }
+
+    // 🏷️ Odoo Yaşam Döngüsü Durumu
+    let lifecycleState: 'draft' | 'confirmed' | 'invoiced' | 'cancelled' = 'draft'
+    if (order.status === 'cancelled') {
+      lifecycleState = 'cancelled'
+    } else if (order.status === 'confirmed' && linkedInvoice) {
+      lifecycleState = 'invoiced'
+    } else if (order.status === 'confirmed') {
+      lifecycleState = 'confirmed'
+    }
+
+    const isConfirmed = order.status === 'confirmed'
+    const isBilled = Boolean(linkedInvoice)
 
     const formattedOrder = {
       id: order.id,
@@ -252,8 +283,12 @@ export default class PurchaseController {
       supplierId: order.supplierId,
       supplier: order.supplier ? order.supplier.name : 'Bilinmeyen Tedarikçi',
       supplierCompany: order.supplier?.company || '',
+      supplierEmail: order.supplier?.email || '',
+      supplierPhone: order.supplier?.phone || '',
+      supplierAddress: order.supplier?.address || '',
       date: order.orderDate,
       status: order.status,
+      lifecycleState,
       currencyId: order.currencyId || baseCurrency.id,
       currencyCode: order.currency?.code || 'TRY',
       currencySymbol: order.currency?.symbol || '₺',
@@ -267,14 +302,49 @@ export default class PurchaseController {
         productId: line.productId,
         product: line.productName,
         qty: line.qty,
+        qtyReceived: isConfirmed ? line.qty : 0,
+        qtyBilled: isBilled ? line.qty : 0,
         unitPrice: Number(line.unitPrice) || 0,
         subtotal: Number(line.subtotal) || 0,
       })),
     }
 
+    // 🎯 Odoo Smart Buttons Paketi
+    const smartButtons = {
+      receipts: {
+        count: isConfirmed ? (stockMovesCount > 0 ? stockMovesCount : 1) : 0,
+        status: isConfirmed ? 'done' : 'waiting',
+        statusLabel: isConfirmed ? 'Depoya Alındı' : 'Bekliyor',
+        url: `/stock/movements?search=${encodeURIComponent(order.ref)}`,
+      },
+      bills: {
+        count: linkedInvoices.length,
+        status: linkedInvoice ? linkedInvoice.payment_state : 'none',
+        statusLabel: linkedInvoice
+          ? linkedInvoice.payment_state === 'paid'
+            ? 'Ödendi'
+            : 'Ödeme Bekliyor'
+          : 'Fatura Yok',
+        url: linkedInvoice ? `/invoicing/${linkedInvoice.id}` : '#',
+        ref: linkedInvoice?.ref || null,
+      },
+      supplier: {
+        name: formattedOrder.supplier,
+        url: `/contacts/${order.supplierId}`,
+      },
+    }
+
     return view.render('purchase::form', {
       order: formattedOrder,
-      invoice: linkedInvoice ? { id: linkedInvoice.id, ref: linkedInvoice.ref, paymentState: linkedInvoice.payment_state } : null,
+      invoice: linkedInvoice
+        ? {
+            id: linkedInvoice.id,
+            ref: linkedInvoice.ref,
+            paymentState: linkedInvoice.payment_state,
+            totalAmount: linkedInvoice.total_amount,
+          }
+        : null,
+      smartButtons,
       suppliers: suppliers.length ? suppliers : await Contact.query().orderBy('name', 'asc'),
       products: products.length ? products : await ProductTemplate.query().orderBy('name', 'asc'),
       currencies,
