@@ -3,12 +3,8 @@ import StockOrderpoint from '../models/stock_orderpoint.ts'
 import ProductTemplate from '../../product/models/product_template.ts'
 import PurchaseOrder from '../../purchase/models/purchase_order.ts'
 import PurchaseOrderLine from '../../purchase/models/purchase_order_line.ts'
-import ManufacturingOrder from '../../mrp/models/manufacturing_order.ts'
-import ManufacturingOrderLine from '../../mrp/models/manufacturing_order_line.ts'
-import Bom from '../../mrp/models/bom.ts'
 import Contact from '../../contacts/models/contact.ts'
 import purchaseService from '../../purchase/services/purchase_service.ts'
-import mrpService from '../../mrp/services/mrp_service.ts'
 import stockService from './stock_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import { roundMoney } from '../../../app/utils/money.ts'
@@ -175,8 +171,9 @@ export class ProcurementService {
         const orderQty = Math.max(qtyMultiple, Math.ceil(rawNeeded / qtyMultiple) * qtyMultiple)
 
         // 🏭 1. Ürün Reçetesi (BOM) var mı kontrol et ➔ ÜRETİM ROTASI (Manufacture)
-        let bom: Bom | null = null
+        let bom: any = null
         try {
+          const { default: Bom } = await import('../../mrp/models/bom.ts')
           bom = await Bom.query().where('product_id', op.productId).preload('lines').first()
         } catch (err) {
           console.debug(`[atlas:procurement] Ürün #${op.productId} için reçete sorgulanamadı:`, (err as Error)?.message)
@@ -186,6 +183,10 @@ export class ProcurementService {
 
         if (isManufactured && bom) {
           // 🚀 Üretim Emri (Draft MO) Oluştur
+          const { default: mrpService } = await import('../../mrp/services/mrp_service.ts')
+          const { default: ManufacturingOrder } = await import('../../mrp/models/manufacturing_order.ts')
+          const { default: ManufacturingOrderLine } = await import('../../mrp/models/manufacturing_order_line.ts')
+
           const moRef = await mrpService.generateMoReference()
           const today = new Date().toISOString().split('T')[0]
 
@@ -215,6 +216,7 @@ export class ProcurementService {
               }
             }
           })
+
 
           createdMOs.add(moRef)
 

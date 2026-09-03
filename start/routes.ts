@@ -47,7 +47,7 @@ router.get('/health', async ({ response }) => {
     const t0 = Date.now()
     await db.rawQuery('SELECT 1')
     dbLatencyMs = Date.now() - t0
-  } catch (error) {
+  } catch {
     dbStatus = 'unhealthy'
   }
 
@@ -79,40 +79,7 @@ router.get('/health', async ({ response }) => {
 })
 
 /**
- * 📚 Genel Muhasebe & Mali Raporlar Rotaları (/accounting/*)
- */
-const AccountingController = () => import('../addons/invoicing/controllers/accounting_controller.ts')
-const BankStatementController = () => import('../addons/invoicing/controllers/bank_statement_controller.ts')
-
-router
-  .group(() => {
-    router.get('/', ({ response }) => response.redirect('/invoicing/reports/trial-balance'))
-    router.get('/chart-of-accounts', ({ response }) => response.redirect('/invoicing/chart-of-accounts'))
-    router.post('/chart-of-accounts', [AccountingController, 'storeAccount'])
-    router.get('/journals', ({ request, response }) => {
-      const type = request.input('type')
-      const q = request.input('q')
-      const params = new URLSearchParams()
-      if (type) params.set('type', type)
-      if (q) params.set('q', q)
-      const qs = params.toString()
-      return response.redirect(`/invoicing/journals${qs ? `?${qs}` : ''}`)
-    })
-    router.get('/journals/create', ({ response }) => response.redirect('/invoicing/journals/create'))
-    router.post('/journals', [AccountingController, 'storeJournalEntry'])
-    router.get('/journals/:id', ({ params, response }) => response.redirect(`/invoicing/journals/${params.id}`))
-    router.get('/reports/trial-balance', ({ response }) => response.redirect('/invoicing/reports/trial-balance'))
-    router.get('/reports/balance-sheet', ({ response }) => response.redirect('/invoicing/reports/balance-sheet'))
-    router.get('/reports/income-statement', ({ response }) => response.redirect('/invoicing/reports/income-statement'))
-    router.get('/bank-statements', ({ response }) => response.redirect('/invoicing/bank-statements'))
-    router.post('/bank-statements', [BankStatementController, 'store'])
-    router.get('/bank-statements/:id/reconcile', ({ params, response }) => response.redirect(`/invoicing/bank-statements/${params.id}/reconcile`))
-    router.post('/bank-statements/reconcile-line/:lineId', [BankStatementController, 'processReconcile'])
-  })
-  .prefix('/accounting')
-
-/**
- * Addon routes — loaded from all active modules
+ * 🔌 Addon routes — dynamically loaded from all active modules via AddonManager
  */
 import '../app/core/addons/bindings.ts'
 import type { AddonManager } from '../app/core/addons/manager.ts'
@@ -120,4 +87,5 @@ import type { AddonManager } from '../app/core/addons/manager.ts'
 const { default: app } = await import('@adonisjs/core/services/app')
 const addonManager = (await app.container.make('addon.manager')) as AddonManager
 await addonManager.registerRoutes()
+
 

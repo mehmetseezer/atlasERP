@@ -1,4 +1,4 @@
-import AuditLog from '../../../addons/base/models/audit_log.ts'
+import AuditLog from '../../models/audit_log.ts'
 
 export interface LogPayload {
   module: 'sales' | 'product' | 'stock' | 'contacts' | 'purchase' | 'invoicing' | 'crm' | 'mrp' | 'hr' | 'project' | 'base' | string

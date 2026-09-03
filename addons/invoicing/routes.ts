@@ -71,4 +71,31 @@ export default function invoicingRoutes() {
 
   router.post('/:id/pay', [InvoiceController, 'pay']).as('invoicing.pay').where('id', router.matchers.number())
   router.post('/:id/cancel', [InvoiceController, 'cancel']).as('invoicing.cancel').where('id', router.matchers.number())
+
+  // 📚 /accounting URL Kolaylık & Geriye Uyumluluk Rotaları (Addon içinde izole)
+  router.group(() => {
+    router.get('/', ({ response }) => response.redirect('/invoicing/reports/trial-balance'))
+    router.get('/chart-of-accounts', ({ response }) => response.redirect('/invoicing/chart-of-accounts'))
+    router.post('/chart-of-accounts', [AccountingController, 'storeAccount'])
+    router.get('/journals', ({ request, response }) => {
+      const type = request.input('type')
+      const q = request.input('q')
+      const params = new URLSearchParams()
+      if (type) params.set('type', type)
+      if (q) params.set('q', q)
+      const qs = params.toString()
+      return response.redirect(`/invoicing/journals${qs ? `?${qs}` : ''}`)
+    })
+    router.get('/journals/create', ({ response }) => response.redirect('/invoicing/journals/create'))
+    router.post('/journals', [AccountingController, 'storeJournalEntry'])
+    router.get('/journals/:id', ({ params, response }) => response.redirect(`/invoicing/journals/${params.id}`))
+    router.get('/reports/trial-balance', ({ response }) => response.redirect('/invoicing/reports/trial-balance'))
+    router.get('/reports/balance-sheet', ({ response }) => response.redirect('/invoicing/reports/balance-sheet'))
+    router.get('/reports/income-statement', ({ response }) => response.redirect('/invoicing/reports/income-statement'))
+    router.get('/bank-statements', ({ response }) => response.redirect('/invoicing/bank-statements'))
+    router.post('/bank-statements', [BankStatementController, 'store'])
+    router.get('/bank-statements/:id/reconcile', ({ params, response }) => response.redirect(`/invoicing/bank-statements/${params.id}/reconcile`))
+    router.post('/bank-statements/reconcile-line/:lineId', [BankStatementController, 'processReconcile'])
+  }).prefix('/accounting')
 }
+

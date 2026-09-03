@@ -29,6 +29,7 @@ import { AddonRouteLoader } from './router.ts'
 import { AddonViewManager } from './views.ts'
 import { MenuAggregator } from './menu.ts'
 import { SettingsAggregator } from './settings.ts'
+import { PermissionAggregator } from './permissions.ts'
 import { EventBus } from './hooks.ts'
 
 export class AddonManager {
@@ -36,6 +37,7 @@ export class AddonManager {
   readonly events = new EventBus()
   readonly menus = new MenuAggregator()
   readonly settings = new SettingsAggregator()
+  readonly permissions = new PermissionAggregator()
 
   private readonly scanner: AddonScanner
   private readonly validator = new AddonValidator()
@@ -81,7 +83,7 @@ export class AddonManager {
       await this.events.emit('addon:registered', descriptor)
     }
 
-    // ── Phase 5: Mount (views, menus, settings, routes) ─────────────────
+    // ── Phase 5: Mount (views, menus, settings, permissions, routes) ─────
     this.viewManager.mountCoreDisk(this.viewsPath)
 
     for (const loaded of loadedAddons) {
@@ -93,10 +95,11 @@ export class AddonManager {
       // Queue route definitions for all discovered addons (guarded at runtime by AddonGuardMiddleware)
       this.routeLoader.queueRoutes(descriptor)
 
-      // Only active addons populate menus, settings, and registry
+      // Only active addons populate menus, settings, permissions and registry
       if (descriptor.manifest.active) {
         await this.menus.loadFromAddon(descriptor)
         await this.settings.loadFromAddon(descriptor)
+        await this.permissions.loadFromAddon(descriptor)
         this.registry.register(descriptor)
       }
     }
@@ -132,9 +135,12 @@ export class AddonManager {
     this.viewManager.shareGlobal('sidebarMenus', this.menus.getTree())
     this.viewManager.shareGlobal('settingsGrouped', this.settings.getGrouped())
     this.viewManager.shareGlobal('allSettings', this.settings.getAll())
+    this.viewManager.shareGlobal('permissionsGrouped', this.permissions.getGrouped())
+    this.viewManager.shareGlobal('allPermissions', this.permissions.getAll())
     this.viewManager.shareGlobal('activeAddons', this.registry.all())
     this.viewManager.shareGlobal('allAddons', this.allDescriptors)
   }
+
 
   /**
    * Rebuild in-memory menus, settings and registry after activation / deactivation
@@ -143,6 +149,7 @@ export class AddonManager {
     this.registry.clear()
     this.menus.clear()
     this.settings.clear()
+    this.permissions.clear()
 
     const activeDescriptors = this.allDescriptors.filter((d) => d.manifest.active)
 
@@ -150,10 +157,12 @@ export class AddonManager {
       this.registry.register(descriptor)
       await this.menus.loadFromAddon(descriptor)
       await this.settings.loadFromAddon(descriptor)
+      await this.permissions.loadFromAddon(descriptor)
     }
 
     this.shareGlobals()
   }
+
 
   /**
    * Check whether a specific addon is currently active

@@ -1,0 +1,20 @@
+[
+  {
+    "key": "stock.inventory.view",
+    "name": "Stok ve Envanteri Görüntüleme",
+    "category": "Stok & Depo",
+    "description": "Depo stok miktarlarını ve envanter değerlemesini görüntüleyebilir."
+  },
+  {
+    "key": "stock.move.create",
+    "name": "Depo Hareketi & Transfer Oluşturma",
+    "category": "Stok & Depo",
+    "description": "Depolar arası transfer veya stok sayım düzeltmesi yapabilir."
+  },
+  {
+    "key": "stock.location.manage",
+    "name": "Depo Lokasyonlarını Yönetme",
+    "category": "Stok & Depo",
+    "description": "Yeni depo, raf veya lokasyon tanımlayabilir ve güncelleyebilir."
+  }
+]

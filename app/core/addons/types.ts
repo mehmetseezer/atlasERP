@@ -67,12 +67,36 @@ export interface AddonManifest {
   /** Settings definition files relative to addon root */
   settings?: string[]
 
+  /** Permission definition files relative to addon root */
+  permissions?: string[]
+
   /** Frontend asset bundles */
   assets?: {
     styles?: string[]
     scripts?: string[]
   }
 }
+
+// ─── Permission System ───────────────────────────────────────────────────────
+
+/** A granular permission registered by an addon */
+export interface PermissionDefinition {
+  /** Unique permission key (e.g. "sales.order.create", "stock.inventory.adjust") */
+  key: string
+
+  /** Human-readable display label */
+  name: string
+
+  /** Grouping category (e.g. "Satış", "Stok", "Muhasebe") */
+  category: string
+
+  /** Detailed description of what this permission allows */
+  description?: string
+
+  /** Owning addon slug (set automatically) */
+  addonSlug?: string
+}
+
 
 // ─── Addon Descriptor ────────────────────────────────────────────────────────
 

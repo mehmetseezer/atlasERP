@@ -9,10 +9,6 @@ export type ScannedRoutes = {
     'session.create': { paramsTuple?: []; params?: {} }
     'session.store': { paramsTuple?: []; params?: {} }
     'session.destroy': { paramsTuple?: []; params?: {} }
-    'accounting.store_account': { paramsTuple?: []; params?: {} }
-    'accounting.store_journal_entry': { paramsTuple?: []; params?: {} }
-    'bank_statement.store': { paramsTuple?: []; params?: {} }
-    'bank_statement.process_reconcile': { paramsTuple: [ParamValue]; params: {'lineId': ParamValue} }
     'dashboard': { paramsTuple?: []; params?: {} }
     'apps.index': { paramsTuple?: []; params?: {} }
     'apps.show': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
@@ -74,25 +70,15 @@ export type ScannedRoutes = {
     'product.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'sales.settings.index': { paramsTuple?: []; params?: {} }
-    'sales.settings.update': { paramsTuple?: []; params?: {} }
-    'sales.index': { paramsTuple?: []; params?: {} }
-    'sales.create': { paramsTuple?: []; params?: {} }
-    'sales.store': { paramsTuple?: []; params?: {} }
-    'sales.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'sales.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'sales.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'sales.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'crm.settings': { paramsTuple?: []; params?: {} }
-    'crm.settings.update': { paramsTuple?: []; params?: {} }
-    'crm.pipeline': { paramsTuple?: []; params?: {} }
-    'crm.index': { paramsTuple?: []; params?: {} }
-    'crm.create': { paramsTuple?: []; params?: {} }
-    'crm.store': { paramsTuple?: []; params?: {} }
-    'crm.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'crm.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'crm.convert': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'crm.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchase.settings': { paramsTuple?: []; params?: {} }
+    'purchase.settings.update': { paramsTuple?: []; params?: {} }
+    'purchase.index': { paramsTuple?: []; params?: {} }
+    'purchase.create': { paramsTuple?: []; params?: {} }
+    'purchase.store': { paramsTuple?: []; params?: {} }
+    'purchase.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchase.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchase.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchase.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.settings.index': { paramsTuple?: []; params?: {} }
     'stock.settings.update': { paramsTuple?: []; params?: {} }
     'stock.index': { paramsTuple?: []; params?: {} }
@@ -118,15 +104,25 @@ export type ScannedRoutes = {
     'stock.locations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.locations.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.locations.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'purchase.settings': { paramsTuple?: []; params?: {} }
-    'purchase.settings.update': { paramsTuple?: []; params?: {} }
-    'purchase.index': { paramsTuple?: []; params?: {} }
-    'purchase.create': { paramsTuple?: []; params?: {} }
-    'purchase.store': { paramsTuple?: []; params?: {} }
-    'purchase.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'purchase.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'purchase.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'purchase.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'sales.settings.index': { paramsTuple?: []; params?: {} }
+    'sales.settings.update': { paramsTuple?: []; params?: {} }
+    'sales.index': { paramsTuple?: []; params?: {} }
+    'sales.create': { paramsTuple?: []; params?: {} }
+    'sales.store': { paramsTuple?: []; params?: {} }
+    'sales.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'sales.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'sales.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'sales.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.settings': { paramsTuple?: []; params?: {} }
+    'crm.settings.update': { paramsTuple?: []; params?: {} }
+    'crm.pipeline': { paramsTuple?: []; params?: {} }
+    'crm.index': { paramsTuple?: []; params?: {} }
+    'crm.create': { paramsTuple?: []; params?: {} }
+    'crm.store': { paramsTuple?: []; params?: {} }
+    'crm.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.convert': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.settings': { paramsTuple?: []; params?: {} }
     'invoicing.settings.update': { paramsTuple?: []; params?: {} }
     'invoicing.dms.index': { paramsTuple?: []; params?: {} }
@@ -166,6 +162,10 @@ export type ScannedRoutes = {
     'invoicing.invoices.ubl_preview': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.pay': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'accounting.store_account': { paramsTuple?: []; params?: {} }
+    'accounting.store_journal_entry': { paramsTuple?: []; params?: {} }
+    'bank_statement.store': { paramsTuple?: []; params?: {} }
+    'bank_statement.process_reconcile': { paramsTuple: [ParamValue]; params: {'lineId': ParamValue} }
     'pos.terminal': { paramsTuple?: []; params?: {} }
     'pos.checkout': { paramsTuple?: []; params?: {} }
     'pos.sessions': { paramsTuple?: []; params?: {} }
@@ -300,16 +300,11 @@ export type ScannedRoutes = {
     'product.index': { paramsTuple?: []; params?: {} }
     'product.create': { paramsTuple?: []; params?: {} }
     'product.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'sales.settings.index': { paramsTuple?: []; params?: {} }
-    'sales.index': { paramsTuple?: []; params?: {} }
-    'sales.create': { paramsTuple?: []; params?: {} }
-    'sales.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'sales.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'crm.settings': { paramsTuple?: []; params?: {} }
-    'crm.pipeline': { paramsTuple?: []; params?: {} }
-    'crm.index': { paramsTuple?: []; params?: {} }
-    'crm.create': { paramsTuple?: []; params?: {} }
-    'crm.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchase.settings': { paramsTuple?: []; params?: {} }
+    'purchase.index': { paramsTuple?: []; params?: {} }
+    'purchase.create': { paramsTuple?: []; params?: {} }
+    'purchase.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchase.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.settings.index': { paramsTuple?: []; params?: {} }
     'stock.index': { paramsTuple?: []; params?: {} }
     'stock.movements': { paramsTuple?: []; params?: {} }
@@ -322,11 +317,16 @@ export type ScannedRoutes = {
     'stock.locations.index': { paramsTuple?: []; params?: {} }
     'stock.locations.create': { paramsTuple?: []; params?: {} }
     'stock.locations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'purchase.settings': { paramsTuple?: []; params?: {} }
-    'purchase.index': { paramsTuple?: []; params?: {} }
-    'purchase.create': { paramsTuple?: []; params?: {} }
-    'purchase.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'purchase.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'sales.settings.index': { paramsTuple?: []; params?: {} }
+    'sales.index': { paramsTuple?: []; params?: {} }
+    'sales.create': { paramsTuple?: []; params?: {} }
+    'sales.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'sales.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.settings': { paramsTuple?: []; params?: {} }
+    'crm.pipeline': { paramsTuple?: []; params?: {} }
+    'crm.index': { paramsTuple?: []; params?: {} }
+    'crm.create': { paramsTuple?: []; params?: {} }
+    'crm.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.settings': { paramsTuple?: []; params?: {} }
     'invoicing.dms.index': { paramsTuple?: []; params?: {} }
     'invoicing.dms.digitize': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -430,16 +430,11 @@ export type ScannedRoutes = {
     'product.index': { paramsTuple?: []; params?: {} }
     'product.create': { paramsTuple?: []; params?: {} }
     'product.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'sales.settings.index': { paramsTuple?: []; params?: {} }
-    'sales.index': { paramsTuple?: []; params?: {} }
-    'sales.create': { paramsTuple?: []; params?: {} }
-    'sales.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'sales.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'crm.settings': { paramsTuple?: []; params?: {} }
-    'crm.pipeline': { paramsTuple?: []; params?: {} }
-    'crm.index': { paramsTuple?: []; params?: {} }
-    'crm.create': { paramsTuple?: []; params?: {} }
-    'crm.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchase.settings': { paramsTuple?: []; params?: {} }
+    'purchase.index': { paramsTuple?: []; params?: {} }
+    'purchase.create': { paramsTuple?: []; params?: {} }
+    'purchase.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchase.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.settings.index': { paramsTuple?: []; params?: {} }
     'stock.index': { paramsTuple?: []; params?: {} }
     'stock.movements': { paramsTuple?: []; params?: {} }
@@ -452,11 +447,16 @@ export type ScannedRoutes = {
     'stock.locations.index': { paramsTuple?: []; params?: {} }
     'stock.locations.create': { paramsTuple?: []; params?: {} }
     'stock.locations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'purchase.settings': { paramsTuple?: []; params?: {} }
-    'purchase.index': { paramsTuple?: []; params?: {} }
-    'purchase.create': { paramsTuple?: []; params?: {} }
-    'purchase.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'purchase.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'sales.settings.index': { paramsTuple?: []; params?: {} }
+    'sales.index': { paramsTuple?: []; params?: {} }
+    'sales.create': { paramsTuple?: []; params?: {} }
+    'sales.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'sales.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.settings': { paramsTuple?: []; params?: {} }
+    'crm.pipeline': { paramsTuple?: []; params?: {} }
+    'crm.index': { paramsTuple?: []; params?: {} }
+    'crm.create': { paramsTuple?: []; params?: {} }
+    'crm.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.settings': { paramsTuple?: []; params?: {} }
     'invoicing.dms.index': { paramsTuple?: []; params?: {} }
     'invoicing.dms.digitize': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -532,10 +532,6 @@ export type ScannedRoutes = {
     'new_account.store': { paramsTuple?: []; params?: {} }
     'session.store': { paramsTuple?: []; params?: {} }
     'session.destroy': { paramsTuple?: []; params?: {} }
-    'accounting.store_account': { paramsTuple?: []; params?: {} }
-    'accounting.store_journal_entry': { paramsTuple?: []; params?: {} }
-    'bank_statement.store': { paramsTuple?: []; params?: {} }
-    'bank_statement.process_reconcile': { paramsTuple: [ParamValue]; params: {'lineId': ParamValue} }
     'apps.activate': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'apps.deactivate': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'settings.general.update': { paramsTuple?: []; params?: {} }
@@ -568,15 +564,10 @@ export type ScannedRoutes = {
     'product.store': { paramsTuple?: []; params?: {} }
     'product.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'sales.settings.update': { paramsTuple?: []; params?: {} }
-    'sales.store': { paramsTuple?: []; params?: {} }
-    'sales.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'sales.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'crm.settings.update': { paramsTuple?: []; params?: {} }
-    'crm.store': { paramsTuple?: []; params?: {} }
-    'crm.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'crm.convert': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'crm.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchase.settings.update': { paramsTuple?: []; params?: {} }
+    'purchase.store': { paramsTuple?: []; params?: {} }
+    'purchase.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchase.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.settings.update': { paramsTuple?: []; params?: {} }
     'stock.movements.store': { paramsTuple?: []; params?: {} }
     'stock.transfers.store': { paramsTuple?: []; params?: {} }
@@ -590,10 +581,15 @@ export type ScannedRoutes = {
     'stock.locations.store': { paramsTuple?: []; params?: {} }
     'stock.locations.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.locations.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'purchase.settings.update': { paramsTuple?: []; params?: {} }
-    'purchase.store': { paramsTuple?: []; params?: {} }
-    'purchase.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'purchase.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'sales.settings.update': { paramsTuple?: []; params?: {} }
+    'sales.store': { paramsTuple?: []; params?: {} }
+    'sales.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'sales.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.settings.update': { paramsTuple?: []; params?: {} }
+    'crm.store': { paramsTuple?: []; params?: {} }
+    'crm.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.convert': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.settings.update': { paramsTuple?: []; params?: {} }
     'invoicing.dms.store': { paramsTuple?: []; params?: {} }
     'invoicing.dms.convert': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -607,6 +603,10 @@ export type ScannedRoutes = {
     'invoicing.from_purchase': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.pay': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'accounting.store_account': { paramsTuple?: []; params?: {} }
+    'accounting.store_journal_entry': { paramsTuple?: []; params?: {} }
+    'bank_statement.store': { paramsTuple?: []; params?: {} }
+    'bank_statement.process_reconcile': { paramsTuple: [ParamValue]; params: {'lineId': ParamValue} }
     'pos.checkout': { paramsTuple?: []; params?: {} }
     'pos.sessions.open': { paramsTuple?: []; params?: {} }
     'pos.sessions.close': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

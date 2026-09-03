@@ -12,7 +12,8 @@
   "installable": true,
   "application": true,
   "depends": {
-    "base": "^1.0.0"
+    "base": "^1.0.0",
+    "contacts": "^1.0.0"
   },
   "routes": [
     "routes.ts"

@@ -1,0 +1,26 @@
+[
+  {
+    "key": "sales.order.view",
+    "name": "Satış Siparişlerini Görüntüleme",
+    "category": "Satış",
+    "description": "Satış teklif ve sipariş listesini ve detaylarını görüntüleyebilir."
+  },
+  {
+    "key": "sales.order.create",
+    "name": "Yeni Satış Siparişi Açma",
+    "category": "Satış",
+    "description": "Yeni satış teklifi veya siparişi oluşturabilir."
+  },
+  {
+    "key": "sales.order.confirm",
+    "name": "Satış Siparişi Onaylama",
+    "category": "Satış",
+    "description": "Taslak satış siparişini resmi siparişe dönüştürüp onaylayabilir."
+  },
+  {
+    "key": "sales.order.cancel",
+    "name": "Satış Siparişi İptal Etme",
+    "category": "Satış",
+    "description": "Satış siparişini iptal edebilir."
+  }
+]
