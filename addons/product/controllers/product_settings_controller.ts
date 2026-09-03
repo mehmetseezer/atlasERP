@@ -9,85 +9,49 @@ import ProductAttributeValue from '../models/product_attribute_value.ts'
 
 export default class ProductSettingsController {
   /**
-   * Ürün modülü konfigürasyon sayfası (Kategoriler, Nitelikler, Fiyat Listeleri, Barkod, UoM)
+   * Ürün modülü konfigürasyon sayfası (Barkod, UoM, Genel Parametreler)
+   * Standart tab parametresi ile çalışır: ?tab=barcode, ?tab=uom, ?tab=general
    */
   async index({ view, request }: HttpContext) {
-    const [categories, pricelists, attributes, products] = await Promise.all([
-      ProductCategory.query().withCount('products').orderBy('name', 'asc'),
-      ProductPricelist.query().preload('items', (q) => q.preload('product')).orderBy('id', 'asc'),
-      ProductAttribute.query().preload('values', (vq) => vq.orderBy('sequence', 'asc')).orderBy('sequence', 'asc'),
-      ProductTemplate.query().where('status', 'active').orderBy('name', 'asc'),
-    ])
-
     const config = {
       defaultUnitOfMeasure: 'Adet',
       autoGenerateBarcode: true,
       barcodePrefix: '290',
     }
 
-    const currentTab = request.input('tab', 'categories')
+    const currentTab = request.input('tab', 'barcode')
 
     return view.render('product::settings', {
       config,
-      categories,
-      pricelists,
-      attributes,
-      products,
       currentTab,
     })
   }
 
   /**
-   * 🏷️ Fiyat Listeleri Sekmesi / Sayfası (Odoo Menü Uyumu)
+   * 🏷️ Fiyat Listeleri Müstakil Sayfası (/product/pricelists)
    */
   async pricelists(ctx: HttpContext) {
-    const [categories, pricelists, attributes, products] = await Promise.all([
-      ProductCategory.query().withCount('products').orderBy('name', 'asc'),
+    const [pricelists, products] = await Promise.all([
       ProductPricelist.query().preload('items', (q) => q.preload('product')).orderBy('id', 'asc'),
-      ProductAttribute.query().preload('values', (vq) => vq.orderBy('sequence', 'asc')).orderBy('sequence', 'asc'),
       ProductTemplate.query().where('status', 'active').orderBy('name', 'asc'),
     ])
 
-    const config = {
-      defaultUnitOfMeasure: 'Adet',
-      autoGenerateBarcode: true,
-      barcodePrefix: '290',
-    }
-
-    return ctx.view.render('product::settings', {
-      config,
-      categories,
+    return ctx.view.render('product::pricelists', {
       pricelists,
-      attributes,
       products,
-      currentTab: 'pricelists',
     })
   }
 
   /**
-   * 🎨 Nitelikler & Özellikler Sekmesi / Sayfası (Odoo Menü Uyumu)
+   * 🎨 Nitelikler & Değerler Müstakil Sayfası (/product/attributes)
    */
   async attributes(ctx: HttpContext) {
-    const [categories, pricelists, attributes, products] = await Promise.all([
-      ProductCategory.query().withCount('products').orderBy('name', 'asc'),
-      ProductPricelist.query().preload('items', (q) => q.preload('product')).orderBy('id', 'asc'),
-      ProductAttribute.query().preload('values', (vq) => vq.orderBy('sequence', 'asc')).orderBy('sequence', 'asc'),
-      ProductTemplate.query().where('status', 'active').orderBy('name', 'asc'),
-    ])
+    const attributes = await ProductAttribute.query()
+      .preload('values', (vq) => vq.orderBy('sequence', 'asc'))
+      .orderBy('sequence', 'asc')
 
-    const config = {
-      defaultUnitOfMeasure: 'Adet',
-      autoGenerateBarcode: true,
-      barcodePrefix: '290',
-    }
-
-    return ctx.view.render('product::settings', {
-      config,
-      categories,
-      pricelists,
+    return ctx.view.render('product::attributes', {
       attributes,
-      products,
-      currentTab: 'attributes',
     })
   }
 
@@ -97,6 +61,7 @@ export default class ProductSettingsController {
   async update({ request, response, session }: HttpContext) {
     const barcodePrefix = (request.input('barcode_prefix') || '290').trim()
     const autoBarcode = request.input('auto_generate_barcode') === 'on' || request.input('auto_generate_barcode') === 'true'
+    const tab = request.input('tab') || 'barcode'
 
     await audit.log({
       module: 'product',
@@ -107,7 +72,7 @@ export default class ProductSettingsController {
     })
 
     session.flash('success', 'Ürün ve katalog parametreleri başarıyla kaydedildi.')
-    return response.redirect('/product/settings')
+    return response.redirect(`/product/settings?tab=${tab}`)
   }
 
   /**

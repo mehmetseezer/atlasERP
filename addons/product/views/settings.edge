@@ -2,553 +2,46 @@
 
 @component('atlas::components/page_header', {
   title: 'Ürün & Katalog Ayarları',
-  subtitle: 'Barkod üretim kuralları, ürün nitelikleri (varyantlar), kategori hiyerarşisi ve fiyat listeleri yönetimi',
+  subtitle: 'Otomatik barkod formatları, ölçü birimi standartları ve envanter parametreleri',
   breadcrumbs: [
-    { label: 'Ayarlar', url: '/settings' },
     { label: 'Ürünler', url: '/product' },
-    { label: 'Konfigürasyon' }
+    { label: 'Ayarlar' }
   ]
 })
   @slot('actions')
     @!component('atlas::components/button', {
-      text: 'Ayarlar Merkezine Dön',
-      href: '/settings',
-      variant: 'outline',
-      size: 'sm'
+      text: 'Parametreleri Kaydet',
+      type: 'submit',
+      form: 'product-settings-form',
+      variant: 'primary',
+      size: 'sm',
+      icon: 'ti ti-check'
     })
   @end
 @end
 
-<div class="space-y-6 pb-12" x-data="{ currentTab: '{{ currentTab || 'categories' }}', showAddCat: false, showAddAttr: false, showAddPricelist: false, selectedPricelistId: null, selectedAttrId: null }">
-  {{-- ── 1. Settings Section Tabs & Action Button ────────────────────────────── --}}
-  <div class="flex flex-col lg:flex-row lg:items-center justify-between border-b border-slate-200/90 pb-3 gap-3">
-    <div class="w-full lg:w-auto overflow-x-auto no-scrollbar touch-pan-x">
-      @!component('atlas::components/tabs', {
-        tabs: [
-          { id: 'categories', label: 'Ürün Kategorileri', icon: 'ti ti-category', href: '/product/settings?tab=categories', active: (currentTab || 'categories') === 'categories', count: categories ? categories.length : 0 },
-          { id: 'attributes', label: 'Nitelikler & Varyantlar', icon: 'ti ti-palette', href: '/product/attributes', active: (currentTab || 'categories') === 'attributes', count: attributes ? attributes.length : 0 },
-          { id: 'pricelists', label: 'Fiyat Listeleri & İskontolar', icon: 'ti ti-tag', href: '/product/pricelists', active: (currentTab || 'categories') === 'pricelists', count: pricelists ? pricelists.length : 0 },
-          { id: 'barcode', label: 'Barkod & Kodlama', icon: 'ti ti-barcode', href: '/product/settings?tab=barcode', active: (currentTab || 'categories') === 'barcode' },
-          { id: 'uom', label: 'Ölçü Birimleri & Standartlar', icon: 'ti ti-scale', href: '/product/settings?tab=uom', active: (currentTab || 'categories') === 'uom' }
-        ],
-        variant: 'pill'
-      })
-    </div>
-
-    <div class="flex items-center justify-end shrink-0 gap-2">
-      <template x-if="currentTab === 'categories'">
-        <button
-          type="button"
-          @click="showAddCat = !showAddCat"
-          class="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer"
-        >
-          <i class="ti ti-plus text-xs"></i> <span>Yeni Kategori Ekle</span>
-        </button>
-      </template>
-
-      <template x-if="currentTab === 'attributes'">
-        <button
-          type="button"
-          @click="showAddAttr = !showAddAttr"
-          class="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer"
-        >
-          <i class="ti ti-plus text-xs"></i> <span>Yeni Nitelik Tanımla</span>
-        </button>
-      </template>
-
-      <template x-if="currentTab === 'pricelists'">
-        <button
-          type="button"
-          @click="showAddPricelist = !showAddPricelist"
-          class="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer"
-        >
-          <i class="ti ti-plus text-xs"></i> <span>Yeni Fiyat Listesi Tanımla</span>
-        </button>
-      </template>
-
-      <template x-if="currentTab === 'barcode'">
-        @!component('atlas::components/button', {
-          text: 'Parametreleri Kaydet',
-          type: 'submit',
-          form: 'product-settings-form',
-          variant: 'primary',
-          size: 'sm',
-          icon: 'ti ti-check'
-        })
-      </template>
-    </div>
+<div class="space-y-6 pb-12" x-data="{ currentTab: '{{ currentTab || 'barcode' }}' }">
+  {{-- ── 1. Ayar Sekmeleri (URL Tab Parametresi ile Uyumlu) ───────────────────── --}}
+  <div class="border-b border-slate-200/90 pb-3">
+    @!component('atlas::components/tabs', {
+      tabs: [
+        { id: 'barcode', label: 'Barkod & Kodlama', icon: 'ti ti-barcode', href: '/product/settings?tab=barcode', active: (currentTab || 'barcode') === 'barcode' },
+        { id: 'uom', label: 'Ölçü Birimleri (UoM)', icon: 'ti ti-scale', href: '/product/settings?tab=uom', active: (currentTab || 'barcode') === 'uom' },
+        { id: 'general', label: 'Genel Parametreler', icon: 'ti ti-adjustments', href: '/product/settings?tab=general', active: (currentTab || 'barcode') === 'general' }
+      ],
+      variant: 'pill'
+    })
   </div>
 
-  {{-- ── TAB 1: ÜRÜN KATEGORİLERİ ──────────────────────────────────────────── --}}
-  <div x-show="currentTab === 'categories'" class="space-y-6">
-    <div x-show="showAddCat" x-transition class="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xs">
-      <div class="flex items-center justify-between border-b border-slate-200/70 pb-2.5">
-        <h4 class="text-xs font-bold text-slate-900 flex items-center gap-2">
-          <i class="ti ti-folder-plus text-pink-600 text-sm"></i> Yeni Kategori Tanımla
-        </h4>
-        <button type="button" @click="showAddCat = false" class="text-slate-400 hover:text-slate-700">
-          <i class="ti ti-x text-xs"></i>
-        </button>
-      </div>
+  <form id="product-settings-form" method="POST" action="/product/settings" class="space-y-6">
+    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+    <input type="hidden" name="tab" :value="currentTab">
 
-      <form method="POST" action="/product/categories" class="space-y-4">
-        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div class="sm:col-span-2">
-            @!component('atlas::components/input', {
-              label: 'Kategori Adı',
-              name: 'name',
-              placeholder: 'Örn: Elektronik Bileşenler, Hammaddeler',
-              required: true
-            })
-          </div>
-
-          <div>
-            @!component('atlas::components/input', {
-              label: 'Kategori Kodu',
-              name: 'code',
-              placeholder: 'Örn: ELK-01',
-              hint: 'Opsiyonel'
-            })
-          </div>
-
-          <div class="sm:col-span-3">
-            @!component('atlas::components/textarea', {
-              label: 'Açıklama',
-              name: 'description',
-              placeholder: 'Kategori kullanım amacı ve kapsamı...',
-              rows: 2
-            })
-          </div>
-        </div>
-
-        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200/70">
-          <button
-            type="button"
-            @click="showAddCat = false"
-            class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer"
-          >
-            Vazgeç
-          </button>
-          <button
-            type="submit"
-            class="px-4 py-2 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
-          >
-            <i class="ti ti-check text-xs"></i> Kategoriyi Kaydet
-          </button>
-        </div>
-      </form>
-    </div>
-
-    @if(categories && categories.length)
-      @component('atlas::components/card', { flush: true })
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
-            <thead>
-              <tr class="bg-slate-50/80 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px] tracking-wider font-sans">
-                <th class="py-3 px-5">Kategori Adı</th>
-                <th class="py-3 px-4 font-mono">Kod</th>
-                <th class="py-3 px-4">Açıklama</th>
-                <th class="py-3 px-4 text-center">Bağlı Ürün</th>
-                <th class="py-3 px-5 text-right">İşlemler</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-              @each(cat in categories)
-                <tr class="hover:bg-slate-50/80 transition-colors group">
-                  <td class="py-3.5 px-5 font-bold text-slate-900">
-                    <div class="flex items-center gap-2.5">
-                      <div class="w-7 h-7 rounded-lg bg-pink-50 border border-pink-200 text-pink-600 flex items-center justify-center text-xs shrink-0 group-hover:bg-pink-600 group-hover:text-white transition-colors">
-                        <i class="ti ti-category"></i>
-                      </div>
-                      <a href="/product/categories/{{ cat.id }}/edit" class="hover:text-pink-600 transition-colors">
-                        {{ cat.name }}
-                      </a>
-                    </div>
-                  </td>
-
-                  <td class="py-3.5 px-4 font-mono font-bold text-slate-600">
-                    {{ cat.code || '—' }}
-                  </td>
-
-                  <td class="py-3.5 px-4 text-slate-500 text-xs">
-                    {{ cat.description || '—' }}
-                  </td>
-
-                  <td class="py-3.5 px-4 text-center font-mono font-bold">
-                    <span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 text-slate-700 border border-slate-200/80">
-                      {{ cat.$extras.products_count ?? 0 }} ürün
-                    </span>
-                  </td>
-
-                  <td class="py-3.5 px-5 text-right whitespace-nowrap">
-                    <div class="flex items-center justify-end gap-1.5">
-                      @!component('atlas::components/button', {
-                        text: 'Düzenle',
-                        href: '/product/categories/' + cat.id + '/edit',
-                        variant: 'secondary',
-                        size: 'xs',
-                        icon: 'ti ti-pencil'
-                      })
-
-                      <form
-                        method="POST"
-                        action="/product/categories/{{ cat.id }}/delete"
-                        class="inline"
-                        onsubmit="return confirm('Bu kategoriyi silmek istediğinize emin misiniz?');"
-                      >
-                        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                        <button
-                          type="submit"
-                          class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer"
-                          title="Kategoriyi Sil"
-                        >
-                          <i class="ti ti-trash text-xs"></i>
-                        </button>
-                      </form>
-                    </div>
-                  </td>
-                </tr>
-              @end
-            </tbody>
-          </table>
-        </div>
-      @end
-    @else
-      @component('atlas::components/card')
-        @!component('atlas::components/empty_state', {
-          icon: 'ti ti-category',
-          title: 'Henüz Kategori Tanımlanmamış',
-          description: 'Ürünlerinizi düzenli gruplamak için yukarıdaki butondan ilk kategorinizi oluşturun.',
-          actionText: 'Yeni Kategori Ekle',
-          actionHref: '/product/categories/create'
-        })
-      @end
-    @end
-  </div>
-
-  {{-- ── TAB 2: ÜRÜN NİTELİKLERİ & VARYANT SEÇENEKLERİ (ATTRIBUTES) ─────────── --}}
-  <div x-show="currentTab === 'attributes'" class="space-y-6">
-    <div x-show="showAddAttr" x-transition class="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xs">
-      <div class="flex items-center justify-between border-b border-slate-200/70 pb-2.5">
-        <h4 class="text-xs font-bold text-slate-900 flex items-center gap-2">
-          <i class="ti ti-palette text-pink-600 text-sm"></i> Yeni Ürün Niteliği Ekle
-        </h4>
-        <button type="button" @click="showAddAttr = false" class="text-slate-400 hover:text-slate-700">
-          <i class="ti ti-x text-xs"></i>
-        </button>
-      </div>
-
-      <form method="POST" action="/product/settings/attributes" class="space-y-4">
-        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            @!component('atlas::components/input', {
-              label: 'Nitelik Adı',
-              name: 'name',
-              placeholder: 'Örn: Renk, Beden, Çalışma Gerilimi, Malzeme',
-              required: true
-            })
-          </div>
-
-          <div>
-            @!component('atlas::components/input', {
-              label: 'Sıralama (Sequence)',
-              name: 'sequence',
-              type: 'number',
-              value: '10'
-            })
-          </div>
-        </div>
-
-        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200/70">
-          <button type="button" @click="showAddAttr = false" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer">
-            Vazgeç
-          </button>
-          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5">
-            <i class="ti ti-check text-xs"></i> Niteliği Kaydet
-          </button>
-        </div>
-      </form>
-    </div>
-
-    @if(attributes && attributes.length)
-      <div class="space-y-4">
-        @each(attr in attributes)
-          <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div class="flex items-center gap-3">
-                <div class="w-8 h-8 rounded-xl bg-pink-50 border border-pink-200 text-pink-600 flex items-center justify-center text-sm">
-                  <i class="ti ti-palette"></i>
-                </div>
-                <div>
-                  <h4 class="text-xs font-bold text-slate-900">{{ attr.name }}</h4>
-                  <p class="text-[11px] text-slate-500">{{ attr.values ? attr.values.length : 0 }} adet tanımlı değer seçeneği</p>
-                </div>
-              </div>
-
-              <div class="flex items-center gap-2">
-                <button
-                  type="button"
-                  @click="selectedAttrId = (selectedAttrId === {{ attr.id }} ? null : {{ attr.id }})"
-                  class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-colors flex items-center gap-1 cursor-pointer"
-                >
-                  <i class="ti ti-plus text-xs"></i> Değer Ekle
-                </button>
-
-                <form method="POST" action="/product/settings/attributes/{{ attr.id }}/delete" class="inline" onsubmit="return confirm('Bu niteliği silmek istediğinize emin misiniz?');">
-                  <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                  <button type="submit" class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer" title="Niteliği Sil">
-                    <i class="ti ti-trash text-xs"></i>
-                  </button>
-                </form>
-              </div>
-            </div>
-
-            {{-- Değer Ekleme Formu --}}
-            <div x-show="selectedAttrId === {{ attr.id }}" x-transition class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
-              <span class="text-xs font-bold text-slate-900 block">Yeni Seçenek / Değer Ekle</span>
-              <form method="POST" action="/product/settings/attributes/values" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                <input type="hidden" name="attribute_id" value="{{ attr.id }}">
-
-                <div>
-                  <label class="block font-bold text-slate-700 text-[11px] mb-1">Değer Adı (Örn: Kırmızı, S, 220V)</label>
-                  <input type="text" name="name" required class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs" />
-                </div>
-
-                <div>
-                  <label class="block font-bold text-slate-700 text-[11px] mb-1">Renk Kodu (Opsiyonel)</label>
-                  <input type="text" name="color_code" placeholder="#ef4444" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs" />
-                </div>
-
-                <div class="flex items-end">
-                  <button type="submit" class="w-full py-1.5 bg-pink-600 hover:bg-pink-700 text-white font-bold text-xs rounded-lg transition-colors cursor-pointer">
-                    Seçeneği Kaydet
-                  </button>
-                </div>
-              </form>
-            </div>
-
-            {{-- Değerler Rozetleri --}}
-            <div class="flex flex-wrap gap-2 pt-1">
-              @if(attr.values && attr.values.length)
-                @each(val in attr.values)
-                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold bg-slate-100 text-slate-800 border border-slate-200/80">
-                    @if(val.colorCode)
-                      <span class="w-2.5 h-2.5 rounded-full border border-slate-300" style="background-color: {{ val.colorCode }}"></span>
-                    @end
-                    <span>{{ val.name }}</span>
-                  </span>
-                @end
-              @else
-                <span class="text-xs text-slate-400 italic">Henüz bu niteliğe ait bir seçenek değeri girilmemiş.</span>
-              @end
-            </div>
-          </div>
-        @end
-      </div>
-    @else
-      @component('atlas::components/card')
-        @!component('atlas::components/empty_state', {
-          icon: 'ti ti-palette',
-          title: 'Ürün Niteliği Bulunamadı',
-          description: 'Renk, beden, çalışma gerilimi gibi ürün varyant nitelikleri tanımlamak için yukarıdan nitelik ekleyin.',
-          actionText: 'Yeni Nitelik Tanımla',
-          actionHref: 'javascript:void(0)'
-        })
-      @end
-    @end
-  </div>
-
-  {{-- ── TAB 3: FİYAT LİSTELERİ & KADEMELİ İSKONTO (PRICELISTS) ──────────────── --}}
-  <div x-show="currentTab === 'pricelists'" class="space-y-6">
-    <div x-show="showAddPricelist" x-transition class="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xs">
-      <div class="flex items-center justify-between border-b border-slate-200/70 pb-2.5">
-        <h4 class="text-xs font-bold text-slate-900 flex items-center gap-2">
-          <i class="ti ti-tag text-pink-600 text-sm"></i> Yeni Fiyat Listesi Tanımla
-        </h4>
-        <button type="button" @click="showAddPricelist = false" class="text-slate-400 hover:text-slate-700">
-          <i class="ti ti-x text-xs"></i>
-        </button>
-      </div>
-
-      <form method="POST" action="/product/settings/pricelists" class="space-y-4">
-        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div class="sm:col-span-2">
-            @!component('atlas::components/input', {
-              label: 'Fiyat Listesi Adı',
-              name: 'name',
-              placeholder: 'Örn: Toptan Satış %15 İskonto, VIP Distribütör',
-              required: true
-            })
-          </div>
-
-          <div>
-            @!component('atlas::components/input', {
-              label: 'Liste Kodu',
-              name: 'code',
-              placeholder: 'Örn: PL-WHOLESALE',
-              hint: 'Opsiyonel'
-            })
-          </div>
-
-          <div class="sm:col-span-3">
-            @!component('atlas::components/input', {
-              label: 'Açıklama & Uygulama Notu',
-              name: 'notes',
-              placeholder: 'Müşteri grubu ve iskonto kapsamı açıklaması...'
-            })
-          </div>
-        </div>
-
-        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200/70">
-          <button type="button" @click="showAddPricelist = false" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer">
-            Vazgeç
-          </button>
-          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5">
-            <i class="ti ti-check text-xs"></i> Fiyat Listesini Kaydet
-          </button>
-        </div>
-      </form>
-    </div>
-
-    @if(pricelists && pricelists.length)
-      <div class="space-y-4">
-        @each(pl in pricelists)
-          <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3 flex-wrap gap-2">
-              <div class="flex items-center gap-3">
-                <div class="w-8 h-8 rounded-xl bg-pink-50 border border-pink-200 text-pink-600 flex items-center justify-center text-sm">
-                  <i class="ti ti-tag"></i>
-                </div>
-                <div>
-                  <h4 class="text-xs font-bold text-slate-900 flex items-center gap-2">
-                    <span>{{ pl.name }}</span>
-                    @if(pl.code)
-                      <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">{{ pl.code }}</span>
-                    @end
-                  </h4>
-                  <p class="text-[11px] text-slate-500">{{ pl.notes || 'Genel kurumsal fiyatlandırma ve kademeli iskonto kuralları' }}</p>
-                </div>
-              </div>
-
-              <div class="flex items-center gap-2">
-                <button
-                  type="button"
-                  @click="selectedPricelistId = (selectedPricelistId === {{ pl.id }} ? null : {{ pl.id }})"
-                  class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-colors flex items-center gap-1 cursor-pointer"
-                >
-                  <i class="ti ti-plus text-xs"></i> İskonto Kuralı Ekle
-                </button>
-
-                <form method="POST" action="/product/settings/pricelists/{{ pl.id }}/delete" class="inline" onsubmit="return confirm('Bu fiyat listesini silmek istediğinize emin misiniz?');">
-                  <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                  <button type="submit" class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer" title="Listeyi Sil">
-                    <i class="ti ti-trash text-xs"></i>
-                  </button>
-                </form>
-              </div>
-            </div>
-
-            <div x-show="selectedPricelistId === {{ pl.id }}" x-transition class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
-              <span class="text-xs font-bold text-slate-900 block">Yeni Kademeli İskonto Kuralı Ekle</span>
-              <form method="POST" action="/product/settings/pricelists/items" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                <input type="hidden" name="pricelist_id" value="{{ pl.id }}">
-
-                <div>
-                  <label class="block font-bold text-slate-700 text-[11px] mb-1">Kapsamdaki Ürün</label>
-                  <select name="product_id" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs">
-                    <option value="">-- Tüm Ürünler İçin --</option>
-                    @each(p in products)
-                      <option value="{{ p.id }}">{{ p.name }}</option>
-                    @end
-                  </select>
-                </div>
-
-                <div>
-                  <label class="block font-bold text-slate-700 text-[11px] mb-1">Min. Sipariş Miktarı</label>
-                  <input type="number" name="min_quantity" value="10" min="1" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-center font-bold" />
-                </div>
-
-                <div>
-                  <label class="block font-bold text-slate-700 text-[11px] mb-1">İskonto Oranı (%)</label>
-                  <input type="number" name="percent_discount" value="15" min="0" max="100" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-center font-bold text-pink-600" />
-                </div>
-
-                <div class="flex items-end">
-                  <button type="submit" class="w-full py-1.5 bg-pink-600 hover:bg-pink-700 text-white font-bold text-xs rounded-lg transition-colors cursor-pointer">
-                    Kuralı Kaydet
-                  </button>
-                </div>
-              </form>
-            </div>
-
-            @if(pl.items && pl.items.length)
-              <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
-                  <thead>
-                    <tr class="text-slate-400 font-mono text-[10px] uppercase border-b border-slate-100">
-                      <th class="py-2 px-3">Uygulanan Ürün</th>
-                      <th class="py-2 px-3 text-center">Min. Sipariş Adedi</th>
-                      <th class="py-2 px-3 text-center">Uygulanan İndirim</th>
-                      <th class="py-2 px-3 text-right">Kural Türü</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-slate-50">
-                    @each(item in pl.items)
-                      <tr>
-                        <td class="py-2 px-3 font-semibold text-slate-800">
-                          {{ item.product ? item.product.name : 'Tüm Ürünler (Global İskonto)' }}
-                        </td>
-                        <td class="py-2 px-3 text-center font-mono font-bold text-slate-700">
-                          {{ item.minQuantity }}+ Adet
-                        </td>
-                        <td class="py-2 px-3 text-center font-mono font-bold text-pink-600">
-                          %{{ item.percentDiscount }} İndirim
-                        </td>
-                        <td class="py-2 px-3 text-right">
-                          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-pink-50 text-pink-700 border border-pink-200">
-                            Kademeli İskonto
-                          </span>
-                        </td>
-                      </tr>
-                    @end
-                  </tbody>
-                </table>
-              </div>
-            @else
-              <p class="text-xs text-slate-400 italic py-2">Bu listede henüz özel bir kademeli indirim kuralı bulunmuyor.</p>
-            @end
-          </div>
-        @end
-      </div>
-    @else
-      @component('atlas::components/card')
-        @!component('atlas::components/empty_state', {
-          icon: 'ti ti-tag',
-          title: 'Fiyat Listesi Tanımlanmamış',
-          description: 'Müşterilere özel fiyat ve kademeli toptan iskonto kuralları tanımlamak için yeni bir liste oluşturun.',
-          actionText: 'Yeni Fiyat Listesi Tanımla',
-          actionHref: 'javascript:void(0)'
-        })
-      @end
-    @end
-  </div>
-
-  {{-- ── TAB 4: BARKOD & KODLAMA AYARLARI ──────────────────────────────────── --}}
-  <div x-show="currentTab === 'barcode'" class="space-y-6">
-    <form id="product-settings-form" method="POST" action="/product/settings" class="space-y-6">
-      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-
+    {{-- ── TAB 1: BARKOD & KODLAMA AYARLARI ──────────────────────────────────── --}}
+    <div x-show="currentTab === 'barcode'" class="space-y-6">
       @component('atlas::components/card', {
         title: 'Barkod ve Kodlama Parametreleri',
-        subtitle: 'Yeni ürünler için otomatik barkod ve ölçü birimi standartları'
+        subtitle: 'Yeni ürünler ve varyantlar için otomatik barkod üretim standartları'
       })
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
           <div>
@@ -567,7 +60,7 @@
               label: 'Varsayılan Ölçü Birimi',
               name: 'default_uom',
               id: 'default_uom',
-              value: 'Adet',
+              value: config?.defaultUnitOfMeasure || 'Adet',
               options: [
                 { value: 'Adet', label: 'Adet (Unit)' },
                 { value: 'Kg', label: 'Kilogram (Kg)' },
@@ -583,7 +76,7 @@
               card: true,
               name: 'auto_generate_barcode',
               id: 'auto_generate_barcode',
-              checked: true,
+              checked: config?.autoGenerateBarcode !== false,
               icon: 'ti ti-barcode',
               label: 'Yeni Ürünlerde Otomatik Barkod Üret',
               description: 'Barkod alanı boş bırakıldığında sistem otomatik benzersiz EAN-13 kodu atar.'
@@ -591,42 +84,97 @@
           </div>
         </div>
       @end
-    </form>
-  </div>
+    </div>
 
-  {{-- ── TAB 5: ÖLÇÜ BİRİMLERİ & STANDARTLAR ───────────────────────────────── --}}
-  <div x-show="currentTab === 'uom'" class="space-y-6">
-    @component('atlas::components/card', {
-      title: 'Ölçü Birimleri Standartları (UoM)',
-      subtitle: 'Sistemde stok ve sipariş satırlarında geçerli standart birimler'
-    })
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1">
-          <div class="flex items-center justify-between">
-            <span class="font-bold text-xs text-slate-800">Adet (Unit)</span>
-            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded font-bold bg-pink-50 text-pink-700 border border-pink-200">Varsayılan</span>
+    {{-- ── TAB 2: ÖLÇÜ BİRİMLERİ & STANDARTLAR (UOM) ─────────────────────────── --}}
+    <div x-show="currentTab === 'uom'" class="space-y-6">
+      @component('atlas::components/card', {
+        title: 'Ölçü Birimleri Standartları (UoM)',
+        subtitle: 'Sistemde stok, satış ve satın alma sipariş satırlarında geçerli birimler'
+      })
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-xs text-slate-800">Adet (Unit)</span>
+              <span class="text-[10px] font-mono px-1.5 py-0.5 rounded font-bold bg-pink-50 text-pink-700 border border-pink-200">Varsayılan</span>
+            </div>
+            <p class="text-[11px] text-slate-500">Bireysel parça ve ambalajsız ürün adetleri</p>
           </div>
-          <p class="text-[11px] text-slate-500">Bireysel ve ambalajsız ürün adetleri</p>
-        </div>
 
-        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1">
-          <div class="flex items-center justify-between">
-            <span class="font-bold text-xs text-slate-800">Kilogram (Kg)</span>
-            <span class="text-[10px] font-mono text-slate-400">Ağırlık</span>
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-xs text-slate-800">Kilogram (Kg)</span>
+              <span class="text-[10px] font-mono text-slate-400">Ağırlık</span>
+            </div>
+            <p class="text-[11px] text-slate-500">Hammadde ve tartılı malzeme takibi</p>
           </div>
-          <p class="text-[11px] text-slate-500">Hammadde ve tartılı malzeme takibi</p>
-        </div>
 
-        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1">
-          <div class="flex items-center justify-between">
-            <span class="font-bold text-xs text-slate-800">Metre (m)</span>
-            <span class="text-[10px] font-mono text-slate-400">Uzunluk</span>
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-xs text-slate-800">Metre (m)</span>
+              <span class="text-[10px] font-mono text-slate-400">Uzunluk</span>
+            </div>
+            <p class="text-[11px] text-slate-500">Kablo, kumaş ve profil imalatı</p>
           </div>
-          <p class="text-[11px] text-slate-500">Kablo, kumaş ve profil imalatı</p>
+
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-xs text-slate-800">Litre (L)</span>
+              <span class="text-[10px] font-mono text-slate-400">Hacim</span>
+            </div>
+            <p class="text-[11px] text-slate-500">Sıvı ve kimyasal solüsyonlar</p>
+          </div>
+
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-xs text-slate-800">Paket / Koli</span>
+              <span class="text-[10px] font-mono text-slate-400">Ambalaj</span>
+            </div>
+            <p class="text-[11px] text-slate-500">Toplu sevkiyat kutuları</p>
+          </div>
+
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-xs text-slate-800">Saat (h)</span>
+              <span class="text-[10px] font-mono text-slate-400">Hizmet</span>
+            </div>
+            <p class="text-[11px] text-slate-500">Danışmanlık ve işçilik hizmetleri</p>
+          </div>
         </div>
-      </div>
-    @end
-  </div>
+      @end
+    </div>
+
+    {{-- ── TAB 3: GENEL PARAMETRELER ─────────────────────────────────────────── --}}
+    <div x-show="currentTab === 'general'" class="space-y-6">
+      @component('atlas::components/card', {
+        title: 'Katalog & Fiyatlandırma Politikaları',
+        subtitle: 'Ürün kartları ve fiyat hesaplama genel parametreleri'
+      })
+        <div class="space-y-4">
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
+            <h4 class="text-xs font-bold text-slate-800 flex items-center gap-2">
+              <i class="ti ti-currency-lira text-pink-600"></i> Fiyatlandırma Kuralı
+            </h4>
+            <p class="text-xs text-slate-500">
+              Varyantlı ürünlerde ekstra fiyat farkı (+₺) ana ürün kartındaki satış fiyatına eklenerek hesaplanır.
+            </p>
+          </div>
+
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
+            <h4 class="text-xs font-bold text-slate-800 flex items-center gap-2">
+              <i class="ti ti-tags text-purple-600"></i> Kategori Ağacı Hiyerarşisi
+            </h4>
+            <p class="text-xs text-slate-500">
+              Kategorilerinizi yönetmek veya yeni alt kategori eklemek için doğrudan sol menüdeki <strong>"Kategoriler"</strong> sayfasını kullanabilirsiniz.
+            </p>
+            <a href="/product/categories" class="text-xs font-bold text-pink-600 hover:underline inline-flex items-center gap-1">
+              Kategori Yönetimine Git ➔
+            </a>
+          </div>
+        </div>
+      @end
+    </div>
+  </form>
 </div>
 
 @end
