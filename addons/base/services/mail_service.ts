@@ -175,7 +175,7 @@ export class MailService {
             </tr>
             <tr style="border-bottom: 1px solid #e2e8f0;">
               <td style="padding: 10px; font-weight: bold; color: #64748b;">Fatura Tarihi:</td>
-              <td style="padding: 10px;">${new Date(invoice.invoiceDate || invoice.date).toLocaleDateString('tr-TR')}</td>
+              <td style="padding: 10px;">${new Date(invoice.invoiceDate ?? invoice.date ?? '').toLocaleDateString('tr-TR')}</td>
             </tr>
             <tr style="background: #f8fafc; border-bottom: 1px solid #e2e8f0;">
               <td style="padding: 10px; font-weight: bold; color: #64748b;">Vade Tarihi:</td>
