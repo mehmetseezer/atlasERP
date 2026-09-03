@@ -9,19 +9,10 @@ export type ScannedRoutes = {
     'session.create': { paramsTuple?: []; params?: {} }
     'session.store': { paramsTuple?: []; params?: {} }
     'session.destroy': { paramsTuple?: []; params?: {} }
-    'top.accounting.chart': { paramsTuple?: []; params?: {} }
-    'top.accounting.chart.store': { paramsTuple?: []; params?: {} }
-    'top.accounting.journals.index': { paramsTuple?: []; params?: {} }
-    'top.accounting.journals.create': { paramsTuple?: []; params?: {} }
-    'top.accounting.journals.store': { paramsTuple?: []; params?: {} }
-    'top.accounting.journals.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'top.accounting.reports.trial_balance': { paramsTuple?: []; params?: {} }
-    'top.accounting.reports.balance_sheet': { paramsTuple?: []; params?: {} }
-    'top.accounting.reports.income_statement': { paramsTuple?: []; params?: {} }
-    'top.accounting.bank_statements.index': { paramsTuple?: []; params?: {} }
-    'top.accounting.bank_statements.store': { paramsTuple?: []; params?: {} }
-    'top.accounting.bank_statements.reconcile': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'top.accounting.bank_statements.process_line': { paramsTuple: [ParamValue]; params: {'lineId': ParamValue} }
+    'accounting.store_account': { paramsTuple?: []; params?: {} }
+    'accounting.store_journal_entry': { paramsTuple?: []; params?: {} }
+    'bank_statement.store': { paramsTuple?: []; params?: {} }
+    'bank_statement.process_reconcile': { paramsTuple: [ParamValue]; params: {'lineId': ParamValue} }
     'dashboard': { paramsTuple?: []; params?: {} }
     'apps.index': { paramsTuple?: []; params?: {} }
     'apps.show': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
@@ -34,6 +25,14 @@ export type ScannedRoutes = {
     'settings.mail': { paramsTuple?: []; params?: {} }
     'settings.mail.update': { paramsTuple?: []; params?: {} }
     'settings.mail.test': { paramsTuple?: []; params?: {} }
+    'settings.currencies': { paramsTuple?: []; params?: {} }
+    'settings.currencies.sync_tcmb': { paramsTuple?: []; params?: {} }
+    'settings.currencies.store': { paramsTuple?: []; params?: {} }
+    'settings.currencies.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'settings.currencies.set_base': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'settings.currencies.history': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'api.currencies.convert': { paramsTuple?: []; params?: {} }
+    'api.currencies.rates': { paramsTuple?: []; params?: {} }
     'contacts.settings.index': { paramsTuple?: []; params?: {} }
     'contacts.settings.update': { paramsTuple?: []; params?: {} }
     'contacts.index': { paramsTuple?: []; params?: {} }
@@ -101,6 +100,7 @@ export type ScannedRoutes = {
     'stock.adjustments.apply': { paramsTuple?: []; params?: {} }
     'stock.lots': { paramsTuple?: []; params?: {} }
     'stock.lots.store': { paramsTuple?: []; params?: {} }
+    'stock.lots.traceability': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.orderpoints': { paramsTuple?: []; params?: {} }
     'stock.orderpoints.store': { paramsTuple?: []; params?: {} }
     'stock.orderpoints.run': { paramsTuple?: []; params?: {} }
@@ -264,15 +264,6 @@ export type ScannedRoutes = {
   GET: {
     'new_account.create': { paramsTuple?: []; params?: {} }
     'session.create': { paramsTuple?: []; params?: {} }
-    'top.accounting.chart': { paramsTuple?: []; params?: {} }
-    'top.accounting.journals.index': { paramsTuple?: []; params?: {} }
-    'top.accounting.journals.create': { paramsTuple?: []; params?: {} }
-    'top.accounting.journals.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'top.accounting.reports.trial_balance': { paramsTuple?: []; params?: {} }
-    'top.accounting.reports.balance_sheet': { paramsTuple?: []; params?: {} }
-    'top.accounting.reports.income_statement': { paramsTuple?: []; params?: {} }
-    'top.accounting.bank_statements.index': { paramsTuple?: []; params?: {} }
-    'top.accounting.bank_statements.reconcile': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'dashboard': { paramsTuple?: []; params?: {} }
     'apps.index': { paramsTuple?: []; params?: {} }
     'apps.show': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
@@ -280,6 +271,10 @@ export type ScannedRoutes = {
     'settings.general': { paramsTuple?: []; params?: {} }
     'settings.audit_logs': { paramsTuple?: []; params?: {} }
     'settings.mail': { paramsTuple?: []; params?: {} }
+    'settings.currencies': { paramsTuple?: []; params?: {} }
+    'settings.currencies.history': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'api.currencies.convert': { paramsTuple?: []; params?: {} }
+    'api.currencies.rates': { paramsTuple?: []; params?: {} }
     'contacts.settings.index': { paramsTuple?: []; params?: {} }
     'contacts.index': { paramsTuple?: []; params?: {} }
     'contacts.create': { paramsTuple?: []; params?: {} }
@@ -314,6 +309,7 @@ export type ScannedRoutes = {
     'stock.transfers': { paramsTuple?: []; params?: {} }
     'stock.adjustments': { paramsTuple?: []; params?: {} }
     'stock.lots': { paramsTuple?: []; params?: {} }
+    'stock.lots.traceability': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.orderpoints': { paramsTuple?: []; params?: {} }
     'stock.locations.index': { paramsTuple?: []; params?: {} }
     'stock.locations.create': { paramsTuple?: []; params?: {} }
@@ -397,15 +393,6 @@ export type ScannedRoutes = {
   HEAD: {
     'new_account.create': { paramsTuple?: []; params?: {} }
     'session.create': { paramsTuple?: []; params?: {} }
-    'top.accounting.chart': { paramsTuple?: []; params?: {} }
-    'top.accounting.journals.index': { paramsTuple?: []; params?: {} }
-    'top.accounting.journals.create': { paramsTuple?: []; params?: {} }
-    'top.accounting.journals.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'top.accounting.reports.trial_balance': { paramsTuple?: []; params?: {} }
-    'top.accounting.reports.balance_sheet': { paramsTuple?: []; params?: {} }
-    'top.accounting.reports.income_statement': { paramsTuple?: []; params?: {} }
-    'top.accounting.bank_statements.index': { paramsTuple?: []; params?: {} }
-    'top.accounting.bank_statements.reconcile': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'dashboard': { paramsTuple?: []; params?: {} }
     'apps.index': { paramsTuple?: []; params?: {} }
     'apps.show': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
@@ -413,6 +400,10 @@ export type ScannedRoutes = {
     'settings.general': { paramsTuple?: []; params?: {} }
     'settings.audit_logs': { paramsTuple?: []; params?: {} }
     'settings.mail': { paramsTuple?: []; params?: {} }
+    'settings.currencies': { paramsTuple?: []; params?: {} }
+    'settings.currencies.history': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'api.currencies.convert': { paramsTuple?: []; params?: {} }
+    'api.currencies.rates': { paramsTuple?: []; params?: {} }
     'contacts.settings.index': { paramsTuple?: []; params?: {} }
     'contacts.index': { paramsTuple?: []; params?: {} }
     'contacts.create': { paramsTuple?: []; params?: {} }
@@ -447,6 +438,7 @@ export type ScannedRoutes = {
     'stock.transfers': { paramsTuple?: []; params?: {} }
     'stock.adjustments': { paramsTuple?: []; params?: {} }
     'stock.lots': { paramsTuple?: []; params?: {} }
+    'stock.lots.traceability': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.orderpoints': { paramsTuple?: []; params?: {} }
     'stock.locations.index': { paramsTuple?: []; params?: {} }
     'stock.locations.create': { paramsTuple?: []; params?: {} }
@@ -531,15 +523,19 @@ export type ScannedRoutes = {
     'new_account.store': { paramsTuple?: []; params?: {} }
     'session.store': { paramsTuple?: []; params?: {} }
     'session.destroy': { paramsTuple?: []; params?: {} }
-    'top.accounting.chart.store': { paramsTuple?: []; params?: {} }
-    'top.accounting.journals.store': { paramsTuple?: []; params?: {} }
-    'top.accounting.bank_statements.store': { paramsTuple?: []; params?: {} }
-    'top.accounting.bank_statements.process_line': { paramsTuple: [ParamValue]; params: {'lineId': ParamValue} }
+    'accounting.store_account': { paramsTuple?: []; params?: {} }
+    'accounting.store_journal_entry': { paramsTuple?: []; params?: {} }
+    'bank_statement.store': { paramsTuple?: []; params?: {} }
+    'bank_statement.process_reconcile': { paramsTuple: [ParamValue]; params: {'lineId': ParamValue} }
     'apps.activate': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'apps.deactivate': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'settings.general.update': { paramsTuple?: []; params?: {} }
     'settings.mail.update': { paramsTuple?: []; params?: {} }
     'settings.mail.test': { paramsTuple?: []; params?: {} }
+    'settings.currencies.sync_tcmb': { paramsTuple?: []; params?: {} }
+    'settings.currencies.store': { paramsTuple?: []; params?: {} }
+    'settings.currencies.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'settings.currencies.set_base': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'contacts.settings.update': { paramsTuple?: []; params?: {} }
     'contacts.store': { paramsTuple?: []; params?: {} }
     'contacts.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

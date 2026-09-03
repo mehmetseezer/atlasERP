@@ -59,7 +59,7 @@ export default class AccountingController {
     })
 
     session.flash('success', `[${account.code}] "${account.name}" hesabı başarıyla kaydedildi.`)
-    return response.redirect('/accounting/chart-of-accounts')
+    return response.redirect('/invoicing/chart-of-accounts')
   }
 
   /**
@@ -205,7 +205,7 @@ export default class AccountingController {
     })
 
     session.flash('success', `[${name}] yevmiye fişi başarıyla kaydedildi.`)
-    return response.redirect(`/accounting/journals/${createdId}`)
+    return response.redirect(`/invoicing/journals/${createdId}`)
   }
 
   /**
@@ -219,7 +219,7 @@ export default class AccountingController {
 
     if (!entry) {
       session.flash('error', 'Yevmiye fişi bulunamadı.')
-      return response.redirect('/accounting/journals')
+      return response.redirect('/invoicing/journals')
     }
 
     const totalDebit = entry.items.reduce((sum, item) => sum + Number(item.debit || 0), 0)

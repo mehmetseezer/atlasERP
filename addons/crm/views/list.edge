@@ -27,51 +27,18 @@
 @end
 
 <div class="space-y-6 pb-12">
-  {{-- ── 1. Aşama Filtre Sekmeleri ───────────────────────────────────────────── --}}
-  <div class="flex items-center gap-2 flex-wrap">
-    <a
-      href="/crm/list"
-      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ (!stageFilter || stageFilter === 'all') ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
-    >
-      <i class="ti ti-list text-xs shrink-0"></i>
-      <span>Tümü</span>
-    </a>
-    <a
-      href="/crm/list?stage=new"
-      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ stageFilter === 'new' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
-    >
-      <i class="ti ti-sparkles text-xs shrink-0"></i>
-      <span>Yeni Talep</span>
-    </a>
-    <a
-      href="/crm/list?stage=qualified"
-      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ stageFilter === 'qualified' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
-    >
-      <i class="ti ti-user-check text-xs shrink-0"></i>
-      <span>Nitelikli Aday</span>
-    </a>
-    <a
-      href="/crm/list?stage=proposition"
-      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ stageFilter === 'proposition' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
-    >
-      <i class="ti ti-file-certificate text-xs shrink-0"></i>
-      <span>Teklif Aşaması</span>
-    </a>
-    <a
-      href="/crm/list?stage=won"
-      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ stageFilter === 'won' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
-    >
-      <i class="ti ti-trophy text-xs shrink-0"></i>
-      <span>Kazanılanlar</span>
-    </a>
-    <a
-      href="/crm/list?stage=lost"
-      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ stageFilter === 'lost' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
-    >
-      <i class="ti ti-circle-x text-xs shrink-0"></i>
-      <span>Kaybedilenler</span>
-    </a>
-  </div>
+  {{-- ── 1. Standart Aşama Filtre Sekmeleri ─────────────────────────────────── --}}
+  @!component('atlas::components/tabs', {
+    tabs: [
+      { id: 'all', label: 'Tümü', icon: 'ti ti-list', href: '/crm/list', active: !stageFilter || stageFilter === 'all' },
+      { id: 'new', label: 'Yeni Talep', icon: 'ti ti-sparkles', href: '/crm/list?stage=new', active: stageFilter === 'new' },
+      { id: 'qualified', label: 'Nitelikli Aday', icon: 'ti ti-user-check', href: '/crm/list?stage=qualified', active: stageFilter === 'qualified' },
+      { id: 'proposition', label: 'Teklif Aşaması', icon: 'ti ti-file-certificate', href: '/crm/list?stage=proposition', active: stageFilter === 'proposition' },
+      { id: 'won', label: 'Kazanılanlar', icon: 'ti ti-trophy', href: '/crm/list?stage=won', active: stageFilter === 'won' },
+      { id: 'lost', label: 'Kaybedilenler', icon: 'ti ti-circle-x', href: '/crm/list?stage=lost', active: stageFilter === 'lost' }
+    ],
+    variant: 'pill'
+  })
 
   {{-- ── 2. Veri Tablosu ─────────────────────────────────────────────────────── --}}
   @if(leads && leads.length)

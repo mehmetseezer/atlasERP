@@ -87,3 +87,35 @@ export function getStockMoveStatusMeta(status: unknown) {
   }
   return STOCK_MOVE_STATUS_DEFINITIONS.draft
 }
+
+/**
+ * 🏷️ SKT & Lot Durum Tanımları
+ */
+export const LOT_EXPIRATION_STATUS_DEFINITIONS = {
+  valid: {
+    code: 'valid',
+    label: 'Uygun / Geçerli',
+    badgeColor: 'emerald',
+    icon: 'ti ti-check',
+  },
+  expiring_soon: {
+    code: 'expiring_soon',
+    label: 'SKT Yaklaşıyor (≤30 gün)',
+    badgeColor: 'amber',
+    icon: 'ti ti-clock',
+  },
+  expired: {
+    code: 'expired',
+    label: 'Süresi Doldu',
+    badgeColor: 'rose',
+    icon: 'ti ti-alert-triangle',
+  },
+  none: {
+    code: 'none',
+    label: 'Takipsiz',
+    badgeColor: 'slate',
+    icon: 'ti ti-minus',
+  },
+} as const
+
+export type LotExpirationStatus = keyof typeof LOT_EXPIRATION_STATUS_DEFINITIONS

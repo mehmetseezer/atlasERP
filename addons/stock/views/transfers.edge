@@ -30,19 +30,16 @@
     @end
   @end
 
-  {{-- ── 1. Filtre Barı ─────────────────────────────────────────────── --}}
-  <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-2xs">
-    <div class="flex items-center gap-2 flex-wrap">
-      <a href="/stock/transfers" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-colors {{ !statusFilter || statusFilter === 'all' ? 'bg-pink-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
-        Tüm Transferler
-      </a>
-      <a href="/stock/transfers?status=ready" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-colors {{ statusFilter === 'ready' ? 'bg-pink-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
-        Hazır / Sevke Bekleyenler
-      </a>
-      <a href="/stock/transfers?status=done" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-colors {{ statusFilter === 'done' ? 'bg-pink-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
-        Tamamlananlar
-      </a>
-    </div>
+  {{-- ── 1. Standart Transfer Durum Filtre Sekmeleri ────────────────────────── --}}
+  <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+    @!component('atlas::components/tabs', {
+      tabs: [
+        { id: 'all', label: 'Tüm Transferler', icon: 'ti ti-truck', href: '/stock/transfers', active: !statusFilter || statusFilter === 'all' },
+        { id: 'ready', label: 'Hazır / Sevke Bekleyenler', icon: 'ti ti-clock', href: '/stock/transfers?status=ready', active: statusFilter === 'ready' },
+        { id: 'done', label: 'Tamamlananlar', icon: 'ti ti-circle-check', href: '/stock/transfers?status=done', active: statusFilter === 'done' }
+      ],
+      variant: 'pill'
+    })
 
     <form method="GET" action="/stock/transfers" class="flex items-center gap-2">
       <div class="relative w-full sm:w-64">

@@ -86,29 +86,28 @@ const BankStatementController = () => import('../addons/invoicing/controllers/ba
 
 router
   .group(() => {
-    // 📊 Muhasebe Ana Yönlendirme (Mizan)
-    router.get('/', ({ response }) => response.redirect('/accounting/reports/trial-balance'))
-
-    // 📜 Tekdüzen Hesap Planı (Chart of Accounts)
-    router.get('/chart-of-accounts', [AccountingController, 'chartOfAccounts']).as('top.accounting.chart')
-    router.post('/chart-of-accounts', [AccountingController, 'storeAccount']).as('top.accounting.chart.store')
-
-    // 📑 Yevmiye Defteri (Journal Entries)
-    router.get('/journals', [AccountingController, 'journalEntries']).as('top.accounting.journals.index')
-    router.get('/journals/create', [AccountingController, 'createJournalEntry']).as('top.accounting.journals.create')
-    router.post('/journals', [AccountingController, 'storeJournalEntry']).as('top.accounting.journals.store')
-    router.get('/journals/:id', [AccountingController, 'showJournalEntry']).as('top.accounting.journals.show')
-
-    // 📈 Mali Raporlar (Mizan, Bilanço, Gelir Tablosu)
-    router.get('/reports/trial-balance', [AccountingController, 'trialBalance']).as('top.accounting.reports.trial_balance')
-    router.get('/reports/balance-sheet', [AccountingController, 'balanceSheet']).as('top.accounting.reports.balance_sheet')
-    router.get('/reports/income-statement', [AccountingController, 'incomeStatement']).as('top.accounting.reports.income_statement')
-
-    // 🏦 Banka Ekstreleri & Otomatik Mutabakat
-    router.get('/bank-statements', [BankStatementController, 'index']).as('top.accounting.bank_statements.index')
-    router.post('/bank-statements', [BankStatementController, 'store']).as('top.accounting.bank_statements.store')
-    router.get('/bank-statements/:id/reconcile', [BankStatementController, 'reconcile']).as('top.accounting.bank_statements.reconcile')
-    router.post('/bank-statements/reconcile-line/:lineId', [BankStatementController, 'processReconcile']).as('top.accounting.bank_statements.process_line')
+    router.get('/', ({ response }) => response.redirect('/invoicing/reports/trial-balance'))
+    router.get('/chart-of-accounts', ({ response }) => response.redirect('/invoicing/chart-of-accounts'))
+    router.post('/chart-of-accounts', [AccountingController, 'storeAccount'])
+    router.get('/journals', ({ request, response }) => {
+      const type = request.input('type')
+      const q = request.input('q')
+      const params = new URLSearchParams()
+      if (type) params.set('type', type)
+      if (q) params.set('q', q)
+      const qs = params.toString()
+      return response.redirect(`/invoicing/journals${qs ? `?${qs}` : ''}`)
+    })
+    router.get('/journals/create', ({ response }) => response.redirect('/invoicing/journals/create'))
+    router.post('/journals', [AccountingController, 'storeJournalEntry'])
+    router.get('/journals/:id', ({ params, response }) => response.redirect(`/invoicing/journals/${params.id}`))
+    router.get('/reports/trial-balance', ({ response }) => response.redirect('/invoicing/reports/trial-balance'))
+    router.get('/reports/balance-sheet', ({ response }) => response.redirect('/invoicing/reports/balance-sheet'))
+    router.get('/reports/income-statement', ({ response }) => response.redirect('/invoicing/reports/income-statement'))
+    router.get('/bank-statements', ({ response }) => response.redirect('/invoicing/bank-statements'))
+    router.post('/bank-statements', [BankStatementController, 'store'])
+    router.get('/bank-statements/:id/reconcile', ({ params, response }) => response.redirect(`/invoicing/bank-statements/${params.id}/reconcile`))
+    router.post('/bank-statements/reconcile-line/:lineId', [BankStatementController, 'processReconcile'])
   })
   .prefix('/accounting')
 

@@ -19,44 +19,17 @@
 @end
 
 <div class="space-y-6 pb-12">
-  {{-- ── 1. Hızlı Rol Filtre Butonları (Odoo Standardı) ──────────────────────── --}}
-  <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1 no-scrollbar touch-pan-x flex-nowrap sm:flex-wrap">
-    <a
-      href="/contacts"
-      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ (!typeFilter && !roleFilter) ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
-    >
-      <i class="ti ti-users text-xs shrink-0"></i>
-      <span>Tümü</span>
-    </a>
-    <a
-      href="/contacts?type=customer"
-      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ (typeFilter === 'customer' || roleFilter === 'customer') ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
-    >
-      <i class="ti ti-user-check text-xs shrink-0"></i>
-      <span>Müşteriler</span>
-    </a>
-    <a
-      href="/contacts?type=vendor"
-      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ (typeFilter === 'vendor' || typeFilter === 'supplier' || roleFilter === 'supplier') ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
-    >
-      <i class="ti ti-building text-xs shrink-0"></i>
-      <span>Tedarikçiler</span>
-    </a>
-    <a
-      href="/contacts?type=company"
-      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ typeFilter === 'company' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
-    >
-      <i class="ti ti-briefcase text-xs shrink-0"></i>
-      <span>Kurumsal Firmalar</span>
-    </a>
-    <a
-      href="/contacts?type=individual"
-      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ typeFilter === 'individual' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
-    >
-      <i class="ti ti-user text-xs shrink-0"></i>
-      <span>Şahıslar</span>
-    </a>
-  </div>
+  {{-- ── 1. Standart Rol Filtre Sekmeleri ────────────────────────────────────── --}}
+  @!component('atlas::components/tabs', {
+    tabs: [
+      { id: 'all', label: 'Tümü', icon: 'ti ti-users', href: '/contacts', active: !typeFilter && !roleFilter },
+      { id: 'customer', label: 'Müşteriler', icon: 'ti ti-user-check', href: '/contacts?type=customer', active: typeFilter === 'customer' || roleFilter === 'customer' },
+      { id: 'vendor', label: 'Tedarikçiler', icon: 'ti ti-building', href: '/contacts?type=vendor', active: typeFilter === 'vendor' || typeFilter === 'supplier' || roleFilter === 'supplier' },
+      { id: 'company', label: 'Kurumsal Firmalar', icon: 'ti ti-briefcase', href: '/contacts?type=company', active: typeFilter === 'company' },
+      { id: 'individual', label: 'Şahıslar', icon: 'ti ti-user', href: '/contacts?type=individual', active: typeFilter === 'individual' }
+    ],
+    variant: 'pill'
+  })
 
   {{-- ── 2. Cari Listesi Tablosu ─────────────────────────────────────────────── --}}
   @if(contacts && contacts.length)

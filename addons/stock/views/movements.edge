@@ -26,37 +26,16 @@
 @end
 
 <div class="space-y-6 pb-12">
-  {{-- ── 1. Hareket Türü Filtre Sekmeleri ────────────────────────────────────── --}}
-  <div class="flex items-center gap-2 flex-wrap">
-    <a
-      href="/stock/movements"
-      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ (!typeFilter || typeFilter === 'all') ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
-    >
-      <i class="ti ti-list text-xs shrink-0"></i>
-      <span>Tüm Hareketler</span>
-    </a>
-    <a
-      href="/stock/movements?type=in"
-      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ typeFilter === 'in' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
-    >
-      <i class="ti ti-arrow-down-left text-xs shrink-0"></i>
-      <span>Mal Kabul (WH/IN)</span>
-    </a>
-    <a
-      href="/stock/movements?type=out"
-      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ typeFilter === 'out' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
-    >
-      <i class="ti ti-arrow-up-right text-xs shrink-0"></i>
-      <span>Sevkiyatlar (WH/OUT)</span>
-    </a>
-    <a
-      href="/stock/movements?type=int"
-      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ typeFilter === 'int' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
-    >
-      <i class="ti ti-arrows-exchange text-xs shrink-0"></i>
-      <span>Dahili Transferler (WH/INT)</span>
-    </a>
-  </div>
+  {{-- ── 1. Standart Hareket Türü Filtre Sekmeleri ────────────────────────── --}}
+  @!component('atlas::components/tabs', {
+    tabs: [
+      { id: 'all', label: 'Tüm Hareketler', icon: 'ti ti-list', href: '/stock/movements', active: !typeFilter || typeFilter === 'all' },
+      { id: 'in', label: 'Mal Kabul (WH/IN)', icon: 'ti ti-arrow-down-left', href: '/stock/movements?type=in', active: typeFilter === 'in' },
+      { id: 'out', label: 'Sevkiyatlar (WH/OUT)', icon: 'ti ti-arrow-up-right', href: '/stock/movements?type=out', active: typeFilter === 'out' },
+      { id: 'int', label: 'Dahili Transferler (WH/INT)', icon: 'ti ti-arrows-exchange', href: '/stock/movements?type=int', active: typeFilter === 'int' }
+    ],
+    variant: 'pill'
+  })
 
   {{-- ── 2. Hareket Tablosu ─────────────────────────────────────────────────── --}}
   @if(movements && movements.length)

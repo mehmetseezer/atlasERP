@@ -4,7 +4,7 @@
   - Mobile : Ultra-clean Brand Logo + Active Module Badge + User Profile (Bottom dock handles navigation)
 --}}
 @let(currentPath = request.url().split('?')[0])
-@let(activeModule = sidebarMenus.find(m => m.route && m.route !== '/' && (currentPath === m.route.split('?')[0] || currentPath.startsWith(m.route.split('?')[0] + '/') || (m.children && m.children.some(c => (c.route && c.route !== '/' && (currentPath === c.route.split('?')[0] || currentPath.startsWith(c.route.split('?')[0] + '/'))) || (c.children && c.children.some(sc => sc.route && sc.route !== '/' && (currentPath === sc.route.split('?')[0] || currentPath.startsWith(sc.route.split('?')[0] + '/')))))))))
+@let(activeModule = sidebarMenus.find(m => m.route && m.route !== '/' && (currentPath === m.route.split('?')[0] || currentPath.startsWith(m.route.split('?')[0] + '/') || (m.id === 'invoicing' && currentPath.startsWith('/accounting')) || (m.children && m.children.some(c => (c.route && c.route !== '/' && (currentPath === c.route.split('?')[0] || currentPath.startsWith(c.route.split('?')[0] + '/'))) || (c.children && c.children.some(sc => sc.route && sc.route !== '/' && (currentPath === sc.route.split('?')[0] || currentPath.startsWith(sc.route.split('?')[0] + '/')))))))))
 
 <header class="h-14 sm:h-16 px-3.5 sm:px-6 border-b border-slate-200/85 shadow-2xs flex items-center justify-between gap-3 sm:gap-4 bg-white/95 backdrop-blur-md shrink-0 z-20">
 

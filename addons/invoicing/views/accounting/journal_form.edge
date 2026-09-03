@@ -5,7 +5,7 @@
   subtitle: 'Çift taraflı borç ve alacak denklik muhasebe fişi girişi',
   breadcrumbs: [
     { label: 'Muhasebe', url: '/invoicing' },
-    { label: 'Yevmiye Defteri', url: '/accounting/journals' },
+    { label: 'Yevmiye Defteri', url: '/invoicing/journals' },
     { label: 'Yeni Fiş' }
   ]
 })
@@ -13,7 +13,7 @@
     <div class="flex items-center gap-2">
       @!component('atlas::components/button', {
         text: 'Vazgeç',
-        href: '/accounting/journals',
+        href: '/invoicing/journals',
         variant: 'outline',
         size: 'sm'
       })
@@ -30,7 +30,7 @@
 @end
 
 <div class="space-y-6 pb-12">
-  <form id="journal-form" method="POST" action="/accounting/journals" class="space-y-6">
+  <form id="journal-form" method="POST" action="/invoicing/journals" class="space-y-6">
     <input type="hidden" name="_csrf" value="{{ csrfToken }}">
 
     {{-- Fiş Başlık Bilgileri --}}

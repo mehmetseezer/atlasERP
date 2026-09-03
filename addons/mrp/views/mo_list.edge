@@ -20,44 +20,17 @@
 @end
 
 <div class="space-y-6 pb-12">
-  {{-- ── 1. Odoo Durum Filtre Sekmeleri ──────────────────────────────────────── --}}
-  <div class="flex items-center gap-2 flex-wrap">
-    <a
-      href="/mrp/orders"
-      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ (!statusFilter || statusFilter === 'all') ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
-    >
-      <i class="ti ti-list text-xs shrink-0"></i>
-      <span>Tümü</span>
-    </a>
-    <a
-      href="/mrp/orders?status=draft"
-      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ statusFilter === 'draft' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
-    >
-      <i class="ti ti-pencil text-xs shrink-0"></i>
-      <span>Taslaklar</span>
-    </a>
-    <a
-      href="/mrp/orders?status=confirmed"
-      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ statusFilter === 'confirmed' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
-    >
-      <i class="ti ti-clock text-xs shrink-0"></i>
-      <span>Hazır / Onaylı</span>
-    </a>
-    <a
-      href="/mrp/orders?status=done"
-      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ statusFilter === 'done' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
-    >
-      <i class="ti ti-circle-check text-xs shrink-0"></i>
-      <span>Tamamlananlar</span>
-    </a>
-    <a
-      href="/mrp/orders?status=cancelled"
-      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ statusFilter === 'cancelled' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
-    >
-      <i class="ti ti-ban text-xs shrink-0"></i>
-      <span>İptal Edilenler</span>
-    </a>
-  </div>
+  {{-- ── 1. Standart Üretim Emri Durum Filtre Sekmeleri ───────────────────── --}}
+  @!component('atlas::components/tabs', {
+    tabs: [
+      { id: 'all', label: 'Tümü', icon: 'ti ti-list', href: '/mrp/orders', active: !statusFilter || statusFilter === 'all' },
+      { id: 'draft', label: 'Taslaklar', icon: 'ti ti-pencil', href: '/mrp/orders?status=draft', active: statusFilter === 'draft' },
+      { id: 'confirmed', label: 'Hazır / Onaylı', icon: 'ti ti-clock', href: '/mrp/orders?status=confirmed', active: statusFilter === 'confirmed' },
+      { id: 'done', label: 'Tamamlananlar', icon: 'ti ti-circle-check', href: '/mrp/orders?status=done', active: statusFilter === 'done' },
+      { id: 'cancelled', label: 'İptal Edilenler', icon: 'ti ti-ban', href: '/mrp/orders?status=cancelled', active: statusFilter === 'cancelled' }
+    ],
+    variant: 'pill'
+  })
 
   {{-- ── 2. Üretim Emirleri Tablosu ──────────────────────────────────────────── --}}
   @if(orders && orders.length)

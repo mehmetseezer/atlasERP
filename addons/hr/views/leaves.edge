@@ -57,30 +57,15 @@
     </div>
   @end
 
-  {{-- ── 2. Filtre Sekmeleri ─────────────────────────────────────────────────── --}}
-  <div class="flex items-center gap-2 flex-wrap">
-    <a
-      href="/hr/leaves"
-      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ (!statusFilter || statusFilter === 'all') ? 'bg-pink-600 text-white shadow-2xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}"
-    >
-      <i class="ti ti-list text-xs shrink-0"></i>
-      <span>Tüm İzinler</span>
-    </a>
-    <a
-      href="/hr/leaves?status=approved"
-      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ statusFilter === 'approved' ? 'bg-pink-600 text-white shadow-2xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}"
-    >
-      <i class="ti ti-circle-check text-xs shrink-0"></i>
-      <span>Onaylananlar</span>
-    </a>
-    <a
-      href="/hr/leaves?status=draft"
-      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ statusFilter === 'draft' ? 'bg-pink-600 text-white shadow-2xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}"
-    >
-      <i class="ti ti-clock text-xs shrink-0"></i>
-      <span>Bekleyen Talepler</span>
-    </a>
-  </div>
+  {{-- ── 2. Standart İzin Durum Filtre Sekmeleri ──────────────────────────── --}}
+  @!component('atlas::components/tabs', {
+    tabs: [
+      { id: 'all', label: 'Tüm İzinler', icon: 'ti ti-list', href: '/hr/leaves', active: !statusFilter || statusFilter === 'all' },
+      { id: 'approved', label: 'Onaylananlar', icon: 'ti ti-circle-check', href: '/hr/leaves?status=approved', active: statusFilter === 'approved' },
+      { id: 'draft', label: 'Bekleyen Talepler', icon: 'ti ti-clock', href: '/hr/leaves?status=draft', active: statusFilter === 'draft' }
+    ],
+    variant: 'pill'
+  })
 
   {{-- ── 3. İzin Tablosu ─────────────────────────────────────────────────────── --}}
   @if(leaves && leaves.length)

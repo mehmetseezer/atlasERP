@@ -15,17 +15,37 @@ function getCsrfToken() {
 
 // ─── Global UI Store ────────────────────────────────────────────────────────
 Alpine.store('ui', {
-  isCollapsed: false,
+  isCollapsed: localStorage.getItem('atlas_sidebar_collapsed') === 'true',
   isMobileOpen: false,
   isMobileSearchOpen: false,
   isAppDrawerOpen: false,
   navMode: localStorage.getItem('atlas_nav_mode') || 'scoped',
+  toggleSidebar() {
+    this.isCollapsed = !this.isCollapsed
+    if (this.isCollapsed) {
+      document.documentElement.classList.add('sidebar-collapsed')
+      try { localStorage.setItem('atlas_sidebar_collapsed', 'true') } catch (_) {}
+    } else {
+      document.documentElement.classList.remove('sidebar-collapsed')
+      try { localStorage.setItem('atlas_sidebar_collapsed', 'false') } catch (_) {}
+    }
+  },
+  expandSidebar() {
+    this.isCollapsed = false
+    document.documentElement.classList.remove('sidebar-collapsed')
+    try { localStorage.setItem('atlas_sidebar_collapsed', 'false') } catch (_) {}
+  },
+  collapseSidebar() {
+    this.isCollapsed = true
+    document.documentElement.classList.add('sidebar-collapsed')
+    try { localStorage.setItem('atlas_sidebar_collapsed', 'true') } catch (_) {}
+  },
   toggleAppDrawer() {
     this.isAppDrawerOpen = !this.isAppDrawerOpen
   },
   setNavMode(mode) {
     this.navMode = mode
-    localStorage.setItem('atlas_nav_mode', mode)
+    try { localStorage.setItem('atlas_nav_mode', mode) } catch (_) {}
   }
 })
 

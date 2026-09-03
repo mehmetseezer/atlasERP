@@ -12,7 +12,7 @@
     <div class="flex items-center gap-2">
       @!component('atlas::components/button', {
         text: 'Yeni Yevmiye Fişi',
-        href: '/accounting/journals/create',
+        href: '/invoicing/journals/create',
         variant: 'primary',
         size: 'sm',
         icon: 'ti ti-plus'
@@ -22,26 +22,19 @@
 @end
 
 <div class="space-y-6 pb-12">
-  @!component('invoicing::accounting/partials/nav_tabs', { currentTab: 'journals' })
+  {{-- ── 1. Standart Yevmiye Fişi Türü Filtre Sekmeleri ────────────────────────── --}}
+  <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+    @!component('atlas::components/tabs', {
+      tabs: [
+        { id: 'all', label: 'Tüm Fişler', icon: 'ti ti-notebook', href: '/invoicing/journals', active: !typeFilter || typeFilter === 'all' },
+        { id: 'sale', label: 'Satış Fişleri', icon: 'ti ti-file-invoice', href: '/invoicing/journals?type=sale', active: typeFilter === 'sale' },
+        { id: 'purchase', label: 'Alış Fişleri', icon: 'ti ti-receipt', href: '/invoicing/journals?type=purchase', active: typeFilter === 'purchase' },
+        { id: 'general', label: 'Mahsup / Genel Fişler', icon: 'ti ti-file-text', href: '/invoicing/journals?type=general', active: typeFilter === 'general' }
+      ],
+      variant: 'pill'
+    })
 
-  {{-- ── 1. Filtre Barı ─────────────────────────────────────────────── --}}
-  <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs">
-    <div class="flex items-center gap-2 flex-wrap">
-      <a href="/accounting/journals" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-colors {{ !typeFilter || typeFilter === 'all' ? 'bg-pink-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
-        Tüm Fişler
-      </a>
-      <a href="/accounting/journals?type=sale" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-colors {{ typeFilter === 'sale' ? 'bg-pink-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
-        Satış Fişleri
-      </a>
-      <a href="/accounting/journals?type=purchase" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-colors {{ typeFilter === 'purchase' ? 'bg-pink-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
-        Alış Fişleri
-      </a>
-      <a href="/accounting/journals?type=general" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-colors {{ typeFilter === 'general' ? 'bg-pink-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
-        Mahsup / Genel Fişler
-      </a>
-    </div>
-
-    <form method="GET" action="/accounting/journals" class="flex items-center gap-2">
+    <form method="GET" action="/invoicing/journals" class="flex items-center gap-2">
       <div class="relative w-full sm:w-64">
         <i class="ti ti-search absolute left-3 top-2.5 text-slate-400 text-xs"></i>
         <input
@@ -79,7 +72,7 @@
             @each(e in entries)
               <tr class="hover:bg-slate-50/80 transition-colors group">
                 <td class="py-3.5 px-5 font-mono font-bold text-slate-900">
-                  <a href="/accounting/journals/{{ e.id }}" class="hover:text-pink-600 flex items-center gap-2">
+                  <a href="/invoicing/journals/{{ e.id }}" class="hover:text-pink-600 flex items-center gap-2">
                     <span class="w-6 h-6 rounded bg-pink-50 border border-pink-200 text-pink-600 flex items-center justify-center text-xs">
                       <i class="ti ti-receipt-2"></i>
                     </span>

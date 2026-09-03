@@ -23,12 +23,11 @@
 @end
 
 <div class="space-y-6 pb-16" x-data="{
-  showAddModal: false,
-  showEditModal: false,
-  showHistoryModal: false,
-  editCurrency: {},
-  historyCurrency: {},
-  historyRates: [],
+  expandedRowId: null,
+  rowTab: {},
+  showAddPanel: false,
+  ratesCache: {},
+  loadingHistoryId: null,
   calcAmount: 100,
   calcFrom: 'USD',
   calcTo: 'TRY',
@@ -42,19 +41,33 @@
       console.error(e);
     }
   },
-  openEdit(curr) {
-    this.editCurrency = { ...curr };
-    this.showEditModal = true;
+  toggleRow(currId, tab = 'history') {
+    if (this.expandedRowId === currId && (this.rowTab[currId] || 'history') === tab) {
+      this.expandedRowId = null;
+      return;
+    }
+    this.expandedRowId = currId;
+    this.rowTab[currId] = tab;
+    if (tab === 'history' && !this.ratesCache[currId]) {
+      this.fetchRates(currId);
+    }
   },
-  async openHistory(curr) {
-    this.historyCurrency = { ...curr };
-    this.showHistoryModal = true;
+  setTab(currId, tab) {
+    this.rowTab[currId] = tab;
+    if (tab === 'history' && !this.ratesCache[currId]) {
+      this.fetchRates(currId);
+    }
+  },
+  async fetchRates(currId) {
+    this.loadingHistoryId = currId;
     try {
-      const res = await fetch(`/settings/currencies/${curr.id}/history`);
+      const res = await fetch(`/settings/currencies/${currId}/history`);
       const data = await res.json();
-      this.historyRates = data.rates || [];
+      this.ratesCache[currId] = data.rates || [];
     } catch (e) {
-      this.historyRates = [];
+      this.ratesCache[currId] = [];
+    } finally {
+      this.loadingHistoryId = null;
     }
   }
 }" x-init="calculate()">
@@ -149,13 +162,13 @@
       <input
         type="number"
         x-model="calcAmount"
-        @input="calculate()"
+        x-on:input="calculate()"
         class="w-24 px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-800 text-right focus:outline-none focus:border-indigo-600"
         placeholder="Miktar"
       />
       <select
         x-model="calcFrom"
-        @change="calculate()"
+        x-on:change="calculate()"
         class="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-600 cursor-pointer"
       >
         @each(c in currencies)
@@ -165,7 +178,7 @@
       <span class="text-slate-400 font-bold">➔</span>
       <select
         x-model="calcTo"
-        @change="calculate()"
+        x-on:change="calculate()"
         class="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-600 cursor-pointer"
       >
         @each(c in currencies)
@@ -192,11 +205,130 @@
 
       <button
         type="button"
-        @click="showAddModal = true"
-        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition-colors shadow-2xs cursor-pointer"
+        @click="showAddPanel = !showAddPanel"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-2xs cursor-pointer"
+        :class="showAddPanel ? 'bg-slate-200 text-slate-800 hover:bg-slate-300' : 'bg-slate-900 text-white hover:bg-slate-800'"
       >
-        <i class="ti ti-plus text-xs"></i> Yeni Para Birimi Ekle
+        <i class="ti text-xs" :class="showAddPanel ? 'ti-x' : 'ti-plus'"></i>
+        <span x-text="showAddPanel ? 'Formu Kapat' : 'Yeni Para Birimi Ekle'"></span>
       </button>
+    </div>
+
+    {{-- Satır İçi Yeni Para Birimi Ekleme Paneli --}}
+    <div
+      x-show="showAddPanel"
+      x-cloak
+      x-transition:enter="transition ease-out duration-200"
+      x-transition:enter-start="opacity-0 -translate-y-2"
+      x-transition:enter-end="opacity-100 translate-y-0"
+      x-transition:leave="transition ease-in duration-150"
+      x-transition:leave-start="opacity-100 translate-y-0"
+      x-transition:leave-end="opacity-0 -translate-y-2"
+      class="p-5 bg-gradient-to-br from-indigo-50/40 via-white to-slate-50 border-b border-indigo-100 space-y-4"
+    >
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-sm shadow-xs">
+            <i class="ti ti-plus"></i>
+          </span>
+          <div>
+            <h4 class="text-xs font-bold text-slate-900">Yeni Para Birimi Tanımla</h4>
+            <p class="text-[11px] text-slate-500">Sisteme yeni para birimi ekleyin</p>
+          </div>
+        </div>
+        <button type="button" @click="showAddPanel = false" class="text-slate-400 hover:text-slate-700 p-1 cursor-pointer">
+          <i class="ti ti-x text-sm"></i>
+        </button>
+      </div>
+
+      <form method="POST" action="/settings/currencies" class="space-y-4">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Döviz Kodu (ISO) *</label>
+            <input
+              type="text"
+              name="code"
+              placeholder="Örn: CAD"
+              required
+              maxlength="3"
+              class="w-full uppercase px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-indigo-600"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Para Birimi Adı *</label>
+            <input
+              type="text"
+              name="name"
+              placeholder="Örn: Kanada Doları"
+              required
+              class="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:border-indigo-600"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Sembol *</label>
+            <input
+              type="text"
+              name="symbol"
+              placeholder="Örn: C$"
+              required
+              class="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-indigo-600"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">TRY Karşılık Kuru</label>
+            <input
+              type="number"
+              name="rate"
+              value="1.0000"
+              step="0.0001"
+              class="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-indigo-600"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Yuvarlama</label>
+            <input
+              type="number"
+              name="rounding"
+              value="0.01"
+              step="0.01"
+              class="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono text-slate-900 focus:outline-none focus:border-indigo-600"
+            />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-3 border-t border-indigo-100/60">
+          <div class="flex items-center gap-2">
+            <input
+              type="checkbox"
+              id="is_active_inline_add"
+              name="is_active"
+              checked
+              class="rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+            >
+            <label for="is_active_inline_add" class="text-xs font-bold text-slate-700 cursor-pointer select-none">
+              Aktif olarak kullanılsın
+            </label>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              @click="showAddPanel = false"
+              class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer"
+            >
+              İptal
+            </button>
+            <button
+              type="submit"
+              class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
+            >
+              <i class="ti ti-plus text-xs"></i> Para Birimini Kaydet
+            </button>
+          </div>
+        </div>
+      </form>
     </div>
 
     <div class="overflow-x-auto">
@@ -214,14 +346,27 @@
         </thead>
         <tbody class="divide-y divide-slate-100 text-xs">
           @each(curr in currencies)
-            <tr class="hover:bg-slate-50/70 transition-colors">
+            {{-- Ana Satır --}}
+            <tr
+              class="hover:bg-indigo-50/20 transition-colors cursor-pointer group"
+              :class="expandedRowId === {{ curr.id }} ? 'bg-indigo-50/30 font-medium' : ''"
+              @click="toggleRow({{ curr.id }}, 'history')"
+            >
               <td class="py-3.5 px-4 font-bold text-slate-900">
                 <div class="flex items-center gap-2.5">
-                  <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 font-mono font-black text-xs flex items-center justify-center">
+                  <div class="w-5 flex items-center justify-center text-slate-400 group-hover:text-indigo-600 transition-colors">
+                    <i
+                      class="ti text-xs transition-transform duration-200"
+                      :class="expandedRowId === {{ curr.id }} ? 'ti-chevron-down text-indigo-600 rotate-180' : 'ti-chevron-right'"
+                    ></i>
+                  </div>
+                  <span class="w-8 h-8 rounded-xl bg-slate-100 group-hover:bg-indigo-50 text-slate-700 group-hover:text-indigo-600 font-mono font-black text-xs flex items-center justify-center transition-colors border border-transparent group-hover:border-indigo-100">
                     {{ curr.symbol }}
                   </span>
                   <div>
-                    <div class="font-bold text-slate-900">{{ curr.name }}</div>
+                    <div class="font-bold text-slate-900 group-hover:text-indigo-600 transition-colors flex items-center gap-1.5">
+                      {{ curr.name }}
+                    </div>
                     <div class="font-mono text-[10px] text-slate-400">{{ curr.code }}</div>
                   </div>
                 </div>
@@ -239,7 +384,7 @@
               <td class="py-3.5 px-4 text-center font-mono text-slate-500">
                 {{ curr.rounding }}
               </td>
-              <td class="py-3.5 px-4 text-center">
+              <td class="py-3.5 px-4 text-center" @click.stop>
                 @if(curr.isBase)
                   <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
                     <i class="ti ti-star-filled text-[9px]"></i> Ana Baz
@@ -268,24 +413,224 @@
                   </span>
                 @endif
               </td>
-              <td class="py-3.5 px-4 text-right">
+              <td class="py-3.5 px-4 text-right" @click.stop>
                 <div class="flex items-center justify-end gap-1.5">
                   <button
                     type="button"
-                    @click="openHistory({{ JSON.stringify(curr) }})"
-                    title="Kur Geçmişi"
-                    class="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors cursor-pointer"
+                    @click="toggleRow({{ curr.id }}, 'history')"
+                    title="Kur Geçmişi & Detay"
+                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer shadow-2xs"
+                    :class="expandedRowId === {{ curr.id }} && (rowTab[{{ curr.id }}] || 'history') === 'history' ? 'bg-indigo-600 text-white border border-indigo-600' : 'text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 border border-slate-200/80 hover:border-indigo-200'"
                   >
-                    <i class="ti ti-history text-sm"></i>
+                    <i class="ti ti-history text-xs"></i>
+                    <span>Detay</span>
                   </button>
                   <button
                     type="button"
-                    @click="openEdit({{ JSON.stringify(curr) }})"
+                    @click="toggleRow({{ curr.id }}, 'edit')"
                     title="Düzenle"
-                    class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer shadow-2xs"
+                    :class="expandedRowId === {{ curr.id }} && rowTab[{{ curr.id }}] === 'edit' ? 'bg-slate-900 text-white border border-slate-900' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200/80 hover:border-slate-300'"
                   >
-                    <i class="ti ti-edit text-sm"></i>
+                    <i class="ti ti-edit text-xs"></i>
+                    <span>Düzenle</span>
                   </button>
+                </div>
+              </td>
+            </tr>
+
+            {{-- Genişleyen Satır İçi Detay ve Düzenleme Alanı (Accordion Row) --}}
+            <tr x-show="expandedRowId === {{ curr.id }}" x-cloak class="bg-indigo-50/20 border-b border-indigo-100/60">
+              <td colspan="7" class="p-3 sm:p-4.5">
+                <div
+                  x-show="expandedRowId === {{ curr.id }}"
+                  x-transition:enter="transition ease-out duration-200"
+                  x-transition:enter-start="opacity-0 -translate-y-2"
+                  x-transition:enter-end="opacity-100 translate-y-0"
+                  class="bg-white rounded-2xl border border-indigo-100 shadow-xs overflow-hidden"
+                >
+                  {{-- Sekme Başlık Çubuğu & Kapat Butonu --}}
+                  <div class="px-5 py-3.5 bg-slate-50/80 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2">
+                      <button
+                        type="button"
+                        @click="setTab({{ curr.id }}, 'history')"
+                        class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+                        :class="(rowTab[{{ curr.id }}] || 'history') === 'history' ? 'bg-indigo-600 text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-200/60'"
+                      >
+                        <i class="ti ti-history text-xs"></i> TCMB Kur Geçmişi
+                      </button>
+                      <button
+                        type="button"
+                        @click="setTab({{ curr.id }}, 'edit')"
+                        class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+                        :class="rowTab[{{ curr.id }}] === 'edit' ? 'bg-slate-900 text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-200/60'"
+                      >
+                        <i class="ti ti-edit text-xs"></i> Para Birimini Düzenle
+                      </button>
+                    </div>
+
+                    <div class="flex items-center gap-3">
+                      <span class="text-[11px] font-mono text-slate-400">
+                        {{ curr.code }} / {{ baseCurrency.code }}
+                      </span>
+                      <button
+                        type="button"
+                        @click="expandedRowId = null"
+                        class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors cursor-pointer"
+                        title="Kapat"
+                      >
+                        <i class="ti ti-x text-sm"></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="p-5">
+                    {{-- 1. Kur Geçmişi Sekmesi --}}
+                    <div x-show="(rowTab[{{ curr.id }}] || 'history') === 'history'" class="space-y-4">
+                      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
+                          <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Güncel Sistem Kuru</span>
+                          <span class="text-base font-black font-mono text-slate-900 mt-0.5 block">
+                            @if(curr.isBase)
+                              1.0000 (Ana Baz)
+                            @else
+                              ₺{{ Number(curr.rate).toFixed(4) }}
+                            @endif
+                          </span>
+                        </div>
+                        <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
+                          <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Yuvarlama & Basamak</span>
+                          <span class="text-base font-black font-mono text-slate-900 mt-0.5 block">{{ curr.rounding }} ({{ curr.decimalPlaces }} hane)</span>
+                        </div>
+                        <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between">
+                          <div>
+                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">TCMB Entegrasyonu</span>
+                            <span class="text-xs font-bold text-emerald-700 flex items-center gap-1 mt-0.5">
+                              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Otomatik Güncel
+                            </span>
+                          </div>
+                          <form method="POST" action="/settings/currencies/sync-tcmb">
+                            <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+                            <button
+                              type="submit"
+                              class="px-2.5 py-1.5 bg-white hover:bg-indigo-50 border border-slate-200 hover:border-indigo-200 text-indigo-600 rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer flex items-center gap-1"
+                            >
+                              <i class="ti ti-refresh text-xs"></i> Çek
+                            </button>
+                          </form>
+                        </div>
+                      </div>
+
+                      {{-- Geçmiş Kurlar Tablosu --}}
+                      <div>
+                        <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">
+                          Son TCMB Efektif Kur Hareketleri (Son 30 Gün)
+                        </div>
+
+                        <div x-show="loadingHistoryId === {{ curr.id }}" class="py-6 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
+                          <i class="ti ti-loader animate-spin text-indigo-600 text-base"></i> Kur geçmişi yükleniyor...
+                        </div>
+
+                        <div x-show="loadingHistoryId !== {{ curr.id }} && (!ratesCache[{{ curr.id }}] || ratesCache[{{ curr.id }}].length === 0)" class="py-6 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl bg-slate-50/50">
+                          Bu para birimine ait geçmiş TCMB kaydı henüz çekilmemiş.
+                        </div>
+
+                        <div x-show="loadingHistoryId !== {{ curr.id }} && ratesCache[{{ curr.id }}] && ratesCache[{{ curr.id }}].length > 0" class="max-h-60 overflow-y-auto border border-slate-100 rounded-xl divide-y divide-slate-100">
+                          <template x-for="r in (ratesCache[{{ curr.id }}] || [])" :key="r.id">
+                            <div class="p-2.5 hover:bg-slate-50/80 flex items-center justify-between text-xs transition-colors">
+                              <div class="flex items-center gap-2.5">
+                                <span class="font-mono font-bold text-slate-800" x-text="r.date"></span>
+                                <span class="text-[10px] font-semibold text-slate-400 uppercase px-1.5 py-0.5 rounded bg-slate-100" x-text="r.source || 'TCMB'"></span>
+                              </div>
+                              <div class="flex items-center gap-4 font-mono">
+                                <span class="text-slate-400 text-[11px]" x-text="`Alış: ₺${Number(r.forexBuying || r.rate).toFixed(4)}`"></span>
+                                <span class="font-black text-slate-900" x-text="`Satış: ₺${Number(r.rate).toFixed(4)}`"></span>
+                              </div>
+                            </div>
+                          </template>
+                        </div>
+                      </div>
+                    </div>
+
+                    {{-- 2. Para Birimini Düzenle Sekmesi --}}
+                    <div x-show="rowTab[{{ curr.id }}] === 'edit'">
+                      <form action="/settings/currencies/{{ curr.id }}" method="POST" class="space-y-4">
+                        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+
+                        @if(curr.isBase)
+                          <div class="p-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-xs flex items-center gap-2">
+                            <i class="ti ti-star-filled text-amber-600"></i>
+                            <span><strong>Şirket Ana Baz Para Birimi:</strong> Kuru sistem genelinde her zaman 1.0000 olarak sabittir.</span>
+                          </div>
+                        @endif
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Para Birimi & Kod</label>
+                            <input
+                              type="text"
+                              disabled
+                              value="{{ curr.name }} ({{ curr.code }})"
+                              class="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-xs font-medium text-slate-500 cursor-not-allowed"
+                            />
+                          </div>
+                          <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Sembol *</label>
+                            <input
+                              type="text"
+                              name="symbol"
+                              value="{{ curr.symbol }}"
+                              required
+                              class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-600 transition-colors"
+                            />
+                          </div>
+                          <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Güncel Kur (TRY Karşılığı)</label>
+                            <input
+                              type="number"
+                              step="0.0001"
+                              name="rate"
+                              value="{{ curr.rate }}"
+                              {{ curr.isBase ? 'disabled' : '' }}
+                              class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-600 disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed transition-colors"
+                            />
+                          </div>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-3 border-t border-slate-100">
+                          <div class="flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              id="active_check_{{ curr.id }}"
+                              name="is_active"
+                              {{ curr.isActive ? 'checked' : '' }}
+                              class="rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                            >
+                            <label for="active_check_{{ curr.id }}" class="text-xs font-bold text-slate-700 cursor-pointer select-none">
+                              Aktif olarak kullanılsın
+                            </label>
+                          </div>
+
+                          <div class="flex items-center gap-2">
+                            <button
+                              type="button"
+                              @click="expandedRowId = null"
+                              class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                            >
+                              Vazgeç
+                            </button>
+                            <button
+                              type="submit"
+                              class="px-4 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
+                            >
+                              <i class="ti ti-check text-xs"></i> Değişiklikleri Kaydet
+                            </button>
+                          </div>
+                        </div>
+                      </form>
+                    </div>
+                  </div>
                 </div>
               </td>
             </tr>
@@ -295,220 +640,7 @@
     </div>
   </div>
 
-  {{-- ── 4. Yeni Para Birimi Modal ─────────────────────────────────────────── --}}
-  <div
-    x-show="showAddModal"
-    x-transition
-    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs"
-    style="display: none;"
-  >
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4" @click.away="showAddModal = false">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-          <i class="ti ti-plus text-indigo-600"></i> Yeni Para Birimi Tanımla
-        </h3>
-        <button type="button" @click="showAddModal = false" class="text-slate-400 hover:text-slate-700 cursor-pointer">
-          <i class="ti ti-x text-sm"></i>
-        </button>
-      </div>
-
-      <form method="POST" action="/settings/currencies" class="space-y-4">
-        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            @!component('atlas::components/input', {
-              label: 'Döviz Kodu (ISO)',
-              name: 'code',
-              placeholder: 'Örn: AUD',
-              required: true
-            })
-          </div>
-          <div>
-            @!component('atlas::components/input', {
-              label: 'Sembol',
-              name: 'symbol',
-              placeholder: 'Örn: A$',
-              required: true
-            })
-          </div>
-        </div>
-
-        <div>
-          @!component('atlas::components/input', {
-            label: 'Para Birimi Adı',
-            name: 'name',
-            placeholder: 'Örn: Avustralya Doları',
-            required: true
-          })
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            @!component('atlas::components/input', {
-              label: 'TRY Karşılık Kuru',
-              name: 'rate',
-              type: 'number',
-              value: '1.0000',
-              step: '0.0001'
-            })
-          </div>
-          <div>
-            @!component('atlas::components/input', {
-              label: 'Yuvarlama',
-              name: 'rounding',
-              type: 'number',
-              value: '0.01',
-              step: '0.01'
-            })
-          </div>
-        </div>
-
-        <div class="flex items-center gap-2 pt-2">
-          <input type="checkbox" id="is_active_add" name="is_active" checked class="rounded text-indigo-600 focus:ring-indigo-500">
-          <label for="is_active_add" class="text-xs font-bold text-slate-700 cursor-pointer">Aktif olarak kullanılsın</label>
-        </div>
-
-        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
-          <button
-            type="button"
-            @click="showAddModal = false"
-            class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-          >
-            İptal
-          </button>
-          <button
-            type="submit"
-            class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-2xs cursor-pointer"
-          >
-            Kaydet
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  {{-- ── 5. Para Birimi Düzenle Modal ──────────────────────────────────────── --}}
-  <div
-    x-show="showEditModal"
-    x-transition
-    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs"
-    style="display: none;"
-  >
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4" @click.away="showEditModal = false">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-          <i class="ti ti-edit text-indigo-600"></i> Para Birimi Düzenle: <span x-text="editCurrency.code" class="text-indigo-600 font-mono"></span>
-        </h3>
-        <button type="button" @click="showEditModal = false" class="text-slate-400 hover:text-slate-700 cursor-pointer">
-          <i class="ti ti-x text-sm"></i>
-        </button>
-      </div>
-
-      <form :action="`/settings/currencies/${editCurrency.id}`" method="POST" class="space-y-4">
-        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Sembol</label>
-            <input
-              type="text"
-              name="symbol"
-              x-model="editCurrency.symbol"
-              class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-indigo-600"
-              required
-            />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Güncel Kur (TRY)</label>
-            <input
-              type="number"
-              step="0.0001"
-              name="rate"
-              x-model="editCurrency.rate"
-              :disabled="editCurrency.isBase"
-              class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-mono text-slate-800 focus:outline-none focus:border-indigo-600 disabled:bg-slate-100 disabled:text-slate-400"
-            />
-          </div>
-        </div>
-
-        <div class="flex items-center gap-2 pt-2">
-          <input type="checkbox" id="is_active_edit" name="is_active" x-model="editCurrency.isActive" class="rounded text-indigo-600 focus:ring-indigo-500">
-          <label for="is_active_edit" class="text-xs font-bold text-slate-700 cursor-pointer">Aktif olarak kullanılsın</label>
-        </div>
-
-        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
-          <button
-            type="button"
-            @click="showEditModal = false"
-            class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-          >
-            İptal
-          </button>
-          <button
-            type="submit"
-            class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-2xs cursor-pointer"
-          >
-            Değişiklikleri Kaydet
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  {{-- ── 6. Kur Geçmişi Modal ───────────────────────────────────────────────── --}}
-  <div
-    x-show="showHistoryModal"
-    x-transition
-    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs"
-    style="display: none;"
-  >
-    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 space-y-4" @click.away="showHistoryModal = false">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <div>
-          <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-            <i class="ti ti-history text-indigo-600"></i> <span x-text="historyCurrency.name"></span> Kur Geçmişi
-          </h3>
-          <p class="text-[11px] text-slate-400 font-mono" x-text="`${historyCurrency.code} / TRY Kurları`"></p>
-        </div>
-        <button type="button" @click="showHistoryModal = false" class="text-slate-400 hover:text-slate-700 cursor-pointer">
-          <i class="ti ti-x text-sm"></i>
-        </button>
-      </div>
-
-      <div class="max-h-72 overflow-y-auto divide-y divide-slate-100">
-        <template x-if="historyRates.length === 0">
-          <div class="py-8 text-center text-xs text-slate-400">
-            Kayıtlı geçmiş kur verisi bulunamadı. TCMB kur güncellemesini çalıştırabilirsiniz.
-          </div>
-        </template>
-
-        <template x-for="r in historyRates" :key="r.id">
-          <div class="py-2.5 flex items-center justify-between text-xs hover:bg-slate-50/70 px-2 rounded-lg">
-            <div class="flex items-center gap-2">
-              <span class="font-mono font-bold text-slate-700" x-text="r.date"></span>
-              <span class="text-[10px] text-slate-400 uppercase" x-text="r.source"></span>
-            </div>
-            <div class="flex items-center gap-4 text-right">
-              <div>
-                <div class="font-mono font-bold text-slate-900" x-text="`₺${Number(r.rate).toFixed(4)}`"></div>
-                <div class="text-[10px] text-slate-400" x-text="`Alış: ₺${Number(r.forexBuying || r.rate).toFixed(4)}`"></div>
-              </div>
-            </div>
-          </div>
-        </template>
-      </div>
-
-      <div class="flex items-center justify-end pt-3 border-t border-slate-100">
-        <button
-          type="button"
-          @click="showHistoryModal = false"
-          class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors cursor-pointer"
-        >
-          Kapat
-        </button>
-      </div>
-    </div>
-  </div>
-
 </div>
+
+@end
+

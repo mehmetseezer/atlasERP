@@ -8,31 +8,17 @@
     "children": [
       {
         "id": "contacts_all",
-        "name": "Tüm Kişiler",
+        "name": "Kişiler & Firmalar",
         "icon": "ti ti-users",
         "route": "/contacts",
         "sequence": 10
       },
       {
-        "id": "contacts_customers",
-        "name": "Müşteriler",
-        "icon": "ti ti-user-check",
-        "route": "/contacts?type=customer",
-        "sequence": 20
-      },
-      {
-        "id": "contacts_vendors",
-        "name": "Tedarikçiler",
-        "icon": "ti ti-building",
-        "route": "/contacts?type=vendor",
-        "sequence": 30
-      },
-      {
         "id": "contacts_settings",
-        "name": "Ayarlar",
+        "name": "Rehber Ayarları",
         "icon": "ti ti-settings",
         "route": "/contacts/settings",
-        "sequence": 40
+        "sequence": 20
       }
     ]
   }

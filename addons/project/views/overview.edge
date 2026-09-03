@@ -58,44 +58,17 @@
     })
   </div>
 
-  {{-- ── 2. Filtreleme Sekmeleri ─────────────────────────────────────────────── --}}
-  <div class="flex items-center gap-2 flex-wrap">
-    <a
-      href="/project"
-      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ (!statusFilter || statusFilter === 'all') ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
-    >
-      <i class="ti ti-list text-xs shrink-0"></i>
-      <span>Tümü</span>
-    </a>
-    <a
-      href="/project?status=in_progress"
-      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ statusFilter === 'in_progress' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
-    >
-      <i class="ti ti-player-play text-xs shrink-0"></i>
-      <span>Devam Edenler</span>
-    </a>
-    <a
-      href="/project?status=planned"
-      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ statusFilter === 'planned' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
-    >
-      <i class="ti ti-calendar-time text-xs shrink-0"></i>
-      <span>Planlananlar</span>
-    </a>
-    <a
-      href="/project?status=completed"
-      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ statusFilter === 'completed' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
-    >
-      <i class="ti ti-circle-check text-xs shrink-0"></i>
-      <span>Tamamlananlar</span>
-    </a>
-    <a
-      href="/project?status=on_hold"
-      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 {{ statusFilter === 'on_hold' ? 'bg-slate-900 text-white border border-slate-900 shadow-2xs' : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs' }}"
-    >
-      <i class="ti ti-player-pause text-xs shrink-0"></i>
-      <span>Beklemede</span>
-    </a>
-  </div>
+  {{-- ── 2. Standart Proje Durum Filtre Sekmeleri ────────────────────────── --}}
+  @!component('atlas::components/tabs', {
+    tabs: [
+      { id: 'all', label: 'Tümü', icon: 'ti ti-list', href: '/project', active: !statusFilter || statusFilter === 'all' },
+      { id: 'in_progress', label: 'Devam Edenler', icon: 'ti ti-player-play', href: '/project?status=in_progress', active: statusFilter === 'in_progress' },
+      { id: 'planned', label: 'Planlananlar', icon: 'ti ti-calendar-time', href: '/project?status=planned', active: statusFilter === 'planned' },
+      { id: 'completed', label: 'Tamamlananlar', icon: 'ti ti-circle-check', href: '/project?status=completed', active: statusFilter === 'completed' },
+      { id: 'on_hold', label: 'Beklemede', icon: 'ti ti-player-pause', href: '/project?status=on_hold', active: statusFilter === 'on_hold' }
+    ],
+    variant: 'pill'
+  })
 
   {{-- ── 3. Proje Listesi Tablosu ─────────────────────────────────────────────── --}}
   @if(projects && projects.length)

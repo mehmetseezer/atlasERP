@@ -11,7 +11,7 @@ export default class ProductSettingsController {
   /**
    * Ürün modülü konfigürasyon sayfası (Kategoriler, Nitelikler, Fiyat Listeleri, Barkod, UoM)
    */
-  async index({ view }: HttpContext) {
+  async index({ view, request }: HttpContext) {
     const [categories, pricelists, attributes, products] = await Promise.all([
       ProductCategory.query().withCount('products').orderBy('name', 'asc'),
       ProductPricelist.query().preload('items', (q) => q.preload('product')).orderBy('id', 'asc'),
@@ -25,13 +25,15 @@ export default class ProductSettingsController {
       barcodePrefix: '290',
     }
 
+    const currentTab = request.input('tab', 'categories')
+
     return view.render('product::settings', {
       config,
       categories,
       pricelists,
       attributes,
       products,
-      initialTab: 'categories',
+      currentTab,
     })
   }
 
@@ -58,7 +60,7 @@ export default class ProductSettingsController {
       pricelists,
       attributes,
       products,
-      initialTab: 'pricelists',
+      currentTab: 'pricelists',
     })
   }
 
@@ -85,7 +87,7 @@ export default class ProductSettingsController {
       pricelists,
       attributes,
       products,
-      initialTab: 'attributes',
+      currentTab: 'attributes',
     })
   }
 
@@ -141,7 +143,7 @@ export default class ProductSettingsController {
     })
 
     session.flash('success', `"${pricelist.name}" fiyat listesi başarıyla oluşturuldu.`)
-    return response.redirect('/product/settings')
+    return response.redirect('/product/pricelists')
   }
 
   /**
@@ -157,7 +159,7 @@ export default class ProductSettingsController {
 
     if (!pricelistId) {
       session.flash('error', 'Fiyat listesi seçilmelidir.')
-      return response.redirect('/product/settings')
+      return response.redirect('/product/pricelists')
     }
 
     await PricelistItem.create({
@@ -170,7 +172,7 @@ export default class ProductSettingsController {
     })
 
     session.flash('success', 'Fiyat listesi iskonto kuralı başarıyla eklendi.')
-    return response.redirect('/product/settings')
+    return response.redirect('/product/pricelists')
   }
 
   /**
@@ -190,7 +192,7 @@ export default class ProductSettingsController {
       })
       session.flash('success', `"${name}" fiyat listesi silindi.`)
     }
-    return response.redirect('/product/settings')
+    return response.redirect('/product/pricelists')
   }
 
   /**
@@ -202,12 +204,12 @@ export default class ProductSettingsController {
 
     if (!name) {
       session.flash('error', 'Nitelik adı zorunludur.')
-      return response.redirect('/product/settings')
+      return response.redirect('/product/attributes')
     }
 
     const attr = await ProductAttribute.create({ name, sequence })
     session.flash('success', `"${attr.name}" niteliği eklendi.`)
-    return response.redirect('/product/settings')
+    return response.redirect('/product/attributes')
   }
 
   /**
@@ -220,7 +222,7 @@ export default class ProductSettingsController {
 
     if (!attributeId || !name) {
       session.flash('error', 'Nitelik ve değer adı zorunludur.')
-      return response.redirect('/product/settings')
+      return response.redirect('/product/attributes')
     }
 
     await ProductAttributeValue.create({
@@ -231,7 +233,7 @@ export default class ProductSettingsController {
     })
 
     session.flash('success', `"${name}" seçeneği eklendi.`)
-    return response.redirect('/product/settings')
+    return response.redirect('/product/attributes')
   }
 
   /**
@@ -244,6 +246,6 @@ export default class ProductSettingsController {
       await attr.delete()
       session.flash('success', `"${name}" niteliği silindi.`)
     }
-    return response.redirect('/product/settings')
+    return response.redirect('/product/attributes')
   }
 }

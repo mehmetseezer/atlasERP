@@ -50,9 +50,9 @@
         "children": [
           {
             "id": "stock_products",
-            "name": "Stoklu Ürünler",
+            "name": "Ürünler & Malzemeler",
             "icon": "ti ti-box",
-            "route": "/product?type=storable",
+            "route": "/product",
             "sequence": 10
           },
           {

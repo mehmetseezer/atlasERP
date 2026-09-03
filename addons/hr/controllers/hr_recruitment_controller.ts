@@ -114,13 +114,15 @@ export default class HrRecruitmentController {
       return response.redirect().back()
     }
 
+    const rating = Number(request.input('rating')) || Number(request.input('evaluation_score')) || 3
+
     const applicant = await HrApplicant.create({
       jobId,
       name,
       email,
       phone,
       stage: 'initial',
-      evaluationScore: 3,
+      evaluationScore: rating,
       notes,
     })
 

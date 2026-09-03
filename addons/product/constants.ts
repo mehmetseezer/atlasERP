@@ -67,3 +67,34 @@ export function getProductStatusMeta(status: unknown) {
   }
   return PRODUCT_STATUS_DEFINITIONS.active
 }
+
+/**
+ * 🏷️ Ürün İzlenebilirlik Türü Tanımları (Traceability)
+ */
+export const PRODUCT_TRACKING_DEFINITIONS = {
+  none: {
+    code: 'none',
+    label: 'İzleme Yok',
+    description: 'Genel miktar bazında basit stok takibi',
+    icon: 'ti ti-package',
+  },
+  lot: {
+    code: 'lot',
+    label: 'Parti / Lot Takibi',
+    description: 'Üretim veya tedarik partileri bazında izleme',
+    icon: 'ti ti-barcode',
+  },
+  serial: {
+    code: 'serial',
+    label: 'Benzersiz Seri No',
+    description: 'Her adet için tekil seri numarası (1 Adet/SN)',
+    icon: 'ti ti-qrcode',
+  },
+} as const
+
+export type ProductTrackingType = keyof typeof PRODUCT_TRACKING_DEFINITIONS
+export const PRODUCT_TRACKING_KEYS = Object.keys(PRODUCT_TRACKING_DEFINITIONS) as readonly ProductTrackingType[]
+
+export function isProductTrackingType(val: unknown): val is ProductTrackingType {
+  return typeof val === 'string' && val in PRODUCT_TRACKING_DEFINITIONS
+}

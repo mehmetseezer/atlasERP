@@ -170,70 +170,19 @@
         </div>
       </div>
 
-      {{-- ── 3. Odoo Sekmeler (Tabs) ────────────────────────────────────────── --}}
-      <div class="border-b border-slate-200">
-        <nav class="flex space-x-4 sm:space-x-6 overflow-x-auto pb-px no-scrollbar touch-pan-x" aria-label="Tabs">
-          <button
-            type="button"
-            @click="activeTab = 'general'"
-            :class="activeTab === 'general' ? 'border-pink-600 text-pink-600 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 font-medium'"
-            class="whitespace-nowrap py-3 px-1 border-b-2 text-xs transition-colors flex items-center gap-2 cursor-pointer"
-          >
-            <i class="ti ti-info-circle text-sm"></i>
-            <span>Genel Bilgiler</span>
-          </button>
-
-          <button
-            type="button"
-            @click="activeTab = 'variants'"
-            :class="activeTab === 'variants' ? 'border-pink-600 text-pink-600 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 font-medium'"
-            class="whitespace-nowrap py-3 px-1 border-b-2 text-xs transition-colors flex items-center gap-2 cursor-pointer"
-          >
-            <i class="ti ti-versions text-sm"></i>
-            <span>Nitelikler & Varyantlar</span>
-          </button>
-
-          <button
-            type="button"
-            @click="activeTab = 'sales'"
-            :class="activeTab === 'sales' ? 'border-pink-600 text-pink-600 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 font-medium'"
-            class="whitespace-nowrap py-3 px-1 border-b-2 text-xs transition-colors flex items-center gap-2 cursor-pointer"
-          >
-            <i class="ti ti-shopping-cart text-sm"></i>
-            <span>Satış</span>
-          </button>
-
-          <button
-            type="button"
-            @click="activeTab = 'purchase'"
-            :class="activeTab === 'purchase' ? 'border-pink-600 text-pink-600 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 font-medium'"
-            class="whitespace-nowrap py-3 px-1 border-b-2 text-xs transition-colors flex items-center gap-2 cursor-pointer"
-          >
-            <i class="ti ti-truck-delivery text-sm"></i>
-            <span>Satın Alma</span>
-          </button>
-
-          <button
-            type="button"
-            @click="activeTab = 'inventory'"
-            :class="activeTab === 'inventory' ? 'border-pink-600 text-pink-600 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 font-medium'"
-            class="whitespace-nowrap py-3 px-1 border-b-2 text-xs transition-colors flex items-center gap-2 cursor-pointer"
-          >
-            <i class="ti ti-building-warehouse text-sm"></i>
-            <span>Stok</span>
-          </button>
-
-          <button
-            type="button"
-            @click="activeTab = 'accounting'"
-            :class="activeTab === 'accounting' ? 'border-pink-600 text-pink-600 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 font-medium'"
-            class="whitespace-nowrap py-3 px-1 border-b-2 text-xs transition-colors flex items-center gap-2 cursor-pointer"
-          >
-            <i class="ti ti-scale text-sm"></i>
-            <span>Muhasebe</span>
-          </button>
-        </nav>
-      </div>
+      {{-- ── 3. Sekmeler (Tabs) ────────────────────────────────────────────── --}}
+      @!component('atlas::components/tabs', {
+        model: 'activeTab',
+        variant: 'underline',
+        tabs: [
+          { id: 'general', label: 'Genel Bilgiler', icon: 'ti ti-info-circle' },
+          { id: 'variants', label: 'Nitelikler & Varyantlar', icon: 'ti ti-versions' },
+          { id: 'sales', label: 'Satış', icon: 'ti ti-shopping-cart' },
+          { id: 'purchase', label: 'Satın Alma', icon: 'ti ti-truck-delivery' },
+          { id: 'inventory', label: 'Stok', icon: 'ti ti-building-warehouse' },
+          { id: 'accounting', label: 'Muhasebe', icon: 'ti ti-scale' }
+        ]
+      })
 
       {{-- ── TAB 1: GENEL BİLGİLER ──────────────────────────────────────────── --}}
       <div x-show="activeTab === 'general'" class="space-y-6 pt-2">

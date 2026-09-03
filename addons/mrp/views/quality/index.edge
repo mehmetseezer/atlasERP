@@ -58,22 +58,17 @@
     })
   </div>
 
-  {{-- ── 2. Filtre Barı ──────────────────────────────────────────────────────── --}}
-  <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-2xs">
-    <div class="flex items-center gap-2 flex-wrap">
-      <a href="/mrp/quality" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-colors {{ !statusFilter || statusFilter === 'all' ? 'bg-pink-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
-        Tüm Testler
-      </a>
-      <a href="/mrp/quality?status=none" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-colors {{ statusFilter === 'none' ? 'bg-pink-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
-        Bekleyenler
-      </a>
-      <a href="/mrp/quality?status=pass" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-colors {{ statusFilter === 'pass' ? 'bg-pink-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
-        ✓ Geçenler
-      </a>
-      <a href="/mrp/quality?status=fail" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-colors {{ statusFilter === 'fail' ? 'bg-pink-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
-        ✗ Kalanlar (Hatalı)
-      </a>
-    </div>
+  {{-- ── 2. Standart Kalite Kontrol Filtre Sekmeleri ──────────────────────── --}}
+  <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+    @!component('atlas::components/tabs', {
+      tabs: [
+        { id: 'all', label: 'Tüm Testler', icon: 'ti ti-list-check', href: '/mrp/quality', active: !statusFilter || statusFilter === 'all' },
+        { id: 'none', label: 'Bekleyenler', icon: 'ti ti-clock', href: '/mrp/quality?status=none', active: statusFilter === 'none' },
+        { id: 'pass', label: '✓ Geçenler', icon: 'ti ti-circle-check', href: '/mrp/quality?status=pass', active: statusFilter === 'pass' },
+        { id: 'fail', label: '✗ Kalanlar (Hatalı)', icon: 'ti ti-circle-x', href: '/mrp/quality?status=fail', active: statusFilter === 'fail' }
+      ],
+      variant: 'pill'
+    })
 
     <form method="GET" action="/mrp/quality" class="flex items-center gap-2">
       <div class="relative w-full sm:w-64">

@@ -5,7 +5,7 @@ import StockLot from '../../addons/stock/models/stock_lot.ts'
 import ProductTemplate from '../../addons/product/models/product_template.ts'
 import { DateTime } from 'luxon'
 
-test.group('Enterprise Multi-Currency & TCMB Engine', (group) => {
+test.group('Enterprise Multi-Currency & TCMB Engine', () => {
   test('ensureSeed seeds default currencies and sets base to TRY', async ({ assert }) => {
     await currencyService.ensureSeed()
     const base = await currencyService.getBaseCurrency()
@@ -19,7 +19,6 @@ test.group('Enterprise Multi-Currency & TCMB Engine', (group) => {
   test('convert performs accurate cross-currency math', async ({ assert }) => {
     await currencyService.ensureSeed()
     const usd = await Currency.query().where('code', 'USD').firstOrFail()
-    const tryRate = 1.0
     const usdRate = Number(usd.rate)
 
     const res = await currencyService.convert(100, 'USD', 'TRY')
@@ -35,7 +34,7 @@ test.group('Enterprise Multi-Currency & TCMB Engine', (group) => {
   })
 })
 
-test.group('Stock Lots, SKT & Traceability', (group) => {
+test.group('Stock Lots, SKT & Traceability', () => {
   test('StockLot computes SKT days until expiration and status correctly', async ({ assert }) => {
     let product = await ProductTemplate.query().first()
     if (!product) {

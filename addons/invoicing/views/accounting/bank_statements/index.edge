@@ -29,8 +29,6 @@
   @end
 
   <div class="space-y-6 pb-12" x-data="{ uploadTab: 'csv' }">
-    @!component('invoicing::accounting/partials/nav_tabs', { currentTab: 'bank-statements' })
-
     {{-- KPI Kartları --}}
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
       <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
@@ -106,7 +104,7 @@
                   </td>
                   <td class="py-3.5 px-4">
                     <a
-                      href="/accounting/bank-statements/{{ st.id }}/reconcile"
+                      href="/invoicing/bank-statements/{{ st.id }}/reconcile"
                       class="font-bold text-slate-900 hover:text-pink-600 transition-colors"
                     >
                       {{ st.name }}
@@ -153,7 +151,7 @@
                   </td>
                   <td class="py-3.5 px-4 text-right">
                     <a
-                      href="/accounting/bank-statements/{{ st.id }}/reconcile"
+                      href="/invoicing/bank-statements/{{ st.id }}/reconcile"
                       class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition-colors {{ unreconciledCount > 0 ? 'bg-pink-50 text-pink-600 hover:bg-pink-100 border border-pink-200/60' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}"
                     >
                       <i class="ti ti-adjustments-horizontal text-xs"></i>
@@ -170,7 +168,7 @@
 
     {{-- Yeni Ekstre / CSV Yükleme Modalı --}}
     @component('components/modal', { id: 'modal-new-statement', title: 'Yeni Banka Ekstresi Yükle' })
-      <form action="/accounting/bank-statements" method="POST" enctype="multipart/form-data" class="space-y-4">
+      <form action="/invoicing/bank-statements" method="POST" enctype="multipart/form-data" class="space-y-4">
         {{ csrfField() }}
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">

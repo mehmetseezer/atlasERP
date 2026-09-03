@@ -19,69 +19,68 @@
   @end
 @end
 
-<div class="max-w-4xl space-y-6 pb-12" x-data="{ activeTab: '{{ initialTab || 'categories' }}', showAddCat: false, showAddAttr: false, showAddPricelist: false, selectedPricelistId: null, selectedAttrId: null }">
+<div class="space-y-6 pb-12" x-data="{ currentTab: '{{ currentTab || 'categories' }}', showAddCat: false, showAddAttr: false, showAddPricelist: false, selectedPricelistId: null, selectedAttrId: null }">
   {{-- ── 1. Settings Section Tabs & Action Button ────────────────────────────── --}}
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200/90 pb-3 gap-3">
-    <div class="w-full sm:w-auto overflow-hidden">
+  <div class="flex flex-col lg:flex-row lg:items-center justify-between border-b border-slate-200/90 pb-3 gap-3">
+    <div class="w-full lg:w-auto overflow-x-auto no-scrollbar touch-pan-x">
       @!component('atlas::components/tabs', {
-        model: 'activeTab',
         tabs: [
-          { id: 'categories', label: 'Ürün Kategorileri', icon: 'ti ti-category', count: categories ? categories.length : 0 },
-          { id: 'attributes', label: 'Nitelikler & Varyantlar', icon: 'ti ti-palette', count: attributes ? attributes.length : 0 },
-          { id: 'pricelists', label: 'Fiyat Listeleri & İskontolar', icon: 'ti ti-tag', count: pricelists ? pricelists.length : 0 },
-          { id: 'barcode', label: 'Barkod & Kodlama', icon: 'ti ti-barcode' },
-          { id: 'uom', label: 'Ölçü Birimleri & Standartlar', icon: 'ti ti-scale' }
-        ]
+          { id: 'categories', label: 'Ürün Kategorileri', icon: 'ti ti-category', href: '/product/settings?tab=categories', active: (currentTab || 'categories') === 'categories', count: categories ? categories.length : 0 },
+          { id: 'attributes', label: 'Nitelikler & Varyantlar', icon: 'ti ti-palette', href: '/product/attributes', active: (currentTab || 'categories') === 'attributes', count: attributes ? attributes.length : 0 },
+          { id: 'pricelists', label: 'Fiyat Listeleri & İskontolar', icon: 'ti ti-tag', href: '/product/pricelists', active: (currentTab || 'categories') === 'pricelists', count: pricelists ? pricelists.length : 0 },
+          { id: 'barcode', label: 'Barkod & Kodlama', icon: 'ti ti-barcode', href: '/product/settings?tab=barcode', active: (currentTab || 'categories') === 'barcode' },
+          { id: 'uom', label: 'Ölçü Birimleri & Standartlar', icon: 'ti ti-scale', href: '/product/settings?tab=uom', active: (currentTab || 'categories') === 'uom' }
+        ],
+        variant: 'pill'
       })
     </div>
 
-    <div class="flex items-center justify-end shrink-0">
-      <template x-if="activeTab === 'categories'">
+    <div class="flex items-center justify-end shrink-0 gap-2">
+      <template x-if="currentTab === 'categories'">
         <button
           type="button"
           @click="showAddCat = !showAddCat"
-          class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer"
+          class="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer"
         >
-          <i class="ti ti-plus text-xs"></i> Yeni Kategori Ekle
+          <i class="ti ti-plus text-xs"></i> <span>Yeni Kategori Ekle</span>
         </button>
       </template>
 
-      <template x-if="activeTab === 'attributes'">
+      <template x-if="currentTab === 'attributes'">
         <button
           type="button"
           @click="showAddAttr = !showAddAttr"
-          class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer"
+          class="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer"
         >
-          <i class="ti ti-plus text-xs"></i> Yeni Nitelik Tanımla
+          <i class="ti ti-plus text-xs"></i> <span>Yeni Nitelik Tanımla</span>
         </button>
       </template>
 
-      <template x-if="activeTab === 'pricelists'">
+      <template x-if="currentTab === 'pricelists'">
         <button
           type="button"
           @click="showAddPricelist = !showAddPricelist"
-          class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer"
+          class="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer"
         >
-          <i class="ti ti-plus text-xs"></i> Yeni Fiyat Listesi Tanımla
+          <i class="ti ti-plus text-xs"></i> <span>Yeni Fiyat Listesi Tanımla</span>
         </button>
+      </template>
+
+      <template x-if="currentTab === 'barcode'">
+        @!component('atlas::components/button', {
+          text: 'Parametreleri Kaydet',
+          type: 'submit',
+          form: 'product-settings-form',
+          variant: 'primary',
+          size: 'sm',
+          icon: 'ti ti-check'
+        })
       </template>
     </div>
   </div>
 
-    <template x-if="activeTab === 'barcode'">
-      @!component('atlas::components/button', {
-        text: 'Parametreleri Kaydet',
-        type: 'submit',
-        form: 'product-settings-form',
-        variant: 'primary',
-        size: 'sm',
-        icon: 'ti ti-check'
-      })
-    </template>
-  </div>
-
   {{-- ── TAB 1: ÜRÜN KATEGORİLERİ ──────────────────────────────────────────── --}}
-  <div x-show="activeTab === 'categories'" class="space-y-6">
+  <div x-show="currentTab === 'categories'" class="space-y-6">
     <div x-show="showAddCat" x-transition class="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xs">
       <div class="flex items-center justify-between border-b border-slate-200/70 pb-2.5">
         <h4 class="text-xs font-bold text-slate-900 flex items-center gap-2">
@@ -230,7 +229,7 @@
   </div>
 
   {{-- ── TAB 2: ÜRÜN NİTELİKLERİ & VARYANT SEÇENEKLERİ (ATTRIBUTES) ─────────── --}}
-  <div x-show="activeTab === 'attributes'" class="space-y-6" style="display: none;">
+  <div x-show="currentTab === 'attributes'" class="space-y-6">
     <div x-show="showAddAttr" x-transition class="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xs">
       <div class="flex items-center justify-between border-b border-slate-200/70 pb-2.5">
         <h4 class="text-xs font-bold text-slate-900 flex items-center gap-2">
@@ -365,7 +364,7 @@
   </div>
 
   {{-- ── TAB 3: FİYAT LİSTELERİ & KADEMELİ İSKONTO (PRICELISTS) ──────────────── --}}
-  <div x-show="activeTab === 'pricelists'" class="space-y-6" style="display: none;">
+  <div x-show="currentTab === 'pricelists'" class="space-y-6">
     <div x-show="showAddPricelist" x-transition class="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xs">
       <div class="flex items-center justify-between border-b border-slate-200/70 pb-2.5">
         <h4 class="text-xs font-bold text-slate-900 flex items-center gap-2">
@@ -543,7 +542,7 @@
   </div>
 
   {{-- ── TAB 4: BARKOD & KODLAMA AYARLARI ──────────────────────────────────── --}}
-  <div x-show="activeTab === 'barcode'" class="space-y-6" style="display: none;">
+  <div x-show="currentTab === 'barcode'" class="space-y-6">
     <form id="product-settings-form" method="POST" action="/product/settings" class="space-y-6">
       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
 
@@ -596,7 +595,7 @@
   </div>
 
   {{-- ── TAB 5: ÖLÇÜ BİRİMLERİ & STANDARTLAR ───────────────────────────────── --}}
-  <div x-show="activeTab === 'uom'" class="space-y-6" style="display: none;">
+  <div x-show="currentTab === 'uom'" class="space-y-6">
     @component('atlas::components/card', {
       title: 'Ölçü Birimleri Standartları (UoM)',
       subtitle: 'Sistemde stok ve sipariş satırlarında geçerli standart birimler'

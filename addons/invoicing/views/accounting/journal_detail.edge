@@ -5,7 +5,7 @@
   subtitle: entry.date + ' tarihli ' + (entry.journalType === 'sale' ? 'Satış' : (entry.journalType === 'purchase' ? 'Alış' : 'Mahsup / Genel')) + ' muhasebe kaydı',
   breadcrumbs: [
     { label: 'Muhasebe', url: '/invoicing' },
-    { label: 'Yevmiye Defteri', url: '/accounting/journals' },
+    { label: 'Yevmiye Defteri', url: '/invoicing/journals' },
     { label: entry.name }
   ]
 })
@@ -16,7 +16,7 @@
       </button>
       @!component('atlas::components/button', {
         text: 'Yevmiye Defterine Dön',
-        href: '/accounting/journals',
+        href: '/invoicing/journals',
         variant: 'outline',
         size: 'sm'
       })

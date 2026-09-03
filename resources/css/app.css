@@ -78,6 +78,44 @@
   display: none !important;
 }
 
+/* ── Zero-FOUC Sidebar Layout Rules ───────────────────────────────────────── */
+html.sidebar-collapsed aside#app-sidebar {
+  width: 5rem !important;
+  overflow: visible !important;
+}
+html.sidebar-collapsed aside#app-sidebar header {
+  justify-content: center !important;
+  border-top-left-radius: 1rem !important;
+  border-top-right-radius: 1rem !important;
+}
+html.sidebar-collapsed aside#app-sidebar footer {
+  border-bottom-left-radius: 1rem !important;
+  border-bottom-right-radius: 1rem !important;
+}
+html.sidebar-collapsed aside#app-sidebar .sidebar-text {
+  display: none !important;
+}
+html.sidebar-collapsed aside#app-sidebar .sidebar-indicator {
+  display: none !important;
+}
+html.sidebar-collapsed aside#app-sidebar .sidebar-heading {
+  display: none !important;
+}
+html.sidebar-collapsed aside#app-sidebar .sidebar-divider {
+  display: block !important;
+}
+html.sidebar-collapsed aside#app-sidebar .sidebar-collapse-btn {
+  display: none !important;
+}
+html.sidebar-collapsed aside#app-sidebar .sidebar-item-link {
+  justify-content: center !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  width: 2.5rem !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+
 /* ── Mobile Utilities & Touch Optimizations ───────────────────────────────── */
 .no-scrollbar::-webkit-scrollbar {
   display: none;

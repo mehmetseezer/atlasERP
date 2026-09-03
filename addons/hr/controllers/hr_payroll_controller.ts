@@ -277,6 +277,6 @@ export default class HrPayrollController {
     })
 
     session.flash('success', `[${payslip.code}] bordrosu başarıyla [${ref}] yevmiye kaydına dönüştürüldü.`)
-    return response.redirect(`/accounting/journals`)
+    return response.redirect(`/invoicing/journals`)
   }
 }

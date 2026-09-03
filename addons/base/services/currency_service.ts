@@ -1,6 +1,7 @@
 import { DateTime } from 'luxon'
 import Currency from '../models/currency.ts'
 import CurrencyRate from '../models/currency_rate.ts'
+import { DEFAULT_CURRENCIES, CURRENCY_SYMBOLS } from '../constants.ts'
 
 export interface TcmbParsedRate {
   code: string
@@ -15,21 +16,6 @@ export interface TcmbParsedRate {
 
 export class CurrencyService {
   /**
-   * 🏛️ Varsayılan Para Birimleri Tohum Listesi
-   */
-  private static defaultCurrencies = [
-    { code: 'TRY', name: 'Türk Lirası', symbol: '₺', rate: 1.0, isBase: true, isActive: true },
-    { code: 'USD', name: 'Amerikan Doları', symbol: '$', rate: 34.25, isBase: false, isActive: true },
-    { code: 'EUR', name: 'Euro', symbol: '€', rate: 37.50, isBase: false, isActive: true },
-    { code: 'GBP', name: 'İngiliz Sterlini', symbol: '£', rate: 44.80, isBase: false, isActive: true },
-    { code: 'CHF', name: 'İsviçre Frangı', symbol: 'CHF', rate: 39.90, isBase: false, isActive: true },
-    { code: 'CAD', name: 'Kanada Doları', symbol: 'C$', rate: 25.10, isBase: false, isActive: false },
-    { code: 'JPY', name: 'Japon Yeni (100)', symbol: '¥', rate: 23.40, isBase: false, isActive: false },
-    { code: 'SAR', name: 'Suudi Arabistan Riyali', symbol: 'SR', rate: 9.12, isBase: false, isActive: false },
-    { code: 'AED', name: 'BAE Dirhemi', symbol: 'AED', rate: 9.32, isBase: false, isActive: false },
-  ]
-
-  /**
    * ⚡ Para birimi tablosunu garantiye al ve başlangıç verilerini yükle
    */
   async ensureSeed(): Promise<void> {
@@ -37,7 +23,7 @@ export class CurrencyService {
     const total = Number(count[0]?.$extras?.total || 0)
 
     if (total === 0) {
-      for (const curr of CurrencyService.defaultCurrencies) {
+      for (const curr of DEFAULT_CURRENCIES) {
         await Currency.create({
           code: curr.code,
           name: curr.name,
@@ -312,21 +298,7 @@ export class CurrencyService {
    * 💵 Para Birimi Sembol Yardımcısı
    */
   getSymbolForCode(code: string): string {
-    const map: Record<string, string> = {
-      TRY: '₺',
-      USD: '$',
-      EUR: '€',
-      GBP: '£',
-      CHF: 'CHF',
-      CAD: 'C$',
-      JPY: '¥',
-      SAR: 'SR',
-      AED: 'AED',
-      AUD: 'A$',
-      CNY: '¥',
-      RUB: '₽',
-    }
-    return map[code] || code
+    return CURRENCY_SYMBOLS[code] || code
   }
 
   /**

@@ -22,8 +22,12 @@ export default class HrApplicant extends BaseModel {
   @column()
   declare stage: 'initial' | 'interview' | 'offer' | 'hired' | 'refused'
 
-  @column()
+  @column({ columnName: 'evaluation_score' })
   declare evaluationScore: number // 1-5
+
+  get rating(): number {
+    return this.evaluationScore || 3
+  }
 
   @column()
   declare notes: string | null
