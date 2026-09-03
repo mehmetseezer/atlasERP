@@ -1,6 +1,6 @@
 {{--
   Atlas Enterprise Floating Popover Component
-  Anchored popup card (like Topbar Apps menu), no fullscreen blocking backdrop, dismiss on outside click / ESC
+  Anchored popup card (like Topbar Apps menu), mobile-responsive, no fullscreen blocking backdrop, dismiss on outside click / ESC
 --}}
 @let(id = $props.get('id') || 'isOpen')
 @let(title = $props.get('title') || '')
@@ -20,7 +20,7 @@
   x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
   @click.outside="{{ id }} = false"
   @keydown.escape.window="{{ id }} = false"
-  class="absolute {{ align === 'right' ? 'right-0' : 'left-0' }} top-full mt-2 {{ width }} bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl shadow-xl shadow-slate-900/10 p-4 z-50 select-text {{ customClass }}"
+  class="fixed inset-x-3 top-20 sm:top-full sm:mt-2 sm:inset-x-auto {{ align === 'right' ? 'sm:right-0 sm:left-auto' : 'sm:left-0 sm:right-auto' }} sm:{{ width }} max-w-[calc(100vw-1.5rem)] max-h-[85vh] overflow-y-auto bg-white/98 sm:bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl shadow-2xl sm:shadow-xl shadow-slate-900/15 sm:shadow-slate-900/10 p-4 z-50 select-text {{ customClass }}"
   style="display: none;"
 >
   {{-- Header --}}
