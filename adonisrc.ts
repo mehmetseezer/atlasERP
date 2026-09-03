@@ -1,16 +1,17 @@
 import { indexEntities } from '@adonisjs/core'
 import { defineConfig } from '@adonisjs/core/app'
+import { ListLoader } from '@adonisjs/core/ace'
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 /**
  * Dynamically discover Ace CLI commands from all addon directories.
- * Each addon with a `commands/` directory gets its commands registered.
+ * Each addon with a `commands/` directory gets its commands registered via ListLoader.
  */
 function discoverAddonCommands(): (() => Promise<any>)[] {
   const addonsRoot = path.join(process.cwd(), 'addons')
-  const commands: (() => Promise<any>)[] = []
+  const loaders: (() => Promise<any>)[] = []
 
   try {
     const entries = fs.readdirSync(addonsRoot, { withFileTypes: true })
@@ -19,8 +20,16 @@ function discoverAddonCommands(): (() => Promise<any>)[] {
       const cmdDir = path.join(addonsRoot, entry.name, 'commands')
       if (fs.existsSync(cmdDir)) {
         const cmdFiles = fs.readdirSync(cmdDir).filter((f) => f.endsWith('.ts'))
-        for (const file of cmdFiles) {
-          commands.push(() => import(pathToFileURL(path.join(cmdDir, file)).href))
+        if (cmdFiles.length > 0) {
+          loaders.push(async () => {
+            const commandClasses = await Promise.all(
+              cmdFiles.map(async (file) => {
+                const mod = await import(pathToFileURL(path.join(cmdDir, file)).href)
+                return mod.default || mod
+              })
+            )
+            return new ListLoader(commandClasses.filter(Boolean))
+          })
         }
       }
     }
@@ -28,8 +37,9 @@ function discoverAddonCommands(): (() => Promise<any>)[] {
     // addons directory might not exist yet
   }
 
-  return commands
+  return loaders
 }
+
 
 export default defineConfig({
   /*

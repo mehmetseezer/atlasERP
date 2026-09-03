@@ -1,0 +1,26 @@
+[
+  {
+    "key": "quality.check.view",
+    "name": "Kalite Muayenelerini Görüntüleme",
+    "category": "Kalite Kontrol",
+    "description": "Kalite kontrol test noktalarını, ölçüm değerlerini ve denetim kayıtlarını görüntüleyebilir."
+  },
+  {
+    "key": "quality.check.create",
+    "name": "Yeni Kalite Testi Açma",
+    "category": "Kalite Kontrol",
+    "description": "Ürün veya üretim emri için yeni kalite muayenesi tanımlayabilir."
+  },
+  {
+    "key": "quality.check.validate",
+    "name": "Kalite Onayı / Reddi Verme (Pass/Fail)",
+    "category": "Kalite Kontrol",
+    "description": "Test sonuçlarına göre ürüne kalite onayı (PASS) veya red kararı (FAIL) verebilir."
+  },
+  {
+    "key": "quality.alert.create",
+    "name": "Kalite Uyarısı & DÖF Başlatma",
+    "category": "Kalite Kontrol",
+    "description": "Kusurlu ürünler veya tedarikçi sapmaları için Düzeltici Önleyici Faaliyet (DÖF) başlatabilir."
+  }
+]

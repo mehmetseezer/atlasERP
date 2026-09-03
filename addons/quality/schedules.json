@@ -1,0 +1,10 @@
+[
+  {
+    "key": "quality.pending_checks_monitor",
+    "name": "Bekleyen Kalite Muayeneleri Denetim Motoru",
+    "description": "Her 4 saatte bir onay bekleyen kalite muayenelerini tarar ve bekleyen testlerin raporunu hazırlar.",
+    "cronExpression": "0 */4 * * *",
+    "intervalMinutes": 240,
+    "enabled": true
+  }
+]

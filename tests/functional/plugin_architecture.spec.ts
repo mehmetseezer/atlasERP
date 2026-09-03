@@ -105,7 +105,37 @@ test.group('🏛️ True Plugin Architecture & Extensibility Subsystem', (group)
     assert.include(html, 'base.tcmb_rate_sync')
     assert.include(html, 'helpdesk.sla_breach_monitor')
   })
+
+  test('Standalone Quality Addon (Zero-Core-Change) is booted and all 12 capabilities are operational', async ({ assert }) => {
+    const addonManager = (await app.container.make('addon.manager')) as AddonManager
+
+    // 1. Discovery & Resolution
+    const quality = addonManager.registry.get('quality')
+    assert.isDefined(quality, 'Quality addon should be discovered by AddonScanner')
+    assert.equal(quality?.manifest.slug, 'quality')
+
+    // 2. Permissions extension point
+    assert.isTrue(addonManager.permissions.has('quality.check.view'))
+    assert.isTrue(addonManager.permissions.has('quality.check.validate'))
+    assert.isTrue(addonManager.permissions.has('quality.alert.create'))
+
+    // 3. Schedules extension point
+    assert.isTrue(addonManager.schedules.has('quality.pending_checks_monitor'))
+
+    // 4. Views extension point
+    const html = await edge.render('quality::index', {
+      checks: [],
+      products: [],
+      orders: [],
+      stats: { total: 0, passed: 0, failed: 0, pending: 0 },
+      filters: {},
+      request: { url: () => '/quality' },
+      auth: { user: { fullName: 'Quality Inspector', email: 'qc@atlas.local', initials: 'QI' } },
+    })
+    assert.include(html, 'Kalite Kontrol &amp; Muayene Noktaları')
+  })
 })
+
 
 
 

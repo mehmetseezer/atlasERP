@@ -1,0 +1,33 @@
+[
+  {
+    "id": "quality",
+    "name": "Kalite",
+    "icon": "ti ti-microscope",
+    "route": "/quality",
+    "sequence": 40,
+    "children": [
+      {
+        "id": "quality_ops_section",
+        "name": "Operasyonlar",
+        "icon": "ti ti-checklist",
+        "route": "/quality",
+        "children": [
+          {
+            "id": "quality_checks",
+            "name": "Kalite Muayeneleri",
+            "icon": "ti ti-shield-check",
+            "route": "/quality",
+            "sequence": 10
+          },
+          {
+            "id": "quality_alerts",
+            "name": "Kalite Uyarıları (DÖF)",
+            "icon": "ti ti-alert-triangle",
+            "route": "/quality/alerts",
+            "sequence": 20
+          }
+        ]
+      }
+    ]
+  }
+]

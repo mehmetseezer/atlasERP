@@ -1395,6 +1395,33 @@ export class PurchaseOrderSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class QualityAlertSchema extends BaseModel {
+  static $columns = ['actionPlan', 'author', 'code', 'createdAt', 'id', 'priority', 'productId', 'rootCause', 'stage', 'title', 'updatedAt'] as const
+  $columns = QualityAlertSchema.$columns
+  @column()
+  declare actionPlan: string | null
+  @column()
+  declare author: string
+  @column()
+  declare code: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare priority: number
+  @column()
+  declare productId: number | null
+  @column()
+  declare rootCause: string | null
+  @column()
+  declare stage: string
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class QualityCheckSchema extends BaseModel {
   static $columns = ['actualValue', 'code', 'createdAt', 'id', 'inspectorName', 'moId', 'normValue', 'notes', 'productId', 'status', 'testType', 'title', 'updatedAt', 'workcenterId'] as const
   $columns = QualityCheckSchema.$columns

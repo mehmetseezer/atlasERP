@@ -1,0 +1,32 @@
+{
+  "name": "Kalite Kontrol (Quality)",
+  "slug": "quality",
+  "version": "1.0.0",
+  "description": "Satın alma mal kabul, üretim ve sevkiyat kalite denetimleri, ölçüm testleri ve kalite uyarıları (DÖF).",
+  "author": "Atlas Framework",
+  "icon": "ti ti-microscope",
+  "color": "#06b6d4",
+  "category": "Kalite & Operasyon",
+  "sequence": 40,
+  "active": true,
+  "installable": true,
+  "application": true,
+  "depends": {
+    "base": "^1.0.0",
+    "product": "^1.0.0",
+    "stock": "^1.0.0",
+    "mrp": "^1.0.0"
+  },
+  "routes": [
+    "routes.ts"
+  ],
+  "menus": [
+    "menus.json"
+  ],
+  "permissions": [
+    "permissions.json"
+  ],
+  "schedules": [
+    "schedules.json"
+  ]
+}
