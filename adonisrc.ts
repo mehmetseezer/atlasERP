@@ -1,5 +1,35 @@
 import { indexEntities } from '@adonisjs/core'
 import { defineConfig } from '@adonisjs/core/app'
+import fs from 'node:fs'
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+/**
+ * Dynamically discover Ace CLI commands from all addon directories.
+ * Each addon with a `commands/` directory gets its commands registered.
+ */
+function discoverAddonCommands(): (() => Promise<any>)[] {
+  const addonsRoot = path.join(process.cwd(), 'addons')
+  const commands: (() => Promise<any>)[] = []
+
+  try {
+    const entries = fs.readdirSync(addonsRoot, { withFileTypes: true })
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue
+      const cmdDir = path.join(addonsRoot, entry.name, 'commands')
+      if (fs.existsSync(cmdDir)) {
+        const cmdFiles = fs.readdirSync(cmdDir).filter((f) => f.endsWith('.ts'))
+        for (const file of cmdFiles) {
+          commands.push(() => import(pathToFileURL(path.join(cmdDir, file)).href))
+        }
+      }
+    }
+  } catch {
+    // addons directory might not exist yet
+  }
+
+  return commands
+}
 
 export default defineConfig({
   /*
@@ -27,7 +57,9 @@ export default defineConfig({
     () => import('@adonisjs/core/commands'),
     () => import('@adonisjs/lucid/commands'),
     () => import('@adonisjs/session/commands'),
+    ...discoverAddonCommands(),
   ],
+
 
   /*
   |--------------------------------------------------------------------------
