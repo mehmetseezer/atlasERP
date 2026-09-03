@@ -266,13 +266,20 @@ export type ScannedRoutes = {
     'project.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'quality.index': { paramsTuple?: []; params?: {} }
+    'quality.overview': { paramsTuple?: []; params?: {} }
+    'quality.overview.index': { paramsTuple?: []; params?: {} }
+    'quality.points.index': { paramsTuple?: []; params?: {} }
+    'quality.points.store': { paramsTuple?: []; params?: {} }
+    'quality.points.delete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'quality.checks.index': { paramsTuple?: []; params?: {} }
     'quality.checks.store': { paramsTuple?: []; params?: {} }
     'quality.checks.pass': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'quality.checks.fail': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'quality.alerts.index': { paramsTuple?: []; params?: {} }
     'quality.alerts.store': { paramsTuple?: []; params?: {} }
+    'quality.alerts.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'quality.teams.index': { paramsTuple?: []; params?: {} }
+    'quality.teams.store': { paramsTuple?: []; params?: {} }
   }
   GET: {
     'new_account.create': { paramsTuple?: []; params?: {} }
@@ -404,9 +411,12 @@ export type ScannedRoutes = {
     'project.timesheets': { paramsTuple?: []; params?: {} }
     'project.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'quality.index': { paramsTuple?: []; params?: {} }
+    'quality.overview': { paramsTuple?: []; params?: {} }
+    'quality.overview.index': { paramsTuple?: []; params?: {} }
+    'quality.points.index': { paramsTuple?: []; params?: {} }
     'quality.checks.index': { paramsTuple?: []; params?: {} }
     'quality.alerts.index': { paramsTuple?: []; params?: {} }
+    'quality.teams.index': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
     'new_account.create': { paramsTuple?: []; params?: {} }
@@ -538,9 +548,12 @@ export type ScannedRoutes = {
     'project.timesheets': { paramsTuple?: []; params?: {} }
     'project.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'quality.index': { paramsTuple?: []; params?: {} }
+    'quality.overview': { paramsTuple?: []; params?: {} }
+    'quality.overview.index': { paramsTuple?: []; params?: {} }
+    'quality.points.index': { paramsTuple?: []; params?: {} }
     'quality.checks.index': { paramsTuple?: []; params?: {} }
     'quality.alerts.index': { paramsTuple?: []; params?: {} }
+    'quality.teams.index': { paramsTuple?: []; params?: {} }
   }
   POST: {
     'new_account.store': { paramsTuple?: []; params?: {} }
@@ -676,10 +689,14 @@ export type ScannedRoutes = {
     'project.timesheets.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'quality.points.store': { paramsTuple?: []; params?: {} }
+    'quality.points.delete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'quality.checks.store': { paramsTuple?: []; params?: {} }
     'quality.checks.pass': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'quality.checks.fail': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'quality.alerts.store': { paramsTuple?: []; params?: {} }
+    'quality.alerts.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'quality.teams.store': { paramsTuple?: []; params?: {} }
   }
 }
 declare module '@adonisjs/core/types/http' {

@@ -1455,6 +1455,66 @@ export class QualityCheckSchema extends BaseModel {
   declare workcenterId: number | null
 }
 
+export class QualityPointSchema extends BaseModel {
+  static $columns = ['active', 'code', 'createdAt', 'frequency', 'id', 'instructions', 'normUnit', 'normValue', 'operationType', 'productId', 'randomPercentage', 'team', 'testType', 'title', 'toleranceMax', 'toleranceMin', 'updatedAt'] as const
+  $columns = QualityPointSchema.$columns
+  @column()
+  declare active: boolean
+  @column()
+  declare code: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare frequency: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare instructions: string | null
+  @column()
+  declare normUnit: string | null
+  @column()
+  declare normValue: string | null
+  @column()
+  declare operationType: string
+  @column()
+  declare productId: number | null
+  @column()
+  declare randomPercentage: number
+  @column()
+  declare team: string
+  @column()
+  declare testType: string
+  @column()
+  declare title: string
+  @column()
+  declare toleranceMax: number | null
+  @column()
+  declare toleranceMin: number | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class QualityTeamSchema extends BaseModel {
+  static $columns = ['code', 'color', 'createdAt', 'email', 'id', 'leadName', 'name', 'updatedAt'] as const
+  $columns = QualityTeamSchema.$columns
+  @column()
+  declare code: string
+  @column()
+  declare color: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare email: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare leadName: string
+  @column()
+  declare name: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class ResCurrencySchema extends BaseModel {
   static $columns = ['code', 'createdAt', 'decimalPlaces', 'id', 'inverseRate', 'isActive', 'isBase', 'name', 'position', 'rate', 'rounding', 'symbol', 'updatedAt'] as const
   $columns = ResCurrencySchema.$columns

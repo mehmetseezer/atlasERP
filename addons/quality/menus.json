@@ -13,18 +13,55 @@
         "route": "/quality",
         "children": [
           {
+            "id": "quality_overview",
+            "name": "Genel Bakış",
+            "icon": "ti ti-layout-dashboard",
+            "route": "/quality",
+            "sequence": 10
+          },
+          {
             "id": "quality_checks",
             "name": "Kalite Muayeneleri",
             "icon": "ti ti-shield-check",
-            "route": "/quality",
-            "sequence": 10
+            "route": "/quality/checks",
+            "sequence": 20
           },
           {
             "id": "quality_alerts",
             "name": "Kalite Uyarıları (DÖF)",
             "icon": "ti ti-alert-triangle",
             "route": "/quality/alerts",
-            "sequence": 20
+            "sequence": 30
+          }
+        ]
+      },
+      {
+        "id": "quality_mgmt_section",
+        "name": "Kontrol Yönetimi",
+        "icon": "ti ti-adjustments-alt",
+        "route": "/quality/points",
+        "children": [
+          {
+            "id": "quality_points",
+            "name": "Kontrol Noktaları",
+            "icon": "ti ti-target-arrow",
+            "route": "/quality/points",
+            "sequence": 10
+          }
+        ]
+      },
+      {
+        "id": "quality_config_section",
+        "name": "Yapılandırma",
+        "icon": "ti ti-settings",
+        "route": "/quality/teams",
+        "children": [
+          {
+            "id": "quality_teams",
+            "name": "Kalite Ekipleri",
+            "icon": "ti ti-users-group",
+            "route": "/quality/teams",
+            "sequence": 10
           }
         ]
       }

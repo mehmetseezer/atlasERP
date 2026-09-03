@@ -1,33 +1,30 @@
 @layout('atlas::components/layout')
 
 @component('atlas::components/page_header', {
-  title: '🔬 Kalite Kontrol & Muayene Noktaları',
-  subtitle: 'Satın alma, üretim ve sevkiyat kalite denetimleri, ölçüm testleri ve uygunluk onayları'
+  title: '🔬 Kalite Muayeneleri & Test Listesi',
+  subtitle: 'Mal kabul, üretim ve sevkiyat aşamalarında gerçekleştirilen muayene ve tolerans testleri'
 })
   @slot('actions')
     <div class="flex items-center gap-2">
       @!component('atlas::components/badge', {
-        text: (stats.total || 0) + ' Muayene',
+        text: (stats.total || 0) + ' Toplam Muayene',
         variant: 'indigo',
         size: 'md',
         dot: true
       })
-      <a href="/quality/alerts" class="atlas-btn atlas-btn-ghost text-xs">
-        <i class="ti ti-alert-triangle text-amber-500"></i> Kalite Uyarıları (DÖF)
-      </a>
       <button
         type="button"
         onclick="document.getElementById('newCheckModal').classList.remove('hidden')"
         class="atlas-btn atlas-btn-primary text-xs"
       >
-        <i class="ti ti-plus"></i> Yeni Muayene Noktası
+        <i class="ti ti-plus"></i> Yeni Muayene Başlat
       </button>
     </div>
   @end
 @end
 
 <div class="space-y-6 max-w-7xl">
-  <!-- 📊 Özet İstatistik Kartları -->
+  <!-- 📊 İstatistik Şeridi -->
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
     <div class="atlas-card rounded-2xl p-4 bg-white border border-slate-200/80 shadow-2xs">
       <div class="flex items-center justify-between">
@@ -61,7 +58,7 @@
 
     <div class="atlas-card rounded-2xl p-4 bg-white border border-slate-200/80 shadow-2xs">
       <div class="flex items-center justify-between">
-        <span class="text-xs font-semibold text-amber-600">Test Bekleyen</span>
+        <span class="text-xs font-semibold text-amber-600">Karar Bekleyen</span>
         <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-sm">
           <i class="ti ti-clock"></i>
         </div>
@@ -78,11 +75,12 @@
           <thead>
             <tr class="border-b border-slate-100 bg-slate-50/75 text-slate-500 text-[11px] font-bold uppercase tracking-wider">
               <th class="py-3 px-4">Referans / Test</th>
-              <th class="py-3 px-4">Ürün</th>
+              <th class="py-3 px-4">Aşama & Ürün</th>
               <th class="py-3 px-4">Test Tipi / Norm</th>
-              <th class="py-3 px-4">Uzman</th>
+              <th class="py-3 px-4">Ölçülen Değer</th>
+              <th class="py-3 px-4">Uzman / Ekip</th>
               <th class="py-3 px-4">Durum</th>
-              <th class="py-3 px-4 text-right">Karar</th>
+              <th class="py-3 px-4 text-right">Karar Ver</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 text-slate-700">
@@ -92,19 +90,49 @@
                   <div class="font-bold text-slate-800 font-sans">{{ check.code }}</div>
                   <div class="text-[11px] text-slate-500">{{ check.title }}</div>
                 </td>
-                <td class="py-3.5 px-4 font-medium text-slate-800">
-                  {{ check.product ? check.product.name : 'Ürün #' + check.productId }}
+
+                <td class="py-3.5 px-4">
+                  <div class="font-medium text-slate-800">{{ check.product ? check.product.name : 'Ürün #' + check.productId }}</div>
+                  <div class="text-[10px] text-slate-400 mt-0.5">
+                    @if(check.operationType === 'receipt')
+                      Mal Kabul
+                    @elseif(check.operationType === 'manufacturing')
+                      Üretim Emri #{{ check.moId || '-' }}
+                    @else
+                      Sevkiyat
+                    @end
+                  </div>
                 </td>
+
                 <td class="py-3.5 px-4 font-mono">
                   @if(check.testType === 'pass_fail')
                     <span class="text-indigo-600">Geçti / Kaldı</span>
+                  @elseif(check.testType === 'measure')
+                    <span class="text-sky-600">
+                      {{ check.normValue || (check.toleranceMin + ' - ' + check.toleranceMax + ' ' + (check.normUnit || '')) }}
+                    </span>
                   @else
-                    <span class="text-sky-600">Ölçüm (Norm: {{ check.normValue || '-' }})</span>
+                    <span class="text-slate-600">Görsel Kontrol</span>
                   @end
                 </td>
-                <td class="py-3.5 px-4 text-slate-600">
-                  {{ check.inspectorName }}
+
+                <td class="py-3.5 px-4 font-mono font-bold">
+                  @if(check.actualMeasure !== null)
+                    <span class="{{ check.status === 'pass' ? 'text-emerald-600' : (check.status === 'fail' ? 'text-rose-600' : 'text-slate-700') }}">
+                      {{ check.actualMeasure }} {{ check.normUnit || '' }}
+                    </span>
+                  @elseif(check.actualValue)
+                    <span>{{ check.actualValue }}</span>
+                  @else
+                    <span class="text-slate-400 font-normal">-</span>
+                  @end
                 </td>
+
+                <td class="py-3.5 px-4 text-slate-600">
+                  <div>{{ check.inspectorName }}</div>
+                  <div class="text-[10px] font-mono text-slate-400">{{ check.team || 'IQC' }}</div>
+                </td>
+
                 <td class="py-3.5 px-4">
                   @if(check.status === 'pass')
                     <span class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
@@ -120,21 +148,26 @@
                     </span>
                   @end
                 </td>
+
                 <td class="py-3.5 px-4 text-right">
                   @if(check.status === 'none')
                     <div class="inline-flex items-center gap-1.5">
-                      <form method="POST" action="/quality/checks/{{ check.id }}/pass" class="inline">
-                        <input type="hidden" name="_csrf" value="" />
-                        <button type="submit" class="px-2 py-1 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white text-xs font-semibold transition-colors">
-                          PASS
-                        </button>
-                      </form>
-                      <form method="POST" action="/quality/checks/{{ check.id }}/fail" class="inline">
-                        <input type="hidden" name="_csrf" value="" />
-                        <button type="submit" class="px-2 py-1 rounded bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white text-xs font-semibold transition-colors">
-                          FAIL
-                        </button>
-                      </form>
+                      <!-- PASS Button Modal Trigger -->
+                      <button
+                        type="button"
+                        onclick="openPassModal('{{ check.id }}', '{{ check.code }}', '{{ check.testType }}', '{{ check.normUnit || '' }}')"
+                        class="px-2 py-1 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white text-xs font-semibold transition-colors"
+                      >
+                        PASS
+                      </button>
+                      <!-- FAIL Button Modal Trigger -->
+                      <button
+                        type="button"
+                        onclick="openFailModal('{{ check.id }}', '{{ check.code }}')"
+                        class="px-2 py-1 rounded bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white text-xs font-semibold transition-colors"
+                      >
+                        FAIL
+                      </button>
                     </div>
                   @else
                     <span class="text-[11px] text-slate-400 font-mono">Tamamlandı</span>
@@ -162,7 +195,7 @@
   <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
     <div class="flex items-center justify-between border-b border-slate-100 pb-3">
       <h3 class="text-sm font-bold text-slate-800 font-sans flex items-center gap-2">
-        <i class="ti ti-microscope text-cyan-600"></i> Yeni Kalite Kontrol Testi
+        <i class="ti ti-microscope text-cyan-600"></i> Yeni Kalite Kontrol Muayenesi
       </h3>
       <button type="button" onclick="document.getElementById('newCheckModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">
         <i class="ti ti-x"></i>
@@ -178,7 +211,6 @@
           @each(prod in products)
             <option value="{{ prod.id }}">{{ prod.name }} ({{ prod.internalRef || ('#' + prod.id) }})</option>
           @end
-
         </select>
       </div>
 
@@ -189,15 +221,35 @@
 
       <div class="grid grid-cols-2 gap-2">
         <div>
+          <label class="block font-semibold text-slate-700 mb-1">İşlem Tipi</label>
+          <select name="operation_type" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none">
+            <option value="receipt">Mal Kabul (WH/IN)</option>
+            <option value="manufacturing">Üretim Emri (MO)</option>
+            <option value="delivery">Müşteri Sevkiyatı (WH/OUT)</option>
+          </select>
+        </div>
+        <div>
           <label class="block font-semibold text-slate-700 mb-1">Test Tipi</label>
           <select name="test_type" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none">
             <option value="pass_fail">Geçti / Kaldı</option>
             <option value="measure">Ölçüm Değeri</option>
+            <option value="instructions">Görsel Talimat</option>
           </select>
         </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2">
         <div>
-          <label class="block font-semibold text-slate-700 mb-1">Beklenen Norm</label>
-          <input type="text" name="norm_value" placeholder="Örn: 24.5 ± 0.5 mm" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none" />
+          <label class="block font-semibold text-slate-700 mb-1">Min Tolerans</label>
+          <input type="number" step="0.01" name="tolerance_min" placeholder="24.0" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Max Tolerans</label>
+          <input type="number" step="0.01" name="tolerance_max" placeholder="25.0" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Birim</label>
+          <input type="text" name="norm_unit" value="mm" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none" />
         </div>
       </div>
 
@@ -212,5 +264,65 @@
     </form>
   </div>
 </div>
+
+<!-- ✅ PASS Modal -->
+<div id="passModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+  <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200">
+    <h3 class="text-sm font-bold text-slate-800 font-sans flex items-center gap-2 mb-3">
+      <i class="ti ti-check text-emerald-600"></i> Kalite Onayı (PASS)
+    </h3>
+    <form id="passForm" method="POST" action="" class="space-y-3 text-xs">
+      <input type="hidden" name="_csrf" value="" />
+      <div>
+        <label class="block font-semibold text-slate-700 mb-1">Ölçülen Değer (Opsiyonel)</label>
+        <input type="number" step="0.01" name="actual_measure" id="passActualMeasure" placeholder="Örn: 24.6" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="document.getElementById('passModal').classList.add('hidden')" class="atlas-btn atlas-btn-ghost text-xs">İptal</button>
+        <button type="submit" class="atlas-btn atlas-btn-primary bg-emerald-600 hover:bg-emerald-700 border-emerald-600 text-xs">Onayla (PASS)</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ❌ FAIL Modal -->
+<div id="failModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+  <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200">
+    <h3 class="text-sm font-bold text-slate-800 font-sans flex items-center gap-2 mb-3">
+      <i class="ti ti-x text-rose-600"></i> Kalite Reddi (FAIL)
+    </h3>
+    <form id="failForm" method="POST" action="" class="space-y-3 text-xs">
+      <input type="hidden" name="_csrf" value="" />
+      <div>
+        <label class="block font-semibold text-slate-700 mb-1">Red / Kusur Gerekçesi *</label>
+        <input type="text" name="failure_reason" required value="Tolerans dışı ölçüm / Görsel kusur" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none" />
+      </div>
+      <div>
+        <label class="block font-semibold text-slate-700 mb-1">Ölçülen Hatalı Değer</label>
+        <input type="number" step="0.01" name="actual_measure" placeholder="Örn: 26.2" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none" />
+      </div>
+      <div class="flex items-center gap-2 p-2 rounded-xl bg-rose-50 border border-rose-100">
+        <input type="checkbox" name="create_alert" id="createAlertCheck" checked class="rounded text-rose-600" />
+        <label for="createAlertCheck" class="text-[11px] text-rose-900 font-medium cursor-pointer">Otomatik Kalite Uyarısı (DÖF) Başlat</label>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="document.getElementById('failModal').classList.add('hidden')" class="atlas-btn atlas-btn-ghost text-xs">İptal</button>
+        <button type="submit" class="atlas-btn atlas-btn-danger text-xs">Reddet (FAIL)</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function openPassModal(id, code, testType, unit) {
+    document.getElementById('passForm').action = '/quality/checks/' + id + '/pass'
+    document.getElementById('passModal').classList.remove('hidden')
+  }
+
+  function openFailModal(id, code) {
+    document.getElementById('failForm').action = '/quality/checks/' + id + '/fail'
+    document.getElementById('failModal').classList.remove('hidden')
+  }
+</script>
 
 @end

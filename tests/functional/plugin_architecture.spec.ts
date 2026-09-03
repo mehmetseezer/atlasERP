@@ -118,10 +118,12 @@ test.group('🏛️ True Plugin Architecture & Extensibility Subsystem', (group)
       // 2. Permissions extension point
       assert.isTrue(addonManager.permissions.has('quality.check.view'))
       assert.isTrue(addonManager.permissions.has('quality.check.validate'))
-      assert.isTrue(addonManager.permissions.has('quality.alert.create'))
+      assert.isTrue(addonManager.permissions.has('quality.alert.manage'))
+      assert.isTrue(addonManager.permissions.has('quality.point.manage'))
 
       // 3. Schedules extension point
       assert.isTrue(addonManager.schedules.has('quality.pending_checks_monitor'))
+
 
       // 4. Views extension point
       const html = await edge.render('quality::index', {
@@ -133,14 +135,7 @@ test.group('🏛️ True Plugin Architecture & Extensibility Subsystem', (group)
         request: { url: () => '/quality' },
         auth: { user: { fullName: 'Quality Inspector', email: 'qc@atlas.local', initials: 'QI' } },
       })
-      assert.include(html, 'Kalite Kontrol &amp; Muayene Noktaları')
+      assert.include(html, 'Kalite Muayeneleri &amp; Test Listesi')
     }
   })
 })
-
-
-
-
-
-
-

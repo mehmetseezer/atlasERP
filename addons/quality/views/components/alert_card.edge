@@ -1,0 +1,36 @@
+<div class="atlas-card rounded-xl p-3 bg-white border border-slate-200/90 shadow-2xs hover:shadow-xs hover:border-slate-300 transition-all space-y-2 select-none group">
+  <div class="flex items-start justify-between gap-1">
+    <span class="text-[10px] font-mono font-bold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-100">
+      {{ alert.code }}
+    </span>
+    <form method="POST" action="/quality/alerts/{{ alert.id }}/stage" class="inline">
+      <input type="hidden" name="_csrf" value="" />
+      <select name="stage" onchange="this.form.submit()" class="text-[10px] font-semibold bg-slate-50 border border-slate-200 rounded px-1.5 py-0.5 text-slate-600 cursor-pointer focus:outline-none">
+        <option value="new" {{ alert.stage === 'new' ? 'selected' : '' }}>Yeni</option>
+        <option value="in_progress" {{ alert.stage === 'in_progress' ? 'selected' : '' }}>İncelemede</option>
+        <option value="root_cause" {{ alert.stage === 'root_cause' ? 'selected' : '' }}>Kök Neden</option>
+        <option value="action_taken" {{ alert.stage === 'action_taken' ? 'selected' : '' }}>Önlem</option>
+        <option value="solved" {{ alert.stage === 'solved' ? 'selected' : '' }}>Çözüldü</option>
+      </select>
+    </form>
+  </div>
+
+  <h4 class="text-xs font-bold text-slate-800 leading-snug font-sans">
+    {{ alert.title }}
+  </h4>
+
+  <div class="text-[11px] text-slate-500 pt-1.5 border-t border-slate-100 space-y-1">
+    <div class="flex items-center justify-between">
+      <span class="truncate">{{ alert.product ? alert.product.name : 'Genel Kusur' }}</span>
+      <span class="text-[9px] font-mono uppercase bg-slate-100 px-1.5 py-0.5 rounded font-semibold text-slate-600">
+        {{ alert.rootCauseType }}
+      </span>
+    </div>
+
+    @if(alert.rootCause)
+      <p class="text-[10px] text-slate-600 line-clamp-2 bg-slate-50 p-1.5 rounded border border-slate-100 mt-1">
+        <strong>Neden:</strong> {{ alert.rootCause }}
+      </p>
+    @end
+  </div>
+</div>

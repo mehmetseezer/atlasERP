@@ -1,26 +1,38 @@
 [
   {
+    "key": "quality.overview.view",
+    "name": "Kalite Dashboard & Analitik Görüntüleme",
+    "category": "Kalite Kontrol",
+    "description": "Geçiş oranları, hata analitiği ve kök neden grafiklerini inceleyebilir."
+  },
+  {
+    "key": "quality.point.manage",
+    "name": "Kalite Kontrol Noktaları Yönetimi",
+    "category": "Kalite Kontrol",
+    "description": "Mal kabul, üretim ve sevkiyat için otomatik test noktaları ve tolerans kuralları tanımlayabilir."
+  },
+  {
     "key": "quality.check.view",
     "name": "Kalite Muayenelerini Görüntüleme",
     "category": "Kalite Kontrol",
     "description": "Kalite kontrol test noktalarını, ölçüm değerlerini ve denetim kayıtlarını görüntüleyebilir."
   },
   {
-    "key": "quality.check.create",
-    "name": "Yeni Kalite Testi Açma",
-    "category": "Kalite Kontrol",
-    "description": "Ürün veya üretim emri için yeni kalite muayenesi tanımlayabilir."
-  },
-  {
     "key": "quality.check.validate",
     "name": "Kalite Onayı / Reddi Verme (Pass/Fail)",
     "category": "Kalite Kontrol",
-    "description": "Test sonuçlarına göre ürüne kalite onayı (PASS) veya red kararı (FAIL) verebilir."
+    "description": "Tolerans ölçüm sonuçlarına göre ürüne kalite onayı (PASS) veya red kararı (FAIL) verebilir."
   },
   {
-    "key": "quality.alert.create",
-    "name": "Kalite Uyarısı & DÖF Başlatma",
+    "key": "quality.alert.manage",
+    "name": "Kalite Uyarısı & DÖF (CAPA) Yönetimi",
     "category": "Kalite Kontrol",
-    "description": "Kusurlu ürünler veya tedarikçi sapmaları için Düzeltici Önleyici Faaliyet (DÖF) başlatabilir."
+    "description": "Kusurlu ürünler için Düzeltici Önleyici Faaliyet başlatabilir ve kanban aşamalarını yönetebilir."
+  },
+  {
+    "key": "quality.team.manage",
+    "name": "Kalite Ekipleri Yönetimi",
+    "category": "Kalite Kontrol",
+    "description": "Giriş, proses ve sevkiyat kalite denetim ekiplerini yapılandırabilir."
   }
 ]
