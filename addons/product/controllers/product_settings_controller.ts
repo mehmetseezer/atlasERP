@@ -5,6 +5,7 @@ import PricelistItem from '../models/pricelist_item.ts'
 import ProductTemplate from '../models/product_template.ts'
 import ProductAttribute from '../models/product_attribute.ts'
 import ProductAttributeValue from '../models/product_attribute_value.ts'
+import currencyService from '../../base/services/currency_service.ts'
 
 export default class ProductSettingsController {
   /**
@@ -79,8 +80,8 @@ export default class ProductSettingsController {
    */
   async storePricelist({ request, response, session }: HttpContext) {
     const name = (request.input('name') || '').trim()
-    const code = (request.input('code') || '').trim() || null
-    const currency = request.input('currency') || 'TRY'
+    const baseCurrency = await currencyService.getBaseCurrency()
+    const currency = request.input('currency') || baseCurrency.code
     const discountPolicy = request.input('discount_policy') || 'with_discount'
     const notes = request.input('notes')
 

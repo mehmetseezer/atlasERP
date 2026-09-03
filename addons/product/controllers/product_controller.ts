@@ -243,8 +243,8 @@ export default class ProductController {
       ])
       salesCount = salesRes[0]?.total ? Number(salesRes[0].total) : 0
       purchasesCount = purchRes[0]?.total ? Number(purchRes[0].total) : 0
-    } catch {
-      // Ignored if tables do not exist
+    } catch (err) {
+      console.debug(`[atlas:product] Ürün #${product.id} için sipariş hareketleri sorgulanamadı:`, (err as Error)?.message)
     }
 
     const formattedProduct = {
