@@ -12,8 +12,8 @@ import {
   isPaymentMethod,
   getInvoiceTypeMeta,
 } from '../constants.ts'
-
 import { generateSequence } from '../../../app/utils/sequence.ts'
+import { SYSTEM_DEFAULTS } from '../../base/constants.ts'
 
 export interface InvoicingKPIs {
   totalReceivables: number // Müşterilerden Toplam Alacak
@@ -79,11 +79,13 @@ export class InvoicingService {
       return existing
     }
 
-    const ref = await this.generateInvoiceReference('out_invoice')
     const today = new Date().toISOString().split('T')[0]
+    const vatRate = SYSTEM_DEFAULTS.defaultVatRate
 
     let invoice: Invoice = new Invoice()
     await db.transaction(async (trx) => {
+      // 🔒 Sequence transaction içinde alınıyor — mükerrer ref önlendi
+      const ref = await generateSequence(Invoice, { prefix: meta.prefix, padding: 4, client: trx })
       let untaxedAmount = 0
       let taxAmount = 0
 
@@ -100,7 +102,7 @@ export class InvoicingService {
       const linesData: InvoiceLineData[] = []
       for (const line of order.lines) {
         const lineUntaxed = roundMoney(Number(line.subtotal) || (line.qty * line.unitPrice))
-        const { vat: lineTax, total: lineSubtotal } = calcVat(lineUntaxed, 20)
+        const { vat: lineTax, total: lineSubtotal } = calcVat(lineUntaxed, vatRate * 100)
         untaxedAmount = roundMoney(untaxedAmount + lineUntaxed)
         taxAmount = roundMoney(taxAmount + lineTax)
 
@@ -109,7 +111,7 @@ export class InvoicingService {
           productName: line.productName,
           qty: line.qty,
           unitPrice: line.unitPrice,
-          taxRate: 20,
+          taxRate: vatRate * 100,
           taxAmount: lineTax,
           subtotal: lineSubtotal,
         })
@@ -132,7 +134,7 @@ export class InvoicingService {
       invoice.totalAmount = totalAmount
       invoice.currencyId = order.currencyId || null
       invoice.currencyRate = order.currencyRate || 1.0
-      invoice.amountTotalCurrency = order.amountTotalCurrency ? roundMoney(order.amountTotalCurrency * 1.20) : totalAmount
+      invoice.amountTotalCurrency = order.amountTotalCurrency ? roundMoney(order.amountTotalCurrency * (1 + vatRate)) : totalAmount
       invoice.amountPaid = 0
       invoice.amountResidual = totalAmount
       invoice.notes = `"${order.ref}" referanslı satış siparişinden otomatik oluşturuldu.`
@@ -153,6 +155,7 @@ export class InvoicingService {
       }
     })
 
+    const ref = invoice.ref
     // ⚡ Genel Muhasebe Çift Taraflı Yevmiye Kaydı (120 Alıcılar ➔ 600 Hasılat & 391 KDV)
     try {
       const generalLedgerService = (await import('./general_ledger_service.ts')).default
@@ -205,11 +208,14 @@ export class InvoicingService {
       return existing
     }
 
-    const ref = await this.generateInvoiceReference('in_invoice')
     const today = new Date().toISOString().split('T')[0]
+    const vatRate = SYSTEM_DEFAULTS.defaultVatRate
+    const inMeta = getInvoiceTypeMeta('in_invoice')
 
     let invoice: Invoice = new Invoice()
     await db.transaction(async (trx) => {
+      // 🔒 Sequence transaction içinde alınıyor — mükerrer ref önlendi
+      const ref = await generateSequence(Invoice, { prefix: inMeta.prefix, padding: 4, client: trx })
       let untaxedAmount = 0
       let taxAmount = 0
 
@@ -225,7 +231,7 @@ export class InvoicingService {
       const linesData: PurchaseInvoiceLineData[] = []
       for (const line of pOrder.lines) {
         const lineUntaxed = roundMoney(Number(line.subtotal) || (line.qty * line.unitPrice))
-        const { vat: lineTax, total: lineSubtotal } = calcVat(lineUntaxed, 20)
+        const { vat: lineTax, total: lineSubtotal } = calcVat(lineUntaxed, vatRate * 100)
         untaxedAmount = roundMoney(untaxedAmount + lineUntaxed)
         taxAmount = roundMoney(taxAmount + lineTax)
 
@@ -234,7 +240,7 @@ export class InvoicingService {
           productName: line.productName,
           qty: line.qty,
           unitPrice: line.unitPrice,
-          taxRate: 20,
+          taxRate: vatRate * 100,
           taxAmount: lineTax,
           subtotal: lineSubtotal,
         })
@@ -257,7 +263,7 @@ export class InvoicingService {
       invoice.totalAmount = totalAmount
       invoice.currencyId = pOrder.currencyId || null
       invoice.currencyRate = pOrder.currencyRate || 1.0
-      invoice.amountTotalCurrency = pOrder.amountTotalCurrency ? roundMoney(pOrder.amountTotalCurrency * 1.20) : totalAmount
+      invoice.amountTotalCurrency = pOrder.amountTotalCurrency ? roundMoney(pOrder.amountTotalCurrency * (1 + vatRate)) : totalAmount
       invoice.amountPaid = 0
       invoice.amountResidual = totalAmount
       invoice.notes = `"${pOrder.ref}" referanslı satın alma siparişinden otomatik oluşturuldu.`
@@ -277,6 +283,8 @@ export class InvoicingService {
         await invLine.save()
       }
     })
+
+    const ref = invoice.ref
 
     // ⚡ Genel Muhasebe Çift Taraflı Yevmiye Kaydı (770 Gider & 191 KDV ➔ 320 Satıcılar)
     try {
@@ -317,6 +325,16 @@ export class InvoicingService {
     const invoice = await Invoice.find(invoiceId)
     if (!invoice) {
       throw new Error('Fatura bulunamadı.')
+    }
+
+    // 🛡️ State Guard: Ödenmiş faturaya tekrar ödeme alınamaz
+    if (invoice.paymentState === 'paid') {
+      throw new Error('Bu fatura zaten tamı tamanına ödenmiş. Mükerrer ödeme işlemi engellendi.')
+    }
+
+    // 🛡️ State Guard: İptal faturasına ödeme alınamaz
+    if (invoice.status === 'cancelled') {
+      throw new Error('İptal edilmiş bir faturaya ödeme yapılamaz.')
     }
 
     const today = new Date().toISOString().split('T')[0]

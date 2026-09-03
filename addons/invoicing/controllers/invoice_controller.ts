@@ -11,9 +11,12 @@ import {
   type InvoiceType,
   isInvoiceType,
   isPaymentMethod,
+  getInvoiceTypeMeta,
 } from '../constants.ts'
 import Currency from '../../base/models/currency.ts'
 import currencyService from '../../base/services/currency_service.ts'
+import { SYSTEM_DEFAULTS } from '../../base/constants.ts'
+import { generateSequence } from '../../../app/utils/sequence.ts'
 
 export default class InvoiceController {
   /**
@@ -283,7 +286,7 @@ export default class InvoiceController {
         const productId = Number(line.product_id)
         const qty = Number(line.qty) || 1
         const unitPrice = roundMoney(Number(line.unit_price) || 0)
-        const taxRate = Number(line.tax_rate) || 20
+        const taxRate = Number(line.tax_rate) || (SYSTEM_DEFAULTS.defaultVatRate * 100)
 
         if (productId > 0 && qty > 0) {
           const product = productMap.get(productId)
@@ -320,7 +323,13 @@ export default class InvoiceController {
     const totalAmount = currency.isBase ? amountTotalCurrency : roundMoney(amountTotalCurrency * currencyRate)
 
     let createdInvoiceId = 0
+    let createdRef = ''
     await db.transaction(async (trx) => {
+      // 🔒 Sequence transaction içinde alınıyor — mükerrer ref önlendi
+      const typeMeta = getInvoiceTypeMeta(type)
+      const ref = await generateSequence(Invoice, { prefix: typeMeta.prefix, padding: 4, client: trx })
+      createdRef = ref
+
       const invoice = new Invoice()
       invoice.useTransaction(trx)
       invoice.ref = ref
@@ -370,13 +379,13 @@ export default class InvoiceController {
     await audit.log({
       module: 'invoicing',
       action: `${typeLabel} Kesildi`,
-      summary: `"${ref}" referanslı ${typeLabel.toLowerCase()} oluşturuldu.`,
+      summary: `"${createdRef}" referanslı ${typeLabel.toLowerCase()} oluşturuldu.`,
       details: `Döviz: ${currency.code}, Toplam: ${currency.symbol}${amountTotalCurrency} (TRY: ₺${totalAmount.toLocaleString('tr-TR')})`,
       entityType: 'invoice',
       entityId: createdInvoiceId,
     })
 
-    session.flash('success', `"${ref}" faturası başarıyla oluşturuldu.`)
+    session.flash('success', `"${createdRef}" faturası başarıyla oluşturuldu.`)
     return response.redirect(`/invoicing/${createdInvoiceId}`)
   }
 
@@ -510,6 +519,18 @@ export default class InvoiceController {
     const invoice = await Invoice.find(params.id)
 
     if (invoice) {
+      // 🛡️ Tam ödenmiş fatura iptal edilemez
+      if (invoice.paymentState === 'paid') {
+        session.flash('error', 'Tam ödenmiş bir fatura iptal edilemez. Önce iade faturası (credit note) oluşturun.')
+        return response.redirect(`/invoicing/${invoice.id}`)
+      }
+
+      // 🛡️ Zaten iptal edilmişse tekrar işlem yapma
+      if (invoice.status === 'cancelled') {
+        session.flash('info', 'Bu fatura zaten iptal edilmiş.')
+        return response.redirect(`/invoicing/${invoice.id}`)
+      }
+
       invoice.status = 'cancelled'
       await invoice.save()
 
