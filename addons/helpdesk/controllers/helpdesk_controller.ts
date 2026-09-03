@@ -254,14 +254,16 @@ export default class HelpdeskController {
   }
 
   /**
-   * ⚙️ Helpdesk Ayarları
+   * ⚙️ Helpdesk Ayarları (URL tab parametresi: ?tab=stages, ?tab=general)
    */
-  async settings({ view }: HttpContext) {
+  async settings({ view, request }: HttpContext) {
     const [stages, slas] = await Promise.all([
       HelpdeskStage.query().orderBy('sequence', 'asc'),
       HelpdeskSla.query().orderBy('id', 'asc'),
     ])
 
-    return view.render('helpdesk::settings', { stages, slas })
+    const currentTab = request.input('tab', 'stages')
+
+    return view.render('helpdesk::settings', { stages, slas, currentTab })
   }
 }

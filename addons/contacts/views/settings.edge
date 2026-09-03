@@ -4,18 +4,11 @@
   title: 'Rehber & Cari Ayarları',
   subtitle: 'Cari türleri, etiketleme sistemi ve doğrulama kuralları',
   breadcrumbs: [
-    { label: 'Ayarlar', url: '/settings' },
-    { label: 'Rehber', url: '/contacts' },
-    { label: 'Konfigürasyon' }
+    { label: 'Kişiler', url: '/contacts' },
+    { label: 'Ayarlar' }
   ]
 })
   @slot('actions')
-    @!component('atlas::components/button', {
-      text: 'Ayarlar Merkezine Dön',
-      href: '/settings',
-      variant: 'outline',
-      size: 'sm'
-    })
     @!component('atlas::components/button', {
       text: 'Ayarları Kaydet',
       type: 'submit',
@@ -27,62 +20,87 @@
   @end
 @end
 
-<div class="max-w-3xl">
+<div class="space-y-6 pb-12" x-data="{ currentTab: '{{ currentTab || 'general' }}' }">
+  {{-- ── 1. Ayar Sekmeleri (URL Tab Parametresi ile Uyumlu) ───────────────────── --}}
+  <div class="border-b border-slate-200/90 pb-3">
+    @!component('atlas::components/tabs', {
+      tabs: [
+        { id: 'general', label: 'Cari Standartları & Doğrulama', icon: 'ti ti-id', href: '/contacts/settings?tab=general', active: (currentTab || 'general') === 'general' },
+        { id: 'tags', label: 'Etiketler & Sınıflandırma', icon: 'ti ti-tags', href: '/contacts/settings?tab=tags', active: (currentTab || 'general') === 'tags' }
+      ],
+      variant: 'pill'
+    })
+  </div>
+
   <form id="contact-settings-form" method="POST" action="/contacts/settings" class="space-y-6">
     <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+    <input type="hidden" name="tab" :value="currentTab">
 
-    @component('atlas::components/card', {
-      title: 'Cari & İletişim Parametreleri',
-      subtitle: 'Müşteri ve tedarikçi kayıtlarında kullanılacak standartlar'
-    })
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-        <div class="sm:col-span-2">
-          @component('atlas::components/form_group', {
-            label: 'Tanımlı Cari Etiketleri',
-            id: 'available_tags',
-            hint: 'Virgülle ayırarak yeni etiketler tanımlayabilirsiniz'
-          })
-            <input
-              type="text"
-              id="available_tags"
-              name="available_tags"
-              class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all font-mono"
-              value="{{ config.availableTags || 'Müşteri, Tedarikçi, VIP, Bayi, Stratejik Ortak' }}"
-            />
-          @end
-        </div>
-
-        @component('atlas::components/form_group', {
-          label: 'Varsayılan Cari Türü',
-          id: 'default_type'
-        })
-          <select
-            id="default_type"
-            name="default_type"
-            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all cursor-pointer"
-          >
-            <option value="company" selected>Kurumsal (Şirket)</option>
-            <option value="individual">Bireysel (Şahıs)</option>
-          </select>
-        @end
-
-        @component('atlas::components/form_group', {
-          label: 'Vergi No Zorunluluğu',
-          id: 'tax_rule'
-        })
-          <div class="flex items-center gap-2 pt-2">
-            <input
-              type="checkbox"
-              id="tax_rule"
-              name="tax_rule"
-              checked
-              class="w-4 h-4 rounded text-slate-900 border-slate-300 focus:ring-slate-900"
-            />
-            <label for="tax_rule" class="text-xs font-bold text-slate-700">Tüzel kişiler için Vergi No zorunlu olsun</label>
+    {{-- ── TAB 1: CARİ STANDARTLARI & DOĞRULAMA ──────────────────────────────── --}}
+    <div x-show="currentTab === 'general'" class="space-y-6">
+      @component('atlas::components/card', {
+        title: 'Müşteri ve Tedarikçi Kart Standartları',
+        subtitle: 'Cari açılışında zorunlu alanlar ve tüzel kişi kontrolleri'
+      })
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 text-xs">
+          <div>
+            <label for="default_type" class="block font-bold text-slate-700 mb-1.5">Varsayılan Cari Kart Türü</label>
+            <select
+              id="default_type"
+              name="default_type"
+              class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-slate-900 cursor-pointer"
+            >
+              <option value="company" selected>Kurumsal (Şirket / Tüzel Kişi)</option>
+              <option value="individual">Bireysel (Şahıs / Son Tüketici)</option>
+            </select>
           </div>
-        @end
-      </div>
-    @end
+
+          <div class="sm:col-span-2 pt-2 border-t border-slate-100">
+            @!component('atlas::components/checkbox', {
+              card: true,
+              name: 'tax_rule',
+              id: 'tax_rule',
+              checked: config?.requireTaxIdForCompany !== false,
+              icon: 'ti ti-file-certificate',
+              label: 'Kurumsal Şirketlerde Vergi Kimlik Numarası (VKN) Zorunlu',
+              description: 'Tüzel kişi carilerde e-fatura ve resmi muhasebe entegrasyonu için 10 haneli VKN girişi zorunlu tutulur.'
+            })
+          </div>
+        </div>
+      @end
+    </div>
+
+    {{-- ── TAB 2: ETİKETLER & SINIFLANDIRMA ──────────────────────────────────── --}}
+    <div x-show="currentTab === 'tags'" class="space-y-6">
+      @component('atlas::components/card', {
+        title: 'Rehber Etiketleme ve Gruplama',
+        subtitle: 'Müşteri ve tedarikçileri segmentlere ayırmak için global etiket havuzu'
+      })
+        <div class="space-y-4 text-xs">
+          <div>
+            @!component('atlas::components/input', {
+              label: 'Tanımlı Cari Etiketleri',
+              name: 'available_tags',
+              id: 'available_tags',
+              value: config.availableTags || 'Müşteri, Tedarikçi, VIP, Bayi, Stratejik Ortak',
+              hint: 'Virgülle ayırarak yeni etiketler tanımlayabilirsiniz'
+            })
+          </div>
+
+          <div class="pt-2 border-t border-slate-100">
+            <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between">
+              <div>
+                <span class="font-bold text-slate-800 block">Kişiler ve Firmalar Listesi</span>
+                <span class="text-slate-500 text-[11px]">Tüm müşteri, tedarikçi ve kontak havuzunu yönetmek için ana sayfaya dönün.</span>
+              </div>
+              <a href="/contacts" class="font-bold text-pink-600 hover:underline inline-flex items-center gap-1">
+                Kişileri Görüntüle ➔
+              </a>
+            </div>
+          </div>
+        </div>
+      @end
+    </div>
   </form>
 </div>
 

@@ -40,6 +40,13 @@
         "icon": "ti ti-mail",
         "route": "/settings/mail",
         "sequence": 30
+      },
+      {
+        "id": "base_settings_currencies",
+        "name": "Para Birimleri & Kurlar",
+        "icon": "ti ti-coins",
+        "route": "/settings/currencies",
+        "sequence": 40
       }
     ]
   }

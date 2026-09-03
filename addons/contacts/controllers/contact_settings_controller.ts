@@ -3,22 +3,26 @@ import audit from '../../../app/core/audit/audit_service.ts'
 
 export default class ContactSettingsController {
   /**
-   * Rehber modülü konfigürasyon sayfası
+   * Rehber modülü konfigürasyon sayfası (URL tab parametresi: ?tab=general, ?tab=tags)
    */
-  async index({ view }: HttpContext) {
+  async index({ view, request }: HttpContext) {
     const config = {
       defaultType: 'company',
       availableTags: 'Müşteri, Tedarikçi, VIP, Bayi, Stratejik Ortak',
       requireTaxIdForCompany: true,
     }
 
-    return view.render('contacts::settings', { config })
+    const currentTab = request.input('tab', 'general')
+
+    return view.render('contacts::settings', { config, currentTab })
   }
 
   /**
    * Rehber ayarlarını güncelle
    */
   async update({ request, response, session }: HttpContext) {
+    const tab = request.input('tab') || 'general'
+
     await audit.log({
       action: 'Ayar Değişikliği',
       module: 'contacts',
@@ -28,6 +32,6 @@ export default class ContactSettingsController {
     })
 
     session.flash('success', 'Rehber ve cari parametreleri başarıyla güncellendi.')
-    return response.redirect('/contacts/settings')
+    return response.redirect(`/contacts/settings?tab=${tab}`)
   }
 }

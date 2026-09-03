@@ -3,9 +3,9 @@ import audit from '../../../app/core/audit/audit_service.ts'
 
 export default class ProjectSettingsController {
   /**
-   * Proje ve Görev Ayarları
+   * Proje ve Görev Ayarları (URL tab parametresi: ?tab=general, ?tab=workflow)
    */
-  async index({ view }: HttpContext) {
+  async index({ view, request }: HttpContext) {
     const settings = {
       projectCodePrefix: 'PRJ',
       defaultHourlyRate: 750,
@@ -15,8 +15,11 @@ export default class ProjectSettingsController {
       enableDeadlineAlerts: true,
     }
 
+    const currentTab = request.input('tab', 'general')
+
     return view.render('project::settings', {
       settings,
+      currentTab,
     })
   }
 
@@ -25,6 +28,7 @@ export default class ProjectSettingsController {
    */
   async update({ request, response, session }: HttpContext) {
     const data = request.all()
+    const tab = request.input('tab') || 'general'
 
     await audit.log({
       action: 'Ayar Değişikliği',
@@ -36,6 +40,6 @@ export default class ProjectSettingsController {
     })
 
     session.flash('success', 'Proje parametreleri başarıyla güncellendi.')
-    return response.redirect('/project/settings')
+    return response.redirect(`/project/settings?tab=${tab}`)
   }
 }

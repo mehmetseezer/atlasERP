@@ -2,20 +2,13 @@
 
 @component('atlas::components/page_header', {
   title: 'CRM & Satış Hunisi Ayarları',
-  subtitle: 'Modül konfigürasyonu ve parametreleri',
+  subtitle: 'Fırsat kazanma olasılıkları, otomatik kişi senkronizasyonu ve satış dönüşüm kuralları',
   breadcrumbs: [
-    { label: 'Ayarlar', url: '/settings' },
-    { label: 'CRM & Satış Hunisi', url: '/crm' },
-    { label: 'Konfigürasyon' }
+    { label: 'CRM', url: '/crm' },
+    { label: 'Ayarlar' }
   ]
 })
   @slot('actions')
-    @!component('atlas::components/button', {
-      text: 'Ayarlar Merkezine Dön',
-      href: '/settings',
-      variant: 'outline',
-      size: 'sm'
-    })
     @!component('atlas::components/button', {
       text: 'Ayarları Kaydet',
       type: 'submit',
@@ -27,16 +20,86 @@
   @end
 @end
 
-<div class="max-w-3xl">
+<div class="space-y-6 pb-12" x-data="{ currentTab: '{{ currentTab || 'pipeline' }}' }">
+  {{-- ── 1. Ayar Sekmeleri (URL Tab Parametresi ile Uyumlu) ───────────────────── --}}
+  <div class="border-b border-slate-200/90 pb-3">
+    @!component('atlas::components/tabs', {
+      tabs: [
+        { id: 'pipeline', label: 'Huni & Başarı Olasılıkları', icon: 'ti ti-target-arrow', href: '/crm/settings?tab=pipeline', active: (currentTab || 'pipeline') === 'pipeline' },
+        { id: 'leads', label: 'Aday & Satış Senkronizasyonu', icon: 'ti ti-user-check', href: '/crm/settings?tab=leads', active: (currentTab || 'pipeline') === 'leads' }
+      ],
+      variant: 'pill'
+    })
+  </div>
+
   <form id="crm-settings-form" method="POST" action="/crm/settings" class="space-y-6">
     <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+    <input type="hidden" name="tab" :value="currentTab">
 
-    @component('atlas::components/card', {
-      title: 'Parametreler',
-      subtitle: 'CRM & Satış Hunisi çalışma kuralları'
-    })
-      <p class="text-xs text-slate-500 font-medium">Bu modüle ait konfigürasyon seçeneklerini buraya ekleyebilirsiniz.</p>
-    @end
+    {{-- ── TAB 1: HUNİ & BAŞARI OLASILIKLARI ────────────────────────────────── --}}
+    <div x-show="currentTab === 'pipeline'" class="space-y-6">
+      @component('atlas::components/card', {
+        title: 'Fırsat Değerleme ve Skorlama Parametreleri',
+        subtitle: 'Yeni oluşturulan müşteri adayları için başlangıç olasılıkları'
+      })
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 text-xs">
+          <div>
+            @!component('atlas::components/input', {
+              label: 'Yeni Aday Başlangıç Başarı Olasılığı (%)',
+              name: 'default_probability',
+              id: 'default_probability',
+              type: 'number',
+              value: config?.defaultProbability || 10,
+              min: 0,
+              max: 100,
+              hint: 'Aday ilk açıldığında tahmini ciro hesaplamasında kullanılan yüzde'
+            })
+          </div>
+
+          <div class="sm:col-span-2 pt-2 border-t border-slate-100">
+            @!component('atlas::components/checkbox', {
+              card: true,
+              name: 'lost_reason_required',
+              id: 'lost_reason_required',
+              checked: config?.lostReasonRequired !== false,
+              icon: 'ti ti-mood-sad',
+              label: 'Kayıp Durumunda Neden Seçimini Zorunlu Kıl',
+              description: 'Fırsat "Kaybedildi" olarak işaretlendiğinde (Fiyat yüksek, rakip firma, bütçe yok vb.) neden girişi zorunlu olur.'
+            })
+          </div>
+        </div>
+      @end
+    </div>
+
+    {{-- ── TAB 2: ADAY & SATIŞ SENKRONİZASYONU ──────────────────────────────── --}}
+    <div x-show="currentTab === 'leads'" class="space-y-6">
+      @component('atlas::components/card', {
+        title: 'Kazanılan Fırsatların Dönüşüm Kuralları',
+        subtitle: 'Fırsat kazanıldığında diğer kurumsal modüllere otomatik aktarım'
+      })
+        <div class="space-y-4 text-xs">
+          @!component('atlas::components/checkbox', {
+            card: true,
+            name: 'auto_create_contact',
+            id: 'auto_create_contact',
+            checked: config?.autoCreateContact !== false,
+            icon: 'ti ti-address-book',
+            label: 'Otomatik Müşteri (Cari) Kartı Oluştur',
+            description: 'Fırsat "Kazanıldı" aşamasına geçtiğinde ilgili firma veya şahıs Kişiler/Rehber modülüne otomatik Müşteri olarak kaydedilir.'
+          })
+
+          @!component('atlas::components/checkbox', {
+            card: true,
+            name: 'auto_create_sales_order',
+            id: 'auto_create_sales_order',
+            checked: config?.autoCreateSalesOrder !== false,
+            icon: 'ti ti-shopping-cart',
+            label: 'Otomatik Satış Siparişi Taslağı Aç',
+            description: 'Kazanılan fırsat tutarı ile Satış modülünde onay bekleyen taslak bir Satış Siparişi (SO) üretilir.'
+          })
+        </div>
+      @end
+    </div>
   </form>
 </div>
 

@@ -3,15 +3,19 @@ import audit from '../../../app/core/audit/audit_service.ts'
 
 export default class CrmSettingsController {
   /**
-   * CRM modülü konfigürasyon sayfası
+   * CRM modülü konfigürasyon sayfası (URL tab parametresi: ?tab=pipeline, ?tab=leads)
    */
-  async index({ view }: HttpContext) {
+  async index({ view, request }: HttpContext) {
     const config = {
       defaultProbability: 10,
       autoCreateContact: true,
+      autoCreateSalesOrder: true,
+      lostReasonRequired: true,
     }
 
-    return view.render('crm::settings', { config })
+    const currentTab = request.input('tab', 'pipeline')
+
+    return view.render('crm::settings', { config, currentTab })
   }
 
   /**
@@ -19,6 +23,7 @@ export default class CrmSettingsController {
    */
   async update({ request, response, session }: HttpContext) {
     const defaultProbability = Number(request.input('default_probability')) || 10
+    const tab = request.input('tab') || 'pipeline'
 
     await audit.log({
       module: 'crm',
@@ -29,6 +34,6 @@ export default class CrmSettingsController {
     })
 
     session.flash('success', 'CRM & Satış Hunisi parametreleri başarıyla kaydedildi.')
-    return response.redirect('/crm/settings')
+    return response.redirect(`/crm/settings?tab=${tab}`)
   }
 }
