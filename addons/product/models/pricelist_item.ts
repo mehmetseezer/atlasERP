@@ -9,25 +9,25 @@ export default class PricelistItem extends BaseModel {
   @column({ isPrimary: true })
   declare id: number
 
-  @column()
+  @column({ columnName: 'pricelist_id' })
   declare pricelistId: number
 
-  @column()
+  @column({ columnName: 'product_id' })
   declare productId: number | null
 
-  @column()
+  @column({ columnName: 'category_id' })
   declare categoryId: number | null
 
-  @column()
+  @column({ columnName: 'min_quantity' })
   declare minQuantity: number
 
-  @column()
+  @column({ columnName: 'compute_price' })
   declare computePrice: string // 'fixed' | 'percentage'
 
-  @column()
+  @column({ columnName: 'fixed_price' })
   declare fixedPrice: number
 
-  @column()
+  @column({ columnName: 'percent_discount' })
   declare percentDiscount: number
 
   @column.dateTime({ autoCreate: true })

@@ -16,10 +16,10 @@ export default class ProductPricelist extends BaseModel {
   @column()
   declare currency: string
 
-  @column()
+  @column({ columnName: 'discount_policy' })
   declare discountPolicy: string
 
-  @column()
+  @column({ columnName: 'is_active' })
   declare isActive: boolean
 
   @column()
