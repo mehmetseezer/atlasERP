@@ -56,13 +56,122 @@
       @end
     </form>
 
-    <button
-      type="button"
-      @click="showQuickModal = true"
-      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-2xs cursor-pointer ml-auto shrink-0"
-    >
-      <i class="ti ti-plus text-xs"></i> Hızlı Görev Ekle
-    </button>
+    <div x-data="{ showAddTaskPopover: false }" class="relative ml-auto shrink-0">
+      <button
+        type="button"
+        @click="showAddTaskPopover = !showAddTaskPopover"
+        class="atlas-btn atlas-btn-primary text-xs flex items-center gap-1.5 cursor-pointer shadow-2xs"
+        :class="showAddTaskPopover ? 'ring-2 ring-indigo-500/30' : ''"
+      >
+        <i class="ti ti-plus text-xs"></i>
+        <span>Hızlı Görev Ekle</span>
+        <i class="ti ti-chevron-down text-[10px] transition-transform" :class="showAddTaskPopover ? 'rotate-180' : ''"></i>
+      </button>
+
+      {{-- 📌 Topbar Stili Yüzen Popover Form Kartı --}}
+      @component('atlas::components/popover', {
+        id: 'showAddTaskPopover',
+        title: 'Yeni Görev Ekle',
+        subtitle: 'Projeye ait yeni iş paketi veya görev oluşturun',
+        icon: 'ti ti-checkbox',
+        align: 'right'
+      })
+        <form method="POST" action="/project/tasks" class="space-y-3.5 text-xs text-left">
+          <input type="hidden" name="_csrf" value="" />
+          <input type="hidden" name="return_url" value="/project/tasks" />
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">İlgili Proje *</label>
+            <select
+              name="project_id"
+              required
+              class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-600 font-medium"
+            >
+              @each(p in projects)
+                <option value="{{ p.id }}" {{ projectId == p.id ? 'selected' : '' }}>{{ p.code }} — {{ p.name }}</option>
+              @end
+            </select>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Görev Başlığı *</label>
+            <input
+              type="text"
+              name="title"
+              required
+              placeholder="Örn: API Entegrasyon Testleri"
+              class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-600 font-bold"
+            />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Atanan Personel</label>
+              <select
+                name="assigned_to"
+                class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-600 font-medium"
+              >
+                <option value="">— Personel Seçiniz —</option>
+                @each(emp in employees)
+                  <option value="{{ emp.id }}">{{ emp.name }}</option>
+                @end
+              </select>
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Öncelik Seviyesi</label>
+              <select
+                name="priority"
+                class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-600 font-medium"
+              >
+                <option value="0">Düşük</option>
+                <option value="1" selected>Normal</option>
+                <option value="2">Yüksek</option>
+                <option value="3">Acil / Kritik</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Planlanan Süre (Saat)</label>
+              <input
+                type="number"
+                name="planned_hours"
+                step="0.5"
+                placeholder="Örn: 8"
+                class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono focus:bg-white focus:outline-none focus:border-indigo-600"
+              />
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Bitiş Tarihi</label>
+              <input
+                type="date"
+                name="deadline"
+                class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono focus:bg-white focus:outline-none focus:border-indigo-600"
+              />
+            </div>
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+            <button
+              type="button"
+              @click="showAddTaskPopover = false"
+              class="atlas-btn atlas-btn-ghost text-xs cursor-pointer"
+            >
+              İptal
+            </button>
+            <button
+              type="submit"
+              class="atlas-btn atlas-btn-primary text-xs cursor-pointer"
+            >
+              Görevi Oluştur
+            </button>
+          </div>
+        </form>
+      @end
+    </div>
   </div>
 
   {{-- ── 2. 4 Sütunlu Modern Kanban Grid (Drag & Drop Sortable) ────────────── --}}
@@ -381,105 +490,6 @@
     </div>
   </div>
 
-  {{-- ── 3. Hızlı Görev Ekleme Modalı (Teleport to body so backdrop covers full screen) ────── --}}
-  <template x-teleport="body">
-    <div
-      x-show="showQuickModal"
-      x-transition:enter="transition ease-out duration-200"
-      x-transition:enter-start="opacity-0"
-      x-transition:enter-end="opacity-100"
-      x-transition:leave="transition ease-in duration-150"
-      x-transition:leave-start="opacity-100"
-      x-transition:leave-end="opacity-0"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
-      style="display: none;"
-    >
-      <div
-        @click.away="showQuickModal = false"
-        class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg p-6 space-y-5"
-      >
-        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-          <h3 class="text-sm font-bold text-slate-900 font-sans">Yeni Görev Ekle</h3>
-          <button type="button" @click="showQuickModal = false" class="text-slate-400 hover:text-slate-700 p-1 cursor-pointer">
-            <i class="ti ti-x text-base"></i>
-          </button>
-        </div>
-
-        <form method="POST" action="/project/tasks" class="space-y-4">
-          <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-          <input type="hidden" name="return_url" value="/project/tasks">
-
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">İlgili Proje *</label>
-            <select
-              name="project_id"
-              required
-              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 font-medium"
-            >
-              @each(p in projects)
-                <option value="{{ p.id }}" {{ projectId == p.id ? 'selected' : '' }}>{{ p.code }} — {{ p.name }}</option>
-              @end
-            </select>
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Görev Başlığı *</label>
-            <input
-              type="text"
-              name="title"
-              required
-              placeholder="Örn: API Entegrasyon Testleri"
-              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 font-medium"
-            />
-          </div>
-
-          <div class="grid grid-cols-2 gap-3.5">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Atanan Personel</label>
-              <select
-                name="assigned_to"
-                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 font-medium"
-              >
-                <option value="">— Personel Seçiniz —</option>
-                @each(emp in employees)
-                  <option value="{{ emp.id }}">{{ emp.name }}</option>
-                @end
-              </select>
-            </div>
-
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Başlangıç Aşaması</label>
-              <select
-                name="stage"
-                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 font-medium"
-              >
-                <option value="todo">Yapılacak (To Do)</option>
-                <option value="in_progress">Devam Eden (In Progress)</option>
-                <option value="review">İnceleme (Review)</option>
-                <option value="done">Tamamlandı (Done)</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
-            <button
-              type="button"
-              @click="showQuickModal = false"
-              class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-            >
-              İptal
-            </button>
-            <button
-              type="submit"
-              class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-2xs cursor-pointer"
-            >
-              Görevi Oluştur
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </template>
 </div>
 
 @end

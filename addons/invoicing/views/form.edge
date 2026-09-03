@@ -48,14 +48,114 @@
       </a>
 
       @if(invoice.status === 'posted' && invoice.paymentState !== 'paid')
-        <button
-          type="button"
-          onclick="document.getElementById('payment-modal').showModal()"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-all cursor-pointer shadow-sm"
-        >
-          <i class="ti ti-cash text-sm"></i>
-          {{ invoice.type === 'out_invoice' ? 'Tahsilat Kaydet' : 'Ödeme Kaydet' }}
-        </button>
+        <div x-data="{ showPayPopover: false }" class="relative">
+          <button
+            type="button"
+            @click="showPayPopover = !showPayPopover"
+            class="atlas-btn atlas-btn-primary text-xs flex items-center gap-1.5 cursor-pointer shadow-2xs bg-emerald-600 hover:bg-emerald-700"
+            :class="showPayPopover ? 'ring-2 ring-emerald-500/30' : ''"
+          >
+            <i class="ti ti-cash text-sm"></i>
+            <span>{{ invoice.type === 'out_invoice' ? 'Tahsilat Kaydet' : 'Ödeme Kaydet' }}</span>
+            <i class="ti ti-chevron-down text-[10px] transition-transform" :class="showPayPopover ? 'rotate-180' : ''"></i>
+          </button>
+
+          {{-- 📌 Topbar Stili Yüzen Popover Form Kartı --}}
+          @component('atlas::components/popover', {
+            id: 'showPayPopover',
+            title: invoice.type === 'out_invoice' ? 'Tahsilat Kaydet' : 'Ödeme Kaydet',
+            subtitle: 'Fatura: ' + invoice.ref + ' • ' + invoice.contactName,
+            icon: 'ti ti-cash',
+            align: 'right'
+          })
+            <form action="/invoicing/{{ invoice.id }}/pay" method="POST" class="space-y-3.5 text-xs text-left"
+              x-data="{
+                isForeign: {{ invoice.currencyCode !== 'TRY' ? 'true' : 'false' }},
+                isCustomer: {{ invoice.type === 'out_invoice' ? 'true' : 'false' }},
+                invRate: {{ invoice.currencyRate || 1.0 }},
+                payRate: {{ invoice.currencyRate || 1.0 }},
+                amountCurr: {{ invoice.currencyCode !== 'TRY' ? ((invoice.amountResidual / (invoice.currencyRate || 1.0)).toFixed(2)) : 0 }},
+                amountTry: {{ invoice.amountResidual }},
+                syncFromCurrency() {
+                  if (!this.isForeign) return;
+                  this.amountTry = Number((this.amountCurr * this.payRate).toFixed(2));
+                },
+                syncFromTry() {
+                  if (!this.isForeign) return;
+                  this.amountCurr = Number((this.amountTry / this.payRate).toFixed(2));
+                },
+                get calculatedFx() {
+                  if (!this.isForeign || !this.amountCurr) return 0;
+                  const diffPerUnit = this.payRate - this.invRate;
+                  const diffTry = diffPerUnit * this.amountCurr;
+                  return Number(diffTry.toFixed(2));
+                }
+              }"
+            >
+              <input type="hidden" name="_csrf" value="" />
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">İşlem / Valör Tarihi</label>
+                  <input
+                    type="date"
+                    name="payment_date"
+                    value="{{ new Date().toISOString().split('T')[0] }}"
+                    required
+                    class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-emerald-600"
+                  />
+                </div>
+
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Kasa / Banka Hesabı</label>
+                  <select name="payment_method" class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-emerald-600 cursor-pointer font-medium">
+                    <option value="bank_transfer">102 Bankalar (Havale/EFT)</option>
+                    <option value="cash">100 Kasa (Nakit)</option>
+                    <option value="credit_card">108 Diğer (POS/Kart)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Ödeme Tutarı (₺) *</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  name="amount"
+                  x-model="amountTry"
+                  required
+                  class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-emerald-600"
+                />
+              </div>
+
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Açıklama / Dekont Notu</label>
+                <input
+                  type="text"
+                  name="notes"
+                  placeholder="Tahsilat veya ödeme açıklaması..."
+                  class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-emerald-600"
+                />
+              </div>
+
+              <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  @click="showPayPopover = false"
+                  class="atlas-btn atlas-btn-ghost text-xs cursor-pointer"
+                >
+                  İptal
+                </button>
+                <button
+                  type="submit"
+                  class="atlas-btn atlas-btn-primary text-xs cursor-pointer bg-emerald-600 hover:bg-emerald-700"
+                >
+                  Ödemeyi Kaydet
+                </button>
+              </div>
+            </form>
+          @end
+        </div>
       @end
 
       @if(invoice.status !== 'cancelled')
@@ -293,206 +393,7 @@
       title: invoice.ref + ' — Denetim İzi & İşlem Geçmişi'
     })
 
-    {{-- ── 4. Ödeme Kaydetme Modalı (Dialog & Alpine Live FX Engine) ─────────── --}}
-    <dialog
-      id="payment-modal"
-      class="p-0 rounded-2xl shadow-2xl border border-slate-200 backdrop:bg-slate-900/40 max-w-lg w-full"
-      x-data="{
-        isForeign: {{ invoice.currencyCode !== 'TRY' ? 'true' : 'false' }},
-        isCustomer: {{ invoice.type === 'out_invoice' ? 'true' : 'false' }},
-        invRate: {{ invoice.currencyRate || 1.0 }},
-        payRate: {{ invoice.currencyRate || 1.0 }},
-        amountCurr: {{ invoice.currencyCode !== 'TRY' ? ((invoice.amountResidual / (invoice.currencyRate || 1.0)).toFixed(2)) : 0 }},
-        amountTry: {{ invoice.amountResidual }},
-        syncFromCurrency() {
-          if (!this.isForeign) return;
-          this.amountTry = Number((this.amountCurr * this.payRate).toFixed(2));
-        },
-        syncFromTry() {
-          if (!this.isForeign) return;
-          this.amountCurr = Number((this.amountTry / this.payRate).toFixed(2));
-        },
-        get calculatedFx() {
-          if (!this.isForeign || !this.amountCurr) return 0;
-          const diffPerUnit = this.payRate - this.invRate;
-          const diffTry = diffPerUnit * this.amountCurr;
-          return Number(diffTry.toFixed(2));
-        }
-      }"
-    >
-      <div class="bg-white p-6 space-y-5">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-          <div>
-            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
-              <i class="ti ti-cash text-emerald-600 text-lg"></i>
-              <span>{{ invoice.type === 'out_invoice' ? 'Tahsilat Kaydet' : 'Ödeme Kaydet' }}</span>
-            </h3>
-            <p class="text-[11px] text-slate-400 mt-0.5 font-mono">Fatura: {{ invoice.ref }} • {{ invoice.contactName }}</p>
-          </div>
-          <button type="button" onclick="document.getElementById('payment-modal').close()" class="text-slate-400 hover:text-slate-700">
-            <i class="ti ti-x text-base"></i>
-          </button>
-        </div>
-
-        <form action="/invoicing/{{ invoice.id }}/pay" method="POST" class="space-y-4 text-xs">
-          <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {{-- Ödeme Tarihi --}}
-            <div>
-              <label class="block font-bold text-slate-700 mb-1">İşlem / Valör Tarihi</label>
-              <input
-                type="date"
-                name="payment_date"
-                value="{{ new Date().toISOString().split('T')[0] }}"
-                required
-                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-emerald-600"
-              />
-            </div>
-
-            {{-- Ödeme Yöntemi --}}
-            <div>
-              <label class="block font-bold text-slate-700 mb-1">Kasa / Banka Hesabı</label>
-              <select name="payment_method" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-emerald-600 cursor-pointer">
-                <option value="bank_transfer">102 Bankalar (Banka Havalesi / EFT)</option>
-                <option value="cash">100 Kasa (Nakit Tahsilat)</option>
-                <option value="credit_card">108 Diğer Hazır Değerler (POS / Kredi Kartı)</option>
-              </select>
-            </div>
-          </div>
-
-          @if(invoice.currencyCode !== 'TRY')
-            {{-- Dövizli Fatura Bilgi & Kur Alanı --}}
-            <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200/90 space-y-3">
-              <div class="flex items-center justify-between text-[11px]">
-                <span class="text-slate-500">Fatura Kesim Kuru:</span>
-                <span class="font-mono font-bold text-slate-700">1 {{ invoice.currencyCode }} = {{ invoice.currencyRate }} ₺</span>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label class="block font-bold text-indigo-950 mb-1 text-[11px]">Ödenen Tutar ({{ invoice.currencyCode }})</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    name="amount_currency"
-                    x-model.number="amountCurr"
-                    x-on:input="syncFromCurrency()"
-                    required
-                    class="w-full px-3 py-2 bg-white border border-indigo-300 rounded-lg text-sm font-mono font-black text-indigo-950 focus:outline-none focus:ring-2 focus:ring-indigo-400"
-                  />
-                  <span class="text-[10px] text-indigo-600 mt-0.5 block font-mono">Kalan: {{ invoice.currencySymbol }}{{ (invoice.amountResidual / (invoice.currencyRate || 1.0)).toFixed(2) }}</span>
-                </div>
-
-                <div>
-                  <label class="block font-bold text-indigo-950 mb-1 text-[11px]">Tahsilat / Ödeme Kuru (₺)</label>
-                  <input
-                    type="number"
-                    step="0.0001"
-                    name="currency_rate"
-                    x-model.number="payRate"
-                    x-on:input="syncFromCurrency()"
-                    required
-                    class="w-full px-3 py-2 bg-white border border-indigo-300 rounded-lg text-sm font-mono font-black text-indigo-950 focus:outline-none focus:ring-2 focus:ring-indigo-400"
-                  />
-                  <span class="text-[10px] text-slate-400 mt-0.5 block">Güncel işlem kuru</span>
-                </div>
-              </div>
-
-              {{-- Canlı Kur Farkı Değerleme Rozeti --}}
-              <div class="pt-2 border-t border-slate-200/80">
-                <template x-if="calculatedFx > 0">
-                  <div class="p-2.5 rounded-lg border text-xs" :class="isCustomer ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'">
-                    <div class="flex items-center justify-between font-bold">
-                      <span class="flex items-center gap-1.5">
-                        <i :class="isCustomer ? 'ti ti-trending-up text-emerald-600' : 'ti ti-trending-down text-rose-600'"></i>
-                        <span x-text="isCustomer ? 'Kur Farkı Kârı Oluşuyor:' : 'Kur Farkı Zararı Oluşuyor:'"></span>
-                      </span>
-                      <span class="font-mono text-sm" x-text="'+₺' + Math.abs(calculatedFx).toFixed(2)"></span>
-                    </div>
-                    <p class="text-[10px] mt-1 opacity-90" x-text="isCustomer ? 'Bu tutar otomatik olarak [646 Kambiyo Kârları] gelir hesabına alacak yazılacaktır.' : 'Döviz yükseldiği için bu tutar [656 Kambiyo Zararları] gider hesabına borç yazılacaktır.'"></p>
-                  </div>
-                </template>
-
-                <template x-if="calculatedFx < 0">
-                  <div class="p-2.5 rounded-lg border text-xs" :class="isCustomer ? 'bg-rose-50 border-rose-200 text-rose-800' : 'bg-emerald-50 border-emerald-200 text-emerald-800'">
-                    <div class="flex items-center justify-between font-bold">
-                      <span class="flex items-center gap-1.5">
-                        <i :class="isCustomer ? 'ti ti-trending-down text-rose-600' : 'ti ti-trending-up text-emerald-600'"></i>
-                        <span x-text="isCustomer ? 'Kur Farkı Zararı Oluşuyor:' : 'Kur Farkı Kârı Oluşuyor:'"></span>
-                      </span>
-                      <span class="font-mono text-sm" x-text="'-₺' + Math.abs(calculatedFx).toFixed(2)"></span>
-                    </div>
-                    <p class="text-[10px] mt-1 opacity-90" x-text="isCustomer ? 'Kur düştüğü için bu tutar [656 Kambiyo Zararları] gider hesabına borç yazılacaktır.' : 'Döviz düştüğü için bu tutar [646 Kambiyo Kârları] gelir hesabına alacak yazılacaktır.'"></p>
-                  </div>
-                </template>
-
-                <template x-if="calculatedFx === 0">
-                  <div class="p-2 rounded-lg bg-slate-100 border border-slate-200 text-slate-600 text-[11px] flex items-center gap-1.5 font-medium">
-                    <i class="ti ti-check text-slate-500"></i>
-                    <span>Kur farkı bulunmuyor (İşlem kuru ile fatura kuru eşit).</span>
-                  </div>
-                </template>
-              </div>
-            </div>
-          @endif
-
-          {{-- Bankaya / Kasaya Giren/Çıkan TL Tutarı --}}
-          <div>
-            <label class="block font-bold text-slate-700 mb-1">Bankaya Giren / Çıkan Net Tutar (₺)</label>
-            <input
-              type="number"
-              step="0.01"
-              name="amount"
-              x-model.number="amountTry"
-              x-on:input="syncFromTry()"
-              required
-              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-emerald-600"
-            />
-
-            <span class="text-[11px] text-slate-400 mt-1 block">Muhasebede 102/100 likidite hesabına işlenecek net TL tutarıdır.</span>
-          </div>
-
-          <div>
-            <label class="block font-bold text-slate-700 mb-1">Dekont / İşlem Referansı (Opsiyonel)</label>
-            <input
-              type="text"
-              name="reference"
-              placeholder="Örn: DEK-2026-9481 veya Havale No"
-              class="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label class="block font-bold text-slate-700 mb-1">Açıklama / Not (Opsiyonel)</label>
-            <input
-              type="text"
-              name="notes"
-              placeholder="Tahsilat veya ödeme açıklaması..."
-              class="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none"
-            />
-          </div>
-
-          <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-2">
-            <button
-              type="button"
-              onclick="document.getElementById('payment-modal').close()"
-              class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-            >
-              Vazgeç
-            </button>
-            <button
-              type="submit"
-              class="px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer shadow-sm flex items-center gap-1.5"
-            >
-              <i class="ti ti-check text-sm"></i>
-              <span>Ödemeyi Onayla & Muhasebeleştir</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </dialog>
-
+    </div>
   @else
     {{-- ── 2. Yeni Serbest Fatura Oluşturma Formu ─────────────────────────────── --}}
     <form id="invoice-form" method="POST" action="/invoicing" class="space-y-6">
