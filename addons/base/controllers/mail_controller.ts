@@ -10,17 +10,17 @@ export default class MailController {
     const settings = await mailService.getSettings()
     const logs = await MailLog.query().orderBy('id', 'desc').limit(50)
 
-    const stats = {
-      totalSent: await MailLog.query().whereIn('status', ['sent', 'mock_sent']).count('* as count'),
-      totalFailed: await MailLog.query().where('status', 'failed').count('* as count'),
-    }
+    const [sentRow, failedRow] = await Promise.all([
+      MailLog.query().whereIn('status', ['sent', 'mock_sent']).count('* as count').first(),
+      MailLog.query().where('status', 'failed').count('* as count').first(),
+    ])
 
     return view.render('base::mail/settings', {
       settings,
       logs,
       stats: {
-        totalSent: (stats.totalSent[0] as any).$extras.count || 0,
-        totalFailed: (stats.totalFailed[0] as any).$extras.count || 0,
+        totalSent: Number(sentRow?.$extras?.count || 0),
+        totalFailed: Number(failedRow?.$extras?.count || 0),
       },
     })
   }

@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import type { ModelQueryBuilderContract, LucidModel } from '@adonisjs/lucid/types/model'
 
 export interface PaginationParams {
   page: number
@@ -20,11 +21,15 @@ export function getPaginationParams(request: HttpContext['request'], defaultLimi
 /**
  * Apply case-insensitive multi-field search to a Lucid query builder
  */
-export function applySearch<T = any>(query: T, searchTerm: string, fields: string[]): T {
+export function applySearch<Model extends LucidModel>(
+  query: ModelQueryBuilderContract<Model>,
+  searchTerm: string,
+  fields: string[]
+): ModelQueryBuilderContract<Model> {
   if (!searchTerm || !searchTerm.trim() || !fields.length) return query
 
   const term = `%${searchTerm.trim()}%`
-  return (query as any).where((builder: any) => {
+  return query.where((builder) => {
     fields.forEach((field, index) => {
       if (index === 0) {
         builder.whereILike(field, term)
