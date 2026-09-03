@@ -499,17 +499,12 @@ Alpine.data('ganttTimeline', function (initialData = {}) {
 
     toggleFullscreen() {
       this.isFullscreen = !this.isFullscreen
-      const el = this.$el
-      if (this.isFullscreen) {
-        if (el.requestFullscreen) {
-          el.requestFullscreen().catch(() => {})
+      this.$nextTick(() => {
+        this.calculateDependencies()
+        if (this.isFullscreen) {
+          window.Atlas.toast.info('Tam ekran moduna geçildi. (Çıkış: ESC)')
         }
-      } else {
-        if (document.fullscreenElement && document.exitFullscreen) {
-          document.exitFullscreen().catch(() => {})
-        }
-      }
-      this.$nextTick(() => this.calculateDependencies())
+      })
     },
 
     // Scroll to Today column or center
