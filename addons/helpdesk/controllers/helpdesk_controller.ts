@@ -135,9 +135,10 @@ export default class HelpdeskController {
       await mailService.onTicketEvent(
         {
           id: ticket.id,
+          ticketNumber: ticket.code ?? String(ticket.id),
           subject: ticket.title,
-          customerName: ticket.customerName,
-          customerEmail: ticket.customerEmail,
+          customerName: ticket.customerName ?? undefined,
+          customerEmail: ticket.customerEmail ?? undefined,
           priority: ticket.priority,
         },
         'created'

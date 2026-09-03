@@ -17,6 +17,7 @@ export interface MailInvoicePayload {
   id: number
   ref: string
   invoiceDate: string
+  date?: string // invoice.date alias (uyumluluk)
   dueDate?: string | null
   totalAmount: number
   currencySymbol?: string
@@ -37,6 +38,8 @@ export interface MailTicketPayload {
   ticketNumber: string
   subject: string
   priority?: string
+  customerEmail?: string | null
+  customerName?: string | null
   contact?: { name?: string; email?: string | null } | null
 }
 
@@ -254,7 +257,7 @@ export class MailService {
    * 🎫 3. Destek Talebi Açıldığında / Çözüldüğünde Müşteri Bildirimi
    */
   async onTicketEvent(
-    ticket: MailTicketPayload & { customerEmail?: string; customerName?: string },
+    ticket: MailTicketPayload,
     action: 'created' | 'resolved'
   ): Promise<void> {
     const settings = await this.getSettings()
