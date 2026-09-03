@@ -21,11 +21,32 @@
         "sequence": 20
       },
       {
+        "id": "product_pricelists",
+        "name": "Fiyat Listeleri",
+        "icon": "ti ti-tag",
+        "route": "/product/pricelists",
+        "sequence": 30
+      },
+      {
+        "id": "product_attributes",
+        "name": "Nitelikler & Değerler",
+        "icon": "ti ti-palette",
+        "route": "/product/attributes",
+        "sequence": 40
+      },
+      {
+        "id": "product_categories",
+        "name": "Kategoriler",
+        "icon": "ti ti-category",
+        "route": "/product/categories",
+        "sequence": 50
+      },
+      {
         "id": "product_settings",
-        "name": "Ürün Ayarları",
+        "name": "Modül Ayarları",
         "icon": "ti ti-settings",
         "route": "/product/settings",
-        "sequence": 30
+        "sequence": 60
       }
     ]
   }

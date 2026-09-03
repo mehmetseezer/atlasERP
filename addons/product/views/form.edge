@@ -41,6 +41,19 @@
 
 <div class="max-w-5xl space-y-6 pb-16" x-data="{
   activeTab: 'general',
+  priceVal: {{ product?.price ?? 0 }},
+  costVal: {{ product?.cost ?? 0 }},
+  get profitMargin() {
+    const p = parseFloat(this.priceVal) || 0;
+    const c = parseFloat(this.costVal) || 0;
+    if (p <= 0) return 0;
+    return (((p - c) / p) * 100).toFixed(1);
+  },
+  get profitAmount() {
+    const p = parseFloat(this.priceVal) || 0;
+    const c = parseFloat(this.costVal) || 0;
+    return (p - c).toFixed(2);
+  },
   showGenerator: false,
   showCustomAdd: false,
   editModalOpen: false,
@@ -189,17 +202,16 @@
         </div>
       </div>
 
-      {{-- ── 3. Sekmeler (Tabs) ────────────────────────────────────────────── --}}
+      {{-- ── 3. Sekmeler (Tabs - Senior UI/UX) ───────────────────────────── --}}
       @!component('atlas::components/tabs', {
         model: 'activeTab',
         variant: 'underline',
         tabs: [
           { id: 'general', label: 'Genel Bilgiler', icon: 'ti ti-info-circle' },
-          { id: 'variants', label: 'Nitelikler & Varyantlar', icon: 'ti ti-versions' },
-          { id: 'sales', label: 'Satış', icon: 'ti ti-shopping-cart' },
-          { id: 'purchase', label: 'Satın Alma', icon: 'ti ti-truck-delivery' },
-          { id: 'inventory', label: 'Stok', icon: 'ti ti-building-warehouse' },
-          { id: 'accounting', label: 'Muhasebe', icon: 'ti ti-scale' }
+          { id: 'variants', label: 'Nitelikler & Varyantlar', icon: 'ti ti-versions', count: stats?.variantsCount ?? 0 },
+          { id: 'sales', label: 'Satış & Pazarlama', icon: 'ti ti-shopping-cart' },
+          { id: 'purchase', label: 'Satın Alma & Tedarik', icon: 'ti ti-truck-delivery' },
+          { id: 'inventory', label: 'Envanter & Lojistik', icon: 'ti ti-building-warehouse' }
         ]
       })
 
@@ -252,7 +264,7 @@
                     step="0.01"
                     id="price"
                     name="price"
-                    value="{{ product?.price ?? 0 }}"
+                    x-model="priceVal"
                     class="w-full pl-8 pr-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-slate-900"
                     required
                   />
@@ -270,10 +282,24 @@
                     step="0.01"
                     id="cost"
                     name="cost"
-                    value="{{ product?.cost ?? 0 }}"
+                    x-model="costVal"
                     class="w-full pl-8 pr-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-xs font-mono font-medium text-slate-900 focus:outline-none focus:border-slate-900"
                   />
                 </div>
+              </div>
+            </div>
+
+            {{-- Canlı Kar Marjı Önizlemesi (Senior UI/UX) --}}
+            <div class="p-3 bg-slate-50/80 rounded-xl border border-slate-200/90 flex items-center justify-between text-xs">
+              <span class="text-slate-500 font-medium">Tahmini Birim Kar / Marj:</span>
+              <div class="flex items-center gap-2">
+                <span class="font-mono font-bold text-slate-800">₺<span x-text="profitAmount"></span></span>
+                <span
+                  class="font-mono font-extrabold px-2 py-0.5 rounded-md text-[11px]"
+                  :class="profitMargin >= 30 ? 'bg-emerald-100 text-emerald-800' : (profitMargin > 0 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800')"
+                >
+                  %<span x-text="profitMargin"></span> Marj
+                </span>
               </div>
             </div>
 
@@ -505,55 +531,225 @@
         @end
       </div>
 
-      {{-- ── TAB 3: SATIŞ ───────────────────────────────────────────────────── --}}
+      {{-- ── TAB 3: SATIŞ & PAZARLAMA (Senior UI/UX) ────────────────────────── --}}
       <div x-show="activeTab === 'sales'" class="space-y-6 pt-2">
-        <div class="bg-slate-50/70 border border-slate-200 rounded-xl p-4 space-y-3">
-          <h4 class="text-xs font-bold text-slate-900 flex items-center gap-2">
-            <i class="ti ti-tag text-pink-600 text-sm"></i> Fiyat Listesi & İskonto Kuralları
-          </h4>
-          <p class="text-[11px] text-slate-500">
-            Müşteri bazlı özel iskonto ve kademeli fiyatlandırma politikaları Fiyat Listeleri üzerinden uygulanır.
-          </p>
-          <a
-            href="/product/pricelists"
-            class="inline-flex items-center gap-1.5 text-xs font-bold text-pink-600 hover:underline"
-          >
-            Fiyat Listeleri Yönetimine Git ➔
-          </a>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {{-- Kart 1: Satış Koşulları & İade Politikası --}}
+          <div class="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-bold text-slate-900 flex items-center gap-2">
+                <i class="ti ti-shopping-cart text-pink-600 text-base"></i> Müşteri Satış Politikası
+              </h4>
+              <span class="text-[10px] font-bold text-pink-700 bg-pink-50 border border-pink-200 px-2 py-0.5 rounded-md">Ticari</span>
+            </div>
+
+            <div class="space-y-3 text-xs">
+              <div class="p-3 bg-white rounded-xl border border-slate-200 flex items-center justify-between">
+                <div>
+                  <span class="font-bold text-slate-800 block">Satılabilir Ürün Durumu</span>
+                  <span class="text-[11px] text-slate-400">Teklif, sipariş ve faturalarda aranabilir ve seçilebilir</span>
+                </div>
+                <span class="inline-flex items-center px-2 py-1 rounded-lg text-xs font-bold {{ (product ? product.canBeSold !== false : true) ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600' }}">
+                  {{ (product ? product.canBeSold !== false : true) ? 'Satışta Aktif' : 'Satışa Kapalı' }}
+                </span>
+              </div>
+
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Standart Müşteri KDV Oranı</label>
+                <div class="grid grid-cols-4 gap-2">
+                  <span class="p-2 text-center rounded-lg border border-slate-200 bg-white font-mono text-xs font-bold text-slate-800">%20 (Genel)</span>
+                  <span class="p-2 text-center rounded-lg border border-slate-200 bg-white font-mono text-xs text-slate-500">%10 (Gıda)</span>
+                  <span class="p-2 text-center rounded-lg border border-slate-200 bg-white font-mono text-xs text-slate-500">%1 (Özel)</span>
+                  <span class="p-2 text-center rounded-lg border border-slate-200 bg-white font-mono text-xs text-slate-500">%0 (İstisna)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {{-- Kart 2: Fiyat Listeleri & İskonto Politikaları --}}
+          <div class="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-bold text-slate-900 flex items-center gap-2">
+                <i class="ti ti-tag text-blue-600 text-base"></i> Fiyat Listeleri & İskontolar
+              </h4>
+              <a href="/product/pricelists" class="text-[11px] font-bold text-blue-600 hover:underline flex items-center gap-1">
+                Yönet <i class="ti ti-external-link text-xs"></i>
+              </a>
+            </div>
+
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Müşteri grubuna göre (Toptan, Bayi, B2B Portalı) otomatik kademeli iskonto veya dövizli özel fiyat kuralları tanımlanabilir.
+            </p>
+
+            <div class="p-3 bg-white rounded-xl border border-slate-200 space-y-2 text-xs">
+              <div class="flex justify-between items-center">
+                <span class="text-slate-500">Standart Satış Fiyatı:</span>
+                <span class="font-mono font-bold text-slate-900">₺{{ Number(product?.price || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+              </div>
+              <div class="flex justify-between items-center text-slate-400 text-[11px]">
+                <span>Özel Fiyat Listeleri:</span>
+                <span>Aktif Kurallar Uygulanır</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {{-- Kart 3: Teklif & Fatura Satış Açıklaması --}}
+        <div class="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-5 space-y-3 text-xs">
+          <div class="flex items-center justify-between">
+            <h4 class="font-bold text-slate-900 flex items-center gap-2">
+              <i class="ti ti-file-description text-pink-600 text-base"></i> Müşteri Belge Notu (Teklif & E-Fatura)
+            </h4>
+            <span class="text-[10px] text-slate-400">Belge satırlarında otomatik çıkar</span>
+          </div>
+          <textarea
+            name="sales_description"
+            rows="2"
+            class="w-full p-3 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-slate-900 placeholder:text-slate-400"
+            placeholder="Satış tekliflerinde, sipariş formunda ve e-fatura çıktısında müşteriye iletilecek standart garanti, teslimat veya montaj şartları..."
+          >{{ product?.salesDescription || '' }}</textarea>
+        </div>
+
+        {{-- Kart 4: Muhasebe Gelir Hesabı --}}
+        <div class="p-4 bg-white border border-slate-200 rounded-2xl flex items-center justify-between text-xs">
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <i class="ti ti-scale text-base"></i>
+            </div>
+            <div>
+              <span class="font-bold text-slate-800 block">Genel Muhasebe Gelir Hesabı</span>
+              <span class="text-[11px] text-slate-400">Satış faturası onaylandığında alacaklandırılacak defter hesabı</span>
+            </div>
+          </div>
+          <span class="font-mono font-bold text-slate-800 bg-slate-100 px-3 py-1 rounded-lg border border-slate-200">
+            600 - Yurtiçi Satışlar Hesabı
+          </span>
         </div>
       </div>
 
-      {{-- ── TAB 4: SATIN ALMA ──────────────────────────────────────────────── --}}
+      {{-- ── TAB 4: SATIN ALMA & TEDARİK (Senior UI/UX) ──────────────────────── --}}
       <div x-show="activeTab === 'purchase'" class="space-y-6 pt-2">
-        <div class="bg-slate-50/70 border border-slate-200 rounded-xl p-4 space-y-3">
-          <h4 class="text-xs font-bold text-slate-900 flex items-center gap-2">
-            <i class="ti ti-truck-delivery text-purple-600 text-sm"></i> Tedarikçi & Satın Alma Tercihleri
-          </h4>
-          <p class="text-[11px] text-slate-500">
-            Bu ürünün tedarik edileceği varsayılan satıcılar, teslimat süreleri ve asgari sipariş miktarları.
-          </p>
-          <a
-            href="/contacts?type=vendor"
-            class="inline-flex items-center gap-1.5 text-xs font-bold text-purple-600 hover:underline"
-          >
-            Kayıtlı Tedarikçileri İncele ➔
-          </a>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {{-- Kart 1: Tedarik Politikası --}}
+          <div class="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-5 space-y-4 text-xs">
+            <div class="flex items-center justify-between">
+              <h4 class="font-bold text-slate-900 flex items-center gap-2">
+                <i class="ti ti-truck-delivery text-purple-600 text-base"></i> Tedarik & Alım Politikası
+              </h4>
+              <span class="text-[10px] font-bold text-purple-700 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-md">Satınalma</span>
+            </div>
+
+            <div class="p-3 bg-white rounded-xl border border-slate-200 flex items-center justify-between">
+              <div>
+                <span class="font-bold text-slate-800 block">Satın Alınabilir Ürün</span>
+                <span class="text-[11px] text-slate-400">Tedarikçiye Satın Alma Siparişi (PO) açılabilir</span>
+              </div>
+              <span class="inline-flex items-center px-2 py-1 rounded-lg text-xs font-bold {{ (product ? product.canBePurchased !== false : true) ? 'bg-purple-50 text-purple-700 border border-purple-200' : 'bg-slate-100 text-slate-600' }}">
+                {{ (product ? product.canBePurchased !== false : true) ? 'Alıma Açık' : 'Alıma Kapalı' }}
+              </span>
+            </div>
+
+            <div class="p-3 bg-white rounded-xl border border-slate-200 flex items-center justify-between">
+              <span class="text-slate-500">Maliyet / Alış Fiyatı:</span>
+              <span class="font-mono font-bold text-slate-900">₺{{ Number(product?.cost || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+            </div>
+          </div>
+
+          {{-- Kart 2: Tedarikçi & Teslim Süresi --}}
+          <div class="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-5 space-y-4 text-xs">
+            <div class="flex items-center justify-between">
+              <h4 class="font-bold text-slate-900 flex items-center gap-2">
+                <i class="ti ti-clock text-amber-600 text-base"></i> Lojistik & Teslim Süresi (Lead Time)
+              </h4>
+              <a href="/contacts?type=vendor" class="text-[11px] font-bold text-purple-600 hover:underline flex items-center gap-1">
+                Tedarikçiler <i class="ti ti-external-link text-xs"></i>
+              </a>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div class="p-3 bg-white rounded-xl border border-slate-200">
+                <span class="text-slate-400 text-[10px] uppercase font-bold block mb-1">Tedarik Süresi</span>
+                <div class="font-mono text-base font-extrabold text-slate-800">3 İş Günü</div>
+              </div>
+              <div class="p-3 bg-white rounded-xl border border-slate-200">
+                <span class="text-slate-400 text-[10px] uppercase font-bold block mb-1">Asgari Sipariş (MOQ)</span>
+                <div class="font-mono text-base font-extrabold text-slate-800">1 Adet</div>
+              </div>
+            </div>
+
+            <p class="text-[11px] text-slate-500">
+              Otomatik ihtiyaç planlayıcısı (MPS) sipariş verirken bu teslim süresini göz önüne alarak kritik stok uyarıları üretir.
+            </p>
+          </div>
+        </div>
+
+        {{-- Kart 3: Tedarikçi Satın Alma Açıklaması --}}
+        <div class="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-5 space-y-3 text-xs">
+          <div class="flex items-center justify-between">
+            <h4 class="font-bold text-slate-900 flex items-center gap-2">
+              <i class="ti ti-file-text text-purple-600 text-base"></i> Tedarikçi Sipariş Notu (PO Talimatı)
+            </h4>
+            <span class="text-[10px] text-slate-400">Satınalma emrinde tedarikçiye gider</span>
+          </div>
+          <textarea
+            name="purchase_description"
+            rows="2"
+            class="w-full p-3 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-slate-900 placeholder:text-slate-400"
+            placeholder="Tedarikçiye gidecek satınalma siparişinde (PO) yer alacak teknik ambalajlama, koli içi adet veya teslimat talimatları..."
+          >{{ product?.purchaseDescription || '' }}</textarea>
+        </div>
+
+        {{-- Kart 4: Muhasebe Gider Hesabı --}}
+        <div class="p-4 bg-white border border-slate-200 rounded-2xl flex items-center justify-between text-xs">
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center">
+              <i class="ti ti-scale text-base"></i>
+            </div>
+            <div>
+              <span class="font-bold text-slate-800 block">Genel Muhasebe Alış / Maliyet Hesabı</span>
+              <span class="text-[11px] text-slate-400">Tedarikçi faturası onaylandığında borçlandırılacak defter hesabı</span>
+            </div>
+          </div>
+          <span class="font-mono font-bold text-slate-800 bg-slate-100 px-3 py-1 rounded-lg border border-slate-200">
+            153 - Ticari Mallar / 621 - Satılan Mal Maliyeti
+          </span>
         </div>
       </div>
 
-      {{-- ── TAB 5: STOK (ENVANTER) ─────────────────────────────────────────── --}}
+      {{-- ── TAB 5: ENVANTER & LOJİSTİK (Senior UI/UX) ───────────────────────── --}}
       <div x-show="activeTab === 'inventory'" class="space-y-6 pt-2" x-data="{ useExp: {{ product?.useExpirationDate ? 'true' : 'false' }} }">
-        {{-- İzlenebilirlik & Parti/Seri No Takibi --}}
-        <div class="bg-pink-50/40 border border-pink-100 rounded-xl p-4.5 space-y-4">
+        {{-- Kart 1: Depo Stoğu & Stok Hareketleri Geçişi --}}
+        <div class="bg-emerald-50/30 border border-emerald-100 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-3.5">
+            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg shadow-2xs">
+              <i class="ti ti-building-warehouse"></i>
+            </div>
+            <div>
+              <span class="text-[11px] font-bold text-emerald-800 uppercase tracking-wider block">Depo Envanter Durumu</span>
+              <div class="font-mono text-xl font-extrabold text-slate-900">
+                {{ stats?.onHand ?? 0 }} <span class="text-xs font-medium text-slate-500 font-sans">Adet Mevcut</span>
+              </div>
+            </div>
+          </div>
+          <a
+            href="/stock/movements"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-emerald-200 hover:bg-emerald-50 text-emerald-800 text-xs font-bold transition-colors shadow-2xs cursor-pointer shrink-0"
+          >
+            <i class="ti ti-arrows-transfer-down text-sm"></i> <span>Stok Hareketlerini Gör ➔</span>
+          </a>
+        </div>
+
+        {{-- Kart 2: İzlenebilirlik & Parti/Seri No Takibi --}}
+        <div class="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-5 space-y-4">
           <div class="flex items-center justify-between">
             <h4 class="text-xs font-bold text-slate-900 flex items-center gap-2">
-              <i class="ti ti-barcode text-pink-600 text-sm"></i> İzlenebilirlik (Traceability) & Seri No Yönetimi
+              <i class="ti ti-barcode text-pink-600 text-base"></i> İzlenebilirlik (Traceability) & Parti Takibi
             </h4>
-            <span class="text-[10px] font-bold text-pink-700 bg-pink-100/80 px-2 py-0.5 rounded-md">Stok Takibi</span>
+            <span class="text-[10px] font-bold text-pink-700 bg-pink-50 border border-pink-200 px-2 py-0.5 rounded-md">Depo Kontrol</span>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 bg-white hover:border-pink-300 cursor-pointer transition-colors">
+            <label class="flex items-start gap-2.5 p-3.5 rounded-xl border border-slate-200 bg-white hover:border-pink-300 cursor-pointer transition-colors shadow-2xs">
               <input type="radio" name="tracking_type" value="none" {{ (!product?.trackingType || product?.trackingType === 'none') ? 'checked' : '' }} class="mt-0.5 text-pink-600 focus:ring-pink-500">
               <div>
                 <div class="text-xs font-bold text-slate-900">İzleme Yok</div>
@@ -561,7 +757,7 @@
               </div>
             </label>
 
-            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 bg-white hover:border-pink-300 cursor-pointer transition-colors">
+            <label class="flex items-start gap-2.5 p-3.5 rounded-xl border border-slate-200 bg-white hover:border-pink-300 cursor-pointer transition-colors shadow-2xs">
               <input type="radio" name="tracking_type" value="lot" {{ product?.trackingType === 'lot' ? 'checked' : '' }} class="mt-0.5 text-pink-600 focus:ring-pink-500">
               <div>
                 <div class="text-xs font-bold text-slate-900">Parti / Lot Takibi</div>
@@ -569,7 +765,7 @@
               </div>
             </label>
 
-            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 bg-white hover:border-pink-300 cursor-pointer transition-colors">
+            <label class="flex items-start gap-2.5 p-3.5 rounded-xl border border-slate-200 bg-white hover:border-pink-300 cursor-pointer transition-colors shadow-2xs">
               <input type="radio" name="tracking_type" value="serial" {{ product?.trackingType === 'serial' ? 'checked' : '' }} class="mt-0.5 text-pink-600 focus:ring-pink-500">
               <div>
                 <div class="text-xs font-bold text-slate-900">Benzersiz Seri No</div>
@@ -579,20 +775,20 @@
           </div>
 
           {{-- Son Kullanma Tarihi (SKT) & Raf Ömrü Ayarları --}}
-          <div class="pt-3 border-t border-pink-100/70 space-y-3">
-            <label class="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" name="use_expiration_date" value="1" x-model="useExp" class="rounded text-pink-600 focus:ring-pink-500">
+          <div class="pt-4 border-t border-slate-200/70 space-y-3">
+            <label class="flex items-center gap-2 cursor-pointer select-none">
+              <input type="checkbox" name="use_expiration_date" value="1" x-model="useExp" class="rounded text-pink-600 focus:ring-pink-500 w-4 h-4">
               <span class="text-xs font-bold text-slate-800">Son Kullanma Tarihi (SKT) ve Raf Ömrü Takibi Yapılsın</span>
             </label>
 
-            <div x-show="useExp" x-transition class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white p-3 rounded-xl border border-pink-100">
+            <div x-show="useExp" x-transition class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
               <div>
                 <label class="block text-[11px] font-bold text-slate-700 mb-1">Toplam Raf Ömrü (Gün)</label>
                 <input
                   type="number"
                   name="shelf_life_days"
                   value="{{ product?.shelfLifeDays || 0 }}"
-                  class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600"
+                  class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600"
                   placeholder="Örn: 365"
                 />
               </div>
@@ -602,7 +798,7 @@
                   type="number"
                   name="alert_days"
                   value="{{ product?.alertDays || 30 }}"
-                  class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600"
+                  class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600"
                   placeholder="Örn: 30"
                 />
               </div>
@@ -612,7 +808,7 @@
                   type="number"
                   name="removal_days"
                   value="{{ product?.removalDays || 7 }}"
-                  class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600"
+                  class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600"
                   placeholder="Örn: 7"
                 />
               </div>
@@ -620,47 +816,46 @@
           </div>
         </div>
 
+        {{-- Kart 3: Lojistik Rotaları & Otomatik İkmal (Reordering) --}}
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+          <div class="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-5 space-y-3">
             <h4 class="text-xs font-bold text-slate-800 flex items-center gap-2">
-              <i class="ti ti-route text-emerald-600"></i> Lojistik Rotaları
+              <i class="ti ti-route text-emerald-600 text-base"></i> Lojistik Tedarik Rotaları
             </h4>
-            <div class="space-y-1.5 text-xs text-slate-600">
-              <label class="flex items-center gap-2">
+            <div class="space-y-2 text-xs text-slate-700">
+              <label class="flex items-center gap-2.5 p-2.5 bg-white rounded-xl border border-slate-200 cursor-pointer">
                 <input type="checkbox" checked disabled class="rounded text-emerald-600">
-                <span>Satın Al (Depoya tedarik et)</span>
+                <div>
+                  <span class="font-bold block">Satın Al (Buy Route)</span>
+                  <span class="text-[11px] text-slate-400">Eksik stok için tedarikçiden satın alma yapılır</span>
+                </div>
               </label>
-              <label class="flex items-center gap-2">
+              <label class="flex items-center gap-2.5 p-2.5 bg-white rounded-xl border border-slate-200 cursor-pointer">
                 <input type="checkbox" {{ product?.type === 'storable' ? 'checked' : '' }} disabled class="rounded text-emerald-600">
-                <span>İmalat / Üret (MRP Reçetesiyle)</span>
+                <div>
+                  <span class="font-bold block">İmalat / Üret (Manufacture Route)</span>
+                  <span class="text-[11px] text-slate-400">Ürün Reçetesi (BOM) varsa üretim emri tetiklenir</span>
+                </div>
               </label>
             </div>
           </div>
 
-          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
-            <h4 class="text-xs font-bold text-slate-800 flex items-center gap-2">
-              <i class="ti ti-refresh-dot text-blue-600"></i> Otomatik İkmal
-            </h4>
-            <p class="text-[11px] text-slate-500">
-              Stok seviyesi kritik limitin altına düştüğünde otomatik satınalma talebi oluşturulur.
+          <div class="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-bold text-slate-800 flex items-center gap-2">
+                <i class="ti ti-refresh-dot text-blue-600 text-base"></i> Otomatik İhtiyaç Planlaması (MPS)
+              </h4>
+              <a href="/stock/orderpoints" class="text-[11px] font-bold text-blue-600 hover:underline flex items-center gap-1">
+                Yönet <i class="ti ti-external-link text-xs"></i>
+              </a>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Sanal stok miktarı (Eldeki + Gelen - Giden) belirlediğiniz asgari limitin altına düştüğünde sistem otomatik taslak sipariş oluşturur.
             </p>
-            <a href="/stock/orderpoints" class="text-xs font-bold text-blue-600 hover:underline block">
-              İkmal Kurallarını Yönet ➔
-            </a>
-          </div>
-        </div>
-      </div>
-
-      {{-- ── TAB 6: MUHASEBE ────────────────────────────────────────────────── --}}
-      <div x-show="activeTab === 'accounting'" class="space-y-6 pt-2">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-          <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
-            <span class="font-bold text-slate-700 block mb-1">Gelir Hesabı (Gelir Tablosu):</span>
-            <span class="font-mono text-slate-600">600 - Yurtiçi Satışlar Hesabı</span>
-          </div>
-          <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
-            <span class="font-bold text-slate-700 block mb-1">Gider / Maliyet Hesabı:</span>
-            <span class="font-mono text-slate-600">621 - Satılan Ticari Mallar Maliyeti</span>
+            <div class="p-3 bg-white rounded-xl border border-slate-200 flex items-center justify-between text-xs">
+              <span class="text-slate-500">İkmal Kuralı Durumu:</span>
+              <span class="font-bold text-slate-800">Odoo Kuralları Aktif</span>
+            </div>
           </div>
         </div>
       </div>
