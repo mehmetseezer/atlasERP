@@ -83,9 +83,19 @@ export default class QualityController {
 
     const pointsList = await query
     const products = await ProductTemplate.query().where('status', 'active').orderBy('name', 'asc')
-    const teams = await QualityTeam.all()
+    let teams = await QualityTeam.all()
+
+    if (teams.length === 0) {
+      await QualityTeam.createMany([
+        { code: 'IQC', name: 'Giriş Kalite Kontrol (IQC)', leadName: 'Giriş Muayene Uzmanı', color: '#06b6d4' },
+        { code: 'IPQC', name: 'Proses & Hat İçi Kalite (IPQC)', leadName: 'Hat Kalite Mühendisi', color: '#10b981' },
+        { code: 'OQC', name: 'Son Kontrol & Sevkiyat (OQC)', leadName: 'Sevkiyat Kontrolörü', color: '#f59e0b' },
+      ])
+      teams = await QualityTeam.all()
+    }
 
     return view.render('quality::points', {
+
       points: pointsList,
       products,
       teams,
