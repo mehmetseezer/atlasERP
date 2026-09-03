@@ -429,6 +429,9 @@ export default class InvoiceController {
       payments: invoice.payments.map((p) => ({
         id: p.id,
         amount: Number(p.amount) || 0,
+        amountCurrency: p.amountCurrency ? Number(p.amountCurrency) : null,
+        currencyRate: p.currencyRate ? Number(p.currencyRate) : null,
+        fxAmount: Number(p.fxAmount) || 0,
         date: p.paymentDate,
         method: p.paymentMethod,
         reference: p.reference,
@@ -446,25 +449,40 @@ export default class InvoiceController {
   }
 
   /**
-   * 💳 Faturaya Ödeme / Tahsilat Kaydet
+   * 💳 Faturaya Ödeme / Tahsilat Kaydet (Çoklu Para Birimi & Kur Farkı)
    */
   async pay({ params, request, response, session }: HttpContext) {
-    const amount = Number(request.input('amount'))
+    const amount = Number(request.input('amount')) || 0
     const rawPaymentMethod = request.input('payment_method')
     const paymentMethod = isPaymentMethod(rawPaymentMethod) ? rawPaymentMethod : 'bank_transfer'
     const reference = request.input('reference')
     const notes = request.input('notes')
+    const paymentDate = request.input('payment_date')
+    const currencyRate = request.input('currency_rate') ? Number(request.input('currency_rate')) : undefined
+    const amountCurrency = request.input('amount_currency') ? Number(request.input('amount_currency')) : undefined
 
     try {
-      const { invoice } = await invoicingService.registerPayment(
+      const { invoice, payment } = await invoicingService.registerPayment(
         Number(params.id),
         amount,
         paymentMethod,
         reference,
-        notes
+        notes,
+        {
+          paymentDate,
+          currencyRate,
+          amountCurrency,
+        }
       )
 
-      session.flash('success', `₺${amount.toLocaleString('tr-TR')} tutarında ödeme/tahsilat başarıyla işlendi.`)
+      let fxMsg = ''
+      if (payment.fxAmount && Math.abs(payment.fxAmount) > 0.01) {
+        fxMsg = payment.fxAmount > 0
+          ? ` (Kur Kârı: +₺${payment.fxAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} - 646 Hesabına İşlendi)`
+          : ` (Kur Zararı: ₺${payment.fxAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} - 656 Hesabına İşlendi)`
+      }
+
+      session.flash('success', `₺${payment.amount.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} tutarında ödeme/tahsilat başarıyla işlendi.${fxMsg}`)
       return response.redirect(`/invoicing/${invoice.id}`)
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Ödeme işlenirken bir hata oluştu.'

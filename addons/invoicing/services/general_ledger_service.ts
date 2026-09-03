@@ -433,6 +433,7 @@ export class GeneralLedgerService {
 
   /**
    * ⚡ Tahsilat / Ödeme Yapıldığında Çift Taraflı Yevmiye Fişi Oluşturma (Auto Cash/Bank Journal)
+   * Odoo Standardı Çoklu Para Birimi & Otomatik Kur Farkı (646 Kambiyo Kârı / 656 Kambiyo Zararı) Uzlaştırma Motoru
    */
   async createJournalFromPayment(paymentId: number): Promise<AccountJournalEntry | null> {
     await this.ensureDefaultAccounts()
@@ -453,6 +454,8 @@ export class GeneralLedgerService {
     const accCash = await AccountAccount.findBy('code', '100') // Kasa
     const accReceivable = await AccountAccount.findBy('code', '120') // Alıcılar
     const accPayable = await AccountAccount.findBy('code', '320') // Satıcılar
+    const accFxGain = await AccountAccount.findBy('code', '646') // 646 Kambiyo Kârları
+    const accFxLoss = await AccountAccount.findBy('code', '656') // 656 Kambiyo Zararları
 
     const liquidityAcc = isCash ? (accCash || accBank) : (accBank || accCash)
 
@@ -469,55 +472,142 @@ export class GeneralLedgerService {
       status: 'posted',
     })
 
-    const amount = Number(payment.amount) || 0
+    // Kur Farkı (FX) Hesaplama Mantığı
+    const isForeignCurrency = Boolean(invoice.currencyId && payment.currencyId)
+    const invRate = Number(invoice.currencyRate) || 1.0
+    const payRate = Number(payment.currencyRate) || invRate
+    const amountCurr = Number(payment.amountCurrency) || 0
+
+    let hasFxDiff = false
+    let fxAmount = 0
+    let bookAmountTry = Number(payment.amount) || 0
+    let actualAmountTry = Number(payment.amount) || 0
+
+    if (isForeignCurrency && amountCurr > 0 && Math.abs(payRate - invRate) > 0.000001) {
+      hasFxDiff = true
+      bookAmountTry = roundMoney(amountCurr * invRate)
+      actualAmountTry = roundMoney(amountCurr * payRate)
+      fxAmount = roundMoney(actualAmountTry - bookAmountTry) // (+) Değer Kâr, (-) Değer Zarar
+
+      // Ödeme modeline de hesaplanan net kur farkını ve yevmiye ID'sini işle
+      payment.fxAmount = isCustomer ? fxAmount : -fxAmount
+      payment.journalEntryId = entry.id
+      await payment.save()
+    } else {
+      payment.journalEntryId = entry.id
+      await payment.save()
+    }
 
     if (isCustomer) {
-      // 1. Borç (Debit): 102 Banka / 100 Kasa (Giren Para)
+      // ══════════════════════════════════════════════════════════════════════════
+      // MÜŞTERİ FATURASI TAHSİLATI (out_invoice)
+      // ══════════════════════════════════════════════════════════════════════════
+      // 1. Borç (Debit): 102 Banka / 100 Kasa (Fiili Giren TL)
       await AccountJournalItem.create({
         entryId: entry.id,
         accountId: liquidityAcc.id,
         contactId: invoice.contactId,
         name: `Tahsilat - ${liquidityAcc.name}`,
-        debit: amount,
+        debit: actualAmountTry,
         credit: 0,
+        currencyId: payment.currencyId || null,
+        amountCurrency: amountCurr > 0 ? amountCurr : null,
       })
 
-      // 2. Alacak (Credit): 120 Alıcılar (Müşteri Alacağı Kapandı)
+      // 2. Alacak (Credit): 120 Alıcılar (Defterdeki Müşteri Alacağı Kapandı)
       await AccountJournalItem.create({
         entryId: entry.id,
         accountId: accReceivable.id,
         contactId: invoice.contactId,
         name: `${invoice.contact ? invoice.contact.name : 'Müşteri'} - Tahsilat Mahsubu`,
         debit: 0,
-        credit: amount,
+        credit: bookAmountTry,
+        currencyId: payment.currencyId || null,
+        amountCurrency: amountCurr > 0 ? -amountCurr : null,
       })
+
+      // 3. Kur Farkı Yevmiye Kalemi (646 Kâr veya 656 Zarar)
+      if (hasFxDiff && fxAmount !== 0) {
+        if (fxAmount > 0 && accFxGain) {
+          // Kur Arttı -> Alacak: 646 Kambiyo Kârları
+          await AccountJournalItem.create({
+            entryId: entry.id,
+            accountId: accFxGain.id,
+            contactId: invoice.contactId,
+            name: `${invoice.ref} Tahsilat Kur Farkı Kârı (Kur: ${invRate.toFixed(4)} ➔ ${payRate.toFixed(4)})`,
+            debit: 0,
+            credit: fxAmount,
+          })
+        } else if (fxAmount < 0 && accFxLoss) {
+          // Kur Düştü -> Borç: 656 Kambiyo Zararları
+          await AccountJournalItem.create({
+            entryId: entry.id,
+            accountId: accFxLoss.id,
+            contactId: invoice.contactId,
+            name: `${invoice.ref} Tahsilat Kur Farkı Zararı (Kur: ${invRate.toFixed(4)} ➔ ${payRate.toFixed(4)})`,
+            debit: Math.abs(fxAmount),
+            credit: 0,
+          })
+        }
+      }
     } else {
-      // Tedarikçiye Ödeme:
-      // 1. Borç (Debit): 320 Satıcılar (Borç Kapandı)
+      // ══════════════════════════════════════════════════════════════════════════
+      // TEDARİKÇİ FATURASI ÖDEMESİ (in_invoice)
+      // ══════════════════════════════════════════════════════════════════════════
+      // 1. Borç (Debit): 320 Satıcılar (Defterdeki Borç Kapandı)
       await AccountJournalItem.create({
         entryId: entry.id,
         accountId: accPayable.id,
         contactId: invoice.contactId,
-        name: `${invoice.contact ? invoice.contact.name : 'Tedarikçi'} - Ödeme Mahsubu`,
-        debit: amount,
+        name: `${invoice.contact ? invoice.contact.name : 'Tedarikçi'} - Borç Kapatma`,
+        debit: bookAmountTry,
         credit: 0,
+        currencyId: payment.currencyId || null,
+        amountCurrency: amountCurr > 0 ? amountCurr : null,
       })
 
-      // 2. Alacak (Credit): 102 Banka / 100 Kasa (Çıkan Para)
+      // 2. Alacak (Credit): 102 Banka / 100 Kasa (Bankadan Çıkan Fiili TL)
       await AccountJournalItem.create({
         entryId: entry.id,
         accountId: liquidityAcc.id,
         contactId: invoice.contactId,
         name: `Ödeme Çıkışı - ${liquidityAcc.name}`,
         debit: 0,
-        credit: amount,
+        credit: actualAmountTry,
+        currencyId: payment.currencyId || null,
+        amountCurrency: amountCurr > 0 ? -amountCurr : null,
       })
+
+      // 3. Kur Farkı Yevmiye Kalemi (Tedarikçide Kur Yükselirse Zarar, Düşerse Kâr)
+      if (hasFxDiff && fxAmount !== 0) {
+        if (fxAmount > 0 && accFxLoss) {
+          // Döviz yükseldi, daha çok TL ödedik -> Borç: 656 Kambiyo Zararları
+          await AccountJournalItem.create({
+            entryId: entry.id,
+            accountId: accFxLoss.id,
+            contactId: invoice.contactId,
+            name: `${invoice.ref} Tedarikçi Ödeme Kur Farkı Zararı (Kur: ${invRate.toFixed(4)} ➔ ${payRate.toFixed(4)})`,
+            debit: fxAmount,
+            credit: 0,
+          })
+        } else if (fxAmount < 0 && accFxGain) {
+          // Döviz düştü, daha az TL ödedik -> Alacak: 646 Kambiyo Kârları
+          await AccountJournalItem.create({
+            entryId: entry.id,
+            accountId: accFxGain.id,
+            contactId: invoice.contactId,
+            name: `${invoice.ref} Tedarikçi Ödeme Kur Farkı Kârı (Kur: ${invRate.toFixed(4)} ➔ ${payRate.toFixed(4)})`,
+            debit: 0,
+            credit: Math.abs(fxAmount),
+          })
+        }
+      }
     }
 
     await audit.log({
       module: 'invoicing',
       action: 'Kasa/Banka Yevmiye Fişi Kesildi',
-      summary: `"${invoice.ref}" faturası için [${entry.name}] tahsilat/ödeme kaydı oluşturuldu.`,
+      summary: `"${invoice.ref}" faturası için [${entry.name}] tahsilat/ödeme kaydı oluşturuldu.${hasFxDiff ? ` (Kur Farkı: ₺${fxAmount.toFixed(2)})` : ''}`,
       entityType: 'account_journal_entry',
       entityId: entry.id,
     })

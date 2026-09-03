@@ -197,7 +197,10 @@ export class BankReconciliationService {
       paymentAmount,
       'bank_transfer',
       `Banka Ekstresi: ${line.paymentRef}`,
-      `Ekstre Satır Ref: #${line.id} - ${line.partnerName || ''}`
+      `Ekstre Satır Ref: #${line.id} - ${line.partnerName || ''}`,
+      {
+        paymentDate: line.date,
+      }
     )
 
     // 2. Satırı Faturaya Bağla ve Mutabık İşaretle

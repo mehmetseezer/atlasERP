@@ -299,44 +299,81 @@ export class InvoicingService {
   }
 
   /**
-   * 💳 Faturaya Ödeme / Tahsilat Kaydı İşleme
+   * 💳 Faturaya Ödeme / Tahsilat Kaydı İşleme (Çoklu Para Birimi & Kur Farkı Destekli)
    */
   async registerPayment(
     invoiceId: number,
     amount: number,
     paymentMethod: PaymentMethod | string,
     reference?: string,
-    notes?: string
+    notes?: string,
+    options?: {
+      paymentDate?: string
+      currencyRate?: number
+      amountCurrency?: number
+      currencyId?: number
+    }
   ): Promise<{ invoice: Invoice; payment: InvoicePayment }> {
     const invoice = await Invoice.find(invoiceId)
     if (!invoice) {
       throw new Error('Fatura bulunamadı.')
     }
 
-    const cleanAmount = roundMoney(amount, 2)
-    if (cleanAmount <= 0) {
+    const today = new Date().toISOString().split('T')[0]
+    const payDate = options?.paymentDate || today
+
+    const isForeign = Boolean(invoice.currencyId)
+    const invRate = Number(invoice.currencyRate) || 1.0
+    const payRate = options?.currencyRate ? Number(options.currencyRate) : invRate
+
+    let amountCurrency: number | null = null
+    let actualPaidTry = roundMoney(amount, 2)
+    let bookDeductionTry = actualPaidTry
+
+    if (isForeign) {
+      if (options?.amountCurrency && Number(options.amountCurrency) > 0) {
+        amountCurrency = roundMoney(Number(options.amountCurrency), 2)
+        actualPaidTry = roundMoney(amountCurrency * payRate, 2)
+        bookDeductionTry = roundMoney(amountCurrency * invRate, 2)
+      } else {
+        // Amount verildiğinde döviz miktarını hesapla
+        amountCurrency = roundMoney(actualPaidTry / payRate, 2)
+        bookDeductionTry = roundMoney(amountCurrency * invRate, 2)
+      }
+    }
+
+    if (actualPaidTry <= 0) {
       throw new Error('Ödeme tutarı 0\'dan büyük olmalıdır.')
     }
-
-    if (cleanAmount > roundMoney(invoice.amountResidual, 2)) {
-      throw new Error(`Ödeme tutarı kalan borçtan (₺${invoice.amountResidual}) fazla olamaz.`)
-    }
-
-    const today = new Date().toISOString().split('T')[0]
 
     let payment: InvoicePayment = new InvoicePayment()
     await db.transaction(async (trx) => {
       payment = new InvoicePayment()
       payment.useTransaction(trx)
       payment.invoiceId = invoice.id
-      payment.amount = cleanAmount
-      payment.paymentDate = today
+      payment.amount = actualPaidTry
+      payment.paymentDate = payDate
       payment.paymentMethod = isPaymentMethod(paymentMethod) ? paymentMethod : 'bank_transfer'
       payment.reference = reference || null
       payment.notes = notes || null
+
+      let fxAmount = 0
+      if (isForeign && amountCurrency && Math.abs(payRate - invRate) > 0.000001) {
+        const diffTry = roundMoney(roundMoney(amountCurrency * payRate) - roundMoney(amountCurrency * invRate))
+        fxAmount = invoice.type === 'out_invoice' ? diffTry : -diffTry
+      }
+
+      payment.fxAmount = fxAmount
+
+      if (isForeign) {
+        payment.currencyId = options?.currencyId || invoice.currencyId
+        payment.currencyRate = payRate
+        payment.amountCurrency = amountCurrency
+      }
+
       await payment.save()
 
-      const newPaid = roundMoney(Number(invoice.amountPaid) + cleanAmount, 2)
+      const newPaid = roundMoney(Number(invoice.amountPaid) + bookDeductionTry, 2)
       const newResidual = roundMoney(Number(invoice.totalAmount) - newPaid, 2)
 
       invoice.useTransaction(trx)
@@ -352,20 +389,29 @@ export class InvoicingService {
       await invoice.save()
     })
 
-    // ⚡ Genel Muhasebe Kasa / Banka Tahsilat/Ödeme Yevmiye Kaydı (100/102 ➔ 120/320)
+    // ⚡ Genel Muhasebe Kasa / Banka Tahsilat/Ödeme Yevmiye Kaydı (100/102 ➔ 120/320 + 646/656)
     try {
       const generalLedgerService = (await import('./general_ledger_service.ts')).default
-      await generalLedgerService.createJournalFromPayment(payment.id)
+      const entry = await generalLedgerService.createJournalFromPayment(payment.id)
+      if (entry) {
+        payment.journalEntryId = entry.id
+      }
     } catch {
       // sessizce devam et
+    }
+
+    try {
+      await payment.refresh()
+    } catch {
+      // ignore
     }
 
     const actionText = invoice.type === 'out_invoice' ? 'Tahsilat Alındı' : 'Ödeme Yapıldı'
     await audit.log({
       module: 'invoicing',
       action: actionText,
-      summary: `"${invoice.ref}" faturası için ₺${amount.toLocaleString('tr-TR')} ${actionText.toLowerCase()}.`,
-      details: `Kalan Tutar: ₺${invoice.amountResidual.toLocaleString('tr-TR')}, Yöntem: ${paymentMethod}`,
+      summary: `"${invoice.ref}" faturası için ₺${actualPaidTry.toLocaleString('tr-TR')} ${actionText.toLowerCase()}.${isForeign ? ` ($${amountCurrency} @ ${payRate.toFixed(4)})` : ''}`,
+      details: `Kalan Borç: ₺${invoice.amountResidual.toLocaleString('tr-TR')}, Yöntem: ${paymentMethod}`,
       entityType: 'invoice',
       entityId: invoice.id,
     })

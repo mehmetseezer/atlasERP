@@ -672,16 +672,26 @@ export class InvoiceLineSchema extends BaseModel {
 }
 
 export class InvoicePaymentSchema extends BaseModel {
-  static $columns = ['amount', 'createdAt', 'id', 'invoiceId', 'notes', 'paymentDate', 'paymentMethod', 'reference', 'updatedAt'] as const
+  static $columns = ['amount', 'amountCurrency', 'createdAt', 'currencyId', 'currencyRate', 'fxAmount', 'id', 'invoiceId', 'journalEntryId', 'notes', 'paymentDate', 'paymentMethod', 'reference', 'updatedAt'] as const
   $columns = InvoicePaymentSchema.$columns
   @column()
   declare amount: number
+  @column()
+  declare amountCurrency: number | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
+  @column()
+  declare currencyId: number | null
+  @column()
+  declare currencyRate: number | null
+  @column()
+  declare fxAmount: number | null
   @column({ isPrimary: true })
   declare id: number
   @column()
   declare invoiceId: number
+  @column()
+  declare journalEntryId: number | null
   @column()
   declare notes: string | null
   @column()
