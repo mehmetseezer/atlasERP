@@ -13,6 +13,42 @@ export interface SendMailOptions {
   entityId?: number
 }
 
+export interface MailInvoicePayload {
+  id: number
+  ref: string
+  invoiceDate: string
+  dueDate?: string | null
+  totalAmount: number
+  currencySymbol?: string
+  contact?: { name?: string; email?: string | null } | null
+}
+
+export interface MailSaleOrderPayload {
+  id: number
+  ref: string
+  orderDate?: string
+  totalAmount: number
+  currencySymbol?: string
+  customer?: { name?: string; email?: string | null } | null
+}
+
+export interface MailTicketPayload {
+  id: number
+  ticketNumber: string
+  subject: string
+  priority?: string
+  contact?: { name?: string; email?: string | null } | null
+}
+
+export interface MailLeavePayload {
+  id: number
+  leaveType: string
+  startDate: string
+  endDate: string
+  days: number
+  employee?: { fullName?: string; email?: string | null } | null
+}
+
 export class MailService {
   /**
    * ⚙️ E-Posta & SMTP Ayarlarını Getirir (Yoksa Varsayılan Oluşturur)
@@ -83,9 +119,9 @@ export class MailService {
           html: options.bodyHtml,
         })
         status = 'sent'
-      } catch (err: any) {
+      } catch (err) {
         status = 'failed'
-        errorMessage = err.message || 'SMTP iletim hatası oluştu.'
+        errorMessage = (err as Error)?.message || 'SMTP iletim hatası oluştu.'
       }
     } else {
       // SMTP tanımlı değilse güvenli yerel simülasyon (mock_sent)
@@ -110,7 +146,7 @@ export class MailService {
   /**
    * 📧 1. Fatura Kesildiğinde Otomatik Müşteri Bildirimi
    */
-  async onInvoicePosted(invoice: any): Promise<void> {
+  async onInvoicePosted(invoice: MailInvoicePayload): Promise<void> {
     const settings = await this.getSettings()
     if (!settings.autoEmailInvoice) return
 
@@ -170,7 +206,7 @@ export class MailService {
   /**
    * 🛒 2. Satış Siparişi Onaylandığında Müşteri Bildirimi
    */
-  async onSaleOrderConfirmed(order: any): Promise<void> {
+  async onSaleOrderConfirmed(order: MailSaleOrderPayload): Promise<void> {
     const settings = await this.getSettings()
     if (!settings.autoEmailSaleOrder) return
 
@@ -191,7 +227,7 @@ export class MailService {
           
           <div style="background: #f8fafc; padding: 16px; border-radius: 12px; border: 1px solid #e2e8f0; margin: 20px 0;">
             <div style="font-size: 13px; font-weight: bold; color: #0f172a; margin-bottom: 8px;">Sipariş Özeti:</div>
-            <div style="font-size: 12px; color: #64748b;">Sipariş Tutarı: <strong style="color: #0f172a;">₺${Number(order.totalAmount).toLocaleString('tr-TR', { minimumFractionDigits: 2 })}</strong></div>
+            <div style="font-size: 12px; color: #64748b;">Sipariş Tutarı: <strong style="color: #0f172a;">${order.currencySymbol || '₺'}${Number(order.totalAmount).toLocaleString('tr-TR', { minimumFractionDigits: 2 })}</strong></div>
             <div style="font-size: 12px; color: #64748b;">Durum: <strong style="color: #10b981;">Onaylandı / Hazırlanıyor</strong></div>
           </div>
 
@@ -217,7 +253,10 @@ export class MailService {
   /**
    * 🎫 3. Destek Talebi Açıldığında / Çözüldüğünde Müşteri Bildirimi
    */
-  async onTicketEvent(ticket: any, action: 'created' | 'resolved'): Promise<void> {
+  async onTicketEvent(
+    ticket: MailTicketPayload & { customerEmail?: string; customerName?: string },
+    action: 'created' | 'resolved'
+  ): Promise<void> {
     const settings = await this.getSettings()
     if (!settings.autoEmailHelpdesk) return
 
@@ -226,8 +265,8 @@ export class MailService {
 
     const isResolved = action === 'resolved'
     const subject = isResolved
-      ? `Destek Talebiniz Çözüldü: [#${ticket.id}] ${ticket.subject} — Atlas Helpdesk`
-      : `Destek Talebiniz Alındı: [#${ticket.id}] ${ticket.subject} — Atlas Helpdesk`
+      ? `Destek Talebiniz Çözüldü: [#${ticket.ticketNumber}] ${ticket.subject} — Atlas Helpdesk`
+      : `Destek Talebiniz Alındı: [#${ticket.ticketNumber}] ${ticket.subject} — Atlas Helpdesk`
 
     const bodyHtml = `
       <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden;">
@@ -240,8 +279,8 @@ export class MailService {
           <p style="font-size: 13px;">
             ${
               isResolved
-                ? `<strong>#${ticket.id}</strong> numaralı destek talebiniz uzman ekibimiz tarafından çözüme kavuşturulmuştur.`
-                : `<strong>#${ticket.id}</strong> numaralı destek talebiniz başarıyla oluşturuldu ve SLA taahhüdümüz kapsamında sıraya alındı.`
+                ? `<strong>${ticket.subject}</strong> konulu destek talebiniz müşteri temsilcimiz tarafından çözüme kavuşturulmuştur.`
+                : `<strong>${ticket.subject}</strong> konulu destek talebiniz başarıyla alınmış olup teknik ekibimize yönlendirilmiştir.`
             }
           </p>
           
@@ -251,7 +290,10 @@ export class MailService {
             <div style="font-size: 12px; color: #64748b;">Durum: <strong style="color: ${isResolved ? '#10b981' : '#3b82f6'};">${isResolved ? 'Çözüldü' : 'İnceleniyor'}</strong></div>
           </div>
 
-          <p style="font-size: 12px; color: #64748b;">Talebinizi <a href="http://localhost:3333/portal/tickets" style="color: #db2777; font-weight: bold; text-decoration: none;">Müşteri Portalı</a> üzerinden takip edebilirsiniz.</p>
+          <p style="font-size: 12px; color: #64748b;">Destek biletinizi <a href="http://localhost:3333/portal/tickets" style="color: #db2777; font-weight: bold; text-decoration: none;">Müşteri Portalı</a> üzerinden görüntüleyebilir ve yanıtlayabilirsiniz.</p>
+        </div>
+        <div style="background: #f8fafc; padding: 16px 24px; text-align: center; font-size: 11px; color: #94a3b8; border-top: 1px solid #e2e8f0;">
+          Bu e-posta Atlas ERP otomatik bildirim sistemi tarafından gönderilmiştir.
         </div>
       </div>
     `
@@ -270,7 +312,10 @@ export class MailService {
   /**
    * 🌴 4. İzin Talebi Onaylandığında / Reddedildiğinde Personel Bildirimi
    */
-  async onLeaveEvent(leave: any, action: 'approved' | 'rejected'): Promise<void> {
+  async onLeaveEvent(
+    leave: MailLeavePayload & { totalDays?: number; employee?: { fullName?: string; name?: string; email?: string | null } },
+    action: 'approved' | 'rejected'
+  ): Promise<void> {
     const settings = await this.getSettings()
     if (!settings.autoEmailLeaves) return
 

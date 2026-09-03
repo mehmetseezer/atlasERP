@@ -35,8 +35,9 @@ export default class SettingsController {
    * Genel ayarları güncelle + Otomatik Audit Log
    */
   async updateGeneral({ request, response, session }: HttpContext) {
+    const baseCurrency = await currencyService.getBaseCurrency()
     const companyName = request.input('company_name', 'Atlas Teknoloji A.Ş.').trim()
-    const currency = request.input('currency', 'TRY')
+    const currency = request.input('currency', baseCurrency.code)
     const defaultVat = request.input('default_vat', '20')
 
     await currencyService.setBaseCurrency(currency)
