@@ -34,7 +34,7 @@ export default class QualityController {
     }
 
     const checks = await query
-    const products = await ProductTemplate.query().where('active', true).orderBy('name', 'asc')
+    const products = await ProductTemplate.query().where('status', 'active').orderBy('name', 'asc')
     const orders = await ManufacturingOrder.query().whereIn('status', ['confirmed', 'in_progress', 'done']).orderBy('id', 'desc')
 
     // İstatistikler
@@ -165,7 +165,7 @@ export default class QualityController {
    */
   async alerts({ view }: HttpContext) {
     const alerts = await QualityAlert.query().preload('product').orderBy('id', 'desc')
-    const products = await ProductTemplate.query().where('active', true).orderBy('name', 'asc')
+    const products = await ProductTemplate.query().where('status', 'active').orderBy('name', 'asc')
 
     return view.render('quality::alerts', {
       alerts,
