@@ -26,6 +26,9 @@ export default class Bom extends BaseModel {
   declare name: string
 
   @column()
+  declare type: 'normal' | 'kit' | 'phantom'
+
+  @column()
   declare notes: string | null
 
   @column.dateTime({ autoCreate: true, consume: (v) => safeDateTime(v) })

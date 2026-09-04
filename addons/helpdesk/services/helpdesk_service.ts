@@ -96,6 +96,61 @@ export class HelpdeskService {
       resolved: Number(row?.resolved_count ?? 0),
     }
   }
+
+  /**
+   * 🚨 SLA İhlali Tespiti ve Otomatik Eskalasyon Motoru (Odoo SLA Escalation Engine)
+   * Yanıt süresi veya çözüm süresi aşılmış açık biletleri bularak:
+   * 1. Önceliğini 'urgent' seviyesine yükseltir
+   * 2. is_escalated = true ve escalated_at = now işaretler
+   * 3. Çekirdek denetim kaydı (audit log) oluşturur
+   */
+  async checkAndEscalateSlaViolations(): Promise<{
+    escalatedCount: number
+    escalatedTickets: HelpdeskTicket[]
+  }> {
+    const now = DateTime.now()
+    const openTickets = await HelpdeskTicket.query()
+      .where('isEscalated', false)
+      .whereNull('closedAt')
+      .whereNull('resolvedAt')
+      .preload('stage')
+
+    const toEscalate: HelpdeskTicket[] = []
+
+    for (const ticket of openTickets) {
+      if (ticket.stage?.isCloseStage) continue
+
+      const responseBreached = Boolean(ticket.responseDeadline && !ticket.respondedAt && ticket.responseDeadline < now)
+      const resolveBreached = Boolean(ticket.resolveDeadline && !ticket.resolvedAt && ticket.resolveDeadline < now)
+
+      if (responseBreached || resolveBreached) {
+        ticket.isEscalated = true
+        ticket.escalatedAt = now
+        ticket.priority = 'urgent'
+        await ticket.save()
+        toEscalate.push(ticket)
+
+        try {
+          const audit = (await import('../../../app/core/audit/audit_service.ts')).default
+          await audit.log({
+            module: 'helpdesk',
+            action: 'SLA İhlali & Otomatik Eskalasyon',
+            summary: `[${ticket.code}] numaralı bilet SLA süresini aştığı için otomatik olarak ACİL (Urgent) seviyesine yükseltildi.`,
+            details: `Başlık: ${ticket.title}, İhlal Türü: ${responseBreached ? 'İlk Yanıt Süresi Aşımı' : 'Çözüm Süresi Aşımı'}`,
+            entityType: 'helpdesk_ticket',
+            entityId: ticket.id,
+          })
+        } catch {
+          // audit log hatası işlemi engellemesin
+        }
+      }
+    }
+
+    return {
+      escalatedCount: toEscalate.length,
+      escalatedTickets: toEscalate,
+    }
+  }
 }
 
 const helpdeskService = new HelpdeskService()

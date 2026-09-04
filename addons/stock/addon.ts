@@ -50,26 +50,59 @@ export default {
           const sysLocs = await stockService.getSystemLocations()
 
           if (data && data.lines && Array.isArray(data.lines)) {
-            await db.transaction(async (trx) => {
-              for (const line of data.lines) {
-                let pName = (line.productName || '').trim()
-                if (!pName || pName === 'İsimsiz Ürün') {
-                  const prod = await ProductTemplate.find(line.productId)
-                  pName = prod ? prod.name : `Ürün #${line.productId}`
-                }
+            let mrpService: any = null
+            try {
+              mrpService = (await import('../mrp/services/mrp_service.ts')).default
+            } catch {
+              // MRP modülü yüklü olmayabilir
+            }
 
-                const move = new StockMove()
-                move.useTransaction(trx)
-                move.reference = `WH/OUT/${data.ref}`
-                move.productId = line.productId
-                move.productName = pName
-                move.sourceLocationId = sysLocs.internal.id
-                move.destinationLocationId = sysLocs.customer.id
-                move.quantity = line.qty
-                move.status = 'done'
-                move.scheduledDate = DateTime.now()
-                move.doneDate = DateTime.now()
-                await move.save()
+            // 1. Tüm kalemleri ve kit patlatmalarını transaction öncesi hazırla
+            const finalItemsToMove: Array<{ productId: number; productName: string; qty: number }> = []
+
+            for (const line of data.lines) {
+              let items = [{ productId: line.productId, productName: line.productName || '', qty: line.qty }]
+
+              if (mrpService && typeof mrpService.explodeKitComponents === 'function') {
+                const explosion = await mrpService.explodeKitComponents(line.productId, line.qty)
+                if (explosion.isKit && explosion.components.length > 0) {
+                  items = explosion.components.map((c: any) => ({
+                    productId: c.productId,
+                    productName: c.productName,
+                    qty: c.qty,
+                  }))
+                }
+              }
+
+              for (const item of items) {
+                let pName = (item.productName || '').trim()
+                if (!pName || pName === 'İsimsiz Ürün') {
+                  const prod = await ProductTemplate.find(item.productId)
+                  pName = prod ? prod.name : `Ürün #${item.productId}`
+                }
+                finalItemsToMove.push({
+                  productId: item.productId,
+                  productName: pName,
+                  qty: item.qty,
+                })
+              }
+            }
+
+            // 2. Transaction içinde yalnızca yazma işlemlerini yap
+            await db.transaction(async (trx) => {
+              for (const item of finalItemsToMove) {
+                await stockService.recordMove(
+                  {
+                    reference: `WH/OUT/${data.ref}`,
+                    productId: item.productId,
+                    productName: item.productName,
+                    sourceLocationId: sysLocs.internal.id,
+                    destinationLocationId: sysLocs.customer.id,
+                    quantity: item.qty,
+                    status: 'done',
+                  },
+                  trx
+                )
               }
             })
           }

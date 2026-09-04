@@ -210,7 +210,7 @@ export class BomOperationSchema extends BaseModel {
 }
 
 export class BomSchema extends BaseModel {
-  static $columns = ['code', 'createdAt', 'id', 'name', 'notes', 'productId', 'productQty', 'updatedAt'] as const
+  static $columns = ['code', 'createdAt', 'id', 'name', 'notes', 'productId', 'productQty', 'type', 'updatedAt'] as const
   $columns = BomSchema.$columns
   @column()
   declare code: string
@@ -226,6 +226,8 @@ export class BomSchema extends BaseModel {
   declare productId: number
   @column()
   declare productQty: number
+  @column()
+  declare type: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }
@@ -388,7 +390,7 @@ export class HelpdeskStageSchema extends BaseModel {
 }
 
 export class HelpdeskTicketSchema extends BaseModel {
-  static $columns = ['assignedTo', 'closedAt', 'code', 'createdAt', 'customerEmail', 'customerId', 'customerName', 'customerPhone', 'description', 'id', 'priority', 'resolutionNotes', 'resolveDeadline', 'resolvedAt', 'respondedAt', 'responseDeadline', 'slaId', 'stageId', 'title', 'updatedAt'] as const
+  static $columns = ['assignedTo', 'closedAt', 'code', 'createdAt', 'customerEmail', 'customerId', 'customerName', 'customerPhone', 'description', 'escalatedAt', 'id', 'isEscalated', 'priority', 'resolutionNotes', 'resolveDeadline', 'resolvedAt', 'respondedAt', 'responseDeadline', 'slaId', 'stageId', 'title', 'updatedAt'] as const
   $columns = HelpdeskTicketSchema.$columns
   @column()
   declare assignedTo: string | null
@@ -408,8 +410,12 @@ export class HelpdeskTicketSchema extends BaseModel {
   declare customerPhone: string | null
   @column()
   declare description: string | null
+  @column.dateTime()
+  declare escalatedAt: DateTime | null
   @column({ isPrimary: true })
   declare id: number
+  @column()
+  declare isEscalated: boolean
   @column()
   declare priority: string | null
   @column()
@@ -1795,7 +1801,7 @@ export class StockQuantSchema extends BaseModel {
 }
 
 export class StockTransferSchema extends BaseModel {
-  static $columns = ['backorderId', 'createdAt', 'destLocationId', 'doneDate', 'id', 'lotId', 'lotName', 'notes', 'productId', 'quantity', 'reference', 'scheduledDate', 'sourceLocationId', 'status', 'updatedAt'] as const
+  static $columns = ['backorderId', 'createdAt', 'destLocationId', 'doneDate', 'id', 'lotId', 'lotName', 'nextTransferId', 'notes', 'parentTransferId', 'productId', 'quantity', 'reference', 'scheduledDate', 'sourceLocationId', 'status', 'stepType', 'updatedAt'] as const
   $columns = StockTransferSchema.$columns
   @column()
   declare backorderId: number | null
@@ -1812,7 +1818,11 @@ export class StockTransferSchema extends BaseModel {
   @column()
   declare lotName: string | null
   @column()
+  declare nextTransferId: number | null
+  @column()
   declare notes: string | null
+  @column()
+  declare parentTransferId: number | null
   @column()
   declare productId: number
   @column()
@@ -1825,6 +1835,8 @@ export class StockTransferSchema extends BaseModel {
   declare sourceLocationId: number
   @column()
   declare status: string
+  @column()
+  declare stepType: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }

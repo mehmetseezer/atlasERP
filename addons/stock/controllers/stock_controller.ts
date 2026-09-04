@@ -721,6 +721,22 @@ export default class StockController {
     transfer.doneDate = today
     await transfer.save()
 
+    // 🔗 Çok Kademeli Rotalar (Multi-Step Routes): Sıradaki transferi 'ready' durumuna geçir
+    if (transfer.nextTransferId) {
+      const nextTrf = await StockTransfer.find(transfer.nextTransferId)
+      if (nextTrf && nextTrf.status === 'waiting') {
+        nextTrf.status = 'ready'
+        await nextTrf.save()
+      }
+    }
+    const childTransfers = await StockTransfer.query()
+      .where('parentTransferId', transfer.id)
+      .where('status', 'waiting')
+    for (const child of childTransfers) {
+      child.status = 'ready'
+      await child.save()
+    }
+
     // 2. Kalan miktar varsa Odoo tarzı otomatik Backorder (Kalan Transfer) oluştur
     let backorder: StockTransfer | null = null
     if (remainingQty > 0) {

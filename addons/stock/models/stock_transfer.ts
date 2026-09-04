@@ -22,6 +22,15 @@ export default class StockTransfer extends BaseModel {
   @column({ columnName: 'backorder_id' })
   declare backorderId: number | null
 
+  @column({ columnName: 'step_type' })
+  declare stepType: 'direct' | 'pick' | 'ship'
+
+  @column({ columnName: 'parent_transfer_id' })
+  declare parentTransferId: number | null
+
+  @column({ columnName: 'next_transfer_id' })
+  declare nextTransferId: number | null
+
   @column({ columnName: 'source_location_id' })
   declare sourceLocationId: number
 
@@ -82,6 +91,16 @@ export default class StockTransfer extends BaseModel {
     foreignKey: 'backorderId',
   })
   declare backorder: BelongsTo<typeof StockTransfer>
+
+  @belongsTo(() => StockTransfer, {
+    foreignKey: 'parentTransferId',
+  })
+  declare parentTransfer: BelongsTo<typeof StockTransfer>
+
+  @belongsTo(() => StockTransfer, {
+    foreignKey: 'nextTransferId',
+  })
+  declare nextTransfer: BelongsTo<typeof StockTransfer>
 
   @hasMany(() => StockTransfer, {
     foreignKey: 'backorderId',

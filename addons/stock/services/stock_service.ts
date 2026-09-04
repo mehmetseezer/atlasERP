@@ -387,6 +387,60 @@ export class StockService {
       details,
     }
   }
+
+  /**
+   * 🚚 Çok Kademeli Sevkiyat Rotası (2-Step Logistics Route: Pick + Ship)
+   * Depo ➔ Çıkış/Paketleme Alanı (Pick - Ready)
+   * Çıkış Alanı ➔ Müşteri (Ship - Waiting)
+   */
+  async createTwoStepDeliveryRoute(data: {
+    productId: number
+    productName?: string
+    quantity: number
+    orderRef: string
+    scheduledDate?: string
+  }): Promise<{
+    pickTransfer: import('../models/stock_transfer.ts').default
+    shipTransfer: import('../models/stock_transfer.ts').default
+  }> {
+    const StockTransfer = (await import('../models/stock_transfer.ts')).default
+    const sysLocs = await this.getSystemLocations()
+    const today = data.scheduledDate || new Date().toISOString().split('T')[0]
+    const cleanQty = Math.max(1, data.quantity)
+
+    // 1. Pick Transferi (Ana Depo -> Transit/Çıkış Alanı)
+    const pickTransfer = await StockTransfer.create({
+      reference: `PICK/${data.orderRef}`,
+      sourceLocationId: sysLocs.internal.id,
+      destLocationId: sysLocs.adjustment.id,
+      productId: data.productId,
+      quantity: cleanQty,
+      status: 'ready',
+      stepType: 'pick',
+      scheduledDate: today,
+      notes: `[2-Step Sevkiyat - Adım 1] ${data.orderRef} siparişinin depodan toplanması.`,
+    })
+
+    // 2. Ship Transferi (Çıkış Alanı -> Müşteri - Başlangıçta Pick tamamlanana kadar WAITING durumundadır)
+    const shipTransfer = await StockTransfer.create({
+      reference: `SHIP/${data.orderRef}`,
+      sourceLocationId: sysLocs.adjustment.id,
+      destLocationId: sysLocs.customer.id,
+      productId: data.productId,
+      quantity: cleanQty,
+      status: 'waiting',
+      stepType: 'ship',
+      parentTransferId: pickTransfer.id,
+      scheduledDate: today,
+      notes: `[2-Step Sevkiyat - Adım 2] ${data.orderRef} siparişinin müşteriye yüklenip sevk edilmesi.`,
+    })
+
+    pickTransfer.nextTransferId = shipTransfer.id
+    await pickTransfer.save()
+
+    return { pickTransfer, shipTransfer }
+  }
 }
 
 export default new StockService()
+

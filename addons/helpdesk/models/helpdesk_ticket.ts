@@ -62,6 +62,12 @@ export default class HelpdeskTicket extends BaseModel {
   @column({ columnName: 'resolution_notes' })
   declare resolutionNotes: string | null
 
+  @column({ columnName: 'is_escalated', consume: (v) => Boolean(v) })
+  declare isEscalated: boolean
+
+  @column.dateTime({ columnName: 'escalated_at', consume: (v) => safeDateTime(v) })
+  declare escalatedAt: DateTime | null
+
   @column.dateTime({ autoCreate: true, consume: (v) => safeDateTime(v) })
   declare createdAt: DateTime
 

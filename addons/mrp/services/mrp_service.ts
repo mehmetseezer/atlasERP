@@ -230,6 +230,50 @@ export class MrpService {
 
     return mo
   }
+
+  /**
+   * 📦 Phantom / Satış Kiti Reçete Çözümleyici (Kit BoM Explosion)
+   * Eğer ürünün type === 'kit' veya 'phantom' olan bir reçetesi varsa,
+   * alt bileşenlerini çarpanlarıyla hesaplayarak döner. Yoksa ürünün kendisini döner.
+   */
+  async explodeKitComponents(
+    productId: number,
+    quantity: number
+  ): Promise<{ isKit: boolean; components: Array<{ productId: number; productName: string; qty: number; bomId: number; isKit: boolean }> }> {
+    const kitBom = await Bom.query()
+      .where('productId', productId)
+      .whereIn('type', ['kit', 'phantom'])
+      .preload('lines', (q) => q.preload('product'))
+      .first()
+
+    if (!kitBom || kitBom.lines.length === 0) {
+      return {
+        isKit: false,
+        components: [
+          {
+            productId,
+            productName: '',
+            qty: quantity,
+            bomId: 0,
+            isKit: false,
+          },
+        ],
+      }
+    }
+
+    const baseQty = Number(kitBom.productQty) || 1
+    const multiplier = quantity / baseQty
+
+    const components = kitBom.lines.map((line) => ({
+      productId: line.productId,
+      productName: line.product ? line.product.name : `Bileşen #${line.productId}`,
+      qty: Number(line.qty) * multiplier,
+      bomId: kitBom.id,
+      isKit: true,
+    }))
+
+    return { isKit: true, components }
+  }
 }
 
 const mrpService = new MrpService()

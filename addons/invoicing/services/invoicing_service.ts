@@ -437,6 +437,125 @@ export class InvoicingService {
 
     return { invoice, payment }
   }
+
+  /**
+   * 📅 Çok Satırlı Vade & Taksit Matrisi Hesaplama Motoru (Odoo Complex Payment Terms Schedule)
+   * 'percent', 'fixed' ve 'balance' kurallarına göre faturanın her taksitinin tutar ve vade tarihini hesaplar.
+   */
+  async computePaymentSchedule(
+    totalAmount: number,
+    paymentTermId: number,
+    baseDate: any = null
+  ): Promise<{
+    paymentTermName: string
+    totalAmount: number
+    installments: Array<{
+      installment: number
+      dueDate: string
+      amount: number
+      percent: number
+      valueType: string
+      days: number
+      description: string
+    }>
+    finalDueDate: string
+  }> {
+    const { DateTime } = await import('luxon')
+    const start = baseDate instanceof DateTime ? baseDate : DateTime.now()
+    const PaymentTerm = (await import('../models/payment_term.ts')).default
+    const term = await PaymentTerm.query()
+      .where('id', paymentTermId)
+      .preload('lines', (q) => q.orderBy('days', 'asc').orderBy('id', 'asc'))
+      .first()
+
+    if (!term || !term.lines || term.lines.length === 0) {
+      const defaultDueDate = start.toISODate() || new Date().toISOString().split('T')[0]
+      return {
+        paymentTermName: term ? term.name : 'Peşin',
+        totalAmount: roundMoney(totalAmount),
+        installments: [
+          {
+            installment: 1,
+            dueDate: defaultDueDate,
+            amount: roundMoney(totalAmount),
+            percent: 100,
+            valueType: 'balance',
+            days: 0,
+            description: 'Peşin / Standart Ödeme',
+          },
+        ],
+        finalDueDate: defaultDueDate,
+      }
+    }
+
+    const installments: Array<{
+      installment: number
+      dueDate: string
+      amount: number
+      percent: number
+      valueType: string
+      days: number
+      description: string
+    }> = []
+
+    let remainingAmount = roundMoney(totalAmount)
+    let installmentIndex = 1
+
+    for (const line of term.lines) {
+      if (line.valueType === 'balance') continue
+
+      const targetDate = start.plus({ days: Number(line.days) || 0 }).toISODate() || start.toISODate()!
+      let lineAmount = 0
+      let percentCalc = 0
+
+      if (line.valueType === 'percent') {
+        percentCalc = Number(line.value) || 0
+        lineAmount = roundMoney((totalAmount * percentCalc) / 100)
+      } else if (line.valueType === 'fixed') {
+        lineAmount = roundMoney(Math.min(Number(line.value) || 0, remainingAmount))
+        percentCalc = totalAmount > 0 ? roundMoney((lineAmount / totalAmount) * 100) : 0
+      }
+
+      remainingAmount = roundMoney(remainingAmount - lineAmount)
+
+      installments.push({
+        installment: installmentIndex++,
+        dueDate: targetDate,
+        amount: lineAmount,
+        percent: percentCalc,
+        valueType: line.valueType,
+        days: Number(line.days) || 0,
+        description: `${line.days > 0 ? `${line.days} Gün Vadeli ` : 'Peşin '}(%${percentCalc})`,
+      })
+    }
+
+    const balanceLine = term.lines.find((l) => l.valueType === 'balance')
+    if (balanceLine || remainingAmount > 0.001) {
+      const days = balanceLine ? (Number(balanceLine.days) || 0) : 0
+      const targetDate = start.plus({ days }).toISODate() || start.toISODate()!
+      const balanceAmount = roundMoney(remainingAmount)
+      const percentCalc = totalAmount > 0 ? roundMoney((balanceAmount / totalAmount) * 100) : 0
+
+      installments.push({
+        installment: installmentIndex++,
+        dueDate: targetDate,
+        amount: balanceAmount,
+        percent: percentCalc,
+        valueType: 'balance',
+        days,
+        description: `${days > 0 ? `${days} Gün Vadeli Kalan Bakiye` : 'Kalan Bakiye'} (%${percentCalc})`,
+      })
+    }
+
+    const finalDueDate = installments.length > 0 ? installments[installments.length - 1].dueDate : start.toISODate()!
+
+    return {
+      paymentTermName: term.name,
+      totalAmount: roundMoney(totalAmount),
+      installments,
+      finalDueDate,
+    }
+  }
 }
 
 const invoicingService = new InvoicingService()
