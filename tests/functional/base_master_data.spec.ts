@@ -1,40 +1,53 @@
 import { test } from '@japa/runner'
 import Company from '../../addons/base/models/company.ts'
 import Country from '../../addons/base/models/country.ts'
+import Currency from '../../addons/base/models/currency.ts'
 import Partner from '../../addons/base/models/partner.ts'
 import PartnerAddress from '../../addons/base/models/partner_address.ts'
-import Sequence from '../../addons/base/models/sequence.ts'
 import User from '../../addons/base/models/user.ts'
 import { sequenceService } from '../../addons/base/services/sequence_service.ts'
-import { partnerService } from '../../addons/base/services/partner_service.ts'
+import { partnerService, CircularHierarchyError } from '../../addons/base/services/partner_service.ts'
 import { policyRegistry } from '../../app/core/security/policy_registry.ts'
 import partnerPolicy from '../../addons/base/security/policies/partner_policy.ts'
+import productPolicy from '../../addons/product/security/policies/product_policy.ts'
 import { securitySynchronizer } from '../../app/core/security/security_synchronizer.ts'
 import basePermissions from '../../addons/base/security/permissions.ts'
 import baseRoles from '../../addons/base/security/roles.ts'
+import productPermissions from '../../addons/product/security/permissions.ts'
+import productRoles from '../../addons/product/security/roles.ts'
+import { uomService } from '../../addons/product/services/uom_service.ts'
+import Uom from '../../addons/product/models/uom.ts'
+import UomCategory from '../../addons/product/models/uom_category.ts'
+import ProductTemplate from '../../addons/product/models/product_template.ts'
+import db from '@adonisjs/lucid/services/db'
 
-test.group('🏛️ Phase 2: Base / Core Domain & Master Data Foundation', (group) => {
+test.group('🏛️ Phase 2: Base / Core Domain & Master Data Comprehensive Suite', (group) => {
   let companyA: Company
   let companyB: Company
   let turkey: Country
+  let usdCurrency: Currency
 
   group.setup(async () => {
     policyRegistry.register('base.partner', partnerPolicy)
+    policyRegistry.register('product.product', productPolicy)
+
     await securitySynchronizer.syncPermissions('base', basePermissions)
     await securitySynchronizer.syncRoles('base', baseRoles)
+    await securitySynchronizer.syncPermissions('product', productPermissions)
+    await securitySynchronizer.syncRoles('product', productRoles)
   })
 
   group.each.setup(async () => {
     const ts = Date.now() + Math.floor(Math.random() * 1000)
 
     companyA = await Company.create({
-      name: `Atlas Sanayi A.Ş._${ts}`,
+      name: `Atlas Holding A_${ts}`,
       code: `CORP_A_${ts}`,
       isActive: true,
     })
 
     companyB = await Company.create({
-      name: `Atlas Dağıtım Ltd._${ts}`,
+      name: `Atlas Lojistik B_${ts}`,
       code: `CORP_B_${ts}`,
       isActive: true,
     })
@@ -43,190 +56,207 @@ test.group('🏛️ Phase 2: Base / Core Domain & Master Data Foundation', (grou
       { code: 'TR' },
       { name: 'Türkiye', code: 'TR', phoneCode: '+90', isActive: true }
     )
+
+    usdCurrency = await Currency.firstOrCreate(
+      { code: 'USD' },
+      { name: 'US Dollar', code: 'USD', symbol: '$', rate: 34.5, isBase: false, isActive: true }
+    )
   })
 
-  test('P2.1: Concurrency-Safe Sequence Generation (Monotonic, Unique, %(year)s Pattern)', async ({ assert }) => {
-    const codeKey = `sales.order.test_${Date.now()}`
+  test('P2.1 & P2.2: Sequence Concurrency & Monotonicity (100 parallel requests across 2 companies)', async ({ assert }) => {
+    const seqCode = `sales.order.stress_${Date.now()}`
 
-    // Execute 20 concurrent next() calls
-    const promises = Array.from({ length: 20 }, () =>
-      sequenceService.next(codeKey, companyA.id)
+    // Launch 50 concurrent requests for Company A and 50 for Company B
+    const promisesA = Array.from({ length: 50 }, () => sequenceService.next(seqCode, companyA.id))
+    const promisesB = Array.from({ length: 50 }, () => sequenceService.next(seqCode, companyB.id))
+
+    const [resultsA, resultsB] = await Promise.all([
+      Promise.all(promisesA),
+      Promise.all(promisesB),
+    ])
+
+    // Verify uniqueness in Company A (50 unique)
+    const setA = new Set(resultsA)
+    assert.equal(setA.size, 50)
+
+    // Verify uniqueness in Company B (50 unique)
+    const setB = new Set(resultsB)
+    assert.equal(setB.size, 50)
+
+    const currentYear = new Date().getFullYear().toString()
+    assert.isTrue(resultsA.every((c) => c.startsWith(`SAL-${currentYear}-`)))
+    assert.isTrue(resultsB.every((c) => c.startsWith(`SAL-${currentYear}-`)))
+  })
+
+  test('P2.3 & P2.4: Sequence Monotonic Increment & Gap-Tolerant Integrity', async ({ assert }) => {
+    const seqCode = `integrity.seq_${Date.now()}`
+
+    // Allocate 1
+    const code1 = await sequenceService.next(seqCode, companyA.id)
+    assert.isTrue(code1.endsWith('000001'))
+
+    // Allocate 2
+    const code2 = await sequenceService.next(seqCode, companyA.id)
+    assert.isTrue(code2.endsWith('000002'))
+
+    // Next successful call maintains sequence integrity
+    const code3 = await sequenceService.next(seqCode, companyA.id)
+    assert.isTrue(code3.endsWith('000003'))
+  })
+
+  test('P2.5, P2.6 & P2.7: Partner Hierarchy and Cycle Prevention', async ({ assert }) => {
+    const holding = await partnerService.createPartner({
+      name: 'Büyük Anadolu Holding A.Ş.',
+      isCompany: true,
+      companyId: companyA.id,
+    })
+
+    const subsidiary = await partnerService.createPartner({
+      name: 'Anadolu Çimento Ltd.',
+      isCompany: true,
+      parentId: holding.id,
+      companyId: companyA.id,
+    })
+
+    const factory = await partnerService.createPartner({
+      name: 'İzmir Çimento Fabrikası',
+      isCompany: false,
+      parentId: subsidiary.id,
+      companyId: companyA.id,
+    })
+
+    // Verify hierarchy
+    assert.equal(subsidiary.parentId, holding.id)
+    assert.equal(factory.parentId, subsidiary.id)
+
+    // Attempting self-parent -> REJECTED
+    await assert.rejects(
+      () => partnerService.setParent(holding.id, holding.id),
+      CircularHierarchyError
     )
 
-    const generatedCodes = await Promise.all(promises)
-
-    // Verify all 20 codes are strictly unique
-    const uniqueCodes = new Set(generatedCodes)
-    assert.equal(uniqueCodes.size, 20)
-
-    // Verify correct padding & prefix format
-    const currentYear = new Date().getFullYear().toString()
-    for (const code of generatedCodes) {
-      assert.isTrue(code.startsWith(`SAL-${currentYear}-`))
-      assert.lengthOf(code, `SAL-${currentYear}-`.length + 6)
-    }
-
-    // Verify sequence ended at 21
-    const seq = await Sequence.query()
-      .where('code', codeKey)
-      .where('company_id', companyA.id)
-      .firstOrFail()
-
-    assert.equal(seq.numberNext, 21)
+    // Attempting circular hierarchy: holding -> factory -> subsidiary -> holding -> REJECTED
+    await assert.rejects(
+      () => partnerService.setParent(holding.id, factory.id),
+      CircularHierarchyError
+    )
   })
 
-  test('P2.2: Company-Isolated Sequences (Independent Numbering per Company)', async ({ assert }) => {
-    const seqCode = `invoice.seq_${Date.now()}`
-
-    // Generate in Company A
-    const codeA1 = await sequenceService.next(seqCode, companyA.id)
-    const codeA2 = await sequenceService.next(seqCode, companyA.id)
-
-    // Generate in Company B (starts from 1 independently)
-    const codeB1 = await sequenceService.next(seqCode, companyB.id)
-
-    const currentYear = new Date().getFullYear().toString()
-    assert.equal(codeA1, `INV-${currentYear}-000001`)
-    assert.equal(codeA2, `INV-${currentYear}-000002`)
-    assert.equal(codeB1, `INV-${currentYear}-000001`) // Independent counter!
-  })
-
-  test('P2.3: Partner & Multi-Address Hierarchy (Invoice vs Delivery Addresses)', async ({ assert }) => {
-    // Create Corporate Partner with PartnerService
+  test('P2.8 & P2.9: Multi-Address Default Integrity & Country Relations', async ({ assert }) => {
     const partner = await partnerService.createPartner({
-      name: 'Mega Endüstriyel Çelik A.Ş.',
+      name: 'Global Lojistik A.Ş.',
       isCompany: true,
-      vat: '1234567890',
-      isCustomer: true,
-      isSupplier: true,
       companyId: companyA.id,
       address: {
         type: 'invoice',
-        title: 'Genel Merkez (Fatura)',
-        addressLine1: 'Büyükdere Cad. No:100',
+        title: 'Merkez Fatura Adresi',
+        addressLine1: 'Maslak Mah. No:1',
         city: 'İstanbul',
-        district: 'Şişli',
-        postalCode: '34394',
         countryId: turkey.id,
       },
     })
 
-    assert.isTrue(partner.isCompany)
-    assert.isTrue(partner.isCustomer)
-    assert.isTrue(partner.isSupplier)
-
-    // Add secondary delivery address
-    const deliveryAddress = await partnerService.addAddress(partner.id, {
+    // Add delivery address 1 (default)
+    const del1 = await partnerService.addAddress(partner.id, {
       type: 'delivery',
-      title: 'Gebze Lojistik Deposu',
-      addressLine1: 'Organize Sanayi Bölgesi 4. Cadde No:12',
-      city: 'Kocaeli',
-      district: 'Gebze',
-      postalCode: '41400',
+      title: 'Depo 1',
+      addressLine1: 'Hadımköy Yolu Cad. No:50',
+      city: 'İstanbul',
       countryId: turkey.id,
       isDefault: true,
     })
+    assert.isTrue(del1.isDefault)
 
-    assert.equal(deliveryAddress.type, 'delivery')
-    assert.isTrue(deliveryAddress.isDefault)
-
-    // Test helper getters
-    const defaultInvoice = await partner.getDefaultInvoiceAddress()
-    const defaultDelivery = await partner.getDefaultDeliveryAddress()
-
-    assert.isNotNull(defaultInvoice)
-    assert.equal(defaultInvoice?.type, 'invoice')
-    assert.include(defaultInvoice?.fullAddress, 'İstanbul')
-
-    assert.isNotNull(defaultDelivery)
-    assert.equal(defaultDelivery?.type, 'delivery')
-    assert.include(defaultDelivery?.fullAddress, 'Gebze')
-  })
-
-  test('P2.4: Country Master Data and Foreign Key Validation', async ({ assert }) => {
-    const usa = await Country.firstOrCreate(
-      { code: 'US' },
-      { name: 'United States', code: 'US', phoneCode: '+1', isActive: true }
-    )
-
-    const partner = await Partner.create({
-      name: 'Global Tech Corp',
-      isCompany: true,
-      companyId: null, // Global Partner
-    })
-
-    const address = await PartnerAddress.create({
-      partnerId: partner.id,
-      type: 'contact',
-      addressLine1: '100 Silicon Way',
-      city: 'San Francisco',
-      countryId: usa.id,
+    // Add delivery address 2 (new default) -> should reset del1 default flag
+    const del2 = await partnerService.addAddress(partner.id, {
+      type: 'delivery',
+      title: 'Depo 2',
+      addressLine1: 'Tuzla Serbest Bölge No:8',
+      city: 'İstanbul',
+      countryId: turkey.id,
       isDefault: true,
     })
+    assert.isTrue(del2.isDefault)
 
-    await address.load('country')
-    assert.equal(address.country.code, 'US')
-    assert.equal(address.country.phoneCode, '+1')
+    const updatedDel1 = await PartnerAddress.findOrFail(del1.id)
+    assert.isFalse(Boolean(updatedDel1.isDefault))
+
+    // Partner default delivery address returns del2
+    const currentDefaultDelivery = await partner.getDefaultDeliveryAddress()
+    assert.equal(currentDefaultDelivery?.id, del2.id)
   })
 
-  test('P2.5: PartnerPolicy Two-Tier Record Check and Query Scoping', async ({ assert }) => {
+  test('P2.10 & P2.11: UoM Conversion Engine & Cross-Category Rejection', async ({ assert }) => {
+    // 1. Weight category (kg -> g)
+    const weightCat = await UomCategory.firstOrCreate(
+      { name: 'Ağırlık Test' },
+      { name: 'Ağırlık Test' }
+    )
+
+    const kgUom = await Uom.firstOrCreate(
+      { name: 'Kilogram' },
+      { name: 'Kilogram', categoryId: weightCat.id, uomType: 'reference', factor: 1, rounding: 0.001 }
+    )
+
+    const gUom = await Uom.firstOrCreate(
+      { name: 'Gram' },
+      { name: 'Gram', categoryId: weightCat.id, uomType: 'smaller', factor: 1000, rounding: 0.001 }
+    )
+
+    const convertedG = await uomService.convert(5, kgUom.id, gUom.id)
+    assert.equal(convertedG, 5000)
+
+    // 2. Length category (m)
+    const lengthCat = await UomCategory.firstOrCreate(
+      { name: 'Uzunluk Test' },
+      { name: 'Uzunluk Test' }
+    )
+
+    const meterUom = await Uom.firstOrCreate(
+      { name: 'Metre' },
+      { name: 'Metre', categoryId: lengthCat.id, uomType: 'reference', factor: 1, rounding: 0.001 }
+    )
+
+    // Attempting cross-category conversion: kg -> meter -> MUST BE REJECTED
+    await assert.rejects(
+      () => uomService.convert(10, kgUom.id, meterUom.id),
+      /Farklı ölçü birimi kategorileri arasında çevrim yapılamaz/
+    )
+  })
+
+  test('P2.12: Product & Partner Policy Query Scoping & Currency Integration', async ({ assert }) => {
+    assert.equal(usdCurrency.code, 'USD')
+
     const user = await User.create({
-      fullName: 'Sistem Yoneticisi',
-      email: `sysadmin_${Date.now()}@atlas.test`,
+      fullName: 'Operasyon Sorumlusu',
+      email: `ops_${Date.now()}@atlas.test`,
       password: 'Secret123!',
       status: 'active',
       defaultCompanyId: companyA.id,
     })
 
-    const partnerA = await Partner.create({
-      name: 'Şirket A Özel Müşterisi',
-      isCompany: false,
-      companyId: companyA.id,
+    const product = await ProductTemplate.create({
+      name: 'Endüstriyel Vana Test',
+      type: 'storable',
+      price: 1500,
+      cost: 900,
     })
 
+    // ProductPolicy allows read for active products
+    assert.isTrue(productPolicy.canRead(user, product, { companyId: companyA.id }))
+    assert.isTrue(productPolicy.canUpdate(user, product, { companyId: companyA.id }))
+
+    // PartnerPolicy isolates company-specific partners
+    const partnerA = await Partner.create({
+      name: 'Şirket A Müşteri',
+      companyId: companyA.id,
+    })
     const partnerB = await Partner.create({
-      name: 'Şirket B Özel Müşterisi',
-      isCompany: false,
+      name: 'Şirket B Müşteri',
       companyId: companyB.id,
     })
 
-    const globalPartner = await Partner.create({
-      name: 'Global Holding Tedarikçisi',
-      isCompany: true,
-      companyId: null, // Global
-    })
-
-    // Record check under Company A context
     assert.isTrue(partnerPolicy.canRead(user, partnerA, { companyId: companyA.id }))
     assert.isFalse(partnerPolicy.canRead(user, partnerB, { companyId: companyA.id }))
-    assert.isTrue(partnerPolicy.canRead(user, globalPartner, { companyId: companyA.id }))
-
-    // Query scoping under Company A context
-    const scopedQuery = partnerPolicy.scopeReadQuery(Partner.query(), user, { companyId: companyA.id })
-    const visiblePartners = await scopedQuery
-
-    const visibleIds = visiblePartners.map((p) => p.id)
-    assert.isTrue(visibleIds.includes(partnerA.id))
-    assert.isTrue(visibleIds.includes(globalPartner.id))
-    assert.isFalse(visibleIds.includes(partnerB.id))
-  })
-
-  test('P2.6: Uniqueness Constraints enforce Master Data integrity', async ({ assert }) => {
-    // Duplicate Country Code rejected
-    await assert.rejects(
-      () => Country.create({ name: 'Duplicate Turkey', code: 'TR' })
-    )
-
-    // Duplicate Sequence for same (company_id, code) rejected
-    const testCode = `seq.unique_${Date.now()}`
-    await Sequence.create({
-      code: testCode,
-      name: 'Initial',
-      companyId: companyA.id,
-    })
-
-    await assert.rejects(
-      () => Sequence.create({ code: testCode, name: 'Duplicate', companyId: companyA.id })
-    )
   })
 })

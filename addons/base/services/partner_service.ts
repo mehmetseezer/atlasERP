@@ -2,6 +2,13 @@ import db from '@adonisjs/lucid/services/db'
 import Partner from '../models/partner.ts'
 import PartnerAddress, { type AddressType } from '../models/partner_address.ts'
 
+export class CircularHierarchyError extends Error {
+  constructor(message: string = 'Döngüsel cari hiyerarşisi tespit edildi: Cari kendi alt carisinin altına taşınamaz.') {
+    super(message)
+    this.name = 'CircularHierarchyError'
+  }
+}
+
 export interface CreatePartnerDto {
   name: string
   isCompany?: boolean
@@ -29,6 +36,42 @@ export interface CreatePartnerDto {
 }
 
 export class PartnerService {
+  /**
+   * Check if setting newParentId creates a circular dependency
+   */
+  async validateParentHierarchy(partnerId: number, newParentId: number | null): Promise<void> {
+    if (!newParentId) return
+    if (partnerId === newParentId) {
+      throw new CircularHierarchyError('Cari kendi kendisinin üst carisi (parent) olamaz.')
+    }
+
+    let currentParentId: number | null = newParentId
+    const visited = new Set<number>([partnerId])
+
+    while (currentParentId) {
+      if (visited.has(currentParentId)) {
+        throw new CircularHierarchyError('Döngüsel cari hiyerarşisi tespit edildi.')
+      }
+      visited.add(currentParentId)
+
+      const parent: Partner | null = await Partner.find(currentParentId)
+      if (!parent || !parent.parentId) {
+        break
+      }
+      currentParentId = parent.parentId
+    }
+  }
+
+  /**
+   * Update parent of a partner with cycle prevention
+   */
+  async setParent(partnerId: number, newParentId: number | null): Promise<Partner> {
+    await this.validateParentHierarchy(partnerId, newParentId)
+    const partner = await Partner.findOrFail(partnerId)
+    partner.parentId = newParentId
+    await partner.save()
+    return partner
+  }
   /**
    * Create a Partner with optional initial address inside a transaction.
    */
