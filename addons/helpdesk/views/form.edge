@@ -37,7 +37,7 @@
           <span class="text-xs font-bold text-slate-400 uppercase tracking-wider font-mono">Mevcut Aşama:</span>
           <select
             name="stage_id"
-            class="px-3 py-1.5 bg-pink-50 border border-pink-200 rounded-xl text-xs font-bold text-pink-700 focus:outline-none cursor-pointer"
+            class="px-3 py-1.5 bg-sky-50 border border-sky-200 rounded-xl text-xs font-bold text-sky-700 focus:outline-none cursor-pointer"
           >
             @each(stg in stages)
               <option value="{{ stg.id }}" {{ ticket.stageId === stg.id ? 'selected' : '' }}>

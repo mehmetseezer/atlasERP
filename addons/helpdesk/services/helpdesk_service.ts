@@ -4,7 +4,12 @@ import HelpdeskTicket from '../models/helpdesk_ticket.ts'
 import HelpdeskStage from '../models/helpdesk_stage.ts'
 import HelpdeskSla from '../models/helpdesk_sla.ts'
 import { generateSequence } from '../../../app/utils/sequence.ts'
-import { isHelpdeskPriority, type HelpdeskPriority } from '../constants.ts'
+import {
+  isHelpdeskPriority,
+  getHelpdeskPriorityMeta,
+  HELPDESK_DEFAULT_STAGES,
+  type HelpdeskPriority,
+} from '../constants.ts'
 
 export interface HelpdeskMetrics {
   total: number
@@ -17,7 +22,7 @@ export class HelpdeskService {
   /**
    * 🔢 Benzersiz Bilet Kodu Üret (Örn: TCK-2026-0001)
    */
-  async generateTicketCode(client?: any): Promise<string> {
+  async generateTicketCode(client?: Parameters<typeof generateSequence>[1]['client']): Promise<string> {
     const year = new Date().getFullYear()
     return generateSequence(HelpdeskTicket, {
       prefix: 'TCK',
@@ -37,11 +42,12 @@ export class HelpdeskService {
     resolveDeadline: DateTime
   }> {
     const priority = isHelpdeskPriority(priorityInput) ? priorityInput : 'medium'
+    const priorityMeta = getHelpdeskPriorityMeta(priority)
     const sla = await HelpdeskSla.query().where('priority', priority).first()
     const now = DateTime.now()
 
-    const responseHours = sla ? Number(sla.targetResponseHours) : priority === 'urgent' ? 1 : priority === 'high' ? 4 : 8
-    const resolveHours = sla ? Number(sla.targetResolveHours) : priority === 'urgent' ? 4 : priority === 'high' ? 12 : 24
+    const responseHours = sla ? Number(sla.targetResponseHours) : priorityMeta.defaultResponseHours
+    const resolveHours = sla ? Number(sla.targetResolveHours) : priorityMeta.defaultResolveHours
 
     return {
       sla,
@@ -51,23 +57,24 @@ export class HelpdeskService {
   }
 
   /**
-   * 🎯 Varsayılan Başlangıç Aşamasını Getir
+   * 🎯 Varsayılan Başlangıç Aşamasını Getir (Yoksa otomatik başlatır)
    */
   async getDefaultStage(): Promise<HelpdeskStage> {
     let stage = await HelpdeskStage.query().orderBy('sequence', 'asc').first()
     if (!stage) {
+      const initial = HELPDESK_DEFAULT_STAGES[0]
       stage = await HelpdeskStage.create({
-        name: 'Yeni Talep',
-        sequence: 10,
-        isCloseStage: false,
-        color: 'blue',
+        name: initial.name,
+        sequence: initial.sequence,
+        isCloseStage: initial.isCloseStage,
+        color: initial.color,
       })
     }
     return stage
   }
 
   /**
-   * 📊 İstatistik Özeti (Tekil SQL Agregasyonu)
+   * 📊 İstatistik Özeti (Optimize Tekil SQL Agregasyonu)
    */
   async getMetrics(): Promise<HelpdeskMetrics> {
     const result = await db.rawQuery(`
@@ -93,4 +100,3 @@ export class HelpdeskService {
 
 const helpdeskService = new HelpdeskService()
 export default helpdeskService
-

@@ -7,7 +7,12 @@ import HelpdeskSla from '../models/helpdesk_sla.ts'
 import Contact from '../../contacts/models/contact.ts'
 import helpdeskService from '../services/helpdesk_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
-import { isHelpdeskPriority } from '../constants.ts'
+import {
+  isHelpdeskPriority,
+  HELPDESK_PRIORITY_DEFINITIONS,
+  HELPDESK_DEFAULT_ASSIGNEE,
+  HELPDESK_DEFAULT_SLA_POLICIES,
+} from '../constants.ts'
 import { applySearch } from '../../../app/utils/query_helper.ts'
 
 export default class HelpdeskController {
@@ -32,7 +37,7 @@ export default class HelpdeskController {
       .orderBy('createdAt', 'desc')
 
     if (stageFilter) {
-      query = query.where('stageId', stageFilter)
+      query = query.where('stageId', Number(stageFilter))
     }
 
     if (priorityFilter) {
@@ -52,6 +57,7 @@ export default class HelpdeskController {
       currentStage: stageFilter,
       currentPriority: priorityFilter,
       searchQuery,
+      priorities: HELPDESK_PRIORITY_DEFINITIONS,
     })
   }
 
@@ -70,6 +76,7 @@ export default class HelpdeskController {
       customers,
       slas,
       stages,
+      priorities: HELPDESK_PRIORITY_DEFINITIONS,
     })
   }
 
@@ -78,20 +85,20 @@ export default class HelpdeskController {
    */
   async store({ request, response, session }: HttpContext) {
     const title = (request.input('title') || '').trim()
-    const description = request.input('description') || null
+    const description = (request.input('description') || '').trim() || null
     const rawPriority = request.input('priority')
     const priority = isHelpdeskPriority(rawPriority) ? rawPriority : 'medium'
     const customerId = request.input('customer_id') ? Number(request.input('customer_id')) : null
-    const assignedTo = request.input('assigned_to') || 'Destek Ekibi'
+    const assignedTo = (request.input('assigned_to') || '').trim() || HELPDESK_DEFAULT_ASSIGNEE
 
     if (!title) {
       session.flash('error', 'Talep başlığı zorunludur.')
       return response.redirect().back()
     }
 
-    let customerName = request.input('customer_name')
-    let customerEmail = request.input('customer_email')
-    let customerPhone = request.input('customer_phone')
+    let customerName = (request.input('customer_name') || '').trim() || null
+    let customerEmail = (request.input('customer_email') || '').trim() || null
+    let customerPhone = (request.input('customer_phone') || '').trim() || null
 
     if (customerId) {
       const contact = await Contact.find(customerId)
@@ -107,21 +114,24 @@ export default class HelpdeskController {
 
     const ticket = await db.transaction(async (trx) => {
       const code = await helpdeskService.generateTicketCode(trx)
-      return await HelpdeskTicket.create({
-        code,
-        title,
-        description,
-        customerId,
-        customerName,
-        customerEmail,
-        customerPhone,
-        assignedTo,
-        stageId: defaultStage.id,
-        slaId: sla?.id || null,
-        priority,
-        responseDeadline,
-        resolveDeadline,
-      }, { client: trx })
+      return await HelpdeskTicket.create(
+        {
+          code,
+          title,
+          description,
+          customerId,
+          customerName,
+          customerEmail,
+          customerPhone,
+          assignedTo,
+          stageId: defaultStage.id,
+          slaId: sla?.id || null,
+          priority,
+          responseDeadline,
+          resolveDeadline,
+        },
+        { client: trx }
+      )
     })
 
     await audit.log({
@@ -133,7 +143,7 @@ export default class HelpdeskController {
       entityId: ticket.id,
     })
 
-    // 📧 Otomatik E-Posta Bildirimi
+    // 📧 Otomatik E-Posta Bildirimi (Non-blocking)
     try {
       const mailService = (await import('../../base/services/mail_service.ts')).default
       await mailService.onTicketEvent(
@@ -148,7 +158,7 @@ export default class HelpdeskController {
         'created'
       )
     } catch {
-      // sessizce devam et
+      // Mail hatası bilet kaydını engellemez
     }
 
     session.flash('success', `[${ticket.code}] Destek bileti başarıyla oluşturuldu.`)
@@ -159,8 +169,14 @@ export default class HelpdeskController {
    * 🔍 Bilet Detayı ve Süreç Takibi
    */
   async show({ view, params, response, session }: HttpContext) {
+    const ticketId = Number(params.id)
+    if (!ticketId) {
+      session.flash('error', 'Geçersiz destek bileti numarası.')
+      return response.redirect('/helpdesk')
+    }
+
     const ticket = await HelpdeskTicket.query()
-      .where('id', params.id)
+      .where('id', ticketId)
       .preload('stage')
       .preload('sla')
       .preload('customer')
@@ -184,6 +200,7 @@ export default class HelpdeskController {
       customers,
       slas,
       auditLogs,
+      priorities: HELPDESK_PRIORITY_DEFINITIONS,
     })
   }
 
@@ -191,18 +208,19 @@ export default class HelpdeskController {
    * ✏️ Bilet Güncelle & Aşama / Çözüm Kaydet
    */
   async update({ request, params, response, session }: HttpContext) {
-    const ticket = await HelpdeskTicket.find(params.id)
+    const ticketId = Number(params.id)
+    const ticket = ticketId ? await HelpdeskTicket.find(ticketId) : null
 
     if (!ticket) {
-      session.flash('error', 'Bilet bulunamadı.')
+      session.flash('error', 'Destek bileti bulunamadı.')
       return response.redirect('/helpdesk')
     }
 
     const stageId = Number(request.input('stage_id')) || ticket.stageId
     const rawPriority = request.input('priority')
     const priority = isHelpdeskPriority(rawPriority) ? rawPriority : ticket.priority
-    const assignedTo = request.input('assigned_to') || ticket.assignedTo
-    const resolutionNotes = request.input('resolution_notes')
+    const assignedTo = (request.input('assigned_to') || '').trim() || ticket.assignedTo
+    const resolutionNotes = (request.input('resolution_notes') || '').trim() || null
     const title = (request.input('title') || ticket.title).trim()
     const description = request.input('description') ?? ticket.description
 
@@ -252,7 +270,7 @@ export default class HelpdeskController {
             'resolved'
           )
         } catch {
-          // sessizce devam et
+          // Mail hatası bilet güncellemesini engellemez
         }
       }
     }
@@ -268,12 +286,15 @@ export default class HelpdeskController {
     let slas = await HelpdeskSla.query().orderBy('id', 'asc')
 
     if (!slas.length) {
-      await HelpdeskSla.createMany([
-        { name: 'Kritik / Acil SLA', priority: 'urgent', targetResponseHours: 1.0, targetResolveHours: 4.0, description: 'Üretim duruşu veya kritik sistem arızaları' },
-        { name: 'Yüksek Öncelikli SLA', priority: 'high', targetResponseHours: 2.0, targetResolveHours: 12.0, description: 'Önemli iş aksaklıkları ve cihaz arızaları' },
-        { name: 'Standart / Orta SLA', priority: 'medium', targetResponseHours: 4.0, targetResolveHours: 24.0, description: 'Rutin teknik destek ve kullanım soruları' },
-        { name: 'Düşük Öncelikli SLA', priority: 'low', targetResponseHours: 8.0, targetResolveHours: 48.0, description: 'Bilgi talebi ve geliştirme önerileri' },
-      ])
+      await HelpdeskSla.createMany(
+        HELPDESK_DEFAULT_SLA_POLICIES.map((p) => ({
+          name: p.name,
+          priority: p.priority,
+          targetResponseHours: p.targetResponseHours,
+          targetResolveHours: p.targetResolveHours,
+          description: p.description,
+        }))
+      )
       slas = await HelpdeskSla.query().orderBy('id', 'asc')
     }
 

@@ -41,7 +41,7 @@
       title: 'Açık / İşlemde Talepler',
       value: metrics.open + ' Bilet',
       icon: 'ti ti-clock',
-      color: 'pink',
+      color: 'sky',
       subtitle: 'Çözüm bekleyen biletler'
     })
 
@@ -79,6 +79,9 @@
     <form method="GET" action="/helpdesk" class="flex items-center gap-2">
       @if(currentStage)
         <input type="hidden" name="stage" value="{{ currentStage }}">
+      @end
+      @if(currentPriority)
+        <input type="hidden" name="priority" value="{{ currentPriority }}">
       @end
       <div class="relative w-full sm:w-64">
         <i class="ti ti-search absolute left-3 top-2.5 text-slate-400 text-xs"></i>
@@ -151,10 +154,10 @@
                     </span>
                   @elseif(t.priority === 'high')
                     <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                      <i class="ti ti-alert-circle"></i> Yüksek
+                      <i class="ti ti-arrow-up"></i> Yüksek
                     </span>
                   @elseif(t.priority === 'medium')
-                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-pink-50 text-pink-700 border border-pink-200">
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200">
                       Standart
                     </span>
                   @else
@@ -169,7 +172,7 @@
                   @if(t.stage?.isCloseStage)
                     @!component('atlas::components/badge', { text: t.stage.name, variant: 'emerald', dot: true, size: 'xs' })
                   @else
-                    @!component('atlas::components/badge', { text: t.stage ? t.stage.name : 'Açık', variant: 'pink', size: 'xs' })
+                    @!component('atlas::components/badge', { text: t.stage ? t.stage.name : 'Açık', variant: 'sky', size: 'xs' })
                   @end
                 </td>
 

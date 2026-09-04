@@ -6,26 +6,34 @@ export const HELPDESK_PRIORITY_DEFINITIONS = {
   low: {
     code: 'low',
     label: 'Düşük',
-    badgeColor: 'emerald',
+    badgeColor: 'slate',
     icon: 'ti ti-arrow-down',
+    defaultResponseHours: 8,
+    defaultResolveHours: 48,
   },
   medium: {
     code: 'medium',
-    label: 'Normal',
+    label: 'Standart / Orta',
     badgeColor: 'sky',
     icon: 'ti ti-minus',
+    defaultResponseHours: 4,
+    defaultResolveHours: 24,
   },
   high: {
     code: 'high',
     label: 'Yüksek',
     badgeColor: 'amber',
     icon: 'ti ti-arrow-up',
+    defaultResponseHours: 2,
+    defaultResolveHours: 12,
   },
   urgent: {
     code: 'urgent',
-    label: 'Acil',
+    label: 'Acil / Kritik',
     badgeColor: 'rose',
     icon: 'ti ti-flame',
+    defaultResponseHours: 1,
+    defaultResolveHours: 4,
   },
 } as const
 
@@ -43,10 +51,43 @@ export function getHelpdeskPriorityMeta(priority: unknown) {
   return HELPDESK_PRIORITY_DEFINITIONS.medium
 }
 
+export const HELPDESK_DEFAULT_ASSIGNEE = 'Destek Ekibi'
+
 export const HELPDESK_DEFAULT_STAGES = [
-  { name: 'Yeni Talep', sequence: 1, isClosing: false },
-  { name: 'İşlemde / İnceleniyor', sequence: 2, isClosing: false },
-  { name: 'Müşteri Yanıtı Bekleniyor', sequence: 3, isClosing: false },
-  { name: 'Çözüldü', sequence: 4, isClosing: true },
-  { name: 'Kapandı', sequence: 5, isClosing: true },
+  { name: 'Yeni Talep', sequence: 1, isCloseStage: false, color: '#3b82f6' },
+  { name: 'İşlemde / İnceleniyor', sequence: 2, isCloseStage: false, color: '#6366f1' },
+  { name: 'Müşteri Yanıtı Bekleniyor', sequence: 3, isCloseStage: false, color: '#f59e0b' },
+  { name: 'Çözüldü', sequence: 4, isCloseStage: true, color: '#10b981' },
+  { name: 'Kapandı', sequence: 5, isCloseStage: true, color: '#64748b' },
+] as const
+
+export const HELPDESK_DEFAULT_SLA_POLICIES = [
+  {
+    name: 'Kritik / Acil SLA',
+    priority: 'urgent',
+    targetResponseHours: 1.0,
+    targetResolveHours: 4.0,
+    description: 'Üretim duruşu veya kritik sistem arızaları',
+  },
+  {
+    name: 'Yüksek Öncelikli SLA',
+    priority: 'high',
+    targetResponseHours: 2.0,
+    targetResolveHours: 12.0,
+    description: 'Önemli iş aksaklıkları ve cihaz arızaları',
+  },
+  {
+    name: 'Standart / Orta SLA',
+    priority: 'medium',
+    targetResponseHours: 4.0,
+    targetResolveHours: 24.0,
+    description: 'Rutin teknik destek ve kullanım soruları',
+  },
+  {
+    name: 'Düşük Öncelikli SLA',
+    priority: 'low',
+    targetResponseHours: 8.0,
+    targetResolveHours: 48.0,
+    description: 'Bilgi talebi ve geliştirme önerileri',
+  },
 ] as const
