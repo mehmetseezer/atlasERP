@@ -2,7 +2,11 @@ import { DateTime } from 'luxon'
 import { BaseModel, column, belongsTo, hasMany } from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
-import type { TaskStage } from '../constants.ts'
+import {
+  type TaskStage,
+  getTaskStageMeta,
+  getPriorityMeta,
+} from '../constants.ts'
 import Project from './project.ts'
 import HrEmployee from '../../hr/models/hr_employee.ts'
 import ProjectTimesheet from './project_timesheet.ts'
@@ -77,4 +81,36 @@ export default class ProjectTask extends BaseModel {
     foreignKey: 'taskId',
   })
   declare timesheets: HasMany<typeof ProjectTimesheet>
+
+  /**
+   * 🏷️ Aşama Meta (SSOT)
+   */
+  get stageMeta() {
+    return getTaskStageMeta(this.stage)
+  }
+
+  /**
+   * ⚡ Öncelik Meta (SSOT)
+   */
+  get priorityMeta() {
+    return getPriorityMeta(this.priority)
+  }
+
+  /**
+   * ⏱️ Kalan Tahmini Süre (Saat)
+   */
+  get remainingHours(): number {
+    const est = Number(this.estimatedHours || 0)
+    const spent = Number(this.spentHours || 0)
+    return Math.max(0, Number((est - spent).toFixed(2)))
+  }
+
+  /**
+   * ⚠️ Görev gecikmiş mi?
+   */
+  get isOverdue(): boolean {
+    if (this.isCompleted || this.stage === 'done' || !this.deadline) return false
+    const today = new Date().toISOString().split('T')[0]
+    return this.deadline < today
+  }
 }

@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import db from '@adonisjs/lucid/services/db'
 import ProjectTask from '../models/project_task.ts'
 import Project from '../models/project.ts'
 import HrEmployee from '../../hr/models/hr_employee.ts'
@@ -9,6 +10,7 @@ import {
   TASK_STAGE_DEFINITIONS,
   getTaskStageMeta,
   PRIORITY_DEFINITIONS,
+  DEFAULT_PROJECT_CONFIG,
 } from '../constants.ts'
 
 export default class TaskController {
@@ -22,15 +24,15 @@ export default class TaskController {
 
     let query = ProjectTask.query().preload('project').preload('assignee').orderBy('id', 'desc')
 
-    if (projectId && projectId !== 'all') {
+    if (projectId && projectId !== 'all' && !Number.isNaN(Number(projectId))) {
       query = query.where('project_id', Number(projectId))
     }
 
-    if (assigneeId && assigneeId !== 'all') {
+    if (assigneeId && assigneeId !== 'all' && !Number.isNaN(Number(assigneeId))) {
       query = query.where('assigned_to', Number(assigneeId))
     }
 
-    if (priority && priority !== 'all') {
+    if (priority && priority !== 'all' && !Number.isNaN(Number(priority))) {
       query = query.where('priority', Number(priority))
     }
 
@@ -60,9 +62,9 @@ export default class TaskController {
       stats,
       projects,
       employees,
-      projectId,
-      assigneeId,
-      priority,
+      projectId: projectId || 'all',
+      assigneeId: assigneeId || 'all',
+      priority: priority || 'all',
       taskStages: TASK_STAGE_DEFINITIONS,
       priorities: PRIORITY_DEFINITIONS,
     })
@@ -84,17 +86,26 @@ export default class TaskController {
       'deadline',
     ])
 
-    const stage: TaskStage = isTaskStage(data.stage) ? data.stage : 'todo'
+    const title = (data.title || '').trim()
+    const projectId = Number(data.project_id)
+
+    if (!title || !projectId || Number.isNaN(projectId) || projectId <= 0) {
+      session.flash('error', 'Lütfen geçerli bir görev başlığı ve proje seçiniz.')
+      return response.redirect().back()
+    }
+
+    const stage: TaskStage = isTaskStage(data.stage) ? data.stage : DEFAULT_PROJECT_CONFIG.defaultStage
+    const assignedTo = data.assigned_to && !Number.isNaN(Number(data.assigned_to)) ? Number(data.assigned_to) : null
 
     const task = await ProjectTask.create({
-      projectId: Number(data.project_id),
-      title: data.title,
-      description: data.description || null,
-      assignedTo: data.assigned_to ? Number(data.assigned_to) : null,
+      projectId,
+      title,
+      description: (data.description || '').trim() || null,
+      assignedTo,
       stage,
-      priority: data.priority ? Number(data.priority) : 2,
-      estimatedHours: data.estimated_hours ? Number(data.estimated_hours) : 0,
-      spentHours: data.spent_hours ? Number(data.spent_hours) : 0,
+      priority: data.priority ? Number(data.priority) : DEFAULT_PROJECT_CONFIG.defaultPriority,
+      estimatedHours: Math.max(0, Number(data.estimated_hours) || 0),
+      spentHours: Math.max(0, Number(data.spent_hours) || 0),
       deadline: data.deadline || null,
       isCompleted: stage === 'done',
     })
@@ -116,11 +127,19 @@ export default class TaskController {
    * Görev Aşamasını Güncelle (Kanban İlerlemesi)
    */
   async updateStage({ params, request, response, session }: HttpContext) {
-    const task = await ProjectTask.find(params.id)
+    const taskId = Number(params.id)
     const wantsJson =
       request.header('accept')?.includes('application/json') ||
       request.header('x-requested-with') === 'XMLHttpRequest'
 
+    if (!taskId || Number.isNaN(taskId) || taskId <= 0) {
+      if (wantsJson) {
+        return response.status(400).json({ success: false, message: 'Geçersiz görev ID.' })
+      }
+      return response.redirect('/project/tasks')
+    }
+
+    const task = await ProjectTask.find(taskId)
     if (!task) {
       if (wantsJson) {
         return response.status(404).json({ success: false, message: 'Görev bulunamadı.' })
@@ -174,7 +193,13 @@ export default class TaskController {
    * Görevi Düzenle / Güncelle
    */
   async update({ params, request, response, session }: HttpContext) {
-    const task = await ProjectTask.find(params.id)
+    const taskId = Number(params.id)
+    if (!taskId || Number.isNaN(taskId) || taskId <= 0) {
+      session.flash('error', 'Geçersiz görev ID.')
+      return response.redirect('/project/tasks')
+    }
+
+    const task = await ProjectTask.find(taskId)
     if (!task) {
       session.flash('error', 'Görev bulunamadı.')
       return response.redirect('/project/tasks')
@@ -191,18 +216,24 @@ export default class TaskController {
       'deadline',
     ])
 
-    task.title = data.title
-    task.description = data.description || null
-    task.assignedTo = data.assigned_to ? Number(data.assigned_to) : null
-    
+    const title = (data.title || '').trim()
+    if (!title) {
+      session.flash('error', 'Görev başlığı boş olamaz.')
+      return response.redirect().back()
+    }
+
+    task.title = title
+    task.description = (data.description || '').trim() || null
+    task.assignedTo = data.assigned_to && !Number.isNaN(Number(data.assigned_to)) ? Number(data.assigned_to) : null
+
     if (isTaskStage(data.stage)) {
       task.stage = data.stage
       task.isCompleted = data.stage === 'done'
     }
 
-    task.priority = data.priority ? Number(data.priority) : 2
-    task.estimatedHours = data.estimated_hours ? Number(data.estimated_hours) : 0
-    task.spentHours = data.spent_hours ? Number(data.spent_hours) : 0
+    task.priority = data.priority ? Number(data.priority) : task.priority
+    task.estimatedHours = Math.max(0, Number(data.estimated_hours) || 0)
+    task.spentHours = Math.max(0, Number(data.spent_hours) || 0)
     task.deadline = data.deadline || null
 
     await task.save()
@@ -221,11 +252,26 @@ export default class TaskController {
   }
 
   /**
-   * Görevi Sil
+   * Görevi Sil (İlişkisel Bütünlük Kalkanı)
    */
   async destroy({ params, response, session }: HttpContext) {
-    const task = await ProjectTask.find(params.id)
+    const taskId = Number(params.id)
+    if (!taskId || Number.isNaN(taskId) || taskId <= 0) {
+      session.flash('error', 'Geçersiz görev ID.')
+      return response.redirect('/project/tasks')
+    }
+
+    const task = await ProjectTask.find(taskId)
     if (task) {
+      // 🛡️ Bütünlük Kalkanı: Bu göreve bağlı zaman çizelgesi kaydı var mı?
+      const tsCount = await db.from('project_timesheets').where('task_id', taskId).count('* as total')
+      const totalTimesheets = Number(tsCount[0]?.total ?? 0)
+
+      if (totalTimesheets > 0) {
+        session.flash('error', `Bu göreve bağlı ${totalTimesheets} adet efor/zaman çizelgesi kaydı bulunmaktadır. Önce ilgili kayıtları siliniz veya taşıyınız.`)
+        return response.redirect(`/project/${task.projectId}`)
+      }
+
       const title = task.title
       const projectId = task.projectId
       await task.delete()
@@ -234,7 +280,7 @@ export default class TaskController {
         action: 'Görev Silindi',
         module: 'project',
         entityType: 'project_task',
-        entityId: Number(params.id),
+        entityId: taskId,
         summary: `Görev Silindi: ${title}`,
       })
 

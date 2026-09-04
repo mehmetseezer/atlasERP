@@ -1,7 +1,7 @@
 import { DateTime } from 'luxon'
 import { BaseModel, column, belongsTo } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
-import { safeDateTime } from '../../../app/utils/date_time.ts'
+import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
 import Project from './project.ts'
 import ProjectTask from './project_task.ts'
 import HrEmployee from '../../hr/models/hr_employee.ts'
@@ -50,4 +50,11 @@ export default class ProjectTimesheet extends BaseModel {
     foreignKey: 'employeeId',
   })
   declare employee: BelongsTo<typeof HrEmployee>
+
+  /**
+   * ⏱️ Formatlanmış Çalışma Süresi
+   */
+  get formattedHours(): string {
+    return `${Number(this.hours || 0).toFixed(2)} Saat`
+  }
 }

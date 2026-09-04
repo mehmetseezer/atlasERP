@@ -2,7 +2,11 @@ import { DateTime } from 'luxon'
 import { BaseModel, column, belongsTo, hasMany } from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
-import type { ProjectStatus } from '../constants.ts'
+import {
+  type ProjectStatus,
+  getProjectStatusMeta,
+  getPriorityMeta,
+} from '../constants.ts'
 import Contact from '../../contacts/models/contact.ts'
 import HrEmployee from '../../hr/models/hr_employee.ts'
 import ProjectTask from './project_task.ts'
@@ -86,4 +90,51 @@ export default class Project extends BaseModel {
     foreignKey: 'projectId',
   })
   declare timesheets: HasMany<typeof ProjectTimesheet>
+
+  /**
+   * 🏷️ Statü Meta (SSOT)
+   */
+  get statusMeta() {
+    return getProjectStatusMeta(this.status)
+  }
+
+  /**
+   * ⚡ Öncelik Meta (SSOT)
+   */
+  get priorityMeta() {
+    return getPriorityMeta(this.priority)
+  }
+
+  /**
+   * 💰 Formatlanmış Bütçe (₺)
+   */
+  get formattedBudget(): string {
+    return `₺${Number(this.budget || 0).toLocaleString('tr-TR', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}`
+  }
+
+  /**
+   * 📊 Toplam Görev Sayısı
+   */
+  get totalTasksCount(): number {
+    return this.tasks?.length || 0
+  }
+
+  /**
+   * ✅ Tamamlanan Görev Sayısı
+   */
+  get completedTasksCount(): number {
+    return this.tasks?.filter((t) => t.stage === 'done' || t.isCompleted).length || 0
+  }
+
+  /**
+   * 📈 Proje İlerleme Yüzdesi
+   */
+  get progressPercentage(): number {
+    const total = this.totalTasksCount
+    if (total === 0) return this.status === 'completed' ? 100 : 0
+    return Math.round((this.completedTasksCount / total) * 100)
+  }
 }

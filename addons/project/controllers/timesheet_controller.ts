@@ -3,9 +3,14 @@ import ProjectTimesheet from '../models/project_timesheet.ts'
 import Project from '../models/project.ts'
 import ProjectTask from '../models/project_task.ts'
 import HrEmployee from '../../hr/models/hr_employee.ts'
+import Invoice from '../../invoicing/models/invoice.ts'
+import InvoiceLine from '../../invoicing/models/invoice_line.ts'
+import ProductTemplate from '../../product/models/product_template.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import db from '@adonisjs/lucid/services/db'
 import { roundMoney } from '../../../app/utils/money.ts'
+import { generateSequence } from '../../../app/utils/sequence.ts'
+import { SYSTEM_DEFAULTS } from '../../base/constants.ts'
 
 export default class TimesheetController {
   /**
@@ -23,11 +28,11 @@ export default class TimesheetController {
       .orderBy('date', 'desc')
       .orderBy('id', 'desc')
 
-    if (projectId && projectId !== 'all') {
+    if (projectId && projectId !== 'all' && !Number.isNaN(Number(projectId))) {
       query = query.where('project_id', Number(projectId))
     }
 
-    if (employeeId && employeeId !== 'all') {
+    if (employeeId && employeeId !== 'all' && !Number.isNaN(Number(employeeId))) {
       query = query.where('employee_id', Number(employeeId))
     }
 
@@ -57,8 +62,8 @@ export default class TimesheetController {
       todayHours,
       projects,
       employees,
-      projectId,
-      employeeId,
+      projectId: projectId || 'all',
+      employeeId: employeeId || 'all',
       searchQuery,
     })
   }
@@ -71,28 +76,28 @@ export default class TimesheetController {
     const taskId = request.input('task_id') ? Number(request.input('task_id')) : null
     const employeeId = request.input('employee_id') ? Number(request.input('employee_id')) : null
     const date = request.input('date') || new Date().toISOString().split('T')[0]
-    const hours = roundMoney(Number(request.input('hours')) || 0)
+    const hours = Math.max(0.1, Number(request.input('hours')) || 0)
     const description = (request.input('description') || '').trim()
 
-    if (!projectId || hours <= 0) {
+    if (!projectId || Number.isNaN(projectId) || projectId <= 0 || hours <= 0) {
       session.flash('error', 'Lütfen geçerli bir proje ve çalışma saati giriniz.')
       return response.redirect().back()
     }
 
     const timesheet = await ProjectTimesheet.create({
       projectId,
-      taskId,
-      employeeId,
+      taskId: taskId && !Number.isNaN(taskId) && taskId > 0 ? taskId : null,
+      employeeId: employeeId && !Number.isNaN(employeeId) && employeeId > 0 ? employeeId : null,
       date,
-      hours,
+      hours: roundMoney(hours),
       description: description || null,
     })
 
     // Görev harcanan saatini SQL aggregate ile anında güncelle
-    if (taskId) {
-      const task = await ProjectTask.find(taskId)
+    if (timesheet.taskId) {
+      const task = await ProjectTask.find(timesheet.taskId)
       if (task) {
-        const res = await db.from('project_timesheets').where('task_id', taskId).sum('hours as total')
+        const res = await db.from('project_timesheets').where('task_id', task.id).sum('hours as total')
         task.spentHours = roundMoney(Number(res[0]?.total ?? 0))
         await task.save()
       }
@@ -116,7 +121,13 @@ export default class TimesheetController {
    * ❌ Çalışma Saati Kaydını Sil
    */
   async destroy({ params, request, response, session }: HttpContext) {
-    const timesheet = await ProjectTimesheet.find(params.id)
+    const tsId = Number(params.id)
+    if (!tsId || Number.isNaN(tsId) || tsId <= 0) {
+      session.flash('error', 'Geçersiz kayıt ID.')
+      return response.redirect('/project/timesheets')
+    }
+
+    const timesheet = await ProjectTimesheet.find(tsId)
     if (timesheet) {
       const taskId = timesheet.taskId
       const projectId = timesheet.projectId
@@ -137,7 +148,7 @@ export default class TimesheetController {
         action: 'Çalışma Saati Silindi',
         module: 'project',
         entityType: 'project_timesheet',
-        entityId: Number(params.id),
+        entityId: tsId,
         summary: `${hours} saatlik çalışma kaydı silindi.`,
       })
 
@@ -154,9 +165,9 @@ export default class TimesheetController {
    */
   async createInvoiceFromTimesheets({ request, response, session }: HttpContext) {
     const projectId = Number(request.input('project_id'))
-    const hourlyRate = Number(request.input('hourly_rate')) || 1250
+    const hourlyRate = Math.max(1, Number(request.input('hourly_rate')) || 1250)
 
-    if (!projectId) {
+    if (!projectId || Number.isNaN(projectId) || projectId <= 0) {
       session.flash('error', 'Lütfen faturalandırılacak projeyi seçiniz.')
       return response.redirect().back()
     }
@@ -176,56 +187,62 @@ export default class TimesheetController {
     }
 
     const untaxedAmount = roundMoney(totalHours * hourlyRate)
-    const taxRate = 20
-    const taxAmount = roundMoney(untaxedAmount * (taxRate / 100))
+    const vatRate = SYSTEM_DEFAULTS.defaultVatRate
+    const taxAmount = roundMoney(untaxedAmount * vatRate)
     const totalAmount = roundMoney(untaxedAmount + taxAmount)
-
-    const Invoice = (await import('../../invoicing/models/invoice.ts')).default
-    const InvoiceLine = (await import('../../invoicing/models/invoice_line.ts')).default
-    const ProductTemplate = (await import('../../product/models/product_template.ts')).default
-    const { generateSequence } = await import('../../../app/utils/sequence.ts')
-
-    const ref = await generateSequence(Invoice, {
-      prefix: 'INV',
-      year: new Date().getFullYear(),
-      padding: 4,
-      column: 'ref',
-    })
 
     const today = new Date().toISOString().split('T')[0]
 
-    const invoice = await Invoice.create({
-      ref,
-      type: 'out_invoice',
-      contactId: project.contactId,
-      invoiceDate: today,
-      dueDate: today,
-      status: 'draft',
-      paymentState: 'not_paid',
-      sourceDocument: project.code,
-      untaxedAmount,
-      taxAmount,
-      totalAmount,
-      amountPaid: 0,
-      amountResidual: totalAmount,
-      notes: `[${project.code}] ${project.name} projesi kapsamında ${totalHours} saatlik mühendislik ve geliştirme eforu faturalandırması.`,
-    })
+    const invoice = await db.transaction(async (trx) => {
+      const ref = await generateSequence(Invoice, {
+        prefix: 'INV',
+        year: new Date().getFullYear(),
+        padding: 4,
+        column: 'ref',
+        client: trx,
+      })
 
-    const defaultProduct =
-      (await ProductTemplate.query().where('type', 'service').first()) ||
-      (await ProductTemplate.first())
+      const createdInvoice = await Invoice.create(
+        {
+          ref,
+          type: 'out_invoice',
+          contactId: project.contactId!,
+          invoiceDate: today,
+          dueDate: today,
+          status: 'draft',
+          paymentState: 'not_paid',
+          sourceDocument: project.code,
+          untaxedAmount,
+          taxAmount,
+          totalAmount,
+          amountPaid: 0,
+          amountResidual: totalAmount,
+          notes: `[${project.code}] ${project.name} projesi kapsamında ${totalHours} saatlik mühendislik ve geliştirme eforu faturalandırması.`,
+        },
+        { client: trx }
+      )
 
-    const productId = defaultProduct ? defaultProduct.id : 1
+      const defaultProduct =
+        (await ProductTemplate.query().where('type', 'service').first()) ||
+        (await ProductTemplate.first())
 
-    await InvoiceLine.create({
-      invoiceId: invoice.id,
-      productId: productId,
-      productName: `${project.name} — Adam/Saat Hizmet Bedeli (${totalHours} Saat)`,
-      qty: totalHours,
-      unitPrice: hourlyRate,
-      taxRate,
-      taxAmount,
-      subtotal: totalAmount,
+      const productId = defaultProduct ? defaultProduct.id : 1
+
+      await InvoiceLine.create(
+        {
+          invoiceId: createdInvoice.id,
+          productId: productId,
+          productName: `${project.name} — Adam/Saat Hizmet Bedeli (${totalHours} Saat)`,
+          qty: totalHours,
+          unitPrice: hourlyRate,
+          taxRate: vatRate * 100,
+          taxAmount,
+          subtotal: totalAmount,
+        },
+        { client: trx }
+      )
+
+      return createdInvoice
     })
 
     // ⚡ Genel Muhasebe Çift Taraflı Yevmiye Kaydı
@@ -241,11 +258,10 @@ export default class TimesheetController {
       module: 'project',
       entityType: 'invoice',
       entityId: invoice.id,
-      summary: `[${project.code}] projesi için [${ref}] müşteri faturası (₺${totalAmount.toLocaleString('tr-TR')}) üretildi.`,
+      summary: `[${project.code}] projesi için [${invoice.ref}] müşteri faturası (₺${totalAmount.toLocaleString('tr-TR')}) üretildi.`,
     })
 
-    session.flash('success', `[${project.code}] projesi için [${ref}] müşteri faturası başarıyla oluşturuldu.`)
+    session.flash('success', `[${project.code}] projesi için [${invoice.ref}] müşteri faturası başarıyla oluşturuldu.`)
     return response.redirect(`/invoicing/${invoice.id}`)
   }
 }
-

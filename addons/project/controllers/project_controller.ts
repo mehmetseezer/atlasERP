@@ -4,7 +4,7 @@ import Project from '../models/project.ts'
 import Contact from '../../contacts/models/contact.ts'
 import HrEmployee from '../../hr/models/hr_employee.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
-import { isProjectStatus } from '../constants.ts'
+import { isProjectStatus, DEFAULT_PROJECT_CONFIG } from '../constants.ts'
 import { generateSequence } from '../../../app/utils/sequence.ts'
 
 export default class ProjectController {
@@ -14,15 +14,15 @@ export default class ProjectController {
   async index({ request, view }: HttpContext) {
     const statusFilter = request.input('status')
     const priorityFilter = request.input('priority')
-    const searchQuery = request.input('q')
+    const searchQuery = (request.input('q') || '').trim()
 
     let query = Project.query().preload('customer').preload('manager').preload('tasks').orderBy('id', 'desc')
 
-    if (statusFilter && statusFilter !== 'all') {
+    if (statusFilter && statusFilter !== 'all' && isProjectStatus(statusFilter)) {
       query = query.where('status', statusFilter)
     }
 
-    if (priorityFilter && priorityFilter !== 'all') {
+    if (priorityFilter && priorityFilter !== 'all' && !Number.isNaN(Number(priorityFilter))) {
       query = query.where('priority', Number(priorityFilter))
     }
 
@@ -68,8 +68,8 @@ export default class ProjectController {
     return view.render('project::overview', {
       projects: decoratedProjects,
       stats,
-      statusFilter,
-      priorityFilter,
+      statusFilter: statusFilter || 'all',
+      priorityFilter: priorityFilter || 'all',
       searchQuery,
     })
   }
@@ -82,7 +82,12 @@ export default class ProjectController {
     const employees = await HrEmployee.query().where('status', 'active').orderBy('name', 'asc')
 
     // Otomatik Proje Kodu Üret
-    const autoCode = await generateSequence(Project, { prefix: 'PRJ', year: true, padding: 3, column: 'code' })
+    const autoCode = await generateSequence(Project, {
+      prefix: DEFAULT_PROJECT_CONFIG.projectCodePrefix,
+      year: true,
+      padding: 3,
+      column: 'code',
+    })
 
     return view.render('project::form', {
       project: null,
@@ -109,31 +114,48 @@ export default class ProjectController {
       'description',
     ])
 
+    const name = (data.name || '').trim()
+    if (!name) {
+      session.flash('error', 'Proje adı zorunludur.')
+      return response.redirect().back()
+    }
+
     const tagsInput = request.input('tags')
     const tags = typeof tagsInput === 'string'
       ? tagsInput.split(',').map((t: string) => t.trim()).filter(Boolean)
       : (Array.isArray(tagsInput) ? tagsInput : [])
 
     const project = await db.transaction(async (trx) => {
-      const code = data.code?.trim() || (await generateSequence(Project, { prefix: 'PRJ', year: true, padding: 3, column: 'code', client: trx }))
-      return await Project.create({
-        name: data.name,
-        code,
-        contactId: data.contact_id ? Number(data.contact_id) : null,
-        managerId: data.manager_id ? Number(data.manager_id) : null,
-        status: isProjectStatus(data.status) ? data.status : 'planned',
-        priority: data.priority ? Number(data.priority) : 2,
-        budget: data.budget ? Number(data.budget) : 0,
-        startDate: data.start_date || null,
-        deadline: data.deadline || null,
-        description: data.description || null,
-        tags,
-      }, { client: trx })
+      const code = data.code?.trim() || (await generateSequence(Project, {
+        prefix: DEFAULT_PROJECT_CONFIG.projectCodePrefix,
+        year: true,
+        padding: 3,
+        column: 'code',
+        client: trx,
+      }))
+
+      return await Project.create(
+        {
+          name,
+          code,
+          contactId: data.contact_id && !Number.isNaN(Number(data.contact_id)) ? Number(data.contact_id) : null,
+          managerId: data.manager_id && !Number.isNaN(Number(data.manager_id)) ? Number(data.manager_id) : null,
+          status: isProjectStatus(data.status) ? data.status : 'planned',
+          priority: data.priority ? Number(data.priority) : DEFAULT_PROJECT_CONFIG.defaultPriority,
+          budget: Math.max(0, Number(data.budget) || 0),
+          startDate: data.start_date || null,
+          deadline: data.deadline || null,
+          description: (data.description || '').trim() || null,
+          tags,
+        },
+        { client: trx }
+      )
     })
 
     await audit.log({
       action: 'Oluşturuldu',
       module: 'project',
+      entityType: 'project',
       entityId: project.id,
       summary: `Yeni Proje Oluşturuldu: ${project.code} - ${project.name}`,
     })
@@ -145,9 +167,15 @@ export default class ProjectController {
   /**
    * Proje Detay & Görev Panosu
    */
-  async show({ params, view, response }: HttpContext) {
+  async show({ params, view, response, session }: HttpContext) {
+    const projectId = Number(params.id)
+    if (!projectId || Number.isNaN(projectId) || projectId <= 0) {
+      session.flash('error', 'Geçersiz proje ID.')
+      return response.redirect('/project')
+    }
+
     const project = await Project.query()
-      .where('id', params.id)
+      .where('id', projectId)
       .preload('customer')
       .preload('manager')
       .preload('tasks', (tQuery) => {
@@ -159,6 +187,7 @@ export default class ProjectController {
       .first()
 
     if (!project) {
+      session.flash('error', 'Proje bulunamadı.')
       return response.redirect('/project')
     }
 
@@ -187,9 +216,16 @@ export default class ProjectController {
   /**
    * Proje Düzenleme Formu
    */
-  async edit({ params, view, response }: HttpContext) {
-    const project = await Project.find(params.id)
+  async edit({ params, view, response, session }: HttpContext) {
+    const projectId = Number(params.id)
+    if (!projectId || Number.isNaN(projectId) || projectId <= 0) {
+      session.flash('error', 'Geçersiz proje ID.')
+      return response.redirect('/project')
+    }
+
+    const project = await Project.find(projectId)
     if (!project) {
+      session.flash('error', 'Proje bulunamadı.')
       return response.redirect('/project')
     }
 
@@ -208,8 +244,15 @@ export default class ProjectController {
    * Proje Güncelle
    */
   async update({ params, request, response, session }: HttpContext) {
-    const project = await Project.find(params.id)
+    const projectId = Number(params.id)
+    if (!projectId || Number.isNaN(projectId) || projectId <= 0) {
+      session.flash('error', 'Geçersiz proje ID.')
+      return response.redirect('/project')
+    }
+
+    const project = await Project.find(projectId)
     if (!project) {
+      session.flash('error', 'Proje bulunamadı.')
       return response.redirect('/project')
     }
 
@@ -226,23 +269,29 @@ export default class ProjectController {
       'description',
     ])
 
+    const name = (data.name || '').trim()
+    if (!name) {
+      session.flash('error', 'Proje adı boş olamaz.')
+      return response.redirect().back()
+    }
+
     const tagsInput = request.input('tags')
     const tags = typeof tagsInput === 'string'
       ? tagsInput.split(',').map((t: string) => t.trim()).filter(Boolean)
       : (Array.isArray(tagsInput) ? tagsInput : [])
 
-    project.name = data.name
-    project.code = data.code
-    project.contactId = data.contact_id ? Number(data.contact_id) : null
-    project.managerId = data.manager_id ? Number(data.manager_id) : null
+    project.name = name
+    project.code = (data.code || project.code).trim()
+    project.contactId = data.contact_id && !Number.isNaN(Number(data.contact_id)) ? Number(data.contact_id) : null
+    project.managerId = data.manager_id && !Number.isNaN(Number(data.manager_id)) ? Number(data.manager_id) : null
     if (isProjectStatus(data.status)) {
       project.status = data.status
     }
-    project.priority = data.priority ? Number(data.priority) : 2
-    project.budget = data.budget ? Number(data.budget) : 0
+    project.priority = data.priority ? Number(data.priority) : project.priority
+    project.budget = Math.max(0, Number(data.budget) || 0)
     project.startDate = data.start_date || null
     project.deadline = data.deadline || null
-    project.description = data.description || null
+    project.description = (data.description || '').trim() || null
     project.tags = tags
 
     await project.save()
@@ -250,6 +299,7 @@ export default class ProjectController {
     await audit.log({
       action: 'Güncellendi',
       module: 'project',
+      entityType: 'project',
       entityId: project.id,
       summary: `Proje Güncellendi: ${project.code} - ${project.name}`,
     })
@@ -262,13 +312,17 @@ export default class ProjectController {
    * Proje Sil + İlişkisel Veri Bütünlüğü Kalkanı + Otomatik Audit Log
    */
   async destroy({ params, response, session }: HttpContext) {
-    const project = await Project.find(params.id)
+    const projectId = Number(params.id)
+    if (!projectId || Number.isNaN(projectId) || projectId <= 0) {
+      session.flash('error', 'Geçersiz proje ID.')
+      return response.redirect('/project')
+    }
+
+    const project = await Project.find(projectId)
     if (!project) {
       session.flash('error', 'Silinecek proje bulunamadı.')
       return response.redirect('/project')
     }
-
-    const { default: db } = await import('@adonisjs/lucid/services/db')
 
     // 🛡️ Bütünlük Kalkanı: Bu projeye bağlı görev veya zaman kaydı var mı?
     const [tasksCount, timesheetsCount] = await Promise.all([
@@ -290,12 +344,15 @@ export default class ProjectController {
 
     const name = project.name
     await project.delete()
+
     await audit.log({
       action: 'Silindi',
       module: 'project',
-      entityId: Number(params.id),
+      entityType: 'project',
+      entityId: projectId,
       summary: `Proje Silindi: ${name}`,
     })
+
     session.flash('success', `${name} projesi silindi.`)
     return response.redirect('/project')
   }

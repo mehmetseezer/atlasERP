@@ -24,11 +24,11 @@ export default class GanttController {
       .orderBy('deadline', 'asc')
       .orderBy('id', 'asc')
 
-    if (selectedProjectId && selectedProjectId !== 'all') {
+    if (selectedProjectId && selectedProjectId !== 'all' && !Number.isNaN(Number(selectedProjectId))) {
       taskQuery = taskQuery.where('project_id', Number(selectedProjectId))
     }
 
-    if (selectedAssigneeId && selectedAssigneeId !== 'all') {
+    if (selectedAssigneeId && selectedAssigneeId !== 'all' && !Number.isNaN(Number(selectedAssigneeId))) {
       taskQuery = taskQuery.where('assigned_to', Number(selectedAssigneeId))
     }
 
@@ -264,8 +264,23 @@ export default class GanttController {
    * ⚡ Görev Tarihlerini ve Bağımlılıklarını Güncelle
    */
   async updateDates({ params, request, response, session }: HttpContext) {
-    const task = await ProjectTask.find(params.id)
+    const taskId = Number(params.id)
+    const wantsJson =
+      request.header('accept')?.includes('application/json') ||
+      request.header('x-requested-with') === 'XMLHttpRequest'
+
+    if (!taskId || Number.isNaN(taskId) || taskId <= 0) {
+      if (wantsJson) {
+        return response.status(400).json({ success: false, message: 'Geçersiz görev ID.' })
+      }
+      return response.redirect().back()
+    }
+
+    const task = await ProjectTask.find(taskId)
     if (!task) {
+      if (wantsJson) {
+        return response.status(404).json({ success: false, message: 'Görev bulunamadı.' })
+      }
       session.flash('error', 'Görev bulunamadı.')
       return response.redirect().back()
     }
@@ -282,12 +297,12 @@ export default class GanttController {
       task.title = title.trim()
     }
     if (assignedTo !== undefined) {
-      task.assignedTo = assignedTo ? Number(assignedTo) : null
+      task.assignedTo = assignedTo && !Number.isNaN(Number(assignedTo)) && Number(assignedTo) > 0 ? Number(assignedTo) : null
     }
     task.startDate = startDate || null
     task.deadline = deadline || null
     task.progress = Math.min(100, Math.max(0, progress))
-    task.dependsOnTaskId = dependsOnTaskId !== task.id ? dependsOnTaskId : null
+    task.dependsOnTaskId = dependsOnTaskId && dependsOnTaskId !== task.id ? dependsOnTaskId : null
 
     if (stage && isTaskStage(stage)) {
       task.stage = stage
@@ -308,10 +323,6 @@ export default class GanttController {
       entityId: task.id,
       summary: `[${task.title}] Görev zaman çizelgesi güncellendi (${task.startDate || 'Belirtilmedi'} ➔ ${task.deadline || 'Belirtilmedi'}, İlerleme: %${task.progress}).`,
     })
-
-    const wantsJson =
-      request.header('accept')?.includes('application/json') ||
-      request.header('x-requested-with') === 'XMLHttpRequest'
 
     if (wantsJson) {
       return response.json({

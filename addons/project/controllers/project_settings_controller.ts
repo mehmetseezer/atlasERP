@@ -1,5 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import audit from '../../../app/core/audit/audit_service.ts'
+import { DEFAULT_PROJECT_CONFIG } from '../constants.ts'
 
 export default class ProjectSettingsController {
   /**
@@ -7,12 +8,12 @@ export default class ProjectSettingsController {
    */
   async index({ view, request }: HttpContext) {
     const settings = {
-      projectCodePrefix: 'PRJ',
-      defaultHourlyRate: 750,
-      enableTimeTracking: true,
-      autoCreateFromSales: true,
+      projectCodePrefix: DEFAULT_PROJECT_CONFIG.projectCodePrefix,
+      defaultHourlyRate: DEFAULT_PROJECT_CONFIG.defaultHourlyRate,
+      enableTimeTracking: DEFAULT_PROJECT_CONFIG.enableTimeTracking,
+      autoCreateFromSales: DEFAULT_PROJECT_CONFIG.autoCreateFromSales,
       defaultStages: ['todo', 'in_progress', 'review', 'done'],
-      enableDeadlineAlerts: true,
+      enableDeadlineAlerts: DEFAULT_PROJECT_CONFIG.enableDeadlineAlerts,
     }
 
     const currentTab = request.input('tab', 'general')
