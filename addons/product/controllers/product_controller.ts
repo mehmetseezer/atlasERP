@@ -13,7 +13,6 @@ import {
   isProductType,
   isProductStatus,
   isProductTrackingType,
-  DEFAULT_PRODUCT_CONFIG,
 } from '../constants.ts'
 
 export default class ProductController {
