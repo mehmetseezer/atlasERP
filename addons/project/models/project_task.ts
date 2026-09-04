@@ -53,6 +53,9 @@ export default class ProjectTask extends BaseModel {
   @column({ columnName: 'depends_on_task_id' })
   declare dependsOnTaskId: number | null
 
+  @column({ columnName: 'is_milestone' })
+  declare isMilestone: boolean
+
   @column({ columnName: 'is_completed' })
   declare isCompleted: boolean
 

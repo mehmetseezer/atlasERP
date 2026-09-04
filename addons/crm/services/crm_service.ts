@@ -155,6 +155,56 @@ export class CrmService {
 
     return salesOrder
   }
+
+  /**
+   * 📈 Odoo Tarzı Ağırlıklı Satış Tahmini & Kota Gerçekleşme Analitiği
+   */
+  async calculateForecastAnalytics(monthlyQuota = 100000): Promise<{
+    nominalRevenue: number
+    weightedForecast: number
+    monthlyQuota: number
+    quotaRealizationRate: number
+    stageBreakdown: Array<{ stage: string; count: number; revenue: number; weighted: number }>
+  }> {
+    const leads = await CrmLead.query().whereNot('stage', 'lost')
+
+    let nominalRevenue = 0
+    let weightedForecast = 0
+    const stageMap: Record<string, { count: number; revenue: number; weighted: number }> = {}
+
+    for (const lead of leads) {
+      const rev = Number(lead.expectedRevenue) || 0
+      const prob = Number(lead.probability) || 0
+      const weighted = roundMoney((rev * prob) / 100)
+
+      nominalRevenue += rev
+      weightedForecast += weighted
+
+      if (!stageMap[lead.stage]) {
+        stageMap[lead.stage] = { count: 0, revenue: 0, weighted: 0 }
+      }
+      stageMap[lead.stage].count++
+      stageMap[lead.stage].revenue += rev
+      stageMap[lead.stage].weighted += weighted
+    }
+
+    const quotaRealizationRate = monthlyQuota > 0 ? roundMoney((weightedForecast / monthlyQuota) * 100) : 0
+
+    const stageBreakdown = Object.entries(stageMap).map(([stage, data]) => ({
+      stage,
+      count: data.count,
+      revenue: roundMoney(data.revenue),
+      weighted: roundMoney(data.weighted),
+    }))
+
+    return {
+      nominalRevenue: roundMoney(nominalRevenue),
+      weightedForecast: roundMoney(weightedForecast),
+      monthlyQuota,
+      quotaRealizationRate,
+      stageBreakdown,
+    }
+  }
 }
 
 const crmService = new CrmService()

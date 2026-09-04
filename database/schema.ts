@@ -1245,7 +1245,7 @@ export class ProductVariantSchema extends BaseModel {
 }
 
 export class ProjectTaskSchema extends BaseModel {
-  static $columns = ['assignedTo', 'createdAt', 'deadline', 'dependsOnTaskId', 'description', 'estimatedHours', 'id', 'isCompleted', 'priority', 'progress', 'projectId', 'spentHours', 'stage', 'startDate', 'title', 'updatedAt'] as const
+  static $columns = ['assignedTo', 'createdAt', 'deadline', 'dependsOnTaskId', 'description', 'estimatedHours', 'id', 'isCompleted', 'isMilestone', 'priority', 'progress', 'projectId', 'spentHours', 'stage', 'startDate', 'title', 'updatedAt'] as const
   $columns = ProjectTaskSchema.$columns
   @column()
   declare assignedTo: number | null
@@ -1263,6 +1263,8 @@ export class ProjectTaskSchema extends BaseModel {
   declare id: number
   @column()
   declare isCompleted: boolean
+  @column()
+  declare isMilestone: boolean
   @column()
   declare priority: number
   @column()

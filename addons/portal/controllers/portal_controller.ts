@@ -191,6 +191,12 @@ export default class PortalController {
     order.notes = order.notes ? `${order.notes}\n${signLog}` : signLog
     await order.save()
 
+    for (const line of order.lines) {
+      line.qtyDelivered = line.qty
+      line.invoiceStatus = 'to_invoice'
+      await line.save()
+    }
+
     // ⚡ Addon'lar Arası Event Yayını (Stok Modülü Tarafından Yakalanır)
     await emitter.emit('sales:order_confirmed', {
       orderId: order.id,
