@@ -2,7 +2,6 @@ import HrExpense from '../models/hr_expense.ts'
 import SalesOrder from '../../sales/models/sales_order.ts'
 import SalesOrderLine from '../../sales/models/sales_order_line.ts'
 import ProductTemplate from '../../product/models/product_template.ts'
-import db from '@adonisjs/lucid/services/db'
 import { roundMoney } from '../../../app/utils/money.ts'
 
 export interface ReinvoiceExpenseResult {
@@ -52,10 +51,8 @@ export class HrExpenseService {
       expenseProduct = await ProductTemplate.create({
         name: 'Masraf Yansıtma / Expense Reimbursement',
         type: 'service',
-        listPrice: 0,
-        standardPrice: 0,
-        canBeSold: true,
-        canBePurchased: false,
+        price: 0,
+        cost: 0,
       })
     }
 

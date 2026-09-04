@@ -314,7 +314,6 @@ export default class InvoiceController {
       return response.redirect().back()
     }
 
-    const ref = await invoicingService.generateInvoiceReference(type)
     const amountTotalCurrency = roundMoney(untaxedTotalCurrency + taxTotalCurrency)
 
     // Base currency equivalents

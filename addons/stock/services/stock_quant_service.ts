@@ -1,5 +1,5 @@
 import db from '@adonisjs/lucid/services/db'
-import type { TransactionClient } from '@adonisjs/lucid/types/database'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import StockQuant from '../models/stock_quant.ts'
 import StockLocation from '../models/stock_location.ts'
 import { DateTime } from 'luxon'
@@ -80,110 +80,114 @@ export class StockQuantService {
     locationId: number,
     quantity: number,
     lotId?: number | null,
-    externalTrx?: TransactionClient
+    externalTrx?: TransactionClientContract
   ): Promise<ReservationResult> {
-    if (quantity <= 0) {
-      return { success: true, reserved: 0, missing: 0 }
-    }
+    return this.reserveQuantity(productId, locationId, quantity, lotId, externalTrx)
+  }
 
-    const executeReservation = async (trx: TransactionClient): Promise<ReservationResult> => {
-      // Satır kilitleme ile quants çekilir
-      let query = StockQuant.query({ client: trx })
-        .where('product_id', productId)
-        .where('location_id', locationId)
+  async reserveQuantity(
+    productId: number,
+    locationId: number,
+    quantity: number,
+    lotId?: number | null,
+    externalTrx?: TransactionClientContract
+  ): Promise<ReservationResult> {
+    const executeReservation = async (trx: TransactionClientContract): Promise<ReservationResult> => {
+      // 1. SELECT FOR UPDATE (Pessimistic Locking ile yarış durumlarını önle)
+      let quant = await StockQuant.query({ client: trx })
+        .where('productId', productId)
+        .where('locationId', locationId)
+        .if(lotId, (q) => q.where('lotId', lotId!))
+        .if(!lotId, (q) => q.whereNull('lotId'))
         .forUpdate()
+        .first()
 
-      if (lotId !== undefined && lotId !== null) {
-        query = query.where('lot_id', lotId)
+      const currentAvailable = quant ? quant.availableQuantity : 0
+
+      if (currentAvailable <= 0) {
+        return { success: false, reserved: 0, missing: quantity }
       }
 
-      const quants = await query
+      const toReserve = Math.min(quantity, currentAvailable)
+      const missing = quantity - toReserve
 
-      let needed = quantity
-      let totalReserved = 0
-
-      for (const quant of quants) {
-        const available = Math.max(0, Number(quant.quantity) - Number(quant.reservedQuantity))
-        if (available <= 0) continue
-
-        const toReserve = Math.min(needed, available)
+      if (!quant) {
+        quant = new StockQuant()
+        quant.productId = productId
+        quant.locationId = locationId
+        quant.lotId = lotId || null
+        quant.quantity = 0
+        quant.reservedQuantity = toReserve
+        quant.useTransaction(trx)
+        await quant.save()
+      } else {
+        quant.useTransaction(trx)
         quant.reservedQuantity = Number(quant.reservedQuantity) + toReserve
-        await quant.useTransaction(trx).save()
-
-        totalReserved += toReserve
-        needed -= toReserve
-
-        if (needed <= 0) break
+        await quant.save()
       }
 
-      const success = needed <= 0
       return {
-        success,
-        reserved: totalReserved,
-        missing: Math.max(0, needed),
+        success: missing === 0,
+        reserved: toReserve,
+        missing,
       }
     }
 
     if (externalTrx) {
-      return await executeReservation(externalTrx)
+      return executeReservation(externalTrx)
     } else {
-      return await db.transaction(executeReservation)
+      return db.transaction(executeReservation)
     }
   }
 
   /**
-   * 🔓 Rezervasyonu serbest bırakır (Unreserve)
+   * 🔓 Rezerve edilmiş stok miktarını serbest bırakır (Unreserve)
    */
   async unreserve(
     productId: number,
     locationId: number,
     quantity: number,
     lotId?: number | null,
-    externalTrx?: TransactionClient
+    externalTrx?: TransactionClientContract
   ): Promise<number> {
-    if (quantity <= 0) return 0
+    return this.unreserveQuantity(productId, locationId, quantity, lotId, externalTrx)
+  }
 
-    const executeUnreserve = async (trx: TransactionClient): Promise<number> => {
-      let query = StockQuant.query({ client: trx })
-        .where('product_id', productId)
-        .where('location_id', locationId)
-        .where('reserved_quantity', '>', 0)
+  async unreserveQuantity(
+    productId: number,
+    locationId: number,
+    quantity: number,
+    lotId?: number | null,
+    externalTrx?: TransactionClientContract
+  ): Promise<number> {
+    const executeUnreserve = async (trx: TransactionClientContract): Promise<number> => {
+      const quant = await StockQuant.query({ client: trx })
+        .where('productId', productId)
+        .where('locationId', locationId)
+        .if(lotId, (q) => q.where('lotId', lotId!))
+        .if(!lotId, (q) => q.whereNull('lotId'))
         .forUpdate()
+        .first()
 
-      if (lotId !== undefined && lotId !== null) {
-        query = query.where('lot_id', lotId)
-      }
+      if (!quant) return 0
 
-      const quants = await query
+      const toUnreserve = Math.min(quantity, Number(quant.reservedQuantity))
+      quant.useTransaction(trx)
+      quant.reservedQuantity = Math.max(0, Number(quant.reservedQuantity) - toUnreserve)
+      await quant.save()
 
-      let toRelease = quantity
-      let totalReleased = 0
-
-      for (const quant of quants) {
-        const currentReserved = Number(quant.reservedQuantity)
-        const releasing = Math.min(toRelease, currentReserved)
-
-        quant.reservedQuantity = Math.max(0, currentReserved - releasing)
-        await quant.useTransaction(trx).save()
-
-        totalReleased += releasing
-        toRelease -= releasing
-
-        if (toRelease <= 0) break
-      }
-
-      return totalReleased
+      return toUnreserve
     }
 
     if (externalTrx) {
-      return await executeUnreserve(externalTrx)
+      return executeUnreserve(externalTrx)
     } else {
-      return await db.transaction(executeUnreserve)
+      return db.transaction(executeUnreserve)
     }
   }
 
   /**
-   * 🔄 Stok Hareketi Doğrulandığında (Stock Move Done) Quants'ı atomik olarak günceller
+   * 🔄 Stok Hareketi Tamamlandığında Quant Değerlerini Kesinleştirir (Apply Move)
    */
   async applyMove(
     data: {
@@ -194,23 +198,47 @@ export class StockQuantService {
       lotId?: number | null
       isReserved?: boolean
     },
-    externalTrx?: TransactionClient
+    externalTrx?: TransactionClientContract
   ): Promise<void> {
-    const executeApply = async (trx: TransactionClient) => {
-      const sourceLoc = await StockLocation.find(data.sourceLocationId, { client: trx })
-      const destLoc = await StockLocation.find(data.destinationLocationId, { client: trx })
+    return this.applyStockMoveQuant(
+      data.productId,
+      data.sourceLocationId,
+      data.destinationLocationId,
+      data.quantity,
+      data.lotId,
+      data.isReserved,
+      externalTrx
+    )
+  }
 
-      const qty = Number(data.quantity)
+  /**
+   * 🔄 Stok Hareketi Tamamlandığında Quant Değerlerini Kesinleştirir (Apply Move)
+   * Çıkış lokasyonunda on_hand ve reserved azaltılır, varış lokasyonunda on_hand artırılır.
+   */
+  async applyStockMoveQuant(
+    productId: number,
+    sourceLocationId: number,
+    destLocationId: number,
+    quantity: number,
+    lotId?: number | null,
+    isReserved?: boolean,
+    externalTrx?: TransactionClientContract
+  ): Promise<void> {
+    const executeApply = async (trx: TransactionClientContract) => {
+      const sourceLoc = await StockLocation.find(sourceLocationId, { client: trx })
+      const destLoc = await StockLocation.find(destLocationId, { client: trx })
+
+      const qty = Number(quantity)
       if (qty <= 0) return
 
       // 1. Çıkış Lokasyonu Internal ise: Kaynak Quant'tan düş
       if (sourceLoc && sourceLoc.type === 'internal') {
         let sourceQuant = await StockQuant.query({ client: trx })
-          .where('product_id', data.productId)
-          .where('location_id', data.sourceLocationId)
+          .where('product_id', productId)
+          .where('location_id', sourceLocationId)
           .where((builder) => {
-            if (data.lotId) {
-              builder.where('lot_id', data.lotId)
+            if (lotId) {
+              builder.where('lot_id', lotId)
             } else {
               builder.whereNull('lot_id')
             }
@@ -220,15 +248,15 @@ export class StockQuantService {
 
         if (!sourceQuant) {
           sourceQuant = new StockQuant()
-          sourceQuant.productId = data.productId
-          sourceQuant.locationId = data.sourceLocationId
-          sourceQuant.lotId = data.lotId || null
+          sourceQuant.productId = productId
+          sourceQuant.locationId = sourceLocationId
+          sourceQuant.lotId = lotId || null
           sourceQuant.quantity = 0
           sourceQuant.reservedQuantity = 0
         }
 
         sourceQuant.quantity = Number(sourceQuant.quantity) - qty
-        if (data.isReserved) {
+        if (isReserved) {
           sourceQuant.reservedQuantity = Math.max(0, Number(sourceQuant.reservedQuantity) - qty)
         }
         await sourceQuant.useTransaction(trx).save()
@@ -237,11 +265,11 @@ export class StockQuantService {
       // 2. Giriş Lokasyonu Internal ise: Hedef Quant'a ekle
       if (destLoc && destLoc.type === 'internal') {
         let destQuant = await StockQuant.query({ client: trx })
-          .where('product_id', data.productId)
-          .where('location_id', data.destinationLocationId)
+          .where('product_id', productId)
+          .where('location_id', destLocationId)
           .where((builder) => {
-            if (data.lotId) {
-              builder.where('lot_id', data.lotId)
+            if (lotId) {
+              builder.where('lot_id', lotId)
             } else {
               builder.whereNull('lot_id')
             }
@@ -251,9 +279,9 @@ export class StockQuantService {
 
         if (!destQuant) {
           destQuant = new StockQuant()
-          destQuant.productId = data.productId
-          destQuant.locationId = data.destinationLocationId
-          destQuant.lotId = data.lotId || null
+          destQuant.productId = productId
+          destQuant.locationId = destLocationId
+          destQuant.lotId = lotId || null
           destQuant.quantity = 0
           destQuant.reservedQuantity = 0
           destQuant.inDate = DateTime.now()

@@ -141,24 +141,47 @@ export default class HrExpenseController {
   }
 
   /**
-   * ❌ Masrafı Reddet
+   * 💳 Masrafı Öde
    */
-  async reject({ params, response, session }: HttpContext) {
+  async pay({ params, response, session }: HttpContext) {
     const expenseId = Number(params.id)
     const expense = expenseId ? await HrExpense.find(expenseId) : null
     if (expense) {
-      expense.status = 'rejected'
+      expense.status = 'paid'
       await expense.save()
 
       await audit.log({
         module: 'hr',
-        action: 'Masraf Reddedildi',
-        summary: `[${expense.code}] "${expense.name}" masrafı reddedildi.`,
+        action: 'Masraf Ödendi',
+        summary: `[${expense.code}] "${expense.name}" masrafı ödendi olarak işaretlendi.`,
         entityType: 'hr_expense',
         entityId: expense.id,
       })
 
-      session.flash('warning', `[${expense.code}] Masraf talebi reddedildi.`)
+      session.flash('success', `[${expense.code}] Masraf ödemesi tamamlandı.`)
+    }
+    return response.redirect().back()
+  }
+
+  /**
+   * 🗑️ Masrafı Sil
+   */
+  async destroy({ params, response, session }: HttpContext) {
+    const expenseId = Number(params.id)
+    const expense = expenseId ? await HrExpense.find(expenseId) : null
+    if (expense) {
+      const code = expense.code
+      await expense.delete()
+
+      await audit.log({
+        module: 'hr',
+        action: 'Masraf Silindi',
+        summary: `[${code}] masraf kaydı silindi.`,
+        entityType: 'hr_expense',
+        entityId: expenseId,
+      })
+
+      session.flash('success', `[${code}] Masraf silindi.`)
     }
     return response.redirect().back()
   }

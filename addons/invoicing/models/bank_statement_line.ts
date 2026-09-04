@@ -35,7 +35,7 @@ export default class BankStatementLine extends BaseModel {
   @column({ columnName: 'journal_entry_id' })
   declare journalEntryId: number | null
 
-  @column({ columnName: 'is_reconciled' })
+  @column({ columnName: 'is_reconciled', consume: (v) => Boolean(v) })
   declare isReconciled: boolean
 
   @column()

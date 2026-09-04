@@ -5,7 +5,6 @@ import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
 import {
   type ManufacturingOrderStatus,
   getManufacturingOrderStatusMeta,
-  MANUFACTURING_ORDER_STATUS_DEFINITIONS,
 } from '../constants.ts'
 import Bom from './bom.ts'
 import ProductTemplate from '../../product/models/product_template.ts'

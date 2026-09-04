@@ -1,23 +1,21 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
 
+/**
+ * Bu migration artık gerekli değildir.
+ * use_expiration_date, shelf_life_days, alert_days, removal_days sütunları
+ * şimdi doğrudan 002_create_product_templates.ts migration'ında tanımlanmıştır.
+ * Migration sıralaması tutarlılığı için dosya korunmaktadır.
+ */
 export default class extends BaseSchema {
   protected tableName = 'product_templates'
 
   async up() {
-    this.schema.alterTable(this.tableName, (table) => {
-      table.boolean('use_expiration_date').notNullable().defaultTo(false)
-      table.integer('shelf_life_days').notNullable().defaultTo(0) // Raf ömrü (gün)
-      table.integer('alert_days').notNullable().defaultTo(0) // SKT'den kaç gün önce uyarı verilsin
-      table.integer('removal_days').notNullable().defaultTo(0) // SKT'den kaç gün önce raftan çekilsin
-    })
+    // Sütunlar artık 002_create_product_templates.ts'de oluşturulmaktadır
+    // Bu migration, önceki alterTable sorununu çözmek için no-op bırakılmıştır
+    // SQLite uyumluluğu için herhangi bir değişiklik yapılmamaktadır
   }
 
   async down() {
-    this.schema.alterTable(this.tableName, (table) => {
-      table.dropColumn('use_expiration_date')
-      table.dropColumn('shelf_life_days')
-      table.dropColumn('alert_days')
-      table.dropColumn('removal_days')
-    })
+    // no-op
   }
 }

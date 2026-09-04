@@ -16,7 +16,7 @@ export default class extends BaseSchema {
       table.string('stage', 50).notNullable().defaultTo('new') // new | qualified | proposition | won | lost
       table.string('closing_date', 20).nullable()
       table.integer('priority').notNullable().defaultTo(1) // 1 = Normal, 2 = Yüksek, 3 = Acil
-      table.integer('sales_order_id').nullable().references('id').inTable('sales_orders').onDelete('SET NULL')
+      table.integer('sales_order_id').nullable() // soft-ref to sales_orders (no FK constraint - avoids migration ordering issues)
       table.text('notes').nullable()
 
       table.timestamp('created_at').notNullable()

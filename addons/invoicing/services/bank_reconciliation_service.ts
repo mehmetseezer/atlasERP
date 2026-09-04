@@ -3,14 +3,23 @@ import BankStatementLine from '../models/bank_statement_line.ts'
 import Invoice from '../models/invoice.ts'
 import Contact from '../../contacts/models/contact.ts'
 import AccountAccount from '../models/account_account.ts'
+import AccountReconcileModel from '../models/account_reconcile_model.ts'
 import invoicingService from './invoicing_service.ts'
 import generalLedgerService from './general_ledger_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
+import { roundMoney } from '../../../app/utils/money.ts'
 
 export interface MatchSuggestion {
   invoice: Invoice
-  matchType: 'exact_amount' | 'partner_match' | 'ref_match' | 'partial'
+  matchType: 'exact_amount' | 'partner_match' | 'ref_match' | 'tolerance_match' | 'partial'
   confidence: number // 0 - 100
+  suggestedWriteOff?: number
+}
+
+export interface ReconcileOptions {
+  writeOffAccountId?: number | null
+  writeOffAmount?: number
+  writeOffNotes?: string
 }
 
 export class BankReconciliationService {
@@ -121,7 +130,7 @@ export class BankReconciliationService {
   }
 
   /**
-   * 🎯 Ekstre Satırı İçin Açık Faturalarla Akıllı Eşleştirme Önerileri Üretir
+   * 🎯 Ekstre Satırı İçin Açık Faturalarla Akıllı Eşleştirme Önerileri Üretir (Kural Modellerini Destekler)
    */
   async findMatchingSuggestions(line: BankStatementLine): Promise<MatchSuggestion[]> {
     const isIncome = Number(line.amount) > 0
@@ -140,6 +149,7 @@ export class BankReconciliationService {
     for (const inv of openInvoices) {
       let confidence = 0
       let matchType: MatchSuggestion['matchType'] = 'partial'
+      let suggestedWriteOff: number | undefined = undefined
 
       const residual = Number(inv.amountResidual) || Number(inv.totalAmount) || 0
 
@@ -169,11 +179,19 @@ export class BankReconciliationService {
         }
       }
 
+      // 4. Tolerans / Banka Masrafı Eşleşmesi (Fark <= 500 TL gibi durumlarda)
+      const diff = roundMoney(residual - absAmount)
+      if (diff > 0 && diff <= 500 && (matchType === 'ref_match' || matchType === 'partner_match')) {
+        confidence += 20
+        suggestedWriteOff = diff
+      }
+
       if (confidence > 0) {
         suggestions.push({
           invoice: inv,
           matchType,
           confidence: Math.min(100, confidence),
+          suggestedWriteOff,
         })
       }
     }
@@ -184,15 +202,17 @@ export class BankReconciliationService {
 
   /**
    * ⚡ Ekstre Satırını Faturayla Eşleyip Muhasebeleştirir & Mutabakatı Tamamlar
+   * Kural bazlı Write-off / Banka komisyonu fark kapatmasını ve çift taraflı dengeyi sağlar.
    */
-  async reconcileWithInvoice(lineId: number, invoiceId: number): Promise<void> {
+  async reconcileWithInvoice(lineId: number, invoiceId: number, options?: ReconcileOptions): Promise<void> {
     const line = await BankStatementLine.findOrFail(lineId)
     const invoice = await Invoice.query().where('id', invoiceId).preload('contact').firstOrFail()
 
     const paymentAmount = Math.abs(Number(line.amount))
+    const writeOffAmount = options?.writeOffAmount || 0
 
-    // 1. Faturaya Tahsilat / Ödeme Kaydı İşle (Otomatik 102 ➔ 120 veya 320 ➔ 102 Journal Üretilir)
-    await invoicingService.registerPayment(
+    // 1. Faturaya Tahsilat / Ödeme Kaydı İşle
+    const { invoice: updatedInv } = await invoicingService.registerPayment(
       invoice.id,
       paymentAmount,
       'bank_transfer',
@@ -203,16 +223,54 @@ export class BankReconciliationService {
       }
     )
 
-    // 2. Satırı Faturaya Bağla ve Mutabık İşaretle
+    // 2. Eğer Write-off / Banka Masrafı farkı varsa ve hesap belirtilmişse yevmiyede kapat
+    if (writeOffAmount > 0) {
+      await generalLedgerService.ensureDefaultAccounts()
+      let writeOffAccount: AccountAccount | null = null
+
+      if (options?.writeOffAccountId) {
+        writeOffAccount = await AccountAccount.find(options.writeOffAccountId)
+      }
+      if (!writeOffAccount) {
+        // Varsayılan olarak 653 Komisyon veya 770 Genel Yönetim
+        writeOffAccount = (await AccountAccount.findBy('code', '653')) || (await AccountAccount.findBy('code', '770'))
+      }
+
+      if (writeOffAccount) {
+        const arAccount = (await AccountAccount.findBy('code', '120')) || (await AccountAccount.findBy('code', '320'))
+        if (arAccount) {
+          await generalLedgerService.createManualJournalEntry({
+            name: `YEV-WRITEOFF-${Date.now().toString().slice(-6)}`,
+            date: line.date,
+            journalType: 'general',
+            ref: `Write-off: ${line.paymentRef}`,
+            notes: options?.writeOffNotes || `Banka mutabakat farkı (${writeOffAccount.name})`,
+            items: [
+              { accountId: writeOffAccount.id, name: `Mutabakat Farkı / Masraf`, debit: writeOffAmount, credit: 0 },
+              { accountId: arAccount.id, name: `Cari Fark Kapatma`, debit: 0, credit: writeOffAmount },
+            ],
+          })
+        }
+      }
+
+      // Faturanın kalan tutarını sıfırla
+      updatedInv.amountResidual = Math.max(0, roundMoney(Number(updatedInv.amountResidual) - writeOffAmount))
+      if (updatedInv.amountResidual === 0) {
+        updatedInv.paymentState = 'paid'
+      }
+      await updatedInv.save()
+    }
+
+    // 3. Satırı Faturaya Bağla ve Mutabık İşaretle
     const statement = await BankStatement.find(line.statementId)
 
     line.invoiceId = invoice.id
     line.partnerId = invoice.contactId
     line.isReconciled = true
-    line.notes = `Fatura (${invoice.ref}) ile mutabakat sağlandı.`
+    line.notes = `Fatura (${invoice.ref}) ile mutabakat sağlandı.${writeOffAmount > 0 ? ` [₺${writeOffAmount} Fark Write-off yapıldı]` : ''}`
     await line.save()
 
-    // 3. Ekstredeki tüm satırlar mutabık ise ekstre durumunu posted yap
+    // 4. Ekstredeki tüm satırlar mutabık ise ekstre durumunu posted yap
     if (statement) {
       const remainingUnreconciled = await BankStatementLine.query()
         .where('statementId', statement.id)
@@ -234,6 +292,37 @@ export class BankReconciliationService {
       entityType: 'bank_statement_line',
       entityId: line.id,
     })
+  }
+
+  /**
+   * 🤖 Kural Modelleri (AccountReconcileModel) Üzerinden Otomatik Mutabakat Motoru
+   */
+  async autoReconcileStatement(statementId: number): Promise<{ reconciledCount: number }> {
+    const lines = await BankStatementLine.query()
+      .where('statement_id', statementId)
+      .where('is_reconciled', false)
+
+    const rules = await AccountReconcileModel.query().where('auto_validate', true)
+    let reconciledCount = 0
+
+    for (const line of lines) {
+      const suggestions = await this.findMatchingSuggestions(line)
+      if (suggestions.length > 0) {
+        const topMatch = suggestions[0]
+        const matchedRule = rules.find((r) => r.matchType === topMatch.matchType.replace('_match', ''))
+        const threshold = matchedRule ? 70 : 80
+
+        if (topMatch.confidence >= threshold) {
+          await this.reconcileWithInvoice(line.id, topMatch.invoice.id, {
+            writeOffAmount: topMatch.suggestedWriteOff || 0,
+            writeOffAccountId: matchedRule?.writeOffAccountId || null,
+          })
+          reconciledCount++
+        }
+      }
+    }
+
+    return { reconciledCount }
   }
 
   /**

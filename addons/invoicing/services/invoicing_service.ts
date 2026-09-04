@@ -308,6 +308,164 @@ export class InvoicingService {
   }
 
   /**
+   * ➕ Yeni Fatura Oluşturma (Parametre Bazlı)
+   */
+  async createInvoice(data: {
+    type: InvoiceType
+    contactId: number
+    date?: string
+    dueDate?: string
+    currencyId?: number | null
+    currencyRate?: number
+    notes?: string
+    lines: Array<{
+      name?: string
+      productId?: number
+      productName?: string
+      quantity: number
+      unitPrice: number
+      taxRate?: number
+    }>
+  }): Promise<Invoice> {
+    const meta = getInvoiceTypeMeta(data.type)
+    const today = data.date || new Date().toISOString().split('T')[0]
+    const due = data.dueDate || today
+
+    let invoice: Invoice = new Invoice()
+    await db.transaction(async (trx) => {
+      const ref = await generateSequence(Invoice, { prefix: meta.prefix, padding: 4, client: trx })
+      let untaxedAmount = 0
+      let taxAmount = 0
+
+      interface CleanLineData {
+        productId: number | null
+        productName: string
+        qty: number
+        unitPrice: number
+        taxRate: number
+        taxAmount: number
+        subtotal: number
+      }
+
+      const linesData: CleanLineData[] = []
+      for (const line of data.lines) {
+        const qty = Number(line.quantity) || 1
+        const unitPrice = Number(line.unitPrice) || 0
+        const taxRate = line.taxRate !== undefined ? Number(line.taxRate) : 20
+        const lineUntaxed = roundMoney(qty * unitPrice)
+        const { vat: lineTax, total: lineSubtotal } = calcVat(lineUntaxed, taxRate)
+
+        untaxedAmount = roundMoney(untaxedAmount + lineUntaxed)
+        taxAmount = roundMoney(taxAmount + lineTax)
+
+        linesData.push({
+          productId: line.productId || null,
+          productName: line.productName || line.name || 'Kalem',
+          qty,
+          unitPrice,
+          taxRate,
+          taxAmount: lineTax,
+          subtotal: lineSubtotal,
+        })
+      }
+
+      const totalAmount = roundMoney(untaxedAmount + taxAmount)
+
+      invoice = new Invoice()
+      invoice.useTransaction(trx)
+      invoice.ref = ref
+      invoice.type = data.type
+      invoice.contactId = data.contactId
+      invoice.invoiceDate = today
+      invoice.dueDate = due
+      invoice.status = 'draft'
+      invoice.paymentState = 'not_paid'
+      invoice.untaxedAmount = untaxedAmount
+      invoice.taxAmount = taxAmount
+      invoice.totalAmount = totalAmount
+      invoice.currencyId = data.currencyId || null
+      invoice.currencyRate = data.currencyRate || 1.0
+      invoice.amountTotalCurrency = totalAmount
+      invoice.amountPaid = 0
+      invoice.amountResidual = totalAmount
+      invoice.notes = data.notes || null
+      await invoice.save()
+
+      for (const ld of linesData) {
+        const invLine = new InvoiceLine()
+        invLine.useTransaction(trx)
+        invLine.invoiceId = invoice.id
+        invLine.productId = ld.productId
+        invLine.productName = ld.productName
+        invLine.qty = ld.qty
+        invLine.unitPrice = ld.unitPrice
+        invLine.taxRate = ld.taxRate
+        invLine.taxAmount = ld.taxAmount
+        invLine.subtotal = ld.subtotal
+        await invLine.save()
+      }
+    })
+
+    return invoice
+  }
+
+  /**
+   * ⚡ Faturayı Onaylar (draft ➔ posted) ve Otomatik Yevmiye Fişi Üretir
+   */
+  async postInvoice(invoiceId: number): Promise<Invoice> {
+    const invoice = await Invoice.query().where('id', invoiceId).preload('lines').preload('contact').firstOrFail()
+    if (invoice.status === 'posted') return invoice
+
+    invoice.status = 'posted'
+    await invoice.save()
+
+    // Çift taraflı yevmiye fişini oluştur
+    try {
+      const { default: generalLedgerService } = await import('./general_ledger_service.ts')
+      const isOut = invoice.type === 'out_invoice'
+      const journalType = isOut ? 'sales' : 'purchase'
+      const arAccount = isOut
+        ? await generalLedgerService.ensureDefaultAccounts().then(() => import('../models/account_account.ts')).then(m => m.default.findBy('code', '120'))
+        : await generalLedgerService.ensureDefaultAccounts().then(() => import('../models/account_account.ts')).then(m => m.default.findBy('code', '320'))
+      const revAccount = isOut
+        ? await (await import('../models/account_account.ts')).default.findBy('code', '600')
+        : await (await import('../models/account_account.ts')).default.findBy('code', '770')
+      const vatAccount = isOut
+        ? await (await import('../models/account_account.ts')).default.findBy('code', '391')
+        : await (await import('../models/account_account.ts')).default.findBy('code', '191')
+
+      if (arAccount && revAccount && vatAccount) {
+        const total = Number(invoice.totalAmount)
+        const untaxed = Number(invoice.untaxedAmount)
+        const tax = Number(invoice.taxAmount)
+
+        await generalLedgerService.createManualJournalEntry({
+          name: `YEV-${invoice.ref}`,
+          date: invoice.invoiceDate,
+          journalType: journalType as any,
+          ref: invoice.ref,
+          notes: `Fatura onayı: ${invoice.ref} - ${invoice.contact?.name || ''}`,
+          items: isOut
+            ? [
+                { accountId: arAccount.id, name: `Müşteri Alacağı (${invoice.contact?.name || ''})`, debit: total, credit: 0 },
+                { accountId: revAccount.id, name: 'Yurtiçi Satışlar', debit: 0, credit: untaxed },
+                ...(tax > 0 ? [{ accountId: vatAccount.id, name: 'Hesaplanan KDV', debit: 0, credit: tax }] : []),
+              ]
+            : [
+                { accountId: revAccount.id, name: 'Genel Yönetim Giderleri', debit: untaxed, credit: 0 },
+                ...(tax > 0 ? [{ accountId: vatAccount.id, name: 'İndirilecek KDV', debit: tax, credit: 0 }] : []),
+                { accountId: arAccount.id, name: `Tedarikçi Borcu (${invoice.contact?.name || ''})`, debit: 0, credit: total },
+              ],
+        })
+      }
+    } catch (err) {
+      console.debug('[atlas:invoicing] Otomatik yevmiye oluşturulamadı:', (err as Error)?.message)
+    }
+
+    return invoice
+  }
+
+  /**
    * 💳 Faturaya Ödeme / Tahsilat Kaydı İşleme (Çoklu Para Birimi & Kur Farkı Destekli)
    */
   async registerPayment(

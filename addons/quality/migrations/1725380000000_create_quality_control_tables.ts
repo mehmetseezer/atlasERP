@@ -68,6 +68,13 @@ export default class extends BaseSchema {
           .references('id')
           .inTable('manufacturing_orders')
           .onDelete('SET NULL')
+        table
+          .integer('workcenter_id')
+          .unsigned()
+          .nullable()
+          .references('id')
+          .inTable('mrp_workcenters')
+          .onDelete('SET NULL')
         table.string('title', 200).notNullable()
         table.string('operation_type', 30).notNullable().defaultTo('receipt')
         table.string('test_type', 30).notNullable().defaultTo('pass_fail') // 'pass_fail', 'measure'

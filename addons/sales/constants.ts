@@ -111,3 +111,33 @@ export function getSalesInvoicingPolicyMeta(policy: unknown) {
   }
   return SALES_INVOICING_POLICY_DEFINITIONS.ordered
 }
+
+export const SUBSCRIPTION_STATUS_DEFINITIONS = {
+  draft: {
+    code: 'draft',
+    label: 'Taslak',
+    badgeColor: 'slate',
+    icon: 'ti ti-file-pencil',
+  },
+  active: {
+    code: 'active',
+    label: 'Aktif Sözleşme',
+    badgeColor: 'emerald',
+    icon: 'ti ti-circle-check',
+  },
+  paused: {
+    code: 'paused',
+    label: 'Askıya Alındı',
+    badgeColor: 'amber',
+    icon: 'ti ti-player-pause',
+  },
+  closed: {
+    code: 'closed',
+    label: 'Sonlandırıldı',
+    badgeColor: 'rose',
+    icon: 'ti ti-circle-x',
+  },
+} as const
+
+export type SubscriptionStatusKey = keyof typeof SUBSCRIPTION_STATUS_DEFINITIONS
+

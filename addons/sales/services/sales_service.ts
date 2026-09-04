@@ -1,6 +1,5 @@
 import SalesOrder from '../models/sales_order.ts'
 import Contact from '../../contacts/models/contact.ts'
-import Invoice from '../../invoicing/models/invoice.ts'
 import db from '@adonisjs/lucid/services/db'
 import { generateSequence } from '../../../app/utils/sequence.ts'
 import { roundMoney } from '../../../app/utils/money.ts'

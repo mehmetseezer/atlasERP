@@ -4,6 +4,7 @@ import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import StockLocation from './stock_location.ts'
 import ProductTemplate from '../../product/models/product_template.ts'
 import StockLot from './stock_lot.ts'
+import StockPickingBatch from './stock_picking_batch.ts'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
 import {
   type StockTransferStatus,
@@ -67,6 +68,9 @@ export default class StockTransfer extends BaseModel {
   @column({ columnName: 'lot_name' })
   declare lotName: string | null
 
+  @column({ columnName: 'batch_id' })
+  declare batchId: number | null
+
   @belongsTo(() => StockLocation, {
     foreignKey: 'sourceLocationId',
   })
@@ -101,6 +105,11 @@ export default class StockTransfer extends BaseModel {
     foreignKey: 'nextTransferId',
   })
   declare nextTransfer: BelongsTo<typeof StockTransfer>
+
+  @belongsTo(() => StockPickingBatch, {
+    foreignKey: 'batchId',
+  })
+  declare batch: BelongsTo<typeof StockPickingBatch>
 
   @hasMany(() => StockTransfer, {
     foreignKey: 'backorderId',

@@ -51,8 +51,8 @@ export default function hrRoutes() {
   router.get('/recruitment/kanban', [HrRecruitmentController, 'applicants']).as('hr.recruitment.kanban')
   router.post('/recruitment/applicants', [HrRecruitmentController, 'storeApplicant']).as('hr.recruitment.applicants.store')
   router.post('/recruitment/applicants/:id/stage', [HrRecruitmentController, 'updateStage']).as('hr.recruitment.applicants.stage').where('id', router.matchers.number())
-  router.post('/recruitment/applicants/:id/hire', [HrRecruitmentController, 'hireApplicant']).as('hr.recruitment.applicants.hire').where('id', router.matchers.number())
-  router.post('/recruitment/applicants/:id/convert', [HrRecruitmentController, 'hireApplicant']).as('hr.recruitment.applicants.convert').where('id', router.matchers.number())
+  router.post('/recruitment/applicants/:id/hire', [HrRecruitmentController, 'hire']).as('hr.recruitment.applicants.hire').where('id', router.matchers.number())
+  router.post('/recruitment/applicants/:id/convert', [HrRecruitmentController, 'hire']).as('hr.recruitment.applicants.convert').where('id', router.matchers.number())
 
   // 🏢 Departmanlar
   router.get('/departments', [HrDepartmentController, 'index']).as('hr.departments.index')

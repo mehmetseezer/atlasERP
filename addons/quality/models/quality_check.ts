@@ -35,6 +35,9 @@ export default class QualityCheck extends BaseModel {
   @column({ columnName: 'mo_id' })
   declare moId: number | null
 
+  @column({ columnName: 'workcenter_id' })
+  declare workcenterId: number | null
+
   @column()
   declare title: string
 

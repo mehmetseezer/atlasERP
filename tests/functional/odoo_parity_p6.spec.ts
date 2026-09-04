@@ -16,7 +16,6 @@ import hrExpenseService from '../../addons/hr/services/hr_expense_service.ts'
 import CrmLead from '../../addons/crm/models/crm_lead.ts'
 import crmService from '../../addons/crm/services/crm_service.ts'
 import HelpdeskTicket from '../../addons/helpdesk/models/helpdesk_ticket.ts'
-import HelpdeskStage from '../../addons/helpdesk/models/helpdesk_stage.ts'
 import helpdeskService from '../../addons/helpdesk/services/helpdesk_service.ts'
 import ProductTemplate from '../../addons/product/models/product_template.ts'
 
@@ -127,7 +126,7 @@ test.group('🏛️ Odoo Functional Parity Phase 6 (Credit Limit, OEE, UoM Conve
         title: 'Ölçü Tolerans Kontrolü',
         operationType: 'manufacturing',
         testType: 'pass_fail',
-        status: 'passed',
+        status: 'pass',
       },
       {
         code: `QC-OEE-2-${unique}`,
@@ -136,7 +135,7 @@ test.group('🏛️ Odoo Functional Parity Phase 6 (Credit Limit, OEE, UoM Conve
         title: 'Yüzey Pürüzlülük Testi',
         operationType: 'manufacturing',
         testType: 'pass_fail',
-        status: 'passed',
+        status: 'pass',
       },
     ])
 
@@ -259,8 +258,8 @@ test.group('🏛️ Odoo Functional Parity Phase 6 (Credit Limit, OEE, UoM Conve
 
     // Otomatik atama: User A (2 iş yükü), User B (0 iş yükü) -> User B seçilmelidir
     const leadAssign = await crmService.autoAssignLead(newLead.id, [
-      { id: userA.id, name: userA.fullName },
-      { id: userB.id, name: userB.fullName },
+      { id: userA.id, name: userA.fullName || 'User A' },
+      { id: userB.id, name: userB.fullName || 'User B' },
     ])
     assert.equal(leadAssign.assignedUserId, userB.id)
     assert.equal(leadAssign.assignedUserName, userB.fullName)

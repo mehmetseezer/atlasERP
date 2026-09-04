@@ -4,7 +4,7 @@ import ProductTemplate from '../../product/models/product_template.ts'
 import PurchaseOrder from '../../purchase/models/purchase_order.ts'
 import PurchaseOrderLine from '../../purchase/models/purchase_order_line.ts'
 import Contact from '../../contacts/models/contact.ts'
-import type Bom from '../../mrp/models/bom.ts'
+import StockLocation from '../models/stock_location.ts'
 import purchaseService from '../../purchase/services/purchase_service.ts'
 import stockService from './stock_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
@@ -17,9 +17,23 @@ export interface StockForecast {
   virtual: number
 }
 
+export type ProcurementRoute = 'buy' | 'manufacture' | 'internal_transfer'
+
+export interface ProcurementRequest {
+  productId: number
+  locationId?: number | null
+  requiredQty: number
+  minQty: number
+  maxQty: number
+  leadDays: number
+  supplierId?: number | null
+  preferredRoute?: ProcurementRoute
+  originReason?: string
+}
+
 export interface ProcurementDetail {
   productName: string
-  route: 'buy' | 'manufacture'
+  route: ProcurementRoute
   onHand: number
   incoming: number
   outgoing: number
@@ -35,18 +49,20 @@ export interface ProcurementRunResult {
   triggeredCount: number
   createdPurchaseOrders: string[]
   createdManufacturingOrders: string[]
+  createdInternalTransfers: string[]
   details: ProcurementDetail[]
 }
 
 /**
- * ⚙️ ProcurementService - Kurumsal Otomatik İhtiyaç Planlayıcısı (Odoo MRP / Reordering Engine)
+ * ⚙️ ProcurementService - Kurumsal Otomatik İhtiyaç Planlayıcısı & Rota Çözümleyicisi (Odoo Reordering Engine)
  * Sanal Stok (Forecast) formülü: Virtual = OnHand + Incoming(PO+MO) - Outgoing(SO+RawDemand)
+ * Reordering Rule ➔ Forecast ➔ Procurement Request ➔ Route Resolver ➔ Buy / Manufacture / Transfer
  */
 export class ProcurementService {
   /**
    * 📊 Tüm ürünlerin Sanal Stok (Forecasted / Virtual Stock) haritasını hesaplar.
    */
-  async getForecastedStockMap(): Promise<Map<number, StockForecast>> {
+  async getForecastedStockMap(_locationId?: number | null): Promise<Map<number, StockForecast>> {
     const forecastMap = new Map<number, StockForecast>()
 
     // 1. Eldeki Net Stok (On Hand)
@@ -56,7 +72,7 @@ export class ProcurementService {
     const incomingPoRows = await db
       .from('purchase_order_lines')
       .join('purchase_orders', 'purchase_order_lines.purchase_order_id', 'purchase_orders.id')
-      .where('purchase_orders.status', 'confirmed')
+      .whereIn('purchase_orders.status', ['draft', 'confirmed'])
       .groupBy('purchase_order_lines.product_id')
       .select('purchase_order_lines.product_id')
       .sum('purchase_order_lines.qty as total_incoming')
@@ -136,8 +152,151 @@ export class ProcurementService {
   }
 
   /**
+   * 🧭 Route Resolver: İhtiyaç Talebi (ProcurementRequest) için uygun tedarik rotasını belirler ve yürütür.
+   * Modüller arası doğrudan bağımlılığı keserek bağımsız bir tedarik stratejisi uygular.
+   */
+  async executeProcurement(request: ProcurementRequest): Promise<{ route: ProcurementRoute; reference: string; summary: string }> {
+    const product = await ProductTemplate.findOrFail(request.productId)
+
+    // 1. Tercih edilen rota yoksa dinamik rota çözümlemesi yap
+    let selectedRoute: ProcurementRoute = request.preferredRoute || 'buy'
+
+    if (!request.preferredRoute) {
+      // Ürün Reçetesi (BOM) var mı kontrol et -> 'manufacture'
+      let hasBom = false
+      try {
+        const { default: Bom } = await import('../../mrp/models/bom.ts')
+        const bomCount = await Bom.query().where('product_id', request.productId).count('* as count').first()
+        hasBom = Number(bomCount?.$extras?.count || 0) > 0
+      } catch {
+        // MRP modülü opsiyonel
+      }
+
+      if (hasBom) {
+        selectedRoute = 'manufacture'
+      } else {
+        selectedRoute = 'buy'
+      }
+    }
+
+    const orderQty = request.requiredQty
+    const today = new Date().toISOString().split('T')[0]
+
+    // 🏭 A. ÜRETİM ROTASI (Manufacture)
+    if (selectedRoute === 'manufacture') {
+      const { default: mrpService } = await import('../../mrp/services/mrp_service.ts')
+      const { default: ManufacturingOrder } = await import('../../mrp/models/manufacturing_order.ts')
+      const { default: ManufacturingOrderLine } = await import('../../mrp/models/manufacturing_order_line.ts')
+      const { default: Bom } = await import('../../mrp/models/bom.ts')
+
+      const bom = await Bom.query().where('product_id', request.productId).preload('lines').first()
+      const moRef = await mrpService.generateMoReference()
+
+      await db.transaction(async (trx) => {
+        const mo = new ManufacturingOrder()
+        mo.useTransaction(trx)
+        mo.ref = moRef
+        mo.productId = request.productId
+        mo.bomId = bom ? bom.id : null
+        mo.productQty = orderQty
+        mo.orderDate = today
+        mo.status = 'draft'
+        mo.notes = request.originReason || `[Procurement Engine] Otomatik Üretim Emri`
+        await mo.save()
+
+        if (bom && bom.lines && bom.lines.length > 0) {
+          const ratio = orderQty / (Number(bom.productQty) || 1)
+          for (const bl of bom.lines) {
+            const line = new ManufacturingOrderLine()
+            line.useTransaction(trx)
+            line.moId = mo.id
+            line.productId = bl.productId
+            line.productName = bl.productName
+            line.plannedQty = Number(bl.qty) * ratio
+            line.consumedQty = 0
+            await line.save()
+          }
+        }
+      })
+
+      return {
+        route: 'manufacture',
+        reference: moRef,
+        summary: `${orderQty} adetlik Üretim Emri (${moRef}) oluşturuldu.`,
+      }
+    }
+
+    // 📦 B. DAHİLİ TRANSFER ROTASI (Internal Transfer)
+    if (selectedRoute === 'internal_transfer') {
+      const centralLocation = await StockLocation.query().where('type', 'internal').orderBy('id', 'asc').first()
+      const targetLocationId = request.locationId || (centralLocation ? centralLocation.id : 1)
+      const sourceLocationId = centralLocation ? centralLocation.id : 1
+
+      const transfer = await stockService.createTransfer({
+        sourceLocationId,
+        destLocationId: targetLocationId,
+        productId: request.productId,
+        quantity: orderQty,
+        stepType: 'direct',
+        notes: request.originReason || `[Procurement Engine] Depolar Arası İkmal Transferi`,
+      })
+
+      return {
+        route: 'internal_transfer',
+        reference: transfer.reference,
+        summary: `${orderQty} adetlik Dahili Transfer (${transfer.reference}) oluşturuldu.`,
+      }
+    }
+
+    // 🛒 C. SATIN ALMA ROTASI (Buy / Purchase RFQ)
+    const defaultSupplier = await Contact.query().where('is_supplier', true).orderBy('id', 'asc').first()
+    const supplierId = request.supplierId || (defaultSupplier ? defaultSupplier.id : 1)
+    const unitPrice = Number(product.cost) || Number(product.price) || 50
+    const subtotal = roundMoney(orderQty * unitPrice)
+
+    let draftPO = await PurchaseOrder.query()
+      .where('supplier_id', supplierId)
+      .where('status', 'draft')
+      .preload('lines')
+      .first()
+
+    let poRef = ''
+    if (!draftPO) {
+      poRef = await purchaseService.generateOrderReference()
+      draftPO = await PurchaseOrder.create({
+        ref: poRef,
+        supplierId,
+        orderDate: today,
+        status: 'draft',
+        totalAmount: subtotal,
+        notes: request.originReason || `[Procurement Engine] Otomatik Satın Alma Talebi`,
+      })
+    } else {
+      poRef = draftPO.ref
+      draftPO.totalAmount = roundMoney(Number(draftPO.totalAmount) + subtotal)
+      await draftPO.save()
+    }
+
+    // Kalem ekle
+    await PurchaseOrderLine.create({
+      purchaseOrderId: draftPO.id,
+      productId: request.productId,
+      productName: product.name,
+      qty: orderQty,
+      unitPrice,
+      subtotal,
+    })
+
+    return {
+      route: 'buy',
+      reference: poRef,
+      summary: `${orderQty} adetlik Satın Alma Talebi (${poRef}) oluşturuldu.`,
+    }
+  }
+
+  /**
    * ⚡ Otomatik İhtiyaç Planlayıcısını (Procurement Engine) Çalıştır
-   * Sanal stok seviyesi kritik olan ürünler için otomatik Satın Alma (RFQ) veya Üretim Emri (MO) üretir.
+   * Sanal stok seviyesi kritik olan ürünler için RouteResolver üzerinden otomatik sipariş üretir.
    */
   async runReorderingScheduler(): Promise<ProcurementRunResult> {
     const orderpoints = await StockOrderpoint.query()
@@ -146,10 +305,10 @@ export class ProcurementService {
       .preload('supplier')
 
     const forecastMap = await this.getForecastedStockMap()
-    const defaultSupplier = await Contact.query().where('is_supplier', true).orderBy('id', 'asc').first()
 
     const createdPOs = new Set<string>()
     const createdMOs = new Set<string>()
+    const createdTransfers = new Set<string>()
     const details: ProcurementDetail[] = []
 
     for (const op of orderpoints) {
@@ -171,143 +330,44 @@ export class ProcurementService {
         const rawNeeded = maxQty - forecast.virtual
         const orderQty = Math.max(qtyMultiple, Math.ceil(rawNeeded / qtyMultiple) * qtyMultiple)
 
-        // 🏭 1. Ürün Reçetesi (BOM) var mı kontrol et ➔ ÜRETİM ROTASI (Manufacture)
-        let bom: Bom | null = null
-        try {
-          const { default: Bom } = await import('../../mrp/models/bom.ts')
-          bom = await Bom.query().where('product_id', op.productId).preload('lines').first()
-        } catch (err) {
-          console.debug(`[atlas:procurement] Ürün #${op.productId} için reçete sorgulanamadı:`, (err as Error)?.message)
+        const procRequest: ProcurementRequest = {
+          productId: op.productId,
+          locationId: op.locationId,
+          requiredQty: orderQty,
+          minQty,
+          maxQty,
+          leadDays: op.leadDays,
+          supplierId: op.supplierId,
+          originReason: `[Reordering Rule #${op.id}] Sanal stok (${forecast.virtual}) < Min Eşik (${minQty})`,
         }
 
-        const isManufactured = Boolean(bom)
+        const execution = await this.executeProcurement(procRequest)
 
-        if (isManufactured && bom) {
-          // 🚀 Üretim Emri (Draft MO) Oluştur
-          const { default: mrpService } = await import('../../mrp/services/mrp_service.ts')
-          const { default: ManufacturingOrder } = await import('../../mrp/models/manufacturing_order.ts')
-          const { default: ManufacturingOrderLine } = await import('../../mrp/models/manufacturing_order_line.ts')
+        if (execution.route === 'buy') createdPOs.add(execution.reference)
+        if (execution.route === 'manufacture') createdMOs.add(execution.reference)
+        if (execution.route === 'internal_transfer') createdTransfers.add(execution.reference)
 
-          const moRef = await mrpService.generateMoReference()
-          const today = new Date().toISOString().split('T')[0]
+        details.push({
+          productName: op.product.name,
+          route: execution.route,
+          onHand: forecast.onHand,
+          incoming: forecast.incoming,
+          outgoing: forecast.outgoing,
+          virtual: forecast.virtual,
+          minQty,
+          maxQty,
+          orderQty,
+          reference: execution.reference,
+          actionSummary: execution.summary,
+        })
 
-          await db.transaction(async (trx) => {
-            const mo = new ManufacturingOrder()
-            mo.useTransaction(trx)
-            mo.ref = moRef
-            mo.productId = op.productId
-            mo.bomId = bom.id
-            mo.productQty = orderQty
-            mo.orderDate = today
-            mo.status = 'draft'
-            mo.notes = `[Otomatik İhtiyaç Planlayıcısı] Sanal stok (${forecast.virtual}) < Min Eşik (${minQty}) olduğu için otomatik üretildi.`
-            await mo.save()
-
-            if (bom.lines && bom.lines.length > 0) {
-              const ratio = orderQty / (Number(bom.productQty) || 1)
-              for (const bl of bom.lines) {
-                const line = new ManufacturingOrderLine()
-                line.useTransaction(trx)
-                line.moId = mo.id
-                line.productId = bl.productId
-                line.productName = bl.productName
-                line.plannedQty = Number(bl.qty) * ratio
-                line.consumedQty = 0
-                await line.save()
-              }
-            }
-          })
-
-
-          createdMOs.add(moRef)
-
-          details.push({
-            productName: op.product.name,
-            route: 'manufacture',
-            onHand: forecast.onHand,
-            incoming: forecast.incoming,
-            outgoing: forecast.outgoing,
-            virtual: forecast.virtual,
-            minQty,
-            maxQty,
-            orderQty,
-            reference: moRef,
-            actionSummary: `${orderQty} adetlik Üretim Emri (${moRef}) oluşturuldu.`,
-          })
-
-          await audit.log({
-            module: 'mrp',
-            action: 'Otomatik Üretim Emri Tetiklendi',
-            summary: `"${op.product.name}" için ${orderQty} adetlik ${moRef} üretim emri açıldı.`,
-            details: `Sanal Stok: ${forecast.virtual}, Eldeki: ${forecast.onHand}, Min Eşik: ${minQty}, Max Hedef: ${maxQty}`,
-            entityType: 'manufacturing_order',
-          })
-        } else {
-          // 🛒 2. SATIN ALMA ROTASI (Buy / Purchase RFQ)
-          const supplierId = op.supplierId || (defaultSupplier ? defaultSupplier.id : 1)
-          const unitPrice = Number(op.product.cost) || Number(op.product.price) || 50
-          const subtotal = roundMoney(orderQty * unitPrice)
-
-          let draftPO = await PurchaseOrder.query()
-            .where('supplier_id', supplierId)
-            .where('status', 'draft')
-            .preload('lines')
-            .first()
-
-          let poRef = ''
-          const today = new Date().toISOString().split('T')[0]
-
-          if (!draftPO) {
-            poRef = await purchaseService.generateOrderReference()
-            draftPO = await PurchaseOrder.create({
-              ref: poRef,
-              supplierId,
-              orderDate: today,
-              status: 'draft',
-              totalAmount: subtotal,
-              notes: `[Otomatik İhtiyaç Planlayıcısı] Sanal stok (${forecast.virtual}) < Min Eşik (${minQty}) uyarısı ile oluşturuldu.`,
-            })
-          } else {
-            poRef = draftPO.ref
-            draftPO.totalAmount = roundMoney(Number(draftPO.totalAmount) + subtotal)
-            await draftPO.save()
-          }
-
-          createdPOs.add(poRef)
-
-          // Kalem ekle
-          await PurchaseOrderLine.create({
-            purchaseOrderId: draftPO.id,
-            productId: op.productId,
-            productName: op.product.name,
-            qty: orderQty,
-            unitPrice,
-            subtotal,
-          })
-
-          details.push({
-            productName: op.product.name,
-            route: 'buy',
-            onHand: forecast.onHand,
-            incoming: forecast.incoming,
-            outgoing: forecast.outgoing,
-            virtual: forecast.virtual,
-            minQty,
-            maxQty,
-            orderQty,
-            reference: poRef,
-            actionSummary: `${orderQty} adetlik Satın Alma Talebi (${poRef}) oluşturuldu.`,
-          })
-
-          await audit.log({
-            module: 'stock',
-            action: 'Otomatik Satın Alma Tetiklendi',
-            summary: `"${op.product.name}" için ${orderQty} adetlik ${poRef} satın alma siparişi açıldı.`,
-            details: `Sanal Stok: ${forecast.virtual}, Eldeki: ${forecast.onHand}, Min Eşik: ${minQty}, Max Hedef: ${maxQty}`,
-            entityType: 'purchase_order',
-            entityId: draftPO.id,
-          })
-        }
+        await audit.log({
+          module: 'stock',
+          action: 'Otomatik İhtiyaç Planlaması Yürütüldü',
+          summary: `"${op.product.name}" için ${execution.summary}`,
+          details: `Sanal Stok: ${forecast.virtual}, Eldeki: ${forecast.onHand}, Min Eşik: ${minQty}, Max Hedef: ${maxQty}`,
+          entityType: execution.route === 'buy' ? 'purchase_order' : 'manufacturing_order',
+        })
       }
     }
 
@@ -315,6 +375,7 @@ export class ProcurementService {
       triggeredCount: details.length,
       createdPurchaseOrders: Array.from(createdPOs),
       createdManufacturingOrders: Array.from(createdMOs),
+      createdInternalTransfers: Array.from(createdTransfers),
       details,
     }
   }

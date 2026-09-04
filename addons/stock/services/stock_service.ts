@@ -485,6 +485,129 @@ export class StockService {
 
     return move
   }
+
+  /**
+   * ➕ Yeni bir Stok Transferi (Picking) Oluşturur
+   */
+  async createTransfer(data: {
+    sourceLocationId: number
+    destLocationId: number
+    productId: number
+    quantity: number
+    reference?: string
+    scheduledDate?: string
+    lotId?: number | null
+    lotName?: string | null
+    stepType?: 'direct' | 'pick' | 'ship'
+    batchId?: number | null
+    notes?: string | null
+  }): Promise<import('../models/stock_transfer.ts').default> {
+    const StockTransfer = (await import('../models/stock_transfer.ts')).default
+    const ref = data.reference || `TRF-${Date.now().toString().slice(-6)}`
+    const today = data.scheduledDate || new Date().toISOString().split('T')[0]
+
+    const transfer = await StockTransfer.create({
+      reference: ref,
+      sourceLocationId: data.sourceLocationId,
+      destLocationId: data.destLocationId,
+      productId: data.productId,
+      quantity: Math.max(1, data.quantity),
+      status: 'ready',
+      scheduledDate: today,
+      lotId: data.lotId || null,
+      lotName: data.lotName || null,
+      stepType: data.stepType || 'direct',
+      batchId: data.batchId || null,
+      notes: data.notes || null,
+    })
+
+    return transfer
+  }
+
+  /**
+   * ⚡ Stok Transferini Doğrular & Sevk Eder (Quality Gate Denetimi ile)
+   */
+  async validateTransfer(
+    transferId: number,
+    deliveredQty?: number
+  ): Promise<import('../models/stock_transfer.ts').default> {
+    const StockTransfer = (await import('../models/stock_transfer.ts')).default
+    const transfer = await StockTransfer.query()
+      .where('id', transferId)
+      .preload('product')
+      .preload('sourceLocation')
+      .preload('destLocation')
+      .firstOrFail()
+
+    if (transfer.status === 'done') {
+      return transfer
+    }
+
+    // 🔬 Quality Gate Policy Denetimi (Kalite kontrol noktası varsa PASS kontrolü)
+    try {
+      const { default: qualityGateService } = await import('../../quality/services/quality_gate_service.ts')
+      const isReceipt = transfer.destLocation?.type === 'internal' && transfer.sourceLocation?.type !== 'internal'
+      const opType = isReceipt ? 'receipt' : 'delivery'
+      await qualityGateService.enforceTransferGate(transfer.productId, opType)
+    } catch (err: any) {
+      if (err.name === 'QualityGateBlockedException' || err.message?.includes('Quality Gate')) {
+        throw err
+      }
+      // Quality modülü opsiyonel olabilir veya yüklenmemiş olabilir
+    }
+
+    const totalQty = Number(transfer.quantity)
+    const finalDelivered = deliveredQty !== undefined && deliveredQty > 0
+      ? Math.min(totalQty, deliveredQty)
+      : totalQty
+    const remainingQty = totalQty - finalDelivered
+    const today = new Date().toISOString().split('T')[0]
+
+    // 1. StockMove Kaydı
+    await this.recordMove({
+      reference: transfer.reference,
+      productId: transfer.productId,
+      productName: transfer.product ? transfer.product.name : 'Ürün',
+      sourceLocationId: transfer.sourceLocationId,
+      destinationLocationId: transfer.destLocationId,
+      quantity: finalDelivered,
+      lotId: transfer.lotId,
+      status: 'done',
+    })
+
+    transfer.quantity = finalDelivered
+    transfer.status = 'done'
+    transfer.doneDate = today
+    await transfer.save()
+
+    // 2. Çok Kademeli Rotalar (Multi-Step Routes)
+    if (transfer.nextTransferId) {
+      const nextTrf = await StockTransfer.find(transfer.nextTransferId)
+      if (nextTrf && nextTrf.status === 'waiting') {
+        nextTrf.status = 'ready'
+        await nextTrf.save()
+      }
+    }
+
+    // 3. Backorder
+    if (remainingQty > 0) {
+      const backorderRef = `${transfer.reference}-BO`
+      await StockTransfer.create({
+        reference: backorderRef,
+        backorderId: transfer.id,
+        sourceLocationId: transfer.sourceLocationId,
+        destLocationId: transfer.destLocationId,
+        productId: transfer.productId,
+        quantity: remainingQty,
+        lotId: transfer.lotId,
+        status: 'ready',
+        scheduledDate: transfer.scheduledDate,
+        notes: `[Otomatik Backorder] [${transfer.reference}] transferinden kalan ${remainingQty} adet bakiye.`,
+      })
+    }
+
+    return transfer
+  }
 }
 
 export default new StockService()

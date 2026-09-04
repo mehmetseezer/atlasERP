@@ -332,7 +332,7 @@ export class MrpService {
     const qcResult = await db.rawQuery(
       `SELECT 
         COUNT(*) as total_checks,
-        COUNT(CASE WHEN qc.status = 'passed' THEN 1 END) as passed_checks
+        COUNT(CASE WHEN qc.status IN ('pass', 'passed') THEN 1 END) as passed_checks
        FROM quality_checks qc
        INNER JOIN manufacturing_order_operations moo ON moo.mo_id = qc.mo_id
        WHERE moo.workcenter_id = ?`,

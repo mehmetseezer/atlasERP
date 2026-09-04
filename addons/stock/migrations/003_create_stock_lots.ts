@@ -22,23 +22,17 @@ export default class extends BaseSchema {
       table.timestamp('updated_at').nullable()
     })
 
-    // 2. Ürün Şablonuna İzlenebilirlik Türü (none, lot, serial)
-    this.schema.alterTable('product_templates', (table) => {
-      table.string('tracking_type', 20).defaultTo('none')
-    })
+    // 2. tracking_type artık 002_create_product_templates.ts'de mevcut — no-op
 
-    // 3. Stok Hareketlerine Lot / Seri No İlişkisi
-    this.schema.alterTable('stock_moves', (table) => {
+    // 3. Stok Hareketlerine Lot / Seri No İlişkisi (ADD COLUMN — SQLite uyumlu)
+    this.schema.table('stock_moves', (table) => {
       table.integer('lot_id').unsigned().nullable()
     })
   }
 
   async down() {
-    this.schema.alterTable('stock_moves', (table) => {
+    this.schema.table('stock_moves', (table) => {
       table.dropColumn('lot_id')
-    })
-    this.schema.alterTable('product_templates', (table) => {
-      table.dropColumn('tracking_type')
     })
     this.schema.dropTableIfExists('stock_lots')
   }

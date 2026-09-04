@@ -5,7 +5,6 @@ import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
 import {
   type MaintenanceType,
   type MaintenanceStage,
-  type MaintenancePriority,
   getMaintenanceStageMeta,
   getMaintenancePriorityMeta,
   getMaintenanceTypeMeta,
