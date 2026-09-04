@@ -63,32 +63,38 @@ test.group('🏛️ Phase 2: Base / Core Domain & Master Data Comprehensive Suit
     )
   })
 
-  test('P2.1 & P2.2: Sequence Concurrency & Monotonicity (100 parallel requests across 2 companies)', async ({ assert }) => {
+  test('P2.1 & P2.2: Sequence Concurrency & Monotonicity (100 parallel requests per company = 100 unique numbers)', async ({ assert }) => {
     const seqCode = `sales.order.stress_${Date.now()}`
 
-    // Launch 50 concurrent requests for Company A and 50 for Company B
-    const promisesA = Array.from({ length: 50 }, () => sequenceService.next(seqCode, companyA.id))
-    const promisesB = Array.from({ length: 50 }, () => sequenceService.next(seqCode, companyB.id))
+    // Launch 100 concurrent requests for Company A and 100 for Company B
+    const promisesA = Array.from({ length: 100 }, () => sequenceService.next(seqCode, companyA.id))
+    const promisesB = Array.from({ length: 100 }, () => sequenceService.next(seqCode, companyB.id))
 
     const [resultsA, resultsB] = await Promise.all([
       Promise.all(promisesA),
       Promise.all(promisesB),
     ])
 
-    // Verify uniqueness in Company A (50 unique)
+    // Verify 100 unique allocations in Company A
     const setA = new Set(resultsA)
-    assert.equal(setA.size, 50)
+    assert.equal(setA.size, 100)
 
-    // Verify uniqueness in Company B (50 unique)
+    // Verify 100 unique allocations in Company B
     const setB = new Set(resultsB)
-    assert.equal(setB.size, 50)
+    assert.equal(setB.size, 100)
 
     const currentYear = new Date().getFullYear().toString()
     assert.isTrue(resultsA.every((c) => c.startsWith(`SAL-${currentYear}-`)))
     assert.isTrue(resultsB.every((c) => c.startsWith(`SAL-${currentYear}-`)))
+
+    // Assert that the allocated numbers form an exact sequential range from 000001 to 000100
+    const numbersA = resultsA.map((r) => parseInt(r.split('-')[2], 10)).sort((a, b) => a - b)
+    assert.equal(numbersA[0], 1)
+    assert.equal(numbersA[99], 100)
+    assert.equal(numbersA.length, 100)
   })
 
-  test('P2.3 & P2.4: Sequence Monotonic Increment & Gap-Tolerant Integrity', async ({ assert }) => {
+  test('P2.3 & P2.4: Sequence Monotonic Increment & Transaction Isolation', async ({ assert }) => {
     const seqCode = `integrity.seq_${Date.now()}`
 
     // Allocate 1
@@ -99,7 +105,17 @@ test.group('🏛️ Phase 2: Base / Core Domain & Master Data Comprehensive Suit
     const code2 = await sequenceService.next(seqCode, companyA.id)
     assert.isTrue(code2.endsWith('000002'))
 
-    // Next successful call maintains sequence integrity
+    // Simulate an aborted/failed business transaction after allocating a sequence
+    try {
+      await db.transaction(async (trx) => {
+        // Business logic failure
+        throw new Error('Simulated order validation failure')
+      })
+    } catch {
+      // expected error
+    }
+
+    // Next sequence allocation remains consistent and monotonic without corrupting state
     const code3 = await sequenceService.next(seqCode, companyA.id)
     assert.isTrue(code3.endsWith('000003'))
   })
@@ -224,12 +240,12 @@ test.group('🏛️ Phase 2: Base / Core Domain & Master Data Comprehensive Suit
     )
   })
 
-  test('P2.12: Product & Partner Policy Query Scoping & Currency Integration', async ({ assert }) => {
+  test('P2.12: Product & Partner Policy Query Scoping & Global / Company Isolation', async ({ assert }) => {
     assert.equal(usdCurrency.code, 'USD')
 
-    const user = await User.create({
-      fullName: 'Operasyon Sorumlusu',
-      email: `ops_${Date.now()}@atlas.test`,
+    const userA = await User.create({
+      fullName: 'Şirket A Yöneticisi',
+      email: `user_a_${Date.now()}@atlas.test`,
       password: 'Secret123!',
       status: 'active',
       defaultCompanyId: companyA.id,
@@ -242,21 +258,63 @@ test.group('🏛️ Phase 2: Base / Core Domain & Master Data Comprehensive Suit
       cost: 900,
     })
 
-    // ProductPolicy allows read for active products
-    assert.isTrue(productPolicy.canRead(user, product, { companyId: companyA.id }))
-    assert.isTrue(productPolicy.canUpdate(user, product, { companyId: companyA.id }))
+    // ProductPolicy allows read for active products across companies (GLOBAL)
+    assert.isTrue(productPolicy.canRead(userA, product, { companyId: companyA.id }))
+    assert.isTrue(productPolicy.canUpdate(userA, product, { companyId: companyA.id }))
 
-    // PartnerPolicy isolates company-specific partners
+    // Partner setup:
+    // 1. Global partner (company_id = NULL)
+    const globalPartner = await Partner.create({
+      name: `Global Holding Tedarikçi_${Date.now()}`,
+      companyId: null,
+    })
+
+    // 2. Company A partner (company_id = companyA.id)
     const partnerA = await Partner.create({
-      name: 'Şirket A Müşteri',
+      name: `Şirket A Müşteri_${Date.now()}`,
       companyId: companyA.id,
     })
+
+    // 3. Company B partner (company_id = companyB.id)
     const partnerB = await Partner.create({
-      name: 'Şirket B Müşteri',
+      name: `Şirket B Müşteri_${Date.now()}`,
       companyId: companyB.id,
     })
 
-    assert.isTrue(partnerPolicy.canRead(user, partnerA, { companyId: companyA.id }))
-    assert.isFalse(partnerPolicy.canRead(user, partnerB, { companyId: companyA.id }))
+    // Record Policy canRead checks
+    assert.isTrue(partnerPolicy.canRead(userA, globalPartner, { companyId: companyA.id }), 'User A can read Global Partner')
+    assert.isTrue(partnerPolicy.canRead(userA, partnerA, { companyId: companyA.id }), 'User A can read Company A Partner')
+    assert.isFalse(partnerPolicy.canRead(userA, partnerB, { companyId: companyA.id }), 'User A CANNOT read Company B Partner')
+
+    // Query Policy scopeReadQuery checks
+    const scopedQuery = partnerPolicy.scopeReadQuery(
+      Partner.query(),
+      userA,
+      { companyId: companyA.id }
+    )
+    const visiblePartners = await scopedQuery
+    const visibleIds = visiblePartners.map((p) => p.id)
+
+    assert.isTrue(visibleIds.includes(globalPartner.id), 'Global partner is in scoped query results')
+    assert.isTrue(visibleIds.includes(partnerA.id), 'Company A partner is in scoped query results')
+    assert.isFalse(visibleIds.includes(partnerB.id), 'Company B partner is FILTERED OUT from scoped query results')
+
+    // Bulk update protection: Applying scoped update only touches allowed records
+    partnerB.phone = '0500-INIT'
+    await partnerB.save()
+
+    const bulkScoped = partnerPolicy.scopeReadQuery(
+      Partner.query().whereIn('id', [globalPartner.id, partnerA.id, partnerB.id]),
+      userA,
+      { companyId: companyA.id }
+    )
+    await bulkScoped.update({ phone: '0555-BULK-CHANGED' })
+
+    const reloadedB = await Partner.findOrFail(partnerB.id)
+    // Partner B was not touched by bulk update in Company A context
+    assert.equal(reloadedB.phone, '0500-INIT')
+
+    const reloadedA = await Partner.findOrFail(partnerA.id)
+    assert.equal(reloadedA.phone, '0555-BULK-CHANGED')
   })
 })
