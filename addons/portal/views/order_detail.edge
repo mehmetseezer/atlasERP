@@ -41,7 +41,7 @@
               align: 'right'
             })
               <form method="POST" action="/portal/orders/{{ order.id }}/sign" class="space-y-3.5 text-xs text-left">
-                <input type="hidden" name="_csrf" value="" />
+                <input type="hidden" name="_csrf" value="{{ csrfToken }}">
 
                 <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs text-slate-600 space-y-1">
                   <div class="flex justify-between">

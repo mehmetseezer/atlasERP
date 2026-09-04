@@ -8,22 +8,37 @@ import HelpdeskTicket from '../../helpdesk/models/helpdesk_ticket.ts'
 import helpdeskService from '../../helpdesk/services/helpdesk_service.ts'
 import { isHelpdeskPriority } from '../../helpdesk/constants.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
+import { DEFAULT_PORTAL_CONFIG } from '../constants.ts'
+
+export interface PortalStats {
+  openQuotes: number
+  activeOrders: number
+  pendingInvoices: number
+  openTickets: number
+}
 
 export default class PortalController {
   /**
    * Aktif portal kullanıcısını (Cari/Müşteri) tespit eder.
    */
   private async getActiveCustomer(session: HttpContext['session']): Promise<Contact | null> {
-    const contactId = session.get('portal_contact_id')
-    if (contactId) {
+    const rawContactId = session.get(DEFAULT_PORTAL_CONFIG.sessionKey)
+    const contactId = Number(rawContactId)
+
+    if (contactId && !Number.isNaN(contactId) && contactId > 0) {
       const contact = await Contact.find(contactId)
-      if (contact) return contact
+      if (contact && contact.isCustomer) return contact
     }
 
     // Varsayılan müşteri (Örn: Mehmet Yılmaz)
-    const defaultCustomer = await Contact.query().where('is_customer', true).orderBy('id', 'asc').first()
+    const defaultCustomer = await Contact.query()
+      .where('is_customer', true)
+      .where('is_active', true)
+      .orderBy('id', 'asc')
+      .first()
+
     if (defaultCustomer) {
-      session.put('portal_contact_id', defaultCustomer.id)
+      session.put(DEFAULT_PORTAL_CONFIG.sessionKey, defaultCustomer.id)
     }
     return defaultCustomer
   }
@@ -33,16 +48,20 @@ export default class PortalController {
    */
   async dashboard({ view, session }: HttpContext) {
     const customer = await this.getActiveCustomer(session)
-    const allCustomers = await Contact.query().where('is_customer', true).orderBy('name', 'asc')
+    const allCustomers = await Contact.query()
+      .where('is_customer', true)
+      .where('is_active', true)
+      .orderBy('name', 'asc')
 
     if (!customer) {
+      const emptyStats: PortalStats = { openQuotes: 0, activeOrders: 0, pendingInvoices: 0, openTickets: 0 }
       return view.render('portal::dashboard', {
         customer: null,
         allCustomers: [],
         orders: [],
         invoices: [],
         tickets: [],
-        stats: { openQuotes: 0, activeOrders: 0, pendingInvoices: 0, openTickets: 0 },
+        stats: emptyStats,
       })
     }
 
@@ -52,7 +71,7 @@ export default class PortalController {
       HelpdeskTicket.query().where('customer_id', customer.id).preload('stage').orderBy('id', 'desc'),
     ])
 
-    const stats = {
+    const stats: PortalStats = {
       openQuotes: orders.filter((o) => o.status === 'draft' || o.status === 'sent').length,
       activeOrders: orders.filter((o) => o.status === 'confirmed').length,
       pendingInvoices: invoices.filter((i) => i.paymentState !== 'paid').length,
@@ -74,9 +93,14 @@ export default class PortalController {
    */
   async switchContact({ request, response, session }: HttpContext) {
     const contactId = Number(request.input('contact_id'))
-    if (contactId) {
-      session.put('portal_contact_id', contactId)
-      session.flash('success', 'Portal müşteri hesabı değiştirildi.')
+    if (contactId && !Number.isNaN(contactId) && contactId > 0) {
+      const targetContact = await Contact.find(contactId)
+      if (targetContact && targetContact.isCustomer) {
+        session.put(DEFAULT_PORTAL_CONFIG.sessionKey, contactId)
+        session.flash('success', `Portal hesabı "${targetContact.name}" olarak değiştirildi.`)
+      } else {
+        session.flash('error', 'Seçilen müşteri hesabı geçerli değil.')
+      }
     }
     return response.redirect('/portal')
   }
@@ -100,17 +124,23 @@ export default class PortalController {
    * 👁️ Teklif / Sipariş Detayı & İnceleme
    */
   async orderDetail({ params, view, session, response }: HttpContext) {
+    const orderId = Number(params.id)
+    if (!orderId || Number.isNaN(orderId) || orderId <= 0) {
+      session.flash('error', 'Geçersiz sipariş ID.')
+      return response.redirect('/portal/orders')
+    }
+
     const customer = await this.getActiveCustomer(session)
     if (!customer) return response.redirect('/portal')
 
     const order = await SalesOrder.query()
-      .where('id', params.id)
+      .where('id', orderId)
       .where('contact_id', customer.id)
       .preload('lines')
       .first()
 
     if (!order) {
-      session.flash('error', 'Sipariş bulunamadı.')
+      session.flash('error', 'Sipariş veya teklif bulunamadı.')
       return response.redirect('/portal/orders')
     }
 
@@ -124,11 +154,17 @@ export default class PortalController {
    * ✍️ Online Teklif İmzala & Siparişe Dönüştür (Sign Quotation)
    */
   async signOrder({ params, request, response, session }: HttpContext) {
+    const orderId = Number(params.id)
+    if (!orderId || Number.isNaN(orderId) || orderId <= 0) {
+      session.flash('error', 'Geçersiz sipariş ID.')
+      return response.redirect('/portal/orders')
+    }
+
     const customer = await this.getActiveCustomer(session)
     if (!customer) return response.redirect('/portal')
 
     const order = await SalesOrder.query()
-      .where('id', params.id)
+      .where('id', orderId)
       .where('contact_id', customer.id)
       .preload('lines')
       .first()
@@ -151,7 +187,8 @@ export default class PortalController {
     const signerName = (request.input('signer_name') || customer.name).trim()
 
     order.status = 'confirmed'
-    order.notes = (order.notes ? order.notes + '\n' : '') + `[Portal Onayı] ${new Date().toLocaleDateString('tr-TR')} tarihinde ${signerName} tarafından online olarak onaylandı ve imzalandı.`
+    const signLog = `[Portal Onayı] ${new Date().toLocaleDateString('tr-TR')} tarihinde ${signerName} tarafından online olarak onaylandı ve imzalandı.`
+    order.notes = order.notes ? `${order.notes}\n${signLog}` : signLog
     await order.save()
 
     // ⚡ Addon'lar Arası Event Yayını (Stok Modülü Tarafından Yakalanır)
@@ -161,7 +198,7 @@ export default class PortalController {
       lines: order.lines.map((l) => ({
         productId: l.productId,
         productName: l.productName,
-        qty: l.qty,
+        qty: Number(l.qty),
       })),
     })
 
@@ -217,7 +254,7 @@ export default class PortalController {
     const title = (request.input('title') || request.input('subject') || '').trim()
     const description = (request.input('description') || '').trim()
     const rawPriority = request.input('priority')
-    const priority = isHelpdeskPriority(rawPriority) ? rawPriority : 'medium'
+    const priority = isHelpdeskPriority(rawPriority) ? rawPriority : DEFAULT_PORTAL_CONFIG.ticketDefaultPriority
 
     if (!title) {
       session.flash('error', 'Lütfen destek talebi konusunu giriniz.')
@@ -229,20 +266,23 @@ export default class PortalController {
 
     const ticket = await db.transaction(async (trx) => {
       const ticketRef = await helpdeskService.generateTicketCode(trx)
-      return await HelpdeskTicket.create({
-        code: ticketRef,
-        title,
-        description,
-        customerId: customer.id,
-        customerName: customer.name,
-        customerEmail: customer.email,
-        customerPhone: customer.phone,
-        stageId: defaultStage.id,
-        slaId: sla?.id || null,
-        priority,
-        responseDeadline,
-        resolveDeadline,
-      }, { client: trx })
+      return await HelpdeskTicket.create(
+        {
+          code: ticketRef,
+          title,
+          description: description || null,
+          customerId: customer.id,
+          customerName: customer.name,
+          customerEmail: customer.email,
+          customerPhone: customer.phone,
+          stageId: defaultStage.id,
+          slaId: sla?.id || null,
+          priority,
+          responseDeadline,
+          resolveDeadline,
+        },
+        { client: trx }
+      )
     })
 
     await audit.log({
@@ -275,4 +315,3 @@ export default class PortalController {
     return response.redirect('/portal/tickets')
   }
 }
-
