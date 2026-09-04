@@ -1,7 +1,11 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import Contact from '../models/contact.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
-import { isContactType } from '../constants.ts'
+import {
+  isContactType,
+  CONTACT_ROLE_DEFINITIONS,
+  type LedgerDocumentType,
+} from '../constants.ts'
 
 export default class ContactController {
   /**
@@ -121,8 +125,8 @@ export default class ContactController {
     })
 
     const roles: string[] = []
-    if (isCustomer) roles.push('Müşteri')
-    if (isSupplier) roles.push('Tedarikçi')
+    if (isCustomer) roles.push(CONTACT_ROLE_DEFINITIONS.customer.label)
+    if (isSupplier) roles.push(CONTACT_ROLE_DEFINITIONS.supplier.label)
 
     // 📜 Çekirdek Loglama
     await audit.log({
@@ -221,8 +225,8 @@ export default class ContactController {
     await contact.save()
 
     const roles: string[] = []
-    if (isCustomer) roles.push('Müşteri')
-    if (isSupplier) roles.push('Tedarikçi')
+    if (isCustomer) roles.push(CONTACT_ROLE_DEFINITIONS.customer.label)
+    if (isSupplier) roles.push(CONTACT_ROLE_DEFINITIONS.supplier.label)
 
     // 📜 Çekirdek Loglama
     await audit.log({
@@ -357,7 +361,7 @@ export default class ContactController {
 
     interface LedgerEntry {
       date: string
-      documentType: 'invoice' | 'bill' | 'payment'
+      documentType: LedgerDocumentType
       ref: string
       description: string
       debit: number // Borç

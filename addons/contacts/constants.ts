@@ -30,3 +30,25 @@ export function getContactTypeMeta(type: unknown) {
   }
   return CONTACT_TYPE_DEFINITIONS.company
 }
+
+/**
+ * 🏷️ Cari Rol Tanımları (Müşteri & Tedarikçi)
+ */
+export const CONTACT_ROLE_DEFINITIONS = {
+  customer: { code: 'customer', label: 'Müşteri', badgeColor: 'emerald' },
+  supplier: { code: 'supplier', label: 'Tedarikçi', badgeColor: 'indigo' },
+} as const
+
+export type ContactRole = keyof typeof CONTACT_ROLE_DEFINITIONS
+
+/**
+ * 📄 Cari Ekstre Belge Türleri
+ */
+export const LEDGER_DOCUMENT_TYPES = {
+  invoice: { code: 'invoice', label: 'Müşteri Satış Faturası' },
+  bill: { code: 'bill', label: 'Tedarikçi Alış Faturası' },
+  payment: { code: 'payment', label: 'Ödeme / Tahsilat' },
+} as const
+
+export type LedgerDocumentType = keyof typeof LEDGER_DOCUMENT_TYPES
+
