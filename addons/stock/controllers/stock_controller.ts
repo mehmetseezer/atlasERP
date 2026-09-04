@@ -13,7 +13,6 @@ import { generateSequence } from '../../../app/utils/sequence.ts'
 import {
   DEFAULT_STOCK_CONFIG,
   isStockTransferStatus,
-  getStockTransferStatusMeta,
   getStockMoveStatusMeta,
 } from '../constants.ts'
 
