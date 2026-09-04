@@ -247,26 +247,53 @@ export class StockService {
   }
 
   /**
-   * ✍️ Yeni bir stok hareketi kaydeder
+   * ✍️ Yeni bir stok hareketi kaydeder ve Quant seviyesinde atomik günceller
    */
-  async recordMove(data: {
-    reference: string
-    productId: number
-    productName: string
-    sourceLocationId: number
-    destinationLocationId: number
-    quantity: number
-    status?: 'draft' | 'pending' | 'done' | 'cancelled'
-  }): Promise<StockMove> {
-    return await StockMove.create({
-      reference: data.reference,
-      productId: data.productId,
-      productName: data.productName,
-      sourceLocationId: data.sourceLocationId,
-      destinationLocationId: data.destinationLocationId,
-      quantity: data.quantity,
-      status: data.status || 'done',
-    })
+  async recordMove(
+    data: {
+      reference: string
+      productId: number
+      productName: string
+      sourceLocationId: number
+      destinationLocationId: number
+      quantity: number
+      lotId?: number | null
+      status?: 'draft' | 'pending' | 'done' | 'cancelled'
+      isReserved?: boolean
+    },
+    trx?: import('@adonisjs/lucid/types/database').TransactionClient
+  ): Promise<StockMove> {
+    const moveStatus = data.status || 'done'
+    const move = await StockMove.create(
+      {
+        reference: data.reference,
+        productId: data.productId,
+        productName: data.productName,
+        sourceLocationId: data.sourceLocationId,
+        destinationLocationId: data.destinationLocationId,
+        quantity: data.quantity,
+        lotId: data.lotId || null,
+        status: moveStatus,
+      },
+      trx ? { client: trx } : undefined
+    )
+
+    if (moveStatus === 'done') {
+      const stockQuantService = (await import('./stock_quant_service.ts')).default
+      await stockQuantService.applyMove(
+        {
+          productId: data.productId,
+          sourceLocationId: data.sourceLocationId,
+          destinationLocationId: data.destinationLocationId,
+          quantity: data.quantity,
+          lotId: data.lotId || null,
+          isReserved: data.isReserved,
+        },
+        trx
+      )
+    }
+
+    return move
   }
 
   /**

@@ -1602,18 +1602,24 @@ export class ResCurrencyRateSchema extends BaseModel {
 }
 
 export class SalesOrderLineSchema extends BaseModel {
-  static $columns = ['createdAt', 'id', 'productId', 'productName', 'qty', 'salesOrderId', 'subtotal', 'unitPrice', 'updatedAt'] as const
+  static $columns = ['createdAt', 'id', 'invoiceStatus', 'productId', 'productName', 'qty', 'qtyDelivered', 'qtyInvoiced', 'salesOrderId', 'subtotal', 'unitPrice', 'updatedAt'] as const
   $columns = SalesOrderLineSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column({ isPrimary: true })
   declare id: number
   @column()
+  declare invoiceStatus: string
+  @column()
   declare productId: number | null
   @column()
   declare productName: string
   @column()
   declare qty: number
+  @column()
+  declare qtyDelivered: number
+  @column()
+  declare qtyInvoiced: number
   @column()
   declare salesOrderId: number | null
   @column()
@@ -1763,9 +1769,34 @@ export class StockOrderpointSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class StockQuantSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'inDate', 'locationId', 'lotId', 'productId', 'quantity', 'reservedQuantity', 'updatedAt'] as const
+  $columns = StockQuantSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column.dateTime()
+  declare inDate: DateTime | null
+  @column()
+  declare locationId: number
+  @column()
+  declare lotId: number | null
+  @column()
+  declare productId: number
+  @column()
+  declare quantity: number
+  @column()
+  declare reservedQuantity: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class StockTransferSchema extends BaseModel {
-  static $columns = ['createdAt', 'destLocationId', 'doneDate', 'id', 'lotId', 'lotName', 'notes', 'productId', 'quantity', 'reference', 'scheduledDate', 'sourceLocationId', 'status', 'updatedAt'] as const
+  static $columns = ['backorderId', 'createdAt', 'destLocationId', 'doneDate', 'id', 'lotId', 'lotName', 'notes', 'productId', 'quantity', 'reference', 'scheduledDate', 'sourceLocationId', 'status', 'updatedAt'] as const
   $columns = StockTransferSchema.$columns
+  @column()
+  declare backorderId: number | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()

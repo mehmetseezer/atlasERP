@@ -451,6 +451,13 @@ export default class SalesOrderController {
     order.status = 'confirmed'
     await order.save()
 
+    // 📦 Satırların teslim edilen miktarlarını güncelle
+    for (const line of order.lines) {
+      line.qtyDelivered = line.qty
+      line.invoiceStatus = 'to_invoice'
+      await line.save()
+    }
+
     // ⚡ 2. Addon'lar Arası Event Yayını (Stok Modülü Tarafından Yakalanır ve WH/OUT yapılır)
     await emitter.emit('sales:order_confirmed', {
       orderId: order.id,
@@ -494,6 +501,125 @@ export default class SalesOrderController {
 
     session.flash('success', `"${order.ref}" siparişi onaylandı ve depodan sevkiyatı yapıldı!`)
     return response.redirect(`/sales/${order.id}`)
+  }
+
+  /**
+   * 🧾 Odoo Standartlarında Fatura Oluştur (Invoicing Policy Enforced)
+   */
+  async createInvoice({ params, response, session }: HttpContext) {
+    const orderId = Number(params.id)
+    if (!orderId || isNaN(orderId)) {
+      session.flash('error', 'Geçersiz sipariş ID.')
+      return response.redirect('/sales')
+    }
+
+    const order = await SalesOrder.query()
+      .where('id', orderId)
+      .preload('customer')
+      .preload('currency')
+      .preload('lines', (q) => q.preload('product'))
+      .first()
+
+    if (!order) {
+      session.flash('error', 'Sipariş bulunamadı.')
+      return response.redirect('/sales')
+    }
+
+    if (order.status !== 'confirmed' && order.status !== 'done') {
+      session.flash('error', 'Yalnızca onaylanmış siparişler faturalandırılabilir.')
+      return response.redirect(`/sales/${order.id}`)
+    }
+
+    // 🛑 Odoo Invoicing Policy: Teslim edilmiş ve henüz faturalanmamış miktarları kontrol et
+    const invoiceableLines: Array<{ line: SalesOrderLine; qtyToInvoice: number; subtotal: number }> = []
+
+    for (const line of order.lines) {
+      const delivered = Number(line.qtyDelivered) || 0
+      const invoiced = Number(line.qtyInvoiced) || 0
+      const qtyToInvoice = Math.max(0, delivered - invoiced)
+
+      if (qtyToInvoice > 0) {
+        const lineSubtotal = roundMoney(qtyToInvoice * Number(line.unitPrice))
+        invoiceableLines.push({
+          line,
+          qtyToInvoice,
+          subtotal: lineSubtotal,
+        })
+      }
+    }
+
+    if (invoiceableLines.length === 0) {
+      session.flash('error', 'Bu siparişte faturalandırılacak teslim edilmiş ürün bulunmamaktadır (Tüm kalemler faturalanmış veya henüz teslim edilmemiş).')
+      return response.redirect(`/sales/${order.id}`)
+    }
+
+    // Fatura Oluşturma
+    const Invoice = (await import('../../invoicing/models/invoice.ts')).default
+    const InvoiceLine = (await import('../../invoicing/models/invoice_line.ts')).default
+    const invoicingService = (await import('../../invoicing/services/invoicing_service.ts')).default
+
+    const invRef = await invoicingService.generateInvoiceReference('customer')
+    const untaxedAmount = roundMoney(invoiceableLines.reduce((sum, item) => sum + item.subtotal, 0))
+    const taxAmount = roundMoney(untaxedAmount * 0.20) // %20 KDV
+    const totalAmount = roundMoney(untaxedAmount + taxAmount)
+
+    let createdInvoiceId = 0
+    await db.transaction(async (trx) => {
+      const invoice = new Invoice()
+      invoice.useTransaction(trx)
+      invoice.ref = invRef
+      invoice.type = 'out_invoice'
+      invoice.profileId = 'TICARIFATURA'
+      invoice.invoiceTypeCode = 'SATIS'
+      invoice.contactId = order.contactId
+      invoice.invoiceDate = new Date().toISOString().split('T')[0]
+      invoice.status = 'draft'
+      invoice.paymentState = 'not_paid'
+      invoice.sourceDocument = order.ref
+      invoice.untaxedAmount = untaxedAmount
+      invoice.taxAmount = taxAmount
+      invoice.totalAmount = totalAmount
+      invoice.currencyId = order.currencyId
+      invoice.currencyRate = order.currencyRate
+      invoice.amountTotalCurrency = totalAmount
+      invoice.notes = `[${order.ref}] numaralı satış siparişine istinaden oluşturulmuştur.`
+      await invoice.save()
+
+      createdInvoiceId = invoice.id
+
+      for (const item of invoiceableLines) {
+        const invLine = new InvoiceLine()
+        invLine.useTransaction(trx)
+        invLine.invoiceId = invoice.id
+        invLine.productId = item.line.productId
+        invLine.productName = item.line.productName
+        invLine.qty = item.qtyToInvoice
+        invLine.unitPrice = Number(item.line.unitPrice)
+        invLine.taxRate = 20
+        invLine.taxAmount = roundMoney(item.subtotal * 0.20)
+        invLine.subtotal = item.subtotal
+        await invLine.save()
+
+        // Satış satırındaki faturalanan miktarı güncelle
+        item.line.useTransaction(trx)
+        item.line.qtyInvoiced = Number(item.line.qtyInvoiced || 0) + item.qtyToInvoice
+        if (item.line.qtyInvoiced >= item.line.qty) {
+          item.line.invoiceStatus = 'invoiced'
+        }
+        await item.line.save()
+      }
+    })
+
+    await audit.log({
+      module: 'sales',
+      action: 'Satış Faturası Oluşturuldu',
+      summary: `[${order.ref}] için [${invRef}] faturası kesildi (Tutar: ₺${totalAmount}).`,
+      entityType: 'sales_order',
+      entityId: order.id,
+    })
+
+    session.flash('success', `[${invRef}] numaralı satış faturası başarıyla oluşturuldu!`)
+    return response.redirect(`/invoicing/invoices/${createdInvoiceId}`)
   }
 
   /**

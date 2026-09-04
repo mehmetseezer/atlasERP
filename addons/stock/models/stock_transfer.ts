@@ -1,6 +1,6 @@
 import { DateTime } from 'luxon'
-import { BaseModel, column, belongsTo } from '@adonisjs/lucid/orm'
-import type { BelongsTo } from '@adonisjs/lucid/types/relations'
+import { BaseModel, column, belongsTo, hasMany } from '@adonisjs/lucid/orm'
+import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import StockLocation from './stock_location.ts'
 import ProductTemplate from '../../product/models/product_template.ts'
 import StockLot from './stock_lot.ts'
@@ -18,6 +18,9 @@ export default class StockTransfer extends BaseModel {
 
   @column()
   declare reference: string // 'TRF-2026-0001'
+
+  @column({ columnName: 'backorder_id' })
+  declare backorderId: number | null
 
   @column({ columnName: 'source_location_id' })
   declare sourceLocationId: number
@@ -74,6 +77,16 @@ export default class StockTransfer extends BaseModel {
     foreignKey: 'lotId',
   })
   declare lot: BelongsTo<typeof StockLot>
+
+  @belongsTo(() => StockTransfer, {
+    foreignKey: 'backorderId',
+  })
+  declare backorder: BelongsTo<typeof StockTransfer>
+
+  @hasMany(() => StockTransfer, {
+    foreignKey: 'backorderId',
+  })
+  declare backorders: HasMany<typeof StockTransfer>
 
   /**
    * 🏷️ Domain Computed Getters

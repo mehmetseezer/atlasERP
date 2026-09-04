@@ -115,6 +115,7 @@ export type ScannedRoutes = {
     'sales.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'sales.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'sales.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'sales.create_invoice': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'sales.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.settings': { paramsTuple?: []; params?: {} }
     'crm.settings.update': { paramsTuple?: []; params?: {} }
@@ -612,6 +613,7 @@ export type ScannedRoutes = {
     'sales.settings.update': { paramsTuple?: []; params?: {} }
     'sales.store': { paramsTuple?: []; params?: {} }
     'sales.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'sales.create_invoice': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'sales.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.settings.update': { paramsTuple?: []; params?: {} }
     'crm.store': { paramsTuple?: []; params?: {} }

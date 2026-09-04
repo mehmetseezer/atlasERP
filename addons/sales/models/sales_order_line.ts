@@ -22,6 +22,15 @@ export default class SalesOrderLine extends BaseModel {
   @column()
   declare qty: number
 
+  @column({ columnName: 'qty_delivered' })
+  declare qtyDelivered: number
+
+  @column({ columnName: 'qty_invoiced' })
+  declare qtyInvoiced: number
+
+  @column({ columnName: 'invoice_status' })
+  declare invoiceStatus: 'to_invoice' | 'invoiced' | 'no'
+
   @column({ columnName: 'unit_price' })
   declare unitPrice: number
 
@@ -40,6 +49,10 @@ export default class SalesOrderLine extends BaseModel {
   /**
    * 🏷️ Domain Computed Getters
    */
+  get toInvoiceQty(): number {
+    return Math.max(0, Number(this.qtyDelivered || this.qty) - Number(this.qtyInvoiced || 0))
+  }
+
   get formattedUnitPrice(): string {
     const price = Number(this.unitPrice) || 0
     return price.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })

@@ -674,9 +674,9 @@ export default class StockController {
   }
 
   /**
-   * ✅ Transferi Onayla & Fiziksel Olarak Tamamla (Validate & Done)
+   * ✅ Transferi Onayla & Fiziksel Olarak Tamamla (Validate & Done + Odoo-Grade Backorder)
    */
-  async validateTransfer({ params, response, session }: HttpContext) {
+  async validateTransfer({ params, request, response, session }: HttpContext) {
     const transferId = Number(params.id)
     if (!transferId || isNaN(transferId)) {
       session.flash('error', 'Geçersiz transfer ID.')
@@ -695,32 +695,75 @@ export default class StockController {
       return response.redirect().back()
     }
 
+    const totalQty = Number(transfer.quantity)
+    const rawDelivered = request.input('delivered_qty') ?? request.input('quantity')
+    const deliveredQty = rawDelivered !== undefined && rawDelivered !== null && !isNaN(Number(rawDelivered)) && Number(rawDelivered) > 0
+      ? Math.min(totalQty, Number(rawDelivered))
+      : totalQty
+
+    const remainingQty = totalQty - deliveredQty
     const today = new Date().toISOString().split('T')[0]
 
-    // Gerçek StockMove kaydı oluştur
+    // 1. Gerçek teslim edilen miktar için StockMove kaydı oluştur
     await stockService.recordMove({
       reference: transfer.reference,
       productId: transfer.productId,
       productName: transfer.product ? transfer.product.name : 'Ürün',
       sourceLocationId: transfer.sourceLocationId,
       destinationLocationId: transfer.destLocationId,
-      quantity: transfer.quantity,
+      quantity: deliveredQty,
+      lotId: transfer.lotId,
       status: 'done',
     })
 
+    transfer.quantity = deliveredQty
     transfer.status = 'done'
     transfer.doneDate = today
     await transfer.save()
 
+    // 2. Kalan miktar varsa Odoo tarzı otomatik Backorder (Kalan Transfer) oluştur
+    let backorder: StockTransfer | null = null
+    if (remainingQty > 0) {
+      const backorderRef = `${transfer.reference}-BO`
+      backorder = await StockTransfer.create({
+        reference: backorderRef,
+        backorderId: transfer.id,
+        sourceLocationId: transfer.sourceLocationId,
+        destLocationId: transfer.destLocationId,
+        productId: transfer.productId,
+        quantity: remainingQty,
+        lotId: transfer.lotId,
+        status: 'ready',
+        scheduledDate: transfer.scheduledDate,
+        notes: `[Otomatik Backorder] [${transfer.reference}] transferinden kalan ${remainingQty} adet bakiye.`,
+      })
+
+      await audit.log({
+        module: 'stock',
+        action: 'Kısmi Sevkiyat Backorder Oluşturuldu',
+        summary: `[${transfer.reference}] kısmi (${deliveredQty}/${totalQty}) tamamlandı, kalan ${remainingQty} adet için [${backorder.reference}] açıldı.`,
+        entityType: 'stock_transfer',
+        entityId: backorder.id,
+      })
+    }
+
     await audit.log({
       module: 'stock',
       action: 'Depo Transferi Tamamlandı',
-      summary: `[${transfer.reference}] ${transfer.quantity} adet "${transfer.product?.name}" [${transfer.sourceLocation?.name}] ➔ [${transfer.destLocation?.name}] deposuna taşındı.`,
+      summary: `[${transfer.reference}] ${deliveredQty} adet "${transfer.product?.name}" [${transfer.sourceLocation?.name}] ➔ [${transfer.destLocation?.name}] deposuna taşındı.`,
       entityType: 'stock_transfer',
       entityId: transfer.id,
     })
 
-    session.flash('success', `[${transfer.reference}] transfer işlemi başarıyla tamamlandı ve stok bakiyeleri güncellendi!`)
+    if (backorder) {
+      session.flash(
+        'success',
+        `[${transfer.reference}] kısmi olarak (${deliveredQty} adet) tamamlandı. Kalan ${remainingQty} adet için otomatik olarak [${backorder.reference}] Backorder transferi oluşturuldu.`
+      )
+    } else {
+      session.flash('success', `[${transfer.reference}] transfer işlemi (${deliveredQty} adet) başarıyla tamamlandı ve stok bakiyeleri güncellendi!`)
+    }
+
     return response.redirect('/stock/transfers')
   }
 
