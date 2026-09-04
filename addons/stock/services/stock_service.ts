@@ -261,7 +261,7 @@ export class StockService {
       status?: 'draft' | 'pending' | 'done' | 'cancelled'
       isReserved?: boolean
     },
-    trx?: import('@adonisjs/lucid/types/database').TransactionClient
+    trx?: import('@adonisjs/lucid/types/database').TransactionClientContract | any
   ): Promise<StockMove> {
     const moveStatus = data.status || 'done'
     const move = await StockMove.create(

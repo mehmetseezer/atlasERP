@@ -75,6 +75,18 @@ export const STOCK_MOVE_STATUS_KEYS = Object.keys(
 ) as readonly StockMoveStatus[]
 
 export const STOCK_TRANSFER_STATUS_DEFINITIONS = {
+  draft: {
+    code: 'draft',
+    label: 'Taslak',
+    badgeColor: 'slate',
+    icon: 'ti ti-file',
+  },
+  waiting: {
+    code: 'waiting',
+    label: 'Önceki İşlemi Bekliyor',
+    badgeColor: 'amber',
+    icon: 'ti ti-hourglass',
+  },
   ready: {
     code: 'ready',
     label: 'Hazır / Bekliyor',
