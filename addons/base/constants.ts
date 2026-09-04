@@ -44,3 +44,25 @@ export const CURRENCY_SYMBOLS: Record<string, string> = {
 } as const
 
 export type CurrencyCode = (typeof DEFAULT_CURRENCIES)[number]['code']
+
+/**
+ * 📍 Para Birimi Sembol Konumu
+ */
+export const CURRENCY_POSITION_DEFINITIONS = {
+  before: { code: 'before', label: 'Tutarın Önünde ($100)' },
+  after: { code: 'after', label: 'Tutarın Sonunda (100 ₺)' },
+} as const
+
+export type CurrencyPosition = keyof typeof CURRENCY_POSITION_DEFINITIONS
+
+/**
+ * 📧 E-Posta İleti Gönderim Durumu
+ */
+export const MAIL_STATUS_DEFINITIONS = {
+  sent: { code: 'sent', label: 'Gönderildi', badgeColor: 'emerald' },
+  failed: { code: 'failed', label: 'Hata / Başarısız', badgeColor: 'rose' },
+  mock_sent: { code: 'mock_sent', label: 'Geliştirici Günlüğü (Mock)', badgeColor: 'sky' },
+} as const
+
+export type MailStatus = keyof typeof MAIL_STATUS_DEFINITIONS
+

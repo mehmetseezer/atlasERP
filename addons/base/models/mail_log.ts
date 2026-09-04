@@ -1,5 +1,6 @@
 import { DateTime } from 'luxon'
 import { BaseModel, column } from '@adonisjs/lucid/orm'
+import type { MailStatus } from '../constants.ts'
 
 export default class MailLog extends BaseModel {
   @column({ isPrimary: true })
@@ -27,7 +28,7 @@ export default class MailLog extends BaseModel {
   declare entityId: number | null
 
   @column()
-  declare status: 'sent' | 'failed' | 'mock_sent'
+  declare status: MailStatus
 
   @column()
   declare errorMessage: string | null

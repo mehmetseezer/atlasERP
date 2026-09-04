@@ -2,6 +2,7 @@ import { DateTime } from 'luxon'
 import { BaseModel, column, hasMany } from '@adonisjs/lucid/orm'
 import type { HasMany } from '@adonisjs/lucid/types/relations'
 import CurrencyRate from './currency_rate.ts'
+import type { CurrencyPosition } from '../constants.ts'
 
 export default class Currency extends BaseModel {
   static table = 'res_currencies'
@@ -28,7 +29,7 @@ export default class Currency extends BaseModel {
   declare decimalPlaces: number
 
   @column()
-  declare position: 'before' | 'after'
+  declare position: CurrencyPosition
 
   @column({ columnName: 'inverse_rate' })
   declare inverseRate: number | null

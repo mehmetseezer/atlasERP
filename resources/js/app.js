@@ -220,7 +220,7 @@ Alpine.data('kanbanBoard', function (options = {}) {
             }
 
             if (!endpoint) {
-              console.warn('Kanban: No update URL defined for item', itemId)
+              window.Atlas.toast.warning('İşlem rotası tanımlanmamış.')
               return
             }
 
@@ -248,7 +248,6 @@ Alpine.data('kanbanBoard', function (options = {}) {
                 throw new Error(data.message || 'Aşama güncellenemedi.')
               }
             } catch (err) {
-              console.error('Kanban Update Failed:', err)
               window.Atlas.toast.error(err.message || 'Bağlantı hatası: Aşama güncellenemedi.')
 
               // Rollback card to original position
@@ -674,7 +673,6 @@ Alpine.data('ganttTimeline', function (initialData = {}) {
           throw new Error(data.message || 'Güncelleme başarısız')
         }
       } catch (err) {
-        console.error('Gantt Save Error:', err)
         window.Atlas.toast.error(err.message || 'Zaman planı güncellenirken hata oluştu.')
       }
 
