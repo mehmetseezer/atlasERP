@@ -11,7 +11,7 @@ import stockService from '../../stock/services/stock_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import { generateSequence } from '../../../app/utils/sequence.ts'
 import { roundMoney } from '../../../app/utils/money.ts'
-import { isPosPaymentMethod } from '../constants.ts'
+import { isPosPaymentMethod, DEFAULT_POS_CONFIG } from '../constants.ts'
 import { SYSTEM_DEFAULTS } from '../../base/constants.ts'
 
 export default class PosController {
@@ -24,15 +24,15 @@ export default class PosController {
     if (!currentSession) {
       const year = new Date().getFullYear()
       const ref = await generateSequence(PosSession, {
-        prefix: `POS/${year}`,
+        prefix: `${DEFAULT_POS_CONFIG.sessionPrefix}/${year}`,
         padding: 4,
         column: 'name',
       })
 
       currentSession = await PosSession.create({
         name: ref,
-        cashierName: 'Kasa Personeli (Admin)',
-        openingCash: 1000,
+        cashierName: DEFAULT_POS_CONFIG.defaultCashierName,
+        openingCash: DEFAULT_POS_CONFIG.defaultOpeningCash,
         closingCash: 0,
         totalSales: 0,
         status: 'opened',
@@ -82,13 +82,13 @@ export default class PosController {
    * ➕ Yeni Kasa Oturumu Başlat
    */
   async openSession({ request, response, session }: HttpContext) {
-    const cashierName = (request.input('cashier_name') || 'Kasiyer').trim()
-    const openingCash = Number(request.input('opening_cash')) || 0
+    const cashierName = (request.input('cashier_name') || DEFAULT_POS_CONFIG.defaultCashierName).trim()
+    const openingCash = Math.max(0, Number(request.input('opening_cash')) || 0)
     const notes = (request.input('notes') || '').trim() || null
 
     const year = new Date().getFullYear()
     const ref = await generateSequence(PosSession, {
-      prefix: `POS/${year}`,
+      prefix: `${DEFAULT_POS_CONFIG.sessionPrefix}/${year}`,
       padding: 4,
       column: 'name',
     })
@@ -120,15 +120,25 @@ export default class PosController {
    * 🔒 Kasa Oturumunu Kapat & Z-Raporu Üret
    */
   async closeSession({ params, request, response, session }: HttpContext) {
-    const posSession = await PosSession.query().where('id', params.id).preload('orders').first()
+    const sessionId = Number(params.id)
+    if (!sessionId || Number.isNaN(sessionId) || sessionId <= 0) {
+      session.flash('error', 'Geçersiz kasa oturum ID.')
+      return response.redirect('/pos/sessions')
+    }
+
+    const posSession = await PosSession.query().where('id', sessionId).preload('orders').first()
     if (!posSession || posSession.status === 'closed') {
       session.flash('error', 'Kasa oturumu bulunamadı veya zaten kapalı.')
       return response.redirect('/pos/sessions')
     }
 
-    const closingCash = Number(request.input('closing_cash')) || (posSession.openingCash + posSession.totalSales)
-    const expectedCash = posSession.openingCash + posSession.totalSales
-    const diff = closingCash - expectedCash
+    const defaultExpected = Number(posSession.openingCash || 0) + Number(posSession.totalSales || 0)
+    const rawClosingCash = request.input('closing_cash')
+    const closingCash = rawClosingCash !== undefined && rawClosingCash !== ''
+      ? Math.max(0, Number(rawClosingCash))
+      : defaultExpected
+
+    const diff = closingCash - defaultExpected
 
     posSession.closingCash = closingCash
     posSession.status = 'closed'
@@ -162,7 +172,7 @@ export default class PosController {
     const sessionId = Number(request.input('session_id'))
     const contactId = request.input('contact_id') ? Number(request.input('contact_id')) : null
     const rawPaymentMethod = request.input('payment_method')
-    const paymentMethod = isPosPaymentMethod(rawPaymentMethod) ? rawPaymentMethod : 'cash'
+    const paymentMethod = isPosPaymentMethod(rawPaymentMethod) ? rawPaymentMethod : DEFAULT_POS_CONFIG.defaultPaymentMethod
     const amountTendered = Number(request.input('amount_tendered')) || 0
     let items = request.input('items')
 
@@ -174,7 +184,7 @@ export default class PosController {
       }
     }
 
-    if (!sessionId || !items || !Array.isArray(items) || items.length === 0) {
+    if (!sessionId || Number.isNaN(sessionId) || !items || !Array.isArray(items) || items.length === 0) {
       if (request.header('accept')?.includes('application/json')) {
         return response.status(400).json({ error: 'Sepette satılacak ürün bulunamadı.' })
       }
@@ -183,8 +193,8 @@ export default class PosController {
     }
 
     const posSession = await PosSession.find(sessionId)
-    if (!posSession) {
-      return response.status(400).json({ error: 'Geçersiz kasa oturumu.' })
+    if (!posSession || posSession.status === 'closed') {
+      return response.status(400).json({ error: 'Geçersiz veya kapalı kasa oturumu.' })
     }
 
     // Toplam tutarları hesapla
@@ -200,25 +210,28 @@ export default class PosController {
     // 🔒 Atomik Transaction: Sipariş + Kalemler + Stok Hareketi + Oturum Güncellemesi
     const { order } = await db.transaction(async (trx) => {
       const ref = await generateSequence(PosOrder, {
-        prefix: 'POS-ORD',
+        prefix: DEFAULT_POS_CONFIG.orderPrefix,
         year: new Date().getFullYear(),
         padding: 4,
         column: 'ref',
         client: trx,
       })
 
-      const createdOrder = await PosOrder.create({
-        ref,
-        sessionId: posSession.id,
-        contactId,
-        totalAmount: grandTotal,
-        paymentMethod,
-        amountTendered: amountTendered || grandTotal,
-        amountChange,
-        status: 'paid',
-        orderDate: today,
-        notes: `Kasa: ${posSession.name} (${posSession.cashierName})`,
-      }, { client: trx })
+      const createdOrder = await PosOrder.create(
+        {
+          ref,
+          sessionId: posSession.id,
+          contactId: contactId && !Number.isNaN(contactId) && contactId > 0 ? contactId : null,
+          totalAmount: grandTotal,
+          paymentMethod,
+          amountTendered: amountTendered || grandTotal,
+          amountChange,
+          status: 'paid',
+          orderDate: today,
+          notes: `Kasa: ${posSession.name} (${posSession.cashierName})`,
+        },
+        { client: trx }
+      )
 
       // Sipariş kalemlerini ve gerçek stok çıkışlarını işle
       const sysLocs = await stockService.getSystemLocations()
@@ -229,16 +242,19 @@ export default class PosController {
         const subtotal = roundMoney(qty * unitPrice)
         const taxAmount = roundMoney(subtotal * vatRate)
 
-        await PosOrderLine.create({
-          orderId: createdOrder.id,
-          productId: item.product_id ? Number(item.product_id) : null,
-          productName: item.product_name || 'Ürün',
-          qty,
-          unitPrice,
-          taxRate: vatRate * 100,
-          taxAmount,
-          subtotal,
-        }, { client: trx })
+        await PosOrderLine.create(
+          {
+            orderId: createdOrder.id,
+            productId: item.product_id ? Number(item.product_id) : null,
+            productName: item.product_name || 'Ürün',
+            qty,
+            unitPrice,
+            taxRate: vatRate * 100,
+            taxAmount,
+            subtotal,
+          },
+          { client: trx }
+        )
 
         // Gerçek Stok Hareketi (WH/OUT)
         if (item.product_id) {
