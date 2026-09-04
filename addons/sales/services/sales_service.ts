@@ -2,6 +2,7 @@ import SalesOrder from '../models/sales_order.ts'
 import db from '@adonisjs/lucid/services/db'
 import { generateSequence } from '../../../app/utils/sequence.ts'
 import { roundMoney } from '../../../app/utils/money.ts'
+import { DEFAULT_SALES_CONFIG } from '../constants.ts'
 
 export interface OrderStats {
   draft: number
@@ -25,7 +26,11 @@ export class SalesService {
    * Otomatik sıralı sipariş seri numarası üretir (SO-YYYY-XXXX)
    */
   async generateOrderReference(year = new Date().getFullYear()): Promise<string> {
-    return generateSequence(SalesOrder, { prefix: 'SO', year, padding: 4 })
+    return generateSequence(SalesOrder, {
+      prefix: DEFAULT_SALES_CONFIG.orderPrefix,
+      year,
+      padding: 4,
+    })
   }
 
   /**

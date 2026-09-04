@@ -10,19 +10,19 @@ export default class SalesOrderLine extends BaseModel {
   @column({ isPrimary: true })
   declare id: number
 
-  @column()
+  @column({ columnName: 'sales_order_id' })
   declare salesOrderId: number
 
-  @column()
+  @column({ columnName: 'product_id' })
   declare productId: number
 
-  @column()
+  @column({ columnName: 'product_name' })
   declare productName: string
 
   @column()
   declare qty: number
 
-  @column()
+  @column({ columnName: 'unit_price' })
   declare unitPrice: number
 
   @column()
@@ -36,4 +36,17 @@ export default class SalesOrderLine extends BaseModel {
 
   @column.dateTime({ autoCreate: true, autoUpdate: true, consume: (v) => safeDateTime(v) })
   declare updatedAt: DateTime
+
+  /**
+   * 🏷️ Domain Computed Getters
+   */
+  get formattedUnitPrice(): string {
+    const price = Number(this.unitPrice) || 0
+    return price.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  }
+
+  get formattedSubtotal(): string {
+    const total = Number(this.subtotal) || 0
+    return total.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  }
 }

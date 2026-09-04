@@ -1,5 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import audit from '../../../app/core/audit/audit_service.ts'
+import { DEFAULT_SALES_CONFIG } from '../constants.ts'
 
 export default class SalesSettingsController {
   /**
@@ -8,13 +9,13 @@ export default class SalesSettingsController {
    */
   async index({ view, request }: HttpContext) {
     const config = {
-      orderPrefix: 'SO-',
-      defaultPaymentTerms: 30, // 30 gün vade
-      quotationExpiryDays: 14, // 14 gün teklif geçerlilik
-      autoConfirmStockMove: true,
-      defaultTaxRate: 20,
-      invoicingPolicy: 'ordered', // ordered | delivered
-      quotationTemplateNotes: 'Bu teklif düzenlendiği tarihten itibaren 14 gün süreyle geçerlidir.',
+      orderPrefix: DEFAULT_SALES_CONFIG.orderPrefix,
+      defaultPaymentTerms: DEFAULT_SALES_CONFIG.defaultPaymentTerms,
+      quotationExpiryDays: DEFAULT_SALES_CONFIG.quotationExpiryDays,
+      autoConfirmStockMove: DEFAULT_SALES_CONFIG.autoConfirmStockMove,
+      defaultTaxRate: DEFAULT_SALES_CONFIG.defaultTaxRate,
+      invoicingPolicy: DEFAULT_SALES_CONFIG.invoicingPolicy,
+      quotationTemplateNotes: DEFAULT_SALES_CONFIG.quotationTemplateNotes,
     }
 
     const currentTab = request.input('tab', 'orders')
@@ -26,7 +27,7 @@ export default class SalesSettingsController {
    * Satış ayarlarını güncelle
    */
   async update({ request, response, session }: HttpContext) {
-    const prefix = request.input('order_prefix', 'SO-').trim()
+    const prefix = request.input('order_prefix', DEFAULT_SALES_CONFIG.orderPrefix).trim()
     const tab = request.input('tab') || 'orders'
 
     await audit.log({
