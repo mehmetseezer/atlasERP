@@ -7,6 +7,8 @@ import {
   isCrmStage,
   CRM_STAGE_DEFINITIONS,
   getCrmStageMeta,
+  CRM_PRIORITY_LEVELS,
+  isCrmPriority,
 } from '../constants.ts'
 
 export default class CrmLeadController {
@@ -47,8 +49,9 @@ export default class CrmLeadController {
    * 📋 Fırsatlar Liste Görünümü
    */
   async index({ view, request }: HttpContext) {
-    const searchQuery = request.input('q', '').trim()
-    const stageFilter = request.input('stage', 'all')
+    const searchQuery = (request.input('q') || '').trim()
+    const rawStage = request.input('stage', 'all')
+    const stageFilter = isCrmStage(rawStage) || rawStage === 'all' ? rawStage : 'all'
 
     let query = CrmLead.query().preload('contact').preload('salesOrder').orderBy('id', 'desc')
 
@@ -71,6 +74,8 @@ export default class CrmLeadController {
       leads,
       searchQuery,
       stageFilter,
+      stages: CRM_STAGE_DEFINITIONS,
+      priorities: CRM_PRIORITY_LEVELS,
     })
   }
 
@@ -83,6 +88,8 @@ export default class CrmLeadController {
       lead: null,
       contacts: contacts.length ? contacts : await Contact.query().orderBy('name', 'asc'),
       auditLogs: [],
+      stages: CRM_STAGE_DEFINITIONS,
+      priorities: CRM_PRIORITY_LEVELS,
     })
   }
 
@@ -95,14 +102,20 @@ export default class CrmLeadController {
     const partnerName = (request.input('partner_name') || '').trim()
     const email = (request.input('email') || '').trim()
     const phone = (request.input('phone') || '').trim()
-    const expectedRevenue = Number(request.input('expected_revenue')) || 0
+    const expectedRevenue = Math.max(0, Number(request.input('expected_revenue')) || 0)
     const rawStage = request.input('stage')
-    // Won/Lost aşaması doğrudan kayıt oluşturma ile girilemez
-    const stage = isCrmStage(rawStage) && rawStage !== 'won' && rawStage !== 'lost' ? rawStage : 'new'
+    // Won/Lost aşaması doğrudan kayıt oluşturma ile girilemez (pipeline yaşam döngüsü kuralı)
+    const stage = isCrmStage(rawStage) && rawStage !== CRM_STAGE_DEFINITIONS.won.code && rawStage !== CRM_STAGE_DEFINITIONS.lost.code
+      ? rawStage
+      : CRM_STAGE_DEFINITIONS.new.code
     const stageMeta = getCrmStageMeta(stage)
-    const probability = Number(request.input('probability')) || stageMeta.defaultProbability
+    const rawProb = Number(request.input('probability'))
+    const probability = Number.isFinite(rawProb) && rawProb >= 0 && rawProb <= 100
+      ? rawProb
+      : stageMeta.defaultProbability
     const closingDate = request.input('closing_date') || null
-    const priority = Number(request.input('priority')) || 1
+    const rawPriority = Number(request.input('priority'))
+    const priority = isCrmPriority(rawPriority) ? rawPriority : 1
     const notes = (request.input('notes') || '').trim()
 
     if (!name) {
@@ -140,10 +153,16 @@ export default class CrmLeadController {
    * 🔍 Fırsat Detayı
    */
   async show({ view, params, response, session }: HttpContext) {
+    const leadId = Number(params.id)
+    if (!leadId) {
+      session.flash('error', 'Geçersiz fırsat numarası.')
+      return response.redirect('/crm')
+    }
+
     const [lead, contacts, auditLogs] = await Promise.all([
-      CrmLead.query().where('id', params.id).preload('contact').preload('salesOrder').first(),
+      CrmLead.query().where('id', leadId).preload('contact').preload('salesOrder').first(),
       Contact.query().where('is_customer', true).orderBy('name', 'asc'),
-      audit.getForEntity('crm_lead', Number(params.id)),
+      audit.getForEntity('crm_lead', leadId),
     ])
 
     if (!lead) {
@@ -156,6 +175,7 @@ export default class CrmLeadController {
       contacts: contacts.length ? contacts : await Contact.query().orderBy('name', 'asc'),
       auditLogs,
       stages: CRM_STAGE_DEFINITIONS,
+      priorities: CRM_PRIORITY_LEVELS,
     })
   }
 
@@ -163,7 +183,8 @@ export default class CrmLeadController {
    * 🔀 Aşama Değiştir (Stage Update - Odoo Crm.Stage Otomasyon Standardı)
    */
   async updateStage({ params, request, response, session }: HttpContext) {
-    const lead = await CrmLead.find(params.id)
+    const leadId = Number(params.id)
+    const lead = leadId ? await CrmLead.find(leadId) : null
     const rawStage = request.input('stage')
     const wantsJson =
       request.header('accept')?.includes('application/json') ||
@@ -204,12 +225,14 @@ export default class CrmLeadController {
       }
 
       session.flash('success', `Aşama "${newMeta.label}" (%${newMeta.defaultProbability}) olarak güncellendi.`)
+      return response.redirect().back()
     }
 
     if (wantsJson) {
       return response.status(400).json({ success: false, message: 'Fırsat veya geçerli aşama bulunamadı.' })
     }
 
+    session.flash('error', 'Fırsat veya geçerli aşama bulunamadı.')
     return response.redirect().back()
   }
 
@@ -218,7 +241,11 @@ export default class CrmLeadController {
    */
   async convertToSales({ params, response, session }: HttpContext) {
     try {
-      const salesOrder = await crmService.convertToSalesOrder(Number(params.id))
+      const leadId = Number(params.id)
+      if (!leadId) {
+        throw new Error('Geçersiz fırsat numarası.')
+      }
+      const salesOrder = await crmService.convertToSalesOrder(leadId)
       session.flash('success', `Fırsat başarıyla "${salesOrder.ref}" satış siparişine dönüştürüldü!`)
       return response.redirect(`/sales/${salesOrder.id}`)
     } catch (error: unknown) {
@@ -232,11 +259,12 @@ export default class CrmLeadController {
    * 🗑️ Fırsatı Sil
    */
   async destroy({ params, response, session }: HttpContext) {
-    const lead = await CrmLead.find(params.id)
+    const leadId = Number(params.id)
+    const lead = leadId ? await CrmLead.find(leadId) : null
     if (lead) {
       // Won stage'indeki ve sipariş bağlantılı fırsatlar korunur
-      if (lead.stage === 'won' && lead.salesOrderId) {
-        session.flash('error', `Kazanılmış ve satışa dönüştürülmüş bir fırsat silinemez. Önce bağlantılı siparişi iptal edin.`)
+      if (lead.stage === CRM_STAGE_DEFINITIONS.won.code && lead.salesOrderId) {
+        session.flash('error', 'Kazanılmış ve satışa dönüştürülmüş bir fırsat silinemez. Önce bağlantılı siparişi iptal edin.')
         return response.redirect(`/crm/${lead.id}`)
       }
 

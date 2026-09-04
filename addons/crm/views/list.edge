@@ -75,6 +75,7 @@
         <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Müşteri / Cari</th>
         <th class="py-3 px-5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500">Beklenen Gelir</th>
         <th class="py-3 px-5 text-center text-[11px] font-bold uppercase tracking-wider text-slate-500">Olasılık</th>
+        <th class="py-3 px-5 text-center text-[11px] font-bold uppercase tracking-wider text-slate-500">Öncelik</th>
         <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Hedef Kapanış</th>
         <th class="py-3 px-5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500">Aşama</th>
       @end
@@ -96,6 +97,11 @@
           <td class="py-3.5 px-5 text-center font-mono text-xs">
             <span class="bg-slate-100 px-2 py-0.5 rounded font-bold border border-slate-200 text-slate-700">
               %{{ lead.probability ?? 0 }}
+            </span>
+          </td>
+          <td class="py-3.5 px-5 text-center text-xs font-mono">
+            <span class="text-amber-500 font-bold" title="{{ lead.priorityMeta?.label || 'Normal' }}">
+              {{ lead.priorityMeta?.stars || '★' }}
             </span>
           </td>
           <td class="py-3.5 px-5 text-xs font-mono text-slate-600">

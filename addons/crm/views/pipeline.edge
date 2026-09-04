@@ -125,9 +125,14 @@
                 </span>
               </div>
 
-              {{-- Hızlı Aşama Butonları --}}
+              {{-- Hızlı Aşama Butonları & Öncelik --}}
               <div class="pt-1.5 flex items-center justify-between text-[10px] text-slate-400">
-                <span class="font-mono">{{ lead.closingDate || 'Vade yok' }}</span>
+                <div class="flex items-center gap-1.5 font-mono">
+                  @if(lead.priorityMeta?.stars)
+                    <span class="text-amber-500 font-bold">{{ lead.priorityMeta.stars }}</span>
+                  @end
+                  <span>{{ lead.closingDate || 'Vade yok' }}</span>
+                </div>
                 <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                   @if(lead.stage !== 'won')
                     <form action="/crm/{{ lead.id }}/stage" method="POST" class="inline">

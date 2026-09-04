@@ -7,6 +7,7 @@ import audit from '../../../app/core/audit/audit_service.ts'
 import db from '@adonisjs/lucid/services/db'
 import { roundMoney } from '../../../app/utils/money.ts'
 import salesService from '../../sales/services/sales_service.ts'
+import { CRM_STAGE_DEFINITIONS } from '../constants.ts'
 
 export interface PipelineStats {
   totalExpectedRevenue: number
@@ -33,9 +34,9 @@ export class CrmService {
 
     const row = Array.isArray(result) ? result[0] : result.rows?.[0]
 
-    const wonCount    = Number(row?.won_count    ?? 0)
-    const lostCount   = Number(row?.lost_count   ?? 0)
-    const wonRevenue  = Number(row?.won_revenue  ?? 0)
+    const wonCount = Number(row?.won_count ?? 0)
+    const lostCount = Number(row?.lost_count ?? 0)
+    const wonRevenue = Number(row?.won_revenue ?? 0)
     const activeCount = Number(row?.active_count ?? 0)
     const activeRevenue = Number(row?.active_revenue ?? 0)
 
@@ -139,8 +140,8 @@ export class CrmService {
       lead.useTransaction(trx)
       lead.contactId = finalContactId
       lead.salesOrderId = salesOrder.id
-      lead.stage = 'won'
-      lead.probability = 100
+      lead.stage = CRM_STAGE_DEFINITIONS.won.code
+      lead.probability = CRM_STAGE_DEFINITIONS.won.defaultProbability
       await lead.save()
     })
 

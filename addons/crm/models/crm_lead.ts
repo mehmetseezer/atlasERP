@@ -2,7 +2,12 @@ import { DateTime } from 'luxon'
 import { BaseModel, column, belongsTo } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
-import type { CrmStage } from '../constants.ts'
+import {
+  type CrmStage,
+  type CrmPriority,
+  getCrmStageMeta,
+  getCrmPriorityMeta,
+} from '../constants.ts'
 import Contact from '../../contacts/models/contact.ts'
 import SalesOrder from '../../sales/models/sales_order.ts'
 
@@ -38,7 +43,7 @@ export default class CrmLead extends BaseModel {
   declare closingDate: string | null
 
   @column()
-  declare priority: number // 1, 2, 3
+  declare priority: CrmPriority | number // 1, 2, 3
 
   @column({ columnName: 'sales_order_id' })
   declare salesOrderId: number | null
@@ -57,4 +62,25 @@ export default class CrmLead extends BaseModel {
 
   @belongsTo(() => SalesOrder, { foreignKey: 'salesOrderId' })
   declare salesOrder: BelongsTo<typeof SalesOrder>
+
+  /**
+   * 🏷️ Aşama meta verisi
+   */
+  get stageMeta() {
+    return getCrmStageMeta(this.stage)
+  }
+
+  /**
+   * ⭐ Öncelik meta verisi
+   */
+  get priorityMeta() {
+    return getCrmPriorityMeta(this.priority)
+  }
+
+  /**
+   * 🏁 Fırsatın kapalı (kazanıldı veya kaybedildi) olup olmadığını döner
+   */
+  get isClosed(): boolean {
+    return this.stageMeta.isClosed
+  }
 }
