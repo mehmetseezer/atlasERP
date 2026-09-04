@@ -2,31 +2,36 @@ import { DateTime } from 'luxon'
 import { BaseModel, column, belongsTo, hasMany } from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
-import type { PurchaseOrderStatus } from '../constants.ts'
+import {
+  type PurchaseOrderStatus,
+  getPurchaseOrderStatusMeta,
+} from '../constants.ts'
 import Contact from '../../contacts/models/contact.ts'
 import PurchaseOrderLine from './purchase_order_line.ts'
 import Currency from '../../base/models/currency.ts'
 
 export default class PurchaseOrder extends BaseModel {
+  static table = 'purchase_orders'
+
   @column({ isPrimary: true })
   declare id: number
 
   @column()
   declare ref: string // 'PO-2026-0001'
 
-  @column()
+  @column({ columnName: 'supplier_id' })
   declare supplierId: number
 
   @belongsTo(() => Contact, { foreignKey: 'supplierId' })
   declare supplier: BelongsTo<typeof Contact>
 
-  @column()
+  @column({ columnName: 'order_date' })
   declare orderDate: string
 
   @column()
   declare status: PurchaseOrderStatus
 
-  @column()
+  @column({ columnName: 'total_amount' })
   declare totalAmount: number
 
   @column({ columnName: 'currency_id' })
@@ -52,4 +57,45 @@ export default class PurchaseOrder extends BaseModel {
 
   @column.dateTime({ autoCreate: true, autoUpdate: true, consume: (v) => safeDateTime(v) })
   declare updatedAt: DateTime | null
+
+  /**
+   * 🏷️ Domain Computed Getters
+   */
+  get statusMeta() {
+    return getPurchaseOrderStatusMeta(this.status)
+  }
+
+  get isDraft(): boolean {
+    return this.status === 'draft'
+  }
+
+  get isConfirmed(): boolean {
+    return this.status === 'confirmed'
+  }
+
+  get isCancelled(): boolean {
+    return this.status === 'cancelled'
+  }
+
+  get canConfirm(): boolean {
+    return this.statusMeta.canConfirm
+  }
+
+  get canCancel(): boolean {
+    return this.statusMeta.canCancel
+  }
+
+  get formattedTotal(): string {
+    const symbol = this.currency?.symbol || '₺'
+    const amount = Number(this.amountTotalCurrency ?? this.totalAmount) || 0
+    return `${symbol}${amount.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  }
+
+  get totalLinesCount(): number {
+    return this.lines ? this.lines.length : 0
+  }
+
+  get totalQuantity(): number {
+    return this.lines ? this.lines.reduce((sum, line) => sum + (Number(line.qty) || 0), 0) : 0
+  }
 }

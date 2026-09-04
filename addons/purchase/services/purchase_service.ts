@@ -2,6 +2,7 @@ import PurchaseOrder from '../models/purchase_order.ts'
 import db from '@adonisjs/lucid/services/db'
 import { generateSequence } from '../../../app/utils/sequence.ts'
 import { roundMoney } from '../../../app/utils/money.ts'
+import { DEFAULT_PURCHASE_CONFIG } from '../constants.ts'
 
 export interface ValidatedPurchaseLine {
   productId: number
@@ -26,7 +27,11 @@ export class PurchaseService {
    * Sıralı ve kurumsal referans numarası üretir (Örn: PO-2026-0001)
    */
   async generateOrderReference(year = new Date().getFullYear()): Promise<string> {
-    return generateSequence(PurchaseOrder, { prefix: 'PO', year, padding: 4 })
+    return generateSequence(PurchaseOrder, {
+      prefix: DEFAULT_PURCHASE_CONFIG.orderPrefix,
+      year,
+      padding: 4,
+    })
   }
 
   /**

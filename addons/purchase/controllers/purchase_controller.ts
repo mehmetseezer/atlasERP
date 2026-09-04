@@ -11,6 +11,11 @@ import audit from '../../../app/core/audit/audit_service.ts'
 import { roundMoney } from '../../../app/utils/money.ts'
 import Currency from '../../base/models/currency.ts'
 import currencyService from '../../base/services/currency_service.ts'
+import {
+  DEFAULT_PURCHASE_CONFIG,
+  isPurchaseOrderStatus,
+  getPurchaseOrderStatusMeta,
+} from '../constants.ts'
 
 export default class PurchaseController {
   /**
@@ -18,7 +23,8 @@ export default class PurchaseController {
    */
   async index({ view, request }: HttpContext) {
     const searchQuery = request.input('q', '').trim()
-    const statusFilter = request.input('status', 'all') // 'all' | 'draft' | 'confirmed' | 'cancelled'
+    const statusParam = request.input('status', 'all')
+    const statusFilter = isPurchaseOrderStatus(statusParam) ? statusParam : 'all'
 
     let query = PurchaseOrder.query()
       .preload('supplier')
@@ -36,7 +42,7 @@ export default class PurchaseController {
       })
     }
 
-    if (statusFilter && statusFilter !== 'all') {
+    if (statusFilter !== 'all') {
       query = query.where('status', statusFilter)
     }
 
@@ -62,7 +68,8 @@ export default class PurchaseController {
         currencyPosition: curr.position,
         currencyRate: Number(order.currencyRate) || Number(curr.rate) || 1.0,
         status: order.status,
-        itemCount: order.lines.reduce((sum: number, l) => sum + l.qty, 0),
+        statusMeta: getPurchaseOrderStatusMeta(order.status),
+        itemCount: order.lines ? order.lines.reduce((sum: number, l) => sum + (Number(l.qty) || 0), 0) : 0,
       }
     })
 
@@ -107,15 +114,15 @@ export default class PurchaseController {
    * 💾 Yeni Satın Alma Siparişi Kaydet + Audit Log
    */
   async store({ request, response, session }: HttpContext) {
-    const supplierId = request.input('supplier_id')
+    const rawSupplierId = Number(request.input('supplier_id'))
     const orderDate = request.input('order_date') || new Date().toISOString().split('T')[0]
     const notes = request.input('notes')
     const linesInput = request.input('lines', [])
     const currencyId = Number(request.input('currency_id')) || null
-    let currencyRate = Number(request.input('currency_rate')) || 1.0
+    let currencyRate = Math.max(0.0001, Number(request.input('currency_rate')) || 1.0)
 
-    if (!supplierId) {
-      session.flash('error', 'Lütfen sipariş için bir tedarikçi seçin.')
+    if (!rawSupplierId || isNaN(rawSupplierId)) {
+      session.flash('error', 'Lütfen sipariş için geçerli bir tedarikçi seçin.')
       return response.redirect().back()
     }
 
@@ -131,16 +138,19 @@ export default class PurchaseController {
     const validLines: ValidatedPurchaseLine[] = []
 
     if (Array.isArray(linesInput) && linesInput.length > 0) {
-      const productIds = linesInput.map((l) => Number(l.product_id)).filter((id) => id > 0)
+      const productIds = linesInput
+        .map((l) => Number(l.product_id))
+        .filter((id) => !isNaN(id) && id > 0)
+
       const products = productIds.length > 0 ? await ProductTemplate.query().whereIn('id', productIds) : []
       const productMap = new Map(products.map((p) => [p.id, p]))
 
       for (const line of linesInput) {
         const productId = Number(line.product_id)
-        const qty = Number(line.qty) || 1
+        const qty = Math.max(1, Number(line.qty) || 1)
         const product = productMap.get(productId)
         const productName = (line.product_name || '').trim() || (product ? product.name : `Ürün #${productId}`)
-        const unitPrice = Number(line.unit_price) || (product ? Number(product.cost) : 0)
+        const unitPrice = Math.max(0, Number(line.unit_price) || (product ? Number(product.cost) : 0))
 
         if (productId > 0 && qty > 0) {
           validLines.push({
@@ -155,7 +165,7 @@ export default class PurchaseController {
     }
 
     if (validLines.length === 0) {
-      session.flash('error', 'Lütfen satın alma siparişine en az bir ürün kalemi ekleyin.')
+      session.flash('error', 'Lütfen satın alma siparişine en az bir geçerli ürün kalemi ekleyin.')
       return response.redirect().back()
     }
 
@@ -169,14 +179,14 @@ export default class PurchaseController {
       const order = new PurchaseOrder()
       order.useTransaction(trx)
       order.ref = ref
-      order.supplierId = Number(supplierId)
+      order.supplierId = rawSupplierId
       order.orderDate = orderDate
       order.status = 'draft'
       order.currencyId = currency.id
       order.currencyRate = currencyRate
       order.amountTotalCurrency = amountTotalCurrency
       order.totalAmount = totalAmount
-      order.notes = notes ? notes.trim() : null
+      order.notes = notes ? String(notes).trim() : null
       await order.save()
 
       createdOrderId = order.id
@@ -212,13 +222,19 @@ export default class PurchaseController {
    * 🔍 Sipariş Detayı, Görüntüleme ve Aktivite Zaman Tüneli
    */
   async show({ view, params, response, session }: HttpContext) {
+    const orderId = Number(params.id)
+    if (!orderId || isNaN(orderId)) {
+      session.flash('error', 'Geçersiz satın alma siparişi ID numarası.')
+      return response.redirect('/purchase')
+    }
+
     const [order, suppliers, products, currencies, baseCurrency, auditLogs] = await Promise.all([
-      PurchaseOrder.query().where('id', params.id).preload('supplier').preload('currency').preload('lines').first(),
+      PurchaseOrder.query().where('id', orderId).preload('supplier').preload('currency').preload('lines').first(),
       Contact.query().where('is_supplier', true).orderBy('name', 'asc'),
       ProductTemplate.query().where('status', 'active').where('can_be_purchased', true).orderBy('name', 'asc'),
       currencyService.getActiveCurrencies(),
       currencyService.getBaseCurrency(),
-      audit.getForEntity('purchase_order', Number(params.id)),
+      audit.getForEntity('purchase_order', orderId),
     ])
 
     if (!order) {
@@ -365,7 +381,13 @@ export default class PurchaseController {
    * ✅ Satın Alma Siparişini Onayla (Event Tetikleyerek Depoya Stok Girişi Yapar 📈 + Audit Log)
    */
   async confirm({ params, response, session }: HttpContext) {
-    const order = await PurchaseOrder.query().where('id', params.id).preload('lines').first()
+    const orderId = Number(params.id)
+    if (!orderId || isNaN(orderId)) {
+      session.flash('error', 'Geçersiz sipariş ID.')
+      return response.redirect('/purchase')
+    }
+
+    const order = await PurchaseOrder.query().where('id', orderId).preload('lines').first()
 
     if (!order) {
       session.flash('error', 'Onaylanacak sipariş bulunamadı.')
@@ -413,26 +435,38 @@ export default class PurchaseController {
    * ❌ Siparişi İptal Et + Audit Log
    */
   async cancel({ params, response, session }: HttpContext) {
-    const order = await PurchaseOrder.find(params.id)
+    const orderId = Number(params.id)
+    if (!orderId || isNaN(orderId)) {
+      session.flash('error', 'Geçersiz sipariş ID.')
+      return response.redirect('/purchase')
+    }
 
-    if (order) {
-      order.status = 'cancelled'
-      await order.save()
+    const order = await PurchaseOrder.find(orderId)
 
-      // 📜 Çekirdek Loglama
-      await audit.log({
-        module: 'purchase',
-        action: 'Satın Alma İptal Edildi',
-        summary: `${order.ref} numaralı satın alma siparişi iptal edildi.`,
-        entityType: 'purchase_order',
-        entityId: order.id,
-      })
+    if (!order) {
+      session.flash('error', 'İptal edilecek sipariş bulunamadı.')
+      return response.redirect('/purchase')
+    }
 
-      session.flash('warning', `"${order.ref}" numaralı sipariş iptal edildi.`)
+    if (order.status === 'cancelled') {
+      session.flash('info', 'Bu sipariş zaten iptal edilmiş.')
       return response.redirect(`/purchase/${order.id}`)
     }
 
-    return response.redirect('/purchase')
+    order.status = 'cancelled'
+    await order.save()
+
+    // 📜 Çekirdek Loglama
+    await audit.log({
+      module: 'purchase',
+      action: 'Satın Alma İptal Edildi',
+      summary: `${order.ref} numaralı satın alma siparişi iptal edildi.`,
+      entityType: 'purchase_order',
+      entityId: order.id,
+    })
+
+    session.flash('warning', `"${order.ref}" numaralı sipariş iptal edildi.`)
+    return response.redirect(`/purchase/${order.id}`)
   }
 
   /**
@@ -440,11 +474,11 @@ export default class PurchaseController {
    */
   async settings({ view, request }: HttpContext) {
     const config = {
-      orderPrefix: 'PO-',
-      defaultPaymentTerm: '30_days',
-      autoReceipt: true,
-      approvalLimit: 50000,
-      threeWayMatching: true,
+      orderPrefix: DEFAULT_PURCHASE_CONFIG.orderPrefix,
+      defaultPaymentTerm: DEFAULT_PURCHASE_CONFIG.defaultPaymentTerm,
+      autoReceipt: DEFAULT_PURCHASE_CONFIG.autoReceipt,
+      approvalLimit: DEFAULT_PURCHASE_CONFIG.approvalLimit,
+      threeWayMatching: DEFAULT_PURCHASE_CONFIG.threeWayMatching,
     }
     const currentTab = request.input('tab', 'orders')
     return view.render('purchase::settings', { config, currentTab })
@@ -472,8 +506,14 @@ export default class PurchaseController {
    * 🖨️ Resmi Satın Alma Siparişi Formu A4 Yazdırma / PDF
    */
   async print({ view, params, response, session }: HttpContext) {
+    const orderId = Number(params.id)
+    if (!orderId || isNaN(orderId)) {
+      session.flash('error', 'Geçersiz sipariş ID.')
+      return response.redirect('/purchase')
+    }
+
     const order = await PurchaseOrder.query()
-      .where('id', params.id)
+      .where('id', orderId)
       .preload('supplier')
       .preload('lines')
       .first()
@@ -492,6 +532,7 @@ export default class PurchaseController {
       supplierTaxId: order.supplier?.taxId || '',
       date: order.orderDate,
       status: order.status,
+      statusMeta: getPurchaseOrderStatusMeta(order.status),
       total: Number(order.totalAmount) || 0,
       notes: order.notes,
       lines: order.lines.map((line) => ({
