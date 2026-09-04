@@ -8,6 +8,7 @@ import PurchaseOrderLine from '../../purchase/models/purchase_order_line.ts'
 import Contact from '../../contacts/models/contact.ts'
 import purchaseService from '../../purchase/services/purchase_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
+import { roundMoney } from '../../../app/utils/money.ts'
 
 export interface InventoryValuation {
   totalValue: number
@@ -146,7 +147,8 @@ export class StockService {
     const internalIds = await this.getInternalLocationIds()
     const idListStr = internalIds.join(',')
 
-    const result = await db.rawQuery(`
+    const result = await db.rawQuery(
+      `
       SELECT 
         COALESCE(SUM(
           CASE 
@@ -157,9 +159,13 @@ export class StockService {
         ), 0) AS on_hand
       FROM stock_moves
       WHERE status = 'done' AND product_id = ?
-    `, [cleanId])
+    `,
+      [cleanId]
+    )
 
-    const rows = (Array.isArray(result) ? result : (result.rows || [])) as Array<{ on_hand: number | string }>
+    const rows = (Array.isArray(result) ? result : (result.rows || [])) as Array<{
+      on_hand: number | string
+    }>
     if (rows.length > 0 && rows[0]?.on_hand != null) {
       return Number(rows[0].on_hand) || 0
     }
@@ -190,7 +196,7 @@ export class StockService {
     }
 
     return {
-      totalValue,
+      totalValue: roundMoney(totalValue),
       lowStockCount,
       totalItems,
     }
@@ -291,7 +297,7 @@ export class StockService {
 
         const supplierId = op.supplierId || (defaultSupplier ? defaultSupplier.id : 1)
         const unitPrice = Number(op.product.cost) || Number(op.product.price) || 100
-        const subtotal = orderQty * unitPrice
+        const subtotal = roundMoney(orderQty * unitPrice)
 
         // İlgili tedarikçi için açık Taslak PO var mı kontrol et veya yeni aç
         let draftPO = await PurchaseOrder.query()
@@ -314,7 +320,7 @@ export class StockService {
           createdPOs.add(poRef)
         } else {
           poRef = draftPO.ref
-          draftPO.totalAmount = Number(draftPO.totalAmount) + subtotal
+          draftPO.totalAmount = roundMoney(Number(draftPO.totalAmount) + subtotal)
           await draftPO.save()
           createdPOs.add(poRef)
         }

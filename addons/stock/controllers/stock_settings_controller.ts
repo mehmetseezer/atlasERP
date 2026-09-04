@@ -1,5 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import audit from '../../../app/core/audit/audit_service.ts'
+import { DEFAULT_STOCK_CONFIG } from '../constants.ts'
 
 export default class StockSettingsController {
   /**
@@ -7,13 +8,13 @@ export default class StockSettingsController {
    */
   async index({ view, request }: HttpContext) {
     const config = {
-      allowNegativeStock: false,
-      autoConfirmMovements: true,
-      defaultLocation: 'Ana Depo (WH/Stock)',
-      trackLots: true,
-      trackExpiration: true,
-      alertDaysBeforeExpiry: 30,
-      autoReserveStock: true,
+      allowNegativeStock: DEFAULT_STOCK_CONFIG.allowNegativeStock,
+      autoConfirmMovements: DEFAULT_STOCK_CONFIG.autoConfirmMovements,
+      defaultLocation: DEFAULT_STOCK_CONFIG.defaultLocation,
+      trackLots: DEFAULT_STOCK_CONFIG.trackLots,
+      trackExpiration: DEFAULT_STOCK_CONFIG.trackExpiration,
+      alertDaysBeforeExpiry: DEFAULT_STOCK_CONFIG.alertDaysBeforeExpiry,
+      autoReserveStock: DEFAULT_STOCK_CONFIG.autoReserveStock,
     }
 
     const currentTab = request.input('tab', 'operations')

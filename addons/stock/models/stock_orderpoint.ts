@@ -4,39 +4,42 @@ import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import ProductTemplate from '../../product/models/product_template.ts'
 import StockLocation from './stock_location.ts'
 import Contact from '../../contacts/models/contact.ts'
+import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
 
 export default class StockOrderpoint extends BaseModel {
+  static table = 'stock_orderpoints'
+
   @column({ isPrimary: true })
   declare id: number
 
-  @column()
+  @column({ columnName: 'product_id' })
   declare productId: number
 
-  @column()
+  @column({ columnName: 'location_id' })
   declare locationId: number | null
 
-  @column()
+  @column({ columnName: 'min_qty' })
   declare minQty: number
 
-  @column()
+  @column({ columnName: 'max_qty' })
   declare maxQty: number
 
-  @column()
+  @column({ columnName: 'qty_multiple' })
   declare qtyMultiple: number
 
-  @column()
+  @column({ columnName: 'lead_days' })
   declare leadDays: number
 
-  @column()
+  @column({ columnName: 'auto_trigger' })
   declare autoTrigger: boolean
 
-  @column()
+  @column({ columnName: 'supplier_id' })
   declare supplierId: number | null
 
-  @column.dateTime({ autoCreate: true })
+  @column.dateTime({ autoCreate: true, consume: (v) => safeDateTime(v) })
   declare createdAt: DateTime
 
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  @column.dateTime({ autoCreate: true, autoUpdate: true, consume: (v) => safeDateTime(v) })
   declare updatedAt: DateTime | null
 
   @belongsTo(() => ProductTemplate, {

@@ -10,6 +10,12 @@ import Contact from '../../contacts/models/contact.ts'
 import stockService from '../services/stock_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import { generateSequence } from '../../../app/utils/sequence.ts'
+import {
+  DEFAULT_STOCK_CONFIG,
+  isStockTransferStatus,
+  getStockTransferStatusMeta,
+  getStockMoveStatusMeta,
+} from '../constants.ts'
 
 export default class StockController {
   /**
@@ -40,6 +46,7 @@ export default class StockController {
       qty: move.quantity,
       date: move.createdAt ? move.createdAt.toFormat('yyyy-MM-dd HH:mm') : '—',
       status: move.status,
+      statusMeta: getStockMoveStatusMeta(move.status),
     })
 
     const incomingMoves = allMoves
@@ -101,6 +108,7 @@ export default class StockController {
       qty: move.quantity,
       date: move.createdAt ? move.createdAt.toFormat('yyyy-MM-dd HH:mm') : '—',
       status: move.status,
+      statusMeta: getStockMoveStatusMeta(move.status),
     }))
 
     return view.render('stock::movements', {
@@ -129,31 +137,31 @@ export default class StockController {
    * 💾 Yeni Stok Hareketi Kaydet + Otomatik Audit Log
    */
   async storeMovement({ request, response, session }: HttpContext) {
-    const productId = Number(request.input('product_id'))
-    const sourceLocationId = Number(request.input('source_location_id'))
-    const destinationLocationId = Number(request.input('destination_location_id'))
-    const quantity = Number(request.input('quantity'))
+    const rawProductId = Number(request.input('product_id'))
+    const rawSourceId = Number(request.input('source_location_id'))
+    const rawDestId = Number(request.input('destination_location_id'))
+    const quantity = Math.max(1, Number(request.input('quantity')) || 0)
     const notes = (request.input('notes') || '').trim()
 
-    if (!productId || !sourceLocationId || !destinationLocationId || quantity <= 0) {
+    if (!rawProductId || isNaN(rawProductId) || !rawSourceId || isNaN(rawSourceId) || !rawDestId || isNaN(rawDestId) || quantity <= 0) {
       session.flash('error', 'Lütfen tüm alanları eksiksiz ve geçerli bir miktar girerek doldurun.')
       return response.redirect().back()
     }
 
-    if (sourceLocationId === destinationLocationId) {
+    if (rawSourceId === rawDestId) {
       session.flash('error', 'Çıkış ve varış lokasyonu aynı olamaz.')
       return response.redirect().back()
     }
 
-    const product = await ProductTemplate.find(productId)
+    const product = await ProductTemplate.find(rawProductId)
     if (!product) {
       session.flash('error', 'Seçilen ürün bulunamadı.')
       return response.redirect().back()
     }
 
     const [srcLoc, destLoc] = await Promise.all([
-      StockLocation.find(sourceLocationId),
-      StockLocation.find(destinationLocationId),
+      StockLocation.find(rawSourceId),
+      StockLocation.find(rawDestId),
     ])
 
     const ref = await generateSequence(StockMove, { prefix: 'WH/INT', year: true, padding: 4, column: 'reference' })
@@ -162,8 +170,8 @@ export default class StockController {
       reference: ref,
       productId: product.id,
       productName: product.name,
-      sourceLocationId,
-      destinationLocationId,
+      sourceLocationId: rawSourceId,
+      destinationLocationId: rawDestId,
       quantity,
       status: 'done',
     })
@@ -227,22 +235,22 @@ export default class StockController {
    * ⚡ Stok Sayım Farkını Onayla & Düzeltme Hareketi Oluştur
    */
   async applyAdjustment({ request, response, session }: HttpContext) {
-    const productId = Number(request.input('product_id'))
+    const rawProductId = Number(request.input('product_id'))
     const countedQty = Number(request.input('counted_quantity'))
     const reason = (request.input('reason') || 'Periyodik Depo Fiili Sayım Düzeltmesi').trim()
 
-    if (!productId || isNaN(countedQty) || countedQty < 0) {
+    if (!rawProductId || isNaN(rawProductId) || isNaN(countedQty) || countedQty < 0) {
       session.flash('error', 'Lütfen geçerli bir ürün ve sayım miktarı giriniz.')
       return response.redirect().back()
     }
 
-    const product = await ProductTemplate.find(productId)
+    const product = await ProductTemplate.find(rawProductId)
     if (!product) {
       session.flash('error', 'Ürün bulunamadı.')
       return response.redirect().back()
     }
 
-    const currentStock = await stockService.getProductStock(productId)
+    const currentStock = await stockService.getProductStock(rawProductId)
     const diff = countedQty - currentStock
 
     if (diff === 0) {
@@ -327,10 +335,10 @@ export default class StockController {
     const name = (request.input('name') || '').trim()
     const productId = Number(request.input('product_id'))
     const expirationDate = request.input('expiration_date') || null
-    const onHand = Number(request.input('on_hand')) || 0
-    const notes = request.input('notes')
+    const onHand = Math.max(0, Number(request.input('on_hand')) || 0)
+    const notes = request.input('notes') ? String(request.input('notes')).trim() : null
 
-    if (!name || !productId) {
+    if (!name || !productId || isNaN(productId)) {
       session.flash('error', 'Lot/Seri numarası ve ürün seçimi zorunludur.')
       return response.redirect().back()
     }
@@ -365,21 +373,31 @@ export default class StockController {
   /**
    * 🔍 Uçtan Uca Lot İzlenebilirlik Raporu (Traceability Matrix)
    */
-  async lotTraceability({ params, view }: HttpContext) {
-    const lot = await StockLot.query().where('id', params.id).preload('product').firstOrFail()
+  async lotTraceability({ params, response, session, view }: HttpContext) {
+    const lotId = Number(params.id)
+    if (!lotId || isNaN(lotId)) {
+      session.flash('error', 'Geçersiz lot ID.')
+      return response.redirect('/stock/lots')
+    }
+
+    const lot = await StockLot.query().where('id', lotId).preload('product').first()
+    if (!lot) {
+      session.flash('error', 'Lot kaydı bulunamadı.')
+      return response.redirect('/stock/lots')
+    }
 
     // Bu lota ait stok hareketlerini ve transferleri getir
     const moves = await StockMove.query()
       .where((q) => {
-        q.where('lotId', lot.id).orWhere('lotName', lot.name)
+        q.where('lot_id', lot.id).orWhere('lot_name', lot.name)
       })
       .preload('sourceLocation')
       .preload('destinationLocation')
-      .orderBy('scheduledDate', 'asc')
+      .orderBy('scheduled_date', 'asc')
 
     // Upstream (Giriş) Verileri: Tedarikçi / Mal Kabul
     const upstreamData = moves
-      .filter((m) => m.reference.startsWith('IN-') || m.reference.startsWith('PO-') || m.reference.startsWith('REC-'))
+      .filter((m) => m.reference.startsWith('IN-') || m.reference.startsWith('PO-') || m.reference.startsWith('REC-') || m.reference.startsWith('WH/IN'))
       .map((m) => ({
         supplierName: 'Tedarikçi Girişi (Satın Alma)',
         date: m.scheduledDate ? (m.scheduledDate.toFormat ? m.scheduledDate.toFormat('dd.MM.yyyy') : String(m.scheduledDate)) : '-',
@@ -398,7 +416,7 @@ export default class StockController {
 
     // Downstream (Çıkış) Verileri: Satış & Müşteri Sevkiyatı
     const downstreamData = moves
-      .filter((m) => m.reference.startsWith('OUT-') || m.reference.startsWith('SO-') || m.reference.startsWith('SHP-') || m.reference.startsWith('DEL-'))
+      .filter((m) => m.reference.startsWith('OUT-') || m.reference.startsWith('SO-') || m.reference.startsWith('SHP-') || m.reference.startsWith('DEL-') || m.reference.startsWith('WH/OUT'))
       .map((m) => ({
         customerName: 'Müşteri Sevkiyatı',
         date: m.scheduledDate ? (m.scheduledDate.toFormat ? m.scheduledDate.toFormat('dd.MM.yyyy') : String(m.scheduledDate)) : '-',
@@ -478,23 +496,24 @@ export default class StockController {
    * ➕ Yeni Otomatik İkmal Kuralı Kaydet
    */
   async storeOrderpoint({ request, response, session }: HttpContext) {
-    const productId = Number(request.input('product_id'))
-    const supplierId = request.input('supplier_id') ? Number(request.input('supplier_id')) : null
-    const minQty = Number(request.input('min_qty')) || 10
-    const maxQty = Number(request.input('max_qty')) || 50
-    const qtyMultiple = Number(request.input('qty_multiple')) || 1
-    const leadDays = Number(request.input('lead_days')) || 3
-    const autoTrigger = request.input('auto_trigger') === 'on' || request.input('auto_trigger') === 'true'
-
-    if (!productId) {
-      session.flash('error', 'Lütfen kural için bir ürün seçiniz.')
+    const rawProductId = Number(request.input('product_id'))
+    if (!rawProductId || isNaN(rawProductId)) {
+      session.flash('error', 'Lütfen kural için geçerli bir ürün seçiniz.')
       return response.redirect().back()
     }
 
-    const product = await ProductTemplate.find(productId)
+    const rawSupplierId = Number(request.input('supplier_id'))
+    const supplierId = (!isNaN(rawSupplierId) && rawSupplierId > 0) ? rawSupplierId : null
+    const minQty = Math.max(0, Number(request.input('min_qty')) || 10)
+    const maxQty = Math.max(minQty, Number(request.input('max_qty')) || 50)
+    const qtyMultiple = Math.max(1, Number(request.input('qty_multiple')) || 1)
+    const leadDays = Math.max(0, Number(request.input('lead_days')) || 3)
+    const autoTrigger = request.input('auto_trigger') === 'on' || request.input('auto_trigger') === 'true'
+
+    const product = await ProductTemplate.find(rawProductId)
 
     await StockOrderpoint.create({
-      productId,
+      productId: rawProductId,
       supplierId,
       minQty,
       maxQty,
@@ -518,7 +537,13 @@ export default class StockController {
    * 🗑️ İkmal Kuralını Sil
    */
   async deleteOrderpoint({ params, response, session }: HttpContext) {
-    const op = await StockOrderpoint.find(params.id)
+    const opId = Number(params.id)
+    if (!opId || isNaN(opId)) {
+      session.flash('error', 'Geçersiz kural ID.')
+      return response.redirect('/stock/orderpoints')
+    }
+
+    const op = await StockOrderpoint.find(opId)
     if (op) {
       await op.delete()
       session.flash('success', 'Otomatik ikmal kuralı silindi.')
@@ -560,7 +585,8 @@ export default class StockController {
    * 🚚 Dahili Depo Transferleri Listesi (Internal Transfers)
    */
   async transfers({ view, request }: HttpContext) {
-    const statusFilter = request.input('status', 'all')
+    const rawStatus = request.input('status', 'all')
+    const statusFilter = isStockTransferStatus(rawStatus) ? rawStatus : 'all'
     const searchQuery = (request.input('q') || '').trim()
 
     let query = StockTransfer.query()
@@ -569,7 +595,7 @@ export default class StockController {
       .preload('product')
       .orderBy('id', 'desc')
 
-    if (statusFilter && statusFilter !== 'all') {
+    if (statusFilter !== 'all') {
       query = query.where('status', statusFilter)
     }
 
@@ -601,25 +627,25 @@ export default class StockController {
    * ➕ Yeni Depo Transfer İrsaliyesi Oluştur
    */
   async storeTransfer({ request, response, session }: HttpContext) {
-    const sourceLocationId = Number(request.input('source_location_id'))
-    const destLocationId = Number(request.input('dest_location_id'))
-    const productId = Number(request.input('product_id'))
-    const quantity = Number(request.input('quantity')) || 1
+    const rawSourceId = Number(request.input('source_location_id'))
+    const rawDestId = Number(request.input('dest_location_id'))
+    const rawProductId = Number(request.input('product_id'))
+    const quantity = Math.max(1, Number(request.input('quantity')) || 1)
     const scheduledDate = request.input('scheduled_date') || new Date().toISOString().split('T')[0]
     const notes = (request.input('notes') || '').trim() || null
 
-    if (!sourceLocationId || !destLocationId || !productId || quantity <= 0) {
+    if (!rawSourceId || isNaN(rawSourceId) || !rawDestId || isNaN(rawDestId) || !rawProductId || isNaN(rawProductId) || quantity <= 0) {
       session.flash('error', 'Lütfen çıkış deposu, hedef depo, ürün ve geçerli bir miktar seçiniz.')
       return response.redirect().back()
     }
 
-    if (sourceLocationId === destLocationId) {
+    if (rawSourceId === rawDestId) {
       session.flash('error', 'Çıkış ve hedef depo lokasyonu aynı olamaz.')
       return response.redirect().back()
     }
 
     const ref = await generateSequence(StockTransfer, {
-      prefix: 'TRF',
+      prefix: DEFAULT_STOCK_CONFIG.transferPrefix,
       year: new Date().getFullYear(),
       padding: 4,
       column: 'reference',
@@ -627,9 +653,9 @@ export default class StockController {
 
     const transfer = await StockTransfer.create({
       reference: ref,
-      sourceLocationId,
-      destLocationId,
-      productId,
+      sourceLocationId: rawSourceId,
+      destLocationId: rawDestId,
+      productId: rawProductId,
       quantity,
       status: 'ready',
       scheduledDate,
@@ -652,8 +678,14 @@ export default class StockController {
    * ✅ Transferi Onayla & Fiziksel Olarak Tamamla (Validate & Done)
    */
   async validateTransfer({ params, response, session }: HttpContext) {
+    const transferId = Number(params.id)
+    if (!transferId || isNaN(transferId)) {
+      session.flash('error', 'Geçersiz transfer ID.')
+      return response.redirect().back()
+    }
+
     const transfer = await StockTransfer.query()
-      .where('id', params.id)
+      .where('id', transferId)
       .preload('product')
       .preload('sourceLocation')
       .preload('destLocation')
@@ -697,7 +729,13 @@ export default class StockController {
    * ❌ Transferi İptal Et
    */
   async cancelTransfer({ params, response, session }: HttpContext) {
-    const transfer = await StockTransfer.find(params.id)
+    const transferId = Number(params.id)
+    if (!transferId || isNaN(transferId)) {
+      session.flash('error', 'Geçersiz transfer ID.')
+      return response.redirect('/stock/transfers')
+    }
+
+    const transfer = await StockTransfer.find(transferId)
     if (transfer && transfer.status !== 'done') {
       transfer.status = 'cancelled'
       await transfer.save()
@@ -706,4 +744,3 @@ export default class StockController {
     return response.redirect('/stock/transfers')
   }
 }
-

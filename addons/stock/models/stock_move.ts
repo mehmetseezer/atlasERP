@@ -2,8 +2,12 @@ import { BaseModel, column, belongsTo } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import { DateTime } from 'luxon'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
-import type { StockMoveStatus } from '../constants.ts'
+import {
+  type StockMoveStatus,
+  getStockMoveStatusMeta,
+} from '../constants.ts'
 import StockLocation from './stock_location.ts'
+import ProductTemplate from '../../product/models/product_template.ts'
 
 export default class StockMove extends BaseModel {
   static table = 'stock_moves'
@@ -14,16 +18,16 @@ export default class StockMove extends BaseModel {
   @column()
   declare reference: string
 
-  @column()
+  @column({ columnName: 'product_id' })
   declare productId: number
 
-  @column()
+  @column({ columnName: 'product_name' })
   declare productName: string
 
-  @column()
+  @column({ columnName: 'source_location_id' })
   declare sourceLocationId: number
 
-  @column()
+  @column({ columnName: 'destination_location_id' })
   declare destinationLocationId: number
 
   @column()
@@ -38,10 +42,10 @@ export default class StockMove extends BaseModel {
   @column({ columnName: 'lot_name' })
   declare lotName: string | null
 
-  @column.dateTime({ consume: (v) => safeDateTime(v) })
+  @column.dateTime({ columnName: 'scheduled_date', consume: (v) => safeDateTime(v) })
   declare scheduledDate: DateTime
 
-  @column.dateTime({ consume: (v) => safeDateTime(v) })
+  @column.dateTime({ columnName: 'done_date', consume: (v) => safeDateTime(v) })
   declare doneDate: DateTime | null
 
   @belongsTo(() => StockLocation, { foreignKey: 'sourceLocationId' })
@@ -50,9 +54,27 @@ export default class StockMove extends BaseModel {
   @belongsTo(() => StockLocation, { foreignKey: 'destinationLocationId' })
   declare destinationLocation: BelongsTo<typeof StockLocation>
 
+  @belongsTo(() => ProductTemplate, { foreignKey: 'productId' })
+  declare product: BelongsTo<typeof ProductTemplate>
+
   @column.dateTime({ autoCreate: true, consume: (v) => safeDateTime(v) })
   declare createdAt: DateTime
 
   @column.dateTime({ autoCreate: true, autoUpdate: true, consume: (v) => safeDateTime(v) })
   declare updatedAt: DateTime
+
+  /**
+   * 🏷️ Domain Computed Getters
+   */
+  get statusMeta() {
+    return getStockMoveStatusMeta(this.status)
+  }
+
+  get isDone(): boolean {
+    return this.status === 'done'
+  }
+
+  get isCancelled(): boolean {
+    return this.status === 'cancelled'
+  }
 }

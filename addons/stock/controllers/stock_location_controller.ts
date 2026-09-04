@@ -74,6 +74,7 @@ export default class StockLocationController {
       name,
       code,
       type,
+      active: true,
     })
 
     // 📜 Çekirdek Loglama
@@ -94,7 +95,13 @@ export default class StockLocationController {
    * Lokasyon düzenleme formu
    */
   async show({ view, params, response, session }: HttpContext) {
-    const location = await StockLocation.find(params.id)
+    const locId = Number(params.id)
+    if (!locId || isNaN(locId)) {
+      session.flash('error', 'Geçersiz lokasyon ID.')
+      return response.redirect('/stock/locations')
+    }
+
+    const location = await StockLocation.find(locId)
 
     if (!location) {
       session.flash('error', 'Lokasyon bulunamadı.')
@@ -111,7 +118,13 @@ export default class StockLocationController {
    * Lokasyon güncelle + Otomatik Audit Log
    */
   async update({ request, params, response, session }: HttpContext) {
-    const location = await StockLocation.find(params.id)
+    const locId = Number(params.id)
+    if (!locId || isNaN(locId)) {
+      session.flash('error', 'Geçersiz lokasyon ID.')
+      return response.redirect('/stock/locations')
+    }
+
+    const location = await StockLocation.find(locId)
 
     if (!location) {
       session.flash('error', 'Güncellenecek lokasyon bulunamadı.')
@@ -151,7 +164,13 @@ export default class StockLocationController {
    * Lokasyon sil + Veri Bütünlüğü Kalkanı + Otomatik Audit Log
    */
   async destroy({ params, response, session }: HttpContext) {
-    const location = await StockLocation.find(params.id)
+    const locId = Number(params.id)
+    if (!locId || isNaN(locId)) {
+      session.flash('error', 'Geçersiz lokasyon ID.')
+      return response.redirect('/stock/locations')
+    }
+
+    const location = await StockLocation.find(locId)
 
     if (!location) {
       session.flash('error', 'Silinecek lokasyon bulunamadı.')
@@ -184,7 +203,7 @@ export default class StockLocationController {
       action: 'Depo Lokasyonu Silindi',
       summary: `"${name}" lokasyonu silindi.`,
       entityType: 'stock_location',
-      entityId: Number(params.id),
+      entityId: locId,
     })
 
     session.flash('success', `${name} lokasyonu silindi.`)
