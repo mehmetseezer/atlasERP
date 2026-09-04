@@ -37,4 +37,21 @@ export default class ManufacturingOrderLine extends BaseModel {
 
   @belongsTo(() => ProductTemplate, { foreignKey: 'productId' })
   declare product: BelongsTo<typeof ProductTemplate>
+
+  /**
+   * 📊 Sarfiyat tamamlandı mı?
+   */
+  get isFullyConsumed(): boolean {
+    return Number(this.consumedQty) >= Number(this.plannedQty) && Number(this.plannedQty) > 0
+  }
+
+  /**
+   * 📈 Sarfiyat Gerçekleşme Yüzdesi
+   */
+  get consumptionPercentage(): number {
+    const planned = Number(this.plannedQty) || 0
+    if (planned <= 0) return 0
+    const consumed = Number(this.consumedQty) || 0
+    return Math.min(100, Math.round((consumed / planned) * 100))
+  }
 }

@@ -7,6 +7,7 @@ import mrpService from '../services/mrp_service.ts'
 import stockService from '../../stock/services/stock_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import db from '@adonisjs/lucid/services/db'
+import { isManufacturingOrderStatus } from '../constants.ts'
 
 export default class ManufacturingOrderController {
   /**
@@ -27,11 +28,12 @@ export default class ManufacturingOrderController {
   }
 
   /**
-   * 📋 Üretim Emirleri Listesi & Odoo Sekmeleri
+   * 📋 Üretim Emirleri Listesi & Filtreler
    */
   async index({ view, request }: HttpContext) {
     const searchQuery = (request.input('q') || '').trim()
-    const statusFilter = request.input('status', 'all')
+    const rawStatus = request.input('status', 'all')
+    const statusFilter = isManufacturingOrderStatus(rawStatus) ? rawStatus : rawStatus === 'all' ? 'all' : null
 
     let query = ManufacturingOrder.query().preload('product').preload('bom').preload('lines').orderBy('id', 'desc')
 
@@ -54,7 +56,7 @@ export default class ManufacturingOrderController {
     return view.render('mrp::mo_list', {
       orders,
       searchQuery,
-      statusFilter,
+      statusFilter: statusFilter || 'all',
     })
   }
 
@@ -81,25 +83,25 @@ export default class ManufacturingOrderController {
    */
   async store({ request, response, session }: HttpContext) {
     const productId = Number(request.input('product_id'))
-    const bomId = Number(request.input('bom_id')) || null
-    const productQty = Number(request.input('product_qty')) || 1
+    const bomId = request.input('bom_id') ? Number(request.input('bom_id')) : null
+    const productQty = Math.max(1, Number(request.input('product_qty')) || 1)
     const orderDate = request.input('order_date') || new Date().toISOString().split('T')[0]
     const notes = (request.input('notes') || '').trim()
 
-    if (!productId || productQty <= 0) {
+    if (!productId || Number.isNaN(productId) || productId <= 0) {
       session.flash('error', 'Lütfen geçerli bir ürün ve üretim miktarı seçin.')
       return response.redirect().back()
     }
 
     const product = await ProductTemplate.find(productId)
     if (!product) {
-      session.flash('error', 'Ürün bulunamadı.')
+      session.flash('error', 'Seçilen ürün bulunamadı.')
       return response.redirect().back()
     }
 
     // 🚀 SQLite deadlock önlemi: Reçeteyi transaction öncesinde yükle
     let bom: Bom | null = null
-    if (bomId) {
+    if (bomId && !Number.isNaN(bomId) && bomId > 0) {
       bom = await Bom.query().where('id', bomId).preload('lines').first()
     }
 
@@ -113,7 +115,7 @@ export default class ManufacturingOrderController {
       mo.useTransaction(trx)
       mo.ref = ref
       mo.productId = productId
-      mo.bomId = bomId
+      mo.bomId = bom ? bom.id : null
       mo.productQty = productQty
       mo.orderDate = orderDate
       mo.status = 'draft'
@@ -154,15 +156,21 @@ export default class ManufacturingOrderController {
    * 🔍 Üretim Emri Detayı & Stok Yeterlilik Kontrolü
    */
   async show({ view, params, response, session }: HttpContext) {
+    const moId = Number(params.id)
+    if (!moId || Number.isNaN(moId) || moId <= 0) {
+      session.flash('error', 'Geçersiz üretim emri ID.')
+      return response.redirect('/mrp/orders')
+    }
+
     const [order, stockMap, auditLogs] = await Promise.all([
       ManufacturingOrder.query()
-        .where('id', params.id)
+        .where('id', moId)
         .preload('product')
         .preload('bom')
         .preload('lines')
         .first(),
       stockService.getStockOnHandMap(),
-      audit.getForEntity('manufacturing_order', Number(params.id)),
+      audit.getForEntity('manufacturing_order', moId),
     ])
 
     if (!order) {
@@ -172,7 +180,7 @@ export default class ManufacturingOrderController {
 
     const linesWithStock = order.lines.map((l) => {
       const onHand = stockMap.get(l.productId) || 0
-      const isAvailable = onHand >= l.plannedQty
+      const isAvailable = onHand >= Number(l.plannedQty)
       return {
         id: l.id,
         productId: l.productId,
@@ -198,8 +206,9 @@ export default class ManufacturingOrderController {
    * ✅ Üretim Emrini Onayla
    */
   async confirm({ params, response, session }: HttpContext) {
-    const order = await ManufacturingOrder.find(params.id)
-    if (order && order.status === 'draft') {
+    const moId = Number(params.id)
+    const order = moId > 0 ? await ManufacturingOrder.find(moId) : null
+    if (order && order.canConfirm) {
       order.status = 'confirmed'
       await order.save()
 
@@ -212,6 +221,8 @@ export default class ManufacturingOrderController {
       })
 
       session.flash('success', `"${order.ref}" üretim emri onaylandı.`)
+    } else {
+      session.flash('error', 'Üretim emri onaylanamaz veya bulunamadı.')
     }
     return response.redirect(`/mrp/orders/${params.id}`)
   }
@@ -220,8 +231,14 @@ export default class ManufacturingOrderController {
    * ⚙️ Üretimi Tamamla (Tüket & Üret)
    */
   async produce({ params, response, session }: HttpContext) {
+    const moId = Number(params.id)
+    if (!moId || Number.isNaN(moId) || moId <= 0) {
+      session.flash('error', 'Geçersiz üretim emri ID.')
+      return response.redirect('/mrp/orders')
+    }
+
     try {
-      const order = await mrpService.produce(Number(params.id))
+      const order = await mrpService.produce(moId)
       session.flash('success', `"${order.ref}" üretimi başarıyla tamamlandı! Hammaddeler düşüldü, mamul stoğu artırıldı.`)
       return response.redirect(`/mrp/orders/${order.id}`)
     } catch (error: unknown) {
@@ -235,8 +252,9 @@ export default class ManufacturingOrderController {
    * ❌ Üretim Emrini İptal Et
    */
   async cancel({ params, response, session }: HttpContext) {
-    const order = await ManufacturingOrder.find(params.id)
-    if (order && order.status !== 'done') {
+    const moId = Number(params.id)
+    const order = moId > 0 ? await ManufacturingOrder.find(moId) : null
+    if (order && order.canCancel) {
       order.status = 'cancelled'
       await order.save()
 
@@ -249,6 +267,8 @@ export default class ManufacturingOrderController {
       })
 
       session.flash('warning', `"${order.ref}" üretim emri iptal edildi.`)
+    } else {
+      session.flash('error', 'Bu üretim emri iptal edilemez.')
     }
     return response.redirect(`/mrp/orders/${params.id}`)
   }
@@ -257,8 +277,14 @@ export default class ManufacturingOrderController {
    * 🖨️ Resmi Üretim / İş Emri A4 Yazdırma & PDF
    */
   async print({ view, params, response, session }: HttpContext) {
+    const moId = Number(params.id)
+    if (!moId || Number.isNaN(moId) || moId <= 0) {
+      session.flash('error', 'Geçersiz üretim emri ID.')
+      return response.redirect('/mrp/orders')
+    }
+
     const order = await ManufacturingOrder.query()
-      .where('id', params.id)
+      .where('id', moId)
       .preload('product')
       .preload('bom')
       .preload('lines')

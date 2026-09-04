@@ -29,12 +29,12 @@ export default class BomController {
    */
   async store({ request, response, session }: HttpContext) {
     const productId = Number(request.input('product_id'))
-    const productQty = Number(request.input('product_qty')) || 1
+    const productQty = Math.max(1, Number(request.input('product_qty')) || 1)
     const name = (request.input('name') || '').trim()
     const notes = (request.input('notes') || '').trim()
     const linesInput = request.input('lines', [])
 
-    if (!productId || !name) {
+    if (!productId || Number.isNaN(productId) || productId <= 0 || !name) {
       session.flash('error', 'Lütfen reçete adı ve üretilecek nihai ürünü seçin.')
       return response.redirect().back()
     }
@@ -42,7 +42,9 @@ export default class BomController {
     // 🚀 Toplu Önbellekleme: SQLite kilitlenmesini önlemek için transaction öncesinde yükle
     let compMap = new Map<number, ProductTemplate>()
     if (Array.isArray(linesInput) && linesInput.length > 0) {
-      const compProductIds = linesInput.map((l) => Number(l.product_id)).filter((id) => id > 0)
+      const compProductIds = linesInput
+        .map((l) => Number(l.product_id))
+        .filter((id) => !Number.isNaN(id) && id > 0)
       if (compProductIds.length > 0) {
         const compProducts = await ProductTemplate.query().whereIn('id', compProductIds)
         compMap = new Map(compProducts.map((p) => [p.id, p]))
@@ -71,7 +73,7 @@ export default class BomController {
           const compProductId = Number(line.product_id)
           const qty = Number(line.qty) || 1
 
-          if (compProductId > 0 && qty > 0) {
+          if (!Number.isNaN(compProductId) && compProductId > 0 && qty > 0) {
             const compProduct = compMap.get(compProductId)
             const bomLine = new BomLine()
             bomLine.useTransaction(trx)
@@ -101,7 +103,13 @@ export default class BomController {
    * 🗑️ Reçete Sil (İlişkisel Bütünlük Kalkanı ile Korunan)
    */
   async destroy({ params, response, session }: HttpContext) {
-    const bom = await Bom.find(params.id)
+    const bomId = Number(params.id)
+    if (!bomId || Number.isNaN(bomId) || bomId <= 0) {
+      session.flash('error', 'Geçersiz reçete ID.')
+      return response.redirect('/mrp/boms')
+    }
+
+    const bom = await Bom.find(bomId)
     if (!bom) {
       session.flash('error', 'Reçete bulunamadı.')
       return response.redirect('/mrp/boms')
@@ -125,7 +133,7 @@ export default class BomController {
     await audit.log({
       module: 'mrp',
       action: 'Reçete Silindi',
-      summary: `"${bomName}" ürün reçetesi silindi.`,
+      summary: `"${bomName}" (${bom.code}) ürün reçetesi silindi.`,
       entityType: 'bom',
     })
 

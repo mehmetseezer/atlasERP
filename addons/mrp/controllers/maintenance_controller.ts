@@ -3,6 +3,12 @@ import MaintenanceRequest from '../models/maintenance_request.ts'
 import MrpWorkcenter from '../models/mrp_workcenter.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import { generateSequence } from '../../../app/utils/sequence.ts'
+import {
+  isMaintenanceStage,
+  isMaintenanceType,
+  MAINTENANCE_STAGE_DEFINITIONS,
+  DEFAULT_MRP_CONFIG,
+} from '../constants.ts'
 
 export default class MaintenanceController {
   /**
@@ -14,7 +20,7 @@ export default class MaintenanceController {
 
     let query = MaintenanceRequest.query().preload('workcenter').orderBy('id', 'desc')
 
-    if (typeFilter && typeFilter !== 'all') {
+    if (typeFilter && typeFilter !== 'all' && isMaintenanceType(typeFilter)) {
       query = query.where('maintenance_type', typeFilter)
     }
 
@@ -33,10 +39,30 @@ export default class MaintenanceController {
 
     // Kanban sütunları
     const stages = [
-      { id: 'new', name: 'Yeni Talep', color: 'blue', items: requests.filter((r) => r.stage === 'new') },
-      { id: 'in_progress', name: 'Bakımda / Onarılıyor', color: 'amber', items: requests.filter((r) => r.stage === 'in_progress') },
-      { id: 'repaired', name: 'Tamamlandı / Çalışır', color: 'emerald', items: requests.filter((r) => r.stage === 'repaired') },
-      { id: 'scrap', name: 'Hurda / Servis Dışı', color: 'slate', items: requests.filter((r) => r.stage === 'scrap') },
+      {
+        id: 'new',
+        name: MAINTENANCE_STAGE_DEFINITIONS.new.label,
+        color: 'blue',
+        items: requests.filter((r) => r.stage === 'new'),
+      },
+      {
+        id: 'in_progress',
+        name: MAINTENANCE_STAGE_DEFINITIONS.in_progress.label,
+        color: 'amber',
+        items: requests.filter((r) => r.stage === 'in_progress'),
+      },
+      {
+        id: 'repaired',
+        name: MAINTENANCE_STAGE_DEFINITIONS.repaired.label,
+        color: 'emerald',
+        items: requests.filter((r) => r.stage === 'repaired'),
+      },
+      {
+        id: 'scrap',
+        name: MAINTENANCE_STAGE_DEFINITIONS.scrap.label,
+        color: 'slate',
+        items: requests.filter((r) => r.stage === 'scrap'),
+      },
     ]
 
     const stats = {
@@ -50,7 +76,7 @@ export default class MaintenanceController {
       stages,
       stats,
       workcenters,
-      typeFilter,
+      typeFilter: isMaintenanceType(typeFilter) ? typeFilter : 'all',
       searchQuery,
       today: new Date().toISOString().split('T')[0],
     })
@@ -62,12 +88,13 @@ export default class MaintenanceController {
   async store({ request, response, session }: HttpContext) {
     const name = (request.input('name') || '').trim()
     const workcenterId = request.input('workcenter_id') ? Number(request.input('workcenter_id')) : null
-    const maintenanceType = request.input('maintenance_type') || 'corrective'
+    const rawType = request.input('maintenance_type')
+    const maintenanceType = isMaintenanceType(rawType) ? rawType : 'corrective'
     const technicianName = (request.input('technician_name') || 'Bakım Teknisyeni').trim()
     const requestDate = request.input('request_date') || new Date().toISOString().split('T')[0]
     const scheduleDate = request.input('schedule_date') || null
-    const priority = Number(request.input('priority')) || 2
-    const durationHours = Number(request.input('duration_hours')) || 1
+    const priority = Math.min(4, Math.max(1, Number(request.input('priority')) || 2))
+    const durationHours = Math.max(0.5, Number(request.input('duration_hours')) || 1)
     const description = (request.input('description') || '').trim() || null
 
     if (!name) {
@@ -75,8 +102,9 @@ export default class MaintenanceController {
       return response.redirect().back()
     }
 
+    const prefix = DEFAULT_MRP_CONFIG.maintenancePrefix.replace('-', '')
     const ref = await generateSequence(MaintenanceRequest, {
-      prefix: 'MNT',
+      prefix,
       year: new Date().getFullYear(),
       padding: 4,
       column: 'code',
@@ -85,7 +113,7 @@ export default class MaintenanceController {
     const mnt = await MaintenanceRequest.create({
       code: ref,
       name,
-      workcenterId,
+      workcenterId: workcenterId && !Number.isNaN(workcenterId) ? workcenterId : null,
       maintenanceType,
       technicianName,
       requestDate,
@@ -112,13 +140,18 @@ export default class MaintenanceController {
    * 🔄 Bakım Aşamasını Güncelle (Stage Update)
    */
   async updateStage({ params, request, response, session }: HttpContext) {
-    const mnt = await MaintenanceRequest.find(params.id)
+    const mntId = Number(params.id)
+    if (!mntId || Number.isNaN(mntId) || mntId <= 0) {
+      return response.status(400).json({ success: false, message: 'Geçersiz bakım ID.' })
+    }
+
+    const mnt = await MaintenanceRequest.find(mntId)
     const stage = request.input('stage')
     const wantsJson =
       request.header('accept')?.includes('application/json') ||
       request.header('x-requested-with') === 'XMLHttpRequest'
 
-    if (mnt && stage) {
+    if (mnt && isMaintenanceStage(stage)) {
       mnt.stage = stage
       await mnt.save()
 
@@ -142,12 +175,14 @@ export default class MaintenanceController {
       }
 
       session.flash('success', 'Bakım aşaması güncellendi.')
+      return response.redirect().back()
     }
 
     if (wantsJson) {
-      return response.status(400).json({ success: false, message: 'Bakım kaydı veya aşama bulunamadı.' })
+      return response.status(400).json({ success: false, message: 'Bakım kaydı veya geçerli aşama bulunamadı.' })
     }
 
+    session.flash('error', 'Geçersiz aşama veya kayıt bulunamadı.')
     return response.redirect().back()
   }
 
@@ -155,10 +190,21 @@ export default class MaintenanceController {
    * 🗑️ Bakım Bildirimini Sil
    */
   async destroy({ params, response, session }: HttpContext) {
-    const mnt = await MaintenanceRequest.find(params.id)
-    if (mnt) {
-      await mnt.delete()
-      session.flash('success', 'Bakım kaydı silindi.')
+    const mntId = Number(params.id)
+    if (mntId && !Number.isNaN(mntId) && mntId > 0) {
+      const mnt = await MaintenanceRequest.find(mntId)
+      if (mnt) {
+        const code = mnt.code
+        await mnt.delete()
+        await audit.log({
+          module: 'mrp',
+          action: 'Bakım Bildirimi Silindi',
+          summary: `[${code}] bakım kaydı silindi.`,
+          entityType: 'maintenance_request',
+          entityId: mntId,
+        })
+        session.flash('success', `[${code}] bakım kaydı silindi.`)
+      }
     }
     return response.redirect('/mrp/maintenance')
   }

@@ -1,5 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import audit from '../../../app/core/audit/audit_service.ts'
+import { DEFAULT_MRP_CONFIG } from '../constants.ts'
 
 export default class MrpSettingsController {
   /**
@@ -7,10 +8,10 @@ export default class MrpSettingsController {
    */
   async index({ view, request }: HttpContext) {
     const config = {
-      orderPrefix: 'MO-',
-      autoConsume: true,
-      standardOeeTarget: 85,
-      shiftHours: 9,
+      orderPrefix: DEFAULT_MRP_CONFIG.orderPrefix,
+      autoConsume: DEFAULT_MRP_CONFIG.autoConsume,
+      standardOeeTarget: DEFAULT_MRP_CONFIG.standardOeeTarget,
+      shiftHours: DEFAULT_MRP_CONFIG.shiftHours,
     }
 
     const currentTab = request.input('tab', 'orders')
@@ -22,7 +23,7 @@ export default class MrpSettingsController {
    * MRP ayarlarını güncelle
    */
   async update({ request, response, session }: HttpContext) {
-    const prefix = (request.input('order_prefix') || 'MO-').trim()
+    const prefix = (request.input('order_prefix') || DEFAULT_MRP_CONFIG.orderPrefix).trim()
     const tab = request.input('tab') || 'orders'
 
     await audit.log({

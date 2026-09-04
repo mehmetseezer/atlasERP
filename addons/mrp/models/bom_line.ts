@@ -6,6 +6,8 @@ import Bom from './bom.ts'
 import ProductTemplate from '../../product/models/product_template.ts'
 
 export default class BomLine extends BaseModel {
+  static table = 'bom_lines'
+
   @column({ isPrimary: true })
   declare id: number
 
@@ -19,7 +21,7 @@ export default class BomLine extends BaseModel {
   declare productName: string
 
   @column()
-  declare qty: number // 1 adet mamul için tüketim
+  declare qty: number // 1 adet mamul için tüketim miktarı
 
   @column.dateTime({ autoCreate: true, consume: (v) => safeDateTime(v) })
   declare createdAt: DateTime

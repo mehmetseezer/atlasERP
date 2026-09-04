@@ -6,31 +6,45 @@ import audit from '../../../app/core/audit/audit_service.ts'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 import { generateSequence } from '../../../app/utils/sequence.ts'
+import {
+  DEFAULT_MRP_CONFIG,
+  type ManufacturingOrderStatus,
+  MANUFACTURING_ORDER_STATUS_DEFINITIONS,
+} from '../constants.ts'
+
+export interface MrpStats {
+  totalMo: number
+  activeMo: number
+  doneMo: number
+  totalBom: number
+}
 
 export class MrpService {
   /**
    * 🔢 Üretim Emri Seri Numarası (MO-2026-0001)
    */
   async generateMoReference(year = new Date().getFullYear(), client?: any): Promise<string> {
-    return generateSequence(ManufacturingOrder, { prefix: 'MO', year, padding: 4, client })
+    const prefix = DEFAULT_MRP_CONFIG.orderPrefix.replace('-', '')
+    return generateSequence(ManufacturingOrder, { prefix, year, padding: 4, client })
   }
 
   /**
    * 🔢 Reçete Kodu Üretimi (BOM-001)
    */
   async generateBomReference(client?: any): Promise<string> {
-    return generateSequence(Bom, { prefix: 'BOM', year: false, padding: 3, column: 'code', client })
+    const prefix = DEFAULT_MRP_CONFIG.bomPrefix.replace('-', '')
+    return generateSequence(Bom, { prefix, year: false, padding: 3, column: 'code', client })
   }
 
   /**
    * 📊 Üretim Paneli İstatistikleri (Tekil SQL Agregasyonu)
    */
-  async calculateStats() {
+  async calculateStats(): Promise<MrpStats> {
     const [moStats, bomStats] = await Promise.all([
       db.rawQuery(`
         SELECT
           COUNT(*) as total,
-          COUNT(CASE WHEN status IN ('confirmed', 'draft') THEN 1 END) as active,
+          COUNT(CASE WHEN status IN ('confirmed', 'draft', 'in_progress') THEN 1 END) as active,
           COUNT(CASE WHEN status = 'done' THEN 1 END) as done
         FROM manufacturing_orders
       `),
@@ -80,7 +94,7 @@ export class MrpService {
     const stockMap = await stockService.getStockOnHandMap()
     for (const line of mo.lines) {
       const onHand = stockMap.get(line.productId) || 0
-      if (onHand < line.plannedQty) {
+      if (onHand < Number(line.plannedQty)) {
         throw new Error(
           `Yetersiz Hammadde Stoğu: "${line.productName}" ürününden depoda ${onHand} adet var, gereken ${line.plannedQty} adet.`
         )
@@ -107,7 +121,7 @@ export class MrpService {
         await move.save()
 
         line.useTransaction(trx)
-        line.consumedQty = line.plannedQty
+        line.consumedQty = Number(line.plannedQty)
         await line.save()
       }
 
