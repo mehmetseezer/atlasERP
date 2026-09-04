@@ -132,6 +132,10 @@ test.group('🏛️ Odoo Functional Parity Phase 3 (P2 & P3: Supporting Modules 
     assert.equal(alloc.usedDays, 3)
     assert.equal(alloc.remainingDays, 11)
 
+    const createdLeave = await HrLeave.query().where('employeeId', employee.id).first()
+    assert.isNotNull(createdLeave)
+    assert.equal(Number(createdLeave!.days), 3)
+
     await employee.refresh()
     assert.equal(employee.status, 'on_leave')
   })
