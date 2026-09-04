@@ -9,7 +9,7 @@ export default class extends BaseSchema {
       table.string('ref').notNullable().unique()
       table.integer('contact_id').unsigned().references('id').inTable('contacts').onDelete('RESTRICT')
       table.date('order_date').notNullable()
-      table.enum('status', ['draft', 'sent', 'confirmed', 'done', 'cancelled']).defaultTo('draft')
+      table.string('status', 30).defaultTo('draft')
       table.decimal('total_amount', 12, 2).defaultTo(0)
       table.text('notes').nullable()
 

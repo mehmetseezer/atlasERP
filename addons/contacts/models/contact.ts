@@ -42,6 +42,12 @@ export default class Contact extends BaseModel {
   @column()
   declare notes: string | null
 
+  @column({ columnName: 'use_credit_limit', consume: (v) => Boolean(v) })
+  declare useCreditLimit: boolean
+
+  @column({ columnName: 'credit_limit' })
+  declare creditLimit: number
+
   @column()
   declare isCustomer: boolean
 

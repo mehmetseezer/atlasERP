@@ -268,7 +268,104 @@ export class MrpService {
 
     return { isKit: true, components }
   }
+
+  /**
+   * 🏭 Odoo OEE & İş Merkezi Verimlilik Analizi (Overall Equipment Effectiveness)
+   * Availability (%) * Performance (%) * Quality (%)
+   */
+  async calculateWorkcenterOee(workcenterId: number): Promise<{
+    workcenterId: number
+    workcenterName: string
+    availability: number
+    performance: number
+    quality: number
+    oee: number
+    totalPlannedMinutes: number
+    totalActualMinutes: number
+    totalDowntimeMinutes: number
+    passedChecks: number
+    totalChecks: number
+  }> {
+    const MrpWorkcenter = (await import('../models/mrp_workcenter.ts')).default
+    const wc = await MrpWorkcenter.find(workcenterId)
+    if (!wc) {
+      throw new Error('İş merkezi bulunamadı.')
+    }
+
+    // 1. Operasyon süreleri
+    const opResult = await db.rawQuery(
+      `SELECT 
+        COALESCE(SUM(planned_duration), 0) as planned_minutes,
+        COALESCE(SUM(actual_duration), 0) as actual_minutes
+       FROM manufacturing_order_operations
+       WHERE workcenter_id = ?`,
+      [workcenterId]
+    )
+    const opRow = Array.isArray(opResult) ? opResult[0] : opResult.rows?.[0]
+    const totalPlannedMinutes = Number(opRow?.planned_minutes ?? 0)
+    const totalActualMinutes = Number(opRow?.actual_minutes ?? 0)
+
+    // 2. Bakım / Duruş süresi
+    const mntResult = await db.rawQuery(
+      `SELECT COALESCE(SUM(duration_hours), 0) as downtime_hours
+       FROM maintenance_requests
+       WHERE workcenter_id = ?`,
+      [workcenterId]
+    )
+    const mntRow = Array.isArray(mntResult) ? mntResult[0] : mntResult.rows?.[0]
+    const totalDowntimeMinutes = Number(mntRow?.downtime_hours ?? 0) * 60
+
+    // 3. Availability Hesabı: Gerçek Çalışma / (Gerçek Çalışma + Duruş)
+    const totalOperatingTime = totalActualMinutes + totalDowntimeMinutes
+    let availability = 100
+    if (totalOperatingTime > 0) {
+      availability = Math.min(100, Math.round((totalActualMinutes / totalOperatingTime) * 10000) / 100)
+    }
+
+    // 4. Performance Hesabı: Planlanan Süre / Gerçek Süre
+    let performance = 100
+    if (totalActualMinutes > 0) {
+      performance = Math.min(100, Math.round((totalPlannedMinutes / totalActualMinutes) * 10000) / 100)
+    }
+
+    // 5. Quality Hesabı: Kalite Kontrol Geçiş Oranı
+    const qcResult = await db.rawQuery(
+      `SELECT 
+        COUNT(*) as total_checks,
+        COUNT(CASE WHEN qc.status = 'passed' THEN 1 END) as passed_checks
+       FROM quality_checks qc
+       INNER JOIN manufacturing_order_operations moo ON moo.mo_id = qc.mo_id
+       WHERE moo.workcenter_id = ?`,
+      [workcenterId]
+    )
+    const qcRow = Array.isArray(qcResult) ? qcResult[0] : qcResult.rows?.[0]
+    const totalChecks = Number(qcRow?.total_checks ?? 0)
+    const passedChecks = Number(qcRow?.passed_checks ?? 0)
+
+    let quality = 100
+    if (totalChecks > 0) {
+      quality = Math.min(100, Math.round((passedChecks / totalChecks) * 10000) / 100)
+    }
+
+    // 6. OEE = (Availability * Performance * Quality) / 10000
+    const oee = Math.round(((availability * performance * quality) / 10000) * 100) / 100
+
+    return {
+      workcenterId: wc.id,
+      workcenterName: wc.name,
+      availability,
+      performance,
+      quality,
+      oee,
+      totalPlannedMinutes,
+      totalActualMinutes,
+      totalDowntimeMinutes,
+      passedChecks,
+      totalChecks,
+    }
+  }
 }
 
 const mrpService = new MrpService()
 export default mrpService
+

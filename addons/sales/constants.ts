@@ -39,6 +39,15 @@ export const SALES_ORDER_STATUS_DEFINITIONS = {
     canConfirm: false,
     canCancel: false,
   },
+  risk_hold: {
+    code: 'risk_hold',
+    label: 'Risk Blokajı (Kredi Limiti Aşıldı)',
+    badgeColor: 'amber',
+    icon: 'ti ti-alert-triangle',
+    isTerminal: false,
+    canConfirm: true,
+    canCancel: true,
+  },
   cancelled: {
     code: 'cancelled',
     label: 'İptal Edildi',

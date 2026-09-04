@@ -233,7 +233,7 @@ export class BomSchema extends BaseModel {
 }
 
 export class ContactSchema extends BaseModel {
-  static $columns = ['address', 'city', 'company', 'createdAt', 'email', 'id', 'isCustomer', 'isSupplier', 'name', 'notes', 'phone', 'pricelistId', 'tags', 'taxId', 'type', 'updatedAt', 'website'] as const
+  static $columns = ['address', 'city', 'company', 'createdAt', 'creditLimit', 'email', 'id', 'isCustomer', 'isSupplier', 'name', 'notes', 'phone', 'pricelistId', 'tags', 'taxId', 'type', 'updatedAt', 'useCreditLimit', 'website'] as const
   $columns = ContactSchema.$columns
   @column()
   declare address: string | null
@@ -243,6 +243,8 @@ export class ContactSchema extends BaseModel {
   declare company: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
+  @column()
+  declare creditLimit: number | null
   @column()
   declare email: string | null
   @column({ isPrimary: true })
@@ -268,12 +270,16 @@ export class ContactSchema extends BaseModel {
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
   @column()
+  declare useCreditLimit: boolean | null
+  @column()
   declare website: string | null
 }
 
 export class CrmLeadSchema extends BaseModel {
-  static $columns = ['closingDate', 'contactId', 'createdAt', 'email', 'expectedRevenue', 'id', 'name', 'notes', 'partnerName', 'phone', 'priority', 'probability', 'salesOrderId', 'stage', 'updatedAt'] as const
+  static $columns = ['assignedTo', 'closingDate', 'contactId', 'createdAt', 'email', 'expectedRevenue', 'id', 'name', 'notes', 'partnerName', 'phone', 'priority', 'probability', 'salesOrderId', 'stage', 'updatedAt', 'userId'] as const
   $columns = CrmLeadSchema.$columns
+  @column()
+  declare assignedTo: string | null
   @column()
   declare closingDate: string | null
   @column()
@@ -304,6 +310,8 @@ export class CrmLeadSchema extends BaseModel {
   declare stage: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+  @column()
+  declare userId: number | null
 }
 
 export class DmsDocumentSchema extends BaseModel {
@@ -510,7 +518,7 @@ export class HrEmployeeSchema extends BaseModel {
 }
 
 export class HrExpenseSchema extends BaseModel {
-  static $columns = ['amount', 'approvedBy', 'category', 'code', 'createdAt', 'date', 'employeeId', 'id', 'name', 'notes', 'receiptRef', 'status', 'taxAmount', 'updatedAt'] as const
+  static $columns = ['amount', 'approvedBy', 'category', 'code', 'contactId', 'createdAt', 'date', 'employeeId', 'id', 'isBillable', 'isInvoiced', 'name', 'notes', 'receiptRef', 'salesOrderId', 'status', 'taxAmount', 'updatedAt'] as const
   $columns = HrExpenseSchema.$columns
   @column()
   declare amount: number
@@ -520,6 +528,8 @@ export class HrExpenseSchema extends BaseModel {
   declare category: string
   @column()
   declare code: string
+  @column()
+  declare contactId: number | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column.date()
@@ -529,11 +539,17 @@ export class HrExpenseSchema extends BaseModel {
   @column({ isPrimary: true })
   declare id: number
   @column()
+  declare isBillable: boolean | null
+  @column()
+  declare isInvoiced: boolean | null
+  @column()
   declare name: string
   @column()
   declare notes: string | null
   @column()
   declare receiptRef: string | null
+  @column()
+  declare salesOrderId: number | null
   @column()
   declare status: string
   @column()
@@ -1837,6 +1853,42 @@ export class StockTransferSchema extends BaseModel {
   declare status: string
   @column()
   declare stepType: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class UomCategorySchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'name', 'updatedAt'] as const
+  $columns = UomCategorySchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare name: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class UomUomSchema extends BaseModel {
+  static $columns = ['active', 'categoryId', 'createdAt', 'factor', 'id', 'name', 'rounding', 'uomType', 'updatedAt'] as const
+  $columns = UomUomSchema.$columns
+  @column()
+  declare active: boolean
+  @column()
+  declare categoryId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare factor: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare name: string
+  @column()
+  declare rounding: number
+  @column()
+  declare uomType: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }

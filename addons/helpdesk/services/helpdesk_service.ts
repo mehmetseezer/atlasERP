@@ -151,7 +151,68 @@ export class HelpdeskService {
       escalatedTickets: toEscalate,
     }
   }
+
+  /**
+   * 🎯 Odoo Helpdesk Bilet Otomatik Atama Motoru (Workload-based Round-Robin Assignment)
+   * Ekip üyeleri arasında açık (çözülmemiş) bilet sayısı en az olana atama yapar.
+   */
+  async autoAssignTicket(
+    ticketId: number,
+    candidates: string[] | Array<{ id?: number; name: string }>
+  ): Promise<{ ticket: HelpdeskTicket; assignedTo: string }> {
+    const ticket = await HelpdeskTicket.find(ticketId)
+    if (!ticket) {
+      throw new Error('Destek bileti bulunamadı.')
+    }
+
+    if (!candidates || candidates.length === 0) {
+      throw new Error('Atama yapılacak aday listesi boş olamaz.')
+    }
+
+    // Aday isimlerini normalize et
+    const candidateNames: string[] = candidates.map((c) => (typeof c === 'string' ? c : c.name))
+
+    // Açık bilet sayısını hesapla
+    const openTicketsResult = await db.rawQuery(
+      `SELECT t.assigned_to, COUNT(t.id) as count 
+       FROM helpdesk_tickets t
+       LEFT JOIN helpdesk_stages s ON t.stage_id = s.id
+       WHERE t.assigned_to IN (${candidateNames.map(() => '?').join(',')}) 
+         AND (s.is_close_stage = 0 OR s.is_close_stage IS NULL)
+       GROUP BY t.assigned_to`,
+      candidateNames
+    )
+
+    const rows = Array.isArray(openTicketsResult) ? openTicketsResult : openTicketsResult.rows || []
+    const countMap: Record<string, number> = {}
+    for (const r of rows) {
+      if (r.assigned_to) {
+        countMap[r.assigned_to] = Number(r.count)
+      }
+    }
+
+    // En az iş yükü olan adayı seç
+    let bestCandidate = candidateNames[0]
+    let minLoad = countMap[bestCandidate] || 0
+
+    for (const name of candidateNames) {
+      const load = countMap[name] || 0
+      if (load < minLoad) {
+        minLoad = load
+        bestCandidate = name
+      }
+    }
+
+    ticket.assignedTo = bestCandidate
+    await ticket.save()
+
+    return {
+      ticket,
+      assignedTo: bestCandidate,
+    }
+  }
 }
 
 const helpdeskService = new HelpdeskService()
 export default helpdeskService
+

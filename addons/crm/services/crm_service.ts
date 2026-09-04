@@ -205,7 +205,72 @@ export class CrmService {
       stageBreakdown,
     }
   }
+
+  /**
+   * 🎯 Odoo CRM Fırsat Otomatik Atama Motoru (Workload-based Round-Robin Assignment)
+   * Aday kullanıcılar arasında aktif (kapanmamış) iş yükü en az olan temsilciye atama yapar.
+   */
+  async autoAssignLead(
+    leadId: number,
+    candidates: Array<{ id: number; name: string } | number>
+  ): Promise<{ lead: CrmLead; assignedUserId: number; assignedUserName: string }> {
+    const lead = await CrmLead.find(leadId)
+    if (!lead) {
+      throw new Error('Fırsat kaydı bulunamadı.')
+    }
+
+    if (!candidates || candidates.length === 0) {
+      throw new Error('Atama yapılacak aday kullanıcı listesi boş olamaz.')
+    }
+
+    // Adayları normalize et
+    const parsedCandidates: Array<{ id: number; name: string }> = candidates.map((c) => {
+      if (typeof c === 'number') {
+        return { id: c, name: `Kullanıcı #${c}` }
+      }
+      return c
+    })
+
+    const candidateIds = parsedCandidates.map((c) => c.id)
+
+    // Açık fırsat sayısını hesapla
+    const activeLeads = await db.rawQuery(
+      `SELECT user_id, COUNT(*) as count 
+       FROM crm_leads 
+       WHERE user_id IN (${candidateIds.join(',')}) AND stage NOT IN ('won', 'lost') 
+       GROUP BY user_id`
+    )
+
+    const rows = Array.isArray(activeLeads) ? activeLeads : activeLeads.rows || []
+    const countMap: Record<number, number> = {}
+    for (const r of rows) {
+      countMap[Number(r.user_id)] = Number(r.count)
+    }
+
+    // En az iş yükü olan adayı seç
+    let bestCandidate = parsedCandidates[0]
+    let minLoad = countMap[bestCandidate.id] || 0
+
+    for (const candidate of parsedCandidates) {
+      const load = countMap[candidate.id] || 0
+      if (load < minLoad) {
+        minLoad = load
+        bestCandidate = candidate
+      }
+    }
+
+    lead.userId = bestCandidate.id
+    lead.assignedTo = bestCandidate.name
+    await lead.save()
+
+    return {
+      lead,
+      assignedUserId: bestCandidate.id,
+      assignedUserName: bestCandidate.name,
+    }
+  }
 }
 
 const crmService = new CrmService()
 export default crmService
+

@@ -48,6 +48,12 @@ export default class CrmLead extends BaseModel {
   @column({ columnName: 'sales_order_id' })
   declare salesOrderId: number | null
 
+  @column({ columnName: 'user_id' })
+  declare userId: number | null
+
+  @column({ columnName: 'assigned_to' })
+  declare assignedTo: string | null
+
   @column()
   declare notes: string | null
 

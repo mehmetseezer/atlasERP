@@ -85,6 +85,10 @@ export default class SalesOrder extends BaseModel {
     return this.status === 'cancelled'
   }
 
+  get isRiskHold(): boolean {
+    return this.status === 'risk_hold'
+  }
+
   get canConfirm(): boolean {
     return this.statusMeta.canConfirm
   }

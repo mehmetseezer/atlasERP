@@ -9,6 +9,8 @@ import {
   EXPENSE_STATUS_DEFINITIONS,
 } from '../constants.ts'
 import HrEmployee from './hr_employee.ts'
+import Contact from '../../contacts/models/contact.ts'
+import SalesOrder from '../../sales/models/sales_order.ts'
 
 export default class HrExpense extends BaseModel {
   @column({ isPrimary: true })
@@ -47,6 +49,18 @@ export default class HrExpense extends BaseModel {
   @column()
   declare notes: string | null
 
+  @column({ columnName: 'is_billable', consume: (v) => Boolean(v) })
+  declare isBillable: boolean
+
+  @column({ columnName: 'contact_id' })
+  declare contactId: number | null
+
+  @column({ columnName: 'sales_order_id' })
+  declare salesOrderId: number | null
+
+  @column({ columnName: 'is_invoiced', consume: (v) => Boolean(v) })
+  declare isInvoiced: boolean
+
   @column.dateTime({ autoCreate: true, consume: (v) => safeDateTime(v) })
   declare createdAt: DateTime
 
@@ -57,6 +71,16 @@ export default class HrExpense extends BaseModel {
     foreignKey: 'employeeId',
   })
   declare employee: BelongsTo<typeof HrEmployee>
+
+  @belongsTo(() => Contact, {
+    foreignKey: 'contactId',
+  })
+  declare contact: BelongsTo<typeof Contact>
+
+  @belongsTo(() => SalesOrder, {
+    foreignKey: 'salesOrderId',
+  })
+  declare salesOrder: BelongsTo<typeof SalesOrder>
 
   /**
    * 🏷️ Kategori meta verisi
