@@ -172,7 +172,7 @@ test.group('🏛️ Odoo Functional Parity Phase 1 (P0: Core Correctness)', () =
         symbol: '₺',
         rate: 1,
         isBase: true,
-        active: true,
+        isActive: true,
       })
     }
 

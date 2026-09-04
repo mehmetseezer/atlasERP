@@ -558,7 +558,7 @@ export default class SalesOrderController {
     const InvoiceLine = (await import('../../invoicing/models/invoice_line.ts')).default
     const invoicingService = (await import('../../invoicing/services/invoicing_service.ts')).default
 
-    const invRef = await invoicingService.generateInvoiceReference('customer')
+    const invRef = await invoicingService.generateInvoiceReference('out_invoice')
     const untaxedAmount = roundMoney(invoiceableLines.reduce((sum, item) => sum + item.subtotal, 0))
     const taxAmount = roundMoney(untaxedAmount * 0.20) // %20 KDV
     const totalAmount = roundMoney(untaxedAmount + taxAmount)
