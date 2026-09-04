@@ -231,3 +231,36 @@ export const DEFAULT_INVOICING_CONFIG: InvoicingConfig = {
   lockDate: '2025-12-31',
   fiscalYearStart: '01-01',
 } as const
+
+/**
+ * 🏛️ Türkiye Tekdüzen Hesap Planı (THP) Varsayılan Çekirdek Hesaplar SSOT
+ */
+export const DEFAULT_CHART_OF_ACCOUNTS: Array<{
+  code: string
+  name: string
+  type: AccountType
+  reconcile: boolean
+}> = [
+  { code: '100', name: 'Kasa Hesabı (Nakit TL)', type: 'asset', reconcile: true },
+  { code: '102', name: 'Bankalar Hesabı (Vadesiz TL)', type: 'asset', reconcile: true },
+  { code: '108', name: 'Diğer Hazır Değerler (POS Kart Alacakları)', type: 'asset', reconcile: true },
+  { code: '120', name: 'Alıcılar (Müşteri Ticari Alacakları)', type: 'asset', reconcile: true },
+  { code: '150', name: 'İlk Madde ve Malzeme Deposu', type: 'asset', reconcile: true },
+  { code: '153', name: 'Ticari Mallar Depo Envanteri', type: 'asset', reconcile: true },
+  { code: '191', name: 'İndirilecek KDV Hesabı (%20)', type: 'asset', reconcile: true },
+  { code: '320', name: 'Satıcılar (Tedarikçi Ticari Borçları)', type: 'liability', reconcile: true },
+  { code: '335', name: 'Personele Borçlar (Maaş & Masraf)', type: 'liability', reconcile: true },
+  { code: '360', name: 'Ödenecek Vergi ve Fonlar (Stopaj/Damga)', type: 'liability', reconcile: true },
+  { code: '361', name: 'Ödenecek Sosyal Güvenlik Kesintileri (SGK)', type: 'liability', reconcile: true },
+  { code: '391', name: 'Hesaplanan KDV Hesabı (%20)', type: 'liability', reconcile: true },
+  { code: '500', name: 'Ödenmiş Kuruluş Sermayesi', type: 'equity', reconcile: false },
+  { code: '600', name: 'Yurtiçi Satışlar Hasılatı', type: 'income', reconcile: false },
+  { code: '601', name: 'Yurtdışı Satışlar Hasılatı', type: 'income', reconcile: false },
+  { code: '621', name: 'Satılan Ticari Mallar Maliyeti (STMM)', type: 'expense', reconcile: false },
+  { code: '646', name: 'Kambiyo Kârları (Döviz Gelirleri)', type: 'income', reconcile: false },
+  { code: '656', name: 'Kambiyo Zararları (Döviz Giderleri)', type: 'expense', reconcile: false },
+  { code: '679', name: 'Diğer Olağandışı Gelir ve Kârlar (Kasa Fazlası)', type: 'income', reconcile: false },
+  { code: '689', name: 'Diğer Olağandışı Gider ve Zararlar (Kasa Noksanı)', type: 'expense', reconcile: false },
+  { code: '770', name: 'Genel Yönetim & İşletme Giderleri', type: 'expense', reconcile: false },
+] as const
+

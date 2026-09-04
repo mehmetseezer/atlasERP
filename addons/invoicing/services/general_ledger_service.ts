@@ -6,6 +6,7 @@ import Invoice from '../models/invoice.ts'
 import { generateSequence } from '../../../app/utils/sequence.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import { roundMoney } from '../../../app/utils/money.ts'
+import { DEFAULT_CHART_OF_ACCOUNTS } from '../constants.ts'
 
 export interface TrialBalanceItem {
   id: number
@@ -58,39 +59,10 @@ export class GeneralLedgerService {
   }
 
   /**
-   * 🛡️ Tekdüzen Hesap Planı Standart Hesaplarının Varlığını Garanti Eder
+   * 🛡️ Tekdüzen Hesap Planı Standart Hesaplarının Varlığını Garanti Eder (SSOT)
    */
   async ensureDefaultAccounts(): Promise<void> {
-    const defaultAccounts: Array<{
-      code: string
-      name: string
-      type: 'asset' | 'liability' | 'equity' | 'income' | 'expense'
-      reconcile: boolean
-    }> = [
-      { code: '100', name: 'Kasa Hesabı (Nakit TL)', type: 'asset', reconcile: true },
-      { code: '102', name: 'Bankalar Hesabı (Vadesiz TL)', type: 'asset', reconcile: true },
-      { code: '108', name: 'Diğer Hazır Değerler (POS Kart Alacakları)', type: 'asset', reconcile: true },
-      { code: '120', name: 'Alıcılar (Müşteri Ticari Alacakları)', type: 'asset', reconcile: true },
-      { code: '150', name: 'İlk Madde ve Malzeme Deposu', type: 'asset', reconcile: true },
-      { code: '153', name: 'Ticari Mallar Depo Envanteri', type: 'asset', reconcile: true },
-      { code: '191', name: 'İndirilecek KDV Hesabı (%20)', type: 'asset', reconcile: true },
-      { code: '320', name: 'Satıcılar (Tedarikçi Ticari Borçları)', type: 'liability', reconcile: true },
-      { code: '335', name: 'Personele Borçlar (Maaş & Masraf)', type: 'liability', reconcile: true },
-      { code: '360', name: 'Ödenecek Vergi ve Fonlar (Stopaj/Damga)', type: 'liability', reconcile: true },
-      { code: '361', name: 'Ödenecek Sosyal Güvenlik Kesintileri (SGK)', type: 'liability', reconcile: true },
-      { code: '391', name: 'Hesaplanan KDV Hesabı (%20)', type: 'liability', reconcile: true },
-      { code: '500', name: 'Ödenmiş Kuruluş Sermayesi', type: 'equity', reconcile: false },
-      { code: '600', name: 'Yurtiçi Satışlar Hasılatı', type: 'income', reconcile: false },
-      { code: '601', name: 'Yurtdışı Satışlar Hasılatı', type: 'income', reconcile: false },
-      { code: '621', name: 'Satılan Ticari Mallar Maliyeti (STMM)', type: 'expense', reconcile: false },
-      { code: '646', name: 'Kambiyo Kârları (Döviz Gelirleri)', type: 'income', reconcile: false },
-      { code: '656', name: 'Kambiyo Zararları (Döviz Giderleri)', type: 'expense', reconcile: false },
-      { code: '679', name: 'Diğer Olağandışı Gelir ve Kârlar (Kasa Fazlası)', type: 'income', reconcile: false },
-      { code: '689', name: 'Diğer Olağandışı Gider ve Zararlar (Kasa Noksanı)', type: 'expense', reconcile: false },
-      { code: '770', name: 'Genel Yönetim & İşletme Giderleri', type: 'expense', reconcile: false },
-    ]
-
-    for (const acc of defaultAccounts) {
+    for (const acc of DEFAULT_CHART_OF_ACCOUNTS) {
       const exists = await AccountAccount.findBy('code', acc.code)
       if (!exists) {
         await AccountAccount.create({

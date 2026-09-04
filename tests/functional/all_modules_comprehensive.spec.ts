@@ -762,7 +762,7 @@ test.group('🚀 Atlas ERP — Tüm Modüller Kapsamlı Entegrasyon & Sağlık T
 
     // 2. Başarılı Kalite Kontrol Muayenesi (Ölçüm: 2.45 mm -> Tolerans içinde: PASS)
     const checkPass = await QualityCheck.create({
-      code: `QC-PASS-${Date.now().toString().slice(-4)}`,
+      code: `QC-PASS-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
       pointId: qp.id,
       productId: rawMaterial.id,
       title: qp.title,
@@ -785,7 +785,7 @@ test.group('🚀 Atlas ERP — Tüm Modüller Kapsamlı Entegrasyon & Sağlık T
 
     // 3. Hatalı Muayene & Uygunsuzluk Uyarısı (Quality Alert)
     const alert = await QualityAlert.create({
-      code: `QA-${Date.now().toString().slice(-4)}`,
+      code: `QA-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
       title: 'Tedarik edilen profillerde yüzey çiziği ve tolerans dışı kalınlık',
       productId: rawMaterial.id,
       partnerId: supplier.id,
