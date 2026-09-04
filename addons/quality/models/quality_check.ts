@@ -4,13 +4,19 @@ import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import ProductTemplate from '../../product/models/product_template.ts'
 import ManufacturingOrder from '../../mrp/models/manufacturing_order.ts'
 import QualityPoint from './quality_point.ts'
+import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
 import {
   type QualityOperationType,
   type QualityTestType,
   type QualityCheckStatus,
+  getQualityOperationTypeMeta,
+  getQualityTestTypeMeta,
+  getQualityCheckStatusMeta,
 } from '../constants.ts'
 
 export default class QualityCheck extends BaseModel {
+  static table = 'quality_checks'
+
   @column({ isPrimary: true })
   declare id: number
 
@@ -71,10 +77,10 @@ export default class QualityCheck extends BaseModel {
   @column()
   declare notes: string | null
 
-  @column.dateTime({ autoCreate: true })
+  @column.dateTime({ autoCreate: true, consume: (v) => safeDateTime(v) })
   declare createdAt: DateTime
 
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  @column.dateTime({ autoCreate: true, autoUpdate: true, consume: (v) => safeDateTime(v) })
   declare updatedAt: DateTime | null
 
   @belongsTo(() => ProductTemplate, {
@@ -91,4 +97,31 @@ export default class QualityCheck extends BaseModel {
     foreignKey: 'pointId',
   })
   declare point: BelongsTo<typeof QualityPoint>
+
+  /**
+   * 🏷️ Domain Computed Getters
+   */
+  get statusMeta() {
+    return getQualityCheckStatusMeta(this.status)
+  }
+
+  get operationTypeMeta() {
+    return getQualityOperationTypeMeta(this.operationType)
+  }
+
+  get testTypeMeta() {
+    return getQualityTestTypeMeta(this.testType)
+  }
+
+  get isPending(): boolean {
+    return this.status === 'none'
+  }
+
+  get isPassed(): boolean {
+    return this.status === 'pass'
+  }
+
+  get isFailed(): boolean {
+    return this.status === 'fail'
+  }
 }

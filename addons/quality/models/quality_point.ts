@@ -2,12 +2,17 @@ import { DateTime } from 'luxon'
 import { BaseModel, column, belongsTo } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import ProductTemplate from '../../product/models/product_template.ts'
+import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
 import {
   type QualityOperationType,
   type QualityTestType,
+  getQualityOperationTypeMeta,
+  getQualityTestTypeMeta,
 } from '../constants.ts'
 
 export default class QualityPoint extends BaseModel {
+  static table = 'quality_points'
+
   @column({ isPrimary: true })
   declare id: number
 
@@ -53,14 +58,25 @@ export default class QualityPoint extends BaseModel {
   @column()
   declare active: boolean
 
-  @column.dateTime({ autoCreate: true })
+  @column.dateTime({ autoCreate: true, consume: (v) => safeDateTime(v) })
   declare createdAt: DateTime
 
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  @column.dateTime({ autoCreate: true, autoUpdate: true, consume: (v) => safeDateTime(v) })
   declare updatedAt: DateTime | null
 
   @belongsTo(() => ProductTemplate, {
     foreignKey: 'productId',
   })
   declare product: BelongsTo<typeof ProductTemplate>
+
+  /**
+   * 🏷️ Domain Computed Getters
+   */
+  get operationTypeMeta() {
+    return getQualityOperationTypeMeta(this.operationType)
+  }
+
+  get testTypeMeta() {
+    return getQualityTestTypeMeta(this.testType)
+  }
 }

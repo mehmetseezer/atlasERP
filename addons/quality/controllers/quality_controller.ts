@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import emitter from '@adonisjs/core/services/emitter'
 import QualityCheck from '../models/quality_check.ts'
 import QualityAlert from '../models/quality_alert.ts'
 import QualityPoint from '../models/quality_point.ts'
@@ -8,6 +9,14 @@ import ManufacturingOrder from '../../mrp/models/manufacturing_order.ts'
 import Contact from '../../contacts/models/contact.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import { generateSequence } from '../../../app/utils/sequence.ts'
+import {
+  DEFAULT_QUALITY_CONFIG,
+  isQualityOperationType,
+  isQualityTestType,
+  isQualityCheckStatus,
+  isQualityAlertStage,
+  isQualityRootCauseType,
+} from '../constants.ts'
 
 export default class QualityController {
   /**
@@ -64,12 +73,13 @@ export default class QualityController {
    * 🎯 Kalite Kontrol Noktaları / Tetikleme Kuralları (Quality Points)
    */
   async points({ request, view }: HttpContext) {
-    const operationType = request.input('operation_type')
-    const q = request.input('q')
+    const rawOperation = request.input('operation_type')
+    const operationType = isQualityOperationType(rawOperation) ? rawOperation : null
+    const q = request.input('q', '').trim()
 
     let query = QualityPoint.query().preload('product').orderBy('id', 'desc')
 
-    if (operationType && operationType !== 'all') {
+    if (operationType) {
       query = query.where('operation_type', operationType)
     }
 
@@ -95,11 +105,10 @@ export default class QualityController {
     }
 
     return view.render('quality::points', {
-
       points: pointsList,
       products,
       teams,
-      filters: { operationType, q },
+      filters: { operationType: rawOperation, q },
     })
   }
 
@@ -107,22 +116,28 @@ export default class QualityController {
    * ➕ Yeni Kalite Kontrol Noktası Tanımla
    */
   async storePoint({ request, response, session }: HttpContext) {
-    const title = request.input('title', 'Giriş Kalite Muayenesi').trim()
-    const productId = request.input('product_id') ? Number(request.input('product_id')) : null
-    const operationType = request.input('operation_type', 'receipt') as 'receipt' | 'delivery' | 'manufacturing'
-    const testType = request.input('test_type', 'pass_fail') as 'pass_fail' | 'measure' | 'instructions'
-    const normValue = request.input('norm_value') ? request.input('norm_value').trim() : null
-    const toleranceMin = request.input('tolerance_min') ? Number(request.input('tolerance_min')) : null
-    const toleranceMax = request.input('tolerance_max') ? Number(request.input('tolerance_max')) : null
-    const normUnit = request.input('norm_unit', 'mm').trim()
+    const title = (request.input('title') || 'Giriş Kalite Muayenesi').trim()
+    const rawProductId = Number(request.input('product_id'))
+    const productId = (!isNaN(rawProductId) && rawProductId > 0) ? rawProductId : null
+    
+    const rawOpType = request.input('operation_type', 'receipt')
+    const operationType = isQualityOperationType(rawOpType) ? rawOpType : 'receipt'
+
+    const rawTestType = request.input('test_type', 'pass_fail')
+    const testType = isQualityTestType(rawTestType) ? rawTestType : 'pass_fail'
+
+    const normValue = request.input('norm_value') ? String(request.input('norm_value')).trim() : null
+    const toleranceMin = request.input('tolerance_min') !== undefined && request.input('tolerance_min') !== '' ? Number(request.input('tolerance_min')) : null
+    const toleranceMax = request.input('tolerance_max') !== undefined && request.input('tolerance_max') !== '' ? Number(request.input('tolerance_max')) : null
+    const normUnit = (request.input('norm_unit') || DEFAULT_QUALITY_CONFIG.defaultToleranceUnit).trim()
     const frequency = request.input('frequency', 'all') as 'all' | 'random' | 'periodic'
-    const randomPercentage = Number(request.input('random_percentage', '100'))
-    const team = request.input('team', 'IQC').trim()
-    const instructions = request.input('instructions') ? request.input('instructions').trim() : null
+    const randomPercentage = Math.min(100, Math.max(1, Number(request.input('random_percentage', '100')) || 100))
+    const team = (request.input('team') || DEFAULT_QUALITY_CONFIG.defaultTeam).trim()
+    const instructions = request.input('instructions') ? String(request.input('instructions')).trim() : null
 
     const ref = await generateSequence(QualityPoint, {
       column: 'code',
-      prefix: 'QCP',
+      prefix: DEFAULT_QUALITY_CONFIG.pointCodePrefix,
       padding: 4,
     })
 
@@ -156,14 +171,32 @@ export default class QualityController {
   }
 
   /**
-   * 🗑️ Kalite Kontrol Noktasını Sil / Pasife Al
+   * 🗑️ Kalite Kontrol Noktasını Sil / Pasife Al (İlişkisel Bütünlük Kalkanı)
    */
   async deletePoint({ params, response, session }: HttpContext) {
-    const point = await QualityPoint.find(params.id)
-    if (point) {
-      await point.delete()
-      session.flash('success', 'Kalite kontrol noktası silindi.')
+    const pointId = Number(params.id)
+    if (!pointId || isNaN(pointId)) {
+      session.flash('error', 'Geçersiz kalite kontrol noktası ID.')
+      return response.redirect('/quality/points')
     }
+
+    const point = await QualityPoint.find(pointId)
+    if (!point) {
+      session.flash('error', 'Kalite kontrol noktası bulunamadı.')
+      return response.redirect('/quality/points')
+    }
+
+    // 🛡️ İlişkisel Bütünlük Kalkanı: Bağlı muayene (QualityCheck) kontrolü
+    const linkedCheck = await QualityCheck.query().where('point_id', point.id).first()
+    if (linkedCheck) {
+      point.active = false
+      await point.save()
+      session.flash('warning', `"${point.code}" noktasına ait geçmiş muayene kayıtları bulunduğu için silinmedi, pasife alındı.`)
+      return response.redirect('/quality/points')
+    }
+
+    await point.delete()
+    session.flash('success', `"${point.code}" kalite kontrol noktası silindi.`)
     return response.redirect('/quality/points')
   }
 
@@ -171,17 +204,25 @@ export default class QualityController {
    * 🔬 Kalite Kontrol Muayeneleri & Test Listesi (Quality Checks)
    */
   async checks({ request, view }: HttpContext) {
-    const status = request.input('status')
-    const testType = request.input('test_type')
-    const q = request.input('q')
+    const rawStatus = request.input('status')
+    const status = isQualityCheckStatus(rawStatus) ? rawStatus : null
 
-    let query = QualityCheck.query().preload('product').preload('manufacturingOrder').preload('point').orderBy('id', 'desc')
+    const rawTestType = request.input('test_type')
+    const testType = isQualityTestType(rawTestType) ? rawTestType : null
 
-    if (status && status !== 'all') {
+    const q = request.input('q', '').trim()
+
+    let query = QualityCheck.query()
+      .preload('product')
+      .preload('manufacturingOrder')
+      .preload('point')
+      .orderBy('id', 'desc')
+
+    if (status) {
       query = query.where('status', status)
     }
 
-    if (testType && testType !== 'all') {
+    if (testType) {
       query = query.where('test_type', testType)
     }
 
@@ -213,7 +254,7 @@ export default class QualityController {
       orders,
       points: pointsList,
       stats,
-      filters: { status, testType, q },
+      filters: { status: rawStatus, testType: rawTestType, q },
     })
   }
 
@@ -221,35 +262,43 @@ export default class QualityController {
    * ➕ Yeni Kalite Muayenesi Başlat
    */
   async storeCheck({ request, response, session }: HttpContext) {
-    const productId = Number(request.input('product_id'))
-    const pointId = request.input('point_id') ? Number(request.input('point_id')) : null
-    const moId = request.input('mo_id') ? Number(request.input('mo_id')) : null
-    const title = request.input('title', 'Giriş / Proses Kalite Muayenesi').trim()
-    const operationType = request.input('operation_type', 'receipt') as 'receipt' | 'delivery' | 'manufacturing'
-    const testType = request.input('test_type', 'pass_fail') as 'pass_fail' | 'measure' | 'instructions'
-    const normValue = request.input('norm_value') ? request.input('norm_value').trim() : null
-    const toleranceMin = request.input('tolerance_min') ? Number(request.input('tolerance_min')) : null
-    const toleranceMax = request.input('tolerance_max') ? Number(request.input('tolerance_max')) : null
-    const normUnit = request.input('norm_unit', 'mm').trim()
-    const team = request.input('team', 'IQC').trim()
-    const inspectorName = request.input('inspector_name', 'Kalite Kontrol Uzmanı').trim()
-    const notes = request.input('notes') ? request.input('notes').trim() : null
-
-    if (!productId) {
-      session.flash('error', 'Lütfen denetlenecek ürünü seçiniz.')
+    const rawProductId = Number(request.input('product_id'))
+    if (!rawProductId || isNaN(rawProductId)) {
+      session.flash('error', 'Lütfen denetlenecek geçerli bir ürün seçiniz.')
       return response.redirect('/quality/checks')
     }
 
+    const rawPointId = Number(request.input('point_id'))
+    const pointId = (!isNaN(rawPointId) && rawPointId > 0) ? rawPointId : null
+
+    const rawMoId = Number(request.input('mo_id'))
+    const moId = (!isNaN(rawMoId) && rawMoId > 0) ? rawMoId : null
+
+    const title = (request.input('title') || 'Giriş / Proses Kalite Muayenesi').trim()
+    const rawOp = request.input('operation_type', 'receipt')
+    const operationType = isQualityOperationType(rawOp) ? rawOp : 'receipt'
+
+    const rawTest = request.input('test_type', 'pass_fail')
+    const testType = isQualityTestType(rawTest) ? rawTest : 'pass_fail'
+
+    const normValue = request.input('norm_value') ? String(request.input('norm_value')).trim() : null
+    const toleranceMin = request.input('tolerance_min') !== undefined && request.input('tolerance_min') !== '' ? Number(request.input('tolerance_min')) : null
+    const toleranceMax = request.input('tolerance_max') !== undefined && request.input('tolerance_max') !== '' ? Number(request.input('tolerance_max')) : null
+    const normUnit = (request.input('norm_unit') || DEFAULT_QUALITY_CONFIG.defaultToleranceUnit).trim()
+    const team = (request.input('team') || DEFAULT_QUALITY_CONFIG.defaultTeam).trim()
+    const inspectorName = (request.input('inspector_name') || 'Kalite Kontrol Uzmanı').trim()
+    const notes = request.input('notes') ? String(request.input('notes')).trim() : null
+
     const ref = await generateSequence(QualityCheck, {
       column: 'code',
-      prefix: 'QC',
+      prefix: DEFAULT_QUALITY_CONFIG.checkCodePrefix,
       padding: 4,
     })
 
     const qc = await QualityCheck.create({
       code: ref,
       pointId,
-      productId,
+      productId: rawProductId,
       moId,
       title,
       operationType,
@@ -280,18 +329,24 @@ export default class QualityController {
    * ✅ Kalite Onayı Ver (PASS)
    */
   async pass({ params, request, response, session }: HttpContext) {
-    const qc = await QualityCheck.query().where('id', params.id).preload('product').first()
+    const checkId = Number(params.id)
+    if (!checkId || isNaN(checkId)) {
+      session.flash('error', 'Geçersiz kalite kontrol ID.')
+      return response.redirect('/quality/checks')
+    }
+
+    const qc = await QualityCheck.query().where('id', checkId).preload('product').first()
     if (!qc) {
       session.flash('error', 'Kalite kontrol kaydı bulunamadı.')
       return response.redirect('/quality/checks')
     }
 
-    const actualValue = request.input('actual_value') ? request.input('actual_value').trim() : null
-    const actualMeasure = request.input('actual_measure') ? Number(request.input('actual_measure')) : null
+    const actualValue = request.input('actual_value') ? String(request.input('actual_value')).trim() : null
+    const actualMeasure = request.input('actual_measure') !== undefined && request.input('actual_measure') !== '' ? Number(request.input('actual_measure')) : null
 
     qc.status = 'pass'
     if (actualValue) qc.actualValue = actualValue
-    if (actualMeasure !== null) qc.actualMeasure = actualMeasure
+    if (actualMeasure !== null && !isNaN(actualMeasure)) qc.actualMeasure = actualMeasure
     await qc.save()
 
     await audit.log({
@@ -310,30 +365,45 @@ export default class QualityController {
    * ❌ Kalite Reddi Ver (FAIL) & Otomatik DÖF Açma Seçeneği
    */
   async fail({ params, request, response, session }: HttpContext) {
-    const qc = await QualityCheck.query().where('id', params.id).preload('product').first()
+    const checkId = Number(params.id)
+    if (!checkId || isNaN(checkId)) {
+      session.flash('error', 'Geçersiz kalite kontrol ID.')
+      return response.redirect('/quality/checks')
+    }
+
+    const qc = await QualityCheck.query().where('id', checkId).preload('product').first()
     if (!qc) {
       session.flash('error', 'Kalite kontrol kaydı bulunamadı.')
       return response.redirect('/quality/checks')
     }
 
-    const actualValue = request.input('actual_value') ? request.input('actual_value').trim() : null
-    const actualMeasure = request.input('actual_measure') ? Number(request.input('actual_measure')) : null
-    const failureReason = request.input('failure_reason', 'Tolerans dışı ölçüm / Görsel kusur').trim()
-    const notes = request.input('notes') ? request.input('notes').trim() : qc.notes
-    const createAlert = request.input('create_alert') === 'on' || request.input('create_alert') === '1'
+    const actualValue = request.input('actual_value') ? String(request.input('actual_value')).trim() : null
+    const actualMeasure = request.input('actual_measure') !== undefined && request.input('actual_measure') !== '' ? Number(request.input('actual_measure')) : null
+    const failureReason = (request.input('failure_reason') || 'Tolerans dışı ölçüm / Görsel kusur').trim()
+    const notes = request.input('notes') ? String(request.input('notes')).trim() : qc.notes
+    const createAlert = request.input('create_alert') === 'on' || request.input('create_alert') === '1' || request.input('create_alert') === true
 
     qc.status = 'fail'
     if (actualValue) qc.actualValue = actualValue
-    if (actualMeasure !== null) qc.actualMeasure = actualMeasure
+    if (actualMeasure !== null && !isNaN(actualMeasure)) qc.actualMeasure = actualMeasure
     qc.failureReason = failureReason
     if (notes) qc.notes = notes
     await qc.save()
+
+    // ⚡ Olay Dinleyicilerine Bildir
+    await emitter.emit('quality:check_failed', {
+      checkId: qc.id,
+      code: qc.code,
+      productId: qc.productId,
+      inspectorName: qc.inspectorName,
+      reason: failureReason,
+    })
 
     // Otomatik Kalite Uyarısı (DÖF) Aç
     if (createAlert) {
       const alertRef = await generateSequence(QualityAlert, {
         column: 'code',
-        prefix: 'QA',
+        prefix: DEFAULT_QUALITY_CONFIG.alertCodePrefix,
         padding: 4,
       })
 
@@ -392,19 +462,26 @@ export default class QualityController {
    * ➕ Yeni Kalite Uyarısı / DÖF Oluştur
    */
   async storeAlert({ request, response, session }: HttpContext) {
-    const title = request.input('title', 'Kalite Sapması / Hata Bildirimi').trim()
-    const productId = request.input('product_id') ? Number(request.input('product_id')) : null
-    const partnerId = request.input('partner_id') ? Number(request.input('partner_id')) : null
-    const priority = Number(request.input('priority', '2'))
-    const rootCauseType = request.input('root_cause_type', 'process') as any
-    const rootCause = request.input('root_cause') ? request.input('root_cause').trim() : null
-    const actionPlan = request.input('action_plan') ? request.input('action_plan').trim() : null
-    const author = request.input('author', 'Kalite Sorumlusu').trim()
-    const assignedTo = request.input('assigned_to') ? request.input('assigned_to').trim() : null
+    const title = (request.input('title') || 'Kalite Sapması / Hata Bildirimi').trim()
+    const rawProductId = Number(request.input('product_id'))
+    const productId = (!isNaN(rawProductId) && rawProductId > 0) ? rawProductId : null
+
+    const rawPartnerId = Number(request.input('partner_id'))
+    const partnerId = (!isNaN(rawPartnerId) && rawPartnerId > 0) ? rawPartnerId : null
+
+    const priority = Math.min(3, Math.max(1, Number(request.input('priority', '2')) || 2))
+    
+    const rawRootCause = request.input('root_cause_type', 'process')
+    const rootCauseType = isQualityRootCauseType(rawRootCause) ? rawRootCause : 'process'
+
+    const rootCause = request.input('root_cause') ? String(request.input('root_cause')).trim() : null
+    const actionPlan = request.input('action_plan') ? String(request.input('action_plan')).trim() : null
+    const author = (request.input('author') || 'Kalite Sorumlusu').trim()
+    const assignedTo = request.input('assigned_to') ? String(request.input('assigned_to')).trim() : null
 
     const ref = await generateSequence(QualityAlert, {
       column: 'code',
-      prefix: 'QA',
+      prefix: DEFAULT_QUALITY_CONFIG.alertCodePrefix,
       padding: 4,
     })
 
@@ -438,27 +515,35 @@ export default class QualityController {
    * 🔄 Kalite Uyarısı Aşama Güncelleme (Kanban Stage)
    */
   async updateAlertStage({ params, request, response, session }: HttpContext) {
-    const alert = await QualityAlert.find(params.id)
+    const alertId = Number(params.id)
+    if (!alertId || isNaN(alertId)) {
+      session.flash('error', 'Geçersiz kalite uyarısı ID.')
+      return response.redirect('/quality/alerts')
+    }
+
+    const alert = await QualityAlert.find(alertId)
     if (!alert) {
       session.flash('error', 'Kalite uyarısı bulunamadı.')
       return response.redirect('/quality/alerts')
     }
 
-    const stage = request.input('stage') as any
-    if (['new', 'in_progress', 'root_cause', 'action_taken', 'solved'].includes(stage)) {
-      alert.stage = stage
+    const rawStage = request.input('stage')
+    if (isQualityAlertStage(rawStage)) {
+      alert.stage = rawStage
       await alert.save()
 
       await audit.log({
         module: 'quality',
         action: 'DÖF Aşaması Güncellendi',
-        summary: `[${alert.code}] aşaması "${stage}" olarak güncellendi.`,
+        summary: `[${alert.code}] aşaması "${alert.stageMeta.label}" olarak güncellendi.`,
         entityType: 'quality_alert',
         entityId: alert.id,
       })
+      session.flash('success', `${alert.code} aşaması güncellendi.`)
+    } else {
+      session.flash('error', 'Geçersiz aşama seçimi.')
     }
 
-    session.flash('success', `${alert.code} aşaması güncellendi.`)
     return response.redirect('/quality/alerts')
   }
 
@@ -487,11 +572,11 @@ export default class QualityController {
    * ➕ Yeni Kalite Ekibi Ekle
    */
   async storeTeam({ request, response, session }: HttpContext) {
-    const code = request.input('code', 'QC').trim().toUpperCase()
-    const name = request.input('name', 'Kalite Denetim Ekibi').trim()
-    const leadName = request.input('lead_name', 'Ekip Lideri').trim()
-    const email = request.input('email') ? request.input('email').trim() : null
-    const color = request.input('color', '#06b6d4').trim()
+    const code = (request.input('code') || 'QC').trim().toUpperCase()
+    const name = (request.input('name') || 'Kalite Denetim Ekibi').trim()
+    const leadName = (request.input('lead_name') || 'Ekip Lideri').trim()
+    const email = request.input('email') ? String(request.input('email')).trim() : null
+    const color = (request.input('color') || '#06b6d4').trim()
 
     await QualityTeam.create({
       code,

@@ -4,12 +4,18 @@ import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import ProductTemplate from '../../product/models/product_template.ts'
 import Contact from '../../contacts/models/contact.ts'
 import QualityCheck from './quality_check.ts'
+import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
 import {
   type QualityAlertStage,
   type QualityRootCauseType,
+  getQualityAlertStageMeta,
+  getQualityPriorityMeta,
+  getQualityRootCauseMeta,
 } from '../constants.ts'
 
 export default class QualityAlert extends BaseModel {
+  static table = 'quality_alerts'
+
   @column({ isPrimary: true })
   declare id: number
 
@@ -49,10 +55,10 @@ export default class QualityAlert extends BaseModel {
   @column({ columnName: 'assigned_to' })
   declare assignedTo: string | null
 
-  @column.dateTime({ autoCreate: true })
+  @column.dateTime({ autoCreate: true, consume: (v) => safeDateTime(v) })
   declare createdAt: DateTime
 
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  @column.dateTime({ autoCreate: true, autoUpdate: true, consume: (v) => safeDateTime(v) })
   declare updatedAt: DateTime | null
 
   @belongsTo(() => ProductTemplate, {
@@ -69,4 +75,23 @@ export default class QualityAlert extends BaseModel {
     foreignKey: 'checkId',
   })
   declare check: BelongsTo<typeof QualityCheck>
+
+  /**
+   * 🏷️ Domain Computed Getters
+   */
+  get stageMeta() {
+    return getQualityAlertStageMeta(this.stage)
+  }
+
+  get priorityMeta() {
+    return getQualityPriorityMeta(this.priority)
+  }
+
+  get rootCauseMeta() {
+    return this.rootCauseType ? getQualityRootCauseMeta(this.rootCauseType) : null
+  }
+
+  get isClosed(): boolean {
+    return this.stage === 'solved'
+  }
 }
