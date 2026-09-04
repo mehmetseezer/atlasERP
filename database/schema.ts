@@ -255,6 +255,23 @@ export class BomSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class CompanySchema extends BaseModel {
+  static $columns = ['code', 'createdAt', 'id', 'isActive', 'name', 'updatedAt'] as const
+  $columns = CompanySchema.$columns
+  @column()
+  declare code: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isActive: boolean
+  @column()
+  declare name: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class ContactSchema extends BaseModel {
   static $columns = ['address', 'city', 'company', 'createdAt', 'creditLimit', 'email', 'id', 'isCustomer', 'isSupplier', 'name', 'notes', 'phone', 'pricelistId', 'tags', 'taxId', 'type', 'updatedAt', 'useCreditLimit', 'website'] as const
   $columns = ContactSchema.$columns
@@ -1033,6 +1050,27 @@ export class PaymentTermSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class PermissionSchema extends BaseModel {
+  static $columns = ['addon', 'category', 'code', 'createdAt', 'description', 'id', 'name', 'updatedAt'] as const
+  $columns = PermissionSchema.$columns
+  @column()
+  declare addon: string
+  @column()
+  declare category: string
+  @column()
+  declare code: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare description: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare name: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class PosOrderLineSchema extends BaseModel {
   static $columns = ['createdAt', 'id', 'orderId', 'productId', 'productName', 'qty', 'subtotal', 'taxAmount', 'taxRate', 'unitPrice', 'updatedAt'] as const
   $columns = PosOrderLineSchema.$columns
@@ -1648,6 +1686,38 @@ export class ResCurrencyRateSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class RolePermissionSchema extends BaseModel {
+  static $columns = ['id', 'permissionId', 'roleId'] as const
+  $columns = RolePermissionSchema.$columns
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare permissionId: number
+  @column()
+  declare roleId: number
+}
+
+export class RoleSchema extends BaseModel {
+  static $columns = ['addon', 'code', 'createdAt', 'description', 'id', 'isSystem', 'name', 'updatedAt'] as const
+  $columns = RoleSchema.$columns
+  @column()
+  declare addon: string
+  @column()
+  declare code: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare description: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isSystem: boolean
+  @column()
+  declare name: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class SaleSubscriptionLineSchema extends BaseModel {
   static $columns = ['createdAt', 'id', 'productId', 'qty', 'subscriptionId', 'subtotal', 'unitPrice', 'updatedAt'] as const
   $columns = SaleSubscriptionLineSchema.$columns
@@ -1995,19 +2065,53 @@ export class UomUomSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class UserCompanySchema extends BaseModel {
+  static $columns = ['companyId', 'id', 'userId'] as const
+  $columns = UserCompanySchema.$columns
+  @column()
+  declare companyId: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare userId: number
+}
+
+export class UserRoleSchema extends BaseModel {
+  static $columns = ['companyId', 'createdAt', 'id', 'roleId', 'updatedAt', 'userId'] as const
+  $columns = UserRoleSchema.$columns
+  @column()
+  declare companyId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare roleId: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare userId: number
+}
+
 export class UserSchema extends BaseModel {
-  static $columns = ['createdAt', 'email', 'fullName', 'id', 'password', 'updatedAt'] as const
+  static $columns = ['createdAt', 'defaultCompanyId', 'email', 'fullName', 'id', 'isSuperuser', 'password', 'status', 'updatedAt'] as const
   $columns = UserSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
+  @column()
+  declare defaultCompanyId: number | null
   @column()
   declare email: string
   @column()
   declare fullName: string | null
   @column({ isPrimary: true })
   declare id: number
+  @column()
+  declare isSuperuser: boolean
   @column({ serializeAs: null })
   declare password: string
+  @column()
+  declare status: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }
