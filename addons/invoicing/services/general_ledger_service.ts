@@ -883,6 +883,109 @@ export class GeneralLedgerService {
 
     return entry
   }
+
+  /**
+   * 💼 Personel Bordrosundan Otomatik Çift Taraflı Yevmiye Fişi Oluşturma (Payroll Accounting)
+   * Borç: 770 Personel Giderleri (Toplam Maliyet: Brüt Ücret + SGK İşveren Payı)
+   * Alacak: 335 Personele Borçlar (Net Ücret)
+   * Alacak: 360 Ödenecek Vergi ve Fonlar (Gelir Vergisi + Damga Vergisi)
+   * Alacak: 361 Ödenecek SGK Kesintileri (İşçi + İşveren SGK & İşsizlik Payı)
+   */
+  async createJournalFromPayslip(payslipId: number): Promise<AccountJournalEntry | null> {
+    const HrPayslip = (await import('../../hr/models/hr_payslip.ts')).default
+    const payslip = await HrPayslip.query().where('id', payslipId).preload('employee').first()
+
+    if (!payslip) {
+      throw new Error('Bordro kaydı bulunamadı.')
+    }
+
+    await this.ensureDefaultAccounts()
+
+    const acc770 = (await AccountAccount.findBy('code', '770')) || (await AccountAccount.findBy('code', '621'))
+    const acc335 = (await AccountAccount.findBy('code', '335')) || (await AccountAccount.findBy('code', '320'))
+    const acc360 = (await AccountAccount.findBy('code', '360')) || (await AccountAccount.findBy('code', '391'))
+    const acc361 = (await AccountAccount.findBy('code', '361')) || (await AccountAccount.findBy('code', '391'))
+
+    if (!acc770 || !acc335) {
+      throw new Error('Personel muhasebe hesapları (770/335) tanımlı değil.')
+    }
+
+    const grossSalary = Number(payslip.grossSalary) || 0
+    const netSalary = Number(payslip.netSalary) || 0
+    const sgkWorker = Number(payslip.sgkWorker) || 0
+    const unempWorker = Number(payslip.unemploymentWorker) || 0
+    const incomeTax = Number(payslip.incomeTax) || 0
+    const stampTax = Number(payslip.stampTax) || 0
+    const sgkEmployer = Number(payslip.sgkEmployer) || 0
+    const unempEmployer = Number(payslip.unemploymentEmployer) || 0
+
+    const totalExpense = roundMoney(grossSalary + sgkEmployer + unempEmployer)
+    const totalTax = roundMoney(incomeTax + stampTax)
+    const totalSgk = roundMoney(sgkWorker + unempWorker + sgkEmployer + unempEmployer)
+
+    const today = payslip.paymentDate || new Date().toISOString().split('T')[0]
+    const empName = payslip.employee ? payslip.employee.name : `Personel #${payslip.employeeId}`
+
+    const journalItems = [
+      // 1. Borç: 770 Personel Giderleri
+      {
+        accountId: acc770.id,
+        name: `${payslip.period} Bordro Tahakkuku — ${empName}`,
+        debit: totalExpense,
+        credit: 0,
+      },
+      // 2. Alacak: 335 Personele Borçlar (Net Maaş)
+      {
+        accountId: acc335.id,
+        name: `Net Ödenecek Ücret — ${empName}`,
+        debit: 0,
+        credit: netSalary,
+      },
+    ]
+
+    // 3. Alacak: 360 Ödenecek Vergi ve Fonlar
+    if (totalTax > 0 && acc360) {
+      journalItems.push({
+        accountId: acc360.id,
+        name: `Bordro Gelir & Damga Vergisi Kesintisi — ${empName}`,
+        debit: 0,
+        credit: totalTax,
+      })
+    }
+
+    // 4. Alacak: 361 Ödenecek Sosyal Güvenlik Kesintileri
+    if (totalSgk > 0 && acc361) {
+      journalItems.push({
+        accountId: acc361.id,
+        name: `Bordro SGK & İşsizlik Prim Kesintisi (İşçi+İşveren) — ${empName}`,
+        debit: 0,
+        credit: totalSgk,
+      })
+    }
+
+    const entry = await this.createManualJournalEntry({
+      date: today,
+      journalType: 'general',
+      ref: `PAY/${payslip.period}/${payslip.id}`,
+      notes: `${empName} ${payslip.period} dönemi bordro tahakkuk yevmiye fişi.`,
+      items: journalItems,
+    })
+
+    payslip.status = 'confirmed'
+    await payslip.save()
+
+    await audit.log({
+      module: 'hr',
+      action: 'Bordro Muhasebeleştirildi',
+      summary: `${payslip.period} dönemi bordrosu (${empName}) genel muhasebeye aktarıldı (${entry.name}).`,
+      details: `Toplam Gider: ₺${totalExpense.toLocaleString('tr-TR')}, Net Maaş: ₺${netSalary.toLocaleString('tr-TR')}`,
+      entityType: 'account_journal_entry',
+      entityId: entry.id,
+    })
+
+    return entry
+  }
 }
 
 export default new GeneralLedgerService()
+

@@ -556,7 +556,120 @@ export class InvoicingService {
       finalDueDate,
     }
   }
+
+  /**
+   * 📊 Odoo Standartlarında Müşteri/Tedarikçi Borç & Alacak Yaşlandırma Raporu (Aged Partner Balance)
+   * 0-30 gün, 31-60 gün, 61-90 gün, 90+ gün gecikme dilimlerine göre bakiye analizi yapar.
+   */
+  async calculateAgedBalance(
+    type: 'out_invoice' | 'in_invoice' = 'out_invoice',
+    asOfDateInput?: any
+  ): Promise<{
+    type: 'out_invoice' | 'in_invoice'
+    asOfDate: string
+    totalSummary: {
+      current: number
+      days1_30: number
+      days31_60: number
+      days61_90: number
+      days90_plus: number
+      total: number
+    }
+    partners: Array<{
+      partnerId: number
+      partnerName: string
+      buckets: {
+        current: number
+        days1_30: number
+        days31_60: number
+        days61_90: number
+        days90_plus: number
+        total: number
+      }
+    }>
+  }> {
+    const { DateTime } = await import('luxon')
+    const asOf = asOfDateInput instanceof DateTime ? asOfDateInput : DateTime.now()
+    const asOfIso = asOf.toISODate() || new Date().toISOString().split('T')[0]
+
+    const openInvoices = await Invoice.query()
+      .where('type', type)
+      .where('status', '!=', 'cancelled')
+      .where('paymentState', '!=', 'paid')
+      .preload('contact')
+
+    const partnerMap = new Map<number, { partnerName: string; buckets: any }>()
+    const totalSummary = {
+      current: 0,
+      days1_30: 0,
+      days31_60: 0,
+      days61_90: 0,
+      days90_plus: 0,
+      total: 0,
+    }
+
+    for (const inv of openInvoices) {
+      const residual = Number(inv.amountResidual) || (Number(inv.totalAmount) - Number(inv.amountPaid || 0))
+      if (residual <= 0.01) continue
+
+      const dueDateTime = inv.dueDate ? DateTime.fromISO(inv.dueDate) : DateTime.fromISO(inv.invoiceDate)
+      const diffDays = Math.floor(asOf.diff(dueDateTime, 'days').days)
+
+      const pId = inv.contactId || 0
+      const pName = inv.contact ? inv.contact.name : `Cari #${pId}`
+
+      if (!partnerMap.has(pId)) {
+        partnerMap.set(pId, {
+          partnerName: pName,
+          buckets: {
+            current: 0,
+            days1_30: 0,
+            days31_60: 0,
+            days61_90: 0,
+            days90_plus: 0,
+            total: 0,
+          },
+        })
+      }
+
+      const pData = partnerMap.get(pId)!
+
+      if (diffDays <= 0) {
+        pData.buckets.current = roundMoney(pData.buckets.current + residual)
+        totalSummary.current = roundMoney(totalSummary.current + residual)
+      } else if (diffDays <= 30) {
+        pData.buckets.days1_30 = roundMoney(pData.buckets.days1_30 + residual)
+        totalSummary.days1_30 = roundMoney(totalSummary.days1_30 + residual)
+      } else if (diffDays <= 60) {
+        pData.buckets.days31_60 = roundMoney(pData.buckets.days31_60 + residual)
+        totalSummary.days31_60 = roundMoney(totalSummary.days31_60 + residual)
+      } else if (diffDays <= 90) {
+        pData.buckets.days61_90 = roundMoney(pData.buckets.days61_90 + residual)
+        totalSummary.days61_90 = roundMoney(totalSummary.days61_90 + residual)
+      } else {
+        pData.buckets.days90_plus = roundMoney(pData.buckets.days90_plus + residual)
+        totalSummary.days90_plus = roundMoney(totalSummary.days90_plus + residual)
+      }
+
+      pData.buckets.total = roundMoney(pData.buckets.total + residual)
+      totalSummary.total = roundMoney(totalSummary.total + residual)
+    }
+
+    const partners = Array.from(partnerMap.entries()).map(([partnerId, val]) => ({
+      partnerId,
+      partnerName: val.partnerName,
+      buckets: val.buckets,
+    }))
+
+    return {
+      type,
+      asOfDate: asOfIso,
+      totalSummary,
+      partners,
+    }
+  }
 }
 
 const invoicingService = new InvoicingService()
 export default invoicingService
+

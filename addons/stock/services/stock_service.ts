@@ -440,7 +440,53 @@ export class StockService {
 
     return { pickTransfer, shipTransfer }
   }
+
+  /**
+   * 🚚 Dropshipping Sevkiyat Rotası (Doğrudan Tedarikçiden Müşteriye Teslimat)
+   * Depoya girmeden Tedarikçi (Supplier) ➔ Müşteri (Customer) stok hareketi kaydeder.
+   */
+  async createDropshipTransfer(data: {
+    productId: number
+    productName?: string
+    quantity: number
+    orderRef: string
+    supplierLocationId?: number
+    customerLocationId?: number
+    scheduledDate?: string
+  }): Promise<StockMove> {
+    const sysLocs = await this.getSystemLocations()
+    const srcId = data.supplierLocationId || sysLocs.supplier.id
+    const destId = data.customerLocationId || sysLocs.customer.id
+
+    let pName = (data.productName || '').trim()
+    if (!pName) {
+      const prod = await ProductTemplate.find(data.productId)
+      pName = prod ? prod.name : `Ürün #${data.productId}`
+    }
+
+    const move = await this.recordMove({
+      reference: `WH/DS/${data.orderRef}`,
+      productId: data.productId,
+      productName: pName,
+      sourceLocationId: srcId,
+      destinationLocationId: destId,
+      quantity: Math.max(1, data.quantity),
+      status: 'done',
+    })
+
+    await audit.log({
+      module: 'stock',
+      action: 'Dropshipping Sevkiyatı Yapıldı',
+      summary: `"${pName}" (${data.quantity} adet) doğrudan tedarikçiden müşteriye teslim edildi (${data.orderRef}).`,
+      details: `Kaynak: Tedarikçi Lokasyonu ➔ Hedef: Müşteri Lokasyonu`,
+      entityType: 'stock_move',
+      entityId: move.id,
+    })
+
+    return move
+  }
 }
 
 export default new StockService()
+
 

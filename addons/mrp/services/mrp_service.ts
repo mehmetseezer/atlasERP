@@ -1,16 +1,10 @@
 import ManufacturingOrder from '../models/manufacturing_order.ts'
 import Bom from '../models/bom.ts'
 import stockService from '../../stock/services/stock_service.ts'
-import StockMove from '../../stock/models/stock_move.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import db from '@adonisjs/lucid/services/db'
-import { DateTime } from 'luxon'
 import { generateSequence } from '../../../app/utils/sequence.ts'
-import {
-  DEFAULT_MRP_CONFIG,
-  type ManufacturingOrderStatus,
-  MANUFACTURING_ORDER_STATUS_DEFINITIONS,
-} from '../constants.ts'
+import { DEFAULT_MRP_CONFIG } from '../constants.ts'
 
 export interface MrpStats {
   totalMo: number
