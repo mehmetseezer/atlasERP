@@ -160,8 +160,8 @@ export default class DmsController {
 
       session.flash('success', `"${bill.ref}" numaralı tedarikçi faturası başarıyla oluşturuldu ve kayıtlara işlendi!`)
       return response.redirect(`/invoicing/${bill.id}`)
-    } catch (err: any) {
-      session.flash('error', `Fatura oluşturma hatası: ${err.message}`)
+    } catch (err: unknown) {
+      session.flash('error', `Fatura oluşturma hatası: ${(err as Error)?.message || 'Bilinmeyen hata'}`)
       return response.redirect().back()
     }
   }

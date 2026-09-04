@@ -2,6 +2,10 @@ import { DateTime } from 'luxon'
 import { BaseModel, column, belongsTo } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import ProductTemplate from '../../product/models/product_template.ts'
+import {
+  type QualityOperationType,
+  type QualityTestType,
+} from '../constants.ts'
 
 export default class QualityPoint extends BaseModel {
   @column({ isPrimary: true })
@@ -17,10 +21,10 @@ export default class QualityPoint extends BaseModel {
   declare productId: number | null
 
   @column({ columnName: 'operation_type' })
-  declare operationType: 'receipt' | 'delivery' | 'manufacturing'
+  declare operationType: QualityOperationType
 
   @column({ columnName: 'test_type' })
-  declare testType: 'pass_fail' | 'measure' | 'instructions'
+  declare testType: QualityTestType
 
   @column({ columnName: 'norm_value' })
   declare normValue: string | null

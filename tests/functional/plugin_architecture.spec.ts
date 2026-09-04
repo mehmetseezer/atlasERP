@@ -91,7 +91,7 @@ test.group('🏛️ True Plugin Architecture & Extensibility Subsystem', (group)
     const html = await edge.render('base::schedules', {
       allSchedules,
       totalCount: allSchedules.length,
-      activeCount: allSchedules.filter((s: any) => s.enabled).length,
+      activeCount: allSchedules.filter((s) => s.enabled).length,
       csrfField: () => '<input type="hidden" name="_csrf" value="" />',
       request: {
         url: () => '/settings/schedules',

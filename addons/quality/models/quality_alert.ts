@@ -4,6 +4,10 @@ import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import ProductTemplate from '../../product/models/product_template.ts'
 import Contact from '../../contacts/models/contact.ts'
 import QualityCheck from './quality_check.ts'
+import {
+  type QualityAlertStage,
+  type QualityRootCauseType,
+} from '../constants.ts'
 
 export default class QualityAlert extends BaseModel {
   @column({ isPrimary: true })
@@ -28,10 +32,10 @@ export default class QualityAlert extends BaseModel {
   declare priority: number // 1=Low, 2=Normal, 3=Urgent
 
   @column()
-  declare stage: 'new' | 'in_progress' | 'root_cause' | 'action_taken' | 'solved'
+  declare stage: QualityAlertStage
 
   @column({ columnName: 'root_cause_type' })
-  declare rootCauseType: 'supplier' | 'machine' | 'operator' | 'design' | 'material' | 'process'
+  declare rootCauseType: QualityRootCauseType | null
 
   @column({ columnName: 'root_cause' })
   declare rootCause: string | null

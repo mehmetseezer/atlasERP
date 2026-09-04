@@ -137,8 +137,8 @@ export default class BankStatementController {
       } else {
         session.flash('errors', { general: 'Lütfen bir fatura veya muhasebe hesabı seçiniz.' })
       }
-    } catch (error: any) {
-      session.flash('errors', { general: error.message || 'Mutabakat işlemi sırasında hata oluştu.' })
+    } catch (error: unknown) {
+      session.flash('errors', { general: (error as Error)?.message || 'Mutabakat işlemi sırasında hata oluştu.' })
     }
 
     return response.redirect().back()

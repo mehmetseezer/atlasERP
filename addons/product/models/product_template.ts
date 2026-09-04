@@ -2,7 +2,7 @@ import { BaseModel, column, belongsTo } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import { DateTime } from 'luxon'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
-import type { ProductType, ProductStatus } from '../constants.ts'
+import type { ProductType, ProductStatus, ProductTrackingType } from '../constants.ts'
 import ProductCategory from './product_category.ts'
 
 export default class ProductTemplate extends BaseModel {
@@ -45,7 +45,7 @@ export default class ProductTemplate extends BaseModel {
   declare type: ProductType
 
   @column({ columnName: 'tracking_type' })
-  declare trackingType: 'none' | 'lot' | 'serial'
+  declare trackingType: ProductTrackingType
 
   @column({ columnName: 'use_expiration_date' })
   declare useExpirationDate: boolean

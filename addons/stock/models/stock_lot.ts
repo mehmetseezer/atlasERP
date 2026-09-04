@@ -3,6 +3,7 @@ import { BaseModel, column, belongsTo } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import ProductTemplate from '../../product/models/product_template.ts'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
+import type { LotExpirationStatus } from '../constants.ts'
 
 export default class StockLot extends BaseModel {
   @column({ isPrimary: true })
@@ -58,7 +59,7 @@ export default class StockLot extends BaseModel {
   /**
    * 🚦 SKT Sağlık / Erken Uyarı Durumu
    */
-  get expirationStatus(): 'valid' | 'expiring_soon' | 'expired' | 'none' {
+  get expirationStatus(): LotExpirationStatus {
     if (!this.expirationDate) return 'none'
     const days = this.daysUntilExpiration
     if (days === null) return 'none'

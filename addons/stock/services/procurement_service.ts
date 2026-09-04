@@ -4,6 +4,7 @@ import ProductTemplate from '../../product/models/product_template.ts'
 import PurchaseOrder from '../../purchase/models/purchase_order.ts'
 import PurchaseOrderLine from '../../purchase/models/purchase_order_line.ts'
 import Contact from '../../contacts/models/contact.ts'
+import type Bom from '../../mrp/models/bom.ts'
 import purchaseService from '../../purchase/services/purchase_service.ts'
 import stockService from './stock_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
@@ -171,7 +172,7 @@ export class ProcurementService {
         const orderQty = Math.max(qtyMultiple, Math.ceil(rawNeeded / qtyMultiple) * qtyMultiple)
 
         // 🏭 1. Ürün Reçetesi (BOM) var mı kontrol et ➔ ÜRETİM ROTASI (Manufacture)
-        let bom: any = null
+        let bom: Bom | null = null
         try {
           const { default: Bom } = await import('../../mrp/models/bom.ts')
           bom = await Bom.query().where('product_id', op.productId).preload('lines').first()

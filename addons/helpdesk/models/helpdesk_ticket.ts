@@ -4,6 +4,7 @@ import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import HelpdeskStage from './helpdesk_stage.ts'
 import HelpdeskSla from './helpdesk_sla.ts'
 import Contact from '../../contacts/models/contact.ts'
+import type { HelpdeskPriority } from '../constants.ts'
 
 export default class HelpdeskTicket extends BaseModel {
   @column({ isPrimary: true })
@@ -40,7 +41,7 @@ export default class HelpdeskTicket extends BaseModel {
   declare slaId: number | null
 
   @column()
-  declare priority: string // 'low', 'medium', 'high', 'urgent'
+  declare priority: HelpdeskPriority
 
   @column.dateTime()
   declare responseDeadline: DateTime | null

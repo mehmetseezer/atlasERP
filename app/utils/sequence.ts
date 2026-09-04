@@ -1,11 +1,12 @@
 import { type LucidModel } from '@adonisjs/lucid/types/model'
+import { type TransactionClientContract, type QueryClientContract } from '@adonisjs/lucid/types/database'
 
 export interface SequenceOptions {
   prefix: string
   year?: number | boolean
   padding?: number
   column?: string
-  client?: any
+  client?: TransactionClientContract | QueryClientContract
 }
 
 /**

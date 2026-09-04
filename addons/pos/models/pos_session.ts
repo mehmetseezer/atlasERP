@@ -2,6 +2,7 @@ import { DateTime } from 'luxon'
 import { BaseModel, column, hasMany } from '@adonisjs/lucid/orm'
 import type { HasMany } from '@adonisjs/lucid/types/relations'
 import PosOrder from './pos_order.ts'
+import type { PosSessionStatus } from '../constants.ts'
 
 export default class PosSession extends BaseModel {
   @column({ isPrimary: true })
@@ -23,7 +24,7 @@ export default class PosSession extends BaseModel {
   declare totalSales: number
 
   @column()
-  declare status: 'opened' | 'closed'
+  declare status: PosSessionStatus
 
   @column.dateTime()
   declare openedAt: DateTime

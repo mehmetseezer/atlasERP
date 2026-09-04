@@ -92,8 +92,8 @@ export default class MailController {
       } else {
         session.flash('info', `SMTP bilgisi girilmediği için test e-postası Güvenli Geliştirici Günlüğüne (Mock) kaydedildi.`)
       }
-    } catch (err: any) {
-      session.flash('error', `Test hatası: ${err.message}`)
+    } catch (err: unknown) {
+      session.flash('error', `Test hatası: ${(err as Error)?.message || 'Bilinmeyen hata'}`)
     }
 
     return response.redirect().back()

@@ -4,6 +4,11 @@ import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import ProductTemplate from '../../product/models/product_template.ts'
 import ManufacturingOrder from '../../mrp/models/manufacturing_order.ts'
 import QualityPoint from './quality_point.ts'
+import {
+  type QualityOperationType,
+  type QualityTestType,
+  type QualityCheckStatus,
+} from '../constants.ts'
 
 export default class QualityCheck extends BaseModel {
   @column({ isPrimary: true })
@@ -28,10 +33,10 @@ export default class QualityCheck extends BaseModel {
   declare title: string
 
   @column({ columnName: 'operation_type' })
-  declare operationType: 'receipt' | 'delivery' | 'manufacturing'
+  declare operationType: QualityOperationType
 
   @column({ columnName: 'test_type' })
-  declare testType: 'pass_fail' | 'measure' | 'instructions'
+  declare testType: QualityTestType
 
   @column({ columnName: 'norm_value' })
   declare normValue: string | null
@@ -52,7 +57,7 @@ export default class QualityCheck extends BaseModel {
   declare actualMeasure: number | null
 
   @column()
-  declare status: 'none' | 'pass' | 'fail'
+  declare status: QualityCheckStatus
 
   @column({ columnName: 'failure_reason' })
   declare failureReason: string | null

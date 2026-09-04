@@ -23,8 +23,8 @@ export default {
       const emitter = await app.container.make('emitter')
 
       // ⚡ Satın alma veya mal kabul gerçekleştiğinde otomatik kalite noktası oluşturma kancası
-      emitter.on('purchase:order_confirmed', async (data: any) => {
-        console.log(`[atlas:quality] 🔬 Mal kabul (${data?.ref}) için kalite kontrol noktası tetiklendi.`)
+      emitter.on('purchase:order_confirmed', async (data: { ref?: string; lines?: unknown[] }) => {
+        console.log(`[atlas:quality] 🔬 Mal kabul (${data?.ref ?? 'N/A'}) için kalite kontrol noktası tetiklendi.`)
       })
 
       console.log('[atlas:quality] ✓ Kalite kontrol olay dinleyicileri hazır.')

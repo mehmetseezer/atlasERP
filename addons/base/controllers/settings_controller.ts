@@ -1,6 +1,8 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import audit from '../../../app/core/audit/audit_service.ts'
 import currencyService from '../services/currency_service.ts'
+import type { AddonManager } from '../../../app/core/addons/manager.ts'
+import type { ScheduleDefinition } from '../../../app/core/addons/types.ts'
 
 export default class SettingsController {
   /**
@@ -79,14 +81,14 @@ export default class SettingsController {
    */
   async schedules({ view }: HttpContext) {
     const { default: app } = await import('@adonisjs/core/services/app')
-    const addonManager = (await app.container.make('addon.manager')) as any
+    const addonManager = (await app.container.make('addon.manager')) as AddonManager
 
     const allSchedules = addonManager.schedules.getAll()
 
     return view.render('base::schedules', {
       allSchedules,
       totalCount: allSchedules.length,
-      activeCount: allSchedules.filter((s: any) => s.enabled).length,
+      activeCount: allSchedules.filter((s: ScheduleDefinition) => s.enabled).length,
     })
   }
 
@@ -96,7 +98,7 @@ export default class SettingsController {
   async runSchedule({ params, response, session }: HttpContext) {
     const { key } = params
     const { default: app } = await import('@adonisjs/core/services/app')
-    const addonManager = (await app.container.make('addon.manager')) as any
+    const addonManager = (await app.container.make('addon.manager')) as AddonManager
 
     const schedule = addonManager.schedules.get(key)
     if (!schedule) {

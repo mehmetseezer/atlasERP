@@ -137,13 +137,13 @@ export class CurrencyService {
       }
 
       return { success: true, count: updatedCount, date: todayStr }
-    } catch (err: any) {
+    } catch (err: unknown) {
       // Hata durumunda (örneğin offline ortamda), yerel veritabanı kurlarını koru
       return {
         success: false,
         count: 0,
         date: todayStr,
-        error: err.message || 'TCMB kurları çekilirken bir hata oluştu.',
+        error: (err as Error)?.message || 'TCMB kurları çekilirken bir hata oluştu.',
       }
     }
   }
