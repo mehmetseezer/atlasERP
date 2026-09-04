@@ -315,6 +315,25 @@ export class ContactSchema extends BaseModel {
   declare website: string | null
 }
 
+export class CountrySchema extends BaseModel {
+  static $columns = ['code', 'createdAt', 'id', 'isActive', 'name', 'phoneCode', 'updatedAt'] as const
+  $columns = CountrySchema.$columns
+  @column()
+  declare code: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isActive: boolean
+  @column()
+  declare name: string
+  @column()
+  declare phoneCode: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class CrmLeadSchema extends BaseModel {
   static $columns = ['assignedTo', 'closingDate', 'contactId', 'createdAt', 'email', 'expectedRevenue', 'id', 'name', 'notes', 'partnerName', 'phone', 'priority', 'probability', 'salesOrderId', 'stage', 'updatedAt', 'userId'] as const
   $columns = CrmLeadSchema.$columns
@@ -1010,6 +1029,76 @@ export class MrpWorkcenterSchema extends BaseModel {
   declare timeEfficiency: number | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+}
+
+export class PartnerAddressSchema extends BaseModel {
+  static $columns = ['addressLine1', 'addressLine2', 'city', 'countryId', 'createdAt', 'district', 'id', 'isDefault', 'partnerId', 'postalCode', 'title', 'type', 'updatedAt'] as const
+  $columns = PartnerAddressSchema.$columns
+  @column()
+  declare addressLine1: string
+  @column()
+  declare addressLine2: string | null
+  @column()
+  declare city: string | null
+  @column()
+  declare countryId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare district: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isDefault: boolean
+  @column()
+  declare partnerId: number
+  @column()
+  declare postalCode: string | null
+  @column()
+  declare title: string | null
+  @column()
+  declare type: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class PartnerSchema extends BaseModel {
+  static $columns = ['companyId', 'createdAt', 'creditLimit', 'email', 'id', 'isActive', 'isCompany', 'isCustomer', 'isSupplier', 'name', 'parentId', 'phone', 'type', 'updatedAt', 'useCreditLimit', 'vat', 'website'] as const
+  $columns = PartnerSchema.$columns
+  @column()
+  declare companyId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare creditLimit: number
+  @column()
+  declare email: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isActive: boolean
+  @column()
+  declare isCompany: boolean
+  @column()
+  declare isCustomer: boolean
+  @column()
+  declare isSupplier: boolean
+  @column()
+  declare name: string
+  @column()
+  declare parentId: number | null
+  @column()
+  declare phone: string | null
+  @column()
+  declare type: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare useCreditLimit: boolean
+  @column()
+  declare vat: string | null
+  @column()
+  declare website: string | null
 }
 
 export class PaymentTermLineSchema extends BaseModel {
@@ -1826,6 +1915,33 @@ export class SalesOrderSchema extends BaseModel {
   declare status: string | null
   @column()
   declare totalAmount: any | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class SequenceSchema extends BaseModel {
+  static $columns = ['code', 'companyId', 'createdAt', 'id', 'name', 'numberIncrement', 'numberNext', 'padding', 'prefix', 'suffix', 'updatedAt'] as const
+  $columns = SequenceSchema.$columns
+  @column()
+  declare code: string
+  @column()
+  declare companyId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare name: string
+  @column()
+  declare numberIncrement: number
+  @column()
+  declare numberNext: number
+  @column()
+  declare padding: number
+  @column()
+  declare prefix: string
+  @column()
+  declare suffix: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }
