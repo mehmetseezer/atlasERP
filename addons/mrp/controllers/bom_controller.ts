@@ -28,28 +28,45 @@ export default class BomController {
    * 💾 Yeni Reçete Kaydet
    */
   async store({ request, response, session }: HttpContext) {
-    const productId = Number(request.input('product_id'))
-    const productQty = Math.max(1, Number(request.input('product_qty')) || 1)
+    const rawProductId = Number(request.input('product_id'))
+    const productQty = Math.max(0.0001, Number(request.input('product_qty')) || 1)
     const name = (request.input('name') || '').trim()
     const notes = (request.input('notes') || '').trim()
-    const linesInput = request.input('lines', [])
+    const rawLines = request.input('lines', [])
 
-    if (!productId || Number.isNaN(productId) || productId <= 0 || !name) {
-      session.flash('error', 'Lütfen reçete adı ve üretilecek nihai ürünü seçin.')
+    // 🛡️ Dizi veya İndeksli Nesne ({ '0': {...}, '1': {...} }) Dönüştürücüsü
+    const linesInput: any[] = Array.isArray(rawLines)
+      ? rawLines
+      : typeof rawLines === 'object' && rawLines !== null
+        ? Object.values(rawLines)
+        : []
+
+    if (!rawProductId || Number.isNaN(rawProductId) || rawProductId <= 0 || !name) {
+      session.flash('error', 'Lütfen reçete adı ve üretilecek nihai mamulü seçiniz.')
       return response.redirect().back()
     }
 
-    // 🚀 Toplu Önbellekleme: SQLite kilitlenmesini önlemek için transaction öncesinde yükle
-    let compMap = new Map<number, ProductTemplate>()
-    if (Array.isArray(linesInput) && linesInput.length > 0) {
-      const compProductIds = linesInput
-        .map((l) => Number(l.product_id))
-        .filter((id) => !Number.isNaN(id) && id > 0)
-      if (compProductIds.length > 0) {
-        const compProducts = await ProductTemplate.query().whereIn('id', compProductIds)
-        compMap = new Map(compProducts.map((p) => [p.id, p]))
+    // 🔍 Kalemleri doğrula ve filtrele
+    const validLines: Array<{ productId: number; qty: number }> = []
+    for (const line of linesInput) {
+      if (!line) continue
+      const compProductId = Number(line.product_id)
+      const qty = Math.max(0.0001, Number(line.qty) || 1)
+
+      if (!Number.isNaN(compProductId) && compProductId > 0 && qty > 0) {
+        validLines.push({ productId: compProductId, qty })
       }
     }
+
+    if (validLines.length === 0) {
+      session.flash('error', 'Lütfen reçeteye en az bir hammadde / bileşen kalemi ekleyin.')
+      return response.redirect().back()
+    }
+
+    // 🚀 Toplu Ürün Önbellekleme: SQLite kilitlenmesini önlemek için transaction öncesinde yükle
+    const compProductIds = validLines.map((l) => l.productId)
+    const compProducts = await ProductTemplate.query().whereIn('id', compProductIds)
+    const compMap = new Map(compProducts.map((p) => [p.id, p]))
 
     let createdBomId = 0
     let createdCode = ''
@@ -60,7 +77,7 @@ export default class BomController {
       const bom = new Bom()
       bom.useTransaction(trx)
       bom.code = code
-      bom.productId = productId
+      bom.productId = rawProductId
       bom.productQty = productQty
       bom.name = name
       bom.notes = notes || null
@@ -68,34 +85,27 @@ export default class BomController {
 
       createdBomId = bom.id
 
-      if (Array.isArray(linesInput) && linesInput.length > 0) {
-        for (const line of linesInput) {
-          const compProductId = Number(line.product_id)
-          const qty = Number(line.qty) || 1
-
-          if (!Number.isNaN(compProductId) && compProductId > 0 && qty > 0) {
-            const compProduct = compMap.get(compProductId)
-            const bomLine = new BomLine()
-            bomLine.useTransaction(trx)
-            bomLine.bomId = bom.id
-            bomLine.productId = compProductId
-            bomLine.productName = compProduct ? compProduct.name : `Bileşen #${compProductId}`
-            bomLine.qty = qty
-            await bomLine.save()
-          }
-        }
+      for (const line of validLines) {
+        const compProduct = compMap.get(line.productId)
+        const bomLine = new BomLine()
+        bomLine.useTransaction(trx)
+        bomLine.bomId = bom.id
+        bomLine.productId = line.productId
+        bomLine.productName = compProduct ? compProduct.name : `Bileşen #${line.productId}`
+        bomLine.qty = line.qty
+        await bomLine.save()
       }
     })
 
     await audit.log({
       module: 'mrp',
       action: 'Reçete Oluşturuldu',
-      summary: `"${name}" (${createdCode}) ürün reçetesi tanımlandı.`,
+      summary: `"${name}" (${createdCode}) ürün reçetesi ${validLines.length} bileşen ile tanımlandı.`,
       entityType: 'bom',
       entityId: createdBomId,
     })
 
-    session.flash('success', `"${name}" reçetesi başarıyla kaydedildi.`)
+    session.flash('success', `"${name}" (${createdCode}) reçetesi başarıyla kaydedildi.`)
     return response.redirect('/mrp/boms')
   }
 
