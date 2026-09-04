@@ -37,7 +37,7 @@ export default class HrLeaveController {
    * ➕ Yeni İzin Talebi Formu
    */
   async create({ view }: HttpContext) {
-    const employees = await HrEmployee.query().where('status', '!=', 'inactive').orderBy('name', 'asc')
+    const employees = await HrEmployee.query().where('status', '!=', 'terminated').orderBy('name', 'asc')
     return view.render('hr::leave_form', {
       employees,
       leaveTypes: LEAVE_TYPE_DEFINITIONS,
@@ -52,7 +52,7 @@ export default class HrLeaveController {
     const rawLeaveType = request.input('leave_type')
     const startDate = request.input('start_date')
     const endDate = request.input('end_date') || startDate
-    const days = Number(request.input('days')) || 1
+    const days = Math.max(0.5, Number(request.input('days')) || 1)
     const notes = (request.input('notes') || '').trim()
     const currentYear = new Date().getFullYear()
 
@@ -113,7 +113,8 @@ export default class HrLeaveController {
    * ✅ İzin Talebini Onayla
    */
   async approve({ params, response, session }: HttpContext) {
-    const leave = await HrLeave.query().where('id', params.id).preload('employee').first()
+    const leaveId = Number(params.id)
+    const leave = leaveId ? await HrLeave.query().where('id', leaveId).preload('employee').first() : null
     if (leave) {
       leave.status = 'approved'
       await leave.save()
@@ -150,7 +151,8 @@ export default class HrLeaveController {
    * ❌ İzin Talebini Reddet
    */
   async reject({ params, response, session }: HttpContext) {
-    const leave = await HrLeave.query().where('id', params.id).preload('employee').first()
+    const leaveId = Number(params.id)
+    const leave = leaveId ? await HrLeave.query().where('id', leaveId).preload('employee').first() : null
     if (leave) {
       leave.status = 'rejected'
       await leave.save()

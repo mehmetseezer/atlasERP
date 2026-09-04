@@ -124,6 +124,83 @@ export function getEmployeeStatusMeta(status: unknown) {
 }
 
 /**
+ * 💳 Masraf Kategorileri SSOT
+ */
+export const EXPENSE_CATEGORY_DEFINITIONS = {
+  travel: { code: 'travel', label: 'Ulaşım & Seyahat', icon: 'ti ti-car', badgeColor: 'sky' },
+  meals: { code: 'meals', label: 'Yemek & Temsil', icon: 'ti ti-tools-kitchen-2', badgeColor: 'amber' },
+  accommodation: { code: 'accommodation', label: 'Konaklama', icon: 'ti ti-bed', badgeColor: 'purple' },
+  supplies: { code: 'supplies', label: 'Ofis / Sarf Malzeme', icon: 'ti ti-package', badgeColor: 'indigo' },
+  other: { code: 'other', label: 'Diğer / Çeşitli', icon: 'ti ti-dots', badgeColor: 'slate' },
+} as const
+
+export type ExpenseCategory = keyof typeof EXPENSE_CATEGORY_DEFINITIONS
+
+export function isExpenseCategory(val: unknown): val is ExpenseCategory {
+  return typeof val === 'string' && val in EXPENSE_CATEGORY_DEFINITIONS
+}
+
+export function getExpenseCategoryMeta(cat: unknown) {
+  if (isExpenseCategory(cat)) {
+    return EXPENSE_CATEGORY_DEFINITIONS[cat]
+  }
+  return EXPENSE_CATEGORY_DEFINITIONS.other
+}
+
+/**
+ * 🧾 Masraf Onay Durumları SSOT
+ */
+export const EXPENSE_STATUS_DEFINITIONS = {
+  draft: { code: 'draft', label: 'Taslak', badgeColor: 'slate' },
+  submitted: { code: 'submitted', label: 'Onay Bekliyor', badgeColor: 'amber' },
+  approved: { code: 'approved', label: 'Onaylandı', badgeColor: 'emerald' },
+  paid: { code: 'paid', label: 'Ödendi', badgeColor: 'teal' },
+  rejected: { code: 'rejected', label: 'Reddedildi', badgeColor: 'rose' },
+} as const
+
+export type ExpenseStatus = keyof typeof EXPENSE_STATUS_DEFINITIONS
+
+export function isExpenseStatus(val: unknown): val is ExpenseStatus {
+  return typeof val === 'string' && val in EXPENSE_STATUS_DEFINITIONS
+}
+
+/**
+ * 🎯 İşe Alım Aday Aşamaları SSOT (5 Kademeli Kanban)
+ */
+export const RECRUITMENT_STAGE_DEFINITIONS = {
+  initial: { code: 'initial', name: 'Ön Değerlendirme', color: 'blue', sequence: 1 },
+  interview: { code: 'interview', name: 'Mülakat Aşaması', color: 'amber', sequence: 2 },
+  offer: { code: 'offer', name: 'Teklif Sunuldu', color: 'purple', sequence: 3 },
+  hired: { code: 'hired', name: 'İşe Alındı 🎉', color: 'emerald', sequence: 4 },
+  refused: { code: 'refused', name: 'Reddedildi', color: 'slate', sequence: 5 },
+} as const
+
+export type RecruitmentStage = keyof typeof RECRUITMENT_STAGE_DEFINITIONS
+
+export function isRecruitmentStage(val: unknown): val is RecruitmentStage {
+  return typeof val === 'string' && val in RECRUITMENT_STAGE_DEFINITIONS
+}
+
+/**
+ * ⚙️ İK Modülü Konfigürasyon SSOT
+ */
+export interface HrConfig {
+  defaultAnnualLeaveDays: number
+  probationMonths: number
+  weeklyWorkHours: number
+  requireManagerApproval: boolean
+  autoNotifyApplicant: boolean
+}
+
+export const DEFAULT_HR_CONFIG: HrConfig = {
+  defaultAnnualLeaveDays: 14,
+  probationMonths: 2,
+  weeklyWorkHours: 45,
+  requireManagerApproval: true,
+  autoNotifyApplicant: true,
+} as const
+
+/**
  * 📊 SGK Yasal Bordro Oranları (2024 Türkiye Yürürlük Oranları)
  * Kaynak: Sosyal Güvenlik Kurumu (SGK) 4/a (SSK) Tablosu
  */

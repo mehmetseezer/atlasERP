@@ -2,7 +2,12 @@ import { DateTime } from 'luxon'
 import { BaseModel, column, belongsTo, hasMany } from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
-import type { EmploymentType, EmployeeStatus } from '../constants.ts'
+import {
+  type EmploymentType,
+  type EmployeeStatus,
+  getEmployeeStatusMeta,
+  getEmploymentTypeMeta,
+} from '../constants.ts'
 import HrDepartment from './hr_department.ts'
 import HrLeave from './hr_leave.ts'
 
@@ -48,4 +53,18 @@ export default class HrEmployee extends BaseModel {
 
   @hasMany(() => HrLeave, { foreignKey: 'employeeId' })
   declare leaves: HasMany<typeof HrLeave>
+
+  /**
+   * 🏷️ Durum meta verisi
+   */
+  get statusMeta() {
+    return getEmployeeStatusMeta(this.status)
+  }
+
+  /**
+   * 💼 İstihdam tipi meta verisi
+   */
+  get employmentTypeMeta() {
+    return getEmploymentTypeMeta(this.employmentType)
+  }
 }

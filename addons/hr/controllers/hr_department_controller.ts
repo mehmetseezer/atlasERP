@@ -1,5 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import HrDepartment from '../models/hr_department.ts'
+import HrEmployee from '../models/hr_employee.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 
 export default class HrDepartmentController {
@@ -43,11 +44,24 @@ export default class HrDepartmentController {
   }
 
   /**
-   * 🗑️ Departman Sil
+   * 🗑️ Departman Sil (İlişki Güvenliği ile)
    */
   async destroy({ params, response, session }: HttpContext) {
-    const dept = await HrDepartment.find(params.id)
+    const deptId = Number(params.id)
+    const dept = deptId ? await HrDepartment.find(deptId) : null
     if (dept) {
+      // 🛡️ Bütünlük Kalkanı: Departmana bağlı çalışan var mı?
+      const empCount = await HrEmployee.query().where('department_id', dept.id).count('* as total')
+      const total = Number((empCount[0] as unknown as { total: number })?.total ?? 0)
+
+      if (total > 0) {
+        session.flash(
+          'error',
+          `"${dept.name}" departmanına bağlı ${total} çalışan bulunmaktadır. Departmanı silmeden önce çalışanların departmanını değiştirin.`
+        )
+        return response.redirect('/hr/departments')
+      }
+
       const name = dept.name
       await dept.delete()
 

@@ -2,7 +2,7 @@ import { DateTime } from 'luxon'
 import { BaseModel, column, belongsTo } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
-import type { LeaveType } from '../constants.ts'
+import { type LeaveType, getLeaveTypeMeta } from '../constants.ts'
 import HrEmployee from './hr_employee.ts'
 
 export default class HrLeave extends BaseModel {
@@ -38,4 +38,11 @@ export default class HrLeave extends BaseModel {
 
   @belongsTo(() => HrEmployee, { foreignKey: 'employeeId' })
   declare employee: BelongsTo<typeof HrEmployee>
+
+  /**
+   * 🏷️ İzin türü meta verisi
+   */
+  get leaveTypeMeta() {
+    return getLeaveTypeMeta(this.leaveType)
+  }
 }

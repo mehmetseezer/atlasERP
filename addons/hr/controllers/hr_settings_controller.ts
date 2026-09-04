@@ -1,19 +1,13 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import audit from '../../../app/core/audit/audit_service.ts'
+import { DEFAULT_HR_CONFIG } from '../constants.ts'
 
 export default class HrSettingsController {
   /**
    * İnsan Kaynakları modülü konfigürasyon sayfası (URL tab parametresi: ?tab=leaves, ?tab=recruitment)
    */
   async index({ view, request }: HttpContext) {
-    const config = {
-      defaultAnnualLeaveDays: 14,
-      probationMonths: 2,
-      weeklyWorkHours: 45,
-      requireManagerApproval: true,
-      autoNotifyApplicant: true,
-    }
-
+    const config = { ...DEFAULT_HR_CONFIG }
     const currentTab = request.input('tab', 'leaves')
 
     return view.render('hr::settings', { config, currentTab })
@@ -23,8 +17,8 @@ export default class HrSettingsController {
    * İnsan Kaynakları ayarlarını güncelle
    */
   async update({ request, response, session }: HttpContext) {
-    const annualLeave = Number(request.input('annual_leave_days')) || 14
-    const weeklyHours = Number(request.input('weekly_work_hours')) || 45
+    const annualLeave = Number(request.input('annual_leave_days')) || DEFAULT_HR_CONFIG.defaultAnnualLeaveDays
+    const weeklyHours = Number(request.input('weekly_work_hours')) || DEFAULT_HR_CONFIG.weeklyWorkHours
     const tab = request.input('tab') || 'leaves'
 
     await audit.log({

@@ -46,6 +46,8 @@ export default class HrController {
       employees,
       searchQuery,
       departmentFilter,
+      employmentTypes: EMPLOYMENT_TYPE_DEFINITIONS,
+      employeeStatuses: EMPLOYEE_STATUS_DEFINITIONS,
     })
   }
 
@@ -58,6 +60,8 @@ export default class HrController {
       employee: null,
       departments,
       auditLogs: [],
+      employmentTypes: EMPLOYMENT_TYPE_DEFINITIONS,
+      employeeStatuses: EMPLOYEE_STATUS_DEFINITIONS,
     })
   }
 
@@ -68,8 +72,8 @@ export default class HrController {
     const name = (request.input('name') || '').trim()
     const jobTitle = (request.input('job_title') || '').trim()
     const departmentId = Number(request.input('department_id')) || null
-    const email = (request.input('email') || '').trim()
-    const phone = (request.input('phone') || '').trim()
+    const email = (request.input('email') || '').trim() || null
+    const phone = (request.input('phone') || '').trim() || null
     const workLocation = (request.input('work_location') || 'Merkez Ofis').trim()
     const hireDate = request.input('hire_date') || new Date().toISOString().split('T')[0]
 
@@ -85,8 +89,8 @@ export default class HrController {
     employee.name = name
     employee.jobTitle = jobTitle
     employee.departmentId = departmentId
-    employee.email = email || null
-    employee.phone = phone || null
+    employee.email = email
+    employee.phone = phone
     employee.workLocation = workLocation
     employee.employmentType = isEmploymentType(rawEmpType) ? rawEmpType : 'full_time'
     employee.status = isEmployeeStatus(rawStatus) ? rawStatus : 'active'
@@ -109,10 +113,16 @@ export default class HrController {
    * 🔍 Çalışan Detayı & Düzenleme
    */
   async show({ view, params, response, session }: HttpContext) {
+    const employeeId = Number(params.id)
+    if (!employeeId) {
+      session.flash('error', 'Geçersiz çalışan numarası.')
+      return response.redirect('/hr')
+    }
+
     const [employee, departments, auditLogs] = await Promise.all([
-      HrEmployee.query().where('id', params.id).preload('department').preload('leaves').first(),
+      HrEmployee.query().where('id', employeeId).preload('department').preload('leaves').first(),
       HrDepartment.query().orderBy('name', 'asc'),
-      audit.getForEntity('hr_employee', Number(params.id)),
+      audit.getForEntity('hr_employee', employeeId),
     ])
 
     if (!employee) {
@@ -133,7 +143,8 @@ export default class HrController {
    * ✏️ Çalışan Güncelle
    */
   async update({ params, request, response, session }: HttpContext) {
-    const employee = await HrEmployee.find(params.id)
+    const employeeId = Number(params.id)
+    const employee = employeeId ? await HrEmployee.find(employeeId) : null
     if (!employee) {
       session.flash('error', 'Çalışan bulunamadı.')
       return response.redirect('/hr')
@@ -145,7 +156,7 @@ export default class HrController {
     employee.email = (request.input('email') || '').trim() || null
     employee.phone = (request.input('phone') || '').trim() || null
     employee.workLocation = (request.input('work_location') || employee.workLocation || 'Merkez Ofis').trim()
-    
+
     const inputEmpType = request.input('employment_type')
     if (isEmploymentType(inputEmpType)) {
       employee.employmentType = inputEmpType
@@ -175,7 +186,8 @@ export default class HrController {
    * 🗑️ Çalışan Sil + İlişkisel Veri Bütünlüğü Kalkanı + Otomatik Audit Log
    */
   async destroy({ params, response, session }: HttpContext) {
-    const employee = await HrEmployee.find(params.id)
+    const employeeId = Number(params.id)
+    const employee = employeeId ? await HrEmployee.find(employeeId) : null
     if (!employee) {
       session.flash('error', 'Silinecek çalışan bulunamadı.')
       return response.redirect('/hr')
