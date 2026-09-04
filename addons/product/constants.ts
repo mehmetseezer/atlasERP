@@ -2,6 +2,7 @@
  * 📦 Ürün & Hizmet Kataloğu Zengin Domain Tanımları & SSOT
  */
 
+// ── 1. Ürün Tipleri (Product Types) ─────────────────────────────────────────────
 export const PRODUCT_TYPE_DEFINITIONS = {
   storable: {
     code: 'storable',
@@ -9,6 +10,15 @@ export const PRODUCT_TYPE_DEFINITIONS = {
     badgeColor: 'emerald',
     icon: 'ti ti-box',
     tracksInventory: true,
+    description: 'Depoda fiziki miktarı takip edilen ve sayımı yapılan stoklu mamul/ticari mal',
+  },
+  consumable: {
+    code: 'consumable',
+    label: 'Sarf Malzemesi',
+    badgeColor: 'amber',
+    icon: 'ti ti-tool',
+    tracksInventory: false,
+    description: 'Depo miktarı takip edilmeyen, anında tüketilen sarf malzemeleri',
   },
   service: {
     code: 'service',
@@ -16,6 +26,7 @@ export const PRODUCT_TYPE_DEFINITIONS = {
     badgeColor: 'sky',
     icon: 'ti ti-briefcase',
     tracksInventory: false,
+    description: 'Fiziksel olmayan, işçilik, danışmanlık veya servis hizmeti',
   },
 } as const
 
@@ -33,6 +44,7 @@ export function getProductTypeMeta(type: unknown) {
   return PRODUCT_TYPE_DEFINITIONS.storable
 }
 
+// ── 2. Ürün Durumları (Product Status) ──────────────────────────────────────────
 export const PRODUCT_STATUS_DEFINITIONS = {
   active: {
     code: 'active',
@@ -68,27 +80,28 @@ export function getProductStatusMeta(status: unknown) {
   return PRODUCT_STATUS_DEFINITIONS.active
 }
 
-/**
- * 🏷️ Ürün İzlenebilirlik Türü Tanımları (Traceability)
- */
+// ── 3. Ürün İzlenebilirlik Türü (Traceability & Tracking) ───────────────────────
 export const PRODUCT_TRACKING_DEFINITIONS = {
   none: {
     code: 'none',
     label: 'İzleme Yok',
     description: 'Genel miktar bazında basit stok takibi',
     icon: 'ti ti-package',
+    isTraceable: false,
   },
   lot: {
     code: 'lot',
     label: 'Parti / Lot Takibi',
     description: 'Üretim veya tedarik partileri bazında izleme',
     icon: 'ti ti-barcode',
+    isTraceable: true,
   },
   serial: {
     code: 'serial',
     label: 'Benzersiz Seri No',
     description: 'Her adet için tekil seri numarası (1 Adet/SN)',
     icon: 'ti ti-qrcode',
+    isTraceable: true,
   },
 } as const
 
@@ -98,3 +111,56 @@ export const PRODUCT_TRACKING_KEYS = Object.keys(PRODUCT_TRACKING_DEFINITIONS) a
 export function isProductTrackingType(val: unknown): val is ProductTrackingType {
   return typeof val === 'string' && val in PRODUCT_TRACKING_DEFINITIONS
 }
+
+export function getProductTrackingMeta(tracking: unknown) {
+  if (isProductTrackingType(tracking)) {
+    return PRODUCT_TRACKING_DEFINITIONS[tracking]
+  }
+  return PRODUCT_TRACKING_DEFINITIONS.none
+}
+
+// ── 4. Fiyat Listesi Hesaplama Yöntemleri (Pricelist Rules) ─────────────────────
+export const PRICELIST_DISCOUNT_POLICY_DEFINITIONS = {
+  with_discount: {
+    code: 'with_discount',
+    label: 'İskontoyu Fiyat Üzerinde Göster',
+    badgeColor: 'emerald',
+  },
+  without_discount: {
+    code: 'without_discount',
+    label: 'İskontoyu Doğrudan Fiyata Yedir',
+    badgeColor: 'indigo',
+  },
+} as const
+
+export type PricelistDiscountPolicy = keyof typeof PRICELIST_DISCOUNT_POLICY_DEFINITIONS
+
+export function isPricelistDiscountPolicy(val: unknown): val is PricelistDiscountPolicy {
+  return typeof val === 'string' && val in PRICELIST_DISCOUNT_POLICY_DEFINITIONS
+}
+
+export const PRICELIST_COMPUTE_PRICE_DEFINITIONS = {
+  percentage: {
+    code: 'percentage',
+    label: 'Yüzdesel İskonto (%)',
+  },
+  fixed: {
+    code: 'fixed',
+    label: 'Sabit Özel Fiyat (₺)',
+  },
+} as const
+
+export type PricelistComputePrice = keyof typeof PRICELIST_COMPUTE_PRICE_DEFINITIONS
+
+export function isPricelistComputePrice(val: unknown): val is PricelistComputePrice {
+  return typeof val === 'string' && val in PRICELIST_COMPUTE_PRICE_DEFINITIONS
+}
+
+// ── 5. Varsayılan Ürün Modül Konfigürasyonu (SSOT) ──────────────────────────────
+export const DEFAULT_PRODUCT_CONFIG = {
+  defaultUnitOfMeasure: 'Adet',
+  autoGenerateBarcode: true,
+  barcodePrefix: '290',
+  defaultVatRate: 20,
+  defaultCurrency: 'TRY',
+} as const

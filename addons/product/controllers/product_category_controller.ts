@@ -68,7 +68,13 @@ export default class ProductCategoryController {
    * Kategori düzenleme formu
    */
   async show({ view, params, response, session }: HttpContext) {
-    const category = await ProductCategory.query().where('id', params.id).withCount('products').first()
+    const categoryId = Number(params.id)
+    if (!categoryId || Number.isNaN(categoryId) || categoryId <= 0) {
+      session.flash('error', 'Geçersiz kategori ID.')
+      return response.redirect('/product/settings')
+    }
+
+    const category = await ProductCategory.query().where('id', categoryId).withCount('products').first()
 
     if (!category) {
       session.flash('error', 'Kategori bulunamadı.')
@@ -89,8 +95,13 @@ export default class ProductCategoryController {
    * Kategori güncelle + Audit Log
    */
   async update({ request, params, response, session }: HttpContext) {
-    const category = await ProductCategory.find(params.id)
+    const categoryId = Number(params.id)
+    if (!categoryId || Number.isNaN(categoryId) || categoryId <= 0) {
+      session.flash('error', 'Geçersiz kategori ID.')
+      return response.redirect('/product/settings')
+    }
 
+    const category = await ProductCategory.find(categoryId)
     if (!category) {
       session.flash('error', 'Güncellenecek kategori bulunamadı.')
       return response.redirect('/product/settings')
@@ -122,10 +133,16 @@ export default class ProductCategoryController {
   }
 
   /**
-   * Kategori sil + Audit Log
+   * Kategori sil + Audit Log (İlişkisel Bütünlük Kalkanı)
    */
   async destroy({ params, response, session }: HttpContext) {
-    const category = await ProductCategory.query().where('id', params.id).preload('products').first()
+    const categoryId = Number(params.id)
+    if (!categoryId || Number.isNaN(categoryId) || categoryId <= 0) {
+      session.flash('error', 'Geçersiz kategori ID.')
+      return response.redirect('/product/settings')
+    }
+
+    const category = await ProductCategory.query().where('id', categoryId).preload('products').first()
 
     if (!category) {
       session.flash('error', 'Silinecek kategori bulunamadı.')
@@ -146,7 +163,7 @@ export default class ProductCategoryController {
       action: 'Kategori Silindi',
       summary: `"${name}" ürün kategorisi silindi.`,
       entityType: 'category',
-      entityId: Number(params.id),
+      entityId: categoryId,
     })
 
     session.flash('success', `"${name}" kategorisi silindi.`)

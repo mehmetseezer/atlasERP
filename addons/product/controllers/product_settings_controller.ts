@@ -6,6 +6,11 @@ import ProductTemplate from '../models/product_template.ts'
 import ProductAttribute from '../models/product_attribute.ts'
 import ProductAttributeValue from '../models/product_attribute_value.ts'
 import currencyService from '../../base/services/currency_service.ts'
+import {
+  DEFAULT_PRODUCT_CONFIG,
+  isPricelistDiscountPolicy,
+  isPricelistComputePrice,
+} from '../constants.ts'
 
 export default class ProductSettingsController {
   /**
@@ -14,9 +19,9 @@ export default class ProductSettingsController {
    */
   async index({ view, request }: HttpContext) {
     const config = {
-      defaultUnitOfMeasure: 'Adet',
-      autoGenerateBarcode: true,
-      barcodePrefix: '290',
+      defaultUnitOfMeasure: DEFAULT_PRODUCT_CONFIG.defaultUnitOfMeasure,
+      autoGenerateBarcode: DEFAULT_PRODUCT_CONFIG.autoGenerateBarcode,
+      barcodePrefix: DEFAULT_PRODUCT_CONFIG.barcodePrefix,
     }
 
     const currentTab = request.input('tab', 'barcode')
@@ -59,7 +64,7 @@ export default class ProductSettingsController {
    * Ürün ayarlarını güncelle
    */
   async update({ request, response, session }: HttpContext) {
-    const barcodePrefix = (request.input('barcode_prefix') || '290').trim()
+    const barcodePrefix = (request.input('barcode_prefix') || DEFAULT_PRODUCT_CONFIG.barcodePrefix).trim()
     const autoBarcode = request.input('auto_generate_barcode') === 'on' || request.input('auto_generate_barcode') === 'true'
     const tab = request.input('tab') || 'barcode'
 
@@ -82,13 +87,14 @@ export default class ProductSettingsController {
     const name = (request.input('name') || '').trim()
     const code = (request.input('code') || '').trim() || null
     const baseCurrency = await currencyService.getBaseCurrency()
-    const currency = request.input('currency') || baseCurrency.code
-    const discountPolicy = request.input('discount_policy') || 'with_discount'
-    const notes = request.input('notes')
+    const currency = (request.input('currency') || baseCurrency.code).trim().toUpperCase()
+    const rawDiscountPolicy = request.input('discount_policy')
+    const discountPolicy = isPricelistDiscountPolicy(rawDiscountPolicy) ? rawDiscountPolicy : 'with_discount'
+    const notes = (request.input('notes') || '').trim() || null
 
     if (!name) {
       session.flash('error', 'Fiyat listesi adı zorunludur.')
-      return response.redirect('/product/settings')
+      return response.redirect('/product/pricelists')
     }
 
     const pricelist = await ProductPricelist.create({
@@ -118,19 +124,21 @@ export default class ProductSettingsController {
   async storePricelistItem({ request, response, session }: HttpContext) {
     const pricelistId = Number(request.input('pricelist_id'))
     const productId = request.input('product_id') ? Number(request.input('product_id')) : null
-    const minQuantity = Number(request.input('min_quantity')) || 1
-    const computePrice = request.input('compute_price') || 'percentage'
-    const percentDiscount = Number(request.input('percent_discount')) || 0
-    const fixedPrice = Number(request.input('fixed_price')) || 0
+    const minQuantity = Math.max(1, Number(request.input('min_quantity')) || 1)
+    const rawComputePrice = request.input('compute_price')
+    const computePrice = isPricelistComputePrice(rawComputePrice) ? rawComputePrice : 'percentage'
+    const percentDiscount = Math.max(0, Number(request.input('percent_discount')) || 0)
+    const fixedPrice = Math.max(0, Number(request.input('fixed_price')) || 0)
 
-    if (!pricelistId) {
-      session.flash('error', 'Fiyat listesi seçilmelidir.')
+    if (!pricelistId || Number.isNaN(pricelistId) || pricelistId <= 0) {
+      session.flash('error', 'Geçerli bir fiyat listesi seçilmelidir.')
       return response.redirect('/product/pricelists')
     }
 
     await PricelistItem.create({
       pricelistId,
-      productId,
+      productId: productId && !Number.isNaN(productId) && productId > 0 ? productId : null,
+      categoryId: null,
       minQuantity,
       computePrice,
       percentDiscount,
@@ -145,18 +153,21 @@ export default class ProductSettingsController {
    * 🗑️ Fiyat Listesini Sil
    */
   async deletePricelist({ params, response, session }: HttpContext) {
-    const pricelist = await ProductPricelist.find(params.id)
-    if (pricelist) {
-      const name = pricelist.name
-      await pricelist.delete()
-      await audit.log({
-        module: 'product',
-        action: 'Fiyat Listesi Silindi',
-        summary: `"${name}" fiyat listesi silindi.`,
-        entityType: 'pricelist',
-        entityId: Number(params.id),
-      })
-      session.flash('success', `"${name}" fiyat listesi silindi.`)
+    const pricelistId = Number(params.id)
+    if (pricelistId && !Number.isNaN(pricelistId) && pricelistId > 0) {
+      const pricelist = await ProductPricelist.find(pricelistId)
+      if (pricelist) {
+        const name = pricelist.name
+        await pricelist.delete()
+        await audit.log({
+          module: 'product',
+          action: 'Fiyat Listesi Silindi',
+          summary: `"${name}" fiyat listesi silindi.`,
+          entityType: 'pricelist',
+          entityId: pricelistId,
+        })
+        session.flash('success', `"${name}" fiyat listesi silindi.`)
+      }
     }
     return response.redirect('/product/pricelists')
   }
@@ -186,7 +197,7 @@ export default class ProductSettingsController {
     const name = (request.input('name') || '').trim()
     const colorCode = (request.input('color_code') || '').trim() || null
 
-    if (!attributeId || !name) {
+    if (!attributeId || Number.isNaN(attributeId) || attributeId <= 0 || !name) {
       session.flash('error', 'Nitelik ve değer adı zorunludur.')
       return response.redirect('/product/attributes')
     }
@@ -203,14 +214,22 @@ export default class ProductSettingsController {
   }
 
   /**
-   * 🗑️ Nitelik Sil
+   * 🗑️ Nitelik Sil (İlişkisel Bütünlük Kalkanı)
    */
   async deleteAttribute({ params, response, session }: HttpContext) {
-    const attr = await ProductAttribute.find(params.id)
-    if (attr) {
-      const name = attr.name
-      await attr.delete()
-      session.flash('success', `"${name}" niteliği silindi.`)
+    const attrId = Number(params.id)
+    if (attrId && !Number.isNaN(attrId) && attrId > 0) {
+      const attr = await ProductAttribute.query().where('id', attrId).preload('values').first()
+      if (attr) {
+        if (attr.values && attr.values.length > 0) {
+          session.flash('error', `Bu niteliğe bağlı ${attr.values.length} adet seçenek/değer bulunmaktadır. Önce seçenekleri siliniz.`)
+          return response.redirect('/product/attributes')
+        }
+
+        const name = attr.name
+        await attr.delete()
+        session.flash('success', `"${name}" niteliği silindi.`)
+      }
     }
     return response.redirect('/product/attributes')
   }

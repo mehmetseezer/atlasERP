@@ -9,8 +9,11 @@ import audit from '../../../app/core/audit/audit_service.ts'
 import {
   type ProductType,
   type ProductStatus,
+  type ProductTrackingType,
   isProductType,
   isProductStatus,
+  isProductTrackingType,
+  DEFAULT_PRODUCT_CONFIG,
 } from '../constants.ts'
 
 export default class ProductController {
@@ -18,7 +21,7 @@ export default class ProductController {
    * 🎨 Ürün Varyantları Listesi (Odoo Modeli)
    */
   async variants({ view, request }: HttpContext) {
-    const searchQuery = request.input('q', '').trim()
+    const searchQuery = (request.input('q') || '').trim()
 
     let query = ProductVariant.query().preload('product', (pq) => pq.preload('category')).orderBy('id', 'desc')
 
@@ -43,9 +46,10 @@ export default class ProductController {
    * 📋 Ürün Listesi & Odoo Tarzı Akıllı Filtreler
    */
   async index({ view, request }: HttpContext) {
-    const searchQuery = request.input('q', '').trim()
+    const searchQuery = (request.input('q') || '').trim()
     const roleFilter = request.input('role', 'all') // 'all' | 'sold' | 'purchased'
-    const typeFilter = request.input('type', 'all') // 'all' | 'storable' | 'service'
+    const rawType = request.input('type', 'all')
+    const typeFilter = isProductType(rawType) ? rawType : rawType === 'all' ? 'all' : 'all'
     const categoryFilter = request.input('category', '')
 
     let query = ProductTemplate.query().preload('category').orderBy('id', 'desc')
@@ -65,11 +69,11 @@ export default class ProductController {
       query = query.where('can_be_purchased', true)
     }
 
-    if (typeFilter && typeFilter !== 'all') {
+    if (typeFilter !== 'all') {
       query = query.where('type', typeFilter)
     }
 
-    if (categoryFilter) {
+    if (categoryFilter && !Number.isNaN(Number(categoryFilter))) {
       query = query.where('category_id', Number(categoryFilter))
     }
 
@@ -162,17 +166,20 @@ export default class ProductController {
     const type: ProductType = isProductType(data.type) ? data.type : 'storable'
     const status: ProductStatus = isProductStatus(data.status) ? data.status : 'active'
 
-    const trackingType = request.input('tracking_type', 'none')
+    const rawTracking = request.input('tracking_type')
+    const trackingType: ProductTrackingType = isProductTrackingType(rawTracking) ? rawTracking : 'none'
     const useExpirationDate = request.input('use_expiration_date') === '1' || request.input('use_expiration_date') === 'on' || request.input('use_expiration_date') === true
-    const shelfLifeDays = Number(request.input('shelf_life_days')) || 0
-    const alertDays = Number(request.input('alert_days')) || 0
-    const removalDays = Number(request.input('removal_days')) || 0
+    const shelfLifeDays = Math.max(0, Number(request.input('shelf_life_days')) || 0)
+    const alertDays = Math.max(0, Number(request.input('alert_days')) || 0)
+    const removalDays = Math.max(0, Number(request.input('removal_days')) || 0)
+
+    const categoryId = data.category_id && !Number.isNaN(Number(data.category_id)) ? Number(data.category_id) : null
 
     const product = await ProductTemplate.create({
       name,
-      categoryId: data.category_id ? Number(data.category_id) : null,
-      price: Number(data.price) || 0,
-      cost: Number(data.cost) || 0,
+      categoryId,
+      price: Math.max(0, Number(data.price) || 0),
+      cost: Math.max(0, Number(data.cost) || 0),
       internalRef: data.internal_ref ? data.internal_ref.trim() : null,
       barcode: data.barcode ? data.barcode.trim() : null,
       description: data.description ? data.description.trim() : null,
@@ -180,7 +187,7 @@ export default class ProductController {
       canBeSold,
       canBePurchased,
       type,
-      trackingType: ['none', 'lot', 'serial'].includes(trackingType) ? trackingType : 'none',
+      trackingType,
       useExpirationDate,
       shelfLifeDays,
       alertDays,
@@ -220,11 +227,17 @@ export default class ProductController {
    * 🔍 Ürün Detayı ve Düzenleme (Odoo Form & Smart Buttons)
    */
   async show({ view, params, response, session }: HttpContext) {
+    const productId = Number(params.id)
+    if (!productId || Number.isNaN(productId) || productId <= 0) {
+      session.flash('error', 'Geçersiz ürün ID.')
+      return response.redirect('/product')
+    }
+
     const [product, categories, attributes, variants, stockMap] = await Promise.all([
-      ProductTemplate.query().where('id', params.id).preload('category').first(),
+      ProductTemplate.query().where('id', productId).preload('category').first(),
       ProductCategory.query().orderBy('name', 'asc'),
       ProductAttribute.query().preload('values').orderBy('sequence', 'asc'),
-      ProductVariant.query().where('productId', params.id),
+      ProductVariant.query().where('productId', productId),
       stockService.getStockOnHandMap(),
     ])
 
@@ -243,8 +256,8 @@ export default class ProductController {
       ])
       salesCount = salesRes[0]?.total ? Number(salesRes[0].total) : 0
       purchasesCount = purchRes[0]?.total ? Number(purchRes[0].total) : 0
-    } catch (err) {
-      console.debug(`[atlas:product] Ürün #${product.id} için sipariş hareketleri sorgulanamadı:`, (err as Error)?.message)
+    } catch {
+      // Tablolar henüz oluşmamışsa güvenli fallback
     }
 
     const formattedProduct = {
@@ -283,8 +296,13 @@ export default class ProductController {
    * ✏️ Ürün Güncelle + Otomatik Audit Log
    */
   async update({ request, params, response, session }: HttpContext) {
-    const product = await ProductTemplate.find(params.id)
+    const productId = Number(params.id)
+    if (!productId || Number.isNaN(productId) || productId <= 0) {
+      session.flash('error', 'Geçersiz ürün ID.')
+      return response.redirect('/product')
+    }
 
+    const product = await ProductTemplate.find(productId)
     if (!product) {
       session.flash('error', 'Güncellenecek ürün bulunamadı.')
       return response.redirect('/product')
@@ -313,19 +331,20 @@ export default class ProductController {
     const type: ProductType = isProductType(data.type) ? data.type : product.type
     const status: ProductStatus = isProductStatus(data.status) ? data.status : product.status
 
-    const trackingType = request.input('tracking_type', product.trackingType || 'none')
+    const rawTracking = request.input('tracking_type')
+    const trackingType: ProductTrackingType = isProductTrackingType(rawTracking) ? rawTracking : product.trackingType || 'none'
     const useExpirationDate = request.input('use_expiration_date') === '1' || request.input('use_expiration_date') === 'on' || request.input('use_expiration_date') === true
-    const shelfLifeDays = Number(request.input('shelf_life_days')) || 0
-    const alertDays = Number(request.input('alert_days')) || 0
-    const removalDays = Number(request.input('removal_days')) || 0
+    const shelfLifeDays = Math.max(0, Number(request.input('shelf_life_days')) || 0)
+    const alertDays = Math.max(0, Number(request.input('alert_days')) || 0)
+    const removalDays = Math.max(0, Number(request.input('removal_days')) || 0)
 
     const oldName = product.name
     const oldPrice = product.price
 
     product.name = name
-    product.categoryId = data.category_id ? Number(data.category_id) : null
-    product.price = Number(data.price) || 0
-    product.cost = Number(data.cost) || 0
+    product.categoryId = data.category_id && !Number.isNaN(Number(data.category_id)) ? Number(data.category_id) : null
+    product.price = Math.max(0, Number(data.price) || 0)
+    product.cost = Math.max(0, Number(data.cost) || 0)
     product.internalRef = data.internal_ref ? data.internal_ref.trim() : null
     product.barcode = data.barcode ? data.barcode.trim() : null
     product.description = data.description ? data.description.trim() : null
@@ -333,7 +352,7 @@ export default class ProductController {
     product.canBeSold = canBeSold
     product.canBePurchased = canBePurchased
     product.type = type
-    product.trackingType = ['none', 'lot', 'serial'].includes(trackingType) ? trackingType : 'none'
+    product.trackingType = trackingType
     product.useExpirationDate = useExpirationDate
     product.shelfLifeDays = shelfLifeDays
     product.alertDays = alertDays
@@ -359,8 +378,13 @@ export default class ProductController {
    * 🗑️ Ürün Sil + Otomatik Audit Log
    */
   async destroy({ params, response, session }: HttpContext) {
-    const product = await ProductTemplate.find(params.id)
+    const productId = Number(params.id)
+    if (!productId || Number.isNaN(productId) || productId <= 0) {
+      session.flash('error', 'Geçersiz ürün ID.')
+      return response.redirect('/product')
+    }
 
+    const product = await ProductTemplate.find(productId)
     if (!product) {
       session.flash('error', 'Silinecek ürün bulunamadı.')
       return response.redirect('/product')
@@ -372,18 +396,20 @@ export default class ProductController {
     // 🛡️ Bütünlük Kalkanı: Bu ürüne bağlı sipariş, stok hareketi veya üretim kaydı var mı?
     let totalRelations = 0
     try {
-      const [soLines, poLines, stockMoves, posLines] = await Promise.all([
+      const [soLines, poLines, stockMoves, posLines, bomLines] = await Promise.all([
         db.from('sales_order_lines').where('product_id', id).count('* as total'),
         db.from('purchase_order_lines').where('product_id', id).count('* as total'),
         db.from('stock_moves').where('product_id', id).count('* as total'),
         db.from('pos_order_lines').where('product_id', id).count('* as total'),
+        db.from('bom_lines').where('product_id', id).count('* as total'),
       ])
 
       totalRelations =
         Number(soLines[0]?.total ?? 0) +
         Number(poLines[0]?.total ?? 0) +
         Number(stockMoves[0]?.total ?? 0) +
-        Number(posLines[0]?.total ?? 0)
+        Number(posLines[0]?.total ?? 0) +
+        Number(bomLines[0]?.total ?? 0)
     } catch {
       // Tablolardan bazıları henüz migrate edilmemişse
     }
@@ -391,7 +417,7 @@ export default class ProductController {
     if (totalRelations > 0) {
       session.flash(
         'error',
-        `"${name}" ürününe bağlı satış/satın alma siparişleri veya stok hareketleri bulunduğu için silinemez. Dilerseniz ürün durumunu "Arşivlendi" yapabilirsiniz.`
+        `"${name}" ürününe bağlı satış/satın alma siparişleri, reçeteler veya stok hareketleri bulunduğu için silinemez. Dilerseniz ürün durumunu "Arşivlendi" yapabilirsiniz.`
       )
       return response.redirect('/product')
     }
@@ -415,14 +441,18 @@ export default class ProductController {
    * ⚡ Odoo Standart Varyant Türetici (Seçilen Nitelik Değerlerinden Kartezyen Çarpım İle Varyant Oluşturma)
    */
   async generateVariants({ params, request, response, session }: HttpContext) {
-    const product = await ProductTemplate.find(params.id)
+    const productId = Number(params.id)
+    if (!productId || Number.isNaN(productId) || productId <= 0) {
+      session.flash('error', 'Geçersiz ürün ID.')
+      return response.redirect('/product')
+    }
+
+    const product = await ProductTemplate.find(productId)
     if (!product) {
       session.flash('error', 'Ürün bulunamadı.')
       return response.redirect('/product')
     }
 
-    // Seçilen nitelik değerleri: request.input('attributes') -> { [attrId: string]: string[] } veya 'selected_values'
-    // Örnek payload: { "attr_1": ["Siyah", "Beyaz"], "attr_2": ["S", "M", "L"] }
     const allInputs = request.all()
     const attributeGroups: string[][] = []
 
@@ -450,7 +480,7 @@ export default class ProductController {
 
     for (const combo of combinations) {
       const combinationName = combo.join(' / ')
-      
+
       // Mevcut varyant var mı kontrol et
       const existing = await ProductVariant.query()
         .where('productId', product.id)
@@ -494,23 +524,29 @@ export default class ProductController {
    * ➕ Manuel Tekil Varyant Ekle
    */
   async addVariant({ params, request, response, session }: HttpContext) {
-    const product = await ProductTemplate.find(params.id)
+    const productId = Number(params.id)
+    if (!productId || Number.isNaN(productId) || productId <= 0) {
+      session.flash('error', 'Geçersiz ürün ID.')
+      return response.redirect('/product')
+    }
+
+    const product = await ProductTemplate.find(productId)
     if (!product) {
       session.flash('error', 'Ürün bulunamadı.')
       return response.redirect('/product')
     }
 
-    const combinationName = request.input('combination_name', '').trim()
+    const combinationName = (request.input('combination_name') || '').trim()
     if (!combinationName) {
       session.flash('error', 'Varyant kombinasyon adı zorunludur (örn: Kırmızı / XL).')
       return response.redirect(`/product/${product.id}`)
     }
 
-    const sku = request.input('sku', '').trim() || null
-    const barcode = request.input('barcode', '').trim() || null
+    const sku = (request.input('sku') || '').trim() || null
+    const barcode = (request.input('barcode') || '').trim() || null
     const priceExtra = Number(request.input('price_extra')) || 0
     const costExtra = Number(request.input('cost_extra')) || 0
-    const onHand = Number(request.input('on_hand')) || 0
+    const onHand = Math.max(0, Number(request.input('on_hand')) || 0)
 
     await ProductVariant.create({
       productId: product.id,
@@ -539,7 +575,16 @@ export default class ProductController {
    * ✏️ Varyant Güncelle (SKU, Barkod, Ek Fiyat, Durum)
    */
   async updateVariant({ params, request, response, session }: HttpContext) {
-    const variant = await ProductVariant.find(params.id)
+    const variantId = Number(params.id)
+    if (!variantId || Number.isNaN(variantId) || variantId <= 0) {
+      if (request.ajax() || request.header('accept')?.includes('json')) {
+        return response.status(400).json({ error: 'Geçersiz varyant ID.' })
+      }
+      session.flash('error', 'Geçersiz varyant ID.')
+      return response.redirect().back()
+    }
+
+    const variant = await ProductVariant.find(variantId)
     if (!variant) {
       if (request.ajax() || request.header('accept')?.includes('json')) {
         return response.status(404).json({ error: 'Varyant bulunamadı.' })
@@ -552,7 +597,7 @@ export default class ProductController {
     const barcode = request.input('barcode') !== undefined ? (request.input('barcode') || null) : variant.barcode
     const priceExtra = request.input('price_extra') !== undefined ? (Number(request.input('price_extra')) || 0) : variant.priceExtra
     const costExtra = request.input('cost_extra') !== undefined ? (Number(request.input('cost_extra')) || 0) : variant.costExtra
-    const onHand = request.input('on_hand') !== undefined ? (Number(request.input('on_hand')) || 0) : variant.onHand
+    const onHand = request.input('on_hand') !== undefined ? Math.max(0, Number(request.input('on_hand')) || 0) : variant.onHand
     const isActive = request.input('is_active') !== undefined
       ? (request.input('is_active') === '1' || request.input('is_active') === true || request.input('is_active') === 'true')
       : variant.isActive
@@ -585,7 +630,13 @@ export default class ProductController {
    * 🗑️ Varyant Sil
    */
   async destroyVariant({ params, response, session }: HttpContext) {
-    const variant = await ProductVariant.find(params.id)
+    const variantId = Number(params.id)
+    if (!variantId || Number.isNaN(variantId) || variantId <= 0) {
+      session.flash('error', 'Geçersiz varyant ID.')
+      return response.redirect().back()
+    }
+
+    const variant = await ProductVariant.find(variantId)
     if (!variant) {
       session.flash('error', 'Varyant bulunamadı.')
       return response.redirect().back()
@@ -599,7 +650,7 @@ export default class ProductController {
       action: 'Varyant Silindi',
       summary: `[${name}] varyantı silindi.`,
       entityType: 'product_variant',
-      entityId: variant.id,
+      entityId: variantId,
     })
 
     session.flash('success', `"${name}" varyantı başarıyla silindi.`)

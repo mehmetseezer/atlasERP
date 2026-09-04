@@ -1,9 +1,13 @@
 import { DateTime } from 'luxon'
 import { BaseModel, column, hasMany } from '@adonisjs/lucid/orm'
 import type { HasMany } from '@adonisjs/lucid/types/relations'
+import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
+import { type PricelistDiscountPolicy } from '../constants.ts'
 import PricelistItem from './pricelist_item.ts'
 
 export default class ProductPricelist extends BaseModel {
+  static table = 'product_pricelists'
+
   @column({ isPrimary: true })
   declare id: number
 
@@ -17,7 +21,7 @@ export default class ProductPricelist extends BaseModel {
   declare currency: string
 
   @column({ columnName: 'discount_policy' })
-  declare discountPolicy: string
+  declare discountPolicy: PricelistDiscountPolicy
 
   @column({ columnName: 'is_active' })
   declare isActive: boolean
@@ -25,14 +29,21 @@ export default class ProductPricelist extends BaseModel {
   @column()
   declare notes: string | null
 
-  @column.dateTime({ autoCreate: true })
+  @column.dateTime({ autoCreate: true, consume: (v) => safeDateTime(v) })
   declare createdAt: DateTime
 
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  @column.dateTime({ autoCreate: true, autoUpdate: true, consume: (v) => safeDateTime(v) })
   declare updatedAt: DateTime | null
 
   @hasMany(() => PricelistItem, {
     foreignKey: 'pricelistId',
   })
   declare items: HasMany<typeof PricelistItem>
+
+  /**
+   * 📋 Kural / Kalem Sayısı
+   */
+  get itemCount(): number {
+    return this.items?.length || 0
+  }
 }
