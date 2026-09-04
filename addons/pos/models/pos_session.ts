@@ -87,6 +87,14 @@ export default class PosSession extends BaseModel {
   }
 
   /**
+   * 💵 Kasa Sayım Farkı (Closing - (Opening + Sales))
+   */
+  get cashDifference(): number {
+    if (this.closingCash === null || this.closingCash === undefined) return 0
+    return Number(this.closingCash) - (Number(this.openingCash || 0) + Number(this.totalSales || 0))
+  }
+
+  /**
    * 🧾 Sipariş / Fiş Adedi
    */
   get orderCount(): number {

@@ -75,7 +75,7 @@ export default class ManufacturingOrder extends BaseModel {
    * ✅ Üretim onaylanabilir mi?
    */
   get canConfirm(): boolean {
-    return this.status === 'draft'
+    return this.status === 'draft' || this.status === 'waiting_materials'
   }
 
   /**

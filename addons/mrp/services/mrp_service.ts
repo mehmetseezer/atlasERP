@@ -63,6 +63,75 @@ export class MrpService {
   }
 
   /**
+   * ✅ Üretim Emrini Onayla & Odoo Standartlarında Hammadde Rezervasyonu Yap
+   */
+  async confirm(moId: number): Promise<{ mo: ManufacturingOrder; isWaitingMaterials: boolean; shortages: string[] }> {
+    const mo = await ManufacturingOrder.query()
+      .where('id', moId)
+      .preload('lines')
+      .preload('product')
+      .first()
+
+    if (!mo) {
+      throw new Error('Üretim emri bulunamadı.')
+    }
+
+    if (mo.isClosed) {
+      throw new Error('Kapatılmış veya tamamlanmış üretim emri tekrar onaylanamaz.')
+    }
+
+    const sysLocs = await stockService.getSystemLocations()
+    const mainWarehouse = sysLocs.internal
+    const stockQuantService = (await import('../../stock/services/stock_quant_service.ts')).default
+
+    const shortages: string[] = []
+
+    // 1. Her bir bileşen için atomik kullanılabilir stok kontrolü
+    for (const line of mo.lines) {
+      const available = await stockQuantService.getAvailableQuantity(line.productId, mainWarehouse.id)
+      const needed = Number(line.plannedQty)
+
+      if (available < needed) {
+        shortages.push(`${line.productName} (Mevcut: ${available}, Gereken: ${needed})`)
+      }
+    }
+
+    const isWaitingMaterials = shortages.length > 0
+
+    if (isWaitingMaterials) {
+      mo.status = 'waiting_materials'
+      await mo.save()
+
+      await audit.log({
+        module: 'mrp',
+        action: 'Hammadde Bekliyor',
+        summary: `"${mo.ref}" üretim emri hammadde yetersizliği sebebiyle beklemeye alındı.`,
+        details: `Eksik Bileşenler: ${shortages.join('; ')}`,
+        entityType: 'manufacturing_order',
+        entityId: mo.id,
+      })
+    } else {
+      // 2. Tüm hammaddeler tam ise atomik olarak rezerve et
+      for (const line of mo.lines) {
+        await stockQuantService.reserve(line.productId, mainWarehouse.id, Number(line.plannedQty))
+      }
+
+      mo.status = 'confirmed'
+      await mo.save()
+
+      await audit.log({
+        module: 'mrp',
+        action: 'Üretim Emri Onaylandı & Rezerve Edildi',
+        summary: `"${mo.ref}" üretim emri onaylandı ve ${mo.lines.length} kalem hammadde rezerve edildi.`,
+        entityType: 'manufacturing_order',
+        entityId: mo.id,
+      })
+    }
+
+    return { mo, isWaitingMaterials, shortages }
+  }
+
+  /**
    * ⚙️ Üretimi Gerçekleştir (Hammadde Sarfiyatı Düşüşü + Mamul Stok Girişi)
    */
   async produce(moId: number): Promise<ManufacturingOrder> {
@@ -90,10 +159,15 @@ export class MrpService {
     const outLocationId = sysLocs.customer.id
     const inLocationId = sysLocs.supplier.id
 
-    // 2. Hammadde stok kontrolü
+    // 2. Hammadde stok kontrolü (StockQuantService & StockMove Map)
+    const stockQuantService = (await import('../../stock/services/stock_quant_service.ts')).default
     const stockMap = await stockService.getStockOnHandMap()
+
     for (const line of mo.lines) {
-      const onHand = stockMap.get(line.productId) || 0
+      const quantOnHand = await stockQuantService.getOnHandQuantity(line.productId, mainWarehouse.id)
+      const mapOnHand = stockMap.get(line.productId) || 0
+      const onHand = Math.max(quantOnHand, mapOnHand)
+
       if (onHand < Number(line.plannedQty)) {
         throw new Error(
           `Yetersiz Hammadde Stoğu: "${line.productName}" ürününden depoda ${onHand} adet var, gereken ${line.plannedQty} adet.`
@@ -102,42 +176,41 @@ export class MrpService {
     }
 
     // 3. Stok hareketlerini transaction içinde uygula
-    const now = DateTime.now()
-
     await db.transaction(async (trx) => {
-      // A) Hammadde çıkışları (WH/MO/OUT)
+      // A) Hammadde çıkışları (WH/MO/OUT) ve atomik quant güncellemesi
       for (const line of mo.lines) {
-        const move = new StockMove()
-        move.useTransaction(trx)
-        move.productId = line.productId
-        move.productName = line.productName
-        move.sourceLocationId = mainWarehouse.id
-        move.destinationLocationId = outLocationId
-        move.quantity = Number(line.plannedQty)
-        move.status = 'done'
-        move.reference = `${mo.ref} (Sarfiyat)`
-        move.scheduledDate = now
-        move.doneDate = now
-        await move.save()
+        await stockService.recordMove(
+          {
+            reference: `${mo.ref} (Sarfiyat)`,
+            productId: line.productId,
+            productName: line.productName,
+            sourceLocationId: mainWarehouse.id,
+            destinationLocationId: outLocationId,
+            quantity: Number(line.plannedQty),
+            status: 'done',
+            isReserved: true,
+          },
+          trx
+        )
 
         line.useTransaction(trx)
         line.consumedQty = Number(line.plannedQty)
         await line.save()
       }
 
-      // B) Mamul giriş hareketi (WH/MO/IN)
-      const finishedMove = new StockMove()
-      finishedMove.useTransaction(trx)
-      finishedMove.productId = mo.productId
-      finishedMove.productName = mo.product ? mo.product.name : `Ürün #${mo.productId}`
-      finishedMove.sourceLocationId = inLocationId
-      finishedMove.destinationLocationId = mainWarehouse.id
-      finishedMove.quantity = Number(mo.productQty)
-      finishedMove.status = 'done'
-      finishedMove.reference = `${mo.ref} (Üretim Tamamlandı)`
-      finishedMove.scheduledDate = now
-      finishedMove.doneDate = now
-      await finishedMove.save()
+      // B) Mamul giriş hareketi (WH/MO/IN) ve atomik quant girişi
+      await stockService.recordMove(
+        {
+          reference: `${mo.ref} (Üretim Tamamlandı)`,
+          productId: mo.productId,
+          productName: mo.product ? mo.product.name : `Ürün #${mo.productId}`,
+          sourceLocationId: inLocationId,
+          destinationLocationId: mainWarehouse.id,
+          quantity: Number(mo.productQty),
+          status: 'done',
+        },
+        trx
+      )
 
       // C) MO durumunu done yap
       mo.useTransaction(trx)

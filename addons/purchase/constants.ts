@@ -12,6 +12,15 @@ export const PURCHASE_ORDER_STATUS_DEFINITIONS = {
     canConfirm: true,
     canCancel: true,
   },
+  to_approve: {
+    code: 'to_approve',
+    label: 'Yönetici Onayı Bekliyor',
+    badgeColor: 'amber',
+    icon: 'ti ti-shield-lock',
+    isTerminal: false,
+    canConfirm: true,
+    canCancel: true,
+  },
   confirmed: {
     code: 'confirmed',
     label: 'Onaylandı (Mal Kabul)',

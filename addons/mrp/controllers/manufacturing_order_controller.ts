@@ -203,28 +203,31 @@ export default class ManufacturingOrderController {
   }
 
   /**
-   * ✅ Üretim Emrini Onayla
+   * ✅ Üretim Emrini Onayla & Hammadde Rezervasyonunu Tetikle
    */
   async confirm({ params, response, session }: HttpContext) {
     const moId = Number(params.id)
-    const order = moId > 0 ? await ManufacturingOrder.find(moId) : null
-    if (order && order.canConfirm) {
-      order.status = 'confirmed'
-      await order.save()
-
-      await audit.log({
-        module: 'mrp',
-        action: 'Üretim Emri Onaylandı',
-        summary: `"${order.ref}" üretim emri hazır olarak onaylandı.`,
-        entityType: 'manufacturing_order',
-        entityId: order.id,
-      })
-
-      session.flash('success', `"${order.ref}" üretim emri onaylandı.`)
-    } else {
-      session.flash('error', 'Üretim emri onaylanamaz veya bulunamadı.')
+    if (!moId || Number.isNaN(moId) || moId <= 0) {
+      session.flash('error', 'Geçersiz üretim emri ID.')
+      return response.redirect('/mrp/orders')
     }
-    return response.redirect(`/mrp/orders/${params.id}`)
+
+    try {
+      const result = await mrpService.confirm(moId)
+      if (result.isWaitingMaterials) {
+        session.flash(
+          'warning',
+          `"${result.mo.ref}" emri onaylandı fakat hammadde yetersizliği nedeniyle "Hammadde Bekliyor" durumuna alındı. Eksikler: ${result.shortages.join(', ')}`
+        )
+      } else {
+        session.flash('success', `"${result.mo.ref}" üretim emri onaylandı ve hammaddeler başarıyla rezerve edildi.`)
+      }
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Üretim emri onaylanırken hata oluştu.'
+      session.flash('error', msg)
+    }
+
+    return response.redirect(`/mrp/orders/${moId}`)
   }
 
   /**

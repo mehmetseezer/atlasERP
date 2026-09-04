@@ -404,6 +404,29 @@ export default class PurchaseController {
       return response.redirect(`/purchase/${order.id}`)
     }
 
+    // 🛡️ Odoo Satınalma Onay Matrisi: 50.000 TL üzeri siparişler yönetici onayına düşer
+    const APPROVAL_LIMIT = 50000
+    const isOverLimit = Number(order.totalAmount) >= APPROVAL_LIMIT
+
+    if (order.status === 'draft' && isOverLimit) {
+      order.status = 'to_approve'
+      await order.save()
+
+      await audit.log({
+        module: 'purchase',
+        action: 'Yönetici Onayına Sunuldu',
+        summary: `${order.ref} siparişi ₺${order.totalAmount} tutarı sebebiyle onay limitini aştı ve Yönetici Onayına gönderildi.`,
+        entityType: 'purchase_order',
+        entityId: order.id,
+      })
+
+      session.flash(
+        'warning',
+        `"${order.ref}" sipariş tutarı (₺${Number(order.totalAmount).toLocaleString('tr-TR')}) 50.000 TL onay limitini aştığı için "Yönetici Onayı Bekliyor" durumuna alındı. Lütfen bir yönetici onaylasın.`
+      )
+      return response.redirect(`/purchase/${order.id}`)
+    }
+
     order.status = 'confirmed'
     await order.save()
 

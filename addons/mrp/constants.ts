@@ -13,6 +13,15 @@ export const MANUFACTURING_ORDER_STATUS_DEFINITIONS = {
     canProduce: false,
     canCancel: true,
   },
+  waiting_materials: {
+    code: 'waiting_materials',
+    label: 'Hammadde Bekliyor',
+    badgeColor: 'rose',
+    icon: 'ti ti-alert-triangle',
+    isClosed: false,
+    canProduce: false,
+    canCancel: true,
+  },
   confirmed: {
     code: 'confirmed',
     label: 'Hazır (Onaylandı)',

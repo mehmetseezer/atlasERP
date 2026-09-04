@@ -85,6 +85,8 @@ export class GeneralLedgerService {
       { code: '621', name: 'Satılan Ticari Mallar Maliyeti (STMM)', type: 'expense', reconcile: false },
       { code: '646', name: 'Kambiyo Kârları (Döviz Gelirleri)', type: 'income', reconcile: false },
       { code: '656', name: 'Kambiyo Zararları (Döviz Giderleri)', type: 'expense', reconcile: false },
+      { code: '679', name: 'Diğer Olağandışı Gelir ve Kârlar (Kasa Fazlası)', type: 'income', reconcile: false },
+      { code: '689', name: 'Diğer Olağandışı Gider ve Zararlar (Kasa Noksanı)', type: 'expense', reconcile: false },
       { code: '770', name: 'Genel Yönetim & İşletme Giderleri', type: 'expense', reconcile: false },
     ]
 
@@ -750,6 +752,50 @@ export class GeneralLedgerService {
         debit: 0,
         credit: totalCost,
       })
+    }
+
+    // 6. 💰 Kasa Sayım Farkı Mahsubu (689 Kasa Noksanı / 679 Kasa Fazlası)
+    const cashDiff = Number(posSession.cashDifference || 0)
+    if (Math.abs(cashDiff) > 0.01) {
+      if (cashDiff < 0) {
+        // Kasa Noksanı: Borç 689, Alacak 100
+        const accShortage = await AccountAccount.findBy('code', '689')
+        if (accShortage) {
+          await AccountJournalItem.create({
+            entryId: entry.id,
+            accountId: accShortage.id,
+            name: `${posSession.name} Kasa Sayım Noksanı`,
+            debit: Math.abs(cashDiff),
+            credit: 0,
+          })
+          await AccountJournalItem.create({
+            entryId: entry.id,
+            accountId: accCash.id,
+            name: `${posSession.name} Kasa Sayım Noksanı Düzeltmesi`,
+            debit: 0,
+            credit: Math.abs(cashDiff),
+          })
+        }
+      } else {
+        // Kasa Fazlası: Borç 100, Alacak 679
+        const accSurplus = await AccountAccount.findBy('code', '679')
+        if (accSurplus) {
+          await AccountJournalItem.create({
+            entryId: entry.id,
+            accountId: accCash.id,
+            name: `${posSession.name} Kasa Sayım Fazlası Girişi`,
+            debit: cashDiff,
+            credit: 0,
+          })
+          await AccountJournalItem.create({
+            entryId: entry.id,
+            accountId: accSurplus.id,
+            name: `${posSession.name} Kasa Sayım Fazlası Gelir Kaydı`,
+            debit: 0,
+            credit: cashDiff,
+          })
+        }
+      }
     }
 
     await audit.log({
