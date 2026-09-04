@@ -161,3 +161,73 @@ export function getPaymentMethodMeta(method: unknown) {
   }
   return PAYMENT_METHOD_DEFINITIONS.bank_transfer
 }
+
+/**
+ * 📚 Yevmiye Fişi Türleri SSOT
+ */
+export const JOURNAL_TYPE_DEFINITIONS = {
+  general: { code: 'general', label: 'Genel Mahsup Fişi', prefix: 'YEV', icon: 'ti ti-book' },
+  sale: { code: 'sale', label: 'Satış Yevmiyesi', prefix: 'SYEV', icon: 'ti ti-file-arrow-right' },
+  purchase: { code: 'purchase', label: 'Alış Yevmiyesi', prefix: 'AYEV', icon: 'ti ti-file-arrow-left' },
+  bank: { code: 'bank', label: 'Banka Yevmiyesi', prefix: 'BYEV', icon: 'ti ti-building-bank' },
+  cash: { code: 'cash', label: 'Kasa Yevmiyesi', prefix: 'KYEV', icon: 'ti ti-cash' },
+} as const
+
+export type JournalType = keyof typeof JOURNAL_TYPE_DEFINITIONS
+
+export function isJournalType(val: unknown): val is JournalType {
+  return typeof val === 'string' && val in JOURNAL_TYPE_DEFINITIONS
+}
+
+/**
+ * 🗂️ Hesap Planı Türleri SSOT (Tekdüzen Hesap Planı Kırılımı)
+ */
+export const ACCOUNT_TYPE_DEFINITIONS = {
+  asset: { code: 'asset', label: 'Dönen / Duran Varlıklar (Aktif)', group: '1-2', balanceType: 'debit' },
+  liability: { code: 'liability', label: 'Kısa / Uzun Vadeli Yabancı Kaynaklar (Pasif)', group: '3-4', balanceType: 'credit' },
+  equity: { code: 'equity', label: 'Özkaynaklar', group: '5', balanceType: 'credit' },
+  income: { code: 'income', label: 'Gelir Tablosu Hesapları (Gelir)', group: '6', balanceType: 'credit' },
+  expense: { code: 'expense', label: 'Gider Hesapları / Maliyet', group: '7', balanceType: 'debit' },
+} as const
+
+export type AccountType = keyof typeof ACCOUNT_TYPE_DEFINITIONS
+
+export function isAccountType(val: unknown): val is AccountType {
+  return typeof val === 'string' && val in ACCOUNT_TYPE_DEFINITIONS
+}
+
+/**
+ * 📑 DMS Belge Durumları SSOT
+ */
+export const DMS_DOCUMENT_STATUS_DEFINITIONS = {
+  draft: { code: 'draft', label: 'Taslak / Yüklendi', badgeColor: 'slate' },
+  extracted: { code: 'extracted', label: 'OCR Okundu', badgeColor: 'indigo' },
+  converted_to_bill: { code: 'converted_to_bill', label: 'Faturaya Dönüştü', badgeColor: 'emerald' },
+} as const
+
+export type DmsDocumentStatus = keyof typeof DMS_DOCUMENT_STATUS_DEFINITIONS
+
+export function isDmsDocumentStatus(val: unknown): val is DmsDocumentStatus {
+  return typeof val === 'string' && val in DMS_DOCUMENT_STATUS_DEFINITIONS
+}
+
+/**
+ * ⚙️ Faturalama & Muhasebe Ayarları SSOT
+ */
+export interface InvoicingConfig {
+  defaultTaxRate: number
+  paymentTermsDays: number
+  autoPostInvoices: boolean
+  withholdingRate: number
+  lockDate: string
+  fiscalYearStart: string
+}
+
+export const DEFAULT_INVOICING_CONFIG: InvoicingConfig = {
+  defaultTaxRate: 20,
+  paymentTermsDays: 14,
+  autoPostInvoices: true,
+  withholdingRate: 0,
+  lockDate: '2025-12-31',
+  fiscalYearStart: '01-01',
+} as const

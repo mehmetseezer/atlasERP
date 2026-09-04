@@ -2,7 +2,7 @@ import { DateTime } from 'luxon'
 import { BaseModel, column, belongsTo } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
-import type { PaymentMethod } from '../constants.ts'
+import { type PaymentMethod, getPaymentMethodMeta } from '../constants.ts'
 import Invoice from './invoice.ts'
 import Currency from '../../base/models/currency.ts'
 import AccountJournalEntry from './account_journal_entry.ts'
@@ -59,4 +59,11 @@ export default class InvoicePayment extends BaseModel {
 
   @belongsTo(() => AccountJournalEntry, { foreignKey: 'journalEntryId' })
   declare journalEntry: BelongsTo<typeof AccountJournalEntry>
+
+  /**
+   * 🏷️ Ödeme yöntemi meta verisi
+   */
+  get paymentMethodMeta() {
+    return getPaymentMethodMeta(this.paymentMethod)
+  }
 }

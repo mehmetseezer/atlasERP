@@ -2,7 +2,14 @@ import { DateTime } from 'luxon'
 import { BaseModel, column, belongsTo, hasMany } from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
-import type { InvoiceType, InvoiceStatus, PaymentState } from '../constants.ts'
+import {
+  type InvoiceType,
+  type InvoiceStatus,
+  type PaymentState,
+  getInvoiceTypeMeta,
+  getInvoiceStatusMeta,
+  getPaymentStateMeta,
+} from '../constants.ts'
 import Contact from '../../contacts/models/contact.ts'
 import InvoiceLine from './invoice_line.ts'
 import InvoicePayment from './invoice_payment.ts'
@@ -89,4 +96,25 @@ export default class Invoice extends BaseModel {
 
   @hasMany(() => InvoicePayment, { foreignKey: 'invoiceId' })
   declare payments: HasMany<typeof InvoicePayment>
+
+  /**
+   * 🏷️ Fatura türü meta verisi
+   */
+  get typeMeta() {
+    return getInvoiceTypeMeta(this.type)
+  }
+
+  /**
+   * 🏷️ Fatura durumu meta verisi
+   */
+  get statusMeta() {
+    return getInvoiceStatusMeta(this.status)
+  }
+
+  /**
+   * 💳 Ödeme durumu meta verisi
+   */
+  get paymentStateMeta() {
+    return getPaymentStateMeta(this.paymentState)
+  }
 }

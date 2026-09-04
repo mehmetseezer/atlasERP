@@ -1,6 +1,7 @@
 import { DateTime } from 'luxon'
 import { BaseModel, column, belongsTo } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
+import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
 import AccountJournalEntry from './account_journal_entry.ts'
 import AccountAccount from './account_account.ts'
 import Contact from '../../contacts/models/contact.ts'
@@ -10,13 +11,13 @@ export default class AccountJournalItem extends BaseModel {
   @column({ isPrimary: true })
   declare id: number
 
-  @column()
+  @column({ columnName: 'entry_id' })
   declare entryId: number
 
-  @column()
+  @column({ columnName: 'account_id' })
   declare accountId: number
 
-  @column()
+  @column({ columnName: 'contact_id' })
   declare contactId: number | null
 
   @column()
@@ -34,13 +35,13 @@ export default class AccountJournalItem extends BaseModel {
   @column({ columnName: 'amount_currency' })
   declare amountCurrency: number | null
 
-  @column()
+  @column({ columnName: 'matching_number' })
   declare matchingNumber: string | null
 
-  @column.dateTime({ autoCreate: true })
+  @column.dateTime({ autoCreate: true, consume: (v) => safeDateTime(v) })
   declare createdAt: DateTime
 
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  @column.dateTime({ autoCreate: true, autoUpdate: true, consume: (v) => safeDateTime(v) })
   declare updatedAt: DateTime | null
 
   @belongsTo(() => Currency, {

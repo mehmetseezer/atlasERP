@@ -1,6 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import audit from '../../../app/core/audit/audit_service.ts'
 import currencyService from '../../base/services/currency_service.ts'
+import { DEFAULT_INVOICING_CONFIG } from '../constants.ts'
 
 export default class InvoicingSettingsController {
   /**
@@ -10,14 +11,9 @@ export default class InvoicingSettingsController {
     const baseCurrency = await currencyService.getBaseCurrency()
 
     const settings = {
-      defaultTaxRate: 20,
+      ...DEFAULT_INVOICING_CONFIG,
       currency: baseCurrency.code,
       currencySymbol: baseCurrency.symbol,
-      paymentTermsDays: 14,
-      autoPostInvoices: true,
-      withholdingRate: 0,
-      lockDate: '2025-12-31',
-      fiscalYearStart: '01-01',
     }
 
     const currentTab = request.input('tab', 'taxes')
@@ -26,8 +22,8 @@ export default class InvoicingSettingsController {
   }
 
   async update({ request, response, session }: HttpContext) {
-    const taxRate = Number(request.input('default_tax_rate')) || 20
-    const paymentTerms = Number(request.input('payment_terms_days')) || 14
+    const taxRate = Number(request.input('default_tax_rate')) || DEFAULT_INVOICING_CONFIG.defaultTaxRate
+    const paymentTerms = Number(request.input('payment_terms_days')) || DEFAULT_INVOICING_CONFIG.paymentTermsDays
     const tab = request.input('tab') || 'taxes'
 
     await audit.log({
