@@ -48,3 +48,4 @@ export default class LicenseStatus extends BaseCommand {
     }
   }
 }
+

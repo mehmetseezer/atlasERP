@@ -66,3 +66,4 @@ export default class LicenseGenerate extends BaseCommand {
     this.logger.info(`   - İmza: ${license.signature.slice(0, 16)}...`)
   }
 }
+

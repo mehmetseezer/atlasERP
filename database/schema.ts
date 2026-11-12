@@ -277,7 +277,7 @@ export class BomSchema extends BaseModel {
 }
 
 export class CompanySchema extends BaseModel {
-  static $columns = ['code', 'createdAt', 'id', 'isActive', 'name', 'updatedAt'] as const
+  static $columns = ['code', 'createdAt', 'id', 'isActive', 'name', 'tenantId', 'updatedAt'] as const
   $columns = CompanySchema.$columns
   @column()
   declare code: string
@@ -289,6 +289,8 @@ export class CompanySchema extends BaseModel {
   declare isActive: boolean
   @column()
   declare name: string
+  @column()
+  declare tenantId: number | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }
@@ -2533,6 +2535,43 @@ export class StockWarehouseSchema extends BaseModel {
   declare updatedAt: DateTime | null
   @column()
   declare viewLocationId: number | null
+}
+
+export class TenantSchema extends BaseModel {
+  static $columns = ['createdAt', 'customDomain', 'databaseName', 'id', 'maxCompanies', 'maxUsers', 'name', 'plan', 'schemaName', 'settings', 'slug', 'status', 'subscriptionId', 'trialEndsAt', 'updatedAt', 'uuid'] as const
+  $columns = TenantSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare customDomain: string | null
+  @column()
+  declare databaseName: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare maxCompanies: number
+  @column()
+  declare maxUsers: number
+  @column()
+  declare name: string
+  @column()
+  declare plan: string
+  @column()
+  declare schemaName: string | null
+  @column()
+  declare settings: string | null
+  @column()
+  declare slug: string
+  @column()
+  declare status: string
+  @column()
+  declare subscriptionId: string | null
+  @column.dateTime()
+  declare trialEndsAt: DateTime | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare uuid: string
 }
 
 export class UomCategorySchema extends BaseModel {

@@ -110,3 +110,4 @@ export const PLAN_TIER_RANK: Record<LicensePlan, number> = {
   enterprise: 4,
   custom: 99,
 }
+

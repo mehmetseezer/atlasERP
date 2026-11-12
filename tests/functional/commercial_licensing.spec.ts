@@ -163,3 +163,4 @@ test.group('🏛️ Commercial Licensing & Module Gate Subsystem', (group) => {
     assert.isTrue(mrpCheckAfterUpgrade.allowed)
   })
 })
+

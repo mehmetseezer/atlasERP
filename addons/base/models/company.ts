@@ -1,7 +1,8 @@
 import { DateTime } from 'luxon'
-import { BaseModel, column, manyToMany } from '@adonisjs/lucid/orm'
-import type { ManyToMany } from '@adonisjs/lucid/types/relations'
+import { BaseModel, column, manyToMany, belongsTo } from '@adonisjs/lucid/orm'
+import type { ManyToMany, BelongsTo } from '@adonisjs/lucid/types/relations'
 import User from './user.ts'
+import Tenant from './tenant.ts'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
 
 export default class Company extends BaseModel {
@@ -9,6 +10,9 @@ export default class Company extends BaseModel {
 
   @column({ isPrimary: true })
   declare id: number
+
+  @column({ columnName: 'tenant_id' })
+  declare tenantId: number | null
 
   @column()
   declare name: string
@@ -24,6 +28,9 @@ export default class Company extends BaseModel {
 
   @column.dateTime({ autoCreate: true, autoUpdate: true, consume: (v) => safeDateTime(v) })
   declare updatedAt: DateTime | null
+
+  @belongsTo(() => Tenant, { foreignKey: 'tenantId' })
+  declare tenant: BelongsTo<typeof Tenant>
 
   @manyToMany(() => User, {
     pivotTable: 'user_companies',
