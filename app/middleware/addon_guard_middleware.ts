@@ -33,6 +33,24 @@ export default class AddonGuardMiddleware {
       const check = addonManager.isRouteAllowed(currentPath)
 
       if (!check.allowed && check.addon) {
+        if (check.reason === 'unlicensed') {
+          // If request expects JSON (API client), return structured 403 error
+          if (request.header('accept')?.includes('application/json')) {
+            return response.status(403).json({
+              error: 'PLAN_UPGRADE_REQUIRED',
+              addon: check.addon.manifest.slug,
+              requiredPlan: check.requiredPlan,
+              message: `'${check.addon.manifest.name}' modülü mevcut lisans planınız kapsamında değildir. En az '${check.requiredPlan?.toUpperCase()}' paketine yükseltmelisiniz.`,
+            })
+          }
+
+          session.flash(
+            'warning',
+            `"${check.addon.manifest.name}" modülü mevcut lisans planınız kapsamında değildir. Bu özelliği kullanmak için en az "${check.requiredPlan?.toUpperCase()}" paketine yükseltmelisiniz.`
+          )
+          return response.redirect(`/apps/${check.addon.manifest.slug}`)
+        }
+
         session.flash(
           'warning',
           `"${check.addon.manifest.name}" modülü şu anda pasiftir. Bu sayfayı kullanmak için modülü aktif hale getirmeniz gerekir.`

@@ -32,6 +32,15 @@ import { SettingsAggregator } from './settings.ts'
 import { PermissionAggregator } from './permissions.ts'
 import { ScheduleAggregator } from './scheduler.ts'
 import { EventBus } from './hooks.ts'
+import { licenseManager } from '../license/license_manager.ts'
+import type { LicensePlan } from '../license/types.ts'
+
+export interface RouteAllowedCheckResult {
+  allowed: boolean
+  addon?: AddonDescriptor
+  reason?: 'inactive' | 'unlicensed'
+  requiredPlan?: LicensePlan
+}
 
 export class AddonManager {
   readonly registry = new AddonRegistry()
@@ -143,6 +152,8 @@ export class AddonManager {
     this.viewManager.shareGlobal('allSchedules', this.schedules.getAll())
     this.viewManager.shareGlobal('activeAddons', this.registry.all())
     this.viewManager.shareGlobal('allAddons', this.allDescriptors)
+    this.viewManager.shareGlobal('activeLicense', licenseManager.getLicense())
+    this.viewManager.shareGlobal('licenseManager', licenseManager)
   }
 
   /**
@@ -190,19 +201,31 @@ export class AddonManager {
   }
 
   /**
-   * Check whether a requested URL route belongs to a currently active addon
+   * Check whether a requested URL route belongs to an active and licensed addon
    */
-  isRouteAllowed(urlPath: string): { allowed: boolean; addon?: AddonDescriptor } {
+  isRouteAllowed(urlPath: string): RouteAllowedCheckResult {
     for (const descriptor of this.allDescriptors) {
       if (descriptor.manifest.slug === 'base') continue
 
-      const prefix = descriptor.manifest.routePrefix !== undefined
-        ? descriptor.manifest.routePrefix
-        : `/${descriptor.manifest.slug}`
+      const prefix =
+        descriptor.manifest.routePrefix !== undefined
+          ? descriptor.manifest.routePrefix
+          : `/${descriptor.manifest.slug}`
 
       if (prefix && (urlPath === prefix || urlPath.startsWith(`${prefix}/`))) {
+        // 1. Check license entitlement
+        if (!licenseManager.isAddonAllowed(descriptor.manifest.slug)) {
+          return {
+            allowed: false,
+            addon: descriptor,
+            reason: 'unlicensed',
+            requiredPlan: licenseManager.getRequiredPlanForAddon(descriptor.manifest.slug),
+          }
+        }
+
+        // 2. Check active flag
         if (!descriptor.manifest.active) {
-          return { allowed: false, addon: descriptor }
+          return { allowed: false, addon: descriptor, reason: 'inactive' }
         }
       }
     }
