@@ -355,9 +355,17 @@ export class CurrencyService {
    * 📅 Belirli Bir Tarihteki Kuru Getir (Odoo get_rate_at_date standardı)
    * Eğer o güne ait kur yoksa (hafta sonu / tatil vb.), o tarihten önceki en son geçerli kuru getirir.
    */
-  async getRateAtDate(code: string, date?: string): Promise<{ rate: number; inverseRate: number; date: string; source: string; forexBuying: number | null; forexSelling: number | null } | null> {
-    await this.ensureSeed()
-    const currency = await Currency.query().where('code', code).first()
+  async getRateAtDate(identifier: string | number, date?: string, client?: any): Promise<{ rate: number; inverseRate: number; date: string; source: string; forexBuying: number | null; forexSelling: number | null } | null> {
+    if (!client) {
+      await this.ensureSeed()
+    }
+    let currency: Currency | null = null
+    const cQuery = client ? Currency.query({ client }) : Currency.query()
+    if (typeof identifier === 'number') {
+      currency = await cQuery.where('id', identifier).first()
+    } else {
+      currency = await cQuery.where('code', identifier).first()
+    }
     if (!currency) return null
 
     if (currency.isBase) {
@@ -371,7 +379,7 @@ export class CurrencyService {
       }
     }
 
-    const query = CurrencyRate.query().where('currencyId', currency.id)
+    const query = client ? CurrencyRate.query({ client }).where('currencyId', currency.id) : CurrencyRate.query().where('currencyId', currency.id)
     if (date) {
       query.where('date', '<=', date)
     }
@@ -470,4 +478,5 @@ export class CurrencyService {
   }
 }
 
-export default new CurrencyService()
+export const currencyService = new CurrencyService()
+export default currencyService

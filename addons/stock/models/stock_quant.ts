@@ -4,17 +4,22 @@ import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import StockLocation from './stock_location.ts'
 import ProductTemplate from '../../product/models/product_template.ts'
 import StockLot from './stock_lot.ts'
+import Company from '../../base/models/company.ts'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
 
 /**
- * 📦 StockQuant — Fiziksel Stok ve Rezervasyon Seviyesi (Odoo stock.quant Standartı)
- * Her bir (ürün, lokasyon, lot) kombinasyonu için anlık fiziksel bakiye ve rezerve miktarı tutar.
+ * 📦 StockQuant — Materialized Stock Projection (Odoo stock.quant Standard)
+ * Represents current physical balance and reserved quantity for a specific (company, product, location, lot).
+ * Ground-truth invariant: quantity ≡ SUM(StockLedgerEntry.quantity_delta)
  */
 export default class StockQuant extends BaseModel {
   static table = 'stock_quants'
 
   @column({ isPrimary: true })
   declare id: number
+
+  @column({ columnName: 'company_id' })
+  declare companyId: number
 
   @column({ columnName: 'product_id' })
   declare productId: number
@@ -31,6 +36,9 @@ export default class StockQuant extends BaseModel {
   @column({ columnName: 'reserved_quantity' })
   declare reservedQuantity: number
 
+  @column()
+  declare version: number
+
   @column.dateTime({ columnName: 'in_date', consume: (v) => safeDateTime(v) })
   declare inDate: DateTime | null
 
@@ -39,6 +47,9 @@ export default class StockQuant extends BaseModel {
 
   @column.dateTime({ autoCreate: true, autoUpdate: true, consume: (v) => safeDateTime(v) })
   declare updatedAt: DateTime | null
+
+  @belongsTo(() => Company, { foreignKey: 'companyId' })
+  declare company: BelongsTo<typeof Company>
 
   @belongsTo(() => ProductTemplate, { foreignKey: 'productId' })
   declare product: BelongsTo<typeof ProductTemplate>

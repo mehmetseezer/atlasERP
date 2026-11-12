@@ -1,72 +1,67 @@
 import type { Policy } from '../../../../app/core/security/policy.ts'
 import type { ExecutionContext } from '../../../../app/core/security/context.ts'
 import type User from '../../../base/models/user.ts'
+import type SalesOrder from '../../models/sales_order.ts'
 import type { ModelQueryBuilderContract, LucidModel, LucidRow } from '@adonisjs/lucid/types/model'
 
-export interface SalesOrderRecord {
-  id: number
-  userId?: number | null
-  salespersonId?: number | null
-  companyId?: number | null
-  status: string
-}
-
-export class SalesOrderPolicy implements Policy<SalesOrderRecord> {
+export class SalesOrderPolicy implements Policy<SalesOrder> {
   /**
    * Record-Level Read check
    */
-  canRead(user: User, record: SalesOrderRecord, ctx?: ExecutionContext): boolean {
+  canRead(user: User, record: SalesOrder, ctx?: ExecutionContext): boolean {
     if (user.isSuperuser) return true
 
-    // If company context is specified and order has company, must match
     if (ctx?.companyId && record.companyId && record.companyId !== ctx.companyId) {
       return false
     }
 
-    // Sales representative ownership rule: if salespersonId is set and differs from user, restricted
-    if (record.salespersonId && record.salespersonId !== user.id) {
-      // Check if user has global/manager override
-      return false
-    }
-
     return true
   }
 
   /**
-   * Record-Level Update check (e.g. cannot edit confirmed orders)
+   * Record-Level Update check (Commercial Freeze: cannot edit confirmed or locked orders)
    */
-  canUpdate(user: User, record: SalesOrderRecord, _ctx?: ExecutionContext): boolean {
+  canUpdate(user: User, record: SalesOrder, _ctx?: ExecutionContext): boolean {
     if (user.isSuperuser) return true
-    return record.status === 'draft' || record.status === 'sent'
+    const st = record.state || record.status || 'draft'
+    return st === 'draft' || st === 'sent'
   }
 
   /**
-   * Record-Level Delete check (e.g. cannot delete confirmed orders)
+   * Record-Level Delete check
    */
-  canDelete(user: User, record: SalesOrderRecord, _ctx?: ExecutionContext): boolean {
+  canDelete(user: User, record: SalesOrder, _ctx?: ExecutionContext): boolean {
     if (user.isSuperuser) return true
-    return record.status === 'draft'
+    const st = record.state || record.status || 'draft'
+    return st === 'draft'
   }
 
   /**
-   * Domain Business Action check (e.g. confirm, cancel)
+   * Domain Business Action check (confirm, lock, cancel)
    */
-  canExecute(user: User, action: string, record: SalesOrderRecord, _ctx?: ExecutionContext): boolean {
+  canExecute(user: User, action: string, record: SalesOrder, _ctx?: ExecutionContext): boolean {
     if (user.isSuperuser) return true
+    const st = record.state || record.status || 'draft'
 
     if (action === 'confirm') {
-      return record.status === 'draft' || record.status === 'sent'
+      return st === 'draft' || st === 'sent'
+    }
+
+    if (action === 'lock') {
+      return st === 'confirmed'
     }
 
     if (action === 'cancel') {
-      return record.status !== 'cancelled'
+      // Locked orders can NEVER be cancelled
+      if (st === 'locked' || st === 'done') return false
+      return st !== 'cancelled'
     }
 
     return true
   }
 
   /**
-   * Database Query Scoping (Odoo Record Rule equivalent)
+   * Database Query Scoping (Multi-Company Isolation)
    */
   scopeReadQuery<M extends LucidModel, R extends LucidRow>(
     query: ModelQueryBuilderContract<M, R>,
@@ -76,9 +71,7 @@ export class SalesOrderPolicy implements Policy<SalesOrderRecord> {
     if (user.isSuperuser) return query
 
     if (ctx?.companyId) {
-      query.where((q) => {
-        q.where('company_id', ctx.companyId!).orWhereNull('company_id')
-      })
+      query.where('company_id', ctx.companyId)
     }
 
     return query

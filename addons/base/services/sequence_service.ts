@@ -68,8 +68,8 @@ export class SequenceService {
    * Concurrency-safe atomic sequence number generator.
    * Increments monotonically inside a transaction.
    */
-  async next(code: string, companyId?: number | null): Promise<string> {
-    return db.transaction(async (trx) => {
+  async next(code: string, companyId?: number | null, externalTrx?: any): Promise<string> {
+    const handler = async (trx: any) => {
       // Find matching sequence for specific company first, then fallback to global (null)
       let sequence = await Sequence.query({ client: trx })
         .where('code', code)
@@ -94,7 +94,15 @@ export class SequenceService {
 
       if (!sequence) {
         // Create initial default sequence
-        const defaultPrefix = `${code.split('.')[0].toUpperCase().slice(0, 3)}-%(year)s-`
+        let defaultPrefix = 'DOC-%(year)s-'
+        if (code === 'sales.order') {
+          defaultPrefix = 'SO-%(year)s-'
+        } else if (code === 'sales.quotation') {
+          defaultPrefix = 'QTN-%(year)s-'
+        } else if (code.includes('.')) {
+          defaultPrefix = `${code.split('.')[0].toUpperCase().slice(0, 3)}-%(year)s-`
+        }
+
         sequence = await Sequence.create(
           {
             code,
@@ -125,7 +133,12 @@ export class SequenceService {
       const numStr = String(currentNumber).padStart(sequence.padding, '0')
 
       return `${prefix}${numStr}${suffix}`
-    })
+    }
+
+    if (externalTrx) {
+      return handler(externalTrx)
+    }
+    return db.transaction(handler)
   }
 }
 

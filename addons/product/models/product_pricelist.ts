@@ -17,6 +17,9 @@ export default class ProductPricelist extends BaseModel {
   @column()
   declare code: string | null
 
+  @column({ columnName: 'company_id' })
+  declare companyId: number | null
+
   @column()
   declare currency: string
 
