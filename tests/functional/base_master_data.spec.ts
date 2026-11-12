@@ -38,7 +38,7 @@ test.group('🏛️ Phase 2: Base / Core Domain & Master Data Comprehensive Suit
   })
 
   group.each.setup(async () => {
-    const ts = Date.now() + Math.floor(Math.random() * 1000)
+    const ts = `${Date.now()}_${Math.floor(Math.random() * 1000000)}`
 
     companyA = await Company.create({
       name: `Atlas Holding A_${ts}`,
@@ -107,7 +107,7 @@ test.group('🏛️ Phase 2: Base / Core Domain & Master Data Comprehensive Suit
 
     // Simulate an aborted/failed business transaction after allocating a sequence
     try {
-      await db.transaction(async (trx) => {
+      await db.transaction(async (_trx) => {
         // Business logic failure
         throw new Error('Simulated order validation failure')
       })
