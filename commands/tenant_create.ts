@@ -65,3 +65,4 @@ export default class TenantCreate extends BaseCommand {
     }
   }
 }
+

@@ -45,3 +45,4 @@ export interface ResolvedTenantContext {
   strategy: TenantResolutionStrategy
   resolvedIdentifier: string
 }
+

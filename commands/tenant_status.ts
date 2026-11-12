@@ -40,3 +40,4 @@ export default class TenantStatusCmd extends BaseCommand {
     }
   }
 }
+

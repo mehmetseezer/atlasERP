@@ -33,3 +33,4 @@ export default class TenantList extends BaseCommand {
     this.logger.info('========================================================================================')
   }
 }
+

@@ -36,7 +36,7 @@ test.group('📦 Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1�
   })
 
   group.each.setup(async () => {
-    const ts = Date.now() + Math.floor(Math.random() * 10000)
+    const ts = `${Date.now()}_${Math.floor(Math.random() * 10000000)}`
 
     companyA = await Company.create({
       name: `Atlas Lojistik A.Ş._${ts}`,
