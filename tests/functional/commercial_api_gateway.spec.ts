@@ -146,6 +146,7 @@ test.group('Commercial API Gateway, Webhooks & Core Pagination (System 4)', (gro
     const port = (receiver.address() as { port: number }).port
 
     try {
+      await Webhook.query().where('tenant_id', 99999).delete()
       const secret = 'whsec_test_secret_123'
       const wh = await Webhook.create({
         tenantId: 99999,
@@ -173,6 +174,7 @@ test.group('Commercial API Gateway, Webhooks & Core Pagination (System 4)', (gro
       assert.isNotNull(deliveryRow)
       assert.equal(deliveryRow.status_code, 200)
     } finally {
+      await Webhook.query().where('tenant_id', 99999).delete()
       await new Promise<void>((resolve) => receiver.close(() => resolve()))
     }
   })
@@ -180,6 +182,7 @@ test.group('Commercial API Gateway, Webhooks & Core Pagination (System 4)', (gro
   test('A6: Failed webhook delivery increments failureCount and records error', async ({
     assert,
   }) => {
+    await Webhook.query().where('tenant_id', 88888).delete()
     const wh = await Webhook.create({
       tenantId: 88888,
       name: 'Broken Hook',
@@ -190,12 +193,16 @@ test.group('Commercial API Gateway, Webhooks & Core Pagination (System 4)', (gro
       failureCount: 0,
     })
 
-    const results = await webhookDispatcher.dispatch('payment.received', { amount: 100 }, 88888)
-    assert.lengthOf(results, 1)
-    assert.isFalse(results[0].success)
+    try {
+      const results = await webhookDispatcher.dispatch('payment.received', { amount: 100 }, 88888)
+      assert.lengthOf(results, 1)
+      assert.isFalse(results[0].success)
 
-    await wh.refresh()
-    assert.equal(wh.failureCount, 1)
+      await wh.refresh()
+      assert.equal(wh.failureCount, 1)
+    } finally {
+      await Webhook.query().where('tenant_id', 88888).delete()
+    }
   })
 
   test('P1: Core pagination utility clamps limits and returns standardized PaginatedResult', async ({

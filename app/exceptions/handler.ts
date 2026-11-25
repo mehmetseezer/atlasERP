@@ -49,7 +49,14 @@ export default class HttpExceptionHandler extends ExceptionHandler {
         })
       }
       ctx.session?.flash('error', error.message)
-      return ctx.response.status(error.status).send(error.message)
+      const html = await ctx.view.render('pages/errors/forbidden', {
+        status: error.status,
+        title: error.status === 401 ? 'Oturum Gerekli' : 'Bu Sayfaya Erişim Yetkiniz Yok',
+        message: error.message,
+        requestedPath: ctx.request.url(),
+        user: (ctx.auth as any)?.user,
+      })
+      return ctx.response.status(error.status).send(html)
     }
 
     if (error instanceof TenantError || error instanceof LicenseError) {
@@ -61,7 +68,14 @@ export default class HttpExceptionHandler extends ExceptionHandler {
         })
       }
       ctx.session?.flash('error', error.message)
-      return ctx.response.status(status).send(error.message)
+      const html = await ctx.view.render('pages/errors/forbidden', {
+        status,
+        title: 'Erişim Kısıtlandı',
+        message: error.message,
+        requestedPath: ctx.request.url(),
+        user: (ctx.auth as any)?.user,
+      })
+      return ctx.response.status(status).send(html)
     }
 
     return super.handle(error, ctx)

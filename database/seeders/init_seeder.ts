@@ -86,12 +86,11 @@ export default class extends BaseSeeder {
           'sales.order.create',
           'sales.order.confirm',
           'sales.order.cancel',
-          'contacts.contact.view',
-          'contacts.contact.create',
-          'contacts.contact.edit',
-          'product.product.view',
+          'contacts.view',
+          'contacts.edit',
+          'product.view',
           'crm.lead.view',
-          'crm.lead.manage',
+          'crm.lead.convert',
         ],
       },
       {
@@ -106,7 +105,7 @@ export default class extends BaseSeeder {
           'invoicing.invoice.post',
           'invoicing.payment.register',
           'invoicing.accounting.journals',
-          'contacts.contact.view',
+          'contacts.view',
           'sales.order.view',
           'purchase.order.view',
         ],
@@ -121,14 +120,15 @@ export default class extends BaseSeeder {
           'stock.inventory.view',
           'stock.move.create',
           'stock.location.manage',
-          'product.product.view',
-          'product.product.manage',
+          'product.view',
+          'product.price.edit',
           'purchase.order.view',
-          'purchase.order.create',
-          'mrp.order.view',
-          'mrp.order.manage',
-          'quality.check.view',
-          'quality.check.manage',
+          'purchase.order.confirm',
+          'mrp.bom.manage',
+          'mrp.order.create',
+          'mrp.order.produce',
+          'quality.overview.view',
+          'quality.point.manage',
         ],
       },
       {
@@ -150,7 +150,7 @@ export default class extends BaseSeeder {
         roleCode: 'standard_viewer',
         roleName: 'Standart İzleyici',
         addon: 'base',
-        permissions: ['contacts.contact.view', 'product.product.view'],
+        permissions: ['contacts.view', 'product.view'],
       },
     ]
 
@@ -193,7 +193,7 @@ export default class extends BaseSeeder {
         permissionIds.push(perm.id)
       }
 
-      await role.related('permissions').sync(permissionIds, false)
+      await role.related('permissions').sync(permissionIds, true)
 
       await UserRole.firstOrCreate(
         { userId: user.id, roleId: role.id, companyId: null },

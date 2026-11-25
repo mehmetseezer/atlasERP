@@ -158,14 +158,16 @@
           class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 px-1"
         >
           <span class="font-mono text-[10px] text-slate-400">Atlas Platform</span>
-          <a
-            href="/apps"
-            @click="isOpen = false"
-            class="text-pink-600 font-bold hover:underline flex items-center gap-1"
-          >
-            <span>Uygulama Mağazası</span>
-            <i class="ti ti-arrow-right text-[10px]"></i>
-          </a>
+          @if(canManageSystem)
+            <a
+              href="/apps"
+              @click="isOpen = false"
+              class="text-pink-600 font-bold hover:underline flex items-center gap-1"
+            >
+              <span>Uygulama Mağazası</span>
+              <i class="ti ti-arrow-right text-[10px]"></i>
+            </a>
+          @end
         </div>
       </div>
     </div>

@@ -5,13 +5,15 @@
     subtitle: 'Atlas modüler ERP sistem durumu, aktif servisler ve hızlı erişim',
   })
     @slot('actions')
-      @!component('atlas::components/button', {
-        text: 'Modülleri Keşfet',
-        href: '/apps',
-        icon: 'ti ti-apps',
-        variant: 'primary',
-        size: 'sm',
-      })
+      @if(canManageSystem)
+        @!component('atlas::components/button', {
+          text: 'Modülleri Keşfet',
+          href: '/apps',
+          icon: 'ti ti-apps',
+          variant: 'primary',
+          size: 'sm',
+        })
+      @end
     @end
   @end
   {{-- ── 2. Stat Cards Grid ─────────────────────────────────────────────────────── --}}
@@ -58,12 +60,14 @@
         </h2>
         <p class="text-xs text-slate-500 font-normal">Kullanıma hazır aktif modüller</p>
       </div>
-      @!component('atlas::components/button', {
-        text: 'Tümünü Gör →',
-        href: '/apps',
-        variant: 'secondary',
-        size: 'xs',
-      })
+      @if(canManageSystem)
+        @!component('atlas::components/button', {
+          text: 'Tümünü Gör →',
+          href: '/apps',
+          variant: 'secondary',
+          size: 'xs',
+        })
+      @end
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

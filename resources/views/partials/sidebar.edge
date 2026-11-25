@@ -413,104 +413,106 @@
           </a>
         @end
 
-        <div
-          x-show="!$store.ui.isCollapsed"
-          class="sidebar-heading px-3 pt-3 pb-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider font-sans"
-        >
-          SİSTEM
-        </div>
-        <div
-          x-show="$store.ui.isCollapsed"
-          class="sidebar-divider w-6 h-px bg-slate-200 mx-auto my-2 hidden"
-        ></div>
-
-        <a
-          href="/apps"
-          class="sidebar-item-link relative flex items-center h-10 rounded-xl text-xs transition-all duration-150 group cursor-pointer {{
-            currentPath === '/apps'
-              ? 'bg-slate-100/90 text-slate-950 font-semibold border border-slate-200/90 shadow-2xs'
-              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50/80 font-medium'
-          }}"
-          :class="$store.ui.isCollapsed ? 'justify-center px-0 w-10 mx-auto' : 'justify-between px-3 gap-2.5 w-full'"
-        >
+        @if(canManageSystem)
           <div
-            class="flex items-center gap-2.5 truncate"
-            :class="$store.ui.isCollapsed ? 'justify-center' : ''"
+            x-show="!$store.ui.isCollapsed"
+            class="sidebar-heading px-3 pt-3 pb-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider font-sans"
           >
-            <span
-              class="w-4 text-center shrink-0 {{
-                currentPath === '/apps'
-                  ? 'text-slate-900'
-                  : 'text-slate-400 group-hover:text-slate-700'
-              }}"
-            >
-              <i class="ti ti-apps text-sm"></i>
-            </span>
-            <span class="truncate sidebar-text" x-show="!$store.ui.isCollapsed">
-              Uygulama Mağazası
-            </span>
+            SİSTEM
           </div>
-
-          <div x-show="!$store.ui.isCollapsed" class="sidebar-indicator shrink-0">
-            @if(currentPath === '/apps')
-              <span class="w-1.5 h-1.5 rounded-full bg-slate-900 inline-block"></span>
-            @end
-          </div>
-
           <div
             x-show="$store.ui.isCollapsed"
-            class="pointer-events-none absolute left-full ml-3 px-3 py-1.5 bg-slate-950/95 backdrop-blur-md text-white text-xs font-semibold rounded-xl shadow-xl whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-150 transform translate-x-1 group-hover:translate-x-0 z-50 flex items-center gap-2 border border-slate-800/80"
-          >
-            <span>Uygulama Mağazası</span>
-            @if(currentPath === '/apps')
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
-            @end
-          </div>
-        </a>
+            class="sidebar-divider w-6 h-px bg-slate-200 mx-auto my-2 hidden"
+          ></div>
 
-        <a
-          href="/settings"
-          class="sidebar-item-link relative flex items-center h-10 rounded-xl text-xs transition-all duration-150 group cursor-pointer {{
-            currentPath === '/settings'
-              ? 'bg-slate-100/90 text-slate-950 font-semibold border border-slate-200/90 shadow-2xs'
-              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50/80 font-medium'
-          }}"
-          :class="$store.ui.isCollapsed ? 'justify-center px-0 w-10 mx-auto' : 'justify-between px-3 gap-2.5 w-full'"
-        >
-          <div
-            class="flex items-center gap-2.5 truncate"
-            :class="$store.ui.isCollapsed ? 'justify-center' : ''"
+          <a
+            href="/apps"
+            class="sidebar-item-link relative flex items-center h-10 rounded-xl text-xs transition-all duration-150 group cursor-pointer {{
+              currentPath === '/apps'
+                ? 'bg-slate-100/90 text-slate-950 font-semibold border border-slate-200/90 shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50/80 font-medium'
+            }}"
+            :class="$store.ui.isCollapsed ? 'justify-center px-0 w-10 mx-auto' : 'justify-between px-3 gap-2.5 w-full'"
           >
-            <span
-              class="w-4 text-center shrink-0 {{
-                currentPath === '/settings'
-                  ? 'text-slate-900'
-                  : 'text-slate-400 group-hover:text-slate-700'
-              }}"
+            <div
+              class="flex items-center gap-2.5 truncate"
+              :class="$store.ui.isCollapsed ? 'justify-center' : ''"
             >
-              <i class="ti ti-settings text-sm"></i>
-            </span>
-            <span class="truncate sidebar-text" x-show="!$store.ui.isCollapsed">
-              Sistem Ayarları
-            </span>
-          </div>
+              <span
+                class="w-4 text-center shrink-0 {{
+                  currentPath === '/apps'
+                    ? 'text-slate-900'
+                    : 'text-slate-400 group-hover:text-slate-700'
+                }}"
+              >
+                <i class="ti ti-apps text-sm"></i>
+              </span>
+              <span class="truncate sidebar-text" x-show="!$store.ui.isCollapsed">
+                Uygulama Mağazası
+              </span>
+            </div>
 
-          <div x-show="!$store.ui.isCollapsed" class="sidebar-indicator shrink-0">
-            @if(currentPath === '/settings')
-              <span class="w-1.5 h-1.5 rounded-full bg-slate-900 inline-block"></span>
-            @end
-          </div>
+            <div x-show="!$store.ui.isCollapsed" class="sidebar-indicator shrink-0">
+              @if(currentPath === '/apps')
+                <span class="w-1.5 h-1.5 rounded-full bg-slate-900 inline-block"></span>
+              @end
+            </div>
 
-          <div
-            x-show="$store.ui.isCollapsed"
-            class="pointer-events-none absolute left-full ml-3 px-3 py-1.5 bg-slate-950/95 backdrop-blur-md text-white text-xs font-semibold rounded-xl shadow-xl whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-150 transform translate-x-1 group-hover:translate-x-0 z-50 flex items-center gap-2 border border-slate-800/80"
+            <div
+              x-show="$store.ui.isCollapsed"
+              class="pointer-events-none absolute left-full ml-3 px-3 py-1.5 bg-slate-950/95 backdrop-blur-md text-white text-xs font-semibold rounded-xl shadow-xl whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-150 transform translate-x-1 group-hover:translate-x-0 z-50 flex items-center gap-2 border border-slate-800/80"
+            >
+              <span>Uygulama Mağazası</span>
+              @if(currentPath === '/apps')
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
+              @end
+            </div>
+          </a>
+
+          <a
+            href="/settings"
+            class="sidebar-item-link relative flex items-center h-10 rounded-xl text-xs transition-all duration-150 group cursor-pointer {{
+              currentPath === '/settings'
+                ? 'bg-slate-100/90 text-slate-950 font-semibold border border-slate-200/90 shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50/80 font-medium'
+            }}"
+            :class="$store.ui.isCollapsed ? 'justify-center px-0 w-10 mx-auto' : 'justify-between px-3 gap-2.5 w-full'"
           >
-            <span>Sistem Ayarları</span>
-            @if(currentPath === '/settings')
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
-            @end
-          </div>
-        </a>
+            <div
+              class="flex items-center gap-2.5 truncate"
+              :class="$store.ui.isCollapsed ? 'justify-center' : ''"
+            >
+              <span
+                class="w-4 text-center shrink-0 {{
+                  currentPath === '/settings'
+                    ? 'text-slate-900'
+                    : 'text-slate-400 group-hover:text-slate-700'
+                }}"
+              >
+                <i class="ti ti-settings text-sm"></i>
+              </span>
+              <span class="truncate sidebar-text" x-show="!$store.ui.isCollapsed">
+                Sistem Ayarları
+              </span>
+            </div>
+
+            <div x-show="!$store.ui.isCollapsed" class="sidebar-indicator shrink-0">
+              @if(currentPath === '/settings')
+                <span class="w-1.5 h-1.5 rounded-full bg-slate-900 inline-block"></span>
+              @end
+            </div>
+
+            <div
+              x-show="$store.ui.isCollapsed"
+              class="pointer-events-none absolute left-full ml-3 px-3 py-1.5 bg-slate-950/95 backdrop-blur-md text-white text-xs font-semibold rounded-xl shadow-xl whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-150 transform translate-x-1 group-hover:translate-x-0 z-50 flex items-center gap-2 border border-slate-800/80"
+            >
+              <span>Sistem Ayarları</span>
+              @if(currentPath === '/settings')
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
+              @end
+            </div>
+          </a>
+        @end
       </div>
     @end
   </div>
@@ -610,83 +612,40 @@
         <i class="ti ti-x text-base"></i>
       </button>
     </div>
-    {{-- Quick App Switcher Chips --}}
+    {{-- Quick App Switcher Chips (Permission-Filtered) --}}
     <div
       class="px-3 py-2.5 border-b border-slate-100 bg-white overflow-x-auto flex items-center gap-1.5 no-scrollbar touch-pan-x"
     >
-      <a
-        href="/sales"
-        @click="$store.ui.isMobileOpen = false"
-        class="px-2.5 py-1 rounded-lg text-[11px] font-semibold shrink-0 transition-colors {{
-          activeModule && activeModule.id === 'sales_root'
-            ? 'bg-slate-900 text-white'
-            : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-        }}"
-      >
-        Satış
-      </a>
-      <a
-        href="/purchase"
-        @click="$store.ui.isMobileOpen = false"
-        class="px-2.5 py-1 rounded-lg text-[11px] font-semibold shrink-0 transition-colors {{
-          activeModule && activeModule.id === 'purchase_root'
-            ? 'bg-slate-900 text-white'
-            : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-        }}"
-      >
-        Satın Alma
-      </a>
-      <a
-        href="/stock"
-        @click="$store.ui.isMobileOpen = false"
-        class="px-2.5 py-1 rounded-lg text-[11px] font-semibold shrink-0 transition-colors {{
-          activeModule && activeModule.id === 'stock_root'
-            ? 'bg-slate-900 text-white'
-            : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-        }}"
-      >
-        Stok
-      </a>
-      <a
-        href="/invoicing"
-        @click="$store.ui.isMobileOpen = false"
-        class="px-2.5 py-1 rounded-lg text-[11px] font-semibold shrink-0 transition-colors {{
-          activeModule && activeModule.id === 'invoicing'
-            ? 'bg-slate-900 text-white'
-            : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-        }}"
-      >
-        Faturalama
-      </a>
-      <a
-        href="/product"
-        @click="$store.ui.isMobileOpen = false"
-        class="px-2.5 py-1 rounded-lg text-[11px] font-semibold shrink-0 transition-colors {{
-          activeModule && activeModule.id === 'product_root'
-            ? 'bg-slate-900 text-white'
-            : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-        }}"
-      >
-        Ürünler
-      </a>
-      <a
-        href="/crm"
-        @click="$store.ui.isMobileOpen = false"
-        class="px-2.5 py-1 rounded-lg text-[11px] font-semibold shrink-0 transition-colors {{
-          activeModule && activeModule.id === 'crm'
-            ? 'bg-slate-900 text-white'
-            : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-        }}"
-      >
-        CRM
-      </a>
-      <a
-        href="/apps"
-        @click="$store.ui.isMobileOpen = false"
-        class="px-2 py-1 rounded-lg text-[11px] font-bold text-pink-600 bg-pink-50 hover:bg-pink-100 shrink-0"
-      >
-        Tümü +
-      </a>
+      @each(chip in
+        sidebarMenus.filter(
+          (m) =>
+            m.route &&
+            m.route !== '/' &&
+            m.id !== 'base_dashboard' &&
+            m.id !== 'base_apps' &&
+            m.id !== 'base_settings',
+        ))
+        <a
+          href="{{ chip.route }}"
+          @click="$store.ui.isMobileOpen = false"
+          class="px-2.5 py-1 rounded-lg text-[11px] font-semibold shrink-0 transition-colors {{
+            activeModule && activeModule.id === chip.id
+              ? 'bg-slate-900 text-white'
+              : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+          }}"
+        >
+          {{ chip.name }}
+        </a>
+      @end
+      @if(canManageSystem)
+        <a
+          href="/apps"
+          @click="$store.ui.isMobileOpen = false"
+          class="px-2 py-1 rounded-lg text-[11px] font-bold text-pink-600 bg-pink-50 hover:bg-pink-100 shrink-0"
+        >
+          Tümü +
+        </a>
+      @end
     </div>
     {{-- Mobile Menu Body --}}
     <div class="flex-1 overflow-y-auto p-3 space-y-2">
@@ -818,57 +777,59 @@
             @end
           </a>
 
-          <a
-            href="/apps"
-            @click="$store.ui.isMobileOpen = false"
-            class="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs transition-colors {{
-              currentPath === '/apps'
-                ? 'bg-slate-100/90 text-slate-950 font-bold border border-slate-200/90 shadow-2xs'
-                : 'text-slate-700 hover:bg-slate-50 font-medium'
-            }}"
-          >
-            <div class="flex items-center gap-2.5">
-              <div
-                class="w-7 h-7 rounded-lg flex items-center justify-center text-xs shrink-0 {{
-                  currentPath === '/apps'
-                    ? 'bg-slate-900 text-white'
-                    : 'bg-slate-100 text-slate-600'
-                }}"
-              >
-                <i class="ti ti-apps"></i>
+          @if(canManageSystem)
+            <a
+              href="/apps"
+              @click="$store.ui.isMobileOpen = false"
+              class="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs transition-colors {{
+                currentPath === '/apps'
+                  ? 'bg-slate-100/90 text-slate-950 font-bold border border-slate-200/90 shadow-2xs'
+                  : 'text-slate-700 hover:bg-slate-50 font-medium'
+              }}"
+            >
+              <div class="flex items-center gap-2.5">
+                <div
+                  class="w-7 h-7 rounded-lg flex items-center justify-center text-xs shrink-0 {{
+                    currentPath === '/apps'
+                      ? 'bg-slate-900 text-white'
+                      : 'bg-slate-100 text-slate-600'
+                  }}"
+                >
+                  <i class="ti ti-apps"></i>
+                </div>
+                <span>Uygulama Mağazası</span>
               </div>
-              <span>Uygulama Mağazası</span>
-            </div>
-            @if(currentPath === '/apps')
-              <span class="w-1.5 h-1.5 rounded-full bg-slate-900"></span>
-            @end
-          </a>
+              @if(currentPath === '/apps')
+                <span class="w-1.5 h-1.5 rounded-full bg-slate-900"></span>
+              @end
+            </a>
 
-          <a
-            href="/settings"
-            @click="$store.ui.isMobileOpen = false"
-            class="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs transition-colors {{
-              currentPath === '/settings'
-                ? 'bg-slate-100/90 text-slate-950 font-bold border border-slate-200/90 shadow-2xs'
-                : 'text-slate-700 hover:bg-slate-50 font-medium'
-            }}"
-          >
-            <div class="flex items-center gap-2.5">
-              <div
-                class="w-7 h-7 rounded-lg flex items-center justify-center text-xs shrink-0 {{
-                  currentPath === '/settings'
-                    ? 'bg-slate-900 text-white'
-                    : 'bg-slate-100 text-slate-600'
-                }}"
-              >
-                <i class="ti ti-settings"></i>
+            <a
+              href="/settings"
+              @click="$store.ui.isMobileOpen = false"
+              class="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs transition-colors {{
+                currentPath === '/settings'
+                  ? 'bg-slate-100/90 text-slate-950 font-bold border border-slate-200/90 shadow-2xs'
+                  : 'text-slate-700 hover:bg-slate-50 font-medium'
+              }}"
+            >
+              <div class="flex items-center gap-2.5">
+                <div
+                  class="w-7 h-7 rounded-lg flex items-center justify-center text-xs shrink-0 {{
+                    currentPath === '/settings'
+                      ? 'bg-slate-900 text-white'
+                      : 'bg-slate-100 text-slate-600'
+                  }}"
+                >
+                  <i class="ti ti-settings"></i>
+                </div>
+                <span>Sistem Ayarları</span>
               </div>
-              <span>Sistem Ayarları</span>
-            </div>
-            @if(currentPath === '/settings')
-              <span class="w-1.5 h-1.5 rounded-full bg-slate-900"></span>
-            @end
-          </a>
+              @if(currentPath === '/settings')
+                <span class="w-1.5 h-1.5 rounded-full bg-slate-900"></span>
+              @end
+            </a>
+          @end
         </div>
       @end
     </div>
@@ -884,14 +845,16 @@
         <i class="ti ti-home text-sm"></i>
         <span>Ana Sayfa</span>
       </a>
-      <a
-        href="/settings"
-        @click="$store.ui.isMobileOpen = false"
-        class="flex items-center gap-1 text-slate-500 hover:text-slate-800"
-      >
-        <i class="ti ti-settings text-sm"></i>
-        <span>Ayarlar</span>
-      </a>
+      @if(canManageSystem)
+        <a
+          href="/settings"
+          @click="$store.ui.isMobileOpen = false"
+          class="flex items-center gap-1 text-slate-500 hover:text-slate-800"
+        >
+          <i class="ti ti-settings text-sm"></i>
+          <span>Ayarlar</span>
+        </a>
+      @end
     </div>
   </div>
 </div>

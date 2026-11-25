@@ -190,6 +190,9 @@ export interface MenuItem {
 
   /** Which addon owns this item (set automatically) */
   addonSlug?: string
+
+  /** Optional RBAC permission code required to view this menu item */
+  permission?: string
 }
 
 // ─── Settings System ─────────────────────────────────────────────────────────

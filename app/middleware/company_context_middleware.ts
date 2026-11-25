@@ -1,6 +1,10 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
+import app from '@adonisjs/core/services/app'
 import { CompanyAccessDeniedError } from '../core/security/errors.ts'
+import { authorization } from '../core/security/authorization_service.ts'
+import { filterAddonsForUser, filterMenuTreeForUser } from '../core/security/menu_filter.ts'
+import type { AddonManager } from '../core/addons/manager.ts'
 import Company from '../../addons/base/models/company.ts'
 import type User from '../../addons/base/models/user.ts'
 import db from '@adonisjs/lucid/services/db'
@@ -48,6 +52,26 @@ export default class CompanyContextMiddleware {
 
     // Attach active company ID to HttpContext for downstream controllers and services
     ctx.activeCompanyId = activeCompanyId
+
+    // Share permission-filtered menus & addons per-request so unauthorized modules
+    // are hidden from the sidebar, apps dropdown, mobile drawer, and dashboard.
+    if (ctx.view) {
+      try {
+        const addonManager = (await app.container.make('addon.manager')) as AddonManager
+        const userPermissions = user.isSuperuser
+          ? new Set<string>()
+          : await authorization.getUserPermissions(user, activeCompanyId)
+
+        ctx.view.share({
+          sidebarMenus: filterMenuTreeForUser(addonManager.menus.getTree(), user, userPermissions),
+          activeAddons: filterAddonsForUser(addonManager.registry.all(), user, userPermissions),
+          canManageSystem: Boolean(user.isSuperuser || userPermissions.has('base.system.manage')),
+          isSuperuser: Boolean(user.isSuperuser),
+        })
+      } catch {
+        // AddonManager may not be ready in isolated unit tests
+      }
+    }
 
     return next()
   }
