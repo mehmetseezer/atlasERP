@@ -139,15 +139,15 @@ export default class BankStatementController {
    */
   async processReconcile({ params, request, response, session }: HttpContext) {
     const lineId = params.lineId
-    const { invoice_id, account_code, notes } = request.all()
+    const { invoice_id: invoiceId, account_code: accountCode, notes } = request.all()
 
     try {
-      if (invoice_id) {
-        await bankReconciliationService.reconcileWithInvoice(Number(lineId), Number(invoice_id))
+      if (invoiceId) {
+        await bankReconciliationService.reconcileWithInvoice(Number(lineId), Number(invoiceId))
         session.flash('success', 'Banka satırı fatura ile başarıyla eşlendi ve ödeme işlendi!')
-      } else if (account_code) {
-        await bankReconciliationService.reconcileDirectAccount(Number(lineId), account_code, notes)
-        session.flash('success', `Banka satırı [${account_code}] hesabı ile doğrudan kapatıldı!`)
+      } else if (accountCode) {
+        await bankReconciliationService.reconcileDirectAccount(Number(lineId), accountCode, notes)
+        session.flash('success', `Banka satırı [${accountCode}] hesabı ile doğrudan kapatıldı!`)
       } else {
         session.flash('errors', { general: 'Lütfen bir fatura veya muhasebe hesabı seçiniz.' })
       }

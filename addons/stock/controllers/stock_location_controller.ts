@@ -96,7 +96,7 @@ export default class StockLocationController {
    */
   async show({ view, params, response, session }: HttpContext) {
     const locId = Number(params.id)
-    if (!locId || isNaN(locId)) {
+    if (!locId || Number.isNaN(locId)) {
       session.flash('error', 'Geçersiz lokasyon ID.')
       return response.redirect('/stock/locations')
     }
@@ -119,7 +119,7 @@ export default class StockLocationController {
    */
   async update({ request, params, response, session }: HttpContext) {
     const locId = Number(params.id)
-    if (!locId || isNaN(locId)) {
+    if (!locId || Number.isNaN(locId)) {
       session.flash('error', 'Geçersiz lokasyon ID.')
       return response.redirect('/stock/locations')
     }
@@ -168,7 +168,7 @@ export default class StockLocationController {
    */
   async destroy({ params, response, session }: HttpContext) {
     const locId = Number(params.id)
-    if (!locId || isNaN(locId)) {
+    if (!locId || Number.isNaN(locId)) {
       session.flash('error', 'Geçersiz lokasyon ID.')
       return response.redirect('/stock/locations')
     }

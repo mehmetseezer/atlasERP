@@ -173,7 +173,7 @@ export class InvoicingService {
     const ref = invoice.ref
     // ⚡ Genel Muhasebe Çift Taraflı Yevmiye Kaydı (120 Alıcılar ➔ 600 Hasılat & 391 KDV)
     try {
-      const generalLedgerService = (await import('./general_ledger_service.ts')).default
+      const { default: generalLedgerService } = await import('./general_ledger_service.ts')
       await generalLedgerService.createJournalFromInvoice(invoice.id)
     } catch (err) {
       console.warn(
@@ -184,7 +184,7 @@ export class InvoicingService {
 
     // 📧 Otomatik E-Posta Bildirimi Gönder
     try {
-      const mailService = (await import('../../base/services/mail_service.ts')).default
+      const { default: mailService } = await import('../../base/services/mail_service.ts')
       const loadedInvoice = await Invoice.query().where('id', invoice.id).preload('contact').first()
       if (loadedInvoice) await mailService.onInvoicePosted(loadedInvoice)
     } catch (err) {
@@ -315,7 +315,7 @@ export class InvoicingService {
 
     // ⚡ Genel Muhasebe Çift Taraflı Yevmiye Kaydı (770 Gider & 191 KDV ➔ 320 Satıcılar)
     try {
-      const generalLedgerService = (await import('./general_ledger_service.ts')).default
+      const { default: generalLedgerService } = await import('./general_ledger_service.ts')
       await generalLedgerService.createJournalFromInvoice(invoice.id)
     } catch {
       // sessizce devam et
@@ -463,12 +463,9 @@ export class InvoicingService {
             .ensureDefaultAccounts()
             .then(() => import('../models/account_account.ts'))
             .then((m) => m.default.findBy('code', '320'))
-      const revAccount = isOut
-        ? await (await import('../models/account_account.ts')).default.findBy('code', '600')
-        : await (await import('../models/account_account.ts')).default.findBy('code', '770')
-      const vatAccount = isOut
-        ? await (await import('../models/account_account.ts')).default.findBy('code', '391')
-        : await (await import('../models/account_account.ts')).default.findBy('code', '191')
+      const { default: AccountAccount } = await import('../models/account_account.ts')
+      const revAccount = await AccountAccount.findBy('code', isOut ? '600' : '770')
+      const vatAccount = await AccountAccount.findBy('code', isOut ? '391' : '191')
 
       if (arAccount && revAccount && vatAccount) {
         const total = Number(invoice.totalAmount)
@@ -625,7 +622,7 @@ export class InvoicingService {
 
     // ⚡ Genel Muhasebe Kasa / Banka Tahsilat/Ödeme Yevmiye Kaydı (100/102 ➔ 120/320 + 646/656)
     try {
-      const generalLedgerService = (await import('./general_ledger_service.ts')).default
+      const { default: generalLedgerService } = await import('./general_ledger_service.ts')
       const entry = await generalLedgerService.createJournalFromPayment(payment.id)
       if (entry) {
         payment.journalEntryId = entry.id
@@ -680,7 +677,7 @@ export class InvoicingService {
   }> {
     const { DateTime } = await import('luxon')
     const start = baseDate instanceof DateTime ? baseDate : DateTime.now()
-    const PaymentTerm = (await import('../models/payment_term.ts')).default
+    const { default: PaymentTerm } = await import('../models/payment_term.ts')
     const term = await PaymentTerm.query()
       .where('id', paymentTermId)
       .preload('lines', (q) => q.orderBy('days', 'asc').orderBy('id', 'asc'))

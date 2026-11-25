@@ -722,9 +722,8 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
       ],
     })
 
-    const res = await stockReservationService.reserveMove(
-      (await StockMove.query().where('picking_id', picking.id).firstOrFail()).id
-    )
+    const moveToReserve = await StockMove.query().where('picking_id', picking.id).firstOrFail()
+    const res = await stockReservationService.reserveMove(moveToReserve.id)
     assert.isFalse(res.success)
     assert.equal(res.reservedQuantity, 10)
     assert.equal(res.missingQuantity, 90)
@@ -1534,7 +1533,8 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
       quantityDelta: 30,
     })
 
-    const initialLedgerCount = (await StockLedgerEntry.query()).length
+    const initialLedgerEntries = await StockLedgerEntry.query()
+    const initialLedgerCount = initialLedgerEntries.length
 
     try {
       await db.transaction(async (trx) => {
@@ -1552,7 +1552,8 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
       })
     } catch {}
 
-    const postRollbackCount = (await StockLedgerEntry.query()).length
+    const postRollbackEntries = await StockLedgerEntry.query()
+    const postRollbackCount = postRollbackEntries.length
     assert.equal(postRollbackCount, initialLedgerCount)
 
     const quant = await StockQuant.query()

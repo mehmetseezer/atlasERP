@@ -240,7 +240,7 @@ test.group(
     test('P6.5: CRM & Helpdesk Workload-based Auto-Assignment distributes leads and tickets to least loaded agents', async ({
       assert,
     }) => {
-      const User = (await import('../../app/models/user.ts')).default
+      const { default: User } = await import('../../app/models/user.ts')
       const unique = Date.now() + Math.floor(Math.random() * 1000)
 
       const userA = await User.create({

@@ -338,7 +338,7 @@ export default class PortalController {
 
     // 📧 Otomatik E-Posta Bildirimi
     try {
-      const mailService = (await import('../../base/services/mail_service.ts')).default
+      const { default: mailService } = await import('../../base/services/mail_service.ts')
       await mailService.onTicketEvent(
         {
           id: ticket.id,

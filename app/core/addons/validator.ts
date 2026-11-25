@@ -99,7 +99,8 @@ export class AddonValidator {
 
   private requireField(manifest: AddonManifest, field: keyof AddonManifest, type: string): void {
     const value = manifest[field]
-    if (value === undefined || value === null || typeof value !== type) {
+    const actualType: string = typeof value
+    if (value === undefined || value === null || actualType !== type) {
       this.fail(manifest.slug || '<unknown>', `"${field}" is required and must be a ${type}`)
     }
   }

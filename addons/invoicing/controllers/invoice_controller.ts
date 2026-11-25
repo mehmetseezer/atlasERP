@@ -396,7 +396,8 @@ export default class InvoiceController {
 
     // ⚡ Genel Muhasebe Çift Taraflı Yevmiye Kaydı
     try {
-      const generalLedgerService = (await import('../services/general_ledger_service.ts')).default
+      const { default: generalLedgerService } =
+        await import('../services/general_ledger_service.ts')
       await generalLedgerService.createJournalFromInvoice(createdInvoiceId)
     } catch {
       // sessizce devam et
@@ -676,7 +677,7 @@ export default class InvoiceController {
    * 📥 GİB UBL-TR 1.2 E-Fatura / E-Arşiv XML İndir
    */
   async downloadUbl({ params, response }: HttpContext) {
-    const ublTrService = (await import('../services/ubl_tr_service.ts')).default
+    const { default: ublTrService } = await import('../services/ubl_tr_service.ts')
     const { xml, filename } = await ublTrService.generateUblXml(Number(params.id))
 
     response.header('Content-Type', 'application/xml; charset=utf-8')
@@ -700,7 +701,7 @@ export default class InvoiceController {
       return response.redirect('/invoicing')
     }
 
-    const ublTrService = (await import('../services/ubl_tr_service.ts')).default
+    const { default: ublTrService } = await import('../services/ubl_tr_service.ts')
     const { xml, filename } = await ublTrService.generateUblXml(invoice.id)
 
     return view.render('invoicing::ubl_preview', {

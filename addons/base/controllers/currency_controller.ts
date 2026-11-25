@@ -128,7 +128,7 @@ export default class CurrencyController {
     const position = request.input('position') === 'before' ? 'before' : 'after'
     const isActive = request.input('is_active') === 'on' || request.input('is_active') === 'true'
 
-    if (!isNaN(rate) && rate > 0 && !currency.isBase) {
+    if (!Number.isNaN(rate) && rate > 0 && !currency.isBase) {
       currency.rate = rate
       currency.inverseRate = 1 / rate
     }
@@ -165,7 +165,7 @@ export default class CurrencyController {
       ? Number(request.input('forex_selling'))
       : undefined
 
-    if (isNaN(rate) || rate <= 0) {
+    if (Number.isNaN(rate) || rate <= 0) {
       session.flash('error', 'Geçerli bir kur değeri girmelisiniz.')
       return response.redirect('/settings/currencies')
     }

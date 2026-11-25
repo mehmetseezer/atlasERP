@@ -57,7 +57,8 @@ export default {
           if (data && data.lines && Array.isArray(data.lines)) {
             let mrpService: any = null
             try {
-              mrpService = (await import('../mrp/services/mrp_service.ts')).default
+              const mrpMod = await import('../mrp/services/mrp_service.ts')
+              mrpService = mrpMod.default
             } catch {
               // MRP modülü yüklü olmayabilir
             }

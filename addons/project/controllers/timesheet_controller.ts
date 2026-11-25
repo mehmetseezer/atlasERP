@@ -256,9 +256,8 @@ export default class TimesheetController {
 
     // ⚡ Genel Muhasebe Çift Taraflı Yevmiye Kaydı
     try {
-      const generalLedgerService = (
+      const { default: generalLedgerService } =
         await import('../../invoicing/services/general_ledger_service.ts')
-      ).default
       await generalLedgerService.createJournalFromInvoice(invoice.id)
     } catch {
       // sessizce devam et

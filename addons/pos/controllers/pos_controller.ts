@@ -157,9 +157,8 @@ export default class PosController {
 
     // ⚡ Genel Muhasebe Z-Raporu Çift Taraflı Yevmiye Kaydı (100 Kasa / 108 POS ➔ 600 Hasılat & 621 Maliyet)
     try {
-      const generalLedgerService = (
+      const { default: generalLedgerService } =
         await import('../../invoicing/services/general_ledger_service.ts')
-      ).default
       await generalLedgerService.createJournalFromPosSession(posSession.id)
     } catch {
       // sessizce devam et

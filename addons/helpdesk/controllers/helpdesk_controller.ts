@@ -146,7 +146,7 @@ export default class HelpdeskController {
 
     // 📧 Otomatik E-Posta Bildirimi (Non-blocking)
     try {
-      const mailService = (await import('../../base/services/mail_service.ts')).default
+      const { default: mailService } = await import('../../base/services/mail_service.ts')
       await mailService.onTicketEvent(
         {
           id: ticket.id,
@@ -258,7 +258,7 @@ export default class HelpdeskController {
       // 📧 Çözüldüğünde bildirim gönder
       if (isNowClosed) {
         try {
-          const mailService = (await import('../../base/services/mail_service.ts')).default
+          const { default: mailService } = await import('../../base/services/mail_service.ts')
           await mailService.onTicketEvent(
             {
               id: ticket.id,

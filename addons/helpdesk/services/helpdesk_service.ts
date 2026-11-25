@@ -137,7 +137,7 @@ export class HelpdeskService {
         toEscalate.push(ticket)
 
         try {
-          const audit = (await import('../../../app/core/audit/audit_service.ts')).default
+          const { default: audit } = await import('../../../app/core/audit/audit_service.ts')
           await audit.log({
             module: 'helpdesk',
             action: 'SLA İhlali & Otomatik Eskalasyon',

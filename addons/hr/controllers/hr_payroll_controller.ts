@@ -231,11 +231,11 @@ export default class HrPayrollController {
       return response.redirect().back()
     }
 
-    const AccountAccount = (await import('../../invoicing/models/account_account.ts')).default
-    const AccountJournalEntry = (await import('../../invoicing/models/account_journal_entry.ts'))
-      .default
-    const AccountJournalItem = (await import('../../invoicing/models/account_journal_item.ts'))
-      .default
+    const { default: AccountAccount } = await import('../../invoicing/models/account_account.ts')
+    const { default: AccountJournalEntry } =
+      await import('../../invoicing/models/account_journal_entry.ts')
+    const { default: AccountJournalItem } =
+      await import('../../invoicing/models/account_journal_item.ts')
 
     // Hesapları bul
     const acc770 = await AccountAccount.findBy('code', '770')

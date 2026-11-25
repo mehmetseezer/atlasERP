@@ -139,7 +139,7 @@ export default class QualityController {
   async storePoint({ request, response, session }: HttpContext) {
     const title = (request.input('title') || 'Giriş Kalite Muayenesi').trim()
     const rawProductId = Number(request.input('product_id'))
-    const productId = !isNaN(rawProductId) && rawProductId > 0 ? rawProductId : null
+    const productId = !Number.isNaN(rawProductId) && rawProductId > 0 ? rawProductId : null
 
     const rawOpType = request.input('operation_type', 'receipt')
     const operationType = isQualityOperationType(rawOpType) ? rawOpType : 'receipt'
@@ -211,7 +211,7 @@ export default class QualityController {
    */
   async deletePoint({ params, response, session }: HttpContext) {
     const pointId = Number(params.id)
-    if (!pointId || isNaN(pointId)) {
+    if (!pointId || Number.isNaN(pointId)) {
       session.flash('error', 'Geçersiz kalite kontrol noktası ID.')
       return response.redirect('/quality/points')
     }
@@ -304,16 +304,16 @@ export default class QualityController {
    */
   async storeCheck({ request, response, session }: HttpContext) {
     const rawProductId = Number(request.input('product_id'))
-    if (!rawProductId || isNaN(rawProductId)) {
+    if (!rawProductId || Number.isNaN(rawProductId)) {
       session.flash('error', 'Lütfen denetlenecek geçerli bir ürün seçiniz.')
       return response.redirect('/quality/checks')
     }
 
     const rawPointId = Number(request.input('point_id'))
-    const pointId = !isNaN(rawPointId) && rawPointId > 0 ? rawPointId : null
+    const pointId = !Number.isNaN(rawPointId) && rawPointId > 0 ? rawPointId : null
 
     const rawMoId = Number(request.input('mo_id'))
-    const moId = !isNaN(rawMoId) && rawMoId > 0 ? rawMoId : null
+    const moId = !Number.isNaN(rawMoId) && rawMoId > 0 ? rawMoId : null
 
     const title = (request.input('title') || 'Giriş / Proses Kalite Muayenesi').trim()
     const rawOp = request.input('operation_type', 'receipt')
@@ -381,7 +381,7 @@ export default class QualityController {
    */
   async pass({ params, request, response, session }: HttpContext) {
     const checkId = Number(params.id)
-    if (!checkId || isNaN(checkId)) {
+    if (!checkId || Number.isNaN(checkId)) {
       session.flash('error', 'Geçersiz kalite kontrol ID.')
       return response.redirect('/quality/checks')
     }
@@ -402,7 +402,7 @@ export default class QualityController {
 
     qc.status = 'pass'
     if (actualValue) qc.actualValue = actualValue
-    if (actualMeasure !== null && !isNaN(actualMeasure)) qc.actualMeasure = actualMeasure
+    if (actualMeasure !== null && !Number.isNaN(actualMeasure)) qc.actualMeasure = actualMeasure
     await qc.save()
 
     await audit.log({
@@ -422,7 +422,7 @@ export default class QualityController {
    */
   async fail({ params, request, response, session }: HttpContext) {
     const checkId = Number(params.id)
-    if (!checkId || isNaN(checkId)) {
+    if (!checkId || Number.isNaN(checkId)) {
       session.flash('error', 'Geçersiz kalite kontrol ID.')
       return response.redirect('/quality/checks')
     }
@@ -451,7 +451,7 @@ export default class QualityController {
 
     qc.status = 'fail'
     if (actualValue) qc.actualValue = actualValue
-    if (actualMeasure !== null && !isNaN(actualMeasure)) qc.actualMeasure = actualMeasure
+    if (actualMeasure !== null && !Number.isNaN(actualMeasure)) qc.actualMeasure = actualMeasure
     qc.failureReason = failureReason
     if (notes) qc.notes = notes
     await qc.save()
@@ -534,10 +534,10 @@ export default class QualityController {
   async storeAlert({ request, response, session }: HttpContext) {
     const title = (request.input('title') || 'Kalite Sapması / Hata Bildirimi').trim()
     const rawProductId = Number(request.input('product_id'))
-    const productId = !isNaN(rawProductId) && rawProductId > 0 ? rawProductId : null
+    const productId = !Number.isNaN(rawProductId) && rawProductId > 0 ? rawProductId : null
 
     const rawPartnerId = Number(request.input('partner_id'))
-    const partnerId = !isNaN(rawPartnerId) && rawPartnerId > 0 ? rawPartnerId : null
+    const partnerId = !Number.isNaN(rawPartnerId) && rawPartnerId > 0 ? rawPartnerId : null
 
     const priority = Math.min(3, Math.max(1, Number(request.input('priority', '2')) || 2))
 
@@ -592,7 +592,7 @@ export default class QualityController {
    */
   async updateAlertStage({ params, request, response, session }: HttpContext) {
     const alertId = Number(params.id)
-    if (!alertId || isNaN(alertId)) {
+    if (!alertId || Number.isNaN(alertId)) {
       session.flash('error', 'Geçersiz kalite uyarısı ID.')
       return response.redirect('/quality/alerts')
     }

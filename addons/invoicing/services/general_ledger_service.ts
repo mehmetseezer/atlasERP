@@ -478,7 +478,7 @@ export class GeneralLedgerService {
    */
   async createJournalFromPayment(paymentId: number): Promise<AccountJournalEntry | null> {
     await this.ensureDefaultAccounts()
-    const InvoicePayment = (await import('../models/invoice_payment.ts')).default
+    const { default: InvoicePayment } = await import('../models/invoice_payment.ts')
     const payment = await InvoicePayment.query()
       .where('id', paymentId)
       .preload('invoice', (iq) => iq.preload('contact'))
@@ -661,8 +661,8 @@ export class GeneralLedgerService {
    */
   async createJournalFromPosSession(sessionId: number): Promise<AccountJournalEntry | null> {
     await this.ensureDefaultAccounts()
-    const PosSession = (await import('../../pos/models/pos_session.ts')).default
-    const ProductTemplate = (await import('../../product/models/product_template.ts')).default
+    const { default: PosSession } = await import('../../pos/models/pos_session.ts')
+    const { default: ProductTemplate } = await import('../../product/models/product_template.ts')
 
     const posSession = await PosSession.query()
       .where('id', sessionId)
@@ -931,7 +931,7 @@ export class GeneralLedgerService {
    * Alacak: 361 Ödenecek SGK Kesintileri (İşçi + İşveren SGK & İşsizlik Payı)
    */
   async createJournalFromPayslip(payslipId: number): Promise<AccountJournalEntry | null> {
-    const HrPayslip = (await import('../../hr/models/hr_payslip.ts')).default
+    const { default: HrPayslip } = await import('../../hr/models/hr_payslip.ts')
     const payslip = await HrPayslip.query().where('id', payslipId).preload('employee').first()
 
     if (!payslip) {

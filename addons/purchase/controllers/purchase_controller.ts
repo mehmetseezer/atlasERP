@@ -126,7 +126,7 @@ export default class PurchaseController {
     const currencyId = Number(request.input('currency_id')) || null
     let currencyRate = Math.max(0.0001, Number(request.input('currency_rate')) || 1.0)
 
-    if (!rawSupplierId || isNaN(rawSupplierId)) {
+    if (!rawSupplierId || Number.isNaN(rawSupplierId)) {
       session.flash('error', 'Lütfen sipariş için geçerli bir tedarikçi seçin.')
       return response.redirect().back()
     }
@@ -147,7 +147,7 @@ export default class PurchaseController {
     if (Array.isArray(linesInput) && linesInput.length > 0) {
       const productIds = linesInput
         .map((l) => Number(l.product_id))
-        .filter((id) => !isNaN(id) && id > 0)
+        .filter((id) => !Number.isNaN(id) && id > 0)
 
       const products =
         productIds.length > 0 ? await ProductTemplate.query().whereIn('id', productIds) : []
@@ -235,7 +235,7 @@ export default class PurchaseController {
    */
   async show({ view, params, response, session }: HttpContext) {
     const orderId = Number(params.id)
-    if (!orderId || isNaN(orderId)) {
+    if (!orderId || Number.isNaN(orderId)) {
       session.flash('error', 'Geçersiz satın alma siparişi ID numarası.')
       return response.redirect('/purchase')
     }
@@ -403,7 +403,7 @@ export default class PurchaseController {
    */
   async confirm({ params, response, session }: HttpContext) {
     const orderId = Number(params.id)
-    if (!orderId || isNaN(orderId)) {
+    if (!orderId || Number.isNaN(orderId)) {
       session.flash('error', 'Geçersiz sipariş ID.')
       return response.redirect('/purchase')
     }
@@ -480,7 +480,7 @@ export default class PurchaseController {
    */
   async cancel({ params, response, session }: HttpContext) {
     const orderId = Number(params.id)
-    if (!orderId || isNaN(orderId)) {
+    if (!orderId || Number.isNaN(orderId)) {
       session.flash('error', 'Geçersiz sipariş ID.')
       return response.redirect('/purchase')
     }
@@ -551,7 +551,7 @@ export default class PurchaseController {
    */
   async print({ view, params, response, session }: HttpContext) {
     const orderId = Number(params.id)
-    if (!orderId || isNaN(orderId)) {
+    if (!orderId || Number.isNaN(orderId)) {
       session.flash('error', 'Geçersiz sipariş ID.')
       return response.redirect('/purchase')
     }

@@ -15,7 +15,7 @@ export const DB_TIMEZONE = 'utc'
  * @param targetZone Hedef zaman dilimi (Varsayılan: Europe/Istanbul)
  */
 export function safeDateTime(value: unknown, targetZone: string = APP_TIMEZONE): DateTime | null {
-  if (value == null) {
+  if (value === null || value === undefined) {
     return null
   }
 

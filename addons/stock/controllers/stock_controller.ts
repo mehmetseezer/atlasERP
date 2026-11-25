@@ -153,11 +153,11 @@ export default class StockController {
 
     if (
       !rawProductId ||
-      isNaN(rawProductId) ||
+      Number.isNaN(rawProductId) ||
       !rawSourceId ||
-      isNaN(rawSourceId) ||
+      Number.isNaN(rawSourceId) ||
       !rawDestId ||
-      isNaN(rawDestId) ||
+      Number.isNaN(rawDestId) ||
       quantity <= 0
     ) {
       session.flash('error', 'Lütfen tüm alanları eksiksiz ve geçerli bir miktar girerek doldurun.')
@@ -268,7 +268,7 @@ export default class StockController {
     const countedQty = Number(request.input('counted_quantity'))
     const reason = (request.input('reason') || 'Periyodik Depo Fiili Sayım Düzeltmesi').trim()
 
-    if (!rawProductId || isNaN(rawProductId) || isNaN(countedQty) || countedQty < 0) {
+    if (!rawProductId || Number.isNaN(rawProductId) || Number.isNaN(countedQty) || countedQty < 0) {
       session.flash('error', 'Lütfen geçerli bir ürün ve sayım miktarı giriniz.')
       return response.redirect().back()
     }
@@ -381,7 +381,7 @@ export default class StockController {
     const onHand = Math.max(0, Number(request.input('on_hand')) || 0)
     const notes = request.input('notes') ? String(request.input('notes')).trim() : null
 
-    if (!name || !productId || isNaN(productId)) {
+    if (!name || !productId || Number.isNaN(productId)) {
       session.flash('error', 'Lot/Seri numarası ve ürün seçimi zorunludur.')
       return response.redirect().back()
     }
@@ -418,7 +418,7 @@ export default class StockController {
    */
   async lotTraceability({ params, response, session, view }: HttpContext) {
     const lotId = Number(params.id)
-    if (!lotId || isNaN(lotId)) {
+    if (!lotId || Number.isNaN(lotId)) {
       session.flash('error', 'Geçersiz lot ID.')
       return response.redirect('/stock/lots')
     }
@@ -501,8 +501,8 @@ export default class StockController {
    * ⚙️ Otomatik İkmal Kuralları (Reordering Rules & Forecasted Virtual Stock)
    */
   async orderpoints({ view }: HttpContext) {
-    const procurementService = (await import('../services/procurement_service.ts')).default
-    const Bom = (await import('../../mrp/models/bom.ts')).default
+    const { default: procurementService } = await import('../services/procurement_service.ts')
+    const { default: Bom } = await import('../../mrp/models/bom.ts')
 
     const [orderpoints, products, suppliers, forecastMap, boms] = await Promise.all([
       StockOrderpoint.query().preload('product').preload('supplier').orderBy('id', 'desc'),
@@ -566,13 +566,13 @@ export default class StockController {
    */
   async storeOrderpoint({ request, response, session }: HttpContext) {
     const rawProductId = Number(request.input('product_id'))
-    if (!rawProductId || isNaN(rawProductId)) {
+    if (!rawProductId || Number.isNaN(rawProductId)) {
       session.flash('error', 'Lütfen kural için geçerli bir ürün seçiniz.')
       return response.redirect().back()
     }
 
     const rawSupplierId = Number(request.input('supplier_id'))
-    const supplierId = !isNaN(rawSupplierId) && rawSupplierId > 0 ? rawSupplierId : null
+    const supplierId = !Number.isNaN(rawSupplierId) && rawSupplierId > 0 ? rawSupplierId : null
     const minQty = Math.max(0, Number(request.input('min_qty')) || 10)
     const maxQty = Math.max(minQty, Number(request.input('max_qty')) || 50)
     const qtyMultiple = Math.max(1, Number(request.input('qty_multiple')) || 1)
@@ -608,7 +608,7 @@ export default class StockController {
    */
   async deleteOrderpoint({ params, response, session }: HttpContext) {
     const opId = Number(params.id)
-    if (!opId || isNaN(opId)) {
+    if (!opId || Number.isNaN(opId)) {
       session.flash('error', 'Geçersiz kural ID.')
       return response.redirect('/stock/orderpoints')
     }
@@ -625,7 +625,7 @@ export default class StockController {
    * ⚡ İkmal Motorunu Çalıştır (Run Procurement Scheduler)
    */
   async runReordering({ response, session }: HttpContext) {
-    const procurementService = (await import('../services/procurement_service.ts')).default
+    const { default: procurementService } = await import('../services/procurement_service.ts')
     const result = await procurementService.runReorderingScheduler()
 
     if (result.triggeredCount > 0) {
@@ -709,11 +709,11 @@ export default class StockController {
 
     if (
       !rawSourceId ||
-      isNaN(rawSourceId) ||
+      Number.isNaN(rawSourceId) ||
       !rawDestId ||
-      isNaN(rawDestId) ||
+      Number.isNaN(rawDestId) ||
       !rawProductId ||
-      isNaN(rawProductId) ||
+      Number.isNaN(rawProductId) ||
       quantity <= 0
     ) {
       session.flash('error', 'Lütfen çıkış deposu, hedef depo, ürün ve geçerli bir miktar seçiniz.')
@@ -763,7 +763,7 @@ export default class StockController {
    */
   async validateTransfer({ params, request, response, session }: HttpContext) {
     const transferId = Number(params.id)
-    if (!transferId || isNaN(transferId)) {
+    if (!transferId || Number.isNaN(transferId)) {
       session.flash('error', 'Geçersiz transfer ID.')
       return response.redirect().back()
     }
@@ -785,7 +785,7 @@ export default class StockController {
     const deliveredQty =
       rawDelivered !== undefined &&
       rawDelivered !== null &&
-      !isNaN(Number(rawDelivered)) &&
+      !Number.isNaN(Number(rawDelivered)) &&
       Number(rawDelivered) > 0
         ? Math.min(totalQty, Number(rawDelivered))
         : totalQty
@@ -880,7 +880,7 @@ export default class StockController {
    */
   async cancelTransfer({ params, response, session }: HttpContext) {
     const transferId = Number(params.id)
-    if (!transferId || isNaN(transferId)) {
+    if (!transferId || Number.isNaN(transferId)) {
       session.flash('error', 'Geçersiz transfer ID.')
       return response.redirect('/stock/transfers')
     }

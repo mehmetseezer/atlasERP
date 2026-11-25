@@ -104,8 +104,8 @@ export class StockService {
     const locations = await StockLocation.query().where('type', 'internal').where('active', true)
     const ids = locations.map((loc) => Number(loc.id))
     if (ids.length === 0) {
-      const fallback = (await this.getSystemLocations()).internal
-      return [Number(fallback.id)]
+      const sysLocs = await this.getSystemLocations()
+      return [Number(sysLocs.internal.id)]
     }
     return ids
   }
@@ -141,7 +141,7 @@ export class StockService {
     for (const row of rows) {
       const pId = Number(row.product_id)
       const qty = Number(row.on_hand) || 0
-      if (!isNaN(pId)) {
+      if (!Number.isNaN(pId)) {
         stockMap.set(pId, qty)
       }
     }
@@ -154,7 +154,7 @@ export class StockService {
    */
   async getProductStock(productId: number): Promise<number> {
     const cleanId = Number(productId)
-    if (!cleanId || isNaN(cleanId)) return 0
+    if (!cleanId || Number.isNaN(cleanId)) return 0
 
     const internalIds = await this.getInternalLocationIds()
     const idListStr = internalIds.join(',')
@@ -178,7 +178,7 @@ export class StockService {
     const rows = (Array.isArray(result) ? result : result.rows || []) as Array<{
       on_hand: number | string
     }>
-    if (rows.length > 0 && rows[0]?.on_hand != null) {
+    if (rows.length > 0 && rows[0]?.on_hand !== null && rows[0]?.on_hand !== undefined) {
       return Number(rows[0].on_hand) || 0
     }
     return 0
@@ -322,7 +322,7 @@ export class StockService {
     )
 
     if (moveStatus === 'done') {
-      const stockQuantService = (await import('./stock_quant_service.ts')).default
+      const { default: stockQuantService } = await import('./stock_quant_service.ts')
       await stockQuantService.applyMove(
         {
           productId: data.productId,
@@ -446,7 +446,7 @@ export class StockService {
     pickTransfer: import('../models/stock_transfer.ts').default
     shipTransfer: import('../models/stock_transfer.ts').default
   }> {
-    const StockTransfer = (await import('../models/stock_transfer.ts')).default
+    const { default: StockTransfer } = await import('../models/stock_transfer.ts')
     const sysLocs = await this.getSystemLocations()
     const today = data.scheduledDate || new Date().toISOString().split('T')[0]
     const cleanQty = Math.max(1, data.quantity)
@@ -545,7 +545,7 @@ export class StockService {
     batchId?: number | null
     notes?: string | null
   }): Promise<import('../models/stock_transfer.ts').default> {
-    const StockTransfer = (await import('../models/stock_transfer.ts')).default
+    const { default: StockTransfer } = await import('../models/stock_transfer.ts')
     const ref = data.reference || `TRF-${Date.now().toString().slice(-6)}`
     const today = data.scheduledDate || new Date().toISOString().split('T')[0]
 
@@ -574,7 +574,7 @@ export class StockService {
     transferId: number,
     deliveredQty?: number
   ): Promise<import('../models/stock_transfer.ts').default> {
-    const StockTransfer = (await import('../models/stock_transfer.ts')).default
+    const { default: StockTransfer } = await import('../models/stock_transfer.ts')
     const transfer = await StockTransfer.query()
       .where('id', transferId)
       .preload('product')

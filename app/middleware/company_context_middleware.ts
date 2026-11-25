@@ -47,7 +47,7 @@ export default class CompanyContextMiddleware {
     }
 
     // Attach active company ID to HttpContext for downstream controllers and services
-    ;(ctx as any).activeCompanyId = activeCompanyId
+    ctx.activeCompanyId = activeCompanyId
 
     return next()
   }

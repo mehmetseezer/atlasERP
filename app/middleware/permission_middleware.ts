@@ -8,8 +8,7 @@ import { authorizeHttp } from '../core/security/http_guard.ts'
  */
 export default class PermissionMiddleware {
   async handle(ctx: HttpContext, next: NextFn, requiredPermission: string | string[]) {
-    const execCtx = await authorizeHttp(ctx, requiredPermission)
-    ;(ctx as any).executionContext = execCtx
+    ctx.executionContext = await authorizeHttp(ctx, requiredPermission)
     return next()
   }
 }

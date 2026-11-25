@@ -137,7 +137,7 @@ export default class SalesOrderController {
     const currencyId = Number(request.input('currency_id')) || null
     let currencyRate = Math.max(0.0001, Number(request.input('currency_rate')) || 1.0)
 
-    if (!rawContactId || isNaN(rawContactId)) {
+    if (!rawContactId || Number.isNaN(rawContactId)) {
       session.flash('error', 'Lütfen sipariş için geçerli bir müşteri seçin.')
       return response.redirect().back()
     }
@@ -158,7 +158,7 @@ export default class SalesOrderController {
     if (Array.isArray(linesInput) && linesInput.length > 0) {
       const productIds = linesInput
         .map((l) => Number(l.product_id))
-        .filter((id) => !isNaN(id) && id > 0)
+        .filter((id) => !Number.isNaN(id) && id > 0)
 
       const products =
         productIds.length > 0 ? await ProductTemplate.query().whereIn('id', productIds) : []
@@ -246,7 +246,7 @@ export default class SalesOrderController {
    */
   async show({ view, params, response, session }: HttpContext) {
     const orderId = Number(params.id)
-    if (!orderId || isNaN(orderId)) {
+    if (!orderId || Number.isNaN(orderId)) {
       session.flash('error', 'Geçersiz sipariş ID numarası.')
       return response.redirect('/sales')
     }
@@ -426,7 +426,7 @@ export default class SalesOrderController {
    */
   async confirm({ params, response, session }: HttpContext) {
     const orderId = Number(params.id)
-    if (!orderId || isNaN(orderId)) {
+    if (!orderId || Number.isNaN(orderId)) {
       session.flash('error', 'Geçersiz sipariş ID.')
       return response.redirect('/sales')
     }
@@ -502,7 +502,7 @@ export default class SalesOrderController {
 
     // 📧 4. Otomatik E-Posta Bildirimi Gönder
     try {
-      const mailService = (await import('../../base/services/mail_service.ts')).default
+      const { default: mailService } = await import('../../base/services/mail_service.ts')
       const loadedOrder = await SalesOrder.query().where('id', order.id).preload('customer').first()
       if (loadedOrder) {
         const curr = loadedOrder.currency || (await currencyService.getBaseCurrency())
@@ -530,7 +530,7 @@ export default class SalesOrderController {
    */
   async createInvoice({ params, response, session }: HttpContext) {
     const orderId = Number(params.id)
-    if (!orderId || isNaN(orderId)) {
+    if (!orderId || Number.isNaN(orderId)) {
       session.flash('error', 'Geçersiz sipariş ID.')
       return response.redirect('/sales')
     }
@@ -593,9 +593,10 @@ export default class SalesOrderController {
     }
 
     // Fatura Oluşturma
-    const Invoice = (await import('../../invoicing/models/invoice.ts')).default
-    const InvoiceLine = (await import('../../invoicing/models/invoice_line.ts')).default
-    const invoicingService = (await import('../../invoicing/services/invoicing_service.ts')).default
+    const { default: Invoice } = await import('../../invoicing/models/invoice.ts')
+    const { default: InvoiceLine } = await import('../../invoicing/models/invoice_line.ts')
+    const { default: invoicingService } =
+      await import('../../invoicing/services/invoicing_service.ts')
 
     const invRef = await invoicingService.generateInvoiceReference('out_invoice')
     const untaxedAmount = roundMoney(invoiceableLines.reduce((sum, item) => sum + item.subtotal, 0))
@@ -666,7 +667,7 @@ export default class SalesOrderController {
    */
   async cancel({ params, response, session }: HttpContext) {
     const orderId = Number(params.id)
-    if (!orderId || isNaN(orderId)) {
+    if (!orderId || Number.isNaN(orderId)) {
       session.flash('error', 'Geçersiz sipariş ID.')
       return response.redirect('/sales')
     }
@@ -715,7 +716,7 @@ export default class SalesOrderController {
    */
   async print({ view, params, response, session }: HttpContext) {
     const orderId = Number(params.id)
-    if (!orderId || isNaN(orderId)) {
+    if (!orderId || Number.isNaN(orderId)) {
       session.flash('error', 'Geçersiz sipariş ID.')
       return response.redirect('/sales')
     }

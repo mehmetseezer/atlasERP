@@ -78,7 +78,8 @@ export class MrpService {
 
     const sysLocs = await stockService.getSystemLocations()
     const mainWarehouse = sysLocs.internal
-    const stockQuantService = (await import('../../stock/services/stock_quant_service.ts')).default
+    const { default: stockQuantService } =
+      await import('../../stock/services/stock_quant_service.ts')
 
     const shortages: string[] = []
 
@@ -159,7 +160,8 @@ export class MrpService {
     const inLocationId = sysLocs.supplier.id
 
     // 2. Hammadde stok kontrolü (StockQuantService & StockMove Map)
-    const stockQuantService = (await import('../../stock/services/stock_quant_service.ts')).default
+    const { default: stockQuantService } =
+      await import('../../stock/services/stock_quant_service.ts')
     const stockMap = await stockService.getStockOnHandMap()
 
     for (const line of mo.lines) {
@@ -303,7 +305,7 @@ export class MrpService {
     passedChecks: number
     totalChecks: number
   }> {
-    const MrpWorkcenter = (await import('../models/mrp_workcenter.ts')).default
+    const { default: MrpWorkcenter } = await import('../models/mrp_workcenter.ts')
     const wc = await MrpWorkcenter.find(workcenterId)
     if (!wc) {
       throw new Error('İş merkezi bulunamadı.')

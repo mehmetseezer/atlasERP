@@ -44,8 +44,8 @@ export default class TenantContextMiddleware {
       }
 
       // Attach tenant to HttpContext
-      ;(ctx as any).tenant = tenant
-      ;(ctx as any).tenantContext = resolved
+      ctx.tenant = tenant
+      ctx.tenantContext = resolved
 
       // Set runtime active tenant & sync license plan
       tenantManager.setCurrentTenant(tenant)

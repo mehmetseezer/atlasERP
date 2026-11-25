@@ -10,9 +10,7 @@ import { AuthenticationError, PermissionDeniedError, UserInactiveError } from '.
 export function buildExecutionContext(ctx: HttpContext): ExecutionContext {
   const user = (ctx.auth as any)?.user as User | undefined
   const activeCompanyId =
-    (ctx as any).activeCompanyId !== undefined
-      ? ((ctx as any).activeCompanyId as number | null)
-      : (user?.defaultCompanyId ?? null)
+    ctx.activeCompanyId !== undefined ? ctx.activeCompanyId : (user?.defaultCompanyId ?? null)
 
   return {
     userId: user?.id,

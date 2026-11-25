@@ -145,9 +145,9 @@ test.group('🏛️ True Plugin Architecture & Extensibility Subsystem', (group)
       assert.include(html, 'Kalite Muayeneleri &amp; Test Listesi')
 
       // 5. Database Preload Integrity Test
-      const QualityCheck = (await import('../../addons/quality/models/quality_check.ts')).default
-      const QualityAlert = (await import('../../addons/quality/models/quality_alert.ts')).default
-      const QualityPoint = (await import('../../addons/quality/models/quality_point.ts')).default
+      const { default: QualityCheck } = await import('../../addons/quality/models/quality_check.ts')
+      const { default: QualityAlert } = await import('../../addons/quality/models/quality_alert.ts')
+      const { default: QualityPoint } = await import('../../addons/quality/models/quality_point.ts')
 
       const dbChecks = await QualityCheck.query()
         .preload('point')

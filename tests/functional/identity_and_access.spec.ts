@@ -315,13 +315,15 @@ test.group('🏛️ Phase 1: Identity & Access Subsystem', (group) => {
   test('P1.15 & P1.16: Addon Security Synchronization is idempotent and non-destructive', async ({
     assert,
   }) => {
-    const initialPermCount = (await Permission.all()).length
+    const initialPerms = await Permission.all()
+    const initialPermCount = initialPerms.length
 
     // Re-run synchronizer
     await securitySynchronizer.syncPermissions('sales', salesPermissions)
     await securitySynchronizer.syncRoles('sales', salesRoles)
 
-    const finalPermCount = (await Permission.all()).length
+    const finalPerms = await Permission.all()
+    const finalPermCount = finalPerms.length
     assert.equal(initialPermCount, finalPermCount)
   })
 
