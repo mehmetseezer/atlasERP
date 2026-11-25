@@ -21,7 +21,8 @@ export const salesRoles: SecurityRoleDecl[] = [
     code: 'sales_manager',
     name: 'Satış Yöneticisi (Manager)',
     addon: 'sales',
-    description: 'Tüm satış ve teklif süreçlerini yönetebilir, siparişleri onaylayabilir, kilitleyebilir ve iptal edebilir.',
+    description:
+      'Tüm satış ve teklif süreçlerini yönetebilir, siparişleri onaylayabilir, kilitleyebilir ve iptal edebilir.',
     permissions: [
       'sales.quotation.read',
       'sales.quotation.create',

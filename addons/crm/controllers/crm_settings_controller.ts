@@ -17,7 +17,8 @@ export default class CrmSettingsController {
    * CRM ayarlarını güncelle
    */
   async update({ request, response, session }: HttpContext) {
-    const defaultProbability = Number(request.input('default_probability')) || DEFAULT_CRM_CONFIG.defaultProbability
+    const defaultProbability =
+      Number(request.input('default_probability')) || DEFAULT_CRM_CONFIG.defaultProbability
     const tab = request.input('tab') || 'pipeline'
 
     await audit.log({

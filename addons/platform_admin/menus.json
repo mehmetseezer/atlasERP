@@ -1,0 +1,9 @@
+[
+  {
+    "id": "platform_admin",
+    "label": "Platform Yönetimi",
+    "icon": "ti ti-shield-lock",
+    "url": "/platform-admin",
+    "sequence": 99
+  }
+]

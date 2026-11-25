@@ -1,11 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import Contact from '../models/contact.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
-import {
-  isContactType,
-  CONTACT_ROLE_DEFINITIONS,
-  type LedgerDocumentType,
-} from '../constants.ts'
+import { isContactType, CONTACT_ROLE_DEFINITIONS, type LedgerDocumentType } from '../constants.ts'
 
 export default class ContactController {
   /**
@@ -36,7 +32,12 @@ export default class ContactController {
     // Customer & Vendor/Supplier filters
     if (typeFilter === 'customer' || roleFilter === 'customer') {
       query = query.where('is_customer', true)
-    } else if (typeFilter === 'vendor' || typeFilter === 'supplier' || roleFilter === 'supplier' || roleFilter === 'vendor') {
+    } else if (
+      typeFilter === 'vendor' ||
+      typeFilter === 'supplier' ||
+      roleFilter === 'supplier' ||
+      roleFilter === 'vendor'
+    ) {
       query = query.where('is_supplier', true)
     }
 
@@ -57,7 +58,10 @@ export default class ContactController {
       isCustomer: Boolean(c.isCustomer),
       isSupplier: Boolean(c.isSupplier),
       tags: c.tags
-        ? c.tags.split(',').map((t) => t.trim()).filter((t) => t.length > 0)
+        ? c.tags
+            .split(',')
+            .map((t) => t.trim())
+            .filter((t) => t.length > 0)
         : [],
     }))
 
@@ -105,8 +109,14 @@ export default class ContactController {
       return response.redirect().back()
     }
 
-    const isCustomer = request.input('is_customer') === 'on' || request.input('is_customer') === '1' || request.input('is_customer') === true
-    const isSupplier = request.input('is_supplier') === 'on' || request.input('is_supplier') === '1' || request.input('is_supplier') === true
+    const isCustomer =
+      request.input('is_customer') === 'on' ||
+      request.input('is_customer') === '1' ||
+      request.input('is_customer') === true
+    const isSupplier =
+      request.input('is_supplier') === 'on' ||
+      request.input('is_supplier') === '1' ||
+      request.input('is_supplier') === true
 
     const contact = await Contact.create({
       name: data.name.trim(),
@@ -203,8 +213,14 @@ export default class ContactController {
       return response.redirect().back()
     }
 
-    const isCustomer = request.input('is_customer') === 'on' || request.input('is_customer') === '1' || request.input('is_customer') === true
-    const isSupplier = request.input('is_supplier') === 'on' || request.input('is_supplier') === '1' || request.input('is_supplier') === true
+    const isCustomer =
+      request.input('is_customer') === 'on' ||
+      request.input('is_customer') === '1' ||
+      request.input('is_customer') === true
+    const isSupplier =
+      request.input('is_supplier') === 'on' ||
+      request.input('is_supplier') === '1' ||
+      request.input('is_supplier') === true
 
     contact.merge({
       name: data.name.trim(),
@@ -253,28 +269,16 @@ export default class ContactController {
       return response.redirect('/contacts')
     }
 
-    const { default: db } = await import('@adonisjs/lucid/services/db')
+    const { referenceGuard } = await import('../../../app/core/utils/reference_guard.ts')
 
-    // 🛡️ Bütünlük Kalkanı: Bu cariye bağlı fatura, sipariş, CRM veya proje kaydı var mı?
-    const [invoicesCount, soCount, poCount, crmCount, projectCount] = await Promise.all([
-      db.from('invoices').where('contact_id', contact.id).count('* as total'),
-      db.from('sales_orders').where('contact_id', contact.id).count('* as total'),
-      db.from('purchase_orders').where('supplier_id', contact.id).count('* as total'),
-      db.from('crm_leads').where('contact_id', contact.id).count('* as total'),
-      db.from('projects').where('contact_id', contact.id).count('* as total'),
-    ])
+    // 🛡️ Modül sınırlarına saygılı bütünlük kalkanı (her aktif modül kendi korumasını kaydeder)
+    const blockingRefs = await referenceGuard.findBlockingReferences('contact', contact.id)
 
-    const totalRelations =
-      Number(invoicesCount[0]?.total ?? 0) +
-      Number(soCount[0]?.total ?? 0) +
-      Number(poCount[0]?.total ?? 0) +
-      Number(crmCount[0]?.total ?? 0) +
-      Number(projectCount[0]?.total ?? 0)
-
-    if (totalRelations > 0) {
+    if (blockingRefs.length > 0) {
+      const refSummary = blockingRefs.map((b) => `${b.label} (${b.count})`).join(', ')
       session.flash(
         'error',
-        `"${contact.name}" carisine ait fatura, sipariş, fırsat veya proje kayıtları bulunduğu için bu kart silinemez.`
+        `"${contact.name}" carisine ait ilişkili kayıtlar bulunduğu için bu kart silinemez: ${refSummary}.`
       )
       return response.redirect('/contacts')
     }
@@ -305,7 +309,8 @@ export default class ContactController {
       return response.redirect('/contacts')
     }
 
-    const { ledgerItems, totalDebit, totalCredit, balance, openInvoicesCount } = await this.getLedgerData(contact.id)
+    const { ledgerItems, totalDebit, totalCredit, balance, openInvoicesCount } =
+      await this.getLedgerData(contact.id)
 
     return view.render('contacts::statement', {
       contact,
@@ -327,7 +332,8 @@ export default class ContactController {
       return response.redirect('/contacts')
     }
 
-    const { ledgerItems, totalDebit, totalCredit, balance, openInvoicesCount } = await this.getLedgerData(contact.id)
+    const { ledgerItems, totalDebit, totalCredit, balance, openInvoicesCount } =
+      await this.getLedgerData(contact.id)
 
     return view.render('contacts::statement_print', {
       contact,
@@ -355,9 +361,13 @@ export default class ContactController {
       .orderBy('id', 'asc')
 
     const invoiceIds = invoices.map((inv) => inv.id)
-    const payments = invoiceIds.length > 0
-      ? await InvoicePayment.query().whereIn('invoice_id', invoiceIds).orderBy('payment_date', 'asc').orderBy('id', 'asc')
-      : []
+    const payments =
+      invoiceIds.length > 0
+        ? await InvoicePayment.query()
+            .whereIn('invoice_id', invoiceIds)
+            .orderBy('payment_date', 'asc')
+            .orderBy('id', 'asc')
+        : []
 
     interface LedgerEntry {
       date: string

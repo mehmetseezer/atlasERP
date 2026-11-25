@@ -7,10 +7,9 @@
     <meta name="turbo-cache-control" content="no-preview" />
     <meta name="csrf-token" content="{{ csrfToken || '' }}" />
     <title>Atlas ERP</title>
-
     {{-- Zero-FOUC Synchronous State Init (Prevents sidebar width jumping on reload) --}}
     <script>
-      (function() {
+      (function () {
         try {
           if (localStorage.getItem('atlas_sidebar_collapsed') === 'true') {
             document.documentElement.classList.add('sidebar-collapsed');
@@ -18,18 +17,20 @@
         } catch (e) {}
       })();
     </script>
-
     {{-- Favicon --}}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
-
     {{-- Tabler Icons --}}
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
-
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"
+    />
     {{-- Google Fonts: Inter & Plus Jakarta Sans --}}
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..800&display=swap" rel="stylesheet" />
-
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..800&display=swap"
+      rel="stylesheet"
+    />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('dumper')
   </head>
@@ -38,33 +39,70 @@
     x-data
     class="h-full antialiased text-slate-800 bg-[#f4f6f9] selection:bg-slate-900 selection:text-white overflow-hidden"
   >
-    <div class="flex h-screen w-screen p-0 sm:p-2.5 lg:p-3 gap-0 sm:gap-2.5 lg:gap-3 overflow-hidden bg-[#f1f5f9]">
+    <div
+      class="flex h-screen w-screen p-0 sm:p-2.5 lg:p-3 gap-0 sm:gap-2.5 lg:gap-3 overflow-hidden bg-[#f1f5f9]"
+    >
       @include('partials/sidebar')
 
-      <div class="flex-1 flex flex-col min-w-0 bg-white border-0 sm:border border-slate-200/80 rounded-none sm:rounded-2xl shadow-xs overflow-hidden">
+      <div
+        class="flex-1 flex flex-col min-w-0 bg-white border-0 sm:border border-slate-200/80 rounded-none sm:rounded-2xl shadow-xs overflow-hidden"
+      >
         @include('partials/topbar')
 
-        <main class="flex-1 overflow-y-auto p-3.5 sm:p-6 lg:p-7 pb-24 sm:pb-7 bg-[#fcfdfd] page-enter">
+        <main
+          class="flex-1 overflow-y-auto p-3.5 sm:p-6 lg:p-7 pb-24 sm:pb-7 bg-[#fcfdfd] page-enter"
+        >
           @include('partials/flash_alerts')
           {{{ await $slots.main() }}}
         </main>
       </div>
     </div>
-
     {{-- Mobile Bottom Navigation Dock & Search Modal --}}
     @include('partials/mobile_bottom_dock')
     @include('partials/mobile_search_modal')
-
     {{-- Active module pages for dynamic search (refreshed on every Turbo navigation) --}}
-    @let(flatMenuItems = sidebarMenus.flatMap(item => [
-      ...(item.route ? [{ id: item.id || item.name, name: item.name, route: item.route, icon: item.icon, parent: 'Ana Menü' }] : []),
-      ...((item.children || []).flatMap(c => [
-        ...(c.route && (!c.children || c.children.length === 0) ? [{ id: c.id || c.name, name: c.name, route: c.route, icon: c.icon || item.icon, parent: item.name }] : []),
-        ...((c.children || []).map(sub => ({ id: sub.id || sub.name, name: sub.name, route: sub.route, icon: sub.icon || c.icon || item.icon, parent: `${item.name} > ${c.name}` })))
-      ]))
+    @let(flatMenuItems = sidebarMenus.flatMap((item) => [
+      ...(item.route
+        ? [
+            {
+              id: item.id || item.name,
+              name: item.name,
+              route: item.route,
+              icon: item.icon,
+              parent: 'Ana Menü',
+            },
+          ]
+        : []),
+      ...(item.children || []).flatMap((c) => [
+        ...(c.route && (!c.children || c.children.length === 0)
+          ? [
+              {
+                id: c.id || c.name,
+                name: c.name,
+                route: c.route,
+                icon: c.icon || item.icon,
+                parent: item.name,
+              },
+            ]
+          : []),
+        ...(c.children || []).map((sub) => ({
+          id: sub.id || sub.name,
+          name: sub.name,
+          route: sub.route,
+          icon: sub.icon || c.icon || item.icon,
+          parent: `${item.name} > ${c.name}`,
+        })),
+      ]),
     ]))
-    <script id="atlas-menus" type="application/json">{{{ JSON.stringify(flatMenuItems) }}}</script>
-
+    <script id="atlas-menus" type="application/json">
+      {
+        {
+          {
+            JSON.stringify(flatMenuItems);
+          }
+        }
+      }
+    </script>
     {{-- Toast Notification Stack --}}
     @include('partials/toast_container')
   </body>

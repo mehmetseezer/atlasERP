@@ -51,4 +51,3 @@ export const LEDGER_DOCUMENT_TYPES = {
 } as const
 
 export type LedgerDocumentType = keyof typeof LEDGER_DOCUMENT_TYPES
-

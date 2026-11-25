@@ -16,16 +16,8 @@
     "contacts": "^1.0.0",
     "product": "^1.0.0"
   },
-  "routes": [
-    "routes.ts"
-  ],
-  "menus": [
-    "menus.json"
-  ],
-  "settings": [
-    "settings.json"
-  ],
-  "permissions": [
-    "permissions.json"
-  ]
-}
+  "routes": ["routes.ts"],
+  "menus": ["menus.json"],
+  "settings": ["settings.json"],
+  "permissions": ["permissions.json"]
+}

@@ -33,7 +33,9 @@ export class PermissionAggregator {
       try {
         const raw = await fs.readFile(filePath, 'utf-8')
         const parsed = JSON.parse(raw)
-        const items = (Array.isArray(parsed) ? parsed : (parsed ? [parsed] : [])) as PermissionDefinition[]
+        const items = (
+          Array.isArray(parsed) ? parsed : parsed ? [parsed] : []
+        ) as PermissionDefinition[]
 
         for (const item of items) {
           item.addonSlug = addon.manifest.slug

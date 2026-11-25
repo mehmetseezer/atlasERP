@@ -8,7 +8,12 @@ export default class extends BaseSchema {
       table.increments('id').primary()
       table.string('ref', 50).notNullable().unique() // MO-2026-0001
       table.integer('bom_id').nullable().references('id').inTable('boms').onDelete('SET NULL')
-      table.integer('product_id').notNullable().references('id').inTable('product_templates').onDelete('RESTRICT')
+      table
+        .integer('product_id')
+        .notNullable()
+        .references('id')
+        .inTable('product_templates')
+        .onDelete('RESTRICT')
       table.integer('product_qty').notNullable().defaultTo(1)
       table.string('order_date', 20).notNullable()
       table.string('status', 20).notNullable().defaultTo('draft') // draft | confirmed | done | cancelled

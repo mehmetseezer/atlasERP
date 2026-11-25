@@ -4,7 +4,8 @@ import { DateTime } from 'luxon'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
 import Company from '../../base/models/company.ts'
 
-export type StockLocationUsage = 'internal' | 'customer' | 'supplier' | 'inventory_loss' | 'transit' | 'view'
+export type StockLocationUsage =
+  'internal' | 'customer' | 'supplier' | 'inventory_loss' | 'transit' | 'view'
 
 export default class StockLocation extends BaseModel {
   static table = 'stock_locations'
@@ -12,7 +13,10 @@ export default class StockLocation extends BaseModel {
   @beforeSave()
   static async syncLegacyColumns(loc: StockLocation) {
     if (!loc.code && loc.name) {
-      loc.code = loc.name.toUpperCase().replace(/[^A-Z0-9]/g, '_').substring(0, 16)
+      loc.code = loc.name
+        .toUpperCase()
+        .replace(/[^A-Z0-9]/g, '_')
+        .substring(0, 16)
     }
     if (loc.type && !loc.usage) {
       loc.usage = loc.type as any

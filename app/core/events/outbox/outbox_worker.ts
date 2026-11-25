@@ -28,7 +28,8 @@ export class OutboxWorker {
             aggregateType: event.aggregateType,
             aggregateId: event.aggregateId,
             aggregateVersion: event.aggregateVersion,
-            payload: typeof event.payload === 'string' ? event.payload : JSON.stringify(event.payload),
+            payload:
+              typeof event.payload === 'string' ? event.payload : JSON.stringify(event.payload),
           })
           await legacyHandler(outboxModel, event.payload)
         },
@@ -36,7 +37,10 @@ export class OutboxWorker {
       if (!this.consumers.has(eventType)) {
         this.consumers.set(eventType, [])
       }
-      this.consumers.get(eventType)!.push(consumer)
+      const list = this.consumers.get(eventType)!
+      if (!list.some((c) => c.consumerName === consumer.consumerName)) {
+        list.push(consumer)
+      }
       return
     }
 
@@ -45,8 +49,19 @@ export class OutboxWorker {
       if (!this.consumers.has(eventType)) {
         this.consumers.set(eventType, [])
       }
-      this.consumers.get(eventType)!.push(consumer)
+      const list = this.consumers.get(eventType)!
+      if (!list.some((c) => c.consumerName === consumer.consumerName)) {
+        list.push(consumer)
+      }
     }
+  }
+
+  /**
+   * Check whether a consumer with the given name is registered for an event type
+   */
+  hasConsumer(eventType: string, consumerName: string): boolean {
+    const list = this.consumers.get(eventType) || []
+    return list.some((c) => c.consumerName === consumerName)
   }
 
   /**

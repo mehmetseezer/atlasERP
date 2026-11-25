@@ -8,7 +8,11 @@
   <div class="space-y-1.5">
     @if(breadcrumbs && breadcrumbs.length)
       <nav class="flex items-center gap-1.5 text-xs text-slate-400 font-medium mb-1.5">
-        <a href="/" class="hover:text-slate-800 transition-colors flex items-center gap-1" title="Ana Panel">
+        <a
+          href="/"
+          class="hover:text-slate-800 transition-colors flex items-center gap-1"
+          title="Ana Panel"
+        >
           <i class="ti ti-home text-xs"></i>
         </a>
         <i class="ti ti-chevron-right text-[10px] text-slate-300"></i>
@@ -17,7 +21,9 @@
             <i class="ti ti-chevron-right text-[10px] text-slate-300"></i>
           @end
           @if(crumb.url)
-            <a href="{{ crumb.url }}" class="hover:text-slate-900 transition-colors">{{ crumb.label }}</a>
+            <a href="{{ crumb.url }}" class="hover:text-slate-900 transition-colors">
+              {{ crumb.label }}
+            </a>
           @else
             <span class="text-slate-800 font-semibold">{{ crumb.label }}</span>
           @end
@@ -30,17 +36,23 @@
         {{ title }}
       </h1>
       @if(badge)
-        @!component('atlas::components/badge', { text: badge, variant: badgeVariant, size: 'sm' })
+        @!component('atlas::components/badge', {
+          text: badge,
+          variant: badgeVariant,
+          size: 'sm',
+        })
       @end
     </div>
-
     @if(subtitle)
-      <p class="text-xs sm:text-[13px] text-slate-500 font-normal max-w-2xl leading-relaxed">{{ subtitle }}</p>
+      <p class="text-xs sm:text-[13px] text-slate-500 font-normal max-w-2xl leading-relaxed">
+        {{ subtitle }}
+      </p>
     @end
   </div>
-
   @if($slots.actions)
-    <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap w-full sm:w-auto justify-start sm:justify-end shrink-0 pt-1 sm:pt-0">
+    <div
+      class="flex items-center gap-2 sm:gap-2.5 flex-wrap w-full sm:w-auto justify-start sm:justify-end shrink-0 pt-1 sm:pt-0"
+    >
       {{{ await $slots.actions() }}}
     </div>
   @end

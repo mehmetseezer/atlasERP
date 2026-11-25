@@ -50,7 +50,9 @@ test.group('🏛️ Phase 1: Identity & Access Subsystem', (group) => {
     })
   })
 
-  test('P1.1 & P1.2: User without permission is denied; user with permission is allowed', async ({ assert }) => {
+  test('P1.1 & P1.2: User without permission is denied; user with permission is allowed', async ({
+    assert,
+  }) => {
     const user = await User.create({
       fullName: 'Ahmet Temsilci',
       email: `ahmet_${Date.now()}@atlas.test`,
@@ -78,15 +80,21 @@ test.group('🏛️ Phase 1: Identity & Access Subsystem', (group) => {
     authorization.clearCache()
 
     // Now allowed in Company A context
-    const canReadAfter = await authorization.can(user, 'sales.order.read', undefined, { companyId: companyA.id })
+    const canReadAfter = await authorization.can(user, 'sales.order.read', undefined, {
+      companyId: companyA.id,
+    })
     assert.isTrue(canReadAfter)
 
     // Can create order
-    const canCreate = await authorization.can(user, 'sales.order.create', undefined, { companyId: companyA.id })
+    const canCreate = await authorization.can(user, 'sales.order.create', undefined, {
+      companyId: companyA.id,
+    })
     assert.isTrue(canCreate)
   })
 
-  test('P1.3 & P1.4: Business Action vs CRUD Separation (Sales User can write but CANNOT confirm)', async ({ assert }) => {
+  test('P1.3 & P1.4: Business Action vs CRUD Separation (Sales User can write but CANNOT confirm)', async ({
+    assert,
+  }) => {
     const user = await User.create({
       fullName: 'Selin Satis',
       email: `selin_${Date.now()}@atlas.test`,
@@ -104,14 +112,21 @@ test.group('🏛️ Phase 1: Identity & Access Subsystem', (group) => {
     authorization.clearCache()
 
     // Sales User can read and write
-    assert.isTrue(await authorization.can(user, 'sales.order.read', undefined, { companyId: companyA.id }))
-    assert.isTrue(await authorization.can(user, 'sales.order.write', undefined, { companyId: companyA.id }))
+    assert.isTrue(
+      await authorization.can(user, 'sales.order.read', undefined, { companyId: companyA.id })
+    )
+    assert.isTrue(
+      await authorization.can(user, 'sales.order.write', undefined, { companyId: companyA.id })
+    )
 
     // But CANNOT confirm (Domain Business Action separation!)
-    assert.isFalse(await authorization.can(user, 'sales.order.confirm', undefined, { companyId: companyA.id }))
+    assert.isFalse(
+      await authorization.can(user, 'sales.order.confirm', undefined, { companyId: companyA.id })
+    )
 
     await assert.rejects(
-      () => authorization.authorize(user, 'sales.order.confirm', undefined, { companyId: companyA.id }),
+      () =>
+        authorization.authorize(user, 'sales.order.confirm', undefined, { companyId: companyA.id }),
       PermissionDeniedError
     )
 
@@ -124,10 +139,14 @@ test.group('🏛️ Phase 1: Identity & Access Subsystem', (group) => {
     })
     authorization.clearCache()
 
-    assert.isTrue(await authorization.can(user, 'sales.order.confirm', undefined, { companyId: companyA.id }))
+    assert.isTrue(
+      await authorization.can(user, 'sales.order.confirm', undefined, { companyId: companyA.id })
+    )
   })
 
-  test('P1.5 & P1.6: Two-Tier Record Policy blocks actions on invalid record states', async ({ assert }) => {
+  test('P1.5 & P1.6: Two-Tier Record Policy blocks actions on invalid record states', async ({
+    assert,
+  }) => {
     const manager = await User.create({
       fullName: 'Can Mudur',
       email: `can_${Date.now()}@atlas.test`,
@@ -146,21 +165,40 @@ test.group('🏛️ Phase 1: Identity & Access Subsystem', (group) => {
 
     // Draft order -> update and confirm are allowed by policy
     const draftOrder = { id: 101, status: 'draft', companyId: companyA.id }
-    assert.isTrue(await authorization.can(manager, 'sales.order.write', draftOrder, { companyId: companyA.id }))
-    assert.isTrue(await authorization.can(manager, 'sales.order.confirm', draftOrder, { companyId: companyA.id }))
+    assert.isTrue(
+      await authorization.can(manager, 'sales.order.write', draftOrder, { companyId: companyA.id })
+    )
+    assert.isTrue(
+      await authorization.can(manager, 'sales.order.confirm', draftOrder, {
+        companyId: companyA.id,
+      })
+    )
 
     // Already confirmed order -> policy rejects editing and deleting
     const confirmedOrder = { id: 102, status: 'confirmed', companyId: companyA.id }
-    assert.isFalse(await authorization.can(manager, 'sales.order.write', confirmedOrder, { companyId: companyA.id }))
-    assert.isFalse(await authorization.can(manager, 'sales.order.delete', confirmedOrder, { companyId: companyA.id }))
+    assert.isFalse(
+      await authorization.can(manager, 'sales.order.write', confirmedOrder, {
+        companyId: companyA.id,
+      })
+    )
+    assert.isFalse(
+      await authorization.can(manager, 'sales.order.delete', confirmedOrder, {
+        companyId: companyA.id,
+      })
+    )
 
     await assert.rejects(
-      () => authorization.authorize(manager, 'sales.order.delete', confirmedOrder, { companyId: companyA.id }),
+      () =>
+        authorization.authorize(manager, 'sales.order.delete', confirmedOrder, {
+          companyId: companyA.id,
+        }),
       RecordAccessDeniedError
     )
   })
 
-  test('P1.7: Company-Aware Role Scoping (Role in Company A does not grant access in Company B)', async ({ assert }) => {
+  test('P1.7: Company-Aware Role Scoping (Role in Company A does not grant access in Company B)', async ({
+    assert,
+  }) => {
     const user = await User.create({
       fullName: 'Kerem CokluSirket',
       email: `kerem_${Date.now()}@atlas.test`,
@@ -179,13 +217,19 @@ test.group('🏛️ Phase 1: Identity & Access Subsystem', (group) => {
     authorization.clearCache()
 
     // In Company A -> Has permission
-    assert.isTrue(await authorization.can(user, 'sales.order.confirm', undefined, { companyId: companyA.id }))
+    assert.isTrue(
+      await authorization.can(user, 'sales.order.confirm', undefined, { companyId: companyA.id })
+    )
 
     // In Company B -> Access DENIED (no role in Company B)
-    assert.isFalse(await authorization.can(user, 'sales.order.confirm', undefined, { companyId: companyB.id }))
+    assert.isFalse(
+      await authorization.can(user, 'sales.order.confirm', undefined, { companyId: companyB.id })
+    )
   })
 
-  test('P1.8 & P1.9: Inactive & Suspended Users are blocked from any authorization', async ({ assert }) => {
+  test('P1.8 & P1.9: Inactive & Suspended Users are blocked from any authorization', async ({
+    assert,
+  }) => {
     const inactiveUser = await User.create({
       fullName: 'Pasif Kullanici',
       email: `pasif_${Date.now()}@atlas.test`,
@@ -207,11 +251,19 @@ test.group('🏛️ Phase 1: Identity & Access Subsystem', (group) => {
     assert.isFalse(await authorization.can(inactiveUser, 'sales.order.read'))
     assert.isFalse(await authorization.can(suspendedUser, 'sales.order.read'))
 
-    await assert.rejects(() => authorization.authorize(inactiveUser, 'sales.order.read'), UserInactiveError)
-    await assert.rejects(() => authorization.authorize(suspendedUser, 'sales.order.read'), UserInactiveError)
+    await assert.rejects(
+      () => authorization.authorize(inactiveUser, 'sales.order.read'),
+      UserInactiveError
+    )
+    await assert.rejects(
+      () => authorization.authorize(suspendedUser, 'sales.order.read'),
+      UserInactiveError
+    )
   })
 
-  test('P1.10 & P1.11: Superuser bypasses authorization cleanly in central service', async ({ assert }) => {
+  test('P1.10 & P1.11: Superuser bypasses authorization cleanly in central service', async ({
+    assert,
+  }) => {
     const rootAdmin = await User.create({
       fullName: 'Root Superuser',
       email: `root_${Date.now()}@atlas.test`,
@@ -240,15 +292,13 @@ test.group('🏛️ Phase 1: Identity & Access Subsystem', (group) => {
     assert.isTrue(Permission.validateCode('sales.order.custom_action'))
 
     const perm = await Permission.findByOrFail('code', 'sales.order.read')
-    await assert.rejects(
-      () => Permission.create({ name: 'Duplicate', code: perm.code, addon: 'sales', category: 'Satış' })
+    await assert.rejects(() =>
+      Permission.create({ name: 'Duplicate', code: perm.code, addon: 'sales', category: 'Satış' })
     )
 
     // 2. Role Permission duplicate
     const role = await Role.findByOrFail('code', 'sales_user')
-    await assert.rejects(
-      () => RolePermission.create({ roleId: role.id, permissionId: perm.id })
-    )
+    await assert.rejects(() => RolePermission.create({ roleId: role.id, permissionId: perm.id }))
 
     // 3. User Company membership duplicate
     const user = await User.create({
@@ -259,19 +309,21 @@ test.group('🏛️ Phase 1: Identity & Access Subsystem', (group) => {
     })
 
     await UserCompany.create({ userId: user.id, companyId: companyA.id })
-    await assert.rejects(
-      () => UserCompany.create({ userId: user.id, companyId: companyA.id })
-    )
+    await assert.rejects(() => UserCompany.create({ userId: user.id, companyId: companyA.id }))
   })
 
-  test('P1.15 & P1.16: Addon Security Synchronization is idempotent and non-destructive', async ({ assert }) => {
-    const initialPermCount = (await Permission.all()).length
+  test('P1.15 & P1.16: Addon Security Synchronization is idempotent and non-destructive', async ({
+    assert,
+  }) => {
+    const initialPerms = await Permission.all()
+    const initialPermCount = initialPerms.length
 
     // Re-run synchronizer
     await securitySynchronizer.syncPermissions('sales', salesPermissions)
     await securitySynchronizer.syncRoles('sales', salesRoles)
 
-    const finalPermCount = (await Permission.all()).length
+    const finalPerms = await Permission.all()
+    const finalPermCount = finalPerms.length
     assert.equal(initialPermCount, finalPermCount)
   })
 
@@ -300,12 +352,9 @@ test.group('🏛️ Phase 1: Identity & Access Subsystem', (group) => {
     // Attempting access to Company B without membership triggers error
     const requestedCompanyId = companyB.id
     if (!allowedIds.includes(requestedCompanyId) && !user.isSuperuser) {
-      assert.throws(
-        () => {
-          throw new CompanyAccessDeniedError(requestedCompanyId, user.id)
-        },
-        CompanyAccessDeniedError
-      )
+      assert.throws(() => {
+        throw new CompanyAccessDeniedError(requestedCompanyId, user.id)
+      }, CompanyAccessDeniedError)
     }
   })
 })

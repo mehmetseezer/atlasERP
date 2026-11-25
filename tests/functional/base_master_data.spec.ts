@@ -6,7 +6,10 @@ import Partner from '../../addons/base/models/partner.ts'
 import PartnerAddress from '../../addons/base/models/partner_address.ts'
 import User from '../../addons/base/models/user.ts'
 import { sequenceService } from '../../addons/base/services/sequence_service.ts'
-import { partnerService, CircularHierarchyError } from '../../addons/base/services/partner_service.ts'
+import {
+  partnerService,
+  CircularHierarchyError,
+} from '../../addons/base/services/partner_service.ts'
 import { policyRegistry } from '../../app/core/security/policy_registry.ts'
 import partnerPolicy from '../../addons/base/security/policies/partner_policy.ts'
 import productPolicy from '../../addons/product/security/policies/product_policy.ts'
@@ -63,17 +66,16 @@ test.group('🏛️ Phase 2: Base / Core Domain & Master Data Comprehensive Suit
     )
   })
 
-  test('P2.1 & P2.2: Sequence Concurrency & Monotonicity (100 parallel requests per company = 100 unique numbers)', async ({ assert }) => {
+  test('P2.1 & P2.2: Sequence Concurrency & Monotonicity (100 parallel requests per company = 100 unique numbers)', async ({
+    assert,
+  }) => {
     const seqCode = `sales.order.stress_${Date.now()}`
 
     // Launch 100 concurrent requests for Company A and 100 for Company B
     const promisesA = Array.from({ length: 100 }, () => sequenceService.next(seqCode, companyA.id))
     const promisesB = Array.from({ length: 100 }, () => sequenceService.next(seqCode, companyB.id))
 
-    const [resultsA, resultsB] = await Promise.all([
-      Promise.all(promisesA),
-      Promise.all(promisesB),
-    ])
+    const [resultsA, resultsB] = await Promise.all([Promise.all(promisesA), Promise.all(promisesB)])
 
     // Verify 100 unique allocations in Company A
     const setA = new Set(resultsA)
@@ -88,7 +90,7 @@ test.group('🏛️ Phase 2: Base / Core Domain & Master Data Comprehensive Suit
     assert.isTrue(resultsB.every((c) => c.startsWith(`SAL-${currentYear}-`)))
 
     // Assert that the allocated numbers form an exact sequential range from 000001 to 000100
-    const numbersA = resultsA.map((r) => parseInt(r.split('-')[2], 10)).sort((a, b) => a - b)
+    const numbersA = resultsA.map((r) => Number.parseInt(r.split('-')[2], 10)).sort((a, b) => a - b)
     assert.equal(numbersA[0], 1)
     assert.equal(numbersA[99], 100)
     assert.equal(numbersA.length, 100)
@@ -211,7 +213,13 @@ test.group('🏛️ Phase 2: Base / Core Domain & Master Data Comprehensive Suit
 
     const kgUom = await Uom.firstOrCreate(
       { name: 'Kilogram' },
-      { name: 'Kilogram', categoryId: weightCat.id, uomType: 'reference', factor: 1, rounding: 0.001 }
+      {
+        name: 'Kilogram',
+        categoryId: weightCat.id,
+        uomType: 'reference',
+        factor: 1,
+        rounding: 0.001,
+      }
     )
 
     const gUom = await Uom.firstOrCreate(
@@ -240,7 +248,9 @@ test.group('🏛️ Phase 2: Base / Core Domain & Master Data Comprehensive Suit
     )
   })
 
-  test('P2.12: Product & Partner Policy Query Scoping & Global / Company Isolation', async ({ assert }) => {
+  test('P2.12: Product & Partner Policy Query Scoping & Global / Company Isolation', async ({
+    assert,
+  }) => {
     assert.equal(usdCurrency.code, 'USD')
 
     const userA = await User.create({
@@ -282,22 +292,35 @@ test.group('🏛️ Phase 2: Base / Core Domain & Master Data Comprehensive Suit
     })
 
     // Record Policy canRead checks
-    assert.isTrue(partnerPolicy.canRead(userA, globalPartner, { companyId: companyA.id }), 'User A can read Global Partner')
-    assert.isTrue(partnerPolicy.canRead(userA, partnerA, { companyId: companyA.id }), 'User A can read Company A Partner')
-    assert.isFalse(partnerPolicy.canRead(userA, partnerB, { companyId: companyA.id }), 'User A CANNOT read Company B Partner')
+    assert.isTrue(
+      partnerPolicy.canRead(userA, globalPartner, { companyId: companyA.id }),
+      'User A can read Global Partner'
+    )
+    assert.isTrue(
+      partnerPolicy.canRead(userA, partnerA, { companyId: companyA.id }),
+      'User A can read Company A Partner'
+    )
+    assert.isFalse(
+      partnerPolicy.canRead(userA, partnerB, { companyId: companyA.id }),
+      'User A CANNOT read Company B Partner'
+    )
 
     // Query Policy scopeReadQuery checks
-    const scopedQuery = partnerPolicy.scopeReadQuery(
-      Partner.query(),
-      userA,
-      { companyId: companyA.id }
-    )
+    const scopedQuery = partnerPolicy.scopeReadQuery(Partner.query(), userA, {
+      companyId: companyA.id,
+    })
     const visiblePartners = await scopedQuery
     const visibleIds = visiblePartners.map((p) => p.id)
 
-    assert.isTrue(visibleIds.includes(globalPartner.id), 'Global partner is in scoped query results')
+    assert.isTrue(
+      visibleIds.includes(globalPartner.id),
+      'Global partner is in scoped query results'
+    )
     assert.isTrue(visibleIds.includes(partnerA.id), 'Company A partner is in scoped query results')
-    assert.isFalse(visibleIds.includes(partnerB.id), 'Company B partner is FILTERED OUT from scoped query results')
+    assert.isFalse(
+      visibleIds.includes(partnerB.id),
+      'Company B partner is FILTERED OUT from scoped query results'
+    )
 
     // Bulk update protection: Applying scoped update only touches allowed records
     partnerB.phone = '0500-INIT'

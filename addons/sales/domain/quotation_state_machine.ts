@@ -1,5 +1,4 @@
 import { InvalidStateTransitionError } from './errors.ts'
-import type { QuotationState } from '../models/quotation.ts'
 
 export class QuotationStateMachine {
   private static readonly ALLOWED_TRANSITIONS: Record<string, string[]> = {

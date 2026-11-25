@@ -22,7 +22,9 @@ export class HelpdeskService {
   /**
    * 🔢 Benzersiz Bilet Kodu Üret (Örn: TCK-2026-0001)
    */
-  async generateTicketCode(client?: Parameters<typeof generateSequence>[1]['client']): Promise<string> {
+  async generateTicketCode(
+    client?: Parameters<typeof generateSequence>[1]['client']
+  ): Promise<string> {
     const year = new Date().getFullYear()
     return generateSequence(HelpdeskTicket, {
       prefix: 'TCK',
@@ -120,8 +122,12 @@ export class HelpdeskService {
     for (const ticket of openTickets) {
       if (ticket.stage?.isCloseStage) continue
 
-      const responseBreached = Boolean(ticket.responseDeadline && !ticket.respondedAt && ticket.responseDeadline < now)
-      const resolveBreached = Boolean(ticket.resolveDeadline && !ticket.resolvedAt && ticket.resolveDeadline < now)
+      const responseBreached = Boolean(
+        ticket.responseDeadline && !ticket.respondedAt && ticket.responseDeadline < now
+      )
+      const resolveBreached = Boolean(
+        ticket.resolveDeadline && !ticket.resolvedAt && ticket.resolveDeadline < now
+      )
 
       if (responseBreached || resolveBreached) {
         ticket.isEscalated = true
@@ -131,7 +137,7 @@ export class HelpdeskService {
         toEscalate.push(ticket)
 
         try {
-          const audit = (await import('../../../app/core/audit/audit_service.ts')).default
+          const { default: audit } = await import('../../../app/core/audit/audit_service.ts')
           await audit.log({
             module: 'helpdesk',
             action: 'SLA İhlali & Otomatik Eskalasyon',
@@ -215,4 +221,3 @@ export class HelpdeskService {
 
 const helpdeskService = new HelpdeskService()
 export default helpdeskService
-

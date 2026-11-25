@@ -22,7 +22,11 @@ import salesOrderPolicy from '../../addons/sales/security/policies/sales_order_p
 import { securitySynchronizer } from '../../app/core/security/security_synchronizer.ts'
 import salesPermissions from '../../addons/sales/security/permissions.ts'
 import salesRoles from '../../addons/sales/security/roles.ts'
-import { InvalidStateTransitionError, CrossCompanyAccessDenied, CreditLimitExceededError } from '../../addons/sales/domain/errors.ts'
+import {
+  InvalidStateTransitionError,
+  CrossCompanyAccessDenied,
+  CreditLimitExceededError,
+} from '../../addons/sales/domain/errors.ts'
 import db from '@adonisjs/lucid/services/db'
 
 test.group('🏛️ Phase 3: Sales Domain Architecture & Transactional Comprehensive Suite', (group) => {
@@ -76,7 +80,7 @@ test.group('🏛️ Phase 3: Sales Domain Architecture & Transactional Comprehen
 
     kdv20 = await AccountTax.create({
       name: `KDV %20_${ts}`,
-      rate: 20.00,
+      rate: 20.0,
       type: 'percentage',
       isActive: true,
       companyId: companyA.id,
@@ -103,7 +107,9 @@ test.group('🏛️ Phase 3: Sales Domain Architecture & Transactional Comprehen
     })
   })
 
-  test('P3.1 - P3.5: Quotation Creation, Pricing Subtotals, Atomic Conversion & Rollback Isolation', async ({ assert }) => {
+  test('P3.1 - P3.5: Quotation Creation, Pricing Subtotals, Atomic Conversion & Rollback Isolation', async ({
+    assert,
+  }) => {
     const customer = await Partner.create({
       name: `Müşteri A_${Date.now()}`,
       isCompany: true,
@@ -177,7 +183,8 @@ test.group('🏛️ Phase 3: Sales Domain Architecture & Transactional Comprehen
 
     // P3.4: Accepting already accepted quotation is REJECTED
     await assert.rejects(
-      () => quotationService.acceptQuotation(sentQ.id, salesOrderService, { companyId: companyA.id }),
+      () =>
+        quotationService.acceptQuotation(sentQ.id, salesOrderService, { companyId: companyA.id }),
       /Bu teklif zaten kabul edilmiş/
     )
 
@@ -201,10 +208,15 @@ test.group('🏛️ Phase 3: Sales Domain Architecture & Transactional Comprehen
       // rollback expected
     }
     const afterOrdersCount = await SalesOrder.query().count('* as total')
-    assert.equal(Number(initialOrdersCount[0].$extras.total), Number(afterOrdersCount[0].$extras.total))
+    assert.equal(
+      Number(initialOrdersCount[0].$extras.total),
+      Number(afterOrdersCount[0].$extras.total)
+    )
   })
 
-  test('P3.6 - P3.11: State Machine Transitions, Sequence Isolation & Hard Lock Invariant', async ({ assert }) => {
+  test('P3.6 - P3.11: State Machine Transitions, Sequence Isolation & Hard Lock Invariant', async ({
+    assert,
+  }) => {
     const customer = await Partner.create({
       name: `Müşteri B_${Date.now()}`,
       companyId: companyA.id,
@@ -224,7 +236,9 @@ test.group('🏛️ Phase 3: Sales Domain Architecture & Transactional Comprehen
     assert.isTrue(salesOrderPolicy.canUpdate(new User(), order))
 
     // P3.8 & P3.9: Confirm Order -> State is CONFIRMED (Commercial Freeze)
-    const confirmedOrder = await salesOrderService.confirmOrder(order.id, { companyId: companyA.id })
+    const confirmedOrder = await salesOrderService.confirmOrder(order.id, {
+      companyId: companyA.id,
+    })
     assert.equal(confirmedOrder.state, 'confirmed')
 
     // Commercial Freeze: canUpdate is false for regular users
@@ -233,7 +247,9 @@ test.group('🏛️ Phase 3: Sales Domain Architecture & Transactional Comprehen
     assert.isFalse(salesOrderPolicy.canUpdate(normalUser, confirmedOrder))
 
     // P3.10: Lock Order -> Operational hard lock
-    const lockedOrder = await salesOrderService.lockOrder(confirmedOrder.id, { companyId: companyA.id })
+    const lockedOrder = await salesOrderService.lockOrder(confirmedOrder.id, {
+      companyId: companyA.id,
+    })
     assert.equal(lockedOrder.state, 'locked')
     assert.isFalse(salesOrderPolicy.canExecute(normalUser, 'cancel', lockedOrder))
 
@@ -244,7 +260,9 @@ test.group('🏛️ Phase 3: Sales Domain Architecture & Transactional Comprehen
     )
   })
 
-  test('P3.12 - P3.16: Frozen Commercial Snapshot Invariants (Price, SKU, UoM, Pricelist & Tax)', async ({ assert }) => {
+  test('P3.12 - P3.16: Frozen Commercial Snapshot Invariants (Price, SKU, UoM, Pricelist & Tax)', async ({
+    assert,
+  }) => {
     const customer = await Partner.create({
       name: `Snapshot Test Müşteri_${Date.now()}`,
       companyId: companyA.id,
@@ -266,8 +284,10 @@ test.group('🏛️ Phase 3: Sales Domain Architecture & Transactional Comprehen
       ],
     })
 
-    const confirmedOrder = await salesOrderService.confirmOrder(order.id, { companyId: companyA.id })
-    const line = (await confirmedOrder.related('lines').query())[0]
+    const confirmedOrder = await salesOrderService.confirmOrder(order.id, {
+      companyId: companyA.id,
+    })
+    const [line] = await confirmedOrder.related('lines').query()
 
     // Snapshot values captured at confirmation time
     assert.equal(line.productCode, 'PMP-100')
@@ -312,7 +332,9 @@ test.group('🏛️ Phase 3: Sales Domain Architecture & Transactional Comprehen
       lines: [{ productId: baseProduct.id, quantity: 1, unitPrice: 100 }],
     })
 
-    const confirmedOrder = await salesOrderService.confirmOrder(order.id, { companyId: companyA.id })
+    const confirmedOrder = await salesOrderService.confirmOrder(order.id, {
+      companyId: companyA.id,
+    })
 
     // P3.17 & P3.18: FX rate snapshot frozen
     assert.isTrue(Number(confirmedOrder.companyCurrencyRate) > 0)
@@ -320,7 +342,9 @@ test.group('🏛️ Phase 3: Sales Domain Architecture & Transactional Comprehen
     assert.isNotNull(confirmedOrder.currencyRateDate)
   })
 
-  test('P3.19 - P3.24: Multi-Company Invariants, Address Validation & Query Scoping', async ({ assert }) => {
+  test('P3.19 - P3.24: Multi-Company Invariants, Address Validation & Query Scoping', async ({
+    assert,
+  }) => {
     const partnerA = await Partner.create({
       name: `Partner Şirket A_${Date.now()}`,
       companyId: companyA.id,
@@ -383,7 +407,9 @@ test.group('🏛️ Phase 3: Sales Domain Architecture & Transactional Comprehen
     userA.defaultCompanyId = companyA.id
 
     // P3.23: Tenant Query Scope hides Company B orders
-    const scopedQuery = salesOrderPolicy.scopeReadQuery(SalesOrder.query(), userA, { companyId: companyA.id })
+    const scopedQuery = salesOrderPolicy.scopeReadQuery(SalesOrder.query(), userA, {
+      companyId: companyA.id,
+    })
     const visibleOrders = await scopedQuery
     const visibleIds = visibleOrders.map((o) => o.id)
 
@@ -422,7 +448,9 @@ test.group('🏛️ Phase 3: Sales Domain Architecture & Transactional Comprehen
     )
   })
 
-  test('P3.27 - P3.30: Transactional Outbox, Lease Lock, Worker Dispatch & Consumer Idempotency', async ({ assert }) => {
+  test('P3.27 - P3.30: Transactional Outbox, Lease Lock, Worker Dispatch & Consumer Idempotency', async ({
+    assert,
+  }) => {
     const customer = await Partner.create({
       name: `Outbox Cari_${Date.now()}`,
       companyId: companyA.id,
@@ -450,11 +478,15 @@ test.group('🏛️ Phase 3: Sales Domain Architecture & Transactional Comprehen
     // Register a specific test consumer
     let specificExecutionCount = 0
     const testConsumerName = `StockReservationMock_${Date.now()}`
-    outboxWorker.registerConsumer('sales:order_confirmed', testConsumerName, async (_evt, payload) => {
-      if (payload.orderId === order.id) {
-        specificExecutionCount++
+    outboxWorker.registerConsumer(
+      'sales:order_confirmed',
+      testConsumerName,
+      async (_evt, payload) => {
+        if (payload.orderId === order.id) {
+          specificExecutionCount++
+        }
       }
-    })
+    )
 
     // P3.28: Process pending outbox events
     const stats1 = await outboxWorker.processPendingEvents()
@@ -471,7 +503,9 @@ test.group('🏛️ Phase 3: Sales Domain Architecture & Transactional Comprehen
     assert.equal(specificExecutionCount, 1)
   })
 
-  test('P3.31 - P3.33: Concurrent Confirmation Guard, Optimistic Lock & 100 Parallel Orders', async ({ assert }) => {
+  test('P3.31 - P3.33: Concurrent Confirmation Guard, Optimistic Lock & 100 Parallel Orders', async ({
+    assert,
+  }) => {
     const customer = await Partner.create({
       name: `Stress Cari_${Date.now()}`,
       companyId: companyA.id,
@@ -520,10 +554,7 @@ test.group('🏛️ Phase 3: Sales Domain Architecture & Transactional Comprehen
       })
     )
 
-    const [createdA, createdB] = await Promise.all([
-      Promise.all(ordersA),
-      Promise.all(ordersB),
-    ])
+    const [createdA, createdB] = await Promise.all([Promise.all(ordersA), Promise.all(ordersB)])
 
     const namesA = new Set(createdA.map((o) => o.name))
     const namesB = new Set(createdB.map((o) => o.name))
@@ -532,7 +563,9 @@ test.group('🏛️ Phase 3: Sales Domain Architecture & Transactional Comprehen
     assert.equal(namesB.size, 10)
   })
 
-  test('P3.34 - P3.35: Controlled Order Cancellation & Outbox Event Emission', async ({ assert }) => {
+  test('P3.34 - P3.35: Controlled Order Cancellation & Outbox Event Emission', async ({
+    assert,
+  }) => {
     const customer = await Partner.create({
       name: `İptal Test Cari_${Date.now()}`,
       companyId: companyA.id,

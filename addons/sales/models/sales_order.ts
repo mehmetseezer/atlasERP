@@ -2,10 +2,7 @@ import { BaseModel, column, belongsTo, hasMany, beforeSave } from '@adonisjs/luc
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import { DateTime } from 'luxon'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
-import {
-  type SalesOrderStatus,
-  getSalesOrderStatusMeta,
-} from '../constants.ts'
+import { type SalesOrderStatus, getSalesOrderStatusMeta } from '../constants.ts'
 import Contact from '../../contacts/models/contact.ts'
 import Partner from '../../base/models/partner.ts'
 import PartnerAddress from '../../base/models/partner_address.ts'

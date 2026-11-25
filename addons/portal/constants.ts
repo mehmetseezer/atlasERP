@@ -5,8 +5,18 @@
 // ── 1. Portal Menü Navigasyon Öğeleri (SSOT) ───────────────────────────────────
 export const PORTAL_NAV_ITEMS = [
   { id: 'dashboard', label: 'Genel Bakış', route: '/portal', icon: 'ti ti-home' },
-  { id: 'orders', label: 'Siparişlerim & Teklifler', route: '/portal/orders', icon: 'ti ti-shopping-cart' },
-  { id: 'invoices', label: 'Faturalarım & Hesap', route: '/portal/invoices', icon: 'ti ti-file-dollar' },
+  {
+    id: 'orders',
+    label: 'Siparişlerim & Teklifler',
+    route: '/portal/orders',
+    icon: 'ti ti-shopping-cart',
+  },
+  {
+    id: 'invoices',
+    label: 'Faturalarım & Hesap',
+    route: '/portal/invoices',
+    icon: 'ti ti-file-dollar',
+  },
   { id: 'tickets', label: 'Destek Taleplerim', route: '/portal/tickets', icon: 'ti ti-headset' },
 ] as const
 
@@ -94,9 +104,24 @@ export function getPortalInvoicePaymentStatusMeta(state: unknown) {
 // ── 4. Portal Destek Bileti Aşama Eşleştirmeleri (Helpdesk Stage Mapping) ────────
 export const PORTAL_TICKET_STAGE_MAP = {
   new: { code: 'new', label: 'İletildi', badgeColor: 'sky', icon: 'ti ti-sparkles' },
-  in_progress: { code: 'in_progress', label: 'İnceleniyor', badgeColor: 'amber', icon: 'ti ti-loader' },
-  waiting: { code: 'waiting', label: 'Yanıtınız Bekleniyor', badgeColor: 'indigo', icon: 'ti ti-clock-pause' },
-  resolved: { code: 'resolved', label: 'Çözümlendi', badgeColor: 'emerald', icon: 'ti ti-circle-check' },
+  in_progress: {
+    code: 'in_progress',
+    label: 'İnceleniyor',
+    badgeColor: 'amber',
+    icon: 'ti ti-loader',
+  },
+  waiting: {
+    code: 'waiting',
+    label: 'Yanıtınız Bekleniyor',
+    badgeColor: 'indigo',
+    icon: 'ti ti-clock-pause',
+  },
+  resolved: {
+    code: 'resolved',
+    label: 'Çözümlendi',
+    badgeColor: 'emerald',
+    icon: 'ti ti-circle-check',
+  },
   closed: { code: 'closed', label: 'Kapatıldı', badgeColor: 'slate', icon: 'ti ti-archive' },
 } as const
 

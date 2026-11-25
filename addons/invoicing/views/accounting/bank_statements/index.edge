@@ -2,17 +2,20 @@
   @slot('title')
     Banka Mutabakatı — Atlas ERP
   @end
-
   @slot('header')
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
         <h1 class="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
-          <span class="w-8 h-8 rounded-xl bg-pink-500/10 text-pink-600 flex items-center justify-center text-lg">
+          <span
+            class="w-8 h-8 rounded-xl bg-pink-500/10 text-pink-600 flex items-center justify-center text-lg"
+          >
             <i class="ti ti-building-bank"></i>
           </span>
           <span>Banka Mutabakatı</span>
         </h1>
-        <p class="text-xs text-slate-500 mt-0.5">Banka ekstrelerini içe aktarın, açık faturalarla tek tıkla eşleştirip kapatın.</p>
+        <p class="text-xs text-slate-500 mt-0.5">
+          Banka ekstrelerini içe aktarın, açık faturalarla tek tıkla eşleştirip kapatın.
+        </p>
       </div>
 
       <div class="flex items-center gap-2">
@@ -25,20 +28,26 @@
           >
             <i class="ti ti-upload text-sm"></i>
             <span>Yeni Ekstre / CSV Yükle</span>
-            <i class="ti ti-chevron-down text-[10px] transition-transform" :class="showNewStatementPopover ? 'rotate-180' : ''"></i>
+            <i
+              class="ti ti-chevron-down text-[10px] transition-transform"
+              :class="showNewStatementPopover ? 'rotate-180' : ''"
+            ></i>
           </button>
-
           {{-- 📌 Topbar Stili Yüzen Popover Form Kartı --}}
           @component('atlas::components/popover', {
             id: 'showNewStatementPopover',
             title: 'Yeni Banka Ekstresi Yükle',
             subtitle: 'CSV dosyası veya metniyle banka hareketlerini aktarın',
             icon: 'ti ti-upload',
-            align: 'right'
+            align: 'right',
           })
-            <form action="/invoicing/bank-statements" method="POST" enctype="multipart/form-data" class="space-y-3.5 text-xs text-left">
+            <form
+              action="/invoicing/bank-statements"
+              method="POST"
+              enctype="multipart/form-data"
+              class="space-y-3.5 text-xs text-left"
+            >
               {{ csrfField() }}
-
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label class="block font-bold text-slate-700 mb-1">Ekstre Adı / Dönem *</label>
@@ -72,7 +81,9 @@
                   >
                     @each(acc in bankAccounts)
                       <option value="{{ acc.id }}" {{ acc.code === '102' ? 'selected' : '' }}>
-                        {{ acc.code }} - {{ acc.name }}
+                        {{ acc.code }}
+                        -
+                        {{ acc.name }}
                       </option>
                     @end
                   </select>
@@ -100,7 +111,6 @@
                   />
                 </div>
               </div>
-
               {{-- CSV İçe Aktarma Alanı --}}
               <div class="space-y-2 pt-2 border-t border-slate-100">
                 <label class="block font-bold text-slate-700 mb-0.5">
@@ -115,7 +125,9 @@
                 />
 
                 <div class="space-y-1 pt-1">
-                  <span class="text-[10px] text-slate-500">veya CSV verisini buraya yapıştırın:</span>
+                  <span class="text-[10px] text-slate-500">
+                    veya CSV verisini buraya yapıştırın:
+                  </span>
                   <textarea
                     name="csv_content"
                     rows="3"
@@ -152,52 +164,76 @@
     {{-- KPI Kartları --}}
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
       <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
-        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Toplam Ekstre</span>
-        <div class="text-2xl font-black font-mono text-slate-900">{{ (statements || []).length }}</div>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+          Toplam Ekstre
+        </span>
+        <div class="text-2xl font-black font-mono text-slate-900">
+          {{ (statements || []).length }}
+        </div>
         <p class="text-[11px] text-slate-400">Sisteme yüklenen tüm hesap özetleri</p>
       </div>
 
       <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
-        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-500">Açık / Eşleşmeyen Hareket</span>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-500">
+          Açık / Eşleşmeyen Hareket
+        </span>
         <div class="text-2xl font-black font-mono text-amber-600">
-          {{ (statements || []).reduce((acc, st) => acc + (st.lines ? st.lines.filter(l => !l.isReconciled).length : 0), 0) }}
+          {{
+            (statements || []).reduce(
+              (acc, st) =>
+                acc + (st.lines ? st.lines.filter((l) => !l.isReconciled).length : 0),
+              0,
+            )
+          }}
         </div>
         <p class="text-[11px] text-slate-400">Mutabakat bekleyen satırlar</p>
       </div>
 
       <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
-        <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-500">Tamamlanan Mutabakat</span>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-500">
+          Tamamlanan Mutabakat
+        </span>
         <div class="text-2xl font-black font-mono text-emerald-600">
-          {{ (statements || []).filter(st => st.status === 'confirmed').length }}
+          {{
+            (statements || []).filter(
+              (st) => st.status === 'confirmed',
+            ).length
+          }}
         </div>
         <p class="text-[11px] text-slate-400">Yevmiye kaydı kesinleşen ekstreler</p>
       </div>
     </div>
-
     {{-- Ekstreler Listesi Tablosu --}}
     <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
       <div class="p-4 border-b border-slate-100 flex items-center justify-between">
-        <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+        <h3
+          class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2"
+        >
           <i class="ti ti-list text-pink-600"></i>
           <span>Yüklü Banka Hesap Ekstreleri</span>
         </h3>
       </div>
-
       @if(!statements || statements.length === 0)
         <div class="p-12 text-center space-y-3">
-          <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto text-xl">
+          <div
+            class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto text-xl"
+          >
             <i class="ti ti-file-analytics"></i>
           </div>
           <div class="space-y-1">
             <h4 class="text-sm font-bold text-slate-800">Henüz Yüklenmiş Bir Ekstre Yok</h4>
-            <p class="text-xs text-slate-400 max-w-sm mx-auto">Banka hareketlerinizi içeri aktarmak için yukarıdaki "Yeni Ekstre / CSV Yükle" butonunu kullanın.</p>
+            <p class="text-xs text-slate-400 max-w-sm mx-auto">
+              Banka hareketlerinizi içeri aktarmak için yukarıdaki "Yeni Ekstre / CSV Yükle" butonunu kullanın.
+            </p>
           </div>
         </div>
       @else
         <div class="overflow-x-auto">
           <table class="w-full text-left text-xs border-collapse">
             <thead>
-              <tr class="bg-slate-50/75 border-b border-slate-200/80 text-slate-500 font-bold uppercase text-[10px] tracking-wider">
+              <tr
+                class="bg-slate-50/75 border-b border-slate-200/80 text-slate-500 font-bold uppercase text-[10px] tracking-wider"
+              >
                 <th class="py-3 px-4">Tarih</th>
                 <th class="py-3 px-4">Ekstre Referansı</th>
                 <th class="py-3 px-4">Banka Hesabı</th>
@@ -209,37 +245,73 @@
             </thead>
             <tbody class="divide-y divide-slate-100 text-slate-700">
               @each(st in statements)
-                @let(unreconciledCount = st.lines ? st.lines.filter(l => !l.isReconciled).length : 0)
+                @let(unreconciledCount = st.lines
+                  ? st.lines.filter((l) => !l.isReconciled).length
+                  : 0)
                 <tr class="hover:bg-slate-50/50 transition-colors">
-                  <td class="py-3.5 px-4 font-mono text-slate-500">{{ st.date ? st.date.toFormat('dd.MM.yyyy') : '-' }}</td>
+                  <td class="py-3.5 px-4 font-mono text-slate-500">
+                    {{ st.date ? st.date.toFormat('dd.MM.yyyy') : '-' }}
+                  </td>
                   <td class="py-3.5 px-4 font-bold text-slate-900">{{ st.name }}</td>
                   <td class="py-3.5 px-4 font-mono text-slate-600">
-                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-100 border border-slate-200">
+                    <span
+                      class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-100 border border-slate-200"
+                    >
                       <i class="ti ti-building-bank text-slate-400"></i>
-                      <span>{{ st.account ? (st.account.code + ' ' + st.account.name) : 'Genel Banka' }}</span>
+                      <span>
+                        {{
+                          st.account
+                            ? st.account.code + ' ' + st.account.name
+                            : 'Genel Banka'
+                        }}
+                      </span>
                     </span>
                   </td>
-                  <td class="py-3.5 px-4 text-right font-mono font-semibold">₺{{ Number(st.balanceStart || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
-                  <td class="py-3.5 px-4 text-right font-mono font-bold text-slate-900">₺{{ Number(st.balanceEndReal || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+                  <td class="py-3.5 px-4 text-right font-mono font-semibold">
+                    ₺{{
+                      Number(st.balanceStart || 0).toLocaleString('tr-TR', {
+                        minimumFractionDigits: 2,
+                      })
+                    }}
+                  </td>
+                  <td class="py-3.5 px-4 text-right font-mono font-bold text-slate-900">
+                    ₺{{
+                      Number(st.balanceEndReal || 0).toLocaleString('tr-TR', {
+                        minimumFractionDigits: 2,
+                      })
+                    }}
+                  </td>
                   <td class="py-3.5 px-4 text-center">
                     @if(st.status === 'confirmed')
-                      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        <i class="ti ti-check text-[10px]"></i> Mutabakat Tamam
+                      <span
+                        class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"
+                      >
+                        <i class="ti ti-check text-[10px]"></i>
+                        Mutabakat Tamam
                       </span>
                     @elseif(unreconciledCount === 0)
-                      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200">
+                      <span
+                        class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200"
+                      >
                         Eşleşti, Onay Bekliyor
                       </span>
                     @else
-                      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                        {{ unreconciledCount }} Açık Hareket
+                      <span
+                        class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200"
+                      >
+                        {{ unreconciledCount }}
+                        Açık Hareket
                       </span>
                     @end
                   </td>
                   <td class="py-3.5 px-4 text-right">
                     <a
                       href="/invoicing/bank-statements/{{ st.id }}/reconcile"
-                      class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition-colors {{ unreconciledCount > 0 ? 'bg-pink-50 text-pink-600 hover:bg-pink-100 border border-pink-200/60' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}"
+                      class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition-colors {{
+                        unreconciledCount > 0
+                          ? 'bg-pink-50 text-pink-600 hover:bg-pink-100 border border-pink-200/60'
+                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      }}"
                     >
                       <i class="ti ti-adjustments-horizontal text-xs"></i>
                       <span>{{ unreconciledCount > 0 ? 'Mutabakatı Yap' : 'İncele' }}</span>

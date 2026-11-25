@@ -4,31 +4,74 @@
   - Mobile : Ultra-clean Brand Logo + Active Module Badge + User Profile (Bottom dock handles navigation)
 --}}
 @let(currentPath = request.url().split('?')[0])
-@let(activeModule = sidebarMenus.find(m => m.route && m.route !== '/' && (currentPath === m.route.split('?')[0] || currentPath.startsWith(m.route.split('?')[0] + '/') || (m.id === 'invoicing' && currentPath.startsWith('/accounting')) || (m.children && m.children.some(c => (c.route && c.route !== '/' && (currentPath === c.route.split('?')[0] || currentPath.startsWith(c.route.split('?')[0] + '/'))) || (c.children && c.children.some(sc => sc.route && sc.route !== '/' && (currentPath === sc.route.split('?')[0] || currentPath.startsWith(sc.route.split('?')[0] + '/')))))))))
+@let(activeModule = sidebarMenus.find(
+  (m) =>
+    m.route &&
+    m.route !== '/' &&
+    (currentPath === m.route.split('?')[0] ||
+      currentPath.startsWith(m.route.split('?')[0] + '/') ||
+      (m.id === 'invoicing' && currentPath.startsWith('/accounting')) ||
+      (m.children &&
+        m.children.some(
+          (c) =>
+            (c.route &&
+              c.route !== '/' &&
+              (currentPath === c.route.split('?')[0] ||
+                currentPath.startsWith(c.route.split('?')[0] + '/'))) ||
+            (c.children &&
+              c.children.some(
+                (sc) =>
+                  sc.route &&
+                  sc.route !== '/' &&
+                  (currentPath === sc.route.split('?')[0] ||
+                    currentPath.startsWith(sc.route.split('?')[0] + '/')),
+              )),
+        ))),
+))
 
-<header class="h-14 sm:h-16 px-3.5 sm:px-6 border-b border-slate-200/85 shadow-2xs flex items-center justify-between gap-3 sm:gap-4 bg-white/95 backdrop-blur-md shrink-0 z-20">
-
+<header
+  class="h-14 sm:h-16 px-3.5 sm:px-6 border-b border-slate-200/85 shadow-2xs flex items-center justify-between gap-3 sm:gap-4 bg-white/95 backdrop-blur-md shrink-0 z-20"
+>
   {{-- ── 1. MOBILE ONLY: Brand & Active Module Context Badge ──────────────── --}}
   <div class="flex lg:hidden items-center gap-2.5 min-w-0">
     <a href="/" class="flex items-center gap-2 focus:outline-none group">
-      <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center text-xs shadow-2xs shrink-0 border border-slate-800">
-        <svg class="w-4.5 h-4.5 text-white" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M12 2L3 7V17L12 22L21 17V7L12 2Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>
-          <path d="M12 6L7 9V15L12 18L17 15V9L12 6Z" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-          <circle cx="12" cy="12" r="2" fill="currentColor"/>
+      <div
+        class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center text-xs shadow-2xs shrink-0 border border-slate-800"
+      >
+        <svg
+          class="w-4.5 h-4.5 text-white"
+          viewBox="0 0 24 24"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M12 2L3 7V17L12 22L21 17V7L12 2Z"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M12 6L7 9V15L12 18L17 15V9L12 6Z"
+            fill="currentColor"
+            fill-opacity="0.25"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linejoin="round"
+          />
+          <circle cx="12" cy="12" r="2" fill="currentColor" />
         </svg>
       </div>
       <span class="text-[13px] font-extrabold tracking-tight text-slate-900 font-sans">ATLAS</span>
     </a>
-
     @if(activeModule)
       <span class="text-slate-300 text-xs">/</span>
-      <span class="text-[11px] font-bold text-slate-700 bg-slate-100 border border-slate-200/90 px-2 py-0.5 rounded-lg truncate max-w-[140px]">
+      <span
+        class="text-[11px] font-bold text-slate-700 bg-slate-100 border border-slate-200/90 px-2 py-0.5 rounded-lg truncate max-w-[140px]"
+      >
         {{ activeModule.name }}
       </span>
     @end
   </div>
-
   {{-- ── 2. DESKTOP ONLY: Apps Dropdown + Dynamic Live Dropdown Search ────── --}}
   <div class="hidden lg:flex items-center gap-2.5 flex-1 min-w-0">
     {{-- 2026 Sleek Apps Dropdown (Hover & Click Supported) --}}
@@ -38,13 +81,13 @@
         isOpen: false,
         timeout: null,
         open() {
-          if (this.timeout) clearTimeout(this.timeout)
-          this.isOpen = true
+        if (this.timeout) clearTimeout(this.timeout)
+        this.isOpen = true
         },
         close() {
-          this.timeout = setTimeout(() => { this.isOpen = false }, 150)
+        this.timeout = setTimeout(() => { this.isOpen = false }, 150)
         }
-      }"
+        }"
       @mouseenter="open()"
       @mouseleave="close()"
       @click.outside="isOpen = false"
@@ -59,9 +102,11 @@
       >
         <i class="ti ti-layout-grid text-sm group-hover:scale-110 transition-transform"></i>
         <span>Uygulamalar</span>
-        <i class="ti ti-chevron-down text-[10px] opacity-60 transition-transform duration-150" :class="isOpen ? 'rotate-180 opacity-100' : ''"></i>
+        <i
+          class="ti ti-chevron-down text-[10px] opacity-60 transition-transform duration-150"
+          :class="isOpen ? 'rotate-180 opacity-100' : ''"
+        ></i>
       </button>
-
       {{-- Dropdown Container --}}
       <div
         x-show="isOpen"
@@ -74,10 +119,13 @@
         class="absolute left-0 top-11 w-[440px] bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl shadow-xl shadow-slate-900/10 p-3 z-50 overflow-hidden"
         style="display: none;"
       >
-        <div class="px-2 pb-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider font-sans flex items-center justify-between border-b border-slate-100 mb-2">
+        <div
+          class="px-2 pb-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider font-sans flex items-center justify-between border-b border-slate-100 mb-2"
+        >
           <span>Tüm ERP Modülleri</span>
           <span class="text-[9px] font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
-            {{ (sidebarMenus ? sidebarMenus.length : 0) }} Modül
+            {{ sidebarMenus ? sidebarMenus.length : 0 }}
+            Modül
           </span>
         </div>
 
@@ -85,7 +133,9 @@
           @if(sidebarMenus && sidebarMenus.length)
             @each(menu in sidebarMenus)
               @if(menu.route)
-                @let(addonMatch = activeAddons ? activeAddons.find(a => a.slug === menu.id) : null)
+                @let(addonMatch = activeAddons
+                  ? activeAddons.find((a) => a.slug === menu.id)
+                  : null)
                 <a
                   href="{{ menu.route }}"
                   @click="isOpen = false"
@@ -103,19 +153,22 @@
             @end
           @end
         </div>
-
-
         {{-- Dropdown Bottom Footer --}}
-        <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 px-1">
+        <div
+          class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 px-1"
+        >
           <span class="font-mono text-[10px] text-slate-400">Atlas Platform</span>
-          <a href="/apps" @click="isOpen = false" class="text-pink-600 font-bold hover:underline flex items-center gap-1">
+          <a
+            href="/apps"
+            @click="isOpen = false"
+            class="text-pink-600 font-bold hover:underline flex items-center gap-1"
+          >
             <span>Uygulama Mağazası</span>
             <i class="ti ti-arrow-right text-[10px]"></i>
           </a>
         </div>
       </div>
     </div>
-
     {{-- Dynamic Live Dropdown Search Bar (Desktop) --}}
     <div
       x-data="topbarSearch"
@@ -124,7 +177,9 @@
       @keydown.window.prevent.slash="$refs.searchInput.focus(); open()"
     >
       <div class="relative flex items-center">
-        <i class="ti ti-search absolute left-3.5 text-slate-400 text-sm pointer-events-none transition-colors"></i>
+        <i
+          class="ti ti-search absolute left-3.5 text-slate-400 text-sm pointer-events-none transition-colors"
+        ></i>
         <input
           x-ref="searchInput"
           type="text"
@@ -149,7 +204,6 @@
           <span class="atlas-kbd pointer-events-none">/</span>
         </div>
       </div>
-
       {{-- Dynamic Search Results Dropdown --}}
       <div
         x-show="isOpen"
@@ -162,13 +216,21 @@
         class="absolute left-0 top-12 w-full min-w-[420px] bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl shadow-xl shadow-slate-900/10 p-2 z-50 max-h-[380px] overflow-y-auto"
         style="display: none;"
       >
-        <div class="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider font-sans flex items-center justify-between border-b border-slate-100 mb-1">
+        <div
+          class="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider font-sans flex items-center justify-between border-b border-slate-100 mb-1"
+        >
           <span x-text="query ? 'Arama Sonuçları' : 'Tüm Sayfalar ve Modüller'"></span>
-          <span class="text-[9px] font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full" x-text="filtered.length + ' sayfa'"></span>
+          <span
+            class="text-[9px] font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full"
+            x-text="filtered.length + ' sayfa'"
+          ></span>
         </div>
 
         <div class="space-y-0.5">
-          <template x-for="(item, idx) in filtered" :key="item.id ? item.id : (item.route + '_' + item.name + '_' + idx)">
+          <template
+            x-for="(item, idx) in filtered"
+            :key="item.id ? item.id : (item.route + '_' + item.name + '_' + idx)"
+          >
             <a
               :href="item.route"
               @click="navigate(item.route)"
@@ -188,9 +250,17 @@
                   </template>
                 </div>
                 <div class="truncate">
-                  <p class="font-bold truncate" :class="selectedIndex === idx ? 'text-white' : 'text-slate-900'" x-text="item.name"></p>
+                  <p
+                    class="font-bold truncate"
+                    :class="selectedIndex === idx ? 'text-white' : 'text-slate-900'"
+                    x-text="item.name"
+                  ></p>
                   <template x-if="item.parent">
-                    <p class="text-[10px] truncate" :class="selectedIndex === idx ? 'text-slate-300' : 'text-slate-400'" x-text="item.parent"></p>
+                    <p
+                      class="text-[10px] truncate"
+                      :class="selectedIndex === idx ? 'text-slate-300' : 'text-slate-400'"
+                      x-text="item.parent"
+                    ></p>
                   </template>
                 </div>
               </div>
@@ -201,20 +271,28 @@
                   :class="selectedIndex === idx ? 'bg-slate-800 border-slate-700 text-slate-300' : 'bg-slate-100 border-slate-200 text-slate-500'"
                   x-text="item.route"
                 ></span>
-                <i class="ti ti-chevron-right text-xs opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                <i
+                  class="ti ti-chevron-right text-xs opacity-0 group-hover:opacity-100 transition-opacity"
+                ></i>
               </div>
             </a>
           </template>
-
           <template x-if="filtered.length === 0">
             <div class="p-6 text-center text-slate-400 text-xs">
               <i class="ti ti-search-off text-2xl mb-1 block"></i>
-              <span>"<strong class="text-slate-700" x-text="query"></strong>" ile eşleşen sayfa bulunamadı.</span>
+              <span>
+                "<strong
+                  class="text-slate-700"
+                  x-text="query"
+                ></strong>" ile eşleşen sayfa bulunamadı.
+              </span>
             </div>
           </template>
         </div>
 
-        <div class="mt-2 pt-2 border-t border-slate-100 px-3 flex items-center justify-between text-[10px] text-slate-400 font-medium">
+        <div
+          class="mt-2 pt-2 border-t border-slate-100 px-3 flex items-center justify-between text-[10px] text-slate-400 font-medium"
+        >
           <span>↑↓ Seçim yapın</span>
           <span>↵ Sayfaya git</span>
           <span>ESC Kapat</span>
@@ -222,7 +300,6 @@
       </div>
     </div>
   </div>
-
   {{-- ── 3. RIGHT: Notification & User Profile ──────────────────────────────── --}}
   <div class="flex items-center gap-2 shrink-0">
     {{-- Desktop Quick Apps Store button --}}
@@ -233,7 +310,6 @@
     >
       <i class="ti ti-apps text-base"></i>
     </a>
-
     {{-- User Profile Dropdown / Login --}}
     @if(auth && auth.user)
       <div x-data="{ open: false }" class="relative shrink-0">
@@ -246,12 +322,19 @@
         >
           {{-- Avatar with live status pulse --}}
           <div class="relative">
-            <div class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-slate-900 text-white text-[11px] font-bold flex items-center justify-center shrink-0">
-              {{ (auth.user.fullName || auth.user.email || 'A').substring(0, 2).toUpperCase() }}
+            <div
+              class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-slate-900 text-white text-[11px] font-bold flex items-center justify-center shrink-0"
+            >
+              {{
+                (auth.user.fullName || auth.user.email || 'A')
+                  .substring(0, 2)
+                  .toUpperCase()
+              }}
             </div>
-            <span class="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-white"></span>
+            <span
+              class="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-white"
+            ></span>
           </div>
-
           {{-- User name (desktop only) --}}
           <div class="hidden md:flex flex-col text-left">
             <span class="text-xs font-semibold text-slate-800 leading-tight truncate max-w-[130px]">
@@ -264,7 +347,6 @@
             :class="open ? 'rotate-180' : ''"
           ></i>
         </button>
-
         {{-- Dropdown Menu --}}
         <div
           x-show="open"
@@ -279,7 +361,9 @@
           style="display: none;"
         >
           <div class="px-3 py-2 border-b border-slate-100 mb-1">
-            <p class="text-xs font-bold text-slate-900 truncate">{{ auth.user.fullName || 'Yönetici' }}</p>
+            <p class="text-xs font-bold text-slate-900 truncate">
+              {{ auth.user.fullName || 'Yönetici' }}
+            </p>
             <p class="text-[11px] text-slate-400 truncate">{{ auth.user.email || '' }}</p>
           </div>
 

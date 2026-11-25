@@ -1,4 +1,4 @@
-import { DateTime } from 'luxon'
+import { type DateTime } from 'luxon'
 
 export interface DomainEvent<T = Record<string, any>> {
   eventId: string

@@ -3,10 +3,7 @@ import { BaseModel, column, belongsTo } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
 import HrJobPosition from './hr_job_position.ts'
-import {
-  type RecruitmentStage,
-  RECRUITMENT_STAGE_DEFINITIONS,
-} from '../constants.ts'
+import { type RecruitmentStage, RECRUITMENT_STAGE_DEFINITIONS } from '../constants.ts'
 
 export default class HrApplicant extends BaseModel {
   @column({ isPrimary: true })

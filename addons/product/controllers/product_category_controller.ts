@@ -9,7 +9,10 @@ export default class ProductCategoryController {
   async index({ view, request }: HttpContext) {
     const q = (request.input('q') || '').trim()
 
-    let query = ProductCategory.query().withCount('products').orderBy('sequence', 'asc').orderBy('name', 'asc')
+    let query = ProductCategory.query()
+      .withCount('products')
+      .orderBy('sequence', 'asc')
+      .orderBy('name', 'asc')
 
     if (q) {
       query = query.whereILike('name', `%${q}%`)
@@ -74,7 +77,10 @@ export default class ProductCategoryController {
       return response.redirect('/product/settings')
     }
 
-    const category = await ProductCategory.query().where('id', categoryId).withCount('products').first()
+    const category = await ProductCategory.query()
+      .where('id', categoryId)
+      .withCount('products')
+      .first()
 
     if (!category) {
       session.flash('error', 'Kategori bulunamadı.')
@@ -142,7 +148,10 @@ export default class ProductCategoryController {
       return response.redirect('/product/settings')
     }
 
-    const category = await ProductCategory.query().where('id', categoryId).preload('products').first()
+    const category = await ProductCategory.query()
+      .where('id', categoryId)
+      .preload('products')
+      .first()
 
     if (!category) {
       session.flash('error', 'Silinecek kategori bulunamadı.')
@@ -150,7 +159,10 @@ export default class ProductCategoryController {
     }
 
     if (category.products && category.products.length > 0) {
-      session.flash('error', `Bu kategoriye bağlı ${category.products.length} adet ürün bulunmaktadır. Önce ürünlerin kategorisini değiştirin.`)
+      session.flash(
+        'error',
+        `Bu kategoriye bağlı ${category.products.length} adet ürün bulunmaktadır. Önce ürünlerin kategorisini değiştirin.`
+      )
       return response.redirect('/product/settings')
     }
 

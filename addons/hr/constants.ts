@@ -75,7 +75,9 @@ export const EMPLOYMENT_TYPE_DEFINITIONS = {
 } as const
 
 export type EmploymentType = keyof typeof EMPLOYMENT_TYPE_DEFINITIONS
-export const EMPLOYMENT_TYPE_KEYS = Object.keys(EMPLOYMENT_TYPE_DEFINITIONS) as readonly EmploymentType[]
+export const EMPLOYMENT_TYPE_KEYS = Object.keys(
+  EMPLOYMENT_TYPE_DEFINITIONS
+) as readonly EmploymentType[]
 
 export function isEmploymentType(val: unknown): val is EmploymentType {
   return typeof val === 'string' && val in EMPLOYMENT_TYPE_DEFINITIONS
@@ -110,7 +112,9 @@ export const EMPLOYEE_STATUS_DEFINITIONS = {
 } as const
 
 export type EmployeeStatus = keyof typeof EMPLOYEE_STATUS_DEFINITIONS
-export const EMPLOYEE_STATUS_KEYS = Object.keys(EMPLOYEE_STATUS_DEFINITIONS) as readonly EmployeeStatus[]
+export const EMPLOYEE_STATUS_KEYS = Object.keys(
+  EMPLOYEE_STATUS_DEFINITIONS
+) as readonly EmployeeStatus[]
 
 export function isEmployeeStatus(val: unknown): val is EmployeeStatus {
   return typeof val === 'string' && val in EMPLOYEE_STATUS_DEFINITIONS
@@ -128,9 +132,24 @@ export function getEmployeeStatusMeta(status: unknown) {
  */
 export const EXPENSE_CATEGORY_DEFINITIONS = {
   travel: { code: 'travel', label: 'Ulaşım & Seyahat', icon: 'ti ti-car', badgeColor: 'sky' },
-  meals: { code: 'meals', label: 'Yemek & Temsil', icon: 'ti ti-tools-kitchen-2', badgeColor: 'amber' },
-  accommodation: { code: 'accommodation', label: 'Konaklama', icon: 'ti ti-bed', badgeColor: 'purple' },
-  supplies: { code: 'supplies', label: 'Ofis / Sarf Malzeme', icon: 'ti ti-package', badgeColor: 'indigo' },
+  meals: {
+    code: 'meals',
+    label: 'Yemek & Temsil',
+    icon: 'ti ti-tools-kitchen-2',
+    badgeColor: 'amber',
+  },
+  accommodation: {
+    code: 'accommodation',
+    label: 'Konaklama',
+    icon: 'ti ti-bed',
+    badgeColor: 'purple',
+  },
+  supplies: {
+    code: 'supplies',
+    label: 'Ofis / Sarf Malzeme',
+    icon: 'ti ti-package',
+    badgeColor: 'indigo',
+  },
   other: { code: 'other', label: 'Diğer / Çeşitli', icon: 'ti ti-dots', badgeColor: 'slate' },
 } as const
 

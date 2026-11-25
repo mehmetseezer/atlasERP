@@ -87,7 +87,9 @@ export default class MaintenanceController {
    */
   async store({ request, response, session }: HttpContext) {
     const name = (request.input('name') || '').trim()
-    const workcenterId = request.input('workcenter_id') ? Number(request.input('workcenter_id')) : null
+    const workcenterId = request.input('workcenter_id')
+      ? Number(request.input('workcenter_id'))
+      : null
     const rawType = request.input('maintenance_type')
     const maintenanceType = isMaintenanceType(rawType) ? rawType : 'corrective'
     const technicianName = (request.input('technician_name') || 'Bakım Teknisyeni').trim()
@@ -179,7 +181,9 @@ export default class MaintenanceController {
     }
 
     if (wantsJson) {
-      return response.status(400).json({ success: false, message: 'Bakım kaydı veya geçerli aşama bulunamadı.' })
+      return response
+        .status(400)
+        .json({ success: false, message: 'Bakım kaydı veya geçerli aşama bulunamadı.' })
     }
 
     session.flash('error', 'Geçersiz aşama veya kayıt bulunamadı.')

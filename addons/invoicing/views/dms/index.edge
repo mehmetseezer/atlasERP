@@ -2,23 +2,29 @@
   @slot('title')
     Belge Yönetimi (DMS) & Akıllı Fatura Okuma — Atlas ERP
   @end
-
   @slot('header')
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
         <div class="flex items-center gap-2 mb-1">
-          <a href="/invoicing" class="text-xs font-bold text-slate-500 hover:text-slate-900 transition-colors flex items-center gap-1">
+          <a
+            href="/invoicing"
+            class="text-xs font-bold text-slate-500 hover:text-slate-900 transition-colors flex items-center gap-1"
+          >
             <i class="ti ti-arrow-left"></i>
             <span>Faturalama & Muhasebe</span>
           </a>
         </div>
         <h1 class="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
-          <span class="w-8 h-8 rounded-xl bg-pink-500/10 text-pink-600 flex items-center justify-center text-lg">
+          <span
+            class="w-8 h-8 rounded-xl bg-pink-500/10 text-pink-600 flex items-center justify-center text-lg"
+          >
             <i class="ti ti-folders"></i>
           </span>
           <span>Belge Yönetimi (DMS) & Akıllı OCR</span>
         </h1>
-        <p class="text-xs text-slate-500 mt-0.5">Tedarikçi faturalarını yükleyin, yapay zeka ile otomatik ayrıştırıp tek tıkla sisteme kaydedin.</p>
+        <p class="text-xs text-slate-500 mt-0.5">
+          Tedarikçi faturalarını yükleyin, yapay zeka ile otomatik ayrıştırıp tek tıkla sisteme kaydedin.
+        </p>
       </div>
 
       <div class="flex items-center gap-2">
@@ -31,20 +37,21 @@
           >
             <i class="ti ti-file-upload text-sm"></i>
             <span>Yeni Belge / Fatura Yükle</span>
-            <i class="ti ti-chevron-down text-[10px] transition-transform" :class="showUploadPopover ? 'rotate-180' : ''"></i>
+            <i
+              class="ti ti-chevron-down text-[10px] transition-transform"
+              :class="showUploadPopover ? 'rotate-180' : ''"
+            ></i>
           </button>
-
           {{-- 📌 Topbar Stili Yüzen Popover Form Kartı --}}
           @component('atlas::components/popover', {
             id: 'showUploadPopover',
             title: 'Yeni Belge / Fatura Yükle',
             subtitle: 'PDF ve metin faturalarını akıllı OCR ile ayrıştırın',
             icon: 'ti ti-file-upload',
-            align: 'right'
+            align: 'right',
           })
             <form action="/invoicing/dms" method="POST" class="space-y-3.5 text-xs text-left">
               {{ csrfField() }}
-
               <div>
                 <label class="block font-bold text-slate-700 mb-1">Belge / Dosya Adı *</label>
                 <input
@@ -105,65 +112,96 @@
   <div class="space-y-6 pb-12">
     {{-- ── 1. KPI İstatistik Kartları ─────────────────────────────────────────── --}}
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center gap-3.5">
-        <div class="w-10 h-10 rounded-xl bg-pink-50 text-pink-600 flex items-center justify-center text-lg">
+      <div
+        class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center gap-3.5"
+      >
+        <div
+          class="w-10 h-10 rounded-xl bg-pink-50 text-pink-600 flex items-center justify-center text-lg"
+        >
           <i class="ti ti-file-text"></i>
         </div>
         <div>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Toplam Belge</span>
-          <span class="text-xl font-black font-mono text-slate-900">{{ (documents || []).length }} Adet</span>
-        </div>
-      </div>
-
-      <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center gap-3.5">
-        <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg">
-          <i class="ti ti-sparkles"></i>
-        </div>
-        <div>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Ayrıştırılan (OCR)</span>
-          <span class="text-xl font-black font-mono text-amber-600">
-            {{ (documents || []).filter(d => d.status === 'parsed' || d.status === 'processed').length }}
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+            Toplam Belge
+          </span>
+          <span class="text-xl font-black font-mono text-slate-900">
+            {{ (documents || []).length }}
+            Adet
           </span>
         </div>
       </div>
 
-      <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center gap-3.5">
-        <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">
+      <div
+        class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center gap-3.5"
+      >
+        <div
+          class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg"
+        >
+          <i class="ti ti-sparkles"></i>
+        </div>
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+            Ayrıştırılan (OCR)
+          </span>
+          <span class="text-xl font-black font-mono text-amber-600">
+            {{
+              (documents || []).filter(
+                (d) => d.status === 'parsed' || d.status === 'processed',
+              ).length
+            }}
+          </span>
+        </div>
+      </div>
+
+      <div
+        class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center gap-3.5"
+      >
+        <div
+          class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg"
+        >
           <i class="ti ti-receipt-tax"></i>
         </div>
         <div>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Faturaya Dönüştürülen</span>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+            Faturaya Dönüştürülen
+          </span>
           <span class="text-xl font-black font-mono text-emerald-600">
-            {{ (documents || []).filter(d => d.status === 'processed').length }}
+            {{ (documents || []).filter((d) => d.status === 'processed').length }}
           </span>
         </div>
       </div>
     </div>
-
     {{-- ── 2. Belge Listesi Tablosu ───────────────────────────────────────────── --}}
     <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
       <div class="p-4 border-b border-slate-100 flex items-center justify-between">
-        <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+        <h3
+          class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2"
+        >
           <i class="ti ti-list text-pink-600"></i>
           <span>Arşivdeki Belgeler & OCR Faturaları</span>
         </h3>
       </div>
-
       @if(!documents || documents.length === 0)
         <div class="p-12 text-center space-y-3">
-          <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto text-xl">
+          <div
+            class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto text-xl"
+          >
             <i class="ti ti-file-search"></i>
           </div>
           <div class="space-y-1">
             <h4 class="text-sm font-bold text-slate-800">Henüz Yüklenmiş Bir Belge Yok</h4>
-            <p class="text-xs text-slate-400 max-w-sm mx-auto">Tedarikçi faturalarınızı sisteme aktarıp otomatik ayrıştırmak için yukarıdaki butonu kullanın.</p>
+            <p class="text-xs text-slate-400 max-w-sm mx-auto">
+              Tedarikçi faturalarınızı sisteme aktarıp otomatik ayrıştırmak için yukarıdaki butonu kullanın.
+            </p>
           </div>
         </div>
       @else
         <div class="overflow-x-auto">
           <table class="w-full text-left text-xs border-collapse">
             <thead>
-              <tr class="bg-slate-50/75 border-b border-slate-200/80 text-slate-500 font-bold uppercase text-[10px] tracking-wider">
+              <tr
+                class="bg-slate-50/75 border-b border-slate-200/80 text-slate-500 font-bold uppercase text-[10px] tracking-wider"
+              >
                 <th class="py-3 px-4">Tarih</th>
                 <th class="py-3 px-4">Belge / Dosya Adı</th>
                 <th class="py-3 px-4">Kategori</th>
@@ -176,7 +214,15 @@
               @each(doc in documents)
                 <tr class="hover:bg-slate-50/50 transition-colors">
                   <td class="py-3.5 px-4 font-mono text-slate-500 text-[11px] whitespace-nowrap">
-                    {{ new Date(doc.createdAt).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) }}
+                    {{
+                      new Date(doc.createdAt).toLocaleDateString('tr-TR', {
+                        day: '2-digit',
+                        month: '2-digit',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })
+                    }}
                   </td>
 
                   <td class="py-3.5 px-4">
@@ -187,8 +233,16 @@
                   </td>
 
                   <td class="py-3.5 px-4">
-                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-semibold">
-                      {{ doc.category === 'finance' ? 'Finans / Fatura' : (doc.category === 'purchase' ? 'Satın Alma' : 'Genel') }}
+                    <span
+                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-semibold"
+                    >
+                      {{
+                        doc.category === 'finance'
+                          ? 'Finans / Fatura'
+                          : doc.category === 'purchase'
+                            ? 'Satın Alma'
+                            : 'Genel'
+                      }}
                     </span>
                   </td>
 
@@ -196,14 +250,24 @@
                     @if(doc.parsedData)
                       <div class="space-y-0.5 text-[11px]">
                         @if(doc.parsedData.supplier)
-                          <div class="font-semibold text-slate-900 truncate max-w-[200px]">{{ doc.parsedData.supplier }}</div>
+                          <div class="font-semibold text-slate-900 truncate max-w-[200px]">
+                            {{ doc.parsedData.supplier }}
+                          </div>
                         @end
+
                         <div class="flex items-center gap-2 font-mono text-[10px] text-slate-500">
                           @if(doc.parsedData.invoiceNumber)
                             <span>No: {{ doc.parsedData.invoiceNumber }}</span>
                           @end
                           @if(doc.parsedData.total)
-                            <span class="font-bold text-emerald-600">₺{{ Number(doc.parsedData.total).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+                            <span class="font-bold text-emerald-600">
+                              ₺{{
+                                Number(doc.parsedData.total).toLocaleString(
+                                  'tr-TR',
+                                  { minimumFractionDigits: 2 },
+                                )
+                              }}
+                            </span>
                           @end
                         </div>
                       </div>
@@ -214,15 +278,23 @@
 
                   <td class="py-3.5 px-4 text-center">
                     @if(doc.status === 'processed')
-                      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        <i class="ti ti-check text-[10px]"></i> Fatura Oluştu
+                      <span
+                        class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"
+                      >
+                        <i class="ti ti-check text-[10px]"></i>
+                        Fatura Oluştu
                       </span>
                     @elseif(doc.status === 'parsed')
-                      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                        <i class="ti ti-sparkles text-[10px]"></i> OCR Ayrıştırıldı
+                      <span
+                        class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200"
+                      >
+                        <i class="ti ti-sparkles text-[10px]"></i>
+                        OCR Ayrıştırıldı
                       </span>
                     @else
-                      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">
+                      <span
+                        class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600"
+                      >
                         Yüklendi
                       </span>
                     @end
@@ -248,9 +320,18 @@
                         </a>
                       @end
 
-                      <form action="/invoicing/dms/{{ doc.id }}/delete" method="POST" class="inline" onsubmit="return confirm('Bu belgeyi silmek istediğinize emin misiniz?');">
+                      <form
+                        action="/invoicing/dms/{{ doc.id }}/delete"
+                        method="POST"
+                        class="inline"
+                        onsubmit="return confirm('Bu belgeyi silmek istediğinize emin misiniz?');"
+                      >
                         {{ csrfField() }}
-                        <button type="submit" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 transition-colors cursor-pointer" title="Sil">
+                        <button
+                          type="submit"
+                          class="p-1 rounded-lg text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
+                          title="Sil"
+                        >
                           <i class="ti ti-trash text-xs"></i>
                         </button>
                       </form>

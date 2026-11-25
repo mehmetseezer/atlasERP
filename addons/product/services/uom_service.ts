@@ -13,11 +13,7 @@ export class UomService {
   /**
    * ⚖️ İki Ölçü Birimi Arasında Çevrim Yapar (Odoo UoM Conversion Engine)
    */
-  async convert(
-    qty: number,
-    fromUomId: number,
-    toUomId: number
-  ): Promise<number> {
+  async convert(qty: number, fromUomId: number, toUomId: number): Promise<number> {
     if (fromUomId === toUomId) {
       return Number(qty)
     }
@@ -100,10 +96,38 @@ export class UomService {
     if (!unitCat) {
       unitCat = await UomCategory.create({ name: 'Birim / Adet' })
       await Uom.createMany([
-        { categoryId: unitCat.id, name: 'Adet', uomType: 'reference', factor: 1.0, rounding: 1.0, active: true },
-        { categoryId: unitCat.id, name: 'Düzine (12 Adet)', uomType: 'bigger', factor: 12.0, rounding: 1.0, active: true },
-        { categoryId: unitCat.id, name: 'Koli (24 Adet)', uomType: 'bigger', factor: 24.0, rounding: 1.0, active: true },
-        { categoryId: unitCat.id, name: 'Palet (100 Adet)', uomType: 'bigger', factor: 100.0, rounding: 1.0, active: true },
+        {
+          categoryId: unitCat.id,
+          name: 'Adet',
+          uomType: 'reference',
+          factor: 1.0,
+          rounding: 1.0,
+          active: true,
+        },
+        {
+          categoryId: unitCat.id,
+          name: 'Düzine (12 Adet)',
+          uomType: 'bigger',
+          factor: 12.0,
+          rounding: 1.0,
+          active: true,
+        },
+        {
+          categoryId: unitCat.id,
+          name: 'Koli (24 Adet)',
+          uomType: 'bigger',
+          factor: 24.0,
+          rounding: 1.0,
+          active: true,
+        },
+        {
+          categoryId: unitCat.id,
+          name: 'Palet (100 Adet)',
+          uomType: 'bigger',
+          factor: 100.0,
+          rounding: 1.0,
+          active: true,
+        },
       ])
     }
 
@@ -112,9 +136,30 @@ export class UomService {
     if (!weightCat) {
       weightCat = await UomCategory.create({ name: 'Ağırlık' })
       await Uom.createMany([
-        { categoryId: weightCat.id, name: 'Kilogram (kg)', uomType: 'reference', factor: 1.0, rounding: 0.001, active: true },
-        { categoryId: weightCat.id, name: 'Gram (g)', uomType: 'smaller', factor: 1000.0, rounding: 0.1, active: true },
-        { categoryId: weightCat.id, name: 'Ton (t)', uomType: 'bigger', factor: 1000.0, rounding: 0.0001, active: true },
+        {
+          categoryId: weightCat.id,
+          name: 'Kilogram (kg)',
+          uomType: 'reference',
+          factor: 1.0,
+          rounding: 0.001,
+          active: true,
+        },
+        {
+          categoryId: weightCat.id,
+          name: 'Gram (g)',
+          uomType: 'smaller',
+          factor: 1000.0,
+          rounding: 0.1,
+          active: true,
+        },
+        {
+          categoryId: weightCat.id,
+          name: 'Ton (t)',
+          uomType: 'bigger',
+          factor: 1000.0,
+          rounding: 0.0001,
+          active: true,
+        },
       ])
     }
 
@@ -123,8 +168,22 @@ export class UomService {
     if (!volumeCat) {
       volumeCat = await UomCategory.create({ name: 'Hacim' })
       await Uom.createMany([
-        { categoryId: volumeCat.id, name: 'Litre (L)', uomType: 'reference', factor: 1.0, rounding: 0.01, active: true },
-        { categoryId: volumeCat.id, name: 'Mililitre (ml)', uomType: 'smaller', factor: 1000.0, rounding: 1.0, active: true },
+        {
+          categoryId: volumeCat.id,
+          name: 'Litre (L)',
+          uomType: 'reference',
+          factor: 1.0,
+          rounding: 0.01,
+          active: true,
+        },
+        {
+          categoryId: volumeCat.id,
+          name: 'Mililitre (ml)',
+          uomType: 'smaller',
+          factor: 1000.0,
+          rounding: 1.0,
+          active: true,
+        },
       ])
     }
   }

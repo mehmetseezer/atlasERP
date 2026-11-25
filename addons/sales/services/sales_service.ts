@@ -70,7 +70,10 @@ export class SalesService {
    * 🛡️ Odoo Kredi Limiti & Risk Kontrolü (Partner Credit Limit Exposure Check)
    * Açık faturalar (ödenmemiş alacaklar) + onaylı bekleyen satış siparişleri toplamını kredi limitiyle kıyaslar.
    */
-  async checkCreditLimit(contactId: number, additionalAmount: number = 0): Promise<CreditLimitCheckResult> {
+  async checkCreditLimit(
+    contactId: number,
+    additionalAmount: number = 0
+  ): Promise<CreditLimitCheckResult> {
     const contact = await Contact.find(contactId)
     if (!contact) {
       throw new Error('Müşteri kaydı bulunamadı.')
@@ -143,7 +146,10 @@ export class SalesService {
       throw new Error('Satış siparişi bulunamadı.')
     }
 
-    const checkResult = await this.checkCreditLimit(order.contactId, order.totalAmount)
+    const checkResult = await this.checkCreditLimit(
+      order.contactId ?? order.partnerId ?? 0,
+      order.totalAmount
+    )
 
     if (checkResult.useCreditLimit && !checkResult.allowed && !options?.force) {
       order.status = 'risk_hold'
@@ -168,4 +174,3 @@ export class SalesService {
 
 export const salesService = new SalesService()
 export default salesService
-

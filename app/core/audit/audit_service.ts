@@ -1,7 +1,19 @@
 import AuditLog from '../../models/audit_log.ts'
 
 export interface LogPayload {
-  module: 'sales' | 'product' | 'stock' | 'contacts' | 'purchase' | 'invoicing' | 'crm' | 'mrp' | 'hr' | 'project' | 'base' | string
+  module:
+    | 'sales'
+    | 'product'
+    | 'stock'
+    | 'contacts'
+    | 'purchase'
+    | 'invoicing'
+    | 'crm'
+    | 'mrp'
+    | 'hr'
+    | 'project'
+    | 'base'
+    | string
   action: string // 'Oluşturuldu', 'Güncellendi', 'Onaylandı', 'İptal Edildi', 'Silindi', 'Ayar Değişikliği', 'Aşama Değişti'
   summary?: string // Tek satır insan tarafından okunabilir özet
   description?: string // summary alternatifi
@@ -35,9 +47,13 @@ export class AuditService {
         module: payload.module || 'base',
         action: payload.action,
         summary: payload.summary || payload.description || `${payload.module} ${payload.action}`,
-        details: payload.details ? String(payload.details) : (payload.description || null),
+        details: payload.details ? String(payload.details) : payload.description || null,
         entityType: payload.entityType || payload.module || null,
-        entityId: payload.entityId ? Number(payload.entityId) : (payload.recordId ? Number(payload.recordId) : null),
+        entityId: payload.entityId
+          ? Number(payload.entityId)
+          : payload.recordId
+            ? Number(payload.recordId)
+            : null,
         userId: payload.userId ? Number(payload.userId) : null,
         author: payload.author || 'Sistem Yöneticisi',
         ipAddress: payload.ipAddress || null,
@@ -63,20 +79,14 @@ export class AuditService {
    * 📦 Belirli bir modüle (örneğin Satış veya Stok) ait son logları döner
    */
   async getForModule(module: string, limit = 15): Promise<AuditLog[]> {
-    return await AuditLog.query()
-      .where('module', module)
-      .orderBy('id', 'desc')
-      .limit(limit)
+    return await AuditLog.query().where('module', module).orderBy('id', 'desc').limit(limit)
   }
 
   /**
    * 👤 Belirli bir kullanıcıya ait son hareketleri döner
    */
   async getForUser(userId: number, limit = 20): Promise<AuditLog[]> {
-    return await AuditLog.query()
-      .where('user_id', userId)
-      .orderBy('id', 'desc')
-      .limit(limit)
+    return await AuditLog.query().where('user_id', userId).orderBy('id', 'desc').limit(limit)
   }
 
   /**

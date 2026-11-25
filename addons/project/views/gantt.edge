@@ -13,29 +13,30 @@
       todayLeftPercent: {{ todayLeftPercent }},
       totalDays: {{ totalDays }},
       minDateStr: '{{ minDateStr }}'
-    })"
+      })"
     @gantt-scroll-today.window="scrollToToday()"
     @keydown.escape.window="if (isFullscreen) { isFullscreen = false; $nextTick(() => calculateDependencies()); }"
   >
     {{-- ── 1. Üst Başlık & Açıklama ─────────────────────────────────────────── --}}
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
       <div>
-        <h1 class="text-2xl font-black text-slate-900 tracking-tight font-sans">
-          Gantt Şeması
-        </h1>
+        <h1 class="text-2xl font-black text-slate-900 tracking-tight font-sans">Gantt Şeması</h1>
         <p class="text-xs text-slate-500 font-medium mt-0.5">
           Proje zaman çizelgeleri ve görev bağımlılıkları
         </p>
       </div>
     </div>
-
     {{-- ── 2. Kontrol & Navigasyon Araç Çubuğu (Toolbar) ─────────────────────── --}}
-    <div class="bg-white rounded-2xl border border-slate-200/90 p-3 shadow-2xs flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3.5">
+    <div
+      class="bg-white rounded-2xl border border-slate-200/90 p-3 shadow-2xs flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3.5"
+    >
       {{-- Sol: Proje Seçimi & Görünüm Switcher --}}
       <div class="flex items-center gap-4 flex-wrap">
         {{-- Proje Seçin --}}
         <form action="/project/gantt" method="GET" class="flex flex-col gap-1 min-w-[280px]">
-          <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">PROJE SEÇİN</span>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+            PROJE SEÇİN
+          </span>
           <div class="relative">
             <select
               name="project_id"
@@ -45,18 +46,25 @@
               <option value="all">Tüm Projeler (Genel Zaman Çizelgesi)</option>
               @each(prj in projects)
                 <option value="{{ prj.id }}" {{ selectedProjectId == prj.id ? 'selected' : '' }}>
-                  {{ prj.code }} — {{ prj.name }}
+                  {{ prj.code }}
+                  —
+                  {{ prj.name }}
                 </option>
               @end
             </select>
-            <i class="ti ti-chevron-down absolute right-3.5 top-2.5 text-xs text-slate-400 pointer-events-none"></i>
+            <i
+              class="ti ti-chevron-down absolute right-3.5 top-2.5 text-xs text-slate-400 pointer-events-none"
+            ></i>
           </div>
         </form>
-
         {{-- Görünüm Switcher (Gün / Hafta / Ay) --}}
         <div class="flex flex-col gap-1">
-          <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">GÖRÜNÜM</span>
-          <div class="inline-flex items-center p-1 bg-slate-100/90 rounded-xl border border-slate-200/70 text-xs font-bold shadow-2xs">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+            GÖRÜNÜM
+          </span>
+          <div
+            class="inline-flex items-center p-1 bg-slate-100/90 rounded-xl border border-slate-200/70 text-xs font-bold shadow-2xs"
+          >
             <button
               type="button"
               @click="setViewMode('gun')"
@@ -84,7 +92,6 @@
           </div>
         </div>
       </div>
-
       {{-- Sağ: Navigasyon & Aksiyonlar --}}
       <div class="flex items-center gap-2.5 flex-wrap justify-end">
         {{-- Bugün Butonu --}}
@@ -96,9 +103,10 @@
           <i class="ti ti-layout-grid text-slate-400 text-sm"></i>
           <span>Bugün</span>
         </button>
-
         {{-- < > Navigasyon --}}
-        <div class="flex items-center gap-1 bg-white p-0.5 rounded-xl border border-slate-200 shadow-2xs">
+        <div
+          class="flex items-center gap-1 bg-white p-0.5 rounded-xl border border-slate-200 shadow-2xs"
+        >
           <button
             type="button"
             @click="shiftTime(-1)"
@@ -116,7 +124,6 @@
             <i class="ti ti-chevron-right text-sm"></i>
           </button>
         </div>
-
         {{-- Filtrele --}}
         <button
           type="button"
@@ -127,7 +134,6 @@
           <i class="ti ti-filter text-slate-400"></i>
           <span>Filtrele</span>
         </button>
-
         {{-- + Yeni Görev Popover Trigger --}}
         <div x-data="{ showNewTaskPopover: false }" class="relative">
           <button
@@ -139,18 +145,21 @@
             <i class="ti ti-plus text-xs"></i>
             <span>Yeni Görev</span>
           </button>
-
           {{-- 📌 Topbar Stili Yüzen Popover Form Kartı --}}
           @component('atlas::components/popover', {
             id: 'showNewTaskPopover',
             title: 'Yeni Görev Ekle',
             subtitle: 'Gantt zaman çizelgesine yeni iş paketi ekleyin',
             icon: 'ti ti-chart-gantt',
-            align: 'right'
+            align: 'right',
           })
             <form method="POST" action="/project/tasks" class="space-y-3.5 text-xs text-left">
               <input type="hidden" name="_csrf" value="" />
-              <input type="hidden" name="return_url" value="/project/gantt{{ selectedProjectId ? '?project_id=' + selectedProjectId : '' }}" />
+              <input
+                type="hidden"
+                name="return_url"
+                value="/project/gantt{{ selectedProjectId ? '?project_id=' + selectedProjectId : '' }}"
+              />
 
               <div>
                 <label class="block font-bold text-slate-700 mb-1">İlgili Proje *</label>
@@ -160,7 +169,11 @@
                   class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-600 font-medium"
                 >
                   @each(p in projects)
-                    <option value="{{ p.id }}" {{ selectedProjectId == p.id ? 'selected' : '' }}>{{ p.code }} — {{ p.name }}</option>
+                    <option value="{{ p.id }}" {{ selectedProjectId == p.id ? 'selected' : '' }}>
+                      {{ p.code }}
+                      —
+                      {{ p.name }}
+                    </option>
                   @end
                 </select>
               </div>
@@ -232,10 +245,7 @@
                 >
                   İptal
                 </button>
-                <button
-                  type="submit"
-                  class="atlas-btn atlas-btn-primary text-xs cursor-pointer"
-                >
+                <button type="submit" class="atlas-btn atlas-btn-primary text-xs cursor-pointer">
                   Görevi Oluştur
                 </button>
               </div>
@@ -244,7 +254,6 @@
         </div>
       </div>
     </div>
-
     {{-- Açılır Filtre Paneli (Filter Panel) --}}
     <div
       x-show="isFilterOpen"
@@ -254,7 +263,7 @@
     >
       <form action="/project/gantt" method="GET" class="flex flex-wrap items-center gap-3 w-full">
         @if(selectedProjectId)
-          <input type="hidden" name="project_id" value="{{ selectedProjectId }}">
+          <input type="hidden" name="project_id" value="{{ selectedProjectId }}" />
         @end
 
         <div class="flex items-center gap-2">
@@ -278,10 +287,11 @@
         </a>
       </form>
     </div>
-
     {{-- ── Zoom Kontrolleri (Zoom Toolbar Header) ─────────────────────────────── --}}
     <div class="flex items-center justify-end gap-2 pr-1">
-      <div class="inline-flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-slate-200/90 shadow-2xs text-xs text-slate-500">
+      <div
+        class="inline-flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-slate-200/90 shadow-2xs text-xs text-slate-500"
+      >
         <button
           type="button"
           @click="zoomOut()"
@@ -325,7 +335,6 @@
         </button>
       </div>
     </div>
-
     {{-- ── Canlı Sürükleme / Boyutlandırma Bilgi Balonu ───────────────────────── --}}
     <template x-if="isDragging && draggedTask">
       <div
@@ -343,29 +352,36 @@
         ></span>
       </div>
     </template>
-
     {{-- ── 3. Ana Gantt Çalışma Masası (Split Table + Timeline) ──────────────── --}}
-    <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden flex flex-col">
+    <div
+      class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden flex flex-col"
+    >
       @if(ganttTasks.length === 0)
         <div class="p-16 text-center space-y-3">
-          <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto text-2xl">
+          <div
+            class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto text-2xl"
+          >
             <i class="ti ti-calendar-off"></i>
           </div>
           <h4 class="text-sm font-bold text-slate-800">Planlanmış Görev Yok</h4>
-          <p class="text-xs text-slate-500">Seçili proje veya filtre kriterlerine uygun planlanmış bir görev bulunmuyor.</p>
+          <p class="text-xs text-slate-500">
+            Seçili proje veya filtre kriterlerine uygun planlanmış bir görev bulunmuyor.
+          </p>
         </div>
       @else
         <div class="flex overflow-hidden relative">
-
           {{-- ── Sol Bölüm: Görev Listesi Tablosu (Fixed Sticky Panel) ────────── --}}
-          <div class="w-[360px] sm:w-[410px] shrink-0 border-r border-slate-200/90 bg-white flex flex-col z-20 shadow-xs">
+          <div
+            class="w-[360px] sm:w-[410px] shrink-0 border-r border-slate-200/90 bg-white flex flex-col z-20 shadow-xs"
+          >
             {{-- Tablo Başlık Satırı --}}
-            <div class="h-14 flex items-center px-4 bg-slate-50/90 border-b border-slate-200 text-[11px] font-black uppercase tracking-wider text-slate-500 sticky top-0 z-20">
+            <div
+              class="h-14 flex items-center px-4 bg-slate-50/90 border-b border-slate-200 text-[11px] font-black uppercase tracking-wider text-slate-500 sticky top-0 z-20"
+            >
               <div class="flex-1 font-bold">GÖREV ADI</div>
               <div class="w-28 text-left font-bold pl-2">SORUMLU</div>
               <div class="w-16 text-center font-bold">DURUM</div>
             </div>
-
             {{-- Tablo Fazları & Görev Satırları --}}
             <div class="divide-y divide-slate-100 text-xs select-text">
               @each(phase in phases)
@@ -382,13 +398,18 @@
                       ></i>
                       <span class="font-bold text-slate-900 truncate">{{ phase.name }}</span>
                     </div>
-                    <span class="text-[10px] font-mono text-slate-400 font-semibold bg-white px-2 py-0.5 rounded-full border border-slate-200/70 shrink-0">
-                      {{ phase.tasks.length }} görev
+                    <span
+                      class="text-[10px] font-mono text-slate-400 font-semibold bg-white px-2 py-0.5 rounded-full border border-slate-200/70 shrink-0"
+                    >
+                      {{ phase.tasks.length }}
+                      görev
                     </span>
                   </div>
-
                   {{-- Faz İçindeki Görev Satırları --}}
-                  <div x-show="!isPhaseCollapsed('{{ phase.id }}')" class="divide-y divide-slate-100">
+                  <div
+                    x-show="!isPhaseCollapsed('{{ phase.id }}')"
+                    class="divide-y divide-slate-100"
+                  >
                     @each(task in phase.tasks)
                       <div
                         @click="selectTask(tasks.find(t => t.id === {{ task.id }}))"
@@ -398,11 +419,17 @@
                         {{-- Görev Adı & İkon --}}
                         <div class="flex-1 min-w-0 flex items-center gap-2 pr-2">
                           @if(task.stage === 'done')
-                            <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0 shadow-2xs"></span>
+                            <span
+                              class="w-2 h-2 rounded-full bg-emerald-500 shrink-0 shadow-2xs"
+                            ></span>
                           @elseif(task.stage === 'in_progress')
-                            <span class="w-2 h-2 rounded-full bg-indigo-600 shrink-0 shadow-2xs"></span>
+                            <span
+                              class="w-2 h-2 rounded-full bg-indigo-600 shrink-0 shadow-2xs"
+                            ></span>
                           @elseif(task.isDelayed)
-                            <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0 shadow-2xs"></span>
+                            <span
+                              class="w-2 h-2 rounded-full bg-rose-500 shrink-0 shadow-2xs"
+                            ></span>
                           @else
                             <span class="w-2 h-2 rounded-full bg-indigo-300 shrink-0"></span>
                           @end
@@ -414,37 +441,48 @@
                             {{ task.title }}
                           </span>
                         </div>
-
                         {{-- Sorumlu Personel --}}
                         <div class="w-28 shrink-0 flex items-center gap-1.5 pl-2">
                           @if(task.hasAssignee)
-                            <span class="w-5 h-5 rounded-full {{ task.assigneeBg }} text-[9px] font-bold flex items-center justify-center shrink-0 shadow-2xs">
+                            <span
+                              class="w-5 h-5 rounded-full {{ task.assigneeBg }} text-[9px] font-bold flex items-center justify-center shrink-0 shadow-2xs"
+                            >
                               {{ task.assigneeInitials }}
                             </span>
-                            <span class="truncate text-[11px] font-medium text-slate-700" title="{{ task.assigneeName }}">
+                            <span
+                              class="truncate text-[11px] font-medium text-slate-700"
+                              title="{{ task.assigneeName }}"
+                            >
                               {{ task.assigneeName }}
                             </span>
                           @else
                             <span class="text-[11px] text-slate-400 italic">Atanmadı</span>
                           @end
                         </div>
-
                         {{-- Durum / Tamamlanma Yüzdesi --}}
                         <div class="w-16 shrink-0 text-center">
                           @if(task.stage === 'done')
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono">
+                            <span
+                              class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono"
+                            >
                               100%
                             </span>
                           @elseif(task.isDelayed)
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                            <span
+                              class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200"
+                            >
                               Gecikti
                             </span>
                           @elseif(task.stage === 'in_progress')
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 font-mono">
+                            <span
+                              class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 font-mono"
+                            >
                               {{ task.progress }}%
                             </span>
                           @else
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-50 text-slate-600 font-mono border border-slate-200/80">
+                            <span
+                              class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-50 text-slate-600 font-mono border border-slate-200/80"
+                            >
                               {{ task.progress }}%
                             </span>
                           @end
@@ -454,7 +492,6 @@
                   </div>
                 </div>
               @end
-
               {{-- + Görev Ekle Alt Buton Satırı --}}
               <div
                 @click="window.scrollTo({ top: 0, behavior: 'smooth' }); showNewTaskPopover = true"
@@ -465,21 +502,23 @@
               </div>
             </div>
           </div>
-
           {{-- ── Sağ Bölüm: Gantt Zaman Çizelgesi Izgarası (Timeline Canvas) ────── --}}
           <div class="flex-1 overflow-x-auto relative" x-ref="ganttScrollContainer">
-            <div class="relative" :style="'min-width: ' + Math.max(900, {{ timelineDays.length }} * columnWidth) + 'px;'">
-
+            <div
+              class="relative"
+              :style="'min-width: ' + Math.max(900, {{ timelineDays.length }} * columnWidth) + 'px;'"
+            >
               {{-- Dikey Bugün Çizgisi (Subtle Red Line with Top Badge) --}}
               <div
                 class="absolute top-0 bottom-0 w-px bg-rose-400 z-15 pointer-events-none"
                 :style="'left: ' + todayLeftPercent + '%;'"
               >
-                <span class="absolute top-1 transform -translate-x-1/2 px-2 py-0.5 rounded-md text-[9px] font-black bg-rose-600 text-white shadow-xs tracking-wider z-30">
+                <span
+                  class="absolute top-1 transform -translate-x-1/2 px-2 py-0.5 rounded-md text-[9px] font-black bg-rose-600 text-white shadow-xs tracking-wider z-30"
+                >
                   Bugün
                 </span>
               </div>
-
               {{-- SVG Basamaklı Bağımlılık Okları (Stepped Orthogonal Dependency Lines: ┌───┘) --}}
               <svg class="absolute inset-0 pointer-events-none w-full h-full z-15 overflow-visible">
                 <defs>
@@ -517,27 +556,33 @@
                       :marker-end="line.isConflict ? 'url(#gantt-arrow-conflict)' : 'url(#gantt-arrow-stepped)'"
                       class="gantt-dependency-line pointer-events-auto cursor-help opacity-75 hover:opacity-100 transition-opacity"
                     >
-                      <title x-text="line.fromTitle + ' ➔ ' + line.toTitle + (line.isConflict ? ' (⚠️ Bağımlılık Çakışması!)' : ' (Bağımlılık)')"></title>
+                      <title
+                        x-text="line.fromTitle + ' ➔ ' + line.toTitle + (line.isConflict ? ' (⚠️ Bağımlılık Çakışması!)' : ' (Bağımlılık)')"
+                      ></title>
                     </path>
                   </g>
                 </template>
               </svg>
-
               {{-- 2 Kademeli Zaman Çizelgesi Başlık Satırı (2-Tier Header) --}}
-              <div class="h-14 flex flex-col border-b border-slate-200 bg-slate-50/90 sticky top-0 z-20 select-none">
+              <div
+                class="h-14 flex flex-col border-b border-slate-200 bg-slate-50/90 sticky top-0 z-20 select-none"
+              >
                 {{-- Üst Kademe: Aylar & Haftalar (W35, W36, W37...) --}}
-                <div class="h-7 flex border-b border-slate-200/70 text-[10px] font-bold text-slate-700">
+                <div
+                  class="h-7 flex border-b border-slate-200/70 text-[10px] font-bold text-slate-700"
+                >
                   @each(w in timelineWeeks)
                     <div
                       class="border-r border-slate-200/70 px-2 flex items-center justify-between text-center truncate uppercase tracking-wider"
                       style="flex: {{ w.dayCount }} {{ w.dayCount }} 0%;"
                     >
-                      <span class="text-[9px] font-extrabold text-slate-400">{{ w.monthName }}</span>
+                      <span class="text-[9px] font-extrabold text-slate-400">
+                        {{ w.monthName }}
+                      </span>
                       <span class="text-[10px] font-black text-slate-800">W{{ w.weekNum }}</span>
                     </div>
                   @end
                 </div>
-
                 {{-- Alt Kademe: Günler (24 Pzt, 25 Sal, 26 Çar...) --}}
                 <div
                   x-ref="timelineGrid"
@@ -547,15 +592,30 @@
                   @each(day in timelineDays)
                     <div
                       data-today-col="{{ day.isToday ? 'true' : 'false' }}"
-                      class="border-r border-slate-100 flex flex-col items-center justify-center text-[10px] leading-tight {{ day.isToday ? 'font-black text-rose-600 bg-rose-50/40' : (day.isWeekend ? 'bg-slate-100/50 text-slate-400' : 'text-slate-600 font-semibold') }}"
+                      class="border-r border-slate-100 flex flex-col items-center justify-center text-[10px] leading-tight {{
+                        day.isToday
+                          ? 'font-black text-rose-600 bg-rose-50/40'
+                          : day.isWeekend
+                            ? 'bg-slate-100/50 text-slate-400'
+                            : 'text-slate-600 font-semibold'
+                      }}"
                     >
                       <span class="font-mono text-[10px] font-bold">{{ day.dayNum }}</span>
-                      <span class="text-[9px] {{ day.isToday ? 'text-rose-600 font-bold' : (day.isWeekend ? 'text-slate-400' : 'text-slate-500') }}">{{ day.dayName }}</span>
+                      <span
+                        class="text-[9px] {{
+                          day.isToday
+                            ? 'text-rose-600 font-bold'
+                            : day.isWeekend
+                              ? 'text-slate-400'
+                              : 'text-slate-500'
+                        }}"
+                      >
+                        {{ day.dayName }}
+                      </span>
                     </div>
                   @end
                 </div>
               </div>
-
               {{-- Görev Satırları & Barlar (Matching Left Table h-11 / h-14) --}}
               <div class="divide-y divide-slate-100 relative">
                 @each(phase in phases)
@@ -568,13 +628,17 @@
                         :style="'grid-template-columns: repeat({{ timelineDays.length }}, minmax(' + columnWidth + 'px, 1fr));'"
                       >
                         @each(day in timelineDays)
-                          <div class="border-r border-slate-100/80 h-full {{ day.isWeekend ? 'bg-slate-50/50' : '' }}"></div>
+                          <div
+                            class="border-r border-slate-100/80 h-full {{ day.isWeekend ? 'bg-slate-50/50' : '' }}"
+                          ></div>
                         @end
                       </div>
                     </div>
-
                     {{-- Görev Barları (Height h-14) --}}
-                    <div x-show="!isPhaseCollapsed('{{ phase.id }}')" class="divide-y divide-slate-100">
+                    <div
+                      x-show="!isPhaseCollapsed('{{ phase.id }}')"
+                      class="divide-y divide-slate-100"
+                    >
                       @each(task in phase.tasks)
                         <div class="h-14 relative flex items-center px-1">
                           {{-- Dikey Izgara Çizgileri --}}
@@ -583,10 +647,11 @@
                             :style="'grid-template-columns: repeat({{ timelineDays.length }}, minmax(' + columnWidth + 'px, 1fr));'"
                           >
                             @each(day in timelineDays)
-                              <div class="border-r border-slate-100/80 h-full {{ day.isWeekend ? 'bg-slate-50/50' : '' }}"></div>
+                              <div
+                                class="border-r border-slate-100/80 h-full {{ day.isWeekend ? 'bg-slate-50/50' : '' }}"
+                              ></div>
                             @end
                           </div>
-
                           {{-- Milestone Diamond Marker veya Gantt Bar --}}
                           @if(task.isMilestone)
                             <div
@@ -596,8 +661,12 @@
                               @click="selectTask(tasks.find(t => t.id === {{ task.id }}))"
                               :class="selectedTaskId === {{ task.id }} ? 'ring-2 ring-indigo-500 rounded-md p-0.5' : ''"
                             >
-                              <div class="w-4 h-4 rotate-45 bg-indigo-600 shadow-xs border-2 border-white rounded-[2px]"></div>
-                              <span class="mt-1 text-[10px] font-bold text-slate-800 bg-white/95 px-1.5 py-0.5 rounded shadow-2xs border border-slate-200/90 whitespace-nowrap">
+                              <div
+                                class="w-4 h-4 rotate-45 bg-indigo-600 shadow-xs border-2 border-white rounded-[2px]"
+                              ></div>
+                              <span
+                                class="mt-1 text-[10px] font-bold text-slate-800 bg-white/95 px-1.5 py-0.5 rounded shadow-2xs border border-slate-200/90 whitespace-nowrap"
+                              >
                                 {{ task.title }}
                               </span>
                             </div>
@@ -605,7 +674,17 @@
                             {{-- İnteraktif Görev Çubuğu (Gantt Task Bar) --}}
                             <div
                               :id="'gantt-bar-{{ task.id }}'"
-                              class="gantt-bar-draggable relative h-10 rounded-xl shadow-2xs flex flex-col justify-center px-3 z-10 select-none group/bar overflow-hidden cursor-pointer transition-all {{ task.stage === 'done' ? 'bg-emerald-100/90 text-emerald-950 border border-emerald-300' : (task.isDelayed ? 'bg-rose-100/90 text-rose-950 border border-rose-300' : (task.stage === 'in_progress' ? 'bg-indigo-100/90 text-indigo-950 border border-indigo-300' : (task.stage === 'review' ? 'bg-amber-100/90 text-amber-950 border border-amber-300' : 'bg-indigo-50/70 text-slate-800 border border-indigo-200/70'))) }}"
+                              class="gantt-bar-draggable relative h-10 rounded-xl shadow-2xs flex flex-col justify-center px-3 z-10 select-none group/bar overflow-hidden cursor-pointer transition-all {{
+                                task.stage === 'done'
+                                  ? 'bg-emerald-100/90 text-emerald-950 border border-emerald-300'
+                                  : task.isDelayed
+                                    ? 'bg-rose-100/90 text-rose-950 border border-rose-300'
+                                    : task.stage === 'in_progress'
+                                      ? 'bg-indigo-100/90 text-indigo-950 border border-indigo-300'
+                                      : task.stage === 'review'
+                                        ? 'bg-amber-100/90 text-amber-950 border border-amber-300'
+                                        : 'bg-indigo-50/70 text-slate-800 border border-indigo-200/70'
+                              }}"
                               :class="selectedTaskId === {{ task.id }} ? 'ring-2 ring-indigo-600 shadow-md scale-[1.01]' : 'hover:shadow-xs'"
                               :style="'left: ' + tasks.find(t => t.id === {{ task.id }})?.leftPercent + '%; width: ' + tasks.find(t => t.id === {{ task.id }})?.widthPercent + '%; min-width: 48px;'"
                               @mousedown="startDrag($event, tasks.find(t => t.id === {{ task.id }}), 'move')"
@@ -619,31 +698,55 @@
                                 @touchstart.stop="startDrag($event, tasks.find(t => t.id === {{ task.id }}), 'resize-left')"
                                 title="Başlangıç Tarihini Kaydır"
                               ></div>
-
                               {{-- İlerleme Dolgusu (Progress Fill Overlay) --}}
                               <div
-                                class="absolute left-0 top-0 bottom-0 pointer-events-none {{ task.stage === 'done' ? 'bg-emerald-500/25' : (task.isDelayed ? 'bg-rose-500/25' : (task.stage === 'in_progress' ? 'bg-indigo-500/25' : 'bg-slate-300/30')) }}"
+                                class="absolute left-0 top-0 bottom-0 pointer-events-none {{
+                                  task.stage === 'done'
+                                    ? 'bg-emerald-500/25'
+                                    : task.isDelayed
+                                      ? 'bg-rose-500/25'
+                                      : task.stage === 'in_progress'
+                                        ? 'bg-indigo-500/25'
+                                        : 'bg-slate-300/30'
+                                }}"
                                 :style="'width: ' + (tasks.find(t => t.id === {{ task.id }})?.progress || 0) + '%;'"
                               ></div>
-
                               {{-- Görev İçerik Metinleri --}}
-                              <div class="relative z-10 flex items-center justify-between w-full gap-1.5 pointer-events-none">
+                              <div
+                                class="relative z-10 flex items-center justify-between w-full gap-1.5 pointer-events-none"
+                              >
                                 <div class="truncate">
-                                  <div class="text-[11px] font-bold truncate leading-tight">{{ task.title }}</div>
+                                  <div class="text-[11px] font-bold truncate leading-tight">
+                                    {{ task.title }}
+                                  </div>
                                   <div class="text-[9px] opacity-75 font-mono leading-tight mt-0.5">
-                                    {{ task.startDate ? task.startDate.substring(5) : '' }} ➔ {{ task.deadline ? task.deadline.substring(5) : '' }}
+                                    {{
+                                      task.startDate
+                                        ? task.startDate.substring(5)
+                                        : ''
+                                    }}
+                                    ➔
+                                    {{
+                                      task.deadline
+                                        ? task.deadline.substring(5)
+                                        : ''
+                                    }}
                                   </div>
                                 </div>
-
                                 @if(task.stage === 'done')
-                                  <div class="w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[9px] shrink-0 font-bold shadow-2xs">
+                                  <div
+                                    class="w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[9px] shrink-0 font-bold shadow-2xs"
+                                  >
                                     <i class="ti ti-check"></i>
                                   </div>
                                 @elseif(task.progress > 0)
-                                  <span class="font-mono text-[10px] font-bold shrink-0 px-1.5 py-0.5 rounded bg-white/70 shadow-2xs">{{ task.progress }}%</span>
+                                  <span
+                                    class="font-mono text-[10px] font-bold shrink-0 px-1.5 py-0.5 rounded bg-white/70 shadow-2xs"
+                                  >
+                                    {{ task.progress }}%
+                                  </span>
                                 @end
                               </div>
-
                               {{-- Sağ Boyutlandırma Tutamacı --}}
                               <div
                                 class="gantt-resize-handle gantt-resize-handle-right absolute right-0 top-0 bottom-0 w-2.5 cursor-ew-resize hover:bg-slate-400/30 z-20"
@@ -658,7 +761,6 @@
                     </div>
                   </div>
                 @end
-
                 {{-- Faz Boşluk Ekleme Satırı (Matching Left Table bottom + Görev Ekle) --}}
                 <div class="h-11 bg-slate-50/20 relative">
                   <div
@@ -666,20 +768,21 @@
                     :style="'grid-template-columns: repeat({{ timelineDays.length }}, minmax(' + columnWidth + 'px, 1fr));'"
                   >
                     @each(day in timelineDays)
-                      <div class="border-r border-slate-100/80 h-full {{ day.isWeekend ? 'bg-slate-50/50' : '' }}"></div>
+                      <div
+                        class="border-r border-slate-100/80 h-full {{ day.isWeekend ? 'bg-slate-50/50' : '' }}"
+                      ></div>
                     @end
                   </div>
                 </div>
               </div>
-
             </div>
           </div>
-
         </div>
       @end
-
       {{-- ── 4. Alt Açıklama Çubuğu (Legend Bar) ─────────────────────────────── --}}
-      <div class="p-3 bg-slate-50/80 border-t border-slate-200/80 flex flex-wrap items-center justify-center gap-6 text-xs text-slate-600 font-medium">
+      <div
+        class="p-3 bg-slate-50/80 border-t border-slate-200/80 flex flex-wrap items-center justify-center gap-6 text-xs text-slate-600 font-medium"
+      >
         <div class="flex items-center gap-2">
           <span class="w-3 h-3 rounded bg-emerald-500 shadow-2xs"></span>
           <span>Tamamlandı</span>
@@ -706,24 +809,36 @@
         </div>
       </div>
     </div>
-
     {{-- ── 5. Level 3: Görev Detay İnceleme Çekmecesi (Side Panel Task Detail Drawer) ─ --}}
     @component('atlas::components/drawer', {
       id: 'isDrawerOpen',
       title: 'Görev Detayı',
       subtitle: 'Zaman çizelgesinden ayrılmadan görev parametrelerini yönetin',
       icon: 'ti ti-chart-gantt',
-      width: 'sm:max-w-lg md:max-w-xl'
+      width: 'sm:max-w-lg md:max-w-xl',
     })
-      <form :action="'/project/tasks/' + selectedTask.id + '/gantt'" method="POST" class="space-y-4 text-xs text-left">
+      <form
+        :action="'/project/tasks/' + selectedTask.id + '/gantt'"
+        method="POST"
+        class="space-y-4 text-xs text-left"
+      >
         {{ csrfField() }}
-
-        <div class="p-3 bg-slate-50 rounded-xl border border-slate-200/80 flex items-center justify-between">
+        <div
+          class="p-3 bg-slate-50 rounded-xl border border-slate-200/80 flex items-center justify-between"
+        >
           <div>
-            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">İlgili Proje</span>
-            <span class="font-bold text-slate-900 font-mono text-xs" x-text="(selectedTask.projectCode || '') + ' — ' + (selectedTask.projectName || 'Genel Proje')"></span>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+              İlgili Proje
+            </span>
+            <span
+              class="font-bold text-slate-900 font-mono text-xs"
+              x-text="(selectedTask.projectCode || '') + ' — ' + (selectedTask.projectName || 'Genel Proje')"
+            ></span>
           </div>
-          <span class="font-mono text-xs font-bold text-indigo-600 bg-indigo-50 border border-indigo-100 px-2.5 py-0.5 rounded-lg" x-text="'#' + (selectedTask.id || '')"></span>
+          <span
+            class="font-mono text-xs font-bold text-indigo-600 bg-indigo-50 border border-indigo-100 px-2.5 py-0.5 rounded-lg"
+            x-text="'#' + (selectedTask.id || '')"
+          ></span>
         </div>
 
         <div>
@@ -792,7 +907,10 @@
         <div class="space-y-1.5 pt-1">
           <div class="flex items-center justify-between">
             <label class="font-bold text-slate-700">Tamamlanma Yüzdesi</label>
-            <span class="font-mono font-bold text-indigo-600" x-text="'%' + (selectedTask.progress || 0)"></span>
+            <span
+              class="font-mono font-bold text-indigo-600"
+              x-text="'%' + (selectedTask.progress || 0)"
+            ></span>
           </div>
           <input
             type="range"
@@ -815,7 +933,9 @@
             <option value="">Bağımsız (Yok)</option>
             @each(otherTask in allTasks)
               <option value="{{ otherTask.id }}">
-                #{{ otherTask.id }} - {{ otherTask.title }}
+                #{{ otherTask.id }}
+                -
+                {{ otherTask.title }}
               </option>
             @end
           </select>
@@ -839,6 +959,5 @@
         </div>
       </form>
     @end
-
   </div>
 @end

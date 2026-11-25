@@ -160,7 +160,10 @@ export class StockLedgerService {
 
           const expectedReserved = Number(activeRes?.$extras?.total_reserved) || 0
 
-          if (Number(quant.quantity) !== expectedQty || Number(quant.reservedQuantity) !== expectedReserved) {
+          if (
+            Number(quant.quantity) !== expectedQty ||
+            Number(quant.reservedQuantity) !== expectedReserved
+          ) {
             quant.quantity = expectedQty
             quant.reservedQuantity = expectedReserved
             quant.version = (quant.version || 0) + 1

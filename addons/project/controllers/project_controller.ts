@@ -16,7 +16,11 @@ export default class ProjectController {
     const priorityFilter = request.input('priority')
     const searchQuery = (request.input('q') || '').trim()
 
-    let query = Project.query().preload('customer').preload('manager').preload('tasks').orderBy('id', 'desc')
+    let query = Project.query()
+      .preload('customer')
+      .preload('manager')
+      .preload('tasks')
+      .orderBy('id', 'desc')
 
     if (statusFilter && statusFilter !== 'all' && isProjectStatus(statusFilter)) {
       query = query.where('status', statusFilter)
@@ -36,7 +40,9 @@ export default class ProjectController {
 
     const [projects, allProjects] = await Promise.all([
       query,
-      (!statusFilter || statusFilter === 'all') && (!priorityFilter || priorityFilter === 'all') && !searchQuery
+      (!statusFilter || statusFilter === 'all') &&
+      (!priorityFilter || priorityFilter === 'all') &&
+      !searchQuery
         ? null
         : Project.query().preload('tasks'),
     ])
@@ -52,8 +58,15 @@ export default class ProjectController {
     // Tamamlanma yüzdesi hesapla
     const decoratedProjects = projects.map((p) => {
       const totalTasks = p.tasks ? p.tasks.length : 0
-      const doneTasks = p.tasks ? p.tasks.filter((t) => t.stage === 'done' || t.isCompleted).length : 0
-      const progressPercent = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : (p.status === 'completed' ? 100 : 0)
+      const doneTasks = p.tasks
+        ? p.tasks.filter((t) => t.stage === 'done' || t.isCompleted).length
+        : 0
+      const progressPercent =
+        totalTasks > 0
+          ? Math.round((doneTasks / totalTasks) * 100)
+          : p.status === 'completed'
+            ? 100
+            : 0
 
       return {
         ...p.toJSON(),
@@ -78,7 +91,10 @@ export default class ProjectController {
    * Yeni Proje Formu
    */
   async create({ view }: HttpContext) {
-    const contacts = await Contact.query().where('is_customer', true).orWhere('is_supplier', false).orderBy('name', 'asc')
+    const contacts = await Contact.query()
+      .where('is_customer', true)
+      .orWhere('is_supplier', false)
+      .orderBy('name', 'asc')
     const employees = await HrEmployee.query().where('status', 'active').orderBy('name', 'asc')
 
     // Otomatik Proje Kodu Üret
@@ -121,25 +137,39 @@ export default class ProjectController {
     }
 
     const tagsInput = request.input('tags')
-    const tags = typeof tagsInput === 'string'
-      ? tagsInput.split(',').map((t: string) => t.trim()).filter(Boolean)
-      : (Array.isArray(tagsInput) ? tagsInput : [])
+    const tags =
+      typeof tagsInput === 'string'
+        ? tagsInput
+            .split(',')
+            .map((t: string) => t.trim())
+            .filter(Boolean)
+        : Array.isArray(tagsInput)
+          ? tagsInput
+          : []
 
     const project = await db.transaction(async (trx) => {
-      const code = data.code?.trim() || (await generateSequence(Project, {
-        prefix: DEFAULT_PROJECT_CONFIG.projectCodePrefix,
-        year: true,
-        padding: 3,
-        column: 'code',
-        client: trx,
-      }))
+      const code =
+        data.code?.trim() ||
+        (await generateSequence(Project, {
+          prefix: DEFAULT_PROJECT_CONFIG.projectCodePrefix,
+          year: true,
+          padding: 3,
+          column: 'code',
+          client: trx,
+        }))
 
       return await Project.create(
         {
           name,
           code,
-          contactId: data.contact_id && !Number.isNaN(Number(data.contact_id)) ? Number(data.contact_id) : null,
-          managerId: data.manager_id && !Number.isNaN(Number(data.manager_id)) ? Number(data.manager_id) : null,
+          contactId:
+            data.contact_id && !Number.isNaN(Number(data.contact_id))
+              ? Number(data.contact_id)
+              : null,
+          managerId:
+            data.manager_id && !Number.isNaN(Number(data.manager_id))
+              ? Number(data.manager_id)
+              : null,
           status: isProjectStatus(data.status) ? data.status : 'planned',
           priority: data.priority ? Number(data.priority) : DEFAULT_PROJECT_CONFIG.defaultPriority,
           budget: Math.max(0, Number(data.budget) || 0),
@@ -193,12 +223,22 @@ export default class ProjectController {
 
     const totalTasks = project.tasks.length
     const doneTasks = project.tasks.filter((t) => t.stage === 'done' || t.isCompleted).length
-    const progressPercent = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : (project.status === 'completed' ? 100 : 0)
+    const progressPercent =
+      totalTasks > 0
+        ? Math.round((doneTasks / totalTasks) * 100)
+        : project.status === 'completed'
+          ? 100
+          : 0
 
-    const timesheetSpentHours = project.timesheets ? project.timesheets.reduce((sum, ts) => sum + (Number(ts.hours) || 0), 0) : 0
+    const timesheetSpentHours = project.timesheets
+      ? project.timesheets.reduce((sum, ts) => sum + (Number(ts.hours) || 0), 0)
+      : 0
     const taskSpentHours = project.tasks.reduce((sum, t) => sum + (Number(t.spentHours) || 0), 0)
     const totalSpentHours = Math.max(timesheetSpentHours, taskSpentHours)
-    const totalEstimatedHours = project.tasks.reduce((sum, t) => sum + (Number(t.estimatedHours) || 0), 0)
+    const totalEstimatedHours = project.tasks.reduce(
+      (sum, t) => sum + (Number(t.estimatedHours) || 0),
+      0
+    )
 
     const employees = await HrEmployee.query().where('status', 'active').orderBy('name', 'asc')
 
@@ -276,14 +316,22 @@ export default class ProjectController {
     }
 
     const tagsInput = request.input('tags')
-    const tags = typeof tagsInput === 'string'
-      ? tagsInput.split(',').map((t: string) => t.trim()).filter(Boolean)
-      : (Array.isArray(tagsInput) ? tagsInput : [])
+    const tags =
+      typeof tagsInput === 'string'
+        ? tagsInput
+            .split(',')
+            .map((t: string) => t.trim())
+            .filter(Boolean)
+        : Array.isArray(tagsInput)
+          ? tagsInput
+          : []
 
     project.name = name
     project.code = (data.code || project.code).trim()
-    project.contactId = data.contact_id && !Number.isNaN(Number(data.contact_id)) ? Number(data.contact_id) : null
-    project.managerId = data.manager_id && !Number.isNaN(Number(data.manager_id)) ? Number(data.manager_id) : null
+    project.contactId =
+      data.contact_id && !Number.isNaN(Number(data.contact_id)) ? Number(data.contact_id) : null
+    project.managerId =
+      data.manager_id && !Number.isNaN(Number(data.manager_id)) ? Number(data.manager_id) : null
     if (isProjectStatus(data.status)) {
       project.status = data.status
     }
@@ -331,8 +379,7 @@ export default class ProjectController {
     ])
 
     const totalRelations =
-      Number(tasksCount[0]?.total ?? 0) +
-      Number(timesheetsCount[0]?.total ?? 0)
+      Number(tasksCount[0]?.total ?? 0) + Number(timesheetsCount[0]?.total ?? 0)
 
     if (totalRelations > 0) {
       session.flash(

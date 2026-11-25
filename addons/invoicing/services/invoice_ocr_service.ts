@@ -24,10 +24,13 @@ export class InvoiceOcrService {
   parseInvoiceText(text: string): OcrParseResult {
     // 1. Fatura Numarası Arama (GİB / Kurumsal Seri No)
     let ref = ''
-    const refMatch = text.match(/(?:Fatura\s*No|FATURA\s*NO|Belge\s*No|Invoice\s*No|Ref)[:\s]*([A-Z0-9\-_]{5,20})/i) ||
-                     text.match(/\b([A-Z]{3}202[0-9]{10,13})\b/) ||
-                     text.match(/\b(FAT-[0-9]{4}-[0-9]{3,6})\b/) ||
-                     text.match(/\b(GIB[0-9]{13})\b/)
+    const refMatch =
+      text.match(
+        /(?:Fatura\s*No|FATURA\s*NO|Belge\s*No|Invoice\s*No|Ref)[:\s]*([A-Z0-9\-_]{5,20})/i
+      ) ||
+      text.match(/\b([A-Z]{3}202[0-9]{10,13})\b/) ||
+      text.match(/\b(FAT-[0-9]{4}-[0-9]{3,6})\b/) ||
+      text.match(/\b(GIB[0-9]{13})\b/)
     if (refMatch) {
       ref = refMatch[1]
     } else {
@@ -36,9 +39,10 @@ export class InvoiceOcrService {
 
     // 2. Fatura Tarihi Arama
     let date = new Date().toISOString().split('T')[0]
-    const dateMatch = text.match(/(?:Tarih|TARİH|Date)[:\s]*([0-9]{2}[\./\-][0-9]{2}[\./\-][0-9]{4})/i) ||
-                      text.match(/\b([0-9]{4}-[0-9]{2}-[0-9]{2})\b/) ||
-                      text.match(/\b([0-9]{2}\.[0-9]{2}\.202[0-9])\b/)
+    const dateMatch =
+      text.match(/(?:Tarih|TARİH|Date)[:\s]*([0-9]{2}[\./\-][0-9]{2}[\./\-][0-9]{4})/i) ||
+      text.match(/\b([0-9]{4}-[0-9]{2}-[0-9]{2})\b/) ||
+      text.match(/\b([0-9]{2}\.[0-9]{2}\.202[0-9])\b/)
     if (dateMatch) {
       const rawDate = dateMatch[1]
       if (rawDate.includes('.')) {
@@ -54,16 +58,20 @@ export class InvoiceOcrService {
 
     // 3. VKN / TCKN Arama (10 veya 11 Hane)
     let taxId = ''
-    const vknMatch = text.match(/(?:VKN|TCKN|Vergi\s*No|Vergi\s*Kimlik\s*No)[:\s]*([0-9]{10,11})/i) ||
-                     text.match(/\b([0-9]{10})\b/)
+    const vknMatch =
+      text.match(/(?:VKN|TCKN|Vergi\s*No|Vergi\s*Kimlik\s*No)[:\s]*([0-9]{10,11})/i) ||
+      text.match(/\b([0-9]{10})\b/)
     if (vknMatch) {
       taxId = vknMatch[1]
     }
 
     // 4. Tedarikçi Ünvanı Arama
     let supplierName = 'Bilinmeyen Tedarikçi'
-    const companyMatch = text.match(/(?:SATICI|FİRMA|ŞİRKET|Tedarikçi|Supplier)[:\s]*([^\n\r]{3,60})/i) ||
-                         text.match(/([A-ZÇĞİÖŞÜa-zçğıöşü0-9\s]{4,40}\s*(?:A\.Ş\.|LTD\.\s*ŞTİ\.|Anonim Şirketi|Limited Şirketi|San\. ve Tic\.))/i)
+    const companyMatch =
+      text.match(/(?:SATICI|FİRMA|ŞİRKET|Tedarikçi|Supplier)[:\s]*([^\n\r]{3,60})/i) ||
+      text.match(
+        /([A-ZÇĞİÖŞÜa-zçğıöşü0-9\s]{4,40}\s*(?:A\.Ş\.|LTD\.\s*ŞTİ\.|Anonim Şirketi|Limited Şirketi|San\. ve Tic\.))/i
+      )
     if (companyMatch) {
       supplierName = companyMatch[1].trim()
     }
@@ -73,17 +81,23 @@ export class InvoiceOcrService {
     let taxAmount = 0
     let untaxedAmount = 0
 
-    const totalMatch = text.match(/(?:Genel\s*Toplam|ÖDENECEK\s*TUTAR|Toplam\s*Tutar|Total|TOPLAM)[:\s]*₺?\s*([0-9\.,]+)/i)
+    const totalMatch = text.match(
+      /(?:Genel\s*Toplam|ÖDENECEK\s*TUTAR|Toplam\s*Tutar|Total|TOPLAM)[:\s]*₺?\s*([0-9\.,]+)/i
+    )
     if (totalMatch) {
       totalAmount = this.cleanMoneyString(totalMatch[1])
     }
 
-    const taxMatch = text.match(/(?:KDV\s*Tutarı|Hesaplanan\s*KDV|KDV\s*Toplamı|Tax)[:\s]*₺?\s*([0-9\.,]+)/i)
+    const taxMatch = text.match(
+      /(?:KDV\s*Tutarı|Hesaplanan\s*KDV|KDV\s*Toplamı|Tax)[:\s]*₺?\s*([0-9\.,]+)/i
+    )
     if (taxMatch) {
       taxAmount = this.cleanMoneyString(taxMatch[1])
     }
 
-    const untaxedMatch = text.match(/(?:Matrah|Mal\s*Hizmet\s*Toplamı|Ara\s*Toplam|Subtotal)[:\s]*₺?\s*([0-9\.,]+)/i)
+    const untaxedMatch = text.match(
+      /(?:Matrah|Mal\s*Hizmet\s*Toplamı|Ara\s*Toplam|Subtotal)[:\s]*₺?\s*([0-9\.,]+)/i
+    )
     if (untaxedMatch) {
       untaxedAmount = this.cleanMoneyString(untaxedMatch[1])
     }
@@ -99,7 +113,8 @@ export class InvoiceOcrService {
 
     // 6. Fatura Kalemleri (Lines Heuristic)
     const lines: ExtractedInvoiceLine[] = []
-    const linesRegex = /(?:Kalem|Ürün|Hizmet|Item)\s*[:\-]?\s*([^\n\r,]+)[,\s]+([0-9]+)\s*Adet[,\s]+₺?([0-9\.,]+)/gi
+    const linesRegex =
+      /(?:Kalem|Ürün|Hizmet|Item)\s*[:\-]?\s*([^\n\r,]+)[,\s]+([0-9]+)\s*Adet[,\s]+₺?([0-9\.,]+)/gi
     let match
     while ((match = linesRegex.exec(text)) !== null) {
       const pName = match[1].trim()
@@ -154,9 +169,7 @@ export class InvoiceOcrService {
    */
   async matchSupplier(supplierName: string, taxId?: string): Promise<Contact | null> {
     if (taxId) {
-      const contactByTax = await Contact.query()
-        .where('taxId', taxId)
-        .first()
+      const contactByTax = await Contact.query().where('taxId', taxId).first()
       if (contactByTax) return contactByTax
     }
 
@@ -174,19 +187,22 @@ export class InvoiceOcrService {
   /**
    * ⚡ Ayrıştırılmış Belgeyi Gerçek Tedarikçi Faturasına Dönüştürür (Convert to Bill)
    */
-  async convertToSupplierBill(documentId: number, data: {
-    contactId: number
-    ref: string
-    invoiceDate: string
-    dueDate?: string
-    notes?: string
-    lines: Array<{
-      productName: string
-      qty: number
-      unitPrice: number
-      taxRate: number
-    }>
-  }): Promise<Invoice> {
+  async convertToSupplierBill(
+    documentId: number,
+    data: {
+      contactId: number
+      ref: string
+      invoiceDate: string
+      dueDate?: string
+      notes?: string
+      lines: Array<{
+        productName: string
+        qty: number
+        unitPrice: number
+        taxRate: number
+      }>
+    }
+  ): Promise<Invoice> {
     const document = await DmsDocument.findOrFail(documentId)
 
     let totalUntaxed = 0

@@ -7,7 +7,12 @@ export default class extends BaseSchema {
     this.schema.createTable(this.tableName, (table) => {
       table.increments('id').primary()
       table.string('name', 255).notNullable() // Fırsat Başlığı
-      table.integer('contact_id').nullable().references('id').inTable('contacts').onDelete('SET NULL')
+      table
+        .integer('contact_id')
+        .nullable()
+        .references('id')
+        .inTable('contacts')
+        .onDelete('SET NULL')
       table.string('partner_name', 255).nullable() // Müşteri / Şirket Adı
       table.string('email', 255).nullable()
       table.string('phone', 50).nullable()

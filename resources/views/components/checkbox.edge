@@ -3,7 +3,7 @@
   Supports both standard compact inline style and interactive card tile style
 --}}
 @let(name = $props.get('name') || '')
-@let(id = $props.get('id') || name || ('cb_' + Math.random().toString(36).substring(2, 8)))
+@let(id = $props.get('id') || name || 'cb_' + Math.random().toString(36).substring(2, 8))
 @let(value = $props.get('value') !== undefined ? $props.get('value') : '1')
 @let(checked = $props.get('checked') || false)
 @let(label = $props.get('label') || '')
@@ -14,7 +14,6 @@
 @let(disabled = $props.get('disabled') || false)
 @let(required = $props.get('required') || false)
 @let(customClass = $props.get('class') || '')
-
 @if(card)
   {{-- ── 1. Interactive Card Tile Checkbox ──────────────────────────────────── --}}
   <label
@@ -47,7 +46,13 @@
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
         >
-          <path d="M3 7.5L5.5 10L11 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path
+            d="M3 7.5L5.5 10L11 4.5"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
         </svg>
       </div>
     </div>
@@ -59,18 +64,22 @@
           :class="isChecked ? 'text-pink-900' : 'group-hover:text-pink-600'"
         >
           @if(icon)
-            <i class="{{ icon }}" :class="isChecked ? 'text-pink-600' : 'text-slate-400 group-hover:text-pink-600'"></i>
+            <i
+              class="{{ icon }}"
+              :class="isChecked ? 'text-pink-600' : 'text-slate-400 group-hover:text-pink-600'"
+            ></i>
           @end
+
           <span>{{{ label }}}</span>
         </span>
-
         @if(badge)
-          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded font-bold bg-slate-100 text-slate-600 border border-slate-200/80">
+          <span
+            class="text-[10px] font-mono px-1.5 py-0.5 rounded font-bold bg-slate-100 text-slate-600 border border-slate-200/80"
+          >
             {{ badge }}
           </span>
         @end
       </div>
-
       @if(description)
         <span class="text-slate-500 font-normal mt-0.5 block leading-relaxed">
           {{{ description }}}
@@ -109,15 +118,22 @@
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
         >
-          <path d="M3 7.5L5.5 10L11 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path
+            d="M3 7.5L5.5 10L11 4.5"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
         </svg>
       </div>
     </div>
-
     @if(label || description)
       <div class="text-xs">
         @if(label)
-          <span class="font-medium text-slate-700 group-hover:text-slate-900 transition-colors block leading-tight">
+          <span
+            class="font-medium text-slate-700 group-hover:text-slate-900 transition-colors block leading-tight"
+          >
             {{{ label }}}
           </span>
         @end

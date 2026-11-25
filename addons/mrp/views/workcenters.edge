@@ -1,195 +1,223 @@
 @layout('atlas::components/layout')
-
-@component('atlas::components/page_header', {
-  title: 'İş İstasyonları',
-  subtitle: 'Fabrika makine parkuru, montaj hatları ve saatlik maliyet/kapasite yönetimi',
-  breadcrumbs: [
-    { label: 'Üretim', url: '/mrp' },
-    { label: 'İş İstasyonları' }
-  ]
-})
-  @slot('actions')
-    @!component('atlas::components/button', {
-      text: 'Üretim Emirleri',
-      href: '/mrp',
-      variant: 'outline',
-      size: 'sm'
-    })
-  @end
-@end
-
-<div class="space-y-6 pb-12" x-data="{ showAddWc: false }">
-  {{-- ── 1. Üst İşlem Barı ─────────────────────────────────────────────── --}}
-  <div class="flex items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs">
-    <button
-      type="button"
-      @click="showAddWc = !showAddWc"
-      class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer"
-    >
-      <i class="ti ti-plus text-xs"></i> Yeni İş Merkezi Ekle
-    </button>
-
-    <div class="text-xs text-slate-500 font-medium">
-      Toplam <span class="font-bold text-slate-900">{{ workcenters ? workcenters.length : 0 }}</span> adet aktif iş istasyonu
-    </div>
-  </div>
-
-  {{-- ── 2. Hızlı İş Merkezi Ekleme Formu ────────────────────────────────── --}}
-  <div x-show="showAddWc" x-transition class="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xs">
-    <div class="flex items-center justify-between border-b border-slate-200/70 pb-2.5">
-      <h4 class="text-xs font-bold text-slate-900 flex items-center gap-2">
-        <i class="ti ti-tool text-pink-600 text-sm"></i> Yeni İş İstasyonu Tanımla
-      </h4>
-      <button type="button" @click="showAddWc = false" class="text-slate-400 hover:text-slate-700">
-        <i class="ti ti-x text-xs"></i>
-      </button>
-    </div>
-
-    <form method="POST" action="/mrp/workcenters" class="space-y-4">
-      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div>
-          @!component('atlas::components/input', {
-            label: 'İstasyon Kodu',
-            name: 'code',
-            placeholder: 'Örn: WC-CNC-01, WC-ASSY-02',
-            required: true
-          })
-        </div>
-
-        <div class="sm:col-span-2">
-          @!component('atlas::components/input', {
-            label: 'İstasyon / Makine Adı',
-            name: 'name',
-            placeholder: 'Örn: CNC 5 Eksen Lazer Kesim İstasyonu',
-            required: true
-          })
-        </div>
-
-        <div>
-          @!component('atlas::components/input', {
-            label: 'Saatlik Maliyet (₺/Saat)',
-            name: 'cost_per_hour',
-            type: 'number',
-            value: '350',
-            hint: 'İşçilik ve amortisman dahil maliyet',
-            required: true
-          })
-        </div>
-
-        <div>
-          @!component('atlas::components/input', {
-            label: 'Eşzamanlı Kapasite',
-            name: 'capacity',
-            type: 'number',
-            value: '1.0',
-            step: '0.1',
-            hint: 'Aynı anda işlenen parça adedi'
-          })
-        </div>
-
-        <div>
-          @!component('atlas::components/input', {
-            label: 'Zaman Verimliliği (%)',
-            name: 'time_efficiency',
-            type: 'number',
-            value: '100',
-            hint: 'OEE / Standart operasyon verimi'
-          })
-        </div>
-
-        <div class="sm:col-span-3">
-          @!component('atlas::components/input', {
-            label: 'Açıklama & İstasyon Özellikleri',
-            name: 'notes',
-            placeholder: 'Maksimum plaka ebadı, operatör sertifika gereksinimi vb.'
-          })
-        </div>
-      </div>
-
-      <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200/70">
-        <button
-          type="button"
-          @click="showAddWc = false"
-          class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer"
-        >
-          Vazgeç
-        </button>
-        <button
-          type="submit"
-          class="px-4 py-2 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
-        >
-          <i class="ti ti-check text-xs"></i> İş Merkezini Kaydet
-        </button>
-      </div>
-    </form>
-  </div>
-
-  {{-- ── 3. İş Merkezleri Listesi Tablosu ────────────────────────────────────── --}}
-  @if(workcenters && workcenters.length)
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      @each(wc in workcenters)
-        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-4 hover:border-pink-300 transition-all group">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-xl bg-pink-50 border border-pink-200 text-pink-600 flex items-center justify-center text-base font-bold group-hover:bg-pink-600 group-hover:text-white transition-colors">
-                <i class="ti ti-tool"></i>
-              </div>
-              <div>
-                <h4 class="font-bold text-slate-900 text-sm flex items-center gap-2">
-                  <span>{{ wc.name }}</span>
-                  <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">{{ wc.code }}</span>
-                </h4>
-                <p class="text-[11px] text-slate-500">{{ wc.notes || 'Standart üretim ve montaj istasyonu' }}</p>
-              </div>
-            </div>
-
-            <form
-              method="POST"
-              action="/mrp/workcenters/{{ wc.id }}/delete"
-              class="inline"
-              onsubmit="return confirm('Bu iş merkezini silmek istediğinize emin misiniz?');"
-            >
-              <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-              <button
-                type="submit"
-                class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer"
-                title="İstasyonu Sil"
-              >
-                <i class="ti ti-trash text-xs"></i>
-              </button>
-            </form>
-          </div>
-
-          <div class="grid grid-cols-3 gap-3 bg-slate-50/80 p-3 rounded-xl border border-slate-200/70 text-center">
-            <div>
-              <span class="block text-[10px] uppercase font-bold text-slate-400">Saatlik Maliyet</span>
-              <span class="font-mono font-bold text-xs text-pink-600">₺{{ Number(wc.costPerHour).toLocaleString('tr-TR') }}</span>
-            </div>
-            <div>
-              <span class="block text-[10px] uppercase font-bold text-slate-400">Kapasite</span>
-              <span class="font-mono font-bold text-xs text-slate-800">{{ wc.capacity }}x</span>
-            </div>
-            <div>
-              <span class="block text-[10px] uppercase font-bold text-slate-400">Verimlilik</span>
-              <span class="font-mono font-bold text-xs text-emerald-600">%{{ wc.timeEfficiency }}</span>
-            </div>
-          </div>
-        </div>
-      @end
-    </div>
-  @else
-    @component('atlas::components/card')
-      @!component('atlas::components/empty_state', {
-        icon: 'ti ti-tool',
-        title: 'İş Merkezi Bulunamadı',
-        description: 'Üretim reçetelerine rota ve istasyon saat maliyeti eklemek için ilk iş merkezinizi tanımlayın.',
-        actionText: 'Yeni İş Merkezi Ekle',
-        actionHref: 'javascript:void(0)'
+  @component('atlas::components/page_header', {
+    title: 'İş İstasyonları',
+    subtitle:
+      'Fabrika makine parkuru, montaj hatları ve saatlik maliyet/kapasite yönetimi',
+    breadcrumbs: [{ label: 'Üretim', url: '/mrp' }, { label: 'İş İstasyonları' }],
+  })
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text: 'Üretim Emirleri',
+        href: '/mrp',
+        variant: 'outline',
+        size: 'sm',
       })
     @end
   @end
-</div>
 
+  <div class="space-y-6 pb-12" x-data="{ showAddWc: false }">
+    {{-- ── 1. Üst İşlem Barı ─────────────────────────────────────────────── --}}
+    <div
+      class="flex items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs"
+    >
+      <button
+        type="button"
+        @click="showAddWc = !showAddWc"
+        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer"
+      >
+        <i class="ti ti-plus text-xs"></i>
+        Yeni İş Merkezi Ekle
+      </button>
+
+      <div class="text-xs text-slate-500 font-medium">
+        Toplam
+        <span class="font-bold text-slate-900">{{ workcenters ? workcenters.length : 0 }}</span>
+        adet aktif iş istasyonu
+      </div>
+    </div>
+    {{-- ── 2. Hızlı İş Merkezi Ekleme Formu ────────────────────────────────── --}}
+    <div
+      x-show="showAddWc"
+      x-transition
+      class="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xs"
+    >
+      <div class="flex items-center justify-between border-b border-slate-200/70 pb-2.5">
+        <h4 class="text-xs font-bold text-slate-900 flex items-center gap-2">
+          <i class="ti ti-tool text-pink-600 text-sm"></i>
+          Yeni İş İstasyonu Tanımla
+        </h4>
+        <button
+          type="button"
+          @click="showAddWc = false"
+          class="text-slate-400 hover:text-slate-700"
+        >
+          <i class="ti ti-x text-xs"></i>
+        </button>
+      </div>
+
+      <form method="POST" action="/mrp/workcenters" class="space-y-4">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            @!component('atlas::components/input', {
+              label: 'İstasyon Kodu',
+              name: 'code',
+              placeholder: 'Örn: WC-CNC-01, WC-ASSY-02',
+              required: true,
+            })
+          </div>
+
+          <div class="sm:col-span-2">
+            @!component('atlas::components/input', {
+              label: 'İstasyon / Makine Adı',
+              name: 'name',
+              placeholder: 'Örn: CNC 5 Eksen Lazer Kesim İstasyonu',
+              required: true,
+            })
+          </div>
+
+          <div>
+            @!component('atlas::components/input', {
+              label: 'Saatlik Maliyet (₺/Saat)',
+              name: 'cost_per_hour',
+              type: 'number',
+              value: '350',
+              hint: 'İşçilik ve amortisman dahil maliyet',
+              required: true,
+            })
+          </div>
+
+          <div>
+            @!component('atlas::components/input', {
+              label: 'Eşzamanlı Kapasite',
+              name: 'capacity',
+              type: 'number',
+              value: '1.0',
+              step: '0.1',
+              hint: 'Aynı anda işlenen parça adedi',
+            })
+          </div>
+
+          <div>
+            @!component('atlas::components/input', {
+              label: 'Zaman Verimliliği (%)',
+              name: 'time_efficiency',
+              type: 'number',
+              value: '100',
+              hint: 'OEE / Standart operasyon verimi',
+            })
+          </div>
+
+          <div class="sm:col-span-3">
+            @!component('atlas::components/input', {
+              label: 'Açıklama & İstasyon Özellikleri',
+              name: 'notes',
+              placeholder: 'Maksimum plaka ebadı, operatör sertifika gereksinimi vb.',
+            })
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200/70">
+          <button
+            type="button"
+            @click="showAddWc = false"
+            class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer"
+          >
+            Vazgeç
+          </button>
+          <button
+            type="submit"
+            class="px-4 py-2 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
+          >
+            <i class="ti ti-check text-xs"></i>
+            İş Merkezini Kaydet
+          </button>
+        </div>
+      </form>
+    </div>
+    {{-- ── 3. İş Merkezleri Listesi Tablosu ────────────────────────────────────── --}}
+    @if(workcenters && workcenters.length)
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        @each(wc in workcenters)
+          <div
+            class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-4 hover:border-pink-300 transition-all group"
+          >
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div class="flex items-center gap-3">
+                <div
+                  class="w-10 h-10 rounded-xl bg-pink-50 border border-pink-200 text-pink-600 flex items-center justify-center text-base font-bold group-hover:bg-pink-600 group-hover:text-white transition-colors"
+                >
+                  <i class="ti ti-tool"></i>
+                </div>
+                <div>
+                  <h4 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+                    <span>{{ wc.name }}</span>
+                    <span
+                      class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200"
+                    >
+                      {{ wc.code }}
+                    </span>
+                  </h4>
+                  <p class="text-[11px] text-slate-500">
+                    {{ wc.notes || 'Standart üretim ve montaj istasyonu' }}
+                  </p>
+                </div>
+              </div>
+
+              <form
+                method="POST"
+                action="/mrp/workcenters/{{ wc.id }}/delete"
+                class="inline"
+                onsubmit="return confirm('Bu iş merkezini silmek istediğinize emin misiniz?');"
+              >
+                <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                <button
+                  type="submit"
+                  class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer"
+                  title="İstasyonu Sil"
+                >
+                  <i class="ti ti-trash text-xs"></i>
+                </button>
+              </form>
+            </div>
+
+            <div
+              class="grid grid-cols-3 gap-3 bg-slate-50/80 p-3 rounded-xl border border-slate-200/70 text-center"
+            >
+              <div>
+                <span class="block text-[10px] uppercase font-bold text-slate-400">
+                  Saatlik Maliyet
+                </span>
+                <span class="font-mono font-bold text-xs text-pink-600">
+                  ₺{{ Number(wc.costPerHour).toLocaleString('tr-TR') }}
+                </span>
+              </div>
+              <div>
+                <span class="block text-[10px] uppercase font-bold text-slate-400">Kapasite</span>
+                <span class="font-mono font-bold text-xs text-slate-800">{{ wc.capacity }}x</span>
+              </div>
+              <div>
+                <span class="block text-[10px] uppercase font-bold text-slate-400">Verimlilik</span>
+                <span class="font-mono font-bold text-xs text-emerald-600">
+                  %{{ wc.timeEfficiency }}
+                </span>
+              </div>
+            </div>
+          </div>
+        @end
+      </div>
+    @else
+      @component('atlas::components/card')
+        @!component('atlas::components/empty_state', {
+          icon: 'ti ti-tool',
+          title: 'İş Merkezi Bulunamadı',
+          description:
+            'Üretim reçetelerine rota ve istasyon saat maliyeti eklemek için ilk iş merkezinizi tanımlayın.',
+          actionText: 'Yeni İş Merkezi Ekle',
+          actionHref: 'javascript:void(0)',
+        })
+      @end
+    @end
+  </div>
 @end

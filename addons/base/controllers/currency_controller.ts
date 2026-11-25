@@ -48,9 +48,15 @@ export default class CurrencyController {
         entityType: 'currency',
       })
 
-      session.flash('success', `TCMB döviz kurları başarıyla güncellendi (${result.count} döviz kuru senkronize edildi).`)
+      session.flash(
+        'success',
+        `TCMB döviz kurları başarıyla güncellendi (${result.count} döviz kuru senkronize edildi).`
+      )
     } else {
-      session.flash('warning', `TCMB kurları çekilemedi: ${result.error}. Yerel sistem kurları kullanılmaya devam ediyor.`)
+      session.flash(
+        'warning',
+        `TCMB kurları çekilemedi: ${result.error}. Yerel sistem kurları kullanılmaya devam ediyor.`
+      )
     }
 
     return response.redirect('/settings/currencies')
@@ -83,7 +89,7 @@ export default class CurrencyController {
       return response.redirect('/settings/currencies')
     }
 
-    const inverseRate = rate > 0 ? (1 / rate) : 1.0
+    const inverseRate = rate > 0 ? 1 / rate : 1.0
 
     const currency = await Currency.create({
       code,
@@ -122,7 +128,7 @@ export default class CurrencyController {
     const position = request.input('position') === 'before' ? 'before' : 'after'
     const isActive = request.input('is_active') === 'on' || request.input('is_active') === 'true'
 
-    if (!isNaN(rate) && rate > 0 && !currency.isBase) {
+    if (!Number.isNaN(rate) && rate > 0 && !currency.isBase) {
       currency.rate = rate
       currency.inverseRate = 1 / rate
     }
@@ -152,10 +158,14 @@ export default class CurrencyController {
     const currency = await Currency.findOrFail(params.id)
     const date = request.input('date', DateTime.now().toFormat('yyyy-MM-dd'))
     const rate = Number(request.input('rate'))
-    const forexBuying = request.input('forex_buying') ? Number(request.input('forex_buying')) : undefined
-    const forexSelling = request.input('forex_selling') ? Number(request.input('forex_selling')) : undefined
+    const forexBuying = request.input('forex_buying')
+      ? Number(request.input('forex_buying'))
+      : undefined
+    const forexSelling = request.input('forex_selling')
+      ? Number(request.input('forex_selling'))
+      : undefined
 
-    if (isNaN(rate) || rate <= 0) {
+    if (Number.isNaN(rate) || rate <= 0) {
       session.flash('error', 'Geçerli bir kur değeri girmelisiniz.')
       return response.redirect('/settings/currencies')
     }
@@ -211,7 +221,10 @@ export default class CurrencyController {
       entityId: currency.id,
     })
 
-    session.flash('success', `Şirket varsayılan ana para birimi ${currency.code} olarak güncellendi.`)
+    session.flash(
+      'success',
+      `Şirket varsayılan ana para birimi ${currency.code} olarak güncellendi.`
+    )
     return response.redirect('/settings/currencies')
   }
 

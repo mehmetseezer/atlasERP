@@ -22,8 +22,10 @@ export default class InvoicingSettingsController {
   }
 
   async update({ request, response, session }: HttpContext) {
-    const taxRate = Number(request.input('default_tax_rate')) || DEFAULT_INVOICING_CONFIG.defaultTaxRate
-    const paymentTerms = Number(request.input('payment_terms_days')) || DEFAULT_INVOICING_CONFIG.paymentTermsDays
+    const taxRate =
+      Number(request.input('default_tax_rate')) || DEFAULT_INVOICING_CONFIG.defaultTaxRate
+    const paymentTerms =
+      Number(request.input('payment_terms_days')) || DEFAULT_INVOICING_CONFIG.paymentTermsDays
     const tab = request.input('tab') || 'taxes'
 
     await audit.log({

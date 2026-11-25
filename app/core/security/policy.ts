@@ -13,7 +13,12 @@ export interface Policy<T = unknown> {
   canCreate?(user: User, input: unknown, ctx?: ExecutionContext): Promise<boolean> | boolean
   canUpdate?(user: User, record: T, ctx?: ExecutionContext): Promise<boolean> | boolean
   canDelete?(user: User, record: T, ctx?: ExecutionContext): Promise<boolean> | boolean
-  canExecute?(user: User, action: string, record: T, ctx?: ExecutionContext): Promise<boolean> | boolean
+  canExecute?(
+    user: User,
+    action: string,
+    record: T,
+    ctx?: ExecutionContext
+  ): Promise<boolean> | boolean
 
   // ── Query-Level Scoping (Database Filtering) ─────────────────────────────
   scopeReadQuery?<M extends LucidModel, R extends LucidRow>(

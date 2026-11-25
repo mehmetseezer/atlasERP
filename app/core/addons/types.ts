@@ -109,7 +109,6 @@ export interface ScheduleDefinition {
   enabled?: boolean
 }
 
-
 // ─── Permission System ───────────────────────────────────────────────────────
 
 /** A granular permission registered by an addon */
@@ -129,7 +128,6 @@ export interface PermissionDefinition {
   /** Owning addon slug (set automatically) */
   addonSlug?: string
 }
-
 
 // ─── Addon Descriptor ────────────────────────────────────────────────────────
 

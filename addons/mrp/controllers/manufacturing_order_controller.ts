@@ -33,17 +33,23 @@ export default class ManufacturingOrderController {
   async index({ view, request }: HttpContext) {
     const searchQuery = (request.input('q') || '').trim()
     const rawStatus = request.input('status', 'all')
-    const statusFilter = isManufacturingOrderStatus(rawStatus) ? rawStatus : rawStatus === 'all' ? 'all' : null
+    const statusFilter = isManufacturingOrderStatus(rawStatus)
+      ? rawStatus
+      : rawStatus === 'all'
+        ? 'all'
+        : null
 
-    let query = ManufacturingOrder.query().preload('product').preload('bom').preload('lines').orderBy('id', 'desc')
+    let query = ManufacturingOrder.query()
+      .preload('product')
+      .preload('bom')
+      .preload('lines')
+      .orderBy('id', 'desc')
 
     if (searchQuery) {
       query = query.where((builder) => {
-        builder
-          .whereILike('ref', `%${searchQuery}%`)
-          .orWhereHas('product', (pQuery) => {
-            pQuery.whereILike('name', `%${searchQuery}%`)
-          })
+        builder.whereILike('ref', `%${searchQuery}%`).orWhereHas('product', (pQuery) => {
+          pQuery.whereILike('name', `%${searchQuery}%`)
+        })
       })
     }
 
@@ -220,7 +226,10 @@ export default class ManufacturingOrderController {
           `"${result.mo.ref}" emri onaylandı fakat hammadde yetersizliği nedeniyle "Hammadde Bekliyor" durumuna alındı. Eksikler: ${result.shortages.join(', ')}`
         )
       } else {
-        session.flash('success', `"${result.mo.ref}" üretim emri onaylandı ve hammaddeler başarıyla rezerve edildi.`)
+        session.flash(
+          'success',
+          `"${result.mo.ref}" üretim emri onaylandı ve hammaddeler başarıyla rezerve edildi.`
+        )
       }
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Üretim emri onaylanırken hata oluştu.'
@@ -242,7 +251,10 @@ export default class ManufacturingOrderController {
 
     try {
       const order = await mrpService.produce(moId)
-      session.flash('success', `"${order.ref}" üretimi başarıyla tamamlandı! Hammaddeler düşüldü, mamul stoğu artırıldı.`)
+      session.flash(
+        'success',
+        `"${order.ref}" üretimi başarıyla tamamlandı! Hammaddeler düşüldü, mamul stoğu artırıldı.`
+      )
       return response.redirect(`/mrp/orders/${order.id}`)
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Üretim tamamlanırken hata oluştu.'

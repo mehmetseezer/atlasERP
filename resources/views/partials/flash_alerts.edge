@@ -3,21 +3,21 @@
     @!component('atlas::components/alert', {
       variant: 'danger',
       message: flashMessages.get('error'),
-      dismissible: true
+      dismissible: true,
     })
   @end
   @if(flashMessages.has('success'))
     @!component('atlas::components/alert', {
       variant: 'success',
       message: flashMessages.get('success'),
-      dismissible: true
+      dismissible: true,
     })
   @end
   @if(flashMessages.has('info'))
     @!component('atlas::components/alert', {
       variant: 'info',
       message: flashMessages.get('info'),
-      dismissible: true
+      dismissible: true,
     })
   @end
 </div>

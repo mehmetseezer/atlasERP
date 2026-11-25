@@ -1,141 +1,203 @@
 @layout('atlas::components/layout')
+  @component('atlas::components/page_header', {
+    title: 'Yevmiye Defteri',
+    subtitle:
+      'Çift taraflı muhasebe kayıtları, borç/alacak yevmiye fişleri ve işlem geçmişi',
+    breadcrumbs: [
+      { label: 'Muhasebe', url: '/invoicing' },
+      { label: 'Yevmiye Defteri' },
+    ],
+  })
+    @slot('actions')
+      <div class="flex items-center gap-2">
+        @!component('atlas::components/button', {
+          text: 'Yeni Yevmiye Fişi',
+          href: '/invoicing/journals/create',
+          variant: 'primary',
+          size: 'sm',
+          icon: 'ti ti-plus',
+        })
+      </div>
+    @end
+  @end
 
-@component('atlas::components/page_header', {
-  title: 'Yevmiye Defteri',
-  subtitle: 'Çift taraflı muhasebe kayıtları, borç/alacak yevmiye fişleri ve işlem geçmişi',
-  breadcrumbs: [
-    { label: 'Muhasebe', url: '/invoicing' },
-    { label: 'Yevmiye Defteri' }
-  ]
-})
-  @slot('actions')
-    <div class="flex items-center gap-2">
-      @!component('atlas::components/button', {
-        text: 'Yeni Yevmiye Fişi',
-        href: '/invoicing/journals/create',
-        variant: 'primary',
-        size: 'sm',
-        icon: 'ti ti-plus'
+  <div class="space-y-6 pb-12">
+    {{-- ── 1. Standart Yevmiye Fişi Türü Filtre Sekmeleri ────────────────────────── --}}
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+      @!component('atlas::components/tabs', {
+        tabs: [
+          {
+            id: 'all',
+            label: 'Tüm Fişler',
+            icon: 'ti ti-notebook',
+            href: '/invoicing/journals',
+            active: !typeFilter || typeFilter === 'all',
+          },
+          {
+            id: 'sale',
+            label: 'Satış Fişleri',
+            icon: 'ti ti-file-invoice',
+            href: '/invoicing/journals?type=sale',
+            active: typeFilter === 'sale',
+          },
+          {
+            id: 'purchase',
+            label: 'Alış Fişleri',
+            icon: 'ti ti-receipt',
+            href: '/invoicing/journals?type=purchase',
+            active: typeFilter === 'purchase',
+          },
+          {
+            id: 'general',
+            label: 'Mahsup / Genel Fişler',
+            icon: 'ti ti-file-text',
+            href: '/invoicing/journals?type=general',
+            active: typeFilter === 'general',
+          },
+        ],
+        variant: 'pill',
       })
+
+      <form method="GET" action="/invoicing/journals" class="flex items-center gap-2">
+        <div class="relative w-full sm:w-64">
+          <i class="ti ti-search absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+          <input
+            type="text"
+            name="q"
+            value="{{ searchQuery || '' }}"
+            placeholder="Yevmiye no, fatura ref..."
+            class="w-full pl-8.5 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-pink-600 transition-colors"
+          />
+        </div>
+        <button
+          type="submit"
+          class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
+        >
+          Ara
+        </button>
+      </form>
     </div>
-  @end
-@end
-
-<div class="space-y-6 pb-12">
-  {{-- ── 1. Standart Yevmiye Fişi Türü Filtre Sekmeleri ────────────────────────── --}}
-  <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-    @!component('atlas::components/tabs', {
-      tabs: [
-        { id: 'all', label: 'Tüm Fişler', icon: 'ti ti-notebook', href: '/invoicing/journals', active: !typeFilter || typeFilter === 'all' },
-        { id: 'sale', label: 'Satış Fişleri', icon: 'ti ti-file-invoice', href: '/invoicing/journals?type=sale', active: typeFilter === 'sale' },
-        { id: 'purchase', label: 'Alış Fişleri', icon: 'ti ti-receipt', href: '/invoicing/journals?type=purchase', active: typeFilter === 'purchase' },
-        { id: 'general', label: 'Mahsup / Genel Fişler', icon: 'ti ti-file-text', href: '/invoicing/journals?type=general', active: typeFilter === 'general' }
-      ],
-      variant: 'pill'
-    })
-
-    <form method="GET" action="/invoicing/journals" class="flex items-center gap-2">
-      <div class="relative w-full sm:w-64">
-        <i class="ti ti-search absolute left-3 top-2.5 text-slate-400 text-xs"></i>
-        <input
-          type="text"
-          name="q"
-          value="{{ searchQuery || '' }}"
-          placeholder="Yevmiye no, fatura ref..."
-          class="w-full pl-8.5 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-pink-600 transition-colors"
-        />
-      </div>
-      <button type="submit" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer">
-        Ara
-      </button>
-    </form>
-  </div>
-
-  {{-- ── 2. Yevmiye Fişleri Listesi Tablosu ──────────────────────────── --}}
-  @if(entries && entries.length)
-    @component('atlas::components/card', { flush: true })
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs">
-          <thead>
-            <tr class="bg-slate-50/80 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px] tracking-wider font-sans">
-              <th class="py-3 px-5 font-mono">Fiş Numarası</th>
-              <th class="py-3 px-4">Tarih</th>
-              <th class="py-3 px-4">Fiş Türü</th>
-              <th class="py-3 px-4">Kaynak Ref</th>
-              <th class="py-3 px-4">Açıklama</th>
-              <th class="py-3 px-4 text-right font-mono">Borç Toplamı</th>
-              <th class="py-3 px-4 text-right font-mono">Alacak Toplamı</th>
-              <th class="py-3 px-5 text-right">Durum</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100">
-            @each(e in entries)
-              <tr class="hover:bg-slate-50/80 transition-colors group">
-                <td class="py-3.5 px-5 font-mono font-bold text-slate-900">
-                  <a href="/invoicing/journals/{{ e.id }}" class="hover:text-pink-600 flex items-center gap-2">
-                    <span class="w-6 h-6 rounded bg-pink-50 border border-pink-200 text-pink-600 flex items-center justify-center text-xs">
-                      <i class="ti ti-receipt-2"></i>
-                    </span>
-                    <span>{{ e.name }}</span>
-                  </a>
-                </td>
-
-                <td class="py-3.5 px-4 font-semibold text-slate-700">
-                  {{ e.date }}
-                </td>
-
-                <td class="py-3.5 px-4">
-                  @if(e.journalType === 'sale')
-                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Satış Faturası</span>
-                  @elseif(e.journalType === 'purchase')
-                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">Tedarikçi Alımı</span>
-                  @elseif(e.journalType === 'bank')
-                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">Banka Hareketi</span>
-                  @else
-                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">Mahsup / Genel</span>
-                  @end
-                </td>
-
-                <td class="py-3.5 px-4 font-mono font-bold text-slate-600">
-                  {{ e.ref }}
-                </td>
-
-                <td class="py-3.5 px-4 text-slate-600 text-xs">
-                  {{ e.notes }}
-                </td>
-
-                <td class="py-3.5 px-4 text-right font-mono font-bold text-slate-900">
-                  ₺{{ Number(e.debitTotal).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
-                </td>
-
-                <td class="py-3.5 px-4 text-right font-mono font-bold text-slate-900">
-                  ₺{{ Number(e.creditTotal).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
-                </td>
-
-                <td class="py-3.5 px-5 text-right">
-                  @if(e.isBalanced)
-                    @!component('atlas::components/badge', { text: 'Onaylandı (Dengeli)', variant: 'emerald', dot: true, size: 'xs' })
-                  @else
-                    @!component('atlas::components/badge', { text: 'Dengesiz Fiş', variant: 'rose', dot: true, size: 'xs' })
-                  @end
-                </td>
+    {{-- ── 2. Yevmiye Fişleri Listesi Tablosu ──────────────────────────── --}}
+    @if(entries && entries.length)
+      @component('atlas::components/card', { flush: true })
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead>
+              <tr
+                class="bg-slate-50/80 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px] tracking-wider font-sans"
+              >
+                <th class="py-3 px-5 font-mono">Fiş Numarası</th>
+                <th class="py-3 px-4">Tarih</th>
+                <th class="py-3 px-4">Fiş Türü</th>
+                <th class="py-3 px-4">Kaynak Ref</th>
+                <th class="py-3 px-4">Açıklama</th>
+                <th class="py-3 px-4 text-right font-mono">Borç Toplamı</th>
+                <th class="py-3 px-4 text-right font-mono">Alacak Toplamı</th>
+                <th class="py-3 px-5 text-right">Durum</th>
               </tr>
-            @end
-          </tbody>
-        </table>
-      </div>
-    @end
-  @else
-    @component('atlas::components/card')
-      @!component('atlas::components/empty_state', {
-        icon: 'ti ti-notebook',
-        title: 'Yevmiye Fişi Bulunamadı',
-        description: searchQuery ? `"${searchQuery}" aramasıyla eşleşen fiş kaydı yok.` : 'Henüz sisteme kaydedilmiş yevmiye fişi bulunmuyor.',
-        actionText: 'Yeni Yevmiye Fişi Oluştur',
-        actionHref: '/accounting/journals/create'
-      })
-    @end
-  @end
-</div>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              @each(e in entries)
+                <tr class="hover:bg-slate-50/80 transition-colors group">
+                  <td class="py-3.5 px-5 font-mono font-bold text-slate-900">
+                    <a
+                      href="/invoicing/journals/{{ e.id }}"
+                      class="hover:text-pink-600 flex items-center gap-2"
+                    >
+                      <span
+                        class="w-6 h-6 rounded bg-pink-50 border border-pink-200 text-pink-600 flex items-center justify-center text-xs"
+                      >
+                        <i class="ti ti-receipt-2"></i>
+                      </span>
+                      <span>{{ e.name }}</span>
+                    </a>
+                  </td>
 
+                  <td class="py-3.5 px-4 font-semibold text-slate-700">{{ e.date }}</td>
+
+                  <td class="py-3.5 px-4">
+                    @if(e.journalType === 'sale')
+                      <span
+                        class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"
+                      >
+                        Satış Faturası
+                      </span>
+                    @elseif(e.journalType === 'purchase')
+                      <span
+                        class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200"
+                      >
+                        Tedarikçi Alımı
+                      </span>
+                    @elseif(e.journalType === 'bank')
+                      <span
+                        class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200"
+                      >
+                        Banka Hareketi
+                      </span>
+                    @else
+                      <span
+                        class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200"
+                      >
+                        Mahsup / Genel
+                      </span>
+                    @end
+                  </td>
+
+                  <td class="py-3.5 px-4 font-mono font-bold text-slate-600">{{ e.ref }}</td>
+
+                  <td class="py-3.5 px-4 text-slate-600 text-xs">{{ e.notes }}</td>
+
+                  <td class="py-3.5 px-4 text-right font-mono font-bold text-slate-900">
+                    ₺{{
+                      Number(e.debitTotal).toLocaleString('tr-TR', {
+                        minimumFractionDigits: 2,
+                      })
+                    }}
+                  </td>
+
+                  <td class="py-3.5 px-4 text-right font-mono font-bold text-slate-900">
+                    ₺{{
+                      Number(e.creditTotal).toLocaleString('tr-TR', {
+                        minimumFractionDigits: 2,
+                      })
+                    }}
+                  </td>
+
+                  <td class="py-3.5 px-5 text-right">
+                    @if(e.isBalanced)
+                      @!component('atlas::components/badge', {
+                        text: 'Onaylandı (Dengeli)',
+                        variant: 'emerald',
+                        dot: true,
+                        size: 'xs',
+                      })
+                    @else
+                      @!component('atlas::components/badge', {
+                        text: 'Dengesiz Fiş',
+                        variant: 'rose',
+                        dot: true,
+                        size: 'xs',
+                      })
+                    @end
+                  </td>
+                </tr>
+              @end
+            </tbody>
+          </table>
+        </div>
+      @end
+    @else
+      @component('atlas::components/card')
+        @!component('atlas::components/empty_state', {
+          icon: 'ti ti-notebook',
+          title: 'Yevmiye Fişi Bulunamadı',
+          description: searchQuery
+            ? `"${searchQuery}" aramasıyla eşleşen fiş kaydı yok.`
+            : 'Henüz sisteme kaydedilmiş yevmiye fişi bulunmuyor.',
+          actionText: 'Yeni Yevmiye Fişi Oluştur',
+          actionHref: '/accounting/journals/create',
+        })
+      @end
+    @end
+  </div>
 @end

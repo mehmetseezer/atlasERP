@@ -6,7 +6,12 @@ export default class extends BaseSchema {
   async up() {
     this.schema.createTable(this.tableName, (table) => {
       table.increments('id').primary()
-      table.integer('invoice_id').notNullable().references('id').inTable('invoices').onDelete('CASCADE')
+      table
+        .integer('invoice_id')
+        .notNullable()
+        .references('id')
+        .inTable('invoices')
+        .onDelete('CASCADE')
       table.decimal('amount', 12, 2).notNullable()
       table.string('payment_date', 20).notNullable()
       table.string('payment_method', 50).notNullable().defaultTo('bank_transfer') // bank_transfer | cash | credit_card

@@ -2,11 +2,7 @@ import { DateTime } from 'luxon'
 import { BaseModel, column, belongsTo, hasMany } from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
-import {
-  type TaskStage,
-  getTaskStageMeta,
-  getPriorityMeta,
-} from '../constants.ts'
+import { type TaskStage, getTaskStageMeta, getPriorityMeta } from '../constants.ts'
 import Project from './project.ts'
 import HrEmployee from '../../hr/models/hr_employee.ts'
 import ProjectTimesheet from './project_timesheet.ts'

@@ -29,9 +29,7 @@ export class AddonRouteLoader {
       const routePath = path.join(addon.path, file)
 
       if (!fs.existsSync(routePath)) {
-        console.warn(
-          `[addons] Route file "${file}" not found for addon "${addon.manifest.slug}"`
-        )
+        console.warn(`[addons] Route file "${file}" not found for addon "${addon.manifest.slug}"`)
         continue
       }
 
@@ -44,8 +42,9 @@ export class AddonRouteLoader {
    * Must be called during preload phase when router is available.
    */
   async registerAll(): Promise<void> {
-    // Lazy-import router only when actually registering (preload phase)
+    // Lazy-import router and middleware only when actually registering (preload phase)
     const { default: router } = await import('@adonisjs/core/services/router')
+    const { middleware } = await import('#start/kernel')
 
     for (const { addon, file } of this.pending) {
       try {
@@ -62,9 +61,11 @@ export class AddonRouteLoader {
 
         const prefix = this.resolvePrefix(addon)
 
-        const group = router.group(() => {
-          registrar()
-        })
+        const group = router
+          .group(() => {
+            registrar()
+          })
+          .use(middleware.auth())
 
         if (prefix) {
           group.prefix(`/${prefix}`)

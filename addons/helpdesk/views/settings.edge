@@ -1,87 +1,107 @@
 @layout('atlas::components/layout')
+  @component('atlas::components/page_header', {
+    title: 'Helpdesk & Destek Ayarları',
+    subtitle: 'Aşama yapılandırmaları, otomatik SLA eşikleri ve servis parametreleri',
+    breadcrumbs: [{ label: 'Destek Masası', url: '/helpdesk' }, { label: 'Ayarlar' }],
+  })
+  @end
 
-@component('atlas::components/page_header', {
-  title: 'Helpdesk & Destek Ayarları',
-  subtitle: 'Aşama yapılandırmaları, otomatik SLA eşikleri ve servis parametreleri',
-  breadcrumbs: [
-    { label: 'Destek Masası', url: '/helpdesk' },
-    { label: 'Ayarlar' }
-  ]
-})
-@end
-
-<div class="space-y-6 pb-12" x-data="{ currentTab: '{{ currentTab || 'stages' }}' }">
-  {{-- ── 1. Ayar Sekmeleri (URL Tab Parametresi ile Uyumlu) ───────────────────── --}}
-  <div class="border-b border-slate-200/90 pb-3">
-    @!component('atlas::components/tabs', {
-      tabs: [
-        { id: 'stages', label: 'Destek Süreç Aşamaları', icon: 'ti ti-list-check', href: '/helpdesk/settings?tab=stages', active: (currentTab || 'stages') === 'stages' },
-        { id: 'general', label: 'Bilet Parametreleri & SLA', icon: 'ti ti-clock-bolt', href: '/helpdesk/settings?tab=general', active: (currentTab || 'stages') === 'general' }
-      ],
-      variant: 'pill'
-    })
-  </div>
-
-  {{-- ── TAB 1: SÜREÇ AŞAMALARI ─────────────────────────────────────────────── --}}
-  <div x-show="currentTab === 'stages'" class="space-y-6">
-    @component('atlas::components/card', {
-      title: 'Destek Süreç Aşamaları (Stages)',
-      subtitle: 'Taleplerin takip edildiği iş akışı ve kapanış tanımları'
-    })
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs">
-          <thead>
-            <tr class="bg-slate-50 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px]">
-              <th class="py-3 px-4">Sıra</th>
-              <th class="py-3 px-4">Aşama Adı</th>
-              <th class="py-3 px-4 text-center">Kapanış Aşaması mı?</th>
-              <th class="py-3 px-4 text-right">Durum</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100">
-            @each(stg in stages)
-              <tr>
-                <td class="py-3 px-4 font-mono font-bold text-slate-400">#{{ stg.sequence }}</td>
-                <td class="py-3 px-4 font-bold text-slate-800">{{ stg.name }}</td>
-                <td class="py-3 px-4 text-center">
-                  @if(stg.isCloseStage)
-                    <span class="inline-flex items-center gap-1 text-emerald-600 font-bold">
-                      <i class="ti ti-check"></i> Evet (Çözümlendi)
-                    </span>
-                  @else
-                    <span class="text-slate-400 font-medium">Hayır (Açık Süreç)</span>
-                  @end
-                </td>
-                <td class="py-3 px-4 text-right">
-                  @!component('atlas::components/badge', { text: 'Aktif', variant: 'emerald', dot: true, size: 'xs' })
-                </td>
+  <div class="space-y-6 pb-12" x-data="{ currentTab: '{{ currentTab || 'stages' }}' }">
+    {{-- ── 1. Ayar Sekmeleri (URL Tab Parametresi ile Uyumlu) ───────────────────── --}}
+    <div class="border-b border-slate-200/90 pb-3">
+      @!component('atlas::components/tabs', {
+        tabs: [
+          {
+            id: 'stages',
+            label: 'Destek Süreç Aşamaları',
+            icon: 'ti ti-list-check',
+            href: '/helpdesk/settings?tab=stages',
+            active: (currentTab || 'stages') === 'stages',
+          },
+          {
+            id: 'general',
+            label: 'Bilet Parametreleri & SLA',
+            icon: 'ti ti-clock-bolt',
+            href: '/helpdesk/settings?tab=general',
+            active: (currentTab || 'stages') === 'general',
+          },
+        ],
+        variant: 'pill',
+      })
+    </div>
+    {{-- ── TAB 1: SÜREÇ AŞAMALARI ─────────────────────────────────────────────── --}}
+    <div x-show="currentTab === 'stages'" class="space-y-6">
+      @component('atlas::components/card', {
+        title: 'Destek Süreç Aşamaları (Stages)',
+        subtitle: 'Taleplerin takip edildiği iş akışı ve kapanış tanımları',
+      })
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead>
+              <tr
+                class="bg-slate-50 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px]"
+              >
+                <th class="py-3 px-4">Sıra</th>
+                <th class="py-3 px-4">Aşama Adı</th>
+                <th class="py-3 px-4 text-center">Kapanış Aşaması mı?</th>
+                <th class="py-3 px-4 text-right">Durum</th>
               </tr>
-            @end
-          </tbody>
-        </table>
-      </div>
-    @end
-  </div>
-
-  {{-- ── TAB 2: BİLET PARAMETRELERİ & SLA ──────────────────────────────────── --}}
-  <div x-show="currentTab === 'general'" class="space-y-6">
-    @component('atlas::components/card', {
-      title: 'SLA ve Hizmet Seviyesi Kuralları',
-      subtitle: 'Kritik sistem duruşları ve öncelik bazlı hedef çözüm süreleri'
-    })
-      <div class="space-y-4 text-xs">
-        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 flex items-center justify-between">
-          <div>
-            <h4 class="font-bold text-slate-900">SLA Öncelik & Yanıt Politikaları</h4>
-            <p class="text-[11px] text-slate-500 mt-0.5">Acil, Yüksek, Orta ve Düşük öncelikli biletlerin yanıt süreleri</p>
-          </div>
-          <a href="/helpdesk/sla" class="font-bold text-pink-600 hover:underline inline-flex items-center gap-1">
-            SLA Sayfasına Git ➔
-          </a>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              @each(stg in stages)
+                <tr>
+                  <td class="py-3 px-4 font-mono font-bold text-slate-400">#{{ stg.sequence }}</td>
+                  <td class="py-3 px-4 font-bold text-slate-800">{{ stg.name }}</td>
+                  <td class="py-3 px-4 text-center">
+                    @if(stg.isCloseStage)
+                      <span class="inline-flex items-center gap-1 text-emerald-600 font-bold">
+                        <i class="ti ti-check"></i>
+                        Evet (Çözümlendi)
+                      </span>
+                    @else
+                      <span class="text-slate-400 font-medium">Hayır (Açık Süreç)</span>
+                    @end
+                  </td>
+                  <td class="py-3 px-4 text-right">
+                    @!component('atlas::components/badge', {
+                      text: 'Aktif',
+                      variant: 'emerald',
+                      dot: true,
+                      size: 'xs',
+                    })
+                  </td>
+                </tr>
+              @end
+            </tbody>
+          </table>
         </div>
-      </div>
-    @end
+      @end
+    </div>
+    {{-- ── TAB 2: BİLET PARAMETRELERİ & SLA ──────────────────────────────────── --}}
+    <div x-show="currentTab === 'general'" class="space-y-6">
+      @component('atlas::components/card', {
+        title: 'SLA ve Hizmet Seviyesi Kuralları',
+        subtitle: 'Kritik sistem duruşları ve öncelik bazlı hedef çözüm süreleri',
+      })
+        <div class="space-y-4 text-xs">
+          <div
+            class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 flex items-center justify-between"
+          >
+            <div>
+              <h4 class="font-bold text-slate-900">SLA Öncelik & Yanıt Politikaları</h4>
+              <p class="text-[11px] text-slate-500 mt-0.5">
+                Acil, Yüksek, Orta ve Düşük öncelikli biletlerin yanıt süreleri
+              </p>
+            </div>
+            <a
+              href="/helpdesk/sla"
+              class="font-bold text-pink-600 hover:underline inline-flex items-center gap-1"
+            >
+              SLA Sayfasına Git ➔
+            </a>
+          </div>
+        </div>
+      @end
+    </div>
   </div>
-</div>
-
 @end

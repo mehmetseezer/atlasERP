@@ -1,127 +1,154 @@
 @layout('atlas::components/layout')
-
-@component('atlas::components/page_header', {
-  title: '⏱️ Zamanlanmış Arka Plan & Cron Görevleri',
-  subtitle: 'Modüller tarafından tanımlanan periyodik senkronizasyon, veri denetimi ve otomatik işler'
-})
-  @slot('actions')
-    <div class="flex items-center gap-2">
-      @!component('atlas::components/badge', {
-        text: (activeCount || 0) + ' / ' + (totalCount || 0) + ' Aktif Görev',
-        variant: 'emerald',
-        size: 'md',
-        dot: true
-      })
-      <a href="/settings" class="atlas-btn atlas-btn-ghost text-xs">
-        <i class="ti ti-arrow-left"></i> Ayarlara Dön
-      </a>
-    </div>
-  @end
-@end
-
-<div class="space-y-6 max-w-6xl">
-  <!-- ℹ️ Bilgilendirme Kartı -->
-  <div class="atlas-card rounded-2xl p-4 bg-gradient-to-r from-emerald-500/10 via-teal-500/5 to-transparent border border-emerald-200/60 flex items-start gap-3.5">
-    <div class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center text-lg shrink-0">
-      <i class="ti ti-clock-play"></i>
-    </div>
-    <div class="text-xs text-slate-600 leading-relaxed">
-      <strong class="text-slate-800 font-semibold">Dinamik Arka Plan Yürütücüsü:</strong>
-      Eklentiler kendi <code>schedules.json</code> dosyalarında Cron ifadeleri veya dakika bazlı periyotlar tanımlayarak sisteme görev kaydeder.
-      Yöneticiler diledikleri görevi aşağıdaki "Şimdi Çalıştır" butonunu kullanarak anında tetikleyebilir.
-    </div>
-  </div>
-
-  <!-- 📋 Görev Listesi Tablosu -->
-  @if(allSchedules && allSchedules.length)
-    <div class="atlas-card rounded-2xl bg-white border border-slate-200/80 shadow-2xs overflow-hidden">
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs border-collapse">
-          <thead>
-            <tr class="border-b border-slate-100 bg-slate-50/75 text-slate-500 text-[11px] font-bold uppercase tracking-wider">
-              <th class="py-3 px-4">Görev / Modül</th>
-              <th class="py-3 px-4">Çalışma Periyodu</th>
-              <th class="py-3 px-4">Açıklama</th>
-              <th class="py-3 px-4">Durum</th>
-              <th class="py-3 px-4 text-right">İşlem</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100 text-slate-700">
-            @each(schedule in allSchedules)
-              <tr class="hover:bg-slate-50/50 transition-colors">
-                <td class="py-3.5 px-4">
-                  <div class="font-bold text-slate-800 font-sans flex items-center gap-1.5">
-                    <i class="ti ti-bolt text-amber-500 text-sm"></i>
-                    {{ schedule.name }}
-                  </div>
-                  <div class="text-[10px] font-mono text-slate-400 mt-0.5 flex items-center gap-2">
-                    <code>{{ schedule.key }}</code>
-                    <span class="uppercase px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 font-medium">
-                      {{ schedule.addonSlug }}
-                    </span>
-                  </div>
-                </td>
-
-                <td class="py-3.5 px-4 font-mono">
-                  @if(schedule.cronExpression)
-                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-100 font-bold text-[11px]">
-                      <i class="ti ti-calendar-time text-xs"></i>
-                      {{ schedule.cronExpression }}
-                    </span>
-                  @elseif(schedule.intervalMinutes)
-                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-100 font-semibold text-[11px]">
-                      <i class="ti ti-repeat text-xs"></i>
-                      Her {{ schedule.intervalMinutes }} dakikada bir
-                    </span>
-                  @else
-                    <span class="text-slate-400">-</span>
-                  @end
-                </td>
-
-                <td class="py-3.5 px-4 text-slate-600 max-w-xs text-[11px] leading-relaxed">
-                  {{ schedule.description || 'Açıklama belirtilmemiş.' }}
-                </td>
-
-                <td class="py-3.5 px-4">
-                  @if(schedule.enabled)
-                    <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
-                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                      Aktif
-                    </span>
-                  @else
-                    <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">
-                      Devre Dışı
-                    </span>
-                  @end
-                </td>
-
-                <td class="py-3.5 px-4 text-right">
-                  <form method="POST" action="/settings/schedules/{{ schedule.key }}/run" class="inline">
-                    {{ csrfField() }}
-                    <button
-                      type="submit"
-                      class="atlas-btn atlas-btn-secondary text-[11px] py-1 px-2.5 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 transition-colors"
-                      title="Görevi Şimdi Çalıştır"
-                    >
-                      <i class="ti ti-player-play text-xs text-emerald-600"></i> Şimdi Çalıştır
-                    </button>
-                  </form>
-                </td>
-              </tr>
-            @end
-          </tbody>
-        </table>
+  @component('atlas::components/page_header', {
+    title: '⏱️ Zamanlanmış Arka Plan & Cron Görevleri',
+    subtitle:
+      'Modüller tarafından tanımlanan periyodik senkronizasyon, veri denetimi ve otomatik işler',
+  })
+    @slot('actions')
+      <div class="flex items-center gap-2">
+        @!component('atlas::components/badge', {
+          text: (activeCount || 0) + ' / ' + (totalCount || 0) + ' Aktif Görev',
+          variant: 'emerald',
+          size: 'md',
+          dot: true,
+        })
+        <a href="/settings" class="atlas-btn atlas-btn-ghost text-xs">
+          <i class="ti ti-arrow-left"></i>
+          Ayarlara Dön
+        </a>
       </div>
-    </div>
-  @else
-    @component('atlas::components/card')
-      @!component('atlas::components/empty_state', {
-        icon: 'ti ti-clock-off',
-        title: 'Zamanlanmış Görev Bulunamadı',
-        description: 'Sistemde kayıtlı bir arka plan cron görevi bulunmuyor.'
-      })
     @end
   @end
-</div>
 
+  <div class="space-y-6 max-w-6xl">
+    <!--ℹ️ Bilgilendirme Kartı-->
+    <div
+      class="atlas-card rounded-2xl p-4 bg-gradient-to-r from-emerald-500/10 via-teal-500/5 to-transparent border border-emerald-200/60 flex items-start gap-3.5"
+    >
+      <div
+        class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center text-lg shrink-0"
+      >
+        <i class="ti ti-clock-play"></i>
+      </div>
+      <div class="text-xs text-slate-600 leading-relaxed">
+        <strong class="text-slate-800 font-semibold">Dinamik Arka Plan Yürütücüsü:</strong>
+        Eklentiler kendi
+        <code>schedules.json</code>
+        dosyalarında Cron ifadeleri veya dakika bazlı periyotlar tanımlayarak sisteme görev kaydeder. Yöneticiler diledikleri görevi aşağıdaki "Şimdi Çalıştır" butonunu kullanarak anında tetikleyebilir.
+      </div>
+    </div>
+    <!--📋 Görev Listesi Tablosu-->
+    @if(allSchedules && allSchedules.length)
+      <div
+        class="atlas-card rounded-2xl bg-white border border-slate-200/80 shadow-2xs overflow-hidden"
+      >
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr
+                class="border-b border-slate-100 bg-slate-50/75 text-slate-500 text-[11px] font-bold uppercase tracking-wider"
+              >
+                <th class="py-3 px-4">Görev / Modül</th>
+                <th class="py-3 px-4">Çalışma Periyodu</th>
+                <th class="py-3 px-4">Açıklama</th>
+                <th class="py-3 px-4">Durum</th>
+                <th class="py-3 px-4 text-right">İşlem</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-slate-700">
+              @each(schedule in allSchedules)
+                <tr class="hover:bg-slate-50/50 transition-colors">
+                  <td class="py-3.5 px-4">
+                    <div class="font-bold text-slate-800 font-sans flex items-center gap-1.5">
+                      <i class="ti ti-bolt text-amber-500 text-sm"></i>
+                      {{ schedule.name }}
+                    </div>
+                    <div
+                      class="text-[10px] font-mono text-slate-400 mt-0.5 flex items-center gap-2"
+                    >
+                      <code>{{ schedule.key }}</code>
+                      <span
+                        class="uppercase px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 font-medium"
+                      >
+                        {{ schedule.addonSlug }}
+                      </span>
+                    </div>
+                  </td>
+
+                  <td class="py-3.5 px-4 font-mono">
+                    @if(schedule.cronExpression)
+                      <span
+                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-100 font-bold text-[11px]"
+                      >
+                        <i class="ti ti-calendar-time text-xs"></i>
+                        {{ schedule.cronExpression }}
+                      </span>
+                    @elseif(schedule.intervalMinutes)
+                      <span
+                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-100 font-semibold text-[11px]"
+                      >
+                        <i class="ti ti-repeat text-xs"></i>
+                        Her
+                        {{ schedule.intervalMinutes }}
+                        dakikada bir
+                      </span>
+                    @else
+                      <span class="text-slate-400">-</span>
+                    @end
+                  </td>
+
+                  <td class="py-3.5 px-4 text-slate-600 max-w-xs text-[11px] leading-relaxed">
+                    {{ schedule.description || 'Açıklama belirtilmemiş.' }}
+                  </td>
+
+                  <td class="py-3.5 px-4">
+                    @if(schedule.enabled)
+                      <span
+                        class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full"
+                      >
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        Aktif
+                      </span>
+                    @else
+                      <span
+                        class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full"
+                      >
+                        Devre Dışı
+                      </span>
+                    @end
+                  </td>
+
+                  <td class="py-3.5 px-4 text-right">
+                    <form
+                      method="POST"
+                      action="/settings/schedules/{{ schedule.key }}/run"
+                      class="inline"
+                    >
+                      {{ csrfField() }}
+                      <button
+                        type="submit"
+                        class="atlas-btn atlas-btn-secondary text-[11px] py-1 px-2.5 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 transition-colors"
+                        title="Görevi Şimdi Çalıştır"
+                      >
+                        <i class="ti ti-player-play text-xs text-emerald-600"></i>
+                        Şimdi Çalıştır
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+              @end
+            </tbody>
+          </table>
+        </div>
+      </div>
+    @else
+      @component('atlas::components/card')
+        @!component('atlas::components/empty_state', {
+          icon: 'ti ti-clock-off',
+          title: 'Zamanlanmış Görev Bulunamadı',
+          description: 'Sistemde kayıtlı bir arka plan cron görevi bulunmuyor.',
+        })
+      @end
+    @end
+  </div>
 @end

@@ -8,9 +8,27 @@ export default class extends BaseSchema {
         table.increments('id').notNullable()
         table.string('name', 128).notNullable()
         table.string('code', 16).notNullable()
-        table.integer('company_id').unsigned().notNullable().references('id').inTable('companies').onDelete('CASCADE')
-        table.integer('view_location_id').unsigned().nullable().references('id').inTable('stock_locations').onDelete('SET NULL')
-        table.integer('lot_stock_id').unsigned().nullable().references('id').inTable('stock_locations').onDelete('SET NULL')
+        table
+          .integer('company_id')
+          .unsigned()
+          .notNullable()
+          .references('id')
+          .inTable('companies')
+          .onDelete('CASCADE')
+        table
+          .integer('view_location_id')
+          .unsigned()
+          .nullable()
+          .references('id')
+          .inTable('stock_locations')
+          .onDelete('SET NULL')
+        table
+          .integer('lot_stock_id')
+          .unsigned()
+          .nullable()
+          .references('id')
+          .inTable('stock_locations')
+          .onDelete('SET NULL')
         table.boolean('is_active').notNullable().defaultTo(true)
 
         table.timestamp('created_at').notNullable()
@@ -34,12 +52,36 @@ export default class extends BaseSchema {
       this.schema.createTable('stock_pickings', (table) => {
         table.increments('id').notNullable()
         table.string('name', 64).notNullable()
-        table.integer('company_id').unsigned().notNullable().references('id').inTable('companies').onDelete('CASCADE')
+        table
+          .integer('company_id')
+          .unsigned()
+          .notNullable()
+          .references('id')
+          .inTable('companies')
+          .onDelete('CASCADE')
         table.string('origin', 64).nullable()
         table.string('picking_type', 32).notNullable().defaultTo('outgoing') // outgoing | incoming | internal
-        table.integer('partner_id').unsigned().nullable().references('id').inTable('partners').onDelete('RESTRICT')
-        table.integer('location_id').unsigned().notNullable().references('id').inTable('stock_locations').onDelete('RESTRICT')
-        table.integer('location_dest_id').unsigned().notNullable().references('id').inTable('stock_locations').onDelete('RESTRICT')
+        table
+          .integer('partner_id')
+          .unsigned()
+          .nullable()
+          .references('id')
+          .inTable('partners')
+          .onDelete('RESTRICT')
+        table
+          .integer('location_id')
+          .unsigned()
+          .notNullable()
+          .references('id')
+          .inTable('stock_locations')
+          .onDelete('RESTRICT')
+        table
+          .integer('location_dest_id')
+          .unsigned()
+          .notNullable()
+          .references('id')
+          .inTable('stock_locations')
+          .onDelete('RESTRICT')
         table.string('state', 32).notNullable().defaultTo('draft') // draft | confirmed | assigned | done | cancelled
         table.timestamp('date_done').nullable()
         table.integer('version').notNullable().defaultTo(1)
@@ -68,14 +110,56 @@ export default class extends BaseSchema {
     if (!(await this.schema.hasTable('stock_move_lines'))) {
       this.schema.createTable('stock_move_lines', (table) => {
         table.increments('id').notNullable()
-        table.integer('move_id').unsigned().notNullable().references('id').inTable('stock_moves').onDelete('CASCADE')
-        table.integer('picking_id').unsigned().nullable().references('id').inTable('stock_pickings').onDelete('CASCADE')
-        table.integer('product_id').unsigned().notNullable().references('id').inTable('product_templates').onDelete('RESTRICT')
-        table.integer('location_id').unsigned().notNullable().references('id').inTable('stock_locations').onDelete('RESTRICT')
-        table.integer('location_dest_id').unsigned().notNullable().references('id').inTable('stock_locations').onDelete('RESTRICT')
+        table
+          .integer('move_id')
+          .unsigned()
+          .notNullable()
+          .references('id')
+          .inTable('stock_moves')
+          .onDelete('CASCADE')
+        table
+          .integer('picking_id')
+          .unsigned()
+          .nullable()
+          .references('id')
+          .inTable('stock_pickings')
+          .onDelete('CASCADE')
+        table
+          .integer('product_id')
+          .unsigned()
+          .notNullable()
+          .references('id')
+          .inTable('product_templates')
+          .onDelete('RESTRICT')
+        table
+          .integer('location_id')
+          .unsigned()
+          .notNullable()
+          .references('id')
+          .inTable('stock_locations')
+          .onDelete('RESTRICT')
+        table
+          .integer('location_dest_id')
+          .unsigned()
+          .notNullable()
+          .references('id')
+          .inTable('stock_locations')
+          .onDelete('RESTRICT')
         table.decimal('quantity', 12, 4).notNullable().defaultTo(0.0)
-        table.integer('uom_id').unsigned().nullable().references('id').inTable('uom_uoms').onDelete('RESTRICT')
-        table.integer('lot_id').unsigned().nullable().references('id').inTable('stock_lots').onDelete('SET NULL')
+        table
+          .integer('uom_id')
+          .unsigned()
+          .nullable()
+          .references('id')
+          .inTable('uom_uoms')
+          .onDelete('RESTRICT')
+        table
+          .integer('lot_id')
+          .unsigned()
+          .nullable()
+          .references('id')
+          .inTable('stock_lots')
+          .onDelete('SET NULL')
         table.string('state', 32).notNullable().defaultTo('draft')
         table.timestamp('executed_at').nullable()
 
@@ -89,7 +173,13 @@ export default class extends BaseSchema {
     // 6. Enhance stock_quants
     if (await this.schema.hasTable('stock_quants')) {
       this.schema.table('stock_quants', (table) => {
-        table.integer('company_id').unsigned().nullable().references('id').inTable('companies').onDelete('CASCADE')
+        table
+          .integer('company_id')
+          .unsigned()
+          .nullable()
+          .references('id')
+          .inTable('companies')
+          .onDelete('CASCADE')
         table.integer('version').nullable().defaultTo(1)
       })
     }
@@ -98,8 +188,20 @@ export default class extends BaseSchema {
     if (!(await this.schema.hasTable('stock_reservations'))) {
       this.schema.createTable('stock_reservations', (table) => {
         table.increments('id').notNullable()
-        table.integer('stock_move_id').unsigned().notNullable().references('id').inTable('stock_moves').onDelete('CASCADE')
-        table.integer('stock_quant_id').unsigned().notNullable().references('id').inTable('stock_quants').onDelete('RESTRICT')
+        table
+          .integer('stock_move_id')
+          .unsigned()
+          .notNullable()
+          .references('id')
+          .inTable('stock_moves')
+          .onDelete('CASCADE')
+        table
+          .integer('stock_quant_id')
+          .unsigned()
+          .notNullable()
+          .references('id')
+          .inTable('stock_quants')
+          .onDelete('RESTRICT')
         table.decimal('quantity', 12, 4).notNullable()
         table.string('status', 32).notNullable().defaultTo('active') // active | released | consumed | cancelled
         table.timestamp('released_at').nullable()
@@ -117,12 +219,42 @@ export default class extends BaseSchema {
     if (!(await this.schema.hasTable('stock_ledger_entries'))) {
       this.schema.createTable('stock_ledger_entries', (table) => {
         table.increments('id').notNullable()
-        table.integer('company_id').unsigned().notNullable().references('id').inTable('companies').onDelete('CASCADE')
-        table.integer('product_id').unsigned().notNullable().references('id').inTable('product_templates').onDelete('RESTRICT')
-        table.integer('location_id').unsigned().notNullable().references('id').inTable('stock_locations').onDelete('RESTRICT')
-        table.integer('lot_id').unsigned().nullable().references('id').inTable('stock_lots').onDelete('SET NULL')
+        table
+          .integer('company_id')
+          .unsigned()
+          .notNullable()
+          .references('id')
+          .inTable('companies')
+          .onDelete('CASCADE')
+        table
+          .integer('product_id')
+          .unsigned()
+          .notNullable()
+          .references('id')
+          .inTable('product_templates')
+          .onDelete('RESTRICT')
+        table
+          .integer('location_id')
+          .unsigned()
+          .notNullable()
+          .references('id')
+          .inTable('stock_locations')
+          .onDelete('RESTRICT')
+        table
+          .integer('lot_id')
+          .unsigned()
+          .nullable()
+          .references('id')
+          .inTable('stock_lots')
+          .onDelete('SET NULL')
         table.decimal('quantity_delta', 12, 4).notNullable() // signed: negative for outgoing, positive for incoming
-        table.integer('move_line_id').unsigned().nullable().references('id').inTable('stock_move_lines').onDelete('SET NULL')
+        table
+          .integer('move_line_id')
+          .unsigned()
+          .nullable()
+          .references('id')
+          .inTable('stock_move_lines')
+          .onDelete('SET NULL')
         table.string('reference', 128).nullable()
 
         table.timestamp('created_at').notNullable()

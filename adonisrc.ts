@@ -40,7 +40,6 @@ function discoverAddonCommands(): (() => Promise<any>)[] {
   return loaders
 }
 
-
 export default defineConfig({
   /*
   |--------------------------------------------------------------------------
@@ -69,7 +68,6 @@ export default defineConfig({
     () => import('@adonisjs/session/commands'),
     ...discoverAddonCommands(),
   ],
-
 
   /*
   |--------------------------------------------------------------------------

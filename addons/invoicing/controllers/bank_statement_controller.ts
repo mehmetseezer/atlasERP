@@ -36,10 +36,19 @@ export default class BankStatementController {
    * ➕ Yeni Ekstre Oluşturma / CSV İçe Aktarma
    */
   async store({ request, response, session }: HttpContext) {
-    const payload = request.only(['name', 'date', 'account_id', 'starting_balance', 'ending_balance', 'notes', 'csv_content'])
+    const payload = request.only([
+      'name',
+      'date',
+      'account_id',
+      'starting_balance',
+      'ending_balance',
+      'notes',
+      'csv_content',
+    ])
     const csvFile = request.file('csv_file')
 
-    let lines: Array<{ date: string; paymentRef: string; partnerName?: string; amount: number }> = []
+    let lines: Array<{ date: string; paymentRef: string; partnerName?: string; amount: number }> =
+      []
 
     if (csvFile && csvFile.tmpPath) {
       const fs = await import('node:fs')
@@ -55,11 +64,11 @@ export default class BankStatementController {
       const rawAmounts = request.input('line_amount', [])
 
       if (Array.isArray(rawDates)) {
-        for (let i = 0; i < rawDates.length; i++) {
+        for (const [i, rawDate] of rawDates.entries()) {
           const amount = Number(rawAmounts[i]) || 0
           if (amount !== 0) {
             lines.push({
-              date: rawDates[i] || payload.date,
+              date: rawDate || payload.date,
               paymentRef: rawRefs[i] || 'Banka Hareketi',
               partnerName: rawPartners[i] || '',
               amount,
@@ -70,7 +79,9 @@ export default class BankStatementController {
     }
 
     if (lines.length === 0) {
-      session.flash('errors', { general: 'Ekstrede işlenecek geçerli bir hareket satırı bulunamadı.' })
+      session.flash('errors', {
+        general: 'Ekstrede işlenecek geçerli bir hareket satırı bulunamadı.',
+      })
       return response.redirect().back()
     }
 
@@ -84,7 +95,10 @@ export default class BankStatementController {
       lines,
     })
 
-    session.flash('success', `"${statement.name}" banka ekstresi (${lines.length} satır) başarıyla yüklendi!`)
+    session.flash(
+      'success',
+      `"${statement.name}" banka ekstresi (${lines.length} satır) başarıyla yüklendi!`
+    )
     return response.redirect().toRoute('accounting.bank_statements.reconcile', { id: statement.id })
   }
 
@@ -125,20 +139,22 @@ export default class BankStatementController {
    */
   async processReconcile({ params, request, response, session }: HttpContext) {
     const lineId = params.lineId
-    const { invoice_id, account_code, notes } = request.all()
+    const { invoice_id: invoiceId, account_code: accountCode, notes } = request.all()
 
     try {
-      if (invoice_id) {
-        await bankReconciliationService.reconcileWithInvoice(Number(lineId), Number(invoice_id))
+      if (invoiceId) {
+        await bankReconciliationService.reconcileWithInvoice(Number(lineId), Number(invoiceId))
         session.flash('success', 'Banka satırı fatura ile başarıyla eşlendi ve ödeme işlendi!')
-      } else if (account_code) {
-        await bankReconciliationService.reconcileDirectAccount(Number(lineId), account_code, notes)
-        session.flash('success', `Banka satırı [${account_code}] hesabı ile doğrudan kapatıldı!`)
+      } else if (accountCode) {
+        await bankReconciliationService.reconcileDirectAccount(Number(lineId), accountCode, notes)
+        session.flash('success', `Banka satırı [${accountCode}] hesabı ile doğrudan kapatıldı!`)
       } else {
         session.flash('errors', { general: 'Lütfen bir fatura veya muhasebe hesabı seçiniz.' })
       }
     } catch (error: unknown) {
-      session.flash('errors', { general: (error as Error)?.message || 'Mutabakat işlemi sırasında hata oluştu.' })
+      session.flash('errors', {
+        general: (error as Error)?.message || 'Mutabakat işlemi sırasında hata oluştu.',
+      })
     }
 
     return response.redirect().back()

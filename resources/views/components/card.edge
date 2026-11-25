@@ -4,41 +4,46 @@
 @let(flush = $props.get('flush') || false)
 @let(customClass = $props.get('class') || '')
 
-<div class="atlas-card rounded-2xl shadow-xs overflow-hidden transition-all duration-200 {{ customClass }}">
+<div
+  class="atlas-card rounded-2xl shadow-xs overflow-hidden transition-all duration-200 {{ customClass }}"
+>
   @if($slots.header)
     {{{ await $slots.header() }}}
   @elseif(title || $slots.headerActions)
-    <div class="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3 bg-white">
+    <div
+      class="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3 bg-white"
+    >
       <div class="flex items-center gap-3">
         @if(icon)
-          <div class="w-8 h-8 rounded-xl bg-slate-50 border border-slate-200/90 text-slate-600 flex items-center justify-center text-sm shrink-0 shadow-2xs">
+          <div
+            class="w-8 h-8 rounded-xl bg-slate-50 border border-slate-200/90 text-slate-600 flex items-center justify-center text-sm shrink-0 shadow-2xs"
+          >
             <i class="{{ icon }}"></i>
           </div>
         @end
+
         <div>
           @if(title)
-            <h3 class="text-[13px] font-bold text-slate-900 leading-snug font-sans tracking-tight">{{ title }}</h3>
+            <h3 class="text-[13px] font-bold text-slate-900 leading-snug font-sans tracking-tight">
+              {{ title }}
+            </h3>
           @end
           @if(subtitle)
             <p class="text-xs font-normal text-slate-500 mt-0.5 leading-relaxed">{{ subtitle }}</p>
           @end
         </div>
       </div>
-
       @if($slots.headerActions)
-        <div class="flex items-center gap-2">
-          {{{ await $slots.headerActions() }}}
-        </div>
+        <div class="flex items-center gap-2">{{{ await $slots.headerActions() }}}</div>
       @end
     </div>
   @end
 
-  <div class="{{ flush ? '' : 'p-5 sm:p-6' }}">
-    {{{ await $slots.main() }}}
-  </div>
-
+  <div class="{{ flush ? '' : 'p-5 sm:p-6' }}">{{{ await $slots.main() }}}</div>
   @if($slots.footer)
-    <div class="px-5 sm:px-6 py-3 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
+    <div
+      class="px-5 sm:px-6 py-3 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600"
+    >
       {{{ await $slots.footer() }}}
     </div>
   @end

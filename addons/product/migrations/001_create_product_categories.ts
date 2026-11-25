@@ -7,7 +7,12 @@ export default class extends BaseSchema {
     this.schema.createTable(this.tableName, (table) => {
       table.increments('id').primary()
       table.string('name').notNullable()
-      table.integer('parent_id').unsigned().references('id').inTable('product_categories').onDelete('SET NULL')
+      table
+        .integer('parent_id')
+        .unsigned()
+        .references('id')
+        .inTable('product_categories')
+        .onDelete('SET NULL')
       table.integer('sequence').defaultTo(10)
       table.timestamps(true, true)
     })

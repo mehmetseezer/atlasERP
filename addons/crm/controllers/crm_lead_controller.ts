@@ -18,7 +18,11 @@ export default class CrmLeadController {
   async pipeline({ view }: HttpContext) {
     const [stats, leads] = await Promise.all([
       crmService.calculatePipelineKPIs(),
-      CrmLead.query().preload('contact').preload('salesOrder').orderBy('priority', 'desc').orderBy('id', 'desc'),
+      CrmLead.query()
+        .preload('contact')
+        .preload('salesOrder')
+        .orderBy('priority', 'desc')
+        .orderBy('id', 'desc'),
     ])
 
     const stages = Object.values(CRM_STAGE_DEFINITIONS).map((def) => ({
@@ -105,14 +109,18 @@ export default class CrmLeadController {
     const expectedRevenue = Math.max(0, Number(request.input('expected_revenue')) || 0)
     const rawStage = request.input('stage')
     // Won/Lost aşaması doğrudan kayıt oluşturma ile girilemez (pipeline yaşam döngüsü kuralı)
-    const stage = isCrmStage(rawStage) && rawStage !== CRM_STAGE_DEFINITIONS.won.code && rawStage !== CRM_STAGE_DEFINITIONS.lost.code
-      ? rawStage
-      : CRM_STAGE_DEFINITIONS.new.code
+    const stage =
+      isCrmStage(rawStage) &&
+      rawStage !== CRM_STAGE_DEFINITIONS.won.code &&
+      rawStage !== CRM_STAGE_DEFINITIONS.lost.code
+        ? rawStage
+        : CRM_STAGE_DEFINITIONS.new.code
     const stageMeta = getCrmStageMeta(stage)
     const rawProb = Number(request.input('probability'))
-    const probability = Number.isFinite(rawProb) && rawProb >= 0 && rawProb <= 100
-      ? rawProb
-      : stageMeta.defaultProbability
+    const probability =
+      Number.isFinite(rawProb) && rawProb >= 0 && rawProb <= 100
+        ? rawProb
+        : stageMeta.defaultProbability
     const closingDate = request.input('closing_date') || null
     const rawPriority = Number(request.input('priority'))
     const priority = isCrmPriority(rawPriority) ? rawPriority : 1
@@ -224,12 +232,17 @@ export default class CrmLeadController {
         })
       }
 
-      session.flash('success', `Aşama "${newMeta.label}" (%${newMeta.defaultProbability}) olarak güncellendi.`)
+      session.flash(
+        'success',
+        `Aşama "${newMeta.label}" (%${newMeta.defaultProbability}) olarak güncellendi.`
+      )
       return response.redirect().back()
     }
 
     if (wantsJson) {
-      return response.status(400).json({ success: false, message: 'Fırsat veya geçerli aşama bulunamadı.' })
+      return response
+        .status(400)
+        .json({ success: false, message: 'Fırsat veya geçerli aşama bulunamadı.' })
     }
 
     session.flash('error', 'Fırsat veya geçerli aşama bulunamadı.')
@@ -246,7 +259,10 @@ export default class CrmLeadController {
         throw new Error('Geçersiz fırsat numarası.')
       }
       const salesOrder = await crmService.convertToSalesOrder(leadId)
-      session.flash('success', `Fırsat başarıyla "${salesOrder.ref}" satış siparişine dönüştürüldü!`)
+      session.flash(
+        'success',
+        `Fırsat başarıyla "${salesOrder.ref}" satış siparişine dönüştürüldü!`
+      )
       return response.redirect(`/sales/${salesOrder.id}`)
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Fırsat dönüştürülürken hata oluştu.'
@@ -264,7 +280,10 @@ export default class CrmLeadController {
     if (lead) {
       // Won stage'indeki ve sipariş bağlantılı fırsatlar korunur
       if (lead.stage === CRM_STAGE_DEFINITIONS.won.code && lead.salesOrderId) {
-        session.flash('error', 'Kazanılmış ve satışa dönüştürülmüş bir fırsat silinemez. Önce bağlantılı siparişi iptal edin.')
+        session.flash(
+          'error',
+          'Kazanılmış ve satışa dönüştürülmüş bir fırsat silinemez. Önce bağlantılı siparişi iptal edin.'
+        )
         return response.redirect(`/crm/${lead.id}`)
       }
 

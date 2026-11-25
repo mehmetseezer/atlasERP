@@ -17,7 +17,6 @@
     @click="$store.ui.searchOpen = false"
     aria-hidden="true"
   ></div>
-
   {{-- Modal Panel --}}
   <div
     class="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200/80 overflow-hidden"
@@ -49,17 +48,18 @@
         ESC
       </button>
     </div>
-
     {{-- Results List --}}
     <div class="overflow-y-auto" style="max-height: 320px;">
       {{-- Empty state --}}
       <template x-if="filtered.length === 0">
         <div class="py-10 text-center">
           <i class="ti ti-search-off text-3xl text-slate-300 block mb-2"></i>
-          <p class="text-sm text-slate-400" x-text="query ? 'Sonuç bulunamadı' : 'Aramak için yazmaya başlayın'"></p>
+          <p
+            class="text-sm text-slate-400"
+            x-text="query ? 'Sonuç bulunamadı' : 'Aramak için yazmaya başlayın'"
+          ></p>
         </div>
       </template>
-
       {{-- Result items --}}
       <div class="py-1.5 px-1.5">
         <template x-for="(item, index) in filtered" :key="index">
@@ -77,9 +77,11 @@
               class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-sm transition-colors"
               :class="index === selectedIndex ? 'bg-white/15' : 'bg-slate-100 text-slate-500'"
             >
-              <i :class="(item.icon && item.icon.startsWith('ti ')) ? item.icon : 'ti ti-arrow-right'" class="text-sm"></i>
+              <i
+                :class="(item.icon && item.icon.startsWith('ti ')) ? item.icon : 'ti ti-arrow-right'"
+                class="text-sm"
+              ></i>
             </div>
-
             {{-- Label --}}
             <div class="flex-1 min-w-0">
               <p class="font-medium text-[13px] truncate" x-text="item.name"></p>
@@ -89,32 +91,48 @@
                 x-text="item.parent ? item.parent + ' › ' + (item.route || '') : (item.route || '')"
               ></p>
             </div>
-
             {{-- Enter hint --}}
             <template x-if="index === selectedIndex">
-              <span class="text-[10px] bg-white/20 text-white px-1.5 py-0.5 rounded font-semibold shrink-0">↵</span>
+              <span
+                class="text-[10px] bg-white/20 text-white px-1.5 py-0.5 rounded font-semibold shrink-0"
+              >
+                ↵
+              </span>
             </template>
           </a>
         </template>
       </div>
     </div>
-
     {{-- Footer --}}
-    <div class="px-4 py-2.5 border-t border-slate-100 flex items-center gap-4 text-[11px] text-slate-400 bg-slate-50/50">
+    <div
+      class="px-4 py-2.5 border-t border-slate-100 flex items-center gap-4 text-[11px] text-slate-400 bg-slate-50/50"
+    >
       <span class="flex items-center gap-1.5">
-        <kbd class="font-semibold bg-white border border-slate-200 px-1 py-0.5 rounded text-[10px]">↑↓</kbd>
+        <kbd class="font-semibold bg-white border border-slate-200 px-1 py-0.5 rounded text-[10px]">
+          ↑↓
+        </kbd>
         Gezin
       </span>
       <span class="flex items-center gap-1.5">
-        <kbd class="font-semibold bg-white border border-slate-200 px-1 py-0.5 rounded text-[10px]">↵</kbd>
+        <kbd class="font-semibold bg-white border border-slate-200 px-1 py-0.5 rounded text-[10px]">
+          ↵
+        </kbd>
         Git
       </span>
       <span class="flex items-center gap-1.5">
-        <kbd class="font-semibold bg-white border border-slate-200 px-1.5 py-0.5 rounded text-[10px]">ESC</kbd>
+        <kbd
+          class="font-semibold bg-white border border-slate-200 px-1.5 py-0.5 rounded text-[10px]"
+        >
+          ESC
+        </kbd>
         Kapat
       </span>
       <span class="ml-auto flex items-center gap-1.5">
-        <kbd class="font-semibold bg-white border border-slate-200 px-1.5 py-0.5 rounded text-[10px]">⌘K</kbd>
+        <kbd
+          class="font-semibold bg-white border border-slate-200 px-1.5 py-0.5 rounded text-[10px]"
+        >
+          ⌘K
+        </kbd>
       </span>
     </div>
   </div>

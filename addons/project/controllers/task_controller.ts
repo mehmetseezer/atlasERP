@@ -94,8 +94,11 @@ export default class TaskController {
       return response.redirect().back()
     }
 
-    const stage: TaskStage = isTaskStage(data.stage) ? data.stage : DEFAULT_PROJECT_CONFIG.defaultStage
-    const assignedTo = data.assigned_to && !Number.isNaN(Number(data.assigned_to)) ? Number(data.assigned_to) : null
+    const stage: TaskStage = isTaskStage(data.stage)
+      ? data.stage
+      : DEFAULT_PROJECT_CONFIG.defaultStage
+    const assignedTo =
+      data.assigned_to && !Number.isNaN(Number(data.assigned_to)) ? Number(data.assigned_to) : null
 
     const task = await ProjectTask.create({
       projectId,
@@ -224,7 +227,8 @@ export default class TaskController {
 
     task.title = title
     task.description = (data.description || '').trim() || null
-    task.assignedTo = data.assigned_to && !Number.isNaN(Number(data.assigned_to)) ? Number(data.assigned_to) : null
+    task.assignedTo =
+      data.assigned_to && !Number.isNaN(Number(data.assigned_to)) ? Number(data.assigned_to) : null
 
     if (isTaskStage(data.stage)) {
       task.stage = data.stage
@@ -264,11 +268,17 @@ export default class TaskController {
     const task = await ProjectTask.find(taskId)
     if (task) {
       // 🛡️ Bütünlük Kalkanı: Bu göreve bağlı zaman çizelgesi kaydı var mı?
-      const tsCount = await db.from('project_timesheets').where('task_id', taskId).count('* as total')
+      const tsCount = await db
+        .from('project_timesheets')
+        .where('task_id', taskId)
+        .count('* as total')
       const totalTimesheets = Number(tsCount[0]?.total ?? 0)
 
       if (totalTimesheets > 0) {
-        session.flash('error', `Bu göreve bağlı ${totalTimesheets} adet efor/zaman çizelgesi kaydı bulunmaktadır. Önce ilgili kayıtları siliniz veya taşıyınız.`)
+        session.flash(
+          'error',
+          `Bu göreve bağlı ${totalTimesheets} adet efor/zaman çizelgesi kaydı bulunmaktadır. Önce ilgili kayıtları siliniz veya taşıyınız.`
+        )
         return response.redirect(`/project/${task.projectId}`)
       }
 

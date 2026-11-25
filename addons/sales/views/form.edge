@@ -1,726 +1,931 @@
 @layout('atlas::components/layout')
-
-@component('atlas::components/page_header', {
-  title: order ? (order.status === 'draft' ? 'Teklif: ' + order.ref : 'Sipariş: ' + order.ref) : 'Yeni Satış Siparişi',
-  subtitle: order ? (order.customer + (order.customerCompany ? ' (' + order.customerCompany + ')' : '') + ' için düzenlenen satış kaydı') : 'Müşteri seçin ve satılacak ürün kalemlerini ekleyin',
-  breadcrumbs: [
-    { label: 'Satış', url: '/sales' },
-    { label: order ? order.ref : 'Yeni Sipariş' }
-  ]
-})
-  @slot('actions')
-    @if(order)
-      @if(order.status === 'draft')
-        <form action="/sales/{{ order.id }}/confirm" method="POST" class="inline">
-          <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-          @!component('atlas::components/button', {
-            text: 'Siparişi Onayla & Sevk Et',
-            type: 'submit',
-            variant: 'primary',
-            size: 'sm',
-            icon: 'ti ti-check'
-          })
-        </form>
-
-        <form action="/sales/{{ order.id }}/cancel" method="POST" class="inline" onsubmit="return confirm('Bu siparişi iptal etmek istediğinize emin misiniz?');">
-          <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-          @!component('atlas::components/button', {
-            text: 'İptal Et',
-            type: 'submit',
-            variant: 'danger',
-            size: 'sm',
-            icon: 'ti ti-x'
-          })
-        </form>
-      @elseif(order.status === 'confirmed')
-        @if(invoice)
-          <a
-            href="/invoicing/{{ invoice.id }}"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-xl text-xs font-bold font-mono transition-colors shadow-2xs"
-          >
-            <i class="ti ti-file-dollar text-sm"></i> Fatura: {{ invoice.ref }} ({{ invoice.paymentState === 'paid' ? 'Ödendi' : 'Ödeme Bekliyor' }})
-          </a>
-        @else
-          <form action="/invoicing/from-sales/{{ order.id }}" method="POST" class="inline">
-            <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+  @component('atlas::components/page_header', {
+    title: order
+      ? order.status === 'draft'
+        ? 'Teklif: ' + order.ref
+        : 'Sipariş: ' + order.ref
+      : 'Yeni Satış Siparişi',
+    subtitle: order
+      ? order.customer +
+        (order.customerCompany ? ' (' + order.customerCompany + ')' : '') +
+        ' için düzenlenen satış kaydı'
+      : 'Müşteri seçin ve satılacak ürün kalemlerini ekleyin',
+    breadcrumbs: [
+      { label: 'Satış', url: '/sales' },
+      { label: order ? order.ref : 'Yeni Sipariş' },
+    ],
+  })
+    @slot('actions')
+      @if(order)
+        @if(order.status === 'draft')
+          <form action="/sales/{{ order.id }}/confirm" method="POST" class="inline">
+            <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
             @!component('atlas::components/button', {
-              text: 'Müşteri Faturası Oluştur',
+              text: 'Siparişi Onayla & Sevk Et',
               type: 'submit',
               variant: 'primary',
               size: 'sm',
-              icon: 'ti ti-receipt-2'
+              icon: 'ti ti-check',
             })
           </form>
+
+          <form
+            action="/sales/{{ order.id }}/cancel"
+            method="POST"
+            class="inline"
+            onsubmit="return confirm('Bu siparişi iptal etmek istediğinize emin misiniz?');"
+          >
+            <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+            @!component('atlas::components/button', {
+              text: 'İptal Et',
+              type: 'submit',
+              variant: 'danger',
+              size: 'sm',
+              icon: 'ti ti-x',
+            })
+          </form>
+        @elseif(order.status === 'confirmed')
+          @if(invoice)
+            <a
+              href="/invoicing/{{ invoice.id }}"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-xl text-xs font-bold font-mono transition-colors shadow-2xs"
+            >
+              <i class="ti ti-file-dollar text-sm"></i>
+              Fatura:
+              {{ invoice.ref }}
+              ({{ invoice.paymentState === 'paid' ? 'Ödendi' : 'Ödeme Bekliyor' }})
+            </a>
+          @else
+            <form action="/invoicing/from-sales/{{ order.id }}" method="POST" class="inline">
+              <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+              @!component('atlas::components/button', {
+                text: 'Müşteri Faturası Oluştur',
+                type: 'submit',
+                variant: 'primary',
+                size: 'sm',
+                icon: 'ti ti-receipt-2',
+              })
+            </form>
+          @end
         @end
+
+        <a
+          href="/sales/{{ order.id }}/print"
+          target="_blank"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-bold transition-all shadow-2xs cursor-pointer"
+          title="Sipariş / Teklif Formunu Yazdır"
+        >
+          <i class="ti ti-printer text-sm text-slate-500"></i>
+          Yazdır / PDF
+        </a>
+        @!component('atlas::components/button', {
+          text: 'Listeye Dön',
+          href: '/sales',
+          variant: 'outline',
+          size: 'sm',
+          icon: 'ti ti-arrow-left',
+        })
+      @else
+        @!component('atlas::components/button', {
+          text: 'Vazgeç',
+          href: '/sales',
+          variant: 'outline',
+          size: 'sm',
+        })
+        <button
+          type="submit"
+          form="sales-order-form"
+          class="inline-flex items-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow-2xs transition-all cursor-pointer select-none"
+        >
+          <i class="ti ti-check"></i>
+          <span>Siparişi Kaydet (Taslak)</span>
+        </button>
       @end
-
-      <a
-        href="/sales/{{ order.id }}/print"
-        target="_blank"
-        class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-bold transition-all shadow-2xs cursor-pointer"
-        title="Sipariş / Teklif Formunu Yazdır"
-      >
-        <i class="ti ti-printer text-sm text-slate-500"></i>
-        Yazdır / PDF
-      </a>
-
-      @!component('atlas::components/button', {
-        text: 'Listeye Dön',
-        href: '/sales',
-        variant: 'outline',
-        size: 'sm',
-        icon: 'ti ti-arrow-left'
-      })
-    @else
-      @!component('atlas::components/button', {
-        text: 'Vazgeç',
-        href: '/sales',
-        variant: 'outline',
-        size: 'sm'
-      })
-      <button
-        type="submit"
-        form="sales-order-form"
-        class="inline-flex items-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow-2xs transition-all cursor-pointer select-none"
-      >
-        <i class="ti ti-check"></i>
-        <span>Siparişi Kaydet (Taslak)</span>
-      </button>
     @end
   @end
-@end
-
-@if(order)
-  {{-- ── SHOW / VIEW MODE (Odoo Enterprise Document Sheet) ─────────────────── --}}
-  <div class="space-y-6 max-w-5xl" x-data="{ activeTab: 'lines' }">
-
-    {{-- Odoo Status Pipeline Ribbon --}}
-    <div class="flex flex-wrap items-center justify-between gap-3 bg-white px-5 py-3 rounded-2xl border border-slate-200/90 shadow-2xs">
-      <div class="flex items-center gap-2.5">
-        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider font-mono">Belge Aşaması:</span>
-        @if(order.status === 'cancelled')
-          @!component('atlas::components/badge', { text: 'İptal Edildi', variant: 'rose', size: 'sm' })
-        @else
-          <div class="inline-flex items-center gap-1 text-xs font-semibold bg-slate-100 p-1 rounded-xl border border-slate-200/80">
-            <span class="px-3 py-1 rounded-lg transition-all {{ order.lifecycleState === 'draft' ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-500' }}">
-              1. Teklif / Taslak
-            </span>
-            <i class="ti ti-chevron-right text-slate-400 text-xs"></i>
-            <span class="px-3 py-1 rounded-lg transition-all {{ order.lifecycleState === 'confirmed' ? 'bg-slate-900 text-white shadow-2xs font-bold' : (order.lifecycleState === 'invoiced' ? 'text-emerald-700 font-bold' : 'text-slate-400') }}">
-              2. Onaylandı & Sevkiyat
-            </span>
-            <i class="ti ti-chevron-right text-slate-400 text-xs"></i>
-            <span class="px-3 py-1 rounded-lg transition-all {{ order.lifecycleState === 'invoiced' ? 'bg-emerald-600 text-white shadow-2xs font-bold' : 'text-slate-400' }}">
-              3. Faturalandı
-            </span>
-          </div>
-        @endif
-      </div>
-
-      <div class="text-xs font-mono font-bold text-slate-500">
-        Kayıt: {{ order.date }}
-      </div>
-    </div>
-
-    {{-- Odoo Document Sheet (o_form_sheet) --}}
-    <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 sm:p-8 space-y-6">
-
-      {{-- Top Section: Smart Buttons Bar (oe_button_box) --}}
-      <div class="flex flex-wrap items-center justify-end gap-2 border-b border-slate-100 pb-5">
-        {{-- Sevkiyat / İrsaliye Butonu --}}
-        <a
-          href="{{ smartButtons.deliveries.url }}"
-          class="inline-flex items-center gap-2.5 px-3.5 py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200/90 rounded-xl text-xs transition-all shadow-2xs group"
-          title="Siparişe bağlı depo sevk irsaliyelerini inceleyin"
-        >
-          <div class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 group-hover:text-emerald-600 flex items-center justify-center text-sm shadow-2xs transition-colors">
-            <i class="ti ti-truck-delivery"></i>
-          </div>
-          <div class="text-left">
-            <div class="font-bold text-slate-900 text-xs flex items-center gap-1.5">
-              <span>{{ smartButtons.deliveries.count }} Sevkiyat</span>
-              @if(smartButtons.deliveries.count > 0)
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-              @endif
+  @if(order)
+    {{-- ── SHOW / VIEW MODE (Odoo Enterprise Document Sheet) ─────────────────── --}}
+    <div class="space-y-6 max-w-5xl" x-data="{ activeTab: 'lines' }">
+      {{-- Odoo Status Pipeline Ribbon --}}
+      <div
+        class="flex flex-wrap items-center justify-between gap-3 bg-white px-5 py-3 rounded-2xl border border-slate-200/90 shadow-2xs"
+      >
+        <div class="flex items-center gap-2.5">
+          <span class="text-xs font-bold text-slate-500 uppercase tracking-wider font-mono">
+            Belge Aşaması:
+          </span>
+          @if(order.status === 'cancelled')
+            @!component('atlas::components/badge', {
+              text: 'İptal Edildi',
+              variant: 'rose',
+              size: 'sm',
+            })
+          @else
+            <div
+              class="inline-flex items-center gap-1 text-xs font-semibold bg-slate-100 p-1 rounded-xl border border-slate-200/80"
+            >
+              <span
+                class="px-3 py-1 rounded-lg transition-all {{
+                  order.lifecycleState === 'draft'
+                    ? 'bg-white text-slate-900 shadow-2xs font-bold'
+                    : 'text-slate-500'
+                }}"
+              >
+                1. Teklif / Taslak
+              </span>
+              <i class="ti ti-chevron-right text-slate-400 text-xs"></i>
+              <span
+                class="px-3 py-1 rounded-lg transition-all {{
+                  order.lifecycleState === 'confirmed'
+                    ? 'bg-slate-900 text-white shadow-2xs font-bold'
+                    : order.lifecycleState === 'invoiced'
+                      ? 'text-emerald-700 font-bold'
+                      : 'text-slate-400'
+                }}"
+              >
+                2. Onaylandı & Sevkiyat
+              </span>
+              <i class="ti ti-chevron-right text-slate-400 text-xs"></i>
+              <span
+                class="px-3 py-1 rounded-lg transition-all {{
+                  order.lifecycleState === 'invoiced'
+                    ? 'bg-emerald-600 text-white shadow-2xs font-bold'
+                    : 'text-slate-400'
+                }}"
+              >
+                3. Faturalandı
+              </span>
             </div>
-            <div class="text-[10px] text-slate-500">{{ smartButtons.deliveries.statusLabel }}</div>
-          </div>
-        </a>
+          @end
+        </div>
 
-        {{-- Fatura Butonu --}}
-        @if(smartButtons.invoices.count > 0)
+        <div class="text-xs font-mono font-bold text-slate-500">Kayıt: {{ order.date }}</div>
+      </div>
+      {{-- Odoo Document Sheet (o_form_sheet) --}}
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 sm:p-8 space-y-6">
+        {{-- Top Section: Smart Buttons Bar (oe_button_box) --}}
+        <div class="flex flex-wrap items-center justify-end gap-2 border-b border-slate-100 pb-5">
+          {{-- Sevkiyat / İrsaliye Butonu --}}
           <a
-            href="{{ smartButtons.invoices.url }}"
-            class="inline-flex items-center gap-2.5 px-3.5 py-2 bg-emerald-50/60 hover:bg-emerald-100/70 border border-emerald-200/80 rounded-xl text-xs transition-all shadow-2xs group"
-            title="Siparişe bağlı müşteri faturasını görüntüleyin"
+            href="{{ smartButtons.deliveries.url }}"
+            class="inline-flex items-center gap-2.5 px-3.5 py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200/90 rounded-xl text-xs transition-all shadow-2xs group"
+            title="Siparişe bağlı depo sevk irsaliyelerini inceleyin"
           >
-            <div class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-sm shadow-2xs">
-              <i class="ti ti-file-dollar"></i>
+            <div
+              class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 group-hover:text-emerald-600 flex items-center justify-center text-sm shadow-2xs transition-colors"
+            >
+              <i class="ti ti-truck-delivery"></i>
             </div>
             <div class="text-left">
-              <div class="font-bold text-emerald-950 text-xs flex items-center gap-1.5">
-                <span>{{ smartButtons.invoices.ref || '1 Fatura' }}</span>
-                <span class="w-1.5 h-1.5 rounded-full {{ smartButtons.invoices.status === 'paid' ? 'bg-emerald-500' : 'bg-amber-500' }}"></span>
+              <div class="font-bold text-slate-900 text-xs flex items-center gap-1.5">
+                <span>{{ smartButtons.deliveries.count }} Sevkiyat</span>
+                @if(smartButtons.deliveries.count > 0)
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                @end
               </div>
-              <div class="text-[10px] text-emerald-700 font-semibold">{{ smartButtons.invoices.statusLabel }}</div>
+              <div class="text-[10px] text-slate-500">
+                {{ smartButtons.deliveries.statusLabel }}
+              </div>
             </div>
           </a>
-        @else
-          <div class="inline-flex items-center gap-2.5 px-3.5 py-2 bg-slate-50 border border-slate-200/70 rounded-xl text-xs opacity-60 cursor-not-allowed">
-            <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-400 flex items-center justify-center text-sm">
-              <i class="ti ti-file-dollar"></i>
+          {{-- Fatura Butonu --}}
+          @if(smartButtons.invoices.count > 0)
+            <a
+              href="{{ smartButtons.invoices.url }}"
+              class="inline-flex items-center gap-2.5 px-3.5 py-2 bg-emerald-50/60 hover:bg-emerald-100/70 border border-emerald-200/80 rounded-xl text-xs transition-all shadow-2xs group"
+              title="Siparişe bağlı müşteri faturasını görüntüleyin"
+            >
+              <div
+                class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-sm shadow-2xs"
+              >
+                <i class="ti ti-file-dollar"></i>
+              </div>
+              <div class="text-left">
+                <div class="font-bold text-emerald-950 text-xs flex items-center gap-1.5">
+                  <span>{{ smartButtons.invoices.ref || '1 Fatura' }}</span>
+                  <span
+                    class="w-1.5 h-1.5 rounded-full {{
+                      smartButtons.invoices.status === 'paid'
+                        ? 'bg-emerald-500'
+                        : 'bg-amber-500'
+                    }}"
+                  ></span>
+                </div>
+                <div class="text-[10px] text-emerald-700 font-semibold">
+                  {{ smartButtons.invoices.statusLabel }}
+                </div>
+              </div>
+            </a>
+          @else
+            <div
+              class="inline-flex items-center gap-2.5 px-3.5 py-2 bg-slate-50 border border-slate-200/70 rounded-xl text-xs opacity-60 cursor-not-allowed"
+            >
+              <div
+                class="w-8 h-8 rounded-lg bg-slate-100 text-slate-400 flex items-center justify-center text-sm"
+              >
+                <i class="ti ti-file-dollar"></i>
+              </div>
+              <div class="text-left">
+                <div class="font-bold text-slate-600 text-xs">0 Fatura</div>
+                <div class="text-[10px] text-slate-400">Fatura Kesilmedi</div>
+              </div>
+            </div>
+          @end
+          {{-- Müşteri Cari Kartı Butonu --}}
+          <a
+            href="{{ smartButtons.customer.url }}"
+            class="inline-flex items-center gap-2.5 px-3.5 py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200/90 rounded-xl text-xs transition-all shadow-2xs group"
+            title="Müşteri cari kartını ve hesap hareketlerini görüntüleyin"
+          >
+            <div
+              class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 group-hover:text-slate-900 flex items-center justify-center text-sm shadow-2xs transition-colors"
+            >
+              <i class="ti ti-user-check"></i>
             </div>
             <div class="text-left">
-              <div class="font-bold text-slate-600 text-xs">0 Fatura</div>
-              <div class="text-[10px] text-slate-400">Fatura Kesilmedi</div>
-            </div>
-          </div>
-        @endif
-
-        {{-- Müşteri Cari Kartı Butonu --}}
-        <a
-          href="{{ smartButtons.customer.url }}"
-          class="inline-flex items-center gap-2.5 px-3.5 py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200/90 rounded-xl text-xs transition-all shadow-2xs group"
-          title="Müşteri cari kartını ve hesap hareketlerini görüntüleyin"
-        >
-          <div class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 group-hover:text-slate-900 flex items-center justify-center text-sm shadow-2xs transition-colors">
-            <i class="ti ti-user-check"></i>
-          </div>
-          <div class="text-left">
-            <div class="font-bold text-slate-900 text-xs">Müşteri Cari</div>
-            <div class="text-[10px] text-slate-500 truncate max-w-[110px]">{{ smartButtons.customer.name }}</div>
-          </div>
-        </a>
-      </div>
-
-      {{-- Sheet Header: Document Title & Main Meta --}}
-      <div class="space-y-1">
-        <span class="text-xs font-bold uppercase tracking-wider text-slate-400 font-mono">
-          {{ order.status === 'draft' ? 'Fiyat Teklifi' : 'Satış Siparişi' }}
-        </span>
-        <h1 class="text-3xl font-black font-mono tracking-tight text-slate-900">
-          {{ order.ref }}
-        </h1>
-      </div>
-
-      {{-- Partner & Document Parameters Grid --}}
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pt-2">
-        <div>
-          <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block font-sans">Müşteri / Cari</span>
-          <div class="mt-1">
-            <a href="/contacts/{{ order.contactId }}" class="text-sm font-bold text-slate-900 hover:text-pink-600 hover:underline inline-flex items-center gap-1">
-              <i class="ti ti-building text-slate-400 text-xs"></i>
-              <span>{{ order.customer }}</span>
-            </a>
-            @if(order.customerCompany)
-              <div class="text-xs text-slate-500 mt-0.5">{{ order.customerCompany }}</div>
-            @endif
-            @if(order.customerEmail)
-              <div class="text-[11px] text-slate-400 font-mono mt-0.5">{{ order.customerEmail }}</div>
-            @endif
-          </div>
-        </div>
-
-        <div>
-          <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block font-sans">Sipariş Tarihi</span>
-          <div class="text-sm font-medium font-mono text-slate-800 mt-1 flex items-center gap-1.5">
-            <i class="ti ti-calendar text-slate-400 text-xs"></i>
-            <span>{{ order.date }}</span>
-          </div>
-          <span class="text-[11px] text-slate-400 mt-0.5 block font-sans">Geçerlilik: 15 Gün</span>
-        </div>
-
-        <div>
-          <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block font-sans">Para Birimi & Kur</span>
-          <div class="mt-1">
-            <span class="text-sm font-bold font-mono text-slate-900">{{ order.currencyCode }} ({{ order.currencySymbol }})</span>
-            @if(order.currencyCode !== 'TRY')
-              <div class="text-[11px] font-mono text-slate-500 mt-0.5">
-                1 {{ order.currencyCode }} = ₺{{ Number(order.currencyRate).toFixed(4) }}
+              <div class="font-bold text-slate-900 text-xs">Müşteri Cari</div>
+              <div class="text-[10px] text-slate-500 truncate max-w-[110px]">
+                {{ smartButtons.customer.name }}
               </div>
-            @else
-              <div class="text-[11px] text-slate-400 mt-0.5">Şirket Ana Para Birimi</div>
-            @endif
-          </div>
-        </div>
-
-        <div>
-          <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block font-sans">Ödeme & Teslimat</span>
-          <div class="mt-1 space-y-0.5">
-            <div class="text-xs font-bold text-slate-800 flex items-center gap-1">
-              <i class="ti ti-credit-card text-slate-400 text-xs"></i>
-              <span>Peşin / Havale</span>
             </div>
-            <div class="text-[11px] text-slate-500">Çıkış Deposu: <b>Ana Depo</b></div>
-          </div>
+          </a>
         </div>
-      </div>
-
-      {{-- Sekmeli Not Defteri (Odoo Notebook - Tabs) --}}
-      <div class="pt-4">
-        {{-- Sekme Başlıkları --}}
-        <div class="flex items-center gap-2 border-b border-slate-200">
-          <button
-            type="button"
-            @click="activeTab = 'lines'"
-            class="px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer select-none flex items-center gap-1.5"
-            :class="activeTab === 'lines' ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'"
-          >
-            <i class="ti ti-list text-sm"></i> Sipariş Kalemleri ({{ order.lines.length }})
-          </button>
-          <button
-            type="button"
-            @click="activeTab = 'shipping'"
-            class="px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer select-none flex items-center gap-1.5"
-            :class="activeTab === 'shipping' ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'"
-          >
-            <i class="ti ti-truck text-sm"></i> Sevkiyat & Muhasebe Detayı
-          </button>
-          <button
-            type="button"
-            @click="activeTab = 'terms'"
-            class="px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer select-none flex items-center gap-1.5"
-            :class="activeTab === 'terms' ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'"
-          >
-            <i class="ti ti-notes text-sm"></i> Şartlar & Müşteri Notu
-          </button>
+        {{-- Sheet Header: Document Title & Main Meta --}}
+        <div class="space-y-1">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400 font-mono">
+            {{ order.status === 'draft' ? 'Fiyat Teklifi' : 'Satış Siparişi' }}
+          </span>
+          <h1 class="text-3xl font-black font-mono tracking-tight text-slate-900">
+            {{ order.ref }}
+          </h1>
         </div>
-
-        {{-- Sekme 1: Sipariş Kalemleri (Odoo 3-Way Quantity Tablosu) --}}
-        <div x-show="activeTab === 'lines'" class="pt-4 space-y-6">
-          <div class="overflow-x-auto rounded-xl border border-slate-200/90">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="bg-slate-50 border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 font-sans">
-                  <th class="py-3 px-4">Ürün / Hizmet</th>
-                  <th class="py-3 px-3 text-center">Sipariş Edilen</th>
-                  <th class="py-3 px-3 text-center">Sevk Edilen</th>
-                  <th class="py-3 px-3 text-center">Faturalanan</th>
-                  <th class="py-3 px-4 text-right">Birim Fiyat</th>
-                  <th class="py-3 px-3 text-center">Vergiler</th>
-                  <th class="py-3 px-4 text-right">Tutar (KDV Hariç)</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100 text-xs">
-                @each(line in order.lines)
-                  <tr class="hover:bg-slate-50/60 transition-colors">
-                    <td class="py-3.5 px-4 font-bold text-slate-900">
-                      <div class="flex items-center gap-2.5">
-                        <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center text-xs shrink-0">
-                          <i class="ti ti-box"></i>
-                        </span>
-                        <span>{{ line.product }}</span>
-                      </div>
-                    </td>
-                    <td class="py-3.5 px-3 text-center font-mono font-bold text-slate-900">
-                      {{ line.qty }} Adet
-                    </td>
-                    <td class="py-3.5 px-3 text-center font-mono font-bold">
-                      @if(line.qtyDelivered > 0)
-                        <span class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md text-[11px]">
-                          ✓ {{ line.qtyDelivered }}
-                        </span>
-                      @else
-                        <span class="text-slate-400 font-normal">0</span>
-                      @endif
-                    </td>
-                    <td class="py-3.5 px-3 text-center font-mono font-bold">
-                      @if(line.qtyInvoiced > 0)
-                        <span class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md text-[11px]">
-                          ✓ {{ line.qtyInvoiced }}
-                        </span>
-                      @else
-                        <span class="text-slate-400 font-normal">0</span>
-                      @endif
-                    </td>
-                    <td class="py-3.5 px-4 text-right font-mono text-slate-600">
-                      {{ order.currencySymbol }}{{ Number(line.unitPrice).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
-                    </td>
-                    <td class="py-3.5 px-3 text-center">
-                      <span class="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">%20 KDV</span>
-                    </td>
-                    <td class="py-3.5 px-4 text-right font-mono font-bold text-slate-900">
-                      {{ order.currencySymbol }}{{ Number(line.subtotal).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
-                    </td>
-                  </tr>
-                @end
-              </tbody>
-            </table>
-          </div>
-
-          {{-- Dip Toplamlar (Odoo Totals Section) --}}
-          <div class="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-6 pt-2">
-            <div class="text-xs text-slate-500 max-w-md space-y-2">
-              @if(order.notes)
-                <div class="p-3 bg-slate-50 border border-slate-200/80 rounded-xl">
-                  <span class="font-bold text-slate-700 block text-xs mb-1">Müşteri Notu:</span>
-                  <p class="text-slate-600 italic leading-relaxed">{{ order.notes }}</p>
+        {{-- Partner & Document Parameters Grid --}}
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pt-2">
+          <div>
+            <span
+              class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block font-sans"
+            >
+              Müşteri / Cari
+            </span>
+            <div class="mt-1">
+              <a
+                href="/contacts/{{ order.contactId }}"
+                class="text-sm font-bold text-slate-900 hover:text-pink-600 hover:underline inline-flex items-center gap-1"
+              >
+                <i class="ti ti-building text-slate-400 text-xs"></i>
+                <span>{{ order.customer }}</span>
+              </a>
+              @if(order.customerCompany)
+                <div class="text-xs text-slate-500 mt-0.5">{{ order.customerCompany }}</div>
+              @end
+              @if(order.customerEmail)
+                <div class="text-[11px] text-slate-400 font-mono mt-0.5">
+                  {{ order.customerEmail }}
                 </div>
-              @endif
+              @end
+            </div>
+          </div>
 
+          <div>
+            <span
+              class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block font-sans"
+            >
+              Sipariş Tarihi
+            </span>
+            <div
+              class="text-sm font-medium font-mono text-slate-800 mt-1 flex items-center gap-1.5"
+            >
+              <i class="ti ti-calendar text-slate-400 text-xs"></i>
+              <span>{{ order.date }}</span>
+            </div>
+            <span class="text-[11px] text-slate-400 mt-0.5 block font-sans">
+              Geçerlilik: 15 Gün
+            </span>
+          </div>
+
+          <div>
+            <span
+              class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block font-sans"
+            >
+              Para Birimi & Kur
+            </span>
+            <div class="mt-1">
+              <span class="text-sm font-bold font-mono text-slate-900">
+                {{ order.currencyCode }}
+                ({{ order.currencySymbol }})
+              </span>
               @if(order.currencyCode !== 'TRY')
-                <div class="p-3.5 bg-slate-50 border border-slate-200/90 rounded-xl space-y-1">
-                  <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Şirket Defter Değeri (TCMB)</span>
-                  <div class="font-mono text-base font-black text-slate-900">
-                    ₺{{ Number(order.total).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
-                    <span class="text-xs font-normal text-slate-500 font-sans ml-1">(Kur: {{ order.currencyRate }})</span>
-                  </div>
+                <div class="text-[11px] font-mono text-slate-500 mt-0.5">
+                  1
+                  {{ order.currencyCode }}
+                  = ₺{{ Number(order.currencyRate).toFixed(4) }}
                 </div>
-              @endif
+              @else
+                <div class="text-[11px] text-slate-400 mt-0.5">Şirket Ana Para Birimi</div>
+              @end
             </div>
+          </div>
 
-            <div class="w-full sm:w-80 bg-slate-50/80 border border-slate-200/90 rounded-2xl p-5 space-y-2.5">
-              <div class="flex justify-between text-xs text-slate-600">
-                <span>Ara Toplam (KDV Hariç):</span>
-                <span class="font-mono font-bold text-slate-800">
-                  {{ order.currencySymbol }}{{ Number(order.amountTotalCurrency).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
-                </span>
+          <div>
+            <span
+              class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block font-sans"
+            >
+              Ödeme & Teslimat
+            </span>
+            <div class="mt-1 space-y-0.5">
+              <div class="text-xs font-bold text-slate-800 flex items-center gap-1">
+                <i class="ti ti-credit-card text-slate-400 text-xs"></i>
+                <span>Peşin / Havale</span>
               </div>
-              <div class="flex justify-between text-xs text-slate-600">
-                <span>KDV (%20):</span>
-                <span class="font-mono font-bold text-slate-800">
-                  {{ order.currencySymbol }}{{ Number(order.amountTotalCurrency * 0.20).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
-                </span>
-              </div>
-              <div class="pt-3 border-t border-slate-200 flex justify-between items-center text-sm font-black text-slate-950">
-                <span>Genel Toplam:</span>
-                <span class="font-mono text-lg text-slate-950">
-                  {{ order.currencySymbol }}{{ Number(order.amountTotalCurrency * 1.20).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
-                </span>
-              </div>
+              <div class="text-[11px] text-slate-500">Çıkış Deposu: <b>Ana Depo</b></div>
             </div>
           </div>
         </div>
-
-        {{-- Sekme 2: Sevkiyat & Muhasebe Detayları --}}
-        <div x-show="activeTab === 'shipping'" class="pt-4 space-y-4">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="p-4 bg-slate-50 rounded-xl border border-slate-200/80 space-y-2 text-xs">
-              <span class="font-bold text-slate-800 text-xs block uppercase tracking-wider">Sevkiyat Bilgileri</span>
-              <div class="flex justify-between py-1 border-b border-slate-200/60">
-                <span class="text-slate-500">Kaynak Depo:</span>
-                <span class="font-bold text-slate-800">Ana Depo (WH/Stock)</span>
-              </div>
-              <div class="flex justify-between py-1 border-b border-slate-200/60">
-                <span class="text-slate-500">Sevkiyat Referansı:</span>
-                <span class="font-mono font-bold text-slate-800">WH/OUT/{{ order.ref }}</span>
-              </div>
-              <div class="flex justify-between py-1">
-                <span class="text-slate-500">Teslimat Durumu:</span>
-                <span class="font-bold {{ smartButtons.deliveries.status === 'done' ? 'text-emerald-700' : 'text-slate-600' }}">
-                  {{ smartButtons.deliveries.statusLabel }}
-                </span>
-              </div>
+        {{-- Sekmeli Not Defteri (Odoo Notebook - Tabs) --}}
+        <div class="pt-4">
+          {{-- Sekme Başlıkları --}}
+          <div class="flex items-center gap-2 border-b border-slate-200">
+            <button
+              type="button"
+              @click="activeTab = 'lines'"
+              class="px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer select-none flex items-center gap-1.5"
+              :class="activeTab === 'lines' ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'"
+            >
+              <i class="ti ti-list text-sm"></i>
+              Sipariş Kalemleri ({{ order.lines.length }})
+            </button>
+            <button
+              type="button"
+              @click="activeTab = 'shipping'"
+              class="px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer select-none flex items-center gap-1.5"
+              :class="activeTab === 'shipping' ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'"
+            >
+              <i class="ti ti-truck text-sm"></i>
+              Sevkiyat & Muhasebe Detayı
+            </button>
+            <button
+              type="button"
+              @click="activeTab = 'terms'"
+              class="px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer select-none flex items-center gap-1.5"
+              :class="activeTab === 'terms' ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'"
+            >
+              <i class="ti ti-notes text-sm"></i>
+              Şartlar & Müşteri Notu
+            </button>
+          </div>
+          {{-- Sekme 1: Sipariş Kalemleri (Odoo 3-Way Quantity Tablosu) --}}
+          <div x-show="activeTab === 'lines'" class="pt-4 space-y-6">
+            <div class="overflow-x-auto rounded-xl border border-slate-200/90">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr
+                    class="bg-slate-50 border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 font-sans"
+                  >
+                    <th class="py-3 px-4">Ürün / Hizmet</th>
+                    <th class="py-3 px-3 text-center">Sipariş Edilen</th>
+                    <th class="py-3 px-3 text-center">Sevk Edilen</th>
+                    <th class="py-3 px-3 text-center">Faturalanan</th>
+                    <th class="py-3 px-4 text-right">Birim Fiyat</th>
+                    <th class="py-3 px-3 text-center">Vergiler</th>
+                    <th class="py-3 px-4 text-right">Tutar (KDV Hariç)</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-xs">
+                  @each(line in order.lines)
+                    <tr class="hover:bg-slate-50/60 transition-colors">
+                      <td class="py-3.5 px-4 font-bold text-slate-900">
+                        <div class="flex items-center gap-2.5">
+                          <span
+                            class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center text-xs shrink-0"
+                          >
+                            <i class="ti ti-box"></i>
+                          </span>
+                          <span>{{ line.product }}</span>
+                        </div>
+                      </td>
+                      <td class="py-3.5 px-3 text-center font-mono font-bold text-slate-900">
+                        {{ line.qty }}
+                        Adet
+                      </td>
+                      <td class="py-3.5 px-3 text-center font-mono font-bold">
+                        @if(line.qtyDelivered > 0)
+                          <span
+                            class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md text-[11px]"
+                          >
+                            ✓
+                            {{ line.qtyDelivered }}
+                          </span>
+                        @else
+                          <span class="text-slate-400 font-normal">0</span>
+                        @end
+                      </td>
+                      <td class="py-3.5 px-3 text-center font-mono font-bold">
+                        @if(line.qtyInvoiced > 0)
+                          <span
+                            class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md text-[11px]"
+                          >
+                            ✓
+                            {{ line.qtyInvoiced }}
+                          </span>
+                        @else
+                          <span class="text-slate-400 font-normal">0</span>
+                        @end
+                      </td>
+                      <td class="py-3.5 px-4 text-right font-mono text-slate-600">
+                        {{ order.currencySymbol }}{{
+                          Number(line.unitPrice).toLocaleString('tr-TR', {
+                            minimumFractionDigits: 2,
+                          })
+                        }}
+                      </td>
+                      <td class="py-3.5 px-3 text-center">
+                        <span
+                          class="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md"
+                        >
+                          %20 KDV
+                        </span>
+                      </td>
+                      <td class="py-3.5 px-4 text-right font-mono font-bold text-slate-900">
+                        {{ order.currencySymbol }}{{
+                          Number(line.subtotal).toLocaleString('tr-TR', {
+                            minimumFractionDigits: 2,
+                          })
+                        }}
+                      </td>
+                    </tr>
+                  @end
+                </tbody>
+              </table>
             </div>
+            {{-- Dip Toplamlar (Odoo Totals Section) --}}
+            <div
+              class="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-6 pt-2"
+            >
+              <div class="text-xs text-slate-500 max-w-md space-y-2">
+                @if(order.notes)
+                  <div class="p-3 bg-slate-50 border border-slate-200/80 rounded-xl">
+                    <span class="font-bold text-slate-700 block text-xs mb-1">Müşteri Notu:</span>
+                    <p class="text-slate-600 italic leading-relaxed">{{ order.notes }}</p>
+                  </div>
+                @end
+                @if(order.currencyCode !== 'TRY')
+                  <div class="p-3.5 bg-slate-50 border border-slate-200/90 rounded-xl space-y-1">
+                    <span
+                      class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block"
+                    >
+                      Şirket Defter Değeri (TCMB)
+                    </span>
+                    <div class="font-mono text-base font-black text-slate-900">
+                      ₺{{
+                        Number(order.total).toLocaleString('tr-TR', {
+                          minimumFractionDigits: 2,
+                        })
+                      }}
+                      <span class="text-xs font-normal text-slate-500 font-sans ml-1">
+                        (Kur:
+                        {{ order.currencyRate }})
+                      </span>
+                    </div>
+                  </div>
+                @end
+              </div>
 
-            <div class="p-4 bg-slate-50 rounded-xl border border-slate-200/80 space-y-2 text-xs">
-              <span class="font-bold text-slate-800 text-xs block uppercase tracking-wider">Faturalama & Muhasebe</span>
-              <div class="flex justify-between py-1 border-b border-slate-200/60">
-                <span class="text-slate-500">Faturalama Kuralı:</span>
-                <span class="font-bold text-slate-800">Sipariş Edilen Miktarlar (Odoo Default)</span>
-              </div>
-              <div class="flex justify-between py-1 border-b border-slate-200/60">
-                <span class="text-slate-500">Fatura Referansı:</span>
-                <span class="font-mono font-bold text-slate-800">{{ smartButtons.invoices.ref || 'Henüz Kesilmedi' }}</span>
-              </div>
-              <div class="flex justify-between py-1">
-                <span class="text-slate-500">Ödeme Durumu:</span>
-                <span class="font-bold {{ smartButtons.invoices.status === 'paid' ? 'text-emerald-700' : 'text-slate-600' }}">
-                  {{ smartButtons.invoices.statusLabel }}
-                </span>
+              <div
+                class="w-full sm:w-80 bg-slate-50/80 border border-slate-200/90 rounded-2xl p-5 space-y-2.5"
+              >
+                <div class="flex justify-between text-xs text-slate-600">
+                  <span>Ara Toplam (KDV Hariç):</span>
+                  <span class="font-mono font-bold text-slate-800">
+                    {{ order.currencySymbol }}{{
+                      Number(order.amountTotalCurrency).toLocaleString(
+                        'tr-TR',
+                        { minimumFractionDigits: 2 },
+                      )
+                    }}
+                  </span>
+                </div>
+                <div class="flex justify-between text-xs text-slate-600">
+                  <span>KDV (%20):</span>
+                  <span class="font-mono font-bold text-slate-800">
+                    {{ order.currencySymbol }}{{
+                      Number(order.amountTotalCurrency * 0.2).toLocaleString(
+                        'tr-TR',
+                        { minimumFractionDigits: 2 },
+                      )
+                    }}
+                  </span>
+                </div>
+                <div
+                  class="pt-3 border-t border-slate-200 flex justify-between items-center text-sm font-black text-slate-950"
+                >
+                  <span>Genel Toplam:</span>
+                  <span class="font-mono text-lg text-slate-950">
+                    {{ order.currencySymbol }}{{
+                      Number(order.amountTotalCurrency * 1.2).toLocaleString(
+                        'tr-TR',
+                        { minimumFractionDigits: 2 },
+                      )
+                    }}
+                  </span>
+                </div>
               </div>
             </div>
           </div>
-        </div>
+          {{-- Sekme 2: Sevkiyat & Muhasebe Detayları --}}
+          <div x-show="activeTab === 'shipping'" class="pt-4 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="p-4 bg-slate-50 rounded-xl border border-slate-200/80 space-y-2 text-xs">
+                <span class="font-bold text-slate-800 text-xs block uppercase tracking-wider">
+                  Sevkiyat Bilgileri
+                </span>
+                <div class="flex justify-between py-1 border-b border-slate-200/60">
+                  <span class="text-slate-500">Kaynak Depo:</span>
+                  <span class="font-bold text-slate-800">Ana Depo (WH/Stock)</span>
+                </div>
+                <div class="flex justify-between py-1 border-b border-slate-200/60">
+                  <span class="text-slate-500">Sevkiyat Referansı:</span>
+                  <span class="font-mono font-bold text-slate-800">WH/OUT/{{ order.ref }}</span>
+                </div>
+                <div class="flex justify-between py-1">
+                  <span class="text-slate-500">Teslimat Durumu:</span>
+                  <span
+                    class="font-bold {{
+                      smartButtons.deliveries.status === 'done'
+                        ? 'text-emerald-700'
+                        : 'text-slate-600'
+                    }}"
+                  >
+                    {{ smartButtons.deliveries.statusLabel }}
+                  </span>
+                </div>
+              </div>
 
-        {{-- Sekme 3: Müşteri Notu & Şartlar --}}
-        <div x-show="activeTab === 'terms'" class="pt-4 space-y-4">
-          <div class="p-5 bg-slate-50 rounded-xl border border-slate-200/80 text-xs space-y-3">
-            <h4 class="font-bold text-slate-800">Genel Teklif ve Satış Hükümleri</h4>
-            <p class="text-slate-600 leading-relaxed">
-              1. İşbu teklif/sipariş formunda belirtilen fiyatlar teklif tarihinden itibaren 15 gün süreyle geçerlidir.<br>
-              2. Ürün teslimatı onaylanan sipariş sırasına göre stok mevcuduna bağlı olarak gerçekleştirilir.<br>
+              <div class="p-4 bg-slate-50 rounded-xl border border-slate-200/80 space-y-2 text-xs">
+                <span class="font-bold text-slate-800 text-xs block uppercase tracking-wider">
+                  Faturalama & Muhasebe
+                </span>
+                <div class="flex justify-between py-1 border-b border-slate-200/60">
+                  <span class="text-slate-500">Faturalama Kuralı:</span>
+                  <span class="font-bold text-slate-800">
+                    Sipariş Edilen Miktarlar (Odoo Default)
+                  </span>
+                </div>
+                <div class="flex justify-between py-1 border-b border-slate-200/60">
+                  <span class="text-slate-500">Fatura Referansı:</span>
+                  <span class="font-mono font-bold text-slate-800">
+                    {{ smartButtons.invoices.ref || 'Henüz Kesilmedi' }}
+                  </span>
+                </div>
+                <div class="flex justify-between py-1">
+                  <span class="text-slate-500">Ödeme Durumu:</span>
+                  <span
+                    class="font-bold {{
+                      smartButtons.invoices.status === 'paid'
+                        ? 'text-emerald-700'
+                        : 'text-slate-600'
+                    }}"
+                  >
+                    {{ smartButtons.invoices.statusLabel }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+          {{-- Sekme 3: Müşteri Notu & Şartlar --}}
+          <div x-show="activeTab === 'terms'" class="pt-4 space-y-4">
+            <div class="p-5 bg-slate-50 rounded-xl border border-slate-200/80 text-xs space-y-3">
+              <h4 class="font-bold text-slate-800">Genel Teklif ve Satış Hükümleri</h4>
+              <p class="text-slate-600 leading-relaxed">
+                
+              1. İşbu teklif/sipariş formunda belirtilen fiyatlar teklif tarihinden itibaren 15 gün süreyle geçerlidir.
+                <br />
+                
+              2. Ürün teslimatı onaylanan sipariş sırasına göre stok mevcuduna bağlı olarak gerçekleştirilir.
+                <br />
+                
               3. Dövizli işlemlerde fatura tarihindeki TCMB Döviz Satış Kuru esas alınır.
-            </p>
-            @if(order.notes)
-              <div class="mt-4 pt-3 border-t border-slate-200">
-                <span class="font-bold text-slate-800 block mb-1">Bu Siparişe Özel Ek Açıklama:</span>
-                <p class="text-slate-700 italic">{{ order.notes }}</p>
-              </div>
-            @endif
+
+              </p>
+              @if(order.notes)
+                <div class="mt-4 pt-3 border-t border-slate-200">
+                  <span class="font-bold text-slate-800 block mb-1">
+                    Bu Siparişe Özel Ek Açıklama:
+                  </span>
+                  <p class="text-slate-700 italic">{{ order.notes }}</p>
+                </div>
+              @end
+            </div>
           </div>
         </div>
       </div>
-
+      {{-- Chatter / Activity Logs --}}
+      @if(auditLogs && auditLogs.length)
+        @!component('atlas::components/chatter', {
+          logs: auditLogs,
+          title: 'Sipariş Aktivite & İşlem Geçmişi',
+        })
+      @end
     </div>
+  @else
+    {{-- ── CREATE MODE (Interactive with Alpine.js) ────────────────────────── --}}
+    <script>
 
-    {{-- Chatter / Activity Logs --}}
-    @if(auditLogs && auditLogs.length)
-      @!component('atlas::components/chatter', {
-        logs: auditLogs,
-        title: 'Sipariş Aktivite & İşlem Geçmişi'
-      })
-    @endif
+          window.atlasProductsCatalog = {{{ JSON.stringify((products || []).map(p => ({ id: p.id, name: p.name, price: Number(p.price) || 0, stock: p.stock || 0 }))) }}};
+          window.atlasCurrencies = {{{ JSON.stringify((currencies || []).map(c => ({ id: c.id, code: c.code, name: c.name, symbol: c.symbol, position: c.position, rate: Number(c.rate) || 1.0, isBase: Boolean(c.isBase) }))) }}};
 
-  </div>
+    </script>
 
-@else
-  {{-- ── CREATE MODE (Interactive with Alpine.js) ────────────────────────── --}}
-  <script>
-    window.atlasProductsCatalog = {{{ JSON.stringify((products || []).map(p => ({ id: p.id, name: p.name, price: Number(p.price) || 0, stock: p.stock || 0 }))) }}};
-    window.atlasCurrencies = {{{ JSON.stringify((currencies || []).map(c => ({ id: c.id, code: c.code, name: c.name, symbol: c.symbol, position: c.position, rate: Number(c.rate) || 1.0, isBase: Boolean(c.isBase) }))) }}};
-  </script>
-
-  <div
-    x-data="{
-      customerId: '',
-      orderDate: new Date().toISOString().split('T')[0],
-      currencyId: (window.atlasCurrencies.find(c => c.isBase)?.id || window.atlasCurrencies[0]?.id || 1),
-      currencyRate: 1.0,
-      notes: '',
-      lines: [
+    <div
+      x-data="{
+        customerId: '',
+        orderDate: new Date().toISOString().split('T')[0],
+        currencyId: (window.atlasCurrencies.find(c => c.isBase)?.id || window.atlasCurrencies[0]?.id || 1),
+        currencyRate: 1.0,
+        notes: '',
+        lines: [
         { product_id: (window.atlasProductsCatalog[0]?.id || ''), qty: 1, unit_price: (window.atlasProductsCatalog[0]?.price || 0) }
-      ],
+        ],
 
-      get selectedCurrency() {
+        get selectedCurrency() {
         return window.atlasCurrencies.find(c => c.id == this.currencyId) || window.atlasCurrencies[0] || { symbol: '₺', code: 'TRY', rate: 1.0, isBase: true }
-      },
+        },
 
-      get grandTotal() {
+        get grandTotal() {
         return this.lines.reduce((sum, line) => sum + ((Number(line.qty) || 0) * (Number(line.unit_price) || 0)), 0)
-      },
+        },
 
-      async onCurrencyChange() {
+        async onCurrencyChange() {
         if (this.selectedCurrency.isBase) {
-          this.currencyRate = 1.0
-          return
+        this.currencyRate = 1.0
+        return
         }
         try {
-          const res = await fetch(`/api/currencies/rate-at-date?code=${this.selectedCurrency.code}&date=${this.orderDate}`)
-          if (res.ok) {
-            const data = await res.json()
-            this.currencyRate = Number(data.rate) || Number(this.selectedCurrency.rate) || 1.0
-          }
-        } catch {
-          this.currencyRate = Number(this.selectedCurrency.rate) || 1.0
+        const res = await fetch(`/api/currencies/rate-at-date?code=${this.selectedCurrency.code}&date=${this.orderDate}`)
+        if (res.ok) {
+        const data = await res.json()
+        this.currencyRate = Number(data.rate) || Number(this.selectedCurrency.rate) || 1.0
         }
-      },
+        } catch {
+        this.currencyRate = Number(this.selectedCurrency.rate) || 1.0
+        }
+        },
 
-      addLine() {
+        addLine() {
         const first = window.atlasProductsCatalog[0]
         this.lines.push({
-          product_id: first ? first.id : '',
-          qty: 1,
-          unit_price: first ? first.price : 0
+        product_id: first ? first.id : '',
+        qty: 1,
+        unit_price: first ? first.price : 0
         })
-      },
+        },
 
-      removeLine(index) {
+        removeLine(index) {
         if (this.lines.length > 1) {
-          this.lines.splice(index, 1)
+        this.lines.splice(index, 1)
         }
-      },
+        },
 
-      onProductChange(index) {
+        onProductChange(index) {
         const prodId = this.lines[index].product_id
         const product = window.atlasProductsCatalog.find(p => p.id == prodId)
         if (product) {
-          this.lines[index].unit_price = product.price
+        this.lines[index].unit_price = product.price
         }
-      }
-    }"
-    class="max-w-5xl"
-  >
-    <form id="sales-order-form" method="POST" action="/sales" class="space-y-6">
-      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-
-      {{-- Form Sheet --}}
-      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 sm:p-8 space-y-6">
-        <div>
-          <span class="text-xs font-bold uppercase tracking-wider text-slate-400 font-mono">YENİ KAYIT</span>
-          <h2 class="text-2xl font-black text-slate-900">Satış Siparişi & Teklif Oluştur</h2>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        }
+        }"
+      class="max-w-5xl"
+    >
+      <form id="sales-order-form" method="POST" action="/sales" class="space-y-6">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+        {{-- Form Sheet --}}
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 sm:p-8 space-y-6">
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1.5">Müşteri / Cari *</label>
-            <select
-              id="contact_id"
-              name="contact_id"
-              x-model="customerId"
-              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 cursor-pointer"
-              required
-            >
-              <option value="">Müşteri seçiniz...</option>
-              @if(customers && customers.length)
-                @each(c in customers)
-                  <option value="{{ c.id }}">{{ c.name }} {{ c.company ? '(' + c.company + ')' : '' }}</option>
-                @end
-              @end
-            </select>
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1.5">Sipariş Tarihi *</label>
-            <input
-              type="date"
-              name="order_date"
-              id="order_date"
-              x-model="orderDate"
-              @change="onCurrencyChange()"
-              required
-              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 font-mono"
-            />
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1.5">Para Birimi *</label>
-            <select
-              id="currency_id"
-              name="currency_id"
-              x-model="currencyId"
-              @change="onCurrencyChange()"
-              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 cursor-pointer"
-            >
-              <template x-for="c in window.atlasCurrencies" :key="c.id">
-                <option :value="c.id" x-text="`${c.code} (${c.symbol} - ${c.name}) ${c.isBase ? '[Ana Baz]' : ''}`"></option>
-              </template>
-            </select>
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1.5">İşlem Kuru (TRY)</label>
-            <input
-              type="number"
-              step="0.0001"
-              name="currency_rate"
-              x-model="currencyRate"
-              :disabled="selectedCurrency.isBase"
-              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 disabled:bg-slate-100 disabled:text-slate-400"
-            />
-            <span class="text-[10px] text-slate-400 font-mono mt-0.5 block" x-show="!selectedCurrency.isBase">
-              1 <span x-text="selectedCurrency.code"></span> = <span x-text="Number(currencyRate).toFixed(4)"></span> ₺
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400 font-mono">
+              YENİ KAYIT
             </span>
-          </div>
-        </div>
-
-        {{-- Order Lines Table --}}
-        <div class="space-y-4 pt-2">
-          <div class="flex items-center justify-between">
-            <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">Sipariş Kalemleri</h3>
-            <button
-              type="button"
-              @click="addLine()"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-all cursor-pointer"
-            >
-              <i class="ti ti-plus text-xs"></i>
-              <span>Satır Ekle</span>
-            </button>
+            <h2 class="text-2xl font-black text-slate-900">Satış Siparişi & Teklif Oluştur</h2>
           </div>
 
-          <div class="overflow-x-auto rounded-xl border border-slate-200/90">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="bg-slate-50 border-b border-slate-200/90 text-[11px] font-bold uppercase tracking-wider text-slate-500 font-sans">
-                  <th class="py-3 px-4">Ürün</th>
-                  <th class="py-3 px-4 w-28 text-center">Miktar</th>
-                  <th class="py-3 px-4 w-40 text-right">Birim Fiyat (<span x-text="selectedCurrency.symbol"></span>)</th>
-                  <th class="py-3 px-4 w-40 text-right">Tutar (<span x-text="selectedCurrency.symbol"></span>)</th>
-                  <th class="py-3 px-3 w-10 text-center"></th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100 text-xs">
-                <template x-for="(line, index) in lines" :key="index">
-                  <tr class="hover:bg-slate-50/50">
-                    <td class="py-2.5 px-4">
-                      <select
-                        :name="`lines[${index}][product_id]`"
-                        x-model="line.product_id"
-                        x-on:change="onProductChange(index)"
-                        class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-900 focus:outline-none focus:border-slate-900 cursor-pointer"
-                        required
-                      >
-                        <option value="">Ürün seçiniz...</option>
-                        @if(products && products.length)
-                          @each(p in products)
-                            <option value="{{ p.id }}">{{ p.name }} (Stok: {{ p.stock || 0 }})</option>
-                          @end
-                        @end
-                      </select>
-                    </td>
-
-                    <td class="py-2.5 px-4 text-center">
-                      <input
-                        type="number"
-                        :name="`lines[${index}][qty]`"
-                        x-model.number="line.qty"
-                        min="1"
-                        class="w-20 px-2.5 py-2 bg-white border border-slate-200 rounded-lg text-xs font-mono font-bold text-center text-slate-900 focus:outline-none focus:border-slate-900"
-                        required
-                      />
-                    </td>
-
-                    <td class="py-2.5 px-4 text-right">
-                      <input
-                        type="number"
-                        :name="`lines[${index}][unit_price]`"
-                        x-model.number="line.unit_price"
-                        step="0.01"
-                        min="0"
-                        class="w-32 px-2.5 py-2 bg-white border border-slate-200 rounded-lg text-xs font-mono font-bold text-right text-slate-900 focus:outline-none focus:border-slate-900"
-                        required
-                      />
-                    </td>
-
-                    <td class="py-2.5 px-4 text-right font-mono font-black text-slate-900 text-xs sm:text-sm">
-                      <span x-text="selectedCurrency.symbol + ' ' + ((Number(line.qty) || 0) * (Number(line.unit_price) || 0)).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></span>
-                    </td>
-
-                    <td class="py-2.5 px-3 text-center">
-                      <button
-                        type="button"
-                        @click="removeLine(index)"
-                        class="text-slate-400 hover:text-rose-600 p-1 rounded transition-colors cursor-pointer"
-                        title="Kalemi Sil"
-                      >
-                        <i class="ti ti-trash text-sm"></i>
-                      </button>
-                    </td>
-                  </tr>
-                </template>
-              </tbody>
-            </table>
-          </div>
-
-          {{-- Live Totals --}}
-          <div class="flex flex-col sm:flex-row items-end justify-between gap-4 pt-2">
-            <div class="w-full sm:w-1/2">
-              <label class="block text-xs font-bold text-slate-700 mb-1">Sipariş Notu</label>
-              <textarea
-                name="notes"
-                x-model="notes"
-                rows="3"
-                class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 resize-y"
-                placeholder="Müşteriye veya depoya özel notlar..."
-              ></textarea>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Müşteri / Cari *</label>
+              <select
+                id="contact_id"
+                name="contact_id"
+                x-model="customerId"
+                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 cursor-pointer"
+                required
+              >
+                <option value="">Müşteri seçiniz...</option>
+                @if(customers && customers.length)
+                  @each(c in customers)
+                    <option value="{{ c.id }}">
+                      {{ c.name }}
+                      {{ c.company ? '(' + c.company + ')' : '' }}
+                    </option>
+                  @end
+                @end
+              </select>
             </div>
 
-            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 min-w-[280px] text-right space-y-1">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono">
-                TOPLAM TUTAR (<span x-text="selectedCurrency.code"></span>)
-              </span>
-              <p class="text-xl font-black text-slate-950 font-mono" x-text="selectedCurrency.symbol + ' ' + grandTotal.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></p>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Sipariş Tarihi *</label>
+              <input
+                type="date"
+                name="order_date"
+                id="order_date"
+                x-model="orderDate"
+                @change="onCurrencyChange()"
+                required
+                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 font-mono"
+              />
+            </div>
 
-              <div x-show="!selectedCurrency.isBase" class="pt-2 border-t border-slate-200 text-xs text-slate-600 flex items-center justify-between">
-                <span>Ana Baz Değeri (TRY):</span>
-                <span class="font-mono font-bold text-slate-900">₺<span x-text="(grandTotal * currencyRate).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></span></span>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Para Birimi *</label>
+              <select
+                id="currency_id"
+                name="currency_id"
+                x-model="currencyId"
+                @change="onCurrencyChange()"
+                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 cursor-pointer"
+              >
+                <template x-for="c in window.atlasCurrencies" :key="c.id">
+                  <option
+                    :value="c.id"
+                    x-text="`${c.code} (${c.symbol} - ${c.name}) ${c.isBase ? '[Ana Baz]' : ''}`"
+                  ></option>
+                </template>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">İşlem Kuru (TRY)</label>
+              <input
+                type="number"
+                step="0.0001"
+                name="currency_rate"
+                x-model="currencyRate"
+                :disabled="selectedCurrency.isBase"
+                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 disabled:bg-slate-100 disabled:text-slate-400"
+              />
+              <span
+                class="text-[10px] text-slate-400 font-mono mt-0.5 block"
+                x-show="!selectedCurrency.isBase"
+              >
+                1
+                <span x-text="selectedCurrency.code"></span>
+                =
+                <span x-text="Number(currencyRate).toFixed(4)"></span>
+                ₺
+              </span>
+            </div>
+          </div>
+          {{-- Order Lines Table --}}
+          <div class="space-y-4 pt-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                Sipariş Kalemleri
+              </h3>
+              <button
+                type="button"
+                @click="addLine()"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-all cursor-pointer"
+              >
+                <i class="ti ti-plus text-xs"></i>
+                <span>Satır Ekle</span>
+              </button>
+            </div>
+
+            <div class="overflow-x-auto rounded-xl border border-slate-200/90">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr
+                    class="bg-slate-50 border-b border-slate-200/90 text-[11px] font-bold uppercase tracking-wider text-slate-500 font-sans"
+                  >
+                    <th class="py-3 px-4">Ürün</th>
+                    <th class="py-3 px-4 w-28 text-center">Miktar</th>
+                    <th class="py-3 px-4 w-40 text-right">
+                      Birim Fiyat (<span x-text="selectedCurrency.symbol"></span>)
+                    </th>
+                    <th class="py-3 px-4 w-40 text-right">
+                      Tutar (<span x-text="selectedCurrency.symbol"></span>)
+                    </th>
+                    <th class="py-3 px-3 w-10 text-center"></th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-xs">
+                  <template x-for="(line, index) in lines" :key="index">
+                    <tr class="hover:bg-slate-50/50">
+                      <td class="py-2.5 px-4">
+                        <select
+                          :name="`lines[${index}][product_id]`"
+                          x-model="line.product_id"
+                          x-on:change="onProductChange(index)"
+                          class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-900 focus:outline-none focus:border-slate-900 cursor-pointer"
+                          required
+                        >
+                          <option value="">Ürün seçiniz...</option>
+                          @if(products && products.length)
+                            @each(p in products)
+                              <option value="{{ p.id }}">
+                                {{ p.name }}
+                                (Stok:
+                                {{ p.stock || 0 }})
+                              </option>
+                            @end
+                          @end
+                        </select>
+                      </td>
+
+                      <td class="py-2.5 px-4 text-center">
+                        <input
+                          type="number"
+                          :name="`lines[${index}][qty]`"
+                          x-model.number="line.qty"
+                          min="1"
+                          class="w-20 px-2.5 py-2 bg-white border border-slate-200 rounded-lg text-xs font-mono font-bold text-center text-slate-900 focus:outline-none focus:border-slate-900"
+                          required
+                        />
+                      </td>
+
+                      <td class="py-2.5 px-4 text-right">
+                        <input
+                          type="number"
+                          :name="`lines[${index}][unit_price]`"
+                          x-model.number="line.unit_price"
+                          step="0.01"
+                          min="0"
+                          class="w-32 px-2.5 py-2 bg-white border border-slate-200 rounded-lg text-xs font-mono font-bold text-right text-slate-900 focus:outline-none focus:border-slate-900"
+                          required
+                        />
+                      </td>
+
+                      <td
+                        class="py-2.5 px-4 text-right font-mono font-black text-slate-900 text-xs sm:text-sm"
+                      >
+                        <span
+                          x-text="selectedCurrency.symbol + ' ' + ((Number(line.qty) || 0) * (Number(line.unit_price) || 0)).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"
+                        ></span>
+                      </td>
+
+                      <td class="py-2.5 px-3 text-center">
+                        <button
+                          type="button"
+                          @click="removeLine(index)"
+                          class="text-slate-400 hover:text-rose-600 p-1 rounded transition-colors cursor-pointer"
+                          title="Kalemi Sil"
+                        >
+                          <i class="ti ti-trash text-sm"></i>
+                        </button>
+                      </td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+            {{-- Live Totals --}}
+            <div class="flex flex-col sm:flex-row items-end justify-between gap-4 pt-2">
+              <div class="w-full sm:w-1/2">
+                <label class="block text-xs font-bold text-slate-700 mb-1">Sipariş Notu</label>
+                <textarea
+                  name="notes"
+                  x-model="notes"
+                  rows="3"
+                  class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 resize-y"
+                  placeholder="Müşteriye veya depoya özel notlar..."
+                ></textarea>
+              </div>
+
+              <div
+                class="bg-slate-50 border border-slate-200 rounded-2xl p-4 min-w-[280px] text-right space-y-1"
+              >
+                <span
+                  class="text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono"
+                >
+                  TOPLAM TUTAR (<span x-text="selectedCurrency.code"></span>)
+                </span>
+                <p
+                  class="text-xl font-black text-slate-950 font-mono"
+                  x-text="selectedCurrency.symbol + ' ' + grandTotal.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"
+                ></p>
+
+                <div
+                  x-show="!selectedCurrency.isBase"
+                  class="pt-2 border-t border-slate-200 text-xs text-slate-600 flex items-center justify-between"
+                >
+                  <span>Ana Baz Değeri (TRY):</span>
+                  <span class="font-mono font-bold text-slate-900">
+                    ₺<span
+                      x-text="(grandTotal * currencyRate).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"
+                    ></span>
+                  </span>
+                </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
-    </form>
-  </div>
-@end
-
+      </form>
+    </div>
+  @end
 @end

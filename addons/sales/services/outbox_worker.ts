@@ -1,5 +1,5 @@
 import { coreOutboxWorker, OutboxWorker } from '../../../app/core/events/outbox/outbox_worker.ts'
-import OutboxEvent from '../../../app/core/events/models/outbox_event.ts'
+import type OutboxEvent from '../../../app/core/events/models/outbox_event.ts'
 
 export type EventHandler = (event: OutboxEvent, payload: any) => Promise<void>
 

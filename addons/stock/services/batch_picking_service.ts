@@ -28,7 +28,12 @@ export class BatchPickingService {
    * 🔢 Sıralı Batch Kodu Üretir (Örn: BATCH-2026-0001)
    */
   async generateBatchReference(year = new Date().getFullYear()): Promise<string> {
-    return generateSequence(StockPickingBatch, { prefix: 'BATCH', year, padding: 4, column: 'name' })
+    return generateSequence(StockPickingBatch, {
+      prefix: 'BATCH',
+      year,
+      padding: 4,
+      column: 'name',
+    })
   }
 
   /**
@@ -76,21 +81,19 @@ export class BatchPickingService {
   async addTransfersToBatch(batchId: number, transferIds: number[]): Promise<void> {
     const batch = await StockPickingBatch.findOrFail(batchId)
     if (batch.state === 'done' || batch.state === 'cancelled') {
-      throw new Error(`Tamamlanmış veya iptal edilmiş batch (${batch.name}) grubuna transfer eklenemez!`)
+      throw new Error(
+        `Tamamlanmış veya iptal edilmiş batch (${batch.name}) grubuna transfer eklenemez!`
+      )
     }
 
-    await StockTransfer.query()
-      .whereIn('id', transferIds)
-      .update({ batchId: batch.id })
+    await StockTransfer.query().whereIn('id', transferIds).update({ batchId: batch.id })
   }
 
   /**
    * ✂️ Transferi Batch Grubundan Çıkarır
    */
   async removeTransferFromBatch(transferId: number): Promise<void> {
-    await StockTransfer.query()
-      .where('id', transferId)
-      .update({ batchId: null })
+    await StockTransfer.query().where('id', transferId).update({ batchId: null })
   }
 
   /**

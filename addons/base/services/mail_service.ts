@@ -256,14 +256,11 @@ export class MailService {
   /**
    * 🎫 3. Destek Talebi Açıldığında / Çözüldüğünde Müşteri Bildirimi
    */
-  async onTicketEvent(
-    ticket: MailTicketPayload,
-    action: 'created' | 'resolved'
-  ): Promise<void> {
+  async onTicketEvent(ticket: MailTicketPayload, action: 'created' | 'resolved'): Promise<void> {
     const settings = await this.getSettings()
     if (!settings.autoEmailHelpdesk) return
 
-    const email = ticket.customerEmail || (ticket.contact?.email)
+    const email = ticket.customerEmail || ticket.contact?.email
     if (!email) return
 
     const isResolved = action === 'resolved'
@@ -316,7 +313,10 @@ export class MailService {
    * 🌴 4. İzin Talebi Onaylandığında / Reddedildiğinde Personel Bildirimi
    */
   async onLeaveEvent(
-    leave: MailLeavePayload & { totalDays?: number; employee?: { fullName?: string; name?: string; email?: string | null } },
+    leave: MailLeavePayload & {
+      totalDays?: number
+      employee?: { fullName?: string; name?: string; email?: string | null }
+    },
     action: 'approved' | 'rejected'
   ): Promise<void> {
     const settings = await this.getSettings()

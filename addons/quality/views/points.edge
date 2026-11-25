@@ -1,252 +1,305 @@
 @layout('atlas::components/layout')
-
-<div class="space-y-6 max-w-7xl">
-  @component('atlas::components/page_header', {
-    title: '🎯 Kalite Kontrol Noktaları (Quality Points)',
-    subtitle: 'Mal kabul (WH/IN), üretim ve müşteri sevkiyatı sırasında otomatik tetiklenen denetim kuralları'
-  })
-    @slot('actions')
-      <div x-data="{ showNewPointPopover: false }" class="relative">
-        <button
-          type="button"
-          @click="showNewPointPopover = !showNewPointPopover"
-          class="atlas-btn atlas-btn-primary text-xs flex items-center gap-1.5 cursor-pointer shadow-2xs"
-          :class="showNewPointPopover ? 'ring-2 ring-indigo-500/30' : ''"
-        >
-          <i class="ti ti-plus"></i>
-          <span>Yeni Kontrol Noktası Ekle</span>
-          <i class="ti ti-chevron-down text-[10px] transition-transform" :class="showNewPointPopover ? 'rotate-180' : ''"></i>
-        </button>
-
-        {{-- 📌 Topbar Stili Yüzen Popover Form Kartı --}}
-        @component('atlas::components/popover', {
-          id: 'showNewPointPopover',
-          title: 'Yeni Kalite Kontrol Noktası',
-          subtitle: 'İşlem aşamasına göre otomatik tetiklenecek kural tanımlayın',
-          icon: 'ti ti-target-arrow',
-          width: 'w-[480px]',
-          align: 'right'
-        })
-          <form id="newPointForm" method="POST" action="/quality/points" class="space-y-3 text-xs">
-            <input type="hidden" name="_csrf" value="" />
-
-            <div>
-              <label class="block font-semibold text-slate-700 mb-1">Kural / Başlık *</label>
-              <input
-                type="text"
-                name="title"
-                required
-                placeholder="Örn: Hammadde Giriş Kalite Ölçümü"
-                class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 text-slate-800"
-              />
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div>
-                <label class="block font-semibold text-slate-700 mb-1">İşlem Aşaması *</label>
-                <select name="operation_type" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none text-slate-800">
-                  <option value="receipt">Mal Kabul (Satın Alma - WH/IN)</option>
-                  <option value="manufacturing">Üretim Emri (MO)</option>
-                  <option value="delivery">Müşteri Sevkiyatı (WH/OUT)</option>
-                </select>
-              </div>
+  <div class="space-y-6 max-w-7xl">
+    @component('atlas::components/page_header', {
+      title: '🎯 Kalite Kontrol Noktaları (Quality Points)',
+      subtitle:
+        'Mal kabul (WH/IN), üretim ve müşteri sevkiyatı sırasında otomatik tetiklenen denetim kuralları',
+    })
+      @slot('actions')
+        <div x-data="{ showNewPointPopover: false }" class="relative">
+          <button
+            type="button"
+            @click="showNewPointPopover = !showNewPointPopover"
+            class="atlas-btn atlas-btn-primary text-xs flex items-center gap-1.5 cursor-pointer shadow-2xs"
+            :class="showNewPointPopover ? 'ring-2 ring-indigo-500/30' : ''"
+          >
+            <i class="ti ti-plus"></i>
+            <span>Yeni Kontrol Noktası Ekle</span>
+            <i
+              class="ti ti-chevron-down text-[10px] transition-transform"
+              :class="showNewPointPopover ? 'rotate-180' : ''"
+            ></i>
+          </button>
+          {{-- 📌 Topbar Stili Yüzen Popover Form Kartı --}}
+          @component('atlas::components/popover', {
+            id: 'showNewPointPopover',
+            title: 'Yeni Kalite Kontrol Noktası',
+            subtitle: 'İşlem aşamasına göre otomatik tetiklenecek kural tanımlayın',
+            icon: 'ti ti-target-arrow',
+            width: 'w-[480px]',
+            align: 'right',
+          })
+            <form
+              id="newPointForm"
+              method="POST"
+              action="/quality/points"
+              class="space-y-3 text-xs"
+            >
+              <input type="hidden" name="_csrf" value="" />
 
               <div>
-                <label class="block font-semibold text-slate-700 mb-1">Hedef Ürün (Opsiyonel)</label>
-                <select name="product_id" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none text-slate-800">
-                  <option value="">-- Tüm Ürünler İçin Geçerli --</option>
-                  @each(prod in products)
-                    <option value="{{ prod.id }}">{{ prod.name }} ({{ prod.internalRef || ('#' + prod.id) }})</option>
-                  @end
-                </select>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div>
-                <label class="block font-semibold text-slate-700 mb-1">Test Tipi *</label>
-                <select name="test_type" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none text-slate-800">
-                  <option value="pass_fail">Geçti / Kaldı (Pass / Fail)</option>
-                  <option value="measure">Ölçüm Değeri & Tolerans</option>
-                  <option value="instructions">Görsel Talimat Kontrolü</option>
-                </select>
-              </div>
-
-              <div>
-                <label class="block font-semibold text-slate-700 mb-1">Yetkili Ekip *</label>
-                <select name="team" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none text-slate-800">
-                  @if(teams && teams.length)
-                    @each(t in teams)
-                      <option value="{{ t.code }}">{{ t.name }} ({{ t.code }})</option>
-                    @end
-                  @else
-                    <option value="IQC">Giriş Kalite Kontrol (IQC)</option>
-                    <option value="IPQC">Proses & Hat İçi Kalite (IPQC)</option>
-                    <option value="OQC">Son Kontrol & Sevkiyat (OQC)</option>
-                  @end
-                </select>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-
-              <div>
-                <label class="block font-semibold text-slate-700 mb-1">Min Tolerans</label>
-                <input
-                  type="number"
-                  step="0.01"
-                  name="tolerance_min"
-                  placeholder="24.0"
-                  class="w-full px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none font-mono text-slate-800"
-                />
-              </div>
-              <div>
-                <label class="block font-semibold text-slate-700 mb-1">Max Tolerans</label>
-                <input
-                  type="number"
-                  step="0.01"
-                  name="tolerance_max"
-                  placeholder="25.0"
-                  class="w-full px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none font-mono text-slate-800"
-                />
-              </div>
-              <div>
-                <label class="block font-semibold text-slate-700 mb-1">Birim</label>
+                <label class="block font-semibold text-slate-700 mb-1">Kural / Başlık *</label>
                 <input
                   type="text"
-                  name="norm_unit"
-                  value="mm"
-                  class="w-full px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none font-mono text-slate-800"
+                  name="title"
+                  required
+                  placeholder="Örn: Hammadde Giriş Kalite Ölçümü"
+                  class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 text-slate-800"
                 />
               </div>
-            </div>
 
-            <div>
-              <label class="block font-semibold text-slate-700 mb-1">Denetim Talimatı</label>
-              <textarea
-                name="instructions"
-                rows="2"
-                placeholder="Operatör veya denetçinin dikkat etmesi gereken adımlar..."
-                class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none text-slate-800 resize-none"
-              ></textarea>
-            </div>
-          </form>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">İşlem Aşaması *</label>
+                  <select
+                    name="operation_type"
+                    class="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none text-slate-800"
+                  >
+                    <option value="receipt">Mal Kabul (Satın Alma - WH/IN)</option>
+                    <option value="manufacturing">Üretim Emri (MO)</option>
+                    <option value="delivery">Müşteri Sevkiyatı (WH/OUT)</option>
+                  </select>
+                </div>
 
-          @slot('footer')
-            <button
-              type="button"
-              @click="showNewPointPopover = false"
-              class="atlas-btn atlas-btn-ghost text-xs cursor-pointer"
-            >
-              İptal
-            </button>
-            <button
-              type="submit"
-              form="newPointForm"
-              class="atlas-btn atlas-btn-primary text-xs cursor-pointer"
-            >
-              Kuralı Kaydet
-            </button>
-          @end
-        @end
-      </div>
-    @end
-  @end
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">
+                    Hedef Ürün (Opsiyonel)
+                  </label>
+                  <select
+                    name="product_id"
+                    class="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none text-slate-800"
+                  >
+                    <option value="">-- Tüm Ürünler İçin Geçerli --</option>
+                    @each(prod in products)
+                      <option value="{{ prod.id }}">
+                        {{ prod.name }}
+                        ({{ prod.internalRef || '#' + prod.id }})
+                      </option>
+                    @end
+                  </select>
+                </div>
+              </div>
 
-  @if(points && points.length)
-    <div class="atlas-card rounded-2xl bg-white border border-slate-200/80 shadow-2xs overflow-hidden">
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs border-collapse">
-          <thead>
-            <tr class="border-b border-slate-100 bg-slate-50/75 text-slate-500 text-[11px] font-bold uppercase tracking-wider">
-              <th class="py-3 px-4">Kod / Başlık</th>
-              <th class="py-3 px-4">İşlem Aşaması</th>
-              <th class="py-3 px-4">Hedef Ürün</th>
-              <th class="py-3 px-4">Test Tipi / Norm</th>
-              <th class="py-3 px-4">Örnekleme</th>
-              <th class="py-3 px-4">Ekip</th>
-              <th class="py-3 px-4 text-right">İşlem</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100 text-slate-700">
-            @each(pt in points)
-              <tr class="hover:bg-slate-50/50 transition-colors">
-                <td class="py-3.5 px-4">
-                  <div class="font-bold text-slate-800 font-sans">{{ pt.code }}</div>
-                  <div class="text-[11px] text-slate-500">{{ pt.title }}</div>
-                </td>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Test Tipi *</label>
+                  <select
+                    name="test_type"
+                    class="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none text-slate-800"
+                  >
+                    <option value="pass_fail">Geçti / Kaldı (Pass / Fail)</option>
+                    <option value="measure">Ölçüm Değeri & Tolerans</option>
+                    <option value="instructions">Görsel Talimat Kontrolü</option>
+                  </select>
+                </div>
 
-                <td class="py-3.5 px-4">
-                  @if(pt.operationType === 'receipt')
-                    <span class="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
-                      <i class="ti ti-truck-delivery"></i> Mal Kabul (Giriş)
-                    </span>
-                  @elseif(pt.operationType === 'manufacturing')
-                    <span class="inline-flex items-center gap-1 text-[10px] font-semibold text-cyan-700 bg-cyan-50 px-2 py-0.5 rounded-full border border-cyan-200">
-                      <i class="ti ti-assembly"></i> Üretim / Proses
-                    </span>
-                  @else
-                    <span class="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                      <i class="ti ti-package-export"></i> Sevkiyat (Çıkış)
-                    </span>
-                  @end
-                </td>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Yetkili Ekip *</label>
+                  <select
+                    name="team"
+                    class="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none text-slate-800"
+                  >
+                    @if(teams && teams.length)
+                      @each(t in teams)
+                        <option value="{{ t.code }}">{{ t.name }} ({{ t.code }})</option>
+                      @end
+                    @else
+                      <option value="IQC">Giriş Kalite Kontrol (IQC)</option>
+                      <option value="IPQC">Proses & Hat İçi Kalite (IPQC)</option>
+                      <option value="OQC">Son Kontrol & Sevkiyat (OQC)</option>
+                    @end
+                  </select>
+                </div>
+              </div>
 
-                <td class="py-3.5 px-4 font-medium text-slate-800">
-                  {{ pt.product ? pt.product.name : 'Tüm Ürünler' }}
-                </td>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Min Tolerans</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    name="tolerance_min"
+                    placeholder="24.0"
+                    class="w-full px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none font-mono text-slate-800"
+                  />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Max Tolerans</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    name="tolerance_max"
+                    placeholder="25.0"
+                    class="w-full px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none font-mono text-slate-800"
+                  />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Birim</label>
+                  <input
+                    type="text"
+                    name="norm_unit"
+                    value="mm"
+                    class="w-full px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none font-mono text-slate-800"
+                  />
+                </div>
+              </div>
 
-                <td class="py-3.5 px-4 font-mono">
-                  @if(pt.testType === 'pass_fail')
-                    <span class="text-indigo-600 font-medium">Geçti / Kaldı</span>
-                  @elseif(pt.testType === 'measure')
-                    <span class="text-sky-600 font-medium">
-                      {{ pt.normValue || (pt.toleranceMin + ' - ' + pt.toleranceMax + ' ' + (pt.normUnit || '')) }}
-                    </span>
-                  @else
-                    <span class="text-slate-600">Görsel Talimat</span>
-                  @end
-                </td>
-
-                <td class="py-3.5 px-4 font-mono text-[11px]">
-                  @if(pt.frequency === 'all')
-                    Her Operasyonda (%100)
-                  @elseif(pt.frequency === 'random')
-                    Rastgele %{{ pt.randomPercentage }}
-                  @else
-                    Periyodik
-                  @end
-                </td>
-
-                <td class="py-3.5 px-4">
-                  <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 uppercase font-mono">
-                    {{ pt.team }}
-                  </span>
-                </td>
-
-                <td class="py-3.5 px-4 text-right">
-                  <form method="POST" action="/quality/points/{{ pt.id }}/delete" class="inline" onsubmit="return confirm('Bu kontrol noktasını silmek istediğinize emin misiniz?')">
-                    <input type="hidden" name="_csrf" value="" />
-                    <button type="submit" class="text-slate-400 hover:text-rose-600 transition-colors text-xs cursor-pointer p-1" title="Sil">
-                      <i class="ti ti-trash"></i>
-                    </button>
-                  </form>
-                </td>
-              </tr>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Denetim Talimatı</label>
+                <textarea
+                  name="instructions"
+                  rows="2"
+                  placeholder="Operatör veya denetçinin dikkat etmesi gereken adımlar..."
+                  class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none text-slate-800 resize-none"
+                ></textarea>
+              </div>
+            </form>
+            @slot('footer')
+              <button
+                type="button"
+                @click="showNewPointPopover = false"
+                class="atlas-btn atlas-btn-ghost text-xs cursor-pointer"
+              >
+                İptal
+              </button>
+              <button
+                type="submit"
+                form="newPointForm"
+                class="atlas-btn atlas-btn-primary text-xs cursor-pointer"
+              >
+                Kuralı Kaydet
+              </button>
             @end
-          </tbody>
-        </table>
-      </div>
-    </div>
-  @else
-    @component('atlas::components/card')
-      @!component('atlas::components/empty_state', {
-        icon: 'ti ti-target-off',
-        title: 'Kontrol Noktası Tanımlanmamış',
-        description: 'Satın alma, üretim veya sevkiyat için otomatik tetiklenecek bir kural ekleyin.'
-      })
+          @end
+        </div>
+      @end
     @end
-  @end
-</div>
+    @if(points && points.length)
+      <div
+        class="atlas-card rounded-2xl bg-white border border-slate-200/80 shadow-2xs overflow-hidden"
+      >
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr
+                class="border-b border-slate-100 bg-slate-50/75 text-slate-500 text-[11px] font-bold uppercase tracking-wider"
+              >
+                <th class="py-3 px-4">Kod / Başlık</th>
+                <th class="py-3 px-4">İşlem Aşaması</th>
+                <th class="py-3 px-4">Hedef Ürün</th>
+                <th class="py-3 px-4">Test Tipi / Norm</th>
+                <th class="py-3 px-4">Örnekleme</th>
+                <th class="py-3 px-4">Ekip</th>
+                <th class="py-3 px-4 text-right">İşlem</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-slate-700">
+              @each(pt in points)
+                <tr class="hover:bg-slate-50/50 transition-colors">
+                  <td class="py-3.5 px-4">
+                    <div class="font-bold text-slate-800 font-sans">{{ pt.code }}</div>
+                    <div class="text-[11px] text-slate-500">{{ pt.title }}</div>
+                  </td>
 
+                  <td class="py-3.5 px-4">
+                    @if(pt.operationType === 'receipt')
+                      <span
+                        class="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200"
+                      >
+                        <i class="ti ti-truck-delivery"></i>
+                        Mal Kabul (Giriş)
+                      </span>
+                    @elseif(pt.operationType === 'manufacturing')
+                      <span
+                        class="inline-flex items-center gap-1 text-[10px] font-semibold text-cyan-700 bg-cyan-50 px-2 py-0.5 rounded-full border border-cyan-200"
+                      >
+                        <i class="ti ti-assembly"></i>
+                        Üretim / Proses
+                      </span>
+                    @else
+                      <span
+                        class="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200"
+                      >
+                        <i class="ti ti-package-export"></i>
+                        Sevkiyat (Çıkış)
+                      </span>
+                    @end
+                  </td>
+
+                  <td class="py-3.5 px-4 font-medium text-slate-800">
+                    {{ pt.product ? pt.product.name : 'Tüm Ürünler' }}
+                  </td>
+
+                  <td class="py-3.5 px-4 font-mono">
+                    @if(pt.testType === 'pass_fail')
+                      <span class="text-indigo-600 font-medium">Geçti / Kaldı</span>
+                    @elseif(pt.testType === 'measure')
+                      <span class="text-sky-600 font-medium">
+                        {{
+                          pt.normValue ||
+                          pt.toleranceMin +
+                            ' - ' +
+                            pt.toleranceMax +
+                            ' ' +
+                            (pt.normUnit || '')
+                        }}
+                      </span>
+                    @else
+                      <span class="text-slate-600">Görsel Talimat</span>
+                    @end
+                  </td>
+
+                  <td class="py-3.5 px-4 font-mono text-[11px]">
+                    @if(pt.frequency === 'all')
+                      Her Operasyonda (%100)
+                    @elseif(pt.frequency === 'random')
+                      Rastgele %
+                      {{ pt.randomPercentage }}
+                    @else
+                      Periyodik
+                    @end
+                  </td>
+
+                  <td class="py-3.5 px-4">
+                    <span
+                      class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 uppercase font-mono"
+                    >
+                      {{ pt.team }}
+                    </span>
+                  </td>
+
+                  <td class="py-3.5 px-4 text-right">
+                    <form
+                      method="POST"
+                      action="/quality/points/{{ pt.id }}/delete"
+                      class="inline"
+                      onsubmit="return confirm('Bu kontrol noktasını silmek istediğinize emin misiniz?')"
+                    >
+                      <input type="hidden" name="_csrf" value="" />
+                      <button
+                        type="submit"
+                        class="text-slate-400 hover:text-rose-600 transition-colors text-xs cursor-pointer p-1"
+                        title="Sil"
+                      >
+                        <i class="ti ti-trash"></i>
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+              @end
+            </tbody>
+          </table>
+        </div>
+      </div>
+    @else
+      @component('atlas::components/card')
+        @!component('atlas::components/empty_state', {
+          icon: 'ti ti-target-off',
+          title: 'Kontrol Noktası Tanımlanmamış',
+          description:
+            'Satın alma, üretim veya sevkiyat için otomatik tetiklenecek bir kural ekleyin.',
+        })
+      @end
+    @end
+  </div>
 @end

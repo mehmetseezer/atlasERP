@@ -12,10 +12,10 @@ import audit from '../../../app/core/audit/audit_service.ts'
 import { roundMoney } from '../../../app/utils/money.ts'
 import Currency from '../../base/models/currency.ts'
 import currencyService from '../../base/services/currency_service.ts'
-import {
-  isSalesOrderStatus,
-  getSalesOrderStatusMeta,
-} from '../constants.ts'
+import { SYSTEM_DEFAULTS } from '../../base/constants.ts'
+import { salesOrderService } from '../services/sales_order_service.ts'
+import { SalesOrderStateMachine } from '../domain/sales_order_state_machine.ts'
+import { isSalesOrderStatus, getSalesOrderStatusMeta } from '../constants.ts'
 
 export default class SalesOrderController {
   /**
@@ -34,11 +34,9 @@ export default class SalesOrderController {
 
     if (searchQuery) {
       query = query.where((builder) => {
-        builder
-          .whereILike('ref', `%${searchQuery}%`)
-          .orWhereHas('customer', (cQuery) => {
-            cQuery.whereILike('name', `%${searchQuery}%`).orWhereILike('company', `%${searchQuery}%`)
-          })
+        builder.whereILike('ref', `%${searchQuery}%`).orWhereHas('customer', (cQuery) => {
+          cQuery.whereILike('name', `%${searchQuery}%`).orWhereILike('company', `%${searchQuery}%`)
+        })
       })
     }
 
@@ -58,7 +56,9 @@ export default class SalesOrderController {
         id: order.id,
         ref: order.ref,
         customer: order.customer
-          ? (order.customer.company ? `${order.customer.name} (${order.customer.company})` : order.customer.name)
+          ? order.customer.company
+            ? `${order.customer.name} (${order.customer.company})`
+            : order.customer.name
           : 'Bilinmeyen Müşteri',
         date: order.orderDate,
         total: Number(order.totalAmount) || 0,
@@ -69,7 +69,9 @@ export default class SalesOrderController {
         currencyRate: Number(order.currencyRate) || Number(curr.rate) || 1.0,
         status: order.status,
         statusMeta: getSalesOrderStatusMeta(order.status),
-        itemCount: order.lines ? order.lines.reduce((sum: number, l) => sum + (Number(l.qty) || 0), 0) : 0,
+        itemCount: order.lines
+          ? order.lines.reduce((sum: number, l) => sum + (Number(l.qty) || 0), 0)
+          : 0,
       }
     })
 
@@ -87,7 +89,10 @@ export default class SalesOrderController {
   async create({ view }: HttpContext) {
     let [customers, rawProducts, stockMap, currencies, baseCurrency] = await Promise.all([
       Contact.query().where('is_customer', true).orderBy('name', 'asc'),
-      ProductTemplate.query().where('status', 'active').where('can_be_sold', true).orderBy('name', 'asc'),
+      ProductTemplate.query()
+        .where('status', 'active')
+        .where('can_be_sold', true)
+        .orderBy('name', 'asc'),
       stockService.getStockOnHandMap(),
       currencyService.getActiveCurrencies(),
       currencyService.getBaseCurrency(),
@@ -108,7 +113,7 @@ export default class SalesOrderController {
       cost: Number(p.cost) || 0,
       internalRef: p.internalRef,
       type: p.type || 'storable',
-      stock: p.type === 'service' ? null : (stockMap.get(p.id) || 0),
+      stock: p.type === 'service' ? null : stockMap.get(p.id) || 0,
     }))
 
     return view.render('sales::form', {
@@ -132,12 +137,14 @@ export default class SalesOrderController {
     const currencyId = Number(request.input('currency_id')) || null
     let currencyRate = Math.max(0.0001, Number(request.input('currency_rate')) || 1.0)
 
-    if (!rawContactId || isNaN(rawContactId)) {
+    if (!rawContactId || Number.isNaN(rawContactId)) {
       session.flash('error', 'Lütfen sipariş için geçerli bir müşteri seçin.')
       return response.redirect().back()
     }
 
-    let currency = currencyId ? await Currency.find(currencyId) : await currencyService.getBaseCurrency()
+    let currency = currencyId
+      ? await Currency.find(currencyId)
+      : await currencyService.getBaseCurrency()
     if (!currency) {
       currency = await currencyService.getBaseCurrency()
     }
@@ -151,17 +158,22 @@ export default class SalesOrderController {
     if (Array.isArray(linesInput) && linesInput.length > 0) {
       const productIds = linesInput
         .map((l) => Number(l.product_id))
-        .filter((id) => !isNaN(id) && id > 0)
+        .filter((id) => !Number.isNaN(id) && id > 0)
 
-      const products = productIds.length > 0 ? await ProductTemplate.query().whereIn('id', productIds) : []
+      const products =
+        productIds.length > 0 ? await ProductTemplate.query().whereIn('id', productIds) : []
       const productMap = new Map(products.map((p) => [p.id, p]))
 
       for (const line of linesInput) {
         const productId = Number(line.product_id)
         const qty = Math.max(1, Number(line.qty) || 1)
         const product = productMap.get(productId)
-        const productName = (line.product_name || '').trim() || (product ? product.name : `Ürün #${productId}`)
-        const unitPrice = Math.max(0, Number(line.unit_price) || (product ? Number(product.price) : 0))
+        const productName =
+          (line.product_name || '').trim() || (product ? product.name : `Ürün #${productId}`)
+        const unitPrice = Math.max(
+          0,
+          Number(line.unit_price) || (product ? Number(product.price) : 0)
+        )
 
         if (productId > 0 && qty > 0) {
           validLines.push({
@@ -234,20 +246,29 @@ export default class SalesOrderController {
    */
   async show({ view, params, response, session }: HttpContext) {
     const orderId = Number(params.id)
-    if (!orderId || isNaN(orderId)) {
+    if (!orderId || Number.isNaN(orderId)) {
       session.flash('error', 'Geçersiz sipariş ID numarası.')
       return response.redirect('/sales')
     }
 
-    const [order, customers, rawProducts, stockMap, currencies, baseCurrency, auditLogs] = await Promise.all([
-      SalesOrder.query().where('id', orderId).preload('customer').preload('currency').preload('lines').first(),
-      Contact.query().where('is_customer', true).orderBy('name', 'asc'),
-      ProductTemplate.query().where('status', 'active').where('can_be_sold', true).orderBy('name', 'asc'),
-      stockService.getStockOnHandMap(),
-      currencyService.getActiveCurrencies(),
-      currencyService.getBaseCurrency(),
-      audit.getForEntity('sales_order', orderId),
-    ])
+    const [order, customers, rawProducts, stockMap, currencies, baseCurrency, auditLogs] =
+      await Promise.all([
+        SalesOrder.query()
+          .where('id', orderId)
+          .preload('customer')
+          .preload('currency')
+          .preload('lines')
+          .first(),
+        Contact.query().where('is_customer', true).orderBy('name', 'asc'),
+        ProductTemplate.query()
+          .where('status', 'active')
+          .where('can_be_sold', true)
+          .orderBy('name', 'asc'),
+        stockService.getStockOnHandMap(),
+        currencyService.getActiveCurrencies(),
+        currencyService.getBaseCurrency(),
+        audit.getForEntity('sales_order', orderId),
+      ])
 
     if (!order) {
       session.flash('error', 'Sipariş bulunamadı.')
@@ -325,7 +346,8 @@ export default class SalesOrderController {
       currencyCode: (order.currency || baseCurrency).code,
       currencySymbol: (order.currency || baseCurrency).symbol,
       currencyPosition: (order.currency || baseCurrency).position,
-      currencyRate: Number(order.currencyRate) || Number((order.currency || baseCurrency).rate) || 1.0,
+      currencyRate:
+        Number(order.currencyRate) || Number((order.currency || baseCurrency).rate) || 1.0,
       amountTotalCurrency: Number(order.amountTotalCurrency) || Number(order.totalAmount) || 0,
       total: Number(order.totalAmount) || 0,
       notes: order.notes,
@@ -348,7 +370,7 @@ export default class SalesOrderController {
       cost: Number(p.cost) || 0,
       internalRef: p.internalRef,
       type: p.type || 'storable',
-      stock: p.type === 'service' ? null : (stockMap.get(p.id) || 0),
+      stock: p.type === 'service' ? null : stockMap.get(p.id) || 0,
     }))
 
     // 🎯 Odoo Smart Buttons Paketi
@@ -404,7 +426,7 @@ export default class SalesOrderController {
    */
   async confirm({ params, response, session }: HttpContext) {
     const orderId = Number(params.id)
-    if (!orderId || isNaN(orderId)) {
+    if (!orderId || Number.isNaN(orderId)) {
       session.flash('error', 'Geçersiz sipariş ID.')
       return response.redirect('/sales')
     }
@@ -480,10 +502,10 @@ export default class SalesOrderController {
 
     // 📧 4. Otomatik E-Posta Bildirimi Gönder
     try {
-      const mailService = (await import('../../base/services/mail_service.ts')).default
+      const { default: mailService } = await import('../../base/services/mail_service.ts')
       const loadedOrder = await SalesOrder.query().where('id', order.id).preload('customer').first()
       if (loadedOrder) {
-        const curr = loadedOrder.currency || await currencyService.getBaseCurrency()
+        const curr = loadedOrder.currency || (await currencyService.getBaseCurrency())
         await mailService.onSaleOrderConfirmed({
           id: loadedOrder.id,
           ref: loadedOrder.ref,
@@ -508,7 +530,7 @@ export default class SalesOrderController {
    */
   async createInvoice({ params, response, session }: HttpContext) {
     const orderId = Number(params.id)
-    if (!orderId || isNaN(orderId)) {
+    if (!orderId || Number.isNaN(orderId)) {
       session.flash('error', 'Geçersiz sipariş ID.')
       return response.redirect('/sales')
     }
@@ -531,7 +553,14 @@ export default class SalesOrderController {
     }
 
     // 🛑 Odoo Invoicing Policy: Teslim edilmiş ve henüz faturalanmamış miktarları kontrol et
-    const invoiceableLines: Array<{ line: SalesOrderLine; qtyToInvoice: number; subtotal: number }> = []
+    const defaultTaxRate = SYSTEM_DEFAULTS.defaultVatRate * 100
+    const invoiceableLines: Array<{
+      line: SalesOrderLine
+      qtyToInvoice: number
+      subtotal: number
+      taxRate: number
+      taxAmount: number
+    }> = []
 
     for (const line of order.lines) {
       const delivered = Number(line.qtyDelivered) || 0
@@ -540,27 +569,38 @@ export default class SalesOrderController {
 
       if (qtyToInvoice > 0) {
         const lineSubtotal = roundMoney(qtyToInvoice * Number(line.unitPrice))
+        const lineTaxRate =
+          line.taxRate !== null && line.taxRate !== undefined && Number(line.taxRate) >= 0
+            ? Number(line.taxRate)
+            : defaultTaxRate
+        const lineTaxAmount = roundMoney(lineSubtotal * (lineTaxRate / 100))
         invoiceableLines.push({
           line,
           qtyToInvoice,
           subtotal: lineSubtotal,
+          taxRate: lineTaxRate,
+          taxAmount: lineTaxAmount,
         })
       }
     }
 
     if (invoiceableLines.length === 0) {
-      session.flash('error', 'Bu siparişte faturalandırılacak teslim edilmiş ürün bulunmamaktadır (Tüm kalemler faturalanmış veya henüz teslim edilmemiş).')
+      session.flash(
+        'error',
+        'Bu siparişte faturalandırılacak teslim edilmiş ürün bulunmamaktadır (Tüm kalemler faturalanmış veya henüz teslim edilmemiş).'
+      )
       return response.redirect(`/sales/${order.id}`)
     }
 
     // Fatura Oluşturma
-    const Invoice = (await import('../../invoicing/models/invoice.ts')).default
-    const InvoiceLine = (await import('../../invoicing/models/invoice_line.ts')).default
-    const invoicingService = (await import('../../invoicing/services/invoicing_service.ts')).default
+    const { default: Invoice } = await import('../../invoicing/models/invoice.ts')
+    const { default: InvoiceLine } = await import('../../invoicing/models/invoice_line.ts')
+    const { default: invoicingService } =
+      await import('../../invoicing/services/invoicing_service.ts')
 
     const invRef = await invoicingService.generateInvoiceReference('out_invoice')
     const untaxedAmount = roundMoney(invoiceableLines.reduce((sum, item) => sum + item.subtotal, 0))
-    const taxAmount = roundMoney(untaxedAmount * 0.20) // %20 KDV
+    const taxAmount = roundMoney(invoiceableLines.reduce((sum, item) => sum + item.taxAmount, 0))
     const totalAmount = roundMoney(untaxedAmount + taxAmount)
 
     let createdInvoiceId = 0
@@ -571,7 +611,7 @@ export default class SalesOrderController {
       invoice.type = 'out_invoice'
       invoice.profileId = 'TICARIFATURA'
       invoice.invoiceTypeCode = 'SATIS'
-      invoice.contactId = order.contactId
+      invoice.contactId = order.contactId ?? order.partnerId ?? 0
       invoice.invoiceDate = new Date().toISOString().split('T')[0]
       invoice.status = 'draft'
       invoice.paymentState = 'not_paid'
@@ -595,8 +635,8 @@ export default class SalesOrderController {
         invLine.productName = item.line.productName
         invLine.qty = item.qtyToInvoice
         invLine.unitPrice = Number(item.line.unitPrice)
-        invLine.taxRate = 20
-        invLine.taxAmount = roundMoney(item.subtotal * 0.20)
+        invLine.taxRate = item.taxRate
+        invLine.taxAmount = item.taxAmount
         invLine.subtotal = item.subtotal
         await invLine.save()
 
@@ -627,7 +667,7 @@ export default class SalesOrderController {
    */
   async cancel({ params, response, session }: HttpContext) {
     const orderId = Number(params.id)
-    if (!orderId || isNaN(orderId)) {
+    if (!orderId || Number.isNaN(orderId)) {
       session.flash('error', 'Geçersiz sipariş ID.')
       return response.redirect('/sales')
     }
@@ -639,13 +679,24 @@ export default class SalesOrderController {
       return response.redirect('/sales')
     }
 
-    if (order.status === 'cancelled') {
+    if (order.status === 'cancelled' || order.state === 'cancelled') {
       session.flash('info', 'Bu sipariş zaten iptal edilmiş.')
       return response.redirect(`/sales/${order.id}`)
     }
 
-    order.status = 'cancelled'
-    await order.save()
+    const currentState = order.state || order.status || 'draft'
+    if (!SalesOrderStateMachine.canTransition(currentState, 'cancelled')) {
+      session.flash('error', `"${currentState}" durumundaki bir sipariş iptal edilemez.`)
+      return response.redirect(`/sales/${order.id}`)
+    }
+
+    if (order.companyId && order.partnerId) {
+      await salesOrderService.cancelOrder(order.id, { companyId: order.companyId })
+    } else {
+      order.status = 'cancelled'
+      order.state = 'cancelled'
+      await order.save()
+    }
 
     // 📜 Çekirdek Loglama
     await audit.log({
@@ -665,7 +716,7 @@ export default class SalesOrderController {
    */
   async print({ view, params, response, session }: HttpContext) {
     const orderId = Number(params.id)
-    if (!orderId || isNaN(orderId)) {
+    if (!orderId || Number.isNaN(orderId)) {
       session.flash('error', 'Geçersiz sipariş ID.')
       return response.redirect('/sales')
     }
@@ -686,7 +737,9 @@ export default class SalesOrderController {
       ref: order.ref,
       customer: order.customer ? order.customer.name : 'Bilinmeyen Müşteri',
       customerCompany: order.customer?.company || '',
-      customerAddress: order.customer ? `${order.customer.address || ''} ${order.customer.city || ''}`.trim() : '',
+      customerAddress: order.customer
+        ? `${order.customer.address || ''} ${order.customer.city || ''}`.trim()
+        : '',
       customerTaxId: order.customer?.taxId || '',
       date: order.orderDate,
       status: order.status,

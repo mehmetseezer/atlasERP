@@ -24,13 +24,16 @@ export default class MakeAddon extends BaseCommand {
   declare icon: string
 
   async run() {
-    const slug = this.name.toLowerCase().trim().replace(/[^a-z0-9_-]/g, '')
+    const slug = this.name
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9_-]/g, '')
     if (!slug) {
       this.logger.error('Geçersiz modül adı girdiniz.')
       return
     }
 
-    const title = this.title || (slug.charAt(0).toUpperCase() + slug.slice(1))
+    const title = this.title || slug.charAt(0).toUpperCase() + slug.slice(1)
     const category = this.category || 'Genel'
     const icon = this.icon || 'ti ti-box'
     const addonDir = path.join(process.cwd(), 'addons', slug)
@@ -73,7 +76,11 @@ export default class MakeAddon extends BaseCommand {
       menus: ['menus.json'],
       settings: ['settings.json'],
     }
-    await fs.writeFile(path.join(addonDir, 'manifest.json'), JSON.stringify(manifest, null, 2), 'utf-8')
+    await fs.writeFile(
+      path.join(addonDir, 'manifest.json'),
+      JSON.stringify(manifest, null, 2),
+      'utf-8'
+    )
 
     // 3. addon.ts (Yaşam Döngüsü Kancaları)
     const addonTs = `import type { AddonContext } from '../../app/core/addons/types.ts'
@@ -152,7 +159,11 @@ export default {
         sequence: 50,
       },
     ]
-    await fs.writeFile(path.join(addonDir, 'settings.json'), JSON.stringify(settings, null, 2), 'utf-8')
+    await fs.writeFile(
+      path.join(addonDir, 'settings.json'),
+      JSON.stringify(settings, null, 2),
+      'utf-8'
+    )
 
     // 6. routes.ts
     const className = slug.charAt(0).toUpperCase() + slug.slice(1)
@@ -253,7 +264,11 @@ export default class ${className}Controller {
   }
 }
 `
-    await fs.writeFile(path.join(addonDir, 'controllers', `${slug}_controller.ts`), controllerTs, 'utf-8')
+    await fs.writeFile(
+      path.join(addonDir, 'controllers', `${slug}_controller.ts`),
+      controllerTs,
+      'utf-8'
+    )
 
     // 8. Views (list.edge, form.edge, settings.edge)
     const listEdge = `@layout('atlas::components/layout')

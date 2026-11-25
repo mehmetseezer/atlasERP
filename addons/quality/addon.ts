@@ -3,7 +3,9 @@ import type { AddonContext } from '../../app/core/addons/types.ts'
 
 export default {
   register({ addon }: AddonContext) {
-    console.log(`[atlas:${addon.manifest.slug}] ✓ Kalite Kontrol servisleri ve modelleri kaydedildi`)
+    console.log(
+      `[atlas:${addon.manifest.slug}] ✓ Kalite Kontrol servisleri ve modelleri kaydedildi`
+    )
   },
 
   boot({ addon }: AddonContext) {
@@ -24,7 +26,9 @@ export default {
 
       // ⚡ Satın alma veya mal kabul gerçekleştiğinde otomatik kalite noktası oluşturma kancası
       emitter.on('purchase:order_confirmed', async (data: { ref?: string; lines?: unknown[] }) => {
-        console.log(`[atlas:quality] 🔬 Mal kabul (${data?.ref ?? 'N/A'}) için kalite kontrol noktası tetiklendi.`)
+        console.log(
+          `[atlas:quality] 🔬 Mal kabul (${data?.ref ?? 'N/A'}) için kalite kontrol noktası tetiklendi.`
+        )
       })
 
       console.log('[atlas:quality] ✓ Kalite kontrol olay dinleyicileri hazır.')

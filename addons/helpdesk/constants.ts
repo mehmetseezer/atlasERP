@@ -38,7 +38,9 @@ export const HELPDESK_PRIORITY_DEFINITIONS = {
 } as const
 
 export type HelpdeskPriority = keyof typeof HELPDESK_PRIORITY_DEFINITIONS
-export const HELPDESK_PRIORITY_KEYS = Object.keys(HELPDESK_PRIORITY_DEFINITIONS) as readonly HelpdeskPriority[]
+export const HELPDESK_PRIORITY_KEYS = Object.keys(
+  HELPDESK_PRIORITY_DEFINITIONS
+) as readonly HelpdeskPriority[]
 
 export function isHelpdeskPriority(val: unknown): val is HelpdeskPriority {
   return typeof val === 'string' && val in HELPDESK_PRIORITY_DEFINITIONS

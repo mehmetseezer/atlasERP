@@ -1,26 +1,61 @@
 import router from '@adonisjs/core/services/router'
+import { middleware } from '#start/kernel'
 
 const CrmLeadController = () => import('./controllers/crm_lead_controller.ts')
 const CrmSettingsController = () => import('./controllers/crm_settings_controller.ts')
 
 export default function crmRoutes() {
   // ⚙️ CRM Ayarları
-  router.get('/settings', [CrmSettingsController, 'index']).as('crm.settings')
-  router.post('/settings', [CrmSettingsController, 'update']).as('crm.settings.update')
+  router
+    .get('/settings', [CrmSettingsController, 'index'])
+    .as('crm.settings')
+    .use(middleware.permission('crm.lead.view'))
+  router
+    .post('/settings', [CrmSettingsController, 'update'])
+    .as('crm.settings.update')
+    .use(middleware.permission('crm.lead.convert'))
 
   // 📊 Kanban Satış Hunisi (Ana Görünüm)
-  router.get('/', [CrmLeadController, 'pipeline']).as('crm.pipeline')
+  router
+    .get('/', [CrmLeadController, 'pipeline'])
+    .as('crm.pipeline')
+    .use(middleware.permission('crm.lead.view'))
 
   // 📋 Liste Görünümü
-  router.get('/list', [CrmLeadController, 'index']).as('crm.index')
+  router
+    .get('/list', [CrmLeadController, 'index'])
+    .as('crm.index')
+    .use(middleware.permission('crm.lead.view'))
 
   // ➕ Yeni Fırsat
-  router.get('/create', [CrmLeadController, 'create']).as('crm.create')
-  router.post('/', [CrmLeadController, 'store']).as('crm.store')
+  router
+    .get('/create', [CrmLeadController, 'create'])
+    .as('crm.create')
+    .use(middleware.permission('crm.lead.create'))
+  router
+    .post('/', [CrmLeadController, 'store'])
+    .as('crm.store')
+    .use(middleware.permission('crm.lead.create'))
 
   // 🔍 Fırsat Detayı, Aşama Değişimi & Siparişe Dönüştürme
-  router.get('/:id', [CrmLeadController, 'show']).as('crm.show').where('id', router.matchers.number())
-  router.post('/:id/stage', [CrmLeadController, 'updateStage']).as('crm.stage').where('id', router.matchers.number())
-  router.post('/:id/convert', [CrmLeadController, 'convertToSales']).as('crm.convert').where('id', router.matchers.number())
-  router.post('/:id/delete', [CrmLeadController, 'destroy']).as('crm.destroy').where('id', router.matchers.number())
+  router
+    .get('/:id', [CrmLeadController, 'show'])
+    .as('crm.show')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('crm.lead.view'))
+  router
+    .post('/:id/stage', [CrmLeadController, 'updateStage'])
+    .as('crm.stage')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('crm.lead.create'))
+  router
+    .post('/:id/convert', [CrmLeadController, 'convertToSales'])
+    .as('crm.convert')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('crm.lead.convert'))
+  router
+    .post('/:id/delete', [CrmLeadController, 'destroy'])
+    .as('crm.destroy')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('crm.lead.convert'))
 }

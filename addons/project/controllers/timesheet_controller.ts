@@ -97,7 +97,10 @@ export default class TimesheetController {
     if (timesheet.taskId) {
       const task = await ProjectTask.find(timesheet.taskId)
       if (task) {
-        const res = await db.from('project_timesheets').where('task_id', task.id).sum('hours as total')
+        const res = await db
+          .from('project_timesheets')
+          .where('task_id', task.id)
+          .sum('hours as total')
         task.spentHours = roundMoney(Number(res[0]?.total ?? 0))
         await task.save()
       }
@@ -138,7 +141,10 @@ export default class TimesheetController {
       if (taskId) {
         const task = await ProjectTask.find(taskId)
         if (task) {
-          const res = await db.from('project_timesheets').where('task_id', taskId).sum('hours as total')
+          const res = await db
+            .from('project_timesheets')
+            .where('task_id', taskId)
+            .sum('hours as total')
           task.spentHours = roundMoney(Number(res[0]?.total ?? 0))
           await task.save()
         }
@@ -174,7 +180,10 @@ export default class TimesheetController {
 
     const project = await Project.find(projectId)
     if (!project || !project.contactId) {
-      session.flash('error', 'Bu projeye bağlı bir müşteri (Cari) bulunmuyor. Lütfen önce proje müşterisini tanımlayınız.')
+      session.flash(
+        'error',
+        'Bu projeye bağlı bir müşteri (Cari) bulunmuyor. Lütfen önce proje müşterisini tanımlayınız.'
+      )
       return response.redirect().back()
     }
 
@@ -247,7 +256,8 @@ export default class TimesheetController {
 
     // ⚡ Genel Muhasebe Çift Taraflı Yevmiye Kaydı
     try {
-      const generalLedgerService = (await import('../../invoicing/services/general_ledger_service.ts')).default
+      const { default: generalLedgerService } =
+        await import('../../invoicing/services/general_ledger_service.ts')
       await generalLedgerService.createJournalFromInvoice(invoice.id)
     } catch {
       // sessizce devam et
@@ -261,7 +271,10 @@ export default class TimesheetController {
       summary: `[${project.code}] projesi için [${invoice.ref}] müşteri faturası (₺${totalAmount.toLocaleString('tr-TR')}) üretildi.`,
     })
 
-    session.flash('success', `[${project.code}] projesi için [${invoice.ref}] müşteri faturası başarıyla oluşturuldu.`)
+    session.flash(
+      'success',
+      `[${project.code}] projesi için [${invoice.ref}] müşteri faturası başarıyla oluşturuldu.`
+    )
     return response.redirect(`/invoicing/${invoice.id}`)
   }
 }

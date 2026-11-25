@@ -7,8 +7,18 @@ export default class extends BaseSchema {
       table.increments('id').primary()
       table.string('name', 255).notNullable()
       table.string('code', 50).notNullable().unique()
-      table.integer('contact_id').nullable().references('id').inTable('contacts').onDelete('SET NULL')
-      table.integer('manager_id').nullable().references('id').inTable('hr_employees').onDelete('SET NULL')
+      table
+        .integer('contact_id')
+        .nullable()
+        .references('id')
+        .inTable('contacts')
+        .onDelete('SET NULL')
+      table
+        .integer('manager_id')
+        .nullable()
+        .references('id')
+        .inTable('hr_employees')
+        .onDelete('SET NULL')
       table.string('status', 50).notNullable().defaultTo('in_progress') // planned, in_progress, on_hold, completed, cancelled
       table.integer('priority').notNullable().defaultTo(2) // 1: Düşük, 2: Normal, 3: Yüksek, 4: Kritik
       table.decimal('budget', 12, 2).notNullable().defaultTo(0)
@@ -24,10 +34,20 @@ export default class extends BaseSchema {
     // 2. Project Tasks Table
     this.schema.createTable('project_tasks', (table) => {
       table.increments('id').primary()
-      table.integer('project_id').notNullable().references('id').inTable('projects').onDelete('CASCADE')
+      table
+        .integer('project_id')
+        .notNullable()
+        .references('id')
+        .inTable('projects')
+        .onDelete('CASCADE')
       table.string('title', 255).notNullable()
       table.text('description').nullable()
-      table.integer('assigned_to').nullable().references('id').inTable('hr_employees').onDelete('SET NULL')
+      table
+        .integer('assigned_to')
+        .nullable()
+        .references('id')
+        .inTable('hr_employees')
+        .onDelete('SET NULL')
       table.string('stage', 50).notNullable().defaultTo('todo') // todo, in_progress, review, done
       table.integer('priority').notNullable().defaultTo(2) // 1: Düşük, 2: Normal, 3: Yüksek, 4: Kritik
       table.decimal('estimated_hours', 8, 2).notNullable().defaultTo(0)

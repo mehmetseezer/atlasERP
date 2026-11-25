@@ -1,106 +1,111 @@
 @layout('atlas::components/layout')
-
-{{-- ── 1. Page Header ────────────────────────────────────────────────────────── --}}
-@component('atlas::components/page_header', {
-  title: 'Genel Bakış',
-  subtitle: 'Atlas modüler ERP sistem durumu, aktif servisler ve hızlı erişim'
-})
-  @slot('actions')
-    @!component('atlas::components/button', {
-      text: 'Modülleri Keşfet',
-      href: '/apps',
-      icon: 'ti ti-apps',
-      variant: 'primary',
-      size: 'sm'
-    })
-  @end
-@end
-
-{{-- ── 2. Stat Cards Grid ─────────────────────────────────────────────────────── --}}
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 mb-8">
-  @!component('atlas::components/stat_card', {
-    title: 'Aktif Modül',
-    value: activeAddons.length,
-    icon: 'ti ti-packages',
-    trend: 'Çalışıyor',
-    trendType: 'up',
-    trendLabel: 'Sistemde çalışan eklentiler'
+  {{-- ── 1. Page Header ────────────────────────────────────────────────────────── --}}
+  @component('atlas::components/page_header', {
+    title: 'Genel Bakış',
+    subtitle: 'Atlas modüler ERP sistem durumu, aktif servisler ve hızlı erişim',
   })
-
-  @!component('atlas::components/stat_card', {
-    title: 'Toplam Modül',
-    value: allAddons.length,
-    icon: 'ti ti-circle-check',
-    trend: '%100',
-    trendType: 'neutral',
-    trendLabel: 'Keşfedilen eklenti sayısı'
-  })
-
-  @!component('atlas::components/stat_card', {
-    title: 'Navigasyon Menüsü',
-    value: sidebarMenus.length,
-    icon: 'ti ti-layout-sidebar',
-    trend: 'Menü Grubu',
-    trendType: 'neutral',
-    trendLabel: 'Sol panel menü bağlantıları'
-  })
-
-  @!component('atlas::components/stat_card', {
-    title: 'AdonisJS Çekirdek',
-    value: 'v7.0',
-    icon: 'ti ti-bolt',
-    trend: 'TypeScript',
-    trendType: 'up',
-    trendLabel: 'Edge.js v6 & Tailwind 4'
-  })
-</div>
-
-{{-- ── 3. Installed Applications Grid ────────────────────────────────────────── --}}
-<div class="mb-8">
-  <div class="flex items-center justify-between mb-4">
-    <div>
-      <h2 class="text-sm font-bold text-slate-900 font-sans tracking-tight">Yüklü Uygulamalar & Servisler</h2>
-      <p class="text-xs text-slate-500 font-normal">Kullanıma hazır aktif modüller</p>
-    </div>
-    @!component('atlas::components/button', {
-      text: 'Tümünü Gör →',
-      href: '/apps',
-      variant: 'secondary',
-      size: 'xs'
-    })
-  </div>
-
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-    @each(addon in activeAddons)
-      @if(addon.manifest.application)
-        <a
-          href="/{{ addon.manifest.routePrefix !== undefined ? addon.manifest.routePrefix : addon.manifest.slug }}"
-          class="atlas-card atlas-card-hover rounded-2xl p-4.5 flex items-start gap-3.5 group relative"
-        >
-          <div class="w-10 h-10 rounded-xl bg-slate-50 text-slate-700 border border-slate-200/90 flex items-center justify-center text-lg group-hover:bg-pink-50 group-hover:text-pink-600 group-hover:border-pink-200 transition-all shrink-0 shadow-2xs">
-            @if(addon.manifest.icon && addon.manifest.icon.startsWith('ti '))
-              <i class="{{ addon.manifest.icon }}"></i>
-            @else
-              <i class="ti ti-box"></i>
-            @end
-          </div>
-          <div class="flex-1 min-w-0">
-            <div class="flex items-center justify-between gap-2">
-              <h3 class="text-[13px] font-bold text-slate-800 group-hover:text-pink-600 transition-colors truncate font-sans">
-                {{ addon.manifest.name }}
-              </h3>
-              <span class="text-[10px] font-mono text-slate-400 bg-slate-100/80 border border-slate-200/80 px-2 py-0.5 rounded-full shrink-0">
-                v{{ addon.manifest.version }}
-              </span>
-            </div>
-            <p class="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed font-normal">
-              {{ addon.manifest.description || 'Açıklama yok' }}
-            </p>
-          </div>
-        </a>
-      @end
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text: 'Modülleri Keşfet',
+        href: '/apps',
+        icon: 'ti ti-apps',
+        variant: 'primary',
+        size: 'sm',
+      })
     @end
+  @end
+  {{-- ── 2. Stat Cards Grid ─────────────────────────────────────────────────────── --}}
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 mb-8">
+    @!component('atlas::components/stat_card', {
+      title: 'Aktif Modül',
+      value: activeAddons.length,
+      icon: 'ti ti-packages',
+      trend: 'Çalışıyor',
+      trendType: 'up',
+      trendLabel: 'Sistemde çalışan eklentiler',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Toplam Modül',
+      value: allAddons.length,
+      icon: 'ti ti-circle-check',
+      trend: '%100',
+      trendType: 'neutral',
+      trendLabel: 'Keşfedilen eklenti sayısı',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Navigasyon Menüsü',
+      value: sidebarMenus.length,
+      icon: 'ti ti-layout-sidebar',
+      trend: 'Menü Grubu',
+      trendType: 'neutral',
+      trendLabel: 'Sol panel menü bağlantıları',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'AdonisJS Çekirdek',
+      value: 'v7.0',
+      icon: 'ti ti-bolt',
+      trend: 'TypeScript',
+      trendType: 'up',
+      trendLabel: 'Edge.js v6 & Tailwind 4',
+    })
   </div>
-</div>
+  {{-- ── 3. Installed Applications Grid ────────────────────────────────────────── --}}
+  <div class="mb-8">
+    <div class="flex items-center justify-between mb-4">
+      <div>
+        <h2 class="text-sm font-bold text-slate-900 font-sans tracking-tight">
+          Yüklü Uygulamalar & Servisler
+        </h2>
+        <p class="text-xs text-slate-500 font-normal">Kullanıma hazır aktif modüller</p>
+      </div>
+      @!component('atlas::components/button', {
+        text: 'Tümünü Gör →',
+        href: '/apps',
+        variant: 'secondary',
+        size: 'xs',
+      })
+    </div>
 
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      @each(addon in activeAddons)
+        @if(addon.manifest.application)
+          <a
+            href="/{{
+              addon.manifest.routePrefix !== undefined
+                ? addon.manifest.routePrefix
+                : addon.manifest.slug
+            }}"
+            class="atlas-card atlas-card-hover rounded-2xl p-4.5 flex items-start gap-3.5 group relative"
+          >
+            <div
+              class="w-10 h-10 rounded-xl bg-slate-50 text-slate-700 border border-slate-200/90 flex items-center justify-center text-lg group-hover:bg-pink-50 group-hover:text-pink-600 group-hover:border-pink-200 transition-all shrink-0 shadow-2xs"
+            >
+              @if(addon.manifest.icon && addon.manifest.icon.startsWith('ti '))
+                <i class="{{ addon.manifest.icon }}"></i>
+              @else
+                <i class="ti ti-box"></i>
+              @end
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <h3
+                  class="text-[13px] font-bold text-slate-800 group-hover:text-pink-600 transition-colors truncate font-sans"
+                >
+                  {{ addon.manifest.name }}
+                </h3>
+                <span
+                  class="text-[10px] font-mono text-slate-400 bg-slate-100/80 border border-slate-200/80 px-2 py-0.5 rounded-full shrink-0"
+                >
+                  v{{ addon.manifest.version }}
+                </span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed font-normal">
+                {{ addon.manifest.description || 'Açıklama yok' }}
+              </p>
+            </div>
+          </a>
+        @end
+      @end
+    </div>
+  </div>
 @end

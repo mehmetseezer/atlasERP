@@ -6,10 +6,7 @@ import ProductTemplate from '../../product/models/product_template.ts'
 import StockLot from './stock_lot.ts'
 import StockPickingBatch from './stock_picking_batch.ts'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
-import {
-  type StockTransferStatus,
-  getStockTransferStatusMeta,
-} from '../constants.ts'
+import { type StockTransferStatus, getStockTransferStatusMeta } from '../constants.ts'
 
 export default class StockTransfer extends BaseModel {
   static table = 'stock_transfers'

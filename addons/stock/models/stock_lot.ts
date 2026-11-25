@@ -3,10 +3,7 @@ import { BaseModel, column, belongsTo } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import ProductTemplate from '../../product/models/product_template.ts'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
-import {
-  type LotExpirationStatus,
-  getLotExpirationStatusMeta,
-} from '../constants.ts'
+import { type LotExpirationStatus, getLotExpirationStatusMeta } from '../constants.ts'
 
 export default class StockLot extends BaseModel {
   static table = 'stock_lots'

@@ -96,7 +96,7 @@ export default class StockLocationController {
    */
   async show({ view, params, response, session }: HttpContext) {
     const locId = Number(params.id)
-    if (!locId || isNaN(locId)) {
+    if (!locId || Number.isNaN(locId)) {
       session.flash('error', 'Geçersiz lokasyon ID.')
       return response.redirect('/stock/locations')
     }
@@ -119,7 +119,7 @@ export default class StockLocationController {
    */
   async update({ request, params, response, session }: HttpContext) {
     const locId = Number(params.id)
-    if (!locId || isNaN(locId)) {
+    if (!locId || Number.isNaN(locId)) {
       session.flash('error', 'Geçersiz lokasyon ID.')
       return response.redirect('/stock/locations')
     }
@@ -134,7 +134,10 @@ export default class StockLocationController {
     const name = (request.input('name') || '').trim()
     const code = (request.input('code') || '').trim().toUpperCase()
     const rawType = request.input('type')
-    const type: StockLocationType = isStockLocationType(rawType) ? rawType : location.type
+    const type: StockLocationType =
+      rawType && isStockLocationType(rawType)
+        ? (rawType as StockLocationType)
+        : ((location.type || 'internal') as StockLocationType)
 
     if (!name || !code) {
       session.flash('error', 'Depo adı ve kodu boş bırakılamaz.')
@@ -165,7 +168,7 @@ export default class StockLocationController {
    */
   async destroy({ params, response, session }: HttpContext) {
     const locId = Number(params.id)
-    if (!locId || isNaN(locId)) {
+    if (!locId || Number.isNaN(locId)) {
       session.flash('error', 'Geçersiz lokasyon ID.')
       return response.redirect('/stock/locations')
     }
@@ -177,7 +180,11 @@ export default class StockLocationController {
       return response.redirect('/stock/locations')
     }
 
-    if (location.code === 'WH-MAIN' || location.code === 'CUSTOMER-OUT' || location.code === 'SUPPLIER-IN') {
+    if (
+      location.code === 'WH-MAIN' ||
+      location.code === 'CUSTOMER-OUT' ||
+      location.code === 'SUPPLIER-IN'
+    ) {
       session.flash('error', 'Sistem çekirdek depo lokasyonları silinemez.')
       return response.redirect('/stock/locations')
     }
@@ -190,7 +197,10 @@ export default class StockLocationController {
 
     const hasMoves = Number(movesCount[0]?.$extras?.total || 0) > 0
     if (hasMoves) {
-      session.flash('error', `"${location.name}" lokasyonuna ait kayıtlı stok hareketleri bulunduğu için silinemez.`)
+      session.flash(
+        'error',
+        `"${location.name}" lokasyonuna ait kayıtlı stok hareketleri bulunduğu için silinemez.`
+      )
       return response.redirect('/stock/locations')
     }
 

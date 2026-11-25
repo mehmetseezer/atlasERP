@@ -33,7 +33,10 @@ export default class NewAccountController {
       entityId: user.id,
     })
 
-    session.flash('success', `Hesabınız başarıyla oluşturuldu, hoş geldiniz ${user.fullName || user.email}!`)
+    session.flash(
+      'success',
+      `Hesabınız başarıyla oluşturuldu, hoş geldiniz ${user.fullName || user.email}!`
+    )
     return response.redirect('/')
   }
 }

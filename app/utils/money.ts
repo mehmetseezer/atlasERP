@@ -1,6 +1,6 @@
 /**
  * 💰 Atlas ERP Finansal Hesaplama & Para Birimi Yardımcıları
- * 
+ *
  * IEEE-754 Kayan noktalı (floating-point) sayı hatalarını engeller.
  * Örnek: (0.1 + 0.2 !== 0.3) veya (19.999999999999996) gibi tutarsızlıkları çözer.
  */
@@ -9,9 +9,9 @@
  * 🔢 İstenen ondalık basamağa (varsayılan 2) göre güvenli finansal yuvarlama yapar.
  */
 export function roundMoney(amount: unknown, decimals: number = 2): number {
-  if (amount == null) return 0
+  if (amount === null || amount === undefined) return 0
   const num = typeof amount === 'number' ? amount : Number(amount)
-  if (isNaN(num) || !isFinite(num)) return 0
+  if (Number.isNaN(num) || !Number.isFinite(num)) return 0
 
   const factor = Math.pow(10, decimals)
   return Math.round((num + Number.EPSILON) * factor) / factor

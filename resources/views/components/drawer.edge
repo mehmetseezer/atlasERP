@@ -36,18 +36,25 @@
     class="w-full {{ width }} bg-white h-full max-h-screen shadow-2xl border-l border-slate-200/90 flex flex-col z-50 {{ customClass }}"
   >
     {{-- Header --}}
-    <div class="px-6 py-4.5 border-b border-slate-100/90 flex items-center justify-between gap-4 bg-white sticky top-0 z-10 shrink-0">
+    <div
+      class="px-6 py-4.5 border-b border-slate-100/90 flex items-center justify-between gap-4 bg-white sticky top-0 z-10 shrink-0"
+    >
       @if($slots.header)
         {{{ await $slots.header() }}}
       @else
         <div class="flex items-center gap-3 min-w-0">
           @if(icon)
-            <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-800 border border-slate-200/70 flex items-center justify-center text-base shrink-0 shadow-2xs">
+            <div
+              class="w-9 h-9 rounded-xl bg-slate-100 text-slate-800 border border-slate-200/70 flex items-center justify-center text-base shrink-0 shadow-2xs"
+            >
               <i class="{{ icon }}"></i>
             </div>
           @end
+
           <div class="truncate">
-            <h3 class="text-sm font-bold text-slate-900 font-sans truncate leading-tight">{{ title }}</h3>
+            <h3 class="text-sm font-bold text-slate-900 font-sans truncate leading-tight">
+              {{ title }}
+            </h3>
             @if(subtitle)
               <p class="text-xs text-slate-400 truncate mt-0.5">{{ subtitle }}</p>
             @end
@@ -64,12 +71,8 @@
         <i class="ti ti-x"></i>
       </button>
     </div>
-
     {{-- Main Scrollable Content --}}
-    <div class="flex-1 overflow-y-auto p-6 space-y-6 select-text">
-      {{{ await $slots.main() }}}
-    </div>
-
+    <div class="flex-1 overflow-y-auto p-6 space-y-6 select-text">{{{ await $slots.main() }}}</div>
     {{-- Footer --}}
     @if($slots.footer)
       <div class="px-6 py-4 bg-slate-50/80 border-t border-slate-100 shrink-0 sticky bottom-0 z-10">

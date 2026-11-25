@@ -53,7 +53,10 @@ export class StockService {
    * 🏢 Sistem Varsayılan Depo Lokasyonlarını dinamik olarak çözümler (Hardcoded ID riskini önler)
    */
   async getSystemLocations(): Promise<SystemLocations> {
-    let internal = await StockLocation.query().where('type', 'internal').where('active', true).first()
+    let internal = await StockLocation.query()
+      .where('type', 'internal')
+      .where('active', true)
+      .first()
     if (!internal) {
       internal = await StockLocation.firstOrCreate(
         { code: 'WH-MAIN' },
@@ -61,7 +64,10 @@ export class StockService {
       )
     }
 
-    let customer = await StockLocation.query().where('type', 'customer').where('active', true).first()
+    let customer = await StockLocation.query()
+      .where('type', 'customer')
+      .where('active', true)
+      .first()
     if (!customer) {
       customer = await StockLocation.firstOrCreate(
         { code: 'CUSTOMER-OUT' },
@@ -69,7 +75,10 @@ export class StockService {
       )
     }
 
-    let supplier = await StockLocation.query().where('type', 'supplier').where('active', true).first()
+    let supplier = await StockLocation.query()
+      .where('type', 'supplier')
+      .where('active', true)
+      .first()
     if (!supplier) {
       supplier = await StockLocation.firstOrCreate(
         { code: 'SUPPLIER-IN' },
@@ -77,7 +86,10 @@ export class StockService {
       )
     }
 
-    let adjustment = await StockLocation.query().where('type', 'transit').where('active', true).first()
+    let adjustment = await StockLocation.query()
+      .where('type', 'transit')
+      .where('active', true)
+      .first()
     if (!adjustment) {
       adjustment = supplier
     }
@@ -92,8 +104,8 @@ export class StockService {
     const locations = await StockLocation.query().where('type', 'internal').where('active', true)
     const ids = locations.map((loc) => Number(loc.id))
     if (ids.length === 0) {
-      const fallback = (await this.getSystemLocations()).internal
-      return [Number(fallback.id)]
+      const sysLocs = await this.getSystemLocations()
+      return [Number(sysLocs.internal.id)]
     }
     return ids
   }
@@ -120,7 +132,7 @@ export class StockService {
       GROUP BY product_id
     `)
 
-    const rows = (Array.isArray(result) ? result : (result.rows || [])) as Array<{
+    const rows = (Array.isArray(result) ? result : result.rows || []) as Array<{
       product_id: number | string
       on_hand: number | string
     }>
@@ -129,7 +141,7 @@ export class StockService {
     for (const row of rows) {
       const pId = Number(row.product_id)
       const qty = Number(row.on_hand) || 0
-      if (!isNaN(pId)) {
+      if (!Number.isNaN(pId)) {
         stockMap.set(pId, qty)
       }
     }
@@ -142,7 +154,7 @@ export class StockService {
    */
   async getProductStock(productId: number): Promise<number> {
     const cleanId = Number(productId)
-    if (!cleanId || isNaN(cleanId)) return 0
+    if (!cleanId || Number.isNaN(cleanId)) return 0
 
     const internalIds = await this.getInternalLocationIds()
     const idListStr = internalIds.join(',')
@@ -163,10 +175,10 @@ export class StockService {
       [cleanId]
     )
 
-    const rows = (Array.isArray(result) ? result : (result.rows || [])) as Array<{
+    const rows = (Array.isArray(result) ? result : result.rows || []) as Array<{
       on_hand: number | string
     }>
-    if (rows.length > 0 && rows[0]?.on_hand != null) {
+    if (rows.length > 0 && rows[0]?.on_hand !== null && rows[0]?.on_hand !== undefined) {
       return Number(rows[0].on_hand) || 0
     }
     return 0
@@ -218,7 +230,7 @@ export class StockService {
       WHERE status = 'done'
     `)
 
-    const rows = (Array.isArray(result) ? result : (result.rows || [])) as Array<{
+    const rows = (Array.isArray(result) ? result : result.rows || []) as Array<{
       receipts_count: number | string
       receipts_qty: number | string
       deliveries_count: number | string
@@ -260,10 +272,41 @@ export class StockService {
       lotId?: number | null
       status?: 'draft' | 'pending' | 'done' | 'cancelled'
       isReserved?: boolean
+      enforceNoNegativeStock?: boolean
     },
     trx?: import('@adonisjs/lucid/types/database').TransactionClientContract | any
   ): Promise<StockMove> {
+    const qty = Number(data.quantity)
+    if (!Number.isFinite(qty) || qty <= 0) {
+      throw new Error('Stok hareket miktarı sıfırdan büyük olmalıdır.')
+    }
+
     const moveStatus = data.status || 'done'
+
+    if (
+      moveStatus === 'done' &&
+      data.enforceNoNegativeStock &&
+      data.sourceLocationId !== data.destinationLocationId
+    ) {
+      const sourceLoc = await StockLocation.find(
+        data.sourceLocationId,
+        trx ? { client: trx } : undefined
+      )
+      if (sourceLoc && (sourceLoc.type === 'internal' || sourceLoc.usage === 'internal')) {
+        const stockQuantMod = await import('./stock_quant_service.ts')
+        const available = await stockQuantMod.default.getAvailableQuantity(
+          data.productId,
+          data.sourceLocationId,
+          data.lotId ?? null
+        )
+        if (available < qty) {
+          throw new Error(
+            `Yetersiz stok! "${data.productName}" için kaynak lokasyonda yalnızca ${available} adet mevcut (Talep: ${qty}).`
+          )
+        }
+      }
+    }
+
     const move = await StockMove.create(
       {
         reference: data.reference,
@@ -271,7 +314,7 @@ export class StockService {
         productName: data.productName,
         sourceLocationId: data.sourceLocationId,
         destinationLocationId: data.destinationLocationId,
-        quantity: data.quantity,
+        quantity: qty,
         lotId: data.lotId || null,
         status: moveStatus,
       },
@@ -279,7 +322,7 @@ export class StockService {
     )
 
     if (moveStatus === 'done') {
-      const stockQuantService = (await import('./stock_quant_service.ts')).default
+      const { default: stockQuantService } = await import('./stock_quant_service.ts')
       await stockQuantService.applyMove(
         {
           productId: data.productId,
@@ -403,7 +446,7 @@ export class StockService {
     pickTransfer: import('../models/stock_transfer.ts').default
     shipTransfer: import('../models/stock_transfer.ts').default
   }> {
-    const StockTransfer = (await import('../models/stock_transfer.ts')).default
+    const { default: StockTransfer } = await import('../models/stock_transfer.ts')
     const sysLocs = await this.getSystemLocations()
     const today = data.scheduledDate || new Date().toISOString().split('T')[0]
     const cleanQty = Math.max(1, data.quantity)
@@ -502,7 +545,7 @@ export class StockService {
     batchId?: number | null
     notes?: string | null
   }): Promise<import('../models/stock_transfer.ts').default> {
-    const StockTransfer = (await import('../models/stock_transfer.ts')).default
+    const { default: StockTransfer } = await import('../models/stock_transfer.ts')
     const ref = data.reference || `TRF-${Date.now().toString().slice(-6)}`
     const today = data.scheduledDate || new Date().toISOString().split('T')[0]
 
@@ -531,7 +574,7 @@ export class StockService {
     transferId: number,
     deliveredQty?: number
   ): Promise<import('../models/stock_transfer.ts').default> {
-    const StockTransfer = (await import('../models/stock_transfer.ts')).default
+    const { default: StockTransfer } = await import('../models/stock_transfer.ts')
     const transfer = await StockTransfer.query()
       .where('id', transferId)
       .preload('product')
@@ -545,8 +588,10 @@ export class StockService {
 
     // 🔬 Quality Gate Policy Denetimi (Kalite kontrol noktası varsa PASS kontrolü)
     try {
-      const { default: qualityGateService } = await import('../../quality/services/quality_gate_service.ts')
-      const isReceipt = transfer.destLocation?.type === 'internal' && transfer.sourceLocation?.type !== 'internal'
+      const { default: qualityGateService } =
+        await import('../../quality/services/quality_gate_service.ts')
+      const isReceipt =
+        transfer.destLocation?.type === 'internal' && transfer.sourceLocation?.type !== 'internal'
       const opType = isReceipt ? 'receipt' : 'delivery'
       await qualityGateService.enforceTransferGate(transfer.productId, opType)
     } catch (err: any) {
@@ -557,9 +602,8 @@ export class StockService {
     }
 
     const totalQty = Number(transfer.quantity)
-    const finalDelivered = deliveredQty !== undefined && deliveredQty > 0
-      ? Math.min(totalQty, deliveredQty)
-      : totalQty
+    const finalDelivered =
+      deliveredQty !== undefined && deliveredQty > 0 ? Math.min(totalQty, deliveredQty) : totalQty
     const remainingQty = totalQty - finalDelivered
     const today = new Date().toISOString().split('T')[0]
 
@@ -611,5 +655,3 @@ export class StockService {
 }
 
 export default new StockService()
-
-

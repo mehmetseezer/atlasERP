@@ -42,7 +42,9 @@ export const PROJECT_STATUS_DEFINITIONS = {
 } as const
 
 export type ProjectStatus = keyof typeof PROJECT_STATUS_DEFINITIONS
-export const PROJECT_STATUS_KEYS = Object.keys(PROJECT_STATUS_DEFINITIONS) as readonly ProjectStatus[]
+export const PROJECT_STATUS_KEYS = Object.keys(
+  PROJECT_STATUS_DEFINITIONS
+) as readonly ProjectStatus[]
 
 export function isProjectStatus(val: unknown): val is ProjectStatus {
   return typeof val === 'string' && val in PROJECT_STATUS_DEFINITIONS

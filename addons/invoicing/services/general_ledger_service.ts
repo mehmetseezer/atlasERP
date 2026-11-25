@@ -6,238 +6,79 @@ import Invoice from '../models/invoice.ts'
 import { generateSequence } from '../../../app/utils/sequence.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import { roundMoney } from '../../../app/utils/money.ts'
-import { DEFAULT_CHART_OF_ACCOUNTS } from '../constants.ts'
+import { AccountingPeriodLockedError } from '../errors.ts'
+import financialReportService, {
+  type TrialBalanceItem,
+  type TrialBalanceReport,
+  type FinancialStatementReport,
+  type IncomeStatementReport,
+} from './financial_report_service.ts'
 
-export interface TrialBalanceItem {
-  id: number
-  code: string
-  name: string
-  type: string
-  totalDebit: number
-  totalCredit: number
-  balanceDebit: number
-  balanceCredit: number
-}
-
-export interface TrialBalanceReport {
-  items: TrialBalanceItem[]
-  totalDebitSum: number
-  totalCreditSum: number
-  balanceDebitSum: number
-  balanceCreditSum: number
-  isBalanced: boolean
-}
-
-export interface FinancialStatementReport {
-  assets: Array<{ code: string; name: string; amount: number }>
-  totalAssets: number
-  liabilities: Array<{ code: string; name: string; amount: number }>
-  totalLiabilities: number
-  equity: Array<{ code: string; name: string; amount: number }>
-  totalEquity: number
-  netProfitLoss: number
-  totalLiabilitiesAndEquity: number
-  isBalanced: boolean
-}
-
-export interface IncomeStatementReport {
-  grossSales: number
-  costOfSales: number
-  grossProfit: number
-  operatingExpenses: number
-  netProfit: number
-  revenueItems: Array<{ code: string; name: string; amount: number }>
-  expenseItems: Array<{ code: string; name: string; amount: number }>
+export type {
+  TrialBalanceItem,
+  TrialBalanceReport,
+  FinancialStatementReport,
+  IncomeStatementReport,
 }
 
 export class GeneralLedgerService {
+  private accountingLockDate: string | null = null
+
+  /**
+   * Set accounting period lock date (YYYY-MM-DD). Entries on or before this date are blocked.
+   */
+  setLockDate(lockDate: string | null): void {
+    this.accountingLockDate = lockDate
+  }
+
+  getLockDate(): string | null {
+    return this.accountingLockDate
+  }
+
+  assertDateNotLocked(entryDate: string): void {
+    if (this.accountingLockDate && entryDate <= this.accountingLockDate) {
+      throw new AccountingPeriodLockedError(entryDate, this.accountingLockDate)
+    }
+  }
+
   /**
    * 🔢 Sıralı Yevmiye Fiş No Üretir (Örn: YEV-2026-0001)
    */
   async generateJournalReference(year = new Date().getFullYear()): Promise<string> {
-    return generateSequence(AccountJournalEntry, { prefix: 'YEV', year, padding: 4, column: 'name' })
+    return generateSequence(AccountJournalEntry, {
+      prefix: 'YEV',
+      year,
+      padding: 4,
+      column: 'name',
+    })
   }
 
   /**
    * 🛡️ Tekdüzen Hesap Planı Standart Hesaplarının Varlığını Garanti Eder (SSOT)
    */
   async ensureDefaultAccounts(): Promise<void> {
-    for (const acc of DEFAULT_CHART_OF_ACCOUNTS) {
-      const exists = await AccountAccount.findBy('code', acc.code)
-      if (!exists) {
-        await AccountAccount.create({
-          code: acc.code,
-          name: acc.name,
-          type: acc.type,
-          currency: 'TRY',
-          reconcile: acc.reconcile,
-          isActive: true,
-        })
-      }
-    }
+    return financialReportService.ensureDefaultAccounts()
   }
 
   /**
-   * 📊 Resmi Mizan Raporu Hesaplama (Trial Balance)
+   * 📊 Resmi Mizan Raporu Hesaplama (Delegated to FinancialReportService)
    */
-  async getTrialBalance(): Promise<TrialBalanceReport> {
-    await this.ensureDefaultAccounts()
-    const accounts = await AccountAccount.query().where('is_active', true).orderBy('code', 'asc')
-
-    const result = await db.rawQuery(`
-      SELECT 
-        account_id,
-        COALESCE(SUM(debit), 0) AS total_debit,
-        COALESCE(SUM(credit), 0) AS total_credit
-      FROM account_journal_items
-      GROUP BY account_id
-    `)
-
-    const rows = (Array.isArray(result) ? result : (result.rows || [])) as Array<{
-      account_id: number | string
-      total_debit: number | string
-      total_credit: number | string
-    }>
-
-    const map = new Map<number, { debit: number; credit: number }>()
-    for (const r of rows) {
-      map.set(Number(r.account_id), {
-        debit: Number(r.total_debit) || 0,
-        credit: Number(r.total_credit) || 0,
-      })
-    }
-
-    const items: TrialBalanceItem[] = []
-    let totalDebitSum = 0
-    let totalCreditSum = 0
-    let balanceDebitSum = 0
-    let balanceCreditSum = 0
-
-    for (const acc of accounts) {
-      const stats = map.get(acc.id) || { debit: 0, credit: 0 }
-      const diff = stats.debit - stats.credit
-
-      const balanceDebit = diff > 0 ? diff : 0
-      const balanceCredit = diff < 0 ? Math.abs(diff) : 0
-
-      totalDebitSum += stats.debit
-      totalCreditSum += stats.credit
-      balanceDebitSum += balanceDebit
-      balanceCreditSum += balanceCredit
-
-      items.push({
-        id: acc.id,
-        code: acc.code,
-        name: acc.name,
-        type: acc.type,
-        totalDebit: stats.debit,
-        totalCredit: stats.credit,
-        balanceDebit,
-        balanceCredit,
-      })
-    }
-
-    return {
-      items,
-      totalDebitSum,
-      totalCreditSum,
-      balanceDebitSum,
-      balanceCreditSum,
-      isBalanced: Math.abs(totalDebitSum - totalCreditSum) < 0.01,
-    }
+  async getTrialBalance(companyId?: number | null): Promise<TrialBalanceReport> {
+    return financialReportService.getTrialBalance(companyId)
   }
 
   /**
-   * 📑 Bilanço Raporu Hesaplama (Balance Sheet / Aktif vs Pasif)
+   * 📑 Bilanço Raporu Hesaplama (Delegated to FinancialReportService)
    */
-  async getBalanceSheet(): Promise<FinancialStatementReport> {
-    const trial = await this.getTrialBalance()
-
-    const assets: Array<{ code: string; name: string; amount: number }> = []
-    const liabilities: Array<{ code: string; name: string; amount: number }> = []
-    const equity: Array<{ code: string; name: string; amount: number }> = []
-
-    let totalAssets = 0
-    let totalLiabilities = 0
-    let totalEquity = 0
-
-    for (const item of trial.items) {
-      if (item.type === 'asset') {
-        const net = item.totalDebit - item.totalCredit
-        assets.push({ code: item.code, name: item.name, amount: net })
-        totalAssets += net
-      } else if (item.type === 'liability') {
-        const net = item.totalCredit - item.totalDebit
-        liabilities.push({ code: item.code, name: item.name, amount: net })
-        totalLiabilities += net
-      } else if (item.type === 'equity') {
-        const net = item.totalCredit - item.totalDebit
-        equity.push({ code: item.code, name: item.name, amount: net })
-        totalEquity += net
-      }
-    }
-
-    // Gelir & Gider farkı (Net Dönem Karı/Zararı)
-    const income = await this.getIncomeStatement()
-    const netProfitLoss = income.netProfit
-
-    const totalLiabilitiesAndEquity = totalLiabilities + totalEquity + netProfitLoss
-    const isBalanced = Math.abs(totalAssets - totalLiabilitiesAndEquity) < 0.01
-
-    return {
-      assets,
-      totalAssets,
-      liabilities,
-      totalLiabilities,
-      equity,
-      totalEquity,
-      netProfitLoss,
-      totalLiabilitiesAndEquity,
-      isBalanced,
-    }
+  async getBalanceSheet(companyId?: number | null): Promise<FinancialStatementReport> {
+    return financialReportService.getBalanceSheet(companyId)
   }
 
   /**
-   * 📈 Gelir Tablosu Raporu Hesaplama (Income Statement / P&L)
+   * 📈 Gelir Tablosu Raporu Hesaplama (Delegated to FinancialReportService)
    */
-  async getIncomeStatement(): Promise<IncomeStatementReport> {
-    const trial = await this.getTrialBalance()
-
-    const revenueItems: Array<{ code: string; name: string; amount: number }> = []
-    const expenseItems: Array<{ code: string; name: string; amount: number }> = []
-
-    let grossSales = 0
-    let costOfSales = 0
-    let operatingExpenses = 0
-
-    for (const item of trial.items) {
-      if (item.type === 'income') {
-        const net = item.totalCredit - item.totalDebit
-        revenueItems.push({ code: item.code, name: item.name, amount: net })
-        grossSales += net
-      } else if (item.type === 'expense') {
-        const net = item.totalDebit - item.totalCredit
-        expenseItems.push({ code: item.code, name: item.name, amount: net })
-        if (item.code.startsWith('62')) {
-          costOfSales += net
-        } else {
-          operatingExpenses += net
-        }
-      }
-    }
-
-    const grossProfit = grossSales - costOfSales
-    const netProfit = grossProfit - operatingExpenses
-
-    return {
-      grossSales,
-      costOfSales,
-      grossProfit,
-      operatingExpenses,
-      netProfit,
-      revenueItems,
-      expenseItems,
-    }
+  async getIncomeStatement(companyId?: number | null): Promise<IncomeStatementReport> {
+    return financialReportService.getIncomeStatement(companyId)
   }
 
   /**
@@ -253,7 +94,8 @@ export class GeneralLedgerService {
 
     if (!invoice) return null
 
-    const ref = await this.generateJournalReference()
+    this.assertDateNotLocked(invoice.invoiceDate)
+
     const isCustomer = invoice.type === 'out_invoice'
 
     // Gerekli hesapları bul
@@ -270,129 +112,170 @@ export class GeneralLedgerService {
       return null
     }
 
-    const entry = await AccountJournalEntry.create({
-      name: ref,
-      date: invoice.invoiceDate,
-      journalType: isCustomer ? 'sale' : 'purchase',
-      ref: invoice.ref,
-      notes: `${invoice.ref} numaralı ${isCustomer ? 'müşteri satış faturası' : 'tedarikçi alış faturası'} yevmiye kaydı.`,
-      status: 'posted',
-    })
+    // Pre-compute COGS before transaction to avoid external queries inside write transaction
+    let totalCogs = 0
+    if (isCustomer && accCogs && accInventory && invoice.lines && invoice.lines.length) {
+      const productMod = await import('../../product/models/product_template.ts')
+      const ProductTemplate = productMod.default
+      for (const line of invoice.lines) {
+        if (line.productId) {
+          const prd = await ProductTemplate.find(line.productId)
+          if (prd && prd.type === 'storable' && Number(prd.cost || 0) > 0) {
+            totalCogs += roundMoney(Number(line.qty) * Number(prd.cost))
+          }
+        }
+      }
+    }
 
     const totalAmount = Number(invoice.totalAmount) || 0
     const untaxedAmount = Number(invoice.untaxedAmount) || 0
     const taxAmount = Number(invoice.taxAmount) || 0
 
-    if (isCustomer) {
-      // 1. Borç (Debit): 120 Alıcılar (Toplam Fatura Tutarı)
-      await AccountJournalItem.create({
-        entryId: entry.id,
-        accountId: accReceivable.id,
-        contactId: invoice.contactId,
-        name: `${invoice.contact ? invoice.contact.name : 'Müşteri'} - Fatura Tahakkuku`,
-        debit: totalAmount,
-        credit: 0,
-        currencyId: invoice.currencyId || null,
-        amountCurrency: invoice.currencyId ? (Number(invoice.amountTotalCurrency) || totalAmount) : null,
+    // Atomic transaction: journal entry + all balanced debit/credit lines
+    const entry = await db.transaction(async (trx) => {
+      const ref = await generateSequence(AccountJournalEntry, {
+        prefix: 'YEV',
+        year: new Date().getFullYear(),
+        padding: 4,
+        column: 'name',
+        client: trx,
       })
 
-      // 2. Alacak (Credit): 600 Yurtiçi Satışlar (Matrah)
-      await AccountJournalItem.create({
-        entryId: entry.id,
-        accountId: accSales.id,
-        contactId: invoice.contactId,
-        name: 'Yurtiçi Satış Hasılatı',
-        debit: 0,
-        credit: untaxedAmount,
-      })
+      const createdEntry = await AccountJournalEntry.create(
+        {
+          companyId: invoice.companyId ?? null,
+          name: ref,
+          date: invoice.invoiceDate,
+          journalType: isCustomer ? 'sale' : 'purchase',
+          ref: invoice.ref,
+          notes: `${invoice.ref} numaralı ${isCustomer ? 'müşteri satış faturası' : 'tedarikçi alış faturası'} yevmiye kaydı.`,
+          status: 'posted',
+        },
+        { client: trx }
+      )
 
-      // 3. Alacak (Credit): 391 Hesaplanan KDV
-      if (taxAmount > 0) {
-        await AccountJournalItem.create({
-          entryId: entry.id,
-          accountId: accVatOut.id,
-          contactId: invoice.contactId,
-          name: 'Hesaplanan KDV Tahakkuku',
-          debit: 0,
-          credit: taxAmount,
-        })
-      }
-
-      // 4. 📦 Stok Değerleme & Satılan Malın Maliyeti (COGS: 153 -> 621)
-      if (accCogs && accInventory && invoice.lines && invoice.lines.length) {
-        const ProductTemplate = (await import('../../product/models/product_template.ts')).default
-        let totalCogs = 0
-
-        for (const line of invoice.lines) {
-          if (line.productId) {
-            const prd = await ProductTemplate.find(line.productId)
-            if (prd && prd.type === 'storable' && Number(prd.cost || 0) > 0) {
-              totalCogs += roundMoney(Number(line.qty) * Number(prd.cost))
-            }
-          }
-        }
-
-        if (totalCogs > 0) {
-          // Borç: 621 Satılan Ticari Mallar Maliyeti
-          await AccountJournalItem.create({
-            entryId: entry.id,
-            accountId: accCogs.id,
+      if (isCustomer) {
+        // 1. Borç (Debit): 120 Alıcılar (Toplam Fatura Tutarı)
+        await AccountJournalItem.create(
+          {
+            entryId: createdEntry.id,
+            accountId: accReceivable.id,
             contactId: invoice.contactId,
-            name: `${invoice.ref} Satılan Malın Maliyeti (COGS)`,
-            debit: totalCogs,
+            name: `${invoice.contact ? invoice.contact.name : 'Müşteri'} - Fatura Tahakkuku`,
+            debit: totalAmount,
             credit: 0,
-          })
+            currencyId: invoice.currencyId || null,
+            amountCurrency: invoice.currencyId
+              ? Number(invoice.amountTotalCurrency) || totalAmount
+              : null,
+          },
+          { client: trx }
+        )
 
-          // Alacak: 153 Ticari Mallar Depo Çıkışı
-          await AccountJournalItem.create({
-            entryId: entry.id,
-            accountId: accInventory.id,
+        // 2. Alacak (Credit): 600 Yurtiçi Satışlar (Matrah)
+        await AccountJournalItem.create(
+          {
+            entryId: createdEntry.id,
+            accountId: accSales.id,
             contactId: invoice.contactId,
-            name: `${invoice.ref} Depo Stok Çıkış Değerlemesi`,
+            name: 'Yurtiçi Satış Hasılatı',
             debit: 0,
-            credit: totalCogs,
-          })
+            credit: untaxedAmount,
+          },
+          { client: trx }
+        )
+
+        // 3. Alacak (Credit): 391 Hesaplanan KDV
+        if (taxAmount > 0) {
+          await AccountJournalItem.create(
+            {
+              entryId: createdEntry.id,
+              accountId: accVatOut.id,
+              contactId: invoice.contactId,
+              name: 'Hesaplanan KDV Tahakkuku',
+              debit: 0,
+              credit: taxAmount,
+            },
+            { client: trx }
+          )
         }
-      }
-    } else {
-      // Tedarikçi Faturası:
-      // 1. Borç (Debit): 153/770 Depo Malı veya Gider (Matrah)
-      const targetDebitAcc = accInventory || accExpense
-      if (targetDebitAcc) {
-        await AccountJournalItem.create({
-          entryId: entry.id,
-          accountId: targetDebitAcc.id,
-          contactId: invoice.contactId,
-          name: 'Tedarikçi Mal / Hizmet Alımı',
-          debit: untaxedAmount,
-          credit: 0,
-        })
+
+        // 4. 📦 Stok Değerleme & Satılan Malın Maliyeti (COGS: 153 -> 621)
+        if (totalCogs > 0 && accCogs && accInventory) {
+          await AccountJournalItem.create(
+            {
+              entryId: createdEntry.id,
+              accountId: accCogs.id,
+              contactId: invoice.contactId,
+              name: `${invoice.ref} Satılan Malın Maliyeti (COGS)`,
+              debit: totalCogs,
+              credit: 0,
+            },
+            { client: trx }
+          )
+
+          await AccountJournalItem.create(
+            {
+              entryId: createdEntry.id,
+              accountId: accInventory.id,
+              contactId: invoice.contactId,
+              name: `${invoice.ref} Depo Stok Çıkış Değerlemesi`,
+              debit: 0,
+              credit: totalCogs,
+            },
+            { client: trx }
+          )
+        }
+      } else {
+        // Tedarikçi Faturası:
+        const targetDebitAcc = accInventory || accExpense
+        if (targetDebitAcc) {
+          await AccountJournalItem.create(
+            {
+              entryId: createdEntry.id,
+              accountId: targetDebitAcc.id,
+              contactId: invoice.contactId,
+              name: 'Tedarikçi Mal / Hizmet Alımı',
+              debit: untaxedAmount,
+              credit: 0,
+            },
+            { client: trx }
+          )
+        }
+
+        if (taxAmount > 0 && accVatIn) {
+          await AccountJournalItem.create(
+            {
+              entryId: createdEntry.id,
+              accountId: accVatIn.id,
+              contactId: invoice.contactId,
+              name: 'İndirilecek KDV',
+              debit: taxAmount,
+              credit: 0,
+            },
+            { client: trx }
+          )
+        }
+
+        await AccountJournalItem.create(
+          {
+            entryId: createdEntry.id,
+            accountId: accPayable.id,
+            contactId: invoice.contactId,
+            name: `${invoice.contact ? invoice.contact.name : 'Tedarikçi'} - Borç Tahakkuku`,
+            debit: 0,
+            credit: totalAmount,
+            currencyId: invoice.currencyId || null,
+            amountCurrency: invoice.currencyId
+              ? -(Number(invoice.amountTotalCurrency) || totalAmount)
+              : null,
+          },
+          { client: trx }
+        )
       }
 
-      // 2. Borç (Debit): 191 İndirilecek KDV
-      if (taxAmount > 0 && accVatIn) {
-        await AccountJournalItem.create({
-          entryId: entry.id,
-          accountId: accVatIn.id,
-          contactId: invoice.contactId,
-          name: 'İndirilecek KDV',
-          debit: taxAmount,
-          credit: 0,
-        })
-      }
-
-      // 3. Alacak (Credit): 320 Satıcılar
-      await AccountJournalItem.create({
-        entryId: entry.id,
-        accountId: accPayable.id,
-        contactId: invoice.contactId,
-        name: `${invoice.contact ? invoice.contact.name : 'Tedarikçi'} - Borç Tahakkuku`,
-        debit: 0,
-        credit: totalAmount,
-        currencyId: invoice.currencyId || null,
-        amountCurrency: invoice.currencyId ? -(Number(invoice.amountTotalCurrency) || totalAmount) : null,
-      })
-    }
+      return createdEntry
+    })
 
     await audit.log({
       module: 'invoicing',
@@ -411,7 +294,7 @@ export class GeneralLedgerService {
    */
   async createJournalFromPayment(paymentId: number): Promise<AccountJournalEntry | null> {
     await this.ensureDefaultAccounts()
-    const InvoicePayment = (await import('../models/invoice_payment.ts')).default
+    const { default: InvoicePayment } = await import('../models/invoice_payment.ts')
     const payment = await InvoicePayment.query()
       .where('id', paymentId)
       .preload('invoice', (iq) => iq.preload('contact'))
@@ -431,7 +314,7 @@ export class GeneralLedgerService {
     const accFxGain = await AccountAccount.findBy('code', '646') // 646 Kambiyo Kârları
     const accFxLoss = await AccountAccount.findBy('code', '656') // 656 Kambiyo Zararları
 
-    const liquidityAcc = isCash ? (accCash || accBank) : (accBank || accCash)
+    const liquidityAcc = isCash ? accCash || accBank : accBank || accCash
 
     if (!liquidityAcc || !accReceivable || !accPayable) {
       return null
@@ -594,8 +477,8 @@ export class GeneralLedgerService {
    */
   async createJournalFromPosSession(sessionId: number): Promise<AccountJournalEntry | null> {
     await this.ensureDefaultAccounts()
-    const PosSession = (await import('../../pos/models/pos_session.ts')).default
-    const ProductTemplate = (await import('../../product/models/product_template.ts')).default
+    const { default: PosSession } = await import('../../pos/models/pos_session.ts')
+    const { default: ProductTemplate } = await import('../../product/models/product_template.ts')
 
     const posSession = await PosSession.query()
       .where('id', sessionId)
@@ -864,7 +747,7 @@ export class GeneralLedgerService {
    * Alacak: 361 Ödenecek SGK Kesintileri (İşçi + İşveren SGK & İşsizlik Payı)
    */
   async createJournalFromPayslip(payslipId: number): Promise<AccountJournalEntry | null> {
-    const HrPayslip = (await import('../../hr/models/hr_payslip.ts')).default
+    const { default: HrPayslip } = await import('../../hr/models/hr_payslip.ts')
     const payslip = await HrPayslip.query().where('id', payslipId).preload('employee').first()
 
     if (!payslip) {
@@ -873,10 +756,14 @@ export class GeneralLedgerService {
 
     await this.ensureDefaultAccounts()
 
-    const acc770 = (await AccountAccount.findBy('code', '770')) || (await AccountAccount.findBy('code', '621'))
-    const acc335 = (await AccountAccount.findBy('code', '335')) || (await AccountAccount.findBy('code', '320'))
-    const acc360 = (await AccountAccount.findBy('code', '360')) || (await AccountAccount.findBy('code', '391'))
-    const acc361 = (await AccountAccount.findBy('code', '361')) || (await AccountAccount.findBy('code', '391'))
+    const acc770 =
+      (await AccountAccount.findBy('code', '770')) || (await AccountAccount.findBy('code', '621'))
+    const acc335 =
+      (await AccountAccount.findBy('code', '335')) || (await AccountAccount.findBy('code', '320'))
+    const acc360 =
+      (await AccountAccount.findBy('code', '360')) || (await AccountAccount.findBy('code', '391'))
+    const acc361 =
+      (await AccountAccount.findBy('code', '361')) || (await AccountAccount.findBy('code', '391'))
 
     if (!acc770 || !acc335) {
       throw new Error('Personel muhasebe hesapları (770/335) tanımlı değil.')
@@ -960,4 +847,3 @@ export class GeneralLedgerService {
 }
 
 export default new GeneralLedgerService()
-

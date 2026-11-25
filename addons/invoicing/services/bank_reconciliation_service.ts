@@ -26,12 +26,16 @@ export class BankReconciliationService {
   /**
    * 📥 CSV formatındaki banka ekstresini ayrıştırır ve satır listesi üretir
    */
-  parseCsv(content: string): Array<{ date: string; paymentRef: string; partnerName: string; amount: number }> {
+  parseCsv(
+    content: string
+  ): Array<{ date: string; paymentRef: string; partnerName: string; amount: number }> {
     const lines = content.split(/\r?\n/).filter((l) => l.trim().length > 0)
-    const result: Array<{ date: string; paymentRef: string; partnerName: string; amount: number }> = []
+    const result: Array<{ date: string; paymentRef: string; partnerName: string; amount: number }> =
+      []
 
     // Başlık satırını atla (varsa)
-    const startIndex = lines[0].toLowerCase().includes('tarih') || lines[0].toLowerCase().includes('date') ? 1 : 0
+    const startIndex =
+      lines[0].toLowerCase().includes('tarih') || lines[0].toLowerCase().includes('date') ? 1 : 0
 
     for (let i = startIndex; i < lines.length; i++) {
       const row = lines[i].split(/[;,,\t]/).map((c) => c.trim().replace(/^["']|["']$/g, ''))
@@ -76,7 +80,13 @@ export class BankReconciliationService {
     startingBalance?: number
     endingBalance?: number
     notes?: string
-    lines: Array<{ date: string; paymentRef: string; partnerName?: string; amount: number; partnerId?: number }>
+    lines: Array<{
+      date: string
+      paymentRef: string
+      partnerName?: string
+      amount: number
+      partnerId?: number
+    }>
   }): Promise<BankStatement> {
     await generalLedgerService.ensureDefaultAccounts()
 
@@ -149,7 +159,7 @@ export class BankReconciliationService {
     for (const inv of openInvoices) {
       let confidence = 0
       let matchType: MatchSuggestion['matchType'] = 'partial'
-      let suggestedWriteOff: number | undefined = undefined
+      let suggestedWriteOff: number | undefined
 
       const residual = Number(inv.amountResidual) || Number(inv.totalAmount) || 0
 
@@ -160,7 +170,11 @@ export class BankReconciliationService {
       }
 
       // 2. Fatura No / Referans Eşleşmesi (Açıklama içinde geçiyor mu?)
-      if (inv.ref && line.paymentRef && line.paymentRef.toUpperCase().includes(inv.ref.toUpperCase())) {
+      if (
+        inv.ref &&
+        line.paymentRef &&
+        line.paymentRef.toUpperCase().includes(inv.ref.toUpperCase())
+      ) {
         confidence += 40
         matchType = 'ref_match'
       }
@@ -204,7 +218,11 @@ export class BankReconciliationService {
    * ⚡ Ekstre Satırını Faturayla Eşleyip Muhasebeleştirir & Mutabakatı Tamamlar
    * Kural bazlı Write-off / Banka komisyonu fark kapatmasını ve çift taraflı dengeyi sağlar.
    */
-  async reconcileWithInvoice(lineId: number, invoiceId: number, options?: ReconcileOptions): Promise<void> {
+  async reconcileWithInvoice(
+    lineId: number,
+    invoiceId: number,
+    options?: ReconcileOptions
+  ): Promise<void> {
     const line = await BankStatementLine.findOrFail(lineId)
     const invoice = await Invoice.query().where('id', invoiceId).preload('contact').firstOrFail()
 
@@ -233,11 +251,15 @@ export class BankReconciliationService {
       }
       if (!writeOffAccount) {
         // Varsayılan olarak 653 Komisyon veya 770 Genel Yönetim
-        writeOffAccount = (await AccountAccount.findBy('code', '653')) || (await AccountAccount.findBy('code', '770'))
+        writeOffAccount =
+          (await AccountAccount.findBy('code', '653')) ||
+          (await AccountAccount.findBy('code', '770'))
       }
 
       if (writeOffAccount) {
-        const arAccount = (await AccountAccount.findBy('code', '120')) || (await AccountAccount.findBy('code', '320'))
+        const arAccount =
+          (await AccountAccount.findBy('code', '120')) ||
+          (await AccountAccount.findBy('code', '320'))
         if (arAccount) {
           await generalLedgerService.createManualJournalEntry({
             name: `YEV-WRITEOFF-${Date.now().toString().slice(-6)}`,
@@ -246,15 +268,28 @@ export class BankReconciliationService {
             ref: `Write-off: ${line.paymentRef}`,
             notes: options?.writeOffNotes || `Banka mutabakat farkı (${writeOffAccount.name})`,
             items: [
-              { accountId: writeOffAccount.id, name: `Mutabakat Farkı / Masraf`, debit: writeOffAmount, credit: 0 },
-              { accountId: arAccount.id, name: `Cari Fark Kapatma`, debit: 0, credit: writeOffAmount },
+              {
+                accountId: writeOffAccount.id,
+                name: `Mutabakat Farkı / Masraf`,
+                debit: writeOffAmount,
+                credit: 0,
+              },
+              {
+                accountId: arAccount.id,
+                name: `Cari Fark Kapatma`,
+                debit: 0,
+                credit: writeOffAmount,
+              },
             ],
           })
         }
       }
 
       // Faturanın kalan tutarını sıfırla
-      updatedInv.amountResidual = Math.max(0, roundMoney(Number(updatedInv.amountResidual) - writeOffAmount))
+      updatedInv.amountResidual = Math.max(
+        0,
+        roundMoney(Number(updatedInv.amountResidual) - writeOffAmount)
+      )
       if (updatedInv.amountResidual === 0) {
         updatedInv.paymentState = 'paid'
       }
@@ -309,7 +344,9 @@ export class BankReconciliationService {
       const suggestions = await this.findMatchingSuggestions(line)
       if (suggestions.length > 0) {
         const topMatch = suggestions[0]
-        const matchedRule = rules.find((r) => r.matchType === topMatch.matchType.replace('_match', ''))
+        const matchedRule = rules.find(
+          (r) => r.matchType === topMatch.matchType.replace('_match', '')
+        )
         const threshold = matchedRule ? 70 : 80
 
         if (topMatch.confidence >= threshold) {

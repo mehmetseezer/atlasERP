@@ -26,8 +26,12 @@ export default class StockSettingsController {
    * Stok ayarlarını güncelle
    */
   async update({ request, response, session }: HttpContext) {
-    const allowNegative = request.input('allow_negative_stock') === 'on' || request.input('allow_negative_stock') === 'true'
-    const autoConfirm = request.input('auto_confirm_movements') === 'on' || request.input('auto_confirm_movements') === 'true'
+    const allowNegative =
+      request.input('allow_negative_stock') === 'on' ||
+      request.input('allow_negative_stock') === 'true'
+    const autoConfirm =
+      request.input('auto_confirm_movements') === 'on' ||
+      request.input('auto_confirm_movements') === 'true'
     const tab = request.input('tab') || 'operations'
 
     await audit.log({

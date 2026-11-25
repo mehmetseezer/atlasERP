@@ -19,7 +19,9 @@ export default {
     if (runMigrations) {
       const migrations = await runMigrations()
       if (migrations.length > 0) {
-        console.log(`[atlas:${addon.manifest.slug}] ✓ ${migrations.length} migrasyon dosyası başarıyla uygulandı.`)
+        console.log(
+          `[atlas:${addon.manifest.slug}] ✓ ${migrations.length} migrasyon dosyası başarıyla uygulandı.`
+        )
       }
     }
   },

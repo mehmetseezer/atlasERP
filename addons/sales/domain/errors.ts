@@ -6,7 +6,9 @@ export class InvalidStateTransitionError extends Error {
 }
 
 export class OptimisticLockException extends Error {
-  constructor(message: string = 'Kayıt başka bir kullanıcı tarafından güncellendi. Lütfen sayfayı yenileyip tekrar deneyin.') {
+  constructor(
+    message: string = 'Kayıt başka bir kullanıcı tarafından güncellendi. Lütfen sayfayı yenileyip tekrar deneyin.'
+  ) {
     super(message)
     this.name = 'OptimisticLockException'
   }

@@ -2,10 +2,7 @@ import { DateTime } from 'luxon'
 import { BaseModel, column, belongsTo } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
-import {
-  type OperationStatus,
-  getOperationStatusMeta,
-} from '../constants.ts'
+import { type OperationStatus, getOperationStatusMeta } from '../constants.ts'
 import ManufacturingOrder from './manufacturing_order.ts'
 import MrpWorkcenter from './mrp_workcenter.ts'
 

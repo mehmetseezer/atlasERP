@@ -1,13 +1,37 @@
 import { DateTime } from 'luxon'
-import { BaseModel, column, belongsTo } from '@adonisjs/lucid/orm'
+import { BaseModel, column, belongsTo, beforeUpdate, beforeDelete } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
 import AccountJournalEntry from './account_journal_entry.ts'
 import AccountAccount from './account_account.ts'
 import Contact from '../../contacts/models/contact.ts'
 import Currency from '../../base/models/currency.ts'
+import { PostedJournalImmutableError } from '../errors.ts'
 
 export default class AccountJournalItem extends BaseModel {
+  @beforeUpdate()
+  static async preventPostedFinancialMutation(item: AccountJournalItem) {
+    const dirtyKeys = Object.keys(item.$dirty)
+    // Allow reconciliation matching_number updates on posted lines; block all financial mutations
+    const hasFinancialMutation = dirtyKeys.some(
+      (key) => key !== 'matchingNumber' && key !== 'updatedAt'
+    )
+    if (!hasFinancialMutation) return
+
+    const parent = await AccountJournalEntry.find(item.entryId)
+    if (parent?.status === 'posted') {
+      throw new PostedJournalImmutableError(parent.name)
+    }
+  }
+
+  @beforeDelete()
+  static async preventPostedDeletion(item: AccountJournalItem) {
+    const parent = await AccountJournalEntry.find(item.entryId)
+    if (parent?.status === 'posted') {
+      throw new PostedJournalImmutableError(parent.name)
+    }
+  }
+
   @column({ isPrimary: true })
   declare id: number
 

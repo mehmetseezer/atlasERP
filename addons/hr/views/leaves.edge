@@ -1,160 +1,240 @@
 @layout('atlas::components/layout')
-
-@component('atlas::components/page_header', {
-  title: 'İzin Yönetimi',
-  subtitle: 'Personel yıllık izin hakedişleri, kalan gün bakiyesi ve izin onay mekanizması',
-  breadcrumbs: [
-    { label: 'İnsan Kaynakları', url: '/hr' },
-    { label: 'İzin Yönetimi' }
-  ]
-})
-  @slot('actions')
-    @!component('atlas::components/button', {
-      text: 'Yeni İzin Talebi',
-      href: '/hr/leaves/create',
-      icon: 'ti ti-plus',
-      variant: 'primary',
-      size: 'sm'
-    })
-  @end
-@end
-
-<div class="space-y-6 pb-12">
-  {{-- ── 1. İzin Hakediş & Bakiye Kartları ────────────────────────────────────── --}}
-  @if(allocations && allocations.length)
-    <div class="space-y-2.5">
-      <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider font-mono flex items-center gap-1.5">
-        <i class="ti ti-calendar-check text-pink-600"></i> {{ currentYear }} Yılı Personel İzin Bakiye Durumu
-      </h3>
-
-      <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        @each(alloc in allocations)
-          <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="font-bold text-xs text-slate-900">{{ alloc.employee ? alloc.employee.name : 'Personel' }}</span>
-              <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">{{ currentYear }}</span>
-            </div>
-
-            <div class="flex items-center justify-between text-xs font-mono">
-              <span class="text-slate-500">Toplam Hak: <strong class="text-slate-800">{{ alloc.totalDays }} gün</strong></span>
-              <span class="text-amber-600">Kullanılan: <strong>{{ alloc.usedDays }} gün</strong></span>
-            </div>
-
-            <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-              <div
-                class="bg-pink-600 h-full rounded-full"
-                style="width: {{ Math.min(100, (alloc.usedDays / alloc.totalDays) * 100) }}%"
-              ></div>
-            </div>
-
-            <div class="flex items-center justify-between pt-1 border-t border-slate-100 text-xs">
-              <span class="text-slate-400 text-[11px]">Kalan İzin:</span>
-              <span class="font-mono font-bold text-emerald-600">{{ alloc.remainingDays }} Gün</span>
-            </div>
-          </div>
-        @end
-      </div>
-    </div>
-  @end
-
-  {{-- ── 2. Standart İzin Durum Filtre Sekmeleri ──────────────────────────── --}}
-  @!component('atlas::components/tabs', {
-    tabs: [
-      { id: 'all', label: 'Tüm İzinler', icon: 'ti ti-list', href: '/hr/leaves', active: !statusFilter || statusFilter === 'all' },
-      { id: 'approved', label: 'Onaylananlar', icon: 'ti ti-circle-check', href: '/hr/leaves?status=approved', active: statusFilter === 'approved' },
-      { id: 'draft', label: 'Bekleyen Talepler', icon: 'ti ti-clock', href: '/hr/leaves?status=draft', active: statusFilter === 'draft' }
+  @component('atlas::components/page_header', {
+    title: 'İzin Yönetimi',
+    subtitle:
+      'Personel yıllık izin hakedişleri, kalan gün bakiyesi ve izin onay mekanizması',
+    breadcrumbs: [
+      { label: 'İnsan Kaynakları', url: '/hr' },
+      { label: 'İzin Yönetimi' },
     ],
-    variant: 'pill'
   })
-
-  {{-- ── 3. İzin Tablosu ─────────────────────────────────────────────────────── --}}
-  @if(leaves && leaves.length)
-    @component('atlas::components/card', { flush: true })
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs">
-          <thead>
-            <tr class="bg-slate-50/80 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px] tracking-wider font-sans">
-              <th class="py-3 px-5">Personel</th>
-              <th class="py-3 px-4">İzin Türü</th>
-              <th class="py-3 px-4">Başlangıç</th>
-              <th class="py-3 px-4">Bitiş</th>
-              <th class="py-3 px-4 text-center font-mono">Süre</th>
-              <th class="py-3 px-5 text-right">Durum & İşlem</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100">
-            @each(leave in leaves)
-              <tr class="hover:bg-slate-50/80 transition-colors group">
-                <td class="py-3.5 px-5 font-bold text-slate-900">
-                  <div class="flex items-center gap-2">
-                    <span class="w-6 h-6 rounded bg-pink-50 border border-pink-200 text-pink-600 flex items-center justify-center text-xs font-bold">
-                      {{ leave.employee ? leave.employee.name.substring(0, 1) : 'P' }}
-                    </span>
-                    <span>{{ leave.employee ? leave.employee.name : 'Bilinmeyen Personel' }}</span>
-                  </div>
-                </td>
-
-                <td class="py-3.5 px-4 font-semibold text-slate-700">
-                  @if(leave.leaveType === 'annual')
-                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">Yıllık İzin</span>
-                  @elseif(leave.leaveType === 'sick')
-                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Hastalık / Rapor</span>
-                  @else
-                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">Mazeret / Ücretsiz</span>
-                  @end
-                </td>
-
-                <td class="py-3.5 px-4 font-mono text-slate-600">
-                  {{ leave.startDate }}
-                </td>
-
-                <td class="py-3.5 px-4 font-mono text-slate-600">
-                  {{ leave.endDate }}
-                </td>
-
-                <td class="py-3.5 px-4 text-center font-mono font-bold text-pink-600">
-                  {{ leave.days }} Gün
-                </td>
-
-                <td class="py-3.5 px-5 text-right">
-                  @if(leave.status === 'approved')
-                    @!component('atlas::components/badge', { text: 'Onaylandı', variant: 'emerald', dot: true, size: 'xs' })
-                  @elseif(leave.status === 'draft')
-                    <div class="flex items-center justify-end gap-1.5">
-                      <form action="/hr/leaves/{{ leave.id }}/approve" method="POST" class="inline">
-                        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                        <button type="submit" class="px-2.5 py-1 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-lg text-xs font-bold transition-colors cursor-pointer">
-                          Onayla
-                        </button>
-                      </form>
-                      <form action="/hr/leaves/{{ leave.id }}/reject" method="POST" class="inline">
-                        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                        <button type="submit" class="px-2.5 py-1 bg-rose-50 text-rose-700 hover:bg-rose-100 rounded-lg text-xs font-bold transition-colors cursor-pointer">
-                          Reddet
-                        </button>
-                      </form>
-                    </div>
-                  @elseif(leave.status === 'rejected')
-                    @!component('atlas::components/badge', { text: 'Reddedildi', variant: 'rose', size: 'xs' })
-                  @end
-                </td>
-              </tr>
-            @end
-          </tbody>
-        </table>
-      </div>
-    @end
-  @else
-    @component('atlas::components/card')
-      @!component('atlas::components/empty_state', {
-        icon: 'ti ti-calendar-time',
-        title: 'İzin Talebi Bulunamadı',
-        description: 'Henüz sisteme girilmiş bir izin kaydı bulunmuyor.',
-        actionText: 'Yeni İzin Talebi Aç',
-        actionHref: '/hr/leaves/create'
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text: 'Yeni İzin Talebi',
+        href: '/hr/leaves/create',
+        icon: 'ti ti-plus',
+        variant: 'primary',
+        size: 'sm',
       })
     @end
   @end
-</div>
 
+  <div class="space-y-6 pb-12">
+    {{-- ── 1. İzin Hakediş & Bakiye Kartları ────────────────────────────────────── --}}
+    @if(allocations && allocations.length)
+      <div class="space-y-2.5">
+        <h3
+          class="text-xs font-bold text-slate-800 uppercase tracking-wider font-mono flex items-center gap-1.5"
+        >
+          <i class="ti ti-calendar-check text-pink-600"></i>
+          {{ currentYear }}
+          Yılı Personel İzin Bakiye Durumu
+        </h3>
+
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+          @each(alloc in allocations)
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-xs text-slate-900">
+                  {{ alloc.employee ? alloc.employee.name : 'Personel' }}
+                </span>
+                <span
+                  class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200"
+                >
+                  {{ currentYear }}
+                </span>
+              </div>
+
+              <div class="flex items-center justify-between text-xs font-mono">
+                <span class="text-slate-500">
+                  Toplam Hak:
+                  <strong class="text-slate-800">{{ alloc.totalDays }} gün</strong>
+                </span>
+                <span class="text-amber-600">
+                  Kullanılan:
+                  <strong>{{ alloc.usedDays }} gün</strong>
+                </span>
+              </div>
+
+              <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                <div
+                  class="bg-pink-600 h-full rounded-full"
+                  style="width: {{ Math.min(100, (alloc.usedDays / alloc.totalDays) * 100) }}%"
+                ></div>
+              </div>
+
+              <div class="flex items-center justify-between pt-1 border-t border-slate-100 text-xs">
+                <span class="text-slate-400 text-[11px]">Kalan İzin:</span>
+                <span class="font-mono font-bold text-emerald-600">
+                  {{ alloc.remainingDays }}
+                  Gün
+                </span>
+              </div>
+            </div>
+          @end
+        </div>
+      </div>
+    @end
+    {{-- ── 2. Standart İzin Durum Filtre Sekmeleri ──────────────────────────── --}}
+    @!component('atlas::components/tabs', {
+      tabs: [
+        {
+          id: 'all',
+          label: 'Tüm İzinler',
+          icon: 'ti ti-list',
+          href: '/hr/leaves',
+          active: !statusFilter || statusFilter === 'all',
+        },
+        {
+          id: 'approved',
+          label: 'Onaylananlar',
+          icon: 'ti ti-circle-check',
+          href: '/hr/leaves?status=approved',
+          active: statusFilter === 'approved',
+        },
+        {
+          id: 'draft',
+          label: 'Bekleyen Talepler',
+          icon: 'ti ti-clock',
+          href: '/hr/leaves?status=draft',
+          active: statusFilter === 'draft',
+        },
+      ],
+      variant: 'pill',
+    })
+    {{-- ── 3. İzin Tablosu ─────────────────────────────────────────────────────── --}}
+    @if(leaves && leaves.length)
+      @component('atlas::components/card', { flush: true })
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead>
+              <tr
+                class="bg-slate-50/80 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px] tracking-wider font-sans"
+              >
+                <th class="py-3 px-5">Personel</th>
+                <th class="py-3 px-4">İzin Türü</th>
+                <th class="py-3 px-4">Başlangıç</th>
+                <th class="py-3 px-4">Bitiş</th>
+                <th class="py-3 px-4 text-center font-mono">Süre</th>
+                <th class="py-3 px-5 text-right">Durum & İşlem</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              @each(leave in leaves)
+                <tr class="hover:bg-slate-50/80 transition-colors group">
+                  <td class="py-3.5 px-5 font-bold text-slate-900">
+                    <div class="flex items-center gap-2">
+                      <span
+                        class="w-6 h-6 rounded bg-pink-50 border border-pink-200 text-pink-600 flex items-center justify-center text-xs font-bold"
+                      >
+                        {{
+                          leave.employee
+                            ? leave.employee.name.substring(0, 1)
+                            : 'P'
+                        }}
+                      </span>
+                      <span>
+                        {{
+                          leave.employee
+                            ? leave.employee.name
+                            : 'Bilinmeyen Personel'
+                        }}
+                      </span>
+                    </div>
+                  </td>
+
+                  <td class="py-3.5 px-4 font-semibold text-slate-700">
+                    @if(leave.leaveType === 'annual')
+                      <span
+                        class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200"
+                      >
+                        Yıllık İzin
+                      </span>
+                    @elseif(leave.leaveType === 'sick')
+                      <span
+                        class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200"
+                      >
+                        Hastalık / Rapor
+                      </span>
+                    @else
+                      <span
+                        class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200"
+                      >
+                        Mazeret / Ücretsiz
+                      </span>
+                    @end
+                  </td>
+
+                  <td class="py-3.5 px-4 font-mono text-slate-600">{{ leave.startDate }}</td>
+
+                  <td class="py-3.5 px-4 font-mono text-slate-600">{{ leave.endDate }}</td>
+
+                  <td class="py-3.5 px-4 text-center font-mono font-bold text-pink-600">
+                    {{ leave.days }}
+                    Gün
+                  </td>
+
+                  <td class="py-3.5 px-5 text-right">
+                    @if(leave.status === 'approved')
+                      @!component('atlas::components/badge', {
+                        text: 'Onaylandı',
+                        variant: 'emerald',
+                        dot: true,
+                        size: 'xs',
+                      })
+                    @elseif(leave.status === 'draft')
+                      <div class="flex items-center justify-end gap-1.5">
+                        <form
+                          action="/hr/leaves/{{ leave.id }}/approve"
+                          method="POST"
+                          class="inline"
+                        >
+                          <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                          <button
+                            type="submit"
+                            class="px-2.5 py-1 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-lg text-xs font-bold transition-colors cursor-pointer"
+                          >
+                            Onayla
+                          </button>
+                        </form>
+                        <form
+                          action="/hr/leaves/{{ leave.id }}/reject"
+                          method="POST"
+                          class="inline"
+                        >
+                          <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                          <button
+                            type="submit"
+                            class="px-2.5 py-1 bg-rose-50 text-rose-700 hover:bg-rose-100 rounded-lg text-xs font-bold transition-colors cursor-pointer"
+                          >
+                            Reddet
+                          </button>
+                        </form>
+                      </div>
+                    @elseif(leave.status === 'rejected')
+                      @!component('atlas::components/badge', {
+                        text: 'Reddedildi',
+                        variant: 'rose',
+                        size: 'xs',
+                      })
+                    @end
+                  </td>
+                </tr>
+              @end
+            </tbody>
+          </table>
+        </div>
+      @end
+    @else
+      @component('atlas::components/card')
+        @!component('atlas::components/empty_state', {
+          icon: 'ti ti-calendar-time',
+          title: 'İzin Talebi Bulunamadı',
+          description: 'Henüz sisteme girilmiş bir izin kaydı bulunmuyor.',
+          actionText: 'Yeni İzin Talebi Aç',
+          actionHref: '/hr/leaves/create',
+        })
+      @end
+    @end
+  </div>
 @end

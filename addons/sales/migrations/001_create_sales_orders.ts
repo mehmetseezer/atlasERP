@@ -7,7 +7,12 @@ export default class extends BaseSchema {
     this.schema.createTable(this.tableName, (table) => {
       table.increments('id').notNullable()
       table.string('ref').notNullable().unique()
-      table.integer('contact_id').unsigned().references('id').inTable('contacts').onDelete('RESTRICT')
+      table
+        .integer('contact_id')
+        .unsigned()
+        .references('id')
+        .inTable('contacts')
+        .onDelete('RESTRICT')
       table.date('order_date').notNullable()
       table.string('status', 30).defaultTo('draft')
       table.decimal('total_amount', 12, 2).defaultTo(0)

@@ -1,130 +1,131 @@
 @layout('atlas::components/layout')
-
-@component('atlas::components/page_header', {
-  title: 'Şirket ve Genel Sistem Ayarları',
-  subtitle: 'Firma ünvanı, varsayılan para birimi ve bölgesel parametreler',
-  breadcrumbs: [
-    { label: 'Ayarlar', url: '/settings' },
-    { label: 'Genel Sistem' }
-  ]
-})
-  @slot('actions')
-    @!component('atlas::components/button', {
-      text: 'Ayarlar Merkezine Dön',
-      href: '/settings',
-      variant: 'outline',
-      size: 'sm'
-    })
-    @!component('atlas::components/button', {
-      text: 'Ayarları Kaydet',
-      type: 'submit',
-      form: 'general-settings-form',
-      variant: 'primary',
-      size: 'sm',
-      icon: 'ti ti-check'
-    })
+  @component('atlas::components/page_header', {
+    title: 'Şirket ve Genel Sistem Ayarları',
+    subtitle: 'Firma ünvanı, varsayılan para birimi ve bölgesel parametreler',
+    breadcrumbs: [{ label: 'Ayarlar', url: '/settings' }, { label: 'Genel Sistem' }],
+  })
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text: 'Ayarlar Merkezine Dön',
+        href: '/settings',
+        variant: 'outline',
+        size: 'sm',
+      })
+      @!component('atlas::components/button', {
+        text: 'Ayarları Kaydet',
+        type: 'submit',
+        form: 'general-settings-form',
+        variant: 'primary',
+        size: 'sm',
+        icon: 'ti ti-check',
+      })
+    @end
   @end
-@end
 
-<div class="max-w-3xl">
-  <form id="general-settings-form" method="POST" action="/settings/general" class="space-y-6">
-    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-
-    {{-- ── Company Profile Card ──────────────────────────────────────────────── --}}
-    @component('atlas::components/card', {
-      title: 'Firma & Şirket Profili',
-      subtitle: 'Fatura, teklif ve belgelerde yer alacak resmi bilgiler'
-    })
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-        <div class="sm:col-span-2">
+  <div class="max-w-3xl">
+    <form id="general-settings-form" method="POST" action="/settings/general" class="space-y-6">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+      {{-- ── Company Profile Card ──────────────────────────────────────────────── --}}
+      @component('atlas::components/card', {
+        title: 'Firma & Şirket Profili',
+        subtitle: 'Fatura, teklif ve belgelerde yer alacak resmi bilgiler',
+      })
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div class="sm:col-span-2">
+            @component('atlas::components/form_group', {
+              label: 'Şirket Resmi Ünvanı',
+              id: 'company_name',
+              required: true,
+            })
+              <input
+                type="text"
+                id="company_name"
+                name="company_name"
+                class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+                value="{{ config?.companyName || 'Atlas Teknoloji A.Ş.' }}"
+                required
+              />
+            @end
+          </div>
           @component('atlas::components/form_group', {
-            label: 'Şirket Resmi Ünvanı',
-            id: 'company_name',
-            required: true
+            label: 'Şirket Varsayılan / Raporlama Para Birimi',
+            hint: 'Tüm bilanço, mizan ve mali raporların tutulacağı ana baz para birimi',
+            id: 'currency',
+          })
+            <select
+              id="currency"
+              name="currency"
+              class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all cursor-pointer font-mono font-bold"
+            >
+              @if(currencies && currencies.length)
+                @each(c in currencies)
+                  <option
+                    value="{{ c.code }}"
+                    {{ config.currency === c.code || c.isBase ? 'selected' : '' }}
+                  >
+                    {{ c.symbol }}
+                    {{ c.name }}
+                    ({{ c.code }})
+                    {{ c.isBase ? '★ [Mevcut Baz]' : '' }}
+                  </option>
+                @end
+              @else
+                <option value="TRY" selected>₺ Türk Lirası (TRY)</option>
+                <option value="USD">$ Amerikan Doları (USD)</option>
+                <option value="EUR">€ Euro (EUR)</option>
+                <option value="GBP">£ İngiliz Sterlini (GBP)</option>
+              @end
+            </select>
+            <div class="mt-1 text-right">
+              <a
+                href="/settings/currencies"
+                class="text-[11px] font-bold text-pink-600 hover:text-pink-700 inline-flex items-center gap-1"
+              >
+                <i class="ti ti-coins"></i>
+                Kurları ve TCMB Senkronizasyonunu Yönet
+                <i class="ti ti-arrow-right text-[10px]"></i>
+              </a>
+            </div>
+          @end
+          @component('atlas::components/form_group', {
+            label: 'Varsayılan KDV Oranı (%)',
+            id: 'vat_rate',
+          })
+            <input
+              type="number"
+              id="vat_rate"
+              name="vat_rate"
+              class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+              value="{{ config?.defaultVat || 20 }}"
+            />
+          @end
+          @component('atlas::components/form_group', {
+            label: 'Ülke / Bölge',
+            id: 'country',
           })
             <input
               type="text"
-              id="company_name"
-              name="company_name"
-              class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
-              value="{{ config?.companyName || 'Atlas Teknoloji A.Ş.' }}"
-              required
+              id="country"
+              name="country"
+              class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+              value="{{ config?.country || 'Türkiye' }}"
+            />
+          @end
+          @component('atlas::components/form_group', {
+            label: 'Zaman Dilimi (Timezone)',
+            id: 'timezone',
+          })
+            <input
+              type="text"
+              id="timezone"
+              name="timezone"
+              class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+              value="{{ config?.timezone || 'Europe/Istanbul' }}"
+              readonly
             />
           @end
         </div>
-
-        @component('atlas::components/form_group', {
-          label: 'Şirket Varsayılan / Raporlama Para Birimi',
-          hint: 'Tüm bilanço, mizan ve mali raporların tutulacağı ana baz para birimi',
-          id: 'currency'
-        })
-          <select
-            id="currency"
-            name="currency"
-            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all cursor-pointer font-mono font-bold"
-          >
-            @if(currencies && currencies.length)
-              @each(c in currencies)
-                <option value="{{ c.code }}" {{ (config.currency === c.code || c.isBase) ? 'selected' : '' }}>
-                  {{ c.symbol }} {{ c.name }} ({{ c.code }}) {{ c.isBase ? '★ [Mevcut Baz]' : '' }}
-                </option>
-              @end
-            @else
-              <option value="TRY" selected>₺ Türk Lirası (TRY)</option>
-              <option value="USD">$ Amerikan Doları (USD)</option>
-              <option value="EUR">€ Euro (EUR)</option>
-              <option value="GBP">£ İngiliz Sterlini (GBP)</option>
-            @endif
-          </select>
-          <div class="mt-1 text-right">
-            <a href="/settings/currencies" class="text-[11px] font-bold text-pink-600 hover:text-pink-700 inline-flex items-center gap-1">
-              <i class="ti ti-coins"></i> Kurları ve TCMB Senkronizasyonunu Yönet <i class="ti ti-arrow-right text-[10px]"></i>
-            </a>
-          </div>
-        @end
-
-        @component('atlas::components/form_group', {
-          label: 'Varsayılan KDV Oranı (%)',
-          id: 'vat_rate'
-        })
-          <input
-            type="number"
-            id="vat_rate"
-            name="vat_rate"
-            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
-            value="{{ config?.defaultVat || 20 }}"
-          />
-        @end
-
-        @component('atlas::components/form_group', {
-          label: 'Ülke / Bölge',
-          id: 'country'
-        })
-          <input
-            type="text"
-            id="country"
-            name="country"
-            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
-            value="{{ config?.country || 'Türkiye' }}"
-          />
-        @end
-
-        @component('atlas::components/form_group', {
-          label: 'Zaman Dilimi (Timezone)',
-          id: 'timezone'
-        })
-          <input
-            type="text"
-            id="timezone"
-            name="timezone"
-            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
-            value="{{ config?.timezone || 'Europe/Istanbul' }}"
-            readonly
-          />
-        @end
-      </div>
-    @end
-  </form>
-</div>
-
+      @end
+    </form>
+  </div>
 @end

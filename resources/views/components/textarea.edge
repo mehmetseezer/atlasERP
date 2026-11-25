@@ -3,7 +3,7 @@
   Standardized Textarea with character count, label, hint, & error handling
 --}}
 @let(name = $props.get('name') || '')
-@let(id = $props.get('id') || name || ('txt_' + Math.random().toString(36).substring(2, 8)))
+@let(id = $props.get('id') || name || 'txt_' + Math.random().toString(36).substring(2, 8))
 @let(value = $props.get('value') !== undefined ? $props.get('value') : '')
 @let(placeholder = $props.get('placeholder') || '')
 @let(rows = $props.get('rows') || 3)
@@ -18,7 +18,10 @@
 @let(slotContent = await $slots.main())
 @let(content = slotContent ? slotContent.trim() : value)
 
-<div class="flex flex-col gap-1 {{ customClass }}" x-data="{ currentLength: '{{ (content || '').replace(/'/g, "\\'") }}'.length }">
+<div
+  class="flex flex-col gap-1 {{ customClass }}"
+  x-data="{ currentLength: '{{ (content || '').replace(/'/g, "\\'") }}'.length }"
+>
   @if(label || hint || maxlength)
     <div class="flex items-center justify-between">
       @if(label)
@@ -55,12 +58,16 @@
     {{ required ? 'required' : '' }}
     {{ disabled ? 'disabled' : '' }}
     {{ readonly ? 'readonly' : '' }}
-    class="w-full px-3.5 py-2.5 bg-white border rounded-xl font-sans text-xs text-slate-800 placeholder:text-slate-400 transition-all outline-none resize-y shadow-2xs {{ error ? 'border-rose-400 focus:border-rose-600 focus:ring-3 focus:ring-rose-500/15' : 'border-slate-200/90 hover:border-slate-300 focus:border-pink-600 focus:ring-3 focus:ring-pink-500/15' }} {{ disabled ? 'bg-slate-50 opacity-60 cursor-not-allowed' : '' }}"
+    class="w-full px-3.5 py-2.5 bg-white border rounded-xl font-sans text-xs text-slate-800 placeholder:text-slate-400 transition-all outline-none resize-y shadow-2xs {{
+      error
+        ? 'border-rose-400 focus:border-rose-600 focus:ring-3 focus:ring-rose-500/15'
+        : 'border-slate-200/90 hover:border-slate-300 focus:border-pink-600 focus:ring-3 focus:ring-pink-500/15'
+    }} {{ disabled ? 'bg-slate-50 opacity-60 cursor-not-allowed' : '' }}"
   >{{ content }}</textarea>
-
   @if(error)
     <span class="text-[11px] font-medium text-rose-600 flex items-center gap-1 mt-0.5">
-      <i class="ti ti-alert-circle text-xs"></i> {{ error }}
+      <i class="ti ti-alert-circle text-xs"></i>
+      {{ error }}
     </span>
   @end
 </div>

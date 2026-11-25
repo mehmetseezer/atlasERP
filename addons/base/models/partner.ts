@@ -44,6 +44,9 @@ export default class Partner extends BaseModel {
   @column({ columnName: 'use_credit_limit' })
   declare useCreditLimit: boolean
 
+  @column.dateTime({ columnName: 'deleted_at', consume: (v) => safeDateTime(v) })
+  declare deletedAt: DateTime | null
+
   @column({ columnName: 'credit_limit' })
   declare creditLimit: number
 

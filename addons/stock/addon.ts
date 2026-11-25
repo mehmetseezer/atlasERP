@@ -7,6 +7,8 @@ import type { SalesOrderConfirmedPayload, PurchaseOrderConfirmedPayload } from '
 import StockMove from './models/stock_move.ts'
 import ProductTemplate from '../product/models/product_template.ts'
 import stockService from './services/stock_service.ts'
+import { coreOutboxWorker } from '../../app/core/events/outbox/outbox_worker.ts'
+import { SalesOrderStockConsumer } from './consumers/sales_order_stock_consumer.ts'
 
 export default {
   register({ addon }: AddonContext) {
@@ -41,6 +43,9 @@ export default {
   },
 
   async ready() {
+    // Register Outbox event consumer for Sales -> Stock domain integration
+    coreOutboxWorker.registerConsumer(new SalesOrderStockConsumer())
+
     try {
       const emitter = await app.container.make('emitter')
 
@@ -52,16 +57,20 @@ export default {
           if (data && data.lines && Array.isArray(data.lines)) {
             let mrpService: any = null
             try {
-              mrpService = (await import('../mrp/services/mrp_service.ts')).default
+              const mrpMod = await import('../mrp/services/mrp_service.ts')
+              mrpService = mrpMod.default
             } catch {
               // MRP modülü yüklü olmayabilir
             }
 
             // 1. Tüm kalemleri ve kit patlatmalarını transaction öncesi hazırla
-            const finalItemsToMove: Array<{ productId: number; productName: string; qty: number }> = []
+            const finalItemsToMove: Array<{ productId: number; productName: string; qty: number }> =
+              []
 
             for (const line of data.lines) {
-              let items = [{ productId: line.productId, productName: line.productName || '', qty: line.qty }]
+              let items = [
+                { productId: line.productId, productName: line.productName || '', qty: line.qty },
+              ]
 
               if (mrpService && typeof mrpService.explodeKitComponents === 'function') {
                 const explosion = await mrpService.explodeKitComponents(line.productId, line.qty)
@@ -107,7 +116,9 @@ export default {
             })
           }
 
-          console.log(`[atlas:stock] 🔻 Satış (${data.ref}): ${data.lines.length} kalem ürün depodan çıkışı yapıldı.`)
+          console.log(
+            `[atlas:stock] 🔻 Satış (${data.ref}): ${data.lines.length} kalem ürün depodan çıkışı yapıldı.`
+          )
         } catch (err) {
           console.error('[atlas:stock] Hata - Satış stok çıkışı oluşturulamadı:', err)
         }
@@ -143,7 +154,9 @@ export default {
             })
           }
 
-          console.log(`[atlas:stock] 🔺 Satın Alma Mal Kabul (${data.ref}): ${data.lines.length} kalem ürün depoya giriş yaptı!`)
+          console.log(
+            `[atlas:stock] 🔺 Satın Alma Mal Kabul (${data.ref}): ${data.lines.length} kalem ürün depoya giriş yaptı!`
+          )
         } catch (err) {
           console.error('[atlas:stock] Hata - Satın alma stok girişi oluşturulamadı:', err)
         }

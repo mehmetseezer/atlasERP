@@ -62,15 +62,22 @@ export class SubscriptionService {
     const code = await this.generateSubscriptionReference()
 
     const startDt = data.startDate ? DateTime.fromISO(data.startDate) : DateTime.now()
-    const endDt = data.recurringInterval === 'year' ? startDt.plus({ years: 1 }) : startDt.plus({ months: 1 })
+    const endDt =
+      data.recurringInterval === 'year' ? startDt.plus({ years: 1 }) : startDt.plus({ months: 1 })
     const nextInvoiceDt = startDt
 
     let totalAmount = 0
-    const resolvedLines: Array<{ productId: number; qty: number; unitPrice: number; subtotal: number }> = []
+    const resolvedLines: Array<{
+      productId: number
+      qty: number
+      unitPrice: number
+      subtotal: number
+    }> = []
 
     for (const item of data.lines) {
       const prod = await ProductTemplate.findOrFail(item.productId)
-      const unitPrice = item.unitPrice !== undefined ? Number(item.unitPrice) : Number(prod.price) || 0
+      const unitPrice =
+        item.unitPrice !== undefined ? Number(item.unitPrice) : Number(prod.price) || 0
       const qty = Number(item.qty) || 1
       const subtotal = roundMoney(qty * unitPrice)
       totalAmount = roundMoney(totalAmount + subtotal)
@@ -237,8 +244,14 @@ export class SubscriptionService {
 
         // Abonelik dönemini ilerlet (+1 ay veya +1 yıl)
         const currentStart = DateTime.fromJSDate(new Date(sub.nextInvoiceDate as any))
-        const nextStart = sub.recurringInterval === 'year' ? currentStart.plus({ years: 1 }) : currentStart.plus({ months: 1 })
-        const nextEnd = sub.recurringInterval === 'year' ? nextStart.plus({ years: 1 }) : nextStart.plus({ months: 1 })
+        const nextStart =
+          sub.recurringInterval === 'year'
+            ? currentStart.plus({ years: 1 })
+            : currentStart.plus({ months: 1 })
+        const nextEnd =
+          sub.recurringInterval === 'year'
+            ? nextStart.plus({ years: 1 })
+            : nextStart.plus({ months: 1 })
 
         sub.currentPeriodStart = nextStart
         sub.currentPeriodEnd = nextEnd

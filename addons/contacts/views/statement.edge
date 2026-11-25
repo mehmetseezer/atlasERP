@@ -1,175 +1,276 @@
 @layout('atlas::components/layout')
-
-@component('atlas::components/page_header', {
-  title: contact.name + ' — Cari Hesap Ekstresi',
-  subtitle: 'Tüm faturalar, tahsilatlar, ödemeler ve yürüyen hesap bakiyesi dökümü'
-})
-  @slot('actions')
-    @!component('atlas::components/button', {
-      text: 'Rehbere Dön',
-      href: '/contacts',
-      icon: 'ti ti-arrow-left',
-      variant: 'outline',
-      size: 'sm'
-    })
-    <a
-      href="/contacts/{{ contact.id }}/statement/print"
-      target="_blank"
-      class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-black text-white shadow-2xs transition-all cursor-pointer"
-    >
-      <i class="ti ti-printer text-sm"></i>
-      <span>Resmi Ekstre Yazdır (A4)</span>
-    </a>
-  @end
-@end
-
-<div class="space-y-6 pb-12">
-  {{-- ── 1. Cari Kart Özeti & Finansal KPI Kartları ────────────────────────────── --}}
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-    <div class="atlas-card rounded-2xl p-5 border border-slate-200/90 shadow-2xs space-y-2">
-      <div class="flex items-center justify-between text-slate-400">
-        <span class="text-xs font-bold uppercase tracking-wider">Cari Ünvanı</span>
-        <i class="ti ti-building text-base"></i>
-      </div>
-      <div class="font-bold text-slate-900 text-sm truncate font-sans">
-        {{ contact.name }}
-      </div>
-      <div class="text-[11px] text-slate-500 font-mono">
-        Vergi No / TC: {{ contact.taxId || 'Belirtilmedi' }}
-      </div>
-    </div>
-
-    @!component('atlas::components/stat_card', {
-      title: 'Toplam Faturalanan (Borç)',
-      value: '₺' + Number(totalDebit).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
-      icon: 'ti ti-file-invoice',
-      trend: 'Toplam Satış',
-      trendType: 'neutral'
-    })
-
-    @!component('atlas::components/stat_card', {
-      title: 'Toplam Tahsil Edilen (Alacak)',
-      value: '₺' + Number(totalCredit).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
-      icon: 'ti ti-cash',
-      trend: 'Tahsilat / Ödeme',
-      trendType: 'up'
-    })
-
-    <div class="atlas-card rounded-2xl p-5 border shadow-2xs space-y-2 {{ balance > 0 ? 'bg-amber-50/50 border-amber-200' : (balance < 0 ? 'bg-emerald-50/50 border-emerald-200' : 'bg-slate-50/50 border-slate-200') }}">
-      <div class="flex items-center justify-between text-slate-500">
-        <span class="text-xs font-bold uppercase tracking-wider">Kalan Güncel Bakiye</span>
-        <i class="ti ti-scale text-base"></i>
-      </div>
-      <div class="font-mono font-bold text-lg {{ balance > 0 ? 'text-amber-700' : (balance < 0 ? 'text-emerald-700' : 'text-slate-800') }}">
-        ₺{{ Number(Math.abs(balance)).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
-      </div>
-      <div class="text-[11px] font-bold {{ balance > 0 ? 'text-amber-700' : (balance < 0 ? 'text-emerald-700' : 'text-slate-500') }}">
-        {{ balance > 0 ? '● Müşteri Borçlu (Alacağımız Var)' : (balance < 0 ? '● Şirketimiz Borçlu' : '● Bakiye Sıfır (Kapalı)') }}
-      </div>
-    </div>
-  </div>
-
-  {{-- ── 2. Hesap Hareketleri Tablosu (Ledger Table) ────────────────────────── --}}
-  @if(ledgerItems && ledgerItems.length)
-    <div class="atlas-card rounded-2xl overflow-hidden border border-slate-200/90 shadow-2xs">
-      <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
-        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800 font-sans">
-          Kronolojik Hesap Hareketleri ({{ ledgerItems.length }} İşlem)
-        </h3>
-        <span class="text-xs font-medium text-slate-500">
-          Açık Fatura Sayısı: <b class="text-slate-900 font-mono">{{ openInvoicesCount }}</b>
-        </span>
-      </div>
-
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs">
-          <thead>
-            <tr class="bg-slate-50/75 border-b border-slate-200/80 text-slate-500 font-bold uppercase text-[10px] tracking-wider font-sans">
-              <th class="py-3 px-4">İşlem Tarihi</th>
-              <th class="py-3 px-4">Evrak Türü</th>
-              <th class="py-3 px-4">Belge / Fiş No</th>
-              <th class="py-3 px-4">Açıklama</th>
-              <th class="py-3 px-4 text-right">Borç (₺)</th>
-              <th class="py-3 px-4 text-right">Alacak (₺)</th>
-              <th class="py-3 px-4 text-right font-bold">Yürüyen Bakiye (₺)</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100 font-sans">
-            @each(item in ledgerItems)
-              <tr class="hover:bg-slate-50/80 transition-colors">
-                <td class="py-3.5 px-4 font-mono text-slate-600">
-                  {{ item.date }}
-                </td>
-
-                <td class="py-3.5 px-4">
-                  @if(item.documentType === 'invoice')
-                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                      <i class="ti ti-file-invoice text-xs"></i> Satış Faturası
-                    </span>
-                  @elseif(item.documentType === 'bill')
-                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
-                      <i class="ti ti-receipt text-xs"></i> Alış Faturası
-                    </span>
-                  @else
-                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      <i class="ti ti-cash text-xs"></i> Ödeme / Tahsilat
-                    </span>
-                  @end
-                </td>
-
-                <td class="py-3.5 px-4 font-mono font-bold text-slate-800">
-                  {{ item.ref }}
-                </td>
-
-                <td class="py-3.5 px-4 text-slate-600">
-                  {{ item.description }}
-                </td>
-
-                <td class="py-3.5 px-4 text-right font-mono font-semibold {{ item.debit > 0 ? 'text-slate-900' : 'text-slate-300' }}">
-                  {{ item.debit > 0 ? '₺' + Number(item.debit).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) : '—' }}
-                </td>
-
-                <td class="py-3.5 px-4 text-right font-mono font-semibold {{ item.credit > 0 ? 'text-emerald-700 font-bold' : 'text-slate-300' }}">
-                  {{ item.credit > 0 ? '₺' + Number(item.credit).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) : '—' }}
-                </td>
-
-                <td class="py-3.5 px-4 text-right font-mono font-bold {{ item.balance > 0 ? 'text-amber-700' : (item.balance < 0 ? 'text-emerald-700' : 'text-slate-500') }}">
-                  ₺{{ Number(Math.abs(item.balance)).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
-                  <span class="text-[9px] font-sans uppercase {{ item.balance > 0 ? 'text-amber-600' : (item.balance < 0 ? 'text-emerald-600' : 'text-slate-400') }}">
-                    ({{ item.balance > 0 ? 'B' : (item.balance < 0 ? 'A' : '0') }})
-                  </span>
-                </td>
-              </tr>
-            @end
-          </tbody>
-          <tfoot class="bg-slate-50 border-t border-slate-200 font-mono font-bold text-xs">
-            <tr>
-              <td colspan="4" class="py-3.5 px-4 text-slate-700 uppercase tracking-wider font-sans">
-                Genel Toplamlar & Kapanış Bakiyesi
-              </td>
-              <td class="py-3.5 px-4 text-right text-slate-900">
-                ₺{{ Number(totalDebit).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
-              </td>
-              <td class="py-3.5 px-4 text-right text-emerald-700">
-                ₺{{ Number(totalCredit).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
-              </td>
-              <td class="py-3.5 px-4 text-right text-sm {{ balance > 0 ? 'text-amber-700' : (balance < 0 ? 'text-emerald-700' : 'text-slate-900') }}">
-                ₺{{ Number(Math.abs(balance)).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
-              </td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-    </div>
-  @else
-    @component('atlas::components/card')
-      @!component('atlas::components/empty_state', {
-        icon: 'ti ti-file-off',
-        title: 'Hesap Hareketi Bulunamadı',
-        description: 'Bu cari karta ait henüz herhangi bir fatura, tahsilat veya ödeme kaydı bulunmuyor.'
+  @component('atlas::components/page_header', {
+    title: contact.name + ' — Cari Hesap Ekstresi',
+    subtitle: 'Tüm faturalar, tahsilatlar, ödemeler ve yürüyen hesap bakiyesi dökümü',
+  })
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text: 'Rehbere Dön',
+        href: '/contacts',
+        icon: 'ti ti-arrow-left',
+        variant: 'outline',
+        size: 'sm',
       })
+      <a
+        href="/contacts/{{ contact.id }}/statement/print"
+        target="_blank"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-black text-white shadow-2xs transition-all cursor-pointer"
+      >
+        <i class="ti ti-printer text-sm"></i>
+        <span>Resmi Ekstre Yazdır (A4)</span>
+      </a>
     @end
   @end
-</div>
 
+  <div class="space-y-6 pb-12">
+    {{-- ── 1. Cari Kart Özeti & Finansal KPI Kartları ────────────────────────────── --}}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+      <div class="atlas-card rounded-2xl p-5 border border-slate-200/90 shadow-2xs space-y-2">
+        <div class="flex items-center justify-between text-slate-400">
+          <span class="text-xs font-bold uppercase tracking-wider">Cari Ünvanı</span>
+          <i class="ti ti-building text-base"></i>
+        </div>
+        <div class="font-bold text-slate-900 text-sm truncate font-sans">{{ contact.name }}</div>
+        <div class="text-[11px] text-slate-500 font-mono">
+          Vergi No / TC:
+          {{ contact.taxId || 'Belirtilmedi' }}
+        </div>
+      </div>
+      @!component('atlas::components/stat_card', {
+        title: 'Toplam Faturalanan (Borç)',
+        value:
+          '₺' +
+          Number(totalDebit).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
+        icon: 'ti ti-file-invoice',
+        trend: 'Toplam Satış',
+        trendType: 'neutral',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Toplam Tahsil Edilen (Alacak)',
+        value:
+          '₺' +
+          Number(totalCredit).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
+        icon: 'ti ti-cash',
+        trend: 'Tahsilat / Ödeme',
+        trendType: 'up',
+      })
+
+      <div
+        class="atlas-card rounded-2xl p-5 border shadow-2xs space-y-2 {{
+          balance > 0
+            ? 'bg-amber-50/50 border-amber-200'
+            : balance < 0
+              ? 'bg-emerald-50/50 border-emerald-200'
+              : 'bg-slate-50/50 border-slate-200'
+        }}"
+      >
+        <div class="flex items-center justify-between text-slate-500">
+          <span class="text-xs font-bold uppercase tracking-wider">Kalan Güncel Bakiye</span>
+          <i class="ti ti-scale text-base"></i>
+        </div>
+        <div
+          class="font-mono font-bold text-lg {{
+            balance > 0
+              ? 'text-amber-700'
+              : balance < 0
+                ? 'text-emerald-700'
+                : 'text-slate-800'
+          }}"
+        >
+          ₺{{
+            Number(Math.abs(balance)).toLocaleString('tr-TR', {
+              minimumFractionDigits: 2,
+            })
+          }}
+        </div>
+        <div
+          class="text-[11px] font-bold {{
+            balance > 0
+              ? 'text-amber-700'
+              : balance < 0
+                ? 'text-emerald-700'
+                : 'text-slate-500'
+          }}"
+        >
+          {{
+            balance > 0
+              ? '● Müşteri Borçlu (Alacağımız Var)'
+              : balance < 0
+                ? '● Şirketimiz Borçlu'
+                : '● Bakiye Sıfır (Kapalı)'
+          }}
+        </div>
+      </div>
+    </div>
+    {{-- ── 2. Hesap Hareketleri Tablosu (Ledger Table) ────────────────────────── --}}
+    @if(ledgerItems && ledgerItems.length)
+      <div class="atlas-card rounded-2xl overflow-hidden border border-slate-200/90 shadow-2xs">
+        <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800 font-sans">
+            Kronolojik Hesap Hareketleri ({{ ledgerItems.length }}
+            İşlem)
+          </h3>
+          <span class="text-xs font-medium text-slate-500">
+            Açık Fatura Sayısı:
+            <b class="text-slate-900 font-mono">{{ openInvoicesCount }}</b>
+          </span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead>
+              <tr
+                class="bg-slate-50/75 border-b border-slate-200/80 text-slate-500 font-bold uppercase text-[10px] tracking-wider font-sans"
+              >
+                <th class="py-3 px-4">İşlem Tarihi</th>
+                <th class="py-3 px-4">Evrak Türü</th>
+                <th class="py-3 px-4">Belge / Fiş No</th>
+                <th class="py-3 px-4">Açıklama</th>
+                <th class="py-3 px-4 text-right">Borç (₺)</th>
+                <th class="py-3 px-4 text-right">Alacak (₺)</th>
+                <th class="py-3 px-4 text-right font-bold">Yürüyen Bakiye (₺)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 font-sans">
+              @each(item in ledgerItems)
+                <tr class="hover:bg-slate-50/80 transition-colors">
+                  <td class="py-3.5 px-4 font-mono text-slate-600">{{ item.date }}</td>
+
+                  <td class="py-3.5 px-4">
+                    @if(item.documentType === 'invoice')
+                      <span
+                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200"
+                      >
+                        <i class="ti ti-file-invoice text-xs"></i>
+                        Satış Faturası
+                      </span>
+                    @elseif(item.documentType === 'bill')
+                      <span
+                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200"
+                      >
+                        <i class="ti ti-receipt text-xs"></i>
+                        Alış Faturası
+                      </span>
+                    @else
+                      <span
+                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"
+                      >
+                        <i class="ti ti-cash text-xs"></i>
+                        Ödeme / Tahsilat
+                      </span>
+                    @end
+                  </td>
+
+                  <td class="py-3.5 px-4 font-mono font-bold text-slate-800">{{ item.ref }}</td>
+
+                  <td class="py-3.5 px-4 text-slate-600">{{ item.description }}</td>
+
+                  <td
+                    class="py-3.5 px-4 text-right font-mono font-semibold {{ item.debit > 0 ? 'text-slate-900' : 'text-slate-300' }}"
+                  >
+                    {{
+                      item.debit > 0
+                        ? '₺' +
+                          Number(item.debit).toLocaleString('tr-TR', {
+                            minimumFractionDigits: 2,
+                          })
+                        : '—'
+                    }}
+                  </td>
+
+                  <td
+                    class="py-3.5 px-4 text-right font-mono font-semibold {{ item.credit > 0 ? 'text-emerald-700 font-bold' : 'text-slate-300' }}"
+                  >
+                    {{
+                      item.credit > 0
+                        ? '₺' +
+                          Number(item.credit).toLocaleString('tr-TR', {
+                            minimumFractionDigits: 2,
+                          })
+                        : '—'
+                    }}
+                  </td>
+
+                  <td
+                    class="py-3.5 px-4 text-right font-mono font-bold {{
+                      item.balance > 0
+                        ? 'text-amber-700'
+                        : item.balance < 0
+                          ? 'text-emerald-700'
+                          : 'text-slate-500'
+                    }}"
+                  >
+                    ₺{{
+                      Number(Math.abs(item.balance)).toLocaleString('tr-TR', {
+                        minimumFractionDigits: 2,
+                      })
+                    }}
+                    <span
+                      class="text-[9px] font-sans uppercase {{
+                        item.balance > 0
+                          ? 'text-amber-600'
+                          : item.balance < 0
+                            ? 'text-emerald-600'
+                            : 'text-slate-400'
+                      }}"
+                    >
+                      ({{ item.balance > 0 ? 'B' : item.balance < 0 ? 'A' : '0' }})
+                    </span>
+                  </td>
+                </tr>
+              @end
+            </tbody>
+            <tfoot class="bg-slate-50 border-t border-slate-200 font-mono font-bold text-xs">
+              <tr>
+                <td
+                  colspan="4"
+                  class="py-3.5 px-4 text-slate-700 uppercase tracking-wider font-sans"
+                >
+                  Genel Toplamlar & Kapanış Bakiyesi
+                </td>
+                <td class="py-3.5 px-4 text-right text-slate-900">
+                  ₺{{
+                    Number(totalDebit).toLocaleString('tr-TR', {
+                      minimumFractionDigits: 2,
+                    })
+                  }}
+                </td>
+                <td class="py-3.5 px-4 text-right text-emerald-700">
+                  ₺{{
+                    Number(totalCredit).toLocaleString('tr-TR', {
+                      minimumFractionDigits: 2,
+                    })
+                  }}
+                </td>
+                <td
+                  class="py-3.5 px-4 text-right text-sm {{
+                    balance > 0
+                      ? 'text-amber-700'
+                      : balance < 0
+                        ? 'text-emerald-700'
+                        : 'text-slate-900'
+                  }}"
+                >
+                  ₺{{
+                    Number(Math.abs(balance)).toLocaleString('tr-TR', {
+                      minimumFractionDigits: 2,
+                    })
+                  }}
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    @else
+      @component('atlas::components/card')
+        @!component('atlas::components/empty_state', {
+          icon: 'ti ti-file-off',
+          title: 'Hesap Hareketi Bulunamadı',
+          description:
+            'Bu cari karta ait henüz herhangi bir fatura, tahsilat veya ödeme kaydı bulunmuyor.',
+        })
+      @end
+    @end
+  </div>
 @end

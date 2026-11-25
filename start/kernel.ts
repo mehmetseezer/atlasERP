@@ -38,6 +38,8 @@ router.use([
   () => import('@adonisjs/shield/shield_middleware'),
   () => import('@adonisjs/auth/initialize_auth_middleware'),
   () => import('#middleware/silent_auth_middleware'),
+  () => import('#middleware/tenant_context_middleware'),
+  () => import('#middleware/company_context_middleware'),
   () => import('#middleware/addon_guard_middleware'),
 ])
 
@@ -48,4 +50,7 @@ router.use([
 export const middleware = router.named({
   guest: () => import('#middleware/guest_middleware'),
   auth: () => import('#middleware/auth_middleware'),
+  permission: () => import('#middleware/permission_middleware'),
+  apiAuth: () => import('#middleware/api_auth_middleware'),
+  platformAdmin: () => import('#middleware/platform_admin_middleware'),
 })

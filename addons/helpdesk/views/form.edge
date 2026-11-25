@@ -1,168 +1,183 @@
 @layout('atlas::components/layout')
-
-@component('atlas::components/page_header', {
-  title: ticket ? `[${ticket.code}] ${ticket.title}` : 'Yeni Destek Bileti Oluştur',
-  subtitle: ticket ? 'Talep detayları, çözüm süreci ve SLA zaman hedefleri' : 'Müşteri servis veya teknik destek talebini sisteme kaydedin',
-  breadcrumbs: [
-    { label: 'Destek Masası', url: '/helpdesk' },
-    { label: ticket ? ticket.code : 'Yeni Bilet' }
-  ]
-})
-  @slot('actions')
-    @!component('atlas::components/button', {
-      text: 'Tüm Biletlere Dön',
-      href: '/helpdesk',
-      variant: 'outline',
-      size: 'sm'
-    })
-    @!component('atlas::components/button', {
-      text: ticket ? 'Bileti Güncelle' : 'Bileti Kaydet',
-      type: 'submit',
-      form: 'helpdesk-form',
-      variant: 'primary',
-      size: 'sm',
-      icon: 'ti ti-check'
-    })
-  @end
-@end
-
-<div class="space-y-6 pb-12">
-  <form id="helpdesk-form" method="POST" action="/helpdesk{{ ticket ? '/' + ticket.id : '' }}" class="space-y-6">
-    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-
-    {{-- ── 1. Aşama İlerleme Çubuğu (Pipeline Bar) ─────────────────────────── --}}
-    @if(ticket)
-      <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-wrap items-center justify-between gap-4">
-        <div class="flex items-center gap-2">
-          <span class="text-xs font-bold text-slate-400 uppercase tracking-wider font-mono">Mevcut Aşama:</span>
-          <select
-            name="stage_id"
-            class="px-3 py-1.5 bg-sky-50 border border-sky-200 rounded-xl text-xs font-bold text-sky-700 focus:outline-none cursor-pointer"
-          >
-            @each(stg in stages)
-              <option value="{{ stg.id }}" {{ ticket.stageId === stg.id ? 'selected' : '' }}>
-                {{ stg.name }} {{ stg.isCloseStage ? ' (Tamamlandı)' : '' }}
-              </option>
-            @end
-          </select>
-        </div>
-
-        {{-- SLA Bilgisi Rozeti --}}
-        <div class="flex items-center gap-2 text-xs font-mono">
-          <span class="text-slate-400">Çözüm Hedefi:</span>
-          <span class="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 font-bold text-slate-800">
-            {{ ticket.resolveDeadline ? ticket.resolveDeadline.toFormat('dd.MM.yyyy HH:mm') : 'Belirlenmedi' }}
-          </span>
-        </div>
-      </div>
-    @end
-
-    {{-- ── 2. Temel Talep Parametreleri ──────────────────────────────────────── --}}
-    @component('atlas::components/card', {
-      title: 'Talep Bilgileri',
-      subtitle: 'Müşteri sorunu, konu başlığı ve öncelik seviyesi'
-    })
-      <div class="space-y-5">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
-          <div class="sm:col-span-2">
-            @!component('atlas::components/input', {
-              label: 'Talep / Bilet Başlığı',
-              name: 'title',
-              id: 'title',
-              value: ticket?.title || '',
-              placeholder: 'Örn: PLC Kartı Modbus bağlantı hatası alıyor',
-              required: true
-            })
-          </div>
-
-          <div>
-            @!component('atlas::components/select', {
-              label: 'Öncelik Derecesi',
-              name: 'priority',
-              id: 'priority',
-              value: ticket?.priority || 'medium',
-              options: [
-                { value: 'low', label: 'Düşük (8 Saatte Yanıt)' },
-                { value: 'medium', label: 'Standart / Orta (4 Saatte Yanıt)' },
-                { value: 'high', label: 'Yüksek (2 Saatte Yanıt)' },
-                { value: 'urgent', label: 'Acil / Kritik (1 Saatte Yanıt)' }
-              ]
-            })
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          <div>
-            @component('atlas::components/form_group', {
-              label: 'İlişkili Müşteri / Cari',
-              id: 'customer_id'
-            })
-              <select
-                name="customer_id"
-                id="customer_id"
-                class="w-full px-3.5 py-2.5 bg-white border border-slate-200/90 hover:border-slate-300 focus:border-pink-600 focus:ring-3 focus:ring-pink-500/15 rounded-xl text-xs font-sans text-slate-800 transition-all outline-none cursor-pointer"
-              >
-                <option value="">-- Müşteri Seçiniz (Opsiyonel) --</option>
-                @each(c in customers)
-                  <option value="{{ c.id }}" {{ ticket?.customerId === c.id ? 'selected' : '' }}>
-                    {{ c.name }} {{ c.company ? '(' + c.company + ')' : '' }}
-                  </option>
-                @end
-              </select>
-            @end
-          </div>
-
-          <div>
-            @!component('atlas::components/input', {
-              label: 'Atanan Destek Temsilcisi',
-              name: 'assigned_to',
-              id: 'assigned_to',
-              value: ticket?.assignedTo || 'Destek Ekibi',
-              placeholder: 'Örn: Ahmet Yılmaz, Donanım Ekibi'
-            })
-          </div>
-        </div>
-
-        <div>
-          @!component('atlas::components/textarea', {
-            label: 'Sorun Açıklaması & Hata Detayları',
-            name: 'description',
-            id: 'description',
-            value: ticket?.description || '',
-            placeholder: 'Müşterinin ilettiği arıza detayı, hata kodları ve karşılaşılan durum...',
-            rows: 4
-          })
-        </div>
-      </div>
-    @end
-
-    {{-- ── 3. Çözüm & Kapanış Notları (Mevcut Biletler İçin) ──────────────────── --}}
-    @if(ticket)
-      @component('atlas::components/card', {
-        title: 'Çözüm & Müdahale Raporu',
-        subtitle: 'Destek uzmanının uyguladığı çözüm adımları ve müşteri bilgilendirmesi'
+  @component('atlas::components/page_header', {
+    title: ticket ? `[${ticket.code}] ${ticket.title}` : 'Yeni Destek Bileti Oluştur',
+    subtitle: ticket
+      ? 'Talep detayları, çözüm süreci ve SLA zaman hedefleri'
+      : 'Müşteri servis veya teknik destek talebini sisteme kaydedin',
+    breadcrumbs: [
+      { label: 'Destek Masası', url: '/helpdesk' },
+      { label: ticket ? ticket.code : 'Yeni Bilet' },
+    ],
+  })
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text: 'Tüm Biletlere Dön',
+        href: '/helpdesk',
+        variant: 'outline',
+        size: 'sm',
       })
-        <div>
-          @!component('atlas::components/textarea', {
-            label: 'Çözüm Notları',
-            name: 'resolution_notes',
-            id: 'resolution_notes',
-            value: ticket?.resolutionNotes || '',
-            placeholder: 'Uygulanan firmware güncellemesi, kablo değişimi veya yapılandırma adımları...',
-            rows: 3
-          })
+      @!component('atlas::components/button', {
+        text: ticket ? 'Bileti Güncelle' : 'Bileti Kaydet',
+        type: 'submit',
+        form: 'helpdesk-form',
+        variant: 'primary',
+        size: 'sm',
+        icon: 'ti ti-check',
+      })
+    @end
+  @end
+
+  <div class="space-y-6 pb-12">
+    <form
+      id="helpdesk-form"
+      method="POST"
+      action="/helpdesk{{ ticket ? '/' + ticket.id : '' }}"
+      class="space-y-6"
+    >
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+      {{-- ── 1. Aşama İlerleme Çubuğu (Pipeline Bar) ─────────────────────────── --}}
+      @if(ticket)
+        <div
+          class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-wrap items-center justify-between gap-4"
+        >
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider font-mono">
+              Mevcut Aşama:
+            </span>
+            <select
+              name="stage_id"
+              class="px-3 py-1.5 bg-sky-50 border border-sky-200 rounded-xl text-xs font-bold text-sky-700 focus:outline-none cursor-pointer"
+            >
+              @each(stg in stages)
+                <option value="{{ stg.id }}" {{ ticket.stageId === stg.id ? 'selected' : '' }}>
+                  {{ stg.name }}
+                  {{ stg.isCloseStage ? ' (Tamamlandı)' : '' }}
+                </option>
+              @end
+            </select>
+          </div>
+          {{-- SLA Bilgisi Rozeti --}}
+          <div class="flex items-center gap-2 text-xs font-mono">
+            <span class="text-slate-400">Çözüm Hedefi:</span>
+            <span
+              class="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 font-bold text-slate-800"
+            >
+              {{
+                ticket.resolveDeadline
+                  ? ticket.resolveDeadline.toFormat('dd.MM.yyyy HH:mm')
+                  : 'Belirlenmedi'
+              }}
+            </span>
+          </div>
         </div>
       @end
+      {{-- ── 2. Temel Talep Parametreleri ──────────────────────────────────────── --}}
+      @component('atlas::components/card', {
+        title: 'Talep Bilgileri',
+        subtitle: 'Müşteri sorunu, konu başlığı ve öncelik seviyesi',
+      })
+        <div class="space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+            <div class="sm:col-span-2">
+              @!component('atlas::components/input', {
+                label: 'Talep / Bilet Başlığı',
+                name: 'title',
+                id: 'title',
+                value: ticket?.title || '',
+                placeholder: 'Örn: PLC Kartı Modbus bağlantı hatası alıyor',
+                required: true,
+              })
+            </div>
+
+            <div>
+              @!component('atlas::components/select', {
+                label: 'Öncelik Derecesi',
+                name: 'priority',
+                id: 'priority',
+                value: ticket?.priority || 'medium',
+                options: [
+                  { value: 'low', label: 'Düşük (8 Saatte Yanıt)' },
+                  { value: 'medium', label: 'Standart / Orta (4 Saatte Yanıt)' },
+                  { value: 'high', label: 'Yüksek (2 Saatte Yanıt)' },
+                  { value: 'urgent', label: 'Acil / Kritik (1 Saatte Yanıt)' },
+                ],
+              })
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div>
+              @component('atlas::components/form_group', {
+                label: 'İlişkili Müşteri / Cari',
+                id: 'customer_id',
+              })
+                <select
+                  name="customer_id"
+                  id="customer_id"
+                  class="w-full px-3.5 py-2.5 bg-white border border-slate-200/90 hover:border-slate-300 focus:border-pink-600 focus:ring-3 focus:ring-pink-500/15 rounded-xl text-xs font-sans text-slate-800 transition-all outline-none cursor-pointer"
+                >
+                  <option value="">-- Müşteri Seçiniz (Opsiyonel) --</option>
+                  @each(c in customers)
+                    <option value="{{ c.id }}" {{ ticket?.customerId === c.id ? 'selected' : '' }}>
+                      {{ c.name }}
+                      {{ c.company ? '(' + c.company + ')' : '' }}
+                    </option>
+                  @end
+                </select>
+              @end
+            </div>
+
+            <div>
+              @!component('atlas::components/input', {
+                label: 'Atanan Destek Temsilcisi',
+                name: 'assigned_to',
+                id: 'assigned_to',
+                value: ticket?.assignedTo || 'Destek Ekibi',
+                placeholder: 'Örn: Ahmet Yılmaz, Donanım Ekibi',
+              })
+            </div>
+          </div>
+
+          <div>
+            @!component('atlas::components/textarea', {
+              label: 'Sorun Açıklaması & Hata Detayları',
+              name: 'description',
+              id: 'description',
+              value: ticket?.description || '',
+              placeholder:
+                'Müşterinin ilettiği arıza detayı, hata kodları ve karşılaşılan durum...',
+              rows: 4,
+            })
+          </div>
+        </div>
+      @end
+      {{-- ── 3. Çözüm & Kapanış Notları (Mevcut Biletler İçin) ──────────────────── --}}
+      @if(ticket)
+        @component('atlas::components/card', {
+          title: 'Çözüm & Müdahale Raporu',
+          subtitle:
+            'Destek uzmanının uyguladığı çözüm adımları ve müşteri bilgilendirmesi',
+        })
+          <div>
+            @!component('atlas::components/textarea', {
+              label: 'Çözüm Notları',
+              name: 'resolution_notes',
+              id: 'resolution_notes',
+              value: ticket?.resolutionNotes || '',
+              placeholder:
+                'Uygulanan firmware güncellemesi, kablo değişimi veya yapılandırma adımları...',
+              rows: 3,
+            })
+          </div>
+        @end
+      @end
+    </form>
+    {{-- ── 4. Aktivite & Chatter Geçmişi ─────────────────────────────────────── --}}
+    @if(ticket && ticket.id)
+      @!component('atlas::components/chatter', {
+        logs: auditLogs,
+        title: `[${ticket.code}] — İşlem & Yanıt Geçmişi`,
+      })
     @end
-  </form>
-
-  {{-- ── 4. Aktivite & Chatter Geçmişi ─────────────────────────────────────── --}}
-  @if(ticket && ticket.id)
-    @!component('atlas::components/chatter', {
-      logs: auditLogs,
-      title: `[${ticket.code}] — İşlem & Yanıt Geçmişi`
-    })
-  @end
-</div>
-
+  </div>
 @end

@@ -20,7 +20,10 @@ export default class PosController {
    */
   async terminal({ view }: HttpContext) {
     // Aktif açık oturum bul veya oluştur
-    let currentSession = await PosSession.query().where('status', 'opened').orderBy('id', 'desc').first()
+    let currentSession = await PosSession.query()
+      .where('status', 'opened')
+      .orderBy('id', 'desc')
+      .first()
     if (!currentSession) {
       const year = new Date().getFullYear()
       const ref = await generateSequence(PosSession, {
@@ -42,7 +45,11 @@ export default class PosController {
     }
 
     const [products, categories, customers, stockMap] = await Promise.all([
-      ProductTemplate.query().where('status', 'active').where('can_be_sold', true).preload('category').orderBy('name', 'asc'),
+      ProductTemplate.query()
+        .where('status', 'active')
+        .where('can_be_sold', true)
+        .preload('category')
+        .orderBy('name', 'asc'),
       ProductCategory.query().orderBy('name', 'asc'),
       Contact.query().where('is_customer', true).orderBy('name', 'asc'),
       stockService.getStockOnHandMap(),
@@ -82,7 +89,9 @@ export default class PosController {
    * ➕ Yeni Kasa Oturumu Başlat
    */
   async openSession({ request, response, session }: HttpContext) {
-    const cashierName = (request.input('cashier_name') || DEFAULT_POS_CONFIG.defaultCashierName).trim()
+    const cashierName = (
+      request.input('cashier_name') || DEFAULT_POS_CONFIG.defaultCashierName
+    ).trim()
     const openingCash = Math.max(0, Number(request.input('opening_cash')) || 0)
     const notes = (request.input('notes') || '').trim() || null
 
@@ -134,9 +143,10 @@ export default class PosController {
 
     const defaultExpected = Number(posSession.openingCash || 0) + Number(posSession.totalSales || 0)
     const rawClosingCash = request.input('closing_cash')
-    const closingCash = rawClosingCash !== undefined && rawClosingCash !== ''
-      ? Math.max(0, Number(rawClosingCash))
-      : defaultExpected
+    const closingCash =
+      rawClosingCash !== undefined && rawClosingCash !== ''
+        ? Math.max(0, Number(rawClosingCash))
+        : defaultExpected
 
     const diff = closingCash - defaultExpected
 
@@ -147,7 +157,8 @@ export default class PosController {
 
     // ⚡ Genel Muhasebe Z-Raporu Çift Taraflı Yevmiye Kaydı (100 Kasa / 108 POS ➔ 600 Hasılat & 621 Maliyet)
     try {
-      const generalLedgerService = (await import('../../invoicing/services/general_ledger_service.ts')).default
+      const { default: generalLedgerService } =
+        await import('../../invoicing/services/general_ledger_service.ts')
       await generalLedgerService.createJournalFromPosSession(posSession.id)
     } catch {
       // sessizce devam et
@@ -161,7 +172,10 @@ export default class PosController {
       entityId: posSession.id,
     })
 
-    session.flash('success', `[${posSession.name}] kasa oturumu başarıyla kapatıldı, Gün Sonu Z-Raporu ve Genel Muhasebe yevmiye fişi tamamlandı.`)
+    session.flash(
+      'success',
+      `[${posSession.name}] kasa oturumu başarıyla kapatıldı, Gün Sonu Z-Raporu ve Genel Muhasebe yevmiye fişi tamamlandı.`
+    )
     return response.redirect('/pos/sessions')
   }
 
@@ -172,7 +186,9 @@ export default class PosController {
     const sessionId = Number(request.input('session_id'))
     const contactId = request.input('contact_id') ? Number(request.input('contact_id')) : null
     const rawPaymentMethod = request.input('payment_method')
-    const paymentMethod = isPosPaymentMethod(rawPaymentMethod) ? rawPaymentMethod : DEFAULT_POS_CONFIG.defaultPaymentMethod
+    const paymentMethod = isPosPaymentMethod(rawPaymentMethod)
+      ? rawPaymentMethod
+      : DEFAULT_POS_CONFIG.defaultPaymentMethod
     const amountTendered = Number(request.input('amount_tendered')) || 0
     let items = request.input('items')
 
@@ -184,7 +200,13 @@ export default class PosController {
       }
     }
 
-    if (!sessionId || Number.isNaN(sessionId) || !items || !Array.isArray(items) || items.length === 0) {
+    if (
+      !sessionId ||
+      Number.isNaN(sessionId) ||
+      !items ||
+      !Array.isArray(items) ||
+      items.length === 0
+    ) {
       if (request.header('accept')?.includes('application/json')) {
         return response.status(400).json({ error: 'Sepette satılacak ürün bulunamadı.' })
       }
@@ -294,7 +316,10 @@ export default class PosController {
       })
     }
 
-    session.flash('success', `[${order.ref}] satış fişi başarıyla kesildi (Toplam: ₺${grandTotal.toLocaleString('tr-TR')})`)
+    session.flash(
+      'success',
+      `[${order.ref}] satış fişi başarıyla kesildi (Toplam: ₺${grandTotal.toLocaleString('tr-TR')})`
+    )
     return response.redirect('/pos')
   }
 }

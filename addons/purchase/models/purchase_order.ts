@@ -2,10 +2,7 @@ import { DateTime } from 'luxon'
 import { BaseModel, column, belongsTo, hasMany } from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
-import {
-  type PurchaseOrderStatus,
-  getPurchaseOrderStatusMeta,
-} from '../constants.ts'
+import { type PurchaseOrderStatus, getPurchaseOrderStatusMeta } from '../constants.ts'
 import Contact from '../../contacts/models/contact.ts'
 import PurchaseOrderLine from './purchase_order_line.ts'
 import Currency from '../../base/models/currency.ts'
@@ -15,6 +12,9 @@ export default class PurchaseOrder extends BaseModel {
 
   @column({ isPrimary: true })
   declare id: number
+
+  @column({ columnName: 'company_id' })
+  declare companyId: number | null
 
   @column()
   declare ref: string // 'PO-2026-0001'

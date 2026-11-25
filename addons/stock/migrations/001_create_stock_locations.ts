@@ -9,7 +9,12 @@ export default class extends BaseSchema {
       table.string('name').notNullable()
       table.string('code').notNullable()
       table.string('type').defaultTo('internal').notNullable()
-      table.integer('parent_id').unsigned().references('id').inTable('stock_locations').onDelete('SET NULL')
+      table
+        .integer('parent_id')
+        .unsigned()
+        .references('id')
+        .inTable('stock_locations')
+        .onDelete('SET NULL')
       table.boolean('active').defaultTo(true)
       table.timestamps(true, true)
     })

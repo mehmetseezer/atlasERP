@@ -55,7 +55,10 @@ export class AddonLoader {
   /**
    * Call `activate()` hook when an addon is enabled.
    */
-  async activate(descriptor: AddonDescriptor, runMigrations?: () => Promise<string[]>): Promise<void> {
+  async activate(
+    descriptor: AddonDescriptor,
+    runMigrations?: () => Promise<string[]>
+  ): Promise<void> {
     const lifecycle = await this.importEntryPoint(descriptor)
     if (lifecycle.activate) {
       const ctx = this.createContext(descriptor)
@@ -103,10 +106,9 @@ export class AddonLoader {
       const module = await import(pathToFileURL(entryPath).href)
       return (module.default ?? module) as AddonLifecycle
     } catch (error) {
-      throw new Error(
-        `[addons] Failed to load entry point for "${descriptor.manifest.slug}"`,
-        { cause: error }
-      )
+      throw new Error(`[addons] Failed to load entry point for "${descriptor.manifest.slug}"`, {
+        cause: error,
+      })
     }
   }
 }

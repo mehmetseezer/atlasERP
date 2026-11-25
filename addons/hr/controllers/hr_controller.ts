@@ -155,7 +155,11 @@ export default class HrController {
     employee.departmentId = Number(request.input('department_id')) || null
     employee.email = (request.input('email') || '').trim() || null
     employee.phone = (request.input('phone') || '').trim() || null
-    employee.workLocation = (request.input('work_location') || employee.workLocation || 'Merkez Ofis').trim()
+    employee.workLocation = (
+      request.input('work_location') ||
+      employee.workLocation ||
+      'Merkez Ofis'
+    ).trim()
 
     const inputEmpType = request.input('employment_type')
     if (isEmploymentType(inputEmpType)) {

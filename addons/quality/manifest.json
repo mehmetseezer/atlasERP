@@ -17,16 +17,8 @@
     "stock": "^1.0.0",
     "mrp": "^1.0.0"
   },
-  "routes": [
-    "routes.ts"
-  ],
-  "menus": [
-    "menus.json"
-  ],
-  "permissions": [
-    "permissions.json"
-  ],
-  "schedules": [
-    "schedules.json"
-  ]
+  "routes": ["routes.ts"],
+  "menus": ["menus.json"],
+  "permissions": ["permissions.json"],
+  "schedules": ["schedules.json"]
 }

@@ -26,7 +26,11 @@ export default class HrPayrollController {
         acc.gross += Number(p.grossSalary || 0)
         acc.net += Number(p.netSalary || 0)
         acc.taxes += Number(p.incomeTax || 0) + Number(p.stampTax || 0)
-        acc.sgk += Number(p.sgkWorker || 0) + Number(p.unemploymentWorker || 0) + Number(p.sgkEmployer || 0) + Number(p.unemploymentEmployer || 0)
+        acc.sgk +=
+          Number(p.sgkWorker || 0) +
+          Number(p.unemploymentWorker || 0) +
+          Number(p.sgkEmployer || 0) +
+          Number(p.unemploymentEmployer || 0)
         acc.totalCost += Number(p.totalCost || 0)
         return acc
       },
@@ -66,7 +70,10 @@ export default class HrPayrollController {
     let createdCount = 0
 
     for (const emp of employees) {
-      const existing = await HrPayslip.query().where('employee_id', emp.id).where('period', period).first()
+      const existing = await HrPayslip.query()
+        .where('employee_id', emp.id)
+        .where('period', period)
+        .first()
       if (!existing) {
         // Örnek brüt maaş kademesi
         let baseGross = 42000
@@ -112,7 +119,10 @@ export default class HrPayrollController {
       entityType: 'hr_payslip',
     })
 
-    session.flash('success', `[${period}] dönemi için ${createdCount} personelin bordro hesaplaması tamamlandı.`)
+    session.flash(
+      'success',
+      `[${period}] dönemi için ${createdCount} personelin bordro hesaplaması tamamlandı.`
+    )
     return response.redirect(`/hr/payroll?period=${period}`)
   }
 
@@ -129,7 +139,10 @@ export default class HrPayrollController {
       return response.redirect().back()
     }
 
-    const existing = await HrPayslip.query().where('employee_id', employeeId).where('period', period).first()
+    const existing = await HrPayslip.query()
+      .where('employee_id', employeeId)
+      .where('period', period)
+      .first()
     if (existing) {
       session.flash('error', 'Bu personel için seçilen dönemde zaten bir bordro kaydı mevcut.')
       return response.redirect().back()
@@ -218,9 +231,11 @@ export default class HrPayrollController {
       return response.redirect().back()
     }
 
-    const AccountAccount = (await import('../../invoicing/models/account_account.ts')).default
-    const AccountJournalEntry = (await import('../../invoicing/models/account_journal_entry.ts')).default
-    const AccountJournalItem = (await import('../../invoicing/models/account_journal_item.ts')).default
+    const { default: AccountAccount } = await import('../../invoicing/models/account_account.ts')
+    const { default: AccountJournalEntry } =
+      await import('../../invoicing/models/account_journal_entry.ts')
+    const { default: AccountJournalItem } =
+      await import('../../invoicing/models/account_journal_item.ts')
 
     // Hesapları bul
     const acc770 = await AccountAccount.findBy('code', '770')
@@ -276,7 +291,10 @@ export default class HrPayrollController {
       entityId: entry.id,
     })
 
-    session.flash('success', `[${payslip.code}] bordrosu başarıyla [${ref}] yevmiye kaydına dönüştürüldü.`)
+    session.flash(
+      'success',
+      `[${payslip.code}] bordrosu başarıyla [${ref}] yevmiye kaydına dönüştürüldü.`
+    )
     return response.redirect(`/invoicing/journals`)
   }
 }

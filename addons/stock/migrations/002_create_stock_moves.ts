@@ -10,7 +10,11 @@ export default class extends BaseSchema {
       table.integer('product_id').unsigned().notNullable()
       table.string('product_name').notNullable()
       table.integer('source_location_id').unsigned().references('id').inTable('stock_locations')
-      table.integer('destination_location_id').unsigned().references('id').inTable('stock_locations')
+      table
+        .integer('destination_location_id')
+        .unsigned()
+        .references('id')
+        .inTable('stock_locations')
       table.decimal('quantity', 12, 2).defaultTo(0).notNullable()
       table.string('status').defaultTo('draft').notNullable()
       table.dateTime('scheduled_date')

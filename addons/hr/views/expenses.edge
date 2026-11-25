@@ -1,312 +1,416 @@
 @layout('atlas::components/layout')
-
-<div class="space-y-6 pb-12" x-data="{ showAddExpense: false }">
-  @component('atlas::components/page_header', {
-    title: 'Masraflar',
-    subtitle: 'Çalışan harcama fişleri, onay mekanizmaları ve masraf geri ödemeleri',
-    breadcrumbs: [
-      { label: 'İnsan Kaynakları', url: '/hr' },
-      { label: 'Masraflar' }
-    ]
-  })
-    @slot('actions')
-      <div class="flex items-center gap-2">
+  <div class="space-y-6 pb-12" x-data="{ showAddExpense: false }">
+    @component('atlas::components/page_header', {
+      title: 'Masraflar',
+      subtitle: 'Çalışan harcama fişleri, onay mekanizmaları ve masraf geri ödemeleri',
+      breadcrumbs: [{ label: 'İnsan Kaynakları', url: '/hr' }, { label: 'Masraflar' }],
+    })
+      @slot('actions')
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            @click="showAddExpense = !showAddExpense"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-pink-600 hover:bg-pink-700 text-white shadow-2xs transition-colors cursor-pointer"
+          >
+            <i class="ti ti-receipt-tax text-xs"></i>
+            <span>Yeni Masraf Fişi Ekle</span>
+          </button>
+        </div>
+      @end
+    @end
+    {{-- ── 1. KPI İstatistik Kartları ─────────────────────────────────────────── --}}
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      @!component('atlas::components/stat_card', {
+        title: 'Toplam Harcama Tutarı',
+        value:
+          '₺' +
+          Number(totalAmount).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
+        icon: 'ti ti-coins',
+        trend: expenses.length + ' Fiş',
+        trendType: 'neutral',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Onay Bekleyen Masraflar',
+        value: pendingCount + ' Talep',
+        icon: 'ti ti-clock-pause',
+        trend: 'Onay Sürecinde',
+        trendType: pendingCount > 0 ? 'down' : 'up',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Onaylanan / Ödenen',
+        value:
+          '₺' +
+          Number(approvedAmount).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
+        icon: 'ti ti-circle-check',
+        trend: 'Finansa Aktarılan',
+        trendType: 'up',
+      })
+    </div>
+    {{-- ── 2. Yeni Masraf Ekleme Formu ──────────────────────────────────────── --}}
+    <div
+      x-show="showAddExpense"
+      x-transition
+      class="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xs"
+    >
+      <div class="flex items-center justify-between border-b border-slate-200/70 pb-2.5">
+        <h4 class="text-xs font-bold text-slate-900 flex items-center gap-2">
+          <i class="ti ti-receipt-plus text-pink-600 text-sm"></i>
+          Yeni Masraf Beyanı
+        </h4>
         <button
           type="button"
-          @click="showAddExpense = !showAddExpense"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-pink-600 hover:bg-pink-700 text-white shadow-2xs transition-colors cursor-pointer"
+          @click="showAddExpense = false"
+          class="text-slate-400 hover:text-slate-700"
         >
-          <i class="ti ti-receipt-tax text-xs"></i>
-          <span>Yeni Masraf Fişi Ekle</span>
+          <i class="ti ti-x text-xs"></i>
         </button>
       </div>
-    @end
-  @end
 
-  {{-- ── 1. KPI İstatistik Kartları ─────────────────────────────────────────── --}}
-  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-    @!component('atlas::components/stat_card', {
-      title: 'Toplam Harcama Tutarı',
-      value: '₺' + Number(totalAmount).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
-      icon: 'ti ti-coins',
-      trend: expenses.length + ' Fiş',
-      trendType: 'neutral'
-    })
+      <form method="POST" action="/hr/expenses" class="space-y-4">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
 
-    @!component('atlas::components/stat_card', {
-      title: 'Onay Bekleyen Masraflar',
-      value: pendingCount + ' Talep',
-      icon: 'ti ti-clock-pause',
-      trend: 'Onay Sürecinde',
-      trendType: pendingCount > 0 ? 'down' : 'up'
-    })
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block font-bold text-slate-700 text-xs mb-1.5">
+              İlgili Personel
+              <span class="text-rose-500">*</span>
+            </label>
+            <select
+              name="employee_id"
+              required
+              class="w-full px-3.5 py-2.5 bg-white border border-slate-200/90 rounded-xl text-xs text-slate-800 focus:border-pink-600 focus:outline-none cursor-pointer"
+            >
+              <option value="">-- Personel Seçiniz --</option>
+              @each(emp in employees)
+                <option value="{{ emp.id }}">
+                  {{ emp.name }}
+                  ({{ emp.jobTitle || 'Personel' }})
+                </option>
+              @end
+            </select>
+          </div>
 
-    @!component('atlas::components/stat_card', {
-      title: 'Onaylanan / Ödenen',
-      value: '₺' + Number(approvedAmount).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
-      icon: 'ti ti-circle-check',
-      trend: 'Finansa Aktarılan',
-      trendType: 'up'
-    })
-  </div>
+          <div>
+            @!component('atlas::components/datepicker', {
+              label: 'Harcama Tarihi',
+              name: 'date',
+              value: today,
+              required: true,
+            })
+          </div>
 
-  {{-- ── 2. Yeni Masraf Ekleme Formu ──────────────────────────────────────── --}}
-  <div x-show="showAddExpense" x-transition class="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xs">
-    <div class="flex items-center justify-between border-b border-slate-200/70 pb-2.5">
-      <h4 class="text-xs font-bold text-slate-900 flex items-center gap-2">
-        <i class="ti ti-receipt-plus text-pink-600 text-sm"></i> Yeni Masraf Beyanı
-      </h4>
-      <button type="button" @click="showAddExpense = false" class="text-slate-400 hover:text-slate-700">
-        <i class="ti ti-x text-xs"></i>
-      </button>
+          <div>
+            <label class="block font-bold text-slate-700 text-xs mb-1.5">
+              Masraf Kategorisi
+              <span class="text-rose-500">*</span>
+            </label>
+            <select
+              name="category"
+              required
+              class="w-full px-3.5 py-2.5 bg-white border border-slate-200/90 rounded-xl text-xs text-slate-800 focus:border-pink-600 focus:outline-none cursor-pointer"
+            >
+              <option value="travel">Ulaşım & Seyahat (Uçak, Taksi, Yakıt)</option>
+              <option value="meals">Yemek & Temsil Ağırlama</option>
+              <option value="accommodation">Konaklama & Otel</option>
+              <option value="supplies">Ofis / Sarf Malzeme & Kırtasiye</option>
+              <option value="other">Diğer Operasyonel Giderler</option>
+            </select>
+          </div>
+
+          <div class="sm:col-span-2">
+            @!component('atlas::components/input', {
+              label: 'Harcama Açıklaması',
+              name: 'name',
+              placeholder: 'Örn: Ankara Saha Ziyareti Taksi ve Hızlı Tren Bileti',
+              required: true,
+            })
+          </div>
+
+          <div>
+            @!component('atlas::components/input', {
+              label: 'Harcama Tutarı (₺)',
+              name: 'amount',
+              type: 'number',
+              step: '0.01',
+              placeholder: 'Örn: 850.00',
+              required: true,
+            })
+          </div>
+
+          <div>
+            @!component('atlas::components/input', {
+              label: 'Fiş / Fatura No',
+              name: 'receipt_ref',
+              placeholder: 'Örn: FIS-99281',
+            })
+          </div>
+
+          <div class="sm:col-span-2">
+            @!component('atlas::components/input', {
+              label: 'Ek Notlar & Açıklama',
+              name: 'notes',
+              placeholder: 'Müşteri görüşmesi ve saha desteği kapsamında yapılmıştır.',
+            })
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200/70">
+          <button
+            type="button"
+            @click="showAddExpense = false"
+            class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer"
+          >
+            Vazgeç
+          </button>
+          <button
+            type="submit"
+            class="px-4 py-2 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
+          >
+            <i class="ti ti-check text-xs"></i>
+            Masrafı Onaya Sun
+          </button>
+        </div>
+      </form>
     </div>
-
-    <form method="POST" action="/hr/expenses" class="space-y-4">
-      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div>
-          <label class="block font-bold text-slate-700 text-xs mb-1.5">
-            İlgili Personel <span class="text-rose-500">*</span>
-          </label>
-          <select
-            name="employee_id"
-            required
-            class="w-full px-3.5 py-2.5 bg-white border border-slate-200/90 rounded-xl text-xs text-slate-800 focus:border-pink-600 focus:outline-none cursor-pointer"
-          >
-            <option value="">-- Personel Seçiniz --</option>
-            @each(emp in employees)
-              <option value="{{ emp.id }}">{{ emp.name }} ({{ emp.jobTitle || 'Personel' }})</option>
-            @end
-          </select>
-        </div>
-
-        <div>
-          @!component('atlas::components/datepicker', {
-            label: 'Harcama Tarihi',
-            name: 'date',
-            value: today,
-            required: true
-          })
-        </div>
-
-        <div>
-          <label class="block font-bold text-slate-700 text-xs mb-1.5">
-            Masraf Kategorisi <span class="text-rose-500">*</span>
-          </label>
-          <select
-            name="category"
-            required
-            class="w-full px-3.5 py-2.5 bg-white border border-slate-200/90 rounded-xl text-xs text-slate-800 focus:border-pink-600 focus:outline-none cursor-pointer"
-          >
-            <option value="travel">Ulaşım & Seyahat (Uçak, Taksi, Yakıt)</option>
-            <option value="meals">Yemek & Temsil Ağırlama</option>
-            <option value="accommodation">Konaklama & Otel</option>
-            <option value="supplies">Ofis / Sarf Malzeme & Kırtasiye</option>
-            <option value="other">Diğer Operasyonel Giderler</option>
-          </select>
-        </div>
-
-        <div class="sm:col-span-2">
-          @!component('atlas::components/input', {
-            label: 'Harcama Açıklaması',
-            name: 'name',
-            placeholder: 'Örn: Ankara Saha Ziyareti Taksi ve Hızlı Tren Bileti',
-            required: true
-          })
-        </div>
-
-        <div>
-          @!component('atlas::components/input', {
-            label: 'Harcama Tutarı (₺)',
-            name: 'amount',
-            type: 'number',
-            step: '0.01',
-            placeholder: 'Örn: 850.00',
-            required: true
-          })
-        </div>
-
-        <div>
-          @!component('atlas::components/input', {
-            label: 'Fiş / Fatura No',
-            name: 'receipt_ref',
-            placeholder: 'Örn: FIS-99281'
-          })
-        </div>
-
-        <div class="sm:col-span-2">
-          @!component('atlas::components/input', {
-            label: 'Ek Notlar & Açıklama',
-            name: 'notes',
-            placeholder: 'Müşteri görüşmesi ve saha desteği kapsamında yapılmıştır.'
-          })
-        </div>
-      </div>
-
-      <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200/70">
-        <button type="button" @click="showAddExpense = false" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer">
-          Vazgeç
-        </button>
-        <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5">
-          <i class="ti ti-check text-xs"></i> Masrafı Onaya Sun
-        </button>
-      </div>
-    </form>
-  </div>
-
-  {{-- ── 3. Standart Masraf Durum Filtre Sekmeleri ────────────────────────── --}}
-  <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-    @!component('atlas::components/tabs', {
-      tabs: [
-        { id: 'all', label: 'Tüm Masraflar', icon: 'ti ti-receipt', href: '/hr/expenses', active: !statusFilter || statusFilter === 'all' },
-        { id: 'submitted', label: 'Onay Bekleyenler', icon: 'ti ti-clock-pause', href: '/hr/expenses?status=submitted', active: statusFilter === 'submitted' },
-        { id: 'approved', label: 'Onaylananlar', icon: 'ti ti-circle-check', href: '/hr/expenses?status=approved', active: statusFilter === 'approved' },
-        { id: 'paid', label: 'Ödenenler', icon: 'ti ti-credit-card', href: '/hr/expenses?status=paid', active: statusFilter === 'paid' }
-      ],
-      variant: 'pill'
-    })
-
-    <form method="GET" action="/hr/expenses" class="flex items-center gap-2">
-      <div class="relative w-full sm:w-64">
-        <i class="ti ti-search absolute left-3 top-2.5 text-slate-400 text-xs"></i>
-        <input
-          type="text"
-          name="q"
-          value="{{ searchQuery || '' }}"
-          placeholder="Masraf kodu, personel, fiş no..."
-          class="w-full pl-8.5 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-pink-600 transition-colors"
-        />
-      </div>
-      <button type="submit" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer">
-        Ara
-      </button>
-    </form>
-  </div>
-
-  {{-- ── 4. Masraflar Listesi Tablosu ────────────────────────────────── --}}
-  @if(expenses && expenses.length)
-    @component('atlas::components/card', { flush: true })
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs">
-          <thead>
-            <tr class="bg-slate-50/80 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px] tracking-wider font-sans">
-              <th class="py-3 px-5 font-mono">Masraf Kodu</th>
-              <th class="py-3 px-4">Tarih</th>
-              <th class="py-3 px-4">Personel</th>
-              <th class="py-3 px-4">Kategori</th>
-              <th class="py-3 px-4">Açıklama & Fiş No</th>
-              <th class="py-3 px-4 text-right font-mono">Tutar</th>
-              <th class="py-3 px-4 text-center">Durum</th>
-              <th class="py-3 px-5 text-right">İşlemler</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100">
-            @each(e in expenses)
-              <tr class="hover:bg-slate-50/80 transition-colors group">
-                <td class="py-3.5 px-5 font-mono font-bold text-slate-900">
-                  <div class="flex items-center gap-2">
-                    <span class="w-6 h-6 rounded bg-pink-50 border border-pink-200 text-pink-600 flex items-center justify-center text-xs">
-                      <i class="ti ti-receipt-2"></i>
-                    </span>
-                    <span>{{ e.code }}</span>
-                  </div>
-                </td>
-
-                <td class="py-3.5 px-4 font-semibold text-slate-600">
-                  {{ e.date }}
-                </td>
-
-                <td class="py-3.5 px-4 font-bold text-slate-800">
-                  {{ e.employee ? e.employee.name : '—' }}
-                </td>
-
-                <td class="py-3.5 px-4">
-                  @if(e.category === 'travel')
-                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 flex items-center gap-1 w-max">
-                      <i class="ti ti-plane text-xs"></i> Seyahat / Ulaşım
-                    </span>
-                  @elseif(e.category === 'meals')
-                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 flex items-center gap-1 w-max">
-                      <i class="ti ti-coffee text-xs"></i> Yemek
-                    </span>
-                  @elseif(e.category === 'accommodation')
-                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200 flex items-center gap-1 w-max">
-                      <i class="ti ti-bed text-xs"></i> Konaklama
-                    </span>
-                  @else
-                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200 flex items-center gap-1 w-max">
-                      <i class="ti ti-box text-xs"></i> Sarf & Diğer
-                    </span>
-                  @end
-                </td>
-
-                <td class="py-3.5 px-4 text-slate-700">
-                  <span class="font-medium block">{{ e.name }}</span>
-                  @if(e.receiptRef)
-                    <span class="text-[10px] text-slate-400 font-mono">Belge: {{ e.receiptRef }}</span>
-                  @end
-                </td>
-
-                <td class="py-3.5 px-4 text-right font-mono font-bold text-slate-900 text-sm">
-                  ₺{{ Number(e.amount).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
-                </td>
-
-                <td class="py-3.5 px-4 text-center">
-                  @if(e.status === 'paid')
-                    @!component('atlas::components/badge', { text: 'Ödendi', variant: 'emerald', dot: true, size: 'xs' })
-                  @elseif(e.status === 'approved')
-                    @!component('atlas::components/badge', { text: 'Onaylandı', variant: 'blue', dot: true, size: 'xs' })
-                  @elseif(e.status === 'submitted')
-                    @!component('atlas::components/badge', { text: 'Onay Bekliyor', variant: 'amber', dot: true, size: 'xs' })
-                  @else
-                    @!component('atlas::components/badge', { text: 'Taslak', variant: 'slate', dot: true, size: 'xs' })
-                  @end
-                </td>
-
-                <td class="py-3.5 px-5 text-right whitespace-nowrap">
-                  <div class="flex items-center justify-end gap-1.5">
-                    @if(e.status === 'submitted' || e.status === 'draft')
-                      <form method="POST" action="/hr/expenses/{{ e.id }}/approve" class="inline">
-                        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                        <button type="submit" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors flex items-center gap-1 cursor-pointer" title="Masrafı Onayla">
-                          <i class="ti ti-check text-xs"></i> Onayla
-                        </button>
-                      </form>
-                    @elseif(e.status === 'approved')
-                      <form method="POST" action="/hr/expenses/{{ e.id }}/pay" class="inline">
-                        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                        <button type="submit" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-purple-50 text-purple-700 hover:bg-purple-100 transition-colors flex items-center gap-1 cursor-pointer" title="Ödendi Olarak Kapat">
-                          <i class="ti ti-cash text-xs"></i> Öde
-                        </button>
-                      </form>
-                    @end
-
-                    <form method="POST" action="/hr/expenses/{{ e.id }}/delete" class="inline" onsubmit="return confirm('Bu masraf kaydını silmek istediğinize emin misiniz?');">
-                      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                      <button type="submit" class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer" title="Sil">
-                        <i class="ti ti-trash text-xs"></i>
-                      </button>
-                    </form>
-                  </div>
-                </td>
-              </tr>
-            @end
-          </tbody>
-        </table>
-      </div>
-    @end
-  @else
-    @component('atlas::components/card')
-      @!component('atlas::components/empty_state', {
-        icon: 'ti ti-receipt-off',
-        title: 'Masraf Kaydı Bulunamadı',
-        description: searchQuery ? `"${searchQuery}" aramasıyla eşleşen harcama fişi yok.` : 'Henüz sisteme girilmiş bir personel masraf kaydı bulunmuyor.',
-        actionText: 'Yeni Masraf Fişi Ekle',
-        actionClick: 'showAddExpense = true'
+    {{-- ── 3. Standart Masraf Durum Filtre Sekmeleri ────────────────────────── --}}
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+      @!component('atlas::components/tabs', {
+        tabs: [
+          {
+            id: 'all',
+            label: 'Tüm Masraflar',
+            icon: 'ti ti-receipt',
+            href: '/hr/expenses',
+            active: !statusFilter || statusFilter === 'all',
+          },
+          {
+            id: 'submitted',
+            label: 'Onay Bekleyenler',
+            icon: 'ti ti-clock-pause',
+            href: '/hr/expenses?status=submitted',
+            active: statusFilter === 'submitted',
+          },
+          {
+            id: 'approved',
+            label: 'Onaylananlar',
+            icon: 'ti ti-circle-check',
+            href: '/hr/expenses?status=approved',
+            active: statusFilter === 'approved',
+          },
+          {
+            id: 'paid',
+            label: 'Ödenenler',
+            icon: 'ti ti-credit-card',
+            href: '/hr/expenses?status=paid',
+            active: statusFilter === 'paid',
+          },
+        ],
+        variant: 'pill',
       })
-    @end
-  @end
-</div>
 
+      <form method="GET" action="/hr/expenses" class="flex items-center gap-2">
+        <div class="relative w-full sm:w-64">
+          <i class="ti ti-search absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+          <input
+            type="text"
+            name="q"
+            value="{{ searchQuery || '' }}"
+            placeholder="Masraf kodu, personel, fiş no..."
+            class="w-full pl-8.5 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-pink-600 transition-colors"
+          />
+        </div>
+        <button
+          type="submit"
+          class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
+        >
+          Ara
+        </button>
+      </form>
+    </div>
+    {{-- ── 4. Masraflar Listesi Tablosu ────────────────────────────────── --}}
+    @if(expenses && expenses.length)
+      @component('atlas::components/card', { flush: true })
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead>
+              <tr
+                class="bg-slate-50/80 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px] tracking-wider font-sans"
+              >
+                <th class="py-3 px-5 font-mono">Masraf Kodu</th>
+                <th class="py-3 px-4">Tarih</th>
+                <th class="py-3 px-4">Personel</th>
+                <th class="py-3 px-4">Kategori</th>
+                <th class="py-3 px-4">Açıklama & Fiş No</th>
+                <th class="py-3 px-4 text-right font-mono">Tutar</th>
+                <th class="py-3 px-4 text-center">Durum</th>
+                <th class="py-3 px-5 text-right">İşlemler</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              @each(e in expenses)
+                <tr class="hover:bg-slate-50/80 transition-colors group">
+                  <td class="py-3.5 px-5 font-mono font-bold text-slate-900">
+                    <div class="flex items-center gap-2">
+                      <span
+                        class="w-6 h-6 rounded bg-pink-50 border border-pink-200 text-pink-600 flex items-center justify-center text-xs"
+                      >
+                        <i class="ti ti-receipt-2"></i>
+                      </span>
+                      <span>{{ e.code }}</span>
+                    </div>
+                  </td>
+
+                  <td class="py-3.5 px-4 font-semibold text-slate-600">{{ e.date }}</td>
+
+                  <td class="py-3.5 px-4 font-bold text-slate-800">
+                    {{ e.employee ? e.employee.name : '—' }}
+                  </td>
+
+                  <td class="py-3.5 px-4">
+                    @if(e.category === 'travel')
+                      <span
+                        class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 flex items-center gap-1 w-max"
+                      >
+                        <i class="ti ti-plane text-xs"></i>
+                        Seyahat / Ulaşım
+                      </span>
+                    @elseif(e.category === 'meals')
+                      <span
+                        class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 flex items-center gap-1 w-max"
+                      >
+                        <i class="ti ti-coffee text-xs"></i>
+                        Yemek
+                      </span>
+                    @elseif(e.category === 'accommodation')
+                      <span
+                        class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200 flex items-center gap-1 w-max"
+                      >
+                        <i class="ti ti-bed text-xs"></i>
+                        Konaklama
+                      </span>
+                    @else
+                      <span
+                        class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200 flex items-center gap-1 w-max"
+                      >
+                        <i class="ti ti-box text-xs"></i>
+                        Sarf & Diğer
+                      </span>
+                    @end
+                  </td>
+
+                  <td class="py-3.5 px-4 text-slate-700">
+                    <span class="font-medium block">{{ e.name }}</span>
+                    @if(e.receiptRef)
+                      <span class="text-[10px] text-slate-400 font-mono">
+                        Belge:
+                        {{ e.receiptRef }}
+                      </span>
+                    @end
+                  </td>
+
+                  <td class="py-3.5 px-4 text-right font-mono font-bold text-slate-900 text-sm">
+                    ₺{{
+                      Number(e.amount).toLocaleString('tr-TR', {
+                        minimumFractionDigits: 2,
+                      })
+                    }}
+                  </td>
+
+                  <td class="py-3.5 px-4 text-center">
+                    @if(e.status === 'paid')
+                      @!component('atlas::components/badge', {
+                        text: 'Ödendi',
+                        variant: 'emerald',
+                        dot: true,
+                        size: 'xs',
+                      })
+                    @elseif(e.status === 'approved')
+                      @!component('atlas::components/badge', {
+                        text: 'Onaylandı',
+                        variant: 'blue',
+                        dot: true,
+                        size: 'xs',
+                      })
+                    @elseif(e.status === 'submitted')
+                      @!component('atlas::components/badge', {
+                        text: 'Onay Bekliyor',
+                        variant: 'amber',
+                        dot: true,
+                        size: 'xs',
+                      })
+                    @else
+                      @!component('atlas::components/badge', {
+                        text: 'Taslak',
+                        variant: 'slate',
+                        dot: true,
+                        size: 'xs',
+                      })
+                    @end
+                  </td>
+
+                  <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                    <div class="flex items-center justify-end gap-1.5">
+                      @if(e.status === 'submitted' || e.status === 'draft')
+                        <form method="POST" action="/hr/expenses/{{ e.id }}/approve" class="inline">
+                          <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                          <button
+                            type="submit"
+                            class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors flex items-center gap-1 cursor-pointer"
+                            title="Masrafı Onayla"
+                          >
+                            <i class="ti ti-check text-xs"></i>
+                            Onayla
+                          </button>
+                        </form>
+                      @elseif(e.status === 'approved')
+                        <form method="POST" action="/hr/expenses/{{ e.id }}/pay" class="inline">
+                          <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                          <button
+                            type="submit"
+                            class="px-2.5 py-1 rounded-lg text-xs font-bold bg-purple-50 text-purple-700 hover:bg-purple-100 transition-colors flex items-center gap-1 cursor-pointer"
+                            title="Ödendi Olarak Kapat"
+                          >
+                            <i class="ti ti-cash text-xs"></i>
+                            Öde
+                          </button>
+                        </form>
+                      @end
+
+                      <form
+                        method="POST"
+                        action="/hr/expenses/{{ e.id }}/delete"
+                        class="inline"
+                        onsubmit="return confirm('Bu masraf kaydını silmek istediğinize emin misiniz?');"
+                      >
+                        <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                        <button
+                          type="submit"
+                          class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer"
+                          title="Sil"
+                        >
+                          <i class="ti ti-trash text-xs"></i>
+                        </button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              @end
+            </tbody>
+          </table>
+        </div>
+      @end
+    @else
+      @component('atlas::components/card')
+        @!component('atlas::components/empty_state', {
+          icon: 'ti ti-receipt-off',
+          title: 'Masraf Kaydı Bulunamadı',
+          description: searchQuery
+            ? `"${searchQuery}" aramasıyla eşleşen harcama fişi yok.`
+            : 'Henüz sisteme girilmiş bir personel masraf kaydı bulunmuyor.',
+          actionText: 'Yeni Masraf Fişi Ekle',
+          actionClick: 'showAddExpense = true',
+        })
+      @end
+    @end
+  </div>
 @end

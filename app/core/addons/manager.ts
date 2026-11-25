@@ -32,6 +32,16 @@ import { SettingsAggregator } from './settings.ts'
 import { PermissionAggregator } from './permissions.ts'
 import { ScheduleAggregator } from './scheduler.ts'
 import { EventBus } from './hooks.ts'
+import { licenseManager } from '../license/license_manager.ts'
+import type { LicensePlan } from '../license/types.ts'
+import { outboxRunner } from '../events/outbox/outbox_runner.ts'
+
+export interface RouteAllowedCheckResult {
+  allowed: boolean
+  addon?: AddonDescriptor
+  reason?: 'inactive' | 'unlicensed'
+  requiredPlan?: LicensePlan
+}
 
 export class AddonManager {
   readonly registry = new AddonRegistry()
@@ -68,9 +78,7 @@ export class AddonManager {
     console.log(`[atlas] 📦 Discovered ${this.allDescriptors.length} addon(s)`)
 
     // ── Phase 2: Validation ─────────────────────────────────────────────
-    this.validator.validateAll(
-      this.allDescriptors.map((d) => d.manifest)
-    )
+    this.validator.validateAll(this.allDescriptors.map((d) => d.manifest))
 
     // ── Phase 3: Dependency Resolution (Resolves all discovered addons) ─
     const resolved = this.resolver.resolve(this.allDescriptors, false)
@@ -126,9 +134,13 @@ export class AddonManager {
     // ── Share globals with Edge ─────────────────────────────────────────
     this.shareGlobals()
 
-    console.log(
-      `[atlas] ✅ ${this.registry.size} addon(s) active & loaded`
-    )
+    // Start background workers only in web server environment (not in test/CLI runs)
+    if (app.getEnvironment() === 'web') {
+      outboxRunner.start({ intervalMs: 5000, batchSize: 50 })
+      this.schedules.startRunner(60_000)
+    }
+
+    console.log(`[atlas] ✅ ${this.registry.size} addon(s) active & loaded`)
   }
 
   /**
@@ -143,6 +155,8 @@ export class AddonManager {
     this.viewManager.shareGlobal('allSchedules', this.schedules.getAll())
     this.viewManager.shareGlobal('activeAddons', this.registry.all())
     this.viewManager.shareGlobal('allAddons', this.allDescriptors)
+    this.viewManager.shareGlobal('activeLicense', licenseManager.getLicense())
+    this.viewManager.shareGlobal('licenseManager', licenseManager)
   }
 
   /**
@@ -168,8 +182,6 @@ export class AddonManager {
     this.shareGlobals()
   }
 
-
-
   /**
    * Check whether a specific addon is currently active
    */
@@ -190,19 +202,31 @@ export class AddonManager {
   }
 
   /**
-   * Check whether a requested URL route belongs to a currently active addon
+   * Check whether a requested URL route belongs to an active and licensed addon
    */
-  isRouteAllowed(urlPath: string): { allowed: boolean; addon?: AddonDescriptor } {
+  isRouteAllowed(urlPath: string): RouteAllowedCheckResult {
     for (const descriptor of this.allDescriptors) {
       if (descriptor.manifest.slug === 'base') continue
 
-      const prefix = descriptor.manifest.routePrefix !== undefined
-        ? descriptor.manifest.routePrefix
-        : `/${descriptor.manifest.slug}`
+      const prefix =
+        descriptor.manifest.routePrefix !== undefined
+          ? descriptor.manifest.routePrefix
+          : `/${descriptor.manifest.slug}`
 
       if (prefix && (urlPath === prefix || urlPath.startsWith(`${prefix}/`))) {
+        // 1. Check license entitlement
+        if (!licenseManager.isAddonAllowed(descriptor.manifest.slug)) {
+          return {
+            allowed: false,
+            addon: descriptor,
+            reason: 'unlicensed',
+            requiredPlan: licenseManager.getRequiredPlanForAddon(descriptor.manifest.slug),
+          }
+        }
+
+        // 2. Check active flag
         if (!descriptor.manifest.active) {
-          return { allowed: false, addon: descriptor }
+          return { allowed: false, addon: descriptor, reason: 'inactive' }
         }
       }
     }
@@ -224,7 +248,9 @@ export class AddonManager {
         })
         await runner.run()
         const migratedList = Object.keys(runner.migratedFiles)
-        console.log(`[atlas:${descriptor.manifest.slug}] ✓ ${migratedList.length} adet migrasyon dosyası işlendi.`)
+        console.log(
+          `[atlas:${descriptor.manifest.slug}] ✓ ${migratedList.length} adet migrasyon dosyası işlendi.`
+        )
         return migratedList
       }
     } catch {
@@ -241,7 +267,9 @@ export class AddonManager {
    * 4. Refresh menus, settings, and registry
    * 5. Emit event
    */
-  async activateAddon(slug: string): Promise<{ success: boolean; message: string; migrations: string[] }> {
+  async activateAddon(
+    slug: string
+  ): Promise<{ success: boolean; message: string; migrations: string[] }> {
     const descriptor = this.allDescriptors.find((d) => d.manifest.slug === slug)
     if (!descriptor) {
       return { success: false, message: `"${slug}" modülü bulunamadı.`, migrations: [] }
@@ -283,7 +311,11 @@ export class AddonManager {
     } catch (error: unknown) {
       console.error(`[atlas:${slug}] Aktifleştirme hatası:`, error)
       const errorMsg = error instanceof Error ? error.message : String(error)
-      return { success: false, message: `Modül aktifleştirilirken hata oluştu: ${errorMsg}`, migrations: [] }
+      return {
+        success: false,
+        message: `Modül aktifleştirilirken hata oluştu: ${errorMsg}`,
+        migrations: [],
+      }
     }
   }
 
@@ -309,7 +341,9 @@ export class AddonManager {
     // 🛑 Güvenlik Kontrolü: Bu modüle bağımlı aktif modüller var mı?
     const activeDependents = this.getActiveDependents(slug)
     if (activeDependents.length > 0) {
-      const depNames = activeDependents.map((d) => `"${d.manifest.name}" (${d.manifest.slug})`).join(', ')
+      const depNames = activeDependents
+        .map((d) => `"${d.manifest.name}" (${d.manifest.slug})`)
+        .join(', ')
       return {
         success: false,
         message: `"${descriptor.manifest.name}" modülü pasife alınamaz! Çünkü şu anda aktif olan ve bu modüle bağımlı çalışan modüller var: ${depNames}. Lütfen önce bu modülleri pasife alın.`,
@@ -356,6 +390,8 @@ export class AddonManager {
    */
   async shutdown(): Promise<void> {
     console.log('[atlas] 🛑 Shutting down addons...')
+    outboxRunner.stop()
+    this.schedules.stopRunner()
     await this.loader.shutdownAll()
     this.events.clear()
   }
