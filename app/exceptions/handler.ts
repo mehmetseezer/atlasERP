@@ -1,6 +1,9 @@
 import app from '@adonisjs/core/services/app'
 import { type HttpContext, ExceptionHandler } from '@adonisjs/core/http'
 import type { StatusPageRange, StatusPageRenderer } from '@adonisjs/core/types/http'
+import { SecurityError } from '../core/security/errors.ts'
+import { TenantError } from '../core/tenancy/errors.ts'
+import { LicenseError } from '../core/license/errors.ts'
 
 export default class HttpExceptionHandler extends ExceptionHandler {
   /**
@@ -34,6 +37,33 @@ export default class HttpExceptionHandler extends ExceptionHandler {
    * response to the client
    */
   async handle(error: unknown, ctx: HttpContext) {
+    const wantsJson =
+      ctx.request.accepts(['html', 'json']) === 'json' ||
+      Boolean(ctx.request.header('accept')?.includes('application/json'))
+
+    if (error instanceof SecurityError) {
+      if (wantsJson) {
+        return ctx.response.status(error.status).json({
+          error: error.name,
+          message: error.message,
+        })
+      }
+      ctx.session?.flash('error', error.message)
+      return ctx.response.status(error.status).send(error.message)
+    }
+
+    if (error instanceof TenantError || error instanceof LicenseError) {
+      const status = error.status || 403
+      if (wantsJson) {
+        return ctx.response.status(status).json({
+          error: error.code || error.name,
+          message: error.message,
+        })
+      }
+      ctx.session?.flash('error', error.message)
+      return ctx.response.status(status).send(error.message)
+    }
+
     return super.handle(error, ctx)
   }
 

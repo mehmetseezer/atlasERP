@@ -8,6 +8,8 @@ import HelpdeskTicket from '../../helpdesk/models/helpdesk_ticket.ts'
 import helpdeskService from '../../helpdesk/services/helpdesk_service.ts'
 import { isHelpdeskPriority } from '../../helpdesk/constants.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
+import { AuthorizationDeniedError } from '../../../app/core/security/errors.ts'
+import type User from '../../base/models/user.ts'
 import { DEFAULT_PORTAL_CONFIG } from '../constants.ts'
 
 export interface PortalStats {
@@ -19,39 +21,46 @@ export interface PortalStats {
 
 export default class PortalController {
   /**
-   * Aktif portal kullanıcısını (Cari/Müşteri) tespit eder.
+   * Aktif portal kullanıcısını (Cari/Müşteri) kimliği doğrulanmış kullanıcıya göre tespit eder.
+   * Normal kullanıcılar yalnızca kendi e-posta adresine bağlı müşteri kaydına erişebilir.
+   * Yalnızca superuser kullanıcılar önizleme amacıyla başka müşteri seçebilir.
    */
-  private async getActiveCustomer(session: HttpContext['session']): Promise<Contact | null> {
-    const rawContactId = session.get(DEFAULT_PORTAL_CONFIG.sessionKey)
-    const contactId = Number(rawContactId)
-
-    if (contactId && !Number.isNaN(contactId) && contactId > 0) {
-      const contact = await Contact.find(contactId)
-      if (contact && contact.isCustomer) return contact
+  private async getActiveCustomer(
+    auth: HttpContext['auth'],
+    session: HttpContext['session']
+  ): Promise<Contact | null> {
+    const user = (auth as any)?.user as User | undefined
+    if (!user) {
+      return null
     }
 
-    // Varsayılan müşteri (Örn: Mehmet Yılmaz)
-    const defaultCustomer = await Contact.query()
+    if (user.isSuperuser) {
+      const rawContactId = session.get(DEFAULT_PORTAL_CONFIG.sessionKey)
+      const contactId = Number(rawContactId)
+
+      if (contactId && !Number.isNaN(contactId) && contactId > 0) {
+        const contact = await Contact.find(contactId)
+        if (contact && contact.isCustomer) return contact
+      }
+    }
+
+    const ownCustomer = await Contact.query()
+      .where('email', user.email)
       .where('is_customer', true)
-      .where('is_active', true)
-      .orderBy('id', 'asc')
       .first()
 
-    if (defaultCustomer) {
-      session.put(DEFAULT_PORTAL_CONFIG.sessionKey, defaultCustomer.id)
-    }
-    return defaultCustomer
+    return ownCustomer
   }
 
   /**
    * 🏠 Müşteri Portalı Ana Gösterge Paneli (B2B Dashboard)
    */
-  async dashboard({ view, session }: HttpContext) {
-    const customer = await this.getActiveCustomer(session)
-    const allCustomers = await Contact.query()
-      .where('is_customer', true)
-      .where('is_active', true)
-      .orderBy('name', 'asc')
+  async dashboard({ auth, view, session }: HttpContext) {
+    const user = (auth as any)?.user as User | undefined
+    const customer = await this.getActiveCustomer(auth, session)
+    const allCustomers = user?.isSuperuser
+      ? await Contact.query().where('is_customer', true).orderBy('name', 'asc')
+      : []
 
     if (!customer) {
       const emptyStats: PortalStats = {
@@ -97,9 +106,14 @@ export default class PortalController {
   }
 
   /**
-   * 🔄 Müşteri Değiştirici (Demo Amaçlı Portal Girişi)
+   * 🔄 Müşteri Değiştirici (Yalnızca Superuser Önizleme Modu)
    */
-  async switchContact({ request, response, session }: HttpContext) {
+  async switchContact({ auth, request, response, session }: HttpContext) {
+    const user = (auth as any)?.user as User | undefined
+    if (!user?.isSuperuser) {
+      throw new AuthorizationDeniedError('Başka bir müşteri portalına geçiş yetkiniz bulunmuyor.')
+    }
+
     const contactId = Number(request.input('contact_id'))
     if (contactId && !Number.isNaN(contactId) && contactId > 0) {
       const targetContact = await Contact.find(contactId)
@@ -116,8 +130,8 @@ export default class PortalController {
   /**
    * 📄 Teklifler & Siparişler Listesi
    */
-  async orders({ view, session }: HttpContext) {
-    const customer = await this.getActiveCustomer(session)
+  async orders({ auth, view, session }: HttpContext) {
+    const customer = await this.getActiveCustomer(auth, session)
     const orders = customer
       ? await SalesOrder.query()
           .where('contact_id', customer.id)
@@ -134,14 +148,14 @@ export default class PortalController {
   /**
    * 👁️ Teklif / Sipariş Detayı & İnceleme
    */
-  async orderDetail({ params, view, session, response }: HttpContext) {
+  async orderDetail({ auth, params, view, session, response }: HttpContext) {
     const orderId = Number(params.id)
     if (!orderId || Number.isNaN(orderId) || orderId <= 0) {
       session.flash('error', 'Geçersiz sipariş ID.')
       return response.redirect('/portal/orders')
     }
 
-    const customer = await this.getActiveCustomer(session)
+    const customer = await this.getActiveCustomer(auth, session)
     if (!customer) return response.redirect('/portal')
 
     const order = await SalesOrder.query()
@@ -164,14 +178,14 @@ export default class PortalController {
   /**
    * ✍️ Online Teklif İmzala & Siparişe Dönüştür (Sign Quotation)
    */
-  async signOrder({ params, request, response, session }: HttpContext) {
+  async signOrder({ auth, params, request, response, session }: HttpContext) {
     const orderId = Number(params.id)
     if (!orderId || Number.isNaN(orderId) || orderId <= 0) {
       session.flash('error', 'Geçersiz sipariş ID.')
       return response.redirect('/portal/orders')
     }
 
-    const customer = await this.getActiveCustomer(session)
+    const customer = await this.getActiveCustomer(auth, session)
     if (!customer) return response.redirect('/portal')
 
     const order = await SalesOrder.query()
@@ -237,8 +251,8 @@ export default class PortalController {
   /**
    * 💰 Müşteri Faturaları & Cari Hesap
    */
-  async invoices({ view, session }: HttpContext) {
-    const customer = await this.getActiveCustomer(session)
+  async invoices({ auth, view, session }: HttpContext) {
+    const customer = await this.getActiveCustomer(auth, session)
     const invoices = customer
       ? await Invoice.query()
           .where('contact_id', customer.id)
@@ -255,8 +269,8 @@ export default class PortalController {
   /**
    * 🎫 Destek Talepleri (Helpdesk Tickets)
    */
-  async tickets({ view, session }: HttpContext) {
-    const customer = await this.getActiveCustomer(session)
+  async tickets({ auth, view, session }: HttpContext) {
+    const customer = await this.getActiveCustomer(auth, session)
     const tickets = customer
       ? await HelpdeskTicket.query()
           .where('customer_id', customer.id)
@@ -273,8 +287,8 @@ export default class PortalController {
   /**
    * ➕ Portalden Yeni Destek Talebi Aç
    */
-  async createTicket({ request, response, session }: HttpContext) {
-    const customer = await this.getActiveCustomer(session)
+  async createTicket({ auth, request, response, session }: HttpContext) {
+    const customer = await this.getActiveCustomer(auth, session)
     if (!customer) return response.redirect('/portal')
 
     const title = (request.input('title') || request.input('subject') || '').trim()

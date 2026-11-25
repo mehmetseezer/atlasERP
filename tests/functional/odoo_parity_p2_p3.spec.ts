@@ -156,6 +156,9 @@ test.group('🏛️ Odoo Functional Parity Phase 3 (P2 & P3: Supporting Modules 
         isCustomer: true,
         email: 'portal-p3@atlas.test',
       })
+    } else if (!customer.email) {
+      customer.email = `portal-p3-${customer.id}@atlas.test`
+      await customer.save()
     }
 
     let currency = await Currency.query().where('is_base', true).first()
@@ -208,6 +211,12 @@ test.group('🏛️ Odoo Functional Parity Phase 3 (P2 & P3: Supporting Modules 
     const sessionMessages: Record<string, string> = {}
 
     const mockContext: any = {
+      auth: {
+        user: {
+          email: customer.email,
+          isSuperuser: false,
+        },
+      },
       params: { id: order.id },
       request: {
         input: (key: string) => {

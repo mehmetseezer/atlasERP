@@ -38,6 +38,8 @@ router.use([
   () => import('@adonisjs/shield/shield_middleware'),
   () => import('@adonisjs/auth/initialize_auth_middleware'),
   () => import('#middleware/silent_auth_middleware'),
+  () => import('#middleware/tenant_context_middleware'),
+  () => import('#middleware/company_context_middleware'),
   () => import('#middleware/addon_guard_middleware'),
 ])
 
