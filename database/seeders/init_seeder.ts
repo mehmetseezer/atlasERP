@@ -1,6 +1,9 @@
 import { BaseSeeder } from '@adonisjs/lucid/seeders'
 import { DateTime } from 'luxon'
 import User from '../../addons/base/models/user.ts'
+import Role from '../../addons/base/models/role.ts'
+import Permission from '../../addons/base/models/permission.ts'
+import UserRole from '../../addons/base/models/user_role.ts'
 import Contact from '../../addons/contacts/models/contact.ts'
 import ProductCategory from '../../addons/product/models/product_category.ts'
 import ProductTemplate from '../../addons/product/models/product_template.ts'
@@ -58,16 +61,144 @@ export default class extends BaseSeeder {
     const today = new Date().toISOString().split('T')[0]
     const now = DateTime.now()
 
-    // 0. Default SuperAdmin User
-    const userCount = await User.query().count('* as total')
-    if (Number(userCount[0].$extras.total) === 0) {
-      await User.create({
+    // 0. Default SuperAdmin & Role-Based Demo Users (idempotent)
+    await User.firstOrCreate(
+      { email: 'admin@atlas.dev' },
+      {
         fullName: 'Admin User',
         email: 'admin@atlas.dev',
         password: 'password123',
         isSuperuser: true,
         status: 'active',
-      })
+      }
+    )
+
+    const demoPersonas = [
+      {
+        fullName: 'Zeynep Kaya (Satış & CRM)',
+        email: 'sales@atlas.dev',
+        roleCode: 'sales_specialist',
+        roleName: 'Satış & CRM Uzmanı',
+        addon: 'sales',
+        permissions: [
+          'sales.order.read',
+          'sales.order.view',
+          'sales.order.create',
+          'sales.order.confirm',
+          'sales.order.cancel',
+          'contacts.contact.view',
+          'contacts.contact.create',
+          'contacts.contact.edit',
+          'product.product.view',
+          'crm.lead.view',
+          'crm.lead.manage',
+        ],
+      },
+      {
+        fullName: 'Kemal Arslan (Muhasebe & Finans)',
+        email: 'finance@atlas.dev',
+        roleCode: 'finance_specialist',
+        roleName: 'Muhasebe & Finans Uzmanı',
+        addon: 'invoicing',
+        permissions: [
+          'invoicing.invoice.view',
+          'invoicing.invoice.create',
+          'invoicing.invoice.post',
+          'invoicing.payment.register',
+          'invoicing.accounting.journals',
+          'contacts.contact.view',
+          'sales.order.view',
+          'purchase.order.view',
+        ],
+      },
+      {
+        fullName: 'Murat Demir (Depo & Üretim)',
+        email: 'warehouse@atlas.dev',
+        roleCode: 'warehouse_manager',
+        roleName: 'Depo & Üretim Sorumlusu',
+        addon: 'stock',
+        permissions: [
+          'stock.inventory.view',
+          'stock.move.create',
+          'stock.location.manage',
+          'product.product.view',
+          'product.product.manage',
+          'purchase.order.view',
+          'purchase.order.create',
+          'mrp.order.view',
+          'mrp.order.manage',
+          'quality.check.view',
+          'quality.check.manage',
+        ],
+      },
+      {
+        fullName: 'Elif Şahin (İnsan Kaynakları)',
+        email: 'hr@atlas.dev',
+        roleCode: 'hr_specialist',
+        roleName: 'İK Uzmanı',
+        addon: 'hr',
+        permissions: [
+          'hr.employee.view',
+          'hr.employee.manage',
+          'hr.leave.approve',
+          'hr.payroll.manage',
+        ],
+      },
+      {
+        fullName: 'Can Öztürk (Standart Kullanıcı)',
+        email: 'user@atlas.dev',
+        roleCode: 'standard_viewer',
+        roleName: 'Standart İzleyici',
+        addon: 'base',
+        permissions: ['contacts.contact.view', 'product.product.view'],
+      },
+    ]
+
+    for (const persona of demoPersonas) {
+      const user = await User.firstOrCreate(
+        { email: persona.email },
+        {
+          fullName: persona.fullName,
+          email: persona.email,
+          password: 'password123',
+          isSuperuser: false,
+          status: 'active',
+        }
+      )
+
+      const role = await Role.firstOrCreate(
+        { code: persona.roleCode },
+        {
+          name: persona.roleName,
+          code: persona.roleCode,
+          addon: persona.addon,
+          description: `${persona.roleName} test rolü`,
+          isSystem: false,
+        }
+      )
+
+      const permissionIds: number[] = []
+      for (const permCode of persona.permissions) {
+        const [addonName, resourceName] = permCode.split('.')
+        const perm = await Permission.firstOrCreate(
+          { code: permCode },
+          {
+            name: permCode,
+            code: permCode,
+            addon: addonName || persona.addon,
+            category: resourceName || 'general',
+            description: permCode,
+          }
+        )
+        permissionIds.push(perm.id)
+      }
+
+      await role.related('permissions').sync(permissionIds, false)
+
+      await UserRole.firstOrCreate(
+        { userId: user.id, roleId: role.id, companyId: null },
+        { userId: user.id, roleId: role.id, companyId: null }
+      )
     }
 
     // 1. Stock Locations
