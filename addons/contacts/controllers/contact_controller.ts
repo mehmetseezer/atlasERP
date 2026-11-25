@@ -269,28 +269,16 @@ export default class ContactController {
       return response.redirect('/contacts')
     }
 
-    const { default: db } = await import('@adonisjs/lucid/services/db')
+    const { referenceGuard } = await import('../../../app/core/utils/reference_guard.ts')
 
-    // 🛡️ Bütünlük Kalkanı: Bu cariye bağlı fatura, sipariş, CRM veya proje kaydı var mı?
-    const [invoicesCount, soCount, poCount, crmCount, projectCount] = await Promise.all([
-      db.from('invoices').where('contact_id', contact.id).count('* as total'),
-      db.from('sales_orders').where('contact_id', contact.id).count('* as total'),
-      db.from('purchase_orders').where('supplier_id', contact.id).count('* as total'),
-      db.from('crm_leads').where('contact_id', contact.id).count('* as total'),
-      db.from('projects').where('contact_id', contact.id).count('* as total'),
-    ])
+    // 🛡️ Modül sınırlarına saygılı bütünlük kalkanı (her aktif modül kendi korumasını kaydeder)
+    const blockingRefs = await referenceGuard.findBlockingReferences('contact', contact.id)
 
-    const totalRelations =
-      Number(invoicesCount[0]?.total ?? 0) +
-      Number(soCount[0]?.total ?? 0) +
-      Number(poCount[0]?.total ?? 0) +
-      Number(crmCount[0]?.total ?? 0) +
-      Number(projectCount[0]?.total ?? 0)
-
-    if (totalRelations > 0) {
+    if (blockingRefs.length > 0) {
+      const refSummary = blockingRefs.map((b) => `${b.label} (${b.count})`).join(', ')
       session.flash(
         'error',
-        `"${contact.name}" carisine ait fatura, sipariş, fırsat veya proje kayıtları bulunduğu için bu kart silinemez.`
+        `"${contact.name}" carisine ait ilişkili kayıtlar bulunduğu için bu kart silinemez: ${refSummary}.`
       )
       return response.redirect('/contacts')
     }
