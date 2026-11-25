@@ -34,11 +34,16 @@ export class LicenseManager {
   private defaultSecret: string
 
   constructor(defaultSecret?: string) {
-    this.defaultSecret =
-      defaultSecret ||
-      process.env.ATLAS_LICENSE_SECRET ||
-      process.env.APP_KEY ||
-      'atlas-commercial-default-signing-secret-2026'
+    const resolvedSecret =
+      defaultSecret || process.env.ATLAS_LICENSE_SECRET || process.env.APP_KEY || ''
+
+    if (!resolvedSecret && process.env.NODE_ENV === 'production') {
+      throw new Error(
+        'ATLAS_LICENSE_SECRET or APP_KEY must be configured in production environment.'
+      )
+    }
+
+    this.defaultSecret = resolvedSecret || 'atlas-dev-only-signing-secret'
   }
 
   /**

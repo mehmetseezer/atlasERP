@@ -7,6 +7,7 @@ import { generateSequence } from '../../../app/utils/sequence.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import { roundMoney } from '../../../app/utils/money.ts'
 import { DEFAULT_CHART_OF_ACCOUNTS } from '../constants.ts'
+import { AccountingPeriodLockedError } from '../errors.ts'
 
 export interface TrialBalanceItem {
   id: number
@@ -51,6 +52,25 @@ export interface IncomeStatementReport {
 }
 
 export class GeneralLedgerService {
+  private accountingLockDate: string | null = null
+
+  /**
+   * Set accounting period lock date (YYYY-MM-DD). Entries on or before this date are blocked.
+   */
+  setLockDate(lockDate: string | null): void {
+    this.accountingLockDate = lockDate
+  }
+
+  getLockDate(): string | null {
+    return this.accountingLockDate
+  }
+
+  assertDateNotLocked(entryDate: string): void {
+    if (this.accountingLockDate && entryDate <= this.accountingLockDate) {
+      throw new AccountingPeriodLockedError(entryDate, this.accountingLockDate)
+    }
+  }
+
   /**
    * 🔢 Sıralı Yevmiye Fiş No Üretir (Örn: YEV-2026-0001)
    */
@@ -258,7 +278,8 @@ export class GeneralLedgerService {
 
     if (!invoice) return null
 
-    const ref = await this.generateJournalReference()
+    this.assertDateNotLocked(invoice.invoiceDate)
+
     const isCustomer = invoice.type === 'out_invoice'
 
     // Gerekli hesapları bul
@@ -275,133 +296,170 @@ export class GeneralLedgerService {
       return null
     }
 
-    const entry = await AccountJournalEntry.create({
-      name: ref,
-      date: invoice.invoiceDate,
-      journalType: isCustomer ? 'sale' : 'purchase',
-      ref: invoice.ref,
-      notes: `${invoice.ref} numaralı ${isCustomer ? 'müşteri satış faturası' : 'tedarikçi alış faturası'} yevmiye kaydı.`,
-      status: 'posted',
-    })
+    // Pre-compute COGS before transaction to avoid external queries inside write transaction
+    let totalCogs = 0
+    if (isCustomer && accCogs && accInventory && invoice.lines && invoice.lines.length) {
+      const productMod = await import('../../product/models/product_template.ts')
+      const ProductTemplate = productMod.default
+      for (const line of invoice.lines) {
+        if (line.productId) {
+          const prd = await ProductTemplate.find(line.productId)
+          if (prd && prd.type === 'storable' && Number(prd.cost || 0) > 0) {
+            totalCogs += roundMoney(Number(line.qty) * Number(prd.cost))
+          }
+        }
+      }
+    }
 
     const totalAmount = Number(invoice.totalAmount) || 0
     const untaxedAmount = Number(invoice.untaxedAmount) || 0
     const taxAmount = Number(invoice.taxAmount) || 0
 
-    if (isCustomer) {
-      // 1. Borç (Debit): 120 Alıcılar (Toplam Fatura Tutarı)
-      await AccountJournalItem.create({
-        entryId: entry.id,
-        accountId: accReceivable.id,
-        contactId: invoice.contactId,
-        name: `${invoice.contact ? invoice.contact.name : 'Müşteri'} - Fatura Tahakkuku`,
-        debit: totalAmount,
-        credit: 0,
-        currencyId: invoice.currencyId || null,
-        amountCurrency: invoice.currencyId
-          ? Number(invoice.amountTotalCurrency) || totalAmount
-          : null,
+    // Atomic transaction: journal entry + all balanced debit/credit lines
+    const entry = await db.transaction(async (trx) => {
+      const ref = await generateSequence(AccountJournalEntry, {
+        prefix: 'YEV',
+        year: new Date().getFullYear(),
+        padding: 4,
+        column: 'name',
+        client: trx,
       })
 
-      // 2. Alacak (Credit): 600 Yurtiçi Satışlar (Matrah)
-      await AccountJournalItem.create({
-        entryId: entry.id,
-        accountId: accSales.id,
-        contactId: invoice.contactId,
-        name: 'Yurtiçi Satış Hasılatı',
-        debit: 0,
-        credit: untaxedAmount,
-      })
+      const createdEntry = await AccountJournalEntry.create(
+        {
+          companyId: invoice.companyId ?? null,
+          name: ref,
+          date: invoice.invoiceDate,
+          journalType: isCustomer ? 'sale' : 'purchase',
+          ref: invoice.ref,
+          notes: `${invoice.ref} numaralı ${isCustomer ? 'müşteri satış faturası' : 'tedarikçi alış faturası'} yevmiye kaydı.`,
+          status: 'posted',
+        },
+        { client: trx }
+      )
 
-      // 3. Alacak (Credit): 391 Hesaplanan KDV
-      if (taxAmount > 0) {
-        await AccountJournalItem.create({
-          entryId: entry.id,
-          accountId: accVatOut.id,
-          contactId: invoice.contactId,
-          name: 'Hesaplanan KDV Tahakkuku',
-          debit: 0,
-          credit: taxAmount,
-        })
-      }
-
-      // 4. 📦 Stok Değerleme & Satılan Malın Maliyeti (COGS: 153 -> 621)
-      if (accCogs && accInventory && invoice.lines && invoice.lines.length) {
-        const ProductTemplate = (await import('../../product/models/product_template.ts')).default
-        let totalCogs = 0
-
-        for (const line of invoice.lines) {
-          if (line.productId) {
-            const prd = await ProductTemplate.find(line.productId)
-            if (prd && prd.type === 'storable' && Number(prd.cost || 0) > 0) {
-              totalCogs += roundMoney(Number(line.qty) * Number(prd.cost))
-            }
-          }
-        }
-
-        if (totalCogs > 0) {
-          // Borç: 621 Satılan Ticari Mallar Maliyeti
-          await AccountJournalItem.create({
-            entryId: entry.id,
-            accountId: accCogs.id,
+      if (isCustomer) {
+        // 1. Borç (Debit): 120 Alıcılar (Toplam Fatura Tutarı)
+        await AccountJournalItem.create(
+          {
+            entryId: createdEntry.id,
+            accountId: accReceivable.id,
             contactId: invoice.contactId,
-            name: `${invoice.ref} Satılan Malın Maliyeti (COGS)`,
-            debit: totalCogs,
+            name: `${invoice.contact ? invoice.contact.name : 'Müşteri'} - Fatura Tahakkuku`,
+            debit: totalAmount,
             credit: 0,
-          })
+            currencyId: invoice.currencyId || null,
+            amountCurrency: invoice.currencyId
+              ? Number(invoice.amountTotalCurrency) || totalAmount
+              : null,
+          },
+          { client: trx }
+        )
 
-          // Alacak: 153 Ticari Mallar Depo Çıkışı
-          await AccountJournalItem.create({
-            entryId: entry.id,
-            accountId: accInventory.id,
+        // 2. Alacak (Credit): 600 Yurtiçi Satışlar (Matrah)
+        await AccountJournalItem.create(
+          {
+            entryId: createdEntry.id,
+            accountId: accSales.id,
             contactId: invoice.contactId,
-            name: `${invoice.ref} Depo Stok Çıkış Değerlemesi`,
+            name: 'Yurtiçi Satış Hasılatı',
             debit: 0,
-            credit: totalCogs,
-          })
+            credit: untaxedAmount,
+          },
+          { client: trx }
+        )
+
+        // 3. Alacak (Credit): 391 Hesaplanan KDV
+        if (taxAmount > 0) {
+          await AccountJournalItem.create(
+            {
+              entryId: createdEntry.id,
+              accountId: accVatOut.id,
+              contactId: invoice.contactId,
+              name: 'Hesaplanan KDV Tahakkuku',
+              debit: 0,
+              credit: taxAmount,
+            },
+            { client: trx }
+          )
         }
-      }
-    } else {
-      // Tedarikçi Faturası:
-      // 1. Borç (Debit): 153/770 Depo Malı veya Gider (Matrah)
-      const targetDebitAcc = accInventory || accExpense
-      if (targetDebitAcc) {
-        await AccountJournalItem.create({
-          entryId: entry.id,
-          accountId: targetDebitAcc.id,
-          contactId: invoice.contactId,
-          name: 'Tedarikçi Mal / Hizmet Alımı',
-          debit: untaxedAmount,
-          credit: 0,
-        })
+
+        // 4. 📦 Stok Değerleme & Satılan Malın Maliyeti (COGS: 153 -> 621)
+        if (totalCogs > 0 && accCogs && accInventory) {
+          await AccountJournalItem.create(
+            {
+              entryId: createdEntry.id,
+              accountId: accCogs.id,
+              contactId: invoice.contactId,
+              name: `${invoice.ref} Satılan Malın Maliyeti (COGS)`,
+              debit: totalCogs,
+              credit: 0,
+            },
+            { client: trx }
+          )
+
+          await AccountJournalItem.create(
+            {
+              entryId: createdEntry.id,
+              accountId: accInventory.id,
+              contactId: invoice.contactId,
+              name: `${invoice.ref} Depo Stok Çıkış Değerlemesi`,
+              debit: 0,
+              credit: totalCogs,
+            },
+            { client: trx }
+          )
+        }
+      } else {
+        // Tedarikçi Faturası:
+        const targetDebitAcc = accInventory || accExpense
+        if (targetDebitAcc) {
+          await AccountJournalItem.create(
+            {
+              entryId: createdEntry.id,
+              accountId: targetDebitAcc.id,
+              contactId: invoice.contactId,
+              name: 'Tedarikçi Mal / Hizmet Alımı',
+              debit: untaxedAmount,
+              credit: 0,
+            },
+            { client: trx }
+          )
+        }
+
+        if (taxAmount > 0 && accVatIn) {
+          await AccountJournalItem.create(
+            {
+              entryId: createdEntry.id,
+              accountId: accVatIn.id,
+              contactId: invoice.contactId,
+              name: 'İndirilecek KDV',
+              debit: taxAmount,
+              credit: 0,
+            },
+            { client: trx }
+          )
+        }
+
+        await AccountJournalItem.create(
+          {
+            entryId: createdEntry.id,
+            accountId: accPayable.id,
+            contactId: invoice.contactId,
+            name: `${invoice.contact ? invoice.contact.name : 'Tedarikçi'} - Borç Tahakkuku`,
+            debit: 0,
+            credit: totalAmount,
+            currencyId: invoice.currencyId || null,
+            amountCurrency: invoice.currencyId
+              ? -(Number(invoice.amountTotalCurrency) || totalAmount)
+              : null,
+          },
+          { client: trx }
+        )
       }
 
-      // 2. Borç (Debit): 191 İndirilecek KDV
-      if (taxAmount > 0 && accVatIn) {
-        await AccountJournalItem.create({
-          entryId: entry.id,
-          accountId: accVatIn.id,
-          contactId: invoice.contactId,
-          name: 'İndirilecek KDV',
-          debit: taxAmount,
-          credit: 0,
-        })
-      }
-
-      // 3. Alacak (Credit): 320 Satıcılar
-      await AccountJournalItem.create({
-        entryId: entry.id,
-        accountId: accPayable.id,
-        contactId: invoice.contactId,
-        name: `${invoice.contact ? invoice.contact.name : 'Tedarikçi'} - Borç Tahakkuku`,
-        debit: 0,
-        credit: totalAmount,
-        currencyId: invoice.currencyId || null,
-        amountCurrency: invoice.currencyId
-          ? -(Number(invoice.amountTotalCurrency) || totalAmount)
-          : null,
-      })
-    }
+      return createdEntry
+    })
 
     await audit.log({
       module: 'invoicing',

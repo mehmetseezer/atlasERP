@@ -44,6 +44,9 @@ export default class User extends AuthBase {
   @column.dateTime({ autoCreate: true, autoUpdate: true, consume: (v) => safeDateTime(v) })
   declare updatedAt: DateTime | null
 
+  @column.dateTime({ columnName: 'deleted_at', consume: (v) => safeDateTime(v) })
+  declare deletedAt: DateTime | null
+
   @belongsTo(() => Company, { foreignKey: 'defaultCompanyId' })
   declare defaultCompany: BelongsTo<typeof Company>
 

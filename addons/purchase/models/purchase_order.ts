@@ -13,6 +13,9 @@ export default class PurchaseOrder extends BaseModel {
   @column({ isPrimary: true })
   declare id: number
 
+  @column({ columnName: 'company_id' })
+  declare companyId: number | null
+
   @column()
   declare ref: string // 'PO-2026-0001'
 

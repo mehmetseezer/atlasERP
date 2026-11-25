@@ -19,6 +19,9 @@ export default class Invoice extends BaseModel {
   @column({ isPrimary: true })
   declare id: number
 
+  @column({ columnName: 'company_id' })
+  declare companyId: number | null
+
   @column()
   declare ref: string // INV-2026-0001 or BILL-2026-0001
 
