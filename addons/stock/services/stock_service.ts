@@ -272,10 +272,41 @@ export class StockService {
       lotId?: number | null
       status?: 'draft' | 'pending' | 'done' | 'cancelled'
       isReserved?: boolean
+      enforceNoNegativeStock?: boolean
     },
     trx?: import('@adonisjs/lucid/types/database').TransactionClientContract | any
   ): Promise<StockMove> {
+    const qty = Number(data.quantity)
+    if (!Number.isFinite(qty) || qty <= 0) {
+      throw new Error('Stok hareket miktarı sıfırdan büyük olmalıdır.')
+    }
+
     const moveStatus = data.status || 'done'
+
+    if (
+      moveStatus === 'done' &&
+      data.enforceNoNegativeStock &&
+      data.sourceLocationId !== data.destinationLocationId
+    ) {
+      const sourceLoc = await StockLocation.find(
+        data.sourceLocationId,
+        trx ? { client: trx } : undefined
+      )
+      if (sourceLoc && (sourceLoc.type === 'internal' || sourceLoc.usage === 'internal')) {
+        const stockQuantMod = await import('./stock_quant_service.ts')
+        const available = await stockQuantMod.default.getAvailableQuantity(
+          data.productId,
+          data.sourceLocationId,
+          data.lotId ?? null
+        )
+        if (available < qty) {
+          throw new Error(
+            `Yetersiz stok! "${data.productName}" için kaynak lokasyonda yalnızca ${available} adet mevcut (Talep: ${qty}).`
+          )
+        }
+      }
+    }
+
     const move = await StockMove.create(
       {
         reference: data.reference,
@@ -283,7 +314,7 @@ export class StockService {
         productName: data.productName,
         sourceLocationId: data.sourceLocationId,
         destinationLocationId: data.destinationLocationId,
-        quantity: data.quantity,
+        quantity: qty,
         lotId: data.lotId || null,
         status: moveStatus,
       },

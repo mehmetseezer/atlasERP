@@ -711,4 +711,82 @@ export default class InvoiceController {
       profileId: invoice.profileId || 'TICARIFATURA',
     })
   }
+
+  /**
+   * 🏛️ Faturayı E-Dönüşüm Hub'ı üzerinden GİB'e Gönder
+   */
+  async sendToGib({ params, request, response, session }: HttpContext) {
+    const invoiceId = Number(params.id)
+    const providerName = request.input('provider') || undefined
+    const wantsJson = Boolean(request.header('accept')?.includes('application/json'))
+
+    try {
+      const { einvoiceHub } = await import('../services/einvoice_hub_service.ts')
+      const { result, invoice } = await einvoiceHub.dispatchInvoice(invoiceId, { providerName })
+
+      await audit.log({
+        module: 'invoicing',
+        action: "GİB'e Gönderildi",
+        summary: `[${invoice.ref}] faturası e-Dönüşüm Hub üzerinden iletildi (ETTN: ${invoice.uuid}).`,
+        entityType: 'invoice',
+        entityId: invoice.id,
+      })
+
+      if (wantsJson) {
+        return response.status(200).json({
+          success: result.success,
+          uuid: invoice.uuid,
+          gibInvoiceNumber: result.gibInvoiceNumber,
+          profileId: invoice.profileId,
+          status: result.status,
+          statusDescription: result.statusDescription,
+        })
+      }
+
+      session.flash(
+        'success',
+        `Fatura GİB'e iletildi! Seri No: ${result.gibInvoiceNumber} (${result.statusDescription || result.status})`
+      )
+      return response.redirect(`/invoicing/${invoice.id}`)
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error ? error.message : "GİB'e gönderim sırasında hata oluştu."
+      if (wantsJson) {
+        return response.status(400).json({ success: false, message })
+      }
+      session.flash('error', message)
+      return response.redirect().back()
+    }
+  }
+
+  /**
+   * 🔄 GİB E-Fatura / E-Arşiv Durumunu Senkronize Et
+   */
+  async syncGibStatus({ params, request, response, session }: HttpContext) {
+    const invoiceId = Number(params.id)
+    const providerName = request.input('provider') || undefined
+    const wantsJson = Boolean(request.header('accept')?.includes('application/json'))
+
+    try {
+      const { einvoiceHub } = await import('../services/einvoice_hub_service.ts')
+      const { statusResult } = await einvoiceHub.syncStatus(invoiceId, providerName)
+
+      if (wantsJson) {
+        return response.status(200).json(statusResult)
+      }
+
+      session.flash(
+        'info',
+        `GİB Durumu: ${statusResult.status} (${statusResult.gibStatusDescription || statusResult.gibStatusCode})`
+      )
+      return response.redirect(`/invoicing/${invoiceId}`)
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'GİB durum sorgusu başarısız oldu.'
+      if (wantsJson) {
+        return response.status(400).json({ success: false, message })
+      }
+      session.flash('error', message)
+      return response.redirect().back()
+    }
+  }
 }

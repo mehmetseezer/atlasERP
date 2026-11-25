@@ -12,6 +12,9 @@ import audit from '../../../app/core/audit/audit_service.ts'
 import { roundMoney } from '../../../app/utils/money.ts'
 import Currency from '../../base/models/currency.ts'
 import currencyService from '../../base/services/currency_service.ts'
+import { SYSTEM_DEFAULTS } from '../../base/constants.ts'
+import { salesOrderService } from '../services/sales_order_service.ts'
+import { SalesOrderStateMachine } from '../domain/sales_order_state_machine.ts'
 import { isSalesOrderStatus, getSalesOrderStatusMeta } from '../constants.ts'
 
 export default class SalesOrderController {
@@ -550,10 +553,13 @@ export default class SalesOrderController {
     }
 
     // 🛑 Odoo Invoicing Policy: Teslim edilmiş ve henüz faturalanmamış miktarları kontrol et
+    const defaultTaxRate = SYSTEM_DEFAULTS.defaultVatRate * 100
     const invoiceableLines: Array<{
       line: SalesOrderLine
       qtyToInvoice: number
       subtotal: number
+      taxRate: number
+      taxAmount: number
     }> = []
 
     for (const line of order.lines) {
@@ -563,10 +569,17 @@ export default class SalesOrderController {
 
       if (qtyToInvoice > 0) {
         const lineSubtotal = roundMoney(qtyToInvoice * Number(line.unitPrice))
+        const lineTaxRate =
+          line.taxRate !== null && line.taxRate !== undefined && Number(line.taxRate) >= 0
+            ? Number(line.taxRate)
+            : defaultTaxRate
+        const lineTaxAmount = roundMoney(lineSubtotal * (lineTaxRate / 100))
         invoiceableLines.push({
           line,
           qtyToInvoice,
           subtotal: lineSubtotal,
+          taxRate: lineTaxRate,
+          taxAmount: lineTaxAmount,
         })
       }
     }
@@ -586,7 +599,7 @@ export default class SalesOrderController {
 
     const invRef = await invoicingService.generateInvoiceReference('out_invoice')
     const untaxedAmount = roundMoney(invoiceableLines.reduce((sum, item) => sum + item.subtotal, 0))
-    const taxAmount = roundMoney(untaxedAmount * 0.2) // %20 KDV
+    const taxAmount = roundMoney(invoiceableLines.reduce((sum, item) => sum + item.taxAmount, 0))
     const totalAmount = roundMoney(untaxedAmount + taxAmount)
 
     let createdInvoiceId = 0
@@ -621,8 +634,8 @@ export default class SalesOrderController {
         invLine.productName = item.line.productName
         invLine.qty = item.qtyToInvoice
         invLine.unitPrice = Number(item.line.unitPrice)
-        invLine.taxRate = 20
-        invLine.taxAmount = roundMoney(item.subtotal * 0.2)
+        invLine.taxRate = item.taxRate
+        invLine.taxAmount = item.taxAmount
         invLine.subtotal = item.subtotal
         await invLine.save()
 
@@ -665,13 +678,24 @@ export default class SalesOrderController {
       return response.redirect('/sales')
     }
 
-    if (order.status === 'cancelled') {
+    if (order.status === 'cancelled' || order.state === 'cancelled') {
       session.flash('info', 'Bu sipariş zaten iptal edilmiş.')
       return response.redirect(`/sales/${order.id}`)
     }
 
-    order.status = 'cancelled'
-    await order.save()
+    const currentState = order.state || order.status || 'draft'
+    if (!SalesOrderStateMachine.canTransition(currentState, 'cancelled')) {
+      session.flash('error', `"${currentState}" durumundaki bir sipariş iptal edilemez.`)
+      return response.redirect(`/sales/${order.id}`)
+    }
+
+    if (order.companyId && order.partnerId) {
+      await salesOrderService.cancelOrder(order.id, { companyId: order.companyId })
+    } else {
+      order.status = 'cancelled'
+      order.state = 'cancelled'
+      await order.save()
+    }
 
     // 📜 Çekirdek Loglama
     await audit.log({

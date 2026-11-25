@@ -210,6 +210,18 @@ export default function invoicingRoutes() {
     .where('id', router.matchers.number())
     .use(middleware.permission('invoicing.invoice.create'))
 
+  // 🏛️ GİB e-Dönüşüm Gönderim & Durum Sorgulama
+  router
+    .post('/:id/einvoice/send', [InvoiceController, 'sendToGib'])
+    .as('invoicing.einvoice.send')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('invoicing.invoice.create'))
+  router
+    .post('/:id/einvoice/sync', [InvoiceController, 'syncGibStatus'])
+    .as('invoicing.einvoice.sync')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('invoicing.invoice.view'))
+
   // 📚 /accounting URL Kolaylık & Geriye Uyumluluk Rotaları (Addon içinde izole)
   router
     .group(() => {
