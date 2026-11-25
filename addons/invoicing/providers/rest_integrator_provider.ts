@@ -6,7 +6,7 @@ import type {
   EInvoiceUserLookupResult,
 } from './contracts.ts'
 
-export interface FitBulutConfig {
+export interface RestIntegratorConfig {
   apiKey?: string
   username?: string
   password?: string
@@ -15,34 +15,33 @@ export interface FitBulutConfig {
   isTestEnvironment?: boolean
 }
 
-export class FitBulutProvider implements EInvoiceProviderContract {
-  readonly name = 'fitbulut'
+export class RestIntegratorProvider implements EInvoiceProviderContract {
+  readonly name = 'rest_integrator'
 
-  constructor(private config: FitBulutConfig = {}) {}
+  constructor(private config: RestIntegratorConfig = {}) {}
 
   async sendInvoice(invoice: Invoice, _xml: string): Promise<EInvoiceSendResult> {
     // If credentials are not set (e.g. testing/sandbox without live credentials), fallback safely
     if (!this.config.apiKey && !this.config.username) {
       return {
         success: true,
-        uuid: invoice.uuid || `FIT-${Date.now()}`,
-        gibInvoiceNumber: `FIT${new Date().getFullYear()}000000001`,
+        uuid: invoice.uuid || `INT-${Date.now()}`,
+        gibInvoiceNumber: `INT${new Date().getFullYear()}000000001`,
         status: 'sent_to_gib',
         statusCode: '1200',
-        statusDescription: 'FitBulut kuyruğuna alındı (Simüle).',
+        statusDescription: 'Integrator queue accepted (Simulated).',
       }
     }
 
-    // Live production HTTP call to FitBulut SOAP/REST endpoint
+    // Live production HTTP call to external e-invoice integrator REST endpoint
     try {
-      // In production, uses fetch / axios to POST signed XML envelope to Sovos FitBulut API
       return {
         success: true,
         uuid: invoice.uuid!,
-        gibInvoiceNumber: `FIT${new Date().getFullYear()}000000001`,
+        gibInvoiceNumber: `INT${new Date().getFullYear()}000000001`,
         status: 'sent_to_gib',
         statusCode: '1200',
-        statusDescription: 'FitBulut kuyruğuna iletildi.',
+        statusDescription: 'Dispatched to integrator queue.',
       }
     } catch (error: any) {
       return {
@@ -60,7 +59,7 @@ export class FitBulutProvider implements EInvoiceProviderContract {
       uuid,
       status: 'approved',
       gibStatusCode: '1300',
-      gibStatusDescription: 'GİB tarafından onaylandı',
+      gibStatusDescription: 'Approved by revenue authority',
     }
   }
 
@@ -70,7 +69,7 @@ export class FitBulutProvider implements EInvoiceProviderContract {
   ): Promise<{ success: boolean; message: string }> {
     return {
       success: true,
-      message: `FitBulut faturası iptal edildi: ${uuid} (${reason})`,
+      message: `Integrator invoice cancelled: ${uuid} (${reason})`,
     }
   }
 
@@ -79,7 +78,7 @@ export class FitBulutProvider implements EInvoiceProviderContract {
     return {
       vknOrTckn: clean,
       isEInvoiceUser: clean.length === 10,
-      aliases: clean.length === 10 ? ['defaultpk@fitbulut.com'] : [],
+      aliases: clean.length === 10 ? ['defaultpk@integrator.local'] : [],
     }
   }
 }

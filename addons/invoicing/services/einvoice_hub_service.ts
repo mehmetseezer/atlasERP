@@ -8,7 +8,7 @@ import type {
   EInvoiceUserLookupResult,
 } from '../providers/contracts.ts'
 import { mockEInvoiceProvider } from '../providers/mock_provider.ts'
-import { FitBulutProvider } from '../providers/fitbulut_provider.ts'
+import { RestIntegratorProvider } from '../providers/rest_integrator_provider.ts'
 
 export class EInvoiceHubService {
   private providers = new Map<string, EInvoiceProviderContract>()
@@ -16,7 +16,7 @@ export class EInvoiceHubService {
 
   constructor() {
     this.registerProvider(mockEInvoiceProvider)
-    this.registerProvider(new FitBulutProvider())
+    this.registerProvider(new RestIntegratorProvider())
   }
 
   /**
@@ -38,7 +38,7 @@ export class EInvoiceHubService {
   }
 
   /**
-   * Set default provider (e.g. 'fitbulut', 'edm', 'mock')
+   * Set default provider (e.g. 'rest_integrator', 'mock')
    */
   setDefaultProvider(name: string): void {
     if (!this.providers.has(name)) {

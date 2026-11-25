@@ -16,7 +16,7 @@ export default class EinvoiceSend extends BaseCommand {
   declare invoice: number
 
   @flags.string({
-    description: 'Özel entegratör sağlayıcı adı (varsayılan: mock veya fitbulut)',
+    description: 'Özel entegratör sağlayıcı adı (varsayılan: mock veya rest_integrator)',
     default: 'mock',
   })
   declare provider: string
