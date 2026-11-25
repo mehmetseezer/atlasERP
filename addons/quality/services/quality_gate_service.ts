@@ -25,7 +25,10 @@ export class QualityGateService {
    * 🛡️ Belirli bir transfer veya ürün için kalite kapısını (Quality Gate) denetler.
    * Eğer zorunlu kontrol noktası varsa ve 'pass' verilmemişse hata fırlatır veya durumu döner.
    */
-  async enforceTransferGate(productId: number, operationType: 'receipt' | 'delivery' | 'internal' = 'receipt'): Promise<QualityGateCheckResult> {
+  async enforceTransferGate(
+    productId: number,
+    operationType: 'receipt' | 'delivery' | 'internal' = 'receipt'
+  ): Promise<QualityGateCheckResult> {
     const points = await QualityPoint.query()
       .where('product_id', productId)
       .where('active', true)
@@ -63,7 +66,11 @@ export class QualityGateService {
   /**
    * 📋 Ürün için yeni Kalite Muayenesi oluşturur
    */
-  async createCheckForProduct(productId: number, title: string, options?: { pointId?: number; operationType?: string }): Promise<QualityCheck> {
+  async createCheckForProduct(
+    productId: number,
+    title: string,
+    options?: { pointId?: number; operationType?: string }
+  ): Promise<QualityCheck> {
     const check = await QualityCheck.create({
       code: `QC-${Date.now().toString().slice(-6)}`,
       productId,
@@ -102,7 +109,11 @@ export class QualityGateService {
   /**
    * ❌ Kalite Muayenesini Reddet (FAIL)
    */
-  async failCheck(checkId: number, failureReason: string, inspectorName = 'Kalite Denetçisi'): Promise<QualityCheck> {
+  async failCheck(
+    checkId: number,
+    failureReason: string,
+    inspectorName = 'Kalite Denetçisi'
+  ): Promise<QualityCheck> {
     const check = await QualityCheck.findOrFail(checkId)
     check.status = 'fail'
     check.failureReason = failureReason

@@ -27,9 +27,18 @@ export default class WorkcenterController {
   async store({ request, response, session }: HttpContext) {
     const code = (request.input('code') || '').trim().toUpperCase()
     const name = (request.input('name') || '').trim()
-    const costPerHour = Math.max(0, Number(request.input('cost_per_hour')) || DEFAULT_MRP_CONFIG.defaultWorkcenterCost)
-    const capacity = Math.max(0.1, Number(request.input('capacity')) || DEFAULT_MRP_CONFIG.defaultWorkcenterCapacity)
-    const timeEfficiency = Math.max(1, Number(request.input('time_efficiency')) || DEFAULT_MRP_CONFIG.defaultEfficiencyPercent)
+    const costPerHour = Math.max(
+      0,
+      Number(request.input('cost_per_hour')) || DEFAULT_MRP_CONFIG.defaultWorkcenterCost
+    )
+    const capacity = Math.max(
+      0.1,
+      Number(request.input('capacity')) || DEFAULT_MRP_CONFIG.defaultWorkcenterCapacity
+    )
+    const timeEfficiency = Math.max(
+      1,
+      Number(request.input('time_efficiency')) || DEFAULT_MRP_CONFIG.defaultEfficiencyPercent
+    )
     const notes = (request.input('notes') || '').trim() || null
 
     if (!code || !name) {

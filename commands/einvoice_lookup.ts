@@ -4,7 +4,8 @@ import { einvoiceHub } from '../addons/invoicing/services/einvoice_hub_service.t
 
 export default class EinvoiceLookup extends BaseCommand {
   static commandName = 'einvoice:lookup'
-  static description = "GİB e-Fatura mükellef posta kutusu sorgulaması yapar (e-Fatura mı e-Arşiv mi?)"
+  static description =
+    'GİB e-Fatura mükellef posta kutusu sorgulaması yapar (e-Fatura mı e-Arşiv mi?)'
 
   static options: CommandOptions = {
     startApp: true,
@@ -22,8 +23,12 @@ export default class EinvoiceLookup extends BaseCommand {
     this.logger.info('🇹🇷 GİB E-DÖNÜŞÜM MÜKELLEF SORGULAMA SONUCU')
     this.logger.info('====================================================================')
     this.logger.info(` VKN / TCKN       : ${lookup.vknOrTckn}`)
-    this.logger.info(` e-Fatura Mükellefi: ${lookup.isEInvoiceUser ? 'EVET (Kayıtlı)' : 'HAYIR (Kayıtsız)'}`)
-    this.logger.info(` Kesilecek Fatura : ${profile === 'TICARIFATURA' ? '📄 e-Fatura (Ticari/Temel)' : '✉️  e-Arşiv Fatura'}`)
+    this.logger.info(
+      ` e-Fatura Mükellefi: ${lookup.isEInvoiceUser ? 'EVET (Kayıtlı)' : 'HAYIR (Kayıtsız)'}`
+    )
+    this.logger.info(
+      ` Kesilecek Fatura : ${profile === 'TICARIFATURA' ? '📄 e-Fatura (Ticari/Temel)' : '✉️  e-Arşiv Fatura'}`
+    )
 
     if (lookup.isEInvoiceUser) {
       this.logger.info(` Kurum Unvanı     : ${lookup.title || '-'}`)
@@ -32,4 +37,3 @@ export default class EinvoiceLookup extends BaseCommand {
     this.logger.info('====================================================================')
   }
 }
-

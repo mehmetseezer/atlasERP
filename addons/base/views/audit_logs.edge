@@ -1,184 +1,197 @@
 @layout('atlas::components/layout')
-
-@component('atlas::components/page_header', {
-  title: 'Sistem Günlükleri & Denetim İzi',
-  subtitle: 'Atlas ERP ekosistemindeki tüm modül, kullanıcı, sipariş ve ayar değişikliklerinin merkezi kayıt defteri'
-})
-  @slot('actions')
-    @!component('atlas::components/button', {
-      text: 'Filtreleri Sıfırla',
-      href: '/settings/audit-logs',
-      variant: 'outline',
-      size: 'sm',
-      icon: 'ti ti-refresh'
-    })
-    @!component('atlas::components/button', {
-      text: 'Ayarlar Merkezine Dön',
-      href: '/settings',
-      variant: 'primary',
-      size: 'sm',
-      icon: 'ti ti-arrow-left'
-    })
-  @end
-@end
-
-<div class="space-y-6 pb-12">
-  {{-- ── 1. KPI İstatistik Kartları ─────────────────────────────────────────── --}}
-  <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
-    @!component('atlas::components/stat_card', {
-      title: 'Toplam Denetim Kaydı',
-      value: stats.totalLogs + ' Olay',
-      icon: 'ti ti-history',
-      trend: 'Tüm Zamanlar'
-    })
-    @!component('atlas::components/stat_card', {
-      title: 'Görüntülenen Loglar',
-      value: stats.displayedLogs + ' Adet',
-      icon: 'ti ti-list-check',
-      trend: 'Filtre Sonucu'
-    })
-    @!component('atlas::components/stat_card', {
-      title: 'İzlenen Modüller',
-      value: stats.modulesCount + ' Aktif Modül',
-      icon: 'ti ti-shield-check',
-      trend: 'Otomatik Takip'
-    })
-  </div>
-
-  {{-- ── 2. Filtreleme ve Arama Çubuğu ──────────────────────────────────────── --}}
-  <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs">
-    <form method="GET" action="/settings/audit-logs" class="flex flex-col sm:flex-row items-center gap-4">
-      {{-- Arama Kutusu --}}
-      <div class="relative flex-1 w-full">
-        <i class="ti ti-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-        <input
-          type="text"
-          name="q"
-          value="{{ searchQuery || '' }}"
-          placeholder="İşlem özeti, detay veya kullanıcı ara..."
-          class="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 transition-colors"
-        />
-      </div>
-
-      {{-- Dinamik Modül Filtresi (AddonManager üzerinden otomatik yüklenir) --}}
-      <div class="w-full sm:w-56">
-        <select
-          name="module"
-          onchange="this.form.submit()"
-          class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 transition-colors cursor-pointer font-medium"
-        >
-          <option value="all" {{ (!selectedModule || selectedModule === 'all') ? 'selected' : '' }}>Tüm Modüller</option>
-          @if(availableModules && availableModules.length)
-            @each(m in availableModules)
-              <option value="{{ m.slug }}" {{ selectedModule === m.slug ? 'selected' : '' }}>
-                {{ m.name }} ({{ m.slug }})
-              </option>
-            @end
-          @end
-        </select>
-      </div>
-
-      {{-- Filtre Butonları --}}
-      <div class="flex items-center gap-2 w-full sm:w-auto">
-        <button
-          type="submit"
-          class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer w-full sm:w-auto shadow-2xs"
-        >
-          Filtrele
-        </button>
-        @if(searchQuery || (selectedModule && selectedModule !== 'all'))
-          <a
-            href="/settings/audit-logs"
-            class="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition-colors"
-            title="Filtreleri Temizle"
-          >
-            Temizle
-          </a>
-        @end
-      </div>
-    </form>
-  </div>
-
-  {{-- ── 3. Log Tablosu & Akış Listesi ─────────────────────────────────────── --}}
-  @component('atlas::components/card', { flush: true })
-    @if(logs && logs.length)
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs text-slate-600">
-          <thead class="bg-slate-50/80 border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider font-mono">
-            <tr>
-              <th class="py-3.5 px-5">Tarih / Zaman</th>
-              <th class="py-3.5 px-4">Modül</th>
-              <th class="py-3.5 px-4">İşlem Türü</th>
-              <th class="py-3.5 px-5">İşlem Özeti</th>
-              <th class="py-3.5 px-5">Detay / Değişiklik</th>
-              <th class="py-3.5 px-5 text-right">Kullanıcı</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100 font-normal">
-            @each(log in logs)
-              <tr class="hover:bg-slate-50/60 transition-colors">
-                {{-- Tarih / Zaman --}}
-                <td class="py-4 px-5 font-mono text-[11px] text-slate-500 whitespace-nowrap">
-                  {{ log.dateFormatted }}
-                </td>
-
-                {{-- Modül Rozeti (100% Dinamik: İsim, İkon ve Renk Manifest'ten otomatik gelir) --}}
-                <td class="py-4 px-4 whitespace-nowrap">
-                  <span
-                    class="inline-flex items-center gap-1.5 font-bold text-[10px] px-2.5 py-1 rounded-lg border font-mono shadow-2xs"
-                    style="background-color: {{ log.moduleColor }}18; color: {{ log.moduleColor }}; border-color: {{ log.moduleColor }}40;"
-                  >
-                    <i class="{{ log.moduleIcon }} text-xs"></i>
-                    {{ log.moduleName }}
-                  </span>
-                </td>
-
-                {{-- İşlem Türü --}}
-                <td class="py-4 px-4 whitespace-nowrap">
-                  <span class="font-mono text-[11px] font-bold text-slate-800 bg-slate-100 border border-slate-200/80 px-2 py-0.5 rounded-md">
-                    {{ log.action }}
-                  </span>
-                </td>
-
-                {{-- Özet --}}
-                <td class="py-4 px-5">
-                  <span class="font-bold text-slate-900 block leading-snug">
-                    {{ log.summary }}
-                  </span>
-                  @if(log.entityType && log.entityId)
-                    <span class="font-mono text-[10px] text-slate-400">
-                      Varlık: {{ log.entityType }} #{{ log.entityId }}
-                    </span>
-                  @end
-                </td>
-
-                {{-- Detay --}}
-                <td class="py-4 px-5 text-slate-500 max-w-xs truncate" title="{{ log.details || '' }}">
-                  {{ log.details || '—' }}
-                </td>
-
-                {{-- Kullanıcı --}}
-                <td class="py-4 px-5 text-right font-mono text-slate-700 whitespace-nowrap">
-                  <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-100 rounded-md text-[11px] font-medium text-slate-600">
-                    <i class="ti ti-user text-xs text-slate-400"></i>
-                    {{ log.author }}
-                  </span>
-                </td>
-              </tr>
-            @end
-          </tbody>
-        </table>
-      </div>
-    @else
-      <div class="py-12">
-        @!component('atlas::components/empty_state', {
-          icon: 'ti ti-history',
-          title: 'Kayıtlı Denetim Logu Bulunamadı',
-          description: searchQuery || (selectedModule && selectedModule !== 'all') ? 'Arama kriterlerinize uygun sistem günlüğü bulunamadı.' : 'Henüz sisteme kaydedilmiş herhangi bir denetim izi aktivitesi yok.'
-        })
-      </div>
+  @component('atlas::components/page_header', {
+    title: 'Sistem Günlükleri & Denetim İzi',
+    subtitle:
+      'Atlas ERP ekosistemindeki tüm modül, kullanıcı, sipariş ve ayar değişikliklerinin merkezi kayıt defteri',
+  })
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text: 'Filtreleri Sıfırla',
+        href: '/settings/audit-logs',
+        variant: 'outline',
+        size: 'sm',
+        icon: 'ti ti-refresh',
+      })
+      @!component('atlas::components/button', {
+        text: 'Ayarlar Merkezine Dön',
+        href: '/settings',
+        variant: 'primary',
+        size: 'sm',
+        icon: 'ti ti-arrow-left',
+      })
     @end
   @end
-</div>
 
+  <div class="space-y-6 pb-12">
+    {{-- ── 1. KPI İstatistik Kartları ─────────────────────────────────────────── --}}
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+      @!component('atlas::components/stat_card', {
+        title: 'Toplam Denetim Kaydı',
+        value: stats.totalLogs + ' Olay',
+        icon: 'ti ti-history',
+        trend: 'Tüm Zamanlar',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Görüntülenen Loglar',
+        value: stats.displayedLogs + ' Adet',
+        icon: 'ti ti-list-check',
+        trend: 'Filtre Sonucu',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'İzlenen Modüller',
+        value: stats.modulesCount + ' Aktif Modül',
+        icon: 'ti ti-shield-check',
+        trend: 'Otomatik Takip',
+      })
+    </div>
+    {{-- ── 2. Filtreleme ve Arama Çubuğu ──────────────────────────────────────── --}}
+    <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs">
+      <form
+        method="GET"
+        action="/settings/audit-logs"
+        class="flex flex-col sm:flex-row items-center gap-4"
+      >
+        {{-- Arama Kutusu --}}
+        <div class="relative flex-1 w-full">
+          <i
+            class="ti ti-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"
+          ></i>
+          <input
+            type="text"
+            name="q"
+            value="{{ searchQuery || '' }}"
+            placeholder="İşlem özeti, detay veya kullanıcı ara..."
+            class="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 transition-colors"
+          />
+        </div>
+        {{-- Dinamik Modül Filtresi (AddonManager üzerinden otomatik yüklenir) --}}
+        <div class="w-full sm:w-56">
+          <select
+            name="module"
+            onchange="this.form.submit()"
+            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 transition-colors cursor-pointer font-medium"
+          >
+            <option value="all" {{ !selectedModule || selectedModule === 'all' ? 'selected' : '' }}>
+              Tüm Modüller
+            </option>
+            @if(availableModules && availableModules.length)
+              @each(m in availableModules)
+                <option value="{{ m.slug }}" {{ selectedModule === m.slug ? 'selected' : '' }}>
+                  {{ m.name }}
+                  ({{ m.slug }})
+                </option>
+              @end
+            @end
+          </select>
+        </div>
+        {{-- Filtre Butonları --}}
+        <div class="flex items-center gap-2 w-full sm:w-auto">
+          <button
+            type="submit"
+            class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer w-full sm:w-auto shadow-2xs"
+          >
+            Filtrele
+          </button>
+          @if(searchQuery || (selectedModule && selectedModule !== 'all'))
+            <a
+              href="/settings/audit-logs"
+              class="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition-colors"
+              title="Filtreleri Temizle"
+            >
+              Temizle
+            </a>
+          @end
+        </div>
+      </form>
+    </div>
+    {{-- ── 3. Log Tablosu & Akış Listesi ─────────────────────────────────────── --}}
+    @component('atlas::components/card', { flush: true })
+      @if(logs && logs.length)
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs text-slate-600">
+            <thead
+              class="bg-slate-50/80 border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider font-mono"
+            >
+              <tr>
+                <th class="py-3.5 px-5">Tarih / Zaman</th>
+                <th class="py-3.5 px-4">Modül</th>
+                <th class="py-3.5 px-4">İşlem Türü</th>
+                <th class="py-3.5 px-5">İşlem Özeti</th>
+                <th class="py-3.5 px-5">Detay / Değişiklik</th>
+                <th class="py-3.5 px-5 text-right">Kullanıcı</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 font-normal">
+              @each(log in logs)
+                <tr class="hover:bg-slate-50/60 transition-colors">
+                  {{-- Tarih / Zaman --}}
+                  <td class="py-4 px-5 font-mono text-[11px] text-slate-500 whitespace-nowrap">
+                    {{ log.dateFormatted }}
+                  </td>
+                  {{-- Modül Rozeti (100% Dinamik: İsim, İkon ve Renk Manifest'ten otomatik gelir) --}}
+                  <td class="py-4 px-4 whitespace-nowrap">
+                    <span
+                      class="inline-flex items-center gap-1.5 font-bold text-[10px] px-2.5 py-1 rounded-lg border font-mono shadow-2xs"
+                      style="background-color: {{ log.moduleColor }}18; color: {{ log.moduleColor }}; border-color: {{ log.moduleColor }}40;"
+                    >
+                      <i class="{{ log.moduleIcon }} text-xs"></i>
+                      {{ log.moduleName }}
+                    </span>
+                  </td>
+                  {{-- İşlem Türü --}}
+                  <td class="py-4 px-4 whitespace-nowrap">
+                    <span
+                      class="font-mono text-[11px] font-bold text-slate-800 bg-slate-100 border border-slate-200/80 px-2 py-0.5 rounded-md"
+                    >
+                      {{ log.action }}
+                    </span>
+                  </td>
+                  {{-- Özet --}}
+                  <td class="py-4 px-5">
+                    <span class="font-bold text-slate-900 block leading-snug">
+                      {{ log.summary }}
+                    </span>
+                    @if(log.entityType && log.entityId)
+                      <span class="font-mono text-[10px] text-slate-400">
+                        Varlık:
+                        {{ log.entityType }}
+                        #{{ log.entityId }}
+                      </span>
+                    @end
+                  </td>
+                  {{-- Detay --}}
+                  <td
+                    class="py-4 px-5 text-slate-500 max-w-xs truncate"
+                    title="{{ log.details || '' }}"
+                  >
+                    {{ log.details || '—' }}
+                  </td>
+                  {{-- Kullanıcı --}}
+                  <td class="py-4 px-5 text-right font-mono text-slate-700 whitespace-nowrap">
+                    <span
+                      class="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-100 rounded-md text-[11px] font-medium text-slate-600"
+                    >
+                      <i class="ti ti-user text-xs text-slate-400"></i>
+                      {{ log.author }}
+                    </span>
+                  </td>
+                </tr>
+              @end
+            </tbody>
+          </table>
+        </div>
+      @else
+        <div class="py-12">
+          @!component('atlas::components/empty_state', {
+            icon: 'ti ti-history',
+            title: 'Kayıtlı Denetim Logu Bulunamadı',
+            description:
+              searchQuery || (selectedModule && selectedModule !== 'all')
+                ? 'Arama kriterlerinize uygun sistem günlüğü bulunamadı.'
+                : 'Henüz sisteme kaydedilmiş herhangi bir denetim izi aktivitesi yok.',
+          })
+        </div>
+      @end
+    @end
+  </div>
 @end

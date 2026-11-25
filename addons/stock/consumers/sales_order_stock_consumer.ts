@@ -42,7 +42,10 @@ export class SalesOrderStockConsumer implements EventConsumer {
     }
   }
 
-  private async handleOrderConfirmed(payload: SalesOrderConfirmedPayload, trx?: any): Promise<void> {
+  private async handleOrderConfirmed(
+    payload: SalesOrderConfirmedPayload,
+    trx?: any
+  ): Promise<void> {
     // 1. Idempotency Check: Don't duplicate delivery orders
     const existingPicking = await StockPicking.query({ client: trx })
       .where('company_id', payload.companyId)
@@ -123,7 +126,10 @@ export class SalesOrderStockConsumer implements EventConsumer {
     await stockPickingService.confirmPicking(picking.id, trx)
   }
 
-  private async handleOrderCancelled(payload: SalesOrderCancelledPayload, trx?: any): Promise<void> {
+  private async handleOrderCancelled(
+    payload: SalesOrderCancelledPayload,
+    trx?: any
+  ): Promise<void> {
     const picking = await StockPicking.query({ client: trx })
       .where('company_id', payload.companyId)
       .where('origin', payload.name)

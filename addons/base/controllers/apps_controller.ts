@@ -54,7 +54,10 @@ export default class AppsController {
         module: params.slug,
         action: 'Modül Aktifleştirildi',
         summary: `"${params.slug}" modülü sisteme başarıyla aktif edildi.`,
-        details: result.migrations.length > 0 ? `${result.migrations.length} migrasyon dosyası işlendi.` : 'Migrasyon gerektirmedi.',
+        details:
+          result.migrations.length > 0
+            ? `${result.migrations.length} migrasyon dosyası işlendi.`
+            : 'Migrasyon gerektirmedi.',
         entityType: 'addon',
       })
       session.flash('success', result.message)

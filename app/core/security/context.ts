@@ -18,7 +18,11 @@ export class ContextFactory {
    * Create an explicit ExecutionContext for background tasks/jobs.
    * Eliminates implicit fallbacks.
    */
-  static createJobContext(companyId: number, userId?: number, metadata?: Record<string, unknown>): ExecutionContext {
+  static createJobContext(
+    companyId: number,
+    userId?: number,
+    metadata?: Record<string, unknown>
+  ): ExecutionContext {
     return {
       companyId,
       userId,

@@ -12,5 +12,8 @@ export default function posRoutes() {
   // 📊 Kasa Oturumları & Z-Raporları
   router.get('/sessions', [PosController, 'sessions']).as('pos.sessions')
   router.post('/sessions/open', [PosController, 'openSession']).as('pos.sessions.open')
-  router.post('/sessions/:id/close', [PosController, 'closeSession']).as('pos.sessions.close').where('id', router.matchers.number())
+  router
+    .post('/sessions/:id/close', [PosController, 'closeSession'])
+    .as('pos.sessions.close')
+    .where('id', router.matchers.number())
 }

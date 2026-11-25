@@ -50,10 +50,7 @@ const dbConfig = defineConfig({
       useNullAsDefault: true,
       migrations: {
         naturalSort: true,
-        paths: [
-          'database/migrations',
-          ...discoverAddonMigrationPaths(),
-        ],
+        paths: ['database/migrations', ...discoverAddonMigrationPaths()],
       },
       /**
        * Emit SQL queries to the logger in development.

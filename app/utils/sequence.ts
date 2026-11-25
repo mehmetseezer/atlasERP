@@ -1,5 +1,8 @@
 import { type LucidModel } from '@adonisjs/lucid/types/model'
-import { type TransactionClientContract, type QueryClientContract } from '@adonisjs/lucid/types/database'
+import {
+  type TransactionClientContract,
+  type QueryClientContract,
+} from '@adonisjs/lucid/types/database'
 
 export interface SequenceOptions {
   prefix: string
@@ -23,15 +26,10 @@ export async function generateSequence(
   model: LucidModel,
   options: SequenceOptions
 ): Promise<string> {
-  const {
-    prefix,
-    year = true,
-    padding = 4,
-    column = 'ref',
-    client,
-  } = options
+  const { prefix, year = true, padding = 4, column = 'ref', client } = options
 
-  const currentYear = year === true ? new Date().getFullYear() : (typeof year === 'number' ? year : null)
+  const currentYear =
+    year === true ? new Date().getFullYear() : typeof year === 'number' ? year : null
   const patternPrefix = currentYear ? `${prefix}-${currentYear}-` : `${prefix}-`
 
   const query = client ? model.query({ client }) : model.query()

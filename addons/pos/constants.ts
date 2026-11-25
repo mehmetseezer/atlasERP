@@ -21,7 +21,9 @@ export const POS_SESSION_STATUS_DEFINITIONS = {
 } as const
 
 export type PosSessionStatus = keyof typeof POS_SESSION_STATUS_DEFINITIONS
-export const POS_SESSION_STATUS_KEYS = Object.keys(POS_SESSION_STATUS_DEFINITIONS) as readonly PosSessionStatus[]
+export const POS_SESSION_STATUS_KEYS = Object.keys(
+  POS_SESSION_STATUS_DEFINITIONS
+) as readonly PosSessionStatus[]
 
 export function isPosSessionStatus(val: unknown): val is PosSessionStatus {
   return typeof val === 'string' && val in POS_SESSION_STATUS_DEFINITIONS
@@ -57,7 +59,9 @@ export const POS_ORDER_STATUS_DEFINITIONS = {
 } as const
 
 export type PosOrderStatus = keyof typeof POS_ORDER_STATUS_DEFINITIONS
-export const POS_ORDER_STATUS_KEYS = Object.keys(POS_ORDER_STATUS_DEFINITIONS) as readonly PosOrderStatus[]
+export const POS_ORDER_STATUS_KEYS = Object.keys(
+  POS_ORDER_STATUS_DEFINITIONS
+) as readonly PosOrderStatus[]
 
 export function isPosOrderStatus(val: unknown): val is PosOrderStatus {
   return typeof val === 'string' && val in POS_ORDER_STATUS_DEFINITIONS
@@ -103,7 +107,9 @@ export const POS_PAYMENT_METHODS = {
 } as const
 
 export type PosPaymentMethod = keyof typeof POS_PAYMENT_METHODS
-export const POS_PAYMENT_METHOD_KEYS = Object.keys(POS_PAYMENT_METHODS) as readonly PosPaymentMethod[]
+export const POS_PAYMENT_METHOD_KEYS = Object.keys(
+  POS_PAYMENT_METHODS
+) as readonly PosPaymentMethod[]
 
 export function isPosPaymentMethod(val: unknown): val is PosPaymentMethod {
   return typeof val === 'string' && val in POS_PAYMENT_METHODS

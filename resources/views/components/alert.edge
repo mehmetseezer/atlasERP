@@ -1,22 +1,21 @@
 @let(variant = $props.get('variant') || 'info')
 @let(title = $props.get('title'))
 @let(slotContent = await $slots.main())
-@let(message = slotContent ? slotContent.trim() : ($props.get('message') || ''))
-
-@let(variantStyles = {
-  info: 'bg-pink-50/80 border-pink-200/80 text-pink-950',
-  success: 'bg-emerald-50/70 border-emerald-200/80 text-emerald-950',
-  warning: 'bg-amber-50/70 border-amber-200/80 text-amber-950',
-  danger: 'bg-rose-50/70 border-rose-200/80 text-rose-950'
-}[variant] || 'bg-pink-50/80 border-pink-200/80 text-pink-950')
-
-@let(iconDefault = {
-  info: 'ti ti-info-circle text-pink-600',
-  success: 'ti ti-circle-check text-emerald-600',
-  warning: 'ti ti-alert-triangle text-amber-600',
-  danger: 'ti ti-alert-circle text-rose-600'
-}[variant] || 'ti ti-info-circle text-pink-600')
-
+@let(message = slotContent ? slotContent.trim() : $props.get('message') || '')
+@let(variantStyles =
+  {
+    info: 'bg-pink-50/80 border-pink-200/80 text-pink-950',
+    success: 'bg-emerald-50/70 border-emerald-200/80 text-emerald-950',
+    warning: 'bg-amber-50/70 border-amber-200/80 text-amber-950',
+    danger: 'bg-rose-50/70 border-rose-200/80 text-rose-950',
+  }[variant] || 'bg-pink-50/80 border-pink-200/80 text-pink-950')
+@let(iconDefault =
+  {
+    info: 'ti ti-info-circle text-pink-600',
+    success: 'ti ti-circle-check text-emerald-600',
+    warning: 'ti ti-alert-triangle text-amber-600',
+    danger: 'ti ti-alert-circle text-rose-600',
+  }[variant] || 'ti ti-info-circle text-pink-600')
 @let(icon = $props.get('icon') || iconDefault)
 
 <div
@@ -28,13 +27,12 @@
   class="flex items-start gap-3.5 p-4 rounded-2xl border mb-4 text-xs sm:text-[13px] leading-relaxed shadow-2xs {{ variantStyles }}"
   role="alert"
 >
-  <div class="shrink-0 text-lg mt-0.5">
-    <i class="{{ icon }}"></i>
-  </div>
+  <div class="shrink-0 text-lg mt-0.5"><i class="{{ icon }}"></i></div>
   <div class="flex-1 min-w-0">
     @if(title)
       <h4 class="font-bold text-slate-900 mb-0.5 text-xs sm:text-[13px]">{{ title }}</h4>
     @end
+
     <div class="font-medium opacity-90">{{{ message }}}</div>
   </div>
   @if($props.get('dismissible'))

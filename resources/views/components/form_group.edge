@@ -9,29 +9,31 @@
   @if(label)
     <div class="flex items-center justify-between gap-2">
       @if(id)
-        <label for="{{ id }}" class="text-xs font-bold text-slate-800 select-none flex items-center gap-1 font-sans">
+        <label
+          for="{{ id }}"
+          class="text-xs font-bold text-slate-800 select-none flex items-center gap-1 font-sans"
+        >
           <span>{{ label }}</span>
           @if(required)
             <span class="text-rose-500 font-bold text-sm" title="Zorunlu alan">*</span>
           @end
         </label>
       @else
-        <span class="text-xs font-bold text-slate-800 select-none flex items-center gap-1 font-sans">
+        <span
+          class="text-xs font-bold text-slate-800 select-none flex items-center gap-1 font-sans"
+        >
           <span>{{ label }}</span>
           @if(required)
             <span class="text-rose-500 font-bold text-sm" title="Zorunlu alan">*</span>
           @end
         </span>
       @end
-
       @if(hint)
         <span class="text-[11px] text-slate-400 font-normal font-sans">{{ hint }}</span>
       @end
     </div>
   @end
-
   {{{ await $slots.main() }}}
-
   @if(error)
     <p class="text-[11px] font-medium text-rose-600 flex items-center gap-1 mt-0.5 animate-fadeIn">
       <i class="ti ti-alert-circle text-xs shrink-0"></i>

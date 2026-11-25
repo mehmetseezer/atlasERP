@@ -34,11 +34,9 @@ export default class PurchaseController {
 
     if (searchQuery) {
       query = query.where((builder) => {
-        builder
-          .whereILike('ref', `%${searchQuery}%`)
-          .orWhereHas('supplier', (sQuery) => {
-            sQuery.whereILike('name', `%${searchQuery}%`).orWhereILike('company', `%${searchQuery}%`)
-          })
+        builder.whereILike('ref', `%${searchQuery}%`).orWhereHas('supplier', (sQuery) => {
+          sQuery.whereILike('name', `%${searchQuery}%`).orWhereILike('company', `%${searchQuery}%`)
+        })
       })
     }
 
@@ -58,7 +56,9 @@ export default class PurchaseController {
         id: order.id,
         ref: order.ref,
         supplier: order.supplier
-          ? (order.supplier.company ? `${order.supplier.name} (${order.supplier.company})` : order.supplier.name)
+          ? order.supplier.company
+            ? `${order.supplier.name} (${order.supplier.company})`
+            : order.supplier.name
           : 'Bilinmeyen Tedarikçi',
         date: order.orderDate,
         total: Number(order.totalAmount) || 0,
@@ -69,7 +69,9 @@ export default class PurchaseController {
         currencyRate: Number(order.currencyRate) || Number(curr.rate) || 1.0,
         status: order.status,
         statusMeta: getPurchaseOrderStatusMeta(order.status),
-        itemCount: order.lines ? order.lines.reduce((sum: number, l) => sum + (Number(l.qty) || 0), 0) : 0,
+        itemCount: order.lines
+          ? order.lines.reduce((sum: number, l) => sum + (Number(l.qty) || 0), 0)
+          : 0,
       }
     })
 
@@ -87,7 +89,10 @@ export default class PurchaseController {
   async create({ view }: HttpContext) {
     let [suppliers, products, currencies, baseCurrency] = await Promise.all([
       Contact.query().where('is_supplier', true).orderBy('name', 'asc'),
-      ProductTemplate.query().where('status', 'active').where('can_be_purchased', true).orderBy('name', 'asc'),
+      ProductTemplate.query()
+        .where('status', 'active')
+        .where('can_be_purchased', true)
+        .orderBy('name', 'asc'),
       currencyService.getActiveCurrencies(),
       currencyService.getBaseCurrency(),
     ])
@@ -126,7 +131,9 @@ export default class PurchaseController {
       return response.redirect().back()
     }
 
-    let currency = currencyId ? await Currency.find(currencyId) : await currencyService.getBaseCurrency()
+    let currency = currencyId
+      ? await Currency.find(currencyId)
+      : await currencyService.getBaseCurrency()
     if (!currency) {
       currency = await currencyService.getBaseCurrency()
     }
@@ -142,15 +149,20 @@ export default class PurchaseController {
         .map((l) => Number(l.product_id))
         .filter((id) => !isNaN(id) && id > 0)
 
-      const products = productIds.length > 0 ? await ProductTemplate.query().whereIn('id', productIds) : []
+      const products =
+        productIds.length > 0 ? await ProductTemplate.query().whereIn('id', productIds) : []
       const productMap = new Map(products.map((p) => [p.id, p]))
 
       for (const line of linesInput) {
         const productId = Number(line.product_id)
         const qty = Math.max(1, Number(line.qty) || 1)
         const product = productMap.get(productId)
-        const productName = (line.product_name || '').trim() || (product ? product.name : `Ürün #${productId}`)
-        const unitPrice = Math.max(0, Number(line.unit_price) || (product ? Number(product.cost) : 0))
+        const productName =
+          (line.product_name || '').trim() || (product ? product.name : `Ürün #${productId}`)
+        const unitPrice = Math.max(
+          0,
+          Number(line.unit_price) || (product ? Number(product.cost) : 0)
+        )
 
         if (productId > 0 && qty > 0) {
           validLines.push({
@@ -229,9 +241,17 @@ export default class PurchaseController {
     }
 
     const [order, suppliers, products, currencies, baseCurrency, auditLogs] = await Promise.all([
-      PurchaseOrder.query().where('id', orderId).preload('supplier').preload('currency').preload('lines').first(),
+      PurchaseOrder.query()
+        .where('id', orderId)
+        .preload('supplier')
+        .preload('currency')
+        .preload('lines')
+        .first(),
       Contact.query().where('is_supplier', true).orderBy('name', 'asc'),
-      ProductTemplate.query().where('status', 'active').where('can_be_purchased', true).orderBy('name', 'asc'),
+      ProductTemplate.query()
+        .where('status', 'active')
+        .where('can_be_purchased', true)
+        .orderBy('name', 'asc'),
       currencyService.getActiveCurrencies(),
       currencyService.getBaseCurrency(),
       audit.getForEntity('purchase_order', orderId),
@@ -313,7 +333,8 @@ export default class PurchaseController {
       currencyCode: (order.currency || baseCurrency).code,
       currencySymbol: (order.currency || baseCurrency).symbol,
       currencyPosition: (order.currency || baseCurrency).position,
-      currencyRate: Number(order.currencyRate) || Number((order.currency || baseCurrency).rate) || 1.0,
+      currencyRate:
+        Number(order.currencyRate) || Number((order.currency || baseCurrency).rate) || 1.0,
       amountTotalCurrency: Number(order.amountTotalCurrency) || Number(order.totalAmount) || 0,
       total: Number(order.totalAmount) || 0,
       notes: order.notes,
@@ -551,7 +572,9 @@ export default class PurchaseController {
       ref: order.ref,
       supplier: order.supplier ? order.supplier.name : 'Bilinmeyen Tedarikçi',
       supplierCompany: order.supplier?.company || '',
-      supplierAddress: order.supplier ? `${order.supplier.address || ''} ${order.supplier.city || ''}`.trim() : '',
+      supplierAddress: order.supplier
+        ? `${order.supplier.address || ''} ${order.supplier.city || ''}`.trim()
+        : '',
       supplierTaxId: order.supplier?.taxId || '',
       date: order.orderDate,
       status: order.status,

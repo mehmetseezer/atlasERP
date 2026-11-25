@@ -32,7 +32,9 @@ test.group('Odoo-Grade Multi-Currency & 646/656 FX Reconciliation Engine', (grou
     )
   })
 
-  test('Customer invoice collection with FX Gain correctly credits 646 Kambiyo Kârları and balances journal', async ({ assert }) => {
+  test('Customer invoice collection with FX Gain correctly credits 646 Kambiyo Kârları and balances journal', async ({
+    assert,
+  }) => {
     // Fatura kesimi: 1.000 USD @ 35.0000 ₺ = 35.000 ₺
     const invRef = `INV-FX-${Date.now()}`
     const invoice = await Invoice.create({
@@ -99,7 +101,9 @@ test.group('Odoo-Grade Multi-Currency & 646/656 FX Reconciliation Engine', (grou
     assert.equal(totalDebit, totalCredit, 'Yevmiye fişi borç ve alacak toplamı tam eşit olmalı')
   })
 
-  test('Customer invoice collection with FX Loss correctly debits 656 Kambiyo Zararları and balances journal', async ({ assert }) => {
+  test('Customer invoice collection with FX Loss correctly debits 656 Kambiyo Zararları and balances journal', async ({
+    assert,
+  }) => {
     // Fatura kesimi: 1.000 USD @ 35.0000 ₺ = 35.000 ₺
     const invRef = `INV-FX-LOSS-${Date.now()}`
     const invoice = await Invoice.create({
@@ -162,10 +166,16 @@ test.group('Odoo-Grade Multi-Currency & 646/656 FX Reconciliation Engine', (grou
     assert.equal(bankDebit, 33500, '102 Banka fiili giren 33.500 ₺ borç kaydedilmeli')
     assert.equal(fxLossDebit, 1500, '656 Kambiyo Zararları hesabına 1.500 ₺ borç kaydedilmeli')
     assert.equal(receivableCredit, 35000, '120 Alıcılar faturadaki 35.000 ₺ ile kapanmalı')
-    assert.equal(totalDebit, totalCredit, 'Yevmiye fişi borç ve alacak toplamı tam eşit olmalı (35.000 ₺)')
+    assert.equal(
+      totalDebit,
+      totalCredit,
+      'Yevmiye fişi borç ve alacak toplamı tam eşit olmalı (35.000 ₺)'
+    )
   })
 
-  test('Vendor bill payment with FX Loss (rate rose) correctly debits 656 Kambiyo Zararları', async ({ assert }) => {
+  test('Vendor bill payment with FX Loss (rate rose) correctly debits 656 Kambiyo Zararları', async ({
+    assert,
+  }) => {
     // Tedarikçi Faturası: 1.000 EUR @ 38.0000 ₺ = 38.000 ₺
     const billRef = `BILL-FX-${Date.now()}`
     const bill = await Invoice.create({
@@ -227,10 +237,16 @@ test.group('Odoo-Grade Multi-Currency & 646/656 FX Reconciliation Engine', (grou
     assert.equal(payableDebit, 38000, '320 Satıcılar faturadaki 38.000 ₺ ile borçtan düşmeli')
     assert.equal(fxLossDebit, 1500, '656 Kambiyo Zararları hesabına 1.500 ₺ borç yazılmalı')
     assert.equal(bankCredit, 39500, '102 Bankadan çıkan 39.500 ₺ alacak kaydedilmeli')
-    assert.equal(totalDebit, totalCredit, 'Yevmiye fişi borç ve alacak toplamı tam eşit olmalı (39.500 ₺)')
+    assert.equal(
+      totalDebit,
+      totalCredit,
+      'Yevmiye fişi borç ve alacak toplamı tam eşit olmalı (39.500 ₺)'
+    )
   })
 
-  test('Vendor bill payment with FX Gain (rate dropped) correctly credits 646 Kambiyo Kârları', async ({ assert }) => {
+  test('Vendor bill payment with FX Gain (rate dropped) correctly credits 646 Kambiyo Kârları', async ({
+    assert,
+  }) => {
     // Tedarikçi Faturası: 1.000 EUR @ 38.0000 ₺ = 38.000 ₺
     const billRef = `BILL-FX-GAIN-${Date.now()}`
     const bill = await Invoice.create({
@@ -292,6 +308,10 @@ test.group('Odoo-Grade Multi-Currency & 646/656 FX Reconciliation Engine', (grou
     assert.equal(payableDebit, 38000, '320 Satıcılar faturadaki 38.000 ₺ ile borçtan düşmeli')
     assert.equal(fxGainCredit, 1500, '646 Kambiyo Kârları hesabına 1.500 ₺ alacak yazılmalı')
     assert.equal(bankCredit, 36500, '102 Bankadan çıkan 36.500 ₺ alacak kaydedilmeli')
-    assert.equal(totalDebit, totalCredit, 'Yevmiye fişi borç ve alacak toplamı tam eşit olmalı (38.000 ₺)')
+    assert.equal(
+      totalDebit,
+      totalCredit,
+      'Yevmiye fişi borç ve alacak toplamı tam eşit olmalı (38.000 ₺)'
+    )
   })
 })

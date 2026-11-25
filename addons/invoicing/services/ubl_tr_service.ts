@@ -17,7 +17,9 @@ export class UblTrService {
   /**
    * 🇹🇷 Gelir İdaresi Başkanlığı (GİB) UBL-TR 1.2 Standart E-Fatura XML Çıktısı Üretir
    */
-  async generateUblXml(invoiceId: number): Promise<{ xml: string; filename: string; invoice: Invoice }> {
+  async generateUblXml(
+    invoiceId: number
+  ): Promise<{ xml: string; filename: string; invoice: Invoice }> {
     const invoice = await Invoice.query()
       .where('id', invoiceId)
       .preload('contact')
@@ -34,9 +36,15 @@ export class UblTrService {
     const supplierCountry = 'Türkiye'
 
     const customer = invoice.contact
-    const customerVkn = (customer?.taxId || customer?.phone?.replace(/\D/g, '') || '11111111111').slice(0, 11)
+    const customerVkn = (
+      customer?.taxId ||
+      customer?.phone?.replace(/\D/g, '') ||
+      '11111111111'
+    ).slice(0, 11)
     const customerTitle = customer?.company || customer?.name || 'Muhtelif Müşteri'
-    const customerTaxOffice = customer?.city ? `${customer.city} Vergi Dairesi` : 'Marmara Vergi Dairesi'
+    const customerTaxOffice = customer?.city
+      ? `${customer.city} Vergi Dairesi`
+      : 'Marmara Vergi Dairesi'
     const customerCity = customer?.city || 'İstanbul'
     const customerAddress = customer?.address || 'Merkez Mah. No:1'
 

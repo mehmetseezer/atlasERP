@@ -37,7 +37,9 @@ export default class ProductSettingsController {
    */
   async pricelists(ctx: HttpContext) {
     const [pricelists, products] = await Promise.all([
-      ProductPricelist.query().preload('items', (q) => q.preload('product')).orderBy('id', 'asc'),
+      ProductPricelist.query()
+        .preload('items', (q) => q.preload('product'))
+        .orderBy('id', 'asc'),
       ProductTemplate.query().where('status', 'active').orderBy('name', 'asc'),
     ])
 
@@ -64,8 +66,12 @@ export default class ProductSettingsController {
    * Ürün ayarlarını güncelle
    */
   async update({ request, response, session }: HttpContext) {
-    const barcodePrefix = (request.input('barcode_prefix') || DEFAULT_PRODUCT_CONFIG.barcodePrefix).trim()
-    const autoBarcode = request.input('auto_generate_barcode') === 'on' || request.input('auto_generate_barcode') === 'true'
+    const barcodePrefix = (
+      request.input('barcode_prefix') || DEFAULT_PRODUCT_CONFIG.barcodePrefix
+    ).trim()
+    const autoBarcode =
+      request.input('auto_generate_barcode') === 'on' ||
+      request.input('auto_generate_barcode') === 'true'
     const tab = request.input('tab') || 'barcode'
 
     await audit.log({
@@ -89,7 +95,9 @@ export default class ProductSettingsController {
     const baseCurrency = await currencyService.getBaseCurrency()
     const currency = (request.input('currency') || baseCurrency.code).trim().toUpperCase()
     const rawDiscountPolicy = request.input('discount_policy')
-    const discountPolicy = isPricelistDiscountPolicy(rawDiscountPolicy) ? rawDiscountPolicy : 'with_discount'
+    const discountPolicy = isPricelistDiscountPolicy(rawDiscountPolicy)
+      ? rawDiscountPolicy
+      : 'with_discount'
     const notes = (request.input('notes') || '').trim() || null
 
     if (!name) {
@@ -222,7 +230,10 @@ export default class ProductSettingsController {
       const attr = await ProductAttribute.query().where('id', attrId).preload('values').first()
       if (attr) {
         if (attr.values && attr.values.length > 0) {
-          session.flash('error', `Bu niteliğe bağlı ${attr.values.length} adet seçenek/değer bulunmaktadır. Önce seçenekleri siliniz.`)
+          session.flash(
+            'error',
+            `Bu niteliğe bağlı ${attr.values.length} adet seçenek/değer bulunmaktadır. Önce seçenekleri siliniz.`
+          )
           return response.redirect('/product/attributes')
         }
 

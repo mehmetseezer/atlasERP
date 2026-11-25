@@ -85,7 +85,11 @@ export class SalesPricingService {
         const matchedItem = items[0]
         if (matchedItem.computePrice === 'fixed' && matchedItem.fixedPrice !== null) {
           unitPrice = Number(matchedItem.fixedPrice)
-        } else if (matchedItem.computePrice === 'percentage' && matchedItem.percentDiscount !== null && matchedItem.percentDiscount !== undefined) {
+        } else if (
+          matchedItem.computePrice === 'percentage' &&
+          matchedItem.percentDiscount !== null &&
+          matchedItem.percentDiscount !== undefined
+        ) {
           discountValue = Math.max(discountValue, Number(matchedItem.percentDiscount))
         }
       }
@@ -93,8 +97,17 @@ export class SalesPricingService {
 
     // 4. Resolve Currency
     if (input.currencyId) {
-      const targetCurrency = await currencyService.getRateAtDate(input.currencyId, undefined, client)
-      if (targetCurrency && targetCurrency.rate && targetCurrency.rate > 0 && targetCurrency.source !== 'BASE') {
+      const targetCurrency = await currencyService.getRateAtDate(
+        input.currencyId,
+        undefined,
+        client
+      )
+      if (
+        targetCurrency &&
+        targetCurrency.rate &&
+        targetCurrency.rate > 0 &&
+        targetCurrency.source !== 'BASE'
+      ) {
         // If order currency is foreign, convert unitPrice to target currency
         // (Assuming base price is in base currency TRY)
         unitPrice = unitPrice / Number(targetCurrency.rate)
@@ -113,7 +126,9 @@ export class SalesPricingService {
     let taxRate = 0
 
     if (taxId) {
-      const tax = await (client ? AccountTax.query({ client }) : AccountTax.query()).where('id', taxId).first()
+      const tax = await (client ? AccountTax.query({ client }) : AccountTax.query())
+        .where('id', taxId)
+        .first()
       if (tax && tax.isActive) {
         taxName = tax.name
         taxRate = Number(tax.rate) || 0
@@ -123,7 +138,7 @@ export class SalesPricingService {
       const defaultTax = await (client ? AccountTax.query({ client }) : AccountTax.query())
         .where((q) => q.where('company_id', input.companyId).orWhereNull('company_id'))
         .where('is_active', true)
-        .where('rate', 20.00)
+        .where('rate', 20.0)
         .first()
 
       if (defaultTax) {
@@ -133,7 +148,7 @@ export class SalesPricingService {
       }
     }
 
-    const priceTax = Math.round((priceSubtotal * (taxRate / 100)) * 100) / 100
+    const priceTax = Math.round(priceSubtotal * (taxRate / 100) * 100) / 100
     const priceTotal = Math.round((priceSubtotal + priceTax) * 100) / 100
 
     return {

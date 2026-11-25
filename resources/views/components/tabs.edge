@@ -7,28 +7,50 @@
 @let(model = $props.get('model') || 'activeTab')
 @let(variant = $props.get('variant') || 'pill')
 @let(customClass = $props.get('class') || '')
-@let(hasAnyActive = tabs.some(t => t.active === true || (active !== undefined && active !== null && active !== '' && active === t.id)))
-
+@let(hasAnyActive = tabs.some(
+  (t) =>
+    t.active === true ||
+    (active !== undefined && active !== null && active !== '' && active === t.id),
+))
 @if(variant === 'underline')
   {{-- ── 1. Underline Style Tabs ────────────────────────────────────────────── --}}
   <div class="max-w-full overflow-x-auto no-scrollbar touch-pan-x pb-0.5">
-    <div class="flex items-center gap-6 border-b border-slate-200/90 font-sans min-w-max {{ customClass }}">
+    <div
+      class="flex items-center gap-6 border-b border-slate-200/90 font-sans min-w-max {{ customClass }}"
+    >
       @each((tab, index) in tabs)
-        @let(isTabActive = tab.active !== undefined ? Boolean(tab.active) : (active !== undefined && active !== null && active !== '' ? active === tab.id : (!hasAnyActive && index === 0)))
+        @let(isTabActive =
+          tab.active !== undefined
+            ? Boolean(tab.active)
+            : active !== undefined && active !== null && active !== ''
+              ? active === tab.id
+              : !hasAnyActive && index === 0)
         @if(tab.href)
           <a
             href="{{ tab.href }}"
-            class="pb-3 text-xs font-bold transition-all relative flex items-center gap-2 whitespace-nowrap shrink-0 {{ isTabActive ? 'text-pink-600' : 'text-slate-500 hover:text-slate-800' }}"
+            class="pb-3 text-xs font-bold transition-all relative flex items-center gap-2 whitespace-nowrap shrink-0 {{
+              isTabActive
+                ? 'text-pink-600'
+                : 'text-slate-500 hover:text-slate-800'
+            }}"
           >
             @if(tab.icon)
               <i class="{{ tab.icon }} text-sm"></i>
             @end
+
             <span>{{ tab.label }}</span>
             @if(tab.count !== undefined)
-              <span class="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold {{ isTabActive ? 'bg-pink-100 text-pink-700' : 'bg-slate-100 text-slate-500' }}">
+              <span
+                class="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold {{
+                  isTabActive
+                    ? 'bg-pink-100 text-pink-700'
+                    : 'bg-slate-100 text-slate-500'
+                }}"
+              >
                 {{ tab.count }}
               </span>
             @end
+
             <span
               class="absolute bottom-0 left-0 right-0 h-0.5 bg-pink-600 rounded-full transition-all duration-150 {{ isTabActive ? 'opacity-100' : 'opacity-0' }}"
             ></span>
@@ -43,6 +65,7 @@
             @if(tab.icon)
               <i class="{{ tab.icon }} text-sm"></i>
             @end
+
             <span>{{ tab.label }}</span>
             @if(tab.count !== undefined)
               <span
@@ -52,6 +75,7 @@
                 {{ tab.count }}
               </span>
             @end
+
             <span
               class="absolute bottom-0 left-0 right-0 h-0.5 bg-pink-600 rounded-full transition-all duration-150"
               :class="{{ model }} === '{{ tab.id }}' ? 'opacity-100' : 'opacity-0'"
@@ -64,21 +88,39 @@
 @else
   {{-- ── 2. Pill Style Tabs ────────────────────────────────────────────────── --}}
   <div class="max-w-full overflow-x-auto no-scrollbar touch-pan-x py-0.5">
-    <div class="inline-flex items-center gap-1.5 p-1 bg-slate-100/90 border border-slate-200/60 rounded-xl font-sans min-w-max {{ customClass }}">
+    <div
+      class="inline-flex items-center gap-1.5 p-1 bg-slate-100/90 border border-slate-200/60 rounded-xl font-sans min-w-max {{ customClass }}"
+    >
       @each((tab, index) in tabs)
-        @let(isTabActive = tab.active !== undefined ? Boolean(tab.active) : (active !== undefined && active !== null && active !== '' ? active === tab.id : (!hasAnyActive && index === 0)))
+        @let(isTabActive =
+          tab.active !== undefined
+            ? Boolean(tab.active)
+            : active !== undefined && active !== null && active !== ''
+              ? active === tab.id
+              : !hasAnyActive && index === 0)
         @if(tab.href)
           <a
             href="{{ tab.href }}"
-            class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap shrink-0 {{ isTabActive ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900 hover:bg-white/60' }}"
+            class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap shrink-0 {{
+              isTabActive
+                ? 'bg-white text-slate-900 shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+            }}"
           >
             @if(tab.icon)
-              <i class="{{ tab.icon }} text-sm {{ isTabActive ? 'text-pink-600' : 'text-slate-400' }}"></i>
+              <i
+                class="{{ tab.icon }} text-sm {{ isTabActive ? 'text-pink-600' : 'text-slate-400' }}"
+              ></i>
             @end
+
             <span>{{ tab.label }}</span>
             @if(tab.count !== undefined)
               <span
-                class="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold {{ isTabActive ? 'bg-pink-50 text-pink-700' : 'bg-slate-200/80 text-slate-600' }}"
+                class="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold {{
+                  isTabActive
+                    ? 'bg-pink-50 text-pink-700'
+                    : 'bg-slate-200/80 text-slate-600'
+                }}"
               >
                 {{ tab.count }}
               </span>
@@ -92,8 +134,12 @@
             :class="{{ model }} === '{{ tab.id }}' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'"
           >
             @if(tab.icon)
-              <i class="{{ tab.icon }} text-sm" :class="{{ model }} === '{{ tab.id }}' ? 'text-pink-600' : 'text-slate-400'"></i>
+              <i
+                class="{{ tab.icon }} text-sm"
+                :class="{{ model }} === '{{ tab.id }}' ? 'text-pink-600' : 'text-slate-400'"
+              ></i>
             @end
+
             <span>{{ tab.label }}</span>
             @if(tab.count !== undefined)
               <span

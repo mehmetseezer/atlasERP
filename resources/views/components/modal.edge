@@ -8,14 +8,14 @@
 @let(icon = $props.get('icon'))
 @let(size = $props.get('size') || 'md')
 @let(customClass = $props.get('class') || '')
-
-@let(sizeClasses = {
-  sm: 'max-w-md',
-  md: 'max-w-lg',
-  lg: 'max-w-2xl',
-  xl: 'max-w-4xl',
-  full: 'max-w-5xl'
-}[size] || 'max-w-lg')
+@let(sizeClasses =
+  {
+    sm: 'max-w-md',
+    md: 'max-w-lg',
+    lg: 'max-w-2xl',
+    xl: 'max-w-4xl',
+    full: 'max-w-5xl',
+  }[size] || 'max-w-lg')
 
 <div
   x-show="{{ id }}"
@@ -37,7 +37,6 @@
     @click="{{ id }} = false"
     aria-hidden="true"
   ></div>
-
   {{-- Modal Window Panel --}}
   <div
     x-show="{{ id }}"
@@ -51,16 +50,21 @@
   >
     {{-- Modal Header --}}
     @if(title || $slots.header)
-      <div class="px-6 py-4.5 border-b border-slate-100 flex items-center justify-between gap-3 bg-white">
+      <div
+        class="px-6 py-4.5 border-b border-slate-100 flex items-center justify-between gap-3 bg-white"
+      >
         @if($slots.header)
           {{{ await $slots.header() }}}
         @else
           <div class="flex items-center gap-3">
             @if(icon)
-              <div class="w-9 h-9 rounded-xl bg-pink-50 text-pink-600 border border-pink-200 flex items-center justify-center text-base shrink-0 shadow-2xs">
+              <div
+                class="w-9 h-9 rounded-xl bg-pink-50 text-pink-600 border border-pink-200 flex items-center justify-center text-base shrink-0 shadow-2xs"
+              >
                 <i class="{{ icon }}"></i>
               </div>
             @end
+
             <div>
               <h3 class="text-sm font-bold text-slate-900 font-sans tracking-tight">{{ title }}</h3>
               @if(subtitle)
@@ -80,15 +84,13 @@
         </button>
       </div>
     @end
-
     {{-- Modal Body --}}
-    <div class="p-6">
-      {{{ await $slots.main() }}}
-    </div>
-
+    <div class="p-6">{{{ await $slots.main() }}}</div>
     {{-- Modal Footer --}}
     @if($slots.footer)
-      <div class="px-6 py-4 bg-slate-50/70 border-t border-slate-100 flex items-center justify-end gap-2.5">
+      <div
+        class="px-6 py-4 bg-slate-50/70 border-t border-slate-100 flex items-center justify-end gap-2.5"
+      >
         {{{ await $slots.footer() }}}
       </div>
     @end

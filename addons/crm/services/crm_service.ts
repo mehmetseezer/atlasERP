@@ -188,7 +188,8 @@ export class CrmService {
       stageMap[lead.stage].weighted += weighted
     }
 
-    const quotaRealizationRate = monthlyQuota > 0 ? roundMoney((weightedForecast / monthlyQuota) * 100) : 0
+    const quotaRealizationRate =
+      monthlyQuota > 0 ? roundMoney((weightedForecast / monthlyQuota) * 100) : 0
 
     const stageBreakdown = Object.entries(stageMap).map(([stage, data]) => ({
       stage,
@@ -273,4 +274,3 @@ export class CrmService {
 
 const crmService = new CrmService()
 export default crmService
-

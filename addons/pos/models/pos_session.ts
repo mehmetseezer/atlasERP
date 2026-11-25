@@ -3,10 +3,7 @@ import { BaseModel, column, hasMany } from '@adonisjs/lucid/orm'
 import type { HasMany } from '@adonisjs/lucid/types/relations'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
 import PosOrder from './pos_order.ts'
-import {
-  type PosSessionStatus,
-  getPosSessionStatusMeta,
-} from '../constants.ts'
+import { type PosSessionStatus, getPosSessionStatusMeta } from '../constants.ts'
 
 export default class PosSession extends BaseModel {
   static table = 'pos_sessions'

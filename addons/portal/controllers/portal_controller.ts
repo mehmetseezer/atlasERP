@@ -54,7 +54,12 @@ export default class PortalController {
       .orderBy('name', 'asc')
 
     if (!customer) {
-      const emptyStats: PortalStats = { openQuotes: 0, activeOrders: 0, pendingInvoices: 0, openTickets: 0 }
+      const emptyStats: PortalStats = {
+        openQuotes: 0,
+        activeOrders: 0,
+        pendingInvoices: 0,
+        openTickets: 0,
+      }
       return view.render('portal::dashboard', {
         customer: null,
         allCustomers: [],
@@ -68,7 +73,10 @@ export default class PortalController {
     const [orders, invoices, tickets] = await Promise.all([
       SalesOrder.query().where('contact_id', customer.id).preload('lines').orderBy('id', 'desc'),
       Invoice.query().where('contact_id', customer.id).preload('lines').orderBy('id', 'desc'),
-      HelpdeskTicket.query().where('customer_id', customer.id).preload('stage').orderBy('id', 'desc'),
+      HelpdeskTicket.query()
+        .where('customer_id', customer.id)
+        .preload('stage')
+        .orderBy('id', 'desc'),
     ])
 
     const stats: PortalStats = {
@@ -111,7 +119,10 @@ export default class PortalController {
   async orders({ view, session }: HttpContext) {
     const customer = await this.getActiveCustomer(session)
     const orders = customer
-      ? await SalesOrder.query().where('contact_id', customer.id).preload('lines').orderBy('id', 'desc')
+      ? await SalesOrder.query()
+          .where('contact_id', customer.id)
+          .preload('lines')
+          .orderBy('id', 'desc')
       : []
 
     return view.render('portal::orders', {
@@ -216,7 +227,10 @@ export default class PortalController {
       entityId: order.id,
     })
 
-    session.flash('success', `[${order.ref}] teklifi başarıyla onaylandı ve resmi siparişe dönüştürüldü! Teşekkür ederiz.`)
+    session.flash(
+      'success',
+      `[${order.ref}] teklifi başarıyla onaylandı ve resmi siparişe dönüştürüldü! Teşekkür ederiz.`
+    )
     return response.redirect(`/portal/orders/${order.id}`)
   }
 
@@ -226,7 +240,10 @@ export default class PortalController {
   async invoices({ view, session }: HttpContext) {
     const customer = await this.getActiveCustomer(session)
     const invoices = customer
-      ? await Invoice.query().where('contact_id', customer.id).preload('lines').orderBy('id', 'desc')
+      ? await Invoice.query()
+          .where('contact_id', customer.id)
+          .preload('lines')
+          .orderBy('id', 'desc')
       : []
 
     return view.render('portal::invoices', {
@@ -241,7 +258,10 @@ export default class PortalController {
   async tickets({ view, session }: HttpContext) {
     const customer = await this.getActiveCustomer(session)
     const tickets = customer
-      ? await HelpdeskTicket.query().where('customer_id', customer.id).preload('stage').orderBy('id', 'desc')
+      ? await HelpdeskTicket.query()
+          .where('customer_id', customer.id)
+          .preload('stage')
+          .orderBy('id', 'desc')
       : []
 
     return view.render('portal::tickets', {
@@ -260,7 +280,9 @@ export default class PortalController {
     const title = (request.input('title') || request.input('subject') || '').trim()
     const description = (request.input('description') || '').trim()
     const rawPriority = request.input('priority')
-    const priority = isHelpdeskPriority(rawPriority) ? rawPriority : DEFAULT_PORTAL_CONFIG.ticketDefaultPriority
+    const priority = isHelpdeskPriority(rawPriority)
+      ? rawPriority
+      : DEFAULT_PORTAL_CONFIG.ticketDefaultPriority
 
     if (!title) {
       session.flash('error', 'Lütfen destek talebi konusunu giriniz.')
@@ -268,7 +290,8 @@ export default class PortalController {
     }
 
     const defaultStage = await helpdeskService.getDefaultStage()
-    const { sla, responseDeadline, resolveDeadline } = await helpdeskService.calculateSlaDeadlines(priority)
+    const { sla, responseDeadline, resolveDeadline } =
+      await helpdeskService.calculateSlaDeadlines(priority)
 
     const ticket = await db.transaction(async (trx) => {
       const ticketRef = await helpdeskService.generateTicketCode(trx)
@@ -317,7 +340,10 @@ export default class PortalController {
       // sessizce devam et
     }
 
-    session.flash('success', `[${ticket.code}] nolu destek talebiniz müşteri hizmetlerine iletildi.`)
+    session.flash(
+      'success',
+      `[${ticket.code}] nolu destek talebiniz müşteri hizmetlerine iletildi.`
+    )
     return response.redirect('/portal/tickets')
   }
 }

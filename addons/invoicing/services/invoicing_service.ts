@@ -17,8 +17,8 @@ import { SYSTEM_DEFAULTS } from '../../base/constants.ts'
 
 export interface InvoicingKPIs {
   totalReceivables: number // Müşterilerden Toplam Alacak
-  totalPayables: number    // Tedarikçilere Toplam Borç
-  totalPaid: number        // Bu Dönem Tahsil Edilen/Ödenen
+  totalPayables: number // Tedarikçilere Toplam Borç
+  totalPaid: number // Bu Dönem Tahsil Edilen/Ödenen
   openInvoicesCount: number
 }
 
@@ -36,13 +36,21 @@ export class InvoicingService {
    */
   async calculateStats(): Promise<InvoicingKPIs> {
     const [receivablesResult, payablesResult, openCountResult, paidResult] = await Promise.all([
-      db.rawQuery(`SELECT COALESCE(SUM(amount_residual), 0) AS total FROM invoices WHERE type = 'out_invoice' AND status != 'cancelled' AND payment_state != 'paid'`),
-      db.rawQuery(`SELECT COALESCE(SUM(amount_residual), 0) AS total FROM invoices WHERE type = 'in_invoice' AND status != 'cancelled' AND payment_state != 'paid'`),
-      db.rawQuery(`SELECT COUNT(*) AS total FROM invoices WHERE status != 'cancelled' AND payment_state != 'paid'`),
+      db.rawQuery(
+        `SELECT COALESCE(SUM(amount_residual), 0) AS total FROM invoices WHERE type = 'out_invoice' AND status != 'cancelled' AND payment_state != 'paid'`
+      ),
+      db.rawQuery(
+        `SELECT COALESCE(SUM(amount_residual), 0) AS total FROM invoices WHERE type = 'in_invoice' AND status != 'cancelled' AND payment_state != 'paid'`
+      ),
+      db.rawQuery(
+        `SELECT COUNT(*) AS total FROM invoices WHERE status != 'cancelled' AND payment_state != 'paid'`
+      ),
       db.rawQuery(`SELECT COALESCE(SUM(amount), 0) AS total FROM invoice_payments`),
     ])
 
-    const recRow = Array.isArray(receivablesResult) ? receivablesResult[0] : receivablesResult.rows?.[0]
+    const recRow = Array.isArray(receivablesResult)
+      ? receivablesResult[0]
+      : receivablesResult.rows?.[0]
     const payRow = Array.isArray(payablesResult) ? payablesResult[0] : payablesResult.rows?.[0]
     const countRow = Array.isArray(openCountResult) ? openCountResult[0] : openCountResult.rows?.[0]
     const paidRow = Array.isArray(paidResult) ? paidResult[0] : paidResult.rows?.[0]
@@ -86,7 +94,11 @@ export class InvoicingService {
     let invoice: Invoice = new Invoice()
     await db.transaction(async (trx) => {
       // 🔒 Sequence transaction içinde alınıyor — mükerrer ref önlendi
-      const ref = await generateSequence(Invoice, { prefix: outMeta.prefix, padding: 4, client: trx })
+      const ref = await generateSequence(Invoice, {
+        prefix: outMeta.prefix,
+        padding: 4,
+        client: trx,
+      })
       let untaxedAmount = 0
       let taxAmount = 0
 
@@ -102,7 +114,7 @@ export class InvoicingService {
       }
       const linesData: InvoiceLineData[] = []
       for (const line of order.lines) {
-        const lineUntaxed = roundMoney(Number(line.subtotal) || (line.qty * line.unitPrice))
+        const lineUntaxed = roundMoney(Number(line.subtotal) || line.qty * line.unitPrice)
         const { vat: lineTax, total: lineSubtotal } = calcVat(lineUntaxed, vatRate * 100)
         untaxedAmount = roundMoney(untaxedAmount + lineUntaxed)
         taxAmount = roundMoney(taxAmount + lineTax)
@@ -135,7 +147,9 @@ export class InvoicingService {
       invoice.totalAmount = totalAmount
       invoice.currencyId = order.currencyId || null
       invoice.currencyRate = order.currencyRate || 1.0
-      invoice.amountTotalCurrency = order.amountTotalCurrency ? roundMoney(order.amountTotalCurrency * (1 + vatRate)) : totalAmount
+      invoice.amountTotalCurrency = order.amountTotalCurrency
+        ? roundMoney(order.amountTotalCurrency * (1 + vatRate))
+        : totalAmount
       invoice.amountPaid = 0
       invoice.amountResidual = totalAmount
       invoice.notes = `"${order.ref}" referanslı satış siparişinden otomatik oluşturuldu.`
@@ -162,7 +176,10 @@ export class InvoicingService {
       const generalLedgerService = (await import('./general_ledger_service.ts')).default
       await generalLedgerService.createJournalFromInvoice(invoice.id)
     } catch (err) {
-      console.warn(`[atlas:invoicing] Fatura #${invoice.id} (${invoice.ref}) için otomatik yevmiye oluşturulamadı:`, err)
+      console.warn(
+        `[atlas:invoicing] Fatura #${invoice.id} (${invoice.ref}) için otomatik yevmiye oluşturulamadı:`,
+        err
+      )
     }
 
     // 📧 Otomatik E-Posta Bildirimi Gönder
@@ -171,7 +188,10 @@ export class InvoicingService {
       const loadedInvoice = await Invoice.query().where('id', invoice.id).preload('contact').first()
       if (loadedInvoice) await mailService.onInvoicePosted(loadedInvoice)
     } catch (err) {
-      console.warn(`[atlas:invoicing] Fatura #${invoice.id} için bildirim e-postası gönderilemedi:`, err)
+      console.warn(
+        `[atlas:invoicing] Fatura #${invoice.id} için bildirim e-postası gönderilemedi:`,
+        err
+      )
     }
 
     await audit.log({
@@ -216,7 +236,11 @@ export class InvoicingService {
     let invoice: Invoice = new Invoice()
     await db.transaction(async (trx) => {
       // 🔒 Sequence transaction içinde alınıyor — mükerrer ref önlendi
-      const ref = await generateSequence(Invoice, { prefix: inMeta.prefix, padding: 4, client: trx })
+      const ref = await generateSequence(Invoice, {
+        prefix: inMeta.prefix,
+        padding: 4,
+        client: trx,
+      })
       let untaxedAmount = 0
       let taxAmount = 0
 
@@ -231,7 +255,7 @@ export class InvoicingService {
       }
       const linesData: PurchaseInvoiceLineData[] = []
       for (const line of pOrder.lines) {
-        const lineUntaxed = roundMoney(Number(line.subtotal) || (line.qty * line.unitPrice))
+        const lineUntaxed = roundMoney(Number(line.subtotal) || line.qty * line.unitPrice)
         const { vat: lineTax, total: lineSubtotal } = calcVat(lineUntaxed, vatRate * 100)
         untaxedAmount = roundMoney(untaxedAmount + lineUntaxed)
         taxAmount = roundMoney(taxAmount + lineTax)
@@ -264,7 +288,9 @@ export class InvoicingService {
       invoice.totalAmount = totalAmount
       invoice.currencyId = pOrder.currencyId || null
       invoice.currencyRate = pOrder.currencyRate || 1.0
-      invoice.amountTotalCurrency = pOrder.amountTotalCurrency ? roundMoney(pOrder.amountTotalCurrency * (1 + vatRate)) : totalAmount
+      invoice.amountTotalCurrency = pOrder.amountTotalCurrency
+        ? roundMoney(pOrder.amountTotalCurrency * (1 + vatRate))
+        : totalAmount
       invoice.amountPaid = 0
       invoice.amountResidual = totalAmount
       invoice.notes = `"${pOrder.ref}" referanslı satın alma siparişinden otomatik oluşturuldu.`
@@ -413,7 +439,11 @@ export class InvoicingService {
    * ⚡ Faturayı Onaylar (draft ➔ posted) ve Otomatik Yevmiye Fişi Üretir
    */
   async postInvoice(invoiceId: number): Promise<Invoice> {
-    const invoice = await Invoice.query().where('id', invoiceId).preload('lines').preload('contact').firstOrFail()
+    const invoice = await Invoice.query()
+      .where('id', invoiceId)
+      .preload('lines')
+      .preload('contact')
+      .firstOrFail()
     if (invoice.status === 'posted') return invoice
 
     invoice.status = 'posted'
@@ -425,8 +455,14 @@ export class InvoicingService {
       const isOut = invoice.type === 'out_invoice'
       const journalType = isOut ? 'sales' : 'purchase'
       const arAccount = isOut
-        ? await generalLedgerService.ensureDefaultAccounts().then(() => import('../models/account_account.ts')).then(m => m.default.findBy('code', '120'))
-        : await generalLedgerService.ensureDefaultAccounts().then(() => import('../models/account_account.ts')).then(m => m.default.findBy('code', '320'))
+        ? await generalLedgerService
+            .ensureDefaultAccounts()
+            .then(() => import('../models/account_account.ts'))
+            .then((m) => m.default.findBy('code', '120'))
+        : await generalLedgerService
+            .ensureDefaultAccounts()
+            .then(() => import('../models/account_account.ts'))
+            .then((m) => m.default.findBy('code', '320'))
       const revAccount = isOut
         ? await (await import('../models/account_account.ts')).default.findBy('code', '600')
         : await (await import('../models/account_account.ts')).default.findBy('code', '770')
@@ -447,14 +483,33 @@ export class InvoicingService {
           notes: `Fatura onayı: ${invoice.ref} - ${invoice.contact?.name || ''}`,
           items: isOut
             ? [
-                { accountId: arAccount.id, name: `Müşteri Alacağı (${invoice.contact?.name || ''})`, debit: total, credit: 0 },
+                {
+                  accountId: arAccount.id,
+                  name: `Müşteri Alacağı (${invoice.contact?.name || ''})`,
+                  debit: total,
+                  credit: 0,
+                },
                 { accountId: revAccount.id, name: 'Yurtiçi Satışlar', debit: 0, credit: untaxed },
-                ...(tax > 0 ? [{ accountId: vatAccount.id, name: 'Hesaplanan KDV', debit: 0, credit: tax }] : []),
+                ...(tax > 0
+                  ? [{ accountId: vatAccount.id, name: 'Hesaplanan KDV', debit: 0, credit: tax }]
+                  : []),
               ]
             : [
-                { accountId: revAccount.id, name: 'Genel Yönetim Giderleri', debit: untaxed, credit: 0 },
-                ...(tax > 0 ? [{ accountId: vatAccount.id, name: 'İndirilecek KDV', debit: tax, credit: 0 }] : []),
-                { accountId: arAccount.id, name: `Tedarikçi Borcu (${invoice.contact?.name || ''})`, debit: 0, credit: total },
+                {
+                  accountId: revAccount.id,
+                  name: 'Genel Yönetim Giderleri',
+                  debit: untaxed,
+                  credit: 0,
+                },
+                ...(tax > 0
+                  ? [{ accountId: vatAccount.id, name: 'İndirilecek KDV', debit: tax, credit: 0 }]
+                  : []),
+                {
+                  accountId: arAccount.id,
+                  name: `Tedarikçi Borcu (${invoice.contact?.name || ''})`,
+                  debit: 0,
+                  credit: total,
+                },
               ],
         })
       }
@@ -520,7 +575,7 @@ export class InvoicingService {
     }
 
     if (actualPaidTry <= 0) {
-      throw new Error('Ödeme tutarı 0\'dan büyük olmalıdır.')
+      throw new Error("Ödeme tutarı 0'dan büyük olmalıdır.")
     }
 
     let payment: InvoicePayment = new InvoicePayment()
@@ -536,7 +591,9 @@ export class InvoicingService {
 
       let fxAmount = 0
       if (isForeign && amountCurrency && Math.abs(payRate - invRate) > 0.000001) {
-        const diffTry = roundMoney(roundMoney(amountCurrency * payRate) - roundMoney(amountCurrency * invRate))
+        const diffTry = roundMoney(
+          roundMoney(amountCurrency * payRate) - roundMoney(amountCurrency * invRate)
+        )
         fxAmount = invoice.type === 'out_invoice' ? diffTry : -diffTry
       }
 
@@ -574,7 +631,10 @@ export class InvoicingService {
         payment.journalEntryId = entry.id
       }
     } catch (err) {
-      console.warn(`[atlas:invoicing] Ödeme #${payment.id} için tahsilat yevmiye fişi oluşturulamadı:`, err)
+      console.warn(
+        `[atlas:invoicing] Ödeme #${payment.id} için tahsilat yevmiye fişi oluşturulamadı:`,
+        err
+      )
     }
 
     try {
@@ -662,7 +722,8 @@ export class InvoicingService {
     for (const line of term.lines) {
       if (line.valueType === 'balance') continue
 
-      const targetDate = start.plus({ days: Number(line.days) || 0 }).toISODate() || start.toISODate()!
+      const targetDate =
+        start.plus({ days: Number(line.days) || 0 }).toISODate() || start.toISODate()!
       let lineAmount = 0
       let percentCalc = 0
 
@@ -689,7 +750,7 @@ export class InvoicingService {
 
     const balanceLine = term.lines.find((l) => l.valueType === 'balance')
     if (balanceLine || remainingAmount > 0.001) {
-      const days = balanceLine ? (Number(balanceLine.days) || 0) : 0
+      const days = balanceLine ? Number(balanceLine.days) || 0 : 0
       const targetDate = start.plus({ days }).toISODate() || start.toISODate()!
       const balanceAmount = roundMoney(remainingAmount)
       const percentCalc = totalAmount > 0 ? roundMoney((balanceAmount / totalAmount) * 100) : 0
@@ -705,7 +766,8 @@ export class InvoicingService {
       })
     }
 
-    const finalDueDate = installments.length > 0 ? installments[installments.length - 1].dueDate : start.toISODate()!
+    const finalDueDate =
+      installments.length > 0 ? installments[installments.length - 1].dueDate : start.toISODate()!
 
     return {
       paymentTermName: term.name,
@@ -767,10 +829,13 @@ export class InvoicingService {
     }
 
     for (const inv of openInvoices) {
-      const residual = Number(inv.amountResidual) || (Number(inv.totalAmount) - Number(inv.amountPaid || 0))
+      const residual =
+        Number(inv.amountResidual) || Number(inv.totalAmount) - Number(inv.amountPaid || 0)
       if (residual <= 0.01) continue
 
-      const dueDateTime = inv.dueDate ? DateTime.fromISO(inv.dueDate) : DateTime.fromISO(inv.invoiceDate)
+      const dueDateTime = inv.dueDate
+        ? DateTime.fromISO(inv.dueDate)
+        : DateTime.fromISO(inv.invoiceDate)
       const diffDays = Math.floor(asOf.diff(dueDateTime, 'days').days)
 
       const pId = inv.contactId || 0
@@ -830,4 +895,3 @@ export class InvoicingService {
 
 const invoicingService = new InvoicingService()
 export default invoicingService
-

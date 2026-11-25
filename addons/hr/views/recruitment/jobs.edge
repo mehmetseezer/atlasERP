@@ -1,153 +1,173 @@
 @layout('atlas::components/layout')
-
-<div class="space-y-6 pb-12" x-data="{ showAddJob: false }">
-  @component('atlas::components/page_header', {
-    title: 'İşe Alım & Pozisyonlar',
-    subtitle: 'Açık iş ilanları, kontenjanlar ve başvuru havuzu yönetimi',
-    breadcrumbs: [
-      { label: 'İnsan Kaynakları', url: '/hr' },
-      { label: 'İşe Alım' }
-    ]
-  })
-    @slot('actions')
-      <div class="flex items-center gap-2">
-        @!component('atlas::components/button', {
-          text: 'Aday Kanban Panosu',
-          href: '/hr/recruitment/applicants',
-          icon: 'ti ti-layout-kanban',
-          variant: 'outline',
-          size: 'sm'
-        })
-        <button
-          type="button"
-          @click="showAddJob = !showAddJob"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-pink-600 hover:bg-pink-700 text-white shadow-2xs transition-colors cursor-pointer"
-        >
-          <i class="ti ti-plus text-xs"></i>
-          <span>Yeni Pozisyon Aç</span>
-        </button>
-      </div>
-    @end
-  @end
-
-  {{-- ── 1. Yeni Pozisyon Açma Formu ───────────────────────────────────────── --}}
-  <div x-show="showAddJob" x-transition class="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xs">
-    <div class="flex items-center justify-between border-b border-slate-200/70 pb-2.5">
-      <h4 class="text-xs font-bold text-slate-900 flex items-center gap-2">
-        <i class="ti ti-briefcase text-pink-600 text-sm"></i> Yeni İş Pozisyonu & İlan Tanımla
-      </h4>
-      <button type="button" @click="showAddJob = false" class="text-slate-400 hover:text-slate-700">
-        <i class="ti ti-x text-xs"></i>
-      </button>
-    </div>
-
-    <form method="POST" action="/hr/recruitment/jobs" class="space-y-4">
-      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div class="sm:col-span-2">
-          @!component('atlas::components/input', {
-            label: 'Pozisyon Unvanı',
-            name: 'name',
-            placeholder: 'Örn: Kıdemli Gömülü Sistemler Mühendisi',
-            required: true
+  <div class="space-y-6 pb-12" x-data="{ showAddJob: false }">
+    @component('atlas::components/page_header', {
+      title: 'İşe Alım & Pozisyonlar',
+      subtitle: 'Açık iş ilanları, kontenjanlar ve başvuru havuzu yönetimi',
+      breadcrumbs: [{ label: 'İnsan Kaynakları', url: '/hr' }, { label: 'İşe Alım' }],
+    })
+      @slot('actions')
+        <div class="flex items-center gap-2">
+          @!component('atlas::components/button', {
+            text: 'Aday Kanban Panosu',
+            href: '/hr/recruitment/applicants',
+            icon: 'ti ti-layout-kanban',
+            variant: 'outline',
+            size: 'sm',
           })
-        </div>
-
-        <div>
-          <label class="block font-bold text-slate-700 text-xs mb-1.5">
-            Bağlı Departman
-          </label>
-          <select
-            name="department_id"
-            class="w-full px-3.5 py-2.5 bg-white border border-slate-200/90 rounded-xl text-xs text-slate-800 focus:border-pink-600 focus:outline-none cursor-pointer"
+          <button
+            type="button"
+            @click="showAddJob = !showAddJob"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-pink-600 hover:bg-pink-700 text-white shadow-2xs transition-colors cursor-pointer"
           >
-            <option value="">-- Departmansız / Genel --</option>
-            @each(d in departments)
-              <option value="{{ d.id }}">{{ d.name }}</option>
-            @end
-          </select>
-        </div>
-
-        <div>
-          @!component('atlas::components/input', {
-            label: 'Hedeflenen Alım Adedi',
-            name: 'expected_employees',
-            type: 'number',
-            value: '1',
-            min: '1'
-          })
-        </div>
-
-        <div class="sm:col-span-2">
-          @!component('atlas::components/input', {
-            label: 'Görev Tanımı & Beklentiler',
-            name: 'description',
-            placeholder: 'C/C++, FreeRTOS, Modbus protokol deneyimi...'
-          })
-        </div>
-      </div>
-
-      <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200/70">
-        <button type="button" @click="showAddJob = false" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer">
-          Vazgeç
-        </button>
-        <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5">
-          <i class="ti ti-check text-xs"></i> Pozisyonu Aç
-        </button>
-      </div>
-    </form>
-  </div>
-
-  {{-- ── 2. Pozisyon Kartları Grid ─────────────────────────────────────────── --}}
-  @if(jobs && jobs.length)
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
-      @each(job in jobs)
-        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs flex flex-col justify-between hover:border-pink-300 transition-colors group">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-pink-50 text-pink-700 border border-pink-200">
-                {{ job.department ? job.department.name : 'Genel' }}
-              </span>
-              <span class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600">
-                <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Açık İlan
-              </span>
-            </div>
-
-            <div>
-              <h3 class="font-bold text-sm text-slate-900 group-hover:text-pink-600 transition-colors">{{ job.name }}</h3>
-              <p class="text-xs text-slate-500 mt-1 line-clamp-2">{{ job.description || 'Bu pozisyon için aday alım süreci devam etmektedir.' }}</p>
-            </div>
-          </div>
-
-          <div class="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between">
-            <div class="flex items-center gap-1.5 text-xs font-bold text-slate-700">
-              <i class="ti ti-users text-pink-600"></i>
-              <span>{{ job.applicants ? job.applicants.length : 0 }} Aday Başvurusu</span>
-            </div>
-
-            <a
-              href="/hr/recruitment/applicants?job_id={{ job.id }}"
-              class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 transition-colors flex items-center gap-1"
-            >
-              <span>Adayları Gör</span>
-              <i class="ti ti-chevron-right text-xs"></i>
-            </a>
-          </div>
+            <i class="ti ti-plus text-xs"></i>
+            <span>Yeni Pozisyon Aç</span>
+          </button>
         </div>
       @end
-    </div>
-  @else
-    @component('atlas::components/card')
-      @!component('atlas::components/empty_state', {
-        icon: 'ti ti-briefcase-off',
-        title: 'Açık Pozisyon Bulunamadı',
-        description: 'İşe alım sürecini başlatmak için yukarıdaki butondan ilk pozisyonunuzu tanımlayın.',
-        actionText: 'Yeni Pozisyon Aç',
-        actionClick: 'showAddJob = true'
-      })
     @end
-  @end
-</div>
+    {{-- ── 1. Yeni Pozisyon Açma Formu ───────────────────────────────────────── --}}
+    <div
+      x-show="showAddJob"
+      x-transition
+      class="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xs"
+    >
+      <div class="flex items-center justify-between border-b border-slate-200/70 pb-2.5">
+        <h4 class="text-xs font-bold text-slate-900 flex items-center gap-2">
+          <i class="ti ti-briefcase text-pink-600 text-sm"></i>
+          Yeni İş Pozisyonu & İlan Tanımla
+        </h4>
+        <button
+          type="button"
+          @click="showAddJob = false"
+          class="text-slate-400 hover:text-slate-700"
+        >
+          <i class="ti ti-x text-xs"></i>
+        </button>
+      </div>
 
+      <form method="POST" action="/hr/recruitment/jobs" class="space-y-4">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="sm:col-span-2">
+            @!component('atlas::components/input', {
+              label: 'Pozisyon Unvanı',
+              name: 'name',
+              placeholder: 'Örn: Kıdemli Gömülü Sistemler Mühendisi',
+              required: true,
+            })
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 text-xs mb-1.5">Bağlı Departman</label>
+            <select
+              name="department_id"
+              class="w-full px-3.5 py-2.5 bg-white border border-slate-200/90 rounded-xl text-xs text-slate-800 focus:border-pink-600 focus:outline-none cursor-pointer"
+            >
+              <option value="">-- Departmansız / Genel --</option>
+              @each(d in departments)
+                <option value="{{ d.id }}">{{ d.name }}</option>
+              @end
+            </select>
+          </div>
+
+          <div>
+            @!component('atlas::components/input', {
+              label: 'Hedeflenen Alım Adedi',
+              name: 'expected_employees',
+              type: 'number',
+              value: '1',
+              min: '1',
+            })
+          </div>
+
+          <div class="sm:col-span-2">
+            @!component('atlas::components/input', {
+              label: 'Görev Tanımı & Beklentiler',
+              name: 'description',
+              placeholder: 'C/C++, FreeRTOS, Modbus protokol deneyimi...',
+            })
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200/70">
+          <button
+            type="button"
+            @click="showAddJob = false"
+            class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer"
+          >
+            Vazgeç
+          </button>
+          <button
+            type="submit"
+            class="px-4 py-2 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
+          >
+            <i class="ti ti-check text-xs"></i>
+            Pozisyonu Aç
+          </button>
+        </div>
+      </form>
+    </div>
+    {{-- ── 2. Pozisyon Kartları Grid ─────────────────────────────────────────── --}}
+    @if(jobs && jobs.length)
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+        @each(job in jobs)
+          <div
+            class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs flex flex-col justify-between hover:border-pink-300 transition-colors group"
+          >
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span
+                  class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-pink-50 text-pink-700 border border-pink-200"
+                >
+                  {{ job.department ? job.department.name : 'Genel' }}
+                </span>
+                <span class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                  Açık İlan
+                </span>
+              </div>
+
+              <div>
+                <h3
+                  class="font-bold text-sm text-slate-900 group-hover:text-pink-600 transition-colors"
+                >
+                  {{ job.name }}
+                </h3>
+                <p class="text-xs text-slate-500 mt-1 line-clamp-2">
+                  {{ job.description || 'Bu pozisyon için aday alım süreci devam etmektedir.' }}
+                </p>
+              </div>
+            </div>
+
+            <div class="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between">
+              <div class="flex items-center gap-1.5 text-xs font-bold text-slate-700">
+                <i class="ti ti-users text-pink-600"></i>
+                <span>{{ job.applicants ? job.applicants.length : 0 }} Aday Başvurusu</span>
+              </div>
+
+              <a
+                href="/hr/recruitment/applicants?job_id={{ job.id }}"
+                class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 transition-colors flex items-center gap-1"
+              >
+                <span>Adayları Gör</span>
+                <i class="ti ti-chevron-right text-xs"></i>
+              </a>
+            </div>
+          </div>
+        @end
+      </div>
+    @else
+      @component('atlas::components/card')
+        @!component('atlas::components/empty_state', {
+          icon: 'ti ti-briefcase-off',
+          title: 'Açık Pozisyon Bulunamadı',
+          description:
+            'İşe alım sürecini başlatmak için yukarıdaki butondan ilk pozisyonunuzu tanımlayın.',
+          actionText: 'Yeni Pozisyon Aç',
+          actionClick: 'showAddJob = true',
+        })
+      @end
+    @end
+  </div>
 @end

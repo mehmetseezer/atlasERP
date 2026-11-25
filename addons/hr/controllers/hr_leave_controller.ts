@@ -37,7 +37,9 @@ export default class HrLeaveController {
    * ➕ Yeni İzin Talebi Formu
    */
   async create({ view }: HttpContext) {
-    const employees = await HrEmployee.query().where('status', '!=', 'terminated').orderBy('name', 'asc')
+    const employees = await HrEmployee.query()
+      .where('status', '!=', 'terminated')
+      .orderBy('name', 'asc')
     return view.render('hr::leave_form', {
       employees,
       leaveTypes: LEAVE_TYPE_DEFINITIONS,
@@ -77,7 +79,10 @@ export default class HrLeaveController {
 
     // Bakiye düşümü (Yıllık izin ise)
     if (validLeaveType === 'annual') {
-      let alloc = await HrLeaveAllocation.query().where('employee_id', employeeId).where('year', currentYear).first()
+      let alloc = await HrLeaveAllocation.query()
+        .where('employee_id', employeeId)
+        .where('year', currentYear)
+        .first()
       if (!alloc) {
         alloc = await HrLeaveAllocation.create({
           employeeId,
@@ -114,14 +119,19 @@ export default class HrLeaveController {
    */
   async approve({ params, response, session }: HttpContext) {
     const leaveId = Number(params.id)
-    const leave = leaveId ? await HrLeave.query().where('id', leaveId).preload('employee').first() : null
+    const leave = leaveId
+      ? await HrLeave.query().where('id', leaveId).preload('employee').first()
+      : null
     if (leave) {
       leave.status = 'approved'
       await leave.save()
 
       const currentYear = new Date().getFullYear()
       if (leave.leaveType === 'annual') {
-        let alloc = await HrLeaveAllocation.query().where('employee_id', leave.employeeId).where('year', currentYear).first()
+        let alloc = await HrLeaveAllocation.query()
+          .where('employee_id', leave.employeeId)
+          .where('year', currentYear)
+          .first()
         if (alloc) {
           alloc.usedDays += Number(leave.days)
           alloc.remainingDays = Math.max(0, alloc.totalDays - alloc.usedDays)
@@ -152,7 +162,9 @@ export default class HrLeaveController {
    */
   async reject({ params, response, session }: HttpContext) {
     const leaveId = Number(params.id)
-    const leave = leaveId ? await HrLeave.query().where('id', leaveId).preload('employee').first() : null
+    const leave = leaveId
+      ? await HrLeave.query().where('id', leaveId).preload('employee').first()
+      : null
     if (leave) {
       leave.status = 'rejected'
       await leave.save()

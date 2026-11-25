@@ -4,7 +4,8 @@ import { licenseManager } from '../app/core/license/license_manager.ts'
 
 export default class LicenseStatus extends BaseCommand {
   static commandName = 'license:status'
-  static description = 'Atlas ERP aktif lisans bilgilerini, geçerlilik durumunu ve kotaları görüntüler'
+  static description =
+    'Atlas ERP aktif lisans bilgilerini, geçerlilik durumunu ve kotaları görüntüler'
 
   static options: CommandOptions = {
     startApp: false,
@@ -48,4 +49,3 @@ export default class LicenseStatus extends BaseCommand {
     }
   }
 }
-

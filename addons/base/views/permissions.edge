@@ -1,151 +1,171 @@
 @layout('atlas::components/layout')
-
-@component('atlas::components/page_header', {
-  title: '🛡️ Yetki & İzin Matrisi',
-  subtitle: 'Sisteme yüklü tüm modüllerin sunduğu granüler erişim yetkileri ve sistem anahtarları'
-})
-  @slot('actions')
-    <div class="flex items-center gap-2">
-      @!component('atlas::components/badge', {
-        text: (totalCount || 0) + ' Tanımlı İzin',
-        variant: 'indigo',
-        size: 'md',
-        dot: true
-      })
-      @!component('atlas::components/badge', {
-        text: (categoryCount || 0) + ' Modül / Kategori',
-        variant: 'azure',
-        size: 'md'
-      })
-      <a href="/settings" class="atlas-btn atlas-btn-ghost text-xs">
-        <i class="ti ti-arrow-left"></i> Ayarlara Dön
-      </a>
-    </div>
+  @component('atlas::components/page_header', {
+    title: '🛡️ Yetki & İzin Matrisi',
+    subtitle:
+      'Sisteme yüklü tüm modüllerin sunduğu granüler erişim yetkileri ve sistem anahtarları',
+  })
+    @slot('actions')
+      <div class="flex items-center gap-2">
+        @!component('atlas::components/badge', {
+          text: (totalCount || 0) + ' Tanımlı İzin',
+          variant: 'indigo',
+          size: 'md',
+          dot: true,
+        })
+        @!component('atlas::components/badge', {
+          text: (categoryCount || 0) + ' Modül / Kategori',
+          variant: 'azure',
+          size: 'md',
+        })
+        <a href="/settings" class="atlas-btn atlas-btn-ghost text-xs">
+          <i class="ti ti-arrow-left"></i>
+          Ayarlara Dön
+        </a>
+      </div>
+    @end
   @end
-@end
 
-<div class="space-y-6 max-w-6xl">
-  <!-- 🔍 Hızlı Arama & Filtreleme Çubuğu -->
-  <div class="atlas-card rounded-2xl p-4 bg-white shadow-2xs border border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-3">
-    <div class="relative w-full sm:w-80">
-      <i class="ti ti-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-      <input
-        type="text"
-        id="permSearchInput"
-        placeholder="Yetki adı veya anahtar ara (örn: create, sales)..."
-        class="w-full pl-9 pr-3.5 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all placeholder:text-slate-400"
-        oninput="filterPermissions(this.value)"
-      />
+  <div class="space-y-6 max-w-6xl">
+    <!--🔍 Hızlı Arama & Filtreleme Çubuğu-->
+    <div
+      class="atlas-card rounded-2xl p-4 bg-white shadow-2xs border border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-3"
+    >
+      <div class="relative w-full sm:w-80">
+        <i
+          class="ti ti-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"
+        ></i>
+        <input
+          type="text"
+          id="permSearchInput"
+          placeholder="Yetki adı veya anahtar ara (örn: create, sales)..."
+          class="w-full pl-9 pr-3.5 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all placeholder:text-slate-400"
+          oninput="filterPermissions(this.value)"
+        />
+      </div>
+
+      <div class="flex items-center gap-2 text-xs text-slate-500">
+        <i class="ti ti-info-circle text-indigo-500"></i>
+        <span>
+          Yetkiler modüllerin
+          <code>permissions.json</code>
+          manifestlerinden dinamik toplanır.
+        </span>
+      </div>
     </div>
-
-    <div class="flex items-center gap-2 text-xs text-slate-500">
-      <i class="ti ti-info-circle text-indigo-500"></i>
-      <span>Yetkiler modüllerin <code>permissions.json</code> manifestlerinden dinamik toplanır.</span>
-    </div>
-  </div>
-
-  <!-- 📋 Modül Bazlı Gruplanmış Yetki Kartları -->
-  @if(groupedPermissions && Object.keys(groupedPermissions).length)
-    @each((perms, groupName) in groupedPermissions)
-      <div class="perm-group space-y-3" data-group="{{ groupName.toLowerCase() }}">
-        <div class="flex items-center justify-between border-b border-slate-200 pb-2">
-          <div class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-800 font-sans">
-              {{ groupName }}
-            </h2>
-            <span class="text-[10px] font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full border border-indigo-100">
-              {{ perms.length }} Yetki
-            </span>
+    <!--📋 Modül Bazlı Gruplanmış Yetki Kartları-->
+    @if(groupedPermissions && Object.keys(groupedPermissions).length)
+      @each((perms, groupName) in groupedPermissions)
+        <div class="perm-group space-y-3" data-group="{{ groupName.toLowerCase() }}">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+              <h2 class="text-xs font-bold uppercase tracking-wider text-slate-800 font-sans">
+                {{ groupName }}
+              </h2>
+              <span
+                class="text-[10px] font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full border border-indigo-100"
+              >
+                {{ perms.length }}
+                Yetki
+              </span>
+            </div>
           </div>
-        </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          @each(perm in perms)
-            <div class="perm-card atlas-card rounded-xl p-3.5 bg-white border border-slate-200/80 hover:border-indigo-200 hover:shadow-xs transition-all flex flex-col justify-between"
-                 data-key="{{ perm.key.toLowerCase() }}"
-                 data-name="{{ perm.name.toLowerCase() }}">
-              <div>
-                <div class="flex items-start justify-between gap-2">
-                  <h3 class="text-xs font-bold text-slate-800 flex items-center gap-1.5 font-sans">
-                    <i class="ti ti-shield-check text-indigo-500 text-sm"></i>
-                    {{ perm.name }}
-                  </h3>
-                  @if(perm.addonSlug)
-                    <span class="text-[9px] font-mono font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 uppercase">
-                      {{ perm.addonSlug }}
-                    </span>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            @each(perm in perms)
+              <div
+                class="perm-card atlas-card rounded-xl p-3.5 bg-white border border-slate-200/80 hover:border-indigo-200 hover:shadow-xs transition-all flex flex-col justify-between"
+                data-key="{{ perm.key.toLowerCase() }}"
+                data-name="{{ perm.name.toLowerCase() }}"
+              >
+                <div>
+                  <div class="flex items-start justify-between gap-2">
+                    <h3
+                      class="text-xs font-bold text-slate-800 flex items-center gap-1.5 font-sans"
+                    >
+                      <i class="ti ti-shield-check text-indigo-500 text-sm"></i>
+                      {{ perm.name }}
+                    </h3>
+                    @if(perm.addonSlug)
+                      <span
+                        class="text-[9px] font-mono font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 uppercase"
+                      >
+                        {{ perm.addonSlug }}
+                      </span>
+                    @end
+                  </div>
+                  @if(perm.description)
+                    <p class="text-[11px] text-slate-500 mt-1 leading-relaxed">
+                      {{ perm.description }}
+                    </p>
                   @end
                 </div>
 
-                @if(perm.description)
-                  <p class="text-[11px] text-slate-500 mt-1 leading-relaxed">
-                    {{ perm.description }}
-                  </p>
-                @end
-              </div>
-
-              <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
-                <code class="text-[11px] font-mono text-indigo-600 bg-indigo-50/60 px-2 py-0.5 rounded border border-indigo-100/80 select-all">
-                  {{ perm.key }}
-                </code>
-                <button
-                  type="button"
-                  onclick="copyPermKey('{{ perm.key }}', this)"
-                  class="text-[10px] text-slate-400 hover:text-indigo-600 flex items-center gap-1 transition-colors"
-                  title="Anahtarı Kopyala"
+                <div
+                  class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between"
                 >
-                  <i class="ti ti-copy"></i>
-                  <span>Kopyala</span>
-                </button>
+                  <code
+                    class="text-[11px] font-mono text-indigo-600 bg-indigo-50/60 px-2 py-0.5 rounded border border-indigo-100/80 select-all"
+                  >
+                    {{ perm.key }}
+                  </code>
+                  <button
+                    type="button"
+                    onclick="copyPermKey('{{ perm.key }}', this)"
+                    class="text-[10px] text-slate-400 hover:text-indigo-600 flex items-center gap-1 transition-colors"
+                    title="Anahtarı Kopyala"
+                  >
+                    <i class="ti ti-copy"></i>
+                    <span>Kopyala</span>
+                  </button>
+                </div>
               </div>
-            </div>
-          @end
+            @end
+          </div>
         </div>
-      </div>
+      @end
+    @else
+      @component('atlas::components/card')
+        @!component('atlas::components/empty_state', {
+          icon: 'ti ti-shield-off',
+          title: 'Kayıtlı Yetki Bulunamadı',
+          description: 'Sistemde yüklü modüllerden henüz bir yetki tanımı yüklenmedi.',
+        })
+      @end
     @end
-  @else
-    @component('atlas::components/card')
-      @!component('atlas::components/empty_state', {
-        icon: 'ti ti-shield-off',
-        title: 'Kayıtlı Yetki Bulunamadı',
-        description: 'Sistemde yüklü modüllerden henüz bir yetki tanımı yüklenmedi.'
-      })
-    @end
-  @end
-</div>
+  </div>
 
-<script>
-  function filterPermissions(query) {
-    const q = (query || '').toLowerCase().trim()
-    const groups = document.querySelectorAll('.perm-group')
+  <script>
+    function filterPermissions(query) {
+      const q = (query || '').toLowerCase().trim();
+      const groups = document.querySelectorAll('.perm-group');
 
-    groups.forEach(group => {
-      let groupHasMatch = false
-      const cards = group.querySelectorAll('.perm-card')
+      groups.forEach((group) => {
+        let groupHasMatch = false;
+        const cards = group.querySelectorAll('.perm-card');
 
-      cards.forEach(card => {
-        const key = card.getAttribute('data-key') || ''
-        const name = card.getAttribute('data-name') || ''
-        const matches = !q || key.includes(q) || name.includes(q)
+        cards.forEach((card) => {
+          const key = card.getAttribute('data-key') || '';
+          const name = card.getAttribute('data-name') || '';
+          const matches = !q || key.includes(q) || name.includes(q);
 
-        card.style.display = matches ? 'flex' : 'none'
-        if (matches) groupHasMatch = true
-      })
+          card.style.display = matches ? 'flex' : 'none';
+          if (matches) groupHasMatch = true;
+        });
 
-      group.style.display = groupHasMatch ? 'block' : 'none'
-    })
-  }
+        group.style.display = groupHasMatch ? 'block' : 'none';
+      });
+    }
 
-  function copyPermKey(text, btn) {
-    navigator.clipboard.writeText(text).then(() => {
-      const original = btn.innerHTML
-      btn.innerHTML = '<i class="ti ti-check text-emerald-600"></i> <span class="text-emerald-600">Kopyalandı</span>'
-      setTimeout(() => {
-        btn.innerHTML = original
-      }, 1500)
-    })
-  }
-</script>
-
+    function copyPermKey(text, btn) {
+      navigator.clipboard.writeText(text).then(() => {
+        const original = btn.innerHTML;
+        btn.innerHTML =
+          '<i class="ti ti-check text-emerald-600"></i> <span class="text-emerald-600">Kopyalandı</span>';
+        setTimeout(() => {
+          btn.innerHTML = original;
+        }, 1500);
+      });
+    }
+  </script>
 @end

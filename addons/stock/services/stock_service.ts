@@ -53,7 +53,10 @@ export class StockService {
    * 🏢 Sistem Varsayılan Depo Lokasyonlarını dinamik olarak çözümler (Hardcoded ID riskini önler)
    */
   async getSystemLocations(): Promise<SystemLocations> {
-    let internal = await StockLocation.query().where('type', 'internal').where('active', true).first()
+    let internal = await StockLocation.query()
+      .where('type', 'internal')
+      .where('active', true)
+      .first()
     if (!internal) {
       internal = await StockLocation.firstOrCreate(
         { code: 'WH-MAIN' },
@@ -61,7 +64,10 @@ export class StockService {
       )
     }
 
-    let customer = await StockLocation.query().where('type', 'customer').where('active', true).first()
+    let customer = await StockLocation.query()
+      .where('type', 'customer')
+      .where('active', true)
+      .first()
     if (!customer) {
       customer = await StockLocation.firstOrCreate(
         { code: 'CUSTOMER-OUT' },
@@ -69,7 +75,10 @@ export class StockService {
       )
     }
 
-    let supplier = await StockLocation.query().where('type', 'supplier').where('active', true).first()
+    let supplier = await StockLocation.query()
+      .where('type', 'supplier')
+      .where('active', true)
+      .first()
     if (!supplier) {
       supplier = await StockLocation.firstOrCreate(
         { code: 'SUPPLIER-IN' },
@@ -77,7 +86,10 @@ export class StockService {
       )
     }
 
-    let adjustment = await StockLocation.query().where('type', 'transit').where('active', true).first()
+    let adjustment = await StockLocation.query()
+      .where('type', 'transit')
+      .where('active', true)
+      .first()
     if (!adjustment) {
       adjustment = supplier
     }
@@ -120,7 +132,7 @@ export class StockService {
       GROUP BY product_id
     `)
 
-    const rows = (Array.isArray(result) ? result : (result.rows || [])) as Array<{
+    const rows = (Array.isArray(result) ? result : result.rows || []) as Array<{
       product_id: number | string
       on_hand: number | string
     }>
@@ -163,7 +175,7 @@ export class StockService {
       [cleanId]
     )
 
-    const rows = (Array.isArray(result) ? result : (result.rows || [])) as Array<{
+    const rows = (Array.isArray(result) ? result : result.rows || []) as Array<{
       on_hand: number | string
     }>
     if (rows.length > 0 && rows[0]?.on_hand != null) {
@@ -218,7 +230,7 @@ export class StockService {
       WHERE status = 'done'
     `)
 
-    const rows = (Array.isArray(result) ? result : (result.rows || [])) as Array<{
+    const rows = (Array.isArray(result) ? result : result.rows || []) as Array<{
       receipts_count: number | string
       receipts_qty: number | string
       deliveries_count: number | string
@@ -545,8 +557,10 @@ export class StockService {
 
     // 🔬 Quality Gate Policy Denetimi (Kalite kontrol noktası varsa PASS kontrolü)
     try {
-      const { default: qualityGateService } = await import('../../quality/services/quality_gate_service.ts')
-      const isReceipt = transfer.destLocation?.type === 'internal' && transfer.sourceLocation?.type !== 'internal'
+      const { default: qualityGateService } =
+        await import('../../quality/services/quality_gate_service.ts')
+      const isReceipt =
+        transfer.destLocation?.type === 'internal' && transfer.sourceLocation?.type !== 'internal'
       const opType = isReceipt ? 'receipt' : 'delivery'
       await qualityGateService.enforceTransferGate(transfer.productId, opType)
     } catch (err: any) {
@@ -557,9 +571,8 @@ export class StockService {
     }
 
     const totalQty = Number(transfer.quantity)
-    const finalDelivered = deliveredQty !== undefined && deliveredQty > 0
-      ? Math.min(totalQty, deliveredQty)
-      : totalQty
+    const finalDelivered =
+      deliveredQty !== undefined && deliveredQty > 0 ? Math.min(totalQty, deliveredQty) : totalQty
     const remainingQty = totalQty - finalDelivered
     const today = new Date().toISOString().split('T')[0]
 
@@ -611,5 +624,3 @@ export class StockService {
 }
 
 export default new StockService()
-
-

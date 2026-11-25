@@ -5,7 +5,8 @@ import type { LicensePlan } from '../app/core/license/types.ts'
 
 export default class TenantCreate extends BaseCommand {
   static commandName = 'tenant:create'
-  static description = 'Yeni bir kurumsal kiracı (SaaS Tenant) hesabı ve varsayılan şirketini oluşturur'
+  static description =
+    'Yeni bir kurumsal kiracı (SaaS Tenant) hesabı ve varsayılan şirketini oluşturur'
 
   static options: CommandOptions = {
     startApp: true,
@@ -57,7 +58,9 @@ export default class TenantCreate extends BaseCommand {
       }
       this.logger.info(`   - Plan         : ${tenant.plan.toUpperCase()}`)
       this.logger.info(`   - Durum        : ${tenant.status.toUpperCase()}`)
-      this.logger.info(`   - Deneme Bitişi: ${tenant.trialEndsAt ? tenant.trialEndsAt.toISODate() : 'Yok'}`)
+      this.logger.info(
+        `   - Deneme Bitişi: ${tenant.trialEndsAt ? tenant.trialEndsAt.toISODate() : 'Yok'}`
+      )
       this.logger.info(`   - Kullanıcı Limiti: ${tenant.maxUsers}`)
       this.logger.info(`   - Şirket Limiti   : ${tenant.maxCompanies}`)
     } catch (error: any) {
@@ -65,4 +68,3 @@ export default class TenantCreate extends BaseCommand {
     }
   }
 }
-

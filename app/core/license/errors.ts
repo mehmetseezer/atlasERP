@@ -20,10 +20,13 @@ export class LicenseExpiredError extends LicenseError {
   static code = 'E_LICENSE_EXPIRED'
 
   constructor(expiresAt: string) {
-    super(`Atlas lisans süreniz ${expiresAt} tarihinde sona ermiştir. Lütfen lisansınızı yenileyiniz.`, {
-      status: 402,
-      code: 'E_LICENSE_EXPIRED',
-    })
+    super(
+      `Atlas lisans süreniz ${expiresAt} tarihinde sona ermiştir. Lütfen lisansınızı yenileyiniz.`,
+      {
+        status: 402,
+        code: 'E_LICENSE_EXPIRED',
+      }
+    )
   }
 }
 
@@ -70,4 +73,3 @@ export class LicenseUserLimitExceededError extends LicenseError {
     )
   }
 }
-

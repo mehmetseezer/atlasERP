@@ -1,301 +1,357 @@
 @layout('atlas::components/layout')
-
-@component('atlas::components/page_header', {
-  title: 'Otomatik İkmal Kuralları',
-  subtitle: 'Kritik stok seviyesinin altına düşen ürünlerde otomatik satın alma siparişi oluşturma motoru',
-  breadcrumbs: [
-    { label: 'Stok', url: '/stock' },
-    { label: 'Otomatik İkmal' }
-  ]
-})
-  @slot('actions')
-    <form method="POST" action="/stock/orderpoints/run" class="inline">
-      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-      @!component('atlas::components/button', {
-        text: 'İkmal Motorunu Şimdi Çalıştır',
-        type: 'submit',
-        variant: 'primary',
-        size: 'sm',
-        icon: 'ti ti-refresh'
-      })
-    </form>
+  @component('atlas::components/page_header', {
+    title: 'Otomatik İkmal Kuralları',
+    subtitle:
+      'Kritik stok seviyesinin altına düşen ürünlerde otomatik satın alma siparişi oluşturma motoru',
+    breadcrumbs: [{ label: 'Stok', url: '/stock' }, { label: 'Otomatik İkmal' }],
+  })
+    @slot('actions')
+      <form method="POST" action="/stock/orderpoints/run" class="inline">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+        @!component('atlas::components/button', {
+          text: 'İkmal Motorunu Şimdi Çalıştır',
+          type: 'submit',
+          variant: 'primary',
+          size: 'sm',
+          icon: 'ti ti-refresh',
+        })
+      </form>
+    @end
   @end
-@end
 
-<div class="space-y-6 pb-12" x-data="{ showAddRule: false }">
-  {{-- ── 1. Üst Aksiyon Barı ─────────────────────────────────────────────── --}}
-  <div class="flex items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs">
-    <button
-      type="button"
-      @click="showAddRule = !showAddRule"
-      class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer"
+  <div class="space-y-6 pb-12" x-data="{ showAddRule: false }">
+    {{-- ── 1. Üst Aksiyon Barı ─────────────────────────────────────────────── --}}
+    <div
+      class="flex items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs"
     >
-      <i class="ti ti-plus text-xs"></i> Yeni İkmal Kuralı Tanımla
-    </button>
-
-    <div class="text-xs text-slate-500 font-medium">
-      Toplam <span class="font-bold text-slate-900">{{ orderpoints ? orderpoints.length : 0 }}</span> adet ikmal kuralı aktif
-    </div>
-  </div>
-
-  {{-- ── 2. Hızlı Kural Ekleme Formu ────────────────────────────────────────── --}}
-  <div x-show="showAddRule" x-transition class="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xs">
-    <div class="flex items-center justify-between border-b border-slate-200/70 pb-2.5">
-      <h4 class="text-xs font-bold text-slate-900 flex items-center gap-2">
-        <i class="ti ti-refresh-dot text-pink-600 text-sm"></i> Yeni Otomatik İkmal Kuralı
-      </h4>
-      <button type="button" @click="showAddRule = false" class="text-slate-400 hover:text-slate-700">
-        <i class="ti ti-x text-xs"></i>
+      <button
+        type="button"
+        @click="showAddRule = !showAddRule"
+        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer"
+      >
+        <i class="ti ti-plus text-xs"></i>
+        Yeni İkmal Kuralı Tanımla
       </button>
-    </div>
 
-    <form method="POST" action="/stock/orderpoints" class="space-y-4">
-      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div>
-          <label class="block font-bold text-slate-700 text-xs mb-1.5">
-            İkmal Yapılacak Ürün <span class="text-rose-500">*</span>
-          </label>
-          <select
-            name="product_id"
-            required
-            class="w-full px-3.5 py-2.5 bg-white border border-slate-200/90 rounded-xl text-xs text-slate-800 focus:border-pink-600 focus:outline-none cursor-pointer"
-          >
-            <option value="">-- Ürün Seçiniz --</option>
-            @each(p in products)
-              <option value="{{ p.id }}">{{ p.name }}</option>
-            @end
-          </select>
-        </div>
-
-        <div>
-          <label class="block font-bold text-slate-700 text-xs mb-1.5">
-            Varsayılan Tedarikçi
-          </label>
-          <select
-            name="supplier_id"
-            class="w-full px-3.5 py-2.5 bg-white border border-slate-200/90 rounded-xl text-xs text-slate-800 focus:border-pink-600 focus:outline-none cursor-pointer"
-          >
-            <option value="">-- En Uygun / Varsayılan --</option>
-            @each(s in suppliers)
-              <option value="{{ s.id }}">{{ s.name }}</option>
-            @end
-          </select>
-        </div>
-
-        <div>
-          @!component('atlas::components/input', {
-            label: 'Minimum Eşik Miktarı (Min Qty)',
-            name: 'min_qty',
-            type: 'number',
-            value: '10',
-            hint: 'Bu miktarın altına indiğinde tetiklenir',
-            required: true
-          })
-        </div>
-
-        <div>
-          @!component('atlas::components/input', {
-            label: 'Maksimum Hedef Miktarı (Max Qty)',
-            name: 'max_qty',
-            type: 'number',
-            value: '50',
-            hint: 'Tamamlanacak tavan hedef stok',
-            required: true
-          })
-        </div>
-
-        <div>
-          @!component('atlas::components/input', {
-            label: 'Paket / Koli Katları (Multiple)',
-            name: 'qty_multiple',
-            type: 'number',
-            value: '1',
-            hint: 'Sipariş yuvarlama adedi'
-          })
-        </div>
-
-        <div>
-          @!component('atlas::components/input', {
-            label: 'Tedarik Süresi (Gün)',
-            name: 'lead_days',
-            type: 'number',
-            value: '3',
-            hint: 'Teslimat termin süresi'
-          })
-        </div>
+      <div class="text-xs text-slate-500 font-medium">
+        Toplam
+        <span class="font-bold text-slate-900">{{ orderpoints ? orderpoints.length : 0 }}</span>
+        adet ikmal kuralı aktif
       </div>
-
-      <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200/70">
+    </div>
+    {{-- ── 2. Hızlı Kural Ekleme Formu ────────────────────────────────────────── --}}
+    <div
+      x-show="showAddRule"
+      x-transition
+      class="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xs"
+    >
+      <div class="flex items-center justify-between border-b border-slate-200/70 pb-2.5">
+        <h4 class="text-xs font-bold text-slate-900 flex items-center gap-2">
+          <i class="ti ti-refresh-dot text-pink-600 text-sm"></i>
+          Yeni Otomatik İkmal Kuralı
+        </h4>
         <button
           type="button"
           @click="showAddRule = false"
-          class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer"
+          class="text-slate-400 hover:text-slate-700"
         >
-          Vazgeç
-        </button>
-        <button
-          type="submit"
-          class="px-4 py-2 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
-        >
-          <i class="ti ti-check text-xs"></i> İkmal Kuralını Kaydet
+          <i class="ti ti-x text-xs"></i>
         </button>
       </div>
-    </form>
-  </div>
 
-  {{-- ── 0. Odoo Style MPS & Procurement Engine Info Banner ─────────────────── --}}
-  <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white rounded-2xl p-5 shadow-sm border border-slate-700/80">
-    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-      <div class="space-y-1">
-        <div class="flex items-center gap-2">
-          <span class="px-2 py-0.5 rounded-md bg-pink-500/20 text-pink-300 font-mono text-[10px] font-bold border border-pink-500/30 uppercase tracking-wider">
-            Akıllı İhtiyaç Planlayıcısı (MPS Engine)
-          </span>
-          <span class="text-xs text-slate-300 font-mono">Otomatik Tedarik & Üretim</span>
+      <form method="POST" action="/stock/orderpoints" class="space-y-4">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block font-bold text-slate-700 text-xs mb-1.5">
+              İkmal Yapılacak Ürün
+              <span class="text-rose-500">*</span>
+            </label>
+            <select
+              name="product_id"
+              required
+              class="w-full px-3.5 py-2.5 bg-white border border-slate-200/90 rounded-xl text-xs text-slate-800 focus:border-pink-600 focus:outline-none cursor-pointer"
+            >
+              <option value="">-- Ürün Seçiniz --</option>
+              @each(p in products)
+                <option value="{{ p.id }}">{{ p.name }}</option>
+              @end
+            </select>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 text-xs mb-1.5">
+              Varsayılan Tedarikçi
+            </label>
+            <select
+              name="supplier_id"
+              class="w-full px-3.5 py-2.5 bg-white border border-slate-200/90 rounded-xl text-xs text-slate-800 focus:border-pink-600 focus:outline-none cursor-pointer"
+            >
+              <option value="">-- En Uygun / Varsayılan --</option>
+              @each(s in suppliers)
+                <option value="{{ s.id }}">{{ s.name }}</option>
+              @end
+            </select>
+          </div>
+
+          <div>
+            @!component('atlas::components/input', {
+              label: 'Minimum Eşik Miktarı (Min Qty)',
+              name: 'min_qty',
+              type: 'number',
+              value: '10',
+              hint: 'Bu miktarın altına indiğinde tetiklenir',
+              required: true,
+            })
+          </div>
+
+          <div>
+            @!component('atlas::components/input', {
+              label: 'Maksimum Hedef Miktarı (Max Qty)',
+              name: 'max_qty',
+              type: 'number',
+              value: '50',
+              hint: 'Tamamlanacak tavan hedef stok',
+              required: true,
+            })
+          </div>
+
+          <div>
+            @!component('atlas::components/input', {
+              label: 'Paket / Koli Katları (Multiple)',
+              name: 'qty_multiple',
+              type: 'number',
+              value: '1',
+              hint: 'Sipariş yuvarlama adedi',
+            })
+          </div>
+
+          <div>
+            @!component('atlas::components/input', {
+              label: 'Tedarik Süresi (Gün)',
+              name: 'lead_days',
+              type: 'number',
+              value: '3',
+              hint: 'Teslimat termin süresi',
+            })
+          </div>
         </div>
-        <h3 class="text-sm font-bold text-white">Sanal Stok (Forecast) Tabanlı Dinamik Tedarik</h3>
-        <p class="text-xs text-slate-300 font-normal max-w-2xl leading-relaxed">
-          Formül: <span class="font-mono text-pink-300 font-bold">Sanal Stok = Eldeki + Beklenen Gelen (Açık PO & MO) - Rezerve Çıkışlar (Onaylı SO & Üretim Sarfiyatı)</span>.
-          Sanal stok minimum eşiğin altına indiğinde, reçeteli ürünler için <span class="text-emerald-300 font-bold">Üretim Emri (MO)</span>, satın alınan ürünler için <span class="text-sky-300 font-bold">Satın Alma Talebi (RFQ)</span> otomatik oluşturulur.
-        </p>
-      </div>
 
-      <form method="POST" action="/stock/orderpoints/run" class="shrink-0">
-        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-        <button
-          type="submit"
-          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-pink-600 hover:bg-pink-500 text-white transition-all shadow-md hover:shadow-lg cursor-pointer"
-        >
-          <i class="ti ti-player-play text-sm"></i>
-          <span>Planlayıcıyı Şimdi Çalıştır</span>
-        </button>
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200/70">
+          <button
+            type="button"
+            @click="showAddRule = false"
+            class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer"
+          >
+            Vazgeç
+          </button>
+          <button
+            type="submit"
+            class="px-4 py-2 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
+          >
+            <i class="ti ti-check text-xs"></i>
+            İkmal Kuralını Kaydet
+          </button>
+        </div>
       </form>
     </div>
-  </div>
+    {{-- ── 0. Odoo Style MPS & Procurement Engine Info Banner ─────────────────── --}}
+    <div
+      class="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white rounded-2xl p-5 shadow-sm border border-slate-700/80"
+    >
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <span
+              class="px-2 py-0.5 rounded-md bg-pink-500/20 text-pink-300 font-mono text-[10px] font-bold border border-pink-500/30 uppercase tracking-wider"
+            >
+              Akıllı İhtiyaç Planlayıcısı (MPS Engine)
+            </span>
+            <span class="text-xs text-slate-300 font-mono">Otomatik Tedarik & Üretim</span>
+          </div>
+          <h3 class="text-sm font-bold text-white">
+            Sanal Stok (Forecast) Tabanlı Dinamik Tedarik
+          </h3>
+          <p class="text-xs text-slate-300 font-normal max-w-2xl leading-relaxed">
+            Formül:
+            <span class="font-mono text-pink-300 font-bold">
+              Sanal Stok = Eldeki + Beklenen Gelen (Açık PO & MO) - Rezerve Çıkışlar (Onaylı SO & Üretim Sarfiyatı)
+            </span>. Sanal stok minimum eşiğin altına indiğinde, reçeteli ürünler için
+            <span class="text-emerald-300 font-bold">
+              Üretim Emri (MO)
+            </span>, satın alınan ürünler için
+            <span class="text-sky-300 font-bold">Satın Alma Talebi (RFQ)</span>
+            otomatik oluşturulur.
+          </p>
+        </div>
 
-  {{-- ── 3. Kurallar Listesi Tablosu ────────────────────────────────────────── --}}
-  @if(orderpoints && orderpoints.length)
-    @component('atlas::components/card', { flush: true })
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs">
-          <thead>
-            <tr class="bg-slate-50/80 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px] tracking-wider font-sans">
-              <th class="py-3 px-5">Ürün & Rota</th>
-              <th class="py-3 px-4">Tedarikçi / Reçete</th>
-              <th class="py-3 px-3 text-center">Eldeki Net</th>
-              <th class="py-3 px-3 text-center">Beklenen (+/-)</th>
-              <th class="py-3 px-3 text-center">Tahmini Sanal Stok</th>
-              <th class="py-3 px-3 text-center">Min / Max Eşik</th>
-              <th class="py-3 px-4 text-center">İkmal Durumu</th>
-              <th class="py-3 px-5 text-right">İşlemler</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100">
-            @each(op in orderpoints)
-              <tr class="hover:bg-slate-50/80 transition-colors group">
-                <td class="py-3.5 px-5 font-bold text-slate-900">
-                  <div class="flex items-center gap-2.5">
-                    <span class="w-7 h-7 rounded-lg bg-pink-50 border border-pink-200 text-pink-600 flex items-center justify-center text-xs shrink-0">
-                      <i class="ti {{ op.route === 'manufacture' ? 'ti-assembly' : 'ti-box' }}"></i>
-                    </span>
-                    <div>
-                      <span class="block text-slate-900">{{ op.productName }}</span>
-                      <span class="inline-flex items-center gap-1 text-[10px] font-semibold {{ op.route === 'manufacture' ? 'text-emerald-700 bg-emerald-50 border border-emerald-200' : 'text-sky-700 bg-sky-50 border border-sky-200' }} px-1.5 py-0.2 rounded-md">
-                        <i class="ti {{ op.route === 'manufacture' ? 'ti-tools' : 'ti-shopping-cart' }} text-[10px]"></i>
-                        {{ op.route === 'manufacture' ? 'Üretim (Manufacture)' : 'Satın Alma (Buy)' }}
+        <form method="POST" action="/stock/orderpoints/run" class="shrink-0">
+          <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+          <button
+            type="submit"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-pink-600 hover:bg-pink-500 text-white transition-all shadow-md hover:shadow-lg cursor-pointer"
+          >
+            <i class="ti ti-player-play text-sm"></i>
+            <span>Planlayıcıyı Şimdi Çalıştır</span>
+          </button>
+        </form>
+      </div>
+    </div>
+    {{-- ── 3. Kurallar Listesi Tablosu ────────────────────────────────────────── --}}
+    @if(orderpoints && orderpoints.length)
+      @component('atlas::components/card', { flush: true })
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead>
+              <tr
+                class="bg-slate-50/80 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px] tracking-wider font-sans"
+              >
+                <th class="py-3 px-5">Ürün & Rota</th>
+                <th class="py-3 px-4">Tedarikçi / Reçete</th>
+                <th class="py-3 px-3 text-center">Eldeki Net</th>
+                <th class="py-3 px-3 text-center">Beklenen (+/-)</th>
+                <th class="py-3 px-3 text-center">Tahmini Sanal Stok</th>
+                <th class="py-3 px-3 text-center">Min / Max Eşik</th>
+                <th class="py-3 px-4 text-center">İkmal Durumu</th>
+                <th class="py-3 px-5 text-right">İşlemler</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              @each(op in orderpoints)
+                <tr class="hover:bg-slate-50/80 transition-colors group">
+                  <td class="py-3.5 px-5 font-bold text-slate-900">
+                    <div class="flex items-center gap-2.5">
+                      <span
+                        class="w-7 h-7 rounded-lg bg-pink-50 border border-pink-200 text-pink-600 flex items-center justify-center text-xs shrink-0"
+                      >
+                        <i
+                          class="ti {{ op.route === 'manufacture' ? 'ti-assembly' : 'ti-box' }}"
+                        ></i>
+                      </span>
+                      <div>
+                        <span class="block text-slate-900">{{ op.productName }}</span>
+                        <span
+                          class="inline-flex items-center gap-1 text-[10px] font-semibold {{
+                            op.route === 'manufacture'
+                              ? 'text-emerald-700 bg-emerald-50 border border-emerald-200'
+                              : 'text-sky-700 bg-sky-50 border border-sky-200'
+                          }} px-1.5 py-0.2 rounded-md"
+                        >
+                          <i
+                            class="ti {{ op.route === 'manufacture' ? 'ti-tools' : 'ti-shopping-cart' }} text-[10px]"
+                          ></i>
+                          {{
+                            op.route === 'manufacture'
+                              ? 'Üretim (Manufacture)'
+                              : 'Satın Alma (Buy)'
+                          }}
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+
+                  <td class="py-3.5 px-4 font-semibold text-slate-700">
+                    @if(op.route === 'manufacture')
+                      <span class="text-emerald-700 font-medium flex items-center gap-1">
+                        <i class="ti ti-file-settings text-xs"></i>
+                        {{ op.bomName || 'Standart Reçete' }}
+                      </span>
+                    @else
+                      <span class="text-slate-700 font-medium flex items-center gap-1">
+                        <i class="ti ti-truck text-xs text-slate-400"></i>
+                        {{ op.supplierName }}
+                      </span>
+                    @end
+                  </td>
+
+                  <td class="py-3.5 px-3 text-center font-mono font-bold text-slate-900">
+                    {{ op.onHand }}
+                  </td>
+
+                  <td class="py-3.5 px-3 text-center font-mono text-xs">
+                    <div class="flex items-center justify-center gap-1.5">
+                      <span class="text-emerald-600 font-semibold" title="Beklenen Gelen (PO/MO)">
+                        +{{ op.incoming }}
+                      </span>
+                      <span class="text-slate-300">/</span>
+                      <span class="text-rose-600 font-semibold" title="Rezerve Çıkacak (SO/Sarf)">
+                        -{{ op.outgoing }}
                       </span>
                     </div>
-                  </div>
-                </td>
+                  </td>
 
-                <td class="py-3.5 px-4 font-semibold text-slate-700">
-                  @if(op.route === 'manufacture')
-                    <span class="text-emerald-700 font-medium flex items-center gap-1">
-                      <i class="ti ti-file-settings text-xs"></i>
-                      {{ op.bomName || 'Standart Reçete' }}
-                    </span>
-                  @else
-                    <span class="text-slate-700 font-medium flex items-center gap-1">
-                      <i class="ti ti-truck text-xs text-slate-400"></i>
-                      {{ op.supplierName }}
-                    </span>
-                  @end
-                </td>
-
-                <td class="py-3.5 px-3 text-center font-mono font-bold text-slate-900">
-                  {{ op.onHand }}
-                </td>
-
-                <td class="py-3.5 px-3 text-center font-mono text-xs">
-                  <div class="flex items-center justify-center gap-1.5">
-                    <span class="text-emerald-600 font-semibold" title="Beklenen Gelen (PO/MO)">+{{ op.incoming }}</span>
-                    <span class="text-slate-300">/</span>
-                    <span class="text-rose-600 font-semibold" title="Rezerve Çıkacak (SO/Sarf)">-{{ op.outgoing }}</span>
-                  </div>
-                </td>
-
-                <td class="py-3.5 px-3 text-center font-mono font-bold">
-                  <span class="px-2 py-0.5 rounded-lg text-xs {{ op.virtual < op.minQty ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-slate-100 text-slate-900 border border-slate-200' }}">
-                    {{ op.virtual }} Adet
-                  </span>
-                </td>
-
-                <td class="py-3.5 px-3 text-center font-mono text-xs text-slate-600">
-                  <span class="font-bold text-slate-500">{{ op.minQty }}</span>
-                  <span class="text-slate-300"> ➔ </span>
-                  <span class="font-bold text-slate-800">{{ op.maxQty }}</span>
-                </td>
-
-                <td class="py-3.5 px-4 text-center">
-                  @if(op.isCritical)
-                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 flex items-center gap-1 justify-center w-fit mx-auto shadow-2xs">
-                      <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
-                      Kritik (Tedarik Bekleniyor)
-                    </span>
-                  @else
-                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1 justify-center w-fit mx-auto">
-                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                      Yeterli (Güvenli)
-                    </span>
-                  @end
-                </td>
-
-                <td class="py-3.5 px-5 text-right">
-                  <form
-                    method="POST"
-                    action="/stock/orderpoints/{{ op.id }}/delete"
-                    class="inline"
-                    onsubmit="return confirm('Bu ikmal kuralını silmek istediğinize emin misiniz?');"
-                  >
-                    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                    <button
-                      type="submit"
-                      class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer"
-                      title="Kuralı Sil"
+                  <td class="py-3.5 px-3 text-center font-mono font-bold">
+                    <span
+                      class="px-2 py-0.5 rounded-lg text-xs {{
+                        op.virtual < op.minQty
+                          ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                          : 'bg-slate-100 text-slate-900 border border-slate-200'
+                      }}"
                     >
-                      <i class="ti ti-trash text-xs"></i>
-                    </button>
-                  </form>
-                </td>
-              </tr>
-            @end
-          </tbody>
-        </table>
-      </div>
-    @end
-  @else
-    @component('atlas::components/card')
-      @!component('atlas::components/empty_state', {
-        icon: 'ti ti-refresh-dot',
-        title: 'İkmal Kuralı Bulunamadı',
-        description: 'Stokta azalan hammaddeler ve ürünler için otomatik satın alma veya üretim talebi oluşturmak üzere yukarıdan kural ekleyin.',
-        actionText: 'Yeni Kural Tanımla',
-        actionHref: 'javascript:void(0)'
-      })
-    @end
-  @end
-</div>
+                      {{ op.virtual }}
+                      Adet
+                    </span>
+                  </td>
 
+                  <td class="py-3.5 px-3 text-center font-mono text-xs text-slate-600">
+                    <span class="font-bold text-slate-500">{{ op.minQty }}</span>
+                    <span class="text-slate-300">➔</span>
+                    <span class="font-bold text-slate-800">{{ op.maxQty }}</span>
+                  </td>
+
+                  <td class="py-3.5 px-4 text-center">
+                    @if(op.isCritical)
+                      <span
+                        class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 flex items-center gap-1 justify-center w-fit mx-auto shadow-2xs"
+                      >
+                        <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
+                        Kritik (Tedarik Bekleniyor)
+                      </span>
+                    @else
+                      <span
+                        class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1 justify-center w-fit mx-auto"
+                      >
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                        Yeterli (Güvenli)
+                      </span>
+                    @end
+                  </td>
+
+                  <td class="py-3.5 px-5 text-right">
+                    <form
+                      method="POST"
+                      action="/stock/orderpoints/{{ op.id }}/delete"
+                      class="inline"
+                      onsubmit="return confirm('Bu ikmal kuralını silmek istediğinize emin misiniz?');"
+                    >
+                      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                      <button
+                        type="submit"
+                        class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer"
+                        title="Kuralı Sil"
+                      >
+                        <i class="ti ti-trash text-xs"></i>
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+              @end
+            </tbody>
+          </table>
+        </div>
+      @end
+    @else
+      @component('atlas::components/card')
+        @!component('atlas::components/empty_state', {
+          icon: 'ti ti-refresh-dot',
+          title: 'İkmal Kuralı Bulunamadı',
+          description:
+            'Stokta azalan hammaddeler ve ürünler için otomatik satın alma veya üretim talebi oluşturmak üzere yukarıdan kural ekleyin.',
+          actionText: 'Yeni Kural Tanımla',
+          actionHref: 'javascript:void(0)',
+        })
+      @end
+    @end
+  </div>
 @end

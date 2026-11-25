@@ -7,7 +7,12 @@ export default class extends BaseSchema {
     this.schema.createTable(this.tableName, (table) => {
       table.increments('id').primary()
       table.integer('bom_id').notNullable().references('id').inTable('boms').onDelete('CASCADE')
-      table.integer('product_id').notNullable().references('id').inTable('product_templates').onDelete('RESTRICT')
+      table
+        .integer('product_id')
+        .notNullable()
+        .references('id')
+        .inTable('product_templates')
+        .onDelete('RESTRICT')
       table.string('product_name', 255).notNullable()
       table.decimal('qty', 10, 2).notNullable().defaultTo(1)
 

@@ -5,7 +5,8 @@ import type { EInvoiceProfile } from '../addons/invoicing/providers/contracts.ts
 
 export default class EinvoiceSend extends BaseCommand {
   static commandName = 'einvoice:send'
-  static description = "Satış faturasını GİB UBL-TR 1.2 standart XML formatında özel entegratör üzerinden GİB'e iletir"
+  static description =
+    "Satış faturasını GİB UBL-TR 1.2 standart XML formatında özel entegratör üzerinden GİB'e iletir"
 
   static options: CommandOptions = {
     startApp: true,
@@ -14,14 +15,19 @@ export default class EinvoiceSend extends BaseCommand {
   @flags.number({ description: 'Gönderilecek Fatura ID (Veritabanı ID)', required: true })
   declare invoice: number
 
-  @flags.string({ description: 'Özel entegratör sağlayıcı adı (varsayılan: mock veya fitbulut)', default: 'mock' })
+  @flags.string({
+    description: 'Özel entegratör sağlayıcı adı (varsayılan: mock veya fitbulut)',
+    default: 'mock',
+  })
   declare provider: string
 
   @flags.string({ description: 'Fatura profili (TICARIFATURA, TEMELFATURA, EARSIVFATURA)' })
   declare profile: string
 
   async run() {
-    this.logger.info(`🚀 ID #${this.invoice} faturası '${this.provider.toUpperCase()}' üzerinden GİB'e iletiliyor...`)
+    this.logger.info(
+      `🚀 ID #${this.invoice} faturası '${this.provider.toUpperCase()}' üzerinden GİB'e iletiliyor...`
+    )
 
     try {
       const { result, invoice } = await einvoiceHub.dispatchInvoice(this.invoice, {
@@ -43,4 +49,3 @@ export default class EinvoiceSend extends BaseCommand {
     }
   }
 }
-

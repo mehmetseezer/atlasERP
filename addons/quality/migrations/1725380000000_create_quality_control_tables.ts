@@ -52,7 +52,13 @@ export default class extends BaseSchema {
       this.schema.createTable('quality_checks', (table) => {
         table.increments('id').primary()
         table.string('code', 50).notNullable().unique() // 'QC-2026-0001'
-        table.integer('point_id').unsigned().nullable().references('id').inTable('quality_points').onDelete('SET NULL')
+        table
+          .integer('point_id')
+          .unsigned()
+          .nullable()
+          .references('id')
+          .inTable('quality_points')
+          .onDelete('SET NULL')
         table
           .integer('product_id')
           .unsigned()
@@ -101,7 +107,13 @@ export default class extends BaseSchema {
         table.increments('id').primary()
         table.string('code', 50).notNullable().unique() // 'QA-2026-0001'
         table.string('title', 200).notNullable()
-        table.integer('check_id').unsigned().nullable().references('id').inTable('quality_checks').onDelete('SET NULL')
+        table
+          .integer('check_id')
+          .unsigned()
+          .nullable()
+          .references('id')
+          .inTable('quality_checks')
+          .onDelete('SET NULL')
         table
           .integer('product_id')
           .unsigned()
@@ -109,7 +121,13 @@ export default class extends BaseSchema {
           .references('id')
           .inTable('product_templates')
           .onDelete('SET NULL')
-        table.integer('partner_id').unsigned().nullable().references('id').inTable('contacts').onDelete('SET NULL')
+        table
+          .integer('partner_id')
+          .unsigned()
+          .nullable()
+          .references('id')
+          .inTable('contacts')
+          .onDelete('SET NULL')
         table.integer('priority').notNullable().defaultTo(2)
         table.string('stage', 30).notNullable().defaultTo('new') // 'new', 'in_progress', 'root_cause', 'action_taken', 'solved'
         table.string('root_cause_type', 50).notNullable().defaultTo('process')

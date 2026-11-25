@@ -6,8 +6,18 @@ export default class extends BaseSchema {
   async up() {
     this.schema.createTable(this.tableName, (table) => {
       table.increments('id').primary()
-      table.integer('invoice_id').notNullable().references('id').inTable('invoices').onDelete('CASCADE')
-      table.integer('product_id').nullable().references('id').inTable('product_templates').onDelete('RESTRICT')
+      table
+        .integer('invoice_id')
+        .notNullable()
+        .references('id')
+        .inTable('invoices')
+        .onDelete('CASCADE')
+      table
+        .integer('product_id')
+        .nullable()
+        .references('id')
+        .inTable('product_templates')
+        .onDelete('RESTRICT')
       table.string('product_name', 255).notNullable()
       table.integer('qty').notNullable().defaultTo(1)
       table.decimal('unit_price', 12, 2).notNullable().defaultTo(0)

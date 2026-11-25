@@ -48,7 +48,9 @@ export default class DmsController {
   async store({ request, response, session }: HttpContext) {
     const name = request.input('name') || 'Tedarikçi_Faturasi.pdf'
     const category = request.input('category') || 'finance'
-    const rawText = request.input('raw_text') || `
+    const rawText =
+      request.input('raw_text') ||
+      `
       SATICI: Bosch Sanayi ve Ticaret A.Ş.
       VKN: 1780029381
       Fatura No: FAT-2026-88192
@@ -91,7 +93,10 @@ export default class DmsController {
       entityId: doc.id,
     })
 
-    session.flash('success', `"${doc.name}" belgesi yüklendi ve akıllı OCR ile ayrıştırıldı. Şimdi doğrulayabilirsiniz.`)
+    session.flash(
+      'success',
+      `"${doc.name}" belgesi yüklendi ve akıllı OCR ile ayrıştırıldı. Şimdi doğrulayabilirsiniz.`
+    )
     return response.redirect(`/invoicing/dms/${doc.id}/digitize`)
   }
 
@@ -107,7 +112,7 @@ export default class DmsController {
     }
 
     const suppliers = await Contact.query().where('is_supplier', true).orderBy('name', 'asc')
-    
+
     // Otomatik Eşleşen Tedarikçi
     const matchedSupplier = await invoiceOcrService.matchSupplier(
       document.extractedSupplierName || '',
@@ -158,10 +163,16 @@ export default class DmsController {
         lines,
       })
 
-      session.flash('success', `"${bill.ref}" numaralı tedarikçi faturası başarıyla oluşturuldu ve kayıtlara işlendi!`)
+      session.flash(
+        'success',
+        `"${bill.ref}" numaralı tedarikçi faturası başarıyla oluşturuldu ve kayıtlara işlendi!`
+      )
       return response.redirect(`/invoicing/${bill.id}`)
     } catch (err: unknown) {
-      session.flash('error', `Fatura oluşturma hatası: ${(err as Error)?.message || 'Bilinmeyen hata'}`)
+      session.flash(
+        'error',
+        `Fatura oluşturma hatası: ${(err as Error)?.message || 'Bilinmeyen hata'}`
+      )
       return response.redirect().back()
     }
   }

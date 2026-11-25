@@ -17,8 +17,10 @@ export default class HrSettingsController {
    * İnsan Kaynakları ayarlarını güncelle
    */
   async update({ request, response, session }: HttpContext) {
-    const annualLeave = Number(request.input('annual_leave_days')) || DEFAULT_HR_CONFIG.defaultAnnualLeaveDays
-    const weeklyHours = Number(request.input('weekly_work_hours')) || DEFAULT_HR_CONFIG.weeklyWorkHours
+    const annualLeave =
+      Number(request.input('annual_leave_days')) || DEFAULT_HR_CONFIG.defaultAnnualLeaveDays
+    const weeklyHours =
+      Number(request.input('weekly_work_hours')) || DEFAULT_HR_CONFIG.weeklyWorkHours
     const tab = request.input('tab') || 'leaves'
 
     await audit.log({

@@ -58,10 +58,13 @@ export default {
             }
 
             // 1. Tüm kalemleri ve kit patlatmalarını transaction öncesi hazırla
-            const finalItemsToMove: Array<{ productId: number; productName: string; qty: number }> = []
+            const finalItemsToMove: Array<{ productId: number; productName: string; qty: number }> =
+              []
 
             for (const line of data.lines) {
-              let items = [{ productId: line.productId, productName: line.productName || '', qty: line.qty }]
+              let items = [
+                { productId: line.productId, productName: line.productName || '', qty: line.qty },
+              ]
 
               if (mrpService && typeof mrpService.explodeKitComponents === 'function') {
                 const explosion = await mrpService.explodeKitComponents(line.productId, line.qty)
@@ -107,7 +110,9 @@ export default {
             })
           }
 
-          console.log(`[atlas:stock] 🔻 Satış (${data.ref}): ${data.lines.length} kalem ürün depodan çıkışı yapıldı.`)
+          console.log(
+            `[atlas:stock] 🔻 Satış (${data.ref}): ${data.lines.length} kalem ürün depodan çıkışı yapıldı.`
+          )
         } catch (err) {
           console.error('[atlas:stock] Hata - Satış stok çıkışı oluşturulamadı:', err)
         }
@@ -143,7 +148,9 @@ export default {
             })
           }
 
-          console.log(`[atlas:stock] 🔺 Satın Alma Mal Kabul (${data.ref}): ${data.lines.length} kalem ürün depoya giriş yaptı!`)
+          console.log(
+            `[atlas:stock] 🔺 Satın Alma Mal Kabul (${data.ref}): ${data.lines.length} kalem ürün depoya giriş yaptı!`
+          )
         } catch (err) {
           console.error('[atlas:stock] Hata - Satın alma stok girişi oluşturulamadı:', err)
         }

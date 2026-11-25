@@ -47,7 +47,9 @@ export default class AuditLogController {
       return {
         id: log.id,
         module: log.module,
-        moduleName: modMeta ? modMeta.name : (log.module.charAt(0).toUpperCase() + log.module.slice(1)),
+        moduleName: modMeta
+          ? modMeta.name
+          : log.module.charAt(0).toUpperCase() + log.module.slice(1),
         moduleIcon: modMeta?.icon || 'ti ti-box',
         moduleColor: modMeta?.color || '#475569',
         action: log.action,

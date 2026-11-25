@@ -56,7 +56,8 @@ export default class DmsDocument extends BaseModel {
 
   @column({
     columnName: 'extracted_lines',
-    prepare: (value: ExtractedInvoiceLine[] | null | unknown) => (value ? JSON.stringify(value) : null),
+    prepare: (value: ExtractedInvoiceLine[] | null | unknown) =>
+      value ? JSON.stringify(value) : null,
     consume: (value: string | ExtractedInvoiceLine[] | null | unknown): ExtractedInvoiceLine[] => {
       if (!value) return []
       if (typeof value === 'string') {

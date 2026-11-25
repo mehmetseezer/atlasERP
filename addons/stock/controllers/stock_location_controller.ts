@@ -134,9 +134,10 @@ export default class StockLocationController {
     const name = (request.input('name') || '').trim()
     const code = (request.input('code') || '').trim().toUpperCase()
     const rawType = request.input('type')
-    const type: StockLocationType = rawType && isStockLocationType(rawType)
-      ? (rawType as StockLocationType)
-      : ((location.type || 'internal') as StockLocationType)
+    const type: StockLocationType =
+      rawType && isStockLocationType(rawType)
+        ? (rawType as StockLocationType)
+        : ((location.type || 'internal') as StockLocationType)
 
     if (!name || !code) {
       session.flash('error', 'Depo adı ve kodu boş bırakılamaz.')
@@ -179,7 +180,11 @@ export default class StockLocationController {
       return response.redirect('/stock/locations')
     }
 
-    if (location.code === 'WH-MAIN' || location.code === 'CUSTOMER-OUT' || location.code === 'SUPPLIER-IN') {
+    if (
+      location.code === 'WH-MAIN' ||
+      location.code === 'CUSTOMER-OUT' ||
+      location.code === 'SUPPLIER-IN'
+    ) {
       session.flash('error', 'Sistem çekirdek depo lokasyonları silinemez.')
       return response.redirect('/stock/locations')
     }
@@ -192,7 +197,10 @@ export default class StockLocationController {
 
     const hasMoves = Number(movesCount[0]?.$extras?.total || 0) > 0
     if (hasMoves) {
-      session.flash('error', `"${location.name}" lokasyonuna ait kayıtlı stok hareketleri bulunduğu için silinemez.`)
+      session.flash(
+        'error',
+        `"${location.name}" lokasyonuna ait kayıtlı stok hareketleri bulunduğu için silinemez.`
+      )
       return response.redirect('/stock/locations')
     }
 

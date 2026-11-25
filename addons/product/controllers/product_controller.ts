@@ -22,7 +22,9 @@ export default class ProductController {
   async variants({ view, request }: HttpContext) {
     const searchQuery = (request.input('q') || '').trim()
 
-    let query = ProductVariant.query().preload('product', (pq) => pq.preload('category')).orderBy('id', 'desc')
+    let query = ProductVariant.query()
+      .preload('product', (pq) => pq.preload('category'))
+      .orderBy('id', 'desc')
 
     if (searchQuery) {
       query = query.where((builder) => {
@@ -90,7 +92,7 @@ export default class ProductController {
       cost: Number(p.cost) || 0,
       internalRef: p.internalRef,
       barcode: p.barcode,
-      stock: p.type === 'service' ? null : (stockMap.get(p.id) || 0),
+      stock: p.type === 'service' ? null : stockMap.get(p.id) || 0,
       status: p.status,
       canBeSold: Boolean(p.canBeSold),
       canBePurchased: Boolean(p.canBePurchased),
@@ -160,19 +162,31 @@ export default class ProductController {
       return response.redirect().back()
     }
 
-    const canBeSold = request.input('can_be_sold') === 'on' || request.input('can_be_sold') === '1' || request.input('can_be_sold') === true
-    const canBePurchased = request.input('can_be_purchased') === 'on' || request.input('can_be_purchased') === '1' || request.input('can_be_purchased') === true
+    const canBeSold =
+      request.input('can_be_sold') === 'on' ||
+      request.input('can_be_sold') === '1' ||
+      request.input('can_be_sold') === true
+    const canBePurchased =
+      request.input('can_be_purchased') === 'on' ||
+      request.input('can_be_purchased') === '1' ||
+      request.input('can_be_purchased') === true
     const type: ProductType = isProductType(data.type) ? data.type : 'storable'
     const status: ProductStatus = isProductStatus(data.status) ? data.status : 'active'
 
     const rawTracking = request.input('tracking_type')
-    const trackingType: ProductTrackingType = isProductTrackingType(rawTracking) ? rawTracking : 'none'
-    const useExpirationDate = request.input('use_expiration_date') === '1' || request.input('use_expiration_date') === 'on' || request.input('use_expiration_date') === true
+    const trackingType: ProductTrackingType = isProductTrackingType(rawTracking)
+      ? rawTracking
+      : 'none'
+    const useExpirationDate =
+      request.input('use_expiration_date') === '1' ||
+      request.input('use_expiration_date') === 'on' ||
+      request.input('use_expiration_date') === true
     const shelfLifeDays = Math.max(0, Number(request.input('shelf_life_days')) || 0)
     const alertDays = Math.max(0, Number(request.input('alert_days')) || 0)
     const removalDays = Math.max(0, Number(request.input('removal_days')) || 0)
 
-    const categoryId = data.category_id && !Number.isNaN(Number(data.category_id)) ? Number(data.category_id) : null
+    const categoryId =
+      data.category_id && !Number.isNaN(Number(data.category_id)) ? Number(data.category_id) : null
 
     const product = await ProductTemplate.create({
       name,
@@ -276,7 +290,7 @@ export default class ProductController {
     }
 
     const stats = {
-      onHand: product.type === 'service' ? 0 : (stockMap.get(product.id) || 0),
+      onHand: product.type === 'service' ? 0 : stockMap.get(product.id) || 0,
       salesCount,
       purchasesCount,
       variantsCount: variants.length,
@@ -325,14 +339,25 @@ export default class ProductController {
       return response.redirect().back()
     }
 
-    const canBeSold = request.input('can_be_sold') === 'on' || request.input('can_be_sold') === '1' || request.input('can_be_sold') === true
-    const canBePurchased = request.input('can_be_purchased') === 'on' || request.input('can_be_purchased') === '1' || request.input('can_be_purchased') === true
+    const canBeSold =
+      request.input('can_be_sold') === 'on' ||
+      request.input('can_be_sold') === '1' ||
+      request.input('can_be_sold') === true
+    const canBePurchased =
+      request.input('can_be_purchased') === 'on' ||
+      request.input('can_be_purchased') === '1' ||
+      request.input('can_be_purchased') === true
     const type: ProductType = isProductType(data.type) ? data.type : product.type
     const status: ProductStatus = isProductStatus(data.status) ? data.status : product.status
 
     const rawTracking = request.input('tracking_type')
-    const trackingType: ProductTrackingType = isProductTrackingType(rawTracking) ? rawTracking : product.trackingType || 'none'
-    const useExpirationDate = request.input('use_expiration_date') === '1' || request.input('use_expiration_date') === 'on' || request.input('use_expiration_date') === true
+    const trackingType: ProductTrackingType = isProductTrackingType(rawTracking)
+      ? rawTracking
+      : product.trackingType || 'none'
+    const useExpirationDate =
+      request.input('use_expiration_date') === '1' ||
+      request.input('use_expiration_date') === 'on' ||
+      request.input('use_expiration_date') === true
     const shelfLifeDays = Math.max(0, Number(request.input('shelf_life_days')) || 0)
     const alertDays = Math.max(0, Number(request.input('alert_days')) || 0)
     const removalDays = Math.max(0, Number(request.input('removal_days')) || 0)
@@ -341,7 +366,8 @@ export default class ProductController {
     const oldPrice = product.price
 
     product.name = name
-    product.categoryId = data.category_id && !Number.isNaN(Number(data.category_id)) ? Number(data.category_id) : null
+    product.categoryId =
+      data.category_id && !Number.isNaN(Number(data.category_id)) ? Number(data.category_id) : null
     product.price = Math.max(0, Number(data.price) || 0)
     product.cost = Math.max(0, Number(data.cost) || 0)
     product.internalRef = data.internal_ref ? data.internal_ref.trim() : null
@@ -515,7 +541,10 @@ export default class ProductController {
       entityId: product.id,
     })
 
-    session.flash('success', `${createdCount} adet yeni varyant kombinasyonu başarıyla oluşturuldu.`)
+    session.flash(
+      'success',
+      `${createdCount} adet yeni varyant kombinasyonu başarıyla oluşturuldu.`
+    )
     return response.redirect(`/product/${product.id}`)
   }
 
@@ -592,14 +621,27 @@ export default class ProductController {
       return response.redirect().back()
     }
 
-    const sku = request.input('sku') !== undefined ? (request.input('sku') || null) : variant.sku
-    const barcode = request.input('barcode') !== undefined ? (request.input('barcode') || null) : variant.barcode
-    const priceExtra = request.input('price_extra') !== undefined ? (Number(request.input('price_extra')) || 0) : variant.priceExtra
-    const costExtra = request.input('cost_extra') !== undefined ? (Number(request.input('cost_extra')) || 0) : variant.costExtra
-    const onHand = request.input('on_hand') !== undefined ? Math.max(0, Number(request.input('on_hand')) || 0) : variant.onHand
-    const isActive = request.input('is_active') !== undefined
-      ? (request.input('is_active') === '1' || request.input('is_active') === true || request.input('is_active') === 'true')
-      : variant.isActive
+    const sku = request.input('sku') !== undefined ? request.input('sku') || null : variant.sku
+    const barcode =
+      request.input('barcode') !== undefined ? request.input('barcode') || null : variant.barcode
+    const priceExtra =
+      request.input('price_extra') !== undefined
+        ? Number(request.input('price_extra')) || 0
+        : variant.priceExtra
+    const costExtra =
+      request.input('cost_extra') !== undefined
+        ? Number(request.input('cost_extra')) || 0
+        : variant.costExtra
+    const onHand =
+      request.input('on_hand') !== undefined
+        ? Math.max(0, Number(request.input('on_hand')) || 0)
+        : variant.onHand
+    const isActive =
+      request.input('is_active') !== undefined
+        ? request.input('is_active') === '1' ||
+          request.input('is_active') === true ||
+          request.input('is_active') === 'true'
+        : variant.isActive
 
     variant.sku = sku ? sku.trim() : null
     variant.barcode = barcode ? barcode.trim() : null

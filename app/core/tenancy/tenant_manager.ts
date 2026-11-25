@@ -40,7 +40,10 @@ export class TenantManager {
     })
 
     // Create default primary company for this tenant
-    const cleanPrefix = data.slug.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)
+    const cleanPrefix = data.slug
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '')
+      .slice(0, 8)
     await Company.create({
       name: `${data.name} (Merkez)`,
       code: `${cleanPrefix || 'TENANT'}_${tenant.id}_MAIN`,

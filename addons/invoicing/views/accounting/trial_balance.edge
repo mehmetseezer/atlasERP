@@ -1,104 +1,168 @@
 @layout('atlas::components/layout')
-
-@component('atlas::components/page_header', {
-  title: 'Mizan',
-  subtitle: 'Hesapların borç/alacak toplamları ve dönem sonu kalan bakiye dökümü',
-  breadcrumbs: [
-    { label: 'Muhasebe', url: '/invoicing' },
-    { label: 'Mizan' }
-  ]
-})
-  @slot('actions')
-    <div class="flex items-center gap-2">
-      <button onclick="window.print()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer">
-        <i class="ti ti-printer text-xs"></i> Raporu Yazdır
-      </button>
-    </div>
+  @component('atlas::components/page_header', {
+    title: 'Mizan',
+    subtitle: 'Hesapların borç/alacak toplamları ve dönem sonu kalan bakiye dökümü',
+    breadcrumbs: [{ label: 'Muhasebe', url: '/invoicing' }, { label: 'Mizan' }],
+  })
+    @slot('actions')
+      <div class="flex items-center gap-2">
+        <button
+          onclick="window.print()"
+          class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer"
+        >
+          <i class="ti ti-printer text-xs"></i>
+          Raporu Yazdır
+        </button>
+      </div>
+    @end
   @end
-@end
 
-<div class="space-y-6 pb-12">
-  {{-- Mizan Özet Kartları --}}
-  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-    <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
-      <span class="text-[10px] font-bold uppercase text-slate-400">Toplam Borç Hareketi</span>
-      <p class="font-mono font-bold text-slate-900 text-lg">₺{{ Number(report.totalDebitSum).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</p>
-    </div>
-
-    <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
-      <span class="text-[10px] font-bold uppercase text-slate-400">Toplam Alacak Hareketi</span>
-      <p class="font-mono font-bold text-slate-900 text-lg">₺{{ Number(report.totalCreditSum).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</p>
-    </div>
-
-    <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
-      <span class="text-[10px] font-bold uppercase text-slate-400">Mizan Denklik Durumu</span>
-      @if(report.isBalanced)
-        <p class="font-bold text-emerald-600 text-base flex items-center gap-1.5">
-          <i class="ti ti-circle-check text-lg"></i> Tam Dengede (Fark: ₺0,00)
+  <div class="space-y-6 pb-12">
+    {{-- Mizan Özet Kartları --}}
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
+        <span class="text-[10px] font-bold uppercase text-slate-400">Toplam Borç Hareketi</span>
+        <p class="font-mono font-bold text-slate-900 text-lg">
+          ₺{{
+            Number(report.totalDebitSum).toLocaleString('tr-TR', {
+              minimumFractionDigits: 2,
+            })
+          }}
         </p>
-      @else
-        <p class="font-bold text-rose-600 text-base flex items-center gap-1.5">
-          <i class="ti ti-alert-triangle text-lg"></i> Dengesiz Mizan
+      </div>
+
+      <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
+        <span class="text-[10px] font-bold uppercase text-slate-400">Toplam Alacak Hareketi</span>
+        <p class="font-mono font-bold text-slate-900 text-lg">
+          ₺{{
+            Number(report.totalCreditSum).toLocaleString('tr-TR', {
+              minimumFractionDigits: 2,
+            })
+          }}
         </p>
-      @end
+      </div>
+
+      <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
+        <span class="text-[10px] font-bold uppercase text-slate-400">Mizan Denklik Durumu</span>
+        @if(report.isBalanced)
+          <p class="font-bold text-emerald-600 text-base flex items-center gap-1.5">
+            <i class="ti ti-circle-check text-lg"></i>
+            Tam Dengede (Fark: ₺0,00)
+          </p>
+        @else
+          <p class="font-bold text-rose-600 text-base flex items-center gap-1.5">
+            <i class="ti ti-alert-triangle text-lg"></i>
+            Dengesiz Mizan
+          </p>
+        @end
+      </div>
     </div>
-  </div>
+    {{-- Mizan Tablosu --}}
+    @component('atlas::components/card', { flush: true })
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead>
+            <tr
+              class="bg-slate-50/80 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px] tracking-wider font-sans"
+            >
+              <th class="py-3 px-5 font-mono">Hesap Kodu</th>
+              <th class="py-3 px-4">Hesap Adı</th>
+              <th class="py-3 px-4 text-right font-mono">Borç Tutarı</th>
+              <th class="py-3 px-4 text-right font-mono">Alacak Tutarı</th>
+              <th class="py-3 px-4 text-right font-mono">Borç Bakiye</th>
+              <th class="py-3 px-5 text-right font-mono">Alacak Bakiye</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            @each(item in report.items)
+              <tr class="hover:bg-slate-50/80 transition-colors">
+                <td class="py-3.5 px-5 font-mono font-bold text-slate-900">{{ item.code }}</td>
 
-  {{-- Mizan Tablosu --}}
-  @component('atlas::components/card', { flush: true })
-    <div class="overflow-x-auto">
-      <table class="w-full text-left text-xs">
-        <thead>
-          <tr class="bg-slate-50/80 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px] tracking-wider font-sans">
-            <th class="py-3 px-5 font-mono">Hesap Kodu</th>
-            <th class="py-3 px-4">Hesap Adı</th>
-            <th class="py-3 px-4 text-right font-mono">Borç Tutarı</th>
-            <th class="py-3 px-4 text-right font-mono">Alacak Tutarı</th>
-            <th class="py-3 px-4 text-right font-mono">Borç Bakiye</th>
-            <th class="py-3 px-5 text-right font-mono">Alacak Bakiye</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-slate-100">
-          @each(item in report.items)
-            <tr class="hover:bg-slate-50/80 transition-colors">
-              <td class="py-3.5 px-5 font-mono font-bold text-slate-900">
-                {{ item.code }}
+                <td class="py-3.5 px-4 font-semibold text-slate-800">{{ item.name }}</td>
+
+                <td class="py-3.5 px-4 text-right font-mono text-slate-700">
+                  {{
+                    Number(item.totalDebit) > 0
+                      ? '₺' +
+                        Number(item.totalDebit).toLocaleString('tr-TR', {
+                          minimumFractionDigits: 2,
+                        })
+                      : '—'
+                  }}
+                </td>
+
+                <td class="py-3.5 px-4 text-right font-mono text-slate-700">
+                  {{
+                    Number(item.totalCredit) > 0
+                      ? '₺' +
+                        Number(item.totalCredit).toLocaleString('tr-TR', {
+                          minimumFractionDigits: 2,
+                        })
+                      : '—'
+                  }}
+                </td>
+
+                <td class="py-3.5 px-4 text-right font-mono font-bold text-blue-700">
+                  {{
+                    Number(item.balanceDebit) > 0
+                      ? '₺' +
+                        Number(item.balanceDebit).toLocaleString('tr-TR', {
+                          minimumFractionDigits: 2,
+                        })
+                      : '—'
+                  }}
+                </td>
+
+                <td class="py-3.5 px-5 text-right font-mono font-bold text-purple-700">
+                  {{
+                    Number(item.balanceCredit) > 0
+                      ? '₺' +
+                        Number(item.balanceCredit).toLocaleString('tr-TR', {
+                          minimumFractionDigits: 2,
+                        })
+                      : '—'
+                  }}
+                </td>
+              </tr>
+            @end
+          </tbody>
+          <tfoot>
+            <tr class="bg-slate-50/90 font-bold border-t-2 border-slate-200 text-xs">
+              <td colspan="2" class="py-3.5 px-5 text-right text-slate-600 uppercase font-sans">
+                GENEL TOPLAMLAR:
               </td>
-
-              <td class="py-3.5 px-4 font-semibold text-slate-800">
-                {{ item.name }}
+              <td class="py-3.5 px-4 text-right font-mono text-slate-900">
+                ₺{{
+                  Number(report.totalDebitSum).toLocaleString('tr-TR', {
+                    minimumFractionDigits: 2,
+                  })
+                }}
               </td>
-
-              <td class="py-3.5 px-4 text-right font-mono text-slate-700">
-                {{ Number(item.totalDebit) > 0 ? '₺' + Number(item.totalDebit).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) : '—' }}
+              <td class="py-3.5 px-4 text-right font-mono text-slate-900">
+                ₺{{
+                  Number(report.totalCreditSum).toLocaleString('tr-TR', {
+                    minimumFractionDigits: 2,
+                  })
+                }}
               </td>
-
-              <td class="py-3.5 px-4 text-right font-mono text-slate-700">
-                {{ Number(item.totalCredit) > 0 ? '₺' + Number(item.totalCredit).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) : '—' }}
+              <td class="py-3.5 px-4 text-right font-mono text-blue-800">
+                ₺{{
+                  Number(report.balanceDebitSum).toLocaleString('tr-TR', {
+                    minimumFractionDigits: 2,
+                  })
+                }}
               </td>
-
-              <td class="py-3.5 px-4 text-right font-mono font-bold text-blue-700">
-                {{ Number(item.balanceDebit) > 0 ? '₺' + Number(item.balanceDebit).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) : '—' }}
-              </td>
-
-              <td class="py-3.5 px-5 text-right font-mono font-bold text-purple-700">
-                {{ Number(item.balanceCredit) > 0 ? '₺' + Number(item.balanceCredit).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) : '—' }}
+              <td class="py-3.5 px-5 text-right font-mono text-purple-800">
+                ₺{{
+                  Number(report.balanceCreditSum).toLocaleString('tr-TR', {
+                    minimumFractionDigits: 2,
+                  })
+                }}
               </td>
             </tr>
-          @end
-        </tbody>
-        <tfoot>
-          <tr class="bg-slate-50/90 font-bold border-t-2 border-slate-200 text-xs">
-            <td colspan="2" class="py-3.5 px-5 text-right text-slate-600 uppercase font-sans">GENEL TOPLAMLAR:</td>
-            <td class="py-3.5 px-4 text-right font-mono text-slate-900">₺{{ Number(report.totalDebitSum).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
-            <td class="py-3.5 px-4 text-right font-mono text-slate-900">₺{{ Number(report.totalCreditSum).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
-            <td class="py-3.5 px-4 text-right font-mono text-blue-800">₺{{ Number(report.balanceDebitSum).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
-            <td class="py-3.5 px-5 text-right font-mono text-purple-800">₺{{ Number(report.balanceCreditSum).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
-          </tr>
-        </tfoot>
-      </table>
-    </div>
-  @end
-</div>
-
+          </tfoot>
+        </table>
+      </div>
+    @end
+  </div>
 @end

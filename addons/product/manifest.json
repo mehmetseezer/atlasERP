@@ -18,4 +18,4 @@
   "menus": ["menus.json"],
   "settings": ["settings.json"],
   "permissions": ["permissions.json"]
-}
+}

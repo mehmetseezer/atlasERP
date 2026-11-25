@@ -10,38 +10,91 @@ export default function () {
   router.post('/settings', [ProductSettingsController, 'update']).as('product.settings.update')
 
   // 🏷️ Fiyat Listeleri
-  router.get('/pricelists', [ProductSettingsController, 'pricelists']).as('product.pricelists.index')
-  router.post('/settings/pricelists', [ProductSettingsController, 'storePricelist']).as('product.settings.pricelists.store')
-  router.post('/settings/pricelists/items', [ProductSettingsController, 'storePricelistItem']).as('product.settings.pricelists.items.store')
-  router.post('/settings/pricelists/:id/delete', [ProductSettingsController, 'deletePricelist']).as('product.settings.pricelists.delete').where('id', router.matchers.number())
+  router
+    .get('/pricelists', [ProductSettingsController, 'pricelists'])
+    .as('product.pricelists.index')
+  router
+    .post('/settings/pricelists', [ProductSettingsController, 'storePricelist'])
+    .as('product.settings.pricelists.store')
+  router
+    .post('/settings/pricelists/items', [ProductSettingsController, 'storePricelistItem'])
+    .as('product.settings.pricelists.items.store')
+  router
+    .post('/settings/pricelists/:id/delete', [ProductSettingsController, 'deletePricelist'])
+    .as('product.settings.pricelists.delete')
+    .where('id', router.matchers.number())
 
   // 🎨 Nitelikler & Özellikler (Attributes)
-  router.get('/attributes', [ProductSettingsController, 'attributes']).as('product.attributes.index')
-  router.post('/settings/attributes', [ProductSettingsController, 'storeAttribute']).as('product.settings.attributes.store')
-  router.post('/settings/attributes/values', [ProductSettingsController, 'storeAttributeValue']).as('product.settings.attributes.values.store')
-  router.post('/settings/attributes/:id/delete', [ProductSettingsController, 'deleteAttribute']).as('product.settings.attributes.delete').where('id', router.matchers.number())
+  router
+    .get('/attributes', [ProductSettingsController, 'attributes'])
+    .as('product.attributes.index')
+  router
+    .post('/settings/attributes', [ProductSettingsController, 'storeAttribute'])
+    .as('product.settings.attributes.store')
+  router
+    .post('/settings/attributes/values', [ProductSettingsController, 'storeAttributeValue'])
+    .as('product.settings.attributes.values.store')
+  router
+    .post('/settings/attributes/:id/delete', [ProductSettingsController, 'deleteAttribute'])
+    .as('product.settings.attributes.delete')
+    .where('id', router.matchers.number())
 
   // 🔀 Ürün Varyantları Listesi & Hızlı İşlemler
   router.get('/variants', [ProductController, 'variants']).as('product.variants.index')
-  router.post('/variants/:id', [ProductController, 'updateVariant']).as('product.variants.update').where('id', router.matchers.number())
-  router.post('/variants/:id/delete', [ProductController, 'destroyVariant']).as('product.variants.destroy').where('id', router.matchers.number())
-  router.post('/:id/variants/generate', [ProductController, 'generateVariants']).as('product.variants.generate').where('id', router.matchers.number())
-  router.post('/:id/variants/add', [ProductController, 'addVariant']).as('product.variants.add').where('id', router.matchers.number())
+  router
+    .post('/variants/:id', [ProductController, 'updateVariant'])
+    .as('product.variants.update')
+    .where('id', router.matchers.number())
+  router
+    .post('/variants/:id/delete', [ProductController, 'destroyVariant'])
+    .as('product.variants.destroy')
+    .where('id', router.matchers.number())
+  router
+    .post('/:id/variants/generate', [ProductController, 'generateVariants'])
+    .as('product.variants.generate')
+    .where('id', router.matchers.number())
+  router
+    .post('/:id/variants/add', [ProductController, 'addVariant'])
+    .as('product.variants.add')
+    .where('id', router.matchers.number())
 
   // ── Categories Configuration CRUD ──────────────────────────────────────────
   router.get('/categories', [ProductCategoryController, 'index']).as('product.categories.index')
-  router.get('/categories/create', [ProductCategoryController, 'create']).as('product.categories.create')
+  router
+    .get('/categories/create', [ProductCategoryController, 'create'])
+    .as('product.categories.create')
   router.post('/categories', [ProductCategoryController, 'store']).as('product.categories.store')
-  router.get('/categories/:id', [ProductCategoryController, 'show']).as('product.categories.show').where('id', router.matchers.number())
-  router.get('/categories/:id/edit', [ProductCategoryController, 'show']).as('product.categories.edit').where('id', router.matchers.number())
-  router.post('/categories/:id', [ProductCategoryController, 'update']).as('product.categories.update').where('id', router.matchers.number())
-  router.post('/categories/:id/delete', [ProductCategoryController, 'destroy']).as('product.categories.destroy').where('id', router.matchers.number())
+  router
+    .get('/categories/:id', [ProductCategoryController, 'show'])
+    .as('product.categories.show')
+    .where('id', router.matchers.number())
+  router
+    .get('/categories/:id/edit', [ProductCategoryController, 'show'])
+    .as('product.categories.edit')
+    .where('id', router.matchers.number())
+  router
+    .post('/categories/:id', [ProductCategoryController, 'update'])
+    .as('product.categories.update')
+    .where('id', router.matchers.number())
+  router
+    .post('/categories/:id/delete', [ProductCategoryController, 'destroy'])
+    .as('product.categories.destroy')
+    .where('id', router.matchers.number())
 
   // ── Products CRUD ──────────────────────────────────────────────────────────
   router.get('/', [ProductController, 'index']).as('product.index')
   router.get('/create', [ProductController, 'create']).as('product.create')
   router.post('/', [ProductController, 'store']).as('product.store')
-  router.get('/:id', [ProductController, 'show']).as('product.show').where('id', router.matchers.number())
-  router.post('/:id', [ProductController, 'update']).as('product.update').where('id', router.matchers.number())
-  router.post('/:id/delete', [ProductController, 'destroy']).as('product.destroy').where('id', router.matchers.number())
+  router
+    .get('/:id', [ProductController, 'show'])
+    .as('product.show')
+    .where('id', router.matchers.number())
+  router
+    .post('/:id', [ProductController, 'update'])
+    .as('product.update')
+    .where('id', router.matchers.number())
+  router
+    .post('/:id/delete', [ProductController, 'destroy'])
+    .as('product.destroy')
+    .where('id', router.matchers.number())
 }

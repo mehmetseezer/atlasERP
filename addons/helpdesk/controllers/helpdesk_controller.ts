@@ -110,7 +110,8 @@ export default class HelpdeskController {
     }
 
     const defaultStage = await helpdeskService.getDefaultStage()
-    const { sla, responseDeadline, resolveDeadline } = await helpdeskService.calculateSlaDeadlines(priority)
+    const { sla, responseDeadline, resolveDeadline } =
+      await helpdeskService.calculateSlaDeadlines(priority)
 
     const ticket = await db.transaction(async (trx) => {
       const code = await helpdeskService.generateTicketCode(trx)

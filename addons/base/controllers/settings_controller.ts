@@ -110,7 +110,10 @@ export default class SettingsController {
     if (key === 'base.tcmb_rate_sync') {
       try {
         const count = await currencyService.fetchTcmbRates()
-        session.flash('success', `TCMB kur senkronizasyonu tamamlandı. ${count} döviz kuru güncellendi.`)
+        session.flash(
+          'success',
+          `TCMB kur senkronizasyonu tamamlandı. ${count} döviz kuru güncellendi.`
+        )
       } catch (err) {
         session.flash('warning', 'TCMB servisine ulaşılamadı, varsayılan kurlar korundu.')
       }
@@ -129,4 +132,3 @@ export default class SettingsController {
     return response.redirect('/settings/schedules')
   }
 }
-

@@ -8,7 +8,10 @@ import type {
 
 export class MockEInvoiceProvider implements EInvoiceProviderContract {
   readonly name = 'mock'
-  private sentInvoices = new Map<string, { invoice: Invoice; xml: string; result: EInvoiceSendResult }>()
+  private sentInvoices = new Map<
+    string,
+    { invoice: Invoice; xml: string; result: EInvoiceSendResult }
+  >()
   private mockRegisteredVkn = new Set(['1234567890', '9876543210', '1111222233'])
 
   async sendInvoice(invoice: Invoice, xml: string): Promise<EInvoiceSendResult> {
@@ -57,7 +60,10 @@ export class MockEInvoiceProvider implements EInvoiceProviderContract {
     }
   }
 
-  async cancelInvoice(uuid: string, reason: string): Promise<{ success: boolean; message: string }> {
+  async cancelInvoice(
+    uuid: string,
+    reason: string
+  ): Promise<{ success: boolean; message: string }> {
     const entry = this.sentInvoices.get(uuid)
     if (entry) {
       entry.result.status = 'cancelled'

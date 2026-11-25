@@ -28,7 +28,8 @@ export class OutboxWorker {
             aggregateType: event.aggregateType,
             aggregateId: event.aggregateId,
             aggregateVersion: event.aggregateVersion,
-            payload: typeof event.payload === 'string' ? event.payload : JSON.stringify(event.payload),
+            payload:
+              typeof event.payload === 'string' ? event.payload : JSON.stringify(event.payload),
           })
           await legacyHandler(outboxModel, event.payload)
         },

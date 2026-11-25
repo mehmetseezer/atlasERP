@@ -140,4 +140,3 @@ export const SUBSCRIPTION_STATUS_DEFINITIONS = {
 } as const
 
 export type SubscriptionStatusKey = keyof typeof SUBSCRIPTION_STATUS_DEFINITIONS
-

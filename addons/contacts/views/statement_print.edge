@@ -1,141 +1,303 @@
 <!DOCTYPE html>
 <html lang="tr">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cari Hesap Ekstresi — {{ contact.name }}</title>
-  <style>
-    @page { size: A4 portrait; margin: 15mm; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      color: #0f172a;
-      background: #ffffff;
-      margin: 0;
-      padding: 20px;
-      font-size: 12px;
-      line-height: 1.4;
-    }
-    .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0f172a; padding-bottom: 15px; margin-bottom: 20px; }
-    .company-title { font-size: 20px; font-weight: 800; color: #0f172a; letter-spacing: -0.5px; }
-    .doc-title { font-size: 16px; font-weight: 700; color: #475569; text-transform: uppercase; text-align: right; }
-    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
-    .info-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; }
-    .info-title { font-size: 10px; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 6px; }
-    table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
-    th { background: #f1f5f9; color: #334155; font-weight: 700; font-size: 10px; text-transform: uppercase; padding: 8px 10px; border: 1px solid #cbd5e1; text-align: left; }
-    td { padding: 8px 10px; border: 1px solid #e2e8f0; font-size: 11px; }
-    .text-right { text-align: right; }
-    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
-    .font-bold { font-weight: 700; }
-    .balance-box { display: flex; justify-content: flex-end; margin-top: 10px; }
-    .balance-table { width: 320px; border: 1px solid #cbd5e1; }
-    .balance-table td { padding: 6px 12px; }
-    .footer { margin-top: 40px; border-top: 1px solid #e2e8f0; padding-top: 10px; font-size: 10px; color: #64748b; display: flex; justify-content: space-between; }
-    @media print {
-      body { padding: 0; }
-      .no-print { display: none !important; }
-    }
-  </style>
-</head>
-<body>
-  <div class="no-print" style="margin-bottom: 15px; display: flex; gap: 10px;">
-    <button onclick="window.print()" style="padding: 8px 16px; background: #0f172a; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;">
-      🖨️ Sayfayı Yazdır / PDF Kaydet
-    </button>
-    <button onclick="window.close()" style="padding: 8px 16px; background: #e2e8f0; color: #334155; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;">
-      Kapat
-    </button>
-  </div>
-
-  <div class="header">
-    <div>
-      <div class="company-title">ATLAS ERP SİSTEMLERİ</div>
-      <div style="font-size: 11px; color: #64748b; margin-top: 4px;">Finans & Muhasebe Yönetimi</div>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cari Hesap Ekstresi — {{ contact.name }}</title>
+    <style>
+      @page {
+        size: A4 portrait;
+        margin: 15mm;
+      }
+      body {
+        font-family:
+          -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        color: #0f172a;
+        background: #ffffff;
+        margin: 0;
+        padding: 20px;
+        font-size: 12px;
+        line-height: 1.4;
+      }
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        border-bottom: 2px solid #0f172a;
+        padding-bottom: 15px;
+        margin-bottom: 20px;
+      }
+      .company-title {
+        font-size: 20px;
+        font-weight: 800;
+        color: #0f172a;
+        letter-spacing: -0.5px;
+      }
+      .doc-title {
+        font-size: 16px;
+        font-weight: 700;
+        color: #475569;
+        text-transform: uppercase;
+        text-align: right;
+      }
+      .info-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        margin-bottom: 20px;
+      }
+      .info-card {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 12px;
+      }
+      .info-title {
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: #64748b;
+        margin-bottom: 6px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 20px;
+      }
+      th {
+        background: #f1f5f9;
+        color: #334155;
+        font-weight: 700;
+        font-size: 10px;
+        text-transform: uppercase;
+        padding: 8px 10px;
+        border: 1px solid #cbd5e1;
+        text-align: left;
+      }
+      td {
+        padding: 8px 10px;
+        border: 1px solid #e2e8f0;
+        font-size: 11px;
+      }
+      .text-right {
+        text-align: right;
+      }
+      .font-mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      }
+      .font-bold {
+        font-weight: 700;
+      }
+      .balance-box {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 10px;
+      }
+      .balance-table {
+        width: 320px;
+        border: 1px solid #cbd5e1;
+      }
+      .balance-table td {
+        padding: 6px 12px;
+      }
+      .footer {
+        margin-top: 40px;
+        border-top: 1px solid #e2e8f0;
+        padding-top: 10px;
+        font-size: 10px;
+        color: #64748b;
+        display: flex;
+        justify-content: space-between;
+      }
+      @media print {
+        body {
+          padding: 0;
+        }
+        .no-print {
+          display: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="no-print" style="margin-bottom: 15px; display: flex; gap: 10px;">
+      <button
+        onclick="window.print()"
+        style="padding: 8px 16px; background: #0f172a; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;"
+      >
+        🖨️ Sayfayı Yazdır / PDF Kaydet
+      </button>
+      <button
+        onclick="window.close()"
+        style="padding: 8px 16px; background: #e2e8f0; color: #334155; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;"
+      >
+        Kapat
+      </button>
     </div>
-    <div>
-      <div class="doc-title">Cari Hesap Ekstresi</div>
-      <div style="font-size: 10px; color: #64748b; text-align: right; margin-top: 4px;">Tarih: {{ printedAt }}</div>
-    </div>
-  </div>
 
-  <div class="info-grid">
-    <div class="info-card">
-      <div class="info-title">Cari Bilgileri</div>
-      <div style="font-size: 13px; font-weight: bold; color: #0f172a;">{{ contact.name }}</div>
-      <div style="margin-top: 4px; color: #475569;">Vergi No / TC: <b>{{ contact.taxId || '—' }}</b></div>
-      <div style="color: #475569;">Adres: {{ contact.address || '—' }} {{ contact.city ? '/ ' + contact.city : '' }}</div>
-      <div style="color: #475569;">E-Posta: {{ contact.email || '—' }}</div>
-    </div>
-
-    <div class="info-card">
-      <div class="info-title">Hesap Özeti</div>
-      <div style="display: flex; justify-content: space-between; margin-bottom: 3px;">
-        <span>Toplam Faturalanan (Borç):</span>
-        <b class="font-mono">₺{{ Number(totalDebit).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</b>
+    <div class="header">
+      <div>
+        <div class="company-title">ATLAS ERP SİSTEMLERİ</div>
+        <div style="font-size: 11px; color: #64748b; margin-top: 4px;">
+          Finans & Muhasebe Yönetimi
+        </div>
       </div>
-      <div style="display: flex; justify-content: space-between; margin-bottom: 3px;">
-        <span>Toplam Tahsilat / Ödeme (Alacak):</span>
-        <b class="font-mono">₺{{ Number(totalCredit).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</b>
-      </div>
-      <div style="display: flex; justify-content: space-between; margin-top: 6px; padding-top: 6px; border-top: 1px solid #cbd5e1;">
-        <span style="font-weight: bold;">Kapanış Net Bakiyesi:</span>
-        <b class="font-mono" style="font-size: 13px;">₺{{ Number(Math.abs(balance)).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }} ({{ balance > 0 ? 'BORÇLU' : (balance < 0 ? 'ALACAKLI' : '0') }})</b>
+      <div>
+        <div class="doc-title">Cari Hesap Ekstresi</div>
+        <div style="font-size: 10px; color: #64748b; text-align: right; margin-top: 4px;">
+          Tarih:
+          {{ printedAt }}
+        </div>
       </div>
     </div>
-  </div>
 
-  <table>
-    <thead>
-      <tr>
-        <th style="width: 80px;">Tarih</th>
-        <th style="width: 100px;">Evrak Türü</th>
-        <th style="width: 110px;">Belge No</th>
-        <th>Açıklama</th>
-        <th class="text-right" style="width: 90px;">Borç (₺)</th>
-        <th class="text-right" style="width: 90px;">Alacak (₺)</th>
-        <th class="text-right" style="width: 100px;">Bakiye (₺)</th>
-      </tr>
-    </thead>
-    <tbody>
-      @if(ledgerItems && ledgerItems.length)
-        @each(item in ledgerItems)
+    <div class="info-grid">
+      <div class="info-card">
+        <div class="info-title">Cari Bilgileri</div>
+        <div style="font-size: 13px; font-weight: bold; color: #0f172a;">{{ contact.name }}</div>
+        <div style="margin-top: 4px; color: #475569;">
+          Vergi No / TC:
+          <b>{{ contact.taxId || '—' }}</b>
+        </div>
+        <div style="color: #475569;">
+          Adres:
+          {{ contact.address || '—' }}
+          {{ contact.city ? '/ ' + contact.city : '' }}
+        </div>
+        <div style="color: #475569;">E-Posta: {{ contact.email || '—' }}</div>
+      </div>
+
+      <div class="info-card">
+        <div class="info-title">Hesap Özeti</div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 3px;">
+          <span>Toplam Faturalanan (Borç):</span>
+          <b class="font-mono">
+            ₺{{
+              Number(totalDebit).toLocaleString('tr-TR', {
+                minimumFractionDigits: 2,
+              })
+            }}
+          </b>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 3px;">
+          <span>Toplam Tahsilat / Ödeme (Alacak):</span>
+          <b class="font-mono">
+            ₺{{
+              Number(totalCredit).toLocaleString('tr-TR', {
+                minimumFractionDigits: 2,
+              })
+            }}
+          </b>
+        </div>
+        <div
+          style="display: flex; justify-content: space-between; margin-top: 6px; padding-top: 6px; border-top: 1px solid #cbd5e1;"
+        >
+          <span style="font-weight: bold;">Kapanış Net Bakiyesi:</span>
+          <b class="font-mono" style="font-size: 13px;">
+            ₺{{
+              Number(Math.abs(balance)).toLocaleString('tr-TR', {
+                minimumFractionDigits: 2,
+              })
+            }}
+            ({{ balance > 0 ? 'BORÇLU' : balance < 0 ? 'ALACAKLI' : '0' }})
+          </b>
+        </div>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 80px;">Tarih</th>
+          <th style="width: 100px;">Evrak Türü</th>
+          <th style="width: 110px;">Belge No</th>
+          <th>Açıklama</th>
+          <th class="text-right" style="width: 90px;">Borç (₺)</th>
+          <th class="text-right" style="width: 90px;">Alacak (₺)</th>
+          <th class="text-right" style="width: 100px;">Bakiye (₺)</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if(ledgerItems && ledgerItems.length)
+          @each(item in ledgerItems)
+            <tr>
+              <td class="font-mono">{{ item.date }}</td>
+              <td>
+                @if(item.documentType === 'invoice')
+                  Satış Faturası
+                @elseif(item.documentType === 'bill')
+                  Alış Faturası
+                @else
+                  Tahsilat / Ödeme
+                @end
+              </td>
+              <td class="font-mono font-bold">{{ item.ref }}</td>
+              <td>{{ item.description }}</td>
+              <td class="text-right font-mono">
+                {{
+                  item.debit > 0
+                    ? Number(item.debit).toLocaleString('tr-TR', { minimumFractionDigits: 2 })
+                    : '-'
+                }}
+              </td>
+              <td class="text-right font-mono">
+                {{
+                  item.credit > 0
+                    ? Number(item.credit).toLocaleString('tr-TR', {
+                        minimumFractionDigits: 2,
+                      })
+                    : '-'
+                }}
+              </td>
+              <td class="text-right font-mono font-bold">
+                {{
+                  Number(Math.abs(item.balance)).toLocaleString('tr-TR', {
+                    minimumFractionDigits: 2,
+                  })
+                }}
+                {{ item.balance > 0 ? '(B)' : item.balance < 0 ? '(A)' : '' }}
+              </td>
+            </tr>
+          @end
+        @else
           <tr>
-            <td class="font-mono">{{ item.date }}</td>
-            <td>
-              @if(item.documentType === 'invoice')
-                Satış Faturası
-              @elseif(item.documentType === 'bill')
-                Alış Faturası
-              @else
-                Tahsilat / Ödeme
-              @end
+            <td colspan="7" style="text-align: center; color: #64748b; padding: 20px;">
+              Kayıtlı hesap hareketi bulunamadı.
             </td>
-            <td class="font-mono font-bold">{{ item.ref }}</td>
-            <td>{{ item.description }}</td>
-            <td class="text-right font-mono">{{ item.debit > 0 ? Number(item.debit).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) : '-' }}</td>
-            <td class="text-right font-mono">{{ item.credit > 0 ? Number(item.credit).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) : '-' }}</td>
-            <td class="text-right font-mono font-bold">{{ Number(Math.abs(item.balance)).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }} {{ item.balance > 0 ? '(B)' : (item.balance < 0 ? '(A)' : '') }}</td>
           </tr>
         @end
-      @else
-        <tr>
-          <td colspan="7" style="text-align: center; color: #64748b; padding: 20px;">Kayıtlı hesap hareketi bulunamadı.</td>
+      </tbody>
+      <tfoot>
+        <tr style="background: #f8fafc; font-weight: bold;">
+          <td colspan="4" class="text-right">GENEL TOPLAMLAR:</td>
+          <td class="text-right font-mono">
+            ₺{{
+              Number(totalDebit).toLocaleString('tr-TR', {
+                minimumFractionDigits: 2,
+              })
+            }}
+          </td>
+          <td class="text-right font-mono">
+            ₺{{
+              Number(totalCredit).toLocaleString('tr-TR', {
+                minimumFractionDigits: 2,
+              })
+            }}
+          </td>
+          <td class="text-right font-mono" style="font-size: 12px;">
+            ₺{{
+              Number(Math.abs(balance)).toLocaleString('tr-TR', {
+                minimumFractionDigits: 2,
+              })
+            }}
+          </td>
         </tr>
-      @end
-    </tbody>
-    <tfoot>
-      <tr style="background: #f8fafc; font-weight: bold;">
-        <td colspan="4" class="text-right">GENEL TOPLAMLAR:</td>
-        <td class="text-right font-mono">₺{{ Number(totalDebit).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
-        <td class="text-right font-mono">₺{{ Number(totalCredit).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
-        <td class="text-right font-mono" style="font-size: 12px;">₺{{ Number(Math.abs(balance)).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
-      </tr>
-    </tfoot>
-  </table>
+      </tfoot>
+    </table>
 
-  <div class="footer">
-    <div>Bu belge Atlas ERP Sistemi tarafından otomatik olarak üretilmiştir.</div>
-    <div>Sayfa 1 / 1</div>
-  </div>
-</body>
+    <div class="footer">
+      <div>Bu belge Atlas ERP Sistemi tarafından otomatik olarak üretilmiştir.</div>
+      <div>Sayfa 1 / 1</div>
+    </div>
+  </body>
 </html>

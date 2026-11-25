@@ -26,7 +26,8 @@ export default class InvoiceController {
     const [stats, recentInvoices, recentPayments] = await Promise.all([
       invoicingService.calculateStats(),
       Invoice.query().preload('contact').orderBy('id', 'desc').limit(8),
-      db.from('invoice_payments')
+      db
+        .from('invoice_payments')
         .join('invoices', 'invoice_payments.invoice_id', 'invoices.id')
         .join('contacts', 'invoices.contact_id', 'contacts.id')
         .select(
@@ -78,7 +79,9 @@ export default class InvoiceController {
           .whereILike('ref', `%${searchQuery}%`)
           .orWhereILike('source_document', `%${searchQuery}%`)
           .orWhereHas('contact', (cQuery) => {
-            cQuery.whereILike('name', `%${searchQuery}%`).orWhereILike('company', `%${searchQuery}%`)
+            cQuery
+              .whereILike('name', `%${searchQuery}%`)
+              .orWhereILike('company', `%${searchQuery}%`)
           })
       })
     }
@@ -104,7 +107,11 @@ export default class InvoiceController {
         id: inv.id,
         ref: inv.ref,
         type: inv.type,
-        contact: inv.contact ? (inv.contact.company ? `${inv.contact.name} (${inv.contact.company})` : inv.contact.name) : '—',
+        contact: inv.contact
+          ? inv.contact.company
+            ? `${inv.contact.name} (${inv.contact.company})`
+            : inv.contact.name
+          : '—',
         date: inv.invoiceDate,
         dueDate: inv.dueDate || '—',
         sourceDocument: inv.sourceDocument || '—',
@@ -151,7 +158,9 @@ export default class InvoiceController {
           .whereILike('ref', `%${searchQuery}%`)
           .orWhereILike('source_document', `%${searchQuery}%`)
           .orWhereHas('contact', (cQuery) => {
-            cQuery.whereILike('name', `%${searchQuery}%`).orWhereILike('company', `%${searchQuery}%`)
+            cQuery
+              .whereILike('name', `%${searchQuery}%`)
+              .orWhereILike('company', `%${searchQuery}%`)
           })
       })
     }
@@ -177,7 +186,11 @@ export default class InvoiceController {
         id: inv.id,
         ref: inv.ref,
         type: inv.type,
-        contact: inv.contact ? (inv.contact.company ? `${inv.contact.name} (${inv.contact.company})` : inv.contact.name) : '—',
+        contact: inv.contact
+          ? inv.contact.company
+            ? `${inv.contact.name} (${inv.contact.company})`
+            : inv.contact.name
+          : '—',
         date: inv.invoiceDate,
         dueDate: inv.dueDate || '—',
         sourceDocument: inv.sourceDocument || '—',
@@ -227,7 +240,9 @@ export default class InvoiceController {
       invoice: null,
       type,
       contacts: contacts.length ? contacts : await Contact.query().orderBy('name', 'asc'),
-      products: products.length ? products : await ProductTemplate.query().where('status', 'active').orderBy('name', 'asc'),
+      products: products.length
+        ? products
+        : await ProductTemplate.query().where('status', 'active').orderBy('name', 'asc'),
       currencies,
       baseCurrency,
       payments: [],
@@ -254,7 +269,9 @@ export default class InvoiceController {
       return response.redirect().back()
     }
 
-    let currency = currencyId ? await Currency.find(currencyId) : await currencyService.getBaseCurrency()
+    let currency = currencyId
+      ? await Currency.find(currencyId)
+      : await currencyService.getBaseCurrency()
     if (!currency) {
       currency = await currencyService.getBaseCurrency()
     }
@@ -279,14 +296,15 @@ export default class InvoiceController {
 
     if (Array.isArray(linesInput) && linesInput.length > 0) {
       const productIds = linesInput.map((l) => Number(l.product_id)).filter((id) => id > 0)
-      const products = productIds.length > 0 ? await ProductTemplate.query().whereIn('id', productIds) : []
+      const products =
+        productIds.length > 0 ? await ProductTemplate.query().whereIn('id', productIds) : []
       const productMap = new Map(products.map((p) => [p.id, p]))
 
       for (const line of linesInput) {
         const productId = Number(line.product_id)
         const qty = Number(line.qty) || 1
         const unitPrice = roundMoney(Number(line.unit_price) || 0)
-        const taxRate = Number(line.tax_rate) || (SYSTEM_DEFAULTS.defaultVatRate * 100)
+        const taxRate = Number(line.tax_rate) || SYSTEM_DEFAULTS.defaultVatRate * 100
 
         if (productId > 0 && qty > 0) {
           const product = productMap.get(productId)
@@ -317,16 +335,26 @@ export default class InvoiceController {
     const amountTotalCurrency = roundMoney(untaxedTotalCurrency + taxTotalCurrency)
 
     // Base currency equivalents
-    const untaxedAmount = currency.isBase ? untaxedTotalCurrency : roundMoney(untaxedTotalCurrency * currencyRate)
-    const taxAmount = currency.isBase ? taxTotalCurrency : roundMoney(taxTotalCurrency * currencyRate)
-    const totalAmount = currency.isBase ? amountTotalCurrency : roundMoney(amountTotalCurrency * currencyRate)
+    const untaxedAmount = currency.isBase
+      ? untaxedTotalCurrency
+      : roundMoney(untaxedTotalCurrency * currencyRate)
+    const taxAmount = currency.isBase
+      ? taxTotalCurrency
+      : roundMoney(taxTotalCurrency * currencyRate)
+    const totalAmount = currency.isBase
+      ? amountTotalCurrency
+      : roundMoney(amountTotalCurrency * currencyRate)
 
     let createdInvoiceId = 0
     let createdRef = ''
     await db.transaction(async (trx) => {
       // 🔒 Sequence transaction içinde alınıyor — mükerrer ref önlendi
       const typeMeta = getInvoiceTypeMeta(type)
-      const ref = await generateSequence(Invoice, { prefix: typeMeta.prefix, padding: 4, client: trx })
+      const ref = await generateSequence(Invoice, {
+        prefix: typeMeta.prefix,
+        padding: 4,
+        client: trx,
+      })
       createdRef = ref
 
       const invoice = new Invoice()
@@ -417,7 +445,9 @@ export default class InvoiceController {
       contactId: invoice.contactId,
       contactName: invoice.contact ? invoice.contact.name : 'Bilinmeyen Cari',
       contactCompany: invoice.contact?.company || '',
-      contactAddress: invoice.contact ? `${invoice.contact.address || ''} ${invoice.contact.city || ''}`.trim() : '',
+      contactAddress: invoice.contact
+        ? `${invoice.contact.address || ''} ${invoice.contact.city || ''}`.trim()
+        : '',
       contactTaxId: invoice.contact?.taxId || '—',
       date: invoice.invoiceDate,
       dueDate: invoice.dueDate,
@@ -428,7 +458,8 @@ export default class InvoiceController {
       currencyCode: (invoice.currency || baseCurrency).code,
       currencySymbol: (invoice.currency || baseCurrency).symbol,
       currencyPosition: (invoice.currency || baseCurrency).position,
-      currencyRate: Number(invoice.currencyRate) || Number((invoice.currency || baseCurrency).rate) || 1.0,
+      currencyRate:
+        Number(invoice.currencyRate) || Number((invoice.currency || baseCurrency).rate) || 1.0,
       amountTotalCurrency: Number(invoice.amountTotalCurrency) || Number(invoice.totalAmount) || 0,
       untaxedAmount: Number(invoice.untaxedAmount) || 0,
       taxAmount: Number(invoice.taxAmount) || 0,
@@ -478,8 +509,12 @@ export default class InvoiceController {
     const reference = request.input('reference')
     const notes = request.input('notes')
     const paymentDate = request.input('payment_date')
-    const currencyRate = request.input('currency_rate') ? Number(request.input('currency_rate')) : undefined
-    const amountCurrency = request.input('amount_currency') ? Number(request.input('amount_currency')) : undefined
+    const currencyRate = request.input('currency_rate')
+      ? Number(request.input('currency_rate'))
+      : undefined
+    const amountCurrency = request.input('amount_currency')
+      ? Number(request.input('amount_currency'))
+      : undefined
 
     try {
       const { invoice, payment } = await invoicingService.registerPayment(
@@ -497,12 +532,16 @@ export default class InvoiceController {
 
       let fxMsg = ''
       if (payment.fxAmount && Math.abs(payment.fxAmount) > 0.01) {
-        fxMsg = payment.fxAmount > 0
-          ? ` (Kur Kârı: +₺${payment.fxAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} - 646 Hesabına İşlendi)`
-          : ` (Kur Zararı: ₺${payment.fxAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} - 656 Hesabına İşlendi)`
+        fxMsg =
+          payment.fxAmount > 0
+            ? ` (Kur Kârı: +₺${payment.fxAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} - 646 Hesabına İşlendi)`
+            : ` (Kur Zararı: ₺${payment.fxAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} - 656 Hesabına İşlendi)`
       }
 
-      session.flash('success', `₺${payment.amount.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} tutarında ödeme/tahsilat başarıyla işlendi.${fxMsg}`)
+      session.flash(
+        'success',
+        `₺${payment.amount.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} tutarında ödeme/tahsilat başarıyla işlendi.${fxMsg}`
+      )
       return response.redirect(`/invoicing/${invoice.id}`)
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Ödeme işlenirken bir hata oluştu.'
@@ -520,7 +559,10 @@ export default class InvoiceController {
     if (invoice) {
       // 🛡️ Tam ödenmiş fatura iptal edilemez
       if (invoice.paymentState === 'paid') {
-        session.flash('error', 'Tam ödenmiş bir fatura iptal edilemez. Önce iade faturası (credit note) oluşturun.')
+        session.flash(
+          'error',
+          'Tam ödenmiş bir fatura iptal edilemez. Önce iade faturası (credit note) oluşturun.'
+        )
         return response.redirect(`/invoicing/${invoice.id}`)
       }
 
@@ -572,7 +614,8 @@ export default class InvoiceController {
       session.flash('success', `"${invoice.ref}" tedarikçi faturası başarıyla işlendi!`)
       return response.redirect(`/invoicing/${invoice.id}`)
     } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : 'Tedarikçi faturası işlenirken hata oluştu.'
+      const msg =
+        error instanceof Error ? error.message : 'Tedarikçi faturası işlenirken hata oluştu.'
       session.flash('error', msg)
       return response.redirect().back()
     }
@@ -599,7 +642,9 @@ export default class InvoiceController {
       type: invoice.type,
       contactName: invoice.contact ? invoice.contact.name : 'Bilinmeyen Cari',
       contactCompany: invoice.contact?.company || '',
-      contactAddress: invoice.contact ? `${invoice.contact.address || ''} ${invoice.contact.city || ''}`.trim() : '',
+      contactAddress: invoice.contact
+        ? `${invoice.contact.address || ''} ${invoice.contact.city || ''}`.trim()
+        : '',
       contactTaxId: invoice.contact?.taxId || '—',
       date: invoice.invoiceDate,
       dueDate: invoice.dueDate,

@@ -137,4 +137,3 @@ export class EInvoiceHubService {
 
 export const einvoiceHub = new EInvoiceHubService()
 export default einvoiceHub
-

@@ -1,11 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import Contact from '../models/contact.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
-import {
-  isContactType,
-  CONTACT_ROLE_DEFINITIONS,
-  type LedgerDocumentType,
-} from '../constants.ts'
+import { isContactType, CONTACT_ROLE_DEFINITIONS, type LedgerDocumentType } from '../constants.ts'
 
 export default class ContactController {
   /**
@@ -36,7 +32,12 @@ export default class ContactController {
     // Customer & Vendor/Supplier filters
     if (typeFilter === 'customer' || roleFilter === 'customer') {
       query = query.where('is_customer', true)
-    } else if (typeFilter === 'vendor' || typeFilter === 'supplier' || roleFilter === 'supplier' || roleFilter === 'vendor') {
+    } else if (
+      typeFilter === 'vendor' ||
+      typeFilter === 'supplier' ||
+      roleFilter === 'supplier' ||
+      roleFilter === 'vendor'
+    ) {
       query = query.where('is_supplier', true)
     }
 
@@ -57,7 +58,10 @@ export default class ContactController {
       isCustomer: Boolean(c.isCustomer),
       isSupplier: Boolean(c.isSupplier),
       tags: c.tags
-        ? c.tags.split(',').map((t) => t.trim()).filter((t) => t.length > 0)
+        ? c.tags
+            .split(',')
+            .map((t) => t.trim())
+            .filter((t) => t.length > 0)
         : [],
     }))
 
@@ -105,8 +109,14 @@ export default class ContactController {
       return response.redirect().back()
     }
 
-    const isCustomer = request.input('is_customer') === 'on' || request.input('is_customer') === '1' || request.input('is_customer') === true
-    const isSupplier = request.input('is_supplier') === 'on' || request.input('is_supplier') === '1' || request.input('is_supplier') === true
+    const isCustomer =
+      request.input('is_customer') === 'on' ||
+      request.input('is_customer') === '1' ||
+      request.input('is_customer') === true
+    const isSupplier =
+      request.input('is_supplier') === 'on' ||
+      request.input('is_supplier') === '1' ||
+      request.input('is_supplier') === true
 
     const contact = await Contact.create({
       name: data.name.trim(),
@@ -203,8 +213,14 @@ export default class ContactController {
       return response.redirect().back()
     }
 
-    const isCustomer = request.input('is_customer') === 'on' || request.input('is_customer') === '1' || request.input('is_customer') === true
-    const isSupplier = request.input('is_supplier') === 'on' || request.input('is_supplier') === '1' || request.input('is_supplier') === true
+    const isCustomer =
+      request.input('is_customer') === 'on' ||
+      request.input('is_customer') === '1' ||
+      request.input('is_customer') === true
+    const isSupplier =
+      request.input('is_supplier') === 'on' ||
+      request.input('is_supplier') === '1' ||
+      request.input('is_supplier') === true
 
     contact.merge({
       name: data.name.trim(),
@@ -305,7 +321,8 @@ export default class ContactController {
       return response.redirect('/contacts')
     }
 
-    const { ledgerItems, totalDebit, totalCredit, balance, openInvoicesCount } = await this.getLedgerData(contact.id)
+    const { ledgerItems, totalDebit, totalCredit, balance, openInvoicesCount } =
+      await this.getLedgerData(contact.id)
 
     return view.render('contacts::statement', {
       contact,
@@ -327,7 +344,8 @@ export default class ContactController {
       return response.redirect('/contacts')
     }
 
-    const { ledgerItems, totalDebit, totalCredit, balance, openInvoicesCount } = await this.getLedgerData(contact.id)
+    const { ledgerItems, totalDebit, totalCredit, balance, openInvoicesCount } =
+      await this.getLedgerData(contact.id)
 
     return view.render('contacts::statement_print', {
       contact,
@@ -355,9 +373,13 @@ export default class ContactController {
       .orderBy('id', 'asc')
 
     const invoiceIds = invoices.map((inv) => inv.id)
-    const payments = invoiceIds.length > 0
-      ? await InvoicePayment.query().whereIn('invoice_id', invoiceIds).orderBy('payment_date', 'asc').orderBy('id', 'asc')
-      : []
+    const payments =
+      invoiceIds.length > 0
+        ? await InvoicePayment.query()
+            .whereIn('invoice_id', invoiceIds)
+            .orderBy('payment_date', 'asc')
+            .orderBy('id', 'asc')
+        : []
 
     interface LedgerEntry {
       date: string

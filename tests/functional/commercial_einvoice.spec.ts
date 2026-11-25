@@ -6,7 +6,9 @@ import { einvoiceHub } from '../../addons/invoicing/services/einvoice_hub_servic
 import { mockEInvoiceProvider } from '../../addons/invoicing/providers/mock_provider.ts'
 
 test.group('🏛️ Commercial GİB e-Transformation & Integrator Hub Subsystem', () => {
-  test('E1: Recipient VKN auto-lookup correctly differentiates e-Fatura vs e-Arşiv profiles', async ({ assert }) => {
+  test('E1: Recipient VKN auto-lookup correctly differentiates e-Fatura vs e-Arşiv profiles', async ({
+    assert,
+  }) => {
     // 1. Registered VKN should yield e-Fatura (TICARIFATURA)
     const registeredVkn = '1234567890'
     const resReg = await einvoiceHub.determineProfile(registeredVkn)
@@ -21,7 +23,9 @@ test.group('🏛️ Commercial GİB e-Transformation & Integrator Hub Subsystem'
     assert.equal(resUnreg.profile, 'EARSIVFATURA')
   })
 
-  test('E2: Dispatching invoice to e-Fatura registered customer assigns GIB series number and generates valid XML', async ({ assert }) => {
+  test('E2: Dispatching invoice to e-Fatura registered customer assigns GIB series number and generates valid XML', async ({
+    assert,
+  }) => {
     const unique = `${Date.now()}_${Math.floor(Math.random() * 1000)}`
     const customer = await Contact.create({
       name: `Kurumsal Müvekkil ${unique} A.Ş.`,
@@ -68,7 +72,9 @@ test.group('🏛️ Commercial GİB e-Transformation & Integrator Hub Subsystem'
     assert.include(updatedInvoice.notes || '', 'GİB')
   })
 
-  test('E3: Dispatching invoice to unregistered customer automatically assigns EAR (e-Arşiv) series number', async ({ assert }) => {
+  test('E3: Dispatching invoice to unregistered customer automatically assigns EAR (e-Arşiv) series number', async ({
+    assert,
+  }) => {
     const unique = `${Date.now()}_${Math.floor(Math.random() * 1000)}`
     const bireyselMusteri = await Contact.create({
       name: `Ahmet Yılmaz ${unique}`,

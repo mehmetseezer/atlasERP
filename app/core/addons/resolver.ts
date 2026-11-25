@@ -16,9 +16,7 @@ export class AddonResolver {
    * Throws on circular or missing dependencies.
    */
   resolve(descriptors: AddonDescriptor[], onlyActive = false): AddonDescriptor[] {
-    const addonMap = new Map(
-      descriptors.map((d) => [d.manifest.slug, d])
-    )
+    const addonMap = new Map(descriptors.map((d) => [d.manifest.slug, d]))
 
     const resolved: AddonDescriptor[] = []
     const visiting = new Set<string>()
@@ -53,7 +51,9 @@ export class AddonResolver {
 
     // Sort by sequence before resolving for deterministic order
     const list = onlyActive ? descriptors.filter((d) => d.manifest.active) : descriptors
-    const sorted = [...list].sort((a, b) => (a.manifest.sequence ?? 100) - (b.manifest.sequence ?? 100))
+    const sorted = [...list].sort(
+      (a, b) => (a.manifest.sequence ?? 100) - (b.manifest.sequence ?? 100)
+    )
 
     for (const descriptor of sorted) {
       visit(descriptor.manifest.slug)

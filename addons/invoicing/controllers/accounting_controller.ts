@@ -73,7 +73,9 @@ export default class AccountingController {
     const searchQuery = (request.input('q') || '').trim()
     const typeFilter = request.input('type', 'all')
 
-    let query = AccountJournalEntry.query().preload('items', (iq) => iq.preload('account')).orderBy('id', 'desc')
+    let query = AccountJournalEntry.query()
+      .preload('items', (iq) => iq.preload('account'))
+      .orderBy('id', 'desc')
 
     if (searchQuery) {
       query = query.where((q) => {
@@ -148,7 +150,13 @@ export default class AccountingController {
 
     let totalDebit = 0
     let totalCredit = 0
-    const validLines: Array<{ accountId: number; contactId: number | null; name: string; debit: number; credit: number }> = []
+    const validLines: Array<{
+      accountId: number
+      contactId: number | null
+      name: string
+      debit: number
+      credit: number
+    }> = []
 
     for (const line of linesInput) {
       const accountId = Number(line.account_id)
@@ -165,7 +173,10 @@ export default class AccountingController {
     }
 
     if (Math.abs(totalDebit - totalCredit) > 0.01) {
-      session.flash('error', `Yevmiye fişi dengede değil! Toplam Borç (₺${totalDebit.toFixed(2)}) ve Toplam Alacak (₺${totalCredit.toFixed(2)}) eşit olmalıdır.`)
+      session.flash(
+        'error',
+        `Yevmiye fişi dengede değil! Toplam Borç (₺${totalDebit.toFixed(2)}) ve Toplam Alacak (₺${totalCredit.toFixed(2)}) eşit olmalıdır.`
+      )
       return response.redirect().back()
     }
 

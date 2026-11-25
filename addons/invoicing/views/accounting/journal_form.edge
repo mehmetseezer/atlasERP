@@ -1,259 +1,335 @@
 @layout('atlas::components/layout')
-
-@component('atlas::components/page_header', {
-  title: 'Yeni Yevmiye Fişi',
-  subtitle: 'Çift taraflı borç ve alacak denklik muhasebe fişi girişi',
-  breadcrumbs: [
-    { label: 'Muhasebe', url: '/invoicing' },
-    { label: 'Yevmiye Defteri', url: '/invoicing/journals' },
-    { label: 'Yeni Fiş' }
-  ]
-})
-  @slot('actions')
-    <div class="flex items-center gap-2">
-      @!component('atlas::components/button', {
-        text: 'Vazgeç',
-        href: '/invoicing/journals',
-        variant: 'outline',
-        size: 'sm'
-      })
-      @!component('atlas::components/button', {
-        text: 'Yevmiye Fişini Onayla & Kaydet',
-        type: 'submit',
-        form: 'journal-form',
-        variant: 'primary',
-        size: 'sm',
-        icon: 'ti ti-check'
-      })
-    </div>
+  @component('atlas::components/page_header', {
+    title: 'Yeni Yevmiye Fişi',
+    subtitle: 'Çift taraflı borç ve alacak denklik muhasebe fişi girişi',
+    breadcrumbs: [
+      { label: 'Muhasebe', url: '/invoicing' },
+      { label: 'Yevmiye Defteri', url: '/invoicing/journals' },
+      { label: 'Yeni Fiş' },
+    ],
+  })
+    @slot('actions')
+      <div class="flex items-center gap-2">
+        @!component('atlas::components/button', {
+          text: 'Vazgeç',
+          href: '/invoicing/journals',
+          variant: 'outline',
+          size: 'sm',
+        })
+        @!component('atlas::components/button', {
+          text: 'Yevmiye Fişini Onayla & Kaydet',
+          type: 'submit',
+          form: 'journal-form',
+          variant: 'primary',
+          size: 'sm',
+          icon: 'ti ti-check',
+        })
+      </div>
+    @end
   @end
-@end
 
-<div class="space-y-6 pb-12">
-  <form id="journal-form" method="POST" action="/invoicing/journals" class="space-y-6">
-    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+  <div class="space-y-6 pb-12">
+    <form id="journal-form" method="POST" action="/invoicing/journals" class="space-y-6">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+      {{-- Fiş Başlık Bilgileri --}}
+      @component('atlas::components/card', {
+        title: 'Yevmiye Fişi Başlık Bilgileri',
+        subtitle: 'Tarih, fiş türü ve açıklama parametreleri',
+      })
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            @!component('atlas::components/datepicker', {
+              label: 'Yevmiye Tarihi',
+              name: 'date',
+              value: today,
+              required: true,
+            })
+          </div>
 
-    {{-- Fiş Başlık Bilgileri --}}
-    @component('atlas::components/card', {
-      title: 'Yevmiye Fişi Başlık Bilgileri',
-      subtitle: 'Tarih, fiş türü ve açıklama parametreleri'
-    })
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div>
-          @!component('atlas::components/datepicker', {
-            label: 'Yevmiye Tarihi',
-            name: 'date',
-            value: today,
-            required: true
-          })
+          <div>
+            <label class="block font-bold text-slate-700 text-xs mb-1.5">
+              Fiş Türü
+              <span class="text-rose-500">*</span>
+            </label>
+            <select
+              name="journal_type"
+              required
+              class="w-full px-3.5 py-2.5 bg-white border border-slate-200/90 rounded-xl text-xs text-slate-800 focus:border-pink-600 focus:outline-none cursor-pointer"
+            >
+              <option value="general">Mahsup / Genel Muhasebe Fişi</option>
+              <option value="bank">Banka Dekont Fişi</option>
+              <option value="cash">Kasa Tahsilat / Tediye Fişi</option>
+              <option value="sale">Satış Gelir Fişi</option>
+              <option value="purchase">Alış Gider Fişi</option>
+            </select>
+          </div>
+
+          <div>
+            @!component('atlas::components/input', {
+              label: 'Kaynak Belge / Dekont No',
+              name: 'ref',
+              placeholder: 'Örn: DEK-2026-0812',
+            })
+          </div>
+
+          <div class="sm:col-span-3">
+            @!component('atlas::components/input', {
+              label: 'Genel Fiş Açıklaması',
+              name: 'notes',
+              placeholder:
+                'Örn: Ağustos ayı sonu banka faiz tahakkuku ve virman kaydı',
+            })
+          </div>
         </div>
-
-        <div>
-          <label class="block font-bold text-slate-700 text-xs mb-1.5">
-            Fiş Türü <span class="text-rose-500">*</span>
-          </label>
-          <select
-            name="journal_type"
-            required
-            class="w-full px-3.5 py-2.5 bg-white border border-slate-200/90 rounded-xl text-xs text-slate-800 focus:border-pink-600 focus:outline-none cursor-pointer"
+      @end
+      {{-- Borç / Alacak Satırları --}}
+      @component('atlas::components/card', {
+        title: 'Yevmiye Fişi Kalemleri (Borç & Alacak)',
+        subtitle: 'Muhasebe hesapları, cariler ve tutar denkleştirmesi',
+      })
+        <div id="journal-lines-container" class="space-y-3">
+          {{-- Satır 1 (Borç) --}}
+          <div
+            class="grid grid-cols-12 gap-3 items-center bg-slate-50/80 p-3 rounded-xl border border-slate-200/80 journal-line-row"
           >
-            <option value="general">Mahsup / Genel Muhasebe Fişi</option>
-            <option value="bank">Banka Dekont Fişi</option>
-            <option value="cash">Kasa Tahsilat / Tediye Fişi</option>
-            <option value="sale">Satış Gelir Fişi</option>
-            <option value="purchase">Alış Gider Fişi</option>
-          </select>
+            <div class="col-span-12 sm:col-span-4">
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">
+                Hesap Kodu & Adı
+              </label>
+              <select
+                name="lines[0][account_id]"
+                required
+                class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs cursor-pointer"
+              >
+                <option value="">-- Hesap Seçiniz --</option>
+                @each(acc in accounts)
+                  <option value="{{ acc.id }}">{{ acc.code }} - {{ acc.name }}</option>
+                @end
+              </select>
+            </div>
+
+            <div class="col-span-12 sm:col-span-3">
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">
+                Cari (İsteğe Bağlı)
+              </label>
+              <select
+                name="lines[0][contact_id]"
+                class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs cursor-pointer"
+              >
+                <option value="">-- Cari Yok --</option>
+                @each(c in contacts)
+                  <option value="{{ c.id }}">{{ c.name }}</option>
+                @end
+              </select>
+            </div>
+
+            <div class="col-span-12 sm:col-span-2">
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">
+                Borç (₺)
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                name="lines[0][debit]"
+                value="0"
+                class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold debit-input text-right"
+                oninput="calculateBalance()"
+              />
+            </div>
+
+            <div class="col-span-12 sm:col-span-2">
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">
+                Alacak (₺)
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                name="lines[0][credit]"
+                value="0"
+                class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold credit-input text-right"
+                oninput="calculateBalance()"
+              />
+            </div>
+
+            <div class="col-span-12 sm:col-span-1 text-right">
+              <button
+                type="button"
+                class="text-slate-400 hover:text-rose-600 p-1 remove-line-btn"
+                onclick="removeRow(this)"
+              >
+                <i class="ti ti-trash text-sm"></i>
+              </button>
+            </div>
+          </div>
+          {{-- Satır 2 (Alacak) --}}
+          <div
+            class="grid grid-cols-12 gap-3 items-center bg-slate-50/80 p-3 rounded-xl border border-slate-200/80 journal-line-row"
+          >
+            <div class="col-span-12 sm:col-span-4">
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">
+                Hesap Kodu & Adı
+              </label>
+              <select
+                name="lines[1][account_id]"
+                required
+                class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs cursor-pointer"
+              >
+                <option value="">-- Hesap Seçiniz --</option>
+                @each(acc in accounts)
+                  <option value="{{ acc.id }}">{{ acc.code }} - {{ acc.name }}</option>
+                @end
+              </select>
+            </div>
+
+            <div class="col-span-12 sm:col-span-3">
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">
+                Cari (İsteğe Bağlı)
+              </label>
+              <select
+                name="lines[1][contact_id]"
+                class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs cursor-pointer"
+              >
+                <option value="">-- Cari Yok --</option>
+                @each(c in contacts)
+                  <option value="{{ c.id }}">{{ c.name }}</option>
+                @end
+              </select>
+            </div>
+
+            <div class="col-span-12 sm:col-span-2">
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">
+                Borç (₺)
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                name="lines[1][debit]"
+                value="0"
+                class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold debit-input text-right"
+                oninput="calculateBalance()"
+              />
+            </div>
+
+            <div class="col-span-12 sm:col-span-2">
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">
+                Alacak (₺)
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                name="lines[1][credit]"
+                value="0"
+                class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold credit-input text-right"
+                oninput="calculateBalance()"
+              />
+            </div>
+
+            <div class="col-span-12 sm:col-span-1 text-right">
+              <button
+                type="button"
+                class="text-slate-400 hover:text-rose-600 p-1 remove-line-btn"
+                onclick="removeRow(this)"
+              >
+                <i class="ti ti-trash text-sm"></i>
+              </button>
+            </div>
+          </div>
         </div>
 
-        <div>
-          @!component('atlas::components/input', {
-            label: 'Kaynak Belge / Dekont No',
-            name: 'ref',
-            placeholder: 'Örn: DEK-2026-0812'
-          })
+        <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+          <button
+            type="button"
+            id="add-journal-line-btn"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 transition-colors cursor-pointer"
+          >
+            <i class="ti ti-plus text-xs"></i>
+            Yeni Satır Ekle
+          </button>
+          {{-- Canlı Bakiye Denklik Göstergesi --}}
+          <div class="flex items-center gap-4 text-xs font-mono">
+            <div>Borç: <span id="sum-debit" class="font-bold text-slate-900">₺0,00</span></div>
+            <div>Alacak: <span id="sum-credit" class="font-bold text-slate-900">₺0,00</span></div>
+            <div
+              id="balance-badge"
+              class="px-2 py-0.5 rounded-md font-bold text-[11px] bg-emerald-50 text-emerald-700 border border-emerald-200"
+            >
+              Dengede (Fark: ₺0,00)
+            </div>
+          </div>
         </div>
+      @end
+    </form>
+  </div>
 
-        <div class="sm:col-span-3">
-          @!component('atlas::components/input', {
-            label: 'Genel Fiş Açıklaması',
-            name: 'notes',
-            placeholder: 'Örn: Ağustos ayı sonu banka faiz tahakkuku ve virman kaydı'
-          })
-        </div>
-      </div>
-    @end
+  <script>
 
-    {{-- Borç / Alacak Satırları --}}
-    @component('atlas::components/card', {
-      title: 'Yevmiye Fişi Kalemleri (Borç & Alacak)',
-      subtitle: 'Muhasebe hesapları, cariler ve tutar denkleştirmesi'
-    })
-      <div id="journal-lines-container" class="space-y-3">
-        {{-- Satır 1 (Borç) --}}
-        <div class="grid grid-cols-12 gap-3 items-center bg-slate-50/80 p-3 rounded-xl border border-slate-200/80 journal-line-row">
+      let jLineIndex = 2;
+      const accountsOptions = `{{{ accounts.map(a => `<option value="${a.id}">${a.code} - ${a.name}</option>`).join('') }}}`;
+      const contactsOptions = `{{{ contacts.map(c => `<option value="${c.id}">${c.name}</option>`).join('') }}}`;
+
+      document.getElementById('add-journal-line-btn')?.addEventListener('click', () => {
+        const container = document.getElementById('journal-lines-container');
+        const row = document.createElement('div');
+        row.className = 'grid grid-cols-12 gap-3 items-center bg-slate-50/80 p-3 rounded-xl border border-slate-200/80 journal-line-row';
+        row.innerHTML = `
           <div class="col-span-12 sm:col-span-4">
-            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Hesap Kodu & Adı</label>
-            <select name="lines[0][account_id]" required class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs cursor-pointer">
+            <select name="lines[${jLineIndex}][account_id]" required class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs cursor-pointer">
               <option value="">-- Hesap Seçiniz --</option>
-              @each(acc in accounts)
-                <option value="{{ acc.id }}">{{ acc.code }} - {{ acc.name }}</option>
-              @end
+              ${accountsOptions}
             </select>
           </div>
-
           <div class="col-span-12 sm:col-span-3">
-            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Cari (İsteğe Bağlı)</label>
-            <select name="lines[0][contact_id]" class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs cursor-pointer">
+            <select name="lines[${jLineIndex}][contact_id]" class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs cursor-pointer">
               <option value="">-- Cari Yok --</option>
-              @each(c in contacts)
-                <option value="{{ c.id }}">{{ c.name }}</option>
-              @end
+              ${contactsOptions}
             </select>
           </div>
-
           <div class="col-span-12 sm:col-span-2">
-            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Borç (₺)</label>
-            <input type="number" step="0.01" name="lines[0][debit]" value="0" class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold debit-input text-right" oninput="calculateBalance()" />
+            <input type="number" step="0.01" name="lines[${jLineIndex}][debit]" value="0" class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold debit-input text-right" oninput="calculateBalance()" />
           </div>
-
           <div class="col-span-12 sm:col-span-2">
-            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Alacak (₺)</label>
-            <input type="number" step="0.01" name="lines[0][credit]" value="0" class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold credit-input text-right" oninput="calculateBalance()" />
+            <input type="number" step="0.01" name="lines[${jLineIndex}][credit]" value="0" class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold credit-input text-right" oninput="calculateBalance()" />
           </div>
-
           <div class="col-span-12 sm:col-span-1 text-right">
             <button type="button" class="text-slate-400 hover:text-rose-600 p-1 remove-line-btn" onclick="removeRow(this)">
               <i class="ti ti-trash text-sm"></i>
             </button>
           </div>
-        </div>
+        `;
+        container.appendChild(row);
+        jLineIndex++;
+        calculateBalance();
+      });
 
-        {{-- Satır 2 (Alacak) --}}
-        <div class="grid grid-cols-12 gap-3 items-center bg-slate-50/80 p-3 rounded-xl border border-slate-200/80 journal-line-row">
-          <div class="col-span-12 sm:col-span-4">
-            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Hesap Kodu & Adı</label>
-            <select name="lines[1][account_id]" required class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs cursor-pointer">
-              <option value="">-- Hesap Seçiniz --</option>
-              @each(acc in accounts)
-                <option value="{{ acc.id }}">{{ acc.code }} - {{ acc.name }}</option>
-              @end
-            </select>
-          </div>
+      function removeRow(btn) {
+        const rows = document.querySelectorAll('.journal-line-row');
+        if (rows.length > 2) {
+          btn.closest('.journal-line-row').remove();
+          calculateBalance();
+        } else {
+          alert('Yevmiye fişinde en az 2 satır bulunmalıdır.');
+        }
+      }
 
-          <div class="col-span-12 sm:col-span-3">
-            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Cari (İsteğe Bağlı)</label>
-            <select name="lines[1][contact_id]" class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs cursor-pointer">
-              <option value="">-- Cari Yok --</option>
-              @each(c in contacts)
-                <option value="{{ c.id }}">{{ c.name }}</option>
-              @end
-            </select>
-          </div>
+      function calculateBalance() {
+        let debits = 0;
+        let credits = 0;
+        document.querySelectorAll('.debit-input').forEach(i => debits += (parseFloat(i.value) || 0));
+        document.querySelectorAll('.credit-input').forEach(i => credits += (parseFloat(i.value) || 0));
 
-          <div class="col-span-12 sm:col-span-2">
-            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Borç (₺)</label>
-            <input type="number" step="0.01" name="lines[1][debit]" value="0" class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold debit-input text-right" oninput="calculateBalance()" />
-          </div>
+        document.getElementById('sum-debit').textContent = '₺' + debits.toLocaleString('tr-TR', { minimumFractionDigits: 2 });
+        document.getElementById('sum-credit').textContent = '₺' + credits.toLocaleString('tr-TR', { minimumFractionDigits: 2 });
 
-          <div class="col-span-12 sm:col-span-2">
-            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Alacak (₺)</label>
-            <input type="number" step="0.01" name="lines[1][credit]" value="0" class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold credit-input text-right" oninput="calculateBalance()" />
-          </div>
+        const diff = Math.abs(debits - credits);
+        const badge = document.getElementById('balance-badge');
+        if (diff < 0.01 && (debits > 0 || credits > 0)) {
+          badge.className = 'px-2 py-0.5 rounded-md font-bold text-[11px] bg-emerald-50 text-emerald-700 border border-emerald-200';
+          badge.textContent = 'Dengede (Fark: ₺0,00)';
+        } else {
+          badge.className = 'px-2 py-0.5 rounded-md font-bold text-[11px] bg-rose-50 text-rose-700 border border-rose-200';
+          badge.textContent = 'Dengesiz (Fark: ₺' + diff.toFixed(2) + ')';
+        }
+      }
 
-          <div class="col-span-12 sm:col-span-1 text-right">
-            <button type="button" class="text-slate-400 hover:text-rose-600 p-1 remove-line-btn" onclick="removeRow(this)">
-              <i class="ti ti-trash text-sm"></i>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-        <button type="button" id="add-journal-line-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 transition-colors cursor-pointer">
-          <i class="ti ti-plus text-xs"></i> Yeni Satır Ekle
-        </button>
-
-        {{-- Canlı Bakiye Denklik Göstergesi --}}
-        <div class="flex items-center gap-4 text-xs font-mono">
-          <div>Borç: <span id="sum-debit" class="font-bold text-slate-900">₺0,00</span></div>
-          <div>Alacak: <span id="sum-credit" class="font-bold text-slate-900">₺0,00</span></div>
-          <div id="balance-badge" class="px-2 py-0.5 rounded-md font-bold text-[11px] bg-emerald-50 text-emerald-700 border border-emerald-200">
-            Dengede (Fark: ₺0,00)
-          </div>
-        </div>
-      </div>
-    @end
-  </form>
-</div>
-
-<script>
-  let jLineIndex = 2;
-  const accountsOptions = `{{{ accounts.map(a => `<option value="${a.id}">${a.code} - ${a.name}</option>`).join('') }}}`;
-  const contactsOptions = `{{{ contacts.map(c => `<option value="${c.id}">${c.name}</option>`).join('') }}}`;
-
-  document.getElementById('add-journal-line-btn')?.addEventListener('click', () => {
-    const container = document.getElementById('journal-lines-container');
-    const row = document.createElement('div');
-    row.className = 'grid grid-cols-12 gap-3 items-center bg-slate-50/80 p-3 rounded-xl border border-slate-200/80 journal-line-row';
-    row.innerHTML = `
-      <div class="col-span-12 sm:col-span-4">
-        <select name="lines[${jLineIndex}][account_id]" required class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs cursor-pointer">
-          <option value="">-- Hesap Seçiniz --</option>
-          ${accountsOptions}
-        </select>
-      </div>
-      <div class="col-span-12 sm:col-span-3">
-        <select name="lines[${jLineIndex}][contact_id]" class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs cursor-pointer">
-          <option value="">-- Cari Yok --</option>
-          ${contactsOptions}
-        </select>
-      </div>
-      <div class="col-span-12 sm:col-span-2">
-        <input type="number" step="0.01" name="lines[${jLineIndex}][debit]" value="0" class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold debit-input text-right" oninput="calculateBalance()" />
-      </div>
-      <div class="col-span-12 sm:col-span-2">
-        <input type="number" step="0.01" name="lines[${jLineIndex}][credit]" value="0" class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold credit-input text-right" oninput="calculateBalance()" />
-      </div>
-      <div class="col-span-12 sm:col-span-1 text-right">
-        <button type="button" class="text-slate-400 hover:text-rose-600 p-1 remove-line-btn" onclick="removeRow(this)">
-          <i class="ti ti-trash text-sm"></i>
-        </button>
-      </div>
-    `;
-    container.appendChild(row);
-    jLineIndex++;
-    calculateBalance();
-  });
-
-  function removeRow(btn) {
-    const rows = document.querySelectorAll('.journal-line-row');
-    if (rows.length > 2) {
-      btn.closest('.journal-line-row').remove();
-      calculateBalance();
-    } else {
-      alert('Yevmiye fişinde en az 2 satır bulunmalıdır.');
-    }
-  }
-
-  function calculateBalance() {
-    let debits = 0;
-    let credits = 0;
-    document.querySelectorAll('.debit-input').forEach(i => debits += (parseFloat(i.value) || 0));
-    document.querySelectorAll('.credit-input').forEach(i => credits += (parseFloat(i.value) || 0));
-
-    document.getElementById('sum-debit').textContent = '₺' + debits.toLocaleString('tr-TR', { minimumFractionDigits: 2 });
-    document.getElementById('sum-credit').textContent = '₺' + credits.toLocaleString('tr-TR', { minimumFractionDigits: 2 });
-
-    const diff = Math.abs(debits - credits);
-    const badge = document.getElementById('balance-badge');
-    if (diff < 0.01 && (debits > 0 || credits > 0)) {
-      badge.className = 'px-2 py-0.5 rounded-md font-bold text-[11px] bg-emerald-50 text-emerald-700 border border-emerald-200';
-      badge.textContent = 'Dengede (Fark: ₺0,00)';
-    } else {
-      badge.className = 'px-2 py-0.5 rounded-md font-bold text-[11px] bg-rose-50 text-rose-700 border border-rose-200';
-      badge.textContent = 'Dengesiz (Fark: ₺' + diff.toFixed(2) + ')';
-    }
-  }
-</script>
-
+  </script>
 @end

@@ -2,7 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
 import { CompanyAccessDeniedError } from '../core/security/errors.ts'
 import Company from '../../addons/base/models/company.ts'
-import User from '../../addons/base/models/user.ts'
+import type User from '../../addons/base/models/user.ts'
 import db from '@adonisjs/lucid/services/db'
 
 export default class CompanyContextMiddleware {

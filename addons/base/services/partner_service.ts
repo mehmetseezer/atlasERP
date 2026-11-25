@@ -3,7 +3,9 @@ import Partner from '../models/partner.ts'
 import PartnerAddress, { type AddressType } from '../models/partner_address.ts'
 
 export class CircularHierarchyError extends Error {
-  constructor(message: string = 'Döngüsel cari hiyerarşisi tespit edildi: Cari kendi alt carisinin altına taşınamaz.') {
+  constructor(
+    message: string = 'Döngüsel cari hiyerarşisi tespit edildi: Cari kendi alt carisinin altına taşınamaz.'
+  ) {
     super(message)
     this.name = 'CircularHierarchyError'
   }

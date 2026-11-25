@@ -32,7 +32,9 @@ export class ScheduleAggregator {
       try {
         const raw = await fs.readFile(filePath, 'utf-8')
         const parsed = JSON.parse(raw)
-        const items = (Array.isArray(parsed) ? parsed : (parsed ? [parsed] : [])) as ScheduleDefinition[]
+        const items = (
+          Array.isArray(parsed) ? parsed : parsed ? [parsed] : []
+        ) as ScheduleDefinition[]
 
         for (const item of items) {
           item.addonSlug = addon.manifest.slug

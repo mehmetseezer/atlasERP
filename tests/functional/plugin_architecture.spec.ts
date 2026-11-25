@@ -10,7 +10,9 @@ test.group('🏛️ True Plugin Architecture & Extensibility Subsystem', (group)
     edge.global('flashMessages', { has: () => false, get: () => null })
   })
 
-  test('AddonManager resolves and boots active addons in topological DAG order without circular dependencies', async ({ assert }) => {
+  test('AddonManager resolves and boots active addons in topological DAG order without circular dependencies', async ({
+    assert,
+  }) => {
     const addonManager = (await app.container.make('addon.manager')) as AddonManager
     assert.isNotNull(addonManager)
 
@@ -25,7 +27,9 @@ test.group('🏛️ True Plugin Architecture & Extensibility Subsystem', (group)
     assert.include(slugs, 'invoicing')
   })
 
-  test('PermissionAggregator dynamically loads permissions from all active addons into central registry', async ({ assert }) => {
+  test('PermissionAggregator dynamically loads permissions from all active addons into central registry', async ({
+    assert,
+  }) => {
     const addonManager = (await app.container.make('addon.manager')) as AddonManager
     const perms = addonManager.permissions.getAll()
 
@@ -45,7 +49,9 @@ test.group('🏛️ True Plugin Architecture & Extensibility Subsystem', (group)
     assert.isDefined(grouped['Muhasebe & Finans'])
   })
 
-  test('ScheduleAggregator dynamically collects cron/interval tasks from active addons', async ({ assert }) => {
+  test('ScheduleAggregator dynamically collects cron/interval tasks from active addons', async ({
+    assert,
+  }) => {
     const addonManager = (await app.container.make('addon.manager')) as AddonManager
     const schedules = addonManager.schedules.getAll()
 
@@ -106,7 +112,9 @@ test.group('🏛️ True Plugin Architecture & Extensibility Subsystem', (group)
     assert.include(html, 'helpdesk.sla_breach_monitor')
   })
 
-  test('Standalone Quality Addon (Zero-Core-Change) is booted and all 12 capabilities are operational when installed', async ({ assert }) => {
+  test('Standalone Quality Addon (Zero-Core-Change) is booted and all 12 capabilities are operational when installed', async ({
+    assert,
+  }) => {
     const addonManager = (await app.container.make('addon.manager')) as AddonManager
 
     if (addonManager.registry.has('quality')) {
@@ -141,10 +149,16 @@ test.group('🏛️ True Plugin Architecture & Extensibility Subsystem', (group)
       const QualityAlert = (await import('../../addons/quality/models/quality_alert.ts')).default
       const QualityPoint = (await import('../../addons/quality/models/quality_point.ts')).default
 
-      const dbChecks = await QualityCheck.query().preload('point').preload('product').preload('manufacturingOrder')
+      const dbChecks = await QualityCheck.query()
+        .preload('point')
+        .preload('product')
+        .preload('manufacturingOrder')
       assert.isDefined(dbChecks)
 
-      const dbAlerts = await QualityAlert.query().preload('product').preload('partner').preload('check')
+      const dbAlerts = await QualityAlert.query()
+        .preload('product')
+        .preload('partner')
+        .preload('check')
       assert.isDefined(dbAlerts)
 
       const dbPoints = await QualityPoint.query().preload('product')

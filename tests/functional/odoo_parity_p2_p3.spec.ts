@@ -15,7 +15,9 @@ import PortalController from '../../addons/portal/controllers/portal_controller.
 import ProductTemplate from '../../addons/product/models/product_template.ts'
 
 test.group('🏛️ Odoo Functional Parity Phase 3 (P2 & P3: Supporting Modules & Portal)', () => {
-  test('P2.1: CRM Weighted Forecast and Monthly Quota realization analytics work correctly', async ({ assert }) => {
+  test('P2.1: CRM Weighted Forecast and Monthly Quota realization analytics work correctly', async ({
+    assert,
+  }) => {
     // 1. İki farklı aşamada fırsat oluştur
     await CrmLead.create({
       name: `CRM Fırsat 1 ${Date.now()}`,
@@ -40,7 +42,9 @@ test.group('🏛️ Odoo Functional Parity Phase 3 (P2 & P3: Supporting Modules 
     assert.isAbove(analytics.stageBreakdown.length, 0)
   })
 
-  test('P2.2: Project Tasks support Milestone flags and sequential task dependencies', async ({ assert }) => {
+  test('P2.2: Project Tasks support Milestone flags and sequential task dependencies', async ({
+    assert,
+  }) => {
     const project = await Project.create({
       name: `Test Proje P2 ${Date.now()}`,
       code: `PRJ-${Date.now()}`,
@@ -83,7 +87,9 @@ test.group('🏛️ Odoo Functional Parity Phase 3 (P2 & P3: Supporting Modules 
     assert.equal(task2.dependsOn.title, 'Mimari Tasarım ve Analiz')
   })
 
-  test('P2.3: HR Leave request accurately deducts annual leave allocation balance', async ({ assert }) => {
+  test('P2.3: HR Leave request accurately deducts annual leave allocation balance', async ({
+    assert,
+  }) => {
     const currentYear = new Date().getFullYear()
 
     const employee = await HrEmployee.create({
@@ -140,7 +146,9 @@ test.group('🏛️ Odoo Functional Parity Phase 3 (P2 & P3: Supporting Modules 
     assert.equal(employee.status, 'on_leave')
   })
 
-  test('P3.1: B2B Customer Portal enables digital quotation signing and auto delivery creation', async ({ assert }) => {
+  test('P3.1: B2B Customer Portal enables digital quotation signing and auto delivery creation', async ({
+    assert,
+  }) => {
     let customer = await Contact.query().where('is_customer', true).first()
     if (!customer) {
       customer = await Contact.create({
@@ -195,7 +203,7 @@ test.group('🏛️ Odoo Functional Parity Phase 3 (P2 & P3: Supporting Modules 
 
     const controller = new PortalController()
     const sessionStore: Record<string, any> = {
-      'portal_contact_id': customer.id,
+      portal_contact_id: customer.id,
     }
     const sessionMessages: Record<string, string> = {}
 
@@ -212,7 +220,9 @@ test.group('🏛️ Odoo Functional Parity Phase 3 (P2 & P3: Supporting Modules 
       },
       session: {
         get: (k: string) => sessionStore[k],
-        put: (k: string, v: any) => { sessionStore[k] = v },
+        put: (k: string, v: any) => {
+          sessionStore[k] = v
+        },
         flash: (type: string, msg: string) => {
           sessionMessages[type] = msg
         },

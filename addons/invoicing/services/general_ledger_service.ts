@@ -55,7 +55,12 @@ export class GeneralLedgerService {
    * 🔢 Sıralı Yevmiye Fiş No Üretir (Örn: YEV-2026-0001)
    */
   async generateJournalReference(year = new Date().getFullYear()): Promise<string> {
-    return generateSequence(AccountJournalEntry, { prefix: 'YEV', year, padding: 4, column: 'name' })
+    return generateSequence(AccountJournalEntry, {
+      prefix: 'YEV',
+      year,
+      padding: 4,
+      column: 'name',
+    })
   }
 
   /**
@@ -93,7 +98,7 @@ export class GeneralLedgerService {
       GROUP BY account_id
     `)
 
-    const rows = (Array.isArray(result) ? result : (result.rows || [])) as Array<{
+    const rows = (Array.isArray(result) ? result : result.rows || []) as Array<{
       account_id: number | string
       total_debit: number | string
       total_credit: number | string
@@ -293,7 +298,9 @@ export class GeneralLedgerService {
         debit: totalAmount,
         credit: 0,
         currencyId: invoice.currencyId || null,
-        amountCurrency: invoice.currencyId ? (Number(invoice.amountTotalCurrency) || totalAmount) : null,
+        amountCurrency: invoice.currencyId
+          ? Number(invoice.amountTotalCurrency) || totalAmount
+          : null,
       })
 
       // 2. Alacak (Credit): 600 Yurtiçi Satışlar (Matrah)
@@ -390,7 +397,9 @@ export class GeneralLedgerService {
         debit: 0,
         credit: totalAmount,
         currencyId: invoice.currencyId || null,
-        amountCurrency: invoice.currencyId ? -(Number(invoice.amountTotalCurrency) || totalAmount) : null,
+        amountCurrency: invoice.currencyId
+          ? -(Number(invoice.amountTotalCurrency) || totalAmount)
+          : null,
       })
     }
 
@@ -431,7 +440,7 @@ export class GeneralLedgerService {
     const accFxGain = await AccountAccount.findBy('code', '646') // 646 Kambiyo Kârları
     const accFxLoss = await AccountAccount.findBy('code', '656') // 656 Kambiyo Zararları
 
-    const liquidityAcc = isCash ? (accCash || accBank) : (accBank || accCash)
+    const liquidityAcc = isCash ? accCash || accBank : accBank || accCash
 
     if (!liquidityAcc || !accReceivable || !accPayable) {
       return null
@@ -873,10 +882,14 @@ export class GeneralLedgerService {
 
     await this.ensureDefaultAccounts()
 
-    const acc770 = (await AccountAccount.findBy('code', '770')) || (await AccountAccount.findBy('code', '621'))
-    const acc335 = (await AccountAccount.findBy('code', '335')) || (await AccountAccount.findBy('code', '320'))
-    const acc360 = (await AccountAccount.findBy('code', '360')) || (await AccountAccount.findBy('code', '391'))
-    const acc361 = (await AccountAccount.findBy('code', '361')) || (await AccountAccount.findBy('code', '391'))
+    const acc770 =
+      (await AccountAccount.findBy('code', '770')) || (await AccountAccount.findBy('code', '621'))
+    const acc335 =
+      (await AccountAccount.findBy('code', '335')) || (await AccountAccount.findBy('code', '320'))
+    const acc360 =
+      (await AccountAccount.findBy('code', '360')) || (await AccountAccount.findBy('code', '391'))
+    const acc361 =
+      (await AccountAccount.findBy('code', '361')) || (await AccountAccount.findBy('code', '391'))
 
     if (!acc770 || !acc335) {
       throw new Error('Personel muhasebe hesapları (770/335) tanımlı değil.')
@@ -960,4 +973,3 @@ export class GeneralLedgerService {
 }
 
 export default new GeneralLedgerService()
-

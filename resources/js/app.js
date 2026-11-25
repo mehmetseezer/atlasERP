@@ -24,29 +24,39 @@ Alpine.store('ui', {
     this.isCollapsed = !this.isCollapsed
     if (this.isCollapsed) {
       document.documentElement.classList.add('sidebar-collapsed')
-      try { localStorage.setItem('atlas_sidebar_collapsed', 'true') } catch (_) {}
+      try {
+        localStorage.setItem('atlas_sidebar_collapsed', 'true')
+      } catch (_) {}
     } else {
       document.documentElement.classList.remove('sidebar-collapsed')
-      try { localStorage.setItem('atlas_sidebar_collapsed', 'false') } catch (_) {}
+      try {
+        localStorage.setItem('atlas_sidebar_collapsed', 'false')
+      } catch (_) {}
     }
   },
   expandSidebar() {
     this.isCollapsed = false
     document.documentElement.classList.remove('sidebar-collapsed')
-    try { localStorage.setItem('atlas_sidebar_collapsed', 'false') } catch (_) {}
+    try {
+      localStorage.setItem('atlas_sidebar_collapsed', 'false')
+    } catch (_) {}
   },
   collapseSidebar() {
     this.isCollapsed = true
     document.documentElement.classList.add('sidebar-collapsed')
-    try { localStorage.setItem('atlas_sidebar_collapsed', 'true') } catch (_) {}
+    try {
+      localStorage.setItem('atlas_sidebar_collapsed', 'true')
+    } catch (_) {}
   },
   toggleAppDrawer() {
     this.isAppDrawerOpen = !this.isAppDrawerOpen
   },
   setNavMode(mode) {
     this.navMode = mode
-    try { localStorage.setItem('atlas_nav_mode', mode) } catch (_) {}
-  }
+    try {
+      localStorage.setItem('atlas_nav_mode', mode)
+    } catch (_) {}
+  },
 })
 
 // ─── Toast Notification Store ───────────────────────────────────────────────
@@ -212,8 +222,11 @@ Alpine.data('kanbanBoard', function (options = {}) {
 
             // Prepare URL and CSRF Token
             const csrf = getCsrfToken()
-            let endpoint = (this.config.updateUrlTemplate || itemEl.dataset.updateUrl || '')
-              .replace(':id', itemId)
+            let endpoint = (
+              this.config.updateUrlTemplate ||
+              itemEl.dataset.updateUrl ||
+              ''
+            ).replace(':id', itemId)
 
             if (!endpoint) {
               endpoint = itemEl.dataset.actionUrl || ''
@@ -331,7 +344,8 @@ Alpine.data('kanbanBoard', function (options = {}) {
       // Update KPI stat cards if present on page
       const kpiExpected = document.querySelector('[data-kpi="totalExpectedRevenue"]')
       if (kpiExpected) {
-        kpiExpected.textContent = '₺' + totalExpected.toLocaleString('tr-TR', { minimumFractionDigits: 2 })
+        kpiExpected.textContent =
+          '₺' + totalExpected.toLocaleString('tr-TR', { minimumFractionDigits: 2 })
       }
       const kpiWon = document.querySelector('[data-kpi="totalWonRevenue"]')
       if (kpiWon) {
@@ -517,7 +531,10 @@ Alpine.data('ganttTimeline', function (initialData = {}) {
       } else {
         const container = this.$refs.ganttScrollContainer
         if (container) {
-          container.scrollTo({ left: (container.scrollWidth * (this.todayLeftPercent / 100)) - (container.clientWidth / 2), behavior: 'smooth' })
+          container.scrollTo({
+            left: container.scrollWidth * (this.todayLeftPercent / 100) - container.clientWidth / 2,
+            behavior: 'smooth',
+          })
           window.Atlas.toast.info('Bugün çizgisine odaklanıldı.')
         }
       }
@@ -576,17 +593,29 @@ Alpine.data('ganttTimeline', function (initialData = {}) {
         this.previewDaysDelta = deltaDays
 
         if (this.dragType === 'move') {
-          let newLeft = Math.max(0, Math.min(100 - task.widthPercent, this.startLeftPercent + deltaPercent))
+          let newLeft = Math.max(
+            0,
+            Math.min(100 - task.widthPercent, this.startLeftPercent + deltaPercent)
+          )
           task.leftPercent = newLeft
           this.computePreviewDates(task, deltaDays, 'move')
         } else if (this.dragType === 'resize-left') {
-          let newLeft = Math.max(0, Math.min(this.startLeftPercent + this.startWidthPercent - 2, this.startLeftPercent + deltaPercent))
+          let newLeft = Math.max(
+            0,
+            Math.min(
+              this.startLeftPercent + this.startWidthPercent - 2,
+              this.startLeftPercent + deltaPercent
+            )
+          )
           let newWidth = Math.max(2, this.startWidthPercent - (newLeft - this.startLeftPercent))
           task.leftPercent = newLeft
           task.widthPercent = newWidth
           this.computePreviewDates(task, deltaDays, 'resize-left')
         } else if (this.dragType === 'resize-right') {
-          let newWidth = Math.max(2, Math.min(100 - task.leftPercent, this.startWidthPercent + deltaPercent))
+          let newWidth = Math.max(
+            2,
+            Math.min(100 - task.leftPercent, this.startWidthPercent + deltaPercent)
+          )
           task.widthPercent = newWidth
           this.computePreviewDates(task, deltaDays, 'resize-right')
         }
@@ -745,5 +774,3 @@ document.addEventListener('turbo:load', () => {
 })
 
 Alpine.start()
-
-

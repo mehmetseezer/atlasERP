@@ -4,18 +4,20 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{{ title || 'Resmi Belge Çıktısı' }} — Atlas ERP</title>
-
     {{-- Favicon --}}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
-
     {{-- Tabler Icons --}}
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
-
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"
+    />
     {{-- Google Inter Font --}}
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
-
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=JetBrains+Mono:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
     @vite(['resources/css/app.css'])
 
     <style>
@@ -47,10 +49,14 @@
     </style>
   </head>
 
-  <body class="min-h-screen antialiased bg-slate-100 print:bg-white p-4 sm:p-8 flex flex-col items-center">
-
+  <body
+    class="min-h-screen antialiased bg-slate-100 print:bg-white p-4 sm:p-8 flex flex-col items-center"
+  >
     {{-- ── Yüzen Üst Kontrol Çubuğu (Yazdırmada Otomatik Gizlenir) ───────────── --}}
-    <aside aria-label="Baskı ve PDF Kontrol Çubuğu" class="no-print fixed top-5 z-50 bg-slate-900/95 backdrop-blur-md text-white px-5 py-2.5 rounded-2xl shadow-xl flex items-center gap-4 border border-slate-700 text-xs">
+    <aside
+      aria-label="Baskı ve PDF Kontrol Çubuğu"
+      class="no-print fixed top-5 z-50 bg-slate-900/95 backdrop-blur-md text-white px-5 py-2.5 rounded-2xl shadow-xl flex items-center gap-4 border border-slate-700 text-xs"
+    >
       <div class="flex items-center gap-2 font-bold font-mono">
         <i class="ti ti-printer text-emerald-400 text-base"></i>
         <span>{{ title || 'Belge Baskı Önizleme' }}</span>
@@ -72,11 +78,11 @@
         Kapat
       </button>
     </aside>
-
     {{-- ── A4 Resmi Belge Sayfası (Sheet) ────────────────────────────────────── --}}
-    <main class="w-full max-w-[820px] bg-white print:max-w-none print:w-full border border-slate-200/90 rounded-2xl print:rounded-none p-8 sm:p-12 shadow-md print-shadow-none relative my-12 print:my-0 page-break-inside-avoid">
+    <main
+      class="w-full max-w-[820px] bg-white print:max-w-none print:w-full border border-slate-200/90 rounded-2xl print:rounded-none p-8 sm:p-12 shadow-md print-shadow-none relative my-12 print:my-0 page-break-inside-avoid"
+    >
       {{{ await $slots.main() }}}
     </main>
-
   </body>
 </html>

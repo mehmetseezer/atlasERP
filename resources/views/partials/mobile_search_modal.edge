@@ -10,45 +10,45 @@
     selectedCategory: 'all',
     items: [],
     init() {
-      try {
-        const raw = document.getElementById('atlas-menus')
-        this.items = raw ? JSON.parse(raw.textContent) : []
-      } catch (e) {
-        this.items = []
-      }
-      this.$watch('$store.ui.isMobileSearchOpen', value => {
-        if (value) {
-          this.$nextTick(() => {
-            this.$refs.mobSearchInput?.focus()
-          })
-        } else {
-          this.query = ''
-          this.selectedCategory = 'all'
-        }
-      })
+    try {
+    const raw = document.getElementById('atlas-menus')
+    this.items = raw ? JSON.parse(raw.textContent) : []
+    } catch (e) {
+    this.items = []
+    }
+    this.$watch('$store.ui.isMobileSearchOpen', value => {
+    if (value) {
+    this.$nextTick(() => {
+    this.$refs.mobSearchInput?.focus()
+    })
+    } else {
+    this.query = ''
+    this.selectedCategory = 'all'
+    }
+    })
     },
     get filtered() {
-      let list = this.items
-      if (this.selectedCategory !== 'all') {
-        list = list.filter(i => (i.parent || '').toLowerCase().includes(this.selectedCategory.toLowerCase()) || (i.route || '').startsWith('/' + this.selectedCategory))
-      }
-      if (!this.query.trim()) return list
-      const q = this.query.toLowerCase().trim()
-      return list.filter(i =>
-        (i.name || '').toLowerCase().includes(q) ||
-        (i.parent || '').toLowerCase().includes(q) ||
-        (i.route || '').toLowerCase().includes(q)
-      )
+    let list = this.items
+    if (this.selectedCategory !== 'all') {
+    list = list.filter(i => (i.parent || '').toLowerCase().includes(this.selectedCategory.toLowerCase()) || (i.route || '').startsWith('/' + this.selectedCategory))
+    }
+    if (!this.query.trim()) return list
+    const q = this.query.toLowerCase().trim()
+    return list.filter(i =>
+    (i.name || '').toLowerCase().includes(q) ||
+    (i.parent || '').toLowerCase().includes(q) ||
+    (i.route || '').toLowerCase().includes(q)
+    )
     },
     navigate(url) {
-      $store.ui.isMobileSearchOpen = false
-      if (window.Turbo) {
-        window.Turbo.visit(url)
-      } else {
-        window.location.href = url
-      }
+    $store.ui.isMobileSearchOpen = false
+    if (window.Turbo) {
+    window.Turbo.visit(url)
+    } else {
+    window.location.href = url
     }
-  }"
+    }
+    }"
   x-show="$store.ui.isMobileSearchOpen"
   x-cloak
   class="fixed inset-0 z-50 lg:hidden flex flex-col justify-end sm:justify-center p-0 sm:p-4"
@@ -60,7 +60,6 @@
     class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm transition-opacity duration-200"
     @click="$store.ui.isMobileSearchOpen = false"
   ></div>
-
   {{-- Modal Sheet Content --}}
   <div
     x-show="$store.ui.isMobileSearchOpen"
@@ -76,7 +75,6 @@
     <div class="pt-3 pb-1 flex justify-center sm:hidden">
       <div class="w-10 h-1 rounded-full bg-slate-300"></div>
     </div>
-
     {{-- Search Input Bar --}}
     <div class="p-3.5 border-b border-slate-100 flex items-center gap-2.5">
       <div class="relative flex-1 flex items-center">
@@ -107,9 +105,10 @@
         Kapat
       </button>
     </div>
-
     {{-- Quick Module Filters --}}
-    <div class="px-3.5 py-2 border-b border-slate-100 bg-slate-50/50 flex items-center gap-1.5 overflow-x-auto no-scrollbar touch-pan-x">
+    <div
+      class="px-3.5 py-2 border-b border-slate-100 bg-slate-50/50 flex items-center gap-1.5 overflow-x-auto no-scrollbar touch-pan-x"
+    >
       <button
         type="button"
         @click="selectedCategory = 'all'"
@@ -167,7 +166,6 @@
         CRM
       </button>
     </div>
-
     {{-- Search Results List --}}
     <div class="flex-1 overflow-y-auto p-3 space-y-1 divide-y divide-slate-50">
       <template x-for="(item, idx) in filtered" :key="item.id ? item.id : (item.route + '_' + idx)">
@@ -177,7 +175,9 @@
           class="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-100/90 active:bg-slate-200/80 transition-colors group cursor-pointer"
         >
           <div class="flex items-center gap-3 truncate">
-            <div class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center text-base shrink-0 group-hover:bg-slate-900 group-hover:text-white transition-colors">
+            <div
+              class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center text-base shrink-0 group-hover:bg-slate-900 group-hover:text-white transition-colors"
+            >
               <template x-if="item.icon && item.icon.startsWith('ti ')">
                 <i :class="item.icon"></i>
               </template>
@@ -194,17 +194,22 @@
           <i class="ti ti-chevron-right text-xs text-slate-400 shrink-0"></i>
         </a>
       </template>
-
       <template x-if="filtered.length === 0">
         <div class="py-12 text-center text-slate-400 space-y-2">
           <i class="ti ti-search-off text-3xl text-slate-300 block"></i>
-          <p class="text-xs">"<span class="font-bold text-slate-700" x-text="query"></span>" ile eşleşen sonuç bulunamadı.</p>
+          <p class="text-xs">
+            "<span
+              class="font-bold text-slate-700"
+              x-text="query"
+            ></span>" ile eşleşen sonuç bulunamadı.
+          </p>
         </div>
       </template>
     </div>
-
     {{-- Bottom Status --}}
-    <div class="p-2.5 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between text-[11px] text-slate-400 px-4">
+    <div
+      class="p-2.5 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between text-[11px] text-slate-400 px-4"
+    >
       <span x-text="filtered.length + ' sayfa ve modül'"></span>
       <span class="font-mono text-[10px]">Atlas ERP</span>
     </div>

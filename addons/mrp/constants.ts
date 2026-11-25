@@ -144,7 +144,9 @@ export const OPERATION_STATUS_DEFINITIONS = {
 } as const
 
 export type OperationStatus = keyof typeof OPERATION_STATUS_DEFINITIONS
-export const OPERATION_STATUS_KEYS = Object.keys(OPERATION_STATUS_DEFINITIONS) as readonly OperationStatus[]
+export const OPERATION_STATUS_KEYS = Object.keys(
+  OPERATION_STATUS_DEFINITIONS
+) as readonly OperationStatus[]
 
 export function isOperationStatus(val: unknown): val is OperationStatus {
   return typeof val === 'string' && val in OPERATION_STATUS_DEFINITIONS
@@ -176,7 +178,9 @@ export const MAINTENANCE_TYPE_DEFINITIONS = {
 } as const
 
 export type MaintenanceType = keyof typeof MAINTENANCE_TYPE_DEFINITIONS
-export const MAINTENANCE_TYPE_KEYS = Object.keys(MAINTENANCE_TYPE_DEFINITIONS) as readonly MaintenanceType[]
+export const MAINTENANCE_TYPE_KEYS = Object.keys(
+  MAINTENANCE_TYPE_DEFINITIONS
+) as readonly MaintenanceType[]
 
 export function isMaintenanceType(val: unknown): val is MaintenanceType {
   return typeof val === 'string' && val in MAINTENANCE_TYPE_DEFINITIONS
@@ -222,7 +226,9 @@ export const MAINTENANCE_STAGE_DEFINITIONS = {
 } as const
 
 export type MaintenanceStage = keyof typeof MAINTENANCE_STAGE_DEFINITIONS
-export const MAINTENANCE_STAGE_KEYS = Object.keys(MAINTENANCE_STAGE_DEFINITIONS) as readonly MaintenanceStage[]
+export const MAINTENANCE_STAGE_KEYS = Object.keys(
+  MAINTENANCE_STAGE_DEFINITIONS
+) as readonly MaintenanceStage[]
 
 export function isMaintenanceStage(val: unknown): val is MaintenanceStage {
   return typeof val === 'string' && val in MAINTENANCE_STAGE_DEFINITIONS

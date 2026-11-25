@@ -37,7 +37,11 @@ export class QuotationService {
   /**
    * Create a new Quotation with calculated lines and sequence
    */
-  async createQuotation(dto: CreateQuotationDto, ctx?: { companyId?: number }, externalTrx?: any): Promise<Quotation> {
+  async createQuotation(
+    dto: CreateQuotationDto,
+    ctx?: { companyId?: number },
+    externalTrx?: any
+  ): Promise<Quotation> {
     const targetCompanyId = ctx?.companyId || dto.companyId
 
     const handler = async (trx: any) => {
@@ -47,7 +51,9 @@ export class QuotationService {
         .firstOrFail()
 
       if (partner.companyId && partner.companyId !== targetCompanyId) {
-        throw new CrossCompanyAccessDenied(`Cari (Partner #${partner.id}) başka bir şirkete aittir.`)
+        throw new CrossCompanyAccessDenied(
+          `Cari (Partner #${partner.id}) başka bir şirkete aittir.`
+        )
       }
 
       if (dto.invoiceAddressId) {
@@ -92,10 +98,13 @@ export class QuotationService {
           client: trx,
         })
 
-        const unitPrice = item.unitPrice !== undefined && item.unitPrice !== null ? Number(item.unitPrice) : resolved.unitPrice
+        const unitPrice =
+          item.unitPrice !== undefined && item.unitPrice !== null
+            ? Number(item.unitPrice)
+            : resolved.unitPrice
         const rawSubtotal = resolved.quantity * unitPrice * (1 - resolved.discountValue / 100)
         const priceSubtotal = Math.round(rawSubtotal * 100) / 100
-        const priceTax = Math.round((priceSubtotal * (resolved.taxRate / 100)) * 100) / 100
+        const priceTax = Math.round(priceSubtotal * (resolved.taxRate / 100) * 100) / 100
         const priceTotal = Math.round((priceSubtotal + priceTax) * 100) / 100
 
         resolved.unitPrice = unitPrice
@@ -215,13 +224,14 @@ export class QuotationService {
         .firstOrFail()
 
       if (quotation.state === 'accepted' || quotation.salesOrderId) {
-        throw new Error(`Bu teklif zaten kabul edilmiş ve siparişe (SO #${quotation.salesOrderId}) dönüştürülmüştür.`)
+        throw new Error(
+          `Bu teklif zaten kabul edilmiş ve siparişe (SO #${quotation.salesOrderId}) dönüştürülmüştür.`
+        )
       }
 
       QuotationStateMachine.validateTransition(quotation.state, 'accepted')
 
-      const qLines = await QuotationLine.query({ client: trx })
-        .where('quotation_id', quotation.id)
+      const qLines = await QuotationLine.query({ client: trx }).where('quotation_id', quotation.id)
 
       // Create SalesOrder from quotation lines
       const salesOrder = await salesOrderService.createFromQuotation(quotation, qLines, trx, ctx)
@@ -254,4 +264,3 @@ export class QuotationService {
 }
 
 export const quotationService = new QuotationService()
-

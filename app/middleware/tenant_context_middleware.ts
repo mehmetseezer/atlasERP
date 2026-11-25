@@ -2,10 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
 import { tenantResolver } from '../core/tenancy/tenant_resolver.ts'
 import { tenantManager } from '../core/tenancy/tenant_manager.ts'
-import {
-  TenantSuspendedError,
-  TenantTrialExpiredError,
-} from '../core/tenancy/errors.ts'
+import { TenantSuspendedError, TenantTrialExpiredError } from '../core/tenancy/errors.ts'
 
 export default class TenantContextMiddleware {
   async handle(ctx: HttpContext, next: NextFn) {
@@ -62,4 +59,3 @@ export default class TenantContextMiddleware {
     }
   }
 }
-

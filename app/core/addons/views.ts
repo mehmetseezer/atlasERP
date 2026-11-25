@@ -42,10 +42,7 @@ export class AddonViewManager {
     try {
       edge.mount(addon.manifest.slug, viewsPath)
     } catch (error) {
-      console.warn(
-        `[addons] Failed to mount views for "${addon.manifest.slug}":`,
-        error
-      )
+      console.warn(`[addons] Failed to mount views for "${addon.manifest.slug}":`, error)
     }
   }
 

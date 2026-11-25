@@ -1,7 +1,8 @@
 import type Invoice from '../models/invoice.ts'
 
 export type EInvoiceProfile = 'TICARIFATURA' | 'TEMELFATURA' | 'EARSIVFATURA' | 'IHRACAT'
-export type EInvoiceStatus = 'draft' | 'queued' | 'sent_to_gib' | 'approved' | 'rejected' | 'cancelled'
+export type EInvoiceStatus =
+  'draft' | 'queued' | 'sent_to_gib' | 'approved' | 'rejected' | 'cancelled'
 
 export interface EInvoiceSendResult {
   success: boolean
@@ -54,4 +55,3 @@ export interface EInvoiceProviderContract {
    */
   lookupRecipient(vknOrTckn: string): Promise<EInvoiceUserLookupResult>
 }
-

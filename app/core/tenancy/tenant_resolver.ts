@@ -34,7 +34,10 @@ export class TenantResolver {
     const headerTenantId = request.header('x-tenant-id')
     if (headerTenantId) {
       const tenant = await this.findCached('uuid', headerTenantId, () =>
-        Tenant.query().where('uuid', headerTenantId).orWhere('id', Number(headerTenantId) || 0).first()
+        Tenant.query()
+          .where('uuid', headerTenantId)
+          .orWhere('id', Number(headerTenantId) || 0)
+          .first()
       )
       if (tenant) {
         return { tenant, strategy: 'header', resolvedIdentifier: headerTenantId }
@@ -59,7 +62,11 @@ export class TenantResolver {
         Tenant.query().where('customDomain', hostname).first()
       )
       if (customDomainTenant) {
-        return { tenant: customDomainTenant, strategy: 'custom_domain', resolvedIdentifier: hostname }
+        return {
+          tenant: customDomainTenant,
+          strategy: 'custom_domain',
+          resolvedIdentifier: hostname,
+        }
       }
 
       // 3. Subdomain lookup
@@ -71,7 +78,11 @@ export class TenantResolver {
             Tenant.query().where('slug', potentialSubdomain).first()
           )
           if (subdomainTenant) {
-            return { tenant: subdomainTenant, strategy: 'subdomain', resolvedIdentifier: potentialSubdomain }
+            return {
+              tenant: subdomainTenant,
+              strategy: 'subdomain',
+              resolvedIdentifier: potentialSubdomain,
+            }
           }
         }
       }

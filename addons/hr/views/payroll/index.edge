@@ -1,200 +1,272 @@
 @layout('atlas::components/layout')
-
-@component('atlas::components/page_header', {
-  title: 'Maaş & Bordro',
-  subtitle: 'Aylık personel maaş tahakkukları, SGK/Vergi kesintileri ve muhasebe entegrasyonu',
-  breadcrumbs: [
-    { label: 'İnsan Kaynakları', url: '/hr' },
-    { label: 'Maaş & Bordro' }
-  ]
-})
-  @slot('actions')
-    <div class="flex items-center gap-2">
-      <form method="POST" action="/hr/payroll/generate" class="inline">
-        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-        <input type="hidden" name="period" value="{{ period }}">
-        <button
-          type="submit"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-pink-600 hover:bg-pink-700 text-white shadow-2xs transition-colors cursor-pointer"
-        >
-          <i class="ti ti-calculator text-xs"></i>
-          <span>Bu Ay İçin Toplu Bordro Üret</span>
-        </button>
-      </form>
-    </div>
-  @end
-@end
-
-<div class="space-y-6 pb-12">
-  {{-- ── 1. KPI İstatistik Kartları ─────────────────────────────────────────── --}}
-  <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
-    @!component('atlas::components/stat_card', {
-      title: 'Toplam Brüt Ücret',
-      value: '₺' + Number(totals.gross).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
-      icon: 'ti ti-cash',
-      trend: period + ' Dönemi',
-      trendType: 'neutral'
-    })
-
-    @!component('atlas::components/stat_card', {
-      title: 'Net Ödenecek Maaş',
-      value: '₺' + Number(totals.net).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
-      icon: 'ti ti-wallet',
-      trend: 'Personele Ödenecek',
-      trendType: 'up'
-    })
-
-    @!component('atlas::components/stat_card', {
-      title: 'SGK & Yasal Kesintiler',
-      value: '₺' + Number(totals.sgk + totals.taxes).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
-      icon: 'ti ti-receipt-tax',
-      trend: 'Devlete Ödenecek',
-      trendType: 'neutral'
-    })
-
-    @!component('atlas::components/stat_card', {
-      title: 'Toplam Şirket Maliyeti',
-      value: '₺' + Number(totals.totalCost).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
-      icon: 'ti ti-building-bank',
-      trend: 'İşveren Maliyeti',
-      trendType: 'down'
-    })
-  </div>
-
-  {{-- ── 2. Dönem Seçim & Filtre Barı ───────────────────────────────────────── --}}
-  <div class="flex items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-2xs flex-wrap">
-    <form method="GET" action="/hr/payroll" class="flex items-center gap-3 flex-wrap">
+  @component('atlas::components/page_header', {
+    title: 'Maaş & Bordro',
+    subtitle:
+      'Aylık personel maaş tahakkukları, SGK/Vergi kesintileri ve muhasebe entegrasyonu',
+    breadcrumbs: [
+      { label: 'İnsan Kaynakları', url: '/hr' },
+      { label: 'Maaş & Bordro' },
+    ],
+  })
+    @slot('actions')
       <div class="flex items-center gap-2">
-        <label class="text-xs font-bold text-slate-700">Dönem:</label>
-        <input
-          type="month"
-          name="period"
-          value="{{ period }}"
-          onchange="this.form.submit()"
-          class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 cursor-pointer"
-        />
+        <form method="POST" action="/hr/payroll/generate" class="inline">
+          <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+          <input type="hidden" name="period" value="{{ period }}" />
+          <button
+            type="submit"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-pink-600 hover:bg-pink-700 text-white shadow-2xs transition-colors cursor-pointer"
+          >
+            <i class="ti ti-calculator text-xs"></i>
+            <span>Bu Ay İçin Toplu Bordro Üret</span>
+          </button>
+        </form>
       </div>
-    </form>
+    @end
+  @end
 
-    <div class="text-xs text-slate-500 font-semibold">
-      Toplam <span class="font-bold text-slate-900">{{ payslips.length }}</span> adet bordro kaydı listeleniyor
+  <div class="space-y-6 pb-12">
+    {{-- ── 1. KPI İstatistik Kartları ─────────────────────────────────────────── --}}
+    <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+      @!component('atlas::components/stat_card', {
+        title: 'Toplam Brüt Ücret',
+        value:
+          '₺' +
+          Number(totals.gross).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
+        icon: 'ti ti-cash',
+        trend: period + ' Dönemi',
+        trendType: 'neutral',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Net Ödenecek Maaş',
+        value:
+          '₺' +
+          Number(totals.net).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
+        icon: 'ti ti-wallet',
+        trend: 'Personele Ödenecek',
+        trendType: 'up',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'SGK & Yasal Kesintiler',
+        value:
+          '₺' +
+          Number(totals.sgk + totals.taxes).toLocaleString('tr-TR', {
+            minimumFractionDigits: 2,
+          }),
+        icon: 'ti ti-receipt-tax',
+        trend: 'Devlete Ödenecek',
+        trendType: 'neutral',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Toplam Şirket Maliyeti',
+        value:
+          '₺' +
+          Number(totals.totalCost).toLocaleString('tr-TR', {
+            minimumFractionDigits: 2,
+          }),
+        icon: 'ti ti-building-bank',
+        trend: 'İşveren Maliyeti',
+        trendType: 'down',
+      })
     </div>
-  </div>
+    {{-- ── 2. Dönem Seçim & Filtre Barı ───────────────────────────────────────── --}}
+    <div
+      class="flex items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-2xs flex-wrap"
+    >
+      <form method="GET" action="/hr/payroll" class="flex items-center gap-3 flex-wrap">
+        <div class="flex items-center gap-2">
+          <label class="text-xs font-bold text-slate-700">Dönem:</label>
+          <input
+            type="month"
+            name="period"
+            value="{{ period }}"
+            onchange="this.form.submit()"
+            class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 cursor-pointer"
+          />
+        </div>
+      </form>
 
-  {{-- ── 3. Bordrolar Tablosu ────────────────────────────────────────────────── --}}
-  @if(payslips && payslips.length)
-    @component('atlas::components/card', { flush: true })
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs">
-          <thead>
-            <tr class="bg-slate-50/80 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px] tracking-wider font-sans">
-              <th class="py-3 px-5 font-mono">Bordro No</th>
-              <th class="py-3 px-4">Çalışan Personel</th>
-              <th class="py-3 px-4 text-right">Brüt Maaş</th>
-              <th class="py-3 px-4 text-right">SGK İşçi (%14)</th>
-              <th class="py-3 px-4 text-right">Gelir & Damga V.</th>
-              <th class="py-3 px-4 text-right font-bold text-slate-900">Net Ücret</th>
-              <th class="py-3 px-4 text-right text-slate-600">İşveren Maliyeti</th>
-              <th class="py-3 px-4 text-center">Durum</th>
-              <th class="py-3 px-5 text-right">İşlem</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100 font-sans">
-            @each(p in payslips)
-              <tr class="hover:bg-slate-50/80 transition-colors group">
-                <td class="py-3.5 px-5 font-mono font-bold text-slate-900">
-                  <a href="/hr/payroll/{{ p.id }}" class="hover:text-pink-600 transition-colors flex items-center gap-1.5">
-                    <i class="ti ti-file-text text-pink-600"></i>
-                    <span>{{ p.code }}</span>
-                  </a>
-                </td>
-
-                <td class="py-3.5 px-4">
-                  <div class="font-bold text-slate-900">{{ p.employee ? p.employee.name : '—' }}</div>
-                  <div class="text-[11px] text-slate-500">{{ p.employee ? p.employee.jobTitle : '' }}</div>
-                </td>
-
-                <td class="py-3.5 px-4 text-right font-mono font-medium text-slate-700">
-                  ₺{{ Number(p.grossSalary).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
-                </td>
-
-                <td class="py-3.5 px-4 text-right font-mono text-slate-500">
-                  ₺{{ Number(p.sgkWorker).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
-                </td>
-
-                <td class="py-3.5 px-4 text-right font-mono text-slate-500">
-                  ₺{{ Number(p.incomeTax + p.stampTax).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
-                </td>
-
-                <td class="py-3.5 px-4 text-right font-mono font-bold text-emerald-600 text-sm">
-                  ₺{{ Number(p.netSalary).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
-                </td>
-
-                <td class="py-3.5 px-4 text-right font-mono font-bold text-slate-700">
-                  ₺{{ Number(p.totalCost).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
-                </td>
-
-                <td class="py-3.5 px-4 text-center">
-                  @if(p.status === 'paid')
-                    @!component('atlas::components/badge', { text: 'Ödendi', variant: 'emerald', dot: true, size: 'xs' })
-                  @elseif(p.status === 'confirmed')
-                    @!component('atlas::components/badge', { text: 'Onaylandı', variant: 'blue', dot: true, size: 'xs' })
-                  @else
-                    @!component('atlas::components/badge', { text: 'Taslak', variant: 'slate', size: 'xs' })
-                  @end
-                </td>
-
-                <td class="py-3.5 px-5 text-right whitespace-nowrap">
-                  <div class="flex items-center justify-end gap-1.5">
+      <div class="text-xs text-slate-500 font-semibold">
+        Toplam
+        <span class="font-bold text-slate-900">{{ payslips.length }}</span>
+        adet bordro kaydı listeleniyor
+      </div>
+    </div>
+    {{-- ── 3. Bordrolar Tablosu ────────────────────────────────────────────────── --}}
+    @if(payslips && payslips.length)
+      @component('atlas::components/card', { flush: true })
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead>
+              <tr
+                class="bg-slate-50/80 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px] tracking-wider font-sans"
+              >
+                <th class="py-3 px-5 font-mono">Bordro No</th>
+                <th class="py-3 px-4">Çalışan Personel</th>
+                <th class="py-3 px-4 text-right">Brüt Maaş</th>
+                <th class="py-3 px-4 text-right">SGK İşçi (%14)</th>
+                <th class="py-3 px-4 text-right">Gelir & Damga V.</th>
+                <th class="py-3 px-4 text-right font-bold text-slate-900">Net Ücret</th>
+                <th class="py-3 px-4 text-right text-slate-600">İşveren Maliyeti</th>
+                <th class="py-3 px-4 text-center">Durum</th>
+                <th class="py-3 px-5 text-right">İşlem</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 font-sans">
+              @each(p in payslips)
+                <tr class="hover:bg-slate-50/80 transition-colors group">
+                  <td class="py-3.5 px-5 font-mono font-bold text-slate-900">
                     <a
                       href="/hr/payroll/{{ p.id }}"
-                      class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition-colors"
-                      title="Bordro Pusulasını Görüntüle"
+                      class="hover:text-pink-600 transition-colors flex items-center gap-1.5"
                     >
-                      <i class="ti ti-printer"></i> Pusula
+                      <i class="ti ti-file-text text-pink-600"></i>
+                      <span>{{ p.code }}</span>
                     </a>
+                  </td>
 
-                    @if(p.status === 'draft')
-                      <form method="POST" action="/hr/payroll/{{ p.id }}/confirm" class="inline">
-                        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                        <button type="submit" class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg text-xs font-bold transition-colors cursor-pointer" title="Onayla">
-                          Onayla
-                        </button>
-                      </form>
+                  <td class="py-3.5 px-4">
+                    <div class="font-bold text-slate-900">
+                      {{ p.employee ? p.employee.name : '—' }}
+                    </div>
+                    <div class="text-[11px] text-slate-500">
+                      {{ p.employee ? p.employee.jobTitle : '' }}
+                    </div>
+                  </td>
+
+                  <td class="py-3.5 px-4 text-right font-mono font-medium text-slate-700">
+                    ₺{{
+                      Number(p.grossSalary).toLocaleString('tr-TR', {
+                        minimumFractionDigits: 2,
+                      })
+                    }}
+                  </td>
+
+                  <td class="py-3.5 px-4 text-right font-mono text-slate-500">
+                    ₺{{
+                      Number(p.sgkWorker).toLocaleString('tr-TR', {
+                        minimumFractionDigits: 2,
+                      })
+                    }}
+                  </td>
+
+                  <td class="py-3.5 px-4 text-right font-mono text-slate-500">
+                    ₺{{
+                      Number(p.incomeTax + p.stampTax).toLocaleString(
+                        'tr-TR',
+                        { minimumFractionDigits: 2 },
+                      )
+                    }}
+                  </td>
+
+                  <td class="py-3.5 px-4 text-right font-mono font-bold text-emerald-600 text-sm">
+                    ₺{{
+                      Number(p.netSalary).toLocaleString('tr-TR', {
+                        minimumFractionDigits: 2,
+                      })
+                    }}
+                  </td>
+
+                  <td class="py-3.5 px-4 text-right font-mono font-bold text-slate-700">
+                    ₺{{
+                      Number(p.totalCost).toLocaleString('tr-TR', {
+                        minimumFractionDigits: 2,
+                      })
+                    }}
+                  </td>
+
+                  <td class="py-3.5 px-4 text-center">
+                    @if(p.status === 'paid')
+                      @!component('atlas::components/badge', {
+                        text: 'Ödendi',
+                        variant: 'emerald',
+                        dot: true,
+                        size: 'xs',
+                      })
                     @elseif(p.status === 'confirmed')
-                      <form method="POST" action="/hr/payroll/{{ p.id }}/pay" class="inline">
-                        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                        <button type="submit" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition-colors cursor-pointer shadow-2xs" title="Maaşı Öde">
-                          Öde
-                        </button>
-                      </form>
-
-                      <form method="POST" action="/hr/payroll/{{ p.id }}/post-accounting" class="inline" title="Yevmiye Fişine Aktar">
-                        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                        <button type="submit" class="px-2.5 py-1 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded-lg text-xs font-bold transition-colors cursor-pointer">
-                          <i class="ti ti-book-2"></i> Yevmiye
-                        </button>
-                      </form>
+                      @!component('atlas::components/badge', {
+                        text: 'Onaylandı',
+                        variant: 'blue',
+                        dot: true,
+                        size: 'xs',
+                      })
+                    @else
+                      @!component('atlas::components/badge', {
+                        text: 'Taslak',
+                        variant: 'slate',
+                        size: 'xs',
+                      })
                     @end
-                  </div>
-                </td>
-              </tr>
-            @end
-          </tbody>
-        </table>
-      </div>
-    @end
-  @else
-    @component('atlas::components/card')
-      @!component('atlas::components/empty_state', {
-        icon: 'ti ti-file-dollar',
-        title: 'Bu Döneme Ait Bordro Bulunamadı',
-        description: `${period} dönemi için henüz bir bordro tahakkuku yapılmamış. "Toplu Bordro Üret" butonu ile personellerin maaşlarını tek tıkla hesaplayabilirsiniz.`,
-        actionText: 'Toplu Bordro Hesapla',
-        actionClick: "document.querySelector('form[action=\"/hr/payroll/generate\"]').submit()"
-      })
-    @end
-  @end
-</div>
+                  </td>
 
+                  <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                    <div class="flex items-center justify-end gap-1.5">
+                      <a
+                        href="/hr/payroll/{{ p.id }}"
+                        class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition-colors"
+                        title="Bordro Pusulasını Görüntüle"
+                      >
+                        <i class="ti ti-printer"></i>
+                        Pusula
+                      </a>
+                      @if(p.status === 'draft')
+                        <form method="POST" action="/hr/payroll/{{ p.id }}/confirm" class="inline">
+                          <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                          <button
+                            type="submit"
+                            class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg text-xs font-bold transition-colors cursor-pointer"
+                            title="Onayla"
+                          >
+                            Onayla
+                          </button>
+                        </form>
+                      @elseif(p.status === 'confirmed')
+                        <form method="POST" action="/hr/payroll/{{ p.id }}/pay" class="inline">
+                          <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                          <button
+                            type="submit"
+                            class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition-colors cursor-pointer shadow-2xs"
+                            title="Maaşı Öde"
+                          >
+                            Öde
+                          </button>
+                        </form>
+
+                        <form
+                          method="POST"
+                          action="/hr/payroll/{{ p.id }}/post-accounting"
+                          class="inline"
+                          title="Yevmiye Fişine Aktar"
+                        >
+                          <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                          <button
+                            type="submit"
+                            class="px-2.5 py-1 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded-lg text-xs font-bold transition-colors cursor-pointer"
+                          >
+                            <i class="ti ti-book-2"></i>
+                            Yevmiye
+                          </button>
+                        </form>
+                      @end
+                    </div>
+                  </td>
+                </tr>
+              @end
+            </tbody>
+          </table>
+        </div>
+      @end
+    @else
+      @component('atlas::components/card')
+        @!component('atlas::components/empty_state', {
+          icon: 'ti ti-file-dollar',
+          title: 'Bu Döneme Ait Bordro Bulunamadı',
+          description: `${period} dönemi için henüz bir bordro tahakkuku yapılmamış. "Toplu Bordro Üret" butonu ile personellerin maaşlarını tek tıkla hesaplayabilirsiniz.`,
+          actionText: 'Toplu Bordro Hesapla',
+          actionClick:
+            'document.querySelector(\'form[action="/hr/payroll/generate"]\').submit()',
+        })
+      @end
+    @end
+  </div>
 @end

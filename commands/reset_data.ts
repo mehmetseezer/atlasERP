@@ -4,7 +4,8 @@ import db from '@adonisjs/lucid/services/db'
 
 export default class ResetData extends BaseCommand {
   static commandName = 'data:reset'
-  static description = 'Kullanıcı hesapları hariç tüm operasyonel verileri (siparişler, faturalar, stoklar, cariler, loglar) temizler'
+  static description =
+    'Kullanıcı hesapları hariç tüm operasyonel verileri (siparişler, faturalar, stoklar, cariler, loglar) temizler'
 
   static options: CommandOptions = {
     startApp: true,
@@ -13,7 +14,10 @@ export default class ResetData extends BaseCommand {
   @flags.boolean({ description: 'Kullanıcı hesaplarını koru (Varsayılan: true)', default: true })
   declare keepUsers: boolean
 
-  @flags.boolean({ description: 'Sıfırlamadan sonra standart demo verileri tekrar yükle', default: false })
+  @flags.boolean({
+    description: 'Sıfırlamadan sonra standart demo verileri tekrar yükle',
+    default: false,
+  })
   declare seed: boolean
 
   async run() {
@@ -114,7 +118,9 @@ export default class ResetData extends BaseCommand {
       })
 
       const userCount = await db.from('users').count('* as total')
-      this.logger.info(`👤 Kullanıcı hesapları korundu: Toplam ${userCount[0].total} kullanıcı aktif.`)
+      this.logger.info(
+        `👤 Kullanıcı hesapları korundu: Toplam ${userCount[0].total} kullanıcı aktif.`
+      )
 
       if (this.seed) {
         this.logger.info('🌱 Demo veriler yeniden yükleniyor...')
@@ -125,7 +131,9 @@ export default class ResetData extends BaseCommand {
       }
 
       this.logger.success('🎉 Operasyonel veritabanı sıfırlama işlemi başarıyla tamamlandı!')
-      this.logger.info('💡 Artık tarayıcınızdan yepyeni ve temiz sipariş/stok/fatura süreçlerini başlatabilirsiniz.')
+      this.logger.info(
+        '💡 Artık tarayıcınızdan yepyeni ve temiz sipariş/stok/fatura süreçlerini başlatabilirsiniz.'
+      )
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : String(error)
       this.logger.error(`Sıfırlama sırasında hata oluştu: ${msg}`)

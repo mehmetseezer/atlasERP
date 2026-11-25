@@ -4,10 +4,7 @@ import HrApplicant from '../models/hr_applicant.ts'
 import HrDepartment from '../models/hr_department.ts'
 import HrEmployee from '../models/hr_employee.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
-import {
-  isRecruitmentStage,
-  RECRUITMENT_STAGE_DEFINITIONS,
-} from '../constants.ts'
+import { isRecruitmentStage, RECRUITMENT_STAGE_DEFINITIONS } from '../constants.ts'
 
 export default class HrRecruitmentController {
   /**
@@ -32,7 +29,9 @@ export default class HrRecruitmentController {
     const jobId = request.input('job_id')
     const searchQuery = (request.input('q') || '').trim()
 
-    let query = HrApplicant.query().preload('job', (jq) => jq.preload('department')).orderBy('id', 'desc')
+    let query = HrApplicant.query()
+      .preload('job', (jq) => jq.preload('department'))
+      .orderBy('id', 'desc')
 
     if (jobId && jobId !== 'all') {
       query = query.where('job_id', Number(jobId))
@@ -73,7 +72,9 @@ export default class HrRecruitmentController {
    */
   async storeJob({ request, response, session }: HttpContext) {
     const name = (request.input('name') || '').trim()
-    const departmentId = request.input('department_id') ? Number(request.input('department_id')) : null
+    const departmentId = request.input('department_id')
+      ? Number(request.input('department_id'))
+      : null
     const expectedEmployees = Number(request.input('expected_employees')) || 1
     const description = (request.input('description') || '').trim() || null
 
@@ -173,7 +174,9 @@ export default class HrRecruitmentController {
     }
 
     if (wantsJson) {
-      return response.status(400).json({ success: false, message: 'Aday veya geçerli aşama bulunamadı.' })
+      return response
+        .status(400)
+        .json({ success: false, message: 'Aday veya geçerli aşama bulunamadı.' })
     }
 
     session.flash('error', 'Aday veya geçerli aşama bulunamadı.')
@@ -185,7 +188,9 @@ export default class HrRecruitmentController {
    */
   async hire({ params, response, session }: HttpContext) {
     const applicantId = Number(params.id)
-    const applicant = applicantId ? await HrApplicant.query().where('id', applicantId).preload('job').first() : null
+    const applicant = applicantId
+      ? await HrApplicant.query().where('id', applicantId).preload('job').first()
+      : null
 
     if (!applicant) {
       session.flash('error', 'Aday bulunamadı.')
@@ -215,7 +220,10 @@ export default class HrRecruitmentController {
       entityId: employee.id,
     })
 
-    session.flash('success', `🎉 "${applicant.name}" başarıyla işe alındı ve personel kartı oluşturuldu!`)
+    session.flash(
+      'success',
+      `🎉 "${applicant.name}" başarıyla işe alındı ve personel kartı oluşturuldu!`
+    )
     return response.redirect(`/hr/employees/${employee.id}`)
   }
 }

@@ -21,7 +21,12 @@ export default class extends BaseSchema {
 
     this.schema.createTable(this.ratesTable, (table) => {
       table.increments('id').primary()
-      table.integer('currency_id').unsigned().references('id').inTable(this.currenciesTable).onDelete('CASCADE')
+      table
+        .integer('currency_id')
+        .unsigned()
+        .references('id')
+        .inTable(this.currenciesTable)
+        .onDelete('CASCADE')
       table.date('date').notNullable() // YYYY-MM-DD
       table.decimal('forex_buying', 16, 6).nullable()
       table.decimal('forex_selling', 16, 6).nullable()

@@ -12,7 +12,9 @@ import Contact from '../../addons/contacts/models/contact.ts'
 import Currency from '../../addons/base/models/currency.ts'
 
 test.group('🏛️ Odoo Functional Parity Phase 1 (P0: Core Correctness)', () => {
-  test('P0.1: StockQuant atomic reservation and availability checking works with full integrity', async ({ assert }) => {
+  test('P0.1: StockQuant atomic reservation and availability checking works with full integrity', async ({
+    assert,
+  }) => {
     // 1. Lokasyon ve ürün hazırla
     let internalLoc = await StockLocation.query().where('type', 'internal').first()
     if (!internalLoc) {
@@ -88,9 +90,14 @@ test.group('🏛️ Odoo Functional Parity Phase 1 (P0: Core Correctness)', () =
     assert.equal(await stockQuantService.getOnHandQuantity(product.id, internalLoc.id), 2)
   })
 
-  test('P0.2: Partial delivery automatically generates backorder StockTransfer linked by backorder_id', async ({ assert }) => {
+  test('P0.2: Partial delivery automatically generates backorder StockTransfer linked by backorder_id', async ({
+    assert,
+  }) => {
     let internalLoc = await StockLocation.query().where('type', 'internal').first()
-    let destLoc = await StockLocation.query().where('type', 'internal').whereNot('id', internalLoc!.id).first()
+    let destLoc = await StockLocation.query()
+      .where('type', 'internal')
+      .whereNot('id', internalLoc!.id)
+      .first()
     if (!destLoc) {
       destLoc = await StockLocation.create({
         name: 'Şube Depo P0',
@@ -154,7 +161,9 @@ test.group('🏛️ Odoo Functional Parity Phase 1 (P0: Core Correctness)', () =
     assert.equal(backorder!.reference, `${trfRef}-BO`)
   })
 
-  test('P0.3: Sales order delivered invoicing policy prevents invoicing undelivered quantities', async ({ assert }) => {
+  test('P0.3: Sales order delivered invoicing policy prevents invoicing undelivered quantities', async ({
+    assert,
+  }) => {
     let customer = await Contact.query().where('is_customer', true).first()
     if (!customer) {
       customer = await Contact.create({
@@ -243,6 +252,9 @@ test.group('🏛️ Odoo Functional Parity Phase 1 (P0: Core Correctness)', () =
     // 5. Tekrar fatura oluşturmayı dene (kalan faturalanabilir miktar 0 olduğu için engellenmeli)
     sessionMessages['error'] = ''
     await controller.createInvoice(mockContext)
-    assert.include(sessionMessages['error'] || '', 'faturalandırılacak teslim edilmiş ürün bulunmamaktadır')
+    assert.include(
+      sessionMessages['error'] || '',
+      'faturalandırılacak teslim edilmiş ürün bulunmamaktadır'
+    )
   })
 })

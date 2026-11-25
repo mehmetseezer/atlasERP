@@ -2,7 +2,7 @@ import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 import SalesOrder from '../models/sales_order.ts'
 import SalesOrderLine from '../models/sales_order_line.ts'
-import Quotation from '../models/quotation.ts'
+import type Quotation from '../models/quotation.ts'
 import Partner from '../../base/models/partner.ts'
 import PartnerAddress from '../../base/models/partner_address.ts'
 import Currency from '../../base/models/currency.ts'
@@ -39,7 +39,11 @@ export class SalesOrderService {
   /**
    * Create a new SalesOrder with frozen price snapshots
    */
-  async createOrder(dto: CreateSalesOrderDto, ctx?: { companyId?: number }, externalTrx?: any): Promise<SalesOrder> {
+  async createOrder(
+    dto: CreateSalesOrderDto,
+    ctx?: { companyId?: number },
+    externalTrx?: any
+  ): Promise<SalesOrder> {
     const targetCompanyId = ctx?.companyId || dto.companyId
 
     const handler = async (trx: any) => {
@@ -49,7 +53,9 @@ export class SalesOrderService {
         .firstOrFail()
 
       if (partner.companyId && partner.companyId !== targetCompanyId) {
-        throw new CrossCompanyAccessDenied(`Cari (Partner #${partner.id}) başka bir şirkete aittir.`)
+        throw new CrossCompanyAccessDenied(
+          `Cari (Partner #${partner.id}) başka bir şirkete aittir.`
+        )
       }
 
       if (dto.invoiceAddressId) {
@@ -71,7 +77,9 @@ export class SalesOrderService {
       }
 
       if (dto.pricelistId) {
-        const pricelist = await (trx ? ProductPricelist.query({ client: trx }) : ProductPricelist.query())
+        const pricelist = await (
+          trx ? ProductPricelist.query({ client: trx }) : ProductPricelist.query()
+        )
           .where('id', dto.pricelistId)
           .firstOrFail()
         if (pricelist.companyId && pricelist.companyId !== targetCompanyId) {
@@ -80,9 +88,18 @@ export class SalesOrderService {
       }
 
       // 2. Resolve Base Company Currency
-      const baseCurrencies = await (trx ? Currency.query({ client: trx }) : Currency.query()).where('is_base', true)
-      const companyCurrency = baseCurrencies[0] || (await (trx ? Currency.query({ client: trx }) : Currency.query()).where('id', dto.currencyId).firstOrFail())
-      const orderCurrency = await (trx ? Currency.query({ client: trx }) : Currency.query()).where('id', dto.currencyId).firstOrFail()
+      const baseCurrencies = await (trx ? Currency.query({ client: trx }) : Currency.query()).where(
+        'is_base',
+        true
+      )
+      const companyCurrency =
+        baseCurrencies[0] ||
+        (await (trx ? Currency.query({ client: trx }) : Currency.query())
+          .where('id', dto.currencyId)
+          .firstOrFail())
+      const orderCurrency = await (trx ? Currency.query({ client: trx }) : Currency.query())
+        .where('id', dto.currencyId)
+        .firstOrFail()
 
       // Resolve live FX rate
       const fxInfo = await currencyService.getRateAtDate(orderCurrency.id, undefined, trx)
@@ -107,10 +124,13 @@ export class SalesOrderService {
           client: trx,
         })
 
-        const unitPrice = item.unitPrice !== undefined && item.unitPrice !== null ? Number(item.unitPrice) : resolved.unitPrice
+        const unitPrice =
+          item.unitPrice !== undefined && item.unitPrice !== null
+            ? Number(item.unitPrice)
+            : resolved.unitPrice
         const rawSubtotal = resolved.quantity * unitPrice * (1 - resolved.discountValue / 100)
         const priceSubtotal = Math.round(rawSubtotal * 100) / 100
-        const priceTax = Math.round((priceSubtotal * (resolved.taxRate / 100)) * 100) / 100
+        const priceTax = Math.round(priceSubtotal * (resolved.taxRate / 100) * 100) / 100
         const priceTotal = Math.round((priceSubtotal + priceTax) * 100) / 100
 
         resolved.unitPrice = unitPrice
@@ -204,14 +224,23 @@ export class SalesOrderService {
   /**
    * Atomically create a SalesOrder from an existing Quotation
    */
-  async createFromQuotation(quotation: Quotation, qLines: any[], trx: any, ctx?: { companyId?: number }): Promise<SalesOrder> {
+  async createFromQuotation(
+    quotation: Quotation,
+    qLines: any[],
+    trx: any,
+    ctx?: { companyId?: number }
+  ): Promise<SalesOrder> {
     const targetCompanyId = ctx?.companyId || quotation.companyId
     const name = await sequenceService.next('sales.order', targetCompanyId, trx)
 
     const baseCurrencies = await Currency.query({ client: trx }).where('is_base', true)
-    const companyCurrency = baseCurrencies[0] || (await Currency.query({ client: trx }).where('id', quotation.currencyId).firstOrFail())
+    const companyCurrency =
+      baseCurrencies[0] ||
+      (await Currency.query({ client: trx }).where('id', quotation.currencyId).firstOrFail())
     const fxInfo = await currencyService.getRateAtDate(quotation.currencyId, undefined, trx)
-    const companyCurrencyRate = fxInfo?.rate ? Number(fxInfo.rate) : (quotation.quotationCurrencyRate || 1.0)
+    const companyCurrencyRate = fxInfo?.rate
+      ? Number(fxInfo.rate)
+      : quotation.quotationCurrencyRate || 1.0
 
     const order = new SalesOrder()
     order.fill({
@@ -280,7 +309,11 @@ export class SalesOrderService {
   /**
    * Confirm Sales Order (Commercial Freeze & Transactional Outbox)
    */
-  async confirmOrder(orderId: number, ctx?: { companyId?: number }, externalTrx?: any): Promise<SalesOrder> {
+  async confirmOrder(
+    orderId: number,
+    ctx?: { companyId?: number },
+    externalTrx?: any
+  ): Promise<SalesOrder> {
     const handler = async (trx: any) => {
       const order = await SalesOrder.query({ client: trx })
         .where('id', orderId)
@@ -375,11 +408,13 @@ export class SalesOrderService {
   /**
    * Cancel Sales Order
    */
-  async cancelOrder(orderId: number, ctx?: { companyId?: number }, externalTrx?: any): Promise<SalesOrder> {
+  async cancelOrder(
+    orderId: number,
+    ctx?: { companyId?: number },
+    externalTrx?: any
+  ): Promise<SalesOrder> {
     const handler = async (trx: any) => {
-      const order = await SalesOrder.query({ client: trx })
-        .where('id', orderId)
-        .firstOrFail()
+      const order = await SalesOrder.query({ client: trx }).where('id', orderId).firstOrFail()
 
       if (ctx?.companyId && order.companyId !== ctx.companyId) {
         throw new CrossCompanyAccessDenied(`Bu sipariş şirket bağlamınıza ait değildir.`)
@@ -420,4 +455,3 @@ export class SalesOrderService {
 }
 
 export const salesOrderService = new SalesOrderService()
-

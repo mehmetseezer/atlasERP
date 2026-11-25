@@ -67,7 +67,9 @@ export const PRODUCT_STATUS_DEFINITIONS = {
 } as const
 
 export type ProductStatus = keyof typeof PRODUCT_STATUS_DEFINITIONS
-export const PRODUCT_STATUS_KEYS = Object.keys(PRODUCT_STATUS_DEFINITIONS) as readonly ProductStatus[]
+export const PRODUCT_STATUS_KEYS = Object.keys(
+  PRODUCT_STATUS_DEFINITIONS
+) as readonly ProductStatus[]
 
 export function isProductStatus(val: unknown): val is ProductStatus {
   return typeof val === 'string' && val in PRODUCT_STATUS_DEFINITIONS
@@ -106,7 +108,9 @@ export const PRODUCT_TRACKING_DEFINITIONS = {
 } as const
 
 export type ProductTrackingType = keyof typeof PRODUCT_TRACKING_DEFINITIONS
-export const PRODUCT_TRACKING_KEYS = Object.keys(PRODUCT_TRACKING_DEFINITIONS) as readonly ProductTrackingType[]
+export const PRODUCT_TRACKING_KEYS = Object.keys(
+  PRODUCT_TRACKING_DEFINITIONS
+) as readonly ProductTrackingType[]
 
 export function isProductTrackingType(val: unknown): val is ProductTrackingType {
   return typeof val === 'string' && val in PRODUCT_TRACKING_DEFINITIONS

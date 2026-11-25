@@ -1,11 +1,7 @@
 import type User from '../../../addons/base/models/user.ts'
 import type { ExecutionContext } from './context.ts'
 import { policyRegistry } from './policy_registry.ts'
-import {
-  PermissionDeniedError,
-  RecordAccessDeniedError,
-  UserInactiveError,
-} from './errors.ts'
+import { PermissionDeniedError, RecordAccessDeniedError, UserInactiveError } from './errors.ts'
 import db from '@adonisjs/lucid/services/db'
 
 export class AuthorizationService {

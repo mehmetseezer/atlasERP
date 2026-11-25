@@ -9,7 +9,7 @@ export default class extends BaseSchema {
       table.string('file_type', 50).defaultTo('pdf') // 'pdf', 'image', 'xml', 'doc'
       table.integer('file_size').defaultTo(0) // bytes
       table.string('category', 50).defaultTo('finance') // 'finance', 'purchase', 'hr', 'general'
-      
+
       // OCR & Akıllı Ayrıştırma Alanları (Extracted Fields)
       table.string('extracted_ref', 100).nullable()
       table.string('extracted_date', 30).nullable()
@@ -23,7 +23,13 @@ export default class extends BaseSchema {
 
       // Süreç Durumu
       table.string('status', 50).defaultTo('draft') // 'draft', 'extracted', 'converted_to_bill'
-      table.integer('converted_invoice_id').unsigned().nullable().references('id').inTable('invoices').onDelete('SET NULL')
+      table
+        .integer('converted_invoice_id')
+        .unsigned()
+        .nullable()
+        .references('id')
+        .inTable('invoices')
+        .onDelete('SET NULL')
 
       table.timestamp('created_at').notNullable()
       table.timestamp('updated_at').nullable()

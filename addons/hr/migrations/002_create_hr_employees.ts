@@ -8,7 +8,12 @@ export default class extends BaseSchema {
       table.increments('id').primary()
       table.string('name', 255).notNullable()
       table.string('job_title', 255).notNullable()
-      table.integer('department_id').nullable().references('id').inTable('hr_departments').onDelete('SET NULL')
+      table
+        .integer('department_id')
+        .nullable()
+        .references('id')
+        .inTable('hr_departments')
+        .onDelete('SET NULL')
       table.string('email', 255).nullable()
       table.string('phone', 50).nullable()
       table.string('work_location', 255).nullable().defaultTo('Merkez Ofis')

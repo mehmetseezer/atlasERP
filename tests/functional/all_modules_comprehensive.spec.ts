@@ -143,7 +143,9 @@ test.group('🚀 Atlas ERP — Tüm Modüller Kapsamlı Entegrasyon & Sağlık T
   // -------------------------------------------------------------
   // 1. BASE (ÇEKİRDEK SİSTEM & PARA BİRİMİ)
   // -------------------------------------------------------------
-  test('1. [Base] Eklenti Yöneticisi, 15 Modül ve Çoklu Döviz Motoru çalışıyor', async ({ assert }) => {
+  test('1. [Base] Eklenti Yöneticisi, 15 Modül ve Çoklu Döviz Motoru çalışıyor', async ({
+    assert,
+  }) => {
     const addonManager = (await app.container.make('addon.manager')) as AddonManager
     assert.isNotNull(addonManager)
 
@@ -164,7 +166,9 @@ test.group('🚀 Atlas ERP — Tüm Modüller Kapsamlı Entegrasyon & Sağlık T
   // -------------------------------------------------------------
   // 2. CONTACTS (CARİ KARTLAR)
   // -------------------------------------------------------------
-  test('2. [Contacts] Cari kart oluşturma, sorgulama ve müşteri/tedarikçi bayrakları çalışıyor', async ({ assert }) => {
+  test('2. [Contacts] Cari kart oluşturma, sorgulama ve müşteri/tedarikçi bayrakları çalışıyor', async ({
+    assert,
+  }) => {
     assert.isNotNull(customer.id)
     assert.isTrue(Boolean(customer.isCustomer))
     assert.equal(customer.city, 'İstanbul')
@@ -181,7 +185,9 @@ test.group('🚀 Atlas ERP — Tüm Modüller Kapsamlı Entegrasyon & Sağlık T
   // -------------------------------------------------------------
   // 3. PRODUCT (ÜRÜN & KATEGORİ & VARYANT)
   // -------------------------------------------------------------
-  test('3. [Product] Ürün kategorisi, hammadde ve mamul ürün kartları başarıyla yönetiliyor', async ({ assert }) => {
+  test('3. [Product] Ürün kategorisi, hammadde ve mamul ürün kartları başarıyla yönetiliyor', async ({
+    assert,
+  }) => {
     const category = await ProductCategory.firstOrCreate(
       { name: 'Endüstriyel Ürünler' },
       { parentId: null }
@@ -237,7 +243,9 @@ test.group('🚀 Atlas ERP — Tüm Modüller Kapsamlı Entegrasyon & Sağlık T
   // -------------------------------------------------------------
   // 4. STOCK (STOK HAREKETLERİ, PARTİ / LOT & SKT)
   // -------------------------------------------------------------
-  test('4. [Stock] Depo lokasyonu, Stok Hareketi ve Parti/Lot SKT hesaplaması çalışıyor', async ({ assert }) => {
+  test('4. [Stock] Depo lokasyonu, Stok Hareketi ve Parti/Lot SKT hesaplaması çalışıyor', async ({
+    assert,
+  }) => {
     const lotNumber = `LOT-TEST-${Date.now()}`
     const futureDate = DateTime.now().plus({ days: 180 })
 
@@ -281,7 +289,9 @@ test.group('🚀 Atlas ERP — Tüm Modüller Kapsamlı Entegrasyon & Sağlık T
   // -------------------------------------------------------------
   // 5. PURCHASE (SATIN ALMA & TEDARİK)
   // -------------------------------------------------------------
-  test('5. [Purchase] Satın Alma Siparişi oluşturma, kalemler ve istatistik servisi çalışıyor', async ({ assert }) => {
+  test('5. [Purchase] Satın Alma Siparişi oluşturma, kalemler ve istatistik servisi çalışıyor', async ({
+    assert,
+  }) => {
     const poRef = await purchaseService.generateOrderReference()
     assert.include(poRef, 'PO-')
 
@@ -315,7 +325,9 @@ test.group('🚀 Atlas ERP — Tüm Modüller Kapsamlı Entegrasyon & Sağlık T
   // -------------------------------------------------------------
   // 6. SALES (SATIŞ SİPARİŞİ & TEKLİF)
   // -------------------------------------------------------------
-  test('6. [Sales] Satış Teklifi, Sipariş Onayı ve Satır Hesaplamaları çalışıyor', async ({ assert }) => {
+  test('6. [Sales] Satış Teklifi, Sipariş Onayı ve Satır Hesaplamaları çalışıyor', async ({
+    assert,
+  }) => {
     const soRef = `SO-${Date.now().toString().slice(-6)}`
 
     createdSalesOrder = await SalesOrder.create({
@@ -348,7 +360,9 @@ test.group('🚀 Atlas ERP — Tüm Modüller Kapsamlı Entegrasyon & Sağlık T
   // -------------------------------------------------------------
   // 7. CRM (MÜŞTERİ İLİŞKİLERİ & SATIŞ HUNİSİ)
   // -------------------------------------------------------------
-  test('7. [CRM] Fırsat/Lead oluşturma, aşama geçişi ve tahmini gelir hesaplaması çalışıyor', async ({ assert }) => {
+  test('7. [CRM] Fırsat/Lead oluşturma, aşama geçişi ve tahmini gelir hesaplaması çalışıyor', async ({
+    assert,
+  }) => {
     const lead = await CrmLead.create({
       name: 'Atlas Fabrika Otomasyon İhalesi',
       contactId: customer.id,
@@ -379,7 +393,9 @@ test.group('🚀 Atlas ERP — Tüm Modüller Kapsamlı Entegrasyon & Sağlık T
   // -------------------------------------------------------------
   // 8. INVOICING & ACCOUNTING (FATURA, TAHSİLAT & YEVMİYE FİŞİ)
   // -------------------------------------------------------------
-  test('8. [Invoicing] Satış faturası, tahsilat kaydı ve çift taraflı yevmiye fişi dengesi çalışıyor', async ({ assert }) => {
+  test('8. [Invoicing] Satış faturası, tahsilat kaydı ve çift taraflı yevmiye fişi dengesi çalışıyor', async ({
+    assert,
+  }) => {
     const invRef = `INV-TEST-${Date.now()}`
 
     createdInvoice = await Invoice.create({
@@ -440,7 +456,9 @@ test.group('🚀 Atlas ERP — Tüm Modüller Kapsamlı Entegrasyon & Sağlık T
   // -------------------------------------------------------------
   // 9. POS (KASA & SATIŞ NOKTASI)
   // -------------------------------------------------------------
-  test('9. [POS] Kasa oturumu açma, POS Satış fişi kesme ve gün sonu kapatma çalışıyor', async ({ assert }) => {
+  test('9. [POS] Kasa oturumu açma, POS Satış fişi kesme ve gün sonu kapatma çalışıyor', async ({
+    assert,
+  }) => {
     const session = await PosSession.create({
       name: `POS-${Date.now().toString().slice(-4)}`,
       cashierName: 'Ahmet Kasiyer',
@@ -499,7 +517,9 @@ test.group('🚀 Atlas ERP — Tüm Modüller Kapsamlı Entegrasyon & Sağlık T
   // -------------------------------------------------------------
   // 10. MRP (ÜRETİM, REÇETE / BOM & İŞ MERKEZİ)
   // -------------------------------------------------------------
-  test('10. [MRP] Ürün Reçetesi (BOM), İş Merkezi ve Üretim Emri Yaşam Döngüsü çalışıyor', async ({ assert }) => {
+  test('10. [MRP] Ürün Reçetesi (BOM), İş Merkezi ve Üretim Emri Yaşam Döngüsü çalışıyor', async ({
+    assert,
+  }) => {
     // 1. İş Merkezi
     const workcenter = await MrpWorkcenter.firstOrCreate(
       { code: 'WC-ASSY-01' },
@@ -566,7 +586,9 @@ test.group('🚀 Atlas ERP — Tüm Modüller Kapsamlı Entegrasyon & Sağlık T
   // -------------------------------------------------------------
   // 11. HR (İNSAN KAYNAKLARI & İZİN YÖNETİMİ)
   // -------------------------------------------------------------
-  test('11. [HR] Departman, Pozisyon, Personel Kartı ve İzin Talep Onay Akışı çalışıyor', async ({ assert }) => {
+  test('11. [HR] Departman, Pozisyon, Personel Kartı ve İzin Talep Onay Akışı çalışıyor', async ({
+    assert,
+  }) => {
     // 1. Departman
     const dept = await HrDepartment.firstOrCreate(
       { name: 'Ar-Ge & Yazılım' },
@@ -627,7 +649,9 @@ test.group('🚀 Atlas ERP — Tüm Modüller Kapsamlı Entegrasyon & Sağlık T
   // -------------------------------------------------------------
   // 12. PROJECT (PROJE, GÖREV, KANBAN & ZAMAN ÇİZELGESİ)
   // -------------------------------------------------------------
-  test('12. [Project] Proje oluşturma, Görev atama, Durum ilerletme ve Timesheet kaydı çalışıyor', async ({ assert }) => {
+  test('12. [Project] Proje oluşturma, Görev atama, Durum ilerletme ve Timesheet kaydı çalışıyor', async ({
+    assert,
+  }) => {
     const project = await Project.create({
       name: 'Atlas ERP v2.0 Geliştirme Projesi',
       code: `PRJ-${Date.now().toString().slice(-4)}`,
@@ -685,7 +709,9 @@ test.group('🚀 Atlas ERP — Tüm Modüller Kapsamlı Entegrasyon & Sağlık T
   // -------------------------------------------------------------
   // 13. HELPDESK (DESTEK TALEPLERİ, AŞAMA & SLA)
   // -------------------------------------------------------------
-  test('13. [Helpdesk] Destek Talebi (Ticket), SLA Takibi ve Çözüm Aşaması çalışıyor', async ({ assert }) => {
+  test('13. [Helpdesk] Destek Talebi (Ticket), SLA Takibi ve Çözüm Aşaması çalışıyor', async ({
+    assert,
+  }) => {
     const stageNew = await HelpdeskStage.firstOrCreate(
       { name: 'Yeni Talep' },
       { sequence: 1, isCloseStage: false, color: '#3b82f6' }
@@ -739,7 +765,9 @@ test.group('🚀 Atlas ERP — Tüm Modüller Kapsamlı Entegrasyon & Sağlık T
   // -------------------------------------------------------------
   // 14. QUALITY (KALİTE KONTROL, TEST & UYGUNSUZLUK UYARISI)
   // -------------------------------------------------------------
-  test('14. [Quality] Kalite Kontrol Noktası, Muayene Testi ve Uygunsuzluk Uyarısı (Alert) çalışıyor', async ({ assert }) => {
+  test('14. [Quality] Kalite Kontrol Noktası, Muayene Testi ve Uygunsuzluk Uyarısı (Alert) çalışıyor', async ({
+    assert,
+  }) => {
     // 1. Kalite Noktası (Mal Kabulde tetiklenen)
     const qp = await QualityPoint.firstOrCreate(
       { code: 'QCP-REC-001' },
@@ -806,7 +834,9 @@ test.group('🚀 Atlas ERP — Tüm Modüller Kapsamlı Entegrasyon & Sağlık T
   // -------------------------------------------------------------
   // 15. PORTAL (B2B MÜŞTERİ PORTALI VE ERİŞİM KONTROLÜ)
   // -------------------------------------------------------------
-  test('15. [Portal] B2B Müşteri Portalı veri erişimi ve müşteri izolasyonu çalışıyor', async ({ assert }) => {
+  test('15. [Portal] B2B Müşteri Portalı veri erişimi ve müşteri izolasyonu çalışıyor', async ({
+    assert,
+  }) => {
     // Müşteriye ait siparişlerin ve faturaların portal üzerinden filtrelenebilmesi
     const customerOrders = await SalesOrder.query().where('contact_id', customer.id)
     assert.isAtLeast(customerOrders.length, 1, 'Müşterinin satış siparişleri listelenebilmeli')

@@ -59,7 +59,9 @@ export class MrpService {
   /**
    * ✅ Üretim Emrini Onayla & Odoo Standartlarında Hammadde Rezervasyonu Yap
    */
-  async confirm(moId: number): Promise<{ mo: ManufacturingOrder; isWaitingMaterials: boolean; shortages: string[] }> {
+  async confirm(
+    moId: number
+  ): Promise<{ mo: ManufacturingOrder; isWaitingMaterials: boolean; shortages: string[] }> {
     const mo = await ManufacturingOrder.query()
       .where('id', moId)
       .preload('lines')
@@ -82,7 +84,10 @@ export class MrpService {
 
     // 1. Her bir bileşen için atomik kullanılabilir stok kontrolü
     for (const line of mo.lines) {
-      const available = await stockQuantService.getAvailableQuantity(line.productId, mainWarehouse.id)
+      const available = await stockQuantService.getAvailableQuantity(
+        line.productId,
+        mainWarehouse.id
+      )
       const needed = Number(line.plannedQty)
 
       if (available < needed) {
@@ -158,7 +163,10 @@ export class MrpService {
     const stockMap = await stockService.getStockOnHandMap()
 
     for (const line of mo.lines) {
-      const quantOnHand = await stockQuantService.getOnHandQuantity(line.productId, mainWarehouse.id)
+      const quantOnHand = await stockQuantService.getOnHandQuantity(
+        line.productId,
+        mainWarehouse.id
+      )
       const mapOnHand = stockMap.get(line.productId) || 0
       const onHand = Math.max(quantOnHand, mapOnHand)
 
@@ -233,7 +241,16 @@ export class MrpService {
   async explodeKitComponents(
     productId: number,
     quantity: number
-  ): Promise<{ isKit: boolean; components: Array<{ productId: number; productName: string; qty: number; bomId: number; isKit: boolean }> }> {
+  ): Promise<{
+    isKit: boolean
+    components: Array<{
+      productId: number
+      productName: string
+      qty: number
+      bomId: number
+      isKit: boolean
+    }>
+  }> {
     const kitBom = await Bom.query()
       .where('productId', productId)
       .whereIn('type', ['kit', 'phantom'])
@@ -319,13 +336,19 @@ export class MrpService {
     const totalOperatingTime = totalActualMinutes + totalDowntimeMinutes
     let availability = 100
     if (totalOperatingTime > 0) {
-      availability = Math.min(100, Math.round((totalActualMinutes / totalOperatingTime) * 10000) / 100)
+      availability = Math.min(
+        100,
+        Math.round((totalActualMinutes / totalOperatingTime) * 10000) / 100
+      )
     }
 
     // 4. Performance Hesabı: Planlanan Süre / Gerçek Süre
     let performance = 100
     if (totalActualMinutes > 0) {
-      performance = Math.min(100, Math.round((totalPlannedMinutes / totalActualMinutes) * 10000) / 100)
+      performance = Math.min(
+        100,
+        Math.round((totalPlannedMinutes / totalActualMinutes) * 10000) / 100
+      )
     }
 
     // 5. Quality Hesabı: Kalite Kontrol Geçiş Oranı
@@ -368,4 +391,3 @@ export class MrpService {
 
 const mrpService = new MrpService()
 export default mrpService
-

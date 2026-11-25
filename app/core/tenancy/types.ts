@@ -10,11 +10,7 @@ import type { LicensePlan } from '../license/types.ts'
 export type TenantStatus = 'active' | 'trial' | 'suspended' | 'cancelled'
 
 export type TenantResolutionStrategy =
-  | 'header'
-  | 'subdomain'
-  | 'custom_domain'
-  | 'query'
-  | 'default'
+  'header' | 'subdomain' | 'custom_domain' | 'query' | 'default'
 
 export interface TenantSettings {
   logoUrl?: string
@@ -45,4 +41,3 @@ export interface ResolvedTenantContext {
   strategy: TenantResolutionStrategy
   resolvedIdentifier: string
 }
-

@@ -17,7 +17,9 @@ test.group('🏛️ Commercial Licensing & Module Gate Subsystem', (group) => {
     licenseMgr = new LicenseManager(secretKey)
   })
 
-  test('L1: Generates valid cryptographically signed licenses with canonical deterministic payload', ({ assert }) => {
+  test('L1: Generates valid cryptographically signed licenses with canonical deterministic payload', ({
+    assert,
+  }) => {
     const license = licenseMgr.generateLicense(
       {
         customerName: 'Mega Endüstri A.Ş.',
@@ -37,7 +39,9 @@ test.group('🏛️ Commercial Licensing & Module Gate Subsystem', (group) => {
     assert.isFalse(license.allowedAddons.includes('mrp'))
   })
 
-  test('L2: Tampered payload or modified fields trigger LicenseInvalidSignatureError', ({ assert }) => {
+  test('L2: Tampered payload or modified fields trigger LicenseInvalidSignatureError', ({
+    assert,
+  }) => {
     const original = licenseMgr.generateLicense(
       {
         customerName: 'Küçük Atölye Ltd.',
@@ -48,13 +52,14 @@ test.group('🏛️ Commercial Licensing & Module Gate Subsystem', (group) => {
     )
 
     // Modifying any property must invalidate the cryptographic hash
-    const tampered = { ...original, plan: 'enterprise' as const, limits: { ...original.limits, maxUsers: 999 } }
+    const tampered = {
+      ...original,
+      plan: 'enterprise' as const,
+      limits: { ...original.limits, maxUsers: 999 },
+    }
     assert.isFalse(licenseMgr.verifySignature(tampered, secretKey))
 
-    assert.throws(
-      () => licenseMgr.loadLicense(tampered, secretKey),
-      LicenseInvalidSignatureError
-    )
+    assert.throws(() => licenseMgr.loadLicense(tampered, secretKey), LicenseInvalidSignatureError)
   })
 
   test('L3: Expired licenses are rejected and trigger LicenseExpiredError', ({ assert }) => {
@@ -69,15 +74,17 @@ test.group('🏛️ Commercial Licensing & Module Gate Subsystem', (group) => {
     )
 
     assert.isTrue(licenseMgr.verifySignature(expired, secretKey))
-    assert.throws(
-      () => licenseMgr.loadLicense(expired, secretKey),
-      LicenseExpiredError
-    )
+    assert.throws(() => licenseMgr.loadLicense(expired, secretKey), LicenseExpiredError)
   })
 
-  test('L4: Module Gate correctly restricts enterprise addons based on active subscription tier', ({ assert }) => {
+  test('L4: Module Gate correctly restricts enterprise addons based on active subscription tier', ({
+    assert,
+  }) => {
     // 1. Community Plan: Core only
-    const commLicense = licenseMgr.generateLicense({ customerName: 'Community User', plan: 'community' }, secretKey)
+    const commLicense = licenseMgr.generateLicense(
+      { customerName: 'Community User', plan: 'community' },
+      secretKey
+    )
     licenseMgr.loadLicense(commLicense, secretKey)
 
     assert.isTrue(licenseMgr.isAddonAllowed('base'))
@@ -98,7 +105,10 @@ test.group('🏛️ Commercial Licensing & Module Gate Subsystem', (group) => {
     }
 
     // 2. Pro Plan: Stock & POS allowed, MRP still restricted
-    const proLicense = licenseMgr.generateLicense({ customerName: 'Pro User', plan: 'pro' }, secretKey)
+    const proLicense = licenseMgr.generateLicense(
+      { customerName: 'Pro User', plan: 'pro' },
+      secretKey
+    )
     licenseMgr.loadLicense(proLicense, secretKey)
 
     assert.isTrue(licenseMgr.isAddonAllowed('stock'))
@@ -106,7 +116,10 @@ test.group('🏛️ Commercial Licensing & Module Gate Subsystem', (group) => {
     assert.isFalse(licenseMgr.isAddonAllowed('mrp'))
 
     // 3. Enterprise Plan: All 15 modules unlocked
-    const entLicense = licenseMgr.generateLicense({ customerName: 'Enterprise Client', plan: 'enterprise' }, secretKey)
+    const entLicense = licenseMgr.generateLicense(
+      { customerName: 'Enterprise Client', plan: 'enterprise' },
+      secretKey
+    )
     licenseMgr.loadLicense(entLicense, secretKey)
 
     assert.isTrue(licenseMgr.isAddonAllowed('stock'))
@@ -114,7 +127,9 @@ test.group('🏛️ Commercial Licensing & Module Gate Subsystem', (group) => {
     assert.isTrue(licenseMgr.isAddonAllowed('quality'))
   })
 
-  test('L5: Active user concurrency limits throw LicenseUserLimitExceededError when quota exceeded', ({ assert }) => {
+  test('L5: Active user concurrency limits throw LicenseUserLimitExceededError when quota exceeded', ({
+    assert,
+  }) => {
     const license = licenseMgr.generateLicense(
       { customerName: 'Kota Testi A.Ş.', plan: 'starter', maxUsers: 5 },
       secretKey
@@ -125,13 +140,12 @@ test.group('🏛️ Commercial Licensing & Module Gate Subsystem', (group) => {
     assert.doesNotThrow(() => licenseMgr.assertUserLimit(5))
 
     // 6 users exceeds limit
-    assert.throws(
-      () => licenseMgr.assertUserLimit(6),
-      LicenseUserLimitExceededError
-    )
+    assert.throws(() => licenseMgr.assertUserLimit(6), LicenseUserLimitExceededError)
   })
 
-  test('L6: Integration with AddonManager routes guards unauthorized addons at runtime', async ({ assert }) => {
+  test('L6: Integration with AddonManager routes guards unauthorized addons at runtime', async ({
+    assert,
+  }) => {
     const addonManager = (await app.container.make('addon.manager')) as AddonManager
 
     // Set active license to Community
@@ -163,4 +177,3 @@ test.group('🏛️ Commercial Licensing & Module Gate Subsystem', (group) => {
     assert.isTrue(mrpCheckAfterUpgrade.allowed)
   })
 })
-

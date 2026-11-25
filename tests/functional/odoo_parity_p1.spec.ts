@@ -19,7 +19,9 @@ import PosOrderLine from '../../addons/pos/models/pos_order_line.ts'
 import generalLedgerService from '../../addons/invoicing/services/general_ledger_service.ts'
 
 test.group('🏛️ Odoo Functional Parity Phase 2 (P1: Business Workflows)', () => {
-  test('P1.1: MRP Component reservation, waiting_materials and complete production lifecycle', async ({ assert }) => {
+  test('P1.1: MRP Component reservation, waiting_materials and complete production lifecycle', async ({
+    assert,
+  }) => {
     let internalLoc = await StockLocation.query().where('type', 'internal').first()
     if (!internalLoc) {
       internalLoc = await StockLocation.create({
@@ -81,7 +83,10 @@ test.group('🏛️ Odoo Functional Parity Phase 2 (P1: Business Workflows)', ()
     assert.isFalse(resConfirmed.isWaitingMaterials)
     assert.equal(resConfirmed.mo.status, 'confirmed')
 
-    const availableAfterRes = await stockQuantService.getAvailableQuantity(rawMaterial.id, internalLoc.id)
+    const availableAfterRes = await stockQuantService.getAvailableQuantity(
+      rawMaterial.id,
+      internalLoc.id
+    )
     assert.equal(availableAfterRes, 8) // 10 - 2 rezerve
 
     // 5. Üretimi tamamla (produce)
@@ -96,7 +101,9 @@ test.group('🏛️ Odoo Functional Parity Phase 2 (P1: Business Workflows)', ()
     assert.equal(fgOnHand, 1)
   })
 
-  test('P1.2: Purchase approval matrix enforces manager approval for orders >= 50.000 TL', async ({ assert }) => {
+  test('P1.2: Purchase approval matrix enforces manager approval for orders >= 50.000 TL', async ({
+    assert,
+  }) => {
     let supplier = await Contact.query().where('is_supplier', true).first()
     if (!supplier) {
       supplier = await Contact.create({
@@ -218,7 +225,9 @@ test.group('🏛️ Odoo Functional Parity Phase 2 (P1: Business Workflows)', ()
     assert.equal(qc.failureReason, 'Yüzey çizikleri ve mikrometre tolerans dışı')
   })
 
-  test('P1.4: POS Session close with cash difference posts 689/679 entries and balances double-entry journal', async ({ assert }) => {
+  test('P1.4: POS Session close with cash difference posts 689/679 entries and balances double-entry journal', async ({
+    assert,
+  }) => {
     const { DateTime } = await import('luxon')
     // 1. Kasa oturumu aç ve satış oluştur
     const posSession = await PosSession.create({
@@ -263,7 +272,9 @@ test.group('🏛️ Odoo Functional Parity Phase 2 (P1: Business Workflows)', ()
 
     assert.isTrue(Math.abs(totalDebit - totalCredit) < 0.01)
 
-    const shortageItem = journalEntry!.items.find((i) => i.name.includes('Kasa Sayım Noksanı') && Number(i.debit) === 50)
+    const shortageItem = journalEntry!.items.find(
+      (i) => i.name.includes('Kasa Sayım Noksanı') && Number(i.debit) === 50
+    )
     assert.isDefined(shortageItem)
   })
 })

@@ -25,7 +25,10 @@ export default class StockController {
       StockLocation.query().orderBy('name', 'asc'),
       stockService.getInventoryValuation(),
       stockService.getOperationSummary(),
-      StockMove.query().preload('sourceLocation').preload('destinationLocation').orderBy('id', 'desc'),
+      StockMove.query()
+        .preload('sourceLocation')
+        .preload('destinationLocation')
+        .orderBy('id', 'desc'),
     ])
 
     const stats = {
@@ -76,7 +79,10 @@ export default class StockController {
     const searchQuery = (request.input('q') || '').trim()
     const typeFilter = request.input('type', 'all') // 'all' | 'in' | 'out' | 'int'
 
-    let query = StockMove.query().preload('sourceLocation').preload('destinationLocation').orderBy('id', 'desc')
+    let query = StockMove.query()
+      .preload('sourceLocation')
+      .preload('destinationLocation')
+      .orderBy('id', 'desc')
 
     if (searchQuery) {
       query = query.where((builder) => {
@@ -122,7 +128,10 @@ export default class StockController {
    */
   async createMovement({ view }: HttpContext) {
     const [products, locations] = await Promise.all([
-      ProductTemplate.query().where('status', 'active').where('type', 'storable').orderBy('name', 'asc'),
+      ProductTemplate.query()
+        .where('status', 'active')
+        .where('type', 'storable')
+        .orderBy('name', 'asc'),
       StockLocation.query().orderBy('name', 'asc'),
     ])
 
@@ -142,7 +151,15 @@ export default class StockController {
     const quantity = Math.max(1, Number(request.input('quantity')) || 0)
     const notes = (request.input('notes') || '').trim()
 
-    if (!rawProductId || isNaN(rawProductId) || !rawSourceId || isNaN(rawSourceId) || !rawDestId || isNaN(rawDestId) || quantity <= 0) {
+    if (
+      !rawProductId ||
+      isNaN(rawProductId) ||
+      !rawSourceId ||
+      isNaN(rawSourceId) ||
+      !rawDestId ||
+      isNaN(rawDestId) ||
+      quantity <= 0
+    ) {
       session.flash('error', 'Lütfen tüm alanları eksiksiz ve geçerli bir miktar girerek doldurun.')
       return response.redirect().back()
     }
@@ -163,7 +180,12 @@ export default class StockController {
       StockLocation.find(rawDestId),
     ])
 
-    const ref = await generateSequence(StockMove, { prefix: 'WH/INT', year: true, padding: 4, column: 'reference' })
+    const ref = await generateSequence(StockMove, {
+      prefix: 'WH/INT',
+      year: true,
+      padding: 4,
+      column: 'reference',
+    })
 
     const move = await stockService.recordMove({
       reference: ref,
@@ -185,7 +207,10 @@ export default class StockController {
       entityId: move.id,
     })
 
-    session.flash('success', `"${product.name}" için ${quantity} adetlik transfer (${ref}) başarıyla gerçekleştirildi.`)
+    session.flash(
+      'success',
+      `"${product.name}" için ${quantity} adetlik transfer (${ref}) başarıyla gerçekleştirildi.`
+    )
     return response.redirect('/stock/movements')
   }
 
@@ -195,7 +220,11 @@ export default class StockController {
   async adjustments({ view, request }: HttpContext) {
     const searchQuery = (request.input('q') || '').trim()
     const [products, stockMap, locations] = await Promise.all([
-      ProductTemplate.query().where('status', 'active').where('type', 'storable').preload('category').orderBy('name', 'asc'),
+      ProductTemplate.query()
+        .where('status', 'active')
+        .where('type', 'storable')
+        .preload('category')
+        .orderBy('name', 'asc'),
       stockService.getStockOnHandMap(),
       StockLocation.all(),
     ])
@@ -214,9 +243,10 @@ export default class StockController {
     })
 
     if (searchQuery) {
-      items = items.filter((i) =>
-        i.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        i.code.toLowerCase().includes(searchQuery.toLowerCase())
+      items = items.filter(
+        (i) =>
+          i.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          i.code.toLowerCase().includes(searchQuery.toLowerCase())
       )
     }
 
@@ -253,11 +283,19 @@ export default class StockController {
     const diff = countedQty - currentStock
 
     if (diff === 0) {
-      session.flash('warning', `"${product.name}" için girilen miktar mevcut stokla (${currentStock}) aynı olduğundan düzeltme yapılmadı.`)
+      session.flash(
+        'warning',
+        `"${product.name}" için girilen miktar mevcut stokla (${currentStock}) aynı olduğundan düzeltme yapılmadı.`
+      )
       return response.redirect().back()
     }
 
-    const ref = await generateSequence(StockMove, { prefix: 'WH/ADJ', year: true, padding: 4, column: 'reference' })
+    const ref = await generateSequence(StockMove, {
+      prefix: 'WH/ADJ',
+      year: true,
+      padding: 4,
+      column: 'reference',
+    })
 
     // Dinamik sistem lokasyonlarını çöz
     const sysLocs = await stockService.getSystemLocations()
@@ -288,7 +326,10 @@ export default class StockController {
       entityId: move.id,
     })
 
-    session.flash('success', `"${product.name}" stok miktarı ${currentStock} ➔ ${countedQty} olarak eşitlendi (${ref}).`)
+    session.flash(
+      'success',
+      `"${product.name}" stok miktarı ${currentStock} ➔ ${countedQty} olarak eşitlendi (${ref}).`
+    )
     return response.redirect('/stock/adjustments')
   }
 
@@ -310,7 +351,10 @@ export default class StockController {
 
     const [lots, products] = await Promise.all([
       query,
-      ProductTemplate.query().where('status', 'active').where('type', 'storable').orderBy('name', 'asc'),
+      ProductTemplate.query()
+        .where('status', 'active')
+        .where('type', 'storable')
+        .orderBy('name', 'asc'),
     ])
 
     const expiringSoonCount = lots.filter((l) => l.expirationStatus === 'expiring_soon').length
@@ -396,10 +440,20 @@ export default class StockController {
 
     // Upstream (Giriş) Verileri: Tedarikçi / Mal Kabul
     const upstreamData = moves
-      .filter((m) => m.reference.startsWith('IN-') || m.reference.startsWith('PO-') || m.reference.startsWith('REC-') || m.reference.startsWith('WH/IN'))
+      .filter(
+        (m) =>
+          m.reference.startsWith('IN-') ||
+          m.reference.startsWith('PO-') ||
+          m.reference.startsWith('REC-') ||
+          m.reference.startsWith('WH/IN')
+      )
       .map((m) => ({
         supplierName: 'Tedarikçi Girişi (Satın Alma)',
-        date: m.scheduledDate ? (m.scheduledDate.toFormat ? m.scheduledDate.toFormat('dd.MM.yyyy') : String(m.scheduledDate)) : '-',
+        date: m.scheduledDate
+          ? m.scheduledDate.toFormat
+            ? m.scheduledDate.toFormat('dd.MM.yyyy')
+            : String(m.scheduledDate)
+          : '-',
         reference: m.reference,
         quantity: m.quantity,
       }))
@@ -415,10 +469,21 @@ export default class StockController {
 
     // Downstream (Çıkış) Verileri: Satış & Müşteri Sevkiyatı
     const downstreamData = moves
-      .filter((m) => m.reference.startsWith('OUT-') || m.reference.startsWith('SO-') || m.reference.startsWith('SHP-') || m.reference.startsWith('DEL-') || m.reference.startsWith('WH/OUT'))
+      .filter(
+        (m) =>
+          m.reference.startsWith('OUT-') ||
+          m.reference.startsWith('SO-') ||
+          m.reference.startsWith('SHP-') ||
+          m.reference.startsWith('DEL-') ||
+          m.reference.startsWith('WH/OUT')
+      )
       .map((m) => ({
         customerName: 'Müşteri Sevkiyatı',
-        date: m.scheduledDate ? (m.scheduledDate.toFormat ? m.scheduledDate.toFormat('dd.MM.yyyy') : String(m.scheduledDate)) : '-',
+        date: m.scheduledDate
+          ? m.scheduledDate.toFormat
+            ? m.scheduledDate.toFormat('dd.MM.yyyy')
+            : String(m.scheduledDate)
+          : '-',
         orderReference: m.reference,
         quantity: m.quantity,
       }))
@@ -441,10 +506,15 @@ export default class StockController {
 
     const [orderpoints, products, suppliers, forecastMap, boms] = await Promise.all([
       StockOrderpoint.query().preload('product').preload('supplier').orderBy('id', 'desc'),
-      ProductTemplate.query().where('status', 'active').where('type', 'storable').orderBy('name', 'asc'),
+      ProductTemplate.query()
+        .where('status', 'active')
+        .where('type', 'storable')
+        .orderBy('name', 'asc'),
       Contact.query().where('is_supplier', true).orderBy('name', 'asc'),
       procurementService.getForecastedStockMap(),
-      Bom.query().orderBy('name', 'asc').catch(() => []),
+      Bom.query()
+        .orderBy('name', 'asc')
+        .catch(() => []),
     ])
 
     const bomProductMap = new Map<number, any>()
@@ -502,12 +572,13 @@ export default class StockController {
     }
 
     const rawSupplierId = Number(request.input('supplier_id'))
-    const supplierId = (!isNaN(rawSupplierId) && rawSupplierId > 0) ? rawSupplierId : null
+    const supplierId = !isNaN(rawSupplierId) && rawSupplierId > 0 ? rawSupplierId : null
     const minQty = Math.max(0, Number(request.input('min_qty')) || 10)
     const maxQty = Math.max(minQty, Number(request.input('max_qty')) || 50)
     const qtyMultiple = Math.max(1, Number(request.input('qty_multiple')) || 1)
     const leadDays = Math.max(0, Number(request.input('lead_days')) || 3)
-    const autoTrigger = request.input('auto_trigger') === 'on' || request.input('auto_trigger') === 'true'
+    const autoTrigger =
+      request.input('auto_trigger') === 'on' || request.input('auto_trigger') === 'true'
 
     const product = await ProductTemplate.find(rawProductId)
 
@@ -609,7 +680,10 @@ export default class StockController {
     const [transfers, locations, products] = await Promise.all([
       query,
       StockLocation.query().orderBy('name', 'asc'),
-      ProductTemplate.query().where('status', 'active').where('type', 'storable').orderBy('name', 'asc'),
+      ProductTemplate.query()
+        .where('status', 'active')
+        .where('type', 'storable')
+        .orderBy('name', 'asc'),
     ])
 
     return view.render('stock::transfers', {
@@ -633,7 +707,15 @@ export default class StockController {
     const scheduledDate = request.input('scheduled_date') || new Date().toISOString().split('T')[0]
     const notes = (request.input('notes') || '').trim() || null
 
-    if (!rawSourceId || isNaN(rawSourceId) || !rawDestId || isNaN(rawDestId) || !rawProductId || isNaN(rawProductId) || quantity <= 0) {
+    if (
+      !rawSourceId ||
+      isNaN(rawSourceId) ||
+      !rawDestId ||
+      isNaN(rawDestId) ||
+      !rawProductId ||
+      isNaN(rawProductId) ||
+      quantity <= 0
+    ) {
       session.flash('error', 'Lütfen çıkış deposu, hedef depo, ürün ve geçerli bir miktar seçiniz.')
       return response.redirect().back()
     }
@@ -669,7 +751,10 @@ export default class StockController {
       entityId: transfer.id,
     })
 
-    session.flash('success', `[${transfer.reference}] transfer irsaliyesi oluşturuldu ve transfere hazır duruma getirildi.`)
+    session.flash(
+      'success',
+      `[${transfer.reference}] transfer irsaliyesi oluşturuldu ve transfere hazır duruma getirildi.`
+    )
     return response.redirect('/stock/transfers')
   }
 
@@ -697,9 +782,13 @@ export default class StockController {
 
     const totalQty = Number(transfer.quantity)
     const rawDelivered = request.input('delivered_qty') ?? request.input('quantity')
-    const deliveredQty = rawDelivered !== undefined && rawDelivered !== null && !isNaN(Number(rawDelivered)) && Number(rawDelivered) > 0
-      ? Math.min(totalQty, Number(rawDelivered))
-      : totalQty
+    const deliveredQty =
+      rawDelivered !== undefined &&
+      rawDelivered !== null &&
+      !isNaN(Number(rawDelivered)) &&
+      Number(rawDelivered) > 0
+        ? Math.min(totalQty, Number(rawDelivered))
+        : totalQty
 
     const remainingQty = totalQty - deliveredQty
     const today = new Date().toISOString().split('T')[0]
@@ -777,7 +866,10 @@ export default class StockController {
         `[${transfer.reference}] kısmi olarak (${deliveredQty} adet) tamamlandı. Kalan ${remainingQty} adet için otomatik olarak [${backorder.reference}] Backorder transferi oluşturuldu.`
       )
     } else {
-      session.flash('success', `[${transfer.reference}] transfer işlemi (${deliveredQty} adet) başarıyla tamamlandı ve stok bakiyeleri güncellendi!`)
+      session.flash(
+        'success',
+        `[${transfer.reference}] transfer işlemi (${deliveredQty} adet) başarıyla tamamlandı ve stok bakiyeleri güncellendi!`
+      )
     }
 
     return response.redirect('/stock/transfers')

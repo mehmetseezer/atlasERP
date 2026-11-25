@@ -1,153 +1,190 @@
 @layout('atlas::components/layout')
-
-@component('atlas::components/page_header', {
-  title: 'İnsan Kaynakları & Personel Rehberi',
-  subtitle: 'Şirket çalışanları, organizasyon şeması, unvanlar ve iletişim rehberi'
-})
-  @slot('actions')
-    @!component('atlas::components/button', {
-      text: 'Yeni Çalışan Ekle',
-      href: '/hr/employees/create',
-      icon: 'ti ti-user-plus',
-      variant: 'primary',
-      size: 'sm'
-    })
-    @!component('atlas::components/button', {
-      text: 'İzin Talepleri',
-      href: '/hr/leaves',
-      icon: 'ti ti-calendar-time',
-      variant: 'outline',
-      size: 'sm'
-    })
-  @end
-@end
-
-<div class="space-y-6 pb-12">
-  {{-- ── 1. KPI İstatistikleri ───────────────────────────────────────────────── --}}
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-    @!component('atlas::components/stat_card', {
-      title: 'Toplam Çalışan',
-      value: stats.totalEmployees + ' Kişi',
-      icon: 'ti ti-users',
-      trend: 'Kayıtlı Kadro',
-      trendType: 'neutral'
-    })
-
-    @!component('atlas::components/stat_card', {
-      title: 'Aktif Görevde',
-      value: stats.activeEmployees + ' Personel',
-      icon: 'ti ti-user-check',
-      trend: 'Ofiste / Sahada',
-      trendType: 'up'
-    })
-
-    @!component('atlas::components/stat_card', {
-      title: 'İzinde Olanlar',
-      value: stats.onLeaveEmployees + ' Personel',
-      icon: 'ti ti-plane-departure',
-      trend: 'Yıllık / Raporlu',
-      trendType: 'neutral'
-    })
-
-    @!component('atlas::components/stat_card', {
-      title: 'Departman Sayısı',
-      value: stats.totalDepartments + ' Birim',
-      icon: 'ti ti-building-community',
-      trend: 'Organizasyon',
-      trendType: 'neutral'
-    })
-  </div>
-
-  {{-- ── 2. Departman Filtreleri & Arama ────────────────────────────────────── --}}
-  @let(hrDeptTabs = [{ id: 'all', label: 'Tüm Kadro', icon: 'ti ti-users', href: '/hr', active: !departmentFilter || departmentFilter === 'all' }])
-  @if(departments)
-    @each(dept in departments)
-      @eval(hrDeptTabs.push({ id: String(dept.id), label: dept.name, href: '/hr?department=' + dept.id, active: departmentFilter == dept.id }))
-    @end
-  @end
-
-  <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-    @!component('atlas::components/tabs', {
-      tabs: hrDeptTabs,
-      variant: 'pill'
-    })
-
-    <form action="/hr" method="GET" class="flex items-center gap-2 px-2.5 py-1.5 bg-white border border-slate-200 focus-within:border-blue-600 focus-within:ring-1 focus-within:ring-blue-500/20 rounded-md text-slate-400 text-xs transition-all w-full sm:w-72 shadow-2xs">
-      @if(departmentFilter && departmentFilter !== 'all')
-        <input type="hidden" name="department" value="{{ departmentFilter }}">
-      @end
-      <i class="ti ti-search text-xs text-slate-400 shrink-0"></i>
-      <input
-        type="text"
-        name="q"
-        placeholder="Personel adı, unvan veya e-posta..."
-        value="{{ searchQuery || '' }}"
-        class="w-full bg-transparent border-none outline-none text-slate-800 placeholder:text-slate-400 text-xs font-normal"
-      />
-    </form>
-  </div>
-
-  {{-- ── 3. Çalışan Kartları Izgarası (Employee Grid) ───────────────────────── --}}
-  @if(employees && employees.length)
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-      @each(emp in employees)
-        <div class="atlas-card atlas-card-hover rounded-lg p-4 flex flex-col justify-between group">
-          <div>
-            <div class="flex items-start justify-between gap-2.5 mb-2.5">
-              <div class="w-8 h-8 rounded-md bg-slate-100 text-slate-700 border border-slate-200 flex items-center justify-center font-semibold text-xs font-mono shrink-0">
-                {{ emp.name.charAt(0) }}
-              </div>
-              <div>
-                @if(emp.status === 'active')
-                  @!component('atlas::components/badge', { text: 'Aktif', variant: 'emerald', size: 'xs', dot: true })
-                @elseif(emp.status === 'on_leave')
-                  @!component('atlas::components/badge', { text: 'İzinde', variant: 'amber', size: 'xs', dot: true })
-                @else
-                  @!component('atlas::components/badge', { text: 'Pasif', variant: 'neutral', size: 'xs' })
-                @end
-              </div>
-            </div>
-
-            <a href="/hr/employees/{{ emp.id }}" class="font-bold text-sm text-slate-900 group-hover:text-pink-600 transition-colors block">
-              {{ emp.name }}
-            </a>
-            <p class="text-xs font-medium text-slate-500 mt-0.5">{{ emp.jobTitle }}</p>
-
-            @if(emp.department)
-              <span class="inline-block mt-2 text-[10px] font-bold font-mono text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-200/80">
-                {{ emp.department.name }}
-              </span>
-            @end
-          </div>
-
-          <div class="mt-4 pt-3 border-t border-slate-100 space-y-1 text-xs text-slate-500 font-mono">
-            @if(emp.email)
-              <div class="flex items-center gap-1.5 truncate text-[11px]">
-                <i class="ti ti-mail text-slate-400"></i>
-                <span class="truncate">{{ emp.email }}</span>
-              </div>
-            @end
-            @if(emp.phone)
-              <div class="flex items-center gap-1.5 text-[11px]">
-                <i class="ti ti-phone text-slate-400"></i>
-                <span>{{ emp.phone }}</span>
-              </div>
-            @end
-          </div>
-        </div>
-      @end
-    </div>
-  @else
-    @component('atlas::components/card')
-      @!component('atlas::components/empty_state', {
-        icon: 'ti ti-users-group',
-        title: 'Çalışan Bulunamadı',
-        description: searchQuery ? `"${searchQuery}" kriteriyle eşleşen çalışan bulunamadı.` : 'Henüz sisteme kayıtlı bir çalışan bulunmuyor.',
-        actionText: 'Yeni Çalışan Ekle',
-        actionHref: '/hr/employees/create'
+  @component('atlas::components/page_header', {
+    title: 'İnsan Kaynakları & Personel Rehberi',
+    subtitle: 'Şirket çalışanları, organizasyon şeması, unvanlar ve iletişim rehberi',
+  })
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text: 'Yeni Çalışan Ekle',
+        href: '/hr/employees/create',
+        icon: 'ti ti-user-plus',
+        variant: 'primary',
+        size: 'sm',
+      })
+      @!component('atlas::components/button', {
+        text: 'İzin Talepleri',
+        href: '/hr/leaves',
+        icon: 'ti ti-calendar-time',
+        variant: 'outline',
+        size: 'sm',
       })
     @end
   @end
-</div>
 
+  <div class="space-y-6 pb-12">
+    {{-- ── 1. KPI İstatistikleri ───────────────────────────────────────────────── --}}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      @!component('atlas::components/stat_card', {
+        title: 'Toplam Çalışan',
+        value: stats.totalEmployees + ' Kişi',
+        icon: 'ti ti-users',
+        trend: 'Kayıtlı Kadro',
+        trendType: 'neutral',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Aktif Görevde',
+        value: stats.activeEmployees + ' Personel',
+        icon: 'ti ti-user-check',
+        trend: 'Ofiste / Sahada',
+        trendType: 'up',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'İzinde Olanlar',
+        value: stats.onLeaveEmployees + ' Personel',
+        icon: 'ti ti-plane-departure',
+        trend: 'Yıllık / Raporlu',
+        trendType: 'neutral',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Departman Sayısı',
+        value: stats.totalDepartments + ' Birim',
+        icon: 'ti ti-building-community',
+        trend: 'Organizasyon',
+        trendType: 'neutral',
+      })
+    </div>
+    {{-- ── 2. Departman Filtreleri & Arama ────────────────────────────────────── --}}
+    @let(hrDeptTabs = [
+      {
+        id: 'all',
+        label: 'Tüm Kadro',
+        icon: 'ti ti-users',
+        href: '/hr',
+        active: !departmentFilter || departmentFilter === 'all',
+      },
+    ])
+    @if(departments)
+      @each(dept in departments)
+        @eval(hrDeptTabs.push({
+          id: String(dept.id),
+          label: dept.name,
+          href: '/hr?department=' + dept.id,
+          active: departmentFilter == dept.id,
+        }))
+      @end
+    @end
+
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+      @!component('atlas::components/tabs', {
+        tabs: hrDeptTabs,
+        variant: 'pill',
+      })
+
+      <form
+        action="/hr"
+        method="GET"
+        class="flex items-center gap-2 px-2.5 py-1.5 bg-white border border-slate-200 focus-within:border-blue-600 focus-within:ring-1 focus-within:ring-blue-500/20 rounded-md text-slate-400 text-xs transition-all w-full sm:w-72 shadow-2xs"
+      >
+        @if(departmentFilter && departmentFilter !== 'all')
+          <input type="hidden" name="department" value="{{ departmentFilter }}" />
+        @end
+
+        <i class="ti ti-search text-xs text-slate-400 shrink-0"></i>
+        <input
+          type="text"
+          name="q"
+          placeholder="Personel adı, unvan veya e-posta..."
+          value="{{ searchQuery || '' }}"
+          class="w-full bg-transparent border-none outline-none text-slate-800 placeholder:text-slate-400 text-xs font-normal"
+        />
+      </form>
+    </div>
+    {{-- ── 3. Çalışan Kartları Izgarası (Employee Grid) ───────────────────────── --}}
+    @if(employees && employees.length)
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        @each(emp in employees)
+          <div
+            class="atlas-card atlas-card-hover rounded-lg p-4 flex flex-col justify-between group"
+          >
+            <div>
+              <div class="flex items-start justify-between gap-2.5 mb-2.5">
+                <div
+                  class="w-8 h-8 rounded-md bg-slate-100 text-slate-700 border border-slate-200 flex items-center justify-center font-semibold text-xs font-mono shrink-0"
+                >
+                  {{ emp.name.charAt(0) }}
+                </div>
+                <div>
+                  @if(emp.status === 'active')
+                    @!component('atlas::components/badge', {
+                      text: 'Aktif',
+                      variant: 'emerald',
+                      size: 'xs',
+                      dot: true,
+                    })
+                  @elseif(emp.status === 'on_leave')
+                    @!component('atlas::components/badge', {
+                      text: 'İzinde',
+                      variant: 'amber',
+                      size: 'xs',
+                      dot: true,
+                    })
+                  @else
+                    @!component('atlas::components/badge', {
+                      text: 'Pasif',
+                      variant: 'neutral',
+                      size: 'xs',
+                    })
+                  @end
+                </div>
+              </div>
+
+              <a
+                href="/hr/employees/{{ emp.id }}"
+                class="font-bold text-sm text-slate-900 group-hover:text-pink-600 transition-colors block"
+              >
+                {{ emp.name }}
+              </a>
+              <p class="text-xs font-medium text-slate-500 mt-0.5">{{ emp.jobTitle }}</p>
+              @if(emp.department)
+                <span
+                  class="inline-block mt-2 text-[10px] font-bold font-mono text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-200/80"
+                >
+                  {{ emp.department.name }}
+                </span>
+              @end
+            </div>
+
+            <div
+              class="mt-4 pt-3 border-t border-slate-100 space-y-1 text-xs text-slate-500 font-mono"
+            >
+              @if(emp.email)
+                <div class="flex items-center gap-1.5 truncate text-[11px]">
+                  <i class="ti ti-mail text-slate-400"></i>
+                  <span class="truncate">{{ emp.email }}</span>
+                </div>
+              @end
+              @if(emp.phone)
+                <div class="flex items-center gap-1.5 text-[11px]">
+                  <i class="ti ti-phone text-slate-400"></i>
+                  <span>{{ emp.phone }}</span>
+                </div>
+              @end
+            </div>
+          </div>
+        @end
+      </div>
+    @else
+      @component('atlas::components/card')
+        @!component('atlas::components/empty_state', {
+          icon: 'ti ti-users-group',
+          title: 'Çalışan Bulunamadı',
+          description: searchQuery
+            ? `"${searchQuery}" kriteriyle eşleşen çalışan bulunamadı.`
+            : 'Henüz sisteme kayıtlı bir çalışan bulunmuyor.',
+          actionText: 'Yeni Çalışan Ekle',
+          actionHref: '/hr/employees/create',
+        })
+      @end
+    @end
+  </div>
 @end

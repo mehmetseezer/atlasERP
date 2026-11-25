@@ -1,189 +1,205 @@
 @layout('atlas::components/layout')
-
-@component('atlas::components/page_header', {
-  title: 'Depo Sayımı & Stok Düzeltmesi',
-  subtitle: 'Fiziksel depo sayım sonuçları ile sistem kayıtlarını karşılaştırın ve anında eşitleyin'
-})
-  @slot('actions')
-    @!component('atlas::components/button', {
-      text: 'Stok Hareketleri',
-      href: '/stock/movements',
-      icon: 'ti ti-arrows-transfer-up',
-      variant: 'outline',
-      size: 'sm'
-    })
-    @!component('atlas::components/button', {
-      text: 'Dahili Transfer Yap',
-      href: '/stock/movements/new',
-      icon: 'ti ti-plus',
-      variant: 'primary',
-      size: 'sm'
-    })
-  @end
-@end
-
-<div class="space-y-6 pb-12">
-  {{-- ── 1. KPI İstatistik Kartları ─────────────────────────────────────────── --}}
-  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
-    @!component('atlas::components/stat_card', {
-      title: 'Stoklanan Ürün Çeşidi',
-      value: items.length + ' Ürün',
-      icon: 'ti ti-boxes',
-      trend: 'Sayılabilir Envanter',
-      trendType: 'neutral'
-    })
-
-    @!component('atlas::components/stat_card', {
-      title: 'Toplam Depo Mevcudu',
-      value: totalPhysicalItems + ' Adet',
-      icon: 'ti ti-packages',
-      trend: 'Fiziksel Stok',
-      trendType: 'up'
-    })
-
-    <div class="atlas-card rounded-2xl p-5 border border-slate-200/90 shadow-2xs space-y-2 bg-indigo-50/40">
-      <div class="flex items-center justify-between text-indigo-700">
-        <span class="text-xs font-bold uppercase tracking-wider">Sayım Düzeltme Modu</span>
-        <i class="ti ti-checklist text-base"></i>
-      </div>
-      <div class="text-xs font-bold text-slate-800 font-sans">
-        Odoo Quant Eşitleme Mimarisi
-      </div>
-      <div class="text-[11px] text-slate-600 font-medium">
-        Girilen sayım farkı için sistem otomatik <b class="font-mono text-indigo-700">WH/ADJ/...</b> fişi düzenler.
-      </div>
-    </div>
-  </div>
-
-  {{-- ── 2. Arama & Filtre ─────────────────────────────────────────────────── --}}
-  <div class="flex items-center justify-between gap-3 flex-wrap bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-2xs">
-    <form action="/stock/adjustments" method="GET" class="flex items-center gap-3 flex-wrap flex-1 min-w-0">
-      <div class="flex items-center gap-2 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus-within:bg-white focus-within:border-slate-900 transition-all w-full sm:w-80">
-        <i class="ti ti-search text-slate-400 text-sm"></i>
-        <input
-          type="text"
-          name="q"
-          value="{{ searchQuery || '' }}"
-          placeholder="Ürün adı veya kodu ile ara..."
-          class="w-full bg-transparent border-none outline-none text-slate-900 placeholder:text-slate-400 font-medium"
-        />
-      </div>
-
-      @if(searchQuery)
-        <a
-          href="/stock/adjustments"
-          class="text-xs text-slate-500 hover:text-slate-900 font-semibold px-2 py-1"
-        >
-          Aramayı Temizle
-        </a>
-      @end
-    </form>
-  </div>
-
-  {{-- ── 3. Sayım & Düzeltme Tablosu ─────────────────────────────────────────── --}}
-  @if(items && items.length)
-    <div class="atlas-card rounded-2xl overflow-hidden border border-slate-200/90 shadow-2xs">
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs">
-          <thead>
-            <tr class="bg-slate-50/75 border-b border-slate-200/80 text-slate-500 font-bold uppercase text-[10px] tracking-wider font-sans">
-              <th class="py-3 px-4">Ürün Kodu & Adı</th>
-              <th class="py-3 px-4">Kategori</th>
-              <th class="py-3 px-4 text-right">Sistem Stoğu (Teorik)</th>
-              <th class="py-3 px-4 text-center" style="width: 220px;">Fiili Sayılan Miktar</th>
-              <th class="py-3 px-4 text-right">Fark (Δ)</th>
-              <th class="py-3 px-4 text-right">İşlem</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100 font-sans">
-            @each(item in items)
-              <tr
-                x-data="{
-                  systemStock: {{ item.currentStock }},
-                  countedQty: {{ item.currentStock }},
-                  get diff() { return Number(this.countedQty || 0) - this.systemStock }
-                }"
-                class="hover:bg-slate-50/80 transition-colors"
-              >
-                <td class="py-3.5 px-4">
-                  <div class="font-bold text-slate-900">{{ item.name }}</div>
-                  <div class="text-[11px] text-slate-400 font-mono">{{ item.code }}</div>
-                </td>
-
-                <td class="py-3.5 px-4">
-                  <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 text-slate-600">
-                    {{ item.category }}
-                  </span>
-                </td>
-
-                <td class="py-3.5 px-4 text-right font-mono font-bold text-sm text-slate-800">
-                  {{ item.currentStock }} <span class="text-xs font-normal text-slate-500">{{ item.uom }}</span>
-                </td>
-
-                <td class="py-3.5 px-4 text-center">
-                  <form
-                    id="adj-form-{{ item.id }}"
-                    method="POST"
-                    action="/stock/adjustments"
-                    class="flex items-center justify-center gap-2"
-                  >
-                    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                    <input type="hidden" name="product_id" value="{{ item.id }}">
-
-                    <input
-                      type="number"
-                      name="counted_quantity"
-                      min="0"
-                      step="1"
-                      x-model.number="countedQty"
-                      class="w-24 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold text-center text-slate-900 focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
-                    />
-                    <span class="text-xs font-medium text-slate-500">{{ item.uom }}</span>
-                  </form>
-                </td>
-
-                <td class="py-3.5 px-4 text-right font-mono font-bold text-xs">
-                  <template x-if="diff === 0">
-                    <span class="text-slate-400">0 (Eşit)</span>
-                  </template>
-                  <template x-if="diff > 0">
-                    <span class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                      +<span x-text="diff"></span> Fazla
-                    </span>
-                  </template>
-                  <template x-if="diff < 0">
-                    <span class="text-rose-700 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200">
-                      <span x-text="diff"></span> Eksik / Fire
-                    </span>
-                  </template>
-                </td>
-
-                <td class="py-3.5 px-4 text-right">
-                  <button
-                    type="submit"
-                    form="adj-form-{{ item.id }}"
-                    :disabled="diff === 0"
-                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 bg-indigo-600 hover:bg-indigo-700 text-white"
-                  >
-                    <i class="ti ti-check text-xs"></i>
-                    <span>Sayımı Eşitle</span>
-                  </button>
-                </td>
-              </tr>
-            @end
-          </tbody>
-        </table>
-      </div>
-    </div>
-  @else
-    @component('atlas::components/card')
-      @!component('atlas::components/empty_state', {
-        icon: 'ti ti-packages-off',
-        title: 'Stoklanan Ürün Bulunamadı',
-        description: 'Sistemde kayıtlı stok takipli ürün bulunamadı.'
+  @component('atlas::components/page_header', {
+    title: 'Depo Sayımı & Stok Düzeltmesi',
+    subtitle:
+      'Fiziksel depo sayım sonuçları ile sistem kayıtlarını karşılaştırın ve anında eşitleyin',
+  })
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text: 'Stok Hareketleri',
+        href: '/stock/movements',
+        icon: 'ti ti-arrows-transfer-up',
+        variant: 'outline',
+        size: 'sm',
+      })
+      @!component('atlas::components/button', {
+        text: 'Dahili Transfer Yap',
+        href: '/stock/movements/new',
+        icon: 'ti ti-plus',
+        variant: 'primary',
+        size: 'sm',
       })
     @end
   @end
-</div>
 
+  <div class="space-y-6 pb-12">
+    {{-- ── 1. KPI İstatistik Kartları ─────────────────────────────────────────── --}}
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
+      @!component('atlas::components/stat_card', {
+        title: 'Stoklanan Ürün Çeşidi',
+        value: items.length + ' Ürün',
+        icon: 'ti ti-boxes',
+        trend: 'Sayılabilir Envanter',
+        trendType: 'neutral',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Toplam Depo Mevcudu',
+        value: totalPhysicalItems + ' Adet',
+        icon: 'ti ti-packages',
+        trend: 'Fiziksel Stok',
+        trendType: 'up',
+      })
+
+      <div
+        class="atlas-card rounded-2xl p-5 border border-slate-200/90 shadow-2xs space-y-2 bg-indigo-50/40"
+      >
+        <div class="flex items-center justify-between text-indigo-700">
+          <span class="text-xs font-bold uppercase tracking-wider">Sayım Düzeltme Modu</span>
+          <i class="ti ti-checklist text-base"></i>
+        </div>
+        <div class="text-xs font-bold text-slate-800 font-sans">Odoo Quant Eşitleme Mimarisi</div>
+        <div class="text-[11px] text-slate-600 font-medium">
+          Girilen sayım farkı için sistem otomatik
+          <b class="font-mono text-indigo-700">WH/ADJ/...</b>
+          fişi düzenler.
+        </div>
+      </div>
+    </div>
+    {{-- ── 2. Arama & Filtre ─────────────────────────────────────────────────── --}}
+    <div
+      class="flex items-center justify-between gap-3 flex-wrap bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-2xs"
+    >
+      <form
+        action="/stock/adjustments"
+        method="GET"
+        class="flex items-center gap-3 flex-wrap flex-1 min-w-0"
+      >
+        <div
+          class="flex items-center gap-2 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus-within:bg-white focus-within:border-slate-900 transition-all w-full sm:w-80"
+        >
+          <i class="ti ti-search text-slate-400 text-sm"></i>
+          <input
+            type="text"
+            name="q"
+            value="{{ searchQuery || '' }}"
+            placeholder="Ürün adı veya kodu ile ara..."
+            class="w-full bg-transparent border-none outline-none text-slate-900 placeholder:text-slate-400 font-medium"
+          />
+        </div>
+        @if(searchQuery)
+          <a
+            href="/stock/adjustments"
+            class="text-xs text-slate-500 hover:text-slate-900 font-semibold px-2 py-1"
+          >
+            Aramayı Temizle
+          </a>
+        @end
+      </form>
+    </div>
+    {{-- ── 3. Sayım & Düzeltme Tablosu ─────────────────────────────────────────── --}}
+    @if(items && items.length)
+      <div class="atlas-card rounded-2xl overflow-hidden border border-slate-200/90 shadow-2xs">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead>
+              <tr
+                class="bg-slate-50/75 border-b border-slate-200/80 text-slate-500 font-bold uppercase text-[10px] tracking-wider font-sans"
+              >
+                <th class="py-3 px-4">Ürün Kodu & Adı</th>
+                <th class="py-3 px-4">Kategori</th>
+                <th class="py-3 px-4 text-right">Sistem Stoğu (Teorik)</th>
+                <th class="py-3 px-4 text-center" style="width: 220px;">Fiili Sayılan Miktar</th>
+                <th class="py-3 px-4 text-right">Fark (Δ)</th>
+                <th class="py-3 px-4 text-right">İşlem</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 font-sans">
+              @each(item in items)
+                <tr
+                  x-data="{
+                    systemStock: {{ item.currentStock }},
+                    countedQty: {{ item.currentStock }},
+                    get diff() { return Number(this.countedQty || 0) - this.systemStock }
+                    }"
+                  class="hover:bg-slate-50/80 transition-colors"
+                >
+                  <td class="py-3.5 px-4">
+                    <div class="font-bold text-slate-900">{{ item.name }}</div>
+                    <div class="text-[11px] text-slate-400 font-mono">{{ item.code }}</div>
+                  </td>
+
+                  <td class="py-3.5 px-4">
+                    <span
+                      class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 text-slate-600"
+                    >
+                      {{ item.category }}
+                    </span>
+                  </td>
+
+                  <td class="py-3.5 px-4 text-right font-mono font-bold text-sm text-slate-800">
+                    {{ item.currentStock }}
+                    <span class="text-xs font-normal text-slate-500">{{ item.uom }}</span>
+                  </td>
+
+                  <td class="py-3.5 px-4 text-center">
+                    <form
+                      id="adj-form-{{ item.id }}"
+                      method="POST"
+                      action="/stock/adjustments"
+                      class="flex items-center justify-center gap-2"
+                    >
+                      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                      <input type="hidden" name="product_id" value="{{ item.id }}" />
+
+                      <input
+                        type="number"
+                        name="counted_quantity"
+                        min="0"
+                        step="1"
+                        x-model.number="countedQty"
+                        class="w-24 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold text-center text-slate-900 focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
+                      />
+                      <span class="text-xs font-medium text-slate-500">{{ item.uom }}</span>
+                    </form>
+                  </td>
+
+                  <td class="py-3.5 px-4 text-right font-mono font-bold text-xs">
+                    <template x-if="diff === 0">
+                      <span class="text-slate-400">0 (Eşit)</span>
+                    </template>
+                    <template x-if="diff > 0">
+                      <span
+                        class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200"
+                      >
+                        +<span x-text="diff"></span>
+                        Fazla
+                      </span>
+                    </template>
+                    <template x-if="diff < 0">
+                      <span
+                        class="text-rose-700 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200"
+                      >
+                        <span x-text="diff"></span>
+                        Eksik / Fire
+                      </span>
+                    </template>
+                  </td>
+
+                  <td class="py-3.5 px-4 text-right">
+                    <button
+                      type="submit"
+                      form="adj-form-{{ item.id }}"
+                      :disabled="diff === 0"
+                      class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 bg-indigo-600 hover:bg-indigo-700 text-white"
+                    >
+                      <i class="ti ti-check text-xs"></i>
+                      <span>Sayımı Eşitle</span>
+                    </button>
+                  </td>
+                </tr>
+              @end
+            </tbody>
+          </table>
+        </div>
+      </div>
+    @else
+      @component('atlas::components/card')
+        @!component('atlas::components/empty_state', {
+          icon: 'ti ti-packages-off',
+          title: 'Stoklanan Ürün Bulunamadı',
+          description: 'Sistemde kayıtlı stok takipli ürün bulunamadı.',
+        })
+      @end
+    @end
+  </div>
 @end

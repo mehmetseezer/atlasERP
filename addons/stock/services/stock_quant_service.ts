@@ -29,7 +29,9 @@ export class StockQuantService {
       query.where('location_id', locationId)
     } else {
       // Sadece dahili (internal) lokasyonlar
-      const internalLocs = await StockLocation.query().where('type', 'internal').where('active', true)
+      const internalLocs = await StockLocation.query()
+        .where('type', 'internal')
+        .where('active', true)
       const locIds = internalLocs.map((l) => l.id)
       if (locIds.length > 0) {
         query.whereIn('location_id', locIds)
@@ -57,7 +59,9 @@ export class StockQuantService {
     if (locationId) {
       query.where('location_id', locationId)
     } else {
-      const internalLocs = await StockLocation.query().where('type', 'internal').where('active', true)
+      const internalLocs = await StockLocation.query()
+        .where('type', 'internal')
+        .where('active', true)
       const locIds = internalLocs.map((l) => l.id)
       if (locIds.length > 0) {
         query.whereIn('location_id', locIds)
@@ -92,7 +96,9 @@ export class StockQuantService {
     lotId?: number | null,
     externalTrx?: TransactionClientContract
   ): Promise<ReservationResult> {
-    const executeReservation = async (trx: TransactionClientContract): Promise<ReservationResult> => {
+    const executeReservation = async (
+      trx: TransactionClientContract
+    ): Promise<ReservationResult> => {
       // 1. SELECT FOR UPDATE (Pessimistic Locking ile yarış durumlarını önle)
       let quant = await StockQuant.query({ client: trx })
         .where('productId', productId)

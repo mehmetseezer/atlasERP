@@ -1,253 +1,254 @@
 @layout('atlas::components/layout')
+  @component('atlas::components/page_header', {
+    title: contact && contact.id ? 'Kişi Düzenle: ' + contact.name : 'Yeni Kişi Ekle',
+    subtitle: 'Kişi, müşteri veya tedarikçi iletişim detaylarını yapılandırın',
+    breadcrumbs: [
+      { label: 'Rehber', url: '/contacts' },
+      { label: contact && contact.id ? 'Düzenle' : 'Yeni Kayıt' },
+    ],
+  })
+    @slot('actions')
+      @if(contact && contact.id)
+        <a
+          href="/contacts/{{ contact.id }}/statement"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100 transition-colors shadow-2xs cursor-pointer"
+        >
+          <i class="ti ti-file-text text-sm"></i>
+          <span>Cari Hesap Ekstresi</span>
+        </a>
 
-@component('atlas::components/page_header', {
-  title: contact && contact.id ? ('Kişi Düzenle: ' + contact.name) : 'Yeni Kişi Ekle',
-  subtitle: 'Kişi, müşteri veya tedarikçi iletişim detaylarını yapılandırın',
-  breadcrumbs: [
-    { label: 'Rehber', url: '/contacts' },
-    { label: contact && contact.id ? 'Düzenle' : 'Yeni Kayıt' }
-  ]
-})
-  @slot('actions')
-    @if(contact && contact.id)
-      <a
-        href="/contacts/{{ contact.id }}/statement"
-        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100 transition-colors shadow-2xs cursor-pointer"
-      >
-        <i class="ti ti-file-text text-sm"></i>
-        <span>Cari Hesap Ekstresi</span>
-      </a>
-
-      <form action="/contacts/{{ contact.id }}/delete" method="POST" onsubmit="return confirm('Bu kişiyi silmek istediğinize emin misiniz?');">
-        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-        @!component('atlas::components/button', {
-          text: 'Sil',
-          type: 'submit',
-          variant: 'danger',
-          size: 'sm',
-          icon: 'ti ti-trash'
-        })
-      </form>
+        <form
+          action="/contacts/{{ contact.id }}/delete"
+          method="POST"
+          onsubmit="return confirm('Bu kişiyi silmek istediğinize emin misiniz?');"
+        >
+          <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+          @!component('atlas::components/button', {
+            text: 'Sil',
+            type: 'submit',
+            variant: 'danger',
+            size: 'sm',
+            icon: 'ti ti-trash',
+          })
+        </form>
+      @end
+      @!component('atlas::components/button', {
+        text: 'Vazgeç',
+        href: '/contacts',
+        variant: 'outline',
+        size: 'sm',
+      })
+      @!component('atlas::components/button', {
+        text: 'Kaydet',
+        type: 'submit',
+        form: 'contact-form',
+        variant: 'primary',
+        size: 'sm',
+        icon: 'ti ti-check',
+      })
     @end
-
-    @!component('atlas::components/button', {
-      text: 'Vazgeç',
-      href: '/contacts',
-      variant: 'outline',
-      size: 'sm'
-    })
-    @!component('atlas::components/button', {
-      text: 'Kaydet',
-      type: 'submit',
-      form: 'contact-form',
-      variant: 'primary',
-      size: 'sm',
-      icon: 'ti ti-check'
-    })
   @end
-@end
 
-<div class="max-w-4xl space-y-6 pb-12">
-  <form id="contact-form" method="POST" action="/contacts{{ (contact && contact.id) ? '/' + contact.id : '' }}" class="space-y-6">
-    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-
-    {{-- ── 0. Odoo Style Partner Roles (Müşteri & Tedarikçi Rolleri) ──────────── --}}
-    @component('atlas::components/card', {
-      title: 'Cari Rolleri & Tanımları',
-      subtitle: 'Bu kaydın sistemdeki kullanım alanlarını belirleyin (İkisi birden seçilebilir)'
-    })
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        @!component('atlas::components/checkbox', {
-          card: true,
-          name: 'is_customer',
-          value: '1',
-          checked: contact ? !!contact.isCustomer : false,
-          icon: 'ti ti-user-check',
-          label: 'Müşteri (Customer)',
-          description: 'Satış Modülünde sipariş ve teklif oluştururken müşteri olarak seçilebilir.'
-        })
-
-        @!component('atlas::components/checkbox', {
-          card: true,
-          name: 'is_supplier',
-          value: '1',
-          checked: contact ? !!contact.isSupplier : false,
-          icon: 'ti ti-truck',
-          label: 'Tedarikçi (Vendor / Supplier)',
-          description: 'Satın Alma Modülünde sipariş ve mal kabul oluştururken tedarikçi olarak seçilebilir.'
-        })
-      </div>
-    @end
-
-    {{-- ── 1. General Information Card ────────────────────────────────────────── --}}
-    @component('atlas::components/card', {
-      title: 'Genel Bilgiler',
-      subtitle: 'Temel kimlik ve şirket bilgileri'
-    })
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-        @component('atlas::components/form_group', {
-          label: 'Ad Soyad / Yetkili',
-          id: 'name',
-          required: true,
-          hint: 'Tam isim'
-        })
-          <input
-            type="text"
-            id="name"
-            name="name"
-            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
-            placeholder="Örn: Ahmet Yılmaz"
-            value="{{ contact?.name || '' }}"
-            required
-          />
-        @end
-
-        @component('atlas::components/form_group', {
-          label: 'Şirket / Kurum Ünvanı',
-          id: 'company',
-          hint: 'İsteğe bağlı'
-        })
-          <input
-            type="text"
-            id="company"
-            name="company"
-            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
-            placeholder="Örn: Atlas Teknoloji A.Ş."
-            value="{{ contact?.company || '' }}"
-          />
-        @end
-
-        @component('atlas::components/form_group', {
-          label: 'Kayıt Türü',
-          id: 'type'
-        })
-          <select
-            id="type"
-            name="type"
-            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all cursor-pointer"
-          >
-            <option value="individual" {{ contact?.type === 'individual' ? 'selected' : '' }}>Bireysel / Şahıs</option>
-            <option value="company" {{ contact?.type === 'company' ? 'selected' : '' }}>Kurumsal / Şirket</option>
-          </select>
-        @end
-
-        @component('atlas::components/form_group', {
-          label: 'Etiketler (Virgülle ayırın)',
-          id: 'tags',
-          hint: 'Örn: VIP, Özel İskonto'
-        })
-          <input
-            type="text"
-            id="tags"
-            name="tags"
-            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
-            placeholder="VIP, Distribütör..."
-            value="{{ contact?.tags ? contact.tags.join(', ') : '' }}"
-          />
-        @end
-
-        @component('atlas::components/form_group', {
-          label: 'E-posta Adresi',
-          id: 'email',
-          hint: 'Fatura & bildirimler için'
-        })
-          <input
-            type="email"
-            id="email"
-            name="email"
-            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
-            placeholder="ornek@sirket.com"
-            value="{{ contact?.email || '' }}"
-          />
-        @end
-
-        @component('atlas::components/form_group', {
-          label: 'Telefon Numarası',
-          id: 'phone',
-          hint: 'İletişim hattı'
-        })
-          <input
-            type="tel"
-            id="phone"
-            name="phone"
-            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
-            placeholder="+90 5xx xxx xxxx"
-            value="{{ contact?.phone || '' }}"
-          />
-        @end
-      </div>
-    @end
-
-    {{-- ── 2. Address & Billing Card ────────────────────────────────────────── --}}
-    @component('atlas::components/card', {
-      title: 'Adres ve Vergi Bilgileri',
-      subtitle: 'Fatura ve teslimat lokasyon detayları'
-    })
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-        <div class="sm:col-span-2">
+  <div class="max-w-4xl space-y-6 pb-12">
+    <form
+      id="contact-form"
+      method="POST"
+      action="/contacts{{ contact && contact.id ? '/' + contact.id : '' }}"
+      class="space-y-6"
+    >
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+      {{-- ── 0. Odoo Style Partner Roles (Müşteri & Tedarikçi Rolleri) ──────────── --}}
+      @component('atlas::components/card', {
+        title: 'Cari Rolleri & Tanımları',
+        subtitle:
+          'Bu kaydın sistemdeki kullanım alanlarını belirleyin (İkisi birden seçilebilir)',
+      })
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          @!component('atlas::components/checkbox', {
+            card: true,
+            name: 'is_customer',
+            value: '1',
+            checked: contact ? !!contact.isCustomer : false,
+            icon: 'ti ti-user-check',
+            label: 'Müşteri (Customer)',
+            description:
+              'Satış Modülünde sipariş ve teklif oluştururken müşteri olarak seçilebilir.',
+          })
+          @!component('atlas::components/checkbox', {
+            card: true,
+            name: 'is_supplier',
+            value: '1',
+            checked: contact ? !!contact.isSupplier : false,
+            icon: 'ti ti-truck',
+            label: 'Tedarikçi (Vendor / Supplier)',
+            description:
+              'Satın Alma Modülünde sipariş ve mal kabul oluştururken tedarikçi olarak seçilebilir.',
+          })
+        </div>
+      @end
+      {{-- ── 1. General Information Card ────────────────────────────────────────── --}}
+      @component('atlas::components/card', {
+        title: 'Genel Bilgiler',
+        subtitle: 'Temel kimlik ve şirket bilgileri',
+      })
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
           @component('atlas::components/form_group', {
-            label: 'Açık Adres',
-            id: 'address'
+            label: 'Ad Soyad / Yetkili',
+            id: 'name',
+            required: true,
+            hint: 'Tam isim',
           })
             <input
               type="text"
-              id="address"
-              name="address"
+              id="name"
+              name="name"
               class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
-              placeholder="Mahalle, Cadde, No..."
-              value="{{ contact?.address || '' }}"
+              placeholder="Örn: Ahmet Yılmaz"
+              value="{{ contact?.name || '' }}"
+              required
+            />
+          @end
+          @component('atlas::components/form_group', {
+            label: 'Şirket / Kurum Ünvanı',
+            id: 'company',
+            hint: 'İsteğe bağlı',
+          })
+            <input
+              type="text"
+              id="company"
+              name="company"
+              class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+              placeholder="Örn: Atlas Teknoloji A.Ş."
+              value="{{ contact?.company || '' }}"
+            />
+          @end
+          @component('atlas::components/form_group', {
+            label: 'Kayıt Türü',
+            id: 'type',
+          })
+            <select
+              id="type"
+              name="type"
+              class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all cursor-pointer"
+            >
+              <option value="individual" {{ contact?.type === 'individual' ? 'selected' : '' }}>
+                Bireysel / Şahıs
+              </option>
+              <option value="company" {{ contact?.type === 'company' ? 'selected' : '' }}>
+                Kurumsal / Şirket
+              </option>
+            </select>
+          @end
+          @component('atlas::components/form_group', {
+            label: 'Etiketler (Virgülle ayırın)',
+            id: 'tags',
+            hint: 'Örn: VIP, Özel İskonto',
+          })
+            <input
+              type="text"
+              id="tags"
+              name="tags"
+              class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+              placeholder="VIP, Distribütör..."
+              value="{{ contact?.tags ? contact.tags.join(', ') : '' }}"
+            />
+          @end
+          @component('atlas::components/form_group', {
+            label: 'E-posta Adresi',
+            id: 'email',
+            hint: 'Fatura & bildirimler için',
+          })
+            <input
+              type="email"
+              id="email"
+              name="email"
+              class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+              placeholder="ornek@sirket.com"
+              value="{{ contact?.email || '' }}"
+            />
+          @end
+          @component('atlas::components/form_group', {
+            label: 'Telefon Numarası',
+            id: 'phone',
+            hint: 'İletişim hattı',
+          })
+            <input
+              type="tel"
+              id="phone"
+              name="phone"
+              class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+              placeholder="+90 5xx xxx xxxx"
+              value="{{ contact?.phone || '' }}"
             />
           @end
         </div>
-
-        @component('atlas::components/form_group', {
-          label: 'Şehir / Bölge',
-          id: 'city'
-        })
-          <input
-            type="text"
-            id="city"
-            name="city"
-            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
-            placeholder="İstanbul, Ankara..."
-            value="{{ contact?.city || '' }}"
-          />
-        @end
-
-        @component('atlas::components/form_group', {
-          label: 'Vergi No / TCKN',
-          id: 'tax_id'
-        })
-          <input
-            type="text"
-            id="tax_id"
-            name="tax_id"
-            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
-            placeholder="Vergi kimlik numarası"
-            value="{{ contact?.taxId || '' }}"
-          />
-        @end
-      </div>
-    @end
-
-    {{-- ── 3. Internal Notes ────────────────────────────────────────────────── --}}
-    @component('atlas::components/card', {
-      title: 'Dahili Notlar',
-      subtitle: 'Sadece yetkili kullanıcıların görebileceği özel notlar'
-    })
-      @component('atlas::components/form_group', {
-        id: 'notes'
-      })
-        <textarea
-          id="notes"
-          name="notes"
-          rows="3"
-          class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all resize-y"
-          placeholder="Müşteri veya tedarikçi hakkında dahili hatırlatmalar..."
-        >{{ contact?.notes || '' }}</textarea>
       @end
-    @end
-  </form>
-</div>
-
+      {{-- ── 2. Address & Billing Card ────────────────────────────────────────── --}}
+      @component('atlas::components/card', {
+        title: 'Adres ve Vergi Bilgileri',
+        subtitle: 'Fatura ve teslimat lokasyon detayları',
+      })
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div class="sm:col-span-2">
+            @component('atlas::components/form_group', {
+              label: 'Açık Adres',
+              id: 'address',
+            })
+              <input
+                type="text"
+                id="address"
+                name="address"
+                class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+                placeholder="Mahalle, Cadde, No..."
+                value="{{ contact?.address || '' }}"
+              />
+            @end
+          </div>
+          @component('atlas::components/form_group', {
+            label: 'Şehir / Bölge',
+            id: 'city',
+          })
+            <input
+              type="text"
+              id="city"
+              name="city"
+              class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+              placeholder="İstanbul, Ankara..."
+              value="{{ contact?.city || '' }}"
+            />
+          @end
+          @component('atlas::components/form_group', {
+            label: 'Vergi No / TCKN',
+            id: 'tax_id',
+          })
+            <input
+              type="text"
+              id="tax_id"
+              name="tax_id"
+              class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+              placeholder="Vergi kimlik numarası"
+              value="{{ contact?.taxId || '' }}"
+            />
+          @end
+        </div>
+      @end
+      {{-- ── 3. Internal Notes ────────────────────────────────────────────────── --}}
+      @component('atlas::components/card', {
+        title: 'Dahili Notlar',
+        subtitle: 'Sadece yetkili kullanıcıların görebileceği özel notlar',
+      })
+        @component('atlas::components/form_group', {
+          id: 'notes',
+        })
+          <textarea
+            id="notes"
+            name="notes"
+            rows="3"
+            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all resize-y"
+            placeholder="Müşteri veya tedarikçi hakkında dahili hatırlatmalar..."
+          >{{ contact?.notes || '' }}</textarea>
+        @end
+      @end
+    </form>
+  </div>
 @end

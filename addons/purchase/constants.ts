@@ -47,7 +47,7 @@ export const PURCHASE_ORDER_STATUS_KEYS = Object.keys(
 ) as readonly PurchaseOrderStatus[]
 
 export const PURCHASE_PAYMENT_TERM_DEFINITIONS = {
-  immediate: {
+  'immediate': {
     code: 'immediate',
     label: 'Peşin / Anında',
     days: 0,

@@ -29,9 +29,7 @@ export class AddonRouteLoader {
       const routePath = path.join(addon.path, file)
 
       if (!fs.existsSync(routePath)) {
-        console.warn(
-          `[addons] Route file "${file}" not found for addon "${addon.manifest.slug}"`
-        )
+        console.warn(`[addons] Route file "${file}" not found for addon "${addon.manifest.slug}"`)
         continue
       }
 

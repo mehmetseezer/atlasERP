@@ -1,6 +1,6 @@
 /**
  * 💰 Atlas ERP Finansal Hesaplama & Para Birimi Yardımcıları
- * 
+ *
  * IEEE-754 Kayan noktalı (floating-point) sayı hatalarını engeller.
  * Örnek: (0.1 + 0.2 !== 0.3) veya (19.999999999999996) gibi tutarsızlıkları çözer.
  */

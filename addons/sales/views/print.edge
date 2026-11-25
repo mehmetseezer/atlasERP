@@ -1,15 +1,20 @@
 @component('layouts/print', { title: order.ref + ' — Satış Siparişi & Teklif Formu' })
-
   {{-- ── 1. Üst Şirket Anteti & Belge Türü ───────────────────────────────────── --}}
-  <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center pb-8 border-b-2 border-slate-900 gap-6">
+  <div
+    class="flex flex-col sm:flex-row justify-between items-start sm:items-center pb-8 border-b-2 border-slate-900 gap-6"
+  >
     <div class="space-y-1.5">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center font-black text-xl font-mono">
+        <div
+          class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center font-black text-xl font-mono"
+        >
           A
         </div>
         <div>
           <h1 class="text-xl font-black tracking-tight text-slate-900">Atlas Teknoloji A.Ş.</h1>
-          <p class="text-[11px] font-mono text-slate-500">Kurumsal Endüstriyel & Yazılım Çözümleri</p>
+          <p class="text-[11px] font-mono text-slate-500">
+            Kurumsal Endüstriyel & Yazılım Çözümleri
+          </p>
         </div>
       </div>
       <div class="text-[11px] text-slate-600 leading-relaxed pt-1">
@@ -19,15 +24,22 @@
     </div>
 
     <div class="text-left sm:text-right space-y-1">
-      <span class="inline-block text-[11px] font-semibold uppercase tracking-wider bg-slate-900 text-white px-3 py-1 rounded-md">
+      <span
+        class="inline-block text-[11px] font-semibold uppercase tracking-wider bg-slate-900 text-white px-3 py-1 rounded-md"
+      >
         {{ order.status === 'draft' ? 'SATIŞ TEKLİFİ' : 'SATIŞ SİPARİŞİ ONAY FORMU' }}
       </span>
       <h2 class="text-2xl font-black font-mono text-slate-900 tracking-tight">{{ order.ref }}</h2>
-      <p class="text-xs font-mono text-slate-500">Sipariş Tarihi: <strong class="text-slate-800">{{ order.date }}</strong></p>
-      <p class="text-xs font-mono text-slate-500">Durum: <strong class="text-slate-800 font-bold uppercase">{{ order.status }}</strong></p>
+      <p class="text-xs font-mono text-slate-500">
+        Sipariş Tarihi:
+        <strong class="text-slate-800">{{ order.date }}</strong>
+      </p>
+      <p class="text-xs font-mono text-slate-500">
+        Durum:
+        <strong class="text-slate-800 font-bold uppercase">{{ order.status }}</strong>
+      </p>
     </div>
   </div>
-
   {{-- ── 2. Müşteri Bilgi Bloğu ─────────────────────────────────────────────── --}}
   <div class="py-6 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs">
     <div class="space-y-1">
@@ -41,10 +53,13 @@
       @if(order.customerAddress)
         <p class="text-slate-600 leading-relaxed">{{ order.customerAddress }}</p>
       @end
+
       <p class="text-slate-500 font-mono">Vergi No / TCKN: {{ order.customerTaxId || '—' }}</p>
     </div>
 
-    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/80 space-y-1.5 font-mono text-[11px] self-start">
+    <div
+      class="bg-slate-50 p-4 rounded-xl border border-slate-200/80 space-y-1.5 font-mono text-[11px] self-start"
+    >
       <div class="flex justify-between">
         <span class="text-slate-500">Sevkiyat Deposu:</span>
         <span class="font-bold text-slate-800">Ana Depo (Merkez)</span>
@@ -59,11 +74,12 @@
       </div>
     </div>
   </div>
-
   {{-- ── 3. Sipariş Kalemleri Tablosu ────────────────────────────────────────── --}}
   <div class="py-6">
     <table class="w-full text-left text-xs">
-      <thead class="bg-slate-100 border-y border-slate-300 font-mono text-[11px] text-slate-700 uppercase">
+      <thead
+        class="bg-slate-100 border-y border-slate-300 font-mono text-[11px] text-slate-700 uppercase"
+      >
         <tr>
           <th class="py-2.5 px-3">#</th>
           <th class="py-2.5 px-3">Ürün / Hizmet Açıklaması</th>
@@ -78,47 +94,86 @@
             <td class="py-3 px-3 font-mono text-slate-400 text-center">{{ index + 1 }}</td>
             <td class="py-3 px-3 font-bold text-slate-900">{{ line.product }}</td>
             <td class="py-3 px-3 font-mono text-center">{{ line.qty }} adet</td>
-            <td class="py-3 px-3 font-mono text-right">₺{{ line.unitPrice.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
-            <td class="py-3 px-3 font-mono font-bold text-slate-900 text-right">₺{{ line.subtotal.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+            <td class="py-3 px-3 font-mono text-right">
+              ₺{{
+                line.unitPrice.toLocaleString('tr-TR', {
+                  minimumFractionDigits: 2,
+                })
+              }}
+            </td>
+            <td class="py-3 px-3 font-mono font-bold text-slate-900 text-right">
+              ₺{{
+                line.subtotal.toLocaleString('tr-TR', {
+                  minimumFractionDigits: 2,
+                })
+              }}
+            </td>
           </tr>
         @end
       </tbody>
     </table>
   </div>
-
   {{-- ── 4. Alt Toplamlar ve Teklif Koşulları ────────────────────────────────── --}}
-  <div class="pt-4 border-t-2 border-slate-900 flex flex-col sm:flex-row justify-between items-start gap-8">
+  <div
+    class="pt-4 border-t-2 border-slate-900 flex flex-col sm:flex-row justify-between items-start gap-8"
+  >
     <div class="w-full sm:w-1/2 space-y-3 text-xs text-slate-600">
       @if(order.notes)
         <div>
-          <span class="font-bold text-slate-800 block text-[11px] font-mono uppercase mb-1">Sipariş Notları:</span>
-          <p class="italic leading-relaxed text-slate-700 bg-slate-50 p-3 rounded-lg border border-slate-200">{{ order.notes }}</p>
+          <span class="font-bold text-slate-800 block text-[11px] font-mono uppercase mb-1">
+            Sipariş Notları:
+          </span>
+          <p
+            class="italic leading-relaxed text-slate-700 bg-slate-50 p-3 rounded-lg border border-slate-200"
+          >
+            {{ order.notes }}
+          </p>
         </div>
       @end
+
       <div class="text-[11px] text-slate-500 leading-relaxed font-mono pt-2">
         <p>• Fiyatlarımıza KDV dahil değildir (faturada ayrıca hesaplanacaktır).</p>
         <p>• Sipariş onaylandığında ürünler depodan rezerve edilir ve sevk edilir.</p>
       </div>
     </div>
 
-    <div class="w-full sm:w-80 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs space-y-2 font-mono">
+    <div
+      class="w-full sm:w-80 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs space-y-2 font-mono"
+    >
       <div class="flex justify-between text-slate-600">
         <span>Ara Toplam:</span>
-        <span class="font-bold">₺{{ order.total.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+        <span class="font-bold">
+          ₺{{ order.total.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
+        </span>
       </div>
       <div class="flex justify-between text-slate-600">
         <span>Tahmini KDV (%20):</span>
-        <span class="font-bold">₺{{ (order.total * 0.20).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+        <span class="font-bold">
+          ₺{{
+            (order.total * 0.2).toLocaleString('tr-TR', {
+              minimumFractionDigits: 2,
+            })
+          }}
+        </span>
       </div>
-      <div class="flex justify-between text-slate-900 font-bold text-sm border-t-2 border-slate-900 pt-2">
+      <div
+        class="flex justify-between text-slate-900 font-bold text-sm border-t-2 border-slate-900 pt-2"
+      >
         <span>TOPLAM TEKLİF BEDELİ:</span>
-        <span class="text-base font-bold text-slate-900">₺{{ (order.total * 1.20).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+        <span class="text-base font-bold text-slate-900">
+          ₺{{
+            (order.total * 1.2).toLocaleString('tr-TR', {
+              minimumFractionDigits: 2,
+            })
+          }}
+        </span>
       </div>
     </div>
   </div>
-
   {{-- ── 5. İmza ve Onay Alanı ──────────────────────────────────────────────── --}}
-  <div class="pt-12 mt-8 border-t border-slate-200 grid grid-cols-2 gap-8 text-center text-xs font-mono">
+  <div
+    class="pt-12 mt-8 border-t border-slate-200 grid grid-cols-2 gap-8 text-center text-xs font-mono"
+  >
     <div>
       <p class="font-bold text-slate-800">Teklifi Veren (Atlas Satış Temsilcisi)</p>
       <p class="text-slate-400 text-[10px] mt-1">Yetkili İmza & Kaşe</p>
@@ -130,5 +185,4 @@
       <div class="h-20 mt-2 border-b border-dashed border-slate-300"></div>
     </div>
   </div>
-
 @end

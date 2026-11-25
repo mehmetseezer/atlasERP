@@ -19,7 +19,8 @@ export default class HrExpenseController {
     const rawStatus = request.input('status', 'all')
     const statusFilter = isExpenseStatus(rawStatus) || rawStatus === 'all' ? rawStatus : 'all'
     const rawCategory = request.input('category', 'all')
-    const categoryFilter = isExpenseCategory(rawCategory) || rawCategory === 'all' ? rawCategory : 'all'
+    const categoryFilter =
+      isExpenseCategory(rawCategory) || rawCategory === 'all' ? rawCategory : 'all'
 
     let query = HrExpense.query().preload('employee').orderBy('id', 'desc')
 
@@ -45,7 +46,9 @@ export default class HrExpenseController {
     ])
 
     const totalAmount = expenses.reduce((sum, e) => sum + Number(e.amount || 0), 0)
-    const pendingCount = expenses.filter((e) => e.status === 'draft' || e.status === 'submitted').length
+    const pendingCount = expenses.filter(
+      (e) => e.status === 'draft' || e.status === 'submitted'
+    ).length
     const approvedAmount = expenses
       .filter((e) => e.status === 'approved' || e.status === 'paid')
       .reduce((sum, e) => sum + Number(e.amount || 0), 0)

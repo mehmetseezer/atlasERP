@@ -8,16 +8,13 @@ export const DB_TIMEZONE = 'utc'
 
 /**
  * 📅 Güvenli DateTime Dönüştürücü (Type-Safe / Strict TypeScript)
- * 
+ *
  * Database (UTC / SQL) → Lucid Model (Luxon DateTime) → Application (Europe/Istanbul)
- * 
+ *
  * @param value DB veya dış kaynaktan gelen bilinmeyen değer (unknown)
  * @param targetZone Hedef zaman dilimi (Varsayılan: Europe/Istanbul)
  */
-export function safeDateTime(
-  value: unknown,
-  targetZone: string = APP_TIMEZONE
-): DateTime | null {
+export function safeDateTime(value: unknown, targetZone: string = APP_TIMEZONE): DateTime | null {
   if (value == null) {
     return null
   }

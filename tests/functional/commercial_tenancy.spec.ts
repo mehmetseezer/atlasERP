@@ -5,10 +5,7 @@ import Company from '../../addons/base/models/company.ts'
 import { tenantManager } from '../../app/core/tenancy/tenant_manager.ts'
 import { tenantResolver } from '../../app/core/tenancy/tenant_resolver.ts'
 import { licenseManager } from '../../app/core/license/license_manager.ts'
-import {
-  TenantSuspendedError,
-  TenantTrialExpiredError,
-} from '../../app/core/tenancy/errors.ts'
+import { TenantSuspendedError, TenantTrialExpiredError } from '../../app/core/tenancy/errors.ts'
 import TenantContextMiddleware from '../../app/middleware/tenant_context_middleware.ts'
 
 test.group('🏛️ Commercial Multi-Tenancy & Tenant Isolation Subsystem', (group) => {
@@ -17,7 +14,9 @@ test.group('🏛️ Commercial Multi-Tenancy & Tenant Isolation Subsystem', (gro
     tenantManager.setCurrentTenant(null)
   })
 
-  test('T1: Creates tenant with unique UUID and auto-creates default tenant company', async ({ assert }) => {
+  test('T1: Creates tenant with unique UUID and auto-creates default tenant company', async ({
+    assert,
+  }) => {
     const unique = `${Date.now()}_${Math.floor(Math.random() * 10000)}`
     const tenant = await tenantManager.createTenant({
       name: `Test Holding ${unique}`,
@@ -39,7 +38,9 @@ test.group('🏛️ Commercial Multi-Tenancy & Tenant Isolation Subsystem', (gro
     assert.equal(company!.tenantId, tenant.id)
   })
 
-  test('T2: TenantResolver accurately resolves tenant via custom headers (x-tenant-slug and x-tenant-id)', async ({ assert }) => {
+  test('T2: TenantResolver accurately resolves tenant via custom headers (x-tenant-slug and x-tenant-id)', async ({
+    assert,
+  }) => {
     const unique = `${Date.now()}_${Math.floor(Math.random() * 10000)}`
     const tenant = await tenantManager.createTenant({
       name: `Header Client ${unique}`,
@@ -75,7 +76,9 @@ test.group('🏛️ Commercial Multi-Tenancy & Tenant Isolation Subsystem', (gro
     assert.equal(resolvedByUuid!.tenant.id, tenant.id)
   })
 
-  test('T3: TenantResolver accurately resolves tenant via Subdomain and Custom Domain', async ({ assert }) => {
+  test('T3: TenantResolver accurately resolves tenant via Subdomain and Custom Domain', async ({
+    assert,
+  }) => {
     const unique = `${Date.now()}_${Math.floor(Math.random() * 10000)}`
     const tenant = await tenantManager.createTenant({
       name: `Domain Client ${unique}`,
@@ -113,7 +116,9 @@ test.group('🏛️ Commercial Multi-Tenancy & Tenant Isolation Subsystem', (gro
     assert.equal(resCustom!.strategy, 'custom_domain')
   })
 
-  test('T4: Suspended tenant requests are blocked with TenantSuspendedError', async ({ assert }) => {
+  test('T4: Suspended tenant requests are blocked with TenantSuspendedError', async ({
+    assert,
+  }) => {
     const unique = `${Date.now()}_${Math.floor(Math.random() * 10000)}`
     const tenant = await tenantManager.createTenant({
       name: `Suspended Client ${unique}`,
@@ -185,7 +190,9 @@ test.group('🏛️ Commercial Multi-Tenancy & Tenant Isolation Subsystem', (gro
     assert.isFalse(nextCalled)
   })
 
-  test('T6: Tenant context dynamically synchronizes LicenseManager with tenant subscription plan', async ({ assert }) => {
+  test('T6: Tenant context dynamically synchronizes LicenseManager with tenant subscription plan', async ({
+    assert,
+  }) => {
     const unique = `${Date.now()}_${Math.floor(Math.random() * 10000)}`
 
     // Create a starter tenant

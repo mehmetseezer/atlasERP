@@ -96,7 +96,10 @@ export class ProcurementService {
         incomingMoMap.set(Number(row.product_id), Number(row.total_producing || 0))
       }
     } catch (err) {
-      console.debug('[atlas:procurement] MRP tablosu sorgulanamadı (opsiyonel modül):', (err as Error)?.message)
+      console.debug(
+        '[atlas:procurement] MRP tablosu sorgulanamadı (opsiyonel modül):',
+        (err as Error)?.message
+      )
     }
 
     // 4. Rezerve Edilmiş Çıkacak Satış Siparişleri (Confirmed Sales Orders)
@@ -128,7 +131,10 @@ export class ProcurementService {
         outgoingMoRawMap.set(Number(row.product_id), Number(row.total_raw_needed || 0))
       }
     } catch (err) {
-      console.debug('[atlas:procurement] MRP hammadde talepleri sorgulanamadı (opsiyonel modül):', (err as Error)?.message)
+      console.debug(
+        '[atlas:procurement] MRP hammadde talepleri sorgulanamadı (opsiyonel modül):',
+        (err as Error)?.message
+      )
     }
 
     // Bütün aktif ürünleri topla
@@ -155,7 +161,9 @@ export class ProcurementService {
    * 🧭 Route Resolver: İhtiyaç Talebi (ProcurementRequest) için uygun tedarik rotasını belirler ve yürütür.
    * Modüller arası doğrudan bağımlılığı keserek bağımsız bir tedarik stratejisi uygular.
    */
-  async executeProcurement(request: ProcurementRequest): Promise<{ route: ProcurementRoute; reference: string; summary: string }> {
+  async executeProcurement(
+    request: ProcurementRequest
+  ): Promise<{ route: ProcurementRoute; reference: string; summary: string }> {
     const product = await ProductTemplate.findOrFail(request.productId)
 
     // 1. Tercih edilen rota yoksa dinamik rota çözümlemesi yap
@@ -166,7 +174,10 @@ export class ProcurementService {
       let hasBom = false
       try {
         const { default: Bom } = await import('../../mrp/models/bom.ts')
-        const bomCount = await Bom.query().where('product_id', request.productId).count('* as count').first()
+        const bomCount = await Bom.query()
+          .where('product_id', request.productId)
+          .count('* as count')
+          .first()
         hasBom = Number(bomCount?.$extras?.count || 0) > 0
       } catch {
         // MRP modülü opsiyonel
@@ -185,8 +196,10 @@ export class ProcurementService {
     // 🏭 A. ÜRETİM ROTASI (Manufacture)
     if (selectedRoute === 'manufacture') {
       const { default: mrpService } = await import('../../mrp/services/mrp_service.ts')
-      const { default: ManufacturingOrder } = await import('../../mrp/models/manufacturing_order.ts')
-      const { default: ManufacturingOrderLine } = await import('../../mrp/models/manufacturing_order_line.ts')
+      const { default: ManufacturingOrder } =
+        await import('../../mrp/models/manufacturing_order.ts')
+      const { default: ManufacturingOrderLine } =
+        await import('../../mrp/models/manufacturing_order_line.ts')
       const { default: Bom } = await import('../../mrp/models/bom.ts')
 
       const bom = await Bom.query().where('product_id', request.productId).preload('lines').first()
@@ -228,7 +241,10 @@ export class ProcurementService {
 
     // 📦 B. DAHİLİ TRANSFER ROTASI (Internal Transfer)
     if (selectedRoute === 'internal_transfer') {
-      const centralLocation = await StockLocation.query().where('type', 'internal').orderBy('id', 'asc').first()
+      const centralLocation = await StockLocation.query()
+        .where('type', 'internal')
+        .orderBy('id', 'asc')
+        .first()
       const targetLocationId = request.locationId || (centralLocation ? centralLocation.id : 1)
       const sourceLocationId = centralLocation ? centralLocation.id : 1
 
@@ -249,7 +265,10 @@ export class ProcurementService {
     }
 
     // 🛒 C. SATIN ALMA ROTASI (Buy / Purchase RFQ)
-    const defaultSupplier = await Contact.query().where('is_supplier', true).orderBy('id', 'asc').first()
+    const defaultSupplier = await Contact.query()
+      .where('is_supplier', true)
+      .orderBy('id', 'asc')
+      .first()
     const supplierId = request.supplierId || (defaultSupplier ? defaultSupplier.id : 1)
     const unitPrice = Number(product.cost) || Number(product.price) || 50
     const subtotal = roundMoney(orderQty * unitPrice)

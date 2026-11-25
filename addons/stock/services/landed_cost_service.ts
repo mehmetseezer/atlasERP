@@ -38,7 +38,7 @@ export class LandedCostService {
   }): Promise<LandedCostResult> {
     const totalAddCost = roundMoney(data.additionalCost)
     if (totalAddCost <= 0) {
-      throw new Error('Ek maliyet tutarı 0\'dan büyük olmalıdır.')
+      throw new Error("Ek maliyet tutarı 0'dan büyük olmalıdır.")
     }
 
     if (!data.items || data.items.length === 0) {
@@ -53,7 +53,7 @@ export class LandedCostService {
     const totalCurrentVal = data.items.reduce((sum, i) => {
       const p = productMap.get(i.productId)
       const cost = Number(p?.cost || p?.price || 0)
-      return sum + (cost * Math.max(1, Number(i.quantity) || 1))
+      return sum + cost * Math.max(1, Number(i.quantity) || 1)
     }, 0)
 
     const allocations: LandedCostItemResult[] = []
@@ -70,7 +70,10 @@ export class LandedCostService {
         allocatedCost = roundMoney((totalAddCost * qty) / totalQty)
       } else if (data.splitMethod === 'by_current_cost') {
         const itemVal = oldCost * qty
-        allocatedCost = totalCurrentVal > 0 ? roundMoney((totalAddCost * itemVal) / totalCurrentVal) : roundMoney(totalAddCost / data.items.length)
+        allocatedCost =
+          totalCurrentVal > 0
+            ? roundMoney((totalAddCost * itemVal) / totalCurrentVal)
+            : roundMoney(totalAddCost / data.items.length)
       } else {
         // 'equal'
         allocatedCost = roundMoney(totalAddCost / data.items.length)

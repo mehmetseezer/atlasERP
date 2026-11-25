@@ -34,10 +34,11 @@ export default class TenantStatusCmd extends BaseCommand {
       tenant.status = this.status as TenantStatus
       await tenant.save()
 
-      this.logger.success(`✓ '${tenant.name}' (${tenant.slug}) durumu '${tenant.status.toUpperCase()}' olarak güncellendi.`)
+      this.logger.success(
+        `✓ '${tenant.name}' (${tenant.slug}) durumu '${tenant.status.toUpperCase()}' olarak güncellendi.`
+      )
     } catch (error: any) {
       this.logger.error(`❌ Durum güncellenemedi: ${error.message}`)
     }
   }
 }
-

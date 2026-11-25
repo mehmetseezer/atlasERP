@@ -1,132 +1,210 @@
 @layout('atlas::components/layout')
-
-@component('atlas::components/page_header', {
-  title: 'Üretim Emirleri',
-  subtitle: 'Fabrika montaj ve imalat emirleri, hammadde sarfiyat ve mamul girişleri',
-  breadcrumbs: [
-    { label: 'Üretim', url: '/mrp' },
-    { label: 'Üretim Emirleri' }
-  ]
-})
-  @slot('actions')
-    @!component('atlas::components/button', {
-      text: 'Yeni Üretim Emri Aç',
-      href: '/mrp/orders/create',
-      icon: 'ti ti-plus',
-      variant: 'primary',
-      size: 'sm'
-    })
-  @end
-@end
-
-<div class="space-y-6 pb-12">
-  {{-- ── 1. Standart Üretim Emri Durum Filtre Sekmeleri ───────────────────── --}}
-  @!component('atlas::components/tabs', {
-    tabs: [
-      { id: 'all', label: 'Tümü', icon: 'ti ti-list', href: '/mrp/orders', active: !statusFilter || statusFilter === 'all' },
-      { id: 'draft', label: 'Taslaklar', icon: 'ti ti-pencil', href: '/mrp/orders?status=draft', active: statusFilter === 'draft' },
-      { id: 'confirmed', label: 'Hazır / Onaylı', icon: 'ti ti-clock', href: '/mrp/orders?status=confirmed', active: statusFilter === 'confirmed' },
-      { id: 'done', label: 'Tamamlananlar', icon: 'ti ti-circle-check', href: '/mrp/orders?status=done', active: statusFilter === 'done' },
-      { id: 'cancelled', label: 'İptal Edilenler', icon: 'ti ti-ban', href: '/mrp/orders?status=cancelled', active: statusFilter === 'cancelled' }
-    ],
-    variant: 'pill'
+  @component('atlas::components/page_header', {
+    title: 'Üretim Emirleri',
+    subtitle: 'Fabrika montaj ve imalat emirleri, hammadde sarfiyat ve mamul girişleri',
+    breadcrumbs: [{ label: 'Üretim', url: '/mrp' }, { label: 'Üretim Emirleri' }],
   })
-
-  {{-- ── 2. Üretim Emirleri Tablosu ──────────────────────────────────────────── --}}
-  @if(orders && orders.length)
-    @component('atlas::components/data_table')
-      @slot('toolbar')
-        <form action="/mrp/orders" method="GET" class="flex items-center gap-2.5 px-3.5 py-2 bg-white border border-slate-300/90 focus-within:border-slate-900 focus-within:ring-2 focus-within:ring-slate-900/5 rounded-xl text-slate-400 text-xs transition-all w-full sm:w-80 shadow-2xs">
-          @if(statusFilter && statusFilter !== 'all')
-            <input type="hidden" name="status" value="{{ statusFilter }}">
-          @end
-          <i class="ti ti-search text-sm text-slate-400 shrink-0"></i>
-          <input
-            type="text"
-            name="q"
-            placeholder="Emir no veya ürün ara..."
-            value="{{ searchQuery || '' }}"
-            class="w-full bg-transparent border-none outline-none text-slate-900 placeholder:text-slate-400 text-xs font-medium"
-          />
-          @if(searchQuery)
-            <a href="/mrp/orders{{ statusFilter ? '?status=' + statusFilter : '' }}" class="text-slate-400 hover:text-slate-700 p-0.5" title="Aramayı Temizle">
-              <i class="ti ti-x text-xs"></i>
-            </a>
-          @end
-        </form>
-
-        <div class="flex items-center gap-2 ml-auto">
-          <a href="/mrp/orders" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300/80 text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs">
-            <i class="ti ti-refresh text-xs"></i> Yenile
-          </a>
-        </div>
-      @end
-
-      @slot('header')
-        <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">İş Emri No</th>
-        <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Üretilecek Mamul</th>
-        <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Kullanılan Reçete</th>
-        <th class="py-3 px-5 text-center text-[11px] font-bold uppercase tracking-wider text-slate-500">Hedef Miktar</th>
-        <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Emir Tarihi</th>
-        <th class="py-3 px-5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500">Durum</th>
-      @end
-
-      @each(mo in orders)
-        <tr class="hover:bg-slate-50/80 transition-colors">
-          <td class="py-3.5 px-5">
-            <a href="/mrp/orders/{{ mo.id }}" class="font-semibold text-slate-800 hover:text-pink-600 transition-colors text-xs flex items-center gap-1.5">
-              <i class="ti ti-building-factory text-slate-400"></i>
-              {{ mo.ref }}
-            </a>
-          </td>
-          <td class="py-3.5 px-5 font-medium text-slate-800 text-xs">
-            {{ mo.product ? mo.product.name : '—' }}
-          </td>
-          <td class="py-3.5 px-5 text-xs text-slate-600">
-            @if(mo.bom)
-              <span class="font-medium text-pink-700 bg-pink-50 px-2 py-0.5 rounded border border-pink-200/60">
-                {{ mo.bom.name }} ({{ mo.bom.code }})
-              </span>
-            @else
-              <span class="text-slate-400 italic">Serbest Üretim</span>
-            @end
-          </td>
-          <td class="py-3.5 px-5 text-center font-semibold text-slate-800 text-xs">
-            {{ mo.productQty }} adet
-          </td>
-          <td class="py-3.5 px-5 text-xs text-slate-600">
-            {{ mo.orderDate }}
-          </td>
-          <td class="py-3.5 px-5 text-right">
-            @if(mo.status === 'done')
-              @!component('atlas::components/badge', { text: '✓ Tamamlandı', variant: 'emerald', dot: true, size: 'sm' })
-            @elseif(mo.status === 'confirmed')
-              @!component('atlas::components/badge', { text: 'Hazır (Onaylı)', variant: 'azure', size: 'sm' })
-            @elseif(mo.status === 'draft')
-              @!component('atlas::components/badge', { text: 'Taslak', variant: 'neutral', size: 'sm' })
-            @elseif(mo.status === 'cancelled')
-              @!component('atlas::components/badge', { text: 'İptal', variant: 'rose', size: 'sm' })
-            @end
-          </td>
-        </tr>
-      @end
-
-      @slot('footer')
-        <span>Toplam <strong class="text-slate-800 font-mono">{{ orders.length }}</strong> üretim emri</span>
-        <span class="text-slate-400">Sayfa 1 / 1</span>
-      @end
-    @end
-  @else
-    @component('atlas::components/card')
-      @!component('atlas::components/empty_state', {
-        icon: 'ti ti-building-factory-2',
-        title: 'Üretim Emri Bulunamadı',
-        description: searchQuery ? `"${searchQuery}" aramasıyla eşleşen emir bulunamadı.` : 'Henüz oluşturulmuş bir üretim emri kaydı bulunmuyor.',
-        actionText: 'Yeni Üretim Emri Aç',
-        actionHref: '/mrp/orders/create'
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text: 'Yeni Üretim Emri Aç',
+        href: '/mrp/orders/create',
+        icon: 'ti ti-plus',
+        variant: 'primary',
+        size: 'sm',
       })
     @end
   @end
-</div>
 
+  <div class="space-y-6 pb-12">
+    {{-- ── 1. Standart Üretim Emri Durum Filtre Sekmeleri ───────────────────── --}}
+    @!component('atlas::components/tabs', {
+      tabs: [
+        {
+          id: 'all',
+          label: 'Tümü',
+          icon: 'ti ti-list',
+          href: '/mrp/orders',
+          active: !statusFilter || statusFilter === 'all',
+        },
+        {
+          id: 'draft',
+          label: 'Taslaklar',
+          icon: 'ti ti-pencil',
+          href: '/mrp/orders?status=draft',
+          active: statusFilter === 'draft',
+        },
+        {
+          id: 'confirmed',
+          label: 'Hazır / Onaylı',
+          icon: 'ti ti-clock',
+          href: '/mrp/orders?status=confirmed',
+          active: statusFilter === 'confirmed',
+        },
+        {
+          id: 'done',
+          label: 'Tamamlananlar',
+          icon: 'ti ti-circle-check',
+          href: '/mrp/orders?status=done',
+          active: statusFilter === 'done',
+        },
+        {
+          id: 'cancelled',
+          label: 'İptal Edilenler',
+          icon: 'ti ti-ban',
+          href: '/mrp/orders?status=cancelled',
+          active: statusFilter === 'cancelled',
+        },
+      ],
+      variant: 'pill',
+    })
+    {{-- ── 2. Üretim Emirleri Tablosu ──────────────────────────────────────────── --}}
+    @if(orders && orders.length)
+      @component('atlas::components/data_table')
+        @slot('toolbar')
+          <form
+            action="/mrp/orders"
+            method="GET"
+            class="flex items-center gap-2.5 px-3.5 py-2 bg-white border border-slate-300/90 focus-within:border-slate-900 focus-within:ring-2 focus-within:ring-slate-900/5 rounded-xl text-slate-400 text-xs transition-all w-full sm:w-80 shadow-2xs"
+          >
+            @if(statusFilter && statusFilter !== 'all')
+              <input type="hidden" name="status" value="{{ statusFilter }}" />
+            @end
+
+            <i class="ti ti-search text-sm text-slate-400 shrink-0"></i>
+            <input
+              type="text"
+              name="q"
+              placeholder="Emir no veya ürün ara..."
+              value="{{ searchQuery || '' }}"
+              class="w-full bg-transparent border-none outline-none text-slate-900 placeholder:text-slate-400 text-xs font-medium"
+            />
+            @if(searchQuery)
+              <a
+                href="/mrp/orders{{ statusFilter ? '?status=' + statusFilter : '' }}"
+                class="text-slate-400 hover:text-slate-700 p-0.5"
+                title="Aramayı Temizle"
+              >
+                <i class="ti ti-x text-xs"></i>
+              </a>
+            @end
+          </form>
+
+          <div class="flex items-center gap-2 ml-auto">
+            <a
+              href="/mrp/orders"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300/80 text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+            >
+              <i class="ti ti-refresh text-xs"></i>
+              Yenile
+            </a>
+          </div>
+        @end
+        @slot('header')
+          <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            İş Emri No
+          </th>
+          <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            Üretilecek Mamul
+          </th>
+          <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            Kullanılan Reçete
+          </th>
+          <th
+            class="py-3 px-5 text-center text-[11px] font-bold uppercase tracking-wider text-slate-500"
+          >
+            Hedef Miktar
+          </th>
+          <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            Emir Tarihi
+          </th>
+          <th
+            class="py-3 px-5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500"
+          >
+            Durum
+          </th>
+        @end
+        @each(mo in orders)
+          <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="py-3.5 px-5">
+              <a
+                href="/mrp/orders/{{ mo.id }}"
+                class="font-semibold text-slate-800 hover:text-pink-600 transition-colors text-xs flex items-center gap-1.5"
+              >
+                <i class="ti ti-building-factory text-slate-400"></i>
+                {{ mo.ref }}
+              </a>
+            </td>
+            <td class="py-3.5 px-5 font-medium text-slate-800 text-xs">
+              {{ mo.product ? mo.product.name : '—' }}
+            </td>
+            <td class="py-3.5 px-5 text-xs text-slate-600">
+              @if(mo.bom)
+                <span
+                  class="font-medium text-pink-700 bg-pink-50 px-2 py-0.5 rounded border border-pink-200/60"
+                >
+                  {{ mo.bom.name }}
+                  ({{ mo.bom.code }})
+                </span>
+              @else
+                <span class="text-slate-400 italic">Serbest Üretim</span>
+              @end
+            </td>
+            <td class="py-3.5 px-5 text-center font-semibold text-slate-800 text-xs">
+              {{ mo.productQty }}
+              adet
+            </td>
+            <td class="py-3.5 px-5 text-xs text-slate-600">{{ mo.orderDate }}</td>
+            <td class="py-3.5 px-5 text-right">
+              @if(mo.status === 'done')
+                @!component('atlas::components/badge', {
+                  text: '✓ Tamamlandı',
+                  variant: 'emerald',
+                  dot: true,
+                  size: 'sm',
+                })
+              @elseif(mo.status === 'confirmed')
+                @!component('atlas::components/badge', {
+                  text: 'Hazır (Onaylı)',
+                  variant: 'azure',
+                  size: 'sm',
+                })
+              @elseif(mo.status === 'draft')
+                @!component('atlas::components/badge', {
+                  text: 'Taslak',
+                  variant: 'neutral',
+                  size: 'sm',
+                })
+              @elseif(mo.status === 'cancelled')
+                @!component('atlas::components/badge', {
+                  text: 'İptal',
+                  variant: 'rose',
+                  size: 'sm',
+                })
+              @end
+            </td>
+          </tr>
+        @end
+        @slot('footer')
+          <span>
+            Toplam
+            <strong class="text-slate-800 font-mono">{{ orders.length }}</strong>
+            üretim emri
+          </span>
+          <span class="text-slate-400">Sayfa 1 / 1</span>
+        @end
+      @end
+    @else
+      @component('atlas::components/card')
+        @!component('atlas::components/empty_state', {
+          icon: 'ti ti-building-factory-2',
+          title: 'Üretim Emri Bulunamadı',
+          description: searchQuery
+            ? `"${searchQuery}" aramasıyla eşleşen emir bulunamadı.`
+            : 'Henüz oluşturulmuş bir üretim emri kaydı bulunmuyor.',
+          actionText: 'Yeni Üretim Emri Aç',
+          actionHref: '/mrp/orders/create',
+        })
+      @end
+    @end
+  </div>
 @end

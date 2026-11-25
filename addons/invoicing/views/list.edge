@@ -1,151 +1,285 @@
 @layout('atlas::components/layout')
-
-@component('atlas::components/page_header', {
-  title: title,
-  subtitle: subtitle,
-  breadcrumbs: [
-    { label: 'Faturalama', url: '/invoicing' },
-    { label: title }
-  ]
-})
-  @slot('actions')
-    @!component('atlas::components/button', {
-      text: type === 'out_invoice' ? 'Yeni Müşteri Faturası' : 'Yeni Tedarikçi Faturası',
-      href: '/invoicing/create?type=' + type,
-      icon: 'ti ti-plus',
-      variant: 'primary',
-      size: 'sm'
-    })
-  @end
-@end
-
-<div class="space-y-6 pb-12">
-  {{-- ── 1. Standart Fatura Durum Filtre Sekmeleri ────────────────────────── --}}
-  @!component('atlas::components/tabs', {
-    tabs: [
-      { id: 'all', label: 'Tümü', icon: 'ti ti-list', href: '/invoicing/' + (type === 'out_invoice' ? 'invoices' : 'bills'), active: !statusFilter || statusFilter === 'all' },
-      { id: 'draft', label: 'Taslaklar', icon: 'ti ti-pencil', href: '/invoicing/' + (type === 'out_invoice' ? 'invoices' : 'bills') + '?status=draft', active: statusFilter === 'draft' },
-      { id: 'not_paid', label: 'Ödeme Bekleyenler', icon: 'ti ti-clock', href: '/invoicing/' + (type === 'out_invoice' ? 'invoices' : 'bills') + '?status=not_paid', active: statusFilter === 'not_paid' },
-      { id: 'paid', label: 'Ödenenler', icon: 'ti ti-circle-check', href: '/invoicing/' + (type === 'out_invoice' ? 'invoices' : 'bills') + '?status=paid', active: statusFilter === 'paid' },
-      { id: 'cancelled', label: 'İptal Edilenler', icon: 'ti ti-ban', href: '/invoicing/' + (type === 'out_invoice' ? 'invoices' : 'bills') + '?status=cancelled', active: statusFilter === 'cancelled' }
-    ],
-    variant: 'pill'
+  @component('atlas::components/page_header', {
+    title: title,
+    subtitle: subtitle,
+    breadcrumbs: [{ label: 'Faturalama', url: '/invoicing' }, { label: title }],
   })
-
-  {{-- ── 2. Fatura Tablosu ──────────────────────────────────────────────────── --}}
-  @if(invoices && invoices.length)
-    @component('atlas::components/data_table')
-      @slot('toolbar')
-        <form action="/invoicing/{{ type === 'out_invoice' ? 'invoices' : 'bills' }}" method="GET" class="flex items-center gap-2.5 px-3.5 py-2 bg-white border border-slate-300/90 focus-within:border-slate-900 focus-within:ring-2 focus-within:ring-slate-900/5 rounded-xl text-slate-400 text-xs transition-all w-full sm:w-80 shadow-2xs">
-          @if(statusFilter && statusFilter !== 'all')
-            <input type="hidden" name="status" value="{{ statusFilter }}">
-          @end
-          <i class="ti ti-search text-sm text-slate-400 shrink-0"></i>
-          <input
-            type="text"
-            name="q"
-            placeholder="Fatura no, cari veya kaynak ara..."
-            value="{{ searchQuery || '' }}"
-            class="w-full bg-transparent border-none outline-none text-slate-900 placeholder:text-slate-400 text-xs font-medium"
-          />
-          @if(searchQuery)
-            <a href="/invoicing/{{ type === 'out_invoice' ? 'invoices' : 'bills' }}{{ statusFilter ? '?status=' + statusFilter : '' }}" class="text-slate-400 hover:text-slate-700 p-0.5" title="Aramayı Temizle">
-              <i class="ti ti-x text-xs"></i>
-            </a>
-          @end
-        </form>
-
-        <div class="flex items-center gap-2 ml-auto">
-          <a href="/invoicing/{{ type === 'out_invoice' ? 'invoices' : 'bills' }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300/80 text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs">
-            <i class="ti ti-refresh text-xs"></i> Yenile
-          </a>
-        </div>
-      @end
-
-      @slot('header')
-        <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Fatura No</th>
-        <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">{{ type === 'out_invoice' ? 'Müşteri' : 'Tedarikçi' }}</th>
-        <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Fatura Tarihi</th>
-        <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Kaynak Belge</th>
-        <th class="py-3 px-5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500">Toplam Tutar</th>
-        <th class="py-3 px-5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500">Kalan Bakiye</th>
-        <th class="py-3 px-5 text-center text-[11px] font-bold uppercase tracking-wider text-slate-500">Ödeme Durumu</th>
-        <th class="py-3 px-5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500">Durum</th>
-      @end
-
-      @each(inv in invoices)
-        <tr class="hover:bg-slate-50/80 transition-colors">
-          <td class="py-3.5 px-5">
-            <a href="/invoicing/{{ inv.id }}" class="font-bold text-slate-800 hover:text-pink-600 transition-colors text-xs flex items-center gap-1.5">
-              <i class="ti ti-file-text text-slate-400"></i>
-              {{ inv.ref }}
-            </a>
-          </td>
-          <td class="py-3.5 px-5 font-semibold text-slate-800 text-xs">
-            {{ inv.contact }}
-          </td>
-          <td class="py-3.5 px-5 text-xs font-mono text-slate-600">
-            {{ inv.date }}
-          </td>
-          <td class="py-3.5 px-5 text-xs font-mono text-slate-500">
-            @if(inv.sourceDocument && inv.sourceDocument !== '—')
-              <span class="bg-slate-100 px-2 py-0.5 rounded border border-slate-200 text-slate-700 font-bold text-[11px]">
-                {{ inv.sourceDocument }}
-              </span>
-            @else
-              —
-            @end
-          </td>
-          <td class="py-3.5 px-5 text-right font-mono font-bold text-slate-900 text-xs">
-            @if(inv.currencyCode && inv.currencyCode !== 'TRY')
-              <div>{{ inv.currencySymbol }}{{ Number(inv.totalCurrency).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</div>
-              <div class="text-[10px] text-slate-400 font-normal">(₺{{ inv.total.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }})</div>
-            @else
-              ₺{{ inv.total.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
-            @endif
-          </td>
-          <td class="py-3.5 px-5 text-right font-mono text-xs {{ inv.residual > 0 ? 'text-amber-600 font-bold' : 'text-slate-400' }}">
-            {{ inv.currencySymbol || '₺' }}{{ inv.residual.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
-          </td>
-          <td class="py-3.5 px-5 text-center">
-            @if(inv.paymentState === 'paid')
-              @!component('atlas::components/badge', { text: 'Ödendi', variant: 'emerald', dot: true, size: 'xs' })
-            @elseif(inv.paymentState === 'partial')
-              @!component('atlas::components/badge', { text: 'Kısmi Ödendi', variant: 'amber', dot: true, size: 'xs' })
-            @else
-              @!component('atlas::components/badge', { text: 'Ödenmedi', variant: 'neutral', size: 'xs' })
-            @end
-          </td>
-          <td class="py-3.5 px-5 text-right">
-            @if(inv.status === 'posted')
-              @!component('atlas::components/badge', { text: 'Onaylandı', variant: 'emerald', size: 'sm' })
-            @elseif(inv.status === 'draft')
-              @!component('atlas::components/badge', { text: 'Taslak', variant: 'neutral', size: 'sm' })
-            @elseif(inv.status === 'cancelled')
-              @!component('atlas::components/badge', { text: 'İptal', variant: 'rose', size: 'sm' })
-            @else
-              @!component('atlas::components/badge', { text: inv.status, variant: 'neutral', size: 'sm' })
-            @end
-          </td>
-        </tr>
-      @end
-
-      @slot('footer')
-        <span>Toplam <strong class="text-slate-800 font-mono">{{ invoices.length }}</strong> fatura kaydı</span>
-        <span class="text-slate-400">Sayfa 1 / 1</span>
-      @end
-    @end
-  @else
-    @component('atlas::components/card')
-      @!component('atlas::components/empty_state', {
-        icon: 'ti ti-file-dollar',
-        title: 'Fatura Bulunamadı',
-        description: searchQuery ? `"${searchQuery}" aramasıyla eşleşen fatura bulunamadı.` : 'Seçtiğiniz filtreye uygun fatura kaydı bulunmuyor.',
-        actionText: type === 'out_invoice' ? 'Yeni Müşteri Faturası Kes' : 'Yeni Tedarikçi Faturası İşle',
-        actionHref: '/invoicing/create?type=' + type
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text:
+          type === 'out_invoice' ? 'Yeni Müşteri Faturası' : 'Yeni Tedarikçi Faturası',
+        href: '/invoicing/create?type=' + type,
+        icon: 'ti ti-plus',
+        variant: 'primary',
+        size: 'sm',
       })
     @end
   @end
-</div>
 
+  <div class="space-y-6 pb-12">
+    {{-- ── 1. Standart Fatura Durum Filtre Sekmeleri ────────────────────────── --}}
+    @!component('atlas::components/tabs', {
+      tabs: [
+        {
+          id: 'all',
+          label: 'Tümü',
+          icon: 'ti ti-list',
+          href: '/invoicing/' + (type === 'out_invoice' ? 'invoices' : 'bills'),
+          active: !statusFilter || statusFilter === 'all',
+        },
+        {
+          id: 'draft',
+          label: 'Taslaklar',
+          icon: 'ti ti-pencil',
+          href:
+            '/invoicing/' +
+            (type === 'out_invoice' ? 'invoices' : 'bills') +
+            '?status=draft',
+          active: statusFilter === 'draft',
+        },
+        {
+          id: 'not_paid',
+          label: 'Ödeme Bekleyenler',
+          icon: 'ti ti-clock',
+          href:
+            '/invoicing/' +
+            (type === 'out_invoice' ? 'invoices' : 'bills') +
+            '?status=not_paid',
+          active: statusFilter === 'not_paid',
+        },
+        {
+          id: 'paid',
+          label: 'Ödenenler',
+          icon: 'ti ti-circle-check',
+          href:
+            '/invoicing/' +
+            (type === 'out_invoice' ? 'invoices' : 'bills') +
+            '?status=paid',
+          active: statusFilter === 'paid',
+        },
+        {
+          id: 'cancelled',
+          label: 'İptal Edilenler',
+          icon: 'ti ti-ban',
+          href:
+            '/invoicing/' +
+            (type === 'out_invoice' ? 'invoices' : 'bills') +
+            '?status=cancelled',
+          active: statusFilter === 'cancelled',
+        },
+      ],
+      variant: 'pill',
+    })
+    {{-- ── 2. Fatura Tablosu ──────────────────────────────────────────────────── --}}
+    @if(invoices && invoices.length)
+      @component('atlas::components/data_table')
+        @slot('toolbar')
+          <form
+            action="/invoicing/{{ type === 'out_invoice' ? 'invoices' : 'bills' }}"
+            method="GET"
+            class="flex items-center gap-2.5 px-3.5 py-2 bg-white border border-slate-300/90 focus-within:border-slate-900 focus-within:ring-2 focus-within:ring-slate-900/5 rounded-xl text-slate-400 text-xs transition-all w-full sm:w-80 shadow-2xs"
+          >
+            @if(statusFilter && statusFilter !== 'all')
+              <input type="hidden" name="status" value="{{ statusFilter }}" />
+            @end
+
+            <i class="ti ti-search text-sm text-slate-400 shrink-0"></i>
+            <input
+              type="text"
+              name="q"
+              placeholder="Fatura no, cari veya kaynak ara..."
+              value="{{ searchQuery || '' }}"
+              class="w-full bg-transparent border-none outline-none text-slate-900 placeholder:text-slate-400 text-xs font-medium"
+            />
+            @if(searchQuery)
+              <a
+                href="/invoicing/{{ type === 'out_invoice' ? 'invoices' : 'bills' }}{{ statusFilter ? '?status=' + statusFilter : '' }}"
+                class="text-slate-400 hover:text-slate-700 p-0.5"
+                title="Aramayı Temizle"
+              >
+                <i class="ti ti-x text-xs"></i>
+              </a>
+            @end
+          </form>
+
+          <div class="flex items-center gap-2 ml-auto">
+            <a
+              href="/invoicing/{{ type === 'out_invoice' ? 'invoices' : 'bills' }}"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300/80 text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+            >
+              <i class="ti ti-refresh text-xs"></i>
+              Yenile
+            </a>
+          </div>
+        @end
+        @slot('header')
+          <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            Fatura No
+          </th>
+          <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            {{ type === 'out_invoice' ? 'Müşteri' : 'Tedarikçi' }}
+          </th>
+          <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            Fatura Tarihi
+          </th>
+          <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            Kaynak Belge
+          </th>
+          <th
+            class="py-3 px-5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500"
+          >
+            Toplam Tutar
+          </th>
+          <th
+            class="py-3 px-5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500"
+          >
+            Kalan Bakiye
+          </th>
+          <th
+            class="py-3 px-5 text-center text-[11px] font-bold uppercase tracking-wider text-slate-500"
+          >
+            Ödeme Durumu
+          </th>
+          <th
+            class="py-3 px-5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500"
+          >
+            Durum
+          </th>
+        @end
+        @each(inv in invoices)
+          <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="py-3.5 px-5">
+              <a
+                href="/invoicing/{{ inv.id }}"
+                class="font-bold text-slate-800 hover:text-pink-600 transition-colors text-xs flex items-center gap-1.5"
+              >
+                <i class="ti ti-file-text text-slate-400"></i>
+                {{ inv.ref }}
+              </a>
+            </td>
+            <td class="py-3.5 px-5 font-semibold text-slate-800 text-xs">{{ inv.contact }}</td>
+            <td class="py-3.5 px-5 text-xs font-mono text-slate-600">{{ inv.date }}</td>
+            <td class="py-3.5 px-5 text-xs font-mono text-slate-500">
+              @if(inv.sourceDocument && inv.sourceDocument !== '—')
+                <span
+                  class="bg-slate-100 px-2 py-0.5 rounded border border-slate-200 text-slate-700 font-bold text-[11px]"
+                >
+                  {{ inv.sourceDocument }}
+                </span>
+              @else
+                —
+              @end
+            </td>
+            <td class="py-3.5 px-5 text-right font-mono font-bold text-slate-900 text-xs">
+              @if(inv.currencyCode && inv.currencyCode !== 'TRY')
+                <div>
+                  {{ inv.currencySymbol }}{{
+                    Number(inv.totalCurrency).toLocaleString('tr-TR', {
+                      minimumFractionDigits: 2,
+                    })
+                  }}
+                </div>
+                <div class="text-[10px] text-slate-400 font-normal">
+                  (₺{{
+                    inv.total.toLocaleString('tr-TR', {
+                      minimumFractionDigits: 2,
+                    })
+                  }})
+                </div>
+              @else
+                ₺
+                {{
+                  inv.total.toLocaleString('tr-TR', {
+                    minimumFractionDigits: 2,
+                  })
+                }}
+              @end
+            </td>
+            <td
+              class="py-3.5 px-5 text-right font-mono text-xs {{ inv.residual > 0 ? 'text-amber-600 font-bold' : 'text-slate-400' }}"
+            >
+              {{ inv.currencySymbol || '₺' }}{{
+                inv.residual.toLocaleString('tr-TR', {
+                  minimumFractionDigits: 2,
+                })
+              }}
+            </td>
+            <td class="py-3.5 px-5 text-center">
+              @if(inv.paymentState === 'paid')
+                @!component('atlas::components/badge', {
+                  text: 'Ödendi',
+                  variant: 'emerald',
+                  dot: true,
+                  size: 'xs',
+                })
+              @elseif(inv.paymentState === 'partial')
+                @!component('atlas::components/badge', {
+                  text: 'Kısmi Ödendi',
+                  variant: 'amber',
+                  dot: true,
+                  size: 'xs',
+                })
+              @else
+                @!component('atlas::components/badge', {
+                  text: 'Ödenmedi',
+                  variant: 'neutral',
+                  size: 'xs',
+                })
+              @end
+            </td>
+            <td class="py-3.5 px-5 text-right">
+              @if(inv.status === 'posted')
+                @!component('atlas::components/badge', {
+                  text: 'Onaylandı',
+                  variant: 'emerald',
+                  size: 'sm',
+                })
+              @elseif(inv.status === 'draft')
+                @!component('atlas::components/badge', {
+                  text: 'Taslak',
+                  variant: 'neutral',
+                  size: 'sm',
+                })
+              @elseif(inv.status === 'cancelled')
+                @!component('atlas::components/badge', {
+                  text: 'İptal',
+                  variant: 'rose',
+                  size: 'sm',
+                })
+              @else
+                @!component('atlas::components/badge', {
+                  text: inv.status,
+                  variant: 'neutral',
+                  size: 'sm',
+                })
+              @end
+            </td>
+          </tr>
+        @end
+        @slot('footer')
+          <span>
+            Toplam
+            <strong class="text-slate-800 font-mono">{{ invoices.length }}</strong>
+            fatura kaydı
+          </span>
+          <span class="text-slate-400">Sayfa 1 / 1</span>
+        @end
+      @end
+    @else
+      @component('atlas::components/card')
+        @!component('atlas::components/empty_state', {
+          icon: 'ti ti-file-dollar',
+          title: 'Fatura Bulunamadı',
+          description: searchQuery
+            ? `"${searchQuery}" aramasıyla eşleşen fatura bulunamadı.`
+            : 'Seçtiğiniz filtreye uygun fatura kaydı bulunmuyor.',
+          actionText:
+            type === 'out_invoice'
+              ? 'Yeni Müşteri Faturası Kes'
+              : 'Yeni Tedarikçi Faturası İşle',
+          actionHref: '/invoicing/create?type=' + type,
+        })
+      @end
+    @end
+  </div>
 @end

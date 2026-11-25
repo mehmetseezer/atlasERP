@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 [x-cloak] {
   display: none !important;
@@ -7,14 +7,16 @@
 @layer base {
   :root {
     /* ── 2026 Typography Stack ────────────────────────────────────────── */
-    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
-    --font-mono: "JetBrains Mono", "SF Mono", "Fira Code", monospace;
+    --font-sans:
+      'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, system-ui,
+      sans-serif;
+    --font-mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
 
     /* ── 2026 Modern Light Theme Tokens ───────────────────────────────── */
     --canvas-bg: #f8fafc;
     --surface-card: #ffffff;
     --surface-elevated: #ffffff;
-    
+
     /* ── Refined Micro Borders ────────────────────────────────────────── */
     --border-subtle: rgba(226, 232, 240, 0.85);
     --border-muted: rgba(203, 213, 225, 0.7);
@@ -53,7 +55,7 @@
 
   .tabular-nums {
     font-variant-numeric: tabular-nums;
-    font-feature-settings: "tnum" 1;
+    font-feature-settings: 'tnum' 1;
   }
 }
 
@@ -142,11 +144,11 @@ html.sidebar-collapsed aside#app-sidebar .sidebar-item-link {
 
 /* Form input touch font-size safety (prevent zoom on iOS) */
 @media (max-width: 640px) {
-  input[type="text"],
-  input[type="email"],
-  input[type="number"],
-  input[type="password"],
-  input[type="search"],
+  input[type='text'],
+  input[type='email'],
+  input[type='number'],
+  input[type='password'],
+  input[type='search'],
   select,
   textarea {
     font-size: 14px !important;
@@ -181,13 +183,17 @@ html.sidebar-collapsed aside#app-sidebar .sidebar-item-link {
   background-color: #ffffff;
   border: 1px solid rgba(226, 232, 240, 0.85);
   border-radius: 12px;
-  box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.03), 0 1px 2px -1px rgba(15, 23, 42, 0.02);
+  box-shadow:
+    0 1px 3px 0 rgba(15, 23, 42, 0.03),
+    0 1px 2px -1px rgba(15, 23, 42, 0.02);
   transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .atlas-card-hover:hover {
   border-color: #fbcfe8;
-  box-shadow: 0 6px 16px -2px rgba(219, 39, 119, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.02);
+  box-shadow:
+    0 6px 16px -2px rgba(219, 39, 119, 0.08),
+    0 2px 6px -1px rgba(15, 23, 42, 0.02);
   transform: translateY(-1px);
 }
 
@@ -232,7 +238,7 @@ html.sidebar-collapsed aside#app-sidebar .sidebar-item-link {
   border: 1px solid #cbd5e1;
   border-radius: 5px;
   padding: 1.5px 5px;
-  box-shadow: 0 1px 0 rgba(0,0,0,0.06);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.06);
 }
 
 /* ── 2026 Tactile Button Press ────────────────────────────────────────────── */
@@ -271,7 +277,9 @@ textarea:focus {
   opacity: 1 !important;
   transform: rotate(1.5deg) scale(1.02) !important;
   cursor: grabbing !important;
-  box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.2), 0 8px 10px -6px rgba(15, 23, 42, 0.12) !important;
+  box-shadow:
+    0 20px 25px -5px rgba(15, 23, 42, 0.2),
+    0 8px 10px -6px rgba(15, 23, 42, 0.12) !important;
   z-index: 9999 !important;
 }
 
@@ -280,7 +288,9 @@ textarea:focus {
   cursor: grab;
   touch-action: none;
   user-select: none;
-  transition: transform 0.05s ease-out, box-shadow 0.15s ease;
+  transition:
+    transform 0.05s ease-out,
+    box-shadow 0.15s ease;
 }
 
 .gantt-bar-draggable:active,
@@ -341,7 +351,9 @@ textarea:focus {
   cursor: ew-resize;
   z-index: 20;
   opacity: 0;
-  transition: opacity 0.15s ease, background-color 0.15s ease;
+  transition:
+    opacity 0.15s ease,
+    background-color 0.15s ease;
 }
 
 .gantt-resize-handle:hover,
@@ -364,11 +376,12 @@ textarea:focus {
 }
 
 .gantt-dependency-line {
-  transition: stroke 0.2s ease, stroke-width 0.2s ease;
+  transition:
+    stroke 0.2s ease,
+    stroke-width 0.2s ease;
 }
 
 .gantt-dependency-line:hover {
   stroke-width: 2.5px;
   filter: drop-shadow(0 0 4px rgba(99, 102, 241, 0.6));
 }
-

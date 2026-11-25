@@ -9,7 +9,10 @@ import Role from './role.ts'
 import UserRole from './user_role.ts'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
 
-const AuthBase = compose(BaseModel, withAuthFinder(() => hash.use(), { uids: ['email'], passwordColumnName: 'password' }))
+const AuthBase = compose(
+  BaseModel,
+  withAuthFinder(() => hash.use(), { uids: ['email'], passwordColumnName: 'password' })
+)
 
 export default class User extends AuthBase {
   static table = 'users'

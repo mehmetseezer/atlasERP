@@ -1,7 +1,7 @@
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { DateTime } from 'luxon'
-import StockPicking, { PickingType } from '../models/stock_picking.ts'
+import StockPicking, { type PickingType } from '../models/stock_picking.ts'
 import StockMove from '../models/stock_move.ts'
 import StockMoveLine from '../models/stock_move_line.ts'
 import StockReservation from '../models/stock_reservation.ts'
@@ -38,7 +38,9 @@ export class StockPickingService {
     externalTrx?: TransactionClientContract
   ): Promise<StockPicking> {
     const execute = async (trx: TransactionClientContract): Promise<StockPicking> => {
-      const pickingName = dto.name || `WH/OUT/${DateTime.now().toFormat('yyyyMMdd-HHmmss')}-${Math.floor(Math.random() * 1000)}`
+      const pickingName =
+        dto.name ||
+        `WH/OUT/${DateTime.now().toFormat('yyyyMMdd-HHmmss')}-${Math.floor(Math.random() * 1000)}`
 
       const picking = new StockPicking()
       picking.name = pickingName

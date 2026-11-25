@@ -77,9 +77,7 @@ export class AddonManager {
     console.log(`[atlas] 📦 Discovered ${this.allDescriptors.length} addon(s)`)
 
     // ── Phase 2: Validation ─────────────────────────────────────────────
-    this.validator.validateAll(
-      this.allDescriptors.map((d) => d.manifest)
-    )
+    this.validator.validateAll(this.allDescriptors.map((d) => d.manifest))
 
     // ── Phase 3: Dependency Resolution (Resolves all discovered addons) ─
     const resolved = this.resolver.resolve(this.allDescriptors, false)
@@ -135,9 +133,7 @@ export class AddonManager {
     // ── Share globals with Edge ─────────────────────────────────────────
     this.shareGlobals()
 
-    console.log(
-      `[atlas] ✅ ${this.registry.size} addon(s) active & loaded`
-    )
+    console.log(`[atlas] ✅ ${this.registry.size} addon(s) active & loaded`)
   }
 
   /**
@@ -178,8 +174,6 @@ export class AddonManager {
 
     this.shareGlobals()
   }
-
-
 
   /**
    * Check whether a specific addon is currently active
@@ -247,7 +241,9 @@ export class AddonManager {
         })
         await runner.run()
         const migratedList = Object.keys(runner.migratedFiles)
-        console.log(`[atlas:${descriptor.manifest.slug}] ✓ ${migratedList.length} adet migrasyon dosyası işlendi.`)
+        console.log(
+          `[atlas:${descriptor.manifest.slug}] ✓ ${migratedList.length} adet migrasyon dosyası işlendi.`
+        )
         return migratedList
       }
     } catch {
@@ -264,7 +260,9 @@ export class AddonManager {
    * 4. Refresh menus, settings, and registry
    * 5. Emit event
    */
-  async activateAddon(slug: string): Promise<{ success: boolean; message: string; migrations: string[] }> {
+  async activateAddon(
+    slug: string
+  ): Promise<{ success: boolean; message: string; migrations: string[] }> {
     const descriptor = this.allDescriptors.find((d) => d.manifest.slug === slug)
     if (!descriptor) {
       return { success: false, message: `"${slug}" modülü bulunamadı.`, migrations: [] }
@@ -306,7 +304,11 @@ export class AddonManager {
     } catch (error: unknown) {
       console.error(`[atlas:${slug}] Aktifleştirme hatası:`, error)
       const errorMsg = error instanceof Error ? error.message : String(error)
-      return { success: false, message: `Modül aktifleştirilirken hata oluştu: ${errorMsg}`, migrations: [] }
+      return {
+        success: false,
+        message: `Modül aktifleştirilirken hata oluştu: ${errorMsg}`,
+        migrations: [],
+      }
     }
   }
 
@@ -332,7 +334,9 @@ export class AddonManager {
     // 🛑 Güvenlik Kontrolü: Bu modüle bağımlı aktif modüller var mı?
     const activeDependents = this.getActiveDependents(slug)
     if (activeDependents.length > 0) {
-      const depNames = activeDependents.map((d) => `"${d.manifest.name}" (${d.manifest.slug})`).join(', ')
+      const depNames = activeDependents
+        .map((d) => `"${d.manifest.name}" (${d.manifest.slug})`)
+        .join(', ')
       return {
         success: false,
         message: `"${descriptor.manifest.name}" modülü pasife alınamaz! Çünkü şu anda aktif olan ve bu modüle bağımlı çalışan modüller var: ${depNames}. Lütfen önce bu modülleri pasife alın.`,

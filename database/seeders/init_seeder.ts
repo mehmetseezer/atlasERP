@@ -441,8 +441,8 @@ export default class extends BaseSeeder {
           qty: 2,
           unitPrice: p1.price,
           taxRate: 20,
-          taxAmount: 2 * p1.price * 0.20,
-          subtotal: 2 * p1.price * 1.20,
+          taxAmount: 2 * p1.price * 0.2,
+          subtotal: 2 * p1.price * 1.2,
         },
         {
           invoiceId: inv1.id,
@@ -451,8 +451,8 @@ export default class extends BaseSeeder {
           qty: 1,
           unitPrice: p2.price,
           taxRate: 20,
-          taxAmount: p2.price * 0.20,
-          subtotal: p2.price * 1.20,
+          taxAmount: p2.price * 0.2,
+          subtotal: p2.price * 1.2,
         },
       ])
 
@@ -579,10 +579,26 @@ export default class extends BaseSeeder {
     // 11. HR Departments & Employees
     const hrDeptCount = await HrDepartment.query().count('* as total')
     if (Number(hrDeptCount[0].$extras.total) === 0) {
-      const d1 = await HrDepartment.create({ name: 'Üretim & Donanım', managerName: 'Ahmet Yılmaz', description: 'Fabrika montaj ve imalat operasyonları' })
-      const d2 = await HrDepartment.create({ name: 'Satış & İş Geliştirme', managerName: 'Elif Kaya', description: 'Müşteri ilişkileri ve kurumsal satış' })
-      const d3 = await HrDepartment.create({ name: 'Yazılım & Ar-Ge', managerName: 'Burak Demir', description: 'Atlas ERP ve SCADA ürün geliştirme' })
-      const d4 = await HrDepartment.create({ name: 'Finans & Muhasebe', managerName: 'Zeynep Şahin', description: 'Mali tablolar ve bütçe yönetimi' })
+      const d1 = await HrDepartment.create({
+        name: 'Üretim & Donanım',
+        managerName: 'Ahmet Yılmaz',
+        description: 'Fabrika montaj ve imalat operasyonları',
+      })
+      const d2 = await HrDepartment.create({
+        name: 'Satış & İş Geliştirme',
+        managerName: 'Elif Kaya',
+        description: 'Müşteri ilişkileri ve kurumsal satış',
+      })
+      const d3 = await HrDepartment.create({
+        name: 'Yazılım & Ar-Ge',
+        managerName: 'Burak Demir',
+        description: 'Atlas ERP ve SCADA ürün geliştirme',
+      })
+      const d4 = await HrDepartment.create({
+        name: 'Finans & Muhasebe',
+        managerName: 'Zeynep Şahin',
+        description: 'Mali tablolar ve bütçe yönetimi',
+      })
 
       const emp1 = await HrEmployee.create({
         name: 'Ahmet Yılmaz',
@@ -660,7 +676,8 @@ export default class extends BaseSeeder {
         budget: 350000,
         startDate: today,
         deadline: '2026-11-30',
-        description: 'SCADA sunucu mimarisi, Modbus TCP saha kontrolcüsü entegrasyonu ve web arayüzü geliştirmesi.',
+        description:
+          'SCADA sunucu mimarisi, Modbus TCP saha kontrolcüsü entegrasyonu ve web arayüzü geliştirmesi.',
         tags: ['SCADA', 'Ar-Ge', 'Entegrasyon'],
       })
 
@@ -840,10 +857,30 @@ export default class extends BaseSeeder {
     // 16. Helpdesk Stages, SLAs & Demo Tickets
     let stageNew = await HelpdeskStage.findBy('name', 'Yeni Talep')
     if (!stageNew) {
-      stageNew = await HelpdeskStage.create({ name: 'Yeni Talep', sequence: 10, isCloseStage: false, color: 'blue' })
-      const stageProg = await HelpdeskStage.create({ name: 'İnceleniyor', sequence: 20, isCloseStage: false, color: 'amber' })
-      await HelpdeskStage.create({ name: 'Müşteri Yanıtı Bekleniyor', sequence: 30, isCloseStage: false, color: 'purple' })
-      const stageDone = await HelpdeskStage.create({ name: 'Çözümlendi', sequence: 40, isCloseStage: true, color: 'emerald' })
+      stageNew = await HelpdeskStage.create({
+        name: 'Yeni Talep',
+        sequence: 10,
+        isCloseStage: false,
+        color: 'blue',
+      })
+      const stageProg = await HelpdeskStage.create({
+        name: 'İnceleniyor',
+        sequence: 20,
+        isCloseStage: false,
+        color: 'amber',
+      })
+      await HelpdeskStage.create({
+        name: 'Müşteri Yanıtı Bekleniyor',
+        sequence: 30,
+        isCloseStage: false,
+        color: 'purple',
+      })
+      const stageDone = await HelpdeskStage.create({
+        name: 'Çözümlendi',
+        sequence: 40,
+        isCloseStage: true,
+        color: 'emerald',
+      })
 
       let slaUrgent = await HelpdeskSla.create({
         name: 'Kritik / Acil SLA',
@@ -876,7 +913,8 @@ export default class extends BaseSeeder {
         {
           code: 'TCK-2026-0001',
           title: 'PLC Modbus TCP Bağlantı Kopması Yaşanıyor',
-          description: 'Gebze fabrikasındaki 2 numaralı hatta PLC ünitesi 30 dakikada bir timeout hatası veriyor.',
+          description:
+            'Gebze fabrikasındaki 2 numaralı hatta PLC ünitesi 30 dakikada bir timeout hatası veriyor.',
           customerId: cust1?.id || null,
           customerName: cust1?.name || 'Mehmet Yılmaz',
           customerEmail: cust1?.email || 'mehmet@atlas.dev',
@@ -890,7 +928,8 @@ export default class extends BaseSeeder {
         {
           code: 'TCK-2026-0002',
           title: 'SCADA Sunucu İstemci Lisans Aktivasyonu',
-          description: 'Yeni devreye alınan operatör paneli için SCADA istemci lisans anahtarı talep ediliyor.',
+          description:
+            'Yeni devreye alınan operatör paneli için SCADA istemci lisans anahtarı talep ediliyor.',
           customerId: cust2?.id || null,
           customerName: cust2?.name || 'Can Özkan',
           customerEmail: cust2?.email || 'can.ozkan@ozkanoto.com',
@@ -1019,25 +1058,158 @@ export default class extends BaseSeeder {
     // 20. Tekdüzen Hesap Planı (Chart of Accounts)
     let acc100 = await AccountAccount.findBy('code', '100')
     if (!acc100) {
-      acc100 = await AccountAccount.create({ code: '100', name: 'Kasa Hesabı (Nakit TL)', type: 'asset', currency: 'TRY', reconcile: true, isActive: true })
-      const acc102 = await AccountAccount.create({ code: '102', name: 'Bankalar Hesabı (Vadesiz TL)', type: 'asset', currency: 'TRY', reconcile: true, isActive: true })
-      await AccountAccount.create({ code: '108', name: 'Diğer Hazır Değerler (POS Kart Alacakları)', type: 'asset', currency: 'TRY', reconcile: true, isActive: true })
-      const acc120 = await AccountAccount.create({ code: '120', name: 'Alıcılar (Müşteri Ticari Alacakları)', type: 'asset', currency: 'TRY', reconcile: true, isActive: true })
-      await AccountAccount.create({ code: '150', name: 'İlk Madde ve Malzeme Deposu', type: 'asset', currency: 'TRY', reconcile: true, isActive: true })
-      const acc153 = await AccountAccount.create({ code: '153', name: 'Ticari Mallar Depo Envanteri', type: 'asset', currency: 'TRY', reconcile: true, isActive: true })
-      const acc191 = await AccountAccount.create({ code: '191', name: 'İndirilecek KDV Hesabı (%20)', type: 'asset', currency: 'TRY', reconcile: true, isActive: true })
-      const acc320 = await AccountAccount.create({ code: '320', name: 'Satıcılar (Tedarikçi Ticari Borçları)', type: 'liability', currency: 'TRY', reconcile: true, isActive: true })
-      await AccountAccount.create({ code: '335', name: 'Personele Borçlar (Maaş & Masraf)', type: 'liability', currency: 'TRY', reconcile: true, isActive: true })
-      await AccountAccount.create({ code: '360', name: 'Ödenecek Vergi ve Fonlar (Stopaj/Damga)', type: 'liability', currency: 'TRY', reconcile: true, isActive: true })
-      await AccountAccount.create({ code: '361', name: 'Ödenecek Sosyal Güvenlik Kesintileri (SGK)', type: 'liability', currency: 'TRY', reconcile: true, isActive: true })
-      const acc391 = await AccountAccount.create({ code: '391', name: 'Hesaplanan KDV Hesabı (%20)', type: 'liability', currency: 'TRY', reconcile: true, isActive: true })
-      const acc500 = await AccountAccount.create({ code: '500', name: 'Ödenmiş Kuruluş Sermayesi', type: 'equity', currency: 'TRY', reconcile: false, isActive: true })
-      const acc600 = await AccountAccount.create({ code: '600', name: 'Yurtiçi Satışlar Hasılatı', type: 'income', currency: 'TRY', reconcile: false, isActive: true })
-      await AccountAccount.create({ code: '601', name: 'Yurtdışı Satışlar Hasılatı', type: 'income', currency: 'TRY', reconcile: false, isActive: true })
-      await AccountAccount.create({ code: '621', name: 'Satılan Ticari Mallar Maliyeti (STMM)', type: 'expense', currency: 'TRY', reconcile: false, isActive: true })
-      await AccountAccount.create({ code: '646', name: 'Kambiyo Kârları (Döviz Gelirleri)', type: 'income', currency: 'TRY', reconcile: false, isActive: true })
-      await AccountAccount.create({ code: '656', name: 'Kambiyo Zararları (Döviz Giderleri)', type: 'expense', currency: 'TRY', reconcile: false, isActive: true })
-      await AccountAccount.create({ code: '770', name: 'Genel Yönetim & İşletme Giderleri', type: 'expense', currency: 'TRY', reconcile: false, isActive: true })
+      acc100 = await AccountAccount.create({
+        code: '100',
+        name: 'Kasa Hesabı (Nakit TL)',
+        type: 'asset',
+        currency: 'TRY',
+        reconcile: true,
+        isActive: true,
+      })
+      const acc102 = await AccountAccount.create({
+        code: '102',
+        name: 'Bankalar Hesabı (Vadesiz TL)',
+        type: 'asset',
+        currency: 'TRY',
+        reconcile: true,
+        isActive: true,
+      })
+      await AccountAccount.create({
+        code: '108',
+        name: 'Diğer Hazır Değerler (POS Kart Alacakları)',
+        type: 'asset',
+        currency: 'TRY',
+        reconcile: true,
+        isActive: true,
+      })
+      const acc120 = await AccountAccount.create({
+        code: '120',
+        name: 'Alıcılar (Müşteri Ticari Alacakları)',
+        type: 'asset',
+        currency: 'TRY',
+        reconcile: true,
+        isActive: true,
+      })
+      await AccountAccount.create({
+        code: '150',
+        name: 'İlk Madde ve Malzeme Deposu',
+        type: 'asset',
+        currency: 'TRY',
+        reconcile: true,
+        isActive: true,
+      })
+      const acc153 = await AccountAccount.create({
+        code: '153',
+        name: 'Ticari Mallar Depo Envanteri',
+        type: 'asset',
+        currency: 'TRY',
+        reconcile: true,
+        isActive: true,
+      })
+      const acc191 = await AccountAccount.create({
+        code: '191',
+        name: 'İndirilecek KDV Hesabı (%20)',
+        type: 'asset',
+        currency: 'TRY',
+        reconcile: true,
+        isActive: true,
+      })
+      const acc320 = await AccountAccount.create({
+        code: '320',
+        name: 'Satıcılar (Tedarikçi Ticari Borçları)',
+        type: 'liability',
+        currency: 'TRY',
+        reconcile: true,
+        isActive: true,
+      })
+      await AccountAccount.create({
+        code: '335',
+        name: 'Personele Borçlar (Maaş & Masraf)',
+        type: 'liability',
+        currency: 'TRY',
+        reconcile: true,
+        isActive: true,
+      })
+      await AccountAccount.create({
+        code: '360',
+        name: 'Ödenecek Vergi ve Fonlar (Stopaj/Damga)',
+        type: 'liability',
+        currency: 'TRY',
+        reconcile: true,
+        isActive: true,
+      })
+      await AccountAccount.create({
+        code: '361',
+        name: 'Ödenecek Sosyal Güvenlik Kesintileri (SGK)',
+        type: 'liability',
+        currency: 'TRY',
+        reconcile: true,
+        isActive: true,
+      })
+      const acc391 = await AccountAccount.create({
+        code: '391',
+        name: 'Hesaplanan KDV Hesabı (%20)',
+        type: 'liability',
+        currency: 'TRY',
+        reconcile: true,
+        isActive: true,
+      })
+      const acc500 = await AccountAccount.create({
+        code: '500',
+        name: 'Ödenmiş Kuruluş Sermayesi',
+        type: 'equity',
+        currency: 'TRY',
+        reconcile: false,
+        isActive: true,
+      })
+      const acc600 = await AccountAccount.create({
+        code: '600',
+        name: 'Yurtiçi Satışlar Hasılatı',
+        type: 'income',
+        currency: 'TRY',
+        reconcile: false,
+        isActive: true,
+      })
+      await AccountAccount.create({
+        code: '601',
+        name: 'Yurtdışı Satışlar Hasılatı',
+        type: 'income',
+        currency: 'TRY',
+        reconcile: false,
+        isActive: true,
+      })
+      await AccountAccount.create({
+        code: '621',
+        name: 'Satılan Ticari Mallar Maliyeti (STMM)',
+        type: 'expense',
+        currency: 'TRY',
+        reconcile: false,
+        isActive: true,
+      })
+      await AccountAccount.create({
+        code: '646',
+        name: 'Kambiyo Kârları (Döviz Gelirleri)',
+        type: 'income',
+        currency: 'TRY',
+        reconcile: false,
+        isActive: true,
+      })
+      await AccountAccount.create({
+        code: '656',
+        name: 'Kambiyo Zararları (Döviz Giderleri)',
+        type: 'expense',
+        currency: 'TRY',
+        reconcile: false,
+        isActive: true,
+      })
+      await AccountAccount.create({
+        code: '770',
+        name: 'Genel Yönetim & İşletme Giderleri',
+        type: 'expense',
+        currency: 'TRY',
+        reconcile: false,
+        isActive: true,
+      })
 
       // 21. Başlangıç Yevmiye Fişleri (Double-Entry Balanced Journals)
       // Fiş 1: Sermaye ve Kasa Girişi (₺250.000)
@@ -1050,8 +1222,20 @@ export default class extends BaseSeeder {
         status: 'posted',
       })
       await AccountJournalItem.createMany([
-        { entryId: entry1.id, accountId: acc102.id, name: 'Banka Mevduat Girişi', debit: 250000, credit: 0 },
-        { entryId: entry1.id, accountId: acc500.id, name: 'Kuruluş Sermayesi', debit: 0, credit: 250000 },
+        {
+          entryId: entry1.id,
+          accountId: acc102.id,
+          name: 'Banka Mevduat Girişi',
+          debit: 250000,
+          credit: 0,
+        },
+        {
+          entryId: entry1.id,
+          accountId: acc500.id,
+          name: 'Kuruluş Sermayesi',
+          debit: 0,
+          credit: 250000,
+        },
       ])
 
       // Fiş 2: Müşteri Satış Faturası (INV-2026-0001) -> Toplam ₺69.480 (Matrah ₺57.900 + KDV ₺11.580)
@@ -1064,9 +1248,28 @@ export default class extends BaseSeeder {
         status: 'posted',
       })
       await AccountJournalItem.createMany([
-        { entryId: entry2.id, accountId: acc120.id, contactId: mehmet?.id || null, name: 'Müşteri Fatura Borcu', debit: 69480, credit: 0 },
-        { entryId: entry2.id, accountId: acc600.id, name: 'Yurtiçi Cihaz ve Lisans Satışı', debit: 0, credit: 57900 },
-        { entryId: entry2.id, accountId: acc391.id, name: 'Fatura KDV %20', debit: 0, credit: 11580 },
+        {
+          entryId: entry2.id,
+          accountId: acc120.id,
+          contactId: mehmet?.id || null,
+          name: 'Müşteri Fatura Borcu',
+          debit: 69480,
+          credit: 0,
+        },
+        {
+          entryId: entry2.id,
+          accountId: acc600.id,
+          name: 'Yurtiçi Cihaz ve Lisans Satışı',
+          debit: 0,
+          credit: 57900,
+        },
+        {
+          entryId: entry2.id,
+          accountId: acc391.id,
+          name: 'Fatura KDV %20',
+          debit: 0,
+          credit: 11580,
+        },
       ])
 
       // Fiş 3: Müşteri Ön Tahsilatı (₺20.000 EFT)
@@ -1079,8 +1282,21 @@ export default class extends BaseSeeder {
         status: 'posted',
       })
       await AccountJournalItem.createMany([
-        { entryId: entry3.id, accountId: acc102.id, name: 'Banka Hesabına Gelen EFT', debit: 20000, credit: 0 },
-        { entryId: entry3.id, accountId: acc120.id, contactId: mehmet?.id || null, name: 'Müşteri Cari Alacak Kaydı', debit: 0, credit: 20000 },
+        {
+          entryId: entry3.id,
+          accountId: acc102.id,
+          name: 'Banka Hesabına Gelen EFT',
+          debit: 20000,
+          credit: 0,
+        },
+        {
+          entryId: entry3.id,
+          accountId: acc120.id,
+          contactId: mehmet?.id || null,
+          name: 'Müşteri Cari Alacak Kaydı',
+          debit: 0,
+          credit: 20000,
+        },
       ])
 
       // Fiş 4: Tedarikçi Alış Faturası (BILL-2026-0001) -> Toplam ₺26.400 (Gider ₺22.000 + İnd KDV ₺4.400)
@@ -1093,9 +1309,28 @@ export default class extends BaseSeeder {
         status: 'posted',
       })
       await AccountJournalItem.createMany([
-        { entryId: entry4.id, accountId: acc153.id, name: 'Depo Hammadde Girişi', debit: 22000, credit: 0 },
-        { entryId: entry4.id, accountId: acc191.id, name: 'İndirilecek KDV %20', debit: 4400, credit: 0 },
-        { entryId: entry4.id, accountId: acc320.id, contactId: ayse?.id || null, name: 'Tedarikçi Fatura Alacak Kaydı', debit: 0, credit: 26400 },
+        {
+          entryId: entry4.id,
+          accountId: acc153.id,
+          name: 'Depo Hammadde Girişi',
+          debit: 22000,
+          credit: 0,
+        },
+        {
+          entryId: entry4.id,
+          accountId: acc191.id,
+          name: 'İndirilecek KDV %20',
+          debit: 4400,
+          credit: 0,
+        },
+        {
+          entryId: entry4.id,
+          accountId: acc320.id,
+          contactId: ayse?.id || null,
+          name: 'Tedarikçi Fatura Alacak Kaydı',
+          debit: 0,
+          credit: 26400,
+        },
       ])
 
       // Fiş 5: Tedarikçi Fatura Ödemesi (₺26.400 Bankadan)
@@ -1108,8 +1343,21 @@ export default class extends BaseSeeder {
         status: 'posted',
       })
       await AccountJournalItem.createMany([
-        { entryId: entry5.id, accountId: acc320.id, contactId: ayse?.id || null, name: 'Tedarikçi Borç Kapatma', debit: 26400, credit: 0 },
-        { entryId: entry5.id, accountId: acc102.id, name: 'Banka Hesabından Havale Çıkışı', debit: 0, credit: 26400 },
+        {
+          entryId: entry5.id,
+          accountId: acc320.id,
+          contactId: ayse?.id || null,
+          name: 'Tedarikçi Borç Kapatma',
+          debit: 26400,
+          credit: 0,
+        },
+        {
+          entryId: entry5.id,
+          accountId: acc102.id,
+          name: 'Banka Hesabından Havale Çıkışı',
+          debit: 0,
+          credit: 26400,
+        },
       ])
     }
 
@@ -1117,7 +1365,10 @@ export default class extends BaseSeeder {
     const empList = await HrEmployee.all()
     const currentYear = new Date().getFullYear()
     for (const emp of empList) {
-      const existingAlloc = await HrLeaveAllocation.query().where('employee_id', emp.id).where('year', currentYear).first()
+      const existingAlloc = await HrLeaveAllocation.query()
+        .where('employee_id', emp.id)
+        .where('year', currentYear)
+        .first()
       if (!existingAlloc) {
         const used = emp.name === 'Ahmet Yılmaz' ? 5 : 0
         await HrLeaveAllocation.create({
@@ -1188,7 +1439,8 @@ export default class extends BaseSeeder {
         departmentId: devDept?.id || null,
         expectedEmployees: 2,
         status: 'recruiting',
-        description: 'STM32 / ARM Cortex mimarisinde C/C++ firmware ve Modbus/CAN bus sürücü geliştirme.',
+        description:
+          'STM32 / ARM Cortex mimarisinde C/C++ firmware ve Modbus/CAN bus sürücü geliştirme.',
       })
 
       const jobSales = await HrJobPosition.create({
@@ -1207,7 +1459,8 @@ export default class extends BaseSeeder {
           phone: '+90 532 999 1122',
           stage: 'interview',
           evaluationScore: 5,
-          notes: '6 yıl gömülü Linux ve RTOS deneyimi var. Teknik mülakatı son derece başarılı geçti.',
+          notes:
+            '6 yıl gömülü Linux ve RTOS deneyimi var. Teknik mülakatı son derece başarılı geçti.',
         },
         {
           jobId: jobDev.id,
@@ -1289,7 +1542,7 @@ export default class extends BaseSeeder {
           sgkEmployer: calc.sgkEmployer,
           unemploymentEmployer: calc.unemploymentEmployer,
           totalCost: calc.totalCost,
-          status: index === 1 ? 'paid' : (index === 2 ? 'confirmed' : 'draft'),
+          status: index === 1 ? 'paid' : index === 2 ? 'confirmed' : 'draft',
           paymentDate: index === 1 ? today : null,
           notes: `${period} dönemi resmi maaş tahakkuku.`,
         })
@@ -1380,7 +1633,8 @@ export default class extends BaseSeeder {
           priority: 3,
           durationHours: 1.5,
           stage: 'new',
-          description: 'Hatta komponent alma hatası veriyor, acil nozül ultrasonik temizliği gerekli.',
+          description:
+            'Hatta komponent alma hatası veriyor, acil nozül ultrasonik temizliği gerekli.',
         },
         {
           code: 'MNT-2026-0003',
@@ -1447,5 +1701,3 @@ export default class extends BaseSeeder {
     }
   }
 }
-
-

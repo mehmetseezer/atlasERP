@@ -1,172 +1,197 @@
 @layout('atlas::components/layout')
-
-@component('atlas::components/page_header', {
-  title: 'Stok & Depo Ayarları',
-  subtitle: 'Depo kuralları, negatif stok kontrolleri, izlenebilirlik ve transfer parametreleri',
-  breadcrumbs: [
-    { label: 'Stok', url: '/stock' },
-    { label: 'Ayarlar' }
-  ]
-})
-  @slot('actions')
-    @!component('atlas::components/button', {
-      text: 'Ayarları Kaydet',
-      type: 'submit',
-      form: 'stock-settings-form',
-      variant: 'primary',
-      size: 'sm',
-      icon: 'ti ti-check'
-    })
+  @component('atlas::components/page_header', {
+    title: 'Stok & Depo Ayarları',
+    subtitle:
+      'Depo kuralları, negatif stok kontrolleri, izlenebilirlik ve transfer parametreleri',
+    breadcrumbs: [{ label: 'Stok', url: '/stock' }, { label: 'Ayarlar' }],
+  })
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text: 'Ayarları Kaydet',
+        type: 'submit',
+        form: 'stock-settings-form',
+        variant: 'primary',
+        size: 'sm',
+        icon: 'ti ti-check',
+      })
+    @end
   @end
-@end
 
-<div class="space-y-6 pb-12" x-data="{ currentTab: '{{ currentTab || 'operations' }}' }">
-  {{-- ── 1. Ayar Sekmeleri (URL Tab Parametresi ile Uyumlu) ───────────────────── --}}
-  <div class="border-b border-slate-200/90 pb-3">
-    @!component('atlas::components/tabs', {
-      tabs: [
-        { id: 'operations', label: 'Operasyonlar & Çıkış Kuralları', icon: 'ti ti-arrows-exchange', href: '/stock/settings?tab=operations', active: (currentTab || 'operations') === 'operations' },
-        { id: 'traceability', label: 'İzlenebilirlik, Lot & SKT', icon: 'ti ti-barcode', href: '/stock/settings?tab=traceability', active: (currentTab || 'operations') === 'traceability' },
-        { id: 'warehouses', label: 'Depolar & Lojistik Rotaları', icon: 'ti ti-building-warehouse', href: '/stock/settings?tab=warehouses', active: (currentTab || 'operations') === 'warehouses' }
-      ],
-      variant: 'pill'
-    })
-  </div>
-
-  <form id="stock-settings-form" method="POST" action="/stock/settings" class="space-y-6">
-    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-    <input type="hidden" name="tab" :value="currentTab">
-
-    {{-- ── TAB 1: OPERASYONLAR & ÇIKIŞ KURALLARI ─────────────────────────────── --}}
-    <div x-show="currentTab === 'operations'" class="space-y-6">
-      @component('atlas::components/card', {
-        title: 'Stok Kontrol ve Çıkış Parametreleri',
-        subtitle: 'Envanter hareketleri ve depo kurallarını yönetin'
-      })
-        <div class="space-y-4 text-xs">
-          <div class="max-w-md">
-            @!component('atlas::components/input', {
-              label: 'Varsayılan Çıkış Deposu',
-              name: 'default_location',
-              id: 'default_location',
-              value: config?.defaultLocation || 'Ana Depo (WH/Stock)',
-              readonly: true,
-              hint: 'Tüm standart satış ve transferlerde başlangıç konumu olarak kullanılır'
-            })
-          </div>
-
-          <div class="pt-3 border-t border-slate-100 space-y-3">
-            @!component('atlas::components/checkbox', {
-              card: true,
-              name: 'allow_negative_stock',
-              id: 'allow_negative_stock',
-              checked: config?.allowNegativeStock,
-              icon: 'ti ti-alert-triangle',
-              label: 'Eksi (Negatif) Stoğa İzin Ver',
-              description: 'Depoda fiziki stok sıfır veya altında olsa dahi satış ve transfer çıkış hareketine izin verir. Kapalı tutulması önerilir.'
-            })
-
-            @!component('atlas::components/checkbox', {
-              card: true,
-              name: 'auto_confirm_movements',
-              id: 'auto_confirm_movements',
-              checked: config?.autoConfirmMovements !== false,
-              icon: 'ti ti-circle-check',
-              label: 'Sipariş Kaynaklı Hareketleri Otomatik Tamamla',
-              description: 'Satış veya satın almadan gelen depo hareketleri sistem tarafından otomatik olarak onaylanmış duruma geçer.'
-            })
-          </div>
-        </div>
-      @end
-    </div>
-
-    {{-- ── TAB 2: İZLENEBİLİRLİK, LOT & SKT ──────────────────────────────────── --}}
-    <div x-show="currentTab === 'traceability'" class="space-y-6">
-      @component('atlas::components/card', {
-        title: 'İzlenebilirlik, Parti/Lot ve Son Kullanma Tarihi (SKT)',
-        subtitle: 'Depolanan malların parti bazlı izlenmesi ve raf ömrü alarm mekanizmaları'
-      })
-        <div class="space-y-4 text-xs">
-          @!component('atlas::components/checkbox', {
-            card: true,
-            name: 'track_lots',
-            id: 'track_lots',
-            checked: config?.trackLots !== false,
+  <div class="space-y-6 pb-12" x-data="{ currentTab: '{{ currentTab || 'operations' }}' }">
+    {{-- ── 1. Ayar Sekmeleri (URL Tab Parametresi ile Uyumlu) ───────────────────── --}}
+    <div class="border-b border-slate-200/90 pb-3">
+      @!component('atlas::components/tabs', {
+        tabs: [
+          {
+            id: 'operations',
+            label: 'Operasyonlar & Çıkış Kuralları',
+            icon: 'ti ti-arrows-exchange',
+            href: '/stock/settings?tab=operations',
+            active: (currentTab || 'operations') === 'operations',
+          },
+          {
+            id: 'traceability',
+            label: 'İzlenebilirlik, Lot & SKT',
             icon: 'ti ti-barcode',
-            label: 'Parti / Lot ve Benzersiz Seri No Yönetimi Aktif',
-            description: 'Ürün kartlarında Parti/Lot veya Seri No seçildiğinde depo giriş-çıkışlarında numara zorunluluğu uygulanır.'
-          })
-
-          @!component('atlas::components/checkbox', {
-            card: true,
-            name: 'track_expiration',
-            id: 'track_expiration',
-            checked: config?.trackExpiration !== false,
-            icon: 'ti ti-calendar-time',
-            label: 'Son Kullanma Tarihi (SKT) ve Raf Ömrü Takibi',
-            description: 'Gıda, kimya ve medikal ürünlerde parti bazında son kullanma tarihi işlenir ve erken uyarı sistemi çalışır.'
-          })
-
-          <div class="max-w-xs pt-2">
-            @!component('atlas::components/input', {
-              label: 'Kritik SKT Erken Uyarı Süresi (Gün)',
-              name: 'alert_days_before_expiry',
-              id: 'alert_days_before_expiry',
-              type: 'number',
-              value: config?.alertDaysBeforeExpiry || 30,
-              hint: 'Partinin raf ömrü bitimine bu kadar gün kaldığında alarm üretilir'
-            })
-          </div>
-        </div>
-      @end
-    </div>
-
-    {{-- ── TAB 3: DEPOLAR & LOJİSTİK ROTALARI ────────────────────────────────── --}}
-    <div x-show="currentTab === 'warehouses'" class="space-y-6">
-      @component('atlas::components/card', {
-        title: 'Depo Hiyerarşisi ve İkmal Bağlantıları',
-        subtitle: 'Fiziksel depolar, raf konumları ve otomatik sipariş tetikleyicileri'
+            href: '/stock/settings?tab=traceability',
+            active: (currentTab || 'operations') === 'traceability',
+          },
+          {
+            id: 'warehouses',
+            label: 'Depolar & Lojistik Rotaları',
+            icon: 'ti ti-building-warehouse',
+            href: '/stock/settings?tab=warehouses',
+            active: (currentTab || 'operations') === 'warehouses',
+          },
+        ],
+        variant: 'pill',
       })
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3">
-            <div class="flex items-center gap-2.5">
-              <div class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-700 flex items-center justify-center text-sm shadow-2xs">
-                <i class="ti ti-map-pin"></i>
-              </div>
-              <div>
-                <h4 class="font-bold text-slate-900">Depolar & Konumlar</h4>
-                <p class="text-[11px] text-slate-500">İç depolar, sevkiyat alanları ve raflar</p>
-              </div>
-            </div>
-            <p class="text-slate-600 leading-relaxed">
-              Fiziksel depolarınızı ve iç konum ağacınızı yönetmek için müstakil sayfayı kullanabilirsiniz.
-            </p>
-            <a href="/stock/locations" class="inline-flex items-center gap-1.5 font-bold text-pink-600 hover:underline">
-              Konumları Yönet ➔
-            </a>
-          </div>
-
-          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3">
-            <div class="flex items-center gap-2.5">
-              <div class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-700 flex items-center justify-center text-sm shadow-2xs">
-                <i class="ti ti-refresh-dot"></i>
-              </div>
-              <div>
-                <h4 class="font-bold text-slate-900">Otomatik İkmal Kuralları</h4>
-                <p class="text-[11px] text-slate-500">Min/Max sanal stok emniyet seviyeleri</p>
-              </div>
-            </div>
-            <p class="text-slate-600 leading-relaxed">
-              Stok seviyesi kritik limitin altına düştüğünde otomatik satınalma siparişi tetikleyen kuralları yapılandırın.
-            </p>
-            <a href="/stock/orderpoints" class="inline-flex items-center gap-1.5 font-bold text-pink-600 hover:underline">
-              İkmal Kurallarını Yönet ➔
-            </a>
-          </div>
-        </div>
-      @end
     </div>
-  </form>
-</div>
 
+    <form id="stock-settings-form" method="POST" action="/stock/settings" class="space-y-6">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+      <input type="hidden" name="tab" :value="currentTab" />
+      {{-- ── TAB 1: OPERASYONLAR & ÇIKIŞ KURALLARI ─────────────────────────────── --}}
+      <div x-show="currentTab === 'operations'" class="space-y-6">
+        @component('atlas::components/card', {
+          title: 'Stok Kontrol ve Çıkış Parametreleri',
+          subtitle: 'Envanter hareketleri ve depo kurallarını yönetin',
+        })
+          <div class="space-y-4 text-xs">
+            <div class="max-w-md">
+              @!component('atlas::components/input', {
+                label: 'Varsayılan Çıkış Deposu',
+                name: 'default_location',
+                id: 'default_location',
+                value: config?.defaultLocation || 'Ana Depo (WH/Stock)',
+                readonly: true,
+                hint: 'Tüm standart satış ve transferlerde başlangıç konumu olarak kullanılır',
+              })
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 space-y-3">
+              @!component('atlas::components/checkbox', {
+                card: true,
+                name: 'allow_negative_stock',
+                id: 'allow_negative_stock',
+                checked: config?.allowNegativeStock,
+                icon: 'ti ti-alert-triangle',
+                label: 'Eksi (Negatif) Stoğa İzin Ver',
+                description:
+                  'Depoda fiziki stok sıfır veya altında olsa dahi satış ve transfer çıkış hareketine izin verir. Kapalı tutulması önerilir.',
+              })
+              @!component('atlas::components/checkbox', {
+                card: true,
+                name: 'auto_confirm_movements',
+                id: 'auto_confirm_movements',
+                checked: config?.autoConfirmMovements !== false,
+                icon: 'ti ti-circle-check',
+                label: 'Sipariş Kaynaklı Hareketleri Otomatik Tamamla',
+                description:
+                  'Satış veya satın almadan gelen depo hareketleri sistem tarafından otomatik olarak onaylanmış duruma geçer.',
+              })
+            </div>
+          </div>
+        @end
+      </div>
+      {{-- ── TAB 2: İZLENEBİLİRLİK, LOT & SKT ──────────────────────────────────── --}}
+      <div x-show="currentTab === 'traceability'" class="space-y-6">
+        @component('atlas::components/card', {
+          title: 'İzlenebilirlik, Parti/Lot ve Son Kullanma Tarihi (SKT)',
+          subtitle:
+            'Depolanan malların parti bazlı izlenmesi ve raf ömrü alarm mekanizmaları',
+        })
+          <div class="space-y-4 text-xs">
+            @!component('atlas::components/checkbox', {
+              card: true,
+              name: 'track_lots',
+              id: 'track_lots',
+              checked: config?.trackLots !== false,
+              icon: 'ti ti-barcode',
+              label: 'Parti / Lot ve Benzersiz Seri No Yönetimi Aktif',
+              description:
+                'Ürün kartlarında Parti/Lot veya Seri No seçildiğinde depo giriş-çıkışlarında numara zorunluluğu uygulanır.',
+            })
+            @!component('atlas::components/checkbox', {
+              card: true,
+              name: 'track_expiration',
+              id: 'track_expiration',
+              checked: config?.trackExpiration !== false,
+              icon: 'ti ti-calendar-time',
+              label: 'Son Kullanma Tarihi (SKT) ve Raf Ömrü Takibi',
+              description:
+                'Gıda, kimya ve medikal ürünlerde parti bazında son kullanma tarihi işlenir ve erken uyarı sistemi çalışır.',
+            })
+
+            <div class="max-w-xs pt-2">
+              @!component('atlas::components/input', {
+                label: 'Kritik SKT Erken Uyarı Süresi (Gün)',
+                name: 'alert_days_before_expiry',
+                id: 'alert_days_before_expiry',
+                type: 'number',
+                value: config?.alertDaysBeforeExpiry || 30,
+                hint: 'Partinin raf ömrü bitimine bu kadar gün kaldığında alarm üretilir',
+              })
+            </div>
+          </div>
+        @end
+      </div>
+      {{-- ── TAB 3: DEPOLAR & LOJİSTİK ROTALARI ────────────────────────────────── --}}
+      <div x-show="currentTab === 'warehouses'" class="space-y-6">
+        @component('atlas::components/card', {
+          title: 'Depo Hiyerarşisi ve İkmal Bağlantıları',
+          subtitle:
+            'Fiziksel depolar, raf konumları ve otomatik sipariş tetikleyicileri',
+        })
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3">
+              <div class="flex items-center gap-2.5">
+                <div
+                  class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-700 flex items-center justify-center text-sm shadow-2xs"
+                >
+                  <i class="ti ti-map-pin"></i>
+                </div>
+                <div>
+                  <h4 class="font-bold text-slate-900">Depolar & Konumlar</h4>
+                  <p class="text-[11px] text-slate-500">İç depolar, sevkiyat alanları ve raflar</p>
+                </div>
+              </div>
+              <p class="text-slate-600 leading-relaxed">
+                Fiziksel depolarınızı ve iç konum ağacınızı yönetmek için müstakil sayfayı kullanabilirsiniz.
+              </p>
+              <a
+                href="/stock/locations"
+                class="inline-flex items-center gap-1.5 font-bold text-pink-600 hover:underline"
+              >
+                Konumları Yönet ➔
+              </a>
+            </div>
+
+            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3">
+              <div class="flex items-center gap-2.5">
+                <div
+                  class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-700 flex items-center justify-center text-sm shadow-2xs"
+                >
+                  <i class="ti ti-refresh-dot"></i>
+                </div>
+                <div>
+                  <h4 class="font-bold text-slate-900">Otomatik İkmal Kuralları</h4>
+                  <p class="text-[11px] text-slate-500">Min/Max sanal stok emniyet seviyeleri</p>
+                </div>
+              </div>
+              <p class="text-slate-600 leading-relaxed">
+                Stok seviyesi kritik limitin altına düştüğünde otomatik satınalma siparişi tetikleyen kuralları yapılandırın.
+              </p>
+              <a
+                href="/stock/orderpoints"
+                class="inline-flex items-center gap-1.5 font-bold text-pink-600 hover:underline"
+              >
+                İkmal Kurallarını Yönet ➔
+              </a>
+            </div>
+          </div>
+        @end
+      </div>
+    </form>
+  </div>
 @end

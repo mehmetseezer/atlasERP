@@ -6,7 +6,9 @@ export class HrService {
    */
   async calculateStats() {
     const [empStats, deptStats, leaveStats] = await Promise.all([
-      db.rawQuery(`SELECT COUNT(*) as total, COUNT(CASE WHEN status = 'active' THEN 1 END) as active, COUNT(CASE WHEN status = 'on_leave' THEN 1 END) as on_leave FROM hr_employees`),
+      db.rawQuery(
+        `SELECT COUNT(*) as total, COUNT(CASE WHEN status = 'active' THEN 1 END) as active, COUNT(CASE WHEN status = 'on_leave' THEN 1 END) as on_leave FROM hr_employees`
+      ),
       db.rawQuery(`SELECT COUNT(*) as total FROM hr_departments`),
       db.rawQuery(`SELECT COUNT(*) as total FROM hr_leaves WHERE status = 'draft'`),
     ])

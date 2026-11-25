@@ -10,9 +10,15 @@ export interface PaginationParams {
 /**
  * Extract standardized pagination parameters from request
  */
-export function getPaginationParams(request: HttpContext['request'], defaultLimit: number = 25): PaginationParams {
+export function getPaginationParams(
+  request: HttpContext['request'],
+  defaultLimit: number = 25
+): PaginationParams {
   const page = Math.max(1, Number(request.input('page', 1)) || 1)
-  const limit = Math.min(100, Math.max(1, Number(request.input('limit', defaultLimit)) || defaultLimit))
+  const limit = Math.min(
+    100,
+    Math.max(1, Number(request.input('limit', defaultLimit)) || defaultLimit)
+  )
   const offset = (page - 1) * limit
 
   return { page, limit, offset }
@@ -43,6 +49,10 @@ export function applySearch<Model extends LucidModel>(
 /**
  * Standardized flash notification helper
  */
-export function notify(session: HttpContext['session'], type: 'success' | 'error' | 'warning' | 'info', message: string) {
+export function notify(
+  session: HttpContext['session'],
+  type: 'success' | 'error' | 'warning' | 'info',
+  message: string
+) {
   session.flash(type, message)
 }

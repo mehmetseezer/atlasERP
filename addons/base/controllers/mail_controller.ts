@@ -38,12 +38,20 @@ export default class MailController {
       'from_name',
     ])
 
-    const autoEmailInvoice = request.input('auto_email_invoice') === 'on' || request.input('auto_email_invoice') === true
-    const autoEmailSaleOrder = request.input('auto_email_sale_order') === 'on' || request.input('auto_email_sale_order') === true
-    const autoEmailPurchaseOrder = request.input('auto_email_purchase_order') === 'on' || request.input('auto_email_purchase_order') === true
-    const autoEmailHelpdesk = request.input('auto_email_helpdesk') === 'on' || request.input('auto_email_helpdesk') === true
-    const autoEmailLeaves = request.input('auto_email_leaves') === 'on' || request.input('auto_email_leaves') === true
-    const smtpSecure = request.input('smtp_secure') === 'on' || request.input('smtp_secure') === true
+    const autoEmailInvoice =
+      request.input('auto_email_invoice') === 'on' || request.input('auto_email_invoice') === true
+    const autoEmailSaleOrder =
+      request.input('auto_email_sale_order') === 'on' ||
+      request.input('auto_email_sale_order') === true
+    const autoEmailPurchaseOrder =
+      request.input('auto_email_purchase_order') === 'on' ||
+      request.input('auto_email_purchase_order') === true
+    const autoEmailHelpdesk =
+      request.input('auto_email_helpdesk') === 'on' || request.input('auto_email_helpdesk') === true
+    const autoEmailLeaves =
+      request.input('auto_email_leaves') === 'on' || request.input('auto_email_leaves') === true
+    const smtpSecure =
+      request.input('smtp_secure') === 'on' || request.input('smtp_secure') === true
 
     await mailService.updateSettings({
       smtpHost: payload.smtp_host || null,
@@ -90,7 +98,10 @@ export default class MailController {
       } else if (log.status === 'sent') {
         session.flash('success', `Test e-postası başarıyla "${testEmail}" adresine iletildi!`)
       } else {
-        session.flash('info', `SMTP bilgisi girilmediği için test e-postası Güvenli Geliştirici Günlüğüne (Mock) kaydedildi.`)
+        session.flash(
+          'info',
+          `SMTP bilgisi girilmediği için test e-postası Güvenli Geliştirici Günlüğüne (Mock) kaydedildi.`
+        )
       }
     } catch (err: unknown) {
       session.flash('error', `Test hatası: ${(err as Error)?.message || 'Bilinmeyen hata'}`)

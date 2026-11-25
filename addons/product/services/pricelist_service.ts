@@ -80,8 +80,10 @@ export class PricelistService {
     // Specificity score hesaplama:
     // Product match: 100 puan, Category match: 50 puan, Global: 10 puan + minQuantity
     rules.sort((a, b) => {
-      const scoreA = (a.productId === productId ? 100 : a.categoryId ? 50 : 10) + Number(a.minQuantity)
-      const scoreB = (b.productId === productId ? 100 : b.categoryId ? 50 : 10) + Number(b.minQuantity)
+      const scoreA =
+        (a.productId === productId ? 100 : a.categoryId ? 50 : 10) + Number(a.minQuantity)
+      const scoreB =
+        (b.productId === productId ? 100 : b.categoryId ? 50 : 10) + Number(b.minQuantity)
       return scoreB - scoreA
     })
 

@@ -1,190 +1,278 @@
 @layout('atlas::components/layout')
-
-@component('atlas::components/page_header', {
-  title: 'Ürünler',
-  subtitle: 'Kayıtlı ürünler, stok durumları, satış ve maliyet fiyatları',
-  breadcrumbs: [
-    { label: 'Ürünler', url: '/product' }
-  ]
-})
-  @slot('actions')
-    @!component('atlas::components/button', {
-      text: 'Yeni Ürün Ekle',
-      href: '/product/create',
-      icon: 'ti ti-plus',
-      variant: 'primary',
-      size: 'sm'
-    })
-  @end
-@end
-
-<div class="space-y-6 pb-12">
-  {{-- ── 1. Standart Ürün Filtre Sekmeleri ─────────────────────────────────── --}}
-  @!component('atlas::components/tabs', {
-    tabs: [
-      { id: 'all', label: 'Tümü', icon: 'ti ti-box', href: '/product', active: (!roleFilter || roleFilter === 'all') && (!typeFilter || typeFilter === 'all') },
-      { id: 'sold', label: 'Satılabilir Ürünler', icon: 'ti ti-file-invoice', href: '/product?role=sold', active: roleFilter === 'sold' },
-      { id: 'purchased', label: 'Satın Alınabilir Hammaddeler', icon: 'ti ti-shopping-cart', href: '/product?role=purchased', active: roleFilter === 'purchased' },
-      { id: 'storable', label: 'Stoklu Ürünler', icon: 'ti ti-building-warehouse', href: '/product?type=storable', active: typeFilter === 'storable' },
-      { id: 'service', label: 'Hizmetler / Lisanslar', icon: 'ti ti-tools', href: '/product?type=service', active: typeFilter === 'service' }
-    ],
-    variant: 'pill'
+  @component('atlas::components/page_header', {
+    title: 'Ürünler',
+    subtitle: 'Kayıtlı ürünler, stok durumları, satış ve maliyet fiyatları',
+    breadcrumbs: [{ label: 'Ürünler', url: '/product' }],
   })
-
-  {{-- ── 2. Ürün Listesi Tablosu ─────────────────────────────────────────────── --}}
-  @if(products && products.length)
-    @component('atlas::components/data_table')
-      @slot('toolbar')
-        <form action="/product" method="GET" class="flex items-center gap-2.5 px-3.5 py-2 bg-white border border-slate-300/90 focus-within:border-slate-900 focus-within:ring-2 focus-within:ring-slate-900/5 rounded-xl text-slate-400 text-xs transition-all w-full sm:w-80 shadow-2xs">
-          @if(roleFilter && roleFilter !== 'all')
-            <input type="hidden" name="role" value="{{ roleFilter }}">
-          @end
-          @if(typeFilter && typeFilter !== 'all')
-            <input type="hidden" name="type" value="{{ typeFilter }}">
-          @end
-          <i class="ti ti-search text-sm text-slate-400 shrink-0"></i>
-          <input
-            type="text"
-            name="q"
-            placeholder="Ürün adı, barkod veya SKU ara..."
-            value="{{ searchQuery || '' }}"
-            class="w-full bg-transparent border-none outline-none text-slate-900 placeholder:text-slate-400 text-xs font-medium"
-          />
-          @if(searchQuery)
-            <a href="/product{{ roleFilter ? '?role=' + roleFilter : '' }}" class="text-slate-400 hover:text-slate-700 p-0.5" title="Aramayı Temizle">
-              <i class="ti ti-x text-xs"></i>
-            </a>
-          @end
-        </form>
-
-        <div class="flex items-center gap-2 ml-auto">
-          <a href="/product" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300/80 text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs">
-            <i class="ti ti-refresh text-xs"></i> Yenile
-          </a>
-        </div>
-      @end
-
-      @slot('header')
-        <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Ürün Adı & SKU</th>
-        <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Kullanım & Tür</th>
-        <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Kategori</th>
-        <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500 text-right">Satış Fiyatı</th>
-        <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500 text-center">Mevcut Stok</th>
-        <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500 text-center">Durum</th>
-        <th class="py-3 px-5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500">İşlemler</th>
-      @end
-
-      @each(product in products)
-        <tr class="hover:bg-slate-50/80 transition-colors group">
-          {{-- Ürün Adı & SKU --}}
-          <td class="py-3.5 px-5">
-            <a href="/product/{{ product.id }}" class="font-semibold text-slate-800 group-hover:text-pink-600 transition-colors flex items-center gap-3">
-              <span class="w-8 h-8 rounded-md bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center text-sm shrink-0 shadow-2xs">
-                @if(product.type === 'service')
-                  <i class="ti ti-tools text-emerald-600"></i>
-                @else
-                  <i class="ti ti-box text-slate-700"></i>
-                @end
-              </span>
-              <div class="truncate">
-                <p class="font-semibold truncate text-slate-800">{{ product.name }}</p>
-                @if(product.internalRef)
-                  <p class="text-[10px] text-slate-400 font-medium">{{ product.internalRef }}</p>
-                @end
-              </div>
-            </a>
-          </td>
-
-          {{-- Kullanım & Tür Rozetleri --}}
-          <td class="py-3.5 px-5">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              @if(product.canBeSold)
-                <span class="text-[10px] font-medium text-pink-700 bg-pink-50 border border-pink-200/80 px-1.5 py-0.5 rounded" title="Satış Modülünde Kullanılabilir">
-                  Satış
-                </span>
-              @end
-              @if(product.canBePurchased)
-                <span class="text-[10px] font-bold text-pink-800 bg-pink-100/70 border border-pink-200/80 px-1.5 py-0.5 rounded font-mono" title="Satın Alma Modülünde Kullanılabilir">
-                  Alım
-                </span>
-              @end
-              @if(product.type === 'service')
-                <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-1.5 py-0.5 rounded font-mono">
-                  Hizmet
-                </span>
-              @end
-            </div>
-          </td>
-
-          {{-- Kategori --}}
-          <td class="py-3.5 px-5">
-            @!component('atlas::components/badge', {
-              text: product.category || 'Genel',
-              variant: 'neutral',
-              size: 'sm'
-            })
-          </td>
-
-          {{-- Satış Fiyatı --}}
-          <td class="py-3.5 px-5 text-right font-mono font-bold text-xs text-slate-900">
-            ₺{{ Number(product.price).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
-          </td>
-
-          {{-- Mevcut Stok --}}
-          <td class="py-3.5 px-5 text-center font-mono text-xs">
-            @if(product.type === 'service')
-              <span class="text-slate-400 text-xs italic font-medium">Stoksuz (Hizmet)</span>
-            @elseif(product.stock > 0)
-              <span class="font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-full inline-flex items-center gap-1.5">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                {{ product.stock }} adet
-              </span>
-            @else
-              <span class="font-bold text-rose-700 bg-rose-50 border border-rose-200/80 px-2 py-0.5 rounded-full inline-flex items-center gap-1.5">
-                <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-                Tükendi (0)
-              </span>
-            @end
-          </td>
-
-          {{-- Durum --}}
-          <td class="py-3.5 px-5 text-center">
-            @if(product.status === 'active')
-              @!component('atlas::components/badge', { text: 'Aktif', variant: 'emerald', dot: true })
-            @else
-              @!component('atlas::components/badge', { text: 'Taslak', variant: 'neutral' })
-            @end
-          </td>
-
-          {{-- İşlemler --}}
-          <td class="py-3.5 px-5 text-right">
-            @!component('atlas::components/button', {
-              text: 'Düzenle',
-              href: '/product/' + product.id,
-              icon: 'ti ti-pencil',
-              variant: 'secondary',
-              size: 'xs'
-            })
-          </td>
-        </tr>
-      @end
-
-      @slot('footer')
-        <span>Toplam <strong class="text-slate-800 font-mono">{{ products.length }}</strong> ürün listelendi</span>
-        <span class="text-slate-400">Sayfa 1 / 1</span>
-      @end
-    @end
-  @else
-    @component('atlas::components/card')
-      @!component('atlas::components/empty_state', {
-        icon: 'ti ti-package',
-        title: 'Ürün Bulunamadı',
-        description: searchQuery ? `"${searchQuery}" aramasıyla eşleşen ürün bulunamadı.` : 'Seçtiğiniz filtreye uygun ürün bulunamadı.',
-        actionText: 'Yeni Ürün Ekle',
-        actionHref: '/product/create'
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text: 'Yeni Ürün Ekle',
+        href: '/product/create',
+        icon: 'ti ti-plus',
+        variant: 'primary',
+        size: 'sm',
       })
     @end
   @end
-</div>
 
+  <div class="space-y-6 pb-12">
+    {{-- ── 1. Standart Ürün Filtre Sekmeleri ─────────────────────────────────── --}}
+    @!component('atlas::components/tabs', {
+      tabs: [
+        {
+          id: 'all',
+          label: 'Tümü',
+          icon: 'ti ti-box',
+          href: '/product',
+          active:
+            (!roleFilter || roleFilter === 'all') &&
+            (!typeFilter || typeFilter === 'all'),
+        },
+        {
+          id: 'sold',
+          label: 'Satılabilir Ürünler',
+          icon: 'ti ti-file-invoice',
+          href: '/product?role=sold',
+          active: roleFilter === 'sold',
+        },
+        {
+          id: 'purchased',
+          label: 'Satın Alınabilir Hammaddeler',
+          icon: 'ti ti-shopping-cart',
+          href: '/product?role=purchased',
+          active: roleFilter === 'purchased',
+        },
+        {
+          id: 'storable',
+          label: 'Stoklu Ürünler',
+          icon: 'ti ti-building-warehouse',
+          href: '/product?type=storable',
+          active: typeFilter === 'storable',
+        },
+        {
+          id: 'service',
+          label: 'Hizmetler / Lisanslar',
+          icon: 'ti ti-tools',
+          href: '/product?type=service',
+          active: typeFilter === 'service',
+        },
+      ],
+      variant: 'pill',
+    })
+    {{-- ── 2. Ürün Listesi Tablosu ─────────────────────────────────────────────── --}}
+    @if(products && products.length)
+      @component('atlas::components/data_table')
+        @slot('toolbar')
+          <form
+            action="/product"
+            method="GET"
+            class="flex items-center gap-2.5 px-3.5 py-2 bg-white border border-slate-300/90 focus-within:border-slate-900 focus-within:ring-2 focus-within:ring-slate-900/5 rounded-xl text-slate-400 text-xs transition-all w-full sm:w-80 shadow-2xs"
+          >
+            @if(roleFilter && roleFilter !== 'all')
+              <input type="hidden" name="role" value="{{ roleFilter }}" />
+            @end
+            @if(typeFilter && typeFilter !== 'all')
+              <input type="hidden" name="type" value="{{ typeFilter }}" />
+            @end
+
+            <i class="ti ti-search text-sm text-slate-400 shrink-0"></i>
+            <input
+              type="text"
+              name="q"
+              placeholder="Ürün adı, barkod veya SKU ara..."
+              value="{{ searchQuery || '' }}"
+              class="w-full bg-transparent border-none outline-none text-slate-900 placeholder:text-slate-400 text-xs font-medium"
+            />
+            @if(searchQuery)
+              <a
+                href="/product{{ roleFilter ? '?role=' + roleFilter : '' }}"
+                class="text-slate-400 hover:text-slate-700 p-0.5"
+                title="Aramayı Temizle"
+              >
+                <i class="ti ti-x text-xs"></i>
+              </a>
+            @end
+          </form>
+
+          <div class="flex items-center gap-2 ml-auto">
+            <a
+              href="/product"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300/80 text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+            >
+              <i class="ti ti-refresh text-xs"></i>
+              Yenile
+            </a>
+          </div>
+        @end
+        @slot('header')
+          <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            Ürün Adı & SKU
+          </th>
+          <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            Kullanım & Tür
+          </th>
+          <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            Kategori
+          </th>
+          <th
+            class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500 text-right"
+          >
+            Satış Fiyatı
+          </th>
+          <th
+            class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500 text-center"
+          >
+            Mevcut Stok
+          </th>
+          <th
+            class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500 text-center"
+          >
+            Durum
+          </th>
+          <th
+            class="py-3 px-5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500"
+          >
+            İşlemler
+          </th>
+        @end
+        @each(product in products)
+          <tr class="hover:bg-slate-50/80 transition-colors group">
+            {{-- Ürün Adı & SKU --}}
+            <td class="py-3.5 px-5">
+              <a
+                href="/product/{{ product.id }}"
+                class="font-semibold text-slate-800 group-hover:text-pink-600 transition-colors flex items-center gap-3"
+              >
+                <span
+                  class="w-8 h-8 rounded-md bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center text-sm shrink-0 shadow-2xs"
+                >
+                  @if(product.type === 'service')
+                    <i class="ti ti-tools text-emerald-600"></i>
+                  @else
+                    <i class="ti ti-box text-slate-700"></i>
+                  @end
+                </span>
+                <div class="truncate">
+                  <p class="font-semibold truncate text-slate-800">{{ product.name }}</p>
+                  @if(product.internalRef)
+                    <p class="text-[10px] text-slate-400 font-medium">{{ product.internalRef }}</p>
+                  @end
+                </div>
+              </a>
+            </td>
+            {{-- Kullanım & Tür Rozetleri --}}
+            <td class="py-3.5 px-5">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                @if(product.canBeSold)
+                  <span
+                    class="text-[10px] font-medium text-pink-700 bg-pink-50 border border-pink-200/80 px-1.5 py-0.5 rounded"
+                    title="Satış Modülünde Kullanılabilir"
+                  >
+                    Satış
+                  </span>
+                @end
+                @if(product.canBePurchased)
+                  <span
+                    class="text-[10px] font-bold text-pink-800 bg-pink-100/70 border border-pink-200/80 px-1.5 py-0.5 rounded font-mono"
+                    title="Satın Alma Modülünde Kullanılabilir"
+                  >
+                    Alım
+                  </span>
+                @end
+                @if(product.type === 'service')
+                  <span
+                    class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-1.5 py-0.5 rounded font-mono"
+                  >
+                    Hizmet
+                  </span>
+                @end
+              </div>
+            </td>
+            {{-- Kategori --}}
+            <td class="py-3.5 px-5">
+              @!component('atlas::components/badge', {
+                text: product.category || 'Genel',
+                variant: 'neutral',
+                size: 'sm',
+              })
+            </td>
+            {{-- Satış Fiyatı --}}
+            <td class="py-3.5 px-5 text-right font-mono font-bold text-xs text-slate-900">
+              ₺{{
+                Number(product.price).toLocaleString('tr-TR', {
+                  minimumFractionDigits: 2,
+                })
+              }}
+            </td>
+            {{-- Mevcut Stok --}}
+            <td class="py-3.5 px-5 text-center font-mono text-xs">
+              @if(product.type === 'service')
+                <span class="text-slate-400 text-xs italic font-medium">Stoksuz (Hizmet)</span>
+              @elseif(product.stock > 0)
+                <span
+                  class="font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-full inline-flex items-center gap-1.5"
+                >
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                  {{ product.stock }}
+                  adet
+                </span>
+              @else
+                <span
+                  class="font-bold text-rose-700 bg-rose-50 border border-rose-200/80 px-2 py-0.5 rounded-full inline-flex items-center gap-1.5"
+                >
+                  <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                  Tükendi (0)
+                </span>
+              @end
+            </td>
+            {{-- Durum --}}
+            <td class="py-3.5 px-5 text-center">
+              @if(product.status === 'active')
+                @!component('atlas::components/badge', {
+                  text: 'Aktif',
+                  variant: 'emerald',
+                  dot: true,
+                })
+              @else
+                @!component('atlas::components/badge', {
+                  text: 'Taslak',
+                  variant: 'neutral',
+                })
+              @end
+            </td>
+            {{-- İşlemler --}}
+            <td class="py-3.5 px-5 text-right">
+              @!component('atlas::components/button', {
+                text: 'Düzenle',
+                href: '/product/' + product.id,
+                icon: 'ti ti-pencil',
+                variant: 'secondary',
+                size: 'xs',
+              })
+            </td>
+          </tr>
+        @end
+        @slot('footer')
+          <span>
+            Toplam
+            <strong class="text-slate-800 font-mono">{{ products.length }}</strong>
+            ürün listelendi
+          </span>
+          <span class="text-slate-400">Sayfa 1 / 1</span>
+        @end
+      @end
+    @else
+      @component('atlas::components/card')
+        @!component('atlas::components/empty_state', {
+          icon: 'ti ti-package',
+          title: 'Ürün Bulunamadı',
+          description: searchQuery
+            ? `"${searchQuery}" aramasıyla eşleşen ürün bulunamadı.`
+            : 'Seçtiğiniz filtreye uygun ürün bulunamadı.',
+          actionText: 'Yeni Ürün Ekle',
+          actionHref: '/product/create',
+        })
+      @end
+    @end
+  </div>
 @end

@@ -64,7 +64,10 @@ export class FitBulutProvider implements EInvoiceProviderContract {
     }
   }
 
-  async cancelInvoice(uuid: string, reason: string): Promise<{ success: boolean; message: string }> {
+  async cancelInvoice(
+    uuid: string,
+    reason: string
+  ): Promise<{ success: boolean; message: string }> {
     return {
       success: true,
       message: `FitBulut faturası iptal edildi: ${uuid} (${reason})`,
@@ -80,4 +83,3 @@ export class FitBulutProvider implements EInvoiceProviderContract {
     }
   }
 }
-

@@ -51,7 +51,11 @@ export class AddonValidator {
   /**
    * Validate that an addon's physical cross-addon imports are explicitly declared in manifest.depends.
    */
-  validateUndeclaredDependencies(manifest: AddonManifest, discoveredAddonSlugs: string[], importedAddonSlugs: string[]): void {
+  validateUndeclaredDependencies(
+    manifest: AddonManifest,
+    discoveredAddonSlugs: string[],
+    importedAddonSlugs: string[]
+  ): void {
     const declaredDeps = new Set(Object.keys(manifest.depends ?? {}))
     declaredDeps.add('base') // base is implicitly foundational
 
@@ -96,10 +100,7 @@ export class AddonValidator {
   private requireField(manifest: AddonManifest, field: keyof AddonManifest, type: string): void {
     const value = manifest[field]
     if (value === undefined || value === null || typeof value !== type) {
-      this.fail(
-        manifest.slug || '<unknown>',
-        `"${field}" is required and must be a ${type}`
-      )
+      this.fail(manifest.slug || '<unknown>', `"${field}" is required and must be a ${type}`)
     }
   }
 
@@ -107,4 +108,3 @@ export class AddonValidator {
     throw new Error(`[addon:${slug}] Validation failed — ${message}`)
   }
 }
-

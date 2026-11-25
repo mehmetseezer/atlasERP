@@ -24,11 +24,19 @@ export default class GanttController {
       .orderBy('deadline', 'asc')
       .orderBy('id', 'asc')
 
-    if (selectedProjectId && selectedProjectId !== 'all' && !Number.isNaN(Number(selectedProjectId))) {
+    if (
+      selectedProjectId &&
+      selectedProjectId !== 'all' &&
+      !Number.isNaN(Number(selectedProjectId))
+    ) {
       taskQuery = taskQuery.where('project_id', Number(selectedProjectId))
     }
 
-    if (selectedAssigneeId && selectedAssigneeId !== 'all' && !Number.isNaN(Number(selectedAssigneeId))) {
+    if (
+      selectedAssigneeId &&
+      selectedAssigneeId !== 'all' &&
+      !Number.isNaN(Number(selectedAssigneeId))
+    ) {
       taskQuery = taskQuery.where('assigned_to', Number(selectedAssigneeId))
     }
 
@@ -57,10 +65,26 @@ export default class GanttController {
     }
 
     // Toplam gün sayısı
-    const totalDays = Math.max(14, Math.ceil((maxDate.getTime() - minDate.getTime()) / (1000 * 60 * 60 * 24)) + 1)
+    const totalDays = Math.max(
+      14,
+      Math.ceil((maxDate.getTime() - minDate.getTime()) / (1000 * 60 * 60 * 24)) + 1
+    )
 
     const dayNames = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt']
-    const monthNames = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara']
+    const monthNames = [
+      'Oca',
+      'Şub',
+      'Mar',
+      'Nis',
+      'May',
+      'Haz',
+      'Tem',
+      'Ağu',
+      'Eyl',
+      'Eki',
+      'Kas',
+      'Ara',
+    ]
 
     // ISO Hafta numarasını hesapla
     function getWeekNum(d: Date) {
@@ -112,7 +136,12 @@ export default class GanttController {
       label: string
     }> = []
 
-    let currentWeekObj: { weekNum: number; monthName: string; dayCount: number; label: string } | null = null
+    let currentWeekObj: {
+      weekNum: number
+      monthName: string
+      dayCount: number
+      label: string
+    } | null = null
 
     for (const d of timelineDays) {
       if (!currentWeekObj || currentWeekObj.weekNum !== d.weekNum) {
@@ -134,20 +163,34 @@ export default class GanttController {
 
     // Görevlerin Gantt bar konumlarını (% offset & % width) hesapla
     const ganttTasks = tasks.map((t) => {
-      let taskStart = t.startDate ? new Date(t.startDate) : (t.deadline ? new Date(t.deadline) : new Date(today))
+      let taskStart = t.startDate
+        ? new Date(t.startDate)
+        : t.deadline
+          ? new Date(t.deadline)
+          : new Date(today)
       let taskEnd = t.deadline ? new Date(t.deadline) : new Date(taskStart)
 
       if (taskEnd < taskStart) taskEnd = new Date(taskStart)
 
       // Start offset gün
-      const startDiff = Math.max(0, Math.floor((taskStart.getTime() - minDate.getTime()) / (1000 * 60 * 60 * 24)))
+      const startDiff = Math.max(
+        0,
+        Math.floor((taskStart.getTime() - minDate.getTime()) / (1000 * 60 * 60 * 24))
+      )
       // Duration gün (en az 1 gün)
-      const durationDays = Math.max(1, Math.ceil((taskEnd.getTime() - taskStart.getTime()) / (1000 * 60 * 60 * 24)) + 1)
+      const durationDays = Math.max(
+        1,
+        Math.ceil((taskEnd.getTime() - taskStart.getTime()) / (1000 * 60 * 60 * 24)) + 1
+      )
 
       const leftPercent = Math.min(100, Math.max(0, (startDiff / totalDays) * 100))
-      const widthPercent = Math.min(100 - leftPercent, Math.max(2, (durationDays / totalDays) * 100))
+      const widthPercent = Math.min(
+        100 - leftPercent,
+        Math.max(2, (durationDays / totalDays) * 100)
+      )
 
-      const isDelayed = !t.isCompleted && t.stage !== 'done' && t.deadline && new Date(t.deadline) < today
+      const isDelayed =
+        !t.isCompleted && t.stage !== 'done' && t.deadline && new Date(t.deadline) < today
       const isMilestone =
         (t.title.toLowerCase().includes('milestone') ||
           t.title.toLowerCase().includes('teslim') ||
@@ -159,7 +202,10 @@ export default class GanttController {
       let avatarBg = 'bg-slate-800 text-white'
       if (t.assignee && t.assignee.name) {
         const parts = t.assignee.name.trim().split(/\s+/)
-        initials = parts.length > 1 ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase() : parts[0].substring(0, 2).toUpperCase()
+        initials =
+          parts.length > 1
+            ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+            : parts[0].substring(0, 2).toUpperCase()
         const colors = [
           'bg-slate-900 text-white',
           'bg-blue-600 text-white',
@@ -185,7 +231,7 @@ export default class GanttController {
         description: t.description ?? '',
         stage: t.stage,
         priority: t.priority,
-        progress: t.progress || (t.stage === 'done' ? 100 : (t.stage === 'in_progress' ? 60 : 0)),
+        progress: t.progress || (t.stage === 'done' ? 100 : t.stage === 'in_progress' ? 60 : 0),
         startDate: t.startDate || t.createdAt.toISODate() || '',
         deadline: t.deadline || '',
         deadlineDisplay: t.deadline
@@ -289,15 +335,21 @@ export default class GanttController {
     const assignedTo = request.input('assigned_to')
     const startDate = request.input('start_date')
     const deadline = request.input('deadline')
-    const progress = request.input('progress') !== undefined ? Number(request.input('progress')) : task.progress
-    const dependsOnTaskId = request.input('depends_on_task_id') ? Number(request.input('depends_on_task_id')) : null
+    const progress =
+      request.input('progress') !== undefined ? Number(request.input('progress')) : task.progress
+    const dependsOnTaskId = request.input('depends_on_task_id')
+      ? Number(request.input('depends_on_task_id'))
+      : null
     const stage = request.input('stage')
 
     if (title && typeof title === 'string' && title.trim()) {
       task.title = title.trim()
     }
     if (assignedTo !== undefined) {
-      task.assignedTo = assignedTo && !Number.isNaN(Number(assignedTo)) && Number(assignedTo) > 0 ? Number(assignedTo) : null
+      task.assignedTo =
+        assignedTo && !Number.isNaN(Number(assignedTo)) && Number(assignedTo) > 0
+          ? Number(assignedTo)
+          : null
     }
     task.startDate = startDate || null
     task.deadline = deadline || null

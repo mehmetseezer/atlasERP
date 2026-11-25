@@ -190,7 +190,9 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
     assert.equal(Number(quant.quantity), Number(ledgerSum?.$extras.total))
   })
 
-  test('H3: Quant reserved_quantity â‰¡ SUM(StockReservation.quantity WHERE status = active)', async ({ assert }) => {
+  test('H3: Quant reserved_quantity â‰¡ SUM(StockReservation.quantity WHERE status = active)', async ({
+    assert,
+  }) => {
     await stockLedgerService.appendEntry({
       companyId: companyA.id,
       productId: productA.id,
@@ -210,8 +212,18 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
       locationId: locStockA.id,
       locationDestId: locCustomerA.id,
       moves: [
-        { productId: productA.id, productUomQty: 25, locationId: locStockA.id, locationDestId: locCustomerA.id },
-        { productId: productA.id, productUomQty: 15, locationId: locStockA.id, locationDestId: locCustomerA.id },
+        {
+          productId: productA.id,
+          productUomQty: 25,
+          locationId: locStockA.id,
+          locationDestId: locCustomerA.id,
+        },
+        {
+          productId: productA.id,
+          productUomQty: 15,
+          locationId: locStockA.id,
+          locationDestId: locCustomerA.id,
+        },
       ],
     })
 
@@ -248,7 +260,14 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
       companyId: companyA.id,
       locationId: locStockA.id,
       locationDestId: locCustomerA.id,
-      moves: [{ productId: productA.id, productUomQty: 20, locationId: locStockA.id, locationDestId: locCustomerA.id }],
+      moves: [
+        {
+          productId: productA.id,
+          productUomQty: 20,
+          locationId: locStockA.id,
+          locationDestId: locCustomerA.id,
+        },
+      ],
     })
     await stockPickingService.confirmPicking(picking.id)
 
@@ -256,7 +275,9 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
     assert.equal(quant.availableQuantity, 30)
   })
 
-  test('H5: recomputeQuants() restores corrupted quants deterministically from ledger & reservations', async ({ assert }) => {
+  test('H5: recomputeQuants() restores corrupted quants deterministically from ledger & reservations', async ({
+    assert,
+  }) => {
     await stockLedgerService.appendEntry({
       companyId: companyA.id,
       productId: productA.id,
@@ -285,7 +306,9 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
     assert.equal(Number(quant.reservedQuantity), 0)
   })
 
-  test('H6: Completed ledger entries are immutable (no updates or deletes permitted in workflow)', async ({ assert }) => {
+  test('H6: Completed ledger entries are immutable (no updates or deletes permitted in workflow)', async ({
+    assert,
+  }) => {
     const entry = await stockLedgerService.appendEntry({
       companyId: companyA.id,
       productId: productA.id,
@@ -316,14 +339,22 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
       quantityDelta: 200,
     })
 
-    const quantA = await StockQuant.query().where('company_id', companyA.id).where('product_id', productA.id).first()
-    const quantB = await StockQuant.query().where('company_id', companyB.id).where('product_id', productA.id).first()
+    const quantA = await StockQuant.query()
+      .where('company_id', companyA.id)
+      .where('product_id', productA.id)
+      .first()
+    const quantB = await StockQuant.query()
+      .where('company_id', companyB.id)
+      .where('product_id', productA.id)
+      .first()
 
     assert.equal(Number(quantA?.quantity), 100)
     assert.equal(Number(quantB?.quantity), 200)
   })
 
-  test('H8: Lotted stock tracking: NULL lot vs explicit lot are segregated in distinct quants', async ({ assert }) => {
+  test('H8: Lotted stock tracking: NULL lot vs explicit lot are segregated in distinct quants', async ({
+    assert,
+  }) => {
     const lotA = await StockLot.create({
       name: 'LOT-2026-001',
       productId: productA.id,
@@ -381,7 +412,14 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
       companyId: companyA.id,
       locationId: locStockA.id,
       locationDestId: locCustomerA.id,
-      moves: [{ productId: productA.id, productUomQty: 15, locationId: locStockA.id, locationDestId: locCustomerA.id }],
+      moves: [
+        {
+          productId: productA.id,
+          productUomQty: 15,
+          locationId: locStockA.id,
+          locationDestId: locCustomerA.id,
+        },
+      ],
     })
 
     await stockPickingService.confirmPicking(picking.id)
@@ -394,7 +432,9 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
     assert.equal(Number(reservations[0].quantity), 15)
   })
 
-  test('H10: Partial reservation assigns confirmed state and tracks missing quantity', async ({ assert }) => {
+  test('H10: Partial reservation assigns confirmed state and tracks missing quantity', async ({
+    assert,
+  }) => {
     await stockLedgerService.appendEntry({
       companyId: companyA.id,
       productId: productA.id,
@@ -406,7 +446,14 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
       companyId: companyA.id,
       locationId: locStockA.id,
       locationDestId: locCustomerA.id,
-      moves: [{ productId: productA.id, productUomQty: 25, locationId: locStockA.id, locationDestId: locCustomerA.id }], // Needs 25
+      moves: [
+        {
+          productId: productA.id,
+          productUomQty: 25,
+          locationId: locStockA.id,
+          locationDestId: locCustomerA.id,
+        },
+      ], // Needs 25
     })
 
     await stockPickingService.confirmPicking(picking.id)
@@ -417,7 +464,9 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
     assert.equal(move.state, 'confirmed') // Not assigned because partially reserved
     assert.equal(reloadedPicking.state, 'confirmed')
 
-    const reservations = await StockReservation.query().where('stock_move_id', move.id).where('status', 'active')
+    const reservations = await StockReservation.query()
+      .where('stock_move_id', move.id)
+      .where('status', 'active')
     assert.equal(reservations.length, 1)
     assert.equal(Number(reservations[0].quantity), 10)
   })
@@ -434,7 +483,14 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
       companyId: companyA.id,
       locationId: locStockA.id,
       locationDestId: locCustomerA.id,
-      moves: [{ productId: productA.id, productUomQty: 50, locationId: locStockA.id, locationDestId: locCustomerA.id }],
+      moves: [
+        {
+          productId: productA.id,
+          productUomQty: 50,
+          locationId: locStockA.id,
+          locationDestId: locCustomerA.id,
+        },
+      ],
     })
 
     await stockPickingService.confirmPicking(picking.id)
@@ -446,25 +502,48 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
     assert.equal(reloadedPicking.state, 'assigned')
   })
 
-  test('H12: Deterministic locking (ORDER BY id ASC FOR UPDATE) allocates across multiple quants', async ({ assert }) => {
+  test('H12: Deterministic locking (ORDER BY id ASC FOR UPDATE) allocates across multiple quants', async ({
+    assert,
+  }) => {
     // 2 lots for same product in same location
     const lot1 = await StockLot.create({ name: 'LOT1', productId: productA.id })
     const lot2 = await StockLot.create({ name: 'LOT2', productId: productA.id })
 
-    await stockLedgerService.appendEntry({ companyId: companyA.id, productId: productA.id, locationId: locStockA.id, lotId: lot1.id, quantityDelta: 10 })
-    await stockLedgerService.appendEntry({ companyId: companyA.id, productId: productA.id, locationId: locStockA.id, lotId: lot2.id, quantityDelta: 15 })
+    await stockLedgerService.appendEntry({
+      companyId: companyA.id,
+      productId: productA.id,
+      locationId: locStockA.id,
+      lotId: lot1.id,
+      quantityDelta: 10,
+    })
+    await stockLedgerService.appendEntry({
+      companyId: companyA.id,
+      productId: productA.id,
+      locationId: locStockA.id,
+      lotId: lot2.id,
+      quantityDelta: 15,
+    })
 
     const picking = await stockPickingService.createPicking({
       companyId: companyA.id,
       locationId: locStockA.id,
       locationDestId: locCustomerA.id,
-      moves: [{ productId: productA.id, productUomQty: 20, locationId: locStockA.id, locationDestId: locCustomerA.id }],
+      moves: [
+        {
+          productId: productA.id,
+          productUomQty: 20,
+          locationId: locStockA.id,
+          locationDestId: locCustomerA.id,
+        },
+      ],
     })
 
     await stockPickingService.confirmPicking(picking.id)
 
     const move = await StockMove.query().where('picking_id', picking.id).firstOrFail()
-    const reservations = await StockReservation.query().where('stock_move_id', move.id).where('status', 'active')
+    const reservations = await StockReservation.query()
+      .where('stock_move_id', move.id)
+      .where('status', 'active')
 
     // Allocated 10 from lot1 and 10 from lot2 = 20 total
     const totalReserved = reservations.reduce((acc, r) => acc + Number(r.quantity), 0)
@@ -472,7 +551,9 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
     assert.equal(move.state, 'assigned')
   })
 
-  test('H13: Unreserve releases active reservations and decreases quant.reserved_quantity', async ({ assert }) => {
+  test('H13: Unreserve releases active reservations and decreases quant.reserved_quantity', async ({
+    assert,
+  }) => {
     await stockLedgerService.appendEntry({
       companyId: companyA.id,
       productId: productA.id,
@@ -484,13 +565,24 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
       companyId: companyA.id,
       locationId: locStockA.id,
       locationDestId: locCustomerA.id,
-      moves: [{ productId: productA.id, productUomQty: 30, locationId: locStockA.id, locationDestId: locCustomerA.id }],
+      moves: [
+        {
+          productId: productA.id,
+          productUomQty: 30,
+          locationId: locStockA.id,
+          locationDestId: locCustomerA.id,
+        },
+      ],
     })
 
     await stockPickingService.confirmPicking(picking.id)
     const move = await StockMove.query().where('picking_id', picking.id).firstOrFail()
 
-    const quant = await StockQuant.query().where('company_id', companyA.id).where('product_id', productA.id).where('location_id', locStockA.id).firstOrFail()
+    const quant = await StockQuant.query()
+      .where('company_id', companyA.id)
+      .where('product_id', productA.id)
+      .where('location_id', locStockA.id)
+      .firstOrFail()
     assert.equal(Number(quant.reservedQuantity), 30)
 
     // Release reservations
@@ -500,11 +592,15 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
     await quant.refresh()
     assert.equal(Number(quant.reservedQuantity), 0)
 
-    const activeRes = await StockReservation.query().where('stock_move_id', move.id).where('status', 'active')
+    const activeRes = await StockReservation.query()
+      .where('stock_move_id', move.id)
+      .where('status', 'active')
     assert.equal(activeRes.length, 0)
   })
 
-  test('H14: Consuming reservation upon move execution marks reservation as consumed', async ({ assert }) => {
+  test('H14: Consuming reservation upon move execution marks reservation as consumed', async ({
+    assert,
+  }) => {
     await stockLedgerService.appendEntry({
       companyId: companyA.id,
       productId: productA.id,
@@ -516,7 +612,14 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
       companyId: companyA.id,
       locationId: locStockA.id,
       locationDestId: locCustomerA.id,
-      moves: [{ productId: productA.id, productUomQty: 25, locationId: locStockA.id, locationDestId: locCustomerA.id }],
+      moves: [
+        {
+          productId: productA.id,
+          productUomQty: 25,
+          locationId: locStockA.id,
+          locationDestId: locCustomerA.id,
+        },
+      ],
     })
 
     await stockPickingService.confirmPicking(picking.id)
@@ -529,12 +632,18 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
     assert.equal(reservations[0].status, 'consumed')
     assert.isNotNull(reservations[0].consumedAt)
 
-    const quant = await StockQuant.query().where('company_id', companyA.id).where('product_id', productA.id).where('location_id', locStockA.id).firstOrFail()
+    const quant = await StockQuant.query()
+      .where('company_id', companyA.id)
+      .where('product_id', productA.id)
+      .where('location_id', locStockA.id)
+      .firstOrFail()
     assert.equal(Number(quant.quantity), 25)
     assert.equal(Number(quant.reservedQuantity), 0)
   })
 
-  test('H15: Multiple moves competing for the same quant reserve deterministically without over-reserving', async ({ assert }) => {
+  test('H15: Multiple moves competing for the same quant reserve deterministically without over-reserving', async ({
+    assert,
+  }) => {
     await stockLedgerService.appendEntry({
       companyId: companyA.id,
       productId: productA.id,
@@ -547,14 +656,28 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
       companyId: companyA.id,
       locationId: locStockA.id,
       locationDestId: locCustomerA.id,
-      moves: [{ productId: productA.id, productUomQty: 15, locationId: locStockA.id, locationDestId: locCustomerA.id }],
+      moves: [
+        {
+          productId: productA.id,
+          productUomQty: 15,
+          locationId: locStockA.id,
+          locationDestId: locCustomerA.id,
+        },
+      ],
     })
     // Move 2 wants 10
     const p2 = await stockPickingService.createPicking({
       companyId: companyA.id,
       locationId: locStockA.id,
       locationDestId: locCustomerA.id,
-      moves: [{ productId: productA.id, productUomQty: 10, locationId: locStockA.id, locationDestId: locCustomerA.id }],
+      moves: [
+        {
+          productId: productA.id,
+          productUomQty: 10,
+          locationId: locStockA.id,
+          locationDestId: locCustomerA.id,
+        },
+      ],
     })
 
     await stockPickingService.confirmPicking(p1.id)
@@ -566,12 +689,18 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
     assert.equal(m1.state, 'assigned') // Got full 15
     assert.equal(m2.state, 'confirmed') // Got remaining 5 (partial)
 
-    const quant = await StockQuant.query().where('company_id', companyA.id).where('product_id', productA.id).where('location_id', locStockA.id).firstOrFail()
+    const quant = await StockQuant.query()
+      .where('company_id', companyA.id)
+      .where('product_id', productA.id)
+      .where('location_id', locStockA.id)
+      .firstOrFail()
     assert.equal(Number(quant.reservedQuantity), 20)
     assert.equal(quant.availableQuantity, 0)
   })
 
-  test('H16: Reservation cannot exceed available (unreserved) quant balance', async ({ assert }) => {
+  test('H16: Reservation cannot exceed available (unreserved) quant balance', async ({
+    assert,
+  }) => {
     await stockLedgerService.appendEntry({
       companyId: companyA.id,
       productId: productA.id,
@@ -583,10 +712,19 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
       companyId: companyA.id,
       locationId: locStockA.id,
       locationDestId: locCustomerA.id,
-      moves: [{ productId: productA.id, productUomQty: 100, locationId: locStockA.id, locationDestId: locCustomerA.id }],
+      moves: [
+        {
+          productId: productA.id,
+          productUomQty: 100,
+          locationId: locStockA.id,
+          locationDestId: locCustomerA.id,
+        },
+      ],
     })
 
-    const res = await stockReservationService.reserveMove((await StockMove.query().where('picking_id', picking.id).firstOrFail()).id)
+    const res = await stockReservationService.reserveMove(
+      (await StockMove.query().where('picking_id', picking.id).firstOrFail()).id
+    )
     assert.isFalse(res.success)
     assert.equal(res.reservedQuantity, 10)
     assert.equal(res.missingQuantity, 90)
@@ -603,8 +741,18 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
       locationId: locStockA.id,
       locationDestId: locCustomerA.id,
       moves: [
-        { productId: productA.id, productUomQty: 5, locationId: locStockA.id, locationDestId: locCustomerA.id },
-        { productId: productB.id, productUomQty: 8, locationId: locStockA.id, locationDestId: locCustomerA.id },
+        {
+          productId: productA.id,
+          productUomQty: 5,
+          locationId: locStockA.id,
+          locationDestId: locCustomerA.id,
+        },
+        {
+          productId: productB.id,
+          productUomQty: 8,
+          locationId: locStockA.id,
+          locationDestId: locCustomerA.id,
+        },
       ],
     })
 
@@ -614,14 +762,28 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
     assert.isTrue(moves.every((m) => m.state === 'draft'))
   })
 
-  test('H18: Picking confirmation triggers reservation and advances state (confirmed or assigned)', async ({ assert }) => {
-    await stockLedgerService.appendEntry({ companyId: companyA.id, productId: productA.id, locationId: locStockA.id, quantityDelta: 50 })
+  test('H18: Picking confirmation triggers reservation and advances state (confirmed or assigned)', async ({
+    assert,
+  }) => {
+    await stockLedgerService.appendEntry({
+      companyId: companyA.id,
+      productId: productA.id,
+      locationId: locStockA.id,
+      quantityDelta: 50,
+    })
 
     const picking = await stockPickingService.createPicking({
       companyId: companyA.id,
       locationId: locStockA.id,
       locationDestId: locCustomerA.id,
-      moves: [{ productId: productA.id, productUomQty: 10, locationId: locStockA.id, locationDestId: locCustomerA.id }],
+      moves: [
+        {
+          productId: productA.id,
+          productUomQty: 10,
+          locationId: locStockA.id,
+          locationDestId: locCustomerA.id,
+        },
+      ],
     })
 
     await stockPickingService.confirmPicking(picking.id)
@@ -630,13 +792,25 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
   })
 
   test('H19: Move line execution breaks down moves into physical transfers', async ({ assert }) => {
-    await stockLedgerService.appendEntry({ companyId: companyA.id, productId: productA.id, locationId: locStockA.id, quantityDelta: 40 })
+    await stockLedgerService.appendEntry({
+      companyId: companyA.id,
+      productId: productA.id,
+      locationId: locStockA.id,
+      quantityDelta: 40,
+    })
 
     const picking = await stockPickingService.createPicking({
       companyId: companyA.id,
       locationId: locStockA.id,
       locationDestId: locCustomerA.id,
-      moves: [{ productId: productA.id, productUomQty: 12, locationId: locStockA.id, locationDestId: locCustomerA.id }],
+      moves: [
+        {
+          productId: productA.id,
+          productUomQty: 12,
+          locationId: locStockA.id,
+          locationDestId: locCustomerA.id,
+        },
+      ],
     })
 
     await stockPickingService.confirmPicking(picking.id)
@@ -649,42 +823,80 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
     assert.isNotNull(moveLines[0].executedAt)
   })
 
-  test('H20: Atomic validation & execution: Ledger insertion, quant update, reservation consumption, move done in one transaction', async ({ assert }) => {
-    await stockLedgerService.appendEntry({ companyId: companyA.id, productId: productA.id, locationId: locStockA.id, quantityDelta: 60 })
+  test('H20: Atomic validation & execution: Ledger insertion, quant update, reservation consumption, move done in one transaction', async ({
+    assert,
+  }) => {
+    await stockLedgerService.appendEntry({
+      companyId: companyA.id,
+      productId: productA.id,
+      locationId: locStockA.id,
+      quantityDelta: 60,
+    })
 
     const picking = await stockPickingService.createPicking({
       companyId: companyA.id,
       locationId: locStockA.id,
       locationDestId: locCustomerA.id,
-      moves: [{ productId: productA.id, productUomQty: 25, locationId: locStockA.id, locationDestId: locCustomerA.id }],
+      moves: [
+        {
+          productId: productA.id,
+          productUomQty: 25,
+          locationId: locStockA.id,
+          locationDestId: locCustomerA.id,
+        },
+      ],
     })
 
     await stockPickingService.confirmPicking(picking.id)
     await stockPickingService.validateAndExecutePicking(picking.id)
 
     // Verify source quant
-    const sourceQuant = await StockQuant.query().where('company_id', companyA.id).where('product_id', productA.id).where('location_id', locStockA.id).firstOrFail()
+    const sourceQuant = await StockQuant.query()
+      .where('company_id', companyA.id)
+      .where('product_id', productA.id)
+      .where('location_id', locStockA.id)
+      .firstOrFail()
     assert.equal(Number(sourceQuant.quantity), 35)
     assert.equal(Number(sourceQuant.reservedQuantity), 0)
 
     // Verify dest quant
-    const destQuant = await StockQuant.query().where('company_id', companyA.id).where('product_id', productA.id).where('location_id', locCustomerA.id).firstOrFail()
+    const destQuant = await StockQuant.query()
+      .where('company_id', companyA.id)
+      .where('product_id', productA.id)
+      .where('location_id', locCustomerA.id)
+      .firstOrFail()
     assert.equal(Number(destQuant.quantity), 25)
 
     // Verify ledger entries
-    const entries = await StockLedgerEntry.query().where('company_id', companyA.id).where('product_id', productA.id)
+    const entries = await StockLedgerEntry.query()
+      .where('company_id', companyA.id)
+      .where('product_id', productA.id)
     // Initial +60, -25 (source), +25 (dest) = 3 total entries
     assert.equal(entries.length, 3)
   })
 
-  test('H21: Validating picking updates date_done and marks picking state as done', async ({ assert }) => {
-    await stockLedgerService.appendEntry({ companyId: companyA.id, productId: productA.id, locationId: locStockA.id, quantityDelta: 20 })
+  test('H21: Validating picking updates date_done and marks picking state as done', async ({
+    assert,
+  }) => {
+    await stockLedgerService.appendEntry({
+      companyId: companyA.id,
+      productId: productA.id,
+      locationId: locStockA.id,
+      quantityDelta: 20,
+    })
 
     const picking = await stockPickingService.createPicking({
       companyId: companyA.id,
       locationId: locStockA.id,
       locationDestId: locCustomerA.id,
-      moves: [{ productId: productA.id, productUomQty: 10, locationId: locStockA.id, locationDestId: locCustomerA.id }],
+      moves: [
+        {
+          productId: productA.id,
+          productUomQty: 10,
+          locationId: locStockA.id,
+          locationDestId: locCustomerA.id,
+        },
+      ],
     })
 
     await stockPickingService.confirmPicking(picking.id)
@@ -700,7 +912,14 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
       companyId: companyA.id,
       locationId: locStockA.id,
       locationDestId: locCustomerA.id,
-      moves: [{ productId: productA.id, productUomQty: 10, locationId: locStockA.id, locationDestId: locCustomerA.id }],
+      moves: [
+        {
+          productId: productA.id,
+          productUomQty: 10,
+          locationId: locStockA.id,
+          locationDestId: locCustomerA.id,
+        },
+      ],
     })
 
     await stockPickingService.cancelPicking(picking.id)
@@ -710,14 +929,28 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
     }, /Cannot execute cancelled picking/)
   })
 
-  test('H23: Validated/done picking cannot be cancelled (requires physical return)', async ({ assert }) => {
-    await stockLedgerService.appendEntry({ companyId: companyA.id, productId: productA.id, locationId: locStockA.id, quantityDelta: 30 })
+  test('H23: Validated/done picking cannot be cancelled (requires physical return)', async ({
+    assert,
+  }) => {
+    await stockLedgerService.appendEntry({
+      companyId: companyA.id,
+      productId: productA.id,
+      locationId: locStockA.id,
+      quantityDelta: 30,
+    })
 
     const picking = await stockPickingService.createPicking({
       companyId: companyA.id,
       locationId: locStockA.id,
       locationDestId: locCustomerA.id,
-      moves: [{ productId: productA.id, productUomQty: 10, locationId: locStockA.id, locationDestId: locCustomerA.id }],
+      moves: [
+        {
+          productId: productA.id,
+          productUomQty: 10,
+          locationId: locStockA.id,
+          locationDestId: locCustomerA.id,
+        },
+      ],
     })
 
     await stockPickingService.confirmPicking(picking.id)
@@ -728,14 +961,28 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
     }, /Cannot cancel completed picking/)
   })
 
-  test('H24: Optimistic locking version increments on picking and move updates', async ({ assert }) => {
-    await stockLedgerService.appendEntry({ companyId: companyA.id, productId: productA.id, locationId: locStockA.id, quantityDelta: 50 })
+  test('H24: Optimistic locking version increments on picking and move updates', async ({
+    assert,
+  }) => {
+    await stockLedgerService.appendEntry({
+      companyId: companyA.id,
+      productId: productA.id,
+      locationId: locStockA.id,
+      quantityDelta: 50,
+    })
 
     const picking = await stockPickingService.createPicking({
       companyId: companyA.id,
       locationId: locStockA.id,
       locationDestId: locCustomerA.id,
-      moves: [{ productId: productA.id, productUomQty: 15, locationId: locStockA.id, locationDestId: locCustomerA.id }],
+      moves: [
+        {
+          productId: productA.id,
+          productUomQty: 15,
+          locationId: locStockA.id,
+          locationDestId: locCustomerA.id,
+        },
+      ],
     })
     assert.equal(picking.version, 1)
 
@@ -752,10 +999,17 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
   // 4. Decoupled Outbox Sales-to-Stock Integration (H25â€“H32)
   // =========================================================================
 
-  test('H25: sales:order_confirmed event creates outgoing Delivery Order (StockPicking)', async ({ assert }) => {
+  test('H25: sales:order_confirmed event creates outgoing Delivery Order (StockPicking)', async ({
+    assert,
+  }) => {
     const ts = Date.now() + Math.floor(Math.random() * 100000)
     const soName = `SO-901-${ts}`
-    await stockLedgerService.appendEntry({ companyId: companyA.id, productId: productA.id, locationId: locStockA.id, quantityDelta: 100 })
+    await stockLedgerService.appendEntry({
+      companyId: companyA.id,
+      productId: productA.id,
+      locationId: locStockA.id,
+      quantityDelta: 100,
+    })
 
     // Simulate Sales Order Confirmed Outbox Event
     await outboxPublisher.publish({
@@ -787,10 +1041,17 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
     assert.equal(Number(picking.moves[0].productUomQty), 20)
   })
 
-  test('H26: Consumer idempotency: Duplicate sales:order_confirmed events do not create duplicate pickings', async ({ assert }) => {
+  test('H26: Consumer idempotency: Duplicate sales:order_confirmed events do not create duplicate pickings', async ({
+    assert,
+  }) => {
     const ts = Date.now() + Math.floor(Math.random() * 100000)
     const soName = `SO-902-IDEMP-${ts}`
-    await stockLedgerService.appendEntry({ companyId: companyA.id, productId: productA.id, locationId: locStockA.id, quantityDelta: 50 })
+    await stockLedgerService.appendEntry({
+      companyId: companyA.id,
+      productId: productA.id,
+      locationId: locStockA.id,
+      quantityDelta: 50,
+    })
 
     const payload = {
       orderId: ts,
@@ -819,14 +1080,23 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
       payload,
     })
 
-    const pickings = await StockPicking.query().where('company_id', companyA.id).where('origin', soName)
+    const pickings = await StockPicking.query()
+      .where('company_id', companyA.id)
+      .where('origin', soName)
     assert.equal(pickings.length, 1)
   })
 
-  test('H27: sales:order_cancelled cancels draft/assigned picking and releases stock reservations', async ({ assert }) => {
+  test('H27: sales:order_cancelled cancels draft/assigned picking and releases stock reservations', async ({
+    assert,
+  }) => {
     const ts = Date.now() + Math.floor(Math.random() * 100000)
     const soName = `SO-903-CANCEL-${ts}`
-    await stockLedgerService.appendEntry({ companyId: companyA.id, productId: productA.id, locationId: locStockA.id, quantityDelta: 50 })
+    await stockLedgerService.appendEntry({
+      companyId: companyA.id,
+      productId: productA.id,
+      locationId: locStockA.id,
+      quantityDelta: 50,
+    })
 
     // 1. Order confirmed
     await salesOrderStockConsumer.handle({
@@ -844,7 +1114,11 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
       },
     })
 
-    const quant = await StockQuant.query().where('company_id', companyA.id).where('product_id', productA.id).where('location_id', locStockA.id).firstOrFail()
+    const quant = await StockQuant.query()
+      .where('company_id', companyA.id)
+      .where('product_id', productA.id)
+      .where('location_id', locStockA.id)
+      .firstOrFail()
     assert.equal(Number(quant.reservedQuantity), 15)
 
     // 2. Order cancelled
@@ -861,17 +1135,27 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
       },
     })
 
-    const picking = await StockPicking.query().where('company_id', companyA.id).where('origin', soName).firstOrFail()
+    const picking = await StockPicking.query()
+      .where('company_id', companyA.id)
+      .where('origin', soName)
+      .firstOrFail()
     assert.equal(picking.state, 'cancelled')
 
     await quant.refresh()
     assert.equal(Number(quant.reservedQuantity), 0)
   })
 
-  test('H28: sales:order_cancelled does NOT silently cancel or revert ledger entries if picking is already done', async ({ assert }) => {
+  test('H28: sales:order_cancelled does NOT silently cancel or revert ledger entries if picking is already done', async ({
+    assert,
+  }) => {
     const ts = Date.now() + Math.floor(Math.random() * 100000)
     const soName = `SO-904-DONE-${ts}`
-    await stockLedgerService.appendEntry({ companyId: companyA.id, productId: productA.id, locationId: locStockA.id, quantityDelta: 50 })
+    await stockLedgerService.appendEntry({
+      companyId: companyA.id,
+      productId: productA.id,
+      locationId: locStockA.id,
+      quantityDelta: 50,
+    })
 
     // 1. Confirm & execute picking
     await salesOrderStockConsumer.handle({
@@ -889,7 +1173,10 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
       },
     })
 
-    const picking = await StockPicking.query().where('company_id', companyA.id).where('origin', soName).firstOrFail()
+    const picking = await StockPicking.query()
+      .where('company_id', companyA.id)
+      .where('origin', soName)
+      .firstOrFail()
     await stockPickingService.validateAndExecutePicking(picking.id)
 
     // 2. Cancellation event arrives after picking is completed
@@ -911,7 +1198,9 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
     assert.equal(picking.state, 'done')
   })
 
-  test('H29: Cross-company integrity: Delivery order created with matching sales order company_id', async ({ assert }) => {
+  test('H29: Cross-company integrity: Delivery order created with matching sales order company_id', async ({
+    assert,
+  }) => {
     const ts = Date.now() + Math.floor(Math.random() * 100000)
     const soName = `SO-905-CORPB-${ts}`
     await salesOrderStockConsumer.handle({
@@ -929,11 +1218,16 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
       },
     })
 
-    const picking = await StockPicking.query().where('company_id', companyB.id).where('origin', soName).firstOrFail()
+    const picking = await StockPicking.query()
+      .where('company_id', companyB.id)
+      .where('origin', soName)
+      .firstOrFail()
     assert.equal(picking.companyId, companyB.id)
   })
 
-  test('H30: Outbox worker processes events with lease locking and retry handling', async ({ assert }) => {
+  test('H30: Outbox worker processes events with lease locking and retry handling', async ({
+    assert,
+  }) => {
     const ts = Date.now() + Math.floor(Math.random() * 100000)
     const event = await outboxPublisher.publish({
       eventType: 'sales:order_confirmed',
@@ -996,9 +1290,27 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
     }
     outboxWorker.registerConsumer(seqConsumer)
 
-    await outboxPublisher.publish({ eventType: `seq:test_${ts}`, aggregateType: 'Order', aggregateId: ts, aggregateVersion: 1, payload: {} })
-    await outboxPublisher.publish({ eventType: `seq:test_${ts}`, aggregateType: 'Order', aggregateId: ts, aggregateVersion: 2, payload: {} })
-    await outboxPublisher.publish({ eventType: `seq:test_${ts}`, aggregateType: 'Order', aggregateId: ts, aggregateVersion: 3, payload: {} })
+    await outboxPublisher.publish({
+      eventType: `seq:test_${ts}`,
+      aggregateType: 'Order',
+      aggregateId: ts,
+      aggregateVersion: 1,
+      payload: {},
+    })
+    await outboxPublisher.publish({
+      eventType: `seq:test_${ts}`,
+      aggregateType: 'Order',
+      aggregateId: ts,
+      aggregateVersion: 2,
+      payload: {},
+    })
+    await outboxPublisher.publish({
+      eventType: `seq:test_${ts}`,
+      aggregateType: 'Order',
+      aggregateId: ts,
+      aggregateVersion: 3,
+      payload: {},
+    })
 
     await outboxWorker.processPending(10)
 
@@ -1014,7 +1326,14 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
       companyId: companyA.id,
       locationId: locStockA.id,
       locationDestId: locCustomerA.id,
-      moves: [{ productId: productA.id, productUomQty: 0, locationId: locStockA.id, locationDestId: locCustomerA.id }],
+      moves: [
+        {
+          productId: productA.id,
+          productUomQty: 0,
+          locationId: locStockA.id,
+          locationDestId: locCustomerA.id,
+        },
+      ],
     })
 
     await stockPickingService.confirmPicking(picking.id)
@@ -1043,11 +1362,29 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
       active: true,
     })
 
-    await stockLedgerService.appendEntry({ companyId: companyA.id, productId: productA.id, locationId: locRack1.id, quantityDelta: 40 })
-    await stockLedgerService.appendEntry({ companyId: companyA.id, productId: productA.id, locationId: locRack2.id, quantityDelta: 60 })
+    await stockLedgerService.appendEntry({
+      companyId: companyA.id,
+      productId: productA.id,
+      locationId: locRack1.id,
+      quantityDelta: 40,
+    })
+    await stockLedgerService.appendEntry({
+      companyId: companyA.id,
+      productId: productA.id,
+      locationId: locRack2.id,
+      quantityDelta: 60,
+    })
 
-    const q1 = await StockQuant.query().where('company_id', companyA.id).where('product_id', productA.id).where('location_id', locRack1.id).firstOrFail()
-    const q2 = await StockQuant.query().where('company_id', companyA.id).where('product_id', productA.id).where('location_id', locRack2.id).firstOrFail()
+    const q1 = await StockQuant.query()
+      .where('company_id', companyA.id)
+      .where('product_id', productA.id)
+      .where('location_id', locRack1.id)
+      .firstOrFail()
+    const q2 = await StockQuant.query()
+      .where('company_id', companyA.id)
+      .where('product_id', productA.id)
+      .where('location_id', locRack2.id)
+      .firstOrFail()
 
     assert.equal(Number(q1.quantity), 40)
     assert.equal(Number(q2.quantity), 60)
@@ -1055,21 +1392,39 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
 
   test('H35: Multi-item picking execution with mixed availability', async ({ assert }) => {
     // Stock productA = 50, productB = 0
-    await stockLedgerService.appendEntry({ companyId: companyA.id, productId: productA.id, locationId: locStockA.id, quantityDelta: 50 })
+    await stockLedgerService.appendEntry({
+      companyId: companyA.id,
+      productId: productA.id,
+      locationId: locStockA.id,
+      quantityDelta: 50,
+    })
 
     const picking = await stockPickingService.createPicking({
       companyId: companyA.id,
       locationId: locStockA.id,
       locationDestId: locCustomerA.id,
       moves: [
-        { productId: productA.id, productUomQty: 20, locationId: locStockA.id, locationDestId: locCustomerA.id },
-        { productId: productB.id, productUomQty: 10, locationId: locStockA.id, locationDestId: locCustomerA.id },
+        {
+          productId: productA.id,
+          productUomQty: 20,
+          locationId: locStockA.id,
+          locationDestId: locCustomerA.id,
+        },
+        {
+          productId: productB.id,
+          productUomQty: 10,
+          locationId: locStockA.id,
+          locationDestId: locCustomerA.id,
+        },
       ],
     })
 
     await stockPickingService.confirmPicking(picking.id)
 
-    const reloaded = await StockPicking.query().where('id', picking.id).preload('moves').firstOrFail()
+    const reloaded = await StockPicking.query()
+      .where('id', picking.id)
+      .preload('moves')
+      .firstOrFail()
     assert.equal(reloaded.state, 'confirmed') // Not assigned because productB is missing
 
     const mA = reloaded.moves.find((m) => m.productId === productA.id)
@@ -1118,20 +1473,41 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
     assert.equal(Number(move.quantity), 12)
   })
 
-  test('H38: Concurrent picking validation prevents double-spending of stock', async ({ assert }) => {
-    await stockLedgerService.appendEntry({ companyId: companyA.id, productId: productA.id, locationId: locStockA.id, quantityDelta: 20 })
+  test('H38: Concurrent picking validation prevents double-spending of stock', async ({
+    assert,
+  }) => {
+    await stockLedgerService.appendEntry({
+      companyId: companyA.id,
+      productId: productA.id,
+      locationId: locStockA.id,
+      quantityDelta: 20,
+    })
 
     const p1 = await stockPickingService.createPicking({
       companyId: companyA.id,
       locationId: locStockA.id,
       locationDestId: locCustomerA.id,
-      moves: [{ productId: productA.id, productUomQty: 15, locationId: locStockA.id, locationDestId: locCustomerA.id }],
+      moves: [
+        {
+          productId: productA.id,
+          productUomQty: 15,
+          locationId: locStockA.id,
+          locationDestId: locCustomerA.id,
+        },
+      ],
     })
     const p2 = await stockPickingService.createPicking({
       companyId: companyA.id,
       locationId: locStockA.id,
       locationDestId: locCustomerA.id,
-      moves: [{ productId: productA.id, productUomQty: 15, locationId: locStockA.id, locationDestId: locCustomerA.id }],
+      moves: [
+        {
+          productId: productA.id,
+          productUomQty: 15,
+          locationId: locStockA.id,
+          locationDestId: locCustomerA.id,
+        },
+      ],
     })
 
     await stockPickingService.confirmPicking(p1.id)
@@ -1140,19 +1516,35 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
     // Execute p1
     await stockPickingService.validateAndExecutePicking(p1.id)
 
-    const quant = await StockQuant.query().where('company_id', companyA.id).where('product_id', productA.id).where('location_id', locStockA.id).firstOrFail()
+    const quant = await StockQuant.query()
+      .where('company_id', companyA.id)
+      .where('product_id', productA.id)
+      .where('location_id', locStockA.id)
+      .firstOrFail()
     assert.equal(Number(quant.quantity), 5) // 20 - 15 = 5 remaining
   })
 
-  test('H39: Recovery after failed execution rollback preserves ledger integrity', async ({ assert }) => {
-    await stockLedgerService.appendEntry({ companyId: companyA.id, productId: productA.id, locationId: locStockA.id, quantityDelta: 30 })
+  test('H39: Recovery after failed execution rollback preserves ledger integrity', async ({
+    assert,
+  }) => {
+    await stockLedgerService.appendEntry({
+      companyId: companyA.id,
+      productId: productA.id,
+      locationId: locStockA.id,
+      quantityDelta: 30,
+    })
 
     const initialLedgerCount = (await StockLedgerEntry.query()).length
 
     try {
       await db.transaction(async (trx) => {
         await stockLedgerService.appendEntry(
-          { companyId: companyA.id, productId: productA.id, locationId: locStockA.id, quantityDelta: -10 },
+          {
+            companyId: companyA.id,
+            productId: productA.id,
+            locationId: locStockA.id,
+            quantityDelta: -10,
+          },
           trx
         )
         // Force error to trigger rollback
@@ -1163,11 +1555,17 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
     const postRollbackCount = (await StockLedgerEntry.query()).length
     assert.equal(postRollbackCount, initialLedgerCount)
 
-    const quant = await StockQuant.query().where('company_id', companyA.id).where('product_id', productA.id).where('location_id', locStockA.id).firstOrFail()
+    const quant = await StockQuant.query()
+      .where('company_id', companyA.id)
+      .where('product_id', productA.id)
+      .where('location_id', locStockA.id)
+      .firstOrFail()
     assert.equal(Number(quant.quantity), 30)
   })
 
-  test('H40: Complete end-to-end lifecycle: Quotation -> Order Confirmed -> Outbox -> Picking Created -> Stock Reserved -> Picking Executed -> Quant Recomputed & Verified', async ({ assert }) => {
+  test('H40: Complete end-to-end lifecycle: Quotation -> Order Confirmed -> Outbox -> Picking Created -> Stock Reserved -> Picking Executed -> Quant Recomputed & Verified', async ({
+    assert,
+  }) => {
     const ts = Date.now() + Math.floor(Math.random() * 100000)
     const soName = `SO-E2E-${ts}`
 
@@ -1199,10 +1597,17 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
     await outboxWorker.processPending(10)
 
     // 4. Verify Delivery Picking created and assigned
-    const picking = await StockPicking.query().where('company_id', companyA.id).where('origin', soName).firstOrFail()
+    const picking = await StockPicking.query()
+      .where('company_id', companyA.id)
+      .where('origin', soName)
+      .firstOrFail()
     assert.equal(picking.state, 'assigned')
 
-    let quant = await StockQuant.query().where('company_id', companyA.id).where('product_id', productA.id).where('location_id', locStockA.id).firstOrFail()
+    let quant = await StockQuant.query()
+      .where('company_id', companyA.id)
+      .where('product_id', productA.id)
+      .where('location_id', locStockA.id)
+      .firstOrFail()
     assert.equal(Number(quant.quantity), 100)
     assert.equal(Number(quant.reservedQuantity), 35)
     assert.equal(quant.availableQuantity, 65)
@@ -1219,7 +1624,11 @@ test.group('ðŸ“¦ Phase 4: Stock / Inventory Domain & Ledger Integrity Audit (H1â
     assert.equal(Number(quant.reservedQuantity), 0)
     assert.equal(quant.availableQuantity, 65)
 
-    const destQuant = await StockQuant.query().where('company_id', companyA.id).where('product_id', productA.id).where('location_id', locCustomerA.id).firstOrFail()
+    const destQuant = await StockQuant.query()
+      .where('company_id', companyA.id)
+      .where('product_id', productA.id)
+      .where('location_id', locCustomerA.id)
+      .firstOrFail()
     assert.equal(Number(destQuant.quantity), 35)
 
     // 7. Verify Deterministic Reconciliation restores exact state

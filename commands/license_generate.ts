@@ -34,14 +34,20 @@ export default class LicenseGenerate extends BaseCommand {
   @flags.string({ description: 'Özel modül listesi (virgülle ayrılmış slug listesi)' })
   declare addons: string
 
-  @flags.string({ description: 'Çıktı dosyası yolu (varsayılan: atlas.license)', default: 'atlas.license' })
+  @flags.string({
+    description: 'Çıktı dosyası yolu (varsayılan: atlas.license)',
+    default: 'atlas.license',
+  })
   declare out: string
 
   async run() {
     this.logger.info(`🔑 '${this.customer}' için ${this.plan.toUpperCase()} lisansı üretiliyor...`)
 
     const allowedAddons = this.addons
-      ? this.addons.split(',').map((s) => s.trim()).filter(Boolean)
+      ? this.addons
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)
       : undefined
 
     const license = licenseManager.generateLicense({
@@ -66,4 +72,3 @@ export default class LicenseGenerate extends BaseCommand {
     this.logger.info(`   - İmza: ${license.signature.slice(0, 16)}...`)
   }
 }
-

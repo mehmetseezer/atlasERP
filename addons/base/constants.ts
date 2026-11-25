@@ -7,7 +7,7 @@ export const SYSTEM_DEFAULTS = {
   currencySymbol: '₺',
   locale: 'tr-TR',
   timezone: 'Europe/Istanbul',
-  defaultVatRate: 0.20,
+  defaultVatRate: 0.2,
 } as const
 
 /**
@@ -16,12 +16,26 @@ export const SYSTEM_DEFAULTS = {
 export const DEFAULT_CURRENCIES = [
   { code: 'TRY', name: 'Türk Lirası', symbol: '₺', rate: 1.0, isBase: true, isActive: true },
   { code: 'USD', name: 'Amerikan Doları', symbol: '$', rate: 34.25, isBase: false, isActive: true },
-  { code: 'EUR', name: 'Euro', symbol: '€', rate: 37.50, isBase: false, isActive: true },
-  { code: 'GBP', name: 'İngiliz Sterlini', symbol: '£', rate: 44.80, isBase: false, isActive: true },
-  { code: 'CHF', name: 'İsviçre Frangı', symbol: 'CHF', rate: 39.90, isBase: false, isActive: true },
-  { code: 'CAD', name: 'Kanada Doları', symbol: 'C$', rate: 25.10, isBase: false, isActive: false },
-  { code: 'JPY', name: 'Japon Yeni (100)', symbol: '¥', rate: 23.40, isBase: false, isActive: false },
-  { code: 'SAR', name: 'Suudi Arabistan Riyali', symbol: 'SR', rate: 9.12, isBase: false, isActive: false },
+  { code: 'EUR', name: 'Euro', symbol: '€', rate: 37.5, isBase: false, isActive: true },
+  { code: 'GBP', name: 'İngiliz Sterlini', symbol: '£', rate: 44.8, isBase: false, isActive: true },
+  { code: 'CHF', name: 'İsviçre Frangı', symbol: 'CHF', rate: 39.9, isBase: false, isActive: true },
+  { code: 'CAD', name: 'Kanada Doları', symbol: 'C$', rate: 25.1, isBase: false, isActive: false },
+  {
+    code: 'JPY',
+    name: 'Japon Yeni (100)',
+    symbol: '¥',
+    rate: 23.4,
+    isBase: false,
+    isActive: false,
+  },
+  {
+    code: 'SAR',
+    name: 'Suudi Arabistan Riyali',
+    symbol: 'SR',
+    rate: 9.12,
+    isBase: false,
+    isActive: false,
+  },
   { code: 'AED', name: 'BAE Dirhemi', symbol: 'AED', rate: 9.32, isBase: false, isActive: false },
 ] as const
 
@@ -65,4 +79,3 @@ export const MAIL_STATUS_DEFINITIONS = {
 } as const
 
 export type MailStatus = keyof typeof MAIL_STATUS_DEFINITIONS
-

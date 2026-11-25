@@ -8,7 +8,12 @@ export default class extends BaseSchema {
       table.increments('id').primary()
       table.string('ref', 50).notNullable().unique() // INV-2026-0001 or BILL-2026-0001
       table.string('type', 20).notNullable().defaultTo('out_invoice') // out_invoice (Müşteri) | in_invoice (Tedarikçi)
-      table.integer('contact_id').notNullable().references('id').inTable('contacts').onDelete('RESTRICT')
+      table
+        .integer('contact_id')
+        .notNullable()
+        .references('id')
+        .inTable('contacts')
+        .onDelete('RESTRICT')
       table.string('invoice_date', 20).notNullable()
       table.string('due_date', 20).nullable()
       table.string('status', 20).notNullable().defaultTo('draft') // draft | posted | cancelled
