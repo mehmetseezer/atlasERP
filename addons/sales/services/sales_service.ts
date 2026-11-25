@@ -143,7 +143,7 @@ export class SalesService {
       throw new Error('Satış siparişi bulunamadı.')
     }
 
-    const checkResult = await this.checkCreditLimit(order.contactId, order.totalAmount)
+    const checkResult = await this.checkCreditLimit(order.contactId ?? order.partnerId ?? 0, order.totalAmount)
 
     if (checkResult.useCreditLimit && !checkResult.allowed && !options?.force) {
       order.status = 'risk_hold'

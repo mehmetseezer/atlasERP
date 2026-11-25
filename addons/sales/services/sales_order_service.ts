@@ -299,7 +299,7 @@ export class SalesOrderService {
 
       // 1. Credit Limit Check
       await creditLimitService.check(
-        order.partnerId || order.contactId,
+        order.partnerId || order.contactId || 0,
         order.companyId,
         Number(order.amountTotal || order.totalAmount),
         true,

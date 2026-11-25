@@ -1,7 +1,7 @@
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { DateTime } from 'luxon'
-import StockPicking, { PickingState, PickingType } from '../models/stock_picking.ts'
+import StockPicking, { PickingType } from '../models/stock_picking.ts'
 import StockMove from '../models/stock_move.ts'
 import StockMoveLine from '../models/stock_move_line.ts'
 import StockReservation from '../models/stock_reservation.ts'
@@ -208,10 +208,10 @@ export class StockPickingService {
       }
 
       for (const move of picking.moves) {
-        let moveLines = move.moveLines
+        let moveLines: StockMoveLine[] = [...(move.moveLines || [])]
 
         // If no move lines were explicitly prepared, derive them from active reservations or move definition
-        if (!moveLines || moveLines.length === 0) {
+        if (moveLines.length === 0) {
           const activeReservations = await StockReservation.query({ client: trx })
             .where('stock_move_id', move.id)
             .where('status', 'active')

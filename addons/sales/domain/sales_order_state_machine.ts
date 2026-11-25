@@ -1,5 +1,4 @@
 import { InvalidStateTransitionError } from './errors.ts'
-import type { OrderState } from '../models/sales_order.ts'
 
 export class SalesOrderStateMachine {
   private static readonly ALLOWED_TRANSITIONS: Record<string, string[]> = {

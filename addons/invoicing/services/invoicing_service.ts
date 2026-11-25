@@ -124,7 +124,7 @@ export class InvoicingService {
       invoice.useTransaction(trx)
       invoice.ref = ref
       invoice.type = 'out_invoice'
-      invoice.contactId = order.contactId
+      invoice.contactId = order.contactId ?? order.partnerId ?? 0
       invoice.invoiceDate = today
       invoice.dueDate = today
       invoice.status = 'posted' // Onaylı fatura

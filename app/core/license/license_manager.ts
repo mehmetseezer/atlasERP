@@ -6,7 +6,6 @@ import {
   type AtlasLicensePayload,
   type LicensePlan,
   PLAN_DEFAULT_ADDONS,
-  PLAN_TIER_RANK,
 } from './types.ts'
 import {
   LicenseExpiredError,

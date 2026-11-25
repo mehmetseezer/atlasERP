@@ -20,7 +20,7 @@ export class FitBulutProvider implements EInvoiceProviderContract {
 
   constructor(private config: FitBulutConfig = {}) {}
 
-  async sendInvoice(invoice: Invoice, xml: string): Promise<EInvoiceSendResult> {
+  async sendInvoice(invoice: Invoice, _xml: string): Promise<EInvoiceSendResult> {
     // If credentials are not set (e.g. testing/sandbox without live credentials), fallback safely
     if (!this.config.apiKey && !this.config.username) {
       return {

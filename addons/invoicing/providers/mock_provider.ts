@@ -10,7 +10,6 @@ export class MockEInvoiceProvider implements EInvoiceProviderContract {
   readonly name = 'mock'
   private sentInvoices = new Map<string, { invoice: Invoice; xml: string; result: EInvoiceSendResult }>()
   private mockRegisteredVkn = new Set(['1234567890', '9876543210', '1111222233'])
-  private counter = 1
 
   async sendInvoice(invoice: Invoice, xml: string): Promise<EInvoiceSendResult> {
     const isEInvoice = invoice.profileId !== 'EARSIVFATURA'

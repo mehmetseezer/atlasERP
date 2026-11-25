@@ -34,7 +34,7 @@ test.group('🏛️ Commercial GİB e-Transformation & Integrator Hub Subsystem'
 
     const invoice = await Invoice.create({
       ref: `INV-TEMP-${unique}`,
-      type: 'customer_invoice',
+      type: 'out_invoice',
       contactId: customer.id,
       invoiceDate: '2026-11-12',
       status: 'posted',
@@ -80,7 +80,7 @@ test.group('🏛️ Commercial GİB e-Transformation & Integrator Hub Subsystem'
 
     const invoice = await Invoice.create({
       ref: `INV-TEMP-${unique}`,
-      type: 'customer_invoice',
+      type: 'out_invoice',
       contactId: bireyselMusteri.id,
       invoiceDate: '2026-11-12',
       status: 'posted',
@@ -119,7 +119,7 @@ test.group('🏛️ Commercial GİB e-Transformation & Integrator Hub Subsystem'
 
     const invoice = await Invoice.create({
       ref: `INV-SYNC-${unique}`,
-      type: 'customer_invoice',
+      type: 'out_invoice',
       contactId: customer.id,
       invoiceDate: '2026-11-12',
       status: 'posted',

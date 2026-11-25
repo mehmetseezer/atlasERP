@@ -134,7 +134,9 @@ export default class StockLocationController {
     const name = (request.input('name') || '').trim()
     const code = (request.input('code') || '').trim().toUpperCase()
     const rawType = request.input('type')
-    const type: StockLocationType = isStockLocationType(rawType) ? rawType : location.type
+    const type: StockLocationType = rawType && isStockLocationType(rawType)
+      ? (rawType as StockLocationType)
+      : ((location.type || 'internal') as StockLocationType)
 
     if (!name || !code) {
       session.flash('error', 'Depo adı ve kodu boş bırakılamaz.')

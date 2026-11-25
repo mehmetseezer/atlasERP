@@ -571,7 +571,7 @@ export default class SalesOrderController {
       invoice.type = 'out_invoice'
       invoice.profileId = 'TICARIFATURA'
       invoice.invoiceTypeCode = 'SATIS'
-      invoice.contactId = order.contactId
+      invoice.contactId = order.contactId ?? order.partnerId ?? 0
       invoice.invoiceDate = new Date().toISOString().split('T')[0]
       invoice.status = 'draft'
       invoice.paymentState = 'not_paid'
