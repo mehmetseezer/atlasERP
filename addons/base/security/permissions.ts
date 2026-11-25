@@ -43,6 +43,13 @@ export const basePermissions: SecurityPermissionDecl[] = [
     category: 'Sistem',
     description: 'Belge numara dizilerini ve sayaçlarını güncelleyebilir.',
   },
+  {
+    code: 'base.system.manage',
+    name: 'Sistem Ayarları ve Modül Yönetimi',
+    addon: 'base',
+    category: 'Sistem',
+    description: 'Modülleri aktif/pasif yapabilir ve sistem ayarlarını değiştirebilir.',
+  },
 ]
 
 export default basePermissions

@@ -1,4 +1,5 @@
 import router from '@adonisjs/core/services/router'
+import { middleware } from '#start/kernel'
 
 const DashboardController = () => import('./controllers/dashboard_controller.ts')
 const AppsController = () => import('./controllers/apps_controller.ts')
@@ -12,8 +13,14 @@ export default function () {
   // ── Addon / Apps Management ────────────────────────────────────────────────
   router.get('/apps', [AppsController, 'index']).as('apps.index')
   router.get('/apps/:slug', [AppsController, 'show']).as('apps.show')
-  router.post('/apps/:slug/activate', [AppsController, 'activate']).as('apps.activate')
-  router.post('/apps/:slug/deactivate', [AppsController, 'deactivate']).as('apps.deactivate')
+  router
+    .post('/apps/:slug/activate', [AppsController, 'activate'])
+    .as('apps.activate')
+    .use(middleware.permission('base.system.manage'))
+  router
+    .post('/apps/:slug/deactivate', [AppsController, 'deactivate'])
+    .as('apps.deactivate')
+    .use(middleware.permission('base.system.manage'))
 
   // ── Central Settings Hub Routes ────────────────────────────────────────────
   router.get('/settings', [SettingsController, 'index']).as('settings.index')
@@ -21,6 +28,7 @@ export default function () {
   router
     .post('/settings/general', [SettingsController, 'updateGeneral'])
     .as('settings.general.update')
+    .use(middleware.permission('base.system.manage'))
   router
     .get('/settings/permissions', [SettingsController, 'permissions'])
     .as('settings.permissions')
@@ -28,12 +36,25 @@ export default function () {
   router
     .post('/settings/schedules/:key/run', [SettingsController, 'runSchedule'])
     .as('settings.schedules.run')
-  router.get('/settings/audit-logs', [AuditLogController, 'index']).as('settings.audit_logs')
+    .use(middleware.permission('base.system.manage'))
+  router
+    .get('/settings/audit-logs', [AuditLogController, 'index'])
+    .as('settings.audit_logs')
+    .use(middleware.permission('base.system.manage'))
 
   // ── E-Posta & SMTP Bildirim Sistemi ─────────────────────────────────────────
-  router.get('/settings/mail', [MailController, 'index']).as('settings.mail')
-  router.post('/settings/mail', [MailController, 'update']).as('settings.mail.update')
-  router.post('/settings/mail/test', [MailController, 'test']).as('settings.mail.test')
+  router
+    .get('/settings/mail', [MailController, 'index'])
+    .as('settings.mail')
+    .use(middleware.permission('base.system.manage'))
+  router
+    .post('/settings/mail', [MailController, 'update'])
+    .as('settings.mail.update')
+    .use(middleware.permission('base.system.manage'))
+  router
+    .post('/settings/mail/test', [MailController, 'test'])
+    .as('settings.mail.test')
+    .use(middleware.permission('base.system.manage'))
 
   // ── Çoklu Para Birimi & TCMB Kur Motoru ─────────────────────────────────────
   router
