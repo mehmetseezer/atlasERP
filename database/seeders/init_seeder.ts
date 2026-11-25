@@ -1,6 +1,6 @@
 import { BaseSeeder } from '@adonisjs/lucid/seeders'
 import { DateTime } from 'luxon'
-import User from '../../app/models/user.ts'
+import User from '../../addons/base/models/user.ts'
 import Contact from '../../addons/contacts/models/contact.ts'
 import ProductCategory from '../../addons/product/models/product_category.ts'
 import ProductTemplate from '../../addons/product/models/product_template.ts'
@@ -58,13 +58,15 @@ export default class extends BaseSeeder {
     const today = new Date().toISOString().split('T')[0]
     const now = DateTime.now()
 
-    // 0. Default Admin User
+    // 0. Default SuperAdmin User
     const userCount = await User.query().count('* as total')
     if (Number(userCount[0].$extras.total) === 0) {
       await User.create({
         fullName: 'Admin User',
         email: 'admin@atlas.dev',
         password: 'password123',
+        isSuperuser: true,
+        status: 'active',
       })
     }
 

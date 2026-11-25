@@ -15,7 +15,8 @@ const COMPANY_SCOPED_TABLES = [
 const SOFT_DELETE_TABLES = ['partners', 'product_templates', 'users'] as const
 
 /**
- * Migration 015: Add multi-company isolation columns (company_id) and soft delete (deleted_at)
+ * Post-Addon Migration 001: Add multi-company isolation columns (company_id) and soft delete (deleted_at).
+ * Runs after all addon migrations so every target table is guaranteed to exist on fresh databases.
  * Backward-compatible & idempotent for SQLite and PostgreSQL.
  */
 export default class extends BaseSchema {

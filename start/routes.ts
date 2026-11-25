@@ -79,6 +79,32 @@ router.get('/health', async ({ response }) => {
 })
 
 /**
+ * External API Gateway v1 endpoints (Bearer API Key authenticated)
+ */
+router
+  .group(() => {
+    router.get('/health', ({ response }) => {
+      return response.json({ status: 'ok', version: 'v1', timestamp: new Date().toISOString() })
+    })
+
+    router
+      .get('/me', ({ apiKey, tenant, response }) => {
+        return response.json({
+          apiKey: {
+            prefix: apiKey?.keyPrefix,
+            scopes: apiKey?.scopes ?? [],
+            rateLimitPerMinute: apiKey?.rateLimitPerMinute,
+          },
+          tenant: tenant
+            ? { id: tenant.id, name: tenant.name, slug: tenant.slug, plan: tenant.plan }
+            : null,
+        })
+      })
+      .use(middleware.apiAuth())
+  })
+  .prefix('/api/v1')
+
+/**
  * 🔌 Addon routes — dynamically loaded from all active modules via AddonManager
  */
 import '../app/core/addons/bindings.ts'

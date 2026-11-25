@@ -29,9 +29,9 @@ function discoverAddonMigrationPaths(): string[] {
 
 const dbConfig = defineConfig({
   /**
-   * Default connection used for all queries.
+   * Default connection used for all queries (supports 'sqlite' or 'pg').
    */
-  connection: 'sqlite',
+  connection: (process.env.DB_CONNECTION as 'sqlite' | 'pg') || 'sqlite',
 
   /**
    * Pretty-print SQL debug output in development logs.
@@ -40,7 +40,7 @@ const dbConfig = defineConfig({
 
   connections: {
     /**
-     * SQLite connection (default).
+     * SQLite connection (default for local development and tests).
      */
     sqlite: {
       client: 'better-sqlite3',
@@ -50,11 +50,35 @@ const dbConfig = defineConfig({
       useNullAsDefault: true,
       migrations: {
         naturalSort: true,
-        paths: ['database/migrations', ...discoverAddonMigrationPaths()],
+        paths: [
+          'database/migrations',
+          ...discoverAddonMigrationPaths(),
+          'database/post_migrations',
+        ],
       },
-      /**
-       * Emit SQL queries to the logger in development.
-       */
+      debug: app.inDev,
+    },
+
+    /**
+     * PostgreSQL connection profile for production enterprise deployments.
+     */
+    pg: {
+      client: 'pg',
+      connection: {
+        host: process.env.PG_HOST || '127.0.0.1',
+        port: Number(process.env.PG_PORT || 5432),
+        user: process.env.PG_USER || 'postgres',
+        password: process.env.PG_PASSWORD || '',
+        database: process.env.PG_DB_NAME || 'atlas_erp',
+      },
+      migrations: {
+        naturalSort: true,
+        paths: [
+          'database/migrations',
+          ...discoverAddonMigrationPaths(),
+          'database/post_migrations',
+        ],
+      },
       debug: app.inDev,
     },
   },

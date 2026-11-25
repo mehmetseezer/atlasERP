@@ -23,7 +23,9 @@ export default class AddonGuardMiddleware {
       currentPath.startsWith('/login') ||
       currentPath.startsWith('/signup') ||
       currentPath.startsWith('/logout') ||
-      currentPath.startsWith('/health')
+      currentPath.startsWith('/health') ||
+      currentPath.startsWith('/api/v1') ||
+      currentPath.startsWith('/platform-admin')
     ) {
       return next()
     }

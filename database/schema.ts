@@ -128,6 +128,39 @@ export class AccountTaxSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class ApiKeySchema extends BaseModel {
+  static $columns = ['createdAt', 'expiresAt', 'id', 'isActive', 'keyHash', 'keyPrefix', 'lastUsedAt', 'name', 'rateLimitPerMinute', 'scopes', 'tenantId', 'updatedAt', 'userId', 'uuid'] as const
+  $columns = ApiKeySchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare expiresAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isActive: boolean
+  @column()
+  declare keyHash: string
+  @column()
+  declare keyPrefix: string
+  @column.dateTime()
+  declare lastUsedAt: DateTime | null
+  @column()
+  declare name: string
+  @column()
+  declare rateLimitPerMinute: number
+  @column()
+  declare scopes: string
+  @column()
+  declare tenantId: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare userId: number | null
+  @column()
+  declare uuid: string
+}
+
 export class AuditLogSchema extends BaseModel {
   static $columns = ['action', 'author', 'createdAt', 'details', 'entityId', 'entityType', 'id', 'ipAddress', 'module', 'summary', 'updatedAt', 'userId'] as const
   $columns = AuditLogSchema.$columns
@@ -2683,4 +2716,58 @@ export class UserSchema extends BaseModel {
   declare status: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+}
+
+export class WebhookDeliverySchema extends BaseModel {
+  static $columns = ['attempt', 'deliveredAt', 'durationMs', 'errorMessage', 'event', 'id', 'payload', 'responseBody', 'statusCode', 'success', 'webhookId'] as const
+  $columns = WebhookDeliverySchema.$columns
+  @column()
+  declare attempt: number
+  @column.dateTime()
+  declare deliveredAt: DateTime
+  @column()
+  declare durationMs: number | null
+  @column()
+  declare errorMessage: string | null
+  @column()
+  declare event: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare payload: string
+  @column()
+  declare responseBody: string | null
+  @column()
+  declare statusCode: number | null
+  @column()
+  declare success: boolean
+  @column()
+  declare webhookId: number
+}
+
+export class WebhookSchema extends BaseModel {
+  static $columns = ['createdAt', 'events', 'failureCount', 'id', 'isActive', 'lastTriggeredAt', 'name', 'secret', 'tenantId', 'updatedAt', 'url'] as const
+  $columns = WebhookSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare events: string
+  @column()
+  declare failureCount: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isActive: boolean
+  @column.dateTime()
+  declare lastTriggeredAt: DateTime | null
+  @column()
+  declare name: string
+  @column()
+  declare secret: string
+  @column()
+  declare tenantId: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare url: string
 }
