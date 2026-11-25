@@ -47,3 +47,15 @@ export class UnbalancedJournalEntryError extends AccountingError {
     this.name = 'UnbalancedJournalEntryError'
   }
 }
+
+export class IntegratorNotConfiguredError extends AccountingError {
+  constructor(providerName: string, reason?: string) {
+    const detail = reason ? ` (${reason})` : ''
+    super(
+      `E-Dönüşüm entegratörü '${providerName}' üretim için yapılandırılmamış${detail}.`,
+      'E_INTEGRATOR_NOT_CONFIGURED',
+      503
+    )
+    this.name = 'IntegratorNotConfiguredError'
+  }
+}

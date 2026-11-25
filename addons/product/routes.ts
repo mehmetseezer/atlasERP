@@ -1,4 +1,5 @@
 import router from '@adonisjs/core/services/router'
+import { middleware } from '#start/kernel'
 
 const ProductController = () => import('./controllers/product_controller.ts')
 const ProductCategoryController = () => import('./controllers/product_category_controller.ts')
@@ -6,95 +7,139 @@ const ProductSettingsController = () => import('./controllers/product_settings_c
 
 export default function () {
   // ── Product Settings, Attributes & Pricelists (Odoo Modülü) ───────────────
-  router.get('/settings', [ProductSettingsController, 'index']).as('product.settings.index')
-  router.post('/settings', [ProductSettingsController, 'update']).as('product.settings.update')
+  router
+    .get('/settings', [ProductSettingsController, 'index'])
+    .as('product.settings.index')
+    .use(middleware.permission('product.view'))
+  router
+    .post('/settings', [ProductSettingsController, 'update'])
+    .as('product.settings.update')
+    .use(middleware.permission('product.price.edit'))
 
   // 🏷️ Fiyat Listeleri
   router
     .get('/pricelists', [ProductSettingsController, 'pricelists'])
     .as('product.pricelists.index')
+    .use(middleware.permission('product.view'))
   router
     .post('/settings/pricelists', [ProductSettingsController, 'storePricelist'])
     .as('product.settings.pricelists.store')
+    .use(middleware.permission('product.price.edit'))
   router
     .post('/settings/pricelists/items', [ProductSettingsController, 'storePricelistItem'])
     .as('product.settings.pricelists.items.store')
+    .use(middleware.permission('product.price.edit'))
   router
     .post('/settings/pricelists/:id/delete', [ProductSettingsController, 'deletePricelist'])
     .as('product.settings.pricelists.delete')
     .where('id', router.matchers.number())
+    .use(middleware.permission('product.price.edit'))
 
   // 🎨 Nitelikler & Özellikler (Attributes)
   router
     .get('/attributes', [ProductSettingsController, 'attributes'])
     .as('product.attributes.index')
+    .use(middleware.permission('product.view'))
   router
     .post('/settings/attributes', [ProductSettingsController, 'storeAttribute'])
     .as('product.settings.attributes.store')
+    .use(middleware.permission('product.variant.manage'))
   router
     .post('/settings/attributes/values', [ProductSettingsController, 'storeAttributeValue'])
     .as('product.settings.attributes.values.store')
+    .use(middleware.permission('product.variant.manage'))
   router
     .post('/settings/attributes/:id/delete', [ProductSettingsController, 'deleteAttribute'])
     .as('product.settings.attributes.delete')
     .where('id', router.matchers.number())
+    .use(middleware.permission('product.variant.manage'))
 
   // 🔀 Ürün Varyantları Listesi & Hızlı İşlemler
-  router.get('/variants', [ProductController, 'variants']).as('product.variants.index')
+  router
+    .get('/variants', [ProductController, 'variants'])
+    .as('product.variants.index')
+    .use(middleware.permission('product.view'))
   router
     .post('/variants/:id', [ProductController, 'updateVariant'])
     .as('product.variants.update')
     .where('id', router.matchers.number())
+    .use(middleware.permission('product.variant.manage'))
   router
     .post('/variants/:id/delete', [ProductController, 'destroyVariant'])
     .as('product.variants.destroy')
     .where('id', router.matchers.number())
+    .use(middleware.permission('product.variant.manage'))
   router
     .post('/:id/variants/generate', [ProductController, 'generateVariants'])
     .as('product.variants.generate')
     .where('id', router.matchers.number())
+    .use(middleware.permission('product.variant.manage'))
   router
     .post('/:id/variants/add', [ProductController, 'addVariant'])
     .as('product.variants.add')
     .where('id', router.matchers.number())
+    .use(middleware.permission('product.variant.manage'))
 
   // ── Categories Configuration CRUD ──────────────────────────────────────────
-  router.get('/categories', [ProductCategoryController, 'index']).as('product.categories.index')
+  router
+    .get('/categories', [ProductCategoryController, 'index'])
+    .as('product.categories.index')
+    .use(middleware.permission('product.view'))
   router
     .get('/categories/create', [ProductCategoryController, 'create'])
     .as('product.categories.create')
-  router.post('/categories', [ProductCategoryController, 'store']).as('product.categories.store')
+    .use(middleware.permission('product.create'))
+  router
+    .post('/categories', [ProductCategoryController, 'store'])
+    .as('product.categories.store')
+    .use(middleware.permission('product.create'))
   router
     .get('/categories/:id', [ProductCategoryController, 'show'])
     .as('product.categories.show')
     .where('id', router.matchers.number())
+    .use(middleware.permission('product.view'))
   router
     .get('/categories/:id/edit', [ProductCategoryController, 'show'])
     .as('product.categories.edit')
     .where('id', router.matchers.number())
+    .use(middleware.permission('product.create'))
   router
     .post('/categories/:id', [ProductCategoryController, 'update'])
     .as('product.categories.update')
     .where('id', router.matchers.number())
+    .use(middleware.permission('product.create'))
   router
     .post('/categories/:id/delete', [ProductCategoryController, 'destroy'])
     .as('product.categories.destroy')
     .where('id', router.matchers.number())
+    .use(middleware.permission('product.create'))
 
   // ── Products CRUD ──────────────────────────────────────────────────────────
-  router.get('/', [ProductController, 'index']).as('product.index')
-  router.get('/create', [ProductController, 'create']).as('product.create')
-  router.post('/', [ProductController, 'store']).as('product.store')
+  router
+    .get('/', [ProductController, 'index'])
+    .as('product.index')
+    .use(middleware.permission('product.view'))
+  router
+    .get('/create', [ProductController, 'create'])
+    .as('product.create')
+    .use(middleware.permission('product.create'))
+  router
+    .post('/', [ProductController, 'store'])
+    .as('product.store')
+    .use(middleware.permission('product.create'))
   router
     .get('/:id', [ProductController, 'show'])
     .as('product.show')
     .where('id', router.matchers.number())
+    .use(middleware.permission('product.view'))
   router
     .post('/:id', [ProductController, 'update'])
     .as('product.update')
     .where('id', router.matchers.number())
+    .use(middleware.permission(['product.create', 'product.price.edit']))
   router
     .post('/:id/delete', [ProductController, 'destroy'])
     .as('product.destroy')
     .where('id', router.matchers.number())
+    .use(middleware.permission('product.create'))
 }

@@ -9,6 +9,7 @@ import type {
 } from '../providers/contracts.ts'
 import { mockEInvoiceProvider } from '../providers/mock_provider.ts'
 import { RestIntegratorProvider } from '../providers/rest_integrator_provider.ts'
+import { IntegratorNotConfiguredError } from '../errors.ts'
 
 export class EInvoiceHubService {
   private providers = new Map<string, EInvoiceProviderContract>()
@@ -30,6 +31,13 @@ export class EInvoiceHubService {
    * Get provider by name or fallback to default
    */
   getProvider(name = this.defaultProviderName): EInvoiceProviderContract {
+    if (name === 'mock' && process.env.NODE_ENV === 'production') {
+      throw new IntegratorNotConfiguredError(
+        'mock',
+        'Mock entegratör üretim ortamında kullanılamaz'
+      )
+    }
+
     const provider = this.providers.get(name)
     if (!provider) {
       throw new Error(`e-Dönüşüm sağlayıcısı bulunamadı: '${name}'`)
