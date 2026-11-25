@@ -106,19 +106,21 @@ export default class SettingsController {
       return response.redirect('/settings/schedules')
     }
 
-    // Belirli görevlerin manuel yürütülmesi
-    if (key === 'base.tcmb_rate_sync') {
-      try {
-        const count = await currencyService.fetchTcmbRates()
+    // Kayıtlı görev işleyicisini çalıştır
+    const execResult = await addonManager.schedules.execute(key)
+    if (execResult.hasHandler) {
+      if (execResult.executed) {
+        const detail =
+          typeof execResult.result === 'number' ? ` (${execResult.result} kayıt güncellendi)` : ''
+        session.flash('success', `"${schedule.name}" görevi başarıyla tamamlandı${detail}.`)
+      } else {
         session.flash(
-          'success',
-          `TCMB kur senkronizasyonu tamamlandı. ${count} döviz kuru güncellendi.`
+          'warning',
+          `"${schedule.name}" görevi çalışırken uyarı oluştu: ${execResult.error}`
         )
-      } catch (err) {
-        session.flash('warning', 'TCMB servisine ulaşılamadı, varsayılan kurlar korundu.')
       }
     } else {
-      session.flash('success', `"${schedule.name}" görevi başarıyla simüle edildi ve tetiklendi.`)
+      session.flash('info', `"${schedule.name}" için kayıtlı bir işleyici henüz tanımlanmamış.`)
     }
 
     await audit.log({

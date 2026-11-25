@@ -7,6 +7,8 @@ import type { SalesOrderConfirmedPayload, PurchaseOrderConfirmedPayload } from '
 import StockMove from './models/stock_move.ts'
 import ProductTemplate from '../product/models/product_template.ts'
 import stockService from './services/stock_service.ts'
+import { coreOutboxWorker } from '../../app/core/events/outbox/outbox_worker.ts'
+import { SalesOrderStockConsumer } from './consumers/sales_order_stock_consumer.ts'
 
 export default {
   register({ addon }: AddonContext) {
@@ -41,6 +43,9 @@ export default {
   },
 
   async ready() {
+    // Register Outbox event consumer for Sales -> Stock domain integration
+    coreOutboxWorker.registerConsumer(new SalesOrderStockConsumer())
+
     try {
       const emitter = await app.container.make('emitter')
 

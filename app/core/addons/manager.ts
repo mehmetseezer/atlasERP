@@ -34,6 +34,7 @@ import { ScheduleAggregator } from './scheduler.ts'
 import { EventBus } from './hooks.ts'
 import { licenseManager } from '../license/license_manager.ts'
 import type { LicensePlan } from '../license/types.ts'
+import { outboxRunner } from '../events/outbox/outbox_runner.ts'
 
 export interface RouteAllowedCheckResult {
   allowed: boolean
@@ -132,6 +133,12 @@ export class AddonManager {
 
     // ── Share globals with Edge ─────────────────────────────────────────
     this.shareGlobals()
+
+    // Start background workers only in web server environment (not in test/CLI runs)
+    if (app.getEnvironment() === 'web') {
+      outboxRunner.start({ intervalMs: 5000, batchSize: 50 })
+      this.schedules.startRunner(60_000)
+    }
 
     console.log(`[atlas] ✅ ${this.registry.size} addon(s) active & loaded`)
   }
@@ -383,6 +390,8 @@ export class AddonManager {
    */
   async shutdown(): Promise<void> {
     console.log('[atlas] 🛑 Shutting down addons...')
+    outboxRunner.stop()
+    this.schedules.stopRunner()
     await this.loader.shutdownAll()
     this.events.clear()
   }
