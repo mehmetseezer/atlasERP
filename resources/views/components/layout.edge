@@ -31,9 +31,9 @@
 
   <body
     x-data
-    class="h-full antialiased text-[#242424] bg-[#faf9f8] selection:bg-[#0f6cbd] selection:text-white overflow-hidden"
+    class="h-full antialiased text-[#242424] bg-white selection:bg-[#0f6cbd] selection:text-white overflow-hidden"
   >
-    {{-- Microsoft 365 / Dynamics 365 App Shell: Full-Width 48px Suite Bar + Left Fluent Navigation + Main Canvas --}}
+    {{-- Microsoft 365 / Dynamics 365 App Shell: Full-Width 48px Suite Bar + Left Fluent Navigation + Pure White Main Canvas --}}
     <div class="flex flex-col h-screen w-screen overflow-hidden">
       @include('partials/topbar')
 
@@ -41,7 +41,7 @@
         @include('partials/sidebar')
 
         <main
-          class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-7 pb-24 sm:pb-8 bg-[#faf9f8] page-enter min-w-0"
+          class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-7 pb-24 sm:pb-8 bg-white page-enter min-w-0"
         >
           @include('partials/flash_alerts')
           {{{ await $slots.main() }}}
