@@ -326,8 +326,12 @@
                   <div class="font-bold text-slate-900">{{ doc.title }}</div>
                   <div class="text-[11px] text-slate-500">
                     Kategori: <span class="font-semibold">{{ doc.category }}</span>
-                    @if(doc.fileName) · Dosya: {{ doc.fileName }} @end
-                    @if(doc.expiryDate) · Son Geçerlilik: <span class="font-mono">{{ doc.expiryDate }}</span> @end
+                    @if(doc.fileName)
+                      · Dosya: {{ doc.fileName }}
+                    @end
+                    @if(doc.expiryDate)
+                      · Son Geçerlilik: <span class="font-mono">{{ doc.expiryDate }}</span>
+                    @end
                   </div>
                 </div>
                 <div class="flex items-center gap-2">

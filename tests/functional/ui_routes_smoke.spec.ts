@@ -38,6 +38,7 @@ const UI_ROUTES: readonly string[] = [
 
   // HR
   '/hr',
+  '/hr/employees/1',
   '/hr/employees/create',
   '/hr/leaves',
   '/hr/leaves/create',
