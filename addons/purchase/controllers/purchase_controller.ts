@@ -17,12 +17,13 @@ import {
   getPurchaseOrderStatusMeta,
 } from '../constants.ts'
 import { parsePagination, paginateQuery } from '../../../app/core/utils/pagination.ts'
+import { sendCsvExport } from '../../../app/core/utils/export.ts'
 
 export default class PurchaseController {
   /**
    * 📋 Satın Alma Siparişleri Listesi & Odoo Tarzı Durum Sekmeleri
    */
-  async index({ view, request }: HttpContext) {
+  async index({ view, request, response }: HttpContext) {
     const searchQuery = request.input('q', '').trim()
     const statusParam = request.input('status', 'all')
     const statusFilter = isPurchaseOrderStatus(statusParam) ? statusParam : 'all'
@@ -43,6 +44,34 @@ export default class PurchaseController {
 
     if (statusFilter !== 'all') {
       query = query.where('status', statusFilter)
+    }
+
+    if (request.input('export') === 'csv') {
+      const [allOrders, baseCurrency] = await Promise.all([
+        query,
+        currencyService.getBaseCurrency(),
+      ])
+      return sendCsvExport(
+        response,
+        'satin_alma_siparisleri',
+        [
+          { header: 'Referans', value: (o) => o.ref },
+          {
+            header: 'Tedarikçi',
+            value: (o) =>
+              o.supplier
+                ? o.supplier.company
+                  ? `${o.supplier.name} (${o.supplier.company})`
+                  : o.supplier.name
+                : 'Bilinmeyen Tedarikçi',
+          },
+          { header: 'Tarih', value: (o) => o.orderDate },
+          { header: 'Para Birimi', value: (o) => (o.currency || baseCurrency).code },
+          { header: 'Toplam Tutar', value: (o) => Number(o.totalAmount) || 0 },
+          { header: 'Durum', value: (o) => o.status },
+        ],
+        allOrders
+      )
     }
 
     const [paginatedOrders, stats, baseCurrency] = await Promise.all([

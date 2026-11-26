@@ -191,6 +191,7 @@
     @if(transfers && transfers.length)
       @component('atlas::components/table', {
         pagination,
+        exportable: true,
         headers: [
           { label: 'Referans No' },
           { label: 'Çıkış Deposu' },

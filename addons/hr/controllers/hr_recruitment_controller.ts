@@ -58,8 +58,18 @@ export default class HrRecruitmentController {
       items: applicants.filter((a) => a.stage === st.code),
     }))
 
+    const columns = {
+      initial: applicants.filter((a) => a.stage === 'initial'),
+      first_interview: applicants.filter((a) => a.stage === 'interview'),
+      second_interview: [] as HrApplicant[],
+      offer: applicants.filter((a) => a.stage === 'offer'),
+      hired: applicants.filter((a) => a.stage === 'hired'),
+    }
+
     return view.render('hr::recruitment/kanban', {
       stages,
+      columns,
+      applicants,
       jobs,
       selectedJobId: jobId,
       searchQuery,

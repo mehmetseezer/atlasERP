@@ -8,6 +8,7 @@ import stockService from '../../stock/services/stock_service.ts'
 import productVariantService from '../services/product_variant_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import { parsePagination, paginateQuery } from '../../../app/core/utils/pagination.ts'
+import { sendCsvExport } from '../../../app/core/utils/export.ts'
 import {
   type ProductType,
   type ProductStatus,
@@ -49,7 +50,7 @@ export default class ProductController {
   /**
    * 📋 Ürün Listesi & Odoo Tarzı Akıllı Filtreler
    */
-  async index({ view, request }: HttpContext) {
+  async index({ view, request, response }: HttpContext) {
     const searchQuery = (request.input('q') || '').trim()
     const roleFilter = request.input('role', 'all') // 'all' | 'sold' | 'purchased'
     const rawType = request.input('type', 'all')
@@ -79,6 +80,30 @@ export default class ProductController {
 
     if (categoryFilter && !Number.isNaN(Number(categoryFilter))) {
       query = query.where('category_id', Number(categoryFilter))
+    }
+
+    if (request.input('export') === 'csv') {
+      const [allRows, stockMap] = await Promise.all([query, stockService.getStockOnHandMap()])
+      return sendCsvExport(
+        response,
+        'urunler',
+        [
+          { header: 'ID', value: (p) => p.id },
+          { header: 'Ürün Adı', value: (p) => p.name },
+          { header: 'SKU / İç Ref', value: (p) => p.internalRef || '' },
+          { header: 'Barkod', value: (p) => p.barcode || '' },
+          { header: 'Kategori', value: (p) => (p.category ? p.category.name : 'Kategorisiz') },
+          { header: 'Tür', value: (p) => p.type || 'storable' },
+          { header: 'Satış Fiyatı', value: (p) => Number(p.price) || 0 },
+          { header: 'Maliyet', value: (p) => Number(p.cost) || 0 },
+          {
+            header: 'Mevcut Stok',
+            value: (p) => (p.type === 'service' ? 'Hizmet' : stockMap.get(p.id) || 0),
+          },
+          { header: 'Durum', value: (p) => p.status },
+        ],
+        allRows
+      )
     }
 
     const [paginated, stockMap, categories] = await Promise.all([

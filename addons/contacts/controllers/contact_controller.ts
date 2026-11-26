@@ -2,13 +2,14 @@ import type { HttpContext } from '@adonisjs/core/http'
 import Contact from '../models/contact.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import { parsePagination, paginateQuery } from '../../../app/core/utils/pagination.ts'
+import { sendCsvExport } from '../../../app/core/utils/export.ts'
 import { isContactType, CONTACT_ROLE_DEFINITIONS, type LedgerDocumentType } from '../constants.ts'
 
 export default class ContactController {
   /**
    * List contacts with search & smart role filters (Odoo res.partner pattern)
    */
-  async index({ view, request }: HttpContext) {
+  async index({ view, request, response }: HttpContext) {
     const searchQuery = request.input('q', '').trim()
     const typeFilter = request.input('type', '')
     const roleFilter = request.input('role', '')
@@ -40,6 +41,27 @@ export default class ContactController {
       roleFilter === 'vendor'
     ) {
       query = query.where('is_supplier', true)
+    }
+
+    if (request.input('export') === 'csv') {
+      const allContacts = await query
+      return sendCsvExport(
+        response,
+        'cariler',
+        [
+          { header: 'ID', value: (c) => c.id },
+          { header: 'Ad Soyad / Unvan', value: (c) => c.name },
+          { header: 'Şirket', value: (c) => c.company || '' },
+          { header: 'Tür', value: (c) => c.type },
+          { header: 'E-posta', value: (c) => c.email || '' },
+          { header: 'Telefon', value: (c) => c.phone || '' },
+          { header: 'Şehir', value: (c) => c.city || '' },
+          { header: 'Vergi / TC No', value: (c) => c.taxId || '' },
+          { header: 'Müşteri', value: (c) => Boolean(c.isCustomer) },
+          { header: 'Tedarikçi', value: (c) => Boolean(c.isSupplier) },
+        ],
+        allContacts
+      )
     }
 
     const paginated = await paginateQuery(query, parsePagination(request))

@@ -12,6 +12,7 @@ import stockTransferService from '../services/stock_transfer_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import { generateSequence } from '../../../app/utils/sequence.ts'
 import { parsePagination, paginateQuery } from '../../../app/core/utils/pagination.ts'
+import { sendCsvExport } from '../../../app/core/utils/export.ts'
 import { isStockTransferStatus, getStockMoveStatusMeta } from '../constants.ts'
 
 export default class StockController {
@@ -73,7 +74,7 @@ export default class StockController {
   /**
    * 📋 Stok Hareketleri Listesi & Odoo Tarzı Giriş/Çıkış/Transfer Sekmeleri
    */
-  async movements({ view, request }: HttpContext) {
+  async movements({ view, request, response }: HttpContext) {
     const searchQuery = (request.input('q') || '').trim()
     const typeFilter = request.input('type', 'all') // 'all' | 'in' | 'out' | 'int'
 
@@ -98,6 +99,33 @@ export default class StockController {
       query = query.where((builder) => {
         builder.whereILike('reference', 'WH/INT%').orWhereILike('reference', 'INIT%')
       })
+    }
+
+    if (request.input('export') === 'csv') {
+      const allMoves = await query
+      return sendCsvExport(
+        response,
+        'stok_hareketleri',
+        [
+          { header: 'Referans', value: (m) => m.reference },
+          { header: 'Ürün', value: (m) => m.productName },
+          {
+            header: 'Çıkış Lokasyonu',
+            value: (m) => (m.sourceLocation ? m.sourceLocation.name : 'Dış Kaynak'),
+          },
+          {
+            header: 'Hedef Lokasyon',
+            value: (m) => (m.destinationLocation ? m.destinationLocation.name : 'Müşteri'),
+          },
+          { header: 'Miktar', value: (m) => m.quantity },
+          {
+            header: 'Tarih',
+            value: (m) => (m.createdAt ? m.createdAt.toFormat('yyyy-MM-dd HH:mm') : ''),
+          },
+          { header: 'Durum', value: (m) => m.status },
+        ],
+        allMoves
+      )
     }
 
     const paginatedMoves = await paginateQuery(query, parsePagination(request))
@@ -653,7 +681,7 @@ export default class StockController {
   /**
    * 🚚 Dahili Depo Transferleri Listesi (Internal Transfers)
    */
-  async transfers({ view, request }: HttpContext) {
+  async transfers({ view, request, response }: HttpContext) {
     const rawStatus = request.input('status', 'all')
     const statusFilter = isStockTransferStatus(rawStatus) ? rawStatus : 'all'
     const searchQuery = (request.input('q') || '').trim()
@@ -674,6 +702,27 @@ export default class StockController {
           pq.whereILike('name', `%${searchQuery}%`)
         })
       })
+    }
+
+    if (request.input('export') === 'csv') {
+      const allTransfers = await query
+      return sendCsvExport(
+        response,
+        'dahili_transferler',
+        [
+          { header: 'Referans', value: (t) => t.reference },
+          {
+            header: 'Çıkış Deposu',
+            value: (t) => (t.sourceLocation ? t.sourceLocation.name : ''),
+          },
+          { header: 'Varış Deposu', value: (t) => (t.destLocation ? t.destLocation.name : '') },
+          { header: 'Ürün', value: (t) => (t.product ? t.product.name : '') },
+          { header: 'Miktar', value: (t) => t.quantity },
+          { header: 'Planlanan Tarih', value: (t) => t.scheduledDate || '' },
+          { header: 'Durum', value: (t) => t.status },
+        ],
+        allTransfers
+      )
     }
 
     const [paginatedTransfers, locations, products] = await Promise.all([

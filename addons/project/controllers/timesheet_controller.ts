@@ -56,8 +56,28 @@ export default class TimesheetController {
       HrEmployee.query().where('status', '!=', 'inactive').orderBy('name', 'asc'),
     ])
 
+    const currentMonthPrefix = today.slice(0, 7)
+    const monthHours = roundMoney(
+      timesheets
+        .filter((t) => String(t.date || '').startsWith(currentMonthPrefix))
+        .reduce((sum, t) => sum + Number(t.hours || 0), 0)
+    )
+    const billableHours = roundMoney(
+      timesheets
+        .filter((t) => Boolean((t as { isBillable?: boolean }).isBillable ?? true))
+        .reduce((sum, t) => sum + Number(t.hours || 0), 0)
+    )
+    const stats = {
+      totalHours,
+      todayHours,
+      monthHours,
+      billableHours,
+      totalCount: timesheets.length,
+    }
+
     return view.render('project::timesheets', {
       timesheets,
+      stats,
       totalHours,
       todayHours,
       projects,

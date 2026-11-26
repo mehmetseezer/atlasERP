@@ -234,7 +234,15 @@
                   : 0)
                 <tr class="hover:bg-slate-50/50 transition-colors">
                   <td class="py-3.5 px-4 font-mono text-slate-500">
-                    {{ st.date ? st.date.toFormat('dd.MM.yyyy') : '-' }}
+                    @if(st.date)
+                      {{
+                        typeof st.date === 'string'
+                          ? st.date.split('-').reverse().join('.')
+                          : st.date.toFormat('dd.MM.yyyy')
+                      }}
+                    @else
+                      -
+                    @end
                   </td>
                   <td class="py-3.5 px-4 font-bold text-slate-900">{{ st.name }}</td>
                   <td class="py-3.5 px-4 font-mono text-slate-600">

@@ -1,0 +1,35 @@
+<div
+  class="bg-white border border-slate-200/90 rounded-xl p-3.5 shadow-2xs hover:shadow-sm hover:border-slate-300 transition-all space-y-2.5"
+>
+  <div class="flex items-start justify-between gap-2">
+    <div class="min-w-0">
+      <div class="text-xs font-bold text-slate-900 truncate">{{ a.name }}</div>
+      @if(a.job)
+        <div class="text-[11px] text-slate-500 truncate mt-0.5">{{ a.job.name }}</div>
+      @end
+    </div>
+    @if(a.rating)
+      <span
+        class="inline-flex items-center gap-0.5 text-[10px] font-mono font-bold text-amber-600 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-md shrink-0"
+      >
+        <i class="ti ti-star-filled text-[10px]"></i>
+        {{ a.rating }}
+      </span>
+    @end
+  </div>
+
+  <div class="space-y-1 text-[11px] text-slate-500">
+    @if(a.email)
+      <div class="flex items-center gap-1.5 truncate">
+        <i class="ti ti-mail text-slate-400 text-xs shrink-0"></i>
+        <span class="truncate">{{ a.email }}</span>
+      </div>
+    @end
+    @if(a.phone)
+      <div class="flex items-center gap-1.5 truncate font-mono">
+        <i class="ti ti-phone text-slate-400 text-xs shrink-0"></i>
+        <span>{{ a.phone }}</span>
+      </div>
+    @end
+  </div>
+</div>

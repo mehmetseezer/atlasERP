@@ -322,7 +322,15 @@
         @each(t in timesheets)
           <tr class="hover:bg-slate-50/70 transition-colors">
             <td class="py-3.5 px-5 text-xs font-mono font-semibold text-slate-700">
-              {{ t.date ? t.date.toFormat('dd.MM.yyyy') : '-' }}
+              @if(t.date)
+                {{
+                  typeof t.date === 'string'
+                    ? t.date.split('-').reverse().join('.')
+                    : t.date.toFormat('dd.MM.yyyy')
+                }}
+              @else
+                -
+              @end
             </td>
 
             <td class="py-3.5 px-5">

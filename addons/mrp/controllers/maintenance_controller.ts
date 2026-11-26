@@ -72,8 +72,16 @@ export default class MaintenanceController {
       repaired: requests.filter((r) => r.stage === 'repaired').length,
     }
 
+    const groupedRequests = {
+      new: requests.filter((r) => r.stage === 'new'),
+      in_progress: requests.filter((r) => r.stage === 'in_progress'),
+      blocked: requests.filter((r) => r.stage === 'scrap'),
+      repaired: requests.filter((r) => r.stage === 'repaired'),
+    }
+
     return view.render('mrp::maintenance/index', {
       stages,
+      requests: groupedRequests,
       stats,
       workcenters,
       typeFilter: isMaintenanceType(typeFilter) ? typeFilter : 'all',

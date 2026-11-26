@@ -1,5 +1,6 @@
 @let(headers = $props.get('headers') || [])
 @let(pagination = $props.get('pagination'))
+@let(exportable = Boolean($props.get('exportable')))
 
 <div class="atlas-card rounded-2xl shadow-xs overflow-hidden transition-all duration-200">
   @if($slots.toolbar)
@@ -49,7 +50,7 @@
   </div>
 
   @if(pagination)
-    @!component('atlas::components/pagination', { pagination })
+    @!component('atlas::components/pagination', { pagination, exportable })
   @elseif($slots.footer)
     <div
       class="px-5 py-3 bg-slate-50/60 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 font-medium"

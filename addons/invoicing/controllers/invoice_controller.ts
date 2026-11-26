@@ -18,6 +18,7 @@ import currencyService from '../../base/services/currency_service.ts'
 import { SYSTEM_DEFAULTS } from '../../base/constants.ts'
 import { generateSequence } from '../../../app/utils/sequence.ts'
 import { parsePagination } from '../../../app/core/utils/pagination.ts'
+import { sendCsvExport } from '../../../app/core/utils/export.ts'
 import invoiceApplicationService from '../services/invoice_application_service.ts'
 
 export default class InvoiceController {
@@ -64,16 +65,40 @@ export default class InvoiceController {
   /**
    * 📄 Müşteri Faturaları Listesi (out_invoice) & Odoo Sekmeleri
    */
-  async invoices({ view, request }: HttpContext) {
+  async invoices({ view, request, response }: HttpContext) {
     const searchQuery = (request.input('q') || '').trim()
     const statusFilter = request.input('status', 'all')
+
+    const paginationOpts =
+      request.input('export') === 'csv' ? { page: 1, perPage: 10_000 } : parsePagination(request)
 
     const { items: invoices, pagination } = await invoiceApplicationService.listInvoices({
       type: 'out_invoice',
       searchQuery,
       statusFilter,
-      pagination: parsePagination(request),
+      pagination: paginationOpts,
     })
+
+    if (request.input('export') === 'csv') {
+      return sendCsvExport(
+        response,
+        'musteri_faturalari',
+        [
+          { header: 'Fatura No', value: (i) => i.ref },
+          { header: 'Müşteri', value: (i) => i.contact },
+          { header: 'Fatura Tarihi', value: (i) => i.date },
+          { header: 'Vade Tarihi', value: (i) => i.dueDate },
+          { header: 'Kaynak Belge', value: (i) => i.sourceDocument },
+          { header: 'Para Birimi', value: (i) => i.currencyCode },
+          { header: 'Toplam Tutar', value: (i) => i.total },
+          { header: 'Ödenen', value: (i) => i.paid },
+          { header: 'Kalan', value: (i) => i.residual },
+          { header: 'Durum', value: (i) => i.status },
+          { header: 'Ödeme Durumu', value: (i) => i.paymentState },
+        ],
+        invoices
+      )
+    }
 
     return view.render('invoicing::list', {
       title: 'Müşteri Faturaları',
@@ -89,16 +114,40 @@ export default class InvoiceController {
   /**
    * 📄 Tedarikçi Faturaları Listesi (in_invoice) & Odoo Sekmeleri
    */
-  async bills({ view, request }: HttpContext) {
+  async bills({ view, request, response }: HttpContext) {
     const searchQuery = (request.input('q') || '').trim()
     const statusFilter = request.input('status', 'all')
+
+    const paginationOpts =
+      request.input('export') === 'csv' ? { page: 1, perPage: 10_000 } : parsePagination(request)
 
     const { items: invoices, pagination } = await invoiceApplicationService.listInvoices({
       type: 'in_invoice',
       searchQuery,
       statusFilter,
-      pagination: parsePagination(request),
+      pagination: paginationOpts,
     })
+
+    if (request.input('export') === 'csv') {
+      return sendCsvExport(
+        response,
+        'tedarikci_faturalari',
+        [
+          { header: 'Fatura No', value: (i) => i.ref },
+          { header: 'Tedarikçi', value: (i) => i.contact },
+          { header: 'Fatura Tarihi', value: (i) => i.date },
+          { header: 'Vade Tarihi', value: (i) => i.dueDate },
+          { header: 'Kaynak Belge', value: (i) => i.sourceDocument },
+          { header: 'Para Birimi', value: (i) => i.currencyCode },
+          { header: 'Toplam Tutar', value: (i) => i.total },
+          { header: 'Ödenen', value: (i) => i.paid },
+          { header: 'Kalan', value: (i) => i.residual },
+          { header: 'Durum', value: (i) => i.status },
+          { header: 'Ödeme Durumu', value: (i) => i.paymentState },
+        ],
+        invoices
+      )
+    }
 
     return view.render('invoicing::list', {
       title: 'Tedarikçi Faturaları',

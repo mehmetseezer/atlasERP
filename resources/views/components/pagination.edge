@@ -1,4 +1,5 @@
 @let(meta = $props.get('pagination'))
+@let(exportable = Boolean($props.get('exportable')))
 @if(meta && meta.total > 0)
   @let(baseUrl = request.url())
   @let(qs = request.qs() || {})
@@ -39,6 +40,18 @@
           @end
         </select>
       </div>
+
+      @if(exportable)
+        <a
+          href="{{ exportUrl(baseUrl, qs, 'csv') }}"
+          data-turbo="false"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white border border-emerald-200 text-[11px] font-bold transition-colors"
+          title="Mevcut filtrelere göre Excel / CSV indir"
+        >
+          <i class="ti ti-file-spreadsheet text-xs"></i>
+          <span>Excel / CSV İndir</span>
+        </a>
+      @end
     </div>
 
     @if(lastPage > 1)

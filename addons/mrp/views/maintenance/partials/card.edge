@@ -1,0 +1,45 @@
+<div
+  class="bg-white border border-slate-200/90 rounded-xl p-3.5 shadow-2xs hover:shadow-sm hover:border-slate-300 transition-all space-y-2.5"
+>
+  <div class="flex items-start justify-between gap-2">
+    <div class="min-w-0">
+      <span class="text-[10px] font-mono font-bold text-slate-400 block">{{ r.code || ('MNT-' + r.id) }}</span>
+      <div class="text-xs font-bold text-slate-900 leading-snug mt-0.5">{{ r.name }}</div>
+    </div>
+    @if(r.maintenanceType === 'corrective')
+      @!component('atlas::components/badge', {
+        text: 'Arıza',
+        variant: 'rose',
+        size: 'xs',
+      })
+    @else
+      @!component('atlas::components/badge', {
+        text: 'Periyodik',
+        variant: 'azure',
+        size: 'xs',
+      })
+    @end
+  </div>
+
+  <div class="space-y-1 text-[11px] text-slate-500">
+    @if(r.workcenter)
+      <div class="flex items-center gap-1.5 truncate">
+        <i class="ti ti-settings text-slate-400 text-xs shrink-0"></i>
+        <span class="truncate">{{ r.workcenter.name }}</span>
+      </div>
+    @end
+    @if(r.technicianName)
+      <div class="flex items-center gap-1.5 truncate">
+        <i class="ti ti-user-cog text-slate-400 text-xs shrink-0"></i>
+        <span class="truncate">{{ r.technicianName }}</span>
+      </div>
+    @end
+  </div>
+
+  <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] font-mono text-slate-400">
+    <span>{{ r.requestDate || '-' }}</span>
+    @if(r.durationHours)
+      <span>{{ r.durationHours }} sa</span>
+    @end
+  </div>
+</div>

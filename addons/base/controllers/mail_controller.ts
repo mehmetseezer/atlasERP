@@ -15,9 +15,38 @@ export default class MailController {
       MailLog.query().where('status', 'failed').count('* as count').first(),
     ])
 
+    const triggers = [
+      {
+        key: 'auto_email_invoice',
+        label: 'Fatura Onayı & Tahsilat',
+        enabled: Boolean(settings.autoEmailInvoice),
+      },
+      {
+        key: 'auto_email_sale_order',
+        label: 'Satış Siparişi Onayı',
+        enabled: Boolean(settings.autoEmailSaleOrder),
+      },
+      {
+        key: 'auto_email_purchase_order',
+        label: 'Satın Alma Siparişi',
+        enabled: Boolean(settings.autoEmailPurchaseOrder),
+      },
+      {
+        key: 'auto_email_helpdesk',
+        label: 'Destek Talebi Bildirimleri',
+        enabled: Boolean(settings.autoEmailHelpdesk),
+      },
+      {
+        key: 'auto_email_leaves',
+        label: 'İK İzin Onay Bildirimleri',
+        enabled: Boolean(settings.autoEmailLeaves),
+      },
+    ]
+
     return view.render('base::mail/settings', {
       settings,
       logs,
+      triggers,
       stats: {
         totalSent: Number(sentRow?.$extras?.count || 0),
         totalFailed: Number(failedRow?.$extras?.count || 0),
