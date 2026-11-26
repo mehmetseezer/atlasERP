@@ -112,8 +112,12 @@ export default class HrWorkforceController {
     const now = new Date()
     const hh = String(now.getHours()).padStart(2, '0')
     const mm = String(now.getMinutes()).padStart(2, '0')
-    await hrOperationsService.checkOutAttendance(attendanceId, `${hh}:${mm}`)
-    session.flash('success', `Mesai çıkışınız (${hh}:${mm}) kaydedildi.`)
+    try {
+      await hrOperationsService.checkOutAttendance(attendanceId, `${hh}:${mm}`)
+      session.flash('success', `Mesai çıkışınız (${hh}:${mm}) kaydedildi.`)
+    } catch (error: any) {
+      session.flash('error', error.message || 'Mesai çıkışı kaydedilemedi.')
+    }
     return response.redirect('/hr/me')
   }
 

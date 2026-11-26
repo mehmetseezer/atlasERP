@@ -90,8 +90,8 @@ class HrOperationsService {
 
     const inMin = parseTimeToMinutes(record.checkIn)
     const outMin = parseTimeToMinutes(checkOut)
-    if (inMin === null || outMin === null || outMin <= inMin) {
-      throw new Error('Çıkış saati giriş saatinden sonra olmalıdır (HH:MM).')
+    if (inMin === null || outMin === null || outMin < inMin) {
+      throw new Error('Çıkış saati giriş saatinden önce olamaz (HH:MM).')
     }
 
     record.checkOut = checkOut
