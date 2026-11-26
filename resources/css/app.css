@@ -6,73 +6,77 @@
 
 @layer base {
   :root {
-    /* ── Atlas 2026 Corporate Typography (Inter + JetBrains Mono) ─────── */
+    /* ── Microsoft Fluent 2 / Dynamics 365 Typography (Segoe UI Variable) ── */
     --font-sans:
-      'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, system-ui,
-      sans-serif;
-    --font-mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+      'Segoe UI Variable', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue',
+      system-ui, sans-serif;
+    --font-mono: 'Cascadia Mono', 'Consolas', 'SF Mono', 'Courier New', monospace;
 
-    /* ── Atlas Obsidian & Royal Cobalt — Light Theme Tokens ───────────── */
-    --canvas-bg: #ffffff;
+    /* ── Microsoft Fluent 2 — Light Theme Tokens ─────────────────────────── */
+    --canvas-bg: #faf9f8;
     --surface-card: #ffffff;
-    --surface-elevated: #f8fafc;
-    --surface-sidebar: #f8fafc;
-    --surface-rail: #0f172a;
-    --surface-topbar: #ffffff;
+    --surface-elevated: #f5f5f5;
+    --surface-hover: #f3f2f1;
+    --surface-sidebar: #f3f2f1;
+    --surface-topbar: #0f6cbd;
+    --surface-input: #ffffff;
 
-    --text-primary: #0f172a;
-    --text-secondary: #475569;
-    --text-muted: #64748b;
+    --text-primary: #242424;
+    --text-secondary: #616161;
+    --text-muted: #707070;
 
-    /* ── Refined Micro Borders ────────────────────────────────────────── */
-    --border-subtle: rgba(226, 232, 240, 0.9);
-    --border-muted: rgba(203, 213, 225, 0.75);
+    /* ── Fluent 2 Neutral Strokes ────────────────────────────────────────── */
+    --border-subtle: #e1dfdd;
+    --border-muted: #d1d1d1;
+    --border-strong: #8a8886;
     --border-highlight: rgba(255, 255, 255, 0.9);
 
-    /* ── Brand Accent (Royal Cobalt & Obsidian Spectrum) ──────────────── */
-    --brand-primary: #1d4ed8;
-    --brand-primary-hover: #1e40af;
-    --brand-primary-subtle: #eff6ff;
-    --brand-primary-border: #bfdbfe;
-    --brand-secondary: #0f172a;
-    --brand-secondary-hover: #1e293b;
-    --brand-slate: #0f172a;
+    /* ── Microsoft Fluent 2 Brand Ramp (Communication Blue) ──────────────── */
+    --brand-primary: #0f6cbd;
+    --brand-primary-hover: #115ea3;
+    --brand-primary-pressed: #0f548c;
+    --brand-primary-subtle: #ebf3fc;
+    --brand-primary-border: #b4d6fa;
+    --brand-secondary: #242424;
+    --brand-secondary-hover: #323130;
+    --brand-slate: #242424;
 
-    /* ── Diffuse 2026 Shadow Matrix ───────────────────────────────────── */
-    --shadow-2xs: 0 1px 2px 0 rgba(15, 23, 42, 0.03);
-    --shadow-xs: 0 1px 3px 0 rgba(15, 23, 42, 0.04), 0 1px 2px -1px rgba(15, 23, 42, 0.02);
-    --shadow-sm: 0 2px 4px -1px rgba(15, 23, 42, 0.04), 0 1px 2px -1px rgba(15, 23, 42, 0.03);
-    --shadow-md: 0 4px 12px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -2px rgba(15, 23, 42, 0.03);
-    --shadow-lg: 0 12px 24px -4px rgba(15, 23, 42, 0.08), 0 4px 10px -2px rgba(15, 23, 42, 0.03);
-    --shadow-glow-brand: 0 0 16px -2px rgba(29, 78, 216, 0.22);
+    /* ── Fluent 2 Elevation Shadow Ramp ──────────────────────────────────── */
+    --shadow-2xs: 0 1px 2px rgba(0, 0, 0, 0.05);
+    --shadow-xs: 0 2px 4px rgba(0, 0, 0, 0.06), 0 0 2px rgba(0, 0, 0, 0.04);
+    --shadow-sm: 0 4px 8px rgba(0, 0, 0, 0.08), 0 0 2px rgba(0, 0, 0, 0.04);
+    --shadow-md: 0 8px 16px rgba(0, 0, 0, 0.1), 0 0 2px rgba(0, 0, 0, 0.05);
+    --shadow-lg: 0 14px 28px rgba(0, 0, 0, 0.14), 0 0 8px rgba(0, 0, 0, 0.06);
+    --shadow-glow-brand: 0 0 0 2px rgba(15, 108, 189, 0.22);
   }
 
-  /* ── Atlas Obsidian & Royal Cobalt — Executive Dark Mode Tokens ─────── */
+  /* ── Microsoft Fluent 2 — Dark Theme Tokens ────────────────────────────── */
   html.dark {
     color-scheme: dark;
-    --canvas-bg: #0b111c;
-    --surface-card: #121b2b;
-    --surface-elevated: #182338;
-    --surface-hover: #1e2c45;
-    --surface-sidebar: #0d1422;
-    --surface-rail: #070b13;
-    --surface-topbar: #0e1626;
-    --surface-input: #0a101b;
+    --canvas-bg: #1f1f1f;
+    --surface-card: #292929;
+    --surface-elevated: #333333;
+    --surface-hover: #383838;
+    --surface-sidebar: #242424;
+    --surface-topbar: #141414;
+    --surface-input: #141414;
 
-    --text-primary: #f1f5f9;
-    --text-secondary: #cbd5e1;
-    --text-muted: #94a3b8;
+    --text-primary: #ffffff;
+    --text-secondary: #d6d6d6;
+    --text-muted: #adadad;
 
-    --border-subtle: rgba(51, 65, 85, 0.65);
-    --border-muted: rgba(71, 85, 105, 0.7);
-    --border-highlight: rgba(30, 41, 59, 0.9);
+    --border-subtle: #3d3d3d;
+    --border-muted: #525252;
+    --border-strong: #666666;
+    --border-highlight: rgba(255, 255, 255, 0.08);
 
-    --brand-primary: #3b82f6;
-    --brand-primary-hover: #2563eb;
-    --brand-primary-subtle: rgba(59, 130, 246, 0.16);
-    --brand-primary-border: rgba(59, 130, 246, 0.38);
-    --brand-secondary: #e2e8f0;
-    --brand-secondary-hover: #f8fafc;
+    --brand-primary: #479ef5;
+    --brand-primary-hover: #62abf5;
+    --brand-primary-pressed: #2886de;
+    --brand-primary-subtle: rgba(71, 158, 245, 0.16);
+    --brand-primary-border: rgba(71, 158, 245, 0.38);
+    --brand-secondary: #ffffff;
+    --brand-secondary-hover: #e0e0e0;
   }
 
   body {
@@ -81,9 +85,9 @@
     -moz-osx-font-smoothing: grayscale;
     color: var(--text-primary);
     background-color: var(--canvas-bg);
-    letter-spacing: -0.011em;
+    letter-spacing: -0.004em;
     font-size: 13.5px;
-    line-height: 1.5;
+    line-height: 1.48;
   }
 
   .tabular-nums {
@@ -92,7 +96,80 @@
   }
 }
 
-/* ── Comprehensive Executive Dark Mode System (Zero Glitches Across All 183 Views) ── */
+/* ── Fluent 2 Light Mode Global Harmonization (Unify All Views to Microsoft Blue & Warm Neutral) ── */
+html:not(.dark) main .bg-slate-900,
+html:not(.dark) main .bg-blue-700 {
+  background-color: #0f6cbd !important;
+  border-color: #0f6cbd !important;
+  color: #ffffff !important;
+}
+html:not(.dark) main .bg-slate-900:hover,
+html:not(.dark) main .bg-blue-700:hover {
+  background-color: #115ea3 !important;
+  border-color: #115ea3 !important;
+}
+html:not(.dark) main .text-blue-700 {
+  color: #0f6cbd !important;
+}
+html:not(.dark) main .bg-blue-50 {
+  background-color: #ebf3fc !important;
+}
+html:not(.dark) main .border-blue-200,
+html:not(.dark) main .border-blue-200\/80,
+html:not(.dark) main .border-blue-200\/90 {
+  border-color: #b4d6fa !important;
+}
+
+/* Crisp Fluent 2 Table DetailsList Styling */
+table thead,
+table thead tr {
+  background-color: #faf9f8;
+  border-bottom: 1px solid #e1dfdd;
+}
+table tbody tr {
+  transition: background-color 0.1s ease;
+}
+table tbody tr:hover {
+  background-color: #f3f2f1;
+}
+
+/* ── Fluent 2 Suite Bar (48px Microsoft 365 Top Header) ───────────────────── */
+.fluent-suite-bar {
+  background-color: var(--surface-topbar);
+  color: #ffffff;
+}
+html.dark .fluent-suite-bar {
+  background-color: var(--surface-topbar) !important;
+  border-bottom: 1px solid var(--border-subtle) !important;
+}
+
+/* ── Fluent 2 Left Nav Active Pill Indicator (3px Vertical Bar) ───────────── */
+.fluent-nav-active {
+  background-color: #ffffff;
+  color: #242424;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+.fluent-nav-active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 18px;
+  border-radius: 999px;
+  background-color: #0f6cbd;
+}
+html.dark .fluent-nav-active {
+  background-color: #2e2e2e !important;
+  color: #ffffff !important;
+}
+html.dark .fluent-nav-active::before {
+  background-color: #479ef5 !important;
+}
+
+/* ── Comprehensive Fluent 2 Dark Mode System (All 184 Views) ──────────────── */
 html.dark body {
   background-color: var(--canvas-bg) !important;
   color: var(--text-primary);
@@ -101,19 +178,11 @@ html.dark main {
   background-color: var(--canvas-bg) !important;
   color: var(--text-primary);
 }
-html.dark header {
-  background-color: var(--surface-topbar) !important;
-  border-color: var(--border-subtle) !important;
-}
 html.dark aside#app-sidebar,
 html.dark aside#app-sidebar header,
 html.dark aside#app-sidebar footer {
   background-color: var(--surface-sidebar) !important;
   border-color: var(--border-subtle) !important;
-}
-html.dark nav[aria-label='Modül Şeridi'] {
-  background-color: var(--surface-rail) !important;
-  border-color: rgba(30, 41, 59, 0.9) !important;
 }
 
 /* Surface Layers */
@@ -121,10 +190,12 @@ html.dark .bg-white,
 html.dark .bg-white\/95,
 html.dark .bg-white\/90,
 html.dark .bg-white\/80,
+html.dark .bg-\[\#faf9f8\],
 html.dark .bg-\[\#f6f7f9\],
 html.dark .bg-\[\#fcfdfd\] {
   background-color: var(--surface-card) !important;
 }
+html.dark .bg-\[\#f3f2f1\],
 html.dark .bg-slate-50,
 html.dark .bg-slate-50\/80,
 html.dark .bg-slate-50\/70,
@@ -140,13 +211,15 @@ html.dark .bg-slate-100\/80 {
 html.dark .bg-slate-200,
 html.dark .bg-slate-200\/80,
 html.dark .bg-slate-200\/60 {
-  background-color: #24324a !important;
+  background-color: #3d3d3d !important;
 }
 
 /* Hover States — Never Flash Bright White! */
 html.dark .hover\:bg-white:hover,
 html.dark .hover\:bg-white\/70:hover,
 html.dark .hover\:bg-white\/60:hover,
+html.dark .hover\:bg-\[\#e1dfdd\]:hover,
+html.dark .hover\:bg-\[\#edebe9\]:hover,
 html.dark .hover\:bg-slate-50:hover,
 html.dark .hover\:bg-slate-50\/80:hover,
 html.dark .hover\:bg-slate-50\/70:hover,
@@ -160,20 +233,25 @@ html.dark .hover\:bg-slate-200\/60:hover {
   background-color: var(--surface-hover) !important;
 }
 
-/* Primary Action Buttons (Elevate Obsidian slate-900 to Luminous Cobalt in Dark Mode) */
+/* Primary Action Buttons in Dark Mode (Fluent Brand Blue) */
 html.dark main .bg-slate-900,
+html.dark main .bg-\[\#0f6cbd\],
 html.dark header .bg-slate-900,
 html.dark aside#app-sidebar .bg-slate-900 {
-  background-color: #2563eb !important;
-  border-color: #3b82f6 !important;
+  background-color: #115ea3 !important;
+  border-color: #2886de !important;
   color: #ffffff !important;
 }
 html.dark main .bg-slate-900:hover,
+html.dark main .bg-\[\#0f6cbd\]:hover,
 html.dark header .bg-slate-900:hover {
-  background-color: #1d4ed8 !important;
+  background-color: #0f6cbd !important;
 }
 
 /* Borders & Dividers */
+html.dark .border-\[\#e1dfdd\],
+html.dark .border-\[\#edebe9\],
+html.dark .border-\[\#d1d1d1\],
 html.dark .border-slate-50,
 html.dark .border-slate-100,
 html.dark .border-slate-200,
@@ -190,40 +268,48 @@ html.dark .divide-slate-200 > :not(:last-child) {
 }
 
 /* Typography Hierarchy */
+html.dark .text-\[\#242424\],
+html.dark .text-\[\#323130\],
 html.dark .text-slate-950,
 html.dark .text-slate-900,
 html.dark .text-slate-800 {
-  color: #f1f5f9 !important;
+  color: #ffffff !important;
 }
+html.dark .text-\[\#616161\],
 html.dark .text-slate-700,
 html.dark .text-slate-600 {
-  color: #cbd5e1 !important;
+  color: #d6d6d6 !important;
 }
+html.dark .text-\[\#707070\],
 html.dark .text-slate-500,
 html.dark .text-slate-400 {
-  color: #94a3b8 !important;
+  color: #adadad !important;
 }
 html.dark .hover\:text-slate-900:hover,
 html.dark .hover\:text-slate-800:hover,
-html.dark .hover\:text-slate-700:hover {
+html.dark .hover\:text-slate-700:hover,
+html.dark .hover\:text-\[\#242424\]:hover {
   color: #ffffff !important;
 }
 
-/* Semantic Status Tints (Luminous Translucent Dark Pills — Never Blinding Pastel White) */
+/* Semantic Status Tints (Fluent 2 Dark Status Pills) */
+html.dark .bg-\[\#ebf3fc\],
 html.dark .bg-blue-50,
 html.dark .bg-blue-100,
 html.dark .bg-sky-50 {
-  background-color: rgba(59, 130, 246, 0.16) !important;
+  background-color: rgba(71, 158, 245, 0.16) !important;
 }
+html.dark .border-\[\#b4d6fa\],
 html.dark .border-blue-200,
 html.dark .border-blue-200\/80,
 html.dark .border-blue-200\/90 {
-  border-color: rgba(59, 130, 246, 0.35) !important;
+  border-color: rgba(71, 158, 245, 0.35) !important;
 }
+html.dark .text-\[\#0f6cbd\],
 html.dark .text-blue-700,
 html.dark .text-blue-600,
 html.dark .text-sky-700 {
-  color: #93c5fd !important;
+  color: #62abf5 !important;
 }
 
 html.dark .bg-emerald-50,
@@ -281,54 +367,55 @@ html.dark .text-purple-700 {
   color: #c4b5fd !important;
 }
 
-/* Tables, Cards & Dropdown Elevation */
+/* Tables, Cards & Dropdown Elevation in Dark Mode */
 html.dark .atlas-card {
   background-color: var(--surface-card) !important;
   border-color: var(--border-subtle) !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35) !important;
 }
 html.dark table thead,
 html.dark table thead tr {
-  background-color: #0e1626 !important;
+  background-color: #242424 !important;
+  border-color: var(--border-subtle) !important;
 }
 html.dark table tbody tr:hover {
-  background-color: rgba(30, 44, 69, 0.55) !important;
+  background-color: #333333 !important;
 }
 
-/* Form Controls */
+/* Form Controls in Dark Mode */
 html.dark input:not([type='checkbox']):not([type='radio']),
 html.dark select,
 html.dark textarea {
   background-color: var(--surface-input) !important;
-  color: #f1f5f9 !important;
-  border-color: rgba(71, 85, 105, 0.75) !important;
+  color: #ffffff !important;
+  border-color: #525252 !important;
 }
 html.dark input::placeholder,
 html.dark textarea::placeholder {
-  color: #64748b !important;
+  color: #8a8886 !important;
 }
 html.dark .shadow-xl,
 html.dark .shadow-2xl {
-  box-shadow: 0 18px 40px -8px rgba(0, 0, 0, 0.65) !important;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.6) !important;
 }
 
-/* ── 2026 Sleek Ultra-Slim Scrollbars ─────────────────────────────────────── */
+/* ── Fluent 2 Ultra-Slim Scrollbars ───────────────────────────────────────── */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #c8c6c4;
   border-radius: 999px;
 }
 html.dark ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: #484644;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #a19f9d;
 }
 
 /* ── Zero-FOUC Sidebar Layout Rules ───────────────────────────────────────── */
@@ -375,10 +462,10 @@ html.sidebar-collapsed aside#app-sidebar {
   }
 }
 
-/* ── Modern Smooth Page Entry (No residual transform so position:fixed stays viewport-relative) ── */
+/* ── Smooth Page Entry (No residual transform so position:fixed stays viewport-relative) ── */
 @keyframes page-enter {
   from {
-    opacity: 0.9;
+    opacity: 0.92;
   }
   to {
     opacity: 1;
@@ -386,47 +473,46 @@ html.sidebar-collapsed aside#app-sidebar {
 }
 
 .page-enter {
-  animation: page-enter 110ms ease-out;
+  animation: page-enter 100ms ease-out;
 }
 
-/* ── Turbo Drive Progress Bar (Royal Cobalt) ──────────────────────────────── */
+/* ── Turbo Drive Progress Bar (Microsoft Fluent Blue) ─────────────────────── */
 .turbo-progress-bar {
   height: 2px;
-  background: linear-gradient(90deg, #60a5fa, #1d4ed8, #1e40af);
-  box-shadow: 0 0 8px rgba(29, 78, 216, 0.55);
+  background: linear-gradient(90deg, #479ef5, #0f6cbd, #0f548c);
+  box-shadow: 0 0 6px rgba(15, 108, 189, 0.5);
 }
 
-/* ── 2026 Card Surface Geometry (Unified 12px Radius) ─────────────────────── */
+/* ── Fluent 2 Card Surface Geometry (Sharp 6px Radius & Shadow4) ─────────── */
 .atlas-card {
   background-color: var(--surface-card);
   border: 1px solid var(--border-subtle);
-  border-radius: 12px;
+  border-radius: 6px !important;
   box-shadow: var(--shadow-xs);
-  transition: all 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    border-color 0.14s ease,
+    box-shadow 0.14s ease;
 }
 
 .atlas-card-hover:hover {
   border-color: var(--brand-primary-border);
-  box-shadow:
-    0 6px 16px -2px rgba(29, 78, 216, 0.08),
-    0 2px 6px -1px rgba(15, 23, 42, 0.03);
-  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
 }
 
-/* Glassmorphism Panel */
+/* Fluent 2 Acrylic Panel */
 .atlas-glass {
-  background: rgba(255, 255, 255, 0.86);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
   border: 1px solid var(--border-subtle);
 }
 
-/* 2026 Refined Icon Box */
+/* Fluent 2 Icon Box */
 .atlas-icon-box {
   width: 36px;
   height: 36px;
-  border-radius: 8px;
-  background-color: var(--surface-sidebar);
+  border-radius: 4px;
+  background-color: #f3f2f1;
   border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
   display: flex;
@@ -434,7 +520,7 @@ html.sidebar-collapsed aside#app-sidebar {
   justify-content: center;
   font-size: 16px;
   flex-shrink: 0;
-  transition: all 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all 0.14s ease;
 }
 
 .group:hover .atlas-icon-box {
@@ -443,62 +529,60 @@ html.sidebar-collapsed aside#app-sidebar {
   color: var(--brand-primary);
 }
 
-/* ── 2026 Micro Keyboard Keycap ───────────────────────────────────────────── */
+/* ── Fluent 2 Keyboard Keycap ─────────────────────────────────────────────── */
 .atlas-kbd {
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 600;
-  background: var(--surface-sidebar);
-  color: var(--text-muted);
-  border: 1px solid var(--border-muted);
-  border-radius: 6px;
-  padding: 1.5px 5px;
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.05);
+  background: rgba(255, 255, 255, 0.18);
+  color: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 4px;
+  padding: 1px 5px;
 }
 
-/* ── 2026 Tactile Button Press ────────────────────────────────────────────── */
+/* ── Tactile Button Press ─────────────────────────────────────────────────── */
 .btn-tactile {
-  transition: all 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all 0.12s ease;
 }
 .btn-tactile:active {
-  transform: scale(0.98);
+  transform: scale(0.985);
 }
 
-/* ── 2026 Clean Focus Rings (Royal Cobalt) ────────────────────────────────── */
+/* ── Fluent 2 Signature Focus Underline & Ring ────────────────────────────── */
 .atlas-focus-ring:focus-visible,
-input:focus,
-select:focus,
-textarea:focus {
+main input:not([type='checkbox']):not([type='radio']):focus,
+main select:focus,
+main textarea:focus {
   outline: none !important;
-  border-color: var(--brand-primary) !important;
-  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14) !important;
+  border-color: var(--border-muted) !important;
+  border-bottom: 2px solid var(--brand-primary) !important;
+  box-shadow: 0 1px 0 0 var(--brand-primary) !important;
 }
 
-/* ── 2026 Kanban Drag & Drop Styles ────────────────────────────────────────── */
+/* ── Kanban Drag & Drop Styles ────────────────────────────────────────────── */
 .kanban-ghost {
   opacity: 0.35 !important;
   border: 2px dashed var(--brand-primary) !important;
   background-color: var(--brand-primary-subtle) !important;
-  border-radius: 12px !important;
+  border-radius: 6px !important;
   transform: scale(0.98);
 }
 
 .kanban-chosen {
-  border-color: #60a5fa !important;
-  box-shadow: 0 12px 24px -4px rgba(29, 78, 216, 0.18) !important;
+  border-color: #479ef5 !important;
+  box-shadow: var(--shadow-md) !important;
 }
 
 .kanban-drag {
   opacity: 1 !important;
-  transform: rotate(1.5deg) scale(1.02) !important;
+  transform: rotate(1deg) scale(1.01) !important;
   cursor: grabbing !important;
-  box-shadow:
-    0 20px 25px -5px rgba(15, 23, 42, 0.2),
-    0 8px 10px -6px rgba(15, 23, 42, 0.12) !important;
+  box-shadow: var(--shadow-lg) !important;
   z-index: 9999 !important;
 }
 
-/* ── 2026 Gantt Chart Interactive Styles ─────────────────────────────────── */
+/* ── Gantt Chart Interactive Styles ───────────────────────────────────────── */
 .gantt-bar-draggable {
   cursor: grab;
   touch-action: none;
@@ -511,30 +595,30 @@ textarea:focus {
 .gantt-bar-draggable:active,
 .gantt-bar-draggable.is-dragging {
   cursor: grabbing !important;
-  box-shadow: 0 8px 20px -2px rgba(15, 23, 42, 0.25) !important;
+  box-shadow: var(--shadow-md) !important;
   z-index: 30 !important;
 }
 
 .gantt-bar-done {
-  background-color: #cbd5e1;
-  color: #334155;
-  border: 1px solid #94a3b8;
+  background-color: #e1dfdd;
+  color: #323130;
+  border: 1px solid #c8c6c4;
 }
 
 .gantt-bar-in-progress {
-  background-color: #dbeafe;
-  color: #1e3a8a;
-  border: 1px solid #93c5fd;
+  background-color: #ebf3fc;
+  color: #0f548c;
+  border: 1px solid #b4d6fa;
 }
 
 .gantt-bar-delayed {
-  background-color: #ffe4e6 !important;
-  color: #9f1239 !important;
-  border: 1px solid #fecdd3 !important;
+  background-color: #fde7e9 !important;
+  color: #a4262c !important;
+  border: 1px solid #f1bbbc !important;
   background-image: repeating-linear-gradient(
     -45deg,
-    rgba(225, 29, 72, 0.18),
-    rgba(225, 29, 72, 0.18) 6px,
+    rgba(164, 38, 44, 0.12),
+    rgba(164, 38, 44, 0.12) 6px,
     transparent 6px,
     transparent 12px
   ) !important;
@@ -543,10 +627,10 @@ textarea:focus {
 .gantt-milestone-diamond {
   width: 18px;
   height: 18px;
-  background-color: #0f172a;
+  background-color: #0f6cbd;
   transform: rotate(45deg);
-  border-radius: 3px;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.3);
+  border-radius: 2px;
+  box-shadow: 0 2px 6px rgba(15, 108, 189, 0.3);
   transition: transform 0.15s ease;
 }
 
@@ -574,16 +658,16 @@ textarea:focus {
 
 .gantt-resize-handle-left {
   left: 0;
-  border-top-left-radius: 6px;
-  border-bottom-left-radius: 6px;
-  background: linear-gradient(90deg, rgba(0, 0, 0, 0.2) 0%, transparent 100%);
+  border-top-left-radius: 4px;
+  border-bottom-left-radius: 4px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.18) 0%, transparent 100%);
 }
 
 .gantt-resize-handle-right {
   right: 0;
-  border-top-right-radius: 6px;
-  border-bottom-right-radius: 6px;
-  background: linear-gradient(270deg, rgba(0, 0, 0, 0.2) 0%, transparent 100%);
+  border-top-right-radius: 4px;
+  border-bottom-right-radius: 4px;
+  background: linear-gradient(270deg, rgba(0, 0, 0, 0.18) 0%, transparent 100%);
 }
 
 .gantt-dependency-line {
@@ -594,5 +678,5 @@ textarea:focus {
 
 .gantt-dependency-line:hover {
   stroke-width: 2.5px;
-  filter: drop-shadow(0 0 4px rgba(29, 78, 216, 0.6));
+  filter: drop-shadow(0 0 4px rgba(15, 108, 189, 0.55));
 }

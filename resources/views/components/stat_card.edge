@@ -7,14 +7,14 @@
 @let(href = $props.get('href'))
 
 <div
-  class="atlas-card atlas-card-hover rounded-xl p-4 sm:p-5 flex items-center gap-3.5 group relative select-none"
+  class="atlas-card atlas-card-hover rounded-md p-4 sm:p-4.5 flex items-center gap-3.5 group relative select-none"
 >
   @if(href)
     <a href="{{ href }}" class="absolute inset-0 z-10" aria-label="{{ title }}"></a>
   @end
-  {{-- Refined Corporate Icon Container --}}
+  {{-- Fluent 2 KPI Icon Tile --}}
   <div
-    class="w-10 h-10 rounded-lg bg-slate-50 text-slate-600 flex items-center justify-center text-lg shrink-0 border border-slate-200/90 group-hover:bg-blue-50 group-hover:text-blue-700 group-hover:border-blue-200 transition-all duration-150 shadow-2xs"
+    class="w-10 h-10 rounded bg-[#f3f2f1] text-[#616161] flex items-center justify-center text-lg shrink-0 border border-[#e1dfdd] group-hover:bg-[#ebf3fc] group-hover:text-[#0f6cbd] group-hover:border-[#b4d6fa] transition-colors duration-150"
   >
     <i class="{{ icon }}"></i>
   </div>
@@ -22,18 +22,18 @@
   <div class="flex flex-col flex-1 min-w-0">
     <div class="flex items-center justify-between gap-2">
       <span
-        class="text-xl font-bold tracking-tight text-slate-900 font-sans tabular-nums leading-tight truncate"
+        class="text-[20px] font-semibold text-[#242424] font-sans tabular-nums leading-tight truncate"
       >
         {{ value }}
       </span>
       @if(trend)
         <span
-          class="inline-flex items-center gap-1 text-[11px] font-semibold font-sans px-2 py-0.5 rounded-md shrink-0 border {{
+          class="inline-flex items-center gap-1 text-[11px] font-semibold font-sans px-2 py-0.5 rounded shrink-0 border {{
             trendType === 'up'
-              ? 'text-emerald-700 bg-emerald-50 border-emerald-200/80'
+              ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
               : trendType === 'down'
-                ? 'text-rose-700 bg-rose-50 border-rose-200/80'
-                : 'text-slate-600 bg-slate-50 border-slate-200/80'
+                ? 'text-rose-700 bg-rose-50 border-rose-200'
+                : 'text-[#616161] bg-[#f3f2f1] border-[#e1dfdd]'
           }}"
         >
           @if(trendType === 'up')
@@ -41,7 +41,7 @@
           @elseif(trendType === 'down')
             <i class="ti ti-trending-down text-xs"></i>
           @else
-            <span class="w-1.5 h-1.5 rounded-full bg-slate-400 inline-block"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-[#707070] inline-block"></span>
           @end
 
           <span>{{ trend }}</span>
@@ -49,10 +49,10 @@
       @end
     </div>
     @if(title)
-      <span class="text-xs font-medium text-slate-500 mt-1 truncate font-sans">{{ title }}</span>
+      <span class="text-xs font-medium text-[#616161] mt-1 truncate font-sans">{{ title }}</span>
     @end
     @if(trendLabel)
-      <span class="text-[11px] text-slate-400 mt-0.5 truncate font-sans">{{ trendLabel }}</span>
+      <span class="text-[11px] text-[#707070] mt-0.5 truncate font-sans">{{ trendLabel }}</span>
     @end
   </div>
 </div>

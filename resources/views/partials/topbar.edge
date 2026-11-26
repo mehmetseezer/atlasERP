@@ -1,124 +1,66 @@
 {{--
-  Atlas Enterprise 2026 Topbar
-  - Desktop: Odoo-Style App Dropdown + Dynamic Live Search + Quick Apps + User Profile
-  - Mobile : Ultra-clean Brand Logo + Active Module Badge + User Profile (Bottom dock handles navigation)
+  Atlas ERP — Microsoft 365 / Dynamics 365 48px Suite Bar
+  - Far-left 9-dot Waffle App Launcher + Brand & Active Module Context
+  - Centered Fluent 2 Search Bar (Ctrl+K)
+  - Right Sidebar Toggle, Theme Toggle, Quick Settings & Circular User Account Menu
 --}}
 @let(currentPath = request.url().split('?')[0])
 @let(activeModule = resolveActiveModule(sidebarMenus, currentPath, activeAddons))
 
 <header
-  class="h-14 px-4 sm:px-6 border-b border-slate-200/90 flex items-center justify-between gap-3 sm:gap-4 bg-white shrink-0 z-20"
+  class="fluent-suite-bar h-12 px-0 flex items-center justify-between gap-2 sm:gap-4 shrink-0 z-40 select-none shadow-xs"
 >
-  {{-- ── 1. MOBILE ONLY: Brand & Active Module Context Badge ──────────────── --}}
-  <div class="flex lg:hidden items-center gap-2.5 min-w-0">
-    <a href="/" class="flex items-center gap-2 focus:outline-none group">
-      <div
-        class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center text-xs shadow-2xs shrink-0 border border-slate-800"
-      >
-        <svg
-          class="w-4.5 h-4.5 text-white"
-          viewBox="0 0 24 24"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path
-            d="M12 2L3 7V17L12 22L21 17V7L12 2Z"
-            stroke="currentColor"
-            stroke-width="1.75"
-            stroke-linejoin="round"
-          />
-          <path
-            d="M12 6L7 9V15L12 18L17 15V9L12 6Z"
-            fill="currentColor"
-            fill-opacity="0.25"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linejoin="round"
-          />
-          <circle cx="12" cy="12" r="2" fill="currentColor" />
-        </svg>
-      </div>
-      <span class="text-[13px] font-extrabold tracking-tight text-slate-900 font-sans">ATLAS</span>
-    </a>
-    @if(activeModule)
-      <span class="text-slate-300 text-xs">/</span>
-      <span
-        class="text-[11px] font-bold text-slate-700 bg-slate-100 border border-slate-200/90 px-2 py-0.5 rounded-lg truncate max-w-[140px]"
-      >
-        {{ activeModule.name }}
-      </span>
-    @end
-  </div>
-  {{-- ── 2. DESKTOP ONLY: Sidebar Expand + Apps Dropdown + Dynamic Live Search ── --}}
-  <div class="hidden lg:flex items-center gap-2.5 flex-1 min-w-0">
-    {{-- Expand Sidebar Button (Visible when sidebar is collapsed) --}}
-    <button
-      type="button"
-      x-show="$store.ui.isCollapsed"
-      x-cloak
-      @click="$store.ui.expandSidebar()"
-      class="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200/90 bg-slate-50/80 hover:bg-blue-50 hover:border-blue-200 text-slate-600 hover:text-blue-700 transition-colors cursor-pointer shrink-0"
-      title="Yan Menüyü Aç"
-      aria-label="Yan Menüyü Aç"
-    >
-      <i class="ti ti-layout-sidebar-left-expand text-base"></i>
-    </button>
-    {{-- 2026 Sleek Apps Dropdown (Hover & Click Supported) --}}
+  {{-- ── 1. LEFT: 9-Dot Waffle App Launcher + Brand + Active Module ────────── --}}
+  <div class="flex items-center h-full min-w-0">
+    {{-- Microsoft 365 9-Dot Waffle App Launcher --}}
     <div
-      class="relative shrink-0"
-      x-data="{
-        isOpen: false,
-        timeout: null,
-        open() {
-        if (this.timeout) clearTimeout(this.timeout)
-        this.isOpen = true
-        },
-        close() {
-        this.timeout = setTimeout(() => { this.isOpen = false }, 150)
-        }
-        }"
-      @mouseenter="open()"
-      @mouseleave="close()"
+      class="relative h-full shrink-0"
+      x-data="{ isOpen: false }"
       @click.outside="isOpen = false"
       @keydown.escape.window="isOpen = false"
     >
       <button
         type="button"
         @click="isOpen = !isOpen"
-        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200/90 bg-slate-50/80 hover:bg-slate-900 text-slate-700 hover:text-white transition-all text-xs font-bold cursor-pointer shadow-2xs group"
-        :class="isOpen ? 'bg-slate-900 text-white border-slate-900 shadow-xs' : ''"
-        title="Uygulama Menüsü"
+        class="w-12 h-12 flex items-center justify-center text-white hover:bg-white/15 transition-colors cursor-pointer focus:outline-none"
+        :class="isOpen ? 'bg-white/20' : ''"
+        title="Uygulama Başlatıcı"
+        aria-label="Uygulama Başlatıcı"
       >
-        <i class="ti ti-layout-grid text-sm group-hover:scale-110 transition-transform"></i>
-        <span>Uygulamalar</span>
-        <i
-          class="ti ti-chevron-down text-[10px] opacity-60 transition-transform duration-150"
-          :class="isOpen ? 'rotate-180 opacity-100' : ''"
-        ></i>
+        <i class="ti ti-grid-dots text-lg"></i>
       </button>
-      {{-- Dropdown Container --}}
+
+      {{-- Microsoft 365 Waffle App Launcher Flyout --}}
       <div
         x-show="isOpen"
+        x-cloak
         x-transition:enter="transition ease-out duration-150"
-        x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
-        x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+        x-transition:enter-start="opacity-0 -translate-y-1"
+        x-transition:enter-end="opacity-100 translate-y-0"
         x-transition:leave="transition ease-in duration-100"
-        x-transition:leave-start="opacity-100 scale-100 translate-y-0"
-        x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
-        class="absolute left-0 top-11 w-[440px] bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-xl shadow-xl shadow-slate-900/10 p-3 z-50 overflow-hidden"
+        x-transition:leave-start="opacity-100 translate-y-0"
+        x-transition:leave-end="opacity-0 -translate-y-1"
+        class="absolute left-0 top-12 w-[360px] sm:w-[440px] bg-white border border-[#e1dfdd] rounded-b-md shadow-xl p-4 z-50 text-[#242424]"
         style="display: none;"
       >
-        <div
-          class="px-2 pb-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider font-sans flex items-center justify-between border-b border-slate-100 mb-2"
-        >
-          <span>Tüm ERP Modülleri</span>
-          <span class="text-[9px] font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
-            {{ sidebarMenus ? sidebarMenus.length : 0 }}
-            Modül
-          </span>
+        <div class="flex items-center justify-between pb-3 mb-3 border-b border-[#edebe9]">
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-semibold text-[#242424]">Uygulamalar</span>
+            <span class="text-[11px] font-medium text-[#616161] bg-[#f3f2f1] px-2 py-0.5 rounded">
+              {{ sidebarMenus ? sidebarMenus.length : 0 }} Modül
+            </span>
+          </div>
+          <a
+            href="/"
+            @click="isOpen = false"
+            class="text-xs font-semibold text-[#0f6cbd] hover:underline flex items-center gap-1"
+          >
+            <span>Kontrol Paneli</span>
+            <i class="ti ti-arrow-right text-xs"></i>
+          </a>
         </div>
 
-        <div class="grid grid-cols-3 gap-1.5 max-h-[380px] overflow-y-auto pr-0.5">
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-[380px] overflow-y-auto pr-0.5">
           @if(sidebarMenus && sidebarMenus.length)
             @each(menu in sidebarMenus)
               @if(menu.route)
@@ -126,50 +68,82 @@
                 <a
                   href="{{ menu.route }}"
                   @click="isOpen = false"
-                  class="flex items-center gap-2.5 p-2 rounded-xl text-xs font-semibold text-slate-700 hover:text-slate-900 hover:bg-slate-100/90 transition-colors group cursor-pointer"
+                  class="flex items-center gap-2.5 p-2 rounded hover:bg-[#f3f2f1] transition-colors group cursor-pointer"
                 >
                   <div
-                    class="w-7 h-7 rounded-lg text-white flex items-center justify-center text-xs shrink-0 group-hover:scale-105 transition-transform shadow-2xs"
+                    class="w-7 h-7 rounded text-white flex items-center justify-center text-sm shrink-0"
                     style="background-color: {{ modColor }};"
                   >
                     <i class="{{ menu.icon || 'ti ti-box' }}"></i>
                   </div>
-                  <span class="truncate">{{ menu.name }}</span>
+                  <span class="text-xs font-medium text-[#242424] truncate">{{ menu.name }}</span>
                 </a>
               @end
             @end
           @end
         </div>
-        {{-- Dropdown Bottom Footer --}}
-        <div
-          class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 px-1"
-        >
-          <span class="font-mono text-[10px] text-slate-400">Atlas Platform</span>
-          @if(canManageSystem)
+
+        @if(canManageSystem)
+          <div class="mt-3 pt-3 border-t border-[#edebe9] flex items-center justify-between text-xs">
+            <span class="text-[#707070] font-medium">Atlas Dynamics Suite</span>
             <a
               href="/apps"
               @click="isOpen = false"
-              class="text-blue-700 font-bold hover:underline flex items-center gap-1"
+              class="text-[#0f6cbd] font-semibold hover:underline flex items-center gap-1"
             >
-              <span>Uygulama Mağazası</span>
-              <i class="ti ti-arrow-right text-[10px]"></i>
+              <span>Tüm Uygulamalar</span>
+              <i class="ti ti-arrow-right text-xs"></i>
             </a>
-          @end
-        </div>
+          </div>
+        @end
       </div>
     </div>
-    {{-- Dynamic Live Dropdown Search Bar (Desktop) --}}
+
+    {{-- Desktop Sidebar Toggle Button --}}
+    <button
+      type="button"
+      @click="$store.ui.isCollapsed ? $store.ui.expandSidebar() : $store.ui.collapseSidebar()"
+      class="hidden lg:flex w-10 h-12 items-center justify-center text-white/90 hover:text-white hover:bg-white/15 transition-colors cursor-pointer shrink-0"
+      :title="$store.ui.isCollapsed ? 'Gezinme Bölmesini Aç' : 'Gezinme Bölmesini Gizle'"
+      aria-label="Gezinme Bölmesini Aç/Kapat"
+    >
+      <i class="ti ti-menu-2 text-base"></i>
+    </button>
+
+    {{-- Brand Name + Active Module Pipe Separator (Dynamics 365 Signature) --}}
+    <div class="flex items-center gap-2.5 px-2 min-w-0">
+      <a
+        href="/"
+        class="text-[15px] font-semibold tracking-tight text-white hover:opacity-90 transition-opacity shrink-0"
+      >
+        Atlas ERP
+      </a>
+      @if(activeModule)
+        <span class="text-white/40 text-sm font-light hidden sm:inline">|</span>
+        <span class="text-[13px] font-normal text-white/95 truncate max-w-[160px] sm:max-w-[240px]">
+          {{ activeModule.name }}
+        </span>
+      @end
+    </div>
+  </div>
+
+  {{-- ── 2. CENTER: Microsoft 365 Fluent Search Bar (Desktop) ──────────────── --}}
+  <div class="hidden lg:flex items-center justify-center flex-1 max-w-xl px-4">
     <div
       x-data="topbarSearch"
       @click.outside="close()"
-      class="relative flex-1 max-w-sm sm:max-w-md"
+      class="relative w-full"
       @keydown.window.prevent.slash="$refs.searchInput.focus(); open()"
       @keydown.window.ctrl.k.prevent="$refs.searchInput.focus(); open()"
       @keydown.window.meta.k.prevent="$refs.searchInput.focus(); open()"
     >
-      <div class="relative flex items-center">
+      <div
+        class="relative flex items-center rounded transition-all"
+        :class="isOpen ? 'bg-white text-[#242424] shadow-md' : 'bg-white/15 hover:bg-white/25 text-white'"
+      >
         <i
-          class="ti ti-search absolute left-3.5 text-slate-400 text-sm pointer-events-none transition-colors"
+          class="ti ti-search absolute left-3 text-sm pointer-events-none transition-colors"
+          :class="isOpen ? 'text-[#0f6cbd]' : 'text-white/85'"
         ></i>
         <input
           x-ref="searchInput"
@@ -179,40 +153,49 @@
           @click="open()"
           x-on:input="open()"
           @keydown="handleKeydown($event)"
-          placeholder="Modüllerde ve sayfalarda ara..."
-          class="w-full pl-9.5 pr-16 py-1.5 bg-slate-50/80 hover:bg-white focus:bg-white border border-slate-200/90 hover:border-slate-300 focus:border-blue-700 focus:ring-3 focus:ring-blue-600/15 rounded-lg text-xs font-sans text-slate-800 placeholder:text-slate-400 transition-all outline-none"
+          placeholder="Ara..."
+          class="w-full pl-9 pr-16 py-1.5 bg-transparent text-[13px] font-sans outline-none border-0"
+          :class="isOpen ? 'text-[#242424] placeholder:text-[#707070]' : 'text-white placeholder:text-white/80'"
         />
-        <div class="absolute right-2.5 flex items-center gap-1">
+        <div class="absolute right-2 flex items-center gap-1">
           <template x-if="query">
             <button
               type="button"
               @click="query = ''; $refs.searchInput.focus(); open()"
-              class="text-slate-400 hover:text-slate-700 cursor-pointer p-0.5"
+              class="cursor-pointer p-0.5 rounded hover:bg-black/10"
+              :class="isOpen ? 'text-[#616161]' : 'text-white/80'"
             >
               <i class="ti ti-x text-xs"></i>
             </button>
           </template>
-          <span class="atlas-kbd pointer-events-none">Ctrl K</span>
+          <span
+            class="atlas-kbd pointer-events-none"
+            :class="isOpen ? '!bg-[#f3f2f1] !text-[#616161] !border-[#e1dfdd]' : ''"
+          >
+            Ctrl K
+          </span>
         </div>
       </div>
+
       {{-- Dynamic Search Results Dropdown --}}
       <div
         x-show="isOpen"
-        x-transition:enter="transition ease-out duration-150"
-        x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
-        x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+        x-cloak
+        x-transition:enter="transition ease-out duration-120"
+        x-transition:enter-start="opacity-0 -translate-y-1"
+        x-transition:enter-end="opacity-100 translate-y-0"
         x-transition:leave="transition ease-in duration-100"
-        x-transition:leave-start="opacity-100 scale-100 translate-y-0"
-        x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
-        class="absolute left-0 top-12 w-full min-w-[420px] bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-xl shadow-xl shadow-slate-900/10 p-2 z-50 max-h-[380px] overflow-y-auto"
+        x-transition:leave-start="opacity-100 translate-y-0"
+        x-transition:leave-end="opacity-0 -translate-y-1"
+        class="absolute left-0 top-10 w-full min-w-[420px] bg-white border border-[#e1dfdd] rounded-md shadow-xl p-2 z-50 max-h-[380px] overflow-y-auto text-[#242424]"
         style="display: none;"
       >
         <div
-          class="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider font-sans flex items-center justify-between border-b border-slate-100 mb-1"
+          class="px-3 py-1.5 text-[11px] font-semibold text-[#616161] flex items-center justify-between border-b border-[#edebe9] mb-1"
         >
           <span x-text="query ? 'Arama Sonuçları' : 'Tüm Sayfalar ve Modüller'"></span>
           <span
-            class="text-[9px] font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full"
+            class="text-[10px] font-mono text-[#616161] bg-[#f3f2f1] px-2 py-0.5 rounded"
             x-text="filtered.length + ' sayfa'"
           ></span>
         </div>
@@ -225,13 +208,13 @@
             <a
               :href="item.route"
               @click="navigate(item.route)"
-              class="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs transition-colors group cursor-pointer"
-              :class="selectedIndex === idx ? 'bg-slate-900 text-white' : 'hover:bg-slate-100/80 text-slate-700'"
+              class="flex items-center justify-between px-3 py-2 rounded text-xs transition-colors group cursor-pointer"
+              :class="selectedIndex === idx ? 'bg-[#ebf3fc] text-[#0f6cbd]' : 'hover:bg-[#f3f2f1] text-[#242424]'"
             >
               <div class="flex items-center gap-3 truncate">
                 <div
-                  class="w-7 h-7 rounded-lg flex items-center justify-center text-sm shrink-0 border"
-                  :class="selectedIndex === idx ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-600 group-hover:bg-white'"
+                  class="w-7 h-7 rounded flex items-center justify-center text-sm shrink-0 border"
+                  :class="selectedIndex === idx ? 'bg-[#0f6cbd] border-[#0f6cbd] text-white' : 'bg-[#faf9f8] border-[#e1dfdd] text-[#616161]'"
                 >
                   <template x-if="item.icon && item.icon.startsWith('ti ')">
                     <i :class="item.icon"></i>
@@ -241,48 +224,31 @@
                   </template>
                 </div>
                 <div class="truncate">
-                  <p
-                    class="font-bold truncate"
-                    :class="selectedIndex === idx ? 'text-white' : 'text-slate-900'"
-                    x-text="item.name"
-                  ></p>
+                  <p class="font-semibold truncate" x-text="item.name"></p>
                   <template x-if="item.parent">
-                    <p
-                      class="text-[10px] truncate"
-                      :class="selectedIndex === idx ? 'text-slate-300' : 'text-slate-400'"
-                      x-text="item.parent"
-                    ></p>
+                    <p class="text-[11px] text-[#707070] truncate" x-text="item.parent"></p>
                   </template>
                 </div>
               </div>
 
-              <div class="flex items-center gap-2 shrink-0">
-                <span
-                  class="text-[10px] font-mono px-2 py-0.5 rounded-md border"
-                  :class="selectedIndex === idx ? 'bg-slate-800 border-slate-700 text-slate-300' : 'bg-slate-100 border-slate-200 text-slate-500'"
-                  x-text="item.route"
-                ></span>
-                <i
-                  class="ti ti-chevron-right text-xs opacity-0 group-hover:opacity-100 transition-opacity"
-                ></i>
-              </div>
+              <span
+                class="text-[10px] font-mono px-2 py-0.5 rounded bg-[#f3f2f1] text-[#616161] shrink-0"
+                x-text="item.route"
+              ></span>
             </a>
           </template>
           <template x-if="filtered.length === 0">
-            <div class="p-6 text-center text-slate-400 text-xs">
+            <div class="p-6 text-center text-[#707070] text-xs">
               <i class="ti ti-search-off text-2xl mb-1 block"></i>
               <span>
-                "<strong
-                  class="text-slate-700"
-                  x-text="query"
-                ></strong>" ile eşleşen sayfa bulunamadı.
+                "<strong class="text-[#242424]" x-text="query"></strong>" ile eşleşen sayfa bulunamadı.
               </span>
             </div>
           </template>
         </div>
 
         <div
-          class="mt-2 pt-2 border-t border-slate-100 px-3 flex items-center justify-between text-[10px] text-slate-400 font-medium"
+          class="mt-2 pt-2 border-t border-[#edebe9] px-3 flex items-center justify-between text-[10px] text-[#707070]"
         >
           <span>↑↓ Seçim yapın</span>
           <span>↵ Sayfaya git</span>
@@ -291,41 +257,47 @@
       </div>
     </div>
   </div>
-  {{-- ── 3. RIGHT: Theme Toggle, Quick Apps & User Profile ──────────────────── --}}
-  <div class="flex items-center gap-2 shrink-0">
+
+  {{-- ── 3. RIGHT: Theme Toggle, Settings Gear & User Account Avatar ───────── --}}
+  <div class="flex items-center h-full shrink-0">
     {{-- Light / Dark Theme Toggle --}}
     <button
       type="button"
       @click="$store.ui.toggleTheme()"
-      class="flex w-9 h-9 rounded-lg border border-slate-200/90 hover:border-slate-300 hover:bg-slate-50 text-slate-600 items-center justify-center transition-all cursor-pointer shadow-2xs hover:text-slate-900"
+      class="w-11 h-12 flex items-center justify-center text-white/90 hover:text-white hover:bg-white/15 transition-colors cursor-pointer"
       :title="$store.ui.isDark ? 'Açık Tema (Light Mode)' : 'Koyu Tema (Dark Mode)'"
+      aria-label="Tema Değiştir"
     >
       <i class="ti text-base" :class="$store.ui.isDark ? 'ti-sun' : 'ti-moon'"></i>
     </button>
-    {{-- Desktop Quick Apps Store button (Admin Only) --}}
+
+    {{-- Admin Quick Settings Gear --}}
     @if(canManageSystem)
       <a
-        href="/apps"
-        class="hidden lg:flex w-9 h-9 rounded-lg border border-slate-200/90 hover:border-slate-300 hover:bg-slate-50 text-slate-600 items-center justify-center transition-all cursor-pointer shadow-2xs hover:text-slate-900"
-        title="Yüklü Modüller"
+        href="/settings"
+        class="hidden lg:flex w-11 h-12 items-center justify-center text-white/90 hover:text-white hover:bg-white/15 transition-colors cursor-pointer"
+        title="Sistem Ayarları"
       >
-        <i class="ti ti-apps text-base"></i>
+        <i class="ti ti-settings text-base"></i>
       </a>
     @end
-    {{-- User Profile Dropdown / Login --}}
+
+    {{-- User Account Circular Avatar & Flyout --}}
     @if(auth && auth.user)
-      <div x-data="{ open: false }" class="relative shrink-0">
-        {{-- Profile Trigger Button --}}
+      <div x-data="{ open: false }" class="relative h-full shrink-0">
         <button
           type="button"
           @click="open = !open"
-          class="flex items-center gap-2 p-1 sm:px-3 sm:py-1.5 rounded-xl border border-slate-200/90 hover:border-slate-300 hover:bg-slate-50/80 transition-all cursor-pointer focus:outline-none group shadow-2xs"
+          class="h-12 px-3 flex items-center gap-2 hover:bg-white/15 transition-colors cursor-pointer focus:outline-none"
           :aria-expanded="open"
+          title="{{ auth.user.fullName || 'Hesap Yöneticisi' }}"
         >
-          {{-- Avatar with live status pulse --}}
+          <span class="hidden xl:inline text-xs font-medium text-white/95 truncate max-w-[120px]">
+            {{ auth.user.fullName || 'Yönetici' }}
+          </span>
           <div class="relative">
             <div
-              class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-slate-900 text-white text-[11px] font-bold flex items-center justify-center shrink-0"
+              class="w-7 h-7 rounded-full bg-white/20 border border-white/50 text-white text-[11px] font-semibold flex items-center justify-center shrink-0"
             >
               {{
                 (auth.user.fullName || auth.user.email || 'A')
@@ -334,68 +306,59 @@
               }}
             </div>
             <span
-              class="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-white"
+              class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#0f6cbd]"
             ></span>
           </div>
-          {{-- User name (desktop only) --}}
-          <div class="hidden md:flex flex-col text-left">
-            <span class="text-xs font-semibold text-slate-800 leading-tight truncate max-w-[130px]">
-              {{ auth.user.fullName || 'Yönetici' }}
-            </span>
-          </div>
-
-          <i
-            class="ti ti-chevron-down text-xs text-slate-400 group-hover:text-slate-700 transition-transform duration-200 shrink-0 ml-0.5"
-            :class="open ? 'rotate-180' : ''"
-          ></i>
         </button>
-        {{-- Dropdown Menu --}}
+
+        {{-- Microsoft Account Dropdown Card --}}
         <div
           x-show="open"
+          x-cloak
           @click.outside="open = false"
-          x-transition:enter="transition ease-out duration-150"
-          x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
-          x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+          x-transition:enter="transition ease-out duration-120"
+          x-transition:enter-start="opacity-0 -translate-y-1"
+          x-transition:enter-end="opacity-100 translate-y-0"
           x-transition:leave="transition ease-in duration-100"
-          x-transition:leave-start="opacity-100 scale-100 translate-y-0"
-          x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
-          class="absolute right-0 top-11 w-56 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-xl shadow-xl shadow-slate-900/10 p-1.5 z-50 overflow-hidden"
+          x-transition:leave-start="opacity-100 translate-y-0"
+          x-transition:leave-end="opacity-0 -translate-y-1"
+          class="absolute right-0 top-12 w-64 bg-white border border-[#e1dfdd] rounded-b-md shadow-xl p-2 z-50 text-[#242424]"
           style="display: none;"
         >
-          <div class="px-3 py-2 border-b border-slate-100 mb-1">
-            <p class="text-xs font-bold text-slate-900 truncate">
+          <div class="px-3 py-2.5 border-b border-[#edebe9] mb-1">
+            <p class="text-[13px] font-semibold text-[#242424] truncate">
               {{ auth.user.fullName || 'Yönetici' }}
             </p>
-            <p class="text-[11px] text-slate-400 truncate">{{ auth.user.email || '' }}</p>
+            <p class="text-xs text-[#616161] truncate mt-0.5">{{ auth.user.email || '' }}</p>
           </div>
 
           @if(canManageSystem)
             <a
               href="/settings"
-              class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs text-slate-700 hover:text-slate-900 hover:bg-slate-100/80 transition-colors"
+              class="flex items-center gap-2.5 px-3 py-2 rounded text-xs text-[#242424] hover:bg-[#f3f2f1] transition-colors"
             >
-              <i class="ti ti-settings text-sm text-slate-400"></i>
+              <i class="ti ti-settings text-sm text-[#616161]"></i>
               <span>Sistem Ayarları</span>
             </a>
 
             <a
               href="/apps"
-              class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs text-slate-700 hover:text-slate-900 hover:bg-slate-100/80 transition-colors"
+              class="flex items-center gap-2.5 px-3 py-2 rounded text-xs text-[#242424] hover:bg-[#f3f2f1] transition-colors"
             >
-              <i class="ti ti-apps text-sm text-slate-400"></i>
+              <i class="ti ti-apps text-sm text-[#616161]"></i>
               <span>Uygulama Mağazası</span>
             </a>
           @end
 
-          <div class="my-1 border-t border-slate-100"></div>
+          <div class="my-1 border-t border-[#edebe9]"></div>
 
           <form action="/logout" method="POST">
             <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
             <button
               type="submit"
-              class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs text-rose-600 hover:bg-rose-50/80 transition-colors cursor-pointer text-left font-semibold"
+              class="w-full flex items-center gap-2.5 px-3 py-2 rounded text-xs text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer text-left font-semibold"
             >
-              <i class="ti ti-logout text-sm text-rose-500"></i>
+              <i class="ti ti-logout text-sm text-rose-600"></i>
               <span>Oturumu Kapat</span>
             </button>
           </form>
@@ -404,7 +367,7 @@
     @else
       <a
         href="/login"
-        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-all shadow-2xs"
+        class="h-12 px-4 flex items-center gap-1.5 text-white hover:bg-white/15 text-xs font-semibold transition-colors"
       >
         <i class="ti ti-login text-sm"></i>
         <span>Giriş Yap</span>

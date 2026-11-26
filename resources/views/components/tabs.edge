@@ -1,22 +1,23 @@
 {{--
-  Atlas Enterprise 2026 Tabs Component
-  Standardized tab navigation with badge counts, href links, and pill/underline styling
+  Atlas ERP — Microsoft Fluent 2 Pivot Tabs Component
+  Signature 2px Fluent Blue (#0F6CBD) bottom indicator
 --}}
 @let(tabs = $props.get('tabs') || [])
 @let(active = $props.get('active'))
 @let(model = $props.get('model') || 'activeTab')
-@let(variant = $props.get('variant') || 'pill')
+@let(variant = $props.get('variant') || 'underline')
 @let(customClass = $props.get('class') || '')
 @let(hasAnyActive = tabs.some(
   (t) =>
     t.active === true ||
     (active !== undefined && active !== null && active !== '' && active === t.id),
 ))
-@if(variant === 'underline')
-  {{-- ── 1. Underline Style Tabs ────────────────────────────────────────────── --}}
-  <div class="max-w-full overflow-x-auto no-scrollbar touch-pan-x pb-0.5">
+
+@if(variant === 'pill')
+  {{-- Fluent 2 Segmented Control Bar --}}
+  <div class="max-w-full overflow-x-auto no-scrollbar touch-pan-x py-0.5">
     <div
-      class="flex items-center gap-6 border-b border-slate-200/90 font-sans min-w-max {{ customClass }}"
+      class="inline-flex items-center gap-1 p-1 bg-[#f3f2f1] border border-[#e1dfdd] rounded font-sans min-w-max {{ customClass }}"
     >
       @each((tab, index) in tabs)
         @let(isTabActive =
@@ -28,68 +29,57 @@
         @if(tab.href)
           <a
             href="{{ tab.href }}"
-            class="pb-3 text-xs font-bold transition-all relative flex items-center gap-2 whitespace-nowrap shrink-0 {{
+            class="flex items-center gap-2 px-3 py-1.5 rounded text-xs font-semibold transition-colors whitespace-nowrap shrink-0 {{
               isTabActive
-                ? 'text-blue-700'
-                : 'text-slate-500 hover:text-slate-800'
+                ? 'bg-white text-[#0f6cbd] shadow-2xs'
+                : 'text-[#616161] hover:text-[#242424] hover:bg-white/60'
             }}"
           >
             @if(tab.icon)
               <i class="{{ tab.icon }} text-sm"></i>
             @end
-
             <span>{{ tab.label }}</span>
             @if(tab.count !== undefined)
               <span
-                class="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold {{
+                class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold {{
                   isTabActive
-                    ? 'bg-blue-100 text-blue-700'
-                    : 'bg-slate-100 text-slate-500'
+                    ? 'bg-[#ebf3fc] text-[#0f6cbd]'
+                    : 'bg-[#e1dfdd] text-[#616161]'
                 }}"
               >
                 {{ tab.count }}
               </span>
             @end
-
-            <span
-              class="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-700 rounded-full transition-all duration-150 {{ isTabActive ? 'opacity-100' : 'opacity-0' }}"
-            ></span>
           </a>
         @else
           <button
             type="button"
             @click="{{ model }} = '{{ tab.id }}'"
-            class="pb-3 text-xs font-bold transition-all cursor-pointer relative flex items-center gap-2 whitespace-nowrap shrink-0"
-            :class="{{ model }} === '{{ tab.id }}' ? 'text-blue-700' : 'text-slate-500 hover:text-slate-800'"
+            class="flex items-center gap-2 px-3 py-1.5 rounded text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            :class="{{ model }} === '{{ tab.id }}' ? 'bg-white text-[#0f6cbd] shadow-2xs' : 'text-[#616161] hover:text-[#242424]'"
           >
             @if(tab.icon)
               <i class="{{ tab.icon }} text-sm"></i>
             @end
-
             <span>{{ tab.label }}</span>
             @if(tab.count !== undefined)
               <span
-                class="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold"
-                :class="{{ model }} === '{{ tab.id }}' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-500'"
+                class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold"
+                :class="{{ model }} === '{{ tab.id }}' ? 'bg-[#ebf3fc] text-[#0f6cbd]' : 'bg-[#e1dfdd] text-[#616161]'"
               >
                 {{ tab.count }}
               </span>
             @end
-
-            <span
-              class="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-700 rounded-full transition-all duration-150"
-              :class="{{ model }} === '{{ tab.id }}' ? 'opacity-100' : 'opacity-0'"
-            ></span>
           </button>
         @end
       @end
     </div>
   </div>
 @else
-  {{-- ── 2. Pill Style Tabs ────────────────────────────────────────────────── --}}
-  <div class="max-w-full overflow-x-auto no-scrollbar touch-pan-x py-0.5">
+  {{-- Fluent 2 Signature Underline Pivot Tabs --}}
+  <div class="max-w-full overflow-x-auto no-scrollbar touch-pan-x pb-0.5">
     <div
-      class="inline-flex items-center gap-1.5 p-1 bg-slate-100/90 border border-slate-200/60 rounded-xl font-sans min-w-max {{ customClass }}"
+      class="flex items-center gap-5 border-b border-[#e1dfdd] font-sans min-w-max {{ customClass }}"
     >
       @each((tab, index) in tabs)
         @let(isTabActive =
@@ -101,54 +91,57 @@
         @if(tab.href)
           <a
             href="{{ tab.href }}"
-            class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap shrink-0 {{
+            class="pb-2.5 pt-1 text-[13px] transition-colors relative flex items-center gap-2 whitespace-nowrap shrink-0 {{
               isTabActive
-                ? 'bg-white text-slate-900 shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                ? 'text-[#242424] font-semibold'
+                : 'text-[#616161] hover:text-[#242424] font-normal'
             }}"
           >
             @if(tab.icon)
-              <i
-                class="{{ tab.icon }} text-sm {{ isTabActive ? 'text-blue-700' : 'text-slate-400' }}"
-              ></i>
+              <i class="{{ tab.icon }} text-sm {{ isTabActive ? 'text-[#0f6cbd]' : 'text-[#616161]' }}"></i>
             @end
-
             <span>{{ tab.label }}</span>
             @if(tab.count !== undefined)
               <span
-                class="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold {{
+                class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold {{
                   isTabActive
-                    ? 'bg-blue-50 text-blue-700'
-                    : 'bg-slate-200/80 text-slate-600'
+                    ? 'bg-[#ebf3fc] text-[#0f6cbd]'
+                    : 'bg-[#f3f2f1] text-[#616161]'
                 }}"
               >
                 {{ tab.count }}
               </span>
             @end
+            <span
+              class="absolute bottom-0 left-0 right-0 h-[2.5px] bg-[#0f6cbd] rounded-t transition-opacity duration-150 {{ isTabActive ? 'opacity-100' : 'opacity-0' }}"
+            ></span>
           </a>
         @else
           <button
             type="button"
             @click="{{ model }} = '{{ tab.id }}'"
-            class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0"
-            :class="{{ model }} === '{{ tab.id }}' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'"
+            class="pb-2.5 pt-1 text-[13px] transition-colors cursor-pointer relative flex items-center gap-2 whitespace-nowrap shrink-0"
+            :class="{{ model }} === '{{ tab.id }}' ? 'text-[#242424] font-semibold' : 'text-[#616161] hover:text-[#242424] font-normal'"
           >
             @if(tab.icon)
               <i
                 class="{{ tab.icon }} text-sm"
-                :class="{{ model }} === '{{ tab.id }}' ? 'text-blue-700' : 'text-slate-400'"
+                :class="{{ model }} === '{{ tab.id }}' ? 'text-[#0f6cbd]' : 'text-[#616161]'"
               ></i>
             @end
-
             <span>{{ tab.label }}</span>
             @if(tab.count !== undefined)
               <span
-                class="px-1.5 py-0.5 rounded-full text-[10px] font-mono"
-                :class="{{ model }} === '{{ tab.id }}' ? 'bg-blue-50 text-blue-700 font-bold' : 'bg-slate-200/80 text-slate-600'"
+                class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold"
+                :class="{{ model }} === '{{ tab.id }}' ? 'bg-[#ebf3fc] text-[#0f6cbd]' : 'bg-[#f3f2f1] text-[#616161]'"
               >
                 {{ tab.count }}
               </span>
             @end
+            <span
+              class="absolute bottom-0 left-0 right-0 h-[2.5px] bg-[#0f6cbd] rounded-t transition-opacity duration-150"
+              :class="{{ model }} === '{{ tab.id }}' ? 'opacity-100' : 'opacity-0'"
+            ></span>
           </button>
         @end
       @end
