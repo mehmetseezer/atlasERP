@@ -1,5 +1,7 @@
+import crypto from 'node:crypto'
 import { BaseSeeder } from '@adonisjs/lucid/seeders'
 import { DateTime } from 'luxon'
+import Tenant from '../../addons/base/models/tenant.ts'
 import User from '../../addons/base/models/user.ts'
 import Role from '../../addons/base/models/role.ts'
 import Permission from '../../addons/base/models/permission.ts'
@@ -61,7 +63,21 @@ export default class extends BaseSeeder {
     const today = new Date().toISOString().split('T')[0]
     const now = DateTime.now()
 
-    // 0. Default SuperAdmin & Role-Based Demo Users (idempotent)
+    // 0a. Default Enterprise Tenant (unlocks all 16 modules on fresh DB / local setup)
+    await Tenant.firstOrCreate(
+      { slug: 'default' },
+      {
+        uuid: crypto.randomUUID(),
+        name: 'Atlas ERP (Varsayılan)',
+        slug: 'default',
+        plan: 'enterprise',
+        status: 'active',
+        maxUsers: 100,
+        maxCompanies: 10,
+      }
+    )
+
+    // 0b. Default SuperAdmin & Role-Based Demo Users (idempotent)
     await User.firstOrCreate(
       { email: 'admin@atlas.dev' },
       {

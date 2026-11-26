@@ -168,13 +168,21 @@ export class LicenseManager {
         return this.loadLicense(defaultFilePath, secretKey)
       }
 
-      // Default fallback: Community edition for development & open-core setups
+      // Default fallback: Enterprise in development/test so all modules work out-of-the-box;
+      // strict Community edition in production when no license key/file is configured.
+      const fallbackPlan: LicensePlan =
+        (process.env.ATLAS_DEFAULT_PLAN as LicensePlan | undefined) ||
+        (process.env.NODE_ENV === 'production' ? 'community' : 'enterprise')
+
       license = this.generateLicense(
         {
-          customerName: 'Atlas Community / Dev Organization',
-          plan: 'community',
-          maxUsers: 10,
-          maxCompanies: 1,
+          customerName:
+            fallbackPlan === 'enterprise'
+              ? 'Atlas Enterprise / Dev Organization'
+              : 'Atlas Community Organization',
+          plan: fallbackPlan,
+          maxUsers: fallbackPlan === 'enterprise' ? 100 : 10,
+          maxCompanies: fallbackPlan === 'enterprise' ? 10 : 1,
           expiresDays: null,
         },
         secretKey
