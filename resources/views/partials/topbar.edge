@@ -4,7 +4,7 @@
   - Mobile : Ultra-clean Brand Logo + Active Module Badge + User Profile (Bottom dock handles navigation)
 --}}
 @let(currentPath = request.url().split('?')[0])
-@let(activeModule = resolveActiveModule(sidebarMenus, currentPath))
+@let(activeModule = resolveActiveModule(sidebarMenus, currentPath, activeAddons))
 
 <header
   class="h-14 sm:h-16 px-3.5 sm:px-6 border-b border-slate-200/85 shadow-2xs flex items-center justify-between gap-3 sm:gap-4 bg-white/95 backdrop-blur-md shrink-0 z-20"

@@ -8,7 +8,7 @@
 --}}
 @let(currentPath = request.url())
 @let(currentFullUrl = request.url(true))
-@let(activeModule = resolveActiveModule(sidebarMenus, currentPath))
+@let(activeModule = resolveActiveModule(sidebarMenus, currentPath, activeAddons))
 
 <aside
   x-data

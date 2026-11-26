@@ -8,25 +8,6 @@ export interface FlatSearchMenuItem {
   parent: string
 }
 
-/**
- * Authoritative quick-create route map per module prefix.
- */
-const MODULE_CREATE_ROUTES: Array<{ prefix: string; createRoute: string }> = [
-  { prefix: '/sales', createRoute: '/sales/create' },
-  { prefix: '/purchase', createRoute: '/purchase/create' },
-  { prefix: '/product', createRoute: '/product/create' },
-  { prefix: '/invoicing', createRoute: '/invoicing/create' },
-  { prefix: '/crm', createRoute: '/crm/create' },
-  { prefix: '/contacts', createRoute: '/contacts/create' },
-  { prefix: '/project', createRoute: '/project/create' },
-  { prefix: '/hr/leaves', createRoute: '/hr/leaves/create' },
-  { prefix: '/hr', createRoute: '/hr/employees/create' },
-  { prefix: '/helpdesk', createRoute: '/helpdesk/create' },
-  { prefix: '/mrp', createRoute: '/mrp/orders/create' },
-  { prefix: '/stock', createRoute: '/stock/transfers' },
-  { prefix: '/quality', createRoute: '/quality/checks' },
-]
-
 function normalizePath(url: string): string {
   return (url || '/').split('?')[0].replace(/\/+$/, '') || '/'
 }
@@ -37,11 +18,37 @@ function matchesRoute(currentPath: string, route?: string): boolean {
   return currentPath === clean || currentPath.startsWith(`${clean}/`)
 }
 
+function findMatchingAddon(
+  menu: MenuItem,
+  activeAddons: AddonDescriptor[] | undefined
+): AddonDescriptor | undefined {
+  if (!Array.isArray(activeAddons)) return undefined
+  const cleanRouteSlug = (menu.route || '').replace(/^\//, '').split('/')[0]
+  return activeAddons.find(
+    (a) =>
+      a.manifest.slug === menu.addonSlug ||
+      a.manifest.slug === menu.id ||
+      a.manifest.slug === cleanRouteSlug ||
+      a.manifest.routePrefix === cleanRouteSlug
+  )
+}
+
+function getAddonPrefix(addon: AddonDescriptor): string {
+  if (addon.manifest.routePrefix !== undefined) {
+    return addon.manifest.routePrefix ? `/${addon.manifest.routePrefix.replace(/^\/+/, '')}` : '/'
+  }
+  return `/${addon.manifest.slug}`
+}
+
 /**
  * Resolve the currently active top-level module from the permission-filtered sidebar menu tree.
- * Replaces duplicated 25-line inline Edge logic in sidebar.edge and topbar.edge.
+ * 100% dynamic & manifest-driven (honors addon `routeAliases` with zero hardcoded module names).
  */
-export function resolveActiveModule(menus: MenuItem[], rawUrl: string): MenuItem | null {
+export function resolveActiveModule(
+  menus: MenuItem[],
+  rawUrl: string,
+  activeAddons?: AddonDescriptor[]
+): MenuItem | null {
   if (!Array.isArray(menus) || menus.length === 0) return null
   const currentPath = normalizePath(rawUrl)
   if (currentPath === '/') return null
@@ -49,7 +56,13 @@ export function resolveActiveModule(menus: MenuItem[], rawUrl: string): MenuItem
   return (
     menus.find((m) => {
       if (matchesRoute(currentPath, m.route)) return true
-      if (m.id === 'invoicing' && currentPath.startsWith('/accounting')) return true
+
+      // Dynamic manifest-declared routeAliases (e.g. invoicing -> ["/accounting"])
+      const addon = findMatchingAddon(m, activeAddons)
+      if (addon?.manifest.routeAliases?.some((alias) => matchesRoute(currentPath, alias))) {
+        return true
+      }
+
       if (m.children?.length) {
         return m.children.some(
           (c) =>
@@ -69,40 +82,67 @@ export function resolveModuleColor(
   menu: MenuItem,
   activeAddons: AddonDescriptor[] | undefined
 ): string {
-  if (!Array.isArray(activeAddons)) return '#0f172a'
-  const cleanRouteSlug = (menu.route || '').replace(/^\//, '').split('/')[0]
-  const match = activeAddons.find(
-    (a) =>
-      a.manifest.slug === menu.addonSlug ||
-      a.manifest.slug === menu.id ||
-      a.manifest.slug === cleanRouteSlug ||
-      a.manifest.routePrefix === cleanRouteSlug
-  )
-  return match?.manifest.color || '#0f172a'
+  return findMatchingAddon(menu, activeAddons)?.manifest.color || '#0f172a'
 }
 
 /**
- * Resolve the context-aware quick-create URL for the current page, respecting visible menus.
+ * Resolve the context-aware quick-create URL for the current page dynamically
+ * from active addon manifests (`quickCreateRoutes` / `quickCreateRoute`),
+ * respecting visible permission-filtered menus. Zero hardcoded addon list!
  */
-export function resolveQuickCreateRoute(menus: MenuItem[], rawUrl: string): string | null {
+export function resolveQuickCreateRoute(
+  menus: MenuItem[],
+  rawUrl: string,
+  activeAddons?: AddonDescriptor[]
+): string | null {
+  if (!Array.isArray(activeAddons) || activeAddons.length === 0) return null
+
   const currentPath = normalizePath(rawUrl)
   const visiblePrefixes = new Set(
     (menus || []).filter((m) => m.route && m.route !== '/').map((m) => normalizePath(m.route!))
   )
 
-  for (const entry of MODULE_CREATE_ROUTES) {
+  const candidates: Array<{ prefix: string; rootPrefix: string; createRoute: string }> = []
+
+  for (const addon of activeAddons) {
+    const rootPrefix = normalizePath(getAddonPrefix(addon))
+    if (rootPrefix === '/') continue
+
+    if (Array.isArray(addon.manifest.quickCreateRoutes)) {
+      for (const item of addon.manifest.quickCreateRoutes) {
+        if (item.prefix && item.route) {
+          candidates.push({
+            prefix: normalizePath(item.prefix),
+            rootPrefix,
+            createRoute: item.route,
+          })
+        }
+      }
+    }
+
+    if (addon.manifest.quickCreateRoute) {
+      candidates.push({
+        prefix: rootPrefix,
+        rootPrefix,
+        createRoute: addon.manifest.quickCreateRoute,
+      })
+    }
+  }
+
+  // Longest prefix matches first (e.g. /hr/leaves before /hr)
+  candidates.sort((a, b) => b.prefix.length - a.prefix.length)
+
+  for (const entry of candidates) {
     if (currentPath === entry.prefix || currentPath.startsWith(`${entry.prefix}/`)) {
-      const rootPrefix = '/' + entry.prefix.replace(/^\//, '').split('/')[0]
-      if (visiblePrefixes.size === 0 || visiblePrefixes.has(rootPrefix)) {
+      if (visiblePrefixes.size === 0 || visiblePrefixes.has(entry.rootPrefix)) {
         return entry.createRoute
       }
     }
   }
 
-  // Fallback to the first permitted module that has a create route
-  for (const entry of MODULE_CREATE_ROUTES) {
-    const rootPrefix = '/' + entry.prefix.replace(/^\//, '').split('/')[0]
-    if (visiblePrefixes.has(rootPrefix)) {
+  // Fallback to the first permitted addon with a declared quickCreateRoute
+  for (const entry of candidates) {
+    if (visiblePrefixes.has(entry.rootPrefix)) {
       return entry.createRoute
     }
   }
@@ -111,15 +151,19 @@ export function resolveQuickCreateRoute(menus: MenuItem[], rawUrl: string): stri
 }
 
 /**
- * Resolve dynamic browser tab <title> based on active module and matched sub-menu item.
+ * Resolve dynamic browser tab <title> based on active module and matched leaf menu item.
  */
-export function resolvePageTitle(menus: MenuItem[], rawUrl: string): string {
+export function resolvePageTitle(
+  menus: MenuItem[],
+  rawUrl: string,
+  activeAddons?: AddonDescriptor[]
+): string {
   const currentPath = normalizePath(rawUrl)
   if (currentPath === '/') return 'Genel Bakış — Atlas ERP'
   if (currentPath.startsWith('/apps')) return 'Uygulamalar — Atlas ERP'
   if (currentPath.startsWith('/settings')) return 'Sistem Ayarları — Atlas ERP'
 
-  const activeMod = resolveActiveModule(menus, currentPath)
+  const activeMod = resolveActiveModule(menus, currentPath, activeAddons)
   if (!activeMod) return 'Atlas ERP'
 
   let matchedLeaf: string | null = null

@@ -18,8 +18,20 @@
     "sales": "^1.0.0",
     "purchase": "^1.0.0"
   },
-  "routes": ["routes.ts"],
-  "menus": ["menus.json"],
-  "settings": ["settings.json"],
-  "permissions": ["permissions.json"]
+  "routes": [
+    "routes.ts"
+  ],
+  "menus": [
+    "menus.json"
+  ],
+  "settings": [
+    "settings.json"
+  ],
+  "permissions": [
+    "permissions.json"
+  ],
+  "quickCreateRoute": "/invoicing/create",
+  "routeAliases": [
+    "/accounting"
+  ]
 }

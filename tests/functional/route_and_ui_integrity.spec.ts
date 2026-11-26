@@ -140,11 +140,59 @@ test.group('Route Map, RBAC & Global UI/UX Integrity', (group) => {
       },
     ]
 
-    assert.equal(resolveActiveModule(sampleMenus, '/hr/employees/1')?.id, 'hr')
-    assert.equal(resolveQuickCreateRoute(sampleMenus, '/hr/analytics'), '/hr/employees/create')
-    assert.equal(resolveQuickCreateRoute(sampleMenus, '/hr/leaves'), '/hr/leaves/create')
+    const mockAddons: any[] = [
+      {
+        path: 'addons/hr',
+        manifest: {
+          slug: 'hr',
+          name: 'İnsan Kaynakları',
+          version: '1.0.0',
+          active: true,
+          installable: true,
+          application: true,
+          quickCreateRoute: '/hr/employees/create',
+          quickCreateRoutes: [{ prefix: '/hr/leaves', route: '/hr/leaves/create' }],
+        },
+      },
+      {
+        path: 'addons/fleet',
+        manifest: {
+          slug: 'fleet',
+          name: 'Filo Yönetimi',
+          version: '1.0.0',
+          active: true,
+          installable: true,
+          application: true,
+          quickCreateRoute: '/fleet/vehicles/create',
+          routeAliases: ['/vehicles'],
+        },
+      },
+    ]
+
+    sampleMenus.push({
+      id: 'fleet',
+      name: 'Filo Yönetimi',
+      icon: 'ti ti-car',
+      route: '/fleet',
+      sequence: 70,
+    })
+
+    assert.equal(resolveActiveModule(sampleMenus, '/hr/employees/1', mockAddons)?.id, 'hr')
+    assert.equal(resolveActiveModule(sampleMenus, '/vehicles/42', mockAddons)?.id, 'fleet')
     assert.equal(
-      resolvePageTitle(sampleMenus, '/hr/analytics'),
+      resolveQuickCreateRoute(sampleMenus, '/hr/analytics', mockAddons),
+      '/hr/employees/create'
+    )
+    assert.equal(
+      resolveQuickCreateRoute(sampleMenus, '/hr/leaves', mockAddons),
+      '/hr/leaves/create'
+    )
+    assert.equal(
+      resolveQuickCreateRoute(sampleMenus, '/fleet', mockAddons),
+      '/fleet/vehicles/create'
+    )
+    assert.equal(
+      resolvePageTitle(sampleMenus, '/hr/analytics', mockAddons),
       'İK Analitik Kokpiti · İnsan Kaynakları — Atlas ERP'
     )
 

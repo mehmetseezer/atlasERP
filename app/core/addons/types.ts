@@ -55,6 +55,15 @@ export interface AddonManifest {
    */
   routePrefix?: string
 
+  /** Optional additional URL prefixes that belong to this addon (e.g. ["/accounting"]) */
+  routeAliases?: string[]
+
+  /** Default quick-create URL for this addon (e.g. "/sales/create") */
+  quickCreateRoute?: string
+
+  /** Optional sub-path specific quick-create overrides (longest prefix wins) */
+  quickCreateRoutes?: Array<{ prefix: string; route: string }>
+
   /** Dependency map: `{ slug: semverRange }` */
   depends?: Record<string, string>
 

@@ -6,7 +6,7 @@
     <meta name="description" content="Atlas — 2026 Yeni Nesil Kurumsal Modüler ERP Sistemi" />
     <meta name="turbo-cache-control" content="no-preview" />
     <meta name="csrf-token" content="{{ csrfToken || '' }}" />
-    <title>{{ resolvePageTitle(sidebarMenus, request.url()) }}</title>
+    <title>{{ resolvePageTitle(sidebarMenus, request.url(), activeAddons) }}</title>
     {{-- Zero-FOUC Synchronous State Init (Prevents sidebar width jumping on reload) --}}
     <script>
       (function () {
