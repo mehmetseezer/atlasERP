@@ -1,0 +1,110 @@
+@layout('atlas::components/layout')
+  @component('atlas::components/page_header', {
+    title: 'Kurum İçi Duyurular & İK Talepleri',
+    subtitle: 'Şirket duyuru panosu ve çalışan belge/hizmet talepleri (maaş yazısı, çalışma belgesi, vize yazısı)',
+    breadcrumbs: [{ label: 'İnsan Kaynakları', url: '/hr' }, { label: 'Duyurular & Talepler' }],
+  })
+  @end
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pb-12">
+    {{-- SOL: DUYURULAR --}}
+    <div class="space-y-6">
+      @component('atlas::components/card', { title: 'Yeni Duyuru Yayınla' })
+        <form method="POST" action="/hr/announcements" class="space-y-4 text-xs">
+          <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+          @!component('atlas::components/input', { label: 'Başlık', name: 'title', placeholder: '2026 Yan Hak Güncellemesi', required: true })
+          <div>
+            <label class="block font-bold text-slate-700 mb-1.5">İçerik</label>
+            <textarea name="body" rows="3" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs"></textarea>
+          </div>
+          <div class="flex items-center justify-between">
+            <label class="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+              <input type="checkbox" name="is_pinned" class="rounded border-slate-300" />
+              <span>Üste Sabitle</span>
+            </label>
+            @!component('atlas::components/button', { text: 'Yayınla', type: 'submit', variant: 'primary', size: 'sm', icon: 'ti ti-speakerphone' })
+          </div>
+        </form>
+      @end
+
+      @component('atlas::components/card', { title: 'Yayınlanan Duyurular' })
+        @if(announcements.length)
+          <div class="divide-y divide-slate-100 text-xs">
+            @each(a in announcements)
+              <div class="py-3">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-slate-900">{{ a.isPinned ? '📌 ' : '' }}{{ a.title }}</span>
+                  <span class="font-mono text-[10px] text-slate-400">{{ a.publishedAt }}</span>
+                </div>
+                <p class="text-slate-600 mt-1">{{ a.body }}</p>
+              </div>
+            @end
+          </div>
+        @else
+          <p class="text-xs text-slate-400 text-center py-6">Henüz duyuru yok.</p>
+        @end
+      @end
+    </div>
+
+    {{-- SAĞ: İK BELGE TALEPLERİ --}}
+    <div class="space-y-6">
+      @component('atlas::components/card', { title: 'Yeni İK Belge / Hizmet Talebi' })
+        <form method="POST" action="/hr/requests" class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+          <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+          <div>
+            <label class="block font-bold text-slate-700 mb-1.5">Çalışan</label>
+            <select name="employee_id" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs">
+              <option value="">-- Seçiniz --</option>
+              @each(emp in employees)
+                <option value="{{ emp.id }}">{{ emp.name }}</option>
+              @end
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1.5">Talep Türü</label>
+            <select name="request_type" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs">
+              <option value="employment_letter">Çalışma Belgesi</option>
+              <option value="salary_letter">Maaş Yazısı</option>
+              <option value="visa_letter">Vize / Konsolosluk Yazısı</option>
+              <option value="leave_correction">İzin Düzeltme</option>
+              <option value="payroll_inquiry">Bordro Sorgulama</option>
+              <option value="other">Diğer</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            @!component('atlas::components/input', { label: 'Konu', name: 'subject', placeholder: 'Schengen vizesi için İngilizce çalışma belgesi', required: true })
+          </div>
+          <div class="sm:col-span-2 flex justify-end">
+            @!component('atlas::components/button', { text: 'Talep Aç', type: 'submit', variant: 'primary', size: 'sm', icon: 'ti ti-send' })
+          </div>
+        </form>
+      @end
+
+      @component('atlas::components/card', { title: 'Gelen İK Talepleri' })
+        @if(requests.length)
+          <div class="divide-y divide-slate-100 text-xs">
+            @each(r in requests)
+              <div class="py-3 flex items-center justify-between gap-2">
+                <div>
+                  <span class="font-bold text-slate-900">{{ r.subject }}</span>
+                  <span class="block text-[11px] text-slate-400">{{ r.employee ? r.employee.name : '-' }} · {{ r.requestType }}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  @!component('atlas::components/badge', { text: r.status, variant: r.status === 'resolved' ? 'emerald' : r.status === 'rejected' ? 'rose' : 'amber', size: 'xs' })
+                  @if(r.status === 'open')
+                    <form method="POST" action="/hr/requests/{{ r.id }}/resolve" class="inline">
+                      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                      <button type="submit" class="text-emerald-600 font-bold hover:underline cursor-pointer">Çözümle</button>
+                    </form>
+                  @end
+                </div>
+              </div>
+            @end
+          </div>
+        @else
+          <p class="text-xs text-slate-400 text-center py-6">Açık İK talebi yok.</p>
+        @end
+      @end
+    </div>
+  </div>
+@end

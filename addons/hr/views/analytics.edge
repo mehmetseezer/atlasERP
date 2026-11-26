@@ -1,0 +1,134 @@
+@layout('atlas::components/layout')
+  @component('atlas::components/page_header', {
+    title: 'İK Analitik & Yönetici Kokpiti',
+    subtitle: 'Headcount, turnover, departman maaş dağılımı, deneme süresi ve belge geçerlilik uyarıları',
+    breadcrumbs: [{ label: 'İnsan Kaynakları', url: '/hr' }, { label: 'İK Analitik' }],
+  })
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text: 'Banka Ödeme Listesi (CSV)',
+        href: '/hr/payroll/bank-export',
+        variant: 'outline',
+        size: 'sm',
+        icon: 'ti ti-download',
+      })
+      @!component('atlas::components/button', {
+        text: 'Yeni Çalışan',
+        href: '/hr/employees/create',
+        variant: 'primary',
+        size: 'sm',
+        icon: 'ti ti-user-plus',
+      })
+    @end
+  @end
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    @!component('atlas::components/stat_card', {
+      title: 'Aktif Çalışan (Headcount)',
+      value: metrics.activeHeadcount,
+      icon: 'ti ti-users-group',
+      trend: 'Toplam: ' + metrics.totalHeadcount,
+      trendType: 'up',
+      trendLabel: 'İzinde: ' + metrics.onLeaveCount + ' · Ayrılan: ' + metrics.terminatedCount,
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Turnover Oranı',
+      value: '%' + metrics.turnoverRate,
+      icon: 'ti ti-chart-pie',
+      trend: 'Ort. Kıdem: ' + metrics.averageTenureYears + ' yıl',
+      trendType: metrics.turnoverRate > 15 ? 'down' : 'up',
+      trendLabel: 'İş gücü devir hızı',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Aylık Brüt Bordro Yükü',
+      value: Number(metrics.monthlyGrossPayroll).toLocaleString('tr-TR') + ' ₺',
+      icon: 'ti ti-currency-lira',
+      trend: metrics.pendingAdvancesCount + ' Bekleyen Avans',
+      trendType: 'neutral',
+      trendLabel: 'Aktif çalışan brüt toplamı',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'İşe Alım & İK Talepleri',
+      value: metrics.openPositionsCount + ' Açık İlan',
+      icon: 'ti ti-briefcase',
+      trend: metrics.activeApplicantsCount + ' Aktif Aday',
+      trendType: 'up',
+      trendLabel: metrics.openRequestsCount + ' açık İK belge talebi',
+    })
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 pb-12">
+    <div class="lg:col-span-2">
+      @component('atlas::components/card', {
+        title: 'Departman Bazlı Kafa Sayısı & Brüt Maliyet Dağılımı',
+      })
+        @if(metrics.departmentBreakdown.length)
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="text-[11px] uppercase text-slate-400 border-b border-slate-100">
+                <tr>
+                  <th class="py-2.5 px-3">Departman</th>
+                  <th class="py-2.5 px-3 text-right">Aktif Personel</th>
+                  <th class="py-2.5 px-3 text-right">Aylık Brüt Toplam</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                @each(d in metrics.departmentBreakdown)
+                  <tr>
+                    <td class="py-3 px-3 font-bold text-slate-900">{{ d.name }}</td>
+                    <td class="py-3 px-3 text-right font-mono">{{ d.count }}</td>
+                    <td class="py-3 px-3 text-right font-bold text-slate-800">{{ Number(d.totalSalary).toLocaleString('tr-TR') }} ₺</td>
+                  </tr>
+                @end
+              </tbody>
+            </table>
+          </div>
+        @else
+          <p class="text-xs text-slate-400 text-center py-6">Departman verisi bulunmuyor.</p>
+        @end
+      @end
+    </div>
+
+    <div class="space-y-6">
+      @component('atlas::components/card', {
+        title: 'Süresi Dolacak Özlük Belgeleri (30 Gün)',
+      })
+        @if(metrics.expiringDocuments.length)
+          <div class="divide-y divide-slate-100 text-xs">
+            @each(doc in metrics.expiringDocuments)
+              <div class="py-2.5 flex items-center justify-between">
+                <div>
+                  <span class="font-bold text-slate-900">{{ doc.title }}</span>
+                  <span class="block text-[11px] text-slate-400">{{ doc.employeeName }}</span>
+                </div>
+                @!component('atlas::components/badge', { text: doc.expiryDate, variant: 'rose', size: 'xs' })
+              </div>
+            @end
+          </div>
+        @else
+          <p class="text-xs text-emerald-600 text-center py-4 font-semibold">Süresi yaklaşan belge yok.</p>
+        @end
+      @end
+
+      @component('atlas::components/card', {
+        title: 'Yaklaşan Deneme Süresi Bitişleri',
+      })
+        @if(metrics.upcomingProbations.length)
+          <div class="divide-y divide-slate-100 text-xs">
+            @each(p in metrics.upcomingProbations)
+              <div class="py-2.5 flex items-center justify-between">
+                <div>
+                  <span class="font-bold text-slate-900">{{ p.employeeName }}</span>
+                  <span class="block text-[11px] text-slate-400">{{ p.title }}</span>
+                </div>
+                @!component('atlas::components/badge', { text: p.probationEndDate, variant: 'amber', size: 'xs' })
+              </div>
+            @end
+          </div>
+        @else
+          <p class="text-xs text-slate-400 text-center py-4">Önümüzdeki 30 günde biten deneme süresi yok.</p>
+        @end
+      @end
+    </div>
+  </div>
+@end

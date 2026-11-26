@@ -582,6 +582,64 @@ export class HelpdeskTicketSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class HrAdvanceSchema extends BaseModel {
+  static $columns = ['amount', 'approvedBy', 'companyId', 'createdAt', 'employeeId', 'id', 'installments', 'monthlyDeduction', 'reason', 'remainingAmount', 'requestDate', 'status', 'updatedAt'] as const
+  $columns = HrAdvanceSchema.$columns
+  @column()
+  declare amount: number
+  @column()
+  declare approvedBy: string | null
+  @column()
+  declare companyId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column()
+  declare employeeId: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare installments: number
+  @column()
+  declare monthlyDeduction: number
+  @column()
+  declare reason: string | null
+  @column()
+  declare remainingAmount: number
+  @column()
+  declare requestDate: string
+  @column()
+  declare status: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class HrAnnouncementSchema extends BaseModel {
+  static $columns = ['body', 'category', 'companyId', 'createdAt', 'createdBy', 'departmentId', 'id', 'isPinned', 'publishedAt', 'title', 'updatedAt'] as const
+  $columns = HrAnnouncementSchema.$columns
+  @column()
+  declare body: string
+  @column()
+  declare category: string
+  @column()
+  declare companyId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column()
+  declare createdBy: string | null
+  @column()
+  declare departmentId: number | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isPinned: boolean
+  @column()
+  declare publishedAt: string
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class HrApplicantSchema extends BaseModel {
   static $columns = ['createdAt', 'email', 'evaluationScore', 'id', 'jobId', 'name', 'notes', 'phone', 'stage', 'updatedAt'] as const
   $columns = HrApplicantSchema.$columns
@@ -692,6 +750,37 @@ export class HrAttendanceSchema extends BaseModel {
   declare workedHours: number
 }
 
+export class HrBenefitSchema extends BaseModel {
+  static $columns = ['benefitType', 'companyId', 'createdAt', 'currencyCode', 'employeeId', 'endDate', 'id', 'isActive', 'isTaxable', 'monthlyAmount', 'startDate', 'title', 'updatedAt'] as const
+  $columns = HrBenefitSchema.$columns
+  @column()
+  declare benefitType: string
+  @column()
+  declare companyId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column()
+  declare currencyCode: string
+  @column()
+  declare employeeId: number
+  @column()
+  declare endDate: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isActive: boolean
+  @column()
+  declare isTaxable: boolean
+  @column()
+  declare monthlyAmount: number
+  @column()
+  declare startDate: string
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class HrChecklistSchema extends BaseModel {
   static $columns = ['completedAt', 'createdAt', 'dueDate', 'employeeId', 'id', 'isCompleted', 'notes', 'title', 'type', 'updatedAt'] as const
   $columns = HrChecklistSchema.$columns
@@ -717,6 +806,39 @@ export class HrChecklistSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class HrContractSchema extends BaseModel {
+  static $columns = ['companyId', 'contractType', 'createdAt', 'currencyCode', 'employeeId', 'endDate', 'id', 'notes', 'probationEndDate', 'salary', 'startDate', 'status', 'title', 'updatedAt'] as const
+  $columns = HrContractSchema.$columns
+  @column()
+  declare companyId: number | null
+  @column()
+  declare contractType: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column()
+  declare currencyCode: string
+  @column()
+  declare employeeId: number
+  @column()
+  declare endDate: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare notes: string | null
+  @column()
+  declare probationEndDate: string | null
+  @column()
+  declare salary: number
+  @column()
+  declare startDate: string
+  @column()
+  declare status: string
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class HrDepartmentSchema extends BaseModel {
   static $columns = ['createdAt', 'description', 'id', 'managerName', 'name', 'updatedAt'] as const
   $columns = HrDepartmentSchema.$columns
@@ -730,6 +852,93 @@ export class HrDepartmentSchema extends BaseModel {
   declare managerName: string | null
   @column()
   declare name: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class HrDisciplinaryRecordSchema extends BaseModel {
+  static $columns = ['actionTaken', 'companyId', 'createdAt', 'description', 'employeeId', 'id', 'incidentDate', 'issuedBy', 'recordType', 'title', 'updatedAt'] as const
+  $columns = HrDisciplinaryRecordSchema.$columns
+  @column()
+  declare actionTaken: string | null
+  @column()
+  declare companyId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column()
+  declare description: string | null
+  @column()
+  declare employeeId: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare incidentDate: string
+  @column()
+  declare issuedBy: string | null
+  @column()
+  declare recordType: string
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class HrDocumentSchema extends BaseModel {
+  static $columns = ['category', 'companyId', 'createdAt', 'employeeId', 'expiryDate', 'fileName', 'filePath', 'fileSize', 'id', 'issueDate', 'mimeType', 'notes', 'title', 'updatedAt', 'uploadedBy'] as const
+  $columns = HrDocumentSchema.$columns
+  @column()
+  declare category: string
+  @column()
+  declare companyId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column()
+  declare employeeId: number
+  @column()
+  declare expiryDate: string | null
+  @column()
+  declare fileName: string | null
+  @column()
+  declare filePath: string | null
+  @column()
+  declare fileSize: number | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare issueDate: string | null
+  @column()
+  declare mimeType: string | null
+  @column()
+  declare notes: string | null
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare uploadedBy: string | null
+}
+
+export class HrEmployeeSkillSchema extends BaseModel {
+  static $columns = ['certificateCode', 'certifiedAt', 'createdAt', 'employeeId', 'expiresAt', 'id', 'notes', 'proficiency', 'skillId', 'updatedAt'] as const
+  $columns = HrEmployeeSkillSchema.$columns
+  @column()
+  declare certificateCode: string | null
+  @column()
+  declare certifiedAt: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column()
+  declare employeeId: number
+  @column()
+  declare expiresAt: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare notes: string | null
+  @column()
+  declare proficiency: number
+  @column()
+  declare skillId: number
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }
@@ -824,6 +1033,39 @@ export class HrExpenseSchema extends BaseModel {
   declare taxAmount: number | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+}
+
+export class HrGoalSchema extends BaseModel {
+  static $columns = ['companyId', 'createdAt', 'departmentId', 'description', 'employeeId', 'id', 'metricCurrent', 'metricTarget', 'period', 'progress', 'status', 'title', 'updatedAt', 'weight'] as const
+  $columns = HrGoalSchema.$columns
+  @column()
+  declare companyId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column()
+  declare departmentId: number | null
+  @column()
+  declare description: string | null
+  @column()
+  declare employeeId: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare metricCurrent: string | null
+  @column()
+  declare metricTarget: string | null
+  @column()
+  declare period: string
+  @column()
+  declare progress: number
+  @column()
+  declare status: string
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare weight: number
 }
 
 export class HrJobPositionSchema extends BaseModel {
@@ -944,8 +1186,58 @@ export class HrPayslipSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class HrPublicHolidaySchema extends BaseModel {
+  static $columns = ['companyId', 'createdAt', 'holidayDate', 'id', 'isHalfDay', 'isRecurring', 'name', 'updatedAt', 'year'] as const
+  $columns = HrPublicHolidaySchema.$columns
+  @column()
+  declare companyId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column()
+  declare holidayDate: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isHalfDay: boolean
+  @column()
+  declare isRecurring: boolean
+  @column()
+  declare name: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare year: number
+}
+
+export class HrRequestSchema extends BaseModel {
+  static $columns = ['companyId', 'createdAt', 'description', 'employeeId', 'handledBy', 'id', 'requestType', 'resolutionNote', 'status', 'subject', 'updatedAt'] as const
+  $columns = HrRequestSchema.$columns
+  @column()
+  declare companyId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column()
+  declare description: string | null
+  @column()
+  declare employeeId: number
+  @column()
+  declare handledBy: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare requestType: string
+  @column()
+  declare resolutionNote: string | null
+  @column()
+  declare status: string
+  @column()
+  declare subject: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class HrSettingSchema extends BaseModel {
-  static $columns = ['autoNotifyApplicant', 'companyId', 'createdAt', 'customFieldSchema', 'defaultAnnualLeaveDays', 'id', 'overtimeMultiplier', 'probationMonths', 'requireManagerApproval', 'updatedAt', 'weeklyWorkHours'] as const
+  static $columns = ['autoNotifyApplicant', 'companyId', 'createdAt', 'customFieldSchema', 'defaultAnnualLeaveDays', 'featureToggles', 'id', 'incomeTaxRate', 'overtimeMultiplier', 'probationMonths', 'requireManagerApproval', 'sgkEmployeeRate', 'stampTaxRate', 'unemploymentEmployeeRate', 'updatedAt', 'weeklyWorkHours'] as const
   $columns = HrSettingSchema.$columns
   @column()
   declare autoNotifyApplicant: boolean
@@ -957,18 +1249,159 @@ export class HrSettingSchema extends BaseModel {
   declare customFieldSchema: string | null
   @column()
   declare defaultAnnualLeaveDays: number
+  @column()
+  declare featureToggles: string | null
   @column({ isPrimary: true })
   declare id: number
+  @column()
+  declare incomeTaxRate: number
   @column()
   declare overtimeMultiplier: number
   @column()
   declare probationMonths: number
   @column()
   declare requireManagerApproval: boolean
+  @column()
+  declare sgkEmployeeRate: number
+  @column()
+  declare stampTaxRate: number
+  @column()
+  declare unemploymentEmployeeRate: number
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
   @column()
   declare weeklyWorkHours: number
+}
+
+export class HrShiftAssignmentSchema extends BaseModel {
+  static $columns = ['companyId', 'createdAt', 'employeeId', 'endDate', 'id', 'notes', 'shiftId', 'startDate', 'updatedAt'] as const
+  $columns = HrShiftAssignmentSchema.$columns
+  @column()
+  declare companyId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column()
+  declare employeeId: number
+  @column()
+  declare endDate: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare notes: string | null
+  @column()
+  declare shiftId: number
+  @column()
+  declare startDate: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class HrShiftSchema extends BaseModel {
+  static $columns = ['breakMinutes', 'code', 'color', 'companyId', 'createdAt', 'endTime', 'id', 'isActive', 'name', 'shiftType', 'startTime', 'updatedAt', 'workDays'] as const
+  $columns = HrShiftSchema.$columns
+  @column()
+  declare breakMinutes: number
+  @column()
+  declare code: string
+  @column()
+  declare color: string
+  @column()
+  declare companyId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column()
+  declare endTime: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isActive: boolean
+  @column()
+  declare name: string
+  @column()
+  declare shiftType: string
+  @column()
+  declare startTime: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare workDays: string
+}
+
+export class HrSkillSchema extends BaseModel {
+  static $columns = ['category', 'companyId', 'createdAt', 'description', 'id', 'name', 'updatedAt'] as const
+  $columns = HrSkillSchema.$columns
+  @column()
+  declare category: string
+  @column()
+  declare companyId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column()
+  declare description: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare name: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class HrTrainingEnrollmentSchema extends BaseModel {
+  static $columns = ['certificateNo', 'completedAt', 'createdAt', 'employeeId', 'id', 'score', 'status', 'trainingId', 'updatedAt'] as const
+  $columns = HrTrainingEnrollmentSchema.$columns
+  @column()
+  declare certificateNo: string | null
+  @column()
+  declare completedAt: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column()
+  declare employeeId: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare score: number | null
+  @column()
+  declare status: string
+  @column()
+  declare trainingId: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class HrTrainingSchema extends BaseModel {
+  static $columns = ['category', 'companyId', 'cost', 'createdAt', 'description', 'durationHours', 'endDate', 'id', 'instructor', 'isMandatory', 'provider', 'startDate', 'status', 'title', 'updatedAt'] as const
+  $columns = HrTrainingSchema.$columns
+  @column()
+  declare category: string
+  @column()
+  declare companyId: number | null
+  @column()
+  declare cost: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column()
+  declare description: string | null
+  @column()
+  declare durationHours: number
+  @column()
+  declare endDate: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare instructor: string | null
+  @column()
+  declare isMandatory: boolean
+  @column()
+  declare provider: string | null
+  @column()
+  declare startDate: string
+  @column()
+  declare status: string
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
 }
 
 export class InvoiceLineSchema extends BaseModel {

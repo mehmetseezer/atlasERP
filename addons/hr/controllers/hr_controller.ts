@@ -7,9 +7,12 @@ import HrPayslip from '../models/hr_payslip.ts'
 import HrAsset from '../models/hr_asset.ts'
 import HrChecklist from '../models/hr_checklist.ts'
 import HrAppraisal from '../models/hr_appraisal.ts'
+import HrContract, { type HrContractType } from '../models/hr_contract.ts'
+import HrDocument, { type HrDocumentCategory } from '../models/hr_document.ts'
 import hrService from '../services/hr_service.ts'
 import hrOperationsService from '../services/hr_operations_service.ts'
 import hrSettingsService from '../services/hr_settings_service.ts'
+import hrProfileService from '../services/hr_profile_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import { parsePagination, paginateQuery } from '../../../app/core/utils/pagination.ts'
 import { sendCsvExport } from '../../../app/core/utils/export.ts'
@@ -189,6 +192,8 @@ export default class HrController {
       appraisals,
       timesheetRow,
       hrConfig,
+      contracts,
+      documents,
     ] = await Promise.all([
       HrEmployee.query()
         .where('id', employeeId)
@@ -215,6 +220,8 @@ export default class HrController {
         .sum('hours as total_hours')
         .first(),
       hrSettingsService.getConfig(activeCompanyId ?? null),
+      HrContract.query().where('employee_id', employeeId).orderBy('start_date', 'desc'),
+      HrDocument.query().where('employee_id', employeeId).orderBy('id', 'desc'),
     ])
 
     if (!employee) {
@@ -222,7 +229,10 @@ export default class HrController {
       return response.redirect('/hr')
     }
 
-    return view.render('hr::employee_form', {
+    const seniority = hrProfileService.computeSeniority(employee)
+    const activeTab = String(params.tab || 'overview')
+
+    return view.render('hr::employee_detail', {
       employee,
       departments,
       managers,
@@ -233,6 +243,10 @@ export default class HrController {
       assets,
       checklists,
       appraisals,
+      contracts,
+      documents,
+      seniority,
+      activeTab,
       timesheetHours: Number(timesheetRow?.total_hours || 0),
       hrConfig,
       employmentTypes: EMPLOYMENT_TYPE_DEFINITIONS,
@@ -283,6 +297,12 @@ export default class HrController {
     }
     if (request.input('emergency_contact') !== undefined) {
       employee.emergencyContact = (request.input('emergency_contact') || '').trim() || null
+    }
+
+    // Dynamic custom fields support
+    const customFieldsInput = request.input('custom_fields')
+    if (customFieldsInput && typeof customFieldsInput === 'object') {
+      employee.customFields = JSON.stringify(customFieldsInput)
     }
 
     const inputEmpType = request.input('employment_type')
@@ -367,5 +387,94 @@ export default class HrController {
 
     session.flash('success', `"${name}" personeli silindi.`)
     return response.redirect('/hr')
+  }
+
+  /**
+   * 📜 Yeni İş Sözleşmesi & Maaş Revizyonu Ekle
+   */
+  async storeContract({ params, request, response, session, activeCompanyId }: HttpContext) {
+    const employeeId = Number(params.id)
+    const title = (request.input('title') || '').trim()
+    const startDate = request.input('start_date') || new Date().toISOString().split('T')[0]
+    const salary = Number(request.input('salary')) || 0
+
+    if (!employeeId || !title) {
+      session.flash('error', 'Sözleşme başlığı zorunludur.')
+      return response.redirect().back()
+    }
+
+    await hrProfileService.createContract({
+      employeeId,
+      contractType: (request.input('contract_type') || 'indefinite') as HrContractType,
+      title,
+      startDate,
+      endDate: request.input('end_date') || null,
+      probationEndDate: request.input('probation_end_date') || null,
+      salary,
+      currencyCode: request.input('currency_code') || 'TRY',
+      notes: request.input('notes') || null,
+      companyId: activeCompanyId ?? null,
+    })
+
+    session.flash('success', 'İş sözleşmesi kaydedildi ve çalışan brüt maaşı güncellendi.')
+    return response.redirect(`/hr/employees/${employeeId}?tab=contracts`)
+  }
+
+  /**
+   * 📁 Dijital Özlük Belgesi Ekle
+   */
+  async storeDocument({ params, request, response, session, auth, activeCompanyId }: HttpContext) {
+    const employeeId = Number(params.id)
+    const title = (request.input('title') || '').trim()
+    if (!employeeId || !title) {
+      session.flash('error', 'Belge başlığı zorunludur.')
+      return response.redirect().back()
+    }
+
+    const uploadedFile = request.file('document_file', { size: '10mb' })
+    let fileName: string | null = null
+    let filePath: string | null = null
+    let mimeType: string | null = null
+    let fileSize: number | null = null
+
+    if (uploadedFile && uploadedFile.isValid) {
+      const safeName = `${Date.now()}_${uploadedFile.clientName.replace(/[^a-zA-Z0-9._-]/g, '_')}`
+      await uploadedFile.move('tmp/uploads/hr_documents', { name: safeName })
+      fileName = uploadedFile.clientName
+      filePath = `tmp/uploads/hr_documents/${safeName}`
+      mimeType = uploadedFile.type ? `${uploadedFile.type}/${uploadedFile.subtype}` : null
+      fileSize = uploadedFile.size
+    }
+
+    await hrProfileService.createDocument({
+      employeeId,
+      category: (request.input('category') || 'other') as HrDocumentCategory,
+      title,
+      fileName,
+      filePath,
+      mimeType,
+      fileSize,
+      issueDate: request.input('issue_date') || null,
+      expiryDate: request.input('expiry_date') || null,
+      notes: request.input('notes') || null,
+      uploadedBy: auth.user?.fullName || auth.user?.email || 'Sistem',
+      companyId: activeCompanyId ?? null,
+    })
+
+    session.flash('success', 'Özlük belgesi başarıyla arşivlendi.')
+    return response.redirect(`/hr/employees/${employeeId}?tab=documents`)
+  }
+
+  /**
+   * 🗑️ Özlük Belgesi Sil
+   */
+  async destroyDocument({ params, response, session }: HttpContext) {
+    const docId = Number(params.docId)
+    const employeeId = Number(params.id)
+    if (docId) {
+      await hrProfileService.deleteDocument(docId)
+      session.flash('success', 'Özlük belgesi silindi.')
+    }
+    return response.redirect(`/hr/employees/${employeeId}?tab=documents`)
   }
 }

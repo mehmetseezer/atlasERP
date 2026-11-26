@@ -1,0 +1,111 @@
+@layout('atlas::components/layout')
+  @component('atlas::components/page_header', {
+    title: 'Eğitim & Gelişim (LMS)',
+    subtitle: 'Zorunlu İSG, teknik ve liderlik eğitimleri, katılımcı atama ve sertifikasyon takibi',
+    breadcrumbs: [{ label: 'İnsan Kaynakları', url: '/hr' }, { label: 'Eğitimler' }],
+  })
+  @end
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+    @component('atlas::components/card', { title: 'Yeni Eğitim / Kurs Oluştur' })
+      <form method="POST" action="/hr/trainings" class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+        @!component('atlas::components/input', { label: 'Eğitim Başlığı', name: 'title', placeholder: 'Temel İSG Eğitimi (16 Saat)', required: true })
+        <div>
+          <label class="block font-bold text-slate-700 mb-1.5">Kategori</label>
+          <select name="category" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs">
+            <option value="isg">İSG (Zorunlu)</option>
+            <option value="technical">Teknik</option>
+            <option value="leadership">Liderlik</option>
+            <option value="compliance">Uyum / KVKK</option>
+            <option value="onboarding">Oryantasyon</option>
+          </select>
+        </div>
+        @!component('atlas::components/datepicker', { label: 'Başlangıç Tarihi', name: 'start_date', value: new Date().toISOString().split('T')[0] })
+        @!component('atlas::components/input', { label: 'Süre (Saat)', name: 'duration_hours', type: 'number', step: '0.5', value: 8 })
+        @!component('atlas::components/input', { label: 'Eğitmen / Kurum', name: 'provider', placeholder: 'OSGB / İç Eğitmen' })
+        @!component('atlas::components/input', { label: 'Maliyet (₺)', name: 'cost', type: 'number', step: '0.01', value: 0 })
+        <div class="sm:col-span-2 flex items-center justify-between">
+          <label class="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+            <input type="checkbox" name="is_mandatory" class="rounded border-slate-300" />
+            <span>Zorunlu Eğitim</span>
+          </label>
+          @!component('atlas::components/button', { text: 'Eğitimi Kaydet', type: 'submit', variant: 'primary', size: 'sm', icon: 'ti ti-school' })
+        </div>
+      </form>
+    @end
+
+    @component('atlas::components/card', { title: 'Katılımcı Ata' })
+      <form method="POST" action="/hr/trainings/enroll" class="grid grid-cols-1 gap-4 text-xs">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+        <div>
+          <label class="block font-bold text-slate-700 mb-1.5">Eğitim</label>
+          <select name="training_id" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs">
+            <option value="">-- Eğitim Seçin --</option>
+            @each(t in trainings)
+              <option value="{{ t.id }}">{{ t.title }} ({{ t.startDate }})</option>
+            @end
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1.5">Çalışan</label>
+          <select name="employee_id" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs">
+            <option value="">-- Çalışan Seçin --</option>
+            @each(emp in employees)
+              <option value="{{ emp.id }}">{{ emp.name }}</option>
+            @end
+          </select>
+        </div>
+        <div class="flex justify-end">
+          @!component('atlas::components/button', { text: 'Katılımcıyı Kaydet', type: 'submit', variant: 'primary', size: 'sm', icon: 'ti ti-user-plus' })
+        </div>
+      </form>
+    @end
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pb-12">
+    @component('atlas::components/card', { title: 'Eğitim Kataloğu' })
+      @if(trainings.length)
+        <div class="divide-y divide-slate-100 text-xs">
+          @each(t in trainings)
+            <div class="py-3 flex items-center justify-between">
+              <div>
+                <span class="font-bold text-slate-900">{{ t.title }}</span>
+                <span class="block text-[11px] text-slate-400">{{ t.category }} · {{ t.startDate }} · {{ t.durationHours }}s · {{ t.enrollments.length }} katılımcı</span>
+              </div>
+              @!component('atlas::components/badge', { text: t.isMandatory ? 'Zorunlu' : 'Opsiyonel', variant: t.isMandatory ? 'rose' : 'azure', size: 'xs' })
+            </div>
+          @end
+        </div>
+      @else
+        <p class="text-xs text-slate-400 text-center py-6">Henüz eğitim tanımlanmadı.</p>
+      @end
+    @end
+
+    @component('atlas::components/card', { title: 'Katılım & Sertifika Takibi' })
+      @if(enrollments.length)
+        <div class="divide-y divide-slate-100 text-xs">
+          @each(e in enrollments)
+            <div class="py-3 flex items-center justify-between gap-2">
+              <div>
+                <span class="font-bold text-slate-900">{{ e.employee ? e.employee.name : '-' }}</span>
+                <span class="block text-[11px] text-slate-400">{{ e.training ? e.training.title : '-' }} {{ e.certificateNo ? '· ' + e.certificateNo : '' }}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                @!component('atlas::components/badge', { text: e.status, variant: e.status === 'completed' ? 'emerald' : 'amber', size: 'xs' })
+                @if(e.status !== 'completed')
+                  <form method="POST" action="/hr/trainings/enrollments/{{ e.id }}/complete" class="inline">
+                    <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                    <button type="submit" class="text-emerald-600 font-bold hover:underline cursor-pointer">Tamamla</button>
+                  </form>
+                @end
+              </div>
+            </div>
+          @end
+        </div>
+      @else
+        <p class="text-xs text-slate-400 text-center py-6">Henüz eğitim katılımı yok.</p>
+      @end
+    @end
+  </div>
+@end

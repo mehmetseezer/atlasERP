@@ -230,6 +230,8 @@ export type ScannedRoutes = {
     'hr.expenses.index': { paramsTuple?: []; params?: {} }
     'hr.expenses.store': { paramsTuple?: []; params?: {} }
     'hr.expenses.approve': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.expenses.reject': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.expenses.reinvoice': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'hr.expenses.pay': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'hr.expenses.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'hr.payroll.index': { paramsTuple?: []; params?: {} }
@@ -250,6 +252,18 @@ export type ScannedRoutes = {
     'hr.departments.index': { paramsTuple?: []; params?: {} }
     'hr.departments.store': { paramsTuple?: []; params?: {} }
     'hr.departments.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.attendance.index': { paramsTuple?: []; params?: {} }
+    'hr.attendance.store': { paramsTuple?: []; params?: {} }
+    'hr.attendance.checkout': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.org_chart': { paramsTuple?: []; params?: {} }
+    'hr.assets.index': { paramsTuple?: []; params?: {} }
+    'hr.assets.store': { paramsTuple?: []; params?: {} }
+    'hr.assets.return': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.appraisals.index': { paramsTuple?: []; params?: {} }
+    'hr.appraisals.store': { paramsTuple?: []; params?: {} }
+    'hr.appraisals.complete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.checklists.generate': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.checklists.toggle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.settings': { paramsTuple?: []; params?: {} }
     'project.settings.update': { paramsTuple?: []; params?: {} }
     'project.index': { paramsTuple?: []; params?: {} }
@@ -411,6 +425,10 @@ export type ScannedRoutes = {
     'hr.recruitment.applicants': { paramsTuple?: []; params?: {} }
     'hr.recruitment.kanban': { paramsTuple?: []; params?: {} }
     'hr.departments.index': { paramsTuple?: []; params?: {} }
+    'hr.attendance.index': { paramsTuple?: []; params?: {} }
+    'hr.org_chart': { paramsTuple?: []; params?: {} }
+    'hr.assets.index': { paramsTuple?: []; params?: {} }
+    'hr.appraisals.index': { paramsTuple?: []; params?: {} }
     'project.settings': { paramsTuple?: []; params?: {} }
     'project.index': { paramsTuple?: []; params?: {} }
     'project.create': { paramsTuple?: []; params?: {} }
@@ -549,6 +567,10 @@ export type ScannedRoutes = {
     'hr.recruitment.applicants': { paramsTuple?: []; params?: {} }
     'hr.recruitment.kanban': { paramsTuple?: []; params?: {} }
     'hr.departments.index': { paramsTuple?: []; params?: {} }
+    'hr.attendance.index': { paramsTuple?: []; params?: {} }
+    'hr.org_chart': { paramsTuple?: []; params?: {} }
+    'hr.assets.index': { paramsTuple?: []; params?: {} }
+    'hr.appraisals.index': { paramsTuple?: []; params?: {} }
     'project.settings': { paramsTuple?: []; params?: {} }
     'project.index': { paramsTuple?: []; params?: {} }
     'project.create': { paramsTuple?: []; params?: {} }
@@ -677,6 +699,8 @@ export type ScannedRoutes = {
     'hr.leaves.reject': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'hr.expenses.store': { paramsTuple?: []; params?: {} }
     'hr.expenses.approve': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.expenses.reject': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.expenses.reinvoice': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'hr.expenses.pay': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'hr.expenses.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'hr.payroll.generate': { paramsTuple?: []; params?: {} }
@@ -691,6 +715,14 @@ export type ScannedRoutes = {
     'hr.recruitment.applicants.convert': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'hr.departments.store': { paramsTuple?: []; params?: {} }
     'hr.departments.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.attendance.store': { paramsTuple?: []; params?: {} }
+    'hr.attendance.checkout': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.assets.store': { paramsTuple?: []; params?: {} }
+    'hr.assets.return': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.appraisals.store': { paramsTuple?: []; params?: {} }
+    'hr.appraisals.complete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.checklists.generate': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.checklists.toggle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.settings.update': { paramsTuple?: []; params?: {} }
     'project.store': { paramsTuple?: []; params?: {} }
     'project.tasks.store': { paramsTuple?: []; params?: {} }

@@ -1,0 +1,171 @@
+@layout('atlas::components/layout')
+  @component('atlas::components/page_header', {
+    title: 'Çalışan Self-Servis Portalı (ESS)',
+    subtitle: employee
+      ? 'Hoş geldiniz, ' + employee.name + ' — Kişisel mesai, izin, bordro ve duyuru merkeziniz'
+      : 'Kişisel İK çalışma alanınız',
+    breadcrumbs: [{ label: 'İnsan Kaynakları', url: '/hr' }, { label: 'Self-Servis' }],
+  })
+    @slot('actions')
+      @if(employee)
+        @if(!todayAttendance)
+          <form method="POST" action="/hr/me/checkin" class="inline">
+            <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+            <input type="hidden" name="employee_id" value="{{ employee.id }}" />
+            @!component('atlas::components/button', {
+              text: 'Mesai Giriş Yap (Check-In)',
+              type: 'submit',
+              variant: 'primary',
+              size: 'sm',
+              icon: 'ti ti-login',
+            })
+          </form>
+        @elseif(!todayAttendance.checkOut)
+          <form method="POST" action="/hr/me/checkout/{{ todayAttendance.id }}" class="inline">
+            <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+            @!component('atlas::components/button', {
+              text: 'Mesai Çıkış Yap (' + todayAttendance.checkIn + ')',
+              type: 'submit',
+              variant: 'danger',
+              size: 'sm',
+              icon: 'ti ti-logout',
+            })
+          </form>
+        @else
+          @!component('atlas::components/badge', {
+            text: 'Bugün: ' + todayAttendance.checkIn + ' – ' + todayAttendance.checkOut + ' (' + todayAttendance.workedHours + 's)',
+            variant: 'emerald',
+            size: 'md',
+          })
+        @end
+        @!component('atlas::components/button', {
+          text: 'İzin Talebi Aç',
+          href: '/hr/leaves/create',
+          variant: 'outline',
+          size: 'sm',
+          icon: 'ti ti-calendar-plus',
+        })
+      @end
+    @end
+  @end
+
+  @if(!employee)
+    @component('atlas::components/card', { title: 'Profil Eşleşmedi' })
+      <p class="text-xs text-slate-500">Hesabınızla eşleşen aktif bir çalışan kartı bulunamadı. Lütfen İK yöneticinizle iletişime geçin.</p>
+    @end
+  @else
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      @!component('atlas::components/stat_card', {
+        title: 'Kalan Yıllık İzin',
+        value: (allocation ? allocation.remainingDays : 14) + ' Gün',
+        icon: 'ti ti-beach',
+        trend: 'Kullanılan: ' + (allocation ? allocation.usedDays : 0) + 'g',
+        trendType: 'up',
+        trendLabel: 'Toplam hak: ' + (allocation ? allocation.totalDays : 14) + ' gün',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Bugünkü Mesai',
+        value: todayAttendance ? (todayAttendance.checkOut ? todayAttendance.workedHours + ' Saat' : 'Aktif') : 'Giriş Yok',
+        icon: 'ti ti-clock-check',
+        trend: todayAttendance ? todayAttendance.checkIn : today,
+        trendType: todayAttendance ? 'up' : 'neutral',
+        trendLabel: todayAttendance?.checkOut ? 'Çıkış: ' + todayAttendance.checkOut : 'Hızlı giriş yapabilirsiniz',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Üzerimdeki Zimmetler',
+        value: assets.length,
+        icon: 'ti ti-devices-pc',
+        trend: 'Aktif',
+        trendType: 'neutral',
+        trendLabel: 'Şirket ekipman ve cihazları',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Son Bordrolarım',
+        value: payslips.length,
+        icon: 'ti ti-file-dollar',
+        trend: employee.department ? employee.department.name : 'Merkez',
+        trendType: 'neutral',
+        trendLabel: employee.jobTitle,
+      })
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 pb-12">
+      {{-- Sol 2 Sütun: Duyurular + Bordrolar + İzinler --}}
+      <div class="lg:col-span-2 space-y-6">
+        @component('atlas::components/card', { title: 'Şirket Duyuruları', subtitle: 'Güncel İK ve kurum içi bilgilendirmeler' })
+          @if(announcements.length)
+            <div class="divide-y divide-slate-100 text-xs">
+              @each(ann in announcements)
+                <div class="py-3">
+                  <div class="flex items-center justify-between gap-2 mb-1">
+                    <span class="font-bold text-slate-900">{{ ann.title }}</span>
+                    <span class="text-[10px] font-mono text-slate-400">{{ ann.publishedAt }}</span>
+                  </div>
+                  <p class="text-slate-600 leading-relaxed">{{ ann.body }}</p>
+                </div>
+              @end
+            </div>
+          @else
+            <p class="text-xs text-slate-400 text-center py-4">Henüz yayınlanmış bir duyuru yok.</p>
+          @end
+        @end
+
+        @component('atlas::components/card', { title: 'Son Maaş Pusulalarım', subtitle: 'Bordro kayıtlarınızı görüntüleyin veya yazdırın' })
+          @if(payslips.length)
+            <div class="divide-y divide-slate-100 text-xs">
+              @each(p in payslips)
+                <div class="py-2.5 flex items-center justify-between">
+                  <div>
+                    <span class="font-bold text-slate-900">{{ p.code }} ({{ p.period }})</span>
+                    <span class="block text-[11px] text-slate-400 font-mono">Net: {{ Number(p.netSalary).toLocaleString('tr-TR') }} ₺</span>
+                  </div>
+                  <a href="/hr/payroll/{{ p.id }}/print" target="_blank" class="text-pink-600 font-bold hover:underline inline-flex items-center gap-1">
+                    <i class="ti ti-printer"></i> Yazdır
+                  </a>
+                </div>
+              @end
+            </div>
+          @else
+            <p class="text-xs text-slate-400 text-center py-4">Kayıtlı maaş pusulası bulunmuyor.</p>
+          @end
+        @end
+      </div>
+
+      {{-- Sağ Sütun: Yaklaşan Resmi Tatiller + İzinlerim --}}
+      <div class="space-y-6">
+        @component('atlas::components/card', { title: 'Yaklaşan Resmi Tatiller' })
+          @if(upcomingHolidays.length)
+            <div class="divide-y divide-slate-100 text-xs">
+              @each(h in upcomingHolidays)
+                <div class="py-2.5 flex items-center justify-between">
+                  <span class="font-semibold text-slate-800">{{ h.name }}</span>
+                  <span class="font-mono text-[11px] text-slate-500">{{ h.holidayDate }}</span>
+                </div>
+              @end
+            </div>
+          @else
+            <p class="text-xs text-slate-400 text-center py-4">Yaklaşan resmi tatil kaydı yok.</p>
+          @end
+        @end
+
+        @component('atlas::components/card', { title: 'Son İzin Taleplerim' })
+          @if(leaves.length)
+            <div class="divide-y divide-slate-100 text-xs">
+              @each(l in leaves)
+                <div class="py-2.5 flex items-center justify-between">
+                  <div>
+                    <span class="font-bold text-slate-800">{{ l.startDate }} → {{ l.endDate }}</span>
+                    <span class="block text-[11px] text-slate-400">{{ l.days }} gün · {{ l.leaveType }}</span>
+                  </div>
+                  @!component('atlas::components/badge', { text: l.status, variant: l.status === 'approved' ? 'emerald' : 'amber', size: 'xs' })
+                </div>
+              @end
+            </div>
+          @else
+            <p class="text-xs text-slate-400 text-center py-4">İzin talebi yok.</p>
+          @end
+        @end
+      </div>
+    </div>
+  @end
+@end

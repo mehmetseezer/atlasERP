@@ -1,0 +1,49 @@
+@layout('atlas::components/layout')
+  @component('atlas::components/page_header', {
+    title: 'Resmi Tatil Takvimi (' + year + ')',
+    subtitle: 'Tanımlı resmi tatiller ve arife yarım günleri izin günü hesabından otomatik düşülür',
+    breadcrumbs: [{ label: 'İnsan Kaynakları', url: '/hr' }, { label: 'Resmi Tatiller' }],
+  })
+  @end
+
+  <div class="space-y-6 pb-12">
+    @component('atlas::components/card', { title: 'Yeni Resmi Tatil Ekle' })
+      <form method="POST" action="/hr/holidays" class="grid grid-cols-1 sm:grid-cols-4 gap-4 text-xs items-end">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+        @!component('atlas::components/input', { label: 'Tatil Adı', name: 'name', placeholder: '29 Ekim Cumhuriyet Bayramı', required: true })
+        @!component('atlas::components/datepicker', { label: 'Tarih', name: 'holiday_date', value: year + '-10-29' })
+        <label class="inline-flex items-center gap-2 py-2.5 text-slate-700 font-semibold cursor-pointer">
+          <input type="checkbox" name="is_half_day" class="rounded border-slate-300" />
+          <span>Yarım Gün (Arife)</span>
+        </label>
+        <div>
+          @!component('atlas::components/button', { text: 'Takvime Ekle', type: 'submit', variant: 'primary', size: 'sm', icon: 'ti ti-calendar-plus' })
+        </div>
+      </form>
+    @end
+
+    @component('atlas::components/card', { title: year + ' Yılı Resmi Tatilleri' })
+      @if(holidays.length)
+        <div class="divide-y divide-slate-100 text-xs">
+          @each(h in holidays)
+            <div class="py-3 flex items-center justify-between">
+              <div>
+                <span class="font-bold text-slate-900">{{ h.name }}</span>
+                <span class="block text-[11px] font-mono text-slate-400">{{ h.holidayDate }}</span>
+              </div>
+              <div class="flex items-center gap-3">
+                @!component('atlas::components/badge', { text: h.isHalfDay ? 'Yarım Gün' : 'Tam Gün', variant: h.isHalfDay ? 'amber' : 'emerald', size: 'xs' })
+                <form method="POST" action="/hr/holidays/{{ h.id }}/delete" class="inline">
+                  <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                  <button type="submit" class="text-rose-600 font-bold hover:underline cursor-pointer">Sil</button>
+                </form>
+              </div>
+            </div>
+          @end
+        </div>
+      @else
+        <p class="text-xs text-slate-400 text-center py-6">{{ year }} yılı için tanımlı resmi tatil bulunmuyor.</p>
+      @end
+    @end
+  </div>
+@end

@@ -3,6 +3,7 @@ import HrLeave from '../models/hr_leave.ts'
 import HrEmployee from '../models/hr_employee.ts'
 import HrLeaveAllocation from '../models/hr_leave_allocation.ts'
 import hrSettingsService from './hr_settings_service.ts'
+import hrWorkforceService from './hr_workforce_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import { getLeaveTypeMeta, isLeaveType, type LeaveType } from '../constants.ts'
 
@@ -34,10 +35,11 @@ class HrLeaveService {
       throw new Error('Bitiş tarihi başlangıç tarihinden önce olamaz.')
     }
 
-    const days = Math.max(0.5, Number(input.days) || 0)
+    let days = Number(input.days) || 0
     if (days <= 0) {
-      throw new Error('İzin süresi 0’dan büyük olmalıdır.')
+      days = await hrWorkforceService.calculateWorkingDays(input.startDate, endDate)
     }
+    days = Math.max(0.5, days)
 
     const employee = await HrEmployee.find(input.employeeId)
     if (!employee) {

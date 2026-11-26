@@ -1,0 +1,55 @@
+@layout('atlas::layouts/print')
+  <div class="max-w-3xl mx-auto bg-white p-8 border border-slate-200 rounded-xl space-y-6 text-xs">
+    <div class="flex items-start justify-between border-b border-slate-200 pb-4">
+      <div>
+        <h1 class="text-lg font-extrabold text-slate-900">ÜCRET BORDROSU / MAAŞ PUSULASI</h1>
+        <p class="text-slate-500 mt-0.5">{{ payslip.code }}</p>
+      </div>
+      <div class="text-right font-mono text-[11px] text-slate-500">
+        <div>Dönem: {{ payslip.period }}</div>
+        <div>Durum: {{ payslip.status }}</div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-4 bg-slate-50 p-4 rounded-lg border border-slate-100">
+      <div>
+        <div class="text-slate-400 uppercase text-[10px] font-bold">Çalışan</div>
+        <div class="font-bold text-slate-900 text-sm">{{ payslip.employee ? payslip.employee.name : '-' }}</div>
+        <div class="text-slate-600">{{ payslip.employee ? payslip.employee.jobTitle : '' }}</div>
+      </div>
+      <div class="text-right">
+        <div class="text-slate-400 uppercase text-[10px] font-bold">Kimlik & IBAN</div>
+        <div class="font-mono text-slate-700">{{ payslip.employee?.nationalId || '-' }}</div>
+        <div class="font-mono text-slate-500 text-[11px]">{{ payslip.employee?.iban || '-' }}</div>
+      </div>
+    </div>
+
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr class="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+          <th class="py-2">Kalem</th>
+          <th class="py-2 text-right">Tutar (₺)</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        <tr><td class="py-2 font-semibold">Brüt Ücret</td><td class="py-2 text-right font-mono">{{ Number(payslip.grossSalary || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td></tr>
+        <tr><td class="py-2">Prim & Yan Haklar</td><td class="py-2 text-right font-mono">{{ Number(payslip.bonusAmount || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td></tr>
+        <tr><td class="py-2">Fazla Mesai ({{ payslip.overtimeHours || 0 }} saat)</td><td class="py-2 text-right font-mono">{{ Number(payslip.overtimeAmount || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td></tr>
+        <tr><td class="py-2 text-rose-700">SGK İşçi Payı</td><td class="py-2 text-right font-mono text-rose-700">-{{ Number(payslip.sgkWorker || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td></tr>
+        <tr><td class="py-2 text-rose-700">İşsizlik Sigortası İşçi Payı</td><td class="py-2 text-right font-mono text-rose-700">-{{ Number(payslip.unemploymentWorker || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td></tr>
+        <tr><td class="py-2 text-rose-700">Gelir Vergisi</td><td class="py-2 text-right font-mono text-rose-700">-{{ Number(payslip.incomeTax || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td></tr>
+        <tr><td class="py-2 text-rose-700">Damga Vergisi</td><td class="py-2 text-right font-mono text-rose-700">-{{ Number(payslip.stampTax || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td></tr>
+        <tr><td class="py-2 text-rose-700">Avans & Diğer Kesintiler</td><td class="py-2 text-right font-mono text-rose-700">-{{ Number(payslip.deductionAmount || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td></tr>
+        <tr class="border-t-2 border-slate-900 bg-slate-50 font-extrabold text-sm">
+          <td class="py-3 px-2">NET ÖDENECEK TUTAR</td>
+          <td class="py-3 px-2 text-right font-mono text-emerald-700">{{ Number(payslip.netSalary || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }} ₺</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="pt-6 flex items-center justify-between text-[11px] text-slate-400 print:hidden">
+      <a href="/hr/payroll/{{ payslip.id }}" class="text-slate-600 hover:underline">← Bordroya Dön</a>
+      <button type="button" onclick="window.print()" class="px-4 py-2 bg-slate-900 text-white rounded-lg font-bold cursor-pointer">Yazdır / PDF Kaydet</button>
+    </div>
+  </div>
+@end

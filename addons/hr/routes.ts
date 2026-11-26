@@ -9,6 +9,10 @@ const HrRecruitmentController = () => import('./controllers/hr_recruitment_contr
 const HrPayrollController = () => import('./controllers/hr_payroll_controller.ts')
 const HrSettingsController = () => import('./controllers/hr_settings_controller.ts')
 const HrOperationsController = () => import('./controllers/hr_operations_controller.ts')
+const HrWorkforceController = () => import('./controllers/hr_workforce_controller.ts')
+const HrCompensationController = () => import('./controllers/hr_compensation_controller.ts')
+const HrTalentCultureController = () => import('./controllers/hr_talent_culture_controller.ts')
+const HrAnalyticsController = () => import('./controllers/hr_analytics_controller.ts')
 
 export default function hrRoutes() {
   // ⚙️ İK Ayarları
@@ -257,4 +261,181 @@ export default function hrRoutes() {
     .as('hr.checklists.toggle')
     .where('id', router.matchers.number())
     .use(middleware.permission('hr.employee.manage'))
+
+  // 📜 360° Çalışan Sözleşmeleri & Dijital Özlük Belgeleri
+  router
+    .post('/employees/:id/contracts', [HrController, 'storeContract'])
+    .as('hr.employees.contracts.store')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('hr.employee.manage'))
+  router
+    .post('/employees/:id/documents', [HrController, 'storeDocument'])
+    .as('hr.employees.documents.store')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('hr.employee.manage'))
+  router
+    .post('/employees/:id/documents/:docId/delete', [HrController, 'destroyDocument'])
+    .as('hr.employees.documents.destroy')
+    .where('id', router.matchers.number())
+    .where('docId', router.matchers.number())
+    .use(middleware.permission('hr.employee.manage'))
+
+  // 🙋 Çalışan Self-Servis Portalı (ESS)
+  router
+    .get('/me', [HrWorkforceController, 'ess'])
+    .as('hr.ess')
+    .use(middleware.permission('hr.employee.view'))
+  router
+    .post('/me/checkin', [HrWorkforceController, 'essCheckIn'])
+    .as('hr.ess.checkin')
+    .use(middleware.permission('hr.employee.view'))
+  router
+    .post('/me/checkout/:id', [HrWorkforceController, 'essCheckOut'])
+    .as('hr.ess.checkout')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('hr.employee.view'))
+
+  // 📆 Vardiyalar & Resmi Tatil Takvimi
+  router
+    .get('/shifts', [HrWorkforceController, 'shifts'])
+    .as('hr.shifts.index')
+    .use(middleware.permission('hr.employee.view'))
+  router
+    .post('/shifts', [HrWorkforceController, 'storeShift'])
+    .as('hr.shifts.store')
+    .use(middleware.permission('hr.employee.manage'))
+  router
+    .post('/shifts/assign', [HrWorkforceController, 'assignShift'])
+    .as('hr.shifts.assign')
+    .use(middleware.permission('hr.employee.manage'))
+  router
+    .get('/holidays', [HrWorkforceController, 'holidays'])
+    .as('hr.holidays.index')
+    .use(middleware.permission('hr.employee.view'))
+  router
+    .post('/holidays', [HrWorkforceController, 'storeHoliday'])
+    .as('hr.holidays.store')
+    .use(middleware.permission('hr.employee.manage'))
+  router
+    .post('/holidays/:id/delete', [HrWorkforceController, 'destroyHoliday'])
+    .as('hr.holidays.destroy')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('hr.employee.manage'))
+
+  // 💵 Avanslar, Yan Haklar, Banka Ödeme Listesi & Yazdırılabilir Bordro
+  router
+    .get('/advances', [HrCompensationController, 'advances'])
+    .as('hr.advances.index')
+    .use(middleware.permission('hr.employee.view'))
+  router
+    .post('/advances', [HrCompensationController, 'storeAdvance'])
+    .as('hr.advances.store')
+    .use(middleware.permission('hr.employee.view'))
+  router
+    .post('/advances/:id/approve', [HrCompensationController, 'approveAdvance'])
+    .as('hr.advances.approve')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('hr.payroll.compute'))
+  router
+    .post('/advances/:id/reject', [HrCompensationController, 'rejectAdvance'])
+    .as('hr.advances.reject')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('hr.payroll.compute'))
+  router
+    .get('/benefits', [HrCompensationController, 'benefits'])
+    .as('hr.benefits.index')
+    .use(middleware.permission('hr.employee.view'))
+  router
+    .post('/benefits', [HrCompensationController, 'storeBenefit'])
+    .as('hr.benefits.store')
+    .use(middleware.permission('hr.employee.manage'))
+  router
+    .post('/benefits/:id/toggle', [HrCompensationController, 'toggleBenefit'])
+    .as('hr.benefits.toggle')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('hr.employee.manage'))
+  router
+    .get('/payroll/bank-export', [HrCompensationController, 'exportBankPaymentList'])
+    .as('hr.payroll.bank_export')
+    .use(middleware.permission('hr.payroll.compute'))
+  router
+    .get('/payroll/:id/print', [HrCompensationController, 'printPayslip'])
+    .as('hr.payroll.print')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('hr.employee.view'))
+
+  // 🎓 Eğitim (LMS), Yetkinlikler, OKR Hedefleri, Duyurular, Talepler & Disiplin
+  router
+    .get('/trainings', [HrTalentCultureController, 'trainings'])
+    .as('hr.trainings.index')
+    .use(middleware.permission('hr.employee.view'))
+  router
+    .post('/trainings', [HrTalentCultureController, 'storeTraining'])
+    .as('hr.trainings.store')
+    .use(middleware.permission('hr.employee.manage'))
+  router
+    .post('/trainings/enroll', [HrTalentCultureController, 'enrollTraining'])
+    .as('hr.trainings.enroll')
+    .use(middleware.permission('hr.employee.manage'))
+  router
+    .post('/trainings/enrollments/:id/complete', [HrTalentCultureController, 'completeEnrollment'])
+    .as('hr.trainings.complete')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('hr.employee.manage'))
+  router
+    .get('/skills', [HrTalentCultureController, 'skills'])
+    .as('hr.skills.index')
+    .use(middleware.permission('hr.employee.view'))
+  router
+    .post('/skills', [HrTalentCultureController, 'storeSkill'])
+    .as('hr.skills.store')
+    .use(middleware.permission('hr.employee.manage'))
+  router
+    .post('/skills/assign', [HrTalentCultureController, 'assignSkill'])
+    .as('hr.skills.assign')
+    .use(middleware.permission('hr.employee.manage'))
+  router
+    .get('/goals', [HrTalentCultureController, 'goals'])
+    .as('hr.goals.index')
+    .use(middleware.permission('hr.employee.view'))
+  router
+    .post('/goals', [HrTalentCultureController, 'storeGoal'])
+    .as('hr.goals.store')
+    .use(middleware.permission('hr.employee.manage'))
+  router
+    .post('/goals/:id/progress', [HrTalentCultureController, 'updateGoalProgress'])
+    .as('hr.goals.progress')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('hr.employee.view'))
+  router
+    .get('/communications', [HrTalentCultureController, 'communications'])
+    .as('hr.communications.index')
+    .use(middleware.permission('hr.employee.view'))
+  router
+    .post('/announcements', [HrTalentCultureController, 'storeAnnouncement'])
+    .as('hr.announcements.store')
+    .use(middleware.permission('hr.employee.manage'))
+  router
+    .post('/requests', [HrTalentCultureController, 'storeRequest'])
+    .as('hr.requests.store')
+    .use(middleware.permission('hr.employee.view'))
+  router
+    .post('/requests/:id/resolve', [HrTalentCultureController, 'resolveRequest'])
+    .as('hr.requests.resolve')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('hr.employee.manage'))
+  router
+    .get('/discipline', [HrTalentCultureController, 'discipline'])
+    .as('hr.discipline.index')
+    .use(middleware.permission('hr.employee.manage'))
+  router
+    .post('/discipline', [HrTalentCultureController, 'storeDiscipline'])
+    .as('hr.discipline.store')
+    .use(middleware.permission('hr.employee.manage'))
+
+  // 📊 Yönetici İK Analitik Kokpiti
+  router
+    .get('/analytics', [HrAnalyticsController, 'index'])
+    .as('hr.analytics')
+    .use(middleware.permission('hr.employee.view'))
 }

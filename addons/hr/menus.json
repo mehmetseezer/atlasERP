@@ -7,14 +7,43 @@
     "sequence": 60,
     "children": [
       {
+        "id": "hr_hub_section",
+        "name": "İK Kokpiti & Self-Servis",
+        "icon": "ti ti-chart-bar",
+        "route": "/hr/analytics",
+        "children": [
+          {
+            "id": "hr_analytics",
+            "name": "İK Analitik Kokpiti",
+            "icon": "ti ti-chart-pie",
+            "route": "/hr/analytics",
+            "sequence": 5
+          },
+          {
+            "id": "hr_ess",
+            "name": "Self-Servis Portalı (ESS)",
+            "icon": "ti ti-user-circle",
+            "route": "/hr/me",
+            "sequence": 10
+          },
+          {
+            "id": "hr_communications",
+            "name": "Duyurular & İK Talepleri",
+            "icon": "ti ti-speakerphone",
+            "route": "/hr/communications",
+            "sequence": 15
+          }
+        ]
+      },
+      {
         "id": "hr_employees_section",
-        "name": "Çalışanlar & Departmanlar",
+        "name": "Çalışanlar & Organizasyon",
         "icon": "ti ti-users",
         "route": "/hr",
         "children": [
           {
             "id": "hr_employees",
-            "name": "Çalışanlar",
+            "name": "Çalışanlar (360°)",
             "icon": "ti ti-id-badge-2",
             "route": "/hr",
             "sequence": 10
@@ -41,11 +70,119 @@
             "sequence": 40
           },
           {
+            "id": "hr_discipline",
+            "name": "Disiplin & Ödül Sicili",
+            "icon": "ti ti-gavel",
+            "route": "/hr/discipline",
+            "sequence": 50
+          }
+        ]
+      },
+      {
+        "id": "hr_time_section",
+        "name": "Zaman, Vardiya & İzin",
+        "icon": "ti ti-calendar-time",
+        "route": "/hr/leaves",
+        "children": [
+          {
+            "id": "hr_leaves",
+            "name": "İzin Talepleri",
+            "icon": "ti ti-calendar-time",
+            "route": "/hr/leaves",
+            "sequence": 10
+          },
+          {
+            "id": "hr_attendance",
+            "name": "Puantaj & Devam",
+            "icon": "ti ti-clock-check",
+            "route": "/hr/attendance",
+            "sequence": 15
+          },
+          {
+            "id": "hr_shifts",
+            "name": "Vardiya Planlama",
+            "icon": "ti ti-calendar-bolt",
+            "route": "/hr/shifts",
+            "sequence": 20
+          },
+          {
+            "id": "hr_holidays",
+            "name": "Resmi Tatiller",
+            "icon": "ti ti-calendar-star",
+            "route": "/hr/holidays",
+            "sequence": 25
+          }
+        ]
+      },
+      {
+        "id": "hr_finance_section",
+        "name": "Bordro, Avans & Yan Hak",
+        "icon": "ti ti-file-dollar",
+        "route": "/hr/payroll",
+        "children": [
+          {
+            "id": "hr_payroll",
+            "name": "Maaş & Bordro",
+            "icon": "ti ti-file-dollar",
+            "route": "/hr/payroll",
+            "sequence": 10
+          },
+          {
+            "id": "hr_advances",
+            "name": "Avans & Kesintiler",
+            "icon": "ti ti-cash",
+            "route": "/hr/advances",
+            "sequence": 20
+          },
+          {
+            "id": "hr_benefits",
+            "name": "Yan Haklar",
+            "icon": "ti ti-gift",
+            "route": "/hr/benefits",
+            "sequence": 30
+          },
+          {
+            "id": "hr_expenses",
+            "name": "Personel Masrafları",
+            "icon": "ti ti-receipt-tax",
+            "route": "/hr/expenses",
+            "sequence": 40
+          }
+        ]
+      },
+      {
+        "id": "hr_talent_section",
+        "name": "Gelişim, Eğitim & OKR",
+        "icon": "ti ti-school",
+        "route": "/hr/trainings",
+        "children": [
+          {
+            "id": "hr_trainings",
+            "name": "Eğitim & LMS",
+            "icon": "ti ti-school",
+            "route": "/hr/trainings",
+            "sequence": 10
+          },
+          {
+            "id": "hr_skills",
+            "name": "Yetkinlik Matrisi",
+            "icon": "ti ti-certificate",
+            "route": "/hr/skills",
+            "sequence": 20
+          },
+          {
+            "id": "hr_goals",
+            "name": "OKR / KPI Hedefleri",
+            "icon": "ti ti-target-arrow",
+            "route": "/hr/goals",
+            "sequence": 30
+          },
+          {
             "id": "hr_appraisals",
             "name": "Performans Değerlendirme",
             "icon": "ti ti-award",
             "route": "/hr/appraisals",
-            "sequence": 50
+            "sequence": 40
           }
         ]
       },
@@ -72,42 +209,6 @@
         ]
       },
       {
-        "id": "hr_time_section",
-        "name": "Zaman & Masraf",
-        "icon": "ti ti-calendar-time",
-        "route": "/hr/leaves",
-        "children": [
-          {
-            "id": "hr_leaves",
-            "name": "İzin Talepleri",
-            "icon": "ti ti-calendar-time",
-            "route": "/hr/leaves",
-            "sequence": 10
-          },
-          {
-            "id": "hr_attendance",
-            "name": "Puantaj & Devam",
-            "icon": "ti ti-clock-check",
-            "route": "/hr/attendance",
-            "sequence": 15
-          },
-          {
-            "id": "hr_expenses",
-            "name": "Personel Masrafları",
-            "icon": "ti ti-receipt-tax",
-            "route": "/hr/expenses",
-            "sequence": 20
-          },
-          {
-            "id": "hr_payroll",
-            "name": "Maaş & Bordro",
-            "icon": "ti ti-file-dollar",
-            "route": "/hr/payroll",
-            "sequence": 30
-          }
-        ]
-      },
-      {
         "id": "hr_config_section",
         "name": "Yapılandırma",
         "icon": "ti ti-settings",
@@ -115,7 +216,7 @@
         "children": [
           {
             "id": "hr_settings",
-            "name": "İK Ayarları",
+            "name": "İK Ayarları & Modüller",
             "icon": "ti ti-settings",
             "route": "/hr/settings",
             "sequence": 10

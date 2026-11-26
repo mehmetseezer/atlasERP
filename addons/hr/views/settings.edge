@@ -1,7 +1,7 @@
 @layout('atlas::components/layout')
   @component('atlas::components/page_header', {
     title: 'İnsan Kaynakları Ayarları',
-    subtitle: 'Yıllık izin hakları, mesai kuralları, deneme süreleri ve onay akışları',
+    subtitle: 'KOBİ ↔ Kurumsal modül anahtarları, izin/mesai standartları, yasal bordro oranları ve özel özlük alanları',
     breadcrumbs: [{ label: 'İnsan Kaynakları', url: '/hr' }, { label: 'Ayarlar' }],
   })
     @slot('actions')
@@ -17,23 +17,36 @@
   @end
 
   <div class="space-y-6 pb-12" x-data="{ currentTab: '{{ currentTab || 'leaves' }}' }">
-    {{-- ── 1. Ayar Sekmeleri (URL Tab Parametresi ile Uyumlu) ───────────────────── --}}
     <div class="border-b border-slate-200/90 pb-3">
       @!component('atlas::components/tabs', {
         tabs: [
           {
             id: 'leaves',
-            label: 'İzin & Mesai Standartları',
+            label: 'İzin & Mesai',
             icon: 'ti ti-calendar-time',
             href: '/hr/settings?tab=leaves',
             active: (currentTab || 'leaves') === 'leaves',
           },
           {
             id: 'recruitment',
-            label: 'İşe Alım & Deneme Süresi',
+            label: 'İşe Alım & Deneme',
             icon: 'ti ti-briefcase',
             href: '/hr/settings?tab=recruitment',
-            active: (currentTab || 'leaves') === 'recruitment',
+            active: currentTab === 'recruitment',
+          },
+          {
+            id: 'modules',
+            label: 'Modül Anahtarları (KOBİ / Kurumsal)',
+            icon: 'ti ti-toggle-right',
+            href: '/hr/settings?tab=modules',
+            active: currentTab === 'modules',
+          },
+          {
+            id: 'payroll_custom',
+            label: 'Bordro Oranları & Özel Alanlar',
+            icon: 'ti ti-calculator',
+            href: '/hr/settings?tab=payroll_custom',
+            active: currentTab === 'payroll_custom',
           },
         ],
         variant: 'pill',
@@ -42,14 +55,15 @@
 
     <form id="hr-settings-form" method="POST" action="/hr/settings" class="space-y-6">
       <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
-      <input type="hidden" name="tab" :value="currentTab" />
-      {{-- ── TAB 1: İZİN & MESAİ STANDARTLARI ──────────────────────────────────── --}}
-      <div x-show="currentTab === 'leaves'" class="space-y-6">
+      <input type="hidden" name="tab" value="{{ currentTab || 'leaves' }}" />
+
+      {{-- TAB 1: İZİN & MESAİ --}}
+      @if((currentTab || 'leaves') === 'leaves')
         @component('atlas::components/card', {
           title: 'Yıllık İzin ve Çalışma Süresi Parametreleri',
-          subtitle: 'Personel hak edişleri ve departman onay hiyerarşisi',
+          subtitle: 'Personel hak edişleri, fazla mesai çarpanı ve departman onay hiyerarşisi',
         })
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 text-xs">
             <div>
               @!component('atlas::components/input', {
                 label: 'Varsayılan Yıllık İzin Hakkı (Gün)',
@@ -64,7 +78,7 @@
 
             <div>
               @!component('atlas::components/input', {
-                label: 'Standart Haftalık Mesai Süresi (Saat)',
+                label: 'Standart Haftalık Mesai (Saat)',
                 name: 'weekly_work_hours',
                 id: 'weekly_work_hours',
                 type: 'number',
@@ -74,7 +88,20 @@
               })
             </div>
 
-            <div class="sm:col-span-2 pt-2 border-t border-slate-100">
+            <div>
+              @!component('atlas::components/input', {
+                label: 'Fazla Mesai Çarpanı (x)',
+                name: 'overtime_multiplier',
+                id: 'overtime_multiplier',
+                type: 'number',
+                step: '0.1',
+                value: config?.overtimeMultiplier || 1.5,
+                min: 1,
+                hint: 'Saatlik fazla mesai katsayısı (Örn: 1.5)',
+              })
+            </div>
+
+            <div class="sm:col-span-3 pt-2 border-t border-slate-100">
               @!component('atlas::components/checkbox', {
                 card: true,
                 name: 'require_manager_approval',
@@ -88,9 +115,10 @@
             </div>
           </div>
         @end
-      </div>
-      {{-- ── TAB 2: İŞE ALIM & DENEME SÜRESİ ───────────────────────────────────── --}}
-      <div x-show="currentTab === 'recruitment'" class="space-y-6">
+      @end
+
+      {{-- TAB 2: İŞE ALIM --}}
+      @if(currentTab === 'recruitment')
         @component('atlas::components/card', {
           title: 'İşe Alım Süreci ve Oryantasyon Standartları',
           subtitle: 'Yeni pozisyon açma ve aday başvuru politikaları',
@@ -120,28 +148,185 @@
                   'Kariyer portalından veya e-posta ile başvuru yapıldığında adaya "Başvurunuz Alındı" teyit e-postası iletilir.',
               })
             </div>
-
-            <div class="sm:col-span-2 pt-2 border-t border-slate-100">
-              <div
-                class="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between"
-              >
-                <div>
-                  <span class="font-bold text-slate-800 block">Departman ve Pozisyon Yönetimi</span>
-                  <span class="text-slate-500 text-[11px]">
-                    Şirket departman hiyerarşisi ve organizasyon şemasını müstakil sayfadan yönetin.
-                  </span>
-                </div>
-                <a
-                  href="/hr/departments"
-                  class="font-bold text-pink-600 hover:underline inline-flex items-center gap-1"
-                >
-                  Departmanları Yönet ➔
-                </a>
-              </div>
-            </div>
           </div>
         @end
-      </div>
+      @end
+
+      {{-- TAB 3: KOBİ ↔ KURUMSAL MODÜL ANAHTARLARI --}}
+      @if(currentTab === 'modules')
+        @component('atlas::components/card', {
+          title: 'Ölçeklenebilir Alt Modül Anahtarları (KOBİ ↔ Kurumsal)',
+          subtitle: 'Şirketinizin ölçeğine göre kullanmak istediğiniz İK alt modüllerini açıp kapatın',
+        })
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 text-xs">
+            @!component('atlas::components/checkbox', {
+              card: true,
+              name: 'toggle_self_service',
+              id: 'toggle_self_service',
+              checked: config?.featureToggles?.selfService !== false,
+              icon: 'ti ti-user-circle',
+              label: 'Çalışan Self-Servis Portalı (ESS)',
+              description: 'Çalışanların kendi izin, mesai, avans ve bordrolarına erişimi.',
+            })
+            @!component('atlas::components/checkbox', {
+              card: true,
+              name: 'toggle_contracts',
+              id: 'toggle_contracts',
+              checked: config?.featureToggles?.contracts !== false,
+              icon: 'ti ti-file-certificate',
+              label: 'Sözleşme & Maaş Tarihçesi',
+              description: 'İş sözleşmeleri, deneme süresi ve kıdem/ihbar hesabı.',
+            })
+            @!component('atlas::components/checkbox', {
+              card: true,
+              name: 'toggle_documents',
+              id: 'toggle_documents',
+              checked: config?.featureToggles?.documents !== false,
+              icon: 'ti ti-folder-check',
+              label: 'Dijital Özlük Dosyası',
+              description: 'Belge arşivi ve son geçerlilik tarihi uyarıları.',
+            })
+            @!component('atlas::components/checkbox', {
+              card: true,
+              name: 'toggle_shifts',
+              id: 'toggle_shifts',
+              checked: config?.featureToggles?.shifts !== false,
+              icon: 'ti ti-calendar-bolt',
+              label: 'Vardiya & Resmi Tatil Takvimi',
+              description: 'Vardiya şablonları, çizelgeleme ve resmi tatil entegrasyonu.',
+            })
+            @!component('atlas::components/checkbox', {
+              card: true,
+              name: 'toggle_advances',
+              id: 'toggle_advances',
+              checked: config?.featureToggles?.advances !== false,
+              icon: 'ti ti-cash',
+              label: 'Avans & Taksitli Kesinti',
+              description: 'Personel avans talepleri ve bordrodan otomatik mahsup.',
+            })
+            @!component('atlas::components/checkbox', {
+              card: true,
+              name: 'toggle_benefits',
+              id: 'toggle_benefits',
+              checked: config?.featureToggles?.benefits !== false,
+              icon: 'ti ti-gift',
+              label: 'Yan Haklar & Ek Ödemeler',
+              description: 'Yemek, yol, özel sağlık sigortası ve yan hak yönetimi.',
+            })
+            @!component('atlas::components/checkbox', {
+              card: true,
+              name: 'toggle_lms',
+              id: 'toggle_lms',
+              checked: config?.featureToggles?.lms !== false,
+              icon: 'ti ti-school',
+              label: 'Eğitim (LMS) & Yetkinlik Matrisi',
+              description: 'İSG/teknik eğitimler, beceri matrisi ve sertifika takibi.',
+            })
+            @!component('atlas::components/checkbox', {
+              card: true,
+              name: 'toggle_okr',
+              id: 'toggle_okr',
+              checked: config?.featureToggles?.okr !== false,
+              icon: 'ti ti-target-arrow',
+              label: 'OKR / KPI Hedef & Performans',
+              description: 'Hedef takibi ve ağırlıklı dönemsel değerlendirme.',
+            })
+            @!component('atlas::components/checkbox', {
+              card: true,
+              name: 'toggle_assets',
+              id: 'toggle_assets',
+              checked: config?.featureToggles?.assets !== false,
+              icon: 'ti ti-devices-pc',
+              label: 'Zimmet & Demirbaş Yönetimi',
+              description: 'Ekipman zimmeti ve işten çıkışta iade kontrolü.',
+            })
+            @!component('atlas::components/checkbox', {
+              card: true,
+              name: 'toggle_announcements',
+              id: 'toggle_announcements',
+              checked: config?.featureToggles?.announcements !== false,
+              icon: 'ti ti-speakerphone',
+              label: 'Kurum İçi Duyurular',
+              description: 'Şirket ve departman bazlı duyuru panosu.',
+            })
+            @!component('atlas::components/checkbox', {
+              card: true,
+              name: 'toggle_requests',
+              id: 'toggle_requests',
+              checked: config?.featureToggles?.requests !== false,
+              icon: 'ti ti-mail-question',
+              label: 'İK Belge & Hizmet Talepleri',
+              description: 'Maaş yazısı, çalışma belgesi ve İK destek talepleri.',
+            })
+            @!component('atlas::components/checkbox', {
+              card: true,
+              name: 'toggle_discipline',
+              id: 'toggle_discipline',
+              checked: config?.featureToggles?.discipline !== false,
+              icon: 'ti ti-gavel',
+              label: 'Disiplin & Ödül Kayıtları',
+              description: 'Uyarı, savunma, takdir ve ödül sicil kayıtları.',
+            })
+          </div>
+        @end
+      @end
+
+      {{-- TAB 4: BORDRO VERGİ ORANLARI & ÖZEL ALANLAR --}}
+      @if(currentTab === 'payroll_custom')
+        @component('atlas::components/card', {
+          title: 'Yasal Bordro Kesinti Oranları (%)',
+          subtitle: 'Bordro hesaplama motorunda kullanılan SGK, işsizlik, gelir vergisi ve damga vergisi oranları',
+        })
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 text-xs">
+            @!component('atlas::components/input', {
+              label: 'SGK İşçi Payı (%)',
+              name: 'sgk_employee_rate',
+              type: 'number',
+              step: '0.01',
+              value: config?.sgkEmployeeRate ?? 14.0,
+            })
+            @!component('atlas::components/input', {
+              label: 'İşsizlik Sigortası İşçi (%)',
+              name: 'unemployment_employee_rate',
+              type: 'number',
+              step: '0.01',
+              value: config?.unemploymentEmployeeRate ?? 1.0,
+            })
+            @!component('atlas::components/input', {
+              label: 'Gelir Vergisi Dilimi (%)',
+              name: 'income_tax_rate',
+              type: 'number',
+              step: '0.01',
+              value: config?.incomeTaxRate ?? 15.0,
+            })
+            @!component('atlas::components/input', {
+              label: 'Damga Vergisi (%)',
+              name: 'stamp_tax_rate',
+              type: 'number',
+              step: '0.001',
+              value: config?.stampTaxRate ?? 0.759,
+            })
+          </div>
+        @end
+
+        @component('atlas::components/card', {
+          title: 'Dinamik Özel Özlük Alanları (Custom Fields)',
+          subtitle: 'Her satıra anahtar|etiket|tip (text, number, date) formatında şirket özel alanları tanımlayın',
+        })
+          <div class="text-xs space-y-2">
+            <label class="block font-bold text-slate-700">Özel Alan Şeması</label>
+            <textarea
+              name="custom_fields_lines"
+              rows="5"
+              placeholder="blood_type|Kan Grubu|text&#10;shoe_size|Ayakkabı Numarası|number&#10;driver_license_exp|Ehliyet Bitiş Tarihi|date"
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-mono text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900"
+            >{{ (config?.customFieldSchema || []).map((f) => f.key + '|' + f.label + '|' + f.type).join('\n') }}</textarea>
+            <p class="text-[11px] text-slate-400">
+              Örnek: <code>blood_type|Kan Grubu|text</code> — Tanımlanan alanlar 360° Çalışan Profilinde otomatik görünür.
+            </p>
+          </div>
+        @end
+      @end
     </form>
   </div>
 @end

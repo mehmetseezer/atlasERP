@@ -51,6 +51,17 @@ const UI_ROUTES: readonly string[] = [
   '/hr/org-chart',
   '/hr/assets',
   '/hr/appraisals',
+  '/hr/analytics',
+  '/hr/me',
+  '/hr/shifts',
+  '/hr/holidays',
+  '/hr/advances',
+  '/hr/benefits',
+  '/hr/trainings',
+  '/hr/skills',
+  '/hr/goals',
+  '/hr/communications',
+  '/hr/discipline',
   '/hr/settings',
 
   // Invoicing & Accounting
