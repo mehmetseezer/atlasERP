@@ -10,13 +10,14 @@
   @if($slots.header)
     {{{ await $slots.header() }}}
   @elseif(title || $slots.headerActions)
+    {{-- Fluent 2 Tinted Card Header Band (Clear Visual Anchor on Pure White Canvas) --}}
     <div
-      class="px-5 py-3.5 border-b border-[#edebe9] rounded-t-md flex items-center justify-between gap-3 bg-white"
+      class="px-5 py-3 border-b border-[#e1dfdd] rounded-t-md flex items-center justify-between gap-3 bg-[#f8f7f6]"
     >
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2.5">
         @if(icon)
           <div
-            class="w-8 h-8 rounded bg-[#f3f2f1] border border-[#e1dfdd] text-[#0f6cbd] flex items-center justify-center text-sm shrink-0"
+            class="w-7 h-7 rounded bg-[#ebf3fc] border border-[#b4d6fa] text-[#0f6cbd] flex items-center justify-center text-sm shrink-0"
           >
             <i class="{{ icon }}"></i>
           </div>
@@ -24,12 +25,12 @@
 
         <div>
           @if(title)
-            <h3 class="text-[14px] font-semibold text-[#242424] leading-snug font-sans">
+            <h3 class="text-[13.5px] font-semibold text-[#1b1a19] leading-snug font-sans">
               {{ title }}
             </h3>
           @end
           @if(subtitle)
-            <p class="text-xs font-normal text-[#616161] mt-0.5 leading-relaxed">{{ subtitle }}</p>
+            <p class="text-[11.5px] font-normal text-[#605e5c] mt-0.5 leading-snug">{{ subtitle }}</p>
           @end
         </div>
       </div>
@@ -42,7 +43,7 @@
   <div class="{{ flush ? '' : 'p-5' }}">{{{ await $slots.main() }}}</div>
   @if($slots.footer)
     <div
-      class="px-5 py-3 bg-[#faf9f8] border-t border-[#edebe9] rounded-b-md flex items-center justify-between text-xs text-[#616161]"
+      class="px-5 py-2.5 bg-[#f8f7f6] border-t border-[#e1dfdd] rounded-b-md flex items-center justify-between text-xs text-[#605e5c]"
     >
       {{{ await $slots.footer() }}}
     </div>

@@ -1,13 +1,16 @@
+{{-- Microsoft Dynamics 365 Command-Bar Page Header --}}
 @let(title = $props.get('title'))
 @let(subtitle = $props.get('subtitle'))
 @let(badge = $props.get('badge'))
 @let(badgeVariant = $props.get('badgeVariant') || 'azure')
 @let(breadcrumbs = $props.get('breadcrumbs'))
 
-<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 mb-5 border-b border-[#e1dfdd]">
-  <div class="space-y-1">
+<div
+  class="fluent-command-header -mx-4 sm:-mx-6 lg:-mx-7 -mt-4 sm:-mt-6 lg:-mt-7 px-4 sm:px-6 lg:px-7 py-4 mb-6 bg-[#faf9f8] border-b border-[#e1dfdd] flex flex-col sm:flex-row sm:items-center justify-between gap-3.5"
+>
+  <div class="space-y-1 min-w-0">
     @if(breadcrumbs && breadcrumbs.length)
-      <nav class="flex items-center gap-1.5 text-xs text-[#616161] font-normal mb-1">
+      <nav class="flex items-center gap-1.5 text-xs text-[#605e5c] font-normal mb-0.5">
         <a
           href="/"
           class="hover:text-[#0f6cbd] transition-colors flex items-center gap-1"
@@ -32,7 +35,7 @@
     @end
 
     <div class="flex items-center gap-2.5 flex-wrap">
-      <h1 class="text-xl sm:text-[22px] font-semibold text-[#242424] font-sans leading-tight">
+      <h1 class="text-xl sm:text-[22px] font-semibold text-[#1b1a19] font-sans leading-tight">
         {{ title }}
       </h1>
       @if(badge)
@@ -44,14 +47,14 @@
       @end
     </div>
     @if(subtitle)
-      <p class="text-xs sm:text-[13px] text-[#616161] font-normal max-w-2xl leading-relaxed">
+      <p class="text-xs sm:text-[13px] text-[#605e5c] font-normal max-w-2xl leading-relaxed">
         {{ subtitle }}
       </p>
     @end
   </div>
   @if($slots.actions)
     <div
-      class="flex items-center gap-2 flex-wrap w-full sm:w-auto justify-start sm:justify-end shrink-0 pt-1 sm:pt-0"
+      class="flex items-center gap-2 flex-wrap w-full sm:w-auto justify-start sm:justify-end shrink-0"
     >
       {{{ await $slots.actions() }}}
     </div>

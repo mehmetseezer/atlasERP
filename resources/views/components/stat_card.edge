@@ -1,3 +1,4 @@
+{{-- Microsoft Fluent 2 Semantic KPI Tile (With Chromatic Anchor & Left Accent Bar) --}}
 @let(title = $props.get('title') || $props.get('label') || '')
 @let(value = $props.get('value'))
 @let(icon = $props.get('icon') || 'ti ti-chart-bar')
@@ -5,24 +6,41 @@
 @let(trendType = $props.get('trendType') || 'neutral')
 @let(trendLabel = $props.get('trendLabel'))
 @let(href = $props.get('href'))
+@let(accentBarClass =
+  trendType === 'up'
+    ? 'bg-[#107c10]'
+    : trendType === 'down'
+      ? 'bg-[#c50f1f]'
+      : 'bg-[#0f6cbd]')
+@let(iconTileClass =
+  trendType === 'up'
+    ? 'bg-[#dff6dd] text-[#107c10] border-[#9fd89f]'
+    : trendType === 'down'
+      ? 'bg-[#fde7e9] text-[#c50f1f] border-[#f1bbbc]'
+      : 'bg-[#ebf3fc] text-[#0f6cbd] border-[#b4d6fa]')
 
 <div
-  class="atlas-card atlas-card-hover rounded-md p-4 sm:p-4.5 flex items-center gap-3.5 group relative select-none"
+  class="atlas-card atlas-card-hover rounded-md p-4 sm:p-4.5 pl-5 flex items-center gap-3.5 group relative select-none overflow-hidden"
 >
+  {{-- Signature Fluent 3px Left Semantic Accent Strip --}}
+  <span class="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-r {{ accentBarClass }}"></span>
+
   @if(href)
     <a href="{{ href }}" class="absolute inset-0 z-10" aria-label="{{ title }}"></a>
   @end
-  {{-- Fluent 2 KPI Icon Tile --}}
+
+  {{-- Semantic Fluent 2 Icon Tile --}}
   <div
-    class="w-10 h-10 rounded bg-[#f3f2f1] text-[#616161] flex items-center justify-center text-lg shrink-0 border border-[#e1dfdd] group-hover:bg-[#ebf3fc] group-hover:text-[#0f6cbd] group-hover:border-[#b4d6fa] transition-colors duration-150"
+    class="w-10 h-10 rounded flex items-center justify-center text-lg shrink-0 border transition-transform duration-150 group-hover:scale-[1.03] {{ iconTileClass }}"
   >
     <i class="{{ icon }}"></i>
   </div>
+
   {{-- Right Metrics & Title Column --}}
   <div class="flex flex-col flex-1 min-w-0">
     <div class="flex items-center justify-between gap-2">
       <span
-        class="text-[20px] font-semibold text-[#242424] font-sans tabular-nums leading-tight truncate"
+        class="text-[21px] font-semibold text-[#1b1a19] font-sans tabular-nums leading-tight truncate"
       >
         {{ value }}
       </span>
@@ -30,10 +48,10 @@
         <span
           class="inline-flex items-center gap-1 text-[11px] font-semibold font-sans px-2 py-0.5 rounded shrink-0 border {{
             trendType === 'up'
-              ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
+              ? 'text-[#107c10] bg-[#dff6dd] border-[#9fd89f]'
               : trendType === 'down'
-                ? 'text-rose-700 bg-rose-50 border-rose-200'
-                : 'text-[#616161] bg-[#f3f2f1] border-[#e1dfdd]'
+                ? 'text-[#c50f1f] bg-[#fde7e9] border-[#f1bbbc]'
+                : 'text-[#605e5c] bg-[#f3f2f1] border-[#e1dfdd]'
           }}"
         >
           @if(trendType === 'up')
@@ -49,10 +67,10 @@
       @end
     </div>
     @if(title)
-      <span class="text-xs font-medium text-[#616161] mt-1 truncate font-sans">{{ title }}</span>
+      <span class="text-xs font-semibold text-[#323130] mt-1 truncate font-sans">{{ title }}</span>
     @end
     @if(trendLabel)
-      <span class="text-[11px] text-[#707070] mt-0.5 truncate font-sans">{{ trendLabel }}</span>
+      <span class="text-[11px] text-[#605e5c] mt-0.5 truncate font-sans">{{ trendLabel }}</span>
     @end
   </div>
 </div>

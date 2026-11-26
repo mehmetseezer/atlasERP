@@ -135,12 +135,34 @@ table tbody tr:hover {
 
 /* ── Fluent 2 Suite Bar (48px Microsoft 365 Top Header) ───────────────────── */
 .fluent-suite-bar {
-  background-color: var(--surface-topbar);
+  background: linear-gradient(90deg, #004e8c 0%, #0f6cbd 55%, #115ea3 100%);
   color: #ffffff;
 }
 html.dark .fluent-suite-bar {
-  background-color: var(--surface-topbar) !important;
+  background: #141414 !important;
   border-bottom: 1px solid var(--border-subtle) !important;
+}
+
+/* ── Fluent 2 Top Module Ribbon & Command Header (Dark Mode Harmonization) ── */
+html.dark .fluent-ribbon {
+  background-color: #1f1f1f !important;
+  border-color: var(--border-subtle) !important;
+}
+html.dark .fluent-command-header {
+  background-color: #242424 !important;
+  border-color: var(--border-subtle) !important;
+}
+html.dark .bg-\[\#f8f7f6\] {
+  background-color: #242424 !important;
+}
+html.dark .border-\[\#d6d4d2\] {
+  border-color: var(--border-subtle) !important;
+}
+html.dark .text-\[\#1b1a19\] {
+  color: #ffffff !important;
+}
+html.dark .text-\[\#605e5c\] {
+  color: #adadad !important;
 }
 
 /* ── Fluent 2 Left Nav Active Pill Indicator (3px Vertical Bar) ───────────── */
@@ -527,10 +549,10 @@ html.sidebar-collapsed aside#app-sidebar {
   box-shadow: 0 0 6px rgba(15, 108, 189, 0.5);
 }
 
-/* ── Fluent 2 Card Surface Geometry (Sharp 6px Radius & Shadow4) ─────────── */
+/* ── Fluent 2 Card Surface Geometry (Sharp 6px Radius & Shadow4 on White) ── */
 .atlas-card {
   background-color: var(--surface-card);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid #d6d4d2;
   border-radius: 6px !important;
   box-shadow: var(--shadow-xs);
   transition:
@@ -539,7 +561,7 @@ html.sidebar-collapsed aside#app-sidebar {
 }
 
 .atlas-card-hover:hover {
-  border-color: var(--brand-primary-border);
+  border-color: #9dc6f5;
   box-shadow: var(--shadow-sm);
 }
 
