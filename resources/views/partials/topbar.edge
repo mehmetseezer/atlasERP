@@ -49,8 +49,20 @@
       </span>
     @end
   </div>
-  {{-- ── 2. DESKTOP ONLY: Apps Dropdown + Dynamic Live Dropdown Search ────── --}}
+  {{-- ── 2. DESKTOP ONLY: Sidebar Expand + Apps Dropdown + Dynamic Live Search ── --}}
   <div class="hidden lg:flex items-center gap-2.5 flex-1 min-w-0">
+    {{-- Expand Sidebar Button (Visible when sidebar is collapsed) --}}
+    <button
+      type="button"
+      x-show="$store.ui.isCollapsed"
+      x-cloak
+      @click="$store.ui.expandSidebar()"
+      class="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200/90 bg-slate-50/80 hover:bg-blue-50 hover:border-blue-200 text-slate-600 hover:text-blue-700 transition-colors cursor-pointer shrink-0"
+      title="Yan Menüyü Aç"
+      aria-label="Yan Menüyü Aç"
+    >
+      <i class="ti ti-layout-sidebar-left-expand text-base"></i>
+    </button>
     {{-- 2026 Sleek Apps Dropdown (Hover & Click Supported) --}}
     <div
       class="relative shrink-0"

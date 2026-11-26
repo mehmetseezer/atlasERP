@@ -785,12 +785,15 @@ document.addEventListener('turbo:visit', () => {
 })
 
 document.addEventListener('turbo:load', () => {
-  // Keep dark mode class synced across Turbo visits
+  // Keep dark mode & sidebar state synced across Turbo visits
   try {
     const isDark = localStorage.getItem('atlas_theme') === 'dark'
+    const isCollapsed = localStorage.getItem('atlas_sidebar_collapsed') === 'true'
     document.documentElement.classList.toggle('dark', isDark)
+    document.documentElement.classList.toggle('sidebar-collapsed', isCollapsed)
     if (Alpine.store('ui')) {
       Alpine.store('ui').isDark = isDark
+      Alpine.store('ui').isCollapsed = isCollapsed
     }
   } catch (_) {}
 })
