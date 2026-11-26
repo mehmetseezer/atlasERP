@@ -12,24 +12,24 @@
       system-ui, sans-serif;
     --font-mono: 'Cascadia Mono', 'Consolas', 'SF Mono', 'Courier New', monospace;
 
-    /* ── Microsoft Fluent 2 — Light Theme Tokens (Pure White Canvas) ─────── */
-    --canvas-bg: #faf9f8;
+    /* ── Microsoft Fluent 2 (Windows 11 / M365 Cool Mica — Zero Muddy Gray) ─ */
+    --canvas-bg: #ffffff;
     --surface-card: #ffffff;
-    --surface-elevated: #faf9f8;
-    --surface-hover: #f3f2f1;
-    --surface-sidebar: #f3f2f1;
+    --surface-elevated: #f8fafd;
+    --surface-hover: #eff4fb;
+    --surface-sidebar: #f4f7fb;
     --surface-topbar: #0f6cbd;
     --surface-input: #ffffff;
 
-    --text-primary: #242424;
-    --text-secondary: #616161;
-    --text-muted: #707070;
+    --text-primary: #1b1a19;
+    --text-secondary: #525866;
+    --text-muted: #6e7787;
 
-    /* ── Fluent 2 Neutral Strokes ────────────────────────────────────────── */
-    --border-subtle: #e1dfdd;
-    --border-muted: #d1d1d1;
-    --border-strong: #8a8886;
-    --border-highlight: rgba(255, 255, 255, 0.9);
+    /* ── Crisp Cool Fluent 2 Strokes ─────────────────────────────────────── */
+    --border-subtle: #e4e9f0;
+    --border-muted: #cfd8e3;
+    --border-strong: #8a96a8;
+    --border-highlight: rgba(255, 255, 255, 0.95);
 
     /* ── Microsoft Fluent 2 Brand Ramp (Communication Blue) ──────────────── */
     --brand-primary: #0f6cbd;
@@ -37,14 +37,14 @@
     --brand-primary-pressed: #0f548c;
     --brand-primary-subtle: #ebf3fc;
     --brand-primary-border: #b4d6fa;
-    --brand-secondary: #242424;
+    --brand-secondary: #1b1a19;
     --brand-secondary-hover: #323130;
-    --brand-slate: #242424;
+    --brand-slate: #1b1a19;
 
-    /* ── Fluent 2 Elevation Shadow Ramp (Tuned for Pure White Canvas) ────── */
-    --shadow-2xs: 0 1px 2px rgba(0, 0, 0, 0.05);
-    --shadow-xs: 0 1.6px 3.6px rgba(0, 0, 0, 0.06), 0 0.3px 0.9px rgba(0, 0, 0, 0.04);
-    --shadow-sm: 0 4px 10px rgba(0, 0, 0, 0.08), 0 0.6px 2px rgba(0, 0, 0, 0.05);
+    /* ── Crisp Fluent 2 Elevation Shadow Ramp (Tuned for Pure White Canvas) ─ */
+    --shadow-2xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-xs: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+    --shadow-sm: 0 4px 12px rgba(15, 108, 189, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
     --shadow-md: 0 8px 16px rgba(0, 0, 0, 0.1), 0 0 2px rgba(0, 0, 0, 0.05);
     --shadow-lg: 0 14px 28px rgba(0, 0, 0, 0.14), 0 0 8px rgba(0, 0, 0, 0.06);
     --shadow-glow-brand: 0 0 0 2px rgba(15, 108, 189, 0.22);
@@ -229,11 +229,17 @@ html.dark .hover\:bg-\[\#ebf3fc\]:hover {
 .fluent-command-header {
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.02);
 }
-html.dark .bg-\[\#f8f7f6\] {
+html.dark .bg-\[\#f8f7f6\],
+html.dark .bg-\[\#f4f7fb\] {
   background-color: #242424 !important;
 }
-html.dark .border-\[\#d6d4d2\] {
+html.dark .border-\[\#d6d4d2\],
+html.dark .border-\[\#e4e9f0\],
+html.dark .border-\[\#e2e8f0\] {
   border-color: var(--border-subtle) !important;
+}
+html.dark .hover\:bg-\[\#e8eff8\]:hover {
+  background-color: var(--surface-hover) !important;
 }
 html.dark .text-\[\#1b1a19\] {
   color: #ffffff !important;
@@ -561,14 +567,24 @@ html.dark ::-webkit-scrollbar-thumb {
   background: #a19f9d;
 }
 
-/* ── Zero-FOUC Sidebar Layout Rules ───────────────────────────────────────── */
+/* ── Zero-FOUC Sidebar Compact Icon Mode (52px Fluent Rail when Collapsed) ── */
 html.sidebar-collapsed aside#app-sidebar {
-  width: 0 !important;
-  min-width: 0 !important;
-  border-right-width: 0 !important;
-  overflow: hidden !important;
-  opacity: 0;
-  pointer-events: none;
+  width: 52px !important;
+  min-width: 52px !important;
+}
+html.sidebar-collapsed aside#app-sidebar .sidebar-label,
+html.sidebar-collapsed aside#app-sidebar .sidebar-group-heading {
+  display: none !important;
+}
+html.sidebar-collapsed aside#app-sidebar .sidebar-item-link {
+  justify-content: center !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+html.sidebar-collapsed aside#app-sidebar .sidebar-header-inner {
+  justify-content: center !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
 }
 
 /* ── Mobile Utilities & Touch Optimizations ───────────────────────────────── */
@@ -626,10 +642,10 @@ html.sidebar-collapsed aside#app-sidebar {
   box-shadow: 0 0 6px rgba(15, 108, 189, 0.5);
 }
 
-/* ── Fluent 2 Card Surface Geometry (Sharp 6px Radius & Shadow4 on White) ── */
+/* ── Fluent 2 Card Surface Geometry (Crisp Cool Stroke & Soft Depth on White) ─ */
 .atlas-card {
   background-color: var(--surface-card);
-  border: 1px solid #d6d4d2;
+  border: 1px solid #e2e8f0;
   border-radius: 6px !important;
   box-shadow: var(--shadow-xs);
   transition:

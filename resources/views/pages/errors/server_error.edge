@@ -1,6 +1,97 @@
-<h1>{{ error.code }} - Server error</h1>
-<p>
-  This template is rendered by the
-  <a href="http://docs.adonisjs.com/guides/exception-handling#status-pages">status pages feature</a>
-  of the global exception handler.
-</p>
+<!DOCTYPE html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>500 — Sunucu Hatası | Atlas ERP</title>
+    <style>
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        font-family: 'Segoe UI Variable', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+        background: #ffffff;
+        color: #1b1a19;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+      .card {
+        width: 100%;
+        max-width: 460px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+        padding: 36px 32px;
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+        text-align: center;
+      }
+      .icon-wrap {
+        width: 56px;
+        height: 56px;
+        margin: 0 auto 18px;
+        border-radius: 6px;
+        background: #fde7e9;
+        border: 1px solid #f1bbbc;
+        color: #c50f1f;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .badge {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #c50f1f;
+        background: #fde7e9;
+        border: 1px solid #f1bbbc;
+        padding: 3px 10px;
+        border-radius: 4px;
+        margin-bottom: 14px;
+      }
+      h1 { font-size: 20px; font-weight: 600; color: #1b1a19; margin-bottom: 8px; }
+      .desc { font-size: 13.5px; line-height: 1.55; color: #525866; margin-bottom: 24px; }
+      .actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8px 18px;
+        border-radius: 4px;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+        border: 1px solid transparent;
+      }
+      .btn-primary { background: #0f6cbd; color: #ffffff; }
+      .btn-primary:hover { background: #115ea3; }
+      .btn-secondary { background: #ffffff; color: #1b1a19; border-color: #cfd8e3; }
+      .btn-secondary:hover { background: #f4f7fb; }
+      .footer { margin-top: 22px; font-size: 11px; color: #6e7787; }
+    </style>
+  </head>
+  <body>
+    <main class="card" role="main">
+      <div class="icon-wrap" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+          <line x1="12" y1="9" x2="12" y2="13" />
+          <line x1="12" y1="17" x2="12.01" y2="17" />
+        </svg>
+      </div>
+      <span class="badge">HTTP {{ error.code || 500 }} · SERVER ERROR</span>
+      <h1>Beklenmeyen Bir Sunucu Hatası Oluştu</h1>
+      <p class="desc">
+        İsteğiniz işlenirken teknik bir sorunla karşılaşıldı. Sayfayı yenileyebilir veya kontrol paneline dönebilirsiniz.
+      </p>
+      <div class="actions">
+        <a href="/" class="btn btn-primary">Kontrol Paneline Dön</a>
+        <button type="button" onclick="window.location.reload()" class="btn btn-secondary">Yeniden Dene</button>
+      </div>
+      <p class="footer">Atlas Enterprise ERP · Fluent 2</p>
+    </main>
+  </body>
+</html>

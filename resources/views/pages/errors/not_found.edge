@@ -1,6 +1,97 @@
-<h1>404 - Page not found</h1>
-<p>
-  This template is rendered by the
-  <a href="http://docs.adonisjs.com/guides/exception-handling#status-pages">status pages feature</a>
-  of the global exception handler.
-</p>
+<!DOCTYPE html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>404 — Sayfa Bulunamadı | Atlas ERP</title>
+    <style>
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        font-family: 'Segoe UI Variable', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+        background: #ffffff;
+        color: #1b1a19;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+      .card {
+        width: 100%;
+        max-width: 460px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+        padding: 36px 32px;
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+        text-align: center;
+      }
+      .icon-wrap {
+        width: 56px;
+        height: 56px;
+        margin: 0 auto 18px;
+        border-radius: 6px;
+        background: #ebf3fc;
+        border: 1px solid #b4d6fa;
+        color: #0f6cbd;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .badge {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #0f6cbd;
+        background: #ebf3fc;
+        border: 1px solid #b4d6fa;
+        padding: 3px 10px;
+        border-radius: 4px;
+        margin-bottom: 14px;
+      }
+      h1 { font-size: 20px; font-weight: 600; color: #1b1a19; margin-bottom: 8px; }
+      .desc { font-size: 13.5px; line-height: 1.55; color: #525866; margin-bottom: 24px; }
+      .actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8px 18px;
+        border-radius: 4px;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+        border: 1px solid transparent;
+      }
+      .btn-primary { background: #0f6cbd; color: #ffffff; }
+      .btn-primary:hover { background: #115ea3; }
+      .btn-secondary { background: #ffffff; color: #1b1a19; border-color: #cfd8e3; }
+      .btn-secondary:hover { background: #f4f7fb; }
+      .footer { margin-top: 22px; font-size: 11px; color: #6e7787; }
+    </style>
+  </head>
+  <body>
+    <main class="card" role="main">
+      <div class="icon-wrap" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          <line x1="8" y1="11" x2="14" y2="11" />
+        </svg>
+      </div>
+      <span class="badge">HTTP 404 · NOT FOUND</span>
+      <h1>Aradığınız Sayfa Bulunamadı</h1>
+      <p class="desc">
+        Ulaşmaya çalıştığınız adres taşınmış, silinmiş veya yazım hatası içeriyor olabilir.
+      </p>
+      <div class="actions">
+        <a href="/" class="btn btn-primary">Kontrol Paneline Dön</a>
+        <button type="button" onclick="window.history.back()" class="btn btn-secondary">Önceki Sayfa</button>
+      </div>
+      <p class="footer">Atlas Enterprise ERP · Fluent 2</p>
+    </main>
+  </body>
+</html>

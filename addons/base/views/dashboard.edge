@@ -1,5 +1,5 @@
 @layout('atlas::components/layout')
-  {{-- ── 1. Dynamics 365 Command Header ───────────────────────────────────────── --}}
+  {{-- ── 1. Dynamics 365 Sticky Command Header ────────────────────────────────── --}}
   @component('atlas::components/page_header', {
     title: 'Genel Bakış',
     subtitle: 'Atlas modüler ERP sistem durumu, aktif servisler ve hızlı erişim',
@@ -17,7 +17,7 @@
     @end
   @end
 
-  {{-- ── 2. Fluent 2 KPI Stat Tiles ───────────────────────────────────────────── --}}
+  {{-- ── 2. Fluent 2 Semantic KPI Stat Tiles ──────────────────────────────────── --}}
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-7">
     @!component('atlas::components/stat_card', {
       title: 'Aktif Modül',
@@ -53,14 +53,14 @@
     })
   </div>
 
-  {{-- ── 3. Microsoft 365 App Hub Grid ────────────────────────────────────────── --}}
+  {{-- ── 3. Microsoft 365 Chromatic App Hub Grid ──────────────────────────────── --}}
   <div class="mb-8">
     <div class="flex items-center justify-between mb-3.5">
       <div>
-        <h2 class="text-[15px] font-semibold text-[#242424] font-sans">
+        <h2 class="text-[15px] font-semibold text-[#1b1a19] font-sans">
           Yüklü Uygulamalar & Servisler
         </h2>
-        <p class="text-xs text-[#616161] font-normal">Kullanıma hazır aktif modüller</p>
+        <p class="text-xs text-[#605e5c] font-normal">Kullanıma hazır aktif modüller</p>
       </div>
       @if(canManageSystem)
         @!component('atlas::components/button', {
@@ -72,19 +72,22 @@
       @end
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
       @each(addon in activeAddons)
         @if(addon.manifest.application)
+          @let(modColor = addon.manifest.color || '#0f6cbd')
           <a
             href="/{{
               addon.manifest.routePrefix !== undefined
                 ? addon.manifest.routePrefix
                 : addon.manifest.slug
             }}"
-            class="atlas-card atlas-card-hover rounded-md p-4 flex items-start gap-3.5 group relative"
+            class="atlas-card atlas-card-hover rounded-md p-4 flex items-start gap-3.5 group relative overflow-hidden"
           >
+            {{-- Signature Microsoft 365 Colored App Icon Tile --}}
             <div
-              class="w-10 h-10 rounded bg-[#f3f2f1] text-[#0f6cbd] border border-[#e1dfdd] flex items-center justify-center text-lg group-hover:bg-[#0f6cbd] group-hover:text-white group-hover:border-[#0f6cbd] transition-colors shrink-0"
+              class="w-10 h-10 rounded-md flex items-center justify-center text-lg shrink-0 border transition-transform duration-150 group-hover:scale-105"
+              style="background-color: {{ modColor }}16; color: {{ modColor }}; border-color: {{ modColor }}33;"
             >
               @if(addon.manifest.icon && addon.manifest.icon.startsWith('ti '))
                 <i class="{{ addon.manifest.icon }}"></i>
@@ -95,17 +98,17 @@
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between gap-2">
                 <h3
-                  class="text-[14px] font-semibold text-[#242424] group-hover:text-[#0f6cbd] transition-colors truncate font-sans"
+                  class="text-[14px] font-semibold text-[#1b1a19] group-hover:text-[#0f6cbd] transition-colors truncate font-sans"
                 >
                   {{ addon.manifest.name }}
                 </h3>
                 <span
-                  class="text-[10px] font-mono text-[#616161] bg-[#f3f2f1] border border-[#e1dfdd] px-1.5 py-0.5 rounded shrink-0"
+                  class="text-[10px] font-mono font-semibold text-[#0f6cbd] bg-[#ebf3fc] border border-[#b4d6fa] px-1.5 py-0.5 rounded shrink-0"
                 >
                   v{{ addon.manifest.version }}
                 </span>
               </div>
-              <p class="text-xs text-[#616161] mt-1 line-clamp-2 leading-relaxed font-normal">
+              <p class="text-xs text-[#525866] mt-1 line-clamp-2 leading-relaxed font-normal">
                 {{ addon.manifest.description || 'Açıklama yok' }}
               </p>
             </div>
