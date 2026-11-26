@@ -1,0 +1,113 @@
+{{--
+  Atlas Corporate v2 — 56px Obsidian Module Icon Rail
+  Instant 1-click switching across all permitted ERP modules without leaving context.
+--}}
+@let(currentPath = request.url().split('?')[0])
+@let(activeModule = resolveActiveModule(sidebarMenus, currentPath, activeAddons))
+
+<nav
+  x-data
+  class="hidden lg:flex flex-col items-center w-14 shrink-0 bg-[#0f172a] text-slate-300 border-r border-slate-800/90 py-3 select-none z-40"
+  aria-label="Modül Şeridi"
+>
+  {{-- Royal Cobalt Brand Monogram --}}
+  <a
+    href="/"
+    title="Atlas ERP — Genel Bakış"
+    class="w-9 h-9 rounded-lg bg-blue-700 hover:bg-blue-600 text-white flex items-center justify-center shadow-sm transition-colors mb-3 shrink-0"
+  >
+    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 2L3 7V17L12 22L21 17V7L12 2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+      <path d="M12 6L7 9V15L12 18L17 15V9L12 6Z" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+      <circle cx="12" cy="12" r="2" fill="currentColor" />
+    </svg>
+  </a>
+
+  {{-- Dashboard Shortcut --}}
+  <a
+    href="/"
+    title="Kontrol Paneli"
+    class="relative group w-9 h-9 rounded-lg flex items-center justify-center transition-colors mb-1.5 {{
+      currentPath === '/'
+        ? 'bg-blue-700 text-white shadow-xs'
+        : 'text-slate-400 hover:text-white hover:bg-slate-800'
+    }}"
+  >
+    <i class="ti ti-layout-dashboard text-base"></i>
+    <span class="pointer-events-none absolute left-full ml-3 px-2.5 py-1 bg-slate-900 text-white text-xs font-semibold rounded-md shadow-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity z-50 border border-slate-700">
+      Kontrol Paneli
+    </span>
+  </a>
+
+  <div class="w-6 h-px bg-slate-800 my-1.5"></div>
+
+  {{-- Permission-Filtered Module Icons --}}
+  <div class="flex-1 flex flex-col items-center gap-1.5 overflow-y-auto no-scrollbar w-full px-2.5 py-1">
+    @each(mod in
+      sidebarMenus.filter(
+        (m) =>
+          m.route &&
+          m.route !== '/' &&
+          m.id !== 'base_dashboard' &&
+          m.id !== 'base_apps' &&
+          m.id !== 'base_settings',
+      ))
+      @let(isRailActive = activeModule && activeModule.id === mod.id)
+      <a
+        href="{{ mod.route }}"
+        title="{{ mod.name }}"
+        class="relative group w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors {{
+          isRailActive
+            ? 'bg-blue-700 text-white shadow-xs'
+            : 'text-slate-400 hover:text-white hover:bg-slate-800'
+        }}"
+      >
+        @if(mod.icon && mod.icon.startsWith('ti '))
+          <i class="{{ mod.icon }} text-base"></i>
+        @else
+          <i class="ti ti-box text-base"></i>
+        @end
+        <span class="pointer-events-none absolute left-full ml-3 px-2.5 py-1 bg-slate-900 text-white text-xs font-semibold rounded-md shadow-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity z-50 border border-slate-700">
+          {{ mod.name }}
+        </span>
+      </a>
+    @end
+  </div>
+
+  {{-- Bottom System & Sidebar Toggle Controls --}}
+  <div class="pt-2 mt-2 border-t border-slate-800 flex flex-col items-center gap-1.5 w-full px-2.5">
+    @if(canManageSystem)
+      <a
+        href="/apps"
+        title="Uygulama Mağazası"
+        class="relative group w-9 h-9 rounded-lg flex items-center justify-center transition-colors {{
+          currentPath.startsWith('/apps')
+            ? 'bg-blue-700 text-white'
+            : 'text-slate-400 hover:text-white hover:bg-slate-800'
+        }}"
+      >
+        <i class="ti ti-apps text-base"></i>
+      </a>
+      <a
+        href="/settings"
+        title="Sistem Ayarları"
+        class="relative group w-9 h-9 rounded-lg flex items-center justify-center transition-colors {{
+          currentPath.startsWith('/settings')
+            ? 'bg-blue-700 text-white'
+            : 'text-slate-400 hover:text-white hover:bg-slate-800'
+        }}"
+      >
+        <i class="ti ti-settings text-base"></i>
+      </a>
+    @end
+
+    <button
+      type="button"
+      @click="$store.ui.toggleSidebar()"
+      class="w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+      :title="$store.ui.isCollapsed ? 'Yan Menüyü Göster' : 'Yan Menüyü Gizle'"
+    >
+      <i class="ti text-base" :class="$store.ui.isCollapsed ? 'ti-layout-sidebar-left-expand' : 'ti-layout-sidebar-left-collapse'"></i>
+    </button>
+  </div>
+</nav>

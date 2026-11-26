@@ -7,7 +7,7 @@
 @let(activeModule = resolveActiveModule(sidebarMenus, currentPath, activeAddons))
 
 <header
-  class="h-14 sm:h-16 px-3.5 sm:px-6 border-b border-slate-200/85 shadow-2xs flex items-center justify-between gap-3 sm:gap-4 bg-white/95 backdrop-blur-md shrink-0 z-20"
+  class="h-14 px-4 sm:px-6 border-b border-slate-200/90 flex items-center justify-between gap-3 sm:gap-4 bg-white shrink-0 z-20"
 >
   {{-- ── 1. MOBILE ONLY: Brand & Active Module Context Badge ──────────────── --}}
   <div class="flex lg:hidden items-center gap-2.5 min-w-0">
@@ -137,7 +137,7 @@
             <a
               href="/apps"
               @click="isOpen = false"
-              class="text-pink-600 font-bold hover:underline flex items-center gap-1"
+              class="text-blue-700 font-bold hover:underline flex items-center gap-1"
             >
               <span>Uygulama Mağazası</span>
               <i class="ti ti-arrow-right text-[10px]"></i>
@@ -168,7 +168,7 @@
           x-on:input="open()"
           @keydown="handleKeydown($event)"
           placeholder="Modüllerde ve sayfalarda ara..."
-          class="w-full pl-9.5 pr-14 py-2 bg-slate-50/80 hover:bg-white focus:bg-white border border-slate-200/90 hover:border-slate-300 focus:border-pink-600 focus:ring-3 focus:ring-pink-500/15 rounded-xl text-xs font-sans text-slate-800 placeholder:text-slate-400 transition-all outline-none"
+          class="w-full pl-9.5 pr-16 py-1.5 bg-slate-50/80 hover:bg-white focus:bg-white border border-slate-200/90 hover:border-slate-300 focus:border-blue-700 focus:ring-3 focus:ring-blue-600/15 rounded-lg text-xs font-sans text-slate-800 placeholder:text-slate-400 transition-all outline-none"
         />
         <div class="absolute right-2.5 flex items-center gap-1">
           <template x-if="query">
@@ -180,7 +180,7 @@
               <i class="ti ti-x text-xs"></i>
             </button>
           </template>
-          <span class="atlas-kbd pointer-events-none">/</span>
+          <span class="atlas-kbd pointer-events-none">Ctrl K</span>
         </div>
       </div>
       {{-- Dynamic Search Results Dropdown --}}
@@ -279,13 +279,22 @@
       </div>
     </div>
   </div>
-  {{-- ── 3. RIGHT: Notification & User Profile ──────────────────────────────── --}}
+  {{-- ── 3. RIGHT: Theme Toggle, Quick Apps & User Profile ──────────────────── --}}
   <div class="flex items-center gap-2 shrink-0">
+    {{-- Light / Dark Theme Toggle --}}
+    <button
+      type="button"
+      @click="$store.ui.toggleTheme()"
+      class="flex w-9 h-9 rounded-lg border border-slate-200/90 hover:border-slate-300 hover:bg-slate-50 text-slate-600 items-center justify-center transition-all cursor-pointer shadow-2xs hover:text-slate-900"
+      :title="$store.ui.isDark ? 'Açık Tema (Light Mode)' : 'Koyu Tema (Dark Mode)'"
+    >
+      <i class="ti text-base" :class="$store.ui.isDark ? 'ti-sun' : 'ti-moon'"></i>
+    </button>
     {{-- Desktop Quick Apps Store button (Admin Only) --}}
     @if(canManageSystem)
       <a
         href="/apps"
-        class="hidden lg:flex w-9 h-9 rounded-xl border border-slate-200/90 hover:border-slate-300 hover:bg-slate-50 text-slate-600 items-center justify-center transition-all cursor-pointer shadow-2xs hover:text-slate-900"
+        class="hidden lg:flex w-9 h-9 rounded-lg border border-slate-200/90 hover:border-slate-300 hover:bg-slate-50 text-slate-600 items-center justify-center transition-all cursor-pointer shadow-2xs hover:text-slate-900"
         title="Yüklü Modüller"
       >
         <i class="ti ti-apps text-base"></i>

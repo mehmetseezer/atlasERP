@@ -6,30 +6,36 @@
 
 @layer base {
   :root {
-    /* ── 2026 Typography Stack ────────────────────────────────────────── */
+    /* ── Atlas 2026 Corporate Typography (Inter + JetBrains Mono) ─────── */
     --font-sans:
       'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, system-ui,
       sans-serif;
     --font-mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
 
-    /* ── 2026 Modern Light Theme Tokens ───────────────────────────────── */
-    --canvas-bg: #f8fafc;
+    /* ── Atlas Obsidian & Royal Cobalt — Light Theme Tokens ───────────── */
+    --canvas-bg: #f6f7f9;
     --surface-card: #ffffff;
     --surface-elevated: #ffffff;
+    --surface-sidebar: #f8fafc;
+    --surface-rail: #0f172a;
+    --surface-topbar: #ffffff;
+
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
 
     /* ── Refined Micro Borders ────────────────────────────────────────── */
-    --border-subtle: rgba(226, 232, 240, 0.85);
-    --border-muted: rgba(203, 213, 225, 0.7);
+    --border-subtle: rgba(226, 232, 240, 0.9);
+    --border-muted: rgba(203, 213, 225, 0.75);
     --border-highlight: rgba(255, 255, 255, 0.9);
 
-    /* ── Accent Colors (Rose / Pink / Deep Berry Spectrum) ────────────── */
-    --brand-primary: #db2777;
-    --brand-primary-hover: #be185d;
-    --brand-primary-subtle: #fdf2f8;
-    --brand-secondary: #9d174d;
-    --brand-secondary-hover: #831843;
-    --brand-secondary-subtle: #fce7f3;
-    --brand-indigo: #db2777;
+    /* ── Brand Accent (Royal Cobalt & Obsidian Spectrum) ──────────────── */
+    --brand-primary: #1d4ed8;
+    --brand-primary-hover: #1e40af;
+    --brand-primary-subtle: #eff6ff;
+    --brand-primary-border: #bfdbfe;
+    --brand-secondary: #0f172a;
+    --brand-secondary-hover: #1e293b;
     --brand-slate: #0f172a;
 
     /* ── Diffuse 2026 Shadow Matrix ───────────────────────────────────── */
@@ -38,18 +44,42 @@
     --shadow-sm: 0 2px 4px -1px rgba(15, 23, 42, 0.04), 0 1px 2px -1px rgba(15, 23, 42, 0.03);
     --shadow-md: 0 4px 12px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -2px rgba(15, 23, 42, 0.03);
     --shadow-lg: 0 12px 24px -4px rgba(15, 23, 42, 0.08), 0 4px 10px -2px rgba(15, 23, 42, 0.03);
-    --shadow-glow-pink: 0 0 16px -2px rgba(219, 39, 119, 0.25);
-    --shadow-glow-blue: 0 0 16px -2px rgba(219, 39, 119, 0.18);
+    --shadow-glow-brand: 0 0 16px -2px rgba(29, 78, 216, 0.22);
+  }
+
+  /* ── Atlas Obsidian & Royal Cobalt — Dark Theme Tokens ──────────────── */
+  html.dark {
+    --canvas-bg: #0b111c;
+    --surface-card: #131c2c;
+    --surface-elevated: #172133;
+    --surface-sidebar: #0f1623;
+    --surface-rail: #090d16;
+    --surface-topbar: #111827;
+
+    --text-primary: #f1f5f9;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+
+    --border-subtle: rgba(51, 65, 85, 0.65);
+    --border-muted: rgba(71, 85, 105, 0.6);
+    --border-highlight: rgba(30, 41, 59, 0.9);
+
+    --brand-primary: #3b82f6;
+    --brand-primary-hover: #2563eb;
+    --brand-primary-subtle: rgba(59, 130, 246, 0.16);
+    --brand-primary-border: rgba(59, 130, 246, 0.35);
+    --brand-secondary: #e2e8f0;
+    --brand-secondary-hover: #f8fafc;
   }
 
   body {
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    color: #1e293b;
-    background-color: #f1f5f9;
+    color: var(--text-primary);
+    background-color: var(--canvas-bg);
     letter-spacing: -0.011em;
-    font-size: 13px;
+    font-size: 13.5px;
     line-height: 1.5;
   }
 
@@ -57,6 +87,56 @@
     font-variant-numeric: tabular-nums;
     font-feature-settings: 'tnum' 1;
   }
+}
+
+/* ── Dark Mode Utility Harmonization (for existing utility-styled views) ─── */
+html.dark body,
+html.dark main {
+  background-color: var(--canvas-bg) !important;
+  color: var(--text-primary);
+}
+html.dark .bg-white,
+html.dark .bg-white\/95 {
+  background-color: var(--surface-card) !important;
+}
+html.dark .bg-slate-50,
+html.dark .bg-slate-50\/80,
+html.dark .bg-slate-50\/70,
+html.dark .bg-slate-100,
+html.dark .bg-slate-100\/90 {
+  background-color: var(--surface-elevated) !important;
+}
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-slate-200\/90,
+html.dark .border-slate-200\/85,
+html.dark .border-slate-200\/80,
+html.dark .border-slate-300 {
+  border-color: var(--border-subtle) !important;
+}
+html.dark .divide-slate-100 > :not(:last-child),
+html.dark .divide-slate-200 > :not(:last-child) {
+  border-color: var(--border-subtle) !important;
+}
+html.dark .text-slate-950,
+html.dark .text-slate-900,
+html.dark .text-slate-800 {
+  color: #f1f5f9 !important;
+}
+html.dark .text-slate-700,
+html.dark .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+html.dark .text-slate-500,
+html.dark .text-slate-400 {
+  color: #94a3b8 !important;
+}
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: #0f172a !important;
+  color: #f1f5f9 !important;
+  border-color: rgba(71, 85, 105, 0.7) !important;
 }
 
 /* ── 2026 Sleek Ultra-Slim Scrollbars ─────────────────────────────────────── */
@@ -71,51 +151,21 @@
   background: #cbd5e1;
   border-radius: 999px;
 }
+html.dark ::-webkit-scrollbar-thumb {
+  background: #334155;
+}
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
 
-/* ── Alpine Cloak ─────────────────────────────────────────────────────────── */
-[x-cloak] {
-  display: none !important;
-}
-
 /* ── Zero-FOUC Sidebar Layout Rules ───────────────────────────────────────── */
 html.sidebar-collapsed aside#app-sidebar {
-  width: 5rem !important;
-  overflow: visible !important;
-}
-html.sidebar-collapsed aside#app-sidebar header {
-  justify-content: center !important;
-  border-top-left-radius: 1rem !important;
-  border-top-right-radius: 1rem !important;
-}
-html.sidebar-collapsed aside#app-sidebar footer {
-  border-bottom-left-radius: 1rem !important;
-  border-bottom-right-radius: 1rem !important;
-}
-html.sidebar-collapsed aside#app-sidebar .sidebar-text {
-  display: none !important;
-}
-html.sidebar-collapsed aside#app-sidebar .sidebar-indicator {
-  display: none !important;
-}
-html.sidebar-collapsed aside#app-sidebar .sidebar-heading {
-  display: none !important;
-}
-html.sidebar-collapsed aside#app-sidebar .sidebar-divider {
-  display: block !important;
-}
-html.sidebar-collapsed aside#app-sidebar .sidebar-collapse-btn {
-  display: none !important;
-}
-html.sidebar-collapsed aside#app-sidebar .sidebar-item-link {
-  justify-content: center !important;
-  padding-left: 0 !important;
-  padding-right: 0 !important;
-  width: 2.5rem !important;
-  margin-left: auto !important;
-  margin-right: auto !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  border-right-width: 0 !important;
+  overflow: hidden !important;
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* ── Mobile Utilities & Touch Optimizations ───────────────────────────────── */
@@ -127,14 +177,12 @@ html.sidebar-collapsed aside#app-sidebar .sidebar-item-link {
   scrollbar-width: none;
 }
 
-/* Touch momentum scrolling */
 .touch-pan-x,
 .overflow-x-auto,
 .overflow-y-auto {
   -webkit-overflow-scrolling: touch;
 }
 
-/* iOS Safari Safe Area Padding */
 .safe-area-bottom {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
@@ -142,7 +190,6 @@ html.sidebar-collapsed aside#app-sidebar .sidebar-item-link {
   padding-top: env(safe-area-inset-top, 0px);
 }
 
-/* Form input touch font-size safety (prevent zoom on iOS) */
 @media (max-width: 640px) {
   input[type='text'],
   input[type='email'],
@@ -158,7 +205,7 @@ html.sidebar-collapsed aside#app-sidebar .sidebar-item-link {
 /* ── Modern Smooth Page Entry ─────────────────────────────────────────────── */
 @keyframes page-enter {
   from {
-    opacity: 0.85;
+    opacity: 0.88;
     transform: translateY(2px);
   }
   to {
@@ -168,77 +215,74 @@ html.sidebar-collapsed aside#app-sidebar .sidebar-item-link {
 }
 
 .page-enter {
-  animation: page-enter 100ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: page-enter 110ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* ── Turbo Drive Progress Bar ─────────────────────────────────────────────── */
+/* ── Turbo Drive Progress Bar (Royal Cobalt) ──────────────────────────────── */
 .turbo-progress-bar {
   height: 2px;
-  background: linear-gradient(90deg, #f472b6, #db2777, #be185d);
-  box-shadow: 0 0 8px rgba(219, 39, 119, 0.6);
+  background: linear-gradient(90deg, #60a5fa, #1d4ed8, #1e40af);
+  box-shadow: 0 0 8px rgba(29, 78, 216, 0.55);
 }
 
-/* ── 2026 Card Surface Geometry ──────────────────────────────────────────── */
+/* ── 2026 Card Surface Geometry (Unified 12px Radius) ─────────────────────── */
 .atlas-card {
-  background-color: #ffffff;
-  border: 1px solid rgba(226, 232, 240, 0.85);
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-subtle);
   border-radius: 12px;
-  box-shadow:
-    0 1px 3px 0 rgba(15, 23, 42, 0.03),
-    0 1px 2px -1px rgba(15, 23, 42, 0.02);
-  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: var(--shadow-xs);
+  transition: all 0.16s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .atlas-card-hover:hover {
-  border-color: #fbcfe8;
+  border-color: var(--brand-primary-border);
   box-shadow:
-    0 6px 16px -2px rgba(219, 39, 119, 0.08),
-    0 2px 6px -1px rgba(15, 23, 42, 0.02);
+    0 6px 16px -2px rgba(29, 78, 216, 0.08),
+    0 2px 6px -1px rgba(15, 23, 42, 0.03);
   transform: translateY(-1px);
 }
 
 /* Glassmorphism Panel */
 .atlas-glass {
-  background: rgba(255, 255, 255, 0.82);
+  background: rgba(255, 255, 255, 0.86);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(226, 232, 240, 0.85);
+  border: 1px solid var(--border-subtle);
 }
 
 /* 2026 Refined Icon Box */
 .atlas-icon-box {
   width: 36px;
   height: 36px;
-  border-radius: 10px;
-  background-color: #f8fafc;
-  border: 1px solid rgba(226, 232, 240, 0.9);
-  color: #475569;
+  border-radius: 8px;
+  background-color: var(--surface-sidebar);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 16px;
   flex-shrink: 0;
-  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all 0.16s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .group:hover .atlas-icon-box {
-  background-color: #fdf2f8;
-  border-color: #fbcfe8;
-  color: #db2777;
-  box-shadow: 0 2px 6px rgba(219, 39, 119, 0.15);
+  background-color: var(--brand-primary-subtle);
+  border-color: var(--brand-primary-border);
+  color: var(--brand-primary);
 }
 
 /* ── 2026 Micro Keyboard Keycap ───────────────────────────────────────────── */
 .atlas-kbd {
-  font-family: var(--font-sans);
+  font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 600;
-  background: #f8fafc;
-  color: #64748b;
-  border: 1px solid #cbd5e1;
-  border-radius: 5px;
+  background: var(--surface-sidebar);
+  color: var(--text-muted);
+  border: 1px solid var(--border-muted);
+  border-radius: 6px;
   padding: 1.5px 5px;
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.06);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.05);
 }
 
 /* ── 2026 Tactile Button Press ────────────────────────────────────────────── */
@@ -249,28 +293,28 @@ html.sidebar-collapsed aside#app-sidebar .sidebar-item-link {
   transform: scale(0.98);
 }
 
-/* ── 2026 Clean Focus Rings ───────────────────────────────────────────────── */
+/* ── 2026 Clean Focus Rings (Royal Cobalt) ────────────────────────────────── */
 .atlas-focus-ring:focus-visible,
 input:focus,
 select:focus,
 textarea:focus {
   outline: none !important;
-  border-color: #db2777 !important;
-  box-shadow: 0 0 0 3px rgba(219, 39, 119, 0.16) !important;
+  border-color: var(--brand-primary) !important;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14) !important;
 }
 
 /* ── 2026 Kanban Drag & Drop Styles ────────────────────────────────────────── */
 .kanban-ghost {
   opacity: 0.35 !important;
-  border: 2px dashed #db2777 !important;
-  background-color: #fdf2f8 !important;
+  border: 2px dashed var(--brand-primary) !important;
+  background-color: var(--brand-primary-subtle) !important;
   border-radius: 12px !important;
   transform: scale(0.98);
 }
 
 .kanban-chosen {
-  border-color: #f472b6 !important;
-  box-shadow: 0 12px 24px -4px rgba(219, 39, 119, 0.18) !important;
+  border-color: #60a5fa !important;
+  box-shadow: 0 12px 24px -4px rgba(29, 78, 216, 0.18) !important;
 }
 
 .kanban-drag {
@@ -300,21 +344,18 @@ textarea:focus {
   z-index: 30 !important;
 }
 
-/* Completed Gray Task Bar (Like Screenshot) */
 .gantt-bar-done {
   background-color: #cbd5e1;
   color: #334155;
   border: 1px solid #94a3b8;
 }
 
-/* In Progress Soft Blue / Lavender Bar (Like Screenshot) */
 .gantt-bar-in-progress {
-  background-color: #c7d2fe;
-  color: #1e1b4b;
-  border: 1px solid #a5b4fc;
+  background-color: #dbeafe;
+  color: #1e3a8a;
+  border: 1px solid #93c5fd;
 }
 
-/* Hatched / Striped Delayed Task Bar (Like Screenshot) */
 .gantt-bar-delayed {
   background-color: #ffe4e6 !important;
   color: #9f1239 !important;
@@ -328,7 +369,6 @@ textarea:focus {
   ) !important;
 }
 
-/* Milestone Diamond Marker */
 .gantt-milestone-diamond {
   width: 18px;
   height: 18px;
@@ -383,5 +423,5 @@ textarea:focus {
 
 .gantt-dependency-line:hover {
   stroke-width: 2.5px;
-  filter: drop-shadow(0 0 4px rgba(99, 102, 241, 0.6));
+  filter: drop-shadow(0 0 4px rgba(29, 78, 216, 0.6));
 }

@@ -16,10 +16,25 @@ function getCsrfToken() {
 // ─── Global UI Store ────────────────────────────────────────────────────────
 Alpine.store('ui', {
   isCollapsed: localStorage.getItem('atlas_sidebar_collapsed') === 'true',
+  isDark: localStorage.getItem('atlas_theme') === 'dark',
   isMobileOpen: false,
   isMobileSearchOpen: false,
   isAppDrawerOpen: false,
   navMode: localStorage.getItem('atlas_nav_mode') || 'scoped',
+  toggleTheme() {
+    this.isDark = !this.isDark
+    if (this.isDark) {
+      document.documentElement.classList.add('dark')
+      try {
+        localStorage.setItem('atlas_theme', 'dark')
+      } catch (_) {}
+    } else {
+      document.documentElement.classList.remove('dark')
+      try {
+        localStorage.setItem('atlas_theme', 'light')
+      } catch (_) {}
+    }
+  },
   toggleSidebar() {
     this.isCollapsed = !this.isCollapsed
     if (this.isCollapsed) {
@@ -770,7 +785,35 @@ document.addEventListener('turbo:visit', () => {
 })
 
 document.addEventListener('turbo:load', () => {
-  // Turbo navigation complete
+  // Keep dark mode class synced across Turbo visits
+  try {
+    const isDark = localStorage.getItem('atlas_theme') === 'dark'
+    document.documentElement.classList.toggle('dark', isDark)
+    if (Alpine.store('ui')) {
+      Alpine.store('ui').isDark = isDark
+    }
+  } catch (_) {}
+})
+
+// ─── Global POST Form Double-Submit Loading Guard ────────────────────────────
+document.addEventListener('submit', (event) => {
+  const form = event.target
+  if (!(form instanceof HTMLFormElement)) return
+  if (form.method.toUpperCase() !== 'POST') return
+  if (event.defaultPrevented) return
+
+  const submitBtn =
+    (event.submitter instanceof HTMLButtonElement && event.submitter) ||
+    form.querySelector('button[type="submit"]')
+  if (!submitBtn || submitBtn.disabled) return
+
+  submitBtn.dataset.originalOpacity = submitBtn.style.opacity || ''
+  submitBtn.style.opacity = '0.7'
+  submitBtn.style.pointerEvents = 'none'
+  setTimeout(() => {
+    submitBtn.style.opacity = submitBtn.dataset.originalOpacity || ''
+    submitBtn.style.pointerEvents = ''
+  }, 6000)
 })
 
 Alpine.start()

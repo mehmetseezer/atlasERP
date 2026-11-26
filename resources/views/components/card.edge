@@ -5,7 +5,7 @@
 @let(customClass = $props.get('class') || '')
 
 <div
-  class="atlas-card rounded-2xl shadow-xs overflow-hidden transition-all duration-200 {{ customClass }}"
+  class="atlas-card rounded-xl shadow-xs overflow-hidden transition-all duration-200 {{ customClass }}"
 >
   @if($slots.header)
     {{{ await $slots.header() }}}

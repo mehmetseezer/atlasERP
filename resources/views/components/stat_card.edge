@@ -7,14 +7,14 @@
 @let(href = $props.get('href'))
 
 <div
-  class="atlas-card atlas-card-hover rounded-2xl p-4 sm:p-5 flex items-center gap-3.5 group relative select-none"
+  class="atlas-card atlas-card-hover rounded-xl p-4 sm:p-5 flex items-center gap-3.5 group relative select-none"
 >
   @if(href)
     <a href="{{ href }}" class="absolute inset-0 z-10" aria-label="{{ title }}"></a>
   @end
-  {{-- 2026 Refined Icon Container --}}
+  {{-- Refined Corporate Icon Container --}}
   <div
-    class="w-11 h-11 rounded-xl bg-slate-50 text-slate-600 flex items-center justify-center text-lg shrink-0 border border-slate-200/80 group-hover:bg-pink-50 group-hover:text-pink-600 group-hover:border-pink-200 transition-all duration-200 shadow-2xs"
+    class="w-10 h-10 rounded-lg bg-slate-50 text-slate-600 flex items-center justify-center text-lg shrink-0 border border-slate-200/90 group-hover:bg-blue-50 group-hover:text-blue-700 group-hover:border-blue-200 transition-all duration-150 shadow-2xs"
   >
     <i class="{{ icon }}"></i>
   </div>
@@ -28,7 +28,7 @@
       </span>
       @if(trend)
         <span
-          class="inline-flex items-center gap-1 text-[11px] font-semibold font-sans px-2 py-0.5 rounded-full shrink-0 border {{
+          class="inline-flex items-center gap-1 text-[11px] font-semibold font-sans px-2 py-0.5 rounded-md shrink-0 border {{
             trendType === 'up'
               ? 'text-emerald-700 bg-emerald-50 border-emerald-200/80'
               : trendType === 'down'
@@ -52,7 +52,7 @@
       <span class="text-xs font-medium text-slate-500 mt-1 truncate font-sans">{{ title }}</span>
     @end
     @if(trendLabel)
-      <span class="text-[10px] text-slate-400 mt-0.5 truncate font-sans">{{ trendLabel }}</span>
+      <span class="text-[11px] text-slate-400 mt-0.5 truncate font-sans">{{ trendLabel }}</span>
     @end
   </div>
 </div>

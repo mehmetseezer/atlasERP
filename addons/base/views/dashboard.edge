@@ -79,10 +79,10 @@
                 ? addon.manifest.routePrefix
                 : addon.manifest.slug
             }}"
-            class="atlas-card atlas-card-hover rounded-2xl p-4.5 flex items-start gap-3.5 group relative"
+            class="atlas-card atlas-card-hover rounded-xl p-4.5 flex items-start gap-3.5 group relative"
           >
             <div
-              class="w-10 h-10 rounded-xl bg-slate-50 text-slate-700 border border-slate-200/90 flex items-center justify-center text-lg group-hover:bg-pink-50 group-hover:text-pink-600 group-hover:border-pink-200 transition-all shrink-0 shadow-2xs"
+              class="w-10 h-10 rounded-lg bg-slate-50 text-slate-700 border border-slate-200/90 flex items-center justify-center text-lg group-hover:bg-blue-50 group-hover:text-blue-700 group-hover:border-blue-200 transition-all shrink-0 shadow-2xs"
             >
               @if(addon.manifest.icon && addon.manifest.icon.startsWith('ti '))
                 <i class="{{ addon.manifest.icon }}"></i>
@@ -93,7 +93,7 @@
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between gap-2">
                 <h3
-                  class="text-[13px] font-bold text-slate-800 group-hover:text-pink-600 transition-colors truncate font-sans"
+                  class="text-[13px] font-bold text-slate-800 group-hover:text-blue-700 transition-colors truncate font-sans"
                 >
                   {{ addon.manifest.name }}
                 </h3>
