@@ -286,6 +286,10 @@ export default function hrRoutes() {
     .as('hr.ess')
     .use(middleware.permission('hr.employee.view'))
   router
+    .post('/me/link-self', [HrWorkforceController, 'essLinkSelf'])
+    .as('hr.ess.link_self')
+    .use(middleware.permission('hr.employee.view'))
+  router
     .post('/me/checkin', [HrWorkforceController, 'essCheckIn'])
     .as('hr.ess.checkin')
     .use(middleware.permission('hr.employee.view'))

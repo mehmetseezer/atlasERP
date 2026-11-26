@@ -11,31 +11,49 @@ import HrAsset from '../models/hr_asset.ts'
 import HrAnnouncement from '../models/hr_announcement.ts'
 import hrWorkforceService from '../services/hr_workforce_service.ts'
 import hrOperationsService from '../services/hr_operations_service.ts'
+import { authorization } from '../../../app/core/security/authorization_service.ts'
 
 export default class HrWorkforceController {
   /**
    * 🙋 Çalışan Self-Servis Portalı (ESS — /hr/me)
+   * Strict identity isolation: never falls back to another employee's record.
+   * Superusers / HR managers may optionally preview another employee via ?employee_id=.
    */
-  async ess({ view, auth }: HttpContext) {
+  async ess({ view, auth, request }: HttpContext) {
     const user = auth.user
-    let employee: HrEmployee | null = null
+    const canPreview = Boolean(
+      user && (user.isSuperuser || (await authorization.can(user, 'hr.employee.manage')))
+    )
 
+    let ownEmployee: HrEmployee | null = null
     if (user) {
-      employee = await HrEmployee.query()
+      ownEmployee = await HrEmployee.query()
         .where('user_id', user.id)
         .orWhere('email', user.email)
         .preload('department')
         .preload('manager')
         .first()
     }
-    if (!employee) {
-      employee = await HrEmployee.query()
-        .where('status', 'active')
+
+    let employee: HrEmployee | null = ownEmployee
+    let isPreviewMode = false
+    const previewEmployeeId = Number(request.input('employee_id')) || 0
+
+    if (canPreview && previewEmployeeId > 0) {
+      const previewTarget = await HrEmployee.query()
+        .where('id', previewEmployeeId)
         .preload('department')
         .preload('manager')
-        .orderBy('id', 'asc')
         .first()
+      if (previewTarget) {
+        employee = previewTarget
+        isPreviewMode = !ownEmployee || ownEmployee.id !== previewTarget.id
+      }
     }
+
+    const allEmployees = canPreview
+      ? await HrEmployee.query().where('status', '!=', 'terminated').orderBy('name', 'asc')
+      : []
 
     const today = new Date().toISOString().split('T')[0]
     const currentYear = new Date().getFullYear()
@@ -71,6 +89,10 @@ export default class HrWorkforceController {
 
     return view.render('hr::ess', {
       employee,
+      ownEmployee,
+      canPreview,
+      isPreviewMode,
+      allEmployees,
       today,
       allocation,
       todayAttendance,
@@ -80,6 +102,73 @@ export default class HrWorkforceController {
       upcomingHolidays,
       announcements,
     })
+  }
+
+  /**
+   * 🔗 Kullanıcının kendi hesabını bir Çalışan Kartına bağlaması veya 1 tıkla oluşturması
+   */
+  async essLinkSelf({ auth, request, response, session, activeCompanyId }: HttpContext) {
+    const user = auth.user
+    if (!user) {
+      session.flash('error', 'Oturum bulunamadı.')
+      return response.redirect('/login')
+    }
+
+    const mode = request.input('mode') || 'create'
+    const canManage = Boolean(
+      user.isSuperuser || (await authorization.can(user, 'hr.employee.manage'))
+    )
+
+    if (mode === 'link' && canManage) {
+      const targetId = Number(request.input('employee_id'))
+      const target = targetId ? await HrEmployee.find(targetId) : null
+      if (!target) {
+        session.flash('error', 'Bağlanacak çalışan kartı bulunamadı.')
+        return response.redirect('/hr/me')
+      }
+      target.userId = user.id
+      if (!target.email) target.email = user.email
+      await target.save()
+      session.flash('success', `Hesabınız "${target.name}" çalışan kartına bağlandı.`)
+      return response.redirect('/hr/me')
+    }
+
+    // Create a fresh employee record for the logged-in user
+    const existing = await HrEmployee.query()
+      .where('user_id', user.id)
+      .orWhere('email', user.email)
+      .first()
+
+    if (existing) {
+      existing.userId = user.id
+      await existing.save()
+      session.flash(
+        'success',
+        `Mevcut "${existing.name}" çalışan kartınız hesabınızla eşleştirildi.`
+      )
+      return response.redirect('/hr/me')
+    }
+
+    const jobTitle = (request.input('job_title') || 'Sistem Yöneticisi').trim()
+    const created = await HrEmployee.create({
+      name: user.fullName || user.email,
+      jobTitle,
+      email: user.email,
+      userId: user.id,
+      workLocation: 'Merkez Ofis',
+      employmentType: 'full_time',
+      status: 'active',
+      hireDate: new Date().toISOString().split('T')[0],
+      baseSalary: 0,
+      currencyCode: 'TRY',
+      companyId: activeCompanyId ?? null,
+    })
+
+    session.flash(
+      'success',
+      `"${created.name}" için çalışan kartı oluşturuldu ve hesabınıza bağlandı.`
+    )
+    return response.redirect('/hr/me')
   }
 
   /**

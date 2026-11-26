@@ -7,6 +7,22 @@
     breadcrumbs: [{ label: 'İnsan Kaynakları', url: '/hr' }, { label: 'Self-Servis' }],
   })
     @slot('actions')
+      @if(canPreview && allEmployees && allEmployees.length)
+        <form method="GET" action="/hr/me" class="inline-flex items-center gap-1.5">
+          <select
+            name="employee_id"
+            onchange="this.form.submit()"
+            class="px-3 py-1.5 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-700 cursor-pointer"
+          >
+            <option value="">{{ ownEmployee ? 'Kendi Profilim (' + ownEmployee.name + ')' : 'Çalışan Gözünden Önizle...' }}</option>
+            @each(emp in allEmployees)
+              <option value="{{ emp.id }}" {{ employee && employee.id === emp.id ? 'selected' : '' }}>
+                {{ emp.name }} ({{ emp.jobTitle }})
+              </option>
+            @end
+          </select>
+        </form>
+      @end
       @if(employee)
         @if(!todayAttendance)
           <form method="POST" action="/hr/me/checkin" class="inline">
@@ -49,10 +65,76 @@
     @end
   @end
 
+  @if(isPreviewMode && employee)
+    <div class="mb-5 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <i class="ti ti-eye text-base text-amber-600"></i>
+        <span>
+          <strong>Yönetici Önizleme Modu:</strong> Şu anda <strong>{{ employee.name }}</strong> çalışanının Self-Servis ekranını görüntülüyorsunuz.
+        </span>
+      </div>
+      <a href="/hr/me" class="font-bold text-amber-800 hover:underline shrink-0">Önizlemeden Çık</a>
+    </div>
+  @end
+
   @if(!employee)
-    @component('atlas::components/card', { title: 'Profil Eşleşmedi' })
-      <p class="text-xs text-slate-500">Hesabınızla eşleşen aktif bir çalışan kartı bulunamadı. Lütfen İK yöneticinizle iletişime geçin.</p>
-    @end
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pb-12">
+      @component('atlas::components/card', {
+        title: 'Hesabınız Henüz Bir Çalışan Kartına Bağlı Değil',
+        subtitle: 'Kendi mesai, izin ve bordro bilgilerinizi görmek için tek tıkla çalışan kartınızı oluşturabilirsiniz',
+      })
+        <form method="POST" action="/hr/me/link-self" class="space-y-4 text-xs">
+          <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+          <input type="hidden" name="mode" value="create" />
+          @!component('atlas::components/input', {
+            label: 'Unvanınız / Göreviniz',
+            name: 'job_title',
+            value: 'Sistem Yöneticisi',
+            placeholder: 'Örn: Genel Müdür / İK Yöneticisi',
+            required: true,
+          })
+          <div class="flex justify-end">
+            @!component('atlas::components/button', {
+              text: 'Kendi Çalışan Kartımı Oluştur ve Bağla',
+              type: 'submit',
+              variant: 'primary',
+              size: 'sm',
+              icon: 'ti ti-user-plus',
+            })
+          </div>
+        </form>
+      @end
+
+      @if(canPreview && allEmployees && allEmployees.length)
+        @component('atlas::components/card', {
+          title: 'Mevcut Bir Çalışan Kartına Bağla (Yönetici)',
+          subtitle: 'Sistemde zaten kayıtlı bir personel kartınız varsa hesabınızı doğrudan ona bağlayın',
+        })
+          <form method="POST" action="/hr/me/link-self" class="space-y-4 text-xs">
+            <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+            <input type="hidden" name="mode" value="link" />
+            <div>
+              <label class="block font-bold text-slate-700 mb-1.5">Çalışan Kartı Seçin</label>
+              <select name="employee_id" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs">
+                <option value="">-- Çalışan Seçin --</option>
+                @each(emp in allEmployees)
+                  <option value="{{ emp.id }}">{{ emp.name }} — {{ emp.jobTitle }}</option>
+                @end
+              </select>
+            </div>
+            <div class="flex justify-end">
+              @!component('atlas::components/button', {
+                text: 'Hesabımı Bu Karta Bağla',
+                type: 'submit',
+                variant: 'outline',
+                size: 'sm',
+                icon: 'ti ti-link',
+              })
+            </div>
+          </form>
+        @end
+      @end
+    </div>
   @else
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
       @!component('atlas::components/stat_card', {
