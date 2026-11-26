@@ -1,19 +1,32 @@
 {{--
   Atlas Corporate v2 — 56px Obsidian Module Icon Rail
-  Instant 1-click switching across all permitted ERP modules without leaving context.
+  Instant 1-click switching across all permitted ERP modules with zero-clip fixed tooltips.
 --}}
 @let(currentPath = request.url().split('?')[0])
 @let(activeModule = resolveActiveModule(sidebarMenus, currentPath, activeAddons))
 
 <nav
-  x-data
+  x-data="{
+    tip: '',
+    tipTop: 0,
+    showTip(label, el) {
+      const rect = el.getBoundingClientRect()
+      this.tip = label
+      this.tipTop = rect.top + rect.height / 2
+    },
+    hideTip() {
+      this.tip = ''
+    }
+  }"
+  @mouseleave="hideTip()"
   class="hidden lg:flex flex-col items-center w-14 shrink-0 bg-[#0f172a] text-slate-300 border-r border-slate-800/90 py-3 select-none z-40"
   aria-label="Modül Şeridi"
 >
   {{-- Royal Cobalt Brand Monogram --}}
   <a
     href="/"
-    title="Atlas ERP — Genel Bakış"
+    @mouseenter="showTip('Atlas ERP — Genel Bakış', $el)"
+    @mouseleave="hideTip()"
     class="w-9 h-9 rounded-lg bg-blue-700 hover:bg-blue-600 text-white flex items-center justify-center shadow-sm transition-colors mb-3 shrink-0"
   >
     <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -26,23 +39,24 @@
   {{-- Dashboard Shortcut --}}
   <a
     href="/"
-    title="Kontrol Paneli"
-    class="relative group w-9 h-9 rounded-lg flex items-center justify-center transition-colors mb-1.5 {{
+    @mouseenter="showTip('Kontrol Paneli', $el)"
+    @mouseleave="hideTip()"
+    class="w-9 h-9 rounded-lg flex items-center justify-center transition-colors mb-1.5 shrink-0 {{
       currentPath === '/'
         ? 'bg-blue-700 text-white shadow-xs'
         : 'text-slate-400 hover:text-white hover:bg-slate-800'
     }}"
   >
     <i class="ti ti-layout-dashboard text-base"></i>
-    <span class="pointer-events-none absolute left-full ml-3 px-2.5 py-1 bg-slate-900 text-white text-xs font-semibold rounded-md shadow-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity z-50 border border-slate-700">
-      Kontrol Paneli
-    </span>
   </a>
 
-  <div class="w-6 h-px bg-slate-800 my-1.5"></div>
+  <div class="w-6 h-px bg-slate-800 my-1.5 shrink-0"></div>
 
-  {{-- Permission-Filtered Module Icons --}}
-  <div class="flex-1 min-h-0 flex flex-col items-center gap-1.5 overflow-y-auto no-scrollbar w-full px-2.5 py-1">
+  {{-- Permission-Filtered Module Icons (Scrollable, tooltips rendered fixed outside) --}}
+  <div
+    @scroll="hideTip()"
+    class="flex-1 min-h-0 flex flex-col items-center gap-1.5 overflow-y-auto no-scrollbar w-full px-2.5 py-1"
+  >
     @each(mod in
       sidebarMenus.filter(
         (m) =>
@@ -55,8 +69,9 @@
       @let(isRailActive = activeModule && activeModule.id === mod.id)
       <a
         href="{{ mod.route }}"
-        title="{{ mod.name }}"
-        class="relative group w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors {{
+        @mouseenter="showTip('{{ mod.name.replace(/'/g, "\\'") }}', $el)"
+        @mouseleave="hideTip()"
+        class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors {{
           isRailActive
             ? 'bg-blue-700 text-white shadow-xs'
             : 'text-slate-400 hover:text-white hover:bg-slate-800'
@@ -67,20 +82,18 @@
         @else
           <i class="ti ti-box text-base"></i>
         @end
-        <span class="pointer-events-none absolute left-full ml-3 px-2.5 py-1 bg-slate-900 text-white text-xs font-semibold rounded-md shadow-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity z-50 border border-slate-700">
-          {{ mod.name }}
-        </span>
       </a>
     @end
   </div>
 
   {{-- Bottom System & Sidebar Toggle Controls --}}
-  <div class="pt-2 mt-2 border-t border-slate-800 flex flex-col items-center gap-1.5 w-full px-2.5">
+  <div class="pt-2 mt-2 border-t border-slate-800 flex flex-col items-center gap-1.5 w-full px-2.5 shrink-0">
     @if(canManageSystem)
       <a
         href="/apps"
-        title="Uygulama Mağazası"
-        class="relative group w-9 h-9 rounded-lg flex items-center justify-center transition-colors {{
+        @mouseenter="showTip('Uygulama Mağazası', $el)"
+        @mouseleave="hideTip()"
+        class="w-9 h-9 rounded-lg flex items-center justify-center transition-colors {{
           currentPath.startsWith('/apps')
             ? 'bg-blue-700 text-white'
             : 'text-slate-400 hover:text-white hover:bg-slate-800'
@@ -90,8 +103,9 @@
       </a>
       <a
         href="/settings"
-        title="Sistem Ayarları"
-        class="relative group w-9 h-9 rounded-lg flex items-center justify-center transition-colors {{
+        @mouseenter="showTip('Sistem Ayarları', $el)"
+        @mouseleave="hideTip()"
+        class="w-9 h-9 rounded-lg flex items-center justify-center transition-colors {{
           currentPath.startsWith('/settings')
             ? 'bg-blue-700 text-white'
             : 'text-slate-400 hover:text-white hover:bg-slate-800'
@@ -103,11 +117,24 @@
 
     <button
       type="button"
-      @click="$store.ui.toggleSidebar()"
+      @click="$store.ui.toggleSidebar(); hideTip()"
+      @mouseenter="showTip($store.ui.isCollapsed ? 'Yan Menüyü Göster' : 'Yan Menüyü Gizle', $el)"
+      @mouseleave="hideTip()"
       class="w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
-      :title="$store.ui.isCollapsed ? 'Yan Menüyü Göster' : 'Yan Menüyü Gizle'"
     >
       <i class="ti text-base" :class="$store.ui.isCollapsed ? 'ti-layout-sidebar-left-expand' : 'ti-layout-sidebar-left-collapse'"></i>
     </button>
+  </div>
+
+  {{-- Fixed Floating Tooltip Portal (Never clipped by overflow-y-auto) --}}
+  <div
+    x-show="tip"
+    x-cloak
+    x-transition.opacity.duration.100ms
+    :style="'top: ' + tipTop + 'px;'"
+    class="pointer-events-none fixed left-16 -translate-y-1/2 px-2.5 py-1.5 bg-slate-900 text-white text-xs font-semibold rounded-md shadow-xl whitespace-nowrap z-50 border border-slate-700/90"
+    style="display: none;"
+  >
+    <span x-text="tip"></span>
   </div>
 </nav>
