@@ -47,27 +47,30 @@
     --shadow-glow-brand: 0 0 16px -2px rgba(29, 78, 216, 0.22);
   }
 
-  /* ── Atlas Obsidian & Royal Cobalt — Dark Theme Tokens ──────────────── */
+  /* ── Atlas Obsidian & Royal Cobalt — Executive Dark Mode Tokens ─────── */
   html.dark {
+    color-scheme: dark;
     --canvas-bg: #0b111c;
-    --surface-card: #131c2c;
-    --surface-elevated: #172133;
-    --surface-sidebar: #0f1623;
-    --surface-rail: #090d16;
-    --surface-topbar: #111827;
+    --surface-card: #121b2b;
+    --surface-elevated: #182338;
+    --surface-hover: #1e2c45;
+    --surface-sidebar: #0d1422;
+    --surface-rail: #070b13;
+    --surface-topbar: #0e1626;
+    --surface-input: #0a101b;
 
     --text-primary: #f1f5f9;
     --text-secondary: #cbd5e1;
     --text-muted: #94a3b8;
 
     --border-subtle: rgba(51, 65, 85, 0.65);
-    --border-muted: rgba(71, 85, 105, 0.6);
+    --border-muted: rgba(71, 85, 105, 0.7);
     --border-highlight: rgba(30, 41, 59, 0.9);
 
     --brand-primary: #3b82f6;
     --brand-primary-hover: #2563eb;
     --brand-primary-subtle: rgba(59, 130, 246, 0.16);
-    --brand-primary-border: rgba(59, 130, 246, 0.35);
+    --brand-primary-border: rgba(59, 130, 246, 0.38);
     --brand-secondary: #e2e8f0;
     --brand-secondary-hover: #f8fafc;
   }
@@ -89,28 +92,95 @@
   }
 }
 
-/* ── Dark Mode Utility Harmonization (for existing utility-styled views) ─── */
-html.dark body,
+/* ── Comprehensive Executive Dark Mode System (Zero Glitches Across All 183 Views) ── */
+html.dark body {
+  background-color: var(--canvas-bg) !important;
+  color: var(--text-primary);
+}
 html.dark main {
   background-color: var(--canvas-bg) !important;
   color: var(--text-primary);
 }
+html.dark header {
+  background-color: var(--surface-topbar) !important;
+  border-color: var(--border-subtle) !important;
+}
+html.dark aside#app-sidebar,
+html.dark aside#app-sidebar header,
+html.dark aside#app-sidebar footer {
+  background-color: var(--surface-sidebar) !important;
+  border-color: var(--border-subtle) !important;
+}
+html.dark nav[aria-label='Modül Şeridi'] {
+  background-color: var(--surface-rail) !important;
+  border-color: rgba(30, 41, 59, 0.9) !important;
+}
+
+/* Surface Layers */
 html.dark .bg-white,
-html.dark .bg-white\/95 {
+html.dark .bg-white\/95,
+html.dark .bg-white\/90,
+html.dark .bg-white\/80,
+html.dark .bg-\[\#f6f7f9\],
+html.dark .bg-\[\#fcfdfd\] {
   background-color: var(--surface-card) !important;
 }
 html.dark .bg-slate-50,
 html.dark .bg-slate-50\/80,
 html.dark .bg-slate-50\/70,
+html.dark .bg-slate-50\/60,
+html.dark .bg-slate-50\/50,
+html.dark .bg-slate-50\/40,
+html.dark .bg-\[\#f8fafc\],
 html.dark .bg-slate-100,
-html.dark .bg-slate-100\/90 {
+html.dark .bg-slate-100\/90,
+html.dark .bg-slate-100\/80 {
   background-color: var(--surface-elevated) !important;
 }
+html.dark .bg-slate-200,
+html.dark .bg-slate-200\/80,
+html.dark .bg-slate-200\/60 {
+  background-color: #24324a !important;
+}
+
+/* Hover States — Never Flash Bright White! */
+html.dark .hover\:bg-white:hover,
+html.dark .hover\:bg-white\/70:hover,
+html.dark .hover\:bg-white\/60:hover,
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-50\/80:hover,
+html.dark .hover\:bg-slate-50\/70:hover,
+html.dark .hover\:bg-slate-50\/60:hover,
+html.dark .hover\:bg-slate-50\/50:hover,
+html.dark .hover\:bg-slate-100:hover,
+html.dark .hover\:bg-slate-100\/90:hover,
+html.dark .hover\:bg-slate-100\/80:hover,
+html.dark .hover\:bg-slate-200:hover,
+html.dark .hover\:bg-slate-200\/60:hover {
+  background-color: var(--surface-hover) !important;
+}
+
+/* Primary Action Buttons (Elevate Obsidian slate-900 to Luminous Cobalt in Dark Mode) */
+html.dark main .bg-slate-900,
+html.dark header .bg-slate-900,
+html.dark aside#app-sidebar .bg-slate-900 {
+  background-color: #2563eb !important;
+  border-color: #3b82f6 !important;
+  color: #ffffff !important;
+}
+html.dark main .bg-slate-900:hover,
+html.dark header .bg-slate-900:hover {
+  background-color: #1d4ed8 !important;
+}
+
+/* Borders & Dividers */
+html.dark .border-slate-50,
 html.dark .border-slate-100,
 html.dark .border-slate-200,
 html.dark .border-slate-200\/90,
 html.dark .border-slate-200\/85,
 html.dark .border-slate-200\/80,
+html.dark .border-slate-200\/60,
 html.dark .border-slate-300 {
   border-color: var(--border-subtle) !important;
 }
@@ -118,6 +188,8 @@ html.dark .divide-slate-100 > :not(:last-child),
 html.dark .divide-slate-200 > :not(:last-child) {
   border-color: var(--border-subtle) !important;
 }
+
+/* Typography Hierarchy */
 html.dark .text-slate-950,
 html.dark .text-slate-900,
 html.dark .text-slate-800 {
@@ -131,12 +203,113 @@ html.dark .text-slate-500,
 html.dark .text-slate-400 {
   color: #94a3b8 !important;
 }
-html.dark input,
+html.dark .hover\:text-slate-900:hover,
+html.dark .hover\:text-slate-800:hover,
+html.dark .hover\:text-slate-700:hover {
+  color: #ffffff !important;
+}
+
+/* Semantic Status Tints (Luminous Translucent Dark Pills — Never Blinding Pastel White) */
+html.dark .bg-blue-50,
+html.dark .bg-blue-100,
+html.dark .bg-sky-50 {
+  background-color: rgba(59, 130, 246, 0.16) !important;
+}
+html.dark .border-blue-200,
+html.dark .border-blue-200\/80,
+html.dark .border-blue-200\/90 {
+  border-color: rgba(59, 130, 246, 0.35) !important;
+}
+html.dark .text-blue-700,
+html.dark .text-blue-600,
+html.dark .text-sky-700 {
+  color: #93c5fd !important;
+}
+
+html.dark .bg-emerald-50,
+html.dark .bg-emerald-100 {
+  background-color: rgba(16, 185, 129, 0.15) !important;
+}
+html.dark .border-emerald-200,
+html.dark .border-emerald-200\/80 {
+  border-color: rgba(16, 185, 129, 0.32) !important;
+}
+html.dark .text-emerald-800,
+html.dark .text-emerald-700,
+html.dark .text-emerald-600 {
+  color: #6ee7b7 !important;
+}
+
+html.dark .bg-amber-50,
+html.dark .bg-amber-100 {
+  background-color: rgba(245, 158, 11, 0.15) !important;
+}
+html.dark .border-amber-200,
+html.dark .border-amber-200\/80 {
+  border-color: rgba(245, 158, 11, 0.32) !important;
+}
+html.dark .text-amber-800,
+html.dark .text-amber-700,
+html.dark .text-amber-600 {
+  color: #fcd34d !important;
+}
+
+html.dark .bg-rose-50,
+html.dark .bg-rose-100,
+html.dark .bg-pink-50,
+html.dark .bg-pink-100 {
+  background-color: rgba(244, 63, 94, 0.15) !important;
+}
+html.dark .border-rose-200,
+html.dark .border-pink-200 {
+  border-color: rgba(244, 63, 94, 0.32) !important;
+}
+html.dark .text-rose-700,
+html.dark .text-rose-600,
+html.dark .text-pink-700,
+html.dark .text-pink-600 {
+  color: #fda4af !important;
+}
+
+html.dark .bg-indigo-50,
+html.dark .bg-purple-50 {
+  background-color: rgba(139, 92, 246, 0.16) !important;
+}
+html.dark .text-indigo-700,
+html.dark .text-indigo-600,
+html.dark .text-purple-700 {
+  color: #c4b5fd !important;
+}
+
+/* Tables, Cards & Dropdown Elevation */
+html.dark .atlas-card {
+  background-color: var(--surface-card) !important;
+  border-color: var(--border-subtle) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28) !important;
+}
+html.dark table thead,
+html.dark table thead tr {
+  background-color: #0e1626 !important;
+}
+html.dark table tbody tr:hover {
+  background-color: rgba(30, 44, 69, 0.55) !important;
+}
+
+/* Form Controls */
+html.dark input:not([type='checkbox']):not([type='radio']),
 html.dark select,
 html.dark textarea {
-  background-color: #0f172a !important;
+  background-color: var(--surface-input) !important;
   color: #f1f5f9 !important;
-  border-color: rgba(71, 85, 105, 0.7) !important;
+  border-color: rgba(71, 85, 105, 0.75) !important;
+}
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #64748b !important;
+}
+html.dark .shadow-xl,
+html.dark .shadow-2xl {
+  box-shadow: 0 18px 40px -8px rgba(0, 0, 0, 0.65) !important;
 }
 
 /* ── 2026 Sleek Ultra-Slim Scrollbars ─────────────────────────────────────── */
