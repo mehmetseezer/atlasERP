@@ -7,7 +7,7 @@
     <meta name="turbo-cache-control" content="no-preview" />
     <meta name="csrf-token" content="{{ csrfToken || '' }}" />
     <title>{{ resolvePageTitle(sidebarMenus, request.url(), activeAddons) }}</title>
-    {{-- Zero-FOUC Synchronous State Init (Sidebar + Dark Mode) --}}
+    {{-- Zero-FOUC Synchronous State Init (Sidebar + Dark Mode + WCAG No-Motion) --}}
     <script>
       (function () {
         try {
@@ -16,6 +16,9 @@
           }
           if (localStorage.getItem('atlas_theme') === 'dark') {
             document.documentElement.classList.add('dark');
+          }
+          if (localStorage.getItem('atlas_no_motion') === 'true') {
+            document.documentElement.classList.add('no-motion');
           }
         } catch (e) {}
       })();
@@ -31,17 +34,18 @@
 
   <body
     x-data
-    class="h-full antialiased text-[#1b1a19] bg-white selection:bg-[#0f6cbd] selection:text-white overflow-hidden"
+    class="h-full antialiased text-[#242424] bg-[#fafafa] selection:bg-[#0f6cbd] selection:text-white overflow-hidden"
   >
-    {{-- Microsoft 365 / Dynamics 365 App Shell: 2-Tier Suite Bar + Cool Mica Sidebar + Pure White Canvas --}}
+    {{-- Official Microsoft Fluent 2 App Shell: 52px Solid White Topbar + 64px Mica Activity Rail + Clean White Sub-Sidebar + #FAFAFA Canvas --}}
     <div class="flex flex-col h-screen w-screen overflow-hidden">
       @include('partials/topbar')
 
       <div class="flex-1 flex min-h-0 overflow-hidden">
+        @include('partials/icon_rail')
         @include('partials/sidebar')
 
         <main
-          class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-7 pb-24 sm:pb-8 bg-white page-enter min-w-0"
+          class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-7 pb-24 sm:pb-8 bg-[#fafafa] page-enter min-w-0"
         >
           @include('partials/flash_alerts')
           {{{ await $slots.main() }}}

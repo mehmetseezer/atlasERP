@@ -1,4 +1,4 @@
-{{-- Microsoft Fluent 2 Card: white surface, crisp stroke, blue icon anchor in header --}}
+{{-- Official Microsoft Fluent 2 Solid Floating Card (borderRadiusLarge = 8px, Shadow4) --}}
 @let(title = $props.get('title'))
 @let(subtitle = $props.get('subtitle'))
 @let(icon = $props.get('icon'))
@@ -6,28 +6,28 @@
 @let(customClass = $props.get('class') || '')
 
 <div
-  class="atlas-card rounded-md overflow-visible transition-all duration-150 {{ customClass }}"
+  class="atlas-card rounded-lg overflow-visible {{ customClass }}"
 >
   @if($slots.header)
     {{{ await $slots.header() }}}
   @elseif(title || $slots.headerActions)
     <div
-      class="fluent-card-header px-5 py-3.5 border-b border-[#edebe9] rounded-t-md flex items-center justify-between gap-3 bg-white"
+      class="fluent-card-header px-5 py-4 border-b border-black/[0.06] rounded-t-lg flex items-center justify-between gap-3 bg-white"
     >
       <div class="flex items-center gap-3 min-w-0">
-        <div
-          class="w-8 h-8 rounded bg-[#ebf3fc] text-[#0f6cbd] flex items-center justify-center text-[15px] shrink-0"
-        >
-          <i class="{{ icon || 'ti ti-layout-list' }}"></i>
-        </div>
+        @if(icon)
+          <div class="w-8 h-8 rounded bg-[#ebf3fc] text-[#0f6cbd] flex items-center justify-center text-base shrink-0">
+            <i class="{{ icon }}"></i>
+          </div>
+        @end
         <div class="min-w-0">
           @if(title)
-            <h3 class="text-[14px] font-semibold text-[#1b1a19] leading-snug font-sans truncate">
+            <h3 class="text-[16px] leading-[22px] font-semibold text-[#242424] font-sans truncate">
               {{ title }}
             </h3>
           @end
           @if(subtitle)
-            <p class="text-xs text-[#605e5c] mt-0.5 leading-snug">{{ subtitle }}</p>
+            <p class="text-xs leading-4 text-[#616161] mt-0.5">{{ subtitle }}</p>
           @end
         </div>
       </div>
@@ -40,7 +40,7 @@
   <div class="{{ flush ? '' : 'p-5' }}">{{{ await $slots.main() }}}</div>
   @if($slots.footer)
     <div
-      class="px-5 py-3 bg-[#faf9f8] border-t border-[#edebe9] rounded-b-md flex items-center justify-between text-xs text-[#605e5c]"
+      class="px-5 py-3 bg-[#fafafa] border-t border-black/[0.06] rounded-b-lg flex items-center justify-between text-xs text-[#616161]"
     >
       {{{ await $slots.footer() }}}
     </div>

@@ -5,7 +5,7 @@
   "description": "Atlas ERP çekirdek altyapı motoru, ana kontrol paneli ve modül yönetim merkezi.",
   "author": "Atlas Framework",
   "icon": "ti ti-layout-grid",
-  "color": "#6366f1",
+  "color": "#0f6cbd",
   "category": "Sistem",
   "sequence": 1,
   "active": true,
@@ -13,9 +13,19 @@
   "application": false,
   "routePrefix": "",
   "depends": {},
-  "routes": ["routes.ts"],
-  "menus": ["menus.json"],
-  "settings": ["settings.json"],
-  "permissions": ["permissions.json"],
-  "schedules": ["schedules.json"]
+  "routes": [
+    "routes.ts"
+  ],
+  "menus": [
+    "menus.json"
+  ],
+  "settings": [
+    "settings.json"
+  ],
+  "permissions": [
+    "permissions.json"
+  ],
+  "schedules": [
+    "schedules.json"
+  ]
 }

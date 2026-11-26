@@ -1,140 +1,89 @@
 {{--
-  Atlas Corporate v2 — 56px Obsidian Module Icon Rail
-  Instant 1-click switching across all permitted ERP modules with zero-clip fixed tooltips.
+  Atlas ERP — Official Microsoft Fluent 2 / Teams 64px Mica Stacked Activity Rail
+  - Uses Mica base material (.fluent-mica)
+  - Stacked icon + concise label for every permitted ERP module (100% manifest-driven)
+  - Active module gets floating white tile (.fluent-rail-active) + 3px left Brand indicator
 --}}
 @let(currentPath = request.url().split('?')[0])
 @let(activeModule = resolveActiveModule(sidebarMenus, currentPath, activeAddons))
+@let(railModules = (sidebarMenus || []).filter(
+  (m) =>
+    m.route &&
+    m.route !== '/' &&
+    m.id !== 'base_dashboard' &&
+    m.id !== 'base_apps' &&
+    m.id !== 'base_settings',
+))
 
 <nav
-  x-data="{
-    tip: '',
-    tipTop: 0,
-    showTip(label, el) {
-      const rect = el.getBoundingClientRect()
-      this.tip = label
-      this.tipTop = rect.top + rect.height / 2
-    },
-    hideTip() {
-      this.tip = ''
-    }
-  }"
-  @mouseleave="hideTip()"
-  class="hidden lg:flex flex-col items-center w-14 shrink-0 bg-[#0f172a] text-slate-300 border-r border-slate-800/90 py-3 select-none z-40"
   aria-label="Modül Şeridi"
+  class="fluent-mica hidden lg:flex flex-col items-center w-16 shrink-0 border-r border-black/[0.06] py-2 px-1 select-none z-30 h-full overflow-hidden"
 >
-  {{-- Royal Cobalt Brand Monogram --}}
-  <a
-    href="/"
-    @mouseenter="showTip('Atlas ERP — Genel Bakış', $el)"
-    @mouseleave="hideTip()"
-    class="w-9 h-9 rounded-lg bg-blue-700 hover:bg-blue-600 text-white flex items-center justify-center shadow-sm transition-colors mb-3 shrink-0"
-  >
-    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M12 2L3 7V17L12 22L21 17V7L12 2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
-      <path d="M12 6L7 9V15L12 18L17 15V9L12 6Z" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
-      <circle cx="12" cy="12" r="2" fill="currentColor" />
-    </svg>
-  </a>
+  <div class="flex-1 min-h-0 w-full flex flex-col items-center gap-1 overflow-y-auto no-scrollbar">
+    {{-- Home / Dashboard --}}
+    <a
+      href="/"
+      title="Kontrol paneli"
+      class="relative w-14 h-[50px] rounded flex flex-col items-center justify-center gap-0.5 shrink-0 transition-all {{
+        currentPath === '/'
+          ? 'fluent-rail-active'
+          : 'text-[#616161] hover:text-[#242424] hover:bg-white/70'
+      }}"
+    >
+      <i class="ti ti-home text-[19px]"></i>
+      <span class="text-[10px] leading-[13px] truncate max-w-[50px]">Panel</span>
+    </a>
 
-  {{-- Dashboard Shortcut --}}
-  <a
-    href="/"
-    @mouseenter="showTip('Kontrol Paneli', $el)"
-    @mouseleave="hideTip()"
-    class="w-9 h-9 rounded-lg flex items-center justify-center transition-colors mb-1.5 shrink-0 {{
-      currentPath === '/'
-        ? 'bg-blue-700 text-white shadow-xs'
-        : 'text-slate-400 hover:text-white hover:bg-slate-800'
-    }}"
-  >
-    <i class="ti ti-layout-dashboard text-base"></i>
-  </a>
-
-  <div class="w-6 h-px bg-slate-800 my-1.5 shrink-0"></div>
-
-  {{-- Permission-Filtered Module Icons (Scrollable, tooltips rendered fixed outside) --}}
-  <div
-    @scroll="hideTip()"
-    class="flex-1 min-h-0 flex flex-col items-center gap-1.5 overflow-y-auto no-scrollbar w-full px-2.5 py-1"
-  >
-    @each(mod in
-      sidebarMenus.filter(
-        (m) =>
-          m.route &&
-          m.route !== '/' &&
-          m.id !== 'base_dashboard' &&
-          m.id !== 'base_apps' &&
-          m.id !== 'base_settings',
-      ))
-      @let(isRailActive = activeModule && activeModule.id === mod.id)
+    {{-- Dynamic Permitted ERP Modules --}}
+    @each(mod in railModules)
+      @let(isActive = activeModule && activeModule.id === mod.id)
+      @let(shortName = (mod.name || '').split(' ')[0])
       <a
         href="{{ mod.route }}"
-        @mouseenter="showTip('{{ mod.name.replace(/'/g, "\\'") }}', $el)"
-        @mouseleave="hideTip()"
-        class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors {{
-          isRailActive
-            ? 'bg-blue-700 text-white shadow-xs'
-            : 'text-slate-400 hover:text-white hover:bg-slate-800'
+        title="{{ mod.name }}"
+        class="relative w-14 h-[50px] rounded flex flex-col items-center justify-center gap-0.5 shrink-0 transition-all {{
+          isActive
+            ? 'fluent-rail-active'
+            : 'text-[#616161] hover:text-[#242424] hover:bg-white/70'
         }}"
       >
         @if(mod.icon && mod.icon.startsWith('ti '))
-          <i class="{{ mod.icon }} text-base"></i>
+          <i class="{{ mod.icon }} text-[19px]"></i>
         @else
-          <i class="ti ti-box text-base"></i>
+          <i class="ti ti-box text-[19px]"></i>
         @end
+        <span class="text-[10px] leading-[13px] truncate max-w-[50px]">{{ shortName }}</span>
       </a>
     @end
   </div>
 
-  {{-- Bottom System & Sidebar Toggle Controls --}}
-  <div class="pt-2 mt-2 border-t border-slate-800 flex flex-col items-center gap-1.5 w-full px-2.5 shrink-0">
-    @if(canManageSystem)
+  {{-- Bottom System Actions (Admin Only) --}}
+  @if(canManageSystem)
+    <div class="pt-2 mt-1 border-t border-black/[0.06] w-full flex flex-col items-center gap-1 shrink-0">
       <a
         href="/apps"
-        @mouseenter="showTip('Uygulama Mağazası', $el)"
-        @mouseleave="hideTip()"
-        class="w-9 h-9 rounded-lg flex items-center justify-center transition-colors {{
-          currentPath.startsWith('/apps')
-            ? 'bg-blue-700 text-white'
-            : 'text-slate-400 hover:text-white hover:bg-slate-800'
+        title="Uygulama mağazası"
+        class="relative w-14 h-11 rounded flex flex-col items-center justify-center gap-0.5 transition-all {{
+          currentPath === '/apps'
+            ? 'fluent-rail-active'
+            : 'text-[#616161] hover:text-[#242424] hover:bg-white/70'
         }}"
       >
-        <i class="ti ti-apps text-base"></i>
+        <i class="ti ti-apps text-[18px]"></i>
+        <span class="text-[10px] leading-[12px]">Modüller</span>
       </a>
       <a
         href="/settings"
-        @mouseenter="showTip('Sistem Ayarları', $el)"
-        @mouseleave="hideTip()"
-        class="w-9 h-9 rounded-lg flex items-center justify-center transition-colors {{
+        title="Sistem ayarları"
+        class="relative w-14 h-11 rounded flex flex-col items-center justify-center gap-0.5 transition-all {{
           currentPath.startsWith('/settings')
-            ? 'bg-blue-700 text-white'
-            : 'text-slate-400 hover:text-white hover:bg-slate-800'
+            ? 'fluent-rail-active'
+            : 'text-[#616161] hover:text-[#242424] hover:bg-white/70'
         }}"
       >
-        <i class="ti ti-settings text-base"></i>
+        <i class="ti ti-settings text-[18px]"></i>
+        <span class="text-[10px] leading-[12px]">Ayarlar</span>
       </a>
-    @end
-
-    <button
-      type="button"
-      @click="$store.ui.toggleSidebar(); hideTip()"
-      @mouseenter="showTip($store.ui.isCollapsed ? 'Yan Menüyü Göster' : 'Yan Menüyü Gizle', $el)"
-      @mouseleave="hideTip()"
-      class="w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
-    >
-      <i class="ti text-base" :class="$store.ui.isCollapsed ? 'ti-layout-sidebar-left-expand' : 'ti-layout-sidebar-left-collapse'"></i>
-    </button>
-  </div>
-
-  {{-- Fixed Floating Tooltip Portal (Never clipped by overflow-y-auto) --}}
-  <div
-    x-show="tip"
-    x-cloak
-    x-transition.opacity.duration.100ms
-    :style="'top: ' + tipTop + 'px;'"
-    class="pointer-events-none fixed left-16 -translate-y-1/2 px-2.5 py-1.5 bg-slate-900 text-white text-xs font-semibold rounded-md shadow-xl whitespace-nowrap z-50 border border-slate-700/90"
-    style="display: none;"
-  >
-    <span x-text="tip"></span>
-  </div>
+    </div>
+  @end
 </nav>

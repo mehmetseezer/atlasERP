@@ -17,10 +17,25 @@ function getCsrfToken() {
 Alpine.store('ui', {
   isCollapsed: localStorage.getItem('atlas_sidebar_collapsed') === 'true',
   isDark: localStorage.getItem('atlas_theme') === 'dark',
+  noMotion: localStorage.getItem('atlas_no_motion') === 'true',
   isMobileOpen: false,
   isMobileSearchOpen: false,
   isAppDrawerOpen: false,
   navMode: localStorage.getItem('atlas_nav_mode') || 'scoped',
+  toggleNoMotion() {
+    this.noMotion = !this.noMotion
+    if (this.noMotion) {
+      document.documentElement.classList.add('no-motion')
+      try {
+        localStorage.setItem('atlas_no_motion', 'true')
+      } catch (_) {}
+    } else {
+      document.documentElement.classList.remove('no-motion')
+      try {
+        localStorage.setItem('atlas_no_motion', 'false')
+      } catch (_) {}
+    }
+  },
   toggleTheme() {
     this.isDark = !this.isDark
     if (this.isDark) {

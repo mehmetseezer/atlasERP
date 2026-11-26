@@ -5,7 +5,7 @@
   "description": "Depolar arası transferler, anlık stok hareketleri ve envanter değerlemesi.",
   "author": "Atlas Framework",
   "icon": "ti ti-building-warehouse",
-  "color": "#8b5cf6",
+  "color": "#008272",
   "category": "Stok & Lojistik",
   "sequence": 20,
   "active": true,

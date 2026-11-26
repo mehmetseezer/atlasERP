@@ -1,26 +1,36 @@
 @layout('atlas::components/layout')
-  {{-- ── 1. Dynamics 365 Sticky Command Header ────────────────────────────────── --}}
-  @component('atlas::components/page_header', {
-    title: 'Genel Bakış',
-    subtitle: 'Atlas modüler ERP sistem durumu, aktif servisler ve hızlı erişim',
-  })
-    @slot('actions')
+  {{-- ── 1. Official Fluent 2 Mica Hero Banner (borderRadiusXLarge = 12px) ────── --}}
+  <div class="fluent-hero-mica p-6 sm:p-7 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
+    <div class="min-w-0">
+      <div class="text-xs font-semibold text-[#0f6cbd] mb-1">Atlas ERP · Microsoft Fluent 2</div>
+      <h1 class="text-[24px] sm:text-[28px] leading-[36px] font-semibold text-[#242424]">
+        Hoş geldin{{ auth && auth.user && auth.user.fullName ? ', ' + auth.user.fullName.split(' ')[0] : '' }}
+      </h1>
+      <p class="text-sm leading-5 text-[#616161] mt-1 max-w-2xl">
+        {{ activeAddons.length }} aktif modül sorunsuz çalışıyor. Tüm iş süreçlerinize tek merkezden hızlıca ulaşabilirsiniz.
+      </p>
+    </div>
+    <div class="flex items-center gap-2.5 flex-wrap shrink-0">
+      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#dff6dd] text-[#107c10]">
+        <i class="ti ti-circle-check text-sm"></i>
+        <span>Sistem güncel</span>
+      </span>
       @if(canManageSystem)
         @!component('atlas::components/button', {
-          text: 'Modülleri Keşfet',
+          text: 'Modülleri keşfet',
           href: '/apps',
           icon: 'ti ti-apps',
           variant: 'primary',
           size: 'sm',
         })
       @end
-    @end
-  @end
+    </div>
+  </div>
 
-  {{-- ── 2. Fluent 2 Semantic KPI Stat Tiles ──────────────────────────────────── --}}
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-7">
+  {{-- ── 2. Fluent 2 Floating KPI Stat Tiles (12-Col Grid: 3+3+3+3) ───────────── --}}
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-7">
     @!component('atlas::components/stat_card', {
-      title: 'Aktif Modül',
+      title: 'Aktif modül',
       value: activeAddons.length,
       icon: 'ti ti-packages',
       trend: 'Çalışıyor',
@@ -28,7 +38,7 @@
       trendLabel: 'Sistemde çalışan eklentiler',
     })
     @!component('atlas::components/stat_card', {
-      title: 'Toplam Modül',
+      title: 'Toplam modül',
       value: allAddons.length,
       icon: 'ti ti-circle-check',
       trend: '%100',
@@ -36,43 +46,45 @@
       trendLabel: 'Keşfedilen eklenti sayısı',
     })
     @!component('atlas::components/stat_card', {
-      title: 'Navigasyon Menüsü',
+      title: 'Navigasyon menüsü',
       value: sidebarMenus.length,
       icon: 'ti ti-layout-sidebar',
-      trend: 'Menü Grubu',
+      trend: 'Menü grubu',
       trendType: 'neutral',
-      trendLabel: 'Sol panel menü bağlantıları',
+      trendLabel: 'Yetkili çalışma alanları',
     })
     @!component('atlas::components/stat_card', {
-      title: 'AdonisJS Çekirdek',
+      title: 'AdonisJS çekirdek',
       value: 'v7.0',
       icon: 'ti ti-bolt',
       trend: 'TypeScript',
       trendType: 'up',
-      trendLabel: 'Edge.js v6 & Fluent 2',
+      trendLabel: 'Edge.js v6 ve Fluent 2',
     })
   </div>
 
-  {{-- ── 3. Microsoft 365 Chromatic App Hub Grid ──────────────────────────────── --}}
+  {{-- ── 3. Official M365 Product Color App Hub (12-Col Grid: 4+4+4) ─────────── --}}
   <div class="mb-8">
-    <div class="flex items-center justify-between mb-3.5">
+    <div class="flex items-end justify-between mb-4">
       <div>
-        <h2 class="text-[15px] font-semibold text-[#1b1a19] font-sans">
-          Yüklü Uygulamalar & Servisler
+        <h2 class="text-[16px] leading-[22px] font-semibold text-[#242424] font-sans">
+          Uygulamalar ve modüller
         </h2>
-        <p class="text-xs text-[#605e5c] font-normal">Kullanıma hazır aktif modüller</p>
+        <p class="text-xs leading-4 text-[#616161] mt-0.5">
+          Her modül resmi Microsoft 365 ürün renk kimliğiyle ayrışır
+        </p>
       </div>
       @if(canManageSystem)
         @!component('atlas::components/button', {
-          text: 'Tümünü Gör →',
+          text: 'Tümünü gör →',
           href: '/apps',
-          variant: 'outline',
+          variant: 'subtle',
           size: 'xs',
         })
       @end
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
       @each(addon in activeAddons)
         @if(addon.manifest.application)
           @let(modColor = addon.manifest.color || '#0f6cbd')
@@ -82,12 +94,11 @@
                 ? addon.manifest.routePrefix
                 : addon.manifest.slug
             }}"
-            class="atlas-card atlas-card-hover rounded-md p-4 flex items-start gap-3.5 group relative overflow-hidden"
+            class="atlas-card atlas-card-hover rounded-lg p-5 flex items-start gap-4 group relative"
           >
-            {{-- Signature Microsoft 365 Colored App Icon Tile --}}
             <div
-              class="w-10 h-10 rounded-md flex items-center justify-center text-lg shrink-0 border transition-transform duration-150 group-hover:scale-105"
-              style="background-color: {{ modColor }}16; color: {{ modColor }}; border-color: {{ modColor }}33;"
+              class="w-10 h-10 rounded-lg flex items-center justify-center text-xl shrink-0 transition-transform duration-150 group-hover:scale-105"
+              style="background-color: {{ modColor }}18; color: {{ modColor }};"
             >
               @if(addon.manifest.icon && addon.manifest.icon.startsWith('ti '))
                 <i class="{{ addon.manifest.icon }}"></i>
@@ -97,18 +108,14 @@
             </div>
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between gap-2">
-                <h3
-                  class="text-[14px] font-semibold text-[#1b1a19] group-hover:text-[#0f6cbd] transition-colors truncate font-sans"
-                >
+                <h3 class="text-[14px] leading-5 font-semibold text-[#242424] group-hover:text-[#0f6cbd] transition-colors truncate font-sans">
                   {{ addon.manifest.name }}
                 </h3>
-                <span
-                  class="text-[10px] font-mono font-semibold text-[#0f6cbd] bg-[#ebf3fc] border border-[#b4d6fa] px-1.5 py-0.5 rounded shrink-0"
-                >
+                <span class="text-[11px] font-mono font-semibold text-[#616161] bg-[#f5f5f5] px-2 py-0.5 rounded-full shrink-0">
                   v{{ addon.manifest.version }}
                 </span>
               </div>
-              <p class="text-xs text-[#525866] mt-1 line-clamp-2 leading-relaxed font-normal">
+              <p class="text-xs leading-4 text-[#616161] mt-1 line-clamp-2">
                 {{ addon.manifest.description || 'Açıklama yok' }}
               </p>
             </div>

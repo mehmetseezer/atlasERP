@@ -5,7 +5,7 @@
   "description": "SaaS kiracı (tenant), abonelik planı, askıya alma ve sistem geneli yönetim paneli.",
   "author": "Atlas Framework",
   "icon": "ti ti-shield-lock",
-  "color": "#4f46e5",
+  "color": "#242424",
   "category": "Sistem",
   "sequence": 99,
   "active": true,
@@ -15,6 +15,10 @@
   "depends": {
     "base": "^1.0.0"
   },
-  "routes": ["routes.ts"],
-  "menus": ["menus.json"]
+  "routes": [
+    "routes.ts"
+  ],
+  "menus": [
+    "menus.json"
+  ]
 }

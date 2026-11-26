@@ -5,7 +5,7 @@
   "description": "Tedarikçi siparişleri, mal kabul süreçleri ve hammadde alım yönetimi.",
   "author": "Atlas Framework",
   "icon": "ti ti-shopping-cart",
-  "color": "#0ea5e9",
+  "color": "#c43e1c",
   "category": "Satın Alma & Tedarik",
   "sequence": 18,
   "active": true,

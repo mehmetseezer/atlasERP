@@ -1,8 +1,9 @@
 {{--
-  Atlas ERP — Microsoft Fluent 2 / Dynamics 365 Left Navigation Pane
-  - Warm Fluent Neutral Surface (#F3F2F1) with #E1DFDD Hairline Divider
-  - Signature 3px Vertical Fluent Blue Active Indicator (.fluent-nav-active)
-  - Collapsible Accordion Groups + Mobile Fluent Drawer
+  Atlas ERP — Official Microsoft Fluent 2 Clean White Sub-Navigation Sidebar
+  - Solid Background 1 (#FFFFFF) with subtle 1px divider
+  - Sentence Case group headings (no ALL CAPS per Fluent 2 Typography Spec)
+  - Object Alignment: centered 20px icon slots + left-aligned Body 1 (14px/20px) labels
+  - Active item: Brand subtle fill (#EBF3FC) + 3px left Brand indicator (.fluent-nav-active)
 --}}
 @let(currentPath = request.url())
 @let(currentFullUrl = request.url(true))
@@ -11,174 +12,129 @@
 <aside
   x-data
   id="app-sidebar"
-  class="hidden lg:flex flex-col bg-[#f4f7fb] border-r border-[#e4e9f0] select-none z-30 shrink-0 h-full w-60 transition-all duration-150 ease-out overflow-hidden"
+  class="hidden lg:flex flex-col bg-white border-r border-black/[0.06] select-none z-20 shrink-0 h-full w-[228px] transition-all duration-150 ease-out overflow-hidden"
   role="navigation"
-  aria-label="Ana Menü"
+  aria-label="Alt Menü"
 >
-  {{-- ── 1. Compact Dynamics 365 Area Context Header ─────────────────────── --}}
-  <header class="sidebar-header-inner h-11 border-b border-[#e4e9f0] flex items-center justify-between gap-2 bg-[#f4f7fb] shrink-0 px-3.5">
-    <div class="sidebar-label min-w-0 flex-1 flex items-center gap-2">
-      @if(activeModule && activeModule.icon && activeModule.icon.startsWith('ti '))
-        <i class="{{ activeModule.icon }} text-sm text-[#0f6cbd] shrink-0"></i>
-      @else
-        <i class="ti ti-layout-dashboard text-sm text-[#0f6cbd] shrink-0"></i>
-      @end
-      <span class="text-[13px] font-semibold text-[#1b1a19] font-sans block truncate">
-        {{ activeModule ? activeModule.name : 'Genel Bakış' }}
-      </span>
-    </div>
+  {{-- Compact Context Header --}}
+  <header class="h-12 flex items-center justify-between gap-2 bg-white shrink-0 px-4">
+    <span class="text-sm font-semibold text-[#242424] truncate">
+      {{ activeModule ? activeModule.name : 'Genel bakış' }}
+    </span>
     <button
       type="button"
-      @click="$store.ui.isCollapsed ? $store.ui.expandSidebar() : $store.ui.collapseSidebar()"
-      class="p-1.5 rounded text-[#525866] hover:text-[#0f6cbd] hover:bg-[#e8eff8] transition-colors cursor-pointer shrink-0"
-      :title="$store.ui.isCollapsed ? 'Menüyü Genişlet' : 'İkon Moduna Daralt'"
-      aria-label="Menüyü Daralt/Genişlet"
+      @click="$store.ui.collapseSidebar()"
+      class="w-7 h-7 rounded flex items-center justify-center text-[#616161] hover:text-[#242424] hover:bg-[#f5f5f5] transition-colors cursor-pointer shrink-0"
+      title="Alt menüyü gizle"
+      aria-label="Alt menüyü gizle"
     >
-      <i class="ti text-sm" :class="$store.ui.isCollapsed ? 'ti-chevrons-right' : 'ti-chevrons-left'"></i>
+      <i class="ti ti-chevrons-left text-sm"></i>
     </button>
   </header>
 
-  {{-- ── 2. Navigation Links Area ────────────────────────────────────────── --}}
-  <div class="flex-1 px-2 py-2.5 space-y-1 overflow-y-auto">
+  {{-- Navigation Body (Whitespace-grouped, no noisy lines) --}}
+  <div class="flex-1 px-2.5 pb-4 space-y-1 overflow-y-auto">
     @if(activeModule && activeModule.children && activeModule.children.length)
-      {{-- Active Module Sub-Navigation --}}
-      <div class="space-y-0.5">
-        @each(sub in activeModule.children)
-          @if(!sub.children || sub.children.length === 0)
-            @let(subPath = (sub.route || '').split('?')[0])
-            @let(isExactActive = sub.route
-              ? sub.route.includes('?')
-                ? currentFullUrl === sub.route
-                : currentPath === subPath
-              : false)
+      @each(sub in activeModule.children)
+        @if(!sub.children || sub.children.length === 0)
+          @let(subPath = (sub.route || '').split('?')[0])
+          @let(isExactActive = sub.route
+            ? sub.route.includes('?')
+              ? currentFullUrl === sub.route
+              : currentPath === subPath
+            : false)
 
-            <a
-              href="{{ sub.route }}"
-              class="sidebar-item-link relative flex items-center justify-between px-3 gap-2.5 w-full h-9 rounded text-[13px] transition-colors group cursor-pointer {{
-                isExactActive
-                  ? 'fluent-nav-active'
-                  : 'text-[#323130] hover:text-[#242424] hover:bg-[#e8eff8] font-normal'
-              }}"
+          <a
+            href="{{ sub.route }}"
+            class="sidebar-item-link relative flex items-center gap-2.5 px-2.5 py-2 rounded text-[13.5px] leading-5 transition-colors cursor-pointer {{
+              isExactActive
+                ? 'fluent-nav-active'
+                : 'text-[#424242] hover:text-[#242424] hover:bg-[#f5f5f5] font-normal'
+            }}"
+          >
+            <span class="w-5 text-center shrink-0 {{ isExactActive ? 'text-[#0f6cbd]' : 'text-[#616161]' }}">
+              @if(sub.icon && sub.icon.startsWith('ti '))
+                <i class="{{ sub.icon }} text-[16px]"></i>
+              @else
+                <i class="ti ti-point text-xs"></i>
+              @end
+            </span>
+            <span class="truncate">{{ sub.name }}</span>
+          </a>
+        @else
+          @let(hasActiveChild = sub.children.some((ni) =>
+            ni.route
+              ? ni.route.includes('?')
+                ? currentFullUrl === ni.route
+                : currentPath === ni.route.split('?')[0]
+              : false
+          ))
+          <div
+            class="pt-3 first:pt-1"
+            x-data="{ open: {{ hasActiveChild || activeModule.children.length <= 3 ? 'true' : 'false' }} }"
+          >
+            <button
+              type="button"
+              @click="open = !open"
+              class="w-full px-2.5 py-1.5 rounded text-xs font-semibold text-[#616161] hover:text-[#242424] hover:bg-[#f5f5f5] flex items-center justify-between gap-1.5 transition-colors cursor-pointer"
             >
-              <div class="flex items-center gap-2.5 truncate">
-                <span
-                  class="w-4 text-center shrink-0 {{
-                    isExactActive
-                      ? 'text-[#0f6cbd]'
-                      : 'text-[#616161] group-hover:text-[#242424]'
+              <span class="truncate">{{ sub.name }}</span>
+              <i
+                class="ti ti-chevron-down text-xs text-[#616161] transition-transform duration-150 shrink-0"
+                :class="open ? 'rotate-0' : '-rotate-90'"
+              ></i>
+            </button>
+
+            <div x-show="open" class="space-y-0.5 mt-1">
+              @each(nestedItem in sub.children)
+                @let(nestedPath = (nestedItem.route || '').split('?')[0])
+                @let(isNestedExactActive = nestedItem.route
+                  ? nestedItem.route.includes('?')
+                    ? currentFullUrl === nestedItem.route
+                    : currentPath === nestedPath
+                  : false)
+
+                <a
+                  href="{{ nestedItem.route }}"
+                  class="sidebar-item-link relative flex items-center gap-2.5 px-2.5 py-2 rounded text-[13.5px] leading-5 transition-colors cursor-pointer {{
+                    isNestedExactActive
+                      ? 'fluent-nav-active'
+                      : 'text-[#424242] hover:text-[#242424] hover:bg-[#f5f5f5] font-normal'
                   }}"
                 >
-                  @if(sub.icon && sub.icon.startsWith('ti '))
-                    <i class="{{ sub.icon }} text-sm"></i>
-                  @else
-                    <i class="ti ti-point text-xs"></i>
-                  @end
-                </span>
-                <span class="sidebar-label truncate">{{ sub.name }}</span>
-              </div>
-            </a>
-          @else
-            {{-- Nested Group / Collapsible Accordion Section --}}
-            @let(hasActiveChild = sub.children.some((ni) =>
-              ni.route
-                ? ni.route.includes('?')
-                  ? currentFullUrl === ni.route
-                  : currentPath === ni.route.split('?')[0]
-                : false
-            ))
-            <div
-              class="pt-2 first:pt-0"
-              x-data="{ open: {{ hasActiveChild || activeModule.children.length <= 3 ? 'true' : 'false' }} }"
-            >
-              <button
-                type="button"
-                @click="open = !open"
-                class="sidebar-group-heading w-full px-2.5 py-1.5 rounded text-[11px] font-semibold uppercase tracking-wide text-[#616161] hover:text-[#242424] hover:bg-[#e8eff8] font-sans flex items-center justify-between gap-1.5 transition-colors cursor-pointer"
-              >
-                <span class="flex items-center gap-1.5 truncate">
-                  @if(sub.icon && sub.icon.startsWith('ti '))
-                    <i class="{{ sub.icon }} text-xs {{ hasActiveChild ? 'text-[#0f6cbd]' : 'text-[#616161]' }}"></i>
-                  @end
-                  <span class="sidebar-label truncate">{{ sub.name }}</span>
-                </span>
-                <i
-                  class="ti ti-chevron-down text-xs text-[#616161] transition-transform duration-150 shrink-0"
-                  :class="open ? 'rotate-0' : '-rotate-90'"
-                ></i>
-              </button>
-
-              <div x-show="open" class="space-y-0.5 mt-0.5">
-                @each(nestedItem in sub.children)
-                  @let(nestedPath = (nestedItem.route || '').split('?')[0])
-                  @let(isNestedExactActive = nestedItem.route
-                    ? nestedItem.route.includes('?')
-                      ? currentFullUrl === nestedItem.route
-                      : currentPath === nestedPath
-                    : false)
-
-                  <a
-                    href="{{ nestedItem.route }}"
-                    class="sidebar-item-link relative flex items-center justify-between px-3 gap-2.5 w-full h-9 rounded text-[13px] transition-colors group cursor-pointer {{
-                      isNestedExactActive
-                        ? 'fluent-nav-active'
-                        : 'text-[#323130] hover:text-[#242424] hover:bg-[#e8eff8] font-normal'
-                    }}"
-                  >
-                    <div class="flex items-center gap-2.5 truncate">
-                      <span
-                        class="w-4 text-center shrink-0 {{
-                          isNestedExactActive
-                            ? 'text-[#0f6cbd]'
-                            : 'text-[#616161] group-hover:text-[#242424]'
-                        }}"
-                      >
-                        @if(nestedItem.icon && nestedItem.icon.startsWith('ti '))
-                          <i class="{{ nestedItem.icon }} text-sm"></i>
-                        @else
-                          <i class="ti ti-point text-xs"></i>
-                        @end
-                      </span>
-                      <span class="sidebar-label truncate">{{ nestedItem.name }}</span>
-                    </div>
-                  </a>
-                @end
-              </div>
+                  <span class="w-5 text-center shrink-0 {{ isNestedExactActive ? 'text-[#0f6cbd]' : 'text-[#616161]' }}">
+                    @if(nestedItem.icon && nestedItem.icon.startsWith('ti '))
+                      <i class="{{ nestedItem.icon }} text-[16px]"></i>
+                    @else
+                      <i class="ti ti-point text-xs"></i>
+                    @end
+                  </span>
+                  <span class="truncate">{{ nestedItem.name }}</span>
+                </a>
+              @end
             </div>
-          @end
+          </div>
         @end
-      </div>
+      @end
     @else
-      {{-- Overview Hub Navigation (Dashboard / Apps / Settings) --}}
-      <div class="space-y-0.5">
-        <div class="sidebar-group-heading px-2.5 py-1 text-[11px] font-semibold text-[#616161] uppercase tracking-wide">
-          Ana Sayfa
-        </div>
-
+      {{-- Overview Hub Navigation --}}
+      <div class="pt-1">
+        <div class="px-2.5 py-1.5 text-xs font-semibold text-[#616161]">Ana sayfa</div>
         <a
           href="/"
-          class="sidebar-item-link relative flex items-center justify-between px-3 gap-2.5 w-full h-9 rounded text-[13px] transition-colors group cursor-pointer {{
+          class="sidebar-item-link relative flex items-center gap-2.5 px-2.5 py-2 rounded text-[13.5px] leading-5 transition-colors {{
             currentPath === '/'
               ? 'fluent-nav-active'
-              : 'text-[#323130] hover:text-[#242424] hover:bg-[#e8eff8] font-normal'
+              : 'text-[#424242] hover:text-[#242424] hover:bg-[#f5f5f5]'
           }}"
         >
-          <div class="flex items-center gap-2.5 truncate">
-            <span
-              class="w-4 text-center shrink-0 {{
-                currentPath === '/'
-                  ? 'text-[#0f6cbd]'
-                  : 'text-[#616161] group-hover:text-[#242424]'
-              }}"
-            >
-              <i class="ti ti-layout-dashboard text-sm"></i>
-            </span>
-            <span class="sidebar-label truncate">Kontrol Paneli</span>
-          </div>
+          <span class="w-5 text-center shrink-0 {{ currentPath === '/' ? 'text-[#0f6cbd]' : 'text-[#616161]' }}">
+            <i class="ti ti-layout-dashboard text-[16px]"></i>
+          </span>
+          <span class="truncate">Kontrol paneli</span>
         </a>
 
-        <div class="sidebar-group-heading px-2.5 pt-3 pb-1 text-[11px] font-semibold text-[#616161] uppercase tracking-wide">
-          Modüller
-        </div>
+        <div class="px-2.5 pt-4 pb-1.5 text-xs font-semibold text-[#616161]">Modüller</div>
         @each(mod in
           sidebarMenus.filter(
             (m) =>
@@ -193,102 +149,58 @@
 
           <a
             href="{{ mod.route }}"
-            class="sidebar-item-link relative flex items-center justify-between px-3 gap-2.5 w-full h-9 rounded text-[13px] transition-colors group cursor-pointer {{
+            class="sidebar-item-link relative flex items-center gap-2.5 px-2.5 py-2 rounded text-[13.5px] leading-5 transition-colors {{
               isModActive
                 ? 'fluent-nav-active'
-                : 'text-[#323130] hover:text-[#242424] hover:bg-[#e8eff8] font-normal'
+                : 'text-[#424242] hover:text-[#242424] hover:bg-[#f5f5f5]'
             }}"
           >
-            <div class="flex items-center gap-2.5 truncate">
-              <span
-                class="w-4 text-center shrink-0 {{
-                  isModActive
-                    ? 'text-[#0f6cbd]'
-                    : 'text-[#616161] group-hover:text-[#242424]'
-                }}"
-              >
-                @if(mod.icon && mod.icon.startsWith('ti '))
-                  <i class="{{ mod.icon }} text-sm"></i>
-                @else
-                  <i class="ti ti-box text-sm"></i>
-                @end
-              </span>
-              <span class="sidebar-label truncate">{{ mod.name }}</span>
-            </div>
+            <span class="w-5 text-center shrink-0 {{ isModActive ? 'text-[#0f6cbd]' : 'text-[#616161]' }}">
+              @if(mod.icon && mod.icon.startsWith('ti '))
+                <i class="{{ mod.icon }} text-[16px]"></i>
+              @else
+                <i class="ti ti-box text-[16px]"></i>
+              @end
+            </span>
+            <span class="truncate">{{ mod.name }}</span>
           </a>
         @end
 
         @if(canManageSystem)
-          <div class="sidebar-group-heading px-2.5 pt-3 pb-1 text-[11px] font-semibold text-[#616161] uppercase tracking-wide">
-            Yönetim
-          </div>
-
+          <div class="px-2.5 pt-4 pb-1.5 text-xs font-semibold text-[#616161]">Yönetim</div>
           <a
             href="/apps"
-            class="sidebar-item-link relative flex items-center justify-between px-3 gap-2.5 w-full h-9 rounded text-[13px] transition-colors group cursor-pointer {{
+            class="sidebar-item-link relative flex items-center gap-2.5 px-2.5 py-2 rounded text-[13.5px] leading-5 transition-colors {{
               currentPath === '/apps'
                 ? 'fluent-nav-active'
-                : 'text-[#323130] hover:text-[#242424] hover:bg-[#e8eff8] font-normal'
+                : 'text-[#424242] hover:text-[#242424] hover:bg-[#f5f5f5]'
             }}"
           >
-            <div class="flex items-center gap-2.5 truncate">
-              <span
-                class="w-4 text-center shrink-0 {{
-                  currentPath === '/apps'
-                    ? 'text-[#0f6cbd]'
-                    : 'text-[#616161] group-hover:text-[#242424]'
-                }}"
-              >
-                <i class="ti ti-apps text-sm"></i>
-              </span>
-              <span class="sidebar-label truncate">Uygulama Mağazası</span>
-            </div>
+            <span class="w-5 text-center shrink-0 {{ currentPath === '/apps' ? 'text-[#0f6cbd]' : 'text-[#616161]' }}">
+              <i class="ti ti-apps text-[16px]"></i>
+            </span>
+            <span class="truncate">Uygulama mağazası</span>
           </a>
-
           <a
             href="/settings"
-            class="sidebar-item-link relative flex items-center justify-between px-3 gap-2.5 w-full h-9 rounded text-[13px] transition-colors group cursor-pointer {{
-              currentPath === '/settings'
+            class="sidebar-item-link relative flex items-center gap-2.5 px-2.5 py-2 rounded text-[13.5px] leading-5 transition-colors {{
+              currentPath.startsWith('/settings')
                 ? 'fluent-nav-active'
-                : 'text-[#323130] hover:text-[#242424] hover:bg-[#e8eff8] font-normal'
+                : 'text-[#424242] hover:text-[#242424] hover:bg-[#f5f5f5]'
             }}"
           >
-            <div class="flex items-center gap-2.5 truncate">
-              <span
-                class="w-4 text-center shrink-0 {{
-                  currentPath === '/settings'
-                    ? 'text-[#0f6cbd]'
-                    : 'text-[#616161] group-hover:text-[#242424]'
-                }}"
-              >
-                <i class="ti ti-settings text-sm"></i>
-              </span>
-              <span class="sidebar-label truncate">Sistem Ayarları</span>
-            </div>
+            <span class="w-5 text-center shrink-0 {{ currentPath.startsWith('/settings') ? 'text-[#0f6cbd]' : 'text-[#616161]' }}">
+              <i class="ti ti-settings text-[16px]"></i>
+            </span>
+            <span class="truncate">Sistem ayarları</span>
           </a>
         @end
       </div>
     @end
   </div>
-
-  {{-- ── 3. Sidebar Footer (Back to Home Hub) ────────────────────────────── --}}
-  @if(activeModule)
-    <footer class="p-2 border-t border-[#e4e9f0] bg-[#f4f7fb] shrink-0">
-      <a
-        href="/"
-        class="relative flex items-center justify-between px-3 gap-2 w-full h-9 rounded text-xs font-semibold text-[#616161] hover:text-[#242424] hover:bg-[#e8eff8] transition-colors cursor-pointer"
-      >
-        <div class="flex items-center gap-2 truncate">
-          <i class="ti ti-home text-sm shrink-0"></i>
-          <span class="sidebar-label truncate">Tüm Modüller</span>
-        </div>
-        <i class="ti ti-arrow-left text-xs shrink-0"></i>
-      </a>
-    </footer>
-  @end
 </aside>
 
-{{-- ── 4. Mobile Fluent Navigation Drawer ─────────────────────────────────── --}}
+{{-- Mobile Fluent 2 Smoke + Solid Drawer --}}
 <div
   x-show="$store.ui.isMobileOpen"
   x-cloak
@@ -296,28 +208,26 @@
   style="display: none;"
 >
   <div
-    class="fixed inset-0 bg-black/40 transition-opacity duration-150"
+    class="fluent-smoke fixed inset-0 transition-opacity duration-150"
     @click="$store.ui.isMobileOpen = false"
   ></div>
 
-  <div
-    class="relative flex-1 flex flex-col max-w-xs w-full bg-[#f4f7fb] border-r border-[#e4e9f0] shadow-2xl z-10 overflow-hidden"
-  >
-    <div class="h-12 px-4 fluent-suite-bar flex items-center justify-between shrink-0">
-      <span class="text-sm font-semibold text-white truncate">
+  <div class="relative flex-1 flex flex-col max-w-xs w-full bg-white shadow-2xl z-10 overflow-hidden">
+    <div class="h-[52px] px-4 border-b border-black/[0.06] flex items-center justify-between shrink-0">
+      <span class="text-sm font-semibold text-[#242424] truncate">
         {{ activeModule ? activeModule.name : 'Atlas ERP' }}
       </span>
       <button
         type="button"
         @click="$store.ui.isMobileOpen = false"
-        class="w-8 h-8 rounded text-white/90 hover:text-white hover:bg-white/15 flex items-center justify-center transition-colors cursor-pointer"
+        class="w-9 h-9 rounded text-[#616161] hover:text-[#242424] hover:bg-[#f5f5f5] flex items-center justify-center cursor-pointer"
         aria-label="Kapat"
       >
         <i class="ti ti-x text-base"></i>
       </button>
     </div>
 
-    <div class="px-3 py-2 border-b border-[#e4e9f0] bg-white overflow-x-auto flex items-center gap-1.5 no-scrollbar touch-pan-x">
+    <div class="px-3 py-2.5 border-b border-black/[0.06] bg-[#fafafa] overflow-x-auto flex items-center gap-1.5 no-scrollbar">
       @each(chip in
         sidebarMenus.filter(
           (m) =>
@@ -330,10 +240,10 @@
         <a
           href="{{ chip.route }}"
           @click="$store.ui.isMobileOpen = false"
-          class="px-2.5 py-1 rounded text-[11px] font-semibold shrink-0 transition-colors {{
+          class="px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-colors {{
             activeModule && activeModule.id === chip.id
               ? 'bg-[#0f6cbd] text-white'
-              : 'bg-[#f4f7fb] text-[#323130] hover:bg-[#e1dfdd]'
+              : 'bg-white border border-[#e0e0e0] text-[#424242]'
           }}"
         >
           {{ chip.name }}
@@ -341,7 +251,7 @@
       @end
     </div>
 
-    <div class="flex-1 overflow-y-auto p-2.5 space-y-1">
+    <div class="flex-1 overflow-y-auto p-3 space-y-1">
       @if(activeModule && activeModule.children && activeModule.children.length)
         @each(sub in activeModule.children)
           @if(!sub.children || sub.children.length === 0)
@@ -355,23 +265,19 @@
             <a
               href="{{ sub.route }}"
               @click="$store.ui.isMobileOpen = false"
-              class="relative flex items-center gap-2.5 px-3 py-2 rounded text-xs transition-colors {{
-                isExactActive
-                  ? 'fluent-nav-active'
-                  : 'text-[#323130] hover:bg-[#e8eff8]'
+              class="relative flex items-center gap-2.5 px-3 py-2.5 rounded text-sm transition-colors {{
+                isExactActive ? 'fluent-nav-active' : 'text-[#424242] hover:bg-[#f5f5f5]'
               }}"
             >
               @if(sub.icon && sub.icon.startsWith('ti '))
-                <i class="{{ sub.icon }} text-sm {{ isExactActive ? 'text-[#0f6cbd]' : 'text-[#616161]' }}"></i>
+                <i class="{{ sub.icon }} text-base"></i>
               @end
-              <span class="sidebar-label truncate">{{ sub.name }}</span>
+              <span class="truncate">{{ sub.name }}</span>
             </a>
           @else
-            <div class="pt-2">
-              <div class="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-[#616161]">
-                {{ sub.name }}
-              </div>
-              <div class="space-y-0.5 mt-0.5">
+            <div class="pt-3">
+              <div class="px-3 py-1 text-xs font-semibold text-[#616161]">{{ sub.name }}</div>
+              <div class="space-y-0.5 mt-1">
                 @each(nestedItem in sub.children)
                   @let(nestedPath = (nestedItem.route || '').split('?')[0])
                   @let(isNestedExactActive = nestedItem.route
@@ -383,16 +289,14 @@
                   <a
                     href="{{ nestedItem.route }}"
                     @click="$store.ui.isMobileOpen = false"
-                    class="relative flex items-center gap-2.5 px-3 py-2 rounded text-xs transition-colors {{
-                      isNestedExactActive
-                        ? 'fluent-nav-active'
-                        : 'text-[#323130] hover:bg-[#e8eff8]'
+                    class="relative flex items-center gap-2.5 px-3 py-2.5 rounded text-sm transition-colors {{
+                      isNestedExactActive ? 'fluent-nav-active' : 'text-[#424242] hover:bg-[#f5f5f5]'
                     }}"
                   >
                     @if(nestedItem.icon && nestedItem.icon.startsWith('ti '))
-                      <i class="{{ nestedItem.icon }} text-sm {{ isNestedExactActive ? 'text-[#0f6cbd]' : 'text-[#616161]' }}"></i>
+                      <i class="{{ nestedItem.icon }} text-base"></i>
                     @end
-                    <span class="sidebar-label truncate">{{ nestedItem.name }}</span>
+                    <span class="truncate">{{ nestedItem.name }}</span>
                   </a>
                 @end
               </div>
@@ -400,65 +304,20 @@
           @end
         @end
       @else
-        <a
-          href="/"
-          @click="$store.ui.isMobileOpen = false"
-          class="relative flex items-center gap-2.5 px-3 py-2 rounded text-xs {{
-            currentPath === '/'
-              ? 'fluent-nav-active'
-              : 'text-[#323130] hover:bg-[#e8eff8]'
-          }}"
-        >
-          <i class="ti ti-layout-dashboard text-sm"></i>
-          <span>Kontrol Paneli</span>
+        <a href="/" @click="$store.ui.isMobileOpen = false" class="relative flex items-center gap-2.5 px-3 py-2.5 rounded text-sm {{ currentPath === '/' ? 'fluent-nav-active' : 'text-[#424242]' }}">
+          <i class="ti ti-layout-dashboard text-base"></i>
+          <span>Kontrol paneli</span>
         </a>
         @if(canManageSystem)
-          <a
-            href="/apps"
-            @click="$store.ui.isMobileOpen = false"
-            class="relative flex items-center gap-2.5 px-3 py-2 rounded text-xs {{
-              currentPath === '/apps'
-                ? 'fluent-nav-active'
-                : 'text-[#323130] hover:bg-[#e8eff8]'
-            }}"
-          >
-            <i class="ti ti-apps text-sm"></i>
-            <span>Uygulama Mağazası</span>
+          <a href="/apps" @click="$store.ui.isMobileOpen = false" class="relative flex items-center gap-2.5 px-3 py-2.5 rounded text-sm {{ currentPath === '/apps' ? 'fluent-nav-active' : 'text-[#424242]' }}">
+            <i class="ti ti-apps text-base"></i>
+            <span>Uygulama mağazası</span>
           </a>
-          <a
-            href="/settings"
-            @click="$store.ui.isMobileOpen = false"
-            class="relative flex items-center gap-2.5 px-3 py-2 rounded text-xs {{
-              currentPath === '/settings'
-                ? 'fluent-nav-active'
-                : 'text-[#323130] hover:bg-[#e8eff8]'
-            }}"
-          >
-            <i class="ti ti-settings text-sm"></i>
-            <span>Sistem Ayarları</span>
+          <a href="/settings" @click="$store.ui.isMobileOpen = false" class="relative flex items-center gap-2.5 px-3 py-2.5 rounded text-sm {{ currentPath === '/settings' ? 'fluent-nav-active' : 'text-[#424242]' }}">
+            <i class="ti ti-settings text-base"></i>
+            <span>Sistem ayarları</span>
           </a>
         @end
-      @end
-    </div>
-
-    <div class="p-3 border-t border-[#e4e9f0] bg-white flex items-center justify-between text-xs">
-      <a
-        href="/"
-        @click="$store.ui.isMobileOpen = false"
-        class="flex items-center gap-2 font-semibold text-[#323130] hover:text-[#0f6cbd]"
-      >
-        <i class="ti ti-home text-sm"></i>
-        <span>Ana Sayfa</span>
-      </a>
-      @if(canManageSystem)
-        <a
-          href="/settings"
-          @click="$store.ui.isMobileOpen = false"
-          class="flex items-center gap-1 text-[#616161] hover:text-[#242424]"
-        >
-          <i class="ti ti-settings text-sm"></i>
-          <span>Ayarlar</span>
-        </a>
       @end
     </div>
   </div>

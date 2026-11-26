@@ -5,7 +5,7 @@
   "description": "Müşteriler için online teklif onaylama, fatura takibi ve destek portalı",
   "author": "Atlas",
   "icon": "ti ti-user-check",
-  "color": "#ec4899",
+  "color": "#bc1948",
   "category": "Satış",
   "sequence": 17,
   "active": true,
@@ -18,6 +18,10 @@
     "invoicing": "^1.0.0",
     "helpdesk": "^1.0.0"
   },
-  "routes": ["routes.ts"],
-  "menus": ["menus.json"]
+  "routes": [
+    "routes.ts"
+  ],
+  "menus": [
+    "menus.json"
+  ]
 }

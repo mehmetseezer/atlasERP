@@ -5,7 +5,7 @@
   "description": "Müşteri adayları (Leads), fırsat yönetimi, Kanban satış hunisi ve tek tıkla sipariş dönüşümü.",
   "author": "Atlas Framework",
   "icon": "ti ti-target-arrow",
-  "color": "#ec4899",
+  "color": "#5b5fc7",
   "category": "Satış",
   "sequence": 15,
   "active": true,

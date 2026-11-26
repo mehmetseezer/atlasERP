@@ -5,7 +5,7 @@
   "description": "Çalışan kartları, organizasyon şeması, departmanlar ve izin yönetim süreçleri.",
   "author": "Atlas Framework",
   "icon": "ti ti-users-group",
-  "color": "#f59e0b",
+  "color": "#742774",
   "category": "İnsan Kaynakları",
   "sequence": 60,
   "active": true,

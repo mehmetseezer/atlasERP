@@ -6,88 +6,184 @@
 
 @layer base {
   :root {
-    /* ── Microsoft Fluent 2 / Dynamics 365 Typography (Segoe UI Variable) ── */
+    /* ── 1. TYPOGRAPHY (Official Fluent 2 Web Font Stack) ───────────────── */
     --font-sans:
       'Segoe UI Variable', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue',
       system-ui, sans-serif;
     --font-mono: 'Cascadia Mono', 'Consolas', 'SF Mono', 'Courier New', monospace;
 
-    /* ── Microsoft Fluent 2 (Windows 11 / M365 Cool Mica — Zero Muddy Gray) ─ */
-    --canvas-bg: #ffffff;
-    --surface-card: #ffffff;
-    --surface-elevated: #f8fafd;
-    --surface-hover: #eff4fb;
-    --surface-sidebar: #f4f7fb;
-    --surface-topbar: #0f6cbd;
-    --surface-input: #ffffff;
+    /* ── 2. LAYOUT — Official Global 4px Spacing Ramp ───────────────────── */
+    --sizeNone: 0px;
+    --size20: 2px;
+    --size40: 4px;
+    --size60: 6px;
+    --size80: 8px;
+    --size100: 10px;
+    --size120: 12px;
+    --size160: 16px;
+    --size200: 20px;
+    --size240: 24px;
+    --size280: 28px;
+    --size320: 32px;
+    --size360: 36px;
+    --size400: 40px;
+    --size480: 48px;
+    --size520: 52px;
+    --size560: 56px;
 
-    --text-primary: #1b1a19;
-    --text-secondary: #525866;
-    --text-muted: #6e7787;
+    /* ── 3. SHAPES — Official Corner Radius & Stroke Tokens ─────────────── */
+    --borderRadiusNone: 0px;
+    --borderRadiusSmall: 2px;
+    --borderRadiusMedium: 4px;
+    --borderRadiusLarge: 8px;
+    --borderRadiusXLarge: 12px;
+    --borderRadiusCircular: 50%;
 
-    /* ── Crisp Cool Fluent 2 Strokes ─────────────────────────────────────── */
-    --border-subtle: #e4e9f0;
-    --border-muted: #cfd8e3;
-    --border-strong: #8a96a8;
-    --border-highlight: rgba(255, 255, 255, 0.95);
+    --strokeWidthThin: 1px;
+    --strokeWidthThick: 2px;
+    --strokeWidthThicker: 3px;
+    --strokeWidthThickest: 4px;
 
-    /* ── Microsoft Fluent 2 Brand Ramp (Communication Blue) ──────────────── */
-    --brand-primary: #0f6cbd;
-    --brand-primary-hover: #115ea3;
-    --brand-primary-pressed: #0f548c;
-    --brand-primary-subtle: #ebf3fc;
-    --brand-primary-border: #b4d6fa;
-    --brand-secondary: #1b1a19;
-    --brand-secondary-hover: #323130;
-    --brand-slate: #1b1a19;
+    /* ── 4. MOTION — Official Duration & Easing Tokens ──────────────────── */
+    --durationUltraFast: 50ms;
+    --durationFaster: 100ms;
+    --durationFast: 150ms;
+    --durationNormal: 200ms;
+    --durationGentle: 250ms;
+    --curveDecelerateMid: cubic-bezier(0.1, 0.9, 0.2, 1);
+    --curveEasyEase: cubic-bezier(0.33, 0, 0.67, 1);
 
-    /* ── Crisp Fluent 2 Elevation Shadow Ramp (Tuned for Pure White Canvas) ─ */
-    --shadow-2xs: 0 1px 2px rgba(15, 23, 42, 0.04);
-    --shadow-xs: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
-    --shadow-sm: 0 4px 12px rgba(15, 108, 189, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
-    --shadow-md: 0 8px 16px rgba(0, 0, 0, 0.1), 0 0 2px rgba(0, 0, 0, 0.05);
-    --shadow-lg: 0 14px 28px rgba(0, 0, 0, 0.14), 0 0 8px rgba(0, 0, 0, 0.06);
-    --shadow-glow-brand: 0 0 0 2px rgba(15, 108, 189, 0.22);
+    /* ── 5. COLOR & MATERIAL — Official Neutral, Brand, Semantic Tokens ─── */
+    --colorNeutralBackground1: #ffffff;
+    --colorNeutralBackground1Hover: #f5f5f5;
+    --colorNeutralBackground1Pressed: #e0e0e0;
+    --colorNeutralBackground1Selected: #ebebeb;
+    --colorNeutralBackground2: #fafafa;
+    --colorNeutralBackground3: #f5f5f5;
+
+    --materialMica: linear-gradient(180deg, #f3f6fb 0%, #f5f5f5 100%);
+    --materialAcrylicBg: rgba(255, 255, 255, 0.84);
+    --materialSmoke: rgba(0, 0, 0, 0.4);
+
+    --colorNeutralForeground1: #242424;
+    --colorNeutralForeground2: #424242;
+    --colorNeutralForeground3: #616161;
+    --colorNeutralForeground4: #707070;
+
+    --colorNeutralStroke1: #d1d1d1;
+    --colorNeutralStroke2: #e0e0e0;
+    --colorNeutralStrokeSubtle: rgba(0, 0, 0, 0.06);
+    --colorNeutralStrokeAccessible: #616161;
+    --colorStrokeFocus2: #242424;
+
+    --colorBrandBackground: #0f6cbd;
+    --colorBrandBackgroundHover: #115ea3;
+    --colorBrandBackgroundPressed: #0f548c;
+    --colorBrandBackground2: #ebf3fc;
+    --colorBrandForeground1: #0f6cbd;
+    --colorBrandStroke1: #0f6cbd;
+    --colorBrandStroke2: #b4d6fa;
+
+    --colorStatusSuccessForeground1: #107c10;
+    --colorStatusSuccessBackground1: #dff6dd;
+    --colorStatusWarningForeground1: #8a5a00;
+    --colorStatusWarningBackground1: #fff4ce;
+    --colorStatusDangerForeground1: #c50f1f;
+    --colorStatusDangerBackground1: #fde7e9;
+
+    /* Legacy token aliases for seamless compatibility across all 184 views */
+    --canvas-bg: var(--colorNeutralBackground2);
+    --surface-card: var(--colorNeutralBackground1);
+    --surface-elevated: var(--colorNeutralBackground2);
+    --surface-hover: var(--colorNeutralBackground1Hover);
+    --surface-sidebar: var(--colorNeutralBackground1);
+    --surface-topbar: var(--colorNeutralBackground1);
+    --surface-input: var(--colorNeutralBackground1);
+    --text-primary: var(--colorNeutralForeground1);
+    --text-secondary: var(--colorNeutralForeground2);
+    --text-muted: var(--colorNeutralForeground3);
+    --border-subtle: var(--colorNeutralStrokeSubtle);
+    --border-muted: var(--colorNeutralStroke1);
+    --border-strong: var(--colorNeutralStrokeAccessible);
+    --brand-primary: var(--colorBrandBackground);
+    --brand-primary-hover: var(--colorBrandBackgroundHover);
+    --brand-primary-pressed: var(--colorBrandBackgroundPressed);
+    --brand-primary-subtle: var(--colorBrandBackground2);
+    --brand-primary-border: var(--colorBrandStroke2);
+
+    /* ── 6. ELEVATION — Feather-Light Fluent 2 Shadow Ramp ──────────────── */
+    --shadow-2xs: 0 1px 2px rgba(0, 0, 0, 0.04);
+    --shadow-xs: 0 2px 4px rgba(0, 0, 0, 0.05), 0 0 2px rgba(0, 0, 0, 0.04);
+    --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.08), 0 0 2px rgba(0, 0, 0, 0.04);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.12), 0 0 2px rgba(0, 0, 0, 0.05);
+    --shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.16), 0 0 4px rgba(0, 0, 0, 0.06);
+
+    --hero-mica:
+      radial-gradient(at 92% 16%, rgba(91, 95, 199, 0.11) 0px, transparent 48%),
+      radial-gradient(at 72% 72%, rgba(15, 108, 189, 0.1) 0px, transparent 50%),
+      radial-gradient(at 96% 86%, rgba(0, 130, 114, 0.07) 0px, transparent 45%),
+      linear-gradient(135deg, #ffffff 0%, #f8fbff 100%);
   }
 
-  /* ── Microsoft Fluent 2 — Dark Theme Tokens ────────────────────────────── */
+  /* ── Fluent 2 Dark Theme Tokens (Mode-Aware Solid/Mica/Acrylic; Smoke Stays Black) ── */
   html.dark {
     color-scheme: dark;
-    --canvas-bg: #1f1f1f;
-    --surface-card: #292929;
-    --surface-elevated: #333333;
-    --surface-hover: #383838;
-    --surface-sidebar: #242424;
-    --surface-topbar: #141414;
-    --surface-input: #141414;
+    --colorNeutralBackground1: #292929;
+    --colorNeutralBackground1Hover: #383838;
+    --colorNeutralBackground1Pressed: #1f1f1f;
+    --colorNeutralBackground1Selected: #333333;
+    --colorNeutralBackground2: #1f1f1f;
+    --colorNeutralBackground3: #141414;
 
-    --text-primary: #ffffff;
-    --text-secondary: #d6d6d6;
-    --text-muted: #adadad;
+    --materialMica: linear-gradient(180deg, #181c24 0%, #141414 100%);
+    --materialAcrylicBg: rgba(41, 41, 41, 0.86);
 
-    --border-subtle: #3d3d3d;
-    --border-muted: #525252;
-    --border-strong: #666666;
-    --border-highlight: rgba(255, 255, 255, 0.08);
+    --colorNeutralForeground1: #ffffff;
+    --colorNeutralForeground2: #d6d6d6;
+    --colorNeutralForeground3: #adadad;
+    --colorNeutralForeground4: #8a8a8a;
 
-    --brand-primary: #479ef5;
-    --brand-primary-hover: #62abf5;
-    --brand-primary-pressed: #2886de;
-    --brand-primary-subtle: rgba(71, 158, 245, 0.16);
-    --brand-primary-border: rgba(71, 158, 245, 0.38);
-    --brand-secondary: #ffffff;
-    --brand-secondary-hover: #e0e0e0;
+    --colorNeutralStroke1: #525252;
+    --colorNeutralStroke2: #3d3d3d;
+    --colorNeutralStrokeSubtle: rgba(255, 255, 255, 0.08);
+    --colorNeutralStrokeAccessible: #9e9e9e;
+    --colorStrokeFocus2: #ffffff;
+
+    --colorBrandBackground: #115ea3;
+    --colorBrandBackgroundHover: #0f6cbd;
+    --colorBrandBackgroundPressed: #0f548c;
+    --colorBrandBackground2: rgba(71, 158, 245, 0.16);
+    --colorBrandForeground1: #479ef5;
+    --colorBrandStroke1: #479ef5;
+    --colorBrandStroke2: rgba(71, 158, 245, 0.38);
+
+    --colorStatusSuccessForeground1: #6ccb5f;
+    --colorStatusSuccessBackground1: rgba(16, 124, 16, 0.24);
+    --colorStatusWarningForeground1: #fce100;
+    --colorStatusWarningBackground1: rgba(216, 59, 1, 0.22);
+    --colorStatusDangerForeground1: #ff99a4;
+    --colorStatusDangerBackground1: rgba(197, 15, 31, 0.24);
+
+    --shadow-xs: 0 2px 6px rgba(0, 0, 0, 0.35);
+    --shadow-sm: 0 6px 16px rgba(0, 0, 0, 0.45);
+    --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.55);
+    --shadow-lg: 0 18px 42px rgba(0, 0, 0, 0.68);
+
+    --hero-mica:
+      radial-gradient(at 92% 16%, rgba(91, 95, 199, 0.22) 0px, transparent 50%),
+      radial-gradient(at 72% 72%, rgba(15, 108, 189, 0.22) 0px, transparent 50%),
+      linear-gradient(135deg, #292929 0%, #1f2530 100%);
   }
 
+  /* Official Fluent 2 Web Body 1: 14px / 20px */
   body {
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    color: var(--text-primary);
-    background-color: var(--canvas-bg);
-    letter-spacing: -0.004em;
-    font-size: 13.5px;
-    line-height: 1.48;
+    color: var(--colorNeutralForeground1);
+    background-color: var(--colorNeutralBackground2);
+    font-size: 14px;
+    line-height: 20px;
   }
 
   .tabular-nums {
@@ -96,67 +192,198 @@
   }
 }
 
-/* ── Fluent 2 Light Mode Global Harmonization (Unify All Views to Microsoft Blue & Warm Neutral) ── */
+/* ── Accessible Motion Design (WCAG No-Motion Toggle + OS Reduced Motion) ─── */
+html.no-motion *,
+html.no-motion *::before,
+html.no-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ── Official Fluent 2 Keyboard Focus Stroke (2px, Color Does Not Change) ─── */
+button:focus-visible,
+a:focus-visible {
+  outline: var(--strokeWidthThick) solid var(--colorStrokeFocus2);
+  outline-offset: 1px;
+}
+
+/* ── Official Fluent 2 Materials (Solid, Mica, Acrylic, Smoke) ────────────── */
+.fluent-mica {
+  background: var(--materialMica);
+}
+.fluent-hero-mica {
+  background: var(--hero-mica);
+  border: 1px solid var(--colorNeutralStrokeSubtle);
+  border-radius: var(--borderRadiusXLarge);
+  box-shadow: var(--shadow-xs);
+}
+.fluent-acrylic {
+  background: var(--materialAcrylicBg) !important;
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid var(--colorNeutralStroke2) !important;
+  box-shadow: var(--shadow-md) !important;
+}
+.fluent-smoke {
+  background-color: var(--materialSmoke) !important;
+}
+
+/* Official Fluent 2 Beak Form (for Acrylic Popovers / Callouts) */
+.fluent-beak-top-right::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  right: 20px;
+  width: 11px;
+  height: 11px;
+  background: var(--colorNeutralBackground1);
+  border-left: 1px solid var(--colorNeutralStroke2);
+  border-top: 1px solid var(--colorNeutralStroke2);
+  transform: rotate(45deg);
+}
+
+/* ── Official Fluent 2 Pill Switch ────────────────────────────────────────── */
+.fluent-switch {
+  width: 36px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1.5px solid var(--colorNeutralStrokeAccessible);
+  background: transparent;
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  transition: all var(--durationFast) var(--curveDecelerateMid);
+}
+.fluent-switch::after {
+  content: '';
+  position: absolute;
+  top: 1.5px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--colorNeutralStrokeAccessible);
+  transition:
+    transform var(--durationFast) var(--curveDecelerateMid),
+    background var(--durationFast);
+}
+.fluent-switch.is-on {
+  background: var(--colorBrandBackground);
+  border-color: var(--colorBrandBackground);
+}
+.fluent-switch.is-on::after {
+  background: #ffffff;
+  transform: translateX(17px);
+}
+
+/* ── 64px Mica Activity Rail Active Indicator ─────────────────────────────── */
+.fluent-rail-active {
+  background-color: var(--colorNeutralBackground1);
+  color: var(--colorBrandForeground1) !important;
+  font-weight: 600;
+  box-shadow: var(--shadow-xs);
+}
+.fluent-rail-active::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 999px;
+  background-color: var(--colorBrandStroke1);
+}
+
+/* ── White Sub-Sidebar Active Pill Indicator (3px Vertical Bar) ───────────── */
+.fluent-nav-active {
+  background-color: var(--colorBrandBackground2);
+  color: var(--colorBrandForeground1) !important;
+  font-weight: 600;
+}
+.fluent-nav-active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 999px;
+  background-color: var(--colorBrandStroke1);
+}
+
+/* ── Light Mode Global Harmonization (Brand Primary & Clean Tables/Forms) ─── */
 html:not(.dark) main .bg-slate-900,
 html:not(.dark) main .bg-blue-700 {
-  background-color: #0f6cbd !important;
-  border-color: #0f6cbd !important;
+  background-color: var(--colorBrandBackground) !important;
+  border-color: var(--colorBrandBackground) !important;
   color: #ffffff !important;
 }
 html:not(.dark) main .bg-slate-900:hover,
 html:not(.dark) main .bg-blue-700:hover {
-  background-color: #115ea3 !important;
-  border-color: #115ea3 !important;
+  background-color: var(--colorBrandBackgroundHover) !important;
+  border-color: var(--colorBrandBackgroundHover) !important;
 }
 html:not(.dark) main .text-blue-700 {
-  color: #0f6cbd !important;
+  color: var(--colorBrandForeground1) !important;
 }
 html:not(.dark) main .bg-blue-50 {
-  background-color: #ebf3fc !important;
+  background-color: var(--colorBrandBackground2) !important;
 }
 html:not(.dark) main .border-blue-200,
 html:not(.dark) main .border-blue-200\/80,
 html:not(.dark) main .border-blue-200\/90 {
-  border-color: #b4d6fa !important;
+  border-color: var(--colorBrandStroke2) !important;
 }
 
-/* ── Fluent 2 DetailsList Tables (White header, crisp divider, blue hover rail) ── */
+/* ── Fluent 2 DetailsList Tables (Sentence Case, Crisp Divider, Subtle Hover) ─ */
 table thead,
 table thead tr {
-  background-color: #ffffff;
-  border-bottom: 1px solid #d6d4d2;
+  background-color: var(--colorNeutralBackground1);
+  border-bottom: 1px solid var(--colorNeutralStroke2);
 }
 table thead th {
-  color: #605e5c;
+  color: var(--colorNeutralForeground3);
   font-weight: 600;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-size: 12px;
 }
 table tbody tr {
-  transition:
-    background-color 0.1s ease,
-    box-shadow 0.1s ease;
+  transition: background-color var(--durationUltraFast) var(--curveEasyEase);
 }
 table tbody tr:hover {
-  background-color: #f5f9fe;
-  box-shadow: inset 2px 0 0 #0f6cbd;
-}
-html.dark table tbody tr:hover {
-  box-shadow: inset 2px 0 0 #479ef5;
+  background-color: var(--colorNeutralBackground1Hover);
 }
 
-/* ── Fluent 2 Form Fields: white fill, neutral stroke, dark bottom accent ── */
-html:not(.dark) main input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='hidden']):not([type='range']):not([type='color']),
+/* ── Fluent 2 Form Fields (Solid White, 4px Radius, Accessible Bottom Stroke) ─ */
+html:not(.dark)
+  main
+  input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='hidden']):not(
+    [type='range']
+  ):not([type='color']),
 html:not(.dark) main select,
 html:not(.dark) main textarea {
-  background-color: #ffffff;
-  border-color: #d1d1d1;
-  border-bottom-color: #8a8886;
-  color: #242424;
+  background-color: var(--colorNeutralBackground1);
+  border-color: var(--colorNeutralStroke1);
+  border-bottom-color: var(--colorNeutralStrokeAccessible);
+  color: var(--colorNeutralForeground1);
+  border-radius: var(--borderRadiusMedium);
 }
 html:not(.dark) main input:not([type='checkbox']):not([type='radio']):hover,
 html:not(.dark) main select:hover,
 html:not(.dark) main textarea:hover {
   border-color: #c7c7c7;
-  border-bottom-color: #616161;
+  border-bottom-color: #242424;
 }
 html:not(.dark) main input:disabled,
 html:not(.dark) main select:disabled,
@@ -165,141 +392,47 @@ html:not(.dark) main input[readonly] {
   background-color: #f5f5f5 !important;
   color: #707070;
 }
-main label {
-  color: #323130;
-}
-main input::placeholder,
-main textarea::placeholder {
-  color: #8a8886;
-}
-
-/* ── Fluent 2 Type Ramp inside content ──────────────────────────────────── */
-main h2 {
-  color: #1b1a19;
-}
-main .uppercase.tracking-wider,
-main .uppercase.tracking-wide {
-  letter-spacing: 0.04em;
-}
-
-/* ── Fluent 2 Suite Bar (48px Microsoft 365 Top Header) ───────────────────── */
-.fluent-suite-bar {
-  background: linear-gradient(90deg, #004e8c 0%, #0f6cbd 55%, #115ea3 100%);
-  color: #ffffff;
-}
-html.dark .fluent-suite-bar {
-  background: #141414 !important;
-  border-bottom: 1px solid var(--border-subtle) !important;
-}
-
-/* ── Fluent 2 Top Module Ribbon & Command Header (Dark Mode Harmonization) ── */
-html.dark .fluent-ribbon {
-  background-color: #1f1f1f !important;
-  border-color: var(--border-subtle) !important;
-}
-html.dark .fluent-command-header {
-  background-color: #1f1f1f !important;
-  border-color: var(--border-subtle) !important;
-}
-html.dark .fluent-card-header {
-  background-color: var(--surface-card) !important;
-  border-color: var(--border-subtle) !important;
-}
-html.dark .bg-\[\#f5f9fe\] {
-  background-color: rgba(71, 158, 245, 0.1) !important;
-}
-html.dark .bg-\[\#f5f5f5\] {
-  background-color: #333333 !important;
-}
-html.dark .hover\:bg-\[\#fdf3f4\]:hover {
-  background-color: rgba(197, 15, 31, 0.18) !important;
-}
-html.dark .hover\:bg-\[\#f1faf1\]:hover {
-  background-color: rgba(16, 124, 16, 0.18) !important;
-}
-html.dark .hover\:bg-\[\#f5f5fc\]:hover {
-  background-color: rgba(79, 82, 178, 0.2) !important;
-}
-html.dark .hover\:bg-\[\#f3f2f1\]:hover,
-html.dark .hover\:bg-\[\#ebf3fc\]:hover {
-  background-color: var(--surface-hover) !important;
-}
-
-/* ── Sticky Command Bar Elevation (appears once content scrolls under it) ── */
-.fluent-command-header {
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.02);
-}
-html.dark .bg-\[\#f8f7f6\],
-html.dark .bg-\[\#f4f7fb\] {
-  background-color: #242424 !important;
-}
-html.dark .border-\[\#d6d4d2\],
-html.dark .border-\[\#e4e9f0\],
-html.dark .border-\[\#e2e8f0\] {
-  border-color: var(--border-subtle) !important;
-}
-html.dark .hover\:bg-\[\#e8eff8\]:hover {
-  background-color: var(--surface-hover) !important;
-}
-html.dark .text-\[\#1b1a19\] {
-  color: #ffffff !important;
-}
-html.dark .text-\[\#605e5c\] {
-  color: #adadad !important;
-}
-
-/* ── Fluent 2 Left Nav Active Pill Indicator (3px Vertical Bar) ───────────── */
-.fluent-nav-active {
-  background-color: #ffffff;
-  color: #242424;
-  font-weight: 600;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-}
-.fluent-nav-active::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 3px;
-  height: 18px;
-  border-radius: 999px;
-  background-color: #0f6cbd;
-}
-html.dark .fluent-nav-active {
-  background-color: #2e2e2e !important;
-  color: #ffffff !important;
-}
-html.dark .fluent-nav-active::before {
-  background-color: #479ef5 !important;
+.atlas-focus-ring:focus-visible,
+main input:not([type='checkbox']):not([type='radio']):focus,
+main select:focus,
+main textarea:focus {
+  outline: none !important;
+  border-color: var(--colorNeutralStroke1) !important;
+  border-bottom: 2px solid var(--colorBrandStroke1) !important;
+  box-shadow: 0 1px 0 0 var(--colorBrandStroke1) !important;
 }
 
 /* ── Comprehensive Fluent 2 Dark Mode System (All 184 Views) ──────────────── */
-html.dark body {
-  background-color: var(--canvas-bg) !important;
-  color: var(--text-primary);
-}
+html.dark body,
 html.dark main {
-  background-color: var(--canvas-bg) !important;
-  color: var(--text-primary);
+  background-color: var(--colorNeutralBackground2) !important;
+  color: var(--colorNeutralForeground1);
 }
+html.dark header.fluent-topbar,
 html.dark aside#app-sidebar,
 html.dark aside#app-sidebar header,
-html.dark aside#app-sidebar footer {
-  background-color: var(--surface-sidebar) !important;
-  border-color: var(--border-subtle) !important;
+html.dark aside#app-sidebar footer,
+html.dark .fluent-command-header,
+html.dark .fluent-card-header {
+  background-color: var(--colorNeutralBackground1) !important;
+  border-color: var(--colorNeutralStrokeSubtle) !important;
 }
 
-/* Surface Layers */
+/* Dark Surface Layers */
 html.dark .bg-white,
 html.dark .bg-white\/95,
 html.dark .bg-white\/90,
 html.dark .bg-white\/80,
-html.dark .bg-\[\#faf9f8\],
-html.dark .bg-\[\#f6f7f9\],
+html.dark .bg-\[\#ffffff\],
 html.dark .bg-\[\#fcfdfd\] {
-  background-color: var(--surface-card) !important;
+  background-color: var(--colorNeutralBackground1) !important;
 }
+html.dark .bg-\[\#fafafa\],
+html.dark .bg-\[\#faf9f8\],
+html.dark .bg-\[\#f8f7f6\],
+html.dark .bg-\[\#f6f7f9\],
+html.dark .bg-\[\#f4f7fb\],
+html.dark .bg-\[\#f5f5f5\],
 html.dark .bg-\[\#f3f2f1\],
 html.dark .bg-slate-50,
 html.dark .bg-slate-50\/80,
@@ -311,241 +444,198 @@ html.dark .bg-\[\#f8fafc\],
 html.dark .bg-slate-100,
 html.dark .bg-slate-100\/90,
 html.dark .bg-slate-100\/80 {
-  background-color: var(--surface-elevated) !important;
+  background-color: var(--colorNeutralBackground2) !important;
 }
 html.dark .bg-slate-200,
 html.dark .bg-slate-200\/80,
 html.dark .bg-slate-200\/60 {
-  background-color: #3d3d3d !important;
+  background-color: #383838 !important;
 }
 
-/* Hover States — Never Flash Bright White! */
+/* Dark Hover States — Never Flash Bright White! */
 html.dark .hover\:bg-white:hover,
 html.dark .hover\:bg-white\/70:hover,
 html.dark .hover\:bg-white\/60:hover,
-html.dark .hover\:bg-\[\#e1dfdd\]:hover,
+html.dark .hover\:bg-\[\#f5f5f5\]:hover,
+html.dark .hover\:bg-\[\#f3f2f1\]:hover,
 html.dark .hover\:bg-\[\#edebe9\]:hover,
+html.dark .hover\:bg-\[\#e1dfdd\]:hover,
+html.dark .hover\:bg-\[\#e8eff8\]:hover,
+html.dark .hover\:bg-\[\#ebf3fc\]:hover,
 html.dark .hover\:bg-slate-50:hover,
-html.dark .hover\:bg-slate-50\/80:hover,
-html.dark .hover\:bg-slate-50\/70:hover,
-html.dark .hover\:bg-slate-50\/60:hover,
-html.dark .hover\:bg-slate-50\/50:hover,
 html.dark .hover\:bg-slate-100:hover,
-html.dark .hover\:bg-slate-100\/90:hover,
-html.dark .hover\:bg-slate-100\/80:hover,
-html.dark .hover\:bg-slate-200:hover,
-html.dark .hover\:bg-slate-200\/60:hover {
-  background-color: var(--surface-hover) !important;
+html.dark .hover\:bg-slate-200:hover {
+  background-color: var(--colorNeutralBackground1Hover) !important;
 }
 
-/* Primary Action Buttons in Dark Mode (Fluent Brand Blue) */
+/* Dark Primary Buttons */
 html.dark main .bg-slate-900,
 html.dark main .bg-\[\#0f6cbd\],
-html.dark header .bg-slate-900,
-html.dark aside#app-sidebar .bg-slate-900 {
-  background-color: #115ea3 !important;
-  border-color: #2886de !important;
+html.dark header .bg-\[\#0f6cbd\] {
+  background-color: var(--colorBrandBackground) !important;
+  border-color: var(--colorBrandBackground) !important;
   color: #ffffff !important;
 }
 html.dark main .bg-slate-900:hover,
 html.dark main .bg-\[\#0f6cbd\]:hover,
-html.dark header .bg-slate-900:hover {
-  background-color: #0f6cbd !important;
+html.dark header .bg-\[\#0f6cbd\]:hover {
+  background-color: var(--colorBrandBackgroundHover) !important;
 }
 
-/* Borders & Dividers */
+/* Dark Borders & Dividers */
+html.dark .border-\[\#e0e0e0\],
 html.dark .border-\[\#e1dfdd\],
 html.dark .border-\[\#edebe9\],
 html.dark .border-\[\#d1d1d1\],
-html.dark .border-\[\#c8c6c4\],
+html.dark .border-\[\#d6d4d2\],
+html.dark .border-\[\#e4e9f0\],
+html.dark .border-\[\#e2e8f0\],
 html.dark .border-slate-50,
 html.dark .border-slate-100,
 html.dark .border-slate-200,
-html.dark .border-slate-200\/90,
-html.dark .border-slate-200\/85,
-html.dark .border-slate-200\/80,
-html.dark .border-slate-200\/60,
 html.dark .border-slate-300 {
-  border-color: var(--border-subtle) !important;
+  border-color: var(--colorNeutralStroke2) !important;
 }
 html.dark .divide-\[\#edebe9\] > :not(:last-child),
 html.dark .divide-\[\#e1dfdd\] > :not(:last-child),
 html.dark .divide-slate-100 > :not(:last-child),
 html.dark .divide-slate-200 > :not(:last-child) {
-  border-color: var(--border-subtle) !important;
+  border-color: var(--colorNeutralStroke2) !important;
 }
 
-/* Fluent 2 Semantic Badges & MessageBars in Dark Mode */
-html.dark .bg-\[\#dff6dd\] {
-  background-color: rgba(16, 124, 16, 0.22) !important;
-}
-html.dark .border-\[\#9fd89f\] {
-  border-color: rgba(84, 176, 84, 0.4) !important;
-}
-html.dark .text-\[\#107c10\] {
-  color: #6ccb5f !important;
-}
-html.dark .bg-\[\#fff4ce\] {
-  background-color: rgba(216, 59, 1, 0.2) !important;
-}
-html.dark .border-\[\#f2d06b\] {
-  border-color: rgba(252, 225, 0, 0.35) !important;
-}
-html.dark .text-\[\#8a5a00\] {
-  color: #fce100 !important;
-}
-html.dark .bg-\[\#fde7e9\] {
-  background-color: rgba(197, 15, 31, 0.22) !important;
-}
-html.dark .border-\[\#f1bbbc\] {
-  border-color: rgba(241, 112, 122, 0.4) !important;
-}
-html.dark .text-\[\#c50f1f\] {
-  color: #ff99a4 !important;
-}
-html.dark .bg-\[\#eff0fa\] {
-  background-color: rgba(98, 100, 167, 0.22) !important;
-}
-html.dark .text-\[\#4f52b2\] {
-  color: #a6a7dc !important;
-}
-html.dark .bg-\[\#f4ecfa\] {
-  background-color: rgba(116, 77, 169, 0.22) !important;
-}
-html.dark .text-\[\#744da9\] {
-  color: #c8a2f0 !important;
-}
-
-/* Typography Hierarchy */
+/* Dark Typography Hierarchy */
+html.dark .text-\[\#1b1a19\],
 html.dark .text-\[\#242424\],
 html.dark .text-\[\#323130\],
 html.dark .text-slate-950,
 html.dark .text-slate-900,
 html.dark .text-slate-800 {
-  color: #ffffff !important;
+  color: var(--colorNeutralForeground1) !important;
 }
+html.dark .text-\[\#424242\],
+html.dark .text-\[\#525866\],
+html.dark .text-\[\#605e5c\],
 html.dark .text-\[\#616161\],
 html.dark .text-slate-700,
 html.dark .text-slate-600 {
-  color: #d6d6d6 !important;
+  color: var(--colorNeutralForeground2) !important;
 }
+html.dark .text-\[\#6e7787\],
 html.dark .text-\[\#707070\],
 html.dark .text-slate-500,
 html.dark .text-slate-400 {
-  color: #adadad !important;
-}
-html.dark .hover\:text-slate-900:hover,
-html.dark .hover\:text-slate-800:hover,
-html.dark .hover\:text-slate-700:hover,
-html.dark .hover\:text-\[\#242424\]:hover {
-  color: #ffffff !important;
+  color: var(--colorNeutralForeground3) !important;
 }
 
-/* Semantic Status Tints (Fluent 2 Dark Status Pills) */
+/* Dark Semantic Status Tints (Reduced Saturation for Dark Mode) */
 html.dark .bg-\[\#ebf3fc\],
 html.dark .bg-blue-50,
 html.dark .bg-blue-100,
 html.dark .bg-sky-50 {
-  background-color: rgba(71, 158, 245, 0.16) !important;
+  background-color: var(--colorBrandBackground2) !important;
 }
 html.dark .border-\[\#b4d6fa\],
-html.dark .border-blue-200,
-html.dark .border-blue-200\/80,
-html.dark .border-blue-200\/90 {
-  border-color: rgba(71, 158, 245, 0.35) !important;
+html.dark .border-blue-200 {
+  border-color: var(--colorBrandStroke2) !important;
 }
 html.dark .text-\[\#0f6cbd\],
 html.dark .text-blue-700,
-html.dark .text-blue-600,
-html.dark .text-sky-700 {
-  color: #62abf5 !important;
+html.dark .text-blue-600 {
+  color: var(--colorBrandForeground1) !important;
 }
-
+html.dark .bg-\[\#dff6dd\],
 html.dark .bg-emerald-50,
 html.dark .bg-emerald-100 {
-  background-color: rgba(16, 185, 129, 0.15) !important;
+  background-color: var(--colorStatusSuccessBackground1) !important;
 }
-html.dark .border-emerald-200,
-html.dark .border-emerald-200\/80 {
-  border-color: rgba(16, 185, 129, 0.32) !important;
-}
-html.dark .text-emerald-800,
+html.dark .text-\[\#107c10\],
 html.dark .text-emerald-700,
 html.dark .text-emerald-600 {
-  color: #6ee7b7 !important;
+  color: var(--colorStatusSuccessForeground1) !important;
 }
-
+html.dark .bg-\[\#fff4ce\],
 html.dark .bg-amber-50,
 html.dark .bg-amber-100 {
-  background-color: rgba(245, 158, 11, 0.15) !important;
+  background-color: var(--colorStatusWarningBackground1) !important;
 }
-html.dark .border-amber-200,
-html.dark .border-amber-200\/80 {
-  border-color: rgba(245, 158, 11, 0.32) !important;
-}
-html.dark .text-amber-800,
+html.dark .text-\[\#8a5a00\],
 html.dark .text-amber-700,
 html.dark .text-amber-600 {
-  color: #fcd34d !important;
+  color: var(--colorStatusWarningForeground1) !important;
 }
-
+html.dark .bg-\[\#fde7e9\],
 html.dark .bg-rose-50,
-html.dark .bg-rose-100,
-html.dark .bg-pink-50,
-html.dark .bg-pink-100 {
-  background-color: rgba(244, 63, 94, 0.15) !important;
+html.dark .bg-rose-100 {
+  background-color: var(--colorStatusDangerBackground1) !important;
 }
-html.dark .border-rose-200,
-html.dark .border-pink-200 {
-  border-color: rgba(244, 63, 94, 0.32) !important;
-}
+html.dark .text-\[\#c50f1f\],
 html.dark .text-rose-700,
-html.dark .text-rose-600,
-html.dark .text-pink-700,
-html.dark .text-pink-600 {
-  color: #fda4af !important;
+html.dark .text-rose-600 {
+  color: var(--colorStatusDangerForeground1) !important;
 }
 
-html.dark .bg-indigo-50,
-html.dark .bg-purple-50 {
-  background-color: rgba(139, 92, 246, 0.16) !important;
-}
-html.dark .text-indigo-700,
-html.dark .text-indigo-600,
-html.dark .text-purple-700 {
-  color: #c4b5fd !important;
-}
-
-/* Tables, Cards & Dropdown Elevation in Dark Mode */
-html.dark .atlas-card {
-  background-color: var(--surface-card) !important;
-  border-color: var(--border-subtle) !important;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35) !important;
-}
-html.dark table thead,
-html.dark table thead tr {
-  background-color: #242424 !important;
-  border-color: var(--border-subtle) !important;
-}
-html.dark table tbody tr:hover {
-  background-color: #333333 !important;
-}
-
-/* Form Controls in Dark Mode */
+/* Dark Form Controls */
 html.dark input:not([type='checkbox']):not([type='radio']),
 html.dark select,
 html.dark textarea {
-  background-color: var(--surface-input) !important;
+  background-color: #141414 !important;
   color: #ffffff !important;
   border-color: #525252 !important;
 }
 html.dark input::placeholder,
 html.dark textarea::placeholder {
-  color: #8a8886 !important;
+  color: #8a8a8a !important;
 }
-html.dark .shadow-xl,
-html.dark .shadow-2xl {
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.6) !important;
+
+/* ── Fluent 2 Floating Solid Card Geometry (borderRadiusLarge = 8px) ──────── */
+.atlas-card {
+  background-color: var(--colorNeutralBackground1);
+  border: var(--strokeWidthThin) solid var(--colorNeutralStrokeSubtle);
+  border-radius: var(--borderRadiusLarge) !important;
+  box-shadow: var(--shadow-xs);
+  transition:
+    border-color var(--durationFast) var(--curveDecelerateMid),
+    box-shadow var(--durationFast) var(--curveDecelerateMid),
+    transform var(--durationFast) var(--curveDecelerateMid);
+}
+.atlas-card-hover:hover {
+  border-color: var(--colorBrandStroke2);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
+}
+html.dark .atlas-card {
+  background-color: var(--colorNeutralBackground1) !important;
+  border-color: var(--colorNeutralStrokeSubtle) !important;
+  box-shadow: var(--shadow-xs) !important;
+}
+
+/* ── Top-Level Page Transition (Official Pure Fade — Zero Residual Transform) ─ */
+@keyframes page-enter {
+  from {
+    opacity: 0.72;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.page-enter {
+  animation: page-enter var(--durationFast) var(--curveEasyEase);
+}
+
+/* ── Turbo Progress Bar (Communication Blue) ──────────────────────────────── */
+.turbo-progress-bar {
+  height: 2px;
+  background: var(--colorBrandBackground);
+}
+
+/* ── Zero-FOUC Sub-Sidebar Collapse Rule ──────────────────────────────────── */
+html.sidebar-collapsed aside#app-sidebar {
+  width: 0 !important;
+  min-width: 0 !important;
+  border-right-width: 0 !important;
+  overflow: hidden !important;
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* ── Fluent 2 Ultra-Slim Scrollbars ───────────────────────────────────────── */
@@ -563,31 +653,20 @@ html.dark .shadow-2xl {
 html.dark ::-webkit-scrollbar-thumb {
   background: #484644;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: #a19f9d;
+
+/* ── Keyboard Keycap (borderRadiusSmall = 2px) ────────────────────────────── */
+.atlas-kbd {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  background: var(--colorNeutralBackground1);
+  color: var(--colorNeutralForeground3);
+  border: 1px solid var(--colorNeutralStroke2);
+  border-radius: var(--borderRadiusSmall);
+  padding: 1px 5px;
 }
 
-/* ── Zero-FOUC Sidebar Compact Icon Mode (52px Fluent Rail when Collapsed) ── */
-html.sidebar-collapsed aside#app-sidebar {
-  width: 52px !important;
-  min-width: 52px !important;
-}
-html.sidebar-collapsed aside#app-sidebar .sidebar-label,
-html.sidebar-collapsed aside#app-sidebar .sidebar-group-heading {
-  display: none !important;
-}
-html.sidebar-collapsed aside#app-sidebar .sidebar-item-link {
-  justify-content: center !important;
-  padding-left: 0 !important;
-  padding-right: 0 !important;
-}
-html.sidebar-collapsed aside#app-sidebar .sidebar-header-inner {
-  justify-content: center !important;
-  padding-left: 0 !important;
-  padding-right: 0 !important;
-}
-
-/* ── Mobile Utilities & Touch Optimizations ───────────────────────────────── */
+/* ── Mobile Utilities & 44px Minimum Touch Targets (Fluent 2 Layout Spec) ─── */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -595,252 +674,46 @@ html.sidebar-collapsed aside#app-sidebar .sidebar-header-inner {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
-
-.touch-pan-x,
-.overflow-x-auto,
-.overflow-y-auto {
-  -webkit-overflow-scrolling: touch;
-}
-
-.safe-area-bottom {
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-}
-.safe-area-top {
-  padding-top: env(safe-area-inset-top, 0px);
-}
-
-@media (max-width: 640px) {
-  input[type='text'],
-  input[type='email'],
-  input[type='number'],
-  input[type='password'],
-  input[type='search'],
+@media (max-width: 639px) {
+  input:not([type='checkbox']):not([type='radio']),
   select,
-  textarea {
+  button.btn-touch {
+    min-height: 44px;
     font-size: 14px !important;
   }
 }
 
-/* ── Smooth Page Entry (No residual transform so position:fixed stays viewport-relative) ── */
-@keyframes page-enter {
-  from {
-    opacity: 0.92;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.page-enter {
-  animation: page-enter 100ms ease-out;
-}
-
-/* ── Turbo Drive Progress Bar (Microsoft Fluent Blue) ─────────────────────── */
-.turbo-progress-bar {
-  height: 2px;
-  background: linear-gradient(90deg, #479ef5, #0f6cbd, #0f548c);
-  box-shadow: 0 0 6px rgba(15, 108, 189, 0.5);
-}
-
-/* ── Fluent 2 Card Surface Geometry (Crisp Cool Stroke & Soft Depth on White) ─ */
-.atlas-card {
-  background-color: var(--surface-card);
-  border: 1px solid #e2e8f0;
-  border-radius: 6px !important;
-  box-shadow: var(--shadow-xs);
-  transition:
-    border-color 0.14s ease,
-    box-shadow 0.14s ease;
-}
-
-.atlas-card-hover:hover {
-  border-color: #9dc6f5;
-  box-shadow: var(--shadow-sm);
-}
-
-/* Fluent 2 Acrylic Panel */
-.atlas-glass {
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(16px) saturate(150%);
-  -webkit-backdrop-filter: blur(16px) saturate(150%);
-  border: 1px solid var(--border-subtle);
-}
-
-/* Fluent 2 Icon Box */
-.atlas-icon-box {
-  width: 36px;
-  height: 36px;
-  border-radius: 4px;
-  background-color: #f3f2f1;
-  border: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 16px;
-  flex-shrink: 0;
-  transition: all 0.14s ease;
-}
-
-.group:hover .atlas-icon-box {
-  background-color: var(--brand-primary-subtle);
-  border-color: var(--brand-primary-border);
-  color: var(--brand-primary);
-}
-
-/* ── Fluent 2 Keyboard Keycap ─────────────────────────────────────────────── */
-.atlas-kbd {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 600;
-  background: rgba(255, 255, 255, 0.18);
-  color: inherit;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 4px;
-  padding: 1px 5px;
-}
-
-/* ── Tactile Button Press ─────────────────────────────────────────────────── */
-.btn-tactile {
-  transition: all 0.12s ease;
-}
-.btn-tactile:active {
-  transform: scale(0.985);
-}
-
-/* ── Fluent 2 Signature Form Control Baseline & Focus Underline ───────────── */
-html:not(.dark) main input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='hidden']):not([type='range']),
-html:not(.dark) main select,
-html:not(.dark) main textarea {
-  border-bottom-color: #8a8886;
-}
-.atlas-focus-ring:focus-visible,
-main input:not([type='checkbox']):not([type='radio']):focus,
-main select:focus,
-main textarea:focus {
-  outline: none !important;
-  border-color: var(--border-muted) !important;
-  border-bottom: 2px solid var(--brand-primary) !important;
-  box-shadow: 0 1px 0 0 var(--brand-primary) !important;
-}
-
-/* ── Kanban Drag & Drop Styles ────────────────────────────────────────────── */
+/* ── Kanban & Gantt Styles ────────────────────────────────────────────────── */
 .kanban-ghost {
   opacity: 0.35 !important;
-  border: 2px dashed var(--brand-primary) !important;
-  background-color: var(--brand-primary-subtle) !important;
-  border-radius: 6px !important;
-  transform: scale(0.98);
+  border: 2px dashed var(--colorBrandStroke1) !important;
+  background-color: var(--colorBrandBackground2) !important;
+  border-radius: var(--borderRadiusLarge) !important;
 }
-
-.kanban-chosen {
-  border-color: #479ef5 !important;
-  box-shadow: var(--shadow-md) !important;
-}
-
-.kanban-drag {
-  opacity: 1 !important;
-  transform: rotate(1deg) scale(1.01) !important;
-  cursor: grabbing !important;
-  box-shadow: var(--shadow-lg) !important;
-  z-index: 9999 !important;
-}
-
-/* ── Gantt Chart Interactive Styles ───────────────────────────────────────── */
 .gantt-bar-draggable {
   cursor: grab;
   touch-action: none;
   user-select: none;
-  transition:
-    transform 0.05s ease-out,
-    box-shadow 0.15s ease;
 }
-
-.gantt-bar-draggable:active,
-.gantt-bar-draggable.is-dragging {
-  cursor: grabbing !important;
-  box-shadow: var(--shadow-md) !important;
-  z-index: 30 !important;
-}
-
 .gantt-bar-done {
-  background-color: #e1dfdd;
-  color: #323130;
-  border: 1px solid #c8c6c4;
+  background-color: #e0e0e0;
+  color: #242424;
+  border: 1px solid #c7c7c7;
 }
-
 .gantt-bar-in-progress {
   background-color: #ebf3fc;
   color: #0f548c;
   border: 1px solid #b4d6fa;
 }
-
 .gantt-bar-delayed {
   background-color: #fde7e9 !important;
-  color: #a4262c !important;
+  color: #c50f1f !important;
   border: 1px solid #f1bbbc !important;
-  background-image: repeating-linear-gradient(
-    -45deg,
-    rgba(164, 38, 44, 0.12),
-    rgba(164, 38, 44, 0.12) 6px,
-    transparent 6px,
-    transparent 12px
-  ) !important;
 }
-
 .gantt-milestone-diamond {
   width: 18px;
   height: 18px;
-  background-color: #0f6cbd;
+  background-color: var(--colorBrandBackground);
   transform: rotate(45deg);
-  border-radius: 2px;
-  box-shadow: 0 2px 6px rgba(15, 108, 189, 0.3);
-  transition: transform 0.15s ease;
-}
-
-.gantt-milestone-diamond:hover {
-  transform: rotate(45deg) scale(1.15);
-}
-
-.gantt-resize-handle {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 8px;
-  cursor: ew-resize;
-  z-index: 20;
-  opacity: 0;
-  transition:
-    opacity 0.15s ease,
-    background-color 0.15s ease;
-}
-
-.gantt-resize-handle:hover,
-.gantt-bar-draggable:hover .gantt-resize-handle {
-  opacity: 1;
-}
-
-.gantt-resize-handle-left {
-  left: 0;
-  border-top-left-radius: 4px;
-  border-bottom-left-radius: 4px;
-  background: linear-gradient(90deg, rgba(0, 0, 0, 0.18) 0%, transparent 100%);
-}
-
-.gantt-resize-handle-right {
-  right: 0;
-  border-top-right-radius: 4px;
-  border-bottom-right-radius: 4px;
-  background: linear-gradient(270deg, rgba(0, 0, 0, 0.18) 0%, transparent 100%);
-}
-
-.gantt-dependency-line {
-  transition:
-    stroke 0.2s ease,
-    stroke-width 0.2s ease;
-}
-
-.gantt-dependency-line:hover {
-  stroke-width: 2.5px;
-  filter: drop-shadow(0 0 4px rgba(15, 108, 189, 0.55));
+  border-radius: var(--borderRadiusSmall);
 }

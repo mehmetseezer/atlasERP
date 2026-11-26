@@ -5,7 +5,7 @@
   "description": "Ürün şablonları, hiyerarşik kategoriler, barkodlar ve fiyat listeleri yönetimi.",
   "author": "Atlas Framework",
   "icon": "ti ti-box-seam",
-  "color": "#10b981",
+  "color": "#185abd",
   "category": "Ürün & Katalog",
   "sequence": 10,
   "active": true,

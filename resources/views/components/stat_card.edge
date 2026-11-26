@@ -1,4 +1,4 @@
-{{-- Microsoft Fluent 2 Semantic KPI Tile (With Chromatic Anchor & Left Accent Bar) --}}
+{{-- Official Microsoft Fluent 2 Floating KPI Tile (borderRadiusLarge = 8px, Semantic Icon + Text) --}}
 @let(title = $props.get('title') || $props.get('label') || '')
 @let(value = $props.get('value'))
 @let(icon = $props.get('icon') || 'ti ti-chart-bar')
@@ -6,71 +6,53 @@
 @let(trendType = $props.get('trendType') || 'neutral')
 @let(trendLabel = $props.get('trendLabel'))
 @let(href = $props.get('href'))
-@let(accentBarClass =
-  trendType === 'up'
-    ? 'bg-[#107c10]'
-    : trendType === 'down'
-      ? 'bg-[#c50f1f]'
-      : 'bg-[#0f6cbd]')
 @let(iconTileClass =
   trendType === 'up'
-    ? 'bg-[#dff6dd] text-[#107c10] border-[#9fd89f]'
+    ? 'bg-[#dff6dd] text-[#107c10]'
     : trendType === 'down'
-      ? 'bg-[#fde7e9] text-[#c50f1f] border-[#f1bbbc]'
-      : 'bg-[#ebf3fc] text-[#0f6cbd] border-[#b4d6fa]')
+      ? 'bg-[#fde7e9] text-[#c50f1f]'
+      : 'bg-[#ebf3fc] text-[#0f6cbd]')
 
 <div
-  class="atlas-card atlas-card-hover rounded-md p-4 sm:p-4.5 pl-5 flex items-center gap-3.5 group relative select-none overflow-hidden"
+  class="atlas-card atlas-card-hover rounded-lg p-5 flex items-center gap-4 group relative select-none"
 >
-  {{-- Signature Fluent 3px Left Semantic Accent Strip --}}
-  <span class="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-r {{ accentBarClass }}"></span>
-
   @if(href)
     <a href="{{ href }}" class="absolute inset-0 z-10" aria-label="{{ title }}"></a>
   @end
 
-  {{-- Semantic Fluent 2 Icon Tile --}}
-  <div
-    class="w-10 h-10 rounded flex items-center justify-center text-lg shrink-0 border transition-transform duration-150 group-hover:scale-[1.03] {{ iconTileClass }}"
-  >
+  <div class="w-10 h-10 rounded-lg flex items-center justify-center text-xl shrink-0 {{ iconTileClass }}">
     <i class="{{ icon }}"></i>
   </div>
 
-  {{-- Right Metrics & Title Column --}}
   <div class="flex flex-col flex-1 min-w-0">
     <div class="flex items-center justify-between gap-2">
-      <span
-        class="text-[21px] font-semibold text-[#1b1a19] font-sans tabular-nums leading-tight truncate"
-      >
+      <span class="text-[20px] leading-[26px] font-semibold text-[#242424] font-sans tabular-nums truncate">
         {{ value }}
       </span>
       @if(trend)
         <span
-          class="inline-flex items-center gap-1 text-[11px] font-semibold font-sans px-2 py-0.5 rounded shrink-0 border {{
+          class="inline-flex items-center gap-1 text-[11px] leading-4 font-semibold px-2.5 py-0.5 rounded-full shrink-0 {{
             trendType === 'up'
-              ? 'text-[#107c10] bg-[#dff6dd] border-[#9fd89f]'
+              ? 'text-[#107c10] bg-[#dff6dd]'
               : trendType === 'down'
-                ? 'text-[#c50f1f] bg-[#fde7e9] border-[#f1bbbc]'
-                : 'text-[#605e5c] bg-[#f3f2f1] border-[#e1dfdd]'
+                ? 'text-[#c50f1f] bg-[#fde7e9]'
+                : 'text-[#616161] bg-[#f5f5f5]'
           }}"
         >
           @if(trendType === 'up')
-            <i class="ti ti-trending-up text-xs"></i>
+            <i class="ti ti-circle-check text-xs"></i>
           @elseif(trendType === 'down')
-            <i class="ti ti-trending-down text-xs"></i>
-          @else
-            <span class="w-1.5 h-1.5 rounded-full bg-[#707070] inline-block"></span>
+            <i class="ti ti-alert-circle text-xs"></i>
           @end
-
           <span>{{ trend }}</span>
         </span>
       @end
     </div>
     @if(title)
-      <span class="text-xs font-semibold text-[#323130] mt-1 truncate font-sans">{{ title }}</span>
+      <span class="text-xs leading-4 font-semibold text-[#424242] mt-1 truncate">{{ title }}</span>
     @end
     @if(trendLabel)
-      <span class="text-[11px] text-[#605e5c] mt-0.5 truncate font-sans">{{ trendLabel }}</span>
+      <span class="text-xs leading-4 text-[#616161] mt-0.5 truncate">{{ trendLabel }}</span>
     @end
   </div>
 </div>

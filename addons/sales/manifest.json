@@ -5,7 +5,7 @@
   "description": "Satış siparişleri, teklifler ve müşteri ilişkileri",
   "author": "Atlas",
   "icon": "ti ti-shopping-bag",
-  "color": "#f59e0b",
+  "color": "#d83b01",
   "category": "Satış",
   "sequence": 15,
   "active": true,
