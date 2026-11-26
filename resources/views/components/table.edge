@@ -1,0 +1,57 @@
+@let(headers = $props.get('headers') || [])
+
+<div class="atlas-card rounded-2xl shadow-xs overflow-hidden transition-all duration-200">
+  @if($slots.toolbar)
+    <div
+      class="p-3 sm:p-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between gap-3 flex-wrap"
+    >
+      {{{ await $slots.toolbar() }}}
+    </div>
+  @end
+
+  <div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse font-sans">
+      @if($slots.header)
+        <thead>
+          <tr
+            class="bg-slate-50/80 border-b border-slate-200/80 select-none text-[11px] font-bold text-slate-500 uppercase tracking-wider"
+          >
+            {{{ await $slots.header() }}}
+          </tr>
+        </thead>
+      @elseif(headers.length)
+        <thead>
+          <tr
+            class="bg-slate-50/80 border-b border-slate-200/80 select-none text-[11px] font-bold text-slate-500 uppercase tracking-wider"
+          >
+            @each(h in headers)
+              <th
+                class="py-3.5 px-5 {{
+                  h.align === 'right'
+                    ? 'text-right'
+                    : h.align === 'center'
+                      ? 'text-center'
+                      : 'text-left'
+                }} {{ h.class || '' }}"
+              >
+                {{ h.label }}
+              </th>
+            @end
+          </tr>
+        </thead>
+      @end
+
+      <tbody class="divide-y divide-slate-100 text-xs text-slate-700 font-medium">
+        {{{ await $slots.main() }}}
+      </tbody>
+    </table>
+  </div>
+
+  @if($slots.footer)
+    <div
+      class="px-5 py-3 bg-slate-50/60 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 font-medium"
+    >
+      {{{ await $slots.footer() }}}
+    </div>
+  @end
+</div>
