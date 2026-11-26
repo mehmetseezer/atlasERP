@@ -208,88 +208,75 @@
               <div class="flex items-center gap-2">
                 <span
                   class="w-2 h-2 rounded-full {{
-                    t.state === 'done'
+                    t.status === 'done'
                       ? 'bg-emerald-500'
-                      : t.state === 'ready'
+                      : t.status === 'ready'
                         ? 'bg-amber-500'
-                        : 'bg-slate-300'
+                        : t.status === 'cancelled'
+                          ? 'bg-rose-400'
+                          : 'bg-slate-300'
                   }}"
                 ></span>
-                <a href="/stock/transfers/{{ t.id }}" class="hover:text-pink-600 transition-colors">
-                  {{ t.name }}
-                </a>
+                <span>{{ t.reference || ('TRF-' + t.id) }}</span>
               </div>
             </td>
             {{-- Çıkış --}}
             <td class="py-3.5 px-5 text-xs text-slate-600 font-medium">
               <span class="flex items-center gap-1.5">
                 <i class="ti ti-building-warehouse text-slate-400 text-sm"></i>
-                {{ t.location ? t.location.name : 'Belirtilmemiş' }}
+                {{ t.sourceLocation ? t.sourceLocation.name : 'Belirtilmemiş' }}
               </span>
             </td>
             {{-- Varış --}}
             <td class="py-3.5 px-5 text-xs text-slate-600 font-medium">
               <span class="flex items-center gap-1.5">
                 <i class="ti ti-map-pin text-slate-400 text-sm"></i>
-                {{ t.locationDest ? t.locationDest.name : 'Belirtilmemiş' }}
+                {{ t.destLocation ? t.destLocation.name : 'Belirtilmemiş' }}
               </span>
             </td>
             {{-- Ürün --}}
             <td class="py-3.5 px-5 text-xs text-slate-800 font-bold">
-              @if(t.lines && t.lines.length)
-                <span>
-                  {{
-                    t.lines[0].product
-                      ? t.lines[0].product.name
-                      : 'Ürün #' + t.lines[0].productId
-                  }}
-                </span>
-                @if(t.lines.length > 1)
-                  <span class="text-[10px] text-slate-400 font-normal ml-1">
-                    (+{{ t.lines.length - 1 }}
-                    kalem daha)
-                  </span>
-                @end
+              @if(t.product)
+                <span>{{ t.product.name }}</span>
+              @elseif(t.productId)
+                <span>Ürün #{{ t.productId }}</span>
               @else
                 <span class="text-slate-400 font-normal italic">-</span>
               @end
             </td>
             {{-- Miktar --}}
             <td class="py-3.5 px-5 text-right font-mono text-xs font-bold text-slate-900">
-              @if(t.lines && t.lines.length)
-                {{ t.lines[0].qtyDone > 0 ? t.lines[0].qtyDone : t.lines[0].productQty }}
-                Adet
+              {{ t.quantity ?? 0 }} Adet
+            </td>
+            {{-- Tarih --}}
+            <td class="py-3.5 px-5 text-xs text-slate-500 font-mono">
+              @if(t.scheduledDate)
+                {{
+                  typeof t.scheduledDate === 'string'
+                    ? t.scheduledDate.split('-').reverse().join('.')
+                    : t.scheduledDate.toFormat('dd.MM.yyyy')
+                }}
               @else
                 -
               @end
             </td>
-            {{-- Tarih --}}
-            <td class="py-3.5 px-5 text-xs text-slate-500 font-mono">
-              {{ t.scheduledDate ? t.scheduledDate.toFormat('dd.MM.yyyy') : '-' }}
-            </td>
             {{-- Durum --}}
             <td class="py-3.5 px-5">
-              @if(t.state === 'done')
+              @if(t.status === 'done')
                 @!component('atlas::components/badge', {
                   text: 'Tamamlandı',
                   variant: 'emerald',
                   size: 'xs',
                   dot: true,
                 })
-              @elseif(t.state === 'ready')
+              @elseif(t.status === 'ready')
                 @!component('atlas::components/badge', {
                   text: 'Sevke Hazır',
                   variant: 'amber',
                   size: 'xs',
                   dot: true,
                 })
-              @elseif(t.state === 'confirmed')
-                @!component('atlas::components/badge', {
-                  text: 'Onaylandı',
-                  variant: 'azure',
-                  size: 'xs',
-                })
-              @elseif(t.state === 'cancel')
+              @elseif(t.status === 'cancelled')
                 @!component('atlas::components/badge', {
                   text: 'İptal',
                   variant: 'rose',
@@ -305,10 +292,10 @@
             </td>
             {{-- İşlemler --}}
             <td class="py-3.5 px-5 text-right">
-              <div class="inline-flex items-center gap-1">
-                @if(t.state === 'ready')
+              <div class="inline-flex items-center gap-1.5">
+                @if(t.status === 'ready' || t.status === 'draft')
                   <form action="/stock/transfers/{{ t.id }}/validate" method="POST" class="inline">
-                    <input type="hidden" name="_csrf" value="" />
+                    {{ csrfField() }}
                     <button
                       type="submit"
                       class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white border border-emerald-200 text-xs font-bold transition-all cursor-pointer shadow-2xs"
@@ -316,15 +303,18 @@
                       Doğrula & Tamamla
                     </button>
                   </form>
+                  <form action="/stock/transfers/{{ t.id }}/cancel" method="POST" class="inline">
+                    {{ csrfField() }}
+                    <button
+                      type="submit"
+                      class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white border border-rose-200 text-xs font-semibold transition-all cursor-pointer"
+                    >
+                      İptal
+                    </button>
+                  </form>
+                @else
+                  <span class="text-[11px] text-slate-400 font-mono">—</span>
                 @end
-
-                <a
-                  href="/stock/transfers/{{ t.id }}"
-                  class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
-                  title="İrsaliye Detayı"
-                >
-                  <i class="ti ti-chevron-right text-sm"></i>
-                </a>
               </div>
             </td>
           </tr>
