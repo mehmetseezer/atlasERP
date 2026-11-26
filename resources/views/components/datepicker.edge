@@ -52,13 +52,13 @@
           return
         }
         const rect = this.$refs.trigger.getBoundingClientRect()
-        const popHeight = 330
+        const popHeight = 340
         const popWidth = 288
         const spaceBelow = window.innerHeight - rect.bottom
         this.popTop = spaceBelow < popHeight && rect.top > popHeight
-          ? Math.max(8, rect.top - popHeight - 6)
-          : Math.min(window.innerHeight - popHeight - 8, rect.bottom + 6)
-        this.popLeft = Math.max(8, Math.min(rect.left, window.innerWidth - popWidth - 8))
+          ? Math.max(12, rect.top - popHeight - 6)
+          : Math.max(12, Math.min(window.innerHeight - popHeight - 12, rect.bottom + 6))
+        this.popLeft = Math.max(12, Math.min(rect.left, window.innerWidth - popWidth - 12))
         this.isOpen = true
       },
 
@@ -169,7 +169,7 @@
     {{-- Interactive Input Trigger Box --}}
     <div
       x-ref="trigger"
-      @click="if (!{{ disabled ? 'true' : 'false' }}) toggle()"
+      @click.stop="if (!{{ disabled ? 'true' : 'false' }}) toggle()"
       class="flex items-center justify-between w-full px-3.5 py-2.5 bg-white border border-slate-200/90 rounded-lg text-xs font-sans transition-all duration-150 shadow-2xs group cursor-pointer hover:border-slate-300 {{
         disabled
           ? 'bg-slate-50 opacity-60 cursor-not-allowed pointer-events-none'
@@ -205,20 +205,22 @@
         ></i>
       </div>
     </div>
-    {{-- ── Calendar Popover Dropdown (Fixed Viewport Portal — Never Clipped) ── --}}
-    <div
-      x-show="isOpen"
-      x-cloak
-      x-transition:enter="transition ease-out duration-150"
-      x-transition:enter-start="opacity-0 scale-95"
-      x-transition:enter-end="opacity-100 scale-100"
-      x-transition:leave="transition ease-in duration-100"
-      x-transition:leave-start="opacity-100 scale-100"
-      x-transition:leave-end="opacity-0 scale-95"
-      :style="'top:' + popTop + 'px; left:' + popLeft + 'px;'"
-      class="fixed z-[90] w-72 bg-white border border-slate-200/90 rounded-xl shadow-2xl shadow-slate-900/15 p-3.5"
-      style="display: none;"
-    >
+    {{-- ── Calendar Popover Dropdown (Teleported to <body> — Zero Offset/Clipping) ── --}}
+    <template x-teleport="body">
+      <div
+        x-show="isOpen"
+        x-cloak
+        @click.outside="isOpen = false"
+        x-transition:enter="transition ease-out duration-150"
+        x-transition:enter-start="opacity-0 scale-95"
+        x-transition:enter-end="opacity-100 scale-100"
+        x-transition:leave="transition ease-in duration-100"
+        x-transition:leave-start="opacity-100 scale-100"
+        x-transition:leave-end="opacity-0 scale-95"
+        :style="'top:' + popTop + 'px; left:' + popLeft + 'px;'"
+        class="fixed z-[90] w-72 bg-white border border-slate-200/90 rounded-xl shadow-2xl shadow-slate-900/15 p-3.5"
+        style="display: none;"
+      >
       {{-- Calendar Header: Month & Year Navigator --}}
       <div class="flex items-center justify-between mb-3 px-1">
         <button
@@ -289,6 +291,7 @@
           Bugün
         </button>
       </div>
-    </div>
+      </div>
+    </template>
   </div>
 </div>
