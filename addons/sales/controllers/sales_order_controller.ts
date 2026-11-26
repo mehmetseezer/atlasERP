@@ -16,6 +16,7 @@ import { SYSTEM_DEFAULTS } from '../../base/constants.ts'
 import { salesOrderService } from '../services/sales_order_service.ts'
 import { SalesOrderStateMachine } from '../domain/sales_order_state_machine.ts'
 import { isSalesOrderStatus, getSalesOrderStatusMeta } from '../constants.ts'
+import { parsePagination, paginateQuery } from '../../../app/core/utils/pagination.ts'
 
 export default class SalesOrderController {
   /**
@@ -44,13 +45,13 @@ export default class SalesOrderController {
       query = query.where('status', statusFilter)
     }
 
-    const [rawOrders, stats, baseCurrency] = await Promise.all([
-      query,
+    const [paginatedOrders, stats, baseCurrency] = await Promise.all([
+      paginateQuery(query, parsePagination(request)),
       salesService.calculateStats(),
       currencyService.getBaseCurrency(),
     ])
 
-    const orders = rawOrders.map((order) => {
+    const orders = paginatedOrders.data.map((order) => {
       const curr = order.currency || baseCurrency
       return {
         id: order.id,
@@ -77,6 +78,7 @@ export default class SalesOrderController {
 
     return view.render('sales::list', {
       orders,
+      pagination: paginatedOrders.meta,
       stats,
       searchQuery,
       statusFilter,

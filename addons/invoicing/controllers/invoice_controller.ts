@@ -17,6 +17,7 @@ import Currency from '../../base/models/currency.ts'
 import currencyService from '../../base/services/currency_service.ts'
 import { SYSTEM_DEFAULTS } from '../../base/constants.ts'
 import { generateSequence } from '../../../app/utils/sequence.ts'
+import { parsePagination, paginateQuery } from '../../../app/core/utils/pagination.ts'
 
 export default class InvoiceController {
   /**
@@ -96,12 +97,12 @@ export default class InvoiceController {
       query = query.where('status', 'cancelled')
     }
 
-    const [rawInvoices, baseCurrency] = await Promise.all([
-      query,
+    const [paginatedInvoices, baseCurrency] = await Promise.all([
+      paginateQuery(query, parsePagination(request)),
       currencyService.getBaseCurrency(),
     ])
 
-    const invoices = rawInvoices.map((inv) => {
+    const invoices = paginatedInvoices.data.map((inv) => {
       const curr = inv.currency || baseCurrency
       return {
         id: inv.id,
@@ -132,6 +133,7 @@ export default class InvoiceController {
       title: 'Müşteri Faturaları',
       subtitle: 'Müşterilere kesilen satış faturaları ve tahsilat durumları',
       invoices,
+      pagination: paginatedInvoices.meta,
       type: 'out_invoice',
       searchQuery,
       statusFilter,
@@ -175,12 +177,12 @@ export default class InvoiceController {
       query = query.where('status', 'cancelled')
     }
 
-    const [rawInvoices, baseCurrency] = await Promise.all([
-      query,
+    const [paginatedInvoices, baseCurrency] = await Promise.all([
+      paginateQuery(query, parsePagination(request)),
       currencyService.getBaseCurrency(),
     ])
 
-    const invoices = rawInvoices.map((inv) => {
+    const invoices = paginatedInvoices.data.map((inv) => {
       const curr = inv.currency || baseCurrency
       return {
         id: inv.id,
@@ -211,6 +213,7 @@ export default class InvoiceController {
       title: 'Tedarikçi Faturaları',
       subtitle: 'Tedarikçilerden gelen mal ve hizmet alım faturaları ve ödeme durumları',
       invoices,
+      pagination: paginatedInvoices.meta,
       type: 'in_invoice',
       searchQuery,
       statusFilter,

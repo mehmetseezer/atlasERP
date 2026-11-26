@@ -72,7 +72,7 @@
     })
     {{-- ── 2. Fatura Tablosu ──────────────────────────────────────────────────── --}}
     @if(invoices && invoices.length)
-      @component('atlas::components/data_table')
+      @component('atlas::components/data_table', { pagination })
         @slot('toolbar')
           <form
             action="/invoicing/{{ type === 'out_invoice' ? 'invoices' : 'bills' }}"

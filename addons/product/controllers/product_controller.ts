@@ -6,6 +6,7 @@ import ProductCategory from '../models/product_category.ts'
 import ProductAttribute from '../models/product_attribute.ts'
 import stockService from '../../stock/services/stock_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
+import { parsePagination, paginateQuery } from '../../../app/core/utils/pagination.ts'
 import {
   type ProductType,
   type ProductStatus,
@@ -35,10 +36,11 @@ export default class ProductController {
       })
     }
 
-    const variants = await query
+    const paginated = await paginateQuery(query, parsePagination(request))
 
     return view.render('product::variants', {
-      variants,
+      variants: paginated.data,
+      pagination: paginated.meta,
       searchQuery,
     })
   }
@@ -78,13 +80,13 @@ export default class ProductController {
       query = query.where('category_id', Number(categoryFilter))
     }
 
-    const [rawProducts, stockMap, categories] = await Promise.all([
-      query,
+    const [paginated, stockMap, categories] = await Promise.all([
+      paginateQuery(query, parsePagination(request)),
       stockService.getStockOnHandMap(),
       ProductCategory.query().orderBy('name', 'asc'),
     ])
 
-    const products = rawProducts.map((p) => ({
+    const products = paginated.data.map((p) => ({
       id: p.id,
       name: p.name,
       category: p.category ? p.category.name : 'Kategorisiz',
@@ -101,6 +103,7 @@ export default class ProductController {
 
     return view.render('product::list', {
       products,
+      pagination: paginated.meta,
       categories,
       searchQuery,
       roleFilter,

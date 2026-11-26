@@ -166,6 +166,8 @@ export type ScannedRoutes = {
     'invoicing.invoices.ubl_preview': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.pay': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'invoicing.einvoice.send': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'invoicing.einvoice.sync': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'accounting.store_account': { paramsTuple?: []; params?: {} }
     'accounting.store_journal_entry': { paramsTuple?: []; params?: {} }
     'bank_statement.store': { paramsTuple?: []; params?: {} }
@@ -281,6 +283,11 @@ export type ScannedRoutes = {
     'quality.alerts.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'quality.teams.index': { paramsTuple?: []; params?: {} }
     'quality.teams.store': { paramsTuple?: []; params?: {} }
+    'platform_admin.index': { paramsTuple?: []; params?: {} }
+    'platform_admin.tenants.store': { paramsTuple?: []; params?: {} }
+    'platform_admin.tenants.plan': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'platform_admin.tenants.suspend': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'platform_admin.tenants.activate': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   GET: {
     'new_account.create': { paramsTuple?: []; params?: {} }
@@ -418,6 +425,7 @@ export type ScannedRoutes = {
     'quality.checks.index': { paramsTuple?: []; params?: {} }
     'quality.alerts.index': { paramsTuple?: []; params?: {} }
     'quality.teams.index': { paramsTuple?: []; params?: {} }
+    'platform_admin.index': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
     'new_account.create': { paramsTuple?: []; params?: {} }
@@ -555,6 +563,7 @@ export type ScannedRoutes = {
     'quality.checks.index': { paramsTuple?: []; params?: {} }
     'quality.alerts.index': { paramsTuple?: []; params?: {} }
     'quality.teams.index': { paramsTuple?: []; params?: {} }
+    'platform_admin.index': { paramsTuple?: []; params?: {} }
   }
   POST: {
     'new_account.store': { paramsTuple?: []; params?: {} }
@@ -633,6 +642,8 @@ export type ScannedRoutes = {
     'invoicing.from_purchase': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.pay': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'invoicing.einvoice.send': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'invoicing.einvoice.sync': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'accounting.store_account': { paramsTuple?: []; params?: {} }
     'accounting.store_journal_entry': { paramsTuple?: []; params?: {} }
     'bank_statement.store': { paramsTuple?: []; params?: {} }
@@ -699,6 +710,10 @@ export type ScannedRoutes = {
     'quality.alerts.store': { paramsTuple?: []; params?: {} }
     'quality.alerts.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'quality.teams.store': { paramsTuple?: []; params?: {} }
+    'platform_admin.tenants.store': { paramsTuple?: []; params?: {} }
+    'platform_admin.tenants.plan': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'platform_admin.tenants.suspend': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'platform_admin.tenants.activate': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
 }
 declare module '@adonisjs/core/types/http' {

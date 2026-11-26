@@ -1,0 +1,126 @@
+@let(meta = $props.get('pagination'))
+@if(meta && meta.total > 0)
+  @let(baseUrl = request.url())
+  @let(qs = request.qs() || {})
+  @let(currentPage = Number(meta.currentPage || 1))
+  @let(lastPage = Number(meta.lastPage || 1))
+  @let(perPage = Number(meta.perPage || 25))
+  @let(total = Number(meta.total || 0))
+  @let(startItem = (currentPage - 1) * perPage + 1)
+  @let(endItem = Math.min(currentPage * perPage, total))
+  @let(buildUrl = (targetPage, targetPerPage) => {
+    const params = new URLSearchParams()
+    for (const [k, v] of Object.entries(qs)) {
+      if (k === 'page' || k === 'perPage' || v === undefined || v === null || v === '') continue
+      params.set(k, String(v))
+    }
+    params.set('page', String(targetPage))
+    if (targetPerPage) {
+      params.set('perPage', String(targetPerPage))
+    } else if (qs.perPage) {
+      params.set('perPage', String(qs.perPage))
+    }
+    return `${baseUrl}?${params.toString()}`
+  })
+  @let(pages = (() => {
+    const list = []
+    if (lastPage <= 7) {
+      for (let i = 1; i <= lastPage; i++) list.push(i)
+    } else {
+      list.push(1)
+      if (currentPage > 3) list.push('...')
+      const from = Math.max(2, currentPage - 1)
+      const to = Math.min(lastPage - 1, currentPage + 1)
+      for (let i = from; i <= to; i++) list.push(i)
+      if (currentPage < lastPage - 2) list.push('...')
+      list.push(lastPage)
+    }
+    return list
+  })())
+
+  <div
+    class="px-5 py-3 bg-slate-50/60 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 font-medium"
+  >
+    <div class="flex items-center gap-3 flex-wrap">
+      <span>
+        Toplam
+        <strong class="text-slate-800 font-mono">{{ total }}</strong>
+        kayıttan
+        <strong class="text-slate-800 font-mono">{{ startItem }}–{{ endItem }}</strong>
+        arası gösteriliyor
+      </span>
+
+      <div class="inline-flex items-center gap-1.5 text-[11px] text-slate-500">
+        <span>Sayfa başı:</span>
+        <select
+          aria-label="Sayfa başına kayıt sayısı"
+          onchange="window.location.href = this.value"
+          class="px-2 py-1 bg-white border border-slate-200 rounded-lg text-xs font-mono font-semibold text-slate-700 focus:outline-none focus:border-pink-600 cursor-pointer"
+        >
+          @each(size in [15, 25, 50, 100])
+            <option value="{{ buildUrl(1, size) }}" {{ perPage === size ? 'selected' : '' }}>
+              {{ size }}
+            </option>
+          @end
+        </select>
+      </div>
+    </div>
+
+    @if(lastPage > 1)
+      <nav class="inline-flex items-center gap-1" aria-label="Sayfalama">
+        @if(meta.hasPrevPage)
+          <a
+            href="{{ buildUrl(currentPage - 1) }}"
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 hover:border-slate-300 font-semibold transition-colors"
+          >
+            <i class="ti ti-chevron-left text-xs"></i>
+            <span class="hidden sm:inline">Önceki</span>
+          </a>
+        @else
+          <span
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100/70 border border-slate-200/60 text-slate-400 cursor-not-allowed font-semibold"
+          >
+            <i class="ti ti-chevron-left text-xs"></i>
+            <span class="hidden sm:inline">Önceki</span>
+          </span>
+        @end
+
+        @each(p in pages)
+          @if(p === '...')
+            <span class="px-2 py-1 text-slate-400 select-none">…</span>
+          @elseif(p === currentPage)
+            <span
+              class="min-w-[30px] text-center px-2.5 py-1.5 rounded-lg bg-slate-900 text-white font-mono font-bold shadow-2xs"
+            >
+              {{ p }}
+            </span>
+          @else
+            <a
+              href="{{ buildUrl(p) }}"
+              class="min-w-[30px] text-center px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 hover:border-slate-300 font-mono font-semibold transition-colors"
+            >
+              {{ p }}
+            </a>
+          @end
+        @end
+
+        @if(meta.hasNextPage)
+          <a
+            href="{{ buildUrl(currentPage + 1) }}"
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 hover:border-slate-300 font-semibold transition-colors"
+          >
+            <span class="hidden sm:inline">Sonraki</span>
+            <i class="ti ti-chevron-right text-xs"></i>
+          </a>
+        @else
+          <span
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100/70 border border-slate-200/60 text-slate-400 cursor-not-allowed font-semibold"
+          >
+            <span class="hidden sm:inline">Sonraki</span>
+            <i class="ti ti-chevron-right text-xs"></i>
+          </span>
+        @end
+      </nav>
+    @end
+  </div>
+@end

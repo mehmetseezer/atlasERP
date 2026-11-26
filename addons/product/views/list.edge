@@ -61,7 +61,7 @@
     })
     {{-- ── 2. Ürün Listesi Tablosu ─────────────────────────────────────────────── --}}
     @if(products && products.length)
-      @component('atlas::components/data_table')
+      @component('atlas::components/data_table', { pagination })
         @slot('toolbar')
           <form
             action="/product"

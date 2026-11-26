@@ -1,6 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import Contact from '../models/contact.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
+import { parsePagination, paginateQuery } from '../../../app/core/utils/pagination.ts'
 import { isContactType, CONTACT_ROLE_DEFINITIONS, type LedgerDocumentType } from '../constants.ts'
 
 export default class ContactController {
@@ -41,10 +42,10 @@ export default class ContactController {
       query = query.where('is_supplier', true)
     }
 
-    const rawContacts = await query
+    const paginated = await paginateQuery(query, parsePagination(request))
 
     // Format contacts with array tags and boolean roles
-    const contacts = rawContacts.map((c) => ({
+    const contacts = paginated.data.map((c) => ({
       id: c.id,
       name: c.name,
       company: c.company,
@@ -67,6 +68,7 @@ export default class ContactController {
 
     return view.render('contacts::list', {
       contacts,
+      pagination: paginated.meta,
       searchQuery,
       typeFilter,
       roleFilter,

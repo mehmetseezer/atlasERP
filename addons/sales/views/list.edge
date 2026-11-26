@@ -79,7 +79,7 @@
     })
     {{-- ── 3. Sipariş Tablosu ──────────────────────────────────────────────────── --}}
     @if(orders && orders.length)
-      @component('atlas::components/data_table')
+      @component('atlas::components/data_table', { pagination })
         @slot('toolbar')
           <form
             action="/sales"

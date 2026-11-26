@@ -106,7 +106,7 @@
   @end
   @if(order)
     {{-- ── SHOW / VIEW MODE (Odoo Enterprise Document Sheet) ─────────────────── --}}
-    <div class="space-y-6 max-w-5xl" x-data="{ activeTab: 'lines' }">
+    <div class="space-y-6" x-data="{ activeTab: 'lines' }">
       {{-- Odoo Status Pipeline Ribbon --}}
       <div
         class="flex flex-wrap items-center justify-between gap-3 bg-white px-5 py-3 rounded-2xl border border-slate-200/90 shadow-2xs"
@@ -692,7 +692,7 @@
         }
         }
         }"
-      class="max-w-5xl"
+      class="w-full"
     >
       <form id="purchase-order-form" method="POST" action="/purchase" class="space-y-6">
         <input type="hidden" name="_csrf" value="{{ csrfToken }}" />

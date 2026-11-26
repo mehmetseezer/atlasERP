@@ -3,6 +3,7 @@
 @let(searchValue = $props.get('searchValue') || '')
 @let(hasFilters = $props.get('hasFilters') !== false)
 @let(hasExport = $props.get('hasExport') !== false)
+@let(pagination = $props.get('pagination'))
 
 <div class="atlas-card rounded-2xl shadow-xs overflow-hidden transition-all duration-200">
   @if($slots.toolbar)
@@ -69,7 +70,9 @@
       </tbody>
     </table>
   </div>
-  @if($slots.footer)
+  @if(pagination)
+    @!component('atlas::components/pagination', { pagination })
+  @elseif($slots.footer)
     <div
       class="px-5 py-3 bg-slate-50/60 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 font-medium"
     >

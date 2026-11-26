@@ -10,6 +10,7 @@ import Contact from '../../contacts/models/contact.ts'
 import stockService from '../services/stock_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import { generateSequence } from '../../../app/utils/sequence.ts'
+import { parsePagination, paginateQuery } from '../../../app/core/utils/pagination.ts'
 import {
   DEFAULT_STOCK_CONFIG,
   isStockTransferStatus,
@@ -102,9 +103,9 @@ export default class StockController {
       })
     }
 
-    const rawMoves = await query
+    const paginatedMoves = await paginateQuery(query, parsePagination(request))
 
-    const movements = rawMoves.map((move) => ({
+    const movements = paginatedMoves.data.map((move) => ({
       id: move.id,
       ref: move.reference,
       product: move.productName,
@@ -118,6 +119,7 @@ export default class StockController {
 
     return view.render('stock::movements', {
       movements,
+      pagination: paginatedMoves.meta,
       searchQuery,
       typeFilter,
     })
@@ -677,8 +679,8 @@ export default class StockController {
       })
     }
 
-    const [transfers, locations, products] = await Promise.all([
-      query,
+    const [paginatedTransfers, locations, products] = await Promise.all([
+      paginateQuery(query, parsePagination(request)),
       StockLocation.query().orderBy('name', 'asc'),
       ProductTemplate.query()
         .where('status', 'active')
@@ -687,7 +689,8 @@ export default class StockController {
     ])
 
     return view.render('stock::transfers', {
-      transfers,
+      transfers: paginatedTransfers.data,
+      pagination: paginatedTransfers.meta,
       locations,
       products,
       statusFilter,

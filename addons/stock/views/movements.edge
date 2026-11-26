@@ -59,7 +59,7 @@
     })
     {{-- ── 2. Hareket Tablosu ─────────────────────────────────────────────────── --}}
     @if(movements && movements.length)
-      @component('atlas::components/data_table')
+      @component('atlas::components/data_table', { pagination })
         @slot('toolbar')
           <form
             action="/stock/movements"

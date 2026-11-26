@@ -16,6 +16,7 @@ import {
   isPurchaseOrderStatus,
   getPurchaseOrderStatusMeta,
 } from '../constants.ts'
+import { parsePagination, paginateQuery } from '../../../app/core/utils/pagination.ts'
 
 export default class PurchaseController {
   /**
@@ -44,13 +45,13 @@ export default class PurchaseController {
       query = query.where('status', statusFilter)
     }
 
-    const [rawOrders, stats, baseCurrency] = await Promise.all([
-      query,
+    const [paginatedOrders, stats, baseCurrency] = await Promise.all([
+      paginateQuery(query, parsePagination(request)),
       purchaseService.calculateStats(),
       currencyService.getBaseCurrency(),
     ])
 
-    const orders = rawOrders.map((order) => {
+    const orders = paginatedOrders.data.map((order) => {
       const curr = order.currency || baseCurrency
       return {
         id: order.id,
@@ -77,6 +78,7 @@ export default class PurchaseController {
 
     return view.render('purchase::list', {
       orders,
+      pagination: paginatedOrders.meta,
       stats,
       searchQuery,
       statusFilter,
