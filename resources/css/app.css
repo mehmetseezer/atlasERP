@@ -13,9 +13,9 @@
     --font-mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
 
     /* ── Atlas Obsidian & Royal Cobalt — Light Theme Tokens ───────────── */
-    --canvas-bg: #f6f7f9;
+    --canvas-bg: #ffffff;
     --surface-card: #ffffff;
-    --surface-elevated: #ffffff;
+    --surface-elevated: #f8fafc;
     --surface-sidebar: #f8fafc;
     --surface-rail: #0f172a;
     --surface-topbar: #ffffff;

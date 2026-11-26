@@ -18,20 +18,13 @@
   aria-label="Ana Menü"
 >
   <!--── 1. Clean Header (Active Module Context & Collapse Toggle) ───────────-->
-  <header class="h-14 border-b border-slate-200/90 flex items-center justify-between bg-[#f8fafc] shrink-0 px-4">
-    <div class="truncate">
-      <div class="flex items-center gap-2">
-        <span class="text-[13px] font-bold tracking-tight text-slate-900 font-sans truncate">
-          {{ activeModule ? activeModule.name : 'Atlas ERP' }}
-        </span>
-        @if(activeModule)
-          <span class="text-[10px] font-bold text-blue-700 bg-blue-50 border border-blue-200/80 px-1.5 py-0.5 rounded-md uppercase">
-            Modül
-          </span>
-        @end
-      </div>
+  <header class="h-14 border-b border-slate-200/90 flex items-center justify-between gap-2 bg-[#f8fafc] shrink-0 px-4">
+    <div class="min-w-0 flex-1">
+      <span class="text-[13px] font-bold tracking-tight text-slate-900 font-sans block truncate">
+        {{ activeModule ? activeModule.name : 'Atlas ERP' }}
+      </span>
       <span class="text-[10px] text-slate-400 font-medium block truncate">
-        {{ activeModule ? 'Çalışma Alanı Menüsü' : 'Kurumsal Modüler Sistem' }}
+        {{ activeModule ? 'Çalışma Alanı' : 'Kurumsal Modüler Sistem' }}
       </span>
     </div>
     <button
@@ -66,8 +59,8 @@
               href="{{ sub.route }}"
               class="sidebar-item-link relative flex items-center h-10 rounded-xl text-xs transition-all duration-150 group cursor-pointer {{
                 isExactActive
-                  ? 'bg-slate-100/90 text-slate-950 font-semibold border border-slate-200/90 shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50/80 font-medium'
+                  ? 'bg-white text-blue-700 font-semibold border border-blue-200/80 shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/70 font-medium'
               }}"
               :class="$store.ui.isCollapsed ? 'justify-center px-0 w-10 mx-auto' : 'justify-between px-3 gap-2.5 w-full'"
             >
@@ -147,8 +140,8 @@
                     href="{{ nestedItem.route }}"
                     class="sidebar-item-link relative flex items-center h-10 rounded-xl text-xs transition-all duration-150 group cursor-pointer {{
                       isNestedExactActive
-                        ? 'bg-slate-100/90 text-slate-950 font-semibold border border-slate-200/90 shadow-2xs'
-                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50/80 font-medium'
+                        ? 'bg-white text-blue-700 font-semibold border border-blue-200/80 shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-white/70 font-medium'
                     }}"
                     :class="$store.ui.isCollapsed ? 'justify-center px-0 w-10 mx-auto' : 'justify-between px-3 gap-2.5 w-full'"
                   >
@@ -182,7 +175,7 @@
 
                     <div x-show="!$store.ui.isCollapsed" class="sidebar-indicator shrink-0">
                       @if(isNestedExactActive)
-                        <span class="w-1.5 h-1.5 rounded-full bg-slate-900 inline-block"></span>
+                        <span class="w-1.5 h-1.5 rounded-full bg-blue-700 inline-block"></span>
                       @else
                         <i
                           class="ti ti-chevron-right text-xs opacity-0 group-hover:opacity-40 text-slate-400 transition-opacity"

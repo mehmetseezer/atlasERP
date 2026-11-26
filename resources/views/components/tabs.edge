@@ -30,7 +30,7 @@
             href="{{ tab.href }}"
             class="pb-3 text-xs font-bold transition-all relative flex items-center gap-2 whitespace-nowrap shrink-0 {{
               isTabActive
-                ? 'text-pink-600'
+                ? 'text-blue-700'
                 : 'text-slate-500 hover:text-slate-800'
             }}"
           >
@@ -43,7 +43,7 @@
               <span
                 class="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold {{
                   isTabActive
-                    ? 'bg-pink-100 text-pink-700'
+                    ? 'bg-blue-100 text-blue-700'
                     : 'bg-slate-100 text-slate-500'
                 }}"
               >
@@ -52,7 +52,7 @@
             @end
 
             <span
-              class="absolute bottom-0 left-0 right-0 h-0.5 bg-pink-600 rounded-full transition-all duration-150 {{ isTabActive ? 'opacity-100' : 'opacity-0' }}"
+              class="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-700 rounded-full transition-all duration-150 {{ isTabActive ? 'opacity-100' : 'opacity-0' }}"
             ></span>
           </a>
         @else
@@ -60,7 +60,7 @@
             type="button"
             @click="{{ model }} = '{{ tab.id }}'"
             class="pb-3 text-xs font-bold transition-all cursor-pointer relative flex items-center gap-2 whitespace-nowrap shrink-0"
-            :class="{{ model }} === '{{ tab.id }}' ? 'text-pink-600' : 'text-slate-500 hover:text-slate-800'"
+            :class="{{ model }} === '{{ tab.id }}' ? 'text-blue-700' : 'text-slate-500 hover:text-slate-800'"
           >
             @if(tab.icon)
               <i class="{{ tab.icon }} text-sm"></i>
@@ -70,14 +70,14 @@
             @if(tab.count !== undefined)
               <span
                 class="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold"
-                :class="{{ model }} === '{{ tab.id }}' ? 'bg-pink-100 text-pink-700' : 'bg-slate-100 text-slate-500'"
+                :class="{{ model }} === '{{ tab.id }}' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-500'"
               >
                 {{ tab.count }}
               </span>
             @end
 
             <span
-              class="absolute bottom-0 left-0 right-0 h-0.5 bg-pink-600 rounded-full transition-all duration-150"
+              class="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-700 rounded-full transition-all duration-150"
               :class="{{ model }} === '{{ tab.id }}' ? 'opacity-100' : 'opacity-0'"
             ></span>
           </button>
@@ -109,7 +109,7 @@
           >
             @if(tab.icon)
               <i
-                class="{{ tab.icon }} text-sm {{ isTabActive ? 'text-pink-600' : 'text-slate-400' }}"
+                class="{{ tab.icon }} text-sm {{ isTabActive ? 'text-blue-700' : 'text-slate-400' }}"
               ></i>
             @end
 
@@ -118,7 +118,7 @@
               <span
                 class="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold {{
                   isTabActive
-                    ? 'bg-pink-50 text-pink-700'
+                    ? 'bg-blue-50 text-blue-700'
                     : 'bg-slate-200/80 text-slate-600'
                 }}"
               >
@@ -136,7 +136,7 @@
             @if(tab.icon)
               <i
                 class="{{ tab.icon }} text-sm"
-                :class="{{ model }} === '{{ tab.id }}' ? 'text-pink-600' : 'text-slate-400'"
+                :class="{{ model }} === '{{ tab.id }}' ? 'text-blue-700' : 'text-slate-400'"
               ></i>
             @end
 
@@ -144,7 +144,7 @@
             @if(tab.count !== undefined)
               <span
                 class="px-1.5 py-0.5 rounded-full text-[10px] font-mono"
-                :class="{{ model }} === '{{ tab.id }}' ? 'bg-pink-50 text-pink-700 font-bold' : 'bg-slate-200/80 text-slate-600'"
+                :class="{{ model }} === '{{ tab.id }}' ? 'bg-blue-50 text-blue-700 font-bold' : 'bg-slate-200/80 text-slate-600'"
               >
                 {{ tab.count }}
               </span>
