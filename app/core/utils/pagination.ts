@@ -81,3 +81,56 @@ export async function paginateQuery<Model extends LucidModel>(
     },
   }
 }
+
+/**
+ * Build a pagination link preserving all active filter/search query parameters.
+ */
+export function buildPaginationUrl(
+  baseUrl: string,
+  qs: Record<string, unknown> | undefined,
+  targetPage: number,
+  targetPerPage?: number
+): string {
+  const params = new URLSearchParams()
+  if (qs) {
+    for (const [k, v] of Object.entries(qs)) {
+      if (k === 'page' || k === 'perPage' || v === undefined || v === null || v === '') {
+        continue
+      }
+      params.set(k, String(v))
+    }
+  }
+  params.set('page', String(targetPage))
+  if (targetPerPage) {
+    params.set('perPage', String(targetPerPage))
+  } else if (qs?.perPage) {
+    params.set('perPage', String(qs.perPage))
+  }
+  return `${baseUrl}?${params.toString()}`
+}
+
+/**
+ * Generate a compact list of page numbers with ellipsis markers for UI rendering.
+ */
+export function getPaginationPages(currentPage: number, lastPage: number): Array<number | '...'> {
+  const list: Array<number | '...'> = []
+  if (lastPage <= 7) {
+    for (let i = 1; i <= lastPage; i++) {
+      list.push(i)
+    }
+    return list
+  }
+
+  list.push(1)
+  if (currentPage > 3) list.push('...')
+
+  const from = Math.max(2, currentPage - 1)
+  const to = Math.min(lastPage - 1, currentPage + 1)
+  for (let i = from; i <= to; i++) {
+    list.push(i)
+  }
+
+  if (currentPage < lastPage - 2) list.push('...')
+  list.push(lastPage)
+  return list
+}

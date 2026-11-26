@@ -8,35 +8,7 @@
   @let(total = Number(meta.total || 0))
   @let(startItem = (currentPage - 1) * perPage + 1)
   @let(endItem = Math.min(currentPage * perPage, total))
-  @let(buildUrl = (targetPage, targetPerPage) => {
-    const params = new URLSearchParams()
-    for (const [k, v] of Object.entries(qs)) {
-      if (k === 'page' || k === 'perPage' || v === undefined || v === null || v === '') continue
-      params.set(k, String(v))
-    }
-    params.set('page', String(targetPage))
-    if (targetPerPage) {
-      params.set('perPage', String(targetPerPage))
-    } else if (qs.perPage) {
-      params.set('perPage', String(qs.perPage))
-    }
-    return `${baseUrl}?${params.toString()}`
-  })
-  @let(pages = (() => {
-    const list = []
-    if (lastPage <= 7) {
-      for (let i = 1; i <= lastPage; i++) list.push(i)
-    } else {
-      list.push(1)
-      if (currentPage > 3) list.push('...')
-      const from = Math.max(2, currentPage - 1)
-      const to = Math.min(lastPage - 1, currentPage + 1)
-      for (let i = from; i <= to; i++) list.push(i)
-      if (currentPage < lastPage - 2) list.push('...')
-      list.push(lastPage)
-    }
-    return list
-  })())
+  @let(pages = paginationPages(currentPage, lastPage))
 
   <div
     class="px-5 py-3 bg-slate-50/60 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 font-medium"
@@ -58,7 +30,10 @@
           class="px-2 py-1 bg-white border border-slate-200 rounded-lg text-xs font-mono font-semibold text-slate-700 focus:outline-none focus:border-pink-600 cursor-pointer"
         >
           @each(size in [15, 25, 50, 100])
-            <option value="{{ buildUrl(1, size) }}" {{ perPage === size ? 'selected' : '' }}>
+            <option
+              value="{{ paginationUrl(baseUrl, qs, 1, size) }}"
+              {{ perPage === size ? 'selected' : '' }}
+            >
               {{ size }}
             </option>
           @end
@@ -70,7 +45,7 @@
       <nav class="inline-flex items-center gap-1" aria-label="Sayfalama">
         @if(meta.hasPrevPage)
           <a
-            href="{{ buildUrl(currentPage - 1) }}"
+            href="{{ paginationUrl(baseUrl, qs, currentPage - 1) }}"
             class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 hover:border-slate-300 font-semibold transition-colors"
           >
             <i class="ti ti-chevron-left text-xs"></i>
@@ -96,7 +71,7 @@
             </span>
           @else
             <a
-              href="{{ buildUrl(p) }}"
+              href="{{ paginationUrl(baseUrl, qs, p) }}"
               class="min-w-[30px] text-center px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 hover:border-slate-300 font-mono font-semibold transition-colors"
             >
               {{ p }}
@@ -106,7 +81,7 @@
 
         @if(meta.hasNextPage)
           <a
-            href="{{ buildUrl(currentPage + 1) }}"
+            href="{{ paginationUrl(baseUrl, qs, currentPage + 1) }}"
             class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 hover:border-slate-300 font-semibold transition-colors"
           >
             <span class="hidden sm:inline">Sonraki</span>

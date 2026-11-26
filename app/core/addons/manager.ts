@@ -28,6 +28,7 @@ import { AddonLoader, type LoadedAddon } from './loader.ts'
 import { AddonRouteLoader } from './router.ts'
 import { AddonViewManager } from './views.ts'
 import { MenuAggregator } from './menu.ts'
+import { buildPaginationUrl, getPaginationPages } from '../utils/pagination.ts'
 import { SettingsAggregator } from './settings.ts'
 import { PermissionAggregator } from './permissions.ts'
 import { ScheduleAggregator } from './scheduler.ts'
@@ -157,6 +158,8 @@ export class AddonManager {
     this.viewManager.shareGlobal('allAddons', this.allDescriptors)
     this.viewManager.shareGlobal('activeLicense', licenseManager.getLicense())
     this.viewManager.shareGlobal('licenseManager', licenseManager)
+    this.viewManager.shareGlobal('paginationUrl', buildPaginationUrl)
+    this.viewManager.shareGlobal('paginationPages', getPaginationPages)
   }
 
   /**
