@@ -222,7 +222,7 @@ export default function invoicingRoutes() {
     .where('id', router.matchers.number())
     .use(middleware.permission('invoicing.invoice.view'))
 
-  // 📚 /accounting URL Kolaylık & Geriye Uyumluluk Rotaları (Addon içinde izole)
+  // 📚 /invoicing/accounting Geriye Uyumluluk Yönlendirmeleri (RBAC Korumalı)
   router
     .group(() => {
       router.get('/', ({ response }) => response.redirect('/invoicing/reports/trial-balance'))
@@ -243,9 +243,11 @@ export default function invoicingRoutes() {
         response.redirect('/invoicing/journals/create')
       )
       router.post('/journals', [AccountingController, 'storeJournalEntry'])
-      router.get('/journals/:id', ({ params, response }) =>
-        response.redirect(`/invoicing/journals/${params.id}`)
-      )
+      router
+        .get('/journals/:id', ({ params, response }) =>
+          response.redirect(`/invoicing/journals/${params.id}`)
+        )
+        .where('id', router.matchers.number())
       router.get('/reports/trial-balance', ({ response }) =>
         response.redirect('/invoicing/reports/trial-balance')
       )
@@ -259,13 +261,18 @@ export default function invoicingRoutes() {
         response.redirect('/invoicing/bank-statements')
       )
       router.post('/bank-statements', [BankStatementController, 'store'])
-      router.get('/bank-statements/:id/reconcile', ({ params, response }) =>
-        response.redirect(`/invoicing/bank-statements/${params.id}/reconcile`)
-      )
-      router.post('/bank-statements/reconcile-line/:lineId', [
-        BankStatementController,
-        'processReconcile',
-      ])
+      router
+        .get('/bank-statements/:id/reconcile', ({ params, response }) =>
+          response.redirect(`/invoicing/bank-statements/${params.id}/reconcile`)
+        )
+        .where('id', router.matchers.number())
+      router
+        .post('/bank-statements/reconcile-line/:lineId', [
+          BankStatementController,
+          'processReconcile',
+        ])
+        .where('lineId', router.matchers.number())
     })
     .prefix('/accounting')
+    .use(middleware.permission('invoicing.accounting.journals'))
 }

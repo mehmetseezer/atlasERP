@@ -6,7 +6,7 @@
     <meta name="description" content="Atlas — 2026 Yeni Nesil Kurumsal Modüler ERP Sistemi" />
     <meta name="turbo-cache-control" content="no-preview" />
     <meta name="csrf-token" content="{{ csrfToken || '' }}" />
-    <title>Atlas ERP</title>
+    <title>{{ resolvePageTitle(sidebarMenus, request.url()) }}</title>
     {{-- Zero-FOUC Synchronous State Init (Prevents sidebar width jumping on reload) --}}
     <script>
       (function () {
@@ -61,48 +61,8 @@
     @include('partials/mobile_bottom_dock')
     @include('partials/mobile_search_modal')
     {{-- Active module pages for dynamic search (refreshed on every Turbo navigation) --}}
-    @let(flatMenuItems = sidebarMenus.flatMap((item) => [
-      ...(item.route
-        ? [
-            {
-              id: item.id || item.name,
-              name: item.name,
-              route: item.route,
-              icon: item.icon,
-              parent: 'Ana Menü',
-            },
-          ]
-        : []),
-      ...(item.children || []).flatMap((c) => [
-        ...(c.route && (!c.children || c.children.length === 0)
-          ? [
-              {
-                id: c.id || c.name,
-                name: c.name,
-                route: c.route,
-                icon: c.icon || item.icon,
-                parent: item.name,
-              },
-            ]
-          : []),
-        ...(c.children || []).map((sub) => ({
-          id: sub.id || sub.name,
-          name: sub.name,
-          route: sub.route,
-          icon: sub.icon || c.icon || item.icon,
-          parent: `${item.name} > ${c.name}`,
-        })),
-      ]),
-    ]))
-    <script id="atlas-menus" type="application/json">
-      {
-        {
-          {
-            JSON.stringify(flatMenuItems);
-          }
-        }
-      }
-    </script>
+    @let(flatMenuItems = flattenMenusForSearch(sidebarMenus))
+    <script id="atlas-menus" type="application/json">{{{ JSON.stringify(flatMenuItems) }}}</script>
     {{-- Toast Notification Stack --}}
     @include('partials/toast_container')
   </body>

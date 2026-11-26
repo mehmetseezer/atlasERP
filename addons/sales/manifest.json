@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "Satış siparişleri, teklifler ve müşteri ilişkileri",
   "author": "Atlas",
-  "icon": "💰",
+  "icon": "ti ti-shopping-bag",
   "color": "#f59e0b",
   "category": "Satış",
   "sequence": 15,

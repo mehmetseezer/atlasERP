@@ -30,6 +30,13 @@ import { AddonViewManager } from './views.ts'
 import { MenuAggregator } from './menu.ts'
 import { buildPaginationUrl, getPaginationPages } from '../utils/pagination.ts'
 import { buildExportUrl } from '../utils/export.ts'
+import {
+  resolveActiveModule,
+  resolveModuleColor,
+  resolveQuickCreateRoute,
+  resolvePageTitle,
+  flattenMenusForSearch,
+} from '../navigation/navigation_helper.ts'
 import { SettingsAggregator } from './settings.ts'
 import { PermissionAggregator } from './permissions.ts'
 import { ScheduleAggregator } from './scheduler.ts'
@@ -162,6 +169,11 @@ export class AddonManager {
     this.viewManager.shareGlobal('paginationUrl', buildPaginationUrl)
     this.viewManager.shareGlobal('paginationPages', getPaginationPages)
     this.viewManager.shareGlobal('exportUrl', buildExportUrl)
+    this.viewManager.shareGlobal('resolveActiveModule', resolveActiveModule)
+    this.viewManager.shareGlobal('resolveModuleColor', resolveModuleColor)
+    this.viewManager.shareGlobal('resolveQuickCreateRoute', resolveQuickCreateRoute)
+    this.viewManager.shareGlobal('resolvePageTitle', resolvePageTitle)
+    this.viewManager.shareGlobal('flattenMenusForSearch', flattenMenusForSearch)
   }
 
   /**

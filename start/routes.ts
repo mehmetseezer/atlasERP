@@ -37,55 +37,59 @@ router
 /**
  * 🏥 System Health & Readiness Probe (Docker / Kubernetes / Monitoring)
  */
-router.get('/health', async ({ response }) => {
-  const startTime = Date.now()
-  let dbStatus = 'healthy'
-  let dbLatencyMs = 0
+router
+  .get('/health', async ({ response }) => {
+    const startTime = Date.now()
+    let dbStatus = 'healthy'
+    let dbLatencyMs = 0
 
-  try {
-    const { default: db } = await import('@adonisjs/lucid/services/db')
-    const t0 = Date.now()
-    await db.rawQuery('SELECT 1')
-    dbLatencyMs = Date.now() - t0
-  } catch {
-    dbStatus = 'unhealthy'
-  }
+    try {
+      const { default: db } = await import('@adonisjs/lucid/services/db')
+      const t0 = Date.now()
+      await db.rawQuery('SELECT 1')
+      dbLatencyMs = Date.now() - t0
+    } catch {
+      dbStatus = 'unhealthy'
+    }
 
-  const memory = process.memoryUsage()
-  const activeCount = addonManager.getAllDescriptors().filter((d) => d.manifest.active).length
-  const totalCount = addonManager.getAllDescriptors().length
+    const memory = process.memoryUsage()
+    const activeCount = addonManager.getAllDescriptors().filter((d) => d.manifest.active).length
+    const totalCount = addonManager.getAllDescriptors().length
 
-  const isHealthy = dbStatus === 'healthy'
+    const isHealthy = dbStatus === 'healthy'
 
-  return response.status(isHealthy ? 200 : 503).json({
-    status: isHealthy ? 'healthy' : 'degraded',
-    timestamp: new Date().toISOString(),
-    uptimeSeconds: Math.floor(process.uptime()),
-    latencyMs: Date.now() - startTime,
-    database: {
-      status: dbStatus,
-      latencyMs: dbLatencyMs,
-    },
-    addons: {
-      active: activeCount,
-      total: totalCount,
-    },
-    system: {
-      nodeVersion: process.version,
-      heapUsedMb: Math.round((memory.heapUsed / 1024 / 1024) * 100) / 100,
-      heapTotalMb: Math.round((memory.heapTotal / 1024 / 1024) * 100) / 100,
-    },
+    return response.status(isHealthy ? 200 : 503).json({
+      status: isHealthy ? 'healthy' : 'degraded',
+      timestamp: new Date().toISOString(),
+      uptimeSeconds: Math.floor(process.uptime()),
+      latencyMs: Date.now() - startTime,
+      database: {
+        status: dbStatus,
+        latencyMs: dbLatencyMs,
+      },
+      addons: {
+        active: activeCount,
+        total: totalCount,
+      },
+      system: {
+        nodeVersion: process.version,
+        heapUsedMb: Math.round((memory.heapUsed / 1024 / 1024) * 100) / 100,
+        heapTotalMb: Math.round((memory.heapTotal / 1024 / 1024) * 100) / 100,
+      },
+    })
   })
-})
+  .as('system.health')
 
 /**
  * External API Gateway v1 endpoints (Bearer API Key authenticated)
  */
 router
   .group(() => {
-    router.get('/health', ({ response }) => {
-      return response.json({ status: 'ok', version: 'v1', timestamp: new Date().toISOString() })
-    })
+    router
+      .get('/health', ({ response }) => {
+        return response.json({ status: 'ok', version: 'v1', timestamp: new Date().toISOString() })
+      })
+      .as('api.v1.health')
 
     router
       .get('/me', ({ apiKey, tenant, response }) => {
@@ -100,6 +104,7 @@ router
             : null,
         })
       })
+      .as('api.v1.me')
       .use(middleware.apiAuth())
   })
   .prefix('/api/v1')

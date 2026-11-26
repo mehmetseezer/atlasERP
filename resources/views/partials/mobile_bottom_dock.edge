@@ -3,26 +3,8 @@
   Fixed at bottom for one-handed mobile ergonomics
 --}}
 @let(currentPath = request.url().split('?')[0])
-{{-- Smart Create Route Determination based on active module --}}
-@let(createRoute = currentPath.startsWith('/sales')
-  ? '/sales/create'
-  : currentPath.startsWith('/purchase')
-    ? '/purchase/create'
-    : currentPath.startsWith('/product')
-      ? '/product/create'
-      : currentPath.startsWith('/invoicing')
-        ? '/invoicing/create'
-        : currentPath.startsWith('/crm')
-          ? '/crm/create'
-          : currentPath.startsWith('/contacts')
-            ? '/contacts/create'
-            : currentPath.startsWith('/project')
-              ? '/project/create'
-              : currentPath.startsWith('/hr/leaves')
-                ? '/hr/leaves/create'
-                : currentPath.startsWith('/stock')
-                  ? '/stock/transfers'
-                  : '/sales/create')
+{{-- Smart, Permission-Aware Create Route Determination --}}
+@let(createRoute = resolveQuickCreateRoute(sidebarMenus, currentPath))
 
 <nav
   class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-xl border-t border-slate-200/90 px-3 py-1.5 flex items-center justify-around shadow-2xl shadow-slate-900/15 select-none"
@@ -56,16 +38,18 @@
     <i class="ti ti-layout-grid text-lg"></i>
     <span class="text-[10px] tracking-tight">Modüller</span>
   </button>
-  {{-- 3. Floating Quick Action Button (Center FAB) --}}
-  <div class="relative -top-3">
-    <a
-      href="{{ createRoute }}"
-      class="w-11 h-11 rounded-full bg-slate-900 text-white flex items-center justify-center text-xl shadow-lg shadow-slate-900/30 border-2 border-white hover:scale-105 active:scale-95 transition-all"
-      title="Yeni Kayıt Oluştur"
-    >
-      <i class="ti ti-plus"></i>
-    </a>
-  </div>
+  {{-- 3. Floating Quick Action Button (Center FAB, Permission-Aware) --}}
+  @if(createRoute)
+    <div class="relative -top-3">
+      <a
+        href="{{ createRoute }}"
+        class="w-11 h-11 rounded-full bg-slate-900 text-white flex items-center justify-center text-xl shadow-lg shadow-slate-900/30 border-2 border-white hover:scale-105 active:scale-95 transition-all"
+        title="Yeni Kayıt Oluştur"
+      >
+        <i class="ti ti-plus"></i>
+      </a>
+    </div>
+  @end
   {{-- 4. Arama --}}
   <button
     type="button"
@@ -75,23 +59,39 @@
     <i class="ti ti-search text-lg"></i>
     <span class="text-[10px] tracking-tight">Arama</span>
   </button>
-  {{-- 5. Ayarlar --}}
-  <a
-    href="/settings"
-    class="flex flex-col items-center justify-center gap-0.5 py-1 px-2.5 rounded-xl transition-colors {{
-      currentPath.startsWith('/settings')
-        ? 'text-slate-950 font-bold'
-        : 'text-slate-500 hover:text-slate-900'
-    }}"
-  >
-    <div class="relative">
-      <i class="ti ti-settings text-lg"></i>
-      @if(currentPath.startsWith('/settings'))
-        <span
-          class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-slate-950"
-        ></span>
-      @end
-    </div>
-    <span class="text-[10px] tracking-tight">Ayarlar</span>
-  </a>
+  {{-- 5. Ayarlar (Admin) veya Self-Servis (Kullanıcı) --}}
+  @if(canManageSystem)
+    <a
+      href="/settings"
+      class="flex flex-col items-center justify-center gap-0.5 py-1 px-2.5 rounded-xl transition-colors {{
+        currentPath.startsWith('/settings')
+          ? 'text-slate-950 font-bold'
+          : 'text-slate-500 hover:text-slate-900'
+      }}"
+    >
+      <div class="relative">
+        <i class="ti ti-settings text-lg"></i>
+        @if(currentPath.startsWith('/settings'))
+          <span
+            class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-slate-950"
+          ></span>
+        @end
+      </div>
+      <span class="text-[10px] tracking-tight">Ayarlar</span>
+    </a>
+  @else
+    <a
+      href="/hr/me"
+      class="flex flex-col items-center justify-center gap-0.5 py-1 px-2.5 rounded-xl transition-colors {{
+        currentPath.startsWith('/hr/me')
+          ? 'text-slate-950 font-bold'
+          : 'text-slate-500 hover:text-slate-900'
+      }}"
+    >
+      <div class="relative">
+        <i class="ti ti-user-circle text-lg"></i>
+      </div>
+      <span class="text-[10px] tracking-tight">Profilim</span>
+    </a>
+  @end
 </nav>

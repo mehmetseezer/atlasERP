@@ -8,30 +8,7 @@
 --}}
 @let(currentPath = request.url())
 @let(currentFullUrl = request.url(true))
-@let(activeModule = sidebarMenus.find(
-  (m) =>
-    m.route &&
-    m.route !== '/' &&
-    (currentPath === m.route.split('?')[0] ||
-      currentPath.startsWith(m.route.split('?')[0] + '/') ||
-      (m.id === 'invoicing' && currentPath.startsWith('/accounting')) ||
-      (m.children &&
-        m.children.some(
-          (c) =>
-            (c.route &&
-              c.route !== '/' &&
-              (currentPath === c.route.split('?')[0] ||
-                currentPath.startsWith(c.route.split('?')[0] + '/'))) ||
-            (c.children &&
-              c.children.some(
-                (sc) =>
-                  sc.route &&
-                  sc.route !== '/' &&
-                  (currentPath === sc.route.split('?')[0] ||
-                    currentPath.startsWith(sc.route.split('?')[0] + '/')),
-              )),
-        ))),
-))
+@let(activeModule = resolveActiveModule(sidebarMenus, currentPath))
 
 <aside
   x-data

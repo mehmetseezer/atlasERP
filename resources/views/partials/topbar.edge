@@ -4,30 +4,7 @@
   - Mobile : Ultra-clean Brand Logo + Active Module Badge + User Profile (Bottom dock handles navigation)
 --}}
 @let(currentPath = request.url().split('?')[0])
-@let(activeModule = sidebarMenus.find(
-  (m) =>
-    m.route &&
-    m.route !== '/' &&
-    (currentPath === m.route.split('?')[0] ||
-      currentPath.startsWith(m.route.split('?')[0] + '/') ||
-      (m.id === 'invoicing' && currentPath.startsWith('/accounting')) ||
-      (m.children &&
-        m.children.some(
-          (c) =>
-            (c.route &&
-              c.route !== '/' &&
-              (currentPath === c.route.split('?')[0] ||
-                currentPath.startsWith(c.route.split('?')[0] + '/'))) ||
-            (c.children &&
-              c.children.some(
-                (sc) =>
-                  sc.route &&
-                  sc.route !== '/' &&
-                  (currentPath === sc.route.split('?')[0] ||
-                    currentPath.startsWith(sc.route.split('?')[0] + '/')),
-              )),
-        ))),
-))
+@let(activeModule = resolveActiveModule(sidebarMenus, currentPath))
 
 <header
   class="h-14 sm:h-16 px-3.5 sm:px-6 border-b border-slate-200/85 shadow-2xs flex items-center justify-between gap-3 sm:gap-4 bg-white/95 backdrop-blur-md shrink-0 z-20"
@@ -133,9 +110,7 @@
           @if(sidebarMenus && sidebarMenus.length)
             @each(menu in sidebarMenus)
               @if(menu.route)
-                @let(addonMatch = activeAddons
-                  ? activeAddons.find((a) => a.slug === menu.id)
-                  : null)
+                @let(modColor = resolveModuleColor(menu, activeAddons))
                 <a
                   href="{{ menu.route }}"
                   @click="isOpen = false"
@@ -143,7 +118,7 @@
                 >
                   <div
                     class="w-7 h-7 rounded-lg text-white flex items-center justify-center text-xs shrink-0 group-hover:scale-105 transition-transform shadow-2xs"
-                    style="background-color: {{ addonMatch && addonMatch.color ? addonMatch.color : '#0f172a' }};"
+                    style="background-color: {{ modColor }};"
                   >
                     <i class="{{ menu.icon || 'ti ti-box' }}"></i>
                   </div>
@@ -177,6 +152,8 @@
       @click.outside="close()"
       class="relative flex-1 max-w-sm sm:max-w-md"
       @keydown.window.prevent.slash="$refs.searchInput.focus(); open()"
+      @keydown.window.ctrl.k.prevent="$refs.searchInput.focus(); open()"
+      @keydown.window.meta.k.prevent="$refs.searchInput.focus(); open()"
     >
       <div class="relative flex items-center">
         <i
@@ -304,14 +281,16 @@
   </div>
   {{-- ── 3. RIGHT: Notification & User Profile ──────────────────────────────── --}}
   <div class="flex items-center gap-2 shrink-0">
-    {{-- Desktop Quick Apps Store button --}}
-    <a
-      href="/apps"
-      class="hidden lg:flex w-9 h-9 rounded-xl border border-slate-200/90 hover:border-slate-300 hover:bg-slate-50 text-slate-600 items-center justify-center transition-all cursor-pointer shadow-2xs hover:text-slate-900"
-      title="Yüklü Modüller"
-    >
-      <i class="ti ti-apps text-base"></i>
-    </a>
+    {{-- Desktop Quick Apps Store button (Admin Only) --}}
+    @if(canManageSystem)
+      <a
+        href="/apps"
+        class="hidden lg:flex w-9 h-9 rounded-xl border border-slate-200/90 hover:border-slate-300 hover:bg-slate-50 text-slate-600 items-center justify-center transition-all cursor-pointer shadow-2xs hover:text-slate-900"
+        title="Yüklü Modüller"
+      >
+        <i class="ti ti-apps text-base"></i>
+      </a>
+    @end
     {{-- User Profile Dropdown / Login --}}
     @if(auth && auth.user)
       <div x-data="{ open: false }" class="relative shrink-0">
@@ -369,21 +348,23 @@
             <p class="text-[11px] text-slate-400 truncate">{{ auth.user.email || '' }}</p>
           </div>
 
-          <a
-            href="/settings"
-            class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs text-slate-700 hover:text-slate-900 hover:bg-slate-100/80 transition-colors"
-          >
-            <i class="ti ti-settings text-sm text-slate-400"></i>
-            <span>Sistem Ayarları</span>
-          </a>
+          @if(canManageSystem)
+            <a
+              href="/settings"
+              class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs text-slate-700 hover:text-slate-900 hover:bg-slate-100/80 transition-colors"
+            >
+              <i class="ti ti-settings text-sm text-slate-400"></i>
+              <span>Sistem Ayarları</span>
+            </a>
 
-          <a
-            href="/apps"
-            class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs text-slate-700 hover:text-slate-900 hover:bg-slate-100/80 transition-colors"
-          >
-            <i class="ti ti-apps text-sm text-slate-400"></i>
-            <span>Uygulama Mağazası</span>
-          </a>
+            <a
+              href="/apps"
+              class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs text-slate-700 hover:text-slate-900 hover:bg-slate-100/80 transition-colors"
+            >
+              <i class="ti ti-apps text-sm text-slate-400"></i>
+              <span>Uygulama Mağazası</span>
+            </a>
+          @end
 
           <div class="my-1 border-t border-slate-100"></div>
 

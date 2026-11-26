@@ -264,6 +264,45 @@ export type ScannedRoutes = {
     'hr.appraisals.complete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'hr.checklists.generate': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'hr.checklists.toggle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.employees.contracts.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.employees.documents.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.employees.documents.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'docId': ParamValue} }
+    'hr.ess': { paramsTuple?: []; params?: {} }
+    'hr.ess.link_self': { paramsTuple?: []; params?: {} }
+    'hr.ess.checkin': { paramsTuple?: []; params?: {} }
+    'hr.ess.checkout': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.shifts.index': { paramsTuple?: []; params?: {} }
+    'hr.shifts.store': { paramsTuple?: []; params?: {} }
+    'hr.shifts.assign': { paramsTuple?: []; params?: {} }
+    'hr.holidays.index': { paramsTuple?: []; params?: {} }
+    'hr.holidays.store': { paramsTuple?: []; params?: {} }
+    'hr.holidays.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.advances.index': { paramsTuple?: []; params?: {} }
+    'hr.advances.store': { paramsTuple?: []; params?: {} }
+    'hr.advances.approve': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.advances.reject': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.benefits.index': { paramsTuple?: []; params?: {} }
+    'hr.benefits.store': { paramsTuple?: []; params?: {} }
+    'hr.benefits.toggle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.payroll.bank_export': { paramsTuple?: []; params?: {} }
+    'hr.payroll.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.trainings.index': { paramsTuple?: []; params?: {} }
+    'hr.trainings.store': { paramsTuple?: []; params?: {} }
+    'hr.trainings.enroll': { paramsTuple?: []; params?: {} }
+    'hr.trainings.complete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.skills.index': { paramsTuple?: []; params?: {} }
+    'hr.skills.store': { paramsTuple?: []; params?: {} }
+    'hr.skills.assign': { paramsTuple?: []; params?: {} }
+    'hr.goals.index': { paramsTuple?: []; params?: {} }
+    'hr.goals.store': { paramsTuple?: []; params?: {} }
+    'hr.goals.progress': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.communications.index': { paramsTuple?: []; params?: {} }
+    'hr.announcements.store': { paramsTuple?: []; params?: {} }
+    'hr.requests.store': { paramsTuple?: []; params?: {} }
+    'hr.requests.resolve': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.discipline.index': { paramsTuple?: []; params?: {} }
+    'hr.discipline.store': { paramsTuple?: []; params?: {} }
+    'hr.analytics': { paramsTuple?: []; params?: {} }
     'project.settings': { paramsTuple?: []; params?: {} }
     'project.settings.update': { paramsTuple?: []; params?: {} }
     'project.index': { paramsTuple?: []; params?: {} }
@@ -429,6 +468,19 @@ export type ScannedRoutes = {
     'hr.org_chart': { paramsTuple?: []; params?: {} }
     'hr.assets.index': { paramsTuple?: []; params?: {} }
     'hr.appraisals.index': { paramsTuple?: []; params?: {} }
+    'hr.ess': { paramsTuple?: []; params?: {} }
+    'hr.shifts.index': { paramsTuple?: []; params?: {} }
+    'hr.holidays.index': { paramsTuple?: []; params?: {} }
+    'hr.advances.index': { paramsTuple?: []; params?: {} }
+    'hr.benefits.index': { paramsTuple?: []; params?: {} }
+    'hr.payroll.bank_export': { paramsTuple?: []; params?: {} }
+    'hr.payroll.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.trainings.index': { paramsTuple?: []; params?: {} }
+    'hr.skills.index': { paramsTuple?: []; params?: {} }
+    'hr.goals.index': { paramsTuple?: []; params?: {} }
+    'hr.communications.index': { paramsTuple?: []; params?: {} }
+    'hr.discipline.index': { paramsTuple?: []; params?: {} }
+    'hr.analytics': { paramsTuple?: []; params?: {} }
     'project.settings': { paramsTuple?: []; params?: {} }
     'project.index': { paramsTuple?: []; params?: {} }
     'project.create': { paramsTuple?: []; params?: {} }
@@ -571,6 +623,19 @@ export type ScannedRoutes = {
     'hr.org_chart': { paramsTuple?: []; params?: {} }
     'hr.assets.index': { paramsTuple?: []; params?: {} }
     'hr.appraisals.index': { paramsTuple?: []; params?: {} }
+    'hr.ess': { paramsTuple?: []; params?: {} }
+    'hr.shifts.index': { paramsTuple?: []; params?: {} }
+    'hr.holidays.index': { paramsTuple?: []; params?: {} }
+    'hr.advances.index': { paramsTuple?: []; params?: {} }
+    'hr.benefits.index': { paramsTuple?: []; params?: {} }
+    'hr.payroll.bank_export': { paramsTuple?: []; params?: {} }
+    'hr.payroll.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.trainings.index': { paramsTuple?: []; params?: {} }
+    'hr.skills.index': { paramsTuple?: []; params?: {} }
+    'hr.goals.index': { paramsTuple?: []; params?: {} }
+    'hr.communications.index': { paramsTuple?: []; params?: {} }
+    'hr.discipline.index': { paramsTuple?: []; params?: {} }
+    'hr.analytics': { paramsTuple?: []; params?: {} }
     'project.settings': { paramsTuple?: []; params?: {} }
     'project.index': { paramsTuple?: []; params?: {} }
     'project.create': { paramsTuple?: []; params?: {} }
@@ -723,6 +788,32 @@ export type ScannedRoutes = {
     'hr.appraisals.complete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'hr.checklists.generate': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'hr.checklists.toggle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.employees.contracts.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.employees.documents.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.employees.documents.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'docId': ParamValue} }
+    'hr.ess.link_self': { paramsTuple?: []; params?: {} }
+    'hr.ess.checkin': { paramsTuple?: []; params?: {} }
+    'hr.ess.checkout': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.shifts.store': { paramsTuple?: []; params?: {} }
+    'hr.shifts.assign': { paramsTuple?: []; params?: {} }
+    'hr.holidays.store': { paramsTuple?: []; params?: {} }
+    'hr.holidays.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.advances.store': { paramsTuple?: []; params?: {} }
+    'hr.advances.approve': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.advances.reject': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.benefits.store': { paramsTuple?: []; params?: {} }
+    'hr.benefits.toggle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.trainings.store': { paramsTuple?: []; params?: {} }
+    'hr.trainings.enroll': { paramsTuple?: []; params?: {} }
+    'hr.trainings.complete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.skills.store': { paramsTuple?: []; params?: {} }
+    'hr.skills.assign': { paramsTuple?: []; params?: {} }
+    'hr.goals.store': { paramsTuple?: []; params?: {} }
+    'hr.goals.progress': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.announcements.store': { paramsTuple?: []; params?: {} }
+    'hr.requests.store': { paramsTuple?: []; params?: {} }
+    'hr.requests.resolve': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'hr.discipline.store': { paramsTuple?: []; params?: {} }
     'project.settings.update': { paramsTuple?: []; params?: {} }
     'project.store': { paramsTuple?: []; params?: {} }
     'project.tasks.store': { paramsTuple?: []; params?: {} }
