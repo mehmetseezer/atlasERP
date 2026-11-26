@@ -105,6 +105,8 @@
     {{-- ── 3. İzin Tablosu ─────────────────────────────────────────────────────── --}}
     @if(leaves && leaves.length)
       @component('atlas::components/table', {
+        pagination,
+        exportable: true,
         headers: [
           { label: 'Personel' },
           { label: 'İzin Türü' },

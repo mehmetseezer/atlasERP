@@ -2,26 +2,55 @@ import type { HttpContext } from '@adonisjs/core/http'
 import HrPayslip from '../models/hr_payslip.ts'
 import HrEmployee from '../models/hr_employee.ts'
 import payrollService from '../services/payroll_service.ts'
+import hrSettingsService from '../services/hr_settings_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import { generateSequence } from '../../../app/utils/sequence.ts'
+import { parsePagination, paginateQuery } from '../../../app/core/utils/pagination.ts'
+import { sendCsvExport } from '../../../app/core/utils/export.ts'
 
 export default class HrPayrollController {
   /**
    * 📊 Aylık Bordro Listesi & İstatistikler
    */
-  async index({ view, request }: HttpContext) {
-    const currentMonth = new Date().toISOString().substring(0, 7) // '2026-08'
+  async index({ view, request, response }: HttpContext) {
+    const currentMonth = new Date().toISOString().substring(0, 7)
     const period = request.input('period', currentMonth)
 
-    const payslips = await HrPayslip.query()
+    const baseQuery = HrPayslip.query()
       .where('period', period)
       .preload('employee', (eq) => eq.preload('department'))
       .orderBy('id', 'desc')
 
-    const employees = await HrEmployee.query().where('status', 'active').orderBy('name', 'asc')
+    if (request.input('export') === 'csv') {
+      const allPayslips = await baseQuery
+      return sendCsvExport(
+        response,
+        `bordro_${period}`,
+        [
+          { header: 'Bordro No', value: (p) => p.code },
+          { header: 'Dönem', value: (p) => p.period },
+          { header: 'Personel', value: (p) => p.employee?.name || '' },
+          { header: 'Departman', value: (p) => p.employee?.department?.name || '' },
+          { header: 'Brüt Maaş', value: (p) => Number(p.grossSalary) || 0 },
+          { header: 'SGK İşçi', value: (p) => Number(p.sgkWorker) || 0 },
+          { header: 'Gelir Vergisi', value: (p) => Number(p.incomeTax) || 0 },
+          { header: 'Damga Vergisi', value: (p) => Number(p.stampTax) || 0 },
+          { header: 'Net Maaş', value: (p) => Number(p.netSalary) || 0 },
+          { header: 'İşveren Toplam Maliyet', value: (p) => Number(p.totalCost) || 0 },
+          { header: 'Durum', value: (p) => p.status },
+        ],
+        allPayslips
+      )
+    }
 
-    // KPI Hesaplamaları
-    const totals = payslips.reduce(
+    const [paginatedPayslips, allPeriodPayslips, employees] = await Promise.all([
+      paginateQuery(baseQuery.clone(), parsePagination(request)),
+      HrPayslip.query().where('period', period),
+      HrEmployee.query().where('status', 'active').orderBy('name', 'asc'),
+    ])
+
+    // KPI Hesaplamaları (tüm dönem üzerinden)
+    const totals = allPeriodPayslips.reduce(
       (acc, p) => {
         acc.gross += Number(p.grossSalary || 0)
         acc.net += Number(p.netSalary || 0)
@@ -38,7 +67,8 @@ export default class HrPayrollController {
     )
 
     return view.render('hr::payroll/index', {
-      payslips,
+      payslips: paginatedPayslips.data,
+      pagination: paginatedPayslips.meta,
       period,
       employees,
       totals,
@@ -62,9 +92,10 @@ export default class HrPayrollController {
   /**
    * ⚡ Tüm Aktif Çalışanlar İçin Toplu Bordro Üret (Generate Batch)
    */
-  async generateBatch({ request, response, session }: HttpContext) {
+  async generateBatch({ request, response, session, activeCompanyId }: HttpContext) {
     const currentMonth = new Date().toISOString().substring(0, 7)
     const period = request.input('period', currentMonth)
+    const config = await hrSettingsService.getConfig(activeCompanyId ?? null)
 
     const employees = await HrEmployee.query().where('status', 'active')
     let createdCount = 0
@@ -75,15 +106,22 @@ export default class HrPayrollController {
         .where('period', period)
         .first()
       if (!existing) {
-        // Örnek brüt maaş kademesi
-        let baseGross = 42000
-        if (emp.jobTitle?.includes('Mühendis') || emp.jobTitle?.includes('Mimar')) {
-          baseGross = 58000
-        } else if (emp.jobTitle?.includes('Yönetici') || emp.jobTitle?.includes('Müdür')) {
-          baseGross = 65000
+        // Çalışanın sözleşme brüt maaşını kullan; tanımlı değilse unvan bazlı fallback
+        let baseGross = Number(emp.baseSalary) || 0
+        if (baseGross <= 0) {
+          baseGross = 42000
+          if (emp.jobTitle?.includes('Mühendis') || emp.jobTitle?.includes('Mimar')) {
+            baseGross = 58000
+          } else if (emp.jobTitle?.includes('Yönetici') || emp.jobTitle?.includes('Müdür')) {
+            baseGross = 65000
+          }
         }
 
-        const calc = payrollService.calculate(baseGross)
+        const calc = payrollService.calculate({
+          baseSalary: baseGross,
+          overtimeMultiplier: config.overtimeMultiplier,
+          weeklyWorkHours: config.weeklyWorkHours,
+        })
 
         const ref = await generateSequence(HrPayslip, {
           prefix: `PAY-${period.replace('-', '')}`,
@@ -104,6 +142,10 @@ export default class HrPayrollController {
           sgkEmployer: calc.sgkEmployer,
           unemploymentEmployer: calc.unemploymentEmployer,
           totalCost: calc.totalCost,
+          bonusAmount: calc.bonusAmount,
+          deductionAmount: calc.deductionAmount,
+          overtimeHours: calc.overtimeHours,
+          overtimeAmount: calc.overtimeAmount,
           status: 'draft',
           notes: `${period} dönemi otomatik maaş bordro tahakkuku.`,
         })
@@ -222,79 +264,22 @@ export default class HrPayrollController {
   }
 
   /**
-   * ⚡ Çift Taraflı Genel Muhasebe Yevmiye Fişine Aktar (Senior Feature)
+   * ⚡ Çift Taraflı Genel Muhasebe Yevmiye Fişine Aktar (Atomik + Idempotent)
    */
   async postToAccounting({ params, response, session }: HttpContext) {
-    const payslip = await HrPayslip.query().where('id', params.id).preload('employee').first()
-    if (!payslip) {
-      session.flash('error', 'Bordro bulunamadı.')
+    try {
+      const { ref, payslip } = await payrollService.postPayslipToAccounting(Number(params.id))
+      session.flash(
+        'success',
+        `[${payslip.code}] bordrosu başarıyla [${ref}] yevmiye kaydına dönüştürüldü.`
+      )
+      return response.redirect('/invoicing/journals')
+    } catch (error) {
+      session.flash(
+        'error',
+        error instanceof Error ? error.message : 'Bordro muhasebeleştirilemedi.'
+      )
       return response.redirect().back()
     }
-
-    const { default: AccountAccount } = await import('../../invoicing/models/account_account.ts')
-    const { default: AccountJournalEntry } =
-      await import('../../invoicing/models/account_journal_entry.ts')
-    const { default: AccountJournalItem } =
-      await import('../../invoicing/models/account_journal_item.ts')
-
-    // Hesapları bul
-    const acc770 = await AccountAccount.findBy('code', '770')
-    const acc102 = await AccountAccount.findBy('code', '102')
-
-    if (!acc770 || !acc102) {
-      session.flash('error', 'Muhasebe hesap planında 770 ve 102 hesapları tanımlı olmalıdır.')
-      return response.redirect().back()
-    }
-
-    const ref = await generateSequence(AccountJournalEntry, {
-      prefix: 'YEV',
-      year: new Date().getFullYear(),
-      padding: 4,
-      column: 'name',
-    })
-
-    const today = new Date().toISOString().split('T')[0]
-
-    // Yevmiye Fişi Oluştur
-    const entry = await AccountJournalEntry.create({
-      name: ref,
-      date: today,
-      journalType: 'general',
-      ref: payslip.code,
-      notes: `${payslip.employee?.name || 'Personel'} ${payslip.period} Dönemi Maaş Tahakkuku ve Banka Ödemesi`,
-      status: 'posted',
-    })
-
-    // Borç 770 (Toplam Maliyet), Alacak 102 (Banka Çıkışı)
-    await AccountJournalItem.createMany([
-      {
-        entryId: entry.id,
-        accountId: acc770.id,
-        name: `Personel Ücret ve SGK Gideri (${payslip.employee?.name})`,
-        debit: payslip.totalCost,
-        credit: 0,
-      },
-      {
-        entryId: entry.id,
-        accountId: acc102.id,
-        name: `Banka Maaş ve Yasal Kesinti Ödemeleri`,
-        debit: 0,
-        credit: payslip.totalCost,
-      },
-    ])
-
-    await audit.log({
-      module: 'accounting',
-      action: 'Bordro Muhasebeleştirildi',
-      summary: `[${payslip.code}] bordrosu [${ref}] numaralı yevmiye fişi olarak muhasebeleştirildi.`,
-      entityType: 'account_journal_entry',
-      entityId: entry.id,
-    })
-
-    session.flash(
-      'success',
-      `[${payslip.code}] bordrosu başarıyla [${ref}] yevmiye kaydına dönüştürüldü.`
-    )
-    return response.redirect(`/invoicing/journals`)
   }
 }

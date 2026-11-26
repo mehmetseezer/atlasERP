@@ -50,6 +50,21 @@ export default class HrPayslip extends BaseModel {
   @column({ columnName: 'payment_date' })
   declare paymentDate: string | null
 
+  @column({ columnName: 'journal_entry_id' })
+  declare journalEntryId: number | null
+
+  @column({ columnName: 'bonus_amount' })
+  declare bonusAmount: number
+
+  @column({ columnName: 'deduction_amount' })
+  declare deductionAmount: number
+
+  @column({ columnName: 'overtime_hours' })
+  declare overtimeHours: number
+
+  @column({ columnName: 'overtime_amount' })
+  declare overtimeAmount: number
+
   @column()
   declare notes: string | null
 

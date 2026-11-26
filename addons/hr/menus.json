@@ -25,6 +25,27 @@
             "icon": "ti ti-building-community",
             "route": "/hr/departments",
             "sequence": 20
+          },
+          {
+            "id": "hr_org_chart",
+            "name": "Organizasyon Şeması",
+            "icon": "ti ti-hierarchy-2",
+            "route": "/hr/org-chart",
+            "sequence": 30
+          },
+          {
+            "id": "hr_assets",
+            "name": "Zimmet Yönetimi",
+            "icon": "ti ti-devices-pc",
+            "route": "/hr/assets",
+            "sequence": 40
+          },
+          {
+            "id": "hr_appraisals",
+            "name": "Performans Değerlendirme",
+            "icon": "ti ti-award",
+            "route": "/hr/appraisals",
+            "sequence": 50
           }
         ]
       },
@@ -62,6 +83,13 @@
             "icon": "ti ti-calendar-time",
             "route": "/hr/leaves",
             "sequence": 10
+          },
+          {
+            "id": "hr_attendance",
+            "name": "Puantaj & Devam",
+            "icon": "ti ti-clock-check",
+            "route": "/hr/attendance",
+            "sequence": 15
           },
           {
             "id": "hr_expenses",

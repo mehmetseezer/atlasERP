@@ -141,6 +141,7 @@ export default class extends BaseSeeder {
           'hr.employee.view',
           'hr.employee.manage',
           'hr.leave.approve',
+          'hr.payroll.compute',
           'hr.payroll.manage',
         ],
       },

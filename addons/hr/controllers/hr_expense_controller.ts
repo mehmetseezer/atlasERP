@@ -1,7 +1,10 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import HrExpense from '../models/hr_expense.ts'
 import HrEmployee from '../models/hr_employee.ts'
+import hrExpenseService from '../services/hr_expense_service.ts'
 import { generateSequence } from '../../../app/utils/sequence.ts'
+import { parsePagination, paginateQuery } from '../../../app/core/utils/pagination.ts'
+import { sendCsvExport } from '../../../app/core/utils/export.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import {
   isExpenseCategory,
@@ -14,7 +17,7 @@ export default class HrExpenseController {
   /**
    * 📋 Masraf Talepleri ve Harcama Listesi
    */
-  async index({ view, request }: HttpContext) {
+  async index({ view, request, response }: HttpContext) {
     const searchQuery = (request.input('q') || '').trim()
     const rawStatus = request.input('status', 'all')
     const statusFilter = isExpenseStatus(rawStatus) || rawStatus === 'all' ? rawStatus : 'all'
@@ -40,21 +43,43 @@ export default class HrExpenseController {
       query = query.where('category', categoryFilter)
     }
 
-    const [expenses, employees] = await Promise.all([
-      query,
+    if (request.input('export') === 'csv') {
+      const allExpenses = await query
+      return sendCsvExport(
+        response,
+        'personel_masraflari',
+        [
+          { header: 'Kod', value: (e) => e.code },
+          { header: 'Personel', value: (e) => e.employee?.name || '' },
+          { header: 'Tarih', value: (e) => e.date },
+          { header: 'Kategori', value: (e) => e.category },
+          { header: 'Açıklama', value: (e) => e.name },
+          { header: 'Tutar', value: (e) => Number(e.amount) || 0 },
+          { header: 'Fiş No', value: (e) => e.receiptRef || '' },
+          { header: 'Durum', value: (e) => e.status },
+          { header: 'Onaylayan', value: (e) => e.approvedBy || '' },
+        ],
+        allExpenses
+      )
+    }
+
+    const [paginatedExpenses, allFiltered, employees] = await Promise.all([
+      paginateQuery(query.clone(), parsePagination(request)),
+      query.clone(),
       HrEmployee.query().where('status', '!=', 'terminated').orderBy('name', 'asc'),
     ])
 
-    const totalAmount = expenses.reduce((sum, e) => sum + Number(e.amount || 0), 0)
-    const pendingCount = expenses.filter(
+    const totalAmount = allFiltered.reduce((sum, e) => sum + Number(e.amount || 0), 0)
+    const pendingCount = allFiltered.filter(
       (e) => e.status === 'draft' || e.status === 'submitted'
     ).length
-    const approvedAmount = expenses
+    const approvedAmount = allFiltered
       .filter((e) => e.status === 'approved' || e.status === 'paid')
       .reduce((sum, e) => sum + Number(e.amount || 0), 0)
 
     return view.render('hr::expenses', {
-      expenses,
+      expenses: paginatedExpenses.data,
+      pagination: paginatedExpenses.meta,
       employees,
       totalAmount,
       pendingCount,
@@ -122,23 +147,78 @@ export default class HrExpenseController {
   /**
    * ✅ Masrafı Onayla
    */
-  async approve({ params, response, session }: HttpContext) {
+  async approve({ params, response, session, auth }: HttpContext) {
     const expenseId = Number(params.id)
     const expense = expenseId ? await HrExpense.find(expenseId) : null
-    if (expense) {
+    if (expense && expense.status !== 'paid') {
+      const approver = auth.user?.fullName || auth.user?.email || 'İK Yöneticisi'
       expense.status = 'approved'
-      expense.approvedBy = 'İK / Finans Yöneticisi'
+      expense.approvedBy = approver
       await expense.save()
 
       await audit.log({
         module: 'hr',
         action: 'Masraf Onaylandı',
-        summary: `[${expense.code}] "${expense.name}" masrafı onaylandı.`,
+        summary: `[${expense.code}] "${expense.name}" masrafı (${approver}) tarafından onaylandı.`,
         entityType: 'hr_expense',
         entityId: expense.id,
       })
 
       session.flash('success', `[${expense.code}] Masraf talebi onaylandı.`)
+    }
+    return response.redirect().back()
+  }
+
+  /**
+   * ❌ Masrafı Reddet
+   */
+  async reject({ params, response, session, auth }: HttpContext) {
+    const expenseId = Number(params.id)
+    const expense = expenseId ? await HrExpense.find(expenseId) : null
+    if (expense && expense.status !== 'paid') {
+      const reviewer = auth.user?.fullName || auth.user?.email || 'İK Yöneticisi'
+      expense.status = 'rejected'
+      expense.approvedBy = reviewer
+      await expense.save()
+
+      await audit.log({
+        module: 'hr',
+        action: 'Masraf Reddedildi',
+        summary: `[${expense.code}] "${expense.name}" masrafı (${reviewer}) tarafından reddedildi.`,
+        entityType: 'hr_expense',
+        entityId: expense.id,
+      })
+
+      session.flash('warning', `[${expense.code}] Masraf talebi reddedildi.`)
+    }
+    return response.redirect().back()
+  }
+
+  /**
+   * 🧾 Onaylı Masrafı Satış Siparişine Yansıt (Re-invoicing)
+   */
+  async reinvoice({ params, request, response, session }: HttpContext) {
+    try {
+      const targetSalesOrderId = Number(request.input('sales_order_id')) || undefined
+      const { expense, salesOrder } = await hrExpenseService.reinvoiceExpenseToSalesOrder(
+        Number(params.id),
+        targetSalesOrderId
+      )
+
+      await audit.log({
+        module: 'hr',
+        action: 'Masraf Satış Siparişine Yansıtıldı',
+        summary: `[${expense.code}] masrafı [${salesOrder.ref}] satış siparişine faturalandırılabilir satır olarak eklendi.`,
+        entityType: 'hr_expense',
+        entityId: expense.id,
+      })
+
+      session.flash(
+        'success',
+        `[${expense.code}] masrafı [${salesOrder.ref}] satış siparişine yansıtıldı.`
+      )
+    } catch (error) {
+      session.flash('error', error instanceof Error ? error.message : 'Masraf yansıtılamadı.')
     }
     return response.redirect().back()
   }

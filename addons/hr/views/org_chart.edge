@@ -1,0 +1,62 @@
+@layout('atlas::components/layout')
+  <div class="space-y-6 pb-12">
+    @!component('atlas::components/page_header', {
+      title: 'Organizasyon Şeması',
+      subtitle: 'Yönetici hiyerarşisi ve departman bazlı ekip dağılımı',
+      breadcrumbs: [{ label: 'İnsan Kaynakları', url: '/hr' }, { label: 'Organizasyon Şeması' }],
+    })
+
+    @if(orgTree && orgTree.length)
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        @each(root in orgTree)
+          <div class="atlas-card rounded-2xl p-5 space-y-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-slate-900 text-white font-bold text-sm flex items-center justify-center shrink-0">
+                {{ root.employee.name.substring(0, 2).toUpperCase() }}
+              </div>
+              <div class="min-w-0">
+                <a href="/hr/employees/{{ root.employee.id }}" class="text-sm font-bold text-slate-900 hover:text-pink-600 truncate block">
+                  {{ root.employee.name }}
+                </a>
+                <div class="text-xs text-slate-500 truncate">{{ root.employee.jobTitle }}</div>
+                @if(root.employee.department)
+                  <span class="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded mt-1 inline-block">
+                    {{ root.employee.department.name }}
+                  </span>
+                @end
+              </div>
+            </div>
+
+            @if(root.children && root.children.length)
+              <div class="pl-4 border-l-2 border-slate-200 space-y-2 pt-2">
+                @each(child in root.children)
+                  <div class="flex items-center justify-between gap-2 bg-slate-50 rounded-xl px-3 py-2 border border-slate-200/70">
+                    <div class="min-w-0">
+                      <a href="/hr/employees/{{ child.employee.id }}" class="text-xs font-bold text-slate-800 hover:text-pink-600 truncate block">
+                        {{ child.employee.name }}
+                      </a>
+                      <div class="text-[11px] text-slate-500 truncate">{{ child.employee.jobTitle }}</div>
+                    </div>
+                    @if(child.children && child.children.length)
+                      <span class="text-[10px] font-mono bg-white border border-slate-200 px-1.5 py-0.5 rounded-full text-slate-600 shrink-0">
+                        +{{ child.children.length }}
+                      </span>
+                    @end
+                  </div>
+                @end
+              </div>
+            @end
+          </div>
+        @end
+      </div>
+    @else
+      @component('atlas::components/card')
+        @!component('atlas::components/empty_state', {
+          icon: 'ti ti-hierarchy-2',
+          title: 'Organizasyon Verisi Yok',
+          description: 'Çalışan kartlarından yönetici atayarak hiyerarşik organizasyon şemanızı oluşturabilirsiniz.',
+        })
+      @end
+    @end
+  </div>
+@end

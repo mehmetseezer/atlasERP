@@ -8,6 +8,7 @@ const HrExpenseController = () => import('./controllers/hr_expense_controller.ts
 const HrRecruitmentController = () => import('./controllers/hr_recruitment_controller.ts')
 const HrPayrollController = () => import('./controllers/hr_payroll_controller.ts')
 const HrSettingsController = () => import('./controllers/hr_settings_controller.ts')
+const HrOperationsController = () => import('./controllers/hr_operations_controller.ts')
 
 export default function hrRoutes() {
   // ⚙️ İK Ayarları
@@ -88,6 +89,16 @@ export default function hrRoutes() {
     .where('id', router.matchers.number())
     .use(middleware.permission('hr.employee.manage'))
   router
+    .post('/expenses/:id/reject', [HrExpenseController, 'reject'])
+    .as('hr.expenses.reject')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('hr.employee.manage'))
+  router
+    .post('/expenses/:id/reinvoice', [HrExpenseController, 'reinvoice'])
+    .as('hr.expenses.reinvoice')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('hr.employee.manage'))
+  router
     .post('/expenses/:id/pay', [HrExpenseController, 'pay'])
     .as('hr.expenses.pay')
     .where('id', router.matchers.number())
@@ -133,37 +144,117 @@ export default function hrRoutes() {
     .use(middleware.permission('hr.payroll.compute'))
 
   // 🎯 İşe Alım & Aday Takip Sistemi (Recruitment)
-  router.get('/recruitment', [HrRecruitmentController, 'jobs']).as('hr.recruitment.jobs')
+  router
+    .get('/recruitment', [HrRecruitmentController, 'jobs'])
+    .as('hr.recruitment.jobs')
+    .use(middleware.permission('hr.employee.view'))
   router
     .post('/recruitment/jobs', [HrRecruitmentController, 'storeJob'])
     .as('hr.recruitment.jobs.store')
+    .use(middleware.permission('hr.employee.manage'))
   router
     .get('/recruitment/applicants', [HrRecruitmentController, 'applicants'])
     .as('hr.recruitment.applicants')
+    .use(middleware.permission('hr.employee.view'))
   router
     .get('/recruitment/kanban', [HrRecruitmentController, 'applicants'])
     .as('hr.recruitment.kanban')
+    .use(middleware.permission('hr.employee.view'))
   router
     .post('/recruitment/applicants', [HrRecruitmentController, 'storeApplicant'])
     .as('hr.recruitment.applicants.store')
+    .use(middleware.permission('hr.employee.manage'))
   router
     .post('/recruitment/applicants/:id/stage', [HrRecruitmentController, 'updateStage'])
     .as('hr.recruitment.applicants.stage')
     .where('id', router.matchers.number())
+    .use(middleware.permission('hr.employee.manage'))
   router
     .post('/recruitment/applicants/:id/hire', [HrRecruitmentController, 'hire'])
     .as('hr.recruitment.applicants.hire')
     .where('id', router.matchers.number())
+    .use(middleware.permission('hr.employee.manage'))
   router
     .post('/recruitment/applicants/:id/convert', [HrRecruitmentController, 'hire'])
     .as('hr.recruitment.applicants.convert')
     .where('id', router.matchers.number())
+    .use(middleware.permission('hr.employee.manage'))
 
   // 🏢 Departmanlar
-  router.get('/departments', [HrDepartmentController, 'index']).as('hr.departments.index')
-  router.post('/departments', [HrDepartmentController, 'store']).as('hr.departments.store')
+  router
+    .get('/departments', [HrDepartmentController, 'index'])
+    .as('hr.departments.index')
+    .use(middleware.permission('hr.employee.view'))
+  router
+    .post('/departments', [HrDepartmentController, 'store'])
+    .as('hr.departments.store')
+    .use(middleware.permission('hr.employee.manage'))
   router
     .post('/departments/:id/delete', [HrDepartmentController, 'destroy'])
     .as('hr.departments.destroy')
     .where('id', router.matchers.number())
+    .use(middleware.permission('hr.employee.manage'))
+
+  // ⏱️ Puantaj & Devam Takibi (Attendance)
+  router
+    .get('/attendance', [HrOperationsController, 'attendance'])
+    .as('hr.attendance.index')
+    .use(middleware.permission('hr.employee.view'))
+  router
+    .post('/attendance', [HrOperationsController, 'storeAttendance'])
+    .as('hr.attendance.store')
+    .use(middleware.permission('hr.employee.view'))
+  router
+    .post('/attendance/:id/checkout', [HrOperationsController, 'checkOut'])
+    .as('hr.attendance.checkout')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('hr.employee.view'))
+
+  // 🌳 Organizasyon Şeması (Org Chart)
+  router
+    .get('/org-chart', [HrOperationsController, 'orgChart'])
+    .as('hr.org_chart')
+    .use(middleware.permission('hr.employee.view'))
+
+  // 💻 Zimmet Yönetimi (Assets)
+  router
+    .get('/assets', [HrOperationsController, 'assets'])
+    .as('hr.assets.index')
+    .use(middleware.permission('hr.employee.view'))
+  router
+    .post('/assets', [HrOperationsController, 'storeAsset'])
+    .as('hr.assets.store')
+    .use(middleware.permission('hr.employee.manage'))
+  router
+    .post('/assets/:id/return', [HrOperationsController, 'returnAsset'])
+    .as('hr.assets.return')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('hr.employee.manage'))
+
+  // 🏆 Performans Değerlendirme (Appraisals)
+  router
+    .get('/appraisals', [HrOperationsController, 'appraisals'])
+    .as('hr.appraisals.index')
+    .use(middleware.permission('hr.employee.view'))
+  router
+    .post('/appraisals', [HrOperationsController, 'storeAppraisal'])
+    .as('hr.appraisals.store')
+    .use(middleware.permission('hr.employee.manage'))
+  router
+    .post('/appraisals/:id/complete', [HrOperationsController, 'completeAppraisal'])
+    .as('hr.appraisals.complete')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('hr.employee.manage'))
+
+  // ✅ Onboarding & Offboarding Checklists
+  router
+    .post('/employees/:id/checklists', [HrOperationsController, 'generateChecklist'])
+    .as('hr.checklists.generate')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('hr.employee.manage'))
+  router
+    .post('/checklists/:id/toggle', [HrOperationsController, 'toggleChecklist'])
+    .as('hr.checklists.toggle')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('hr.employee.manage'))
 }

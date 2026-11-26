@@ -1,0 +1,126 @@
+@layout('atlas::components/layout')
+  <div class="space-y-6 pb-12">
+    @component('atlas::components/page_header', {
+      title: 'Puantaj & Devam Takibi',
+      subtitle: 'Günlük personel giriş/çıkış kayıtları, çalışma saatleri ve fazla mesai takibi',
+      breadcrumbs: [{ label: 'İnsan Kaynakları', url: '/hr' }, { label: 'Puantaj & Devam' }],
+    })
+      @slot('actions')
+        <div x-data="{ showAdd: false }" class="relative">
+          <button
+            type="button"
+            @click="showAdd = !showAdd"
+            class="atlas-btn atlas-btn-primary text-xs flex items-center gap-1.5 cursor-pointer"
+          >
+            <i class="ti ti-clock-plus text-sm"></i>
+            <span>Puantaj Kaydı Ekle</span>
+          </button>
+
+          @component('atlas::components/popover', {
+            id: 'showAdd',
+            title: 'Yeni Puantaj Kaydı',
+            subtitle: 'Günlük giriş/çıkış ve çalışma durumu kaydedin',
+            icon: 'ti ti-clock-check',
+            align: 'right',
+          })
+            <form method="POST" action="/hr/attendance" class="space-y-3 text-xs text-left">
+              {{ csrfField() }}
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Personel *</label>
+                <select name="employee_id" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                  @each(emp in employees)
+                    <option value="{{ emp.id }}">{{ emp.name }}</option>
+                  @end
+                </select>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Tarih</label>
+                  <input type="date" name="date" value="{{ today }}" required class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono" />
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Giriş</label>
+                  <input type="time" name="check_in" value="09:00" required class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono" />
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Çıkış</label>
+                  <input type="time" name="check_out" class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono" />
+                </div>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Durum</label>
+                <select name="status" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                  <option value="present">Ofiste / Mevcut</option>
+                  <option value="remote">Uzaktan (Remote)</option>
+                  <option value="late">Geç Kaldı</option>
+                  <option value="half_day">Yarım Gün</option>
+                </select>
+              </div>
+              <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                <button type="button" @click="showAdd = false" class="atlas-btn atlas-btn-ghost text-xs cursor-pointer">İptal</button>
+                <button type="submit" class="atlas-btn atlas-btn-primary text-xs cursor-pointer">Kaydet</button>
+              </div>
+            </form>
+          @end
+        </div>
+      @end
+    @end
+
+    @if(attendances && attendances.length)
+      @component('atlas::components/table', {
+        pagination,
+        exportable: true,
+        headers: [
+          { label: 'Tarih' },
+          { label: 'Personel' },
+          { label: 'Giriş' },
+          { label: 'Çıkış' },
+          { label: 'Çalışma (Saat)', align: 'right' },
+          { label: 'Fazla Mesai', align: 'right' },
+          { label: 'Durum' },
+          { label: 'İşlem', align: 'right' },
+        ],
+      })
+        @each(att in attendances)
+          <tr class="hover:bg-slate-50/70 transition-colors">
+            <td class="py-3.5 px-5 font-mono text-xs text-slate-600">{{ att.date }}</td>
+            <td class="py-3.5 px-5 font-bold text-slate-900">{{ att.employee ? att.employee.name : '-' }}</td>
+            <td class="py-3.5 px-5 font-mono text-xs text-emerald-700 font-bold">{{ att.checkIn }}</td>
+            <td class="py-3.5 px-5 font-mono text-xs text-slate-600">{{ att.checkOut || '—' }}</td>
+            <td class="py-3.5 px-5 text-right font-mono font-bold text-slate-900">{{ Number(att.workedHours || 0).toFixed(1) }} sa</td>
+            <td class="py-3.5 px-5 text-right font-mono font-bold {{ Number(att.overtimeHours || 0) > 0 ? 'text-amber-600' : 'text-slate-400' }}">
+              {{ Number(att.overtimeHours || 0).toFixed(1) }} sa
+            </td>
+            <td class="py-3.5 px-5">
+              @!component('atlas::components/badge', {
+                text: att.status === 'remote' ? 'Uzaktan' : att.status === 'late' ? 'Geç' : att.status === 'half_day' ? 'Yarım Gün' : 'Mevcut',
+                variant: att.status === 'late' ? 'amber' : att.status === 'remote' ? 'azure' : 'emerald',
+                size: 'xs',
+              })
+            </td>
+            <td class="py-3.5 px-5 text-right">
+              @if(!att.checkOut)
+                <form method="POST" action="/hr/attendance/{{ att.id }}/checkout" class="inline">
+                  {{ csrfField() }}
+                  <button type="submit" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 cursor-pointer">
+                    Çıkış Yap
+                  </button>
+                </form>
+              @else
+                <span class="text-slate-400 text-xs font-mono">Kapalı</span>
+              @end
+            </td>
+          </tr>
+        @end
+      @end
+    @else
+      @component('atlas::components/card')
+        @!component('atlas::components/empty_state', {
+          icon: 'ti ti-clock-off',
+          title: 'Puantaj Kaydı Bulunamadı',
+          description: 'Yukarıdaki "Puantaj Kaydı Ekle" butonuyla günlük giriş/çıkış takibini başlatabilirsiniz.',
+        })
+      @end
+    @end
+  </div>
+@end

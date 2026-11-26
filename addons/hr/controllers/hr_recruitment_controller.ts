@@ -3,6 +3,7 @@ import HrJobPosition from '../models/hr_job_position.ts'
 import HrApplicant from '../models/hr_applicant.ts'
 import HrDepartment from '../models/hr_department.ts'
 import HrEmployee from '../models/hr_employee.ts'
+import hrOperationsService from '../services/hr_operations_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import { isRecruitmentStage, RECRUITMENT_STAGE_DEFINITIONS } from '../constants.ts'
 
@@ -221,6 +222,8 @@ export default class HrRecruitmentController {
       hireDate: new Date().toISOString().split('T')[0],
       workLocation: 'Merkez Ofis',
     })
+
+    await hrOperationsService.createDefaultChecklist(employee.id, 'onboarding')
 
     await audit.log({
       module: 'hr',

@@ -47,6 +47,10 @@ const UI_ROUTES: readonly string[] = [
   '/hr/recruitment/applicants',
   '/hr/recruitment/kanban',
   '/hr/departments',
+  '/hr/attendance',
+  '/hr/org-chart',
+  '/hr/assets',
+  '/hr/appraisals',
   '/hr/settings',
 
   // Invoicing & Accounting
