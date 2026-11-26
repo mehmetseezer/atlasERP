@@ -1,33 +1,11 @@
-@layout('components/layout')
-  @slot('title')
-    Belge Yönetimi (DMS) & Akıllı Fatura Okuma — Atlas ERP
-  @end
-  @slot('header')
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div>
-        <div class="flex items-center gap-2 mb-1">
-          <a
-            href="/invoicing"
-            class="text-xs font-bold text-slate-500 hover:text-slate-900 transition-colors flex items-center gap-1"
-          >
-            <i class="ti ti-arrow-left"></i>
-            <span>Faturalama & Muhasebe</span>
-          </a>
-        </div>
-        <h1 class="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
-          <span
-            class="w-8 h-8 rounded-xl bg-pink-500/10 text-pink-600 flex items-center justify-center text-lg"
-          >
-            <i class="ti ti-folders"></i>
-          </span>
-          <span>Belge Yönetimi (DMS) & Akıllı OCR</span>
-        </h1>
-        <p class="text-xs text-slate-500 mt-0.5">
-          Tedarikçi faturalarını yükleyin, yapay zeka ile otomatik ayrıştırıp tek tıkla sisteme kaydedin.
-        </p>
-      </div>
-
-      <div class="flex items-center gap-2">
+@layout('atlas::components/layout')
+  <div class="space-y-6 pb-12">
+    @component('atlas::components/page_header', {
+      title: 'Belge Yönetimi (DMS) & Akıllı OCR',
+      subtitle: 'Tedarikçi faturalarını yükleyin, yapay zeka ile otomatik ayrıştırıp tek tıkla sisteme kaydedin.',
+      breadcrumbs: [{ label: 'Faturalama & Muhasebe', url: '/invoicing' }, { label: 'Belge Yönetimi (DMS)' }],
+    })
+      @slot('actions')
         <div x-data="{ showUploadPopover: false }" class="relative">
           <button
             type="button"
@@ -105,11 +83,8 @@
             </form>
           @end
         </div>
-      </div>
-    </div>
-  @end
-
-  <div class="space-y-6 pb-12">
+      @end
+    @end
     {{-- ── 1. KPI İstatistik Kartları ─────────────────────────────────────────── --}}
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
       <div

@@ -88,26 +88,20 @@
     @end
     {{-- ── 1. Oturumlar Listesi Tablosu ────────────────────────────────────────── --}}
     @if(sessions && sessions.length)
-      @component('atlas::components/card', { flush: true })
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
-            <thead>
-              <tr
-                class="bg-slate-50/80 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px] tracking-wider font-sans"
-              >
-                <th class="py-3 px-5 font-mono">Oturum No</th>
-                <th class="py-3 px-4">Kasiyer / Yetkili</th>
-                <th class="py-3 px-4">Açılış Zamanı</th>
-                <th class="py-3 px-4">Kapanış Zamanı</th>
-                <th class="py-3 px-4 text-right">Açılış Kasası</th>
-                <th class="py-3 px-4 text-right">Toplam Satış Cirosu</th>
-                <th class="py-3 px-4 text-right">Kapanış / Fiili Kasa</th>
-                <th class="py-3 px-4 text-center">Durum</th>
-                <th class="py-3 px-5 text-right">İşlem</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100 font-sans">
-              @each(s in sessions)
+      @component('atlas::components/table', {
+        headers: [
+          { label: 'Oturum No' },
+          { label: 'Kasiyer / Yetkili' },
+          { label: 'Açılış Zamanı' },
+          { label: 'Kapanış Zamanı' },
+          { label: 'Açılış Kasası', align: 'right' },
+          { label: 'Toplam Satış Cirosu', align: 'right' },
+          { label: 'Kapanış / Fiili Kasa', align: 'right' },
+          { label: 'Durum', align: 'center' },
+          { label: 'İşlem', align: 'right' },
+        ],
+      })
+        @each(s in sessions)
                 <tr class="hover:bg-slate-50/80 transition-colors group">
                   <td class="py-3.5 px-5 font-mono font-bold text-slate-900">
                     <div class="flex items-center gap-2">
@@ -207,9 +201,6 @@
                   </td>
                 </tr>
               @end
-            </tbody>
-          </table>
-        </div>
       @end
     @else
       @component('atlas::components/card')

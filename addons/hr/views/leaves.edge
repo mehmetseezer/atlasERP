@@ -104,23 +104,17 @@
     })
     {{-- ── 3. İzin Tablosu ─────────────────────────────────────────────────────── --}}
     @if(leaves && leaves.length)
-      @component('atlas::components/card', { flush: true })
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
-            <thead>
-              <tr
-                class="bg-slate-50/80 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px] tracking-wider font-sans"
-              >
-                <th class="py-3 px-5">Personel</th>
-                <th class="py-3 px-4">İzin Türü</th>
-                <th class="py-3 px-4">Başlangıç</th>
-                <th class="py-3 px-4">Bitiş</th>
-                <th class="py-3 px-4 text-center font-mono">Süre</th>
-                <th class="py-3 px-5 text-right">Durum & İşlem</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-              @each(leave in leaves)
+      @component('atlas::components/table', {
+        headers: [
+          { label: 'Personel' },
+          { label: 'İzin Türü' },
+          { label: 'Başlangıç' },
+          { label: 'Bitiş' },
+          { label: 'Süre', align: 'center' },
+          { label: 'Durum & İşlem', align: 'right' },
+        ],
+      })
+        @each(leave in leaves)
                 <tr class="hover:bg-slate-50/80 transition-colors group">
                   <td class="py-3.5 px-5 font-bold text-slate-900">
                     <div class="flex items-center gap-2">
@@ -221,9 +215,6 @@
                   </td>
                 </tr>
               @end
-            </tbody>
-          </table>
-        </div>
       @end
     @else
       @component('atlas::components/card')

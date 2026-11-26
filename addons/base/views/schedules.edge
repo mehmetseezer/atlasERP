@@ -39,108 +39,97 @@
     </div>
     <!--📋 Görev Listesi Tablosu-->
     @if(allSchedules && allSchedules.length)
-      <div
-        class="atlas-card rounded-2xl bg-white border border-slate-200/80 shadow-2xs overflow-hidden"
-      >
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr
-                class="border-b border-slate-100 bg-slate-50/75 text-slate-500 text-[11px] font-bold uppercase tracking-wider"
+      @component('atlas::components/table', {
+        headers: [
+          { label: 'Görev / Modül' },
+          { label: 'Çalışma Periyodu' },
+          { label: 'Açıklama' },
+          { label: 'Durum' },
+          { label: 'İşlem', align: 'right' },
+        ],
+      })
+        @each(schedule in allSchedules)
+          <tr class="hover:bg-slate-50/50 transition-colors">
+            <td class="py-3.5 px-5">
+              <div class="font-bold text-slate-800 font-sans flex items-center gap-1.5">
+                <i class="ti ti-bolt text-amber-500 text-sm"></i>
+                {{ schedule.name }}
+              </div>
+              <div
+                class="text-[10px] font-mono text-slate-400 mt-0.5 flex items-center gap-2"
               >
-                <th class="py-3 px-4">Görev / Modül</th>
-                <th class="py-3 px-4">Çalışma Periyodu</th>
-                <th class="py-3 px-4">Açıklama</th>
-                <th class="py-3 px-4">Durum</th>
-                <th class="py-3 px-4 text-right">İşlem</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100 text-slate-700">
-              @each(schedule in allSchedules)
-                <tr class="hover:bg-slate-50/50 transition-colors">
-                  <td class="py-3.5 px-4">
-                    <div class="font-bold text-slate-800 font-sans flex items-center gap-1.5">
-                      <i class="ti ti-bolt text-amber-500 text-sm"></i>
-                      {{ schedule.name }}
-                    </div>
-                    <div
-                      class="text-[10px] font-mono text-slate-400 mt-0.5 flex items-center gap-2"
-                    >
-                      <code>{{ schedule.key }}</code>
-                      <span
-                        class="uppercase px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 font-medium"
-                      >
-                        {{ schedule.addonSlug }}
-                      </span>
-                    </div>
-                  </td>
+                <code>{{ schedule.key }}</code>
+                <span
+                  class="uppercase px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 font-medium"
+                >
+                  {{ schedule.addonSlug }}
+                </span>
+              </div>
+            </td>
 
-                  <td class="py-3.5 px-4 font-mono">
-                    @if(schedule.cronExpression)
-                      <span
-                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-100 font-bold text-[11px]"
-                      >
-                        <i class="ti ti-calendar-time text-xs"></i>
-                        {{ schedule.cronExpression }}
-                      </span>
-                    @elseif(schedule.intervalMinutes)
-                      <span
-                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-100 font-semibold text-[11px]"
-                      >
-                        <i class="ti ti-repeat text-xs"></i>
-                        Her
-                        {{ schedule.intervalMinutes }}
-                        dakikada bir
-                      </span>
-                    @else
-                      <span class="text-slate-400">-</span>
-                    @end
-                  </td>
-
-                  <td class="py-3.5 px-4 text-slate-600 max-w-xs text-[11px] leading-relaxed">
-                    {{ schedule.description || 'Açıklama belirtilmemiş.' }}
-                  </td>
-
-                  <td class="py-3.5 px-4">
-                    @if(schedule.enabled)
-                      <span
-                        class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full"
-                      >
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                        Aktif
-                      </span>
-                    @else
-                      <span
-                        class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full"
-                      >
-                        Devre Dışı
-                      </span>
-                    @end
-                  </td>
-
-                  <td class="py-3.5 px-4 text-right">
-                    <form
-                      method="POST"
-                      action="/settings/schedules/{{ schedule.key }}/run"
-                      class="inline"
-                    >
-                      {{ csrfField() }}
-                      <button
-                        type="submit"
-                        class="atlas-btn atlas-btn-secondary text-[11px] py-1 px-2.5 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 transition-colors"
-                        title="Görevi Şimdi Çalıştır"
-                      >
-                        <i class="ti ti-player-play text-xs text-emerald-600"></i>
-                        Şimdi Çalıştır
-                      </button>
-                    </form>
-                  </td>
-                </tr>
+            <td class="py-3.5 px-5 font-mono">
+              @if(schedule.cronExpression)
+                <span
+                  class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-100 font-bold text-[11px]"
+                >
+                  <i class="ti ti-calendar-time text-xs"></i>
+                  {{ schedule.cronExpression }}
+                </span>
+              @elseif(schedule.intervalMinutes)
+                <span
+                  class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-100 font-semibold text-[11px]"
+                >
+                  <i class="ti ti-repeat text-xs"></i>
+                  Her
+                  {{ schedule.intervalMinutes }}
+                  dakikada bir
+                </span>
+              @else
+                <span class="text-slate-400">-</span>
               @end
-            </tbody>
-          </table>
-        </div>
-      </div>
+            </td>
+
+            <td class="py-3.5 px-5 text-slate-600 max-w-xs text-[11px] leading-relaxed">
+              {{ schedule.description || 'Açıklama belirtilmemiş.' }}
+            </td>
+
+            <td class="py-3.5 px-5">
+              @if(schedule.enabled)
+                @!component('atlas::components/badge', {
+                  text: 'Aktif',
+                  variant: 'emerald',
+                  size: 'xs',
+                  dot: true,
+                })
+              @else
+                @!component('atlas::components/badge', {
+                  text: 'Devre Dışı',
+                  variant: 'slate',
+                  size: 'xs',
+                })
+              @end
+            </td>
+
+            <td class="py-3.5 px-5 text-right">
+              <form
+                method="POST"
+                action="/settings/schedules/{{ schedule.key }}/run"
+                class="inline"
+              >
+                {{ csrfField() }}
+                <button
+                  type="submit"
+                  class="atlas-btn atlas-btn-secondary text-[11px] py-1 px-2.5 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 transition-colors cursor-pointer"
+                  title="Görevi Şimdi Çalıştır"
+                >
+                  <i class="ti ti-player-play text-xs text-emerald-600"></i>
+                  Şimdi Çalıştır
+                </button>
+              </form>
+            </td>
+          </tr>
+        @end
+      @end
     @else
       @component('atlas::components/card')
         @!component('atlas::components/empty_state', {

@@ -1,8 +1,4 @@
-@layout('components/layout')
-  @slot('title')
-    Gantt Şeması — Atlas ERP
-  @end
-
+@layout('atlas::components/layout')
   <div
     class="select-none font-sans transition-all duration-200"
     :class="isFullscreen ? 'fixed inset-0 z-50 bg-slate-100/95 backdrop-blur-md p-6 overflow-y-auto space-y-4' : 'space-y-4 pb-12'"
@@ -17,15 +13,11 @@
     @gantt-scroll-today.window="scrollToToday()"
     @keydown.escape.window="if (isFullscreen) { isFullscreen = false; $nextTick(() => calculateDependencies()); }"
   >
-    {{-- ── 1. Üst Başlık & Açıklama ─────────────────────────────────────────── --}}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-      <div>
-        <h1 class="text-2xl font-black text-slate-900 tracking-tight font-sans">Gantt Şeması</h1>
-        <p class="text-xs text-slate-500 font-medium mt-0.5">
-          Proje zaman çizelgeleri ve görev bağımlılıkları
-        </p>
-      </div>
-    </div>
+    @!component('atlas::components/page_header', {
+      title: 'Gantt Şeması',
+      subtitle: 'Proje zaman çizelgeleri ve görev bağımlılıkları',
+      breadcrumbs: [{ label: 'Projeler', url: '/project' }, { label: 'Gantt Şeması' }],
+    })
     {{-- ── 2. Kontrol & Navigasyon Araç Çubuğu (Toolbar) ─────────────────────── --}}
     <div
       class="bg-white rounded-2xl border border-slate-200/90 p-3 shadow-2xs flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3.5"

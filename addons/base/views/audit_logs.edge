@@ -105,92 +105,84 @@
       </form>
     </div>
     {{-- ── 3. Log Tablosu & Akış Listesi ─────────────────────────────────────── --}}
-    @component('atlas::components/card', { flush: true })
-      @if(logs && logs.length)
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs text-slate-600">
-            <thead
-              class="bg-slate-50/80 border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider font-mono"
-            >
-              <tr>
-                <th class="py-3.5 px-5">Tarih / Zaman</th>
-                <th class="py-3.5 px-4">Modül</th>
-                <th class="py-3.5 px-4">İşlem Türü</th>
-                <th class="py-3.5 px-5">İşlem Özeti</th>
-                <th class="py-3.5 px-5">Detay / Değişiklik</th>
-                <th class="py-3.5 px-5 text-right">Kullanıcı</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100 font-normal">
-              @each(log in logs)
-                <tr class="hover:bg-slate-50/60 transition-colors">
-                  {{-- Tarih / Zaman --}}
-                  <td class="py-4 px-5 font-mono text-[11px] text-slate-500 whitespace-nowrap">
-                    {{ log.dateFormatted }}
-                  </td>
-                  {{-- Modül Rozeti (100% Dinamik: İsim, İkon ve Renk Manifest'ten otomatik gelir) --}}
-                  <td class="py-4 px-4 whitespace-nowrap">
-                    <span
-                      class="inline-flex items-center gap-1.5 font-bold text-[10px] px-2.5 py-1 rounded-lg border font-mono shadow-2xs"
-                      style="background-color: {{ log.moduleColor }}18; color: {{ log.moduleColor }}; border-color: {{ log.moduleColor }}40;"
-                    >
-                      <i class="{{ log.moduleIcon }} text-xs"></i>
-                      {{ log.moduleName }}
-                    </span>
-                  </td>
-                  {{-- İşlem Türü --}}
-                  <td class="py-4 px-4 whitespace-nowrap">
-                    <span
-                      class="font-mono text-[11px] font-bold text-slate-800 bg-slate-100 border border-slate-200/80 px-2 py-0.5 rounded-md"
-                    >
-                      {{ log.action }}
-                    </span>
-                  </td>
-                  {{-- Özet --}}
-                  <td class="py-4 px-5">
-                    <span class="font-bold text-slate-900 block leading-snug">
-                      {{ log.summary }}
-                    </span>
-                    @if(log.entityType && log.entityId)
-                      <span class="font-mono text-[10px] text-slate-400">
-                        Varlık:
-                        {{ log.entityType }}
-                        #{{ log.entityId }}
-                      </span>
-                    @end
-                  </td>
-                  {{-- Detay --}}
-                  <td
-                    class="py-4 px-5 text-slate-500 max-w-xs truncate"
-                    title="{{ log.details || '' }}"
-                  >
-                    {{ log.details || '—' }}
-                  </td>
-                  {{-- Kullanıcı --}}
-                  <td class="py-4 px-5 text-right font-mono text-slate-700 whitespace-nowrap">
-                    <span
-                      class="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-100 rounded-md text-[11px] font-medium text-slate-600"
-                    >
-                      <i class="ti ti-user text-xs text-slate-400"></i>
-                      {{ log.author }}
-                    </span>
-                  </td>
-                </tr>
+    @if(logs && logs.length)
+      @component('atlas::components/table', {
+        pagination,
+        headers: [
+          { label: 'Tarih / Zaman' },
+          { label: 'Modül' },
+          { label: 'İşlem Türü' },
+          { label: 'İşlem Özeti' },
+          { label: 'Detay / Değişiklik' },
+          { label: 'Kullanıcı', align: 'right' },
+        ],
+      })
+        @each(log in logs)
+          <tr class="hover:bg-slate-50/60 transition-colors">
+            {{-- Tarih / Zaman --}}
+            <td class="py-4 px-5 font-mono text-[11px] text-slate-500 whitespace-nowrap">
+              {{ log.dateFormatted }}
+            </td>
+            {{-- Modül Rozeti (100% Dinamik: İsim, İkon ve Renk Manifest'ten otomatik gelir) --}}
+            <td class="py-4 px-4 whitespace-nowrap">
+              <span
+                class="inline-flex items-center gap-1.5 font-bold text-[10px] px-2.5 py-1 rounded-lg border font-mono shadow-2xs"
+                style="background-color: {{ log.moduleColor }}18; color: {{ log.moduleColor }}; border-color: {{ log.moduleColor }}40;"
+              >
+                <i class="{{ log.moduleIcon }} text-xs"></i>
+                {{ log.moduleName }}
+              </span>
+            </td>
+            {{-- İşlem Türü --}}
+            <td class="py-4 px-4 whitespace-nowrap">
+              <span
+                class="font-mono text-[11px] font-bold text-slate-800 bg-slate-100 border border-slate-200/80 px-2 py-0.5 rounded-md"
+              >
+                {{ log.action }}
+              </span>
+            </td>
+            {{-- Özet --}}
+            <td class="py-4 px-5">
+              <span class="font-bold text-slate-900 block leading-snug">
+                {{ log.summary }}
+              </span>
+              @if(log.entityType && log.entityId)
+                <span class="font-mono text-[10px] text-slate-400">
+                  Varlık:
+                  {{ log.entityType }}
+                  #{{ log.entityId }}
+                </span>
               @end
-            </tbody>
-          </table>
-        </div>
-      @else
-        <div class="py-12">
-          @!component('atlas::components/empty_state', {
-            icon: 'ti ti-history',
-            title: 'Kayıtlı Denetim Logu Bulunamadı',
-            description:
-              searchQuery || (selectedModule && selectedModule !== 'all')
-                ? 'Arama kriterlerinize uygun sistem günlüğü bulunamadı.'
-                : 'Henüz sisteme kaydedilmiş herhangi bir denetim izi aktivitesi yok.',
-          })
-        </div>
+            </td>
+            {{-- Detay --}}
+            <td
+              class="py-4 px-5 text-slate-500 max-w-xs truncate"
+              title="{{ log.details || '' }}"
+            >
+              {{ log.details || '—' }}
+            </td>
+            {{-- Kullanıcı --}}
+            <td class="py-4 px-5 text-right font-mono text-slate-700 whitespace-nowrap">
+              <span
+                class="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-100 rounded-md text-[11px] font-medium text-slate-600"
+              >
+                <i class="ti ti-user text-xs text-slate-400"></i>
+                {{ log.author }}
+              </span>
+            </td>
+          </tr>
+        @end
+      @end
+    @else
+      @component('atlas::components/card')
+        @!component('atlas::components/empty_state', {
+          icon: 'ti ti-history',
+          title: 'Kayıtlı Denetim Logu Bulunamadı',
+          description:
+            searchQuery || (selectedModule && selectedModule !== 'all')
+              ? 'Arama kriterlerinize uygun sistem günlüğü bulunamadı.'
+              : 'Henüz sisteme kaydedilmiş herhangi bir denetim izi aktivitesi yok.',
+        })
       @end
     @end
   </div>

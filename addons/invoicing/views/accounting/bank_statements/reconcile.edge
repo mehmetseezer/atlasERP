@@ -1,49 +1,28 @@
-@layout('components/layout')
-  @slot('title')
-    {{ statement.name }}
-    — Banka Mutabakatı — Atlas ERP
-  @end
-  @slot('header')
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div>
-        <div class="flex items-center gap-2 mb-1">
-          <a
-            href="/invoicing/bank-statements"
-            class="text-xs font-bold text-slate-500 hover:text-slate-900 transition-colors flex items-center gap-1"
-          >
-            <i class="ti ti-arrow-left"></i>
-            <span>Banka Ekstreleri</span>
-          </a>
-          <span class="text-slate-300">/</span>
-          <span class="text-xs font-bold text-slate-700">{{ statement.name }}</span>
-        </div>
-        <h1 class="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
-          <span
-            class="w-8 h-8 rounded-xl bg-pink-500/10 text-pink-600 flex items-center justify-center text-lg"
-          >
-            <i class="ti ti-adjustments-horizontal"></i>
-          </span>
-          <span>Banka Mutabakat Çalışma Masası</span>
-        </h1>
-      </div>
-
-      <div class="flex items-center gap-2">
-        <a
-          href="/invoicing/bank-statements"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold transition-all shadow-2xs"
-        >
-          <i class="ti ti-list text-sm"></i>
-          <span>Ekstrelere Dön</span>
-        </a>
-      </div>
-    </div>
-  @end
+@layout('atlas::components/layout')
   @let(totalLines = statement.lines.length)
   @let(reconciledCount = statement.lines.filter((l) => l.isReconciled).length)
   @let(progressPercent =
     totalLines > 0 ? Math.round((reconciledCount / totalLines) * 100) : 100)
 
   <div class="space-y-6 pb-12">
+    @component('atlas::components/page_header', {
+      title: 'Banka Mutabakat Çalışma Masası',
+      subtitle: statement.name,
+      breadcrumbs: [
+        { label: 'Banka Ekstreleri', url: '/invoicing/bank-statements' },
+        { label: statement.name },
+      ],
+    })
+      @slot('actions')
+        @!component('atlas::components/button', {
+          text: 'Ekstrelere Dön',
+          href: '/invoicing/bank-statements',
+          icon: 'ti ti-list',
+          variant: 'secondary',
+          size: 'sm',
+        })
+      @end
+    @end
     {{-- Ekstre Bilgi & İlerleme Paneli --}}
     <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

@@ -1,8 +1,8 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import app from '@adonisjs/core/services/app'
 import type { AddonManager } from '../../../app/core/addons/manager.ts'
-import audit from '../../../app/core/audit/audit_service.ts'
 import AuditLog from '../models/audit_log.ts'
+import { parsePagination, paginateQuery } from '../../../app/core/utils/pagination.ts'
 
 export default class AuditLogController {
   /**
@@ -34,15 +34,27 @@ export default class AuditLogController {
 
     const availableModules = Array.from(moduleMap.values())
 
-    // 3. Log Kayıtlarını Çek ve Dinamik Meta Bilgileriyle Zenginleştir
-    const rawLogs = await audit.search({
-      q: searchQuery,
-      module: selectedModule,
-      action: selectedAction,
-      limit: 100,
-    })
+    // 3. Log Kayıtlarını Sayfalı Olarak Çek ve Dinamik Meta Bilgileriyle Zenginleştir
+    let logQuery = AuditLog.query().orderBy('id', 'desc')
+    if (selectedModule && selectedModule !== 'all') {
+      logQuery = logQuery.where('module', selectedModule)
+    }
+    if (selectedAction && selectedAction !== 'all') {
+      logQuery = logQuery.where('action', selectedAction)
+    }
+    if (searchQuery) {
+      logQuery = logQuery.where((builder) => {
+        builder
+          .whereILike('summary', `%${searchQuery}%`)
+          .orWhereILike('details', `%${searchQuery}%`)
+          .orWhereILike('action', `%${searchQuery}%`)
+          .orWhereILike('author', `%${searchQuery}%`)
+      })
+    }
 
-    const logs = rawLogs.map((log) => {
+    const paginatedLogs = await paginateQuery(logQuery, parsePagination(request))
+
+    const logs = paginatedLogs.data.map((log) => {
       const modMeta = moduleMap.get(log.module)
       return {
         id: log.id,
@@ -74,6 +86,7 @@ export default class AuditLogController {
 
     return view.render('base::audit_logs', {
       logs,
+      pagination: paginatedLogs.meta,
       stats,
       availableModules,
       searchQuery,

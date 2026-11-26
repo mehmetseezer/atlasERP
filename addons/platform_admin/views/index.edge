@@ -1,49 +1,100 @@
-@layout.app({ title: 'Platform Yönetimi — Kiracılar' })
-  @slot('main')
-    <div class="p-6 space-y-6">
-      <div class="flex items-center justify-between">
-        <div>
-          <h1 class="text-2xl font-bold text-slate-900">Platform Yönetimi (SuperAdmin)</h1>
-          <p class="text-sm text-slate-500">SaaS kiracıları, abonelik planları ve hesap durumları ({{ meta.total }} kayıt)</p>
-        </div>
-      </div>
+@layout('atlas::components/layout')
+  <div class="space-y-6 pb-12">
+    @component('atlas::components/page_header', {
+      title: 'Platform Yönetimi (SuperAdmin)',
+      subtitle: 'SaaS kiracıları, abonelik planları ve hesap durumları',
+      breadcrumbs: [{ label: 'Platform Yönetimi' }],
+    })
+      @slot('actions')
+        @!component('atlas::components/badge', {
+          text: `${meta ? meta.total : (tenants ? tenants.length : 0)} Kiracı`,
+          variant: 'slate',
+          size: 'sm',
+        })
+      @end
+    @end
 
-      <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-        <table class="min-w-full divide-y divide-slate-200 text-sm">
-          <thead class="bg-slate-50 text-slate-600">
-            <tr>
-              <th class="px-4 py-3 text-left font-semibold">Kiracı</th>
-              <th class="px-4 py-3 text-left font-semibold">Slug</th>
-              <th class="px-4 py-3 text-left font-semibold">Plan</th>
-              <th class="px-4 py-3 text-left font-semibold">Durum</th>
-              <th class="px-4 py-3 text-right font-semibold">İşlemler</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100">
-            @each(tenant in tenants)
-              <tr>
-                <td class="px-4 py-3 font-medium text-slate-900">{{ tenant.name }}</td>
-                <td class="px-4 py-3 text-slate-600">{{ tenant.slug }}</td>
-                <td class="px-4 py-3 uppercase text-xs font-semibold">{{ tenant.plan }}</td>
-                <td class="px-4 py-3">{{ tenant.status }}</td>
-                <td class="px-4 py-3 text-right space-x-2">
-                  @if(tenant.status === 'suspended')
-                    <form method="POST" action="/platform-admin/tenants/{{ tenant.id }}/activate" class="inline">
-                      {{ csrfField() }}
-                      <button type="submit" class="text-emerald-600 hover:underline">Aktifleştir</button>
-                    </form>
-                  @else
-                    <form method="POST" action="/platform-admin/tenants/{{ tenant.id }}/suspend" class="inline">
-                      {{ csrfField() }}
-                      <button type="submit" class="text-rose-600 hover:underline">Askıya Al</button>
-                    </form>
-                  @end
-                </td>
-              </tr>
-            @end
-          </tbody>
-        </table>
-      </div>
-    </div>
-  @endslot
+    @if(tenants && tenants.length)
+      @component('atlas::components/table', {
+        pagination: meta,
+        headers: [
+          { label: 'Kiracı' },
+          { label: 'Slug' },
+          { label: 'Plan' },
+          { label: 'Durum' },
+          { label: 'İşlemler', align: 'right' },
+        ],
+      })
+        @each(tenant in tenants)
+          <tr class="hover:bg-slate-50/70 transition-colors">
+            <td class="py-3.5 px-5 font-bold text-slate-900">{{ tenant.name }}</td>
+            <td class="py-3.5 px-5 font-mono text-xs text-slate-600">{{ tenant.slug }}</td>
+            <td class="py-3.5 px-5">
+              @!component('atlas::components/badge', {
+                text: String(tenant.plan || 'free').toUpperCase(),
+                variant: tenant.plan === 'enterprise' ? 'pink' : tenant.plan === 'pro' ? 'azure' : 'slate',
+                size: 'xs',
+              })
+            </td>
+            <td class="py-3.5 px-5">
+              @if(tenant.status === 'active')
+                @!component('atlas::components/badge', {
+                  text: 'Aktif',
+                  variant: 'emerald',
+                  size: 'xs',
+                  dot: true,
+                })
+              @elseif(tenant.status === 'suspended')
+                @!component('atlas::components/badge', {
+                  text: 'Askıda',
+                  variant: 'rose',
+                  size: 'xs',
+                  dot: true,
+                })
+              @else
+                @!component('atlas::components/badge', {
+                  text: tenant.status || 'Bilinmiyor',
+                  variant: 'amber',
+                  size: 'xs',
+                })
+              @end
+            </td>
+            <td class="py-3.5 px-5 text-right">
+              <div class="inline-flex items-center gap-1.5">
+                @if(tenant.status === 'suspended')
+                  <form method="POST" action="/platform-admin/tenants/{{ tenant.id }}/activate" class="inline">
+                    {{ csrfField() }}
+                    <button
+                      type="submit"
+                      class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white border border-emerald-200 text-xs font-bold transition-all cursor-pointer"
+                    >
+                      Aktifleştir
+                    </button>
+                  </form>
+                @else
+                  <form method="POST" action="/platform-admin/tenants/{{ tenant.id }}/suspend" class="inline">
+                    {{ csrfField() }}
+                    <button
+                      type="submit"
+                      class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white border border-rose-200 text-xs font-bold transition-all cursor-pointer"
+                    >
+                      Askıya Al
+                    </button>
+                  </form>
+                @end
+              </div>
+            </td>
+          </tr>
+        @end
+      @end
+    @else
+      @component('atlas::components/card')
+        @!component('atlas::components/empty_state', {
+          icon: 'ti ti-building-skyscraper',
+          title: 'Henüz Kiracı Bulunmuyor',
+          description: 'CLI (node ace tenant:create) veya API üzerinden yeni SaaS kiracıları oluşturabilirsiniz.',
+        })
+      @end
+    @end
+  </div>
 @end

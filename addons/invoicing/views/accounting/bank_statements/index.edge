@@ -1,24 +1,11 @@
-@layout('components/layout')
-  @slot('title')
-    Banka Mutabakatı — Atlas ERP
-  @end
-  @slot('header')
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div>
-        <h1 class="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
-          <span
-            class="w-8 h-8 rounded-xl bg-pink-500/10 text-pink-600 flex items-center justify-center text-lg"
-          >
-            <i class="ti ti-building-bank"></i>
-          </span>
-          <span>Banka Mutabakatı</span>
-        </h1>
-        <p class="text-xs text-slate-500 mt-0.5">
-          Banka ekstrelerini içe aktarın, açık faturalarla tek tıkla eşleştirip kapatın.
-        </p>
-      </div>
-
-      <div class="flex items-center gap-2">
+@layout('atlas::components/layout')
+  <div class="space-y-6 pb-12" x-data="{ uploadTab: 'csv' }">
+    @component('atlas::components/page_header', {
+      title: 'Banka Mutabakatı',
+      subtitle: 'Banka ekstrelerini içe aktarın, açık faturalarla tek tıkla eşleştirip kapatın.',
+      breadcrumbs: [{ label: 'Faturalama & Muhasebe', url: '/invoicing' }, { label: 'Banka Mutabakatı' }],
+    })
+      @slot('actions')
         <div x-data="{ showNewStatementPopover: false }" class="relative">
           <button
             type="button"
@@ -156,11 +143,8 @@
             </form>
           @end
         </div>
-      </div>
-    </div>
-  @end
-
-  <div class="space-y-6 pb-12" x-data="{ uploadTab: 'csv' }">
+      @end
+    @end
     {{-- KPI Kartları --}}
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
       <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
