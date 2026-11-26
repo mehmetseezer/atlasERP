@@ -17,7 +17,8 @@ import Currency from '../../base/models/currency.ts'
 import currencyService from '../../base/services/currency_service.ts'
 import { SYSTEM_DEFAULTS } from '../../base/constants.ts'
 import { generateSequence } from '../../../app/utils/sequence.ts'
-import { parsePagination, paginateQuery } from '../../../app/core/utils/pagination.ts'
+import { parsePagination } from '../../../app/core/utils/pagination.ts'
+import invoiceApplicationService from '../services/invoice_application_service.ts'
 
 export default class InvoiceController {
   /**
@@ -65,75 +66,20 @@ export default class InvoiceController {
    */
   async invoices({ view, request }: HttpContext) {
     const searchQuery = (request.input('q') || '').trim()
-    const statusFilter = request.input('status', 'all') // all | not_paid | paid | draft | cancelled
+    const statusFilter = request.input('status', 'all')
 
-    let query = Invoice.query()
-      .where('type', 'out_invoice')
-      .preload('contact')
-      .preload('currency')
-      .preload('lines')
-      .orderBy('id', 'desc')
-
-    if (searchQuery) {
-      query = query.where((builder) => {
-        builder
-          .whereILike('ref', `%${searchQuery}%`)
-          .orWhereILike('source_document', `%${searchQuery}%`)
-          .orWhereHas('contact', (cQuery) => {
-            cQuery
-              .whereILike('name', `%${searchQuery}%`)
-              .orWhereILike('company', `%${searchQuery}%`)
-          })
-      })
-    }
-
-    if (statusFilter === 'draft') {
-      query = query.where('status', 'draft')
-    } else if (statusFilter === 'not_paid') {
-      query = query.where('status', 'posted').where('payment_state', '!=', 'paid')
-    } else if (statusFilter === 'paid') {
-      query = query.where('payment_state', 'paid')
-    } else if (statusFilter === 'cancelled') {
-      query = query.where('status', 'cancelled')
-    }
-
-    const [paginatedInvoices, baseCurrency] = await Promise.all([
-      paginateQuery(query, parsePagination(request)),
-      currencyService.getBaseCurrency(),
-    ])
-
-    const invoices = paginatedInvoices.data.map((inv) => {
-      const curr = inv.currency || baseCurrency
-      return {
-        id: inv.id,
-        ref: inv.ref,
-        type: inv.type,
-        contact: inv.contact
-          ? inv.contact.company
-            ? `${inv.contact.name} (${inv.contact.company})`
-            : inv.contact.name
-          : '—',
-        date: inv.invoiceDate,
-        dueDate: inv.dueDate || '—',
-        sourceDocument: inv.sourceDocument || '—',
-        total: Number(inv.totalAmount) || 0,
-        totalCurrency: Number(inv.amountTotalCurrency) || Number(inv.totalAmount) || 0,
-        currencyCode: curr.code,
-        currencySymbol: curr.symbol,
-        currencyPosition: curr.position,
-        currencyRate: Number(inv.currencyRate) || Number(curr.rate) || 1.0,
-        paid: Number(inv.amountPaid) || 0,
-        residual: Number(inv.amountResidual) || 0,
-        status: inv.status,
-        paymentState: inv.paymentState,
-      }
+    const { items: invoices, pagination } = await invoiceApplicationService.listInvoices({
+      type: 'out_invoice',
+      searchQuery,
+      statusFilter,
+      pagination: parsePagination(request),
     })
 
     return view.render('invoicing::list', {
       title: 'Müşteri Faturaları',
       subtitle: 'Müşterilere kesilen satış faturaları ve tahsilat durumları',
       invoices,
-      pagination: paginatedInvoices.meta,
+      pagination,
       type: 'out_invoice',
       searchQuery,
       statusFilter,
@@ -147,73 +93,18 @@ export default class InvoiceController {
     const searchQuery = (request.input('q') || '').trim()
     const statusFilter = request.input('status', 'all')
 
-    let query = Invoice.query()
-      .where('type', 'in_invoice')
-      .preload('contact')
-      .preload('currency')
-      .preload('lines')
-      .orderBy('id', 'desc')
-
-    if (searchQuery) {
-      query = query.where((builder) => {
-        builder
-          .whereILike('ref', `%${searchQuery}%`)
-          .orWhereILike('source_document', `%${searchQuery}%`)
-          .orWhereHas('contact', (cQuery) => {
-            cQuery
-              .whereILike('name', `%${searchQuery}%`)
-              .orWhereILike('company', `%${searchQuery}%`)
-          })
-      })
-    }
-
-    if (statusFilter === 'draft') {
-      query = query.where('status', 'draft')
-    } else if (statusFilter === 'not_paid') {
-      query = query.where('status', 'posted').where('payment_state', '!=', 'paid')
-    } else if (statusFilter === 'paid') {
-      query = query.where('payment_state', 'paid')
-    } else if (statusFilter === 'cancelled') {
-      query = query.where('status', 'cancelled')
-    }
-
-    const [paginatedInvoices, baseCurrency] = await Promise.all([
-      paginateQuery(query, parsePagination(request)),
-      currencyService.getBaseCurrency(),
-    ])
-
-    const invoices = paginatedInvoices.data.map((inv) => {
-      const curr = inv.currency || baseCurrency
-      return {
-        id: inv.id,
-        ref: inv.ref,
-        type: inv.type,
-        contact: inv.contact
-          ? inv.contact.company
-            ? `${inv.contact.name} (${inv.contact.company})`
-            : inv.contact.name
-          : '—',
-        date: inv.invoiceDate,
-        dueDate: inv.dueDate || '—',
-        sourceDocument: inv.sourceDocument || '—',
-        total: Number(inv.totalAmount) || 0,
-        totalCurrency: Number(inv.amountTotalCurrency) || Number(inv.totalAmount) || 0,
-        currencyCode: curr.code,
-        currencySymbol: curr.symbol,
-        currencyPosition: curr.position,
-        currencyRate: Number(inv.currencyRate) || Number(curr.rate) || 1.0,
-        paid: Number(inv.amountPaid) || 0,
-        residual: Number(inv.amountResidual) || 0,
-        status: inv.status,
-        paymentState: inv.paymentState,
-      }
+    const { items: invoices, pagination } = await invoiceApplicationService.listInvoices({
+      type: 'in_invoice',
+      searchQuery,
+      statusFilter,
+      pagination: parsePagination(request),
     })
 
     return view.render('invoicing::list', {
       title: 'Tedarikçi Faturaları',
       subtitle: 'Tedarikçilerden gelen mal ve hizmet alım faturaları ve ödeme durumları',
       invoices,
-      pagination: paginatedInvoices.meta,
+      pagination,
       type: 'in_invoice',
       searchQuery,
       statusFilter,

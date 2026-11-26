@@ -8,14 +8,11 @@ import StockTransfer from '../models/stock_transfer.ts'
 import ProductTemplate from '../../product/models/product_template.ts'
 import Contact from '../../contacts/models/contact.ts'
 import stockService from '../services/stock_service.ts'
+import stockTransferService from '../services/stock_transfer_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import { generateSequence } from '../../../app/utils/sequence.ts'
 import { parsePagination, paginateQuery } from '../../../app/core/utils/pagination.ts'
-import {
-  DEFAULT_STOCK_CONFIG,
-  isStockTransferStatus,
-  getStockMoveStatusMeta,
-} from '../constants.ts'
+import { isStockTransferStatus, getStockMoveStatusMeta } from '../constants.ts'
 
 export default class StockController {
   /**
@@ -703,62 +700,25 @@ export default class StockController {
    * ➕ Yeni Depo Transfer İrsaliyesi Oluştur
    */
   async storeTransfer({ request, response, session }: HttpContext) {
-    const rawSourceId = Number(request.input('source_location_id'))
-    const rawDestId = Number(request.input('dest_location_id'))
-    const rawProductId = Number(request.input('product_id'))
-    const quantity = Math.max(1, Number(request.input('quantity')) || 1)
-    const scheduledDate = request.input('scheduled_date') || new Date().toISOString().split('T')[0]
-    const notes = (request.input('notes') || '').trim() || null
+    try {
+      const transfer = await stockTransferService.createTransfer({
+        sourceLocationId: Number(request.input('source_location_id')),
+        destLocationId: Number(request.input('dest_location_id')),
+        productId: Number(request.input('product_id')),
+        quantity: Math.max(1, Number(request.input('quantity')) || 1),
+        scheduledDate: request.input('scheduled_date'),
+        notes: request.input('notes'),
+      })
 
-    if (
-      !rawSourceId ||
-      Number.isNaN(rawSourceId) ||
-      !rawDestId ||
-      Number.isNaN(rawDestId) ||
-      !rawProductId ||
-      Number.isNaN(rawProductId) ||
-      quantity <= 0
-    ) {
-      session.flash('error', 'Lütfen çıkış deposu, hedef depo, ürün ve geçerli bir miktar seçiniz.')
+      session.flash(
+        'success',
+        `[${transfer.reference}] transfer irsaliyesi oluşturuldu ve transfere hazır duruma getirildi.`
+      )
+      return response.redirect('/stock/transfers')
+    } catch (error) {
+      session.flash('error', error instanceof Error ? error.message : 'Transfer oluşturulamadı.')
       return response.redirect().back()
     }
-
-    if (rawSourceId === rawDestId) {
-      session.flash('error', 'Çıkış ve hedef depo lokasyonu aynı olamaz.')
-      return response.redirect().back()
-    }
-
-    const ref = await generateSequence(StockTransfer, {
-      prefix: DEFAULT_STOCK_CONFIG.transferPrefix,
-      year: new Date().getFullYear(),
-      padding: 4,
-      column: 'reference',
-    })
-
-    const transfer = await StockTransfer.create({
-      reference: ref,
-      sourceLocationId: rawSourceId,
-      destLocationId: rawDestId,
-      productId: rawProductId,
-      quantity,
-      status: 'ready',
-      scheduledDate,
-      notes,
-    })
-
-    await audit.log({
-      module: 'stock',
-      action: 'Depo Transfer Talebi Oluşturuldu',
-      summary: `[${transfer.reference}] dahili transfer irsaliyesi açıldı (${quantity} adet).`,
-      entityType: 'stock_transfer',
-      entityId: transfer.id,
-    })
-
-    session.flash(
-      'success',
-      `[${transfer.reference}] transfer irsaliyesi oluşturuldu ve transfere hazır duruma getirildi.`
-    )
-    return response.redirect('/stock/transfers')
   }
 
   /**
@@ -771,111 +731,31 @@ export default class StockController {
       return response.redirect().back()
     }
 
-    const transfer = await StockTransfer.query()
-      .where('id', transferId)
-      .preload('product')
-      .preload('sourceLocation')
-      .preload('destLocation')
-      .first()
+    const rawDelivered = request.input('delivered_qty') ?? request.input('quantity')
+    const requestedQty =
+      rawDelivered !== undefined && rawDelivered !== null ? Number(rawDelivered) : undefined
 
-    if (!transfer || transfer.status === 'done') {
-      session.flash('error', 'Transfer bulunamadı veya zaten tamamlanmış.')
+    try {
+      const { transfer, deliveredQty, remainingQty, backorder } =
+        await stockTransferService.validateTransfer(transferId, requestedQty)
+
+      if (backorder) {
+        session.flash(
+          'success',
+          `[${transfer.reference}] kısmi olarak (${deliveredQty} adet) tamamlandı. Kalan ${remainingQty} adet için otomatik olarak [${backorder.reference}] Backorder transferi oluşturuldu.`
+        )
+      } else {
+        session.flash(
+          'success',
+          `[${transfer.reference}] transfer işlemi (${deliveredQty} adet) başarıyla tamamlandı ve stok bakiyeleri güncellendi!`
+        )
+      }
+
+      return response.redirect('/stock/transfers')
+    } catch (error) {
+      session.flash('error', error instanceof Error ? error.message : 'Transfer doğrulanamadı.')
       return response.redirect().back()
     }
-
-    const totalQty = Number(transfer.quantity)
-    const rawDelivered = request.input('delivered_qty') ?? request.input('quantity')
-    const deliveredQty =
-      rawDelivered !== undefined &&
-      rawDelivered !== null &&
-      !Number.isNaN(Number(rawDelivered)) &&
-      Number(rawDelivered) > 0
-        ? Math.min(totalQty, Number(rawDelivered))
-        : totalQty
-
-    const remainingQty = totalQty - deliveredQty
-    const today = new Date().toISOString().split('T')[0]
-
-    // 1. Gerçek teslim edilen miktar için StockMove kaydı oluştur
-    await stockService.recordMove({
-      reference: transfer.reference,
-      productId: transfer.productId,
-      productName: transfer.product ? transfer.product.name : 'Ürün',
-      sourceLocationId: transfer.sourceLocationId,
-      destinationLocationId: transfer.destLocationId,
-      quantity: deliveredQty,
-      lotId: transfer.lotId,
-      status: 'done',
-    })
-
-    transfer.quantity = deliveredQty
-    transfer.status = 'done'
-    transfer.doneDate = today
-    await transfer.save()
-
-    // 🔗 Çok Kademeli Rotalar (Multi-Step Routes): Sıradaki transferi 'ready' durumuna geçir
-    if (transfer.nextTransferId) {
-      const nextTrf = await StockTransfer.find(transfer.nextTransferId)
-      if (nextTrf && nextTrf.status === 'waiting') {
-        nextTrf.status = 'ready'
-        await nextTrf.save()
-      }
-    }
-    const childTransfers = await StockTransfer.query()
-      .where('parentTransferId', transfer.id)
-      .where('status', 'waiting')
-    for (const child of childTransfers) {
-      child.status = 'ready'
-      await child.save()
-    }
-
-    // 2. Kalan miktar varsa Odoo tarzı otomatik Backorder (Kalan Transfer) oluştur
-    let backorder: StockTransfer | null = null
-    if (remainingQty > 0) {
-      const backorderRef = `${transfer.reference}-BO`
-      backorder = await StockTransfer.create({
-        reference: backorderRef,
-        backorderId: transfer.id,
-        sourceLocationId: transfer.sourceLocationId,
-        destLocationId: transfer.destLocationId,
-        productId: transfer.productId,
-        quantity: remainingQty,
-        lotId: transfer.lotId,
-        status: 'ready',
-        scheduledDate: transfer.scheduledDate,
-        notes: `[Otomatik Backorder] [${transfer.reference}] transferinden kalan ${remainingQty} adet bakiye.`,
-      })
-
-      await audit.log({
-        module: 'stock',
-        action: 'Kısmi Sevkiyat Backorder Oluşturuldu',
-        summary: `[${transfer.reference}] kısmi (${deliveredQty}/${totalQty}) tamamlandı, kalan ${remainingQty} adet için [${backorder.reference}] açıldı.`,
-        entityType: 'stock_transfer',
-        entityId: backorder.id,
-      })
-    }
-
-    await audit.log({
-      module: 'stock',
-      action: 'Depo Transferi Tamamlandı',
-      summary: `[${transfer.reference}] ${deliveredQty} adet "${transfer.product?.name}" [${transfer.sourceLocation?.name}] ➔ [${transfer.destLocation?.name}] deposuna taşındı.`,
-      entityType: 'stock_transfer',
-      entityId: transfer.id,
-    })
-
-    if (backorder) {
-      session.flash(
-        'success',
-        `[${transfer.reference}] kısmi olarak (${deliveredQty} adet) tamamlandı. Kalan ${remainingQty} adet için otomatik olarak [${backorder.reference}] Backorder transferi oluşturuldu.`
-      )
-    } else {
-      session.flash(
-        'success',
-        `[${transfer.reference}] transfer işlemi (${deliveredQty} adet) başarıyla tamamlandı ve stok bakiyeleri güncellendi!`
-      )
-    }
-
-    return response.redirect('/stock/transfers')
   }
 
   /**
@@ -888,11 +768,9 @@ export default class StockController {
       return response.redirect('/stock/transfers')
     }
 
-    const transfer = await StockTransfer.find(transferId)
-    if (transfer && transfer.status !== 'done') {
-      transfer.status = 'cancelled'
-      await transfer.save()
-      session.flash('warning', `[${transfer.reference}] transferi iptal edildi.`)
+    const cancelled = await stockTransferService.cancelTransfer(transferId)
+    if (cancelled) {
+      session.flash('warning', `[${cancelled.reference}] transferi iptal edildi.`)
     }
     return response.redirect('/stock/transfers')
   }
