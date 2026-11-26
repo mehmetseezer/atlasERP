@@ -176,7 +176,8 @@
         </div>
 
         <div class="space-y-3 flex-1">
-          @each(r in requests.new || [])
+          @let(newRequests = requests.new || [])
+          @each(r in newRequests)
             @include('mrp::maintenance/partials/card')
           @end
         </div>
@@ -198,7 +199,8 @@
         </div>
 
         <div class="space-y-3 flex-1">
-          @each(r in requests.in_progress || [])
+          @let(inProgressRequests = requests.in_progress || [])
+          @each(r in inProgressRequests)
             @include('mrp::maintenance/partials/card')
           @end
         </div>
@@ -220,7 +222,8 @@
         </div>
 
         <div class="space-y-3 flex-1">
-          @each(r in requests.blocked || [])
+          @let(blockedRequests = requests.blocked || [])
+          @each(r in blockedRequests)
             @include('mrp::maintenance/partials/card')
           @end
         </div>
@@ -242,7 +245,8 @@
         </div>
 
         <div class="space-y-3 flex-1">
-          @each(r in requests.repaired || [])
+          @let(repairedRequests = requests.repaired || [])
+          @each(r in repairedRequests)
             @include('mrp::maintenance/partials/card')
           @end
         </div>

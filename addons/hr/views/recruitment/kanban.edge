@@ -194,7 +194,8 @@
         </div>
 
         <div class="space-y-3 flex-1">
-          @each(a in columns.initial || [])
+          @let(initialApplicants = columns.initial || [])
+          @each(a in initialApplicants)
             @include('hr::recruitment/partials/applicant_card')
           @end
         </div>
@@ -216,7 +217,8 @@
         </div>
 
         <div class="space-y-3 flex-1">
-          @each(a in columns.first_interview || [])
+          @let(firstInterviewApplicants = columns.first_interview || [])
+          @each(a in firstInterviewApplicants)
             @include('hr::recruitment/partials/applicant_card')
           @end
         </div>
@@ -238,7 +240,8 @@
         </div>
 
         <div class="space-y-3 flex-1">
-          @each(a in columns.second_interview || [])
+          @let(secondInterviewApplicants = columns.second_interview || [])
+          @each(a in secondInterviewApplicants)
             @include('hr::recruitment/partials/applicant_card')
           @end
         </div>
@@ -260,7 +263,8 @@
         </div>
 
         <div class="space-y-3 flex-1">
-          @each(a in columns.offer || [])
+          @let(offerApplicants = columns.offer || [])
+          @each(a in offerApplicants)
             @include('hr::recruitment/partials/applicant_card')
           @end
         </div>
@@ -282,7 +286,8 @@
         </div>
 
         <div class="space-y-3 flex-1">
-          @each(a in columns.hired || [])
+          @let(hiredApplicants = columns.hired || [])
+          @each(a in hiredApplicants)
             @include('hr::recruitment/partials/applicant_card')
           @end
         </div>
