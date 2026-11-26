@@ -71,7 +71,7 @@
               value="{{ employee ? employee.name : '' }}"
               placeholder="Örn: Ahmet Yılmaz"
               required
-              class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none focus:border-amber-600 font-bold"
+              class="w-full px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs text-[#242424] focus:outline-none focus:border-amber-600 font-bold"
             />
           </div>
 
@@ -86,7 +86,7 @@
               value="{{ employee ? employee.jobTitle : '' }}"
               placeholder="Örn: Kıdemli Otomasyon Mühendisi"
               required
-              class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none focus:border-amber-600"
+              class="w-full px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs text-[#242424] focus:outline-none focus:border-amber-600"
             />
           </div>
 
@@ -94,7 +94,7 @@
             <label class="block font-bold text-[#323130] mb-1.5">Departman</label>
             <select
               name="department_id"
-              class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none cursor-pointer"
+              class="w-full px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs text-[#242424] focus:outline-none cursor-pointer"
             >
               <option value="">-- Departman Seçin --</option>
               @each(dept in departments)
@@ -115,7 +115,7 @@
               name="email"
               value="{{ employee ? employee.email || '' : '' }}"
               placeholder="ahmet.yilmaz@atlas.dev"
-              class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none"
+              class="w-full px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs text-[#242424] focus:outline-none"
             />
           </div>
 
@@ -126,7 +126,7 @@
               name="phone"
               value="{{ employee ? employee.phone || '' : '' }}"
               placeholder="0532 123 45 67"
-              class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none"
+              class="w-full px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs text-[#242424] focus:outline-none"
             />
           </div>
 
@@ -140,7 +140,7 @@
                   ? employee.workLocation || 'Merkez Ofis'
                   : 'Merkez Ofis'
               }}"
-              class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none"
+              class="w-full px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs text-[#242424] focus:outline-none"
             />
           </div>
 
@@ -148,7 +148,7 @@
             <label class="block font-bold text-[#323130] mb-1.5">Çalışma Türü</label>
             <select
               name="employment_type"
-              class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none cursor-pointer"
+              class="w-full px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs text-[#242424] focus:outline-none cursor-pointer"
             >
               <option
                 value="full_time"
@@ -175,7 +175,7 @@
             <label class="block font-bold text-[#323130] mb-1.5">Mevcut Durum</label>
             <select
               name="status"
-              class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none cursor-pointer"
+              class="w-full px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs text-[#242424] focus:outline-none cursor-pointer"
             >
               <option
                 value="active"

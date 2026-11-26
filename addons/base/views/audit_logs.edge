@@ -61,7 +61,7 @@
             name="q"
             value="{{ searchQuery || '' }}"
             placeholder="İşlem özeti, detay veya kullanıcı ara..."
-            class="w-full pl-9 pr-4 py-2.5 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none focus:border-[#0f6cbd] transition-colors"
+            class="w-full pl-9 pr-4 py-2.5 bg-white border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:outline-none focus:border-[#0f6cbd] transition-colors"
           />
         </div>
         {{-- Dinamik Modül Filtresi (AddonManager üzerinden otomatik yüklenir) --}}
@@ -69,7 +69,7 @@
           <select
             name="module"
             onchange="this.form.submit()"
-            class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none focus:border-[#0f6cbd] transition-colors cursor-pointer font-medium"
+            class="w-full px-3.5 py-2.5 bg-white border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:outline-none focus:border-[#0f6cbd] transition-colors cursor-pointer font-medium"
           >
             <option value="all" {{ !selectedModule || selectedModule === 'all' ? 'selected' : '' }}>
               Tüm Modüller

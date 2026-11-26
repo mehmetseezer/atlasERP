@@ -43,7 +43,7 @@
                     name="name"
                     required
                     placeholder="Örn: Garanti TL - Ağustos 2026"
-                    class="w-full text-xs rounded-md border border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2 bg-[#faf9f8]"
+                    class="w-full text-xs rounded-md border border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2 bg-white"
                   />
                 </div>
 
@@ -54,7 +54,7 @@
                     name="date"
                     required
                     value="{{ new Date().toISOString().split('T')[0] }}"
-                    class="w-full text-xs rounded-md border border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2 bg-[#faf9f8] font-mono"
+                    class="w-full text-xs rounded-md border border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2 bg-white font-mono"
                   />
                 </div>
               </div>
@@ -64,7 +64,7 @@
                   <label class="block font-bold text-[#323130] mb-1">Banka Hesabı</label>
                   <select
                     name="account_id"
-                    class="w-full text-xs rounded-md border border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2 bg-[#faf9f8]"
+                    class="w-full text-xs rounded-md border border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2 bg-white"
                   >
                     @each(acc in bankAccounts)
                       <option value="{{ acc.id }}" {{ acc.code === '102' ? 'selected' : '' }}>
@@ -83,7 +83,7 @@
                     step="0.01"
                     name="starting_balance"
                     placeholder="0.00"
-                    class="w-full text-xs rounded-md border border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2 bg-[#faf9f8] font-mono"
+                    class="w-full text-xs rounded-md border border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2 bg-white font-mono"
                   />
                 </div>
 
@@ -94,7 +94,7 @@
                     step="0.01"
                     name="ending_balance"
                     placeholder="0.00"
-                    class="w-full text-xs rounded-md border border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2 bg-[#faf9f8] font-mono"
+                    class="w-full text-xs rounded-md border border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2 bg-white font-mono"
                   />
                 </div>
               </div>
@@ -119,7 +119,7 @@
                     name="csv_content"
                     rows="3"
                     placeholder="2026-08-30 ; Fatura Tahsilatı INV/2026/0001 ; Atlas SCADA A.Ş. ; 24000.00&#10;2026-08-30 ; Tedarikçi Ödemesi ; Örnek Tedarikçi Ltd. ; -5000.00"
-                    class="w-full text-xs rounded-md border border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2 font-mono bg-[#faf9f8]"
+                    class="w-full text-xs rounded-md border border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2 font-mono bg-white"
                   ></textarea>
                 </div>
               </div>

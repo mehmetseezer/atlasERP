@@ -33,7 +33,7 @@
             <select
               name="project_id"
               onchange="this.form.submit()"
-              class="w-full text-xs font-bold text-[#242424] rounded-md border border-[#e1dfdd] focus:border-indigo-600 focus:ring-indigo-600 py-2 px-3.5 bg-[#faf9f8] hover:bg-[#f3f2f1]/70 transition-colors cursor-pointer appearance-none pr-9 shadow-2xs"
+              class="w-full text-xs font-bold text-[#242424] rounded-md border border-[#e1dfdd] focus:border-indigo-600 focus:ring-indigo-600 py-2 px-3.5 bg-white hover:bg-white/70 transition-colors cursor-pointer appearance-none pr-9 shadow-2xs"
             >
               <option value="all">Tüm Projeler (Genel Zaman Çizelgesi)</option>
               @each(prj in projects)
@@ -158,7 +158,7 @@
                 <select
                   name="project_id"
                   required
-                  class="w-full px-3 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none focus:border-indigo-600 font-medium"
+                  class="w-full px-3 py-2 bg-white border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:outline-none focus:border-indigo-600 font-medium"
                 >
                   @each(p in projects)
                     <option value="{{ p.id }}" {{ selectedProjectId == p.id ? 'selected' : '' }}>
@@ -177,7 +177,7 @@
                   name="title"
                   required
                   placeholder="Örn: Saha Testi & Devreye Alma"
-                  class="w-full px-3 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none focus:border-indigo-600 font-bold"
+                  class="w-full px-3 py-2 bg-white border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:outline-none focus:border-indigo-600 font-bold"
                 />
               </div>
 
@@ -187,7 +187,7 @@
                   <input
                     type="date"
                     name="start_date"
-                    class="w-full px-2.5 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] font-mono focus:bg-white focus:outline-none focus:border-indigo-600"
+                    class="w-full px-2.5 py-2 bg-white border border-[#e1dfdd] rounded-md text-xs text-[#242424] font-mono focus:outline-none focus:border-indigo-600"
                   />
                 </div>
 
@@ -196,7 +196,7 @@
                   <input
                     type="date"
                     name="deadline"
-                    class="w-full px-2.5 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] font-mono focus:bg-white focus:outline-none focus:border-indigo-600"
+                    class="w-full px-2.5 py-2 bg-white border border-[#e1dfdd] rounded-md text-xs text-[#242424] font-mono focus:outline-none focus:border-indigo-600"
                   />
                 </div>
               </div>
@@ -206,7 +206,7 @@
                   <label class="block font-bold text-[#323130] mb-1">Atanan Personel</label>
                   <select
                     name="assigned_to"
-                    class="w-full px-2.5 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none focus:border-indigo-600 font-medium"
+                    class="w-full px-2.5 py-2 bg-white border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:outline-none focus:border-indigo-600 font-medium"
                   >
                     <option value="">— Personel Seçiniz —</option>
                     @each(emp in employees)
@@ -219,7 +219,7 @@
                   <label class="block font-bold text-[#323130] mb-1">Başlangıç Aşaması</label>
                   <select
                     name="stage"
-                    class="w-full px-2.5 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none focus:border-indigo-600 font-medium"
+                    class="w-full px-2.5 py-2 bg-white border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:outline-none focus:border-indigo-600 font-medium"
                   >
                     <option value="todo">Yapılacak (To Do)</option>
                     <option value="in_progress">Sürüyor (In Progress)</option>
@@ -263,7 +263,7 @@
           <select
             name="assignee_id"
             onchange="this.form.submit()"
-            class="text-xs rounded-md border-[#e1dfdd] p-2 bg-[#faf9f8] font-medium"
+            class="text-xs rounded-md border-[#e1dfdd] p-2 bg-white font-medium"
           >
             <option value="all">Tüm Personeller</option>
             @each(emp in employees)
@@ -301,7 +301,7 @@
             step="10"
             x-model="zoomLevel"
             x-on:input="applyZoom()"
-            class="w-20 accent-indigo-600 h-1.5 cursor-pointer bg-[#f3f2f1] rounded"
+            class="w-20 accent-indigo-600 h-1.5 cursor-pointer bg-white rounded"
             title="Ölçek / Zoom Seviyesi"
           />
         </div>
@@ -840,7 +840,7 @@
             name="title"
             x-model="selectedTask.title"
             required
-            class="w-full text-xs rounded-md border border-[#e1dfdd] focus:border-indigo-600 focus:ring-indigo-600 p-2.5 bg-[#faf9f8] font-bold text-[#242424]"
+            class="w-full text-xs rounded-md border border-[#e1dfdd] focus:border-indigo-600 focus:ring-indigo-600 p-2.5 bg-white font-bold text-[#242424]"
           />
         </div>
 
@@ -850,7 +850,7 @@
             <select
               name="stage"
               x-model="selectedTask.stage"
-              class="w-full text-xs rounded-md border border-[#e1dfdd] focus:border-indigo-600 focus:ring-indigo-600 p-2.5 bg-[#faf9f8] font-medium"
+              class="w-full text-xs rounded-md border border-[#e1dfdd] focus:border-indigo-600 focus:ring-indigo-600 p-2.5 bg-white font-medium"
             >
               <option value="todo">Yapılacak (To Do)</option>
               <option value="in_progress">Sürüyor (In Progress)</option>
@@ -864,7 +864,7 @@
             <select
               name="assigned_to"
               x-model="selectedTask.assigneeId"
-              class="w-full text-xs rounded-md border border-[#e1dfdd] focus:border-indigo-600 focus:ring-indigo-600 p-2.5 bg-[#faf9f8] font-medium"
+              class="w-full text-xs rounded-md border border-[#e1dfdd] focus:border-indigo-600 focus:ring-indigo-600 p-2.5 bg-white font-medium"
             >
               <option value="">— Personel Seçiniz —</option>
               @each(emp in employees)
@@ -881,7 +881,7 @@
               type="date"
               name="start_date"
               x-model="selectedTask.startDate"
-              class="w-full text-xs rounded-md border border-[#e1dfdd] focus:border-indigo-600 focus:ring-indigo-600 p-2 bg-[#faf9f8] font-mono"
+              class="w-full text-xs rounded-md border border-[#e1dfdd] focus:border-indigo-600 focus:ring-indigo-600 p-2 bg-white font-mono"
             />
           </div>
 
@@ -891,7 +891,7 @@
               type="date"
               name="deadline"
               x-model="selectedTask.deadline"
-              class="w-full text-xs rounded-md border border-[#e1dfdd] focus:border-indigo-600 focus:ring-indigo-600 p-2 bg-[#faf9f8] font-mono"
+              class="w-full text-xs rounded-md border border-[#e1dfdd] focus:border-indigo-600 focus:ring-indigo-600 p-2 bg-white font-mono"
             />
           </div>
         </div>
@@ -920,7 +920,7 @@
           <select
             name="depends_on_task_id"
             x-model="selectedTask.dependsOnId"
-            class="w-full text-xs rounded-md border border-[#e1dfdd] focus:border-indigo-600 focus:ring-indigo-600 p-2 bg-[#faf9f8] font-medium"
+            class="w-full text-xs rounded-md border border-[#e1dfdd] focus:border-indigo-600 focus:ring-indigo-600 p-2 bg-white font-medium"
           >
             <option value="">Bağımsız (Yok)</option>
             @each(otherTask in allTasks)

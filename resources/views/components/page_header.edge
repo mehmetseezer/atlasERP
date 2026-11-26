@@ -1,41 +1,38 @@
-{{-- Microsoft Dynamics 365 Command-Bar Page Header --}}
+{{--
+  Microsoft Dynamics 365 Sticky Command Bar
+  - White surface pinned to the top of the scroll area: page actions (Save, Back, Delete) stay visible on long forms
+  - Breadcrumb skips the first crumb when it only repeats the active module (already shown in the module ribbon)
+--}}
 @let(title = $props.get('title'))
 @let(subtitle = $props.get('subtitle'))
 @let(badge = $props.get('badge'))
 @let(badgeVariant = $props.get('badgeVariant') || 'azure')
 @let(breadcrumbs = $props.get('breadcrumbs'))
+@let(visibleCrumbs = breadcrumbs && breadcrumbs.length > 1 ? breadcrumbs.slice(1) : breadcrumbs)
 
 <div
-  class="fluent-command-header -mx-4 sm:-mx-6 lg:-mx-7 -mt-4 sm:-mt-6 lg:-mt-7 px-4 sm:px-6 lg:px-7 py-4 mb-6 bg-[#faf9f8] border-b border-[#e1dfdd] flex flex-col sm:flex-row sm:items-center justify-between gap-3.5"
+  class="fluent-command-header sticky top-0 z-20 -mx-4 sm:-mx-6 lg:-mx-7 -mt-4 sm:-mt-6 lg:-mt-7 px-4 sm:px-6 lg:px-7 py-3.5 mb-6 bg-white border-b border-[#e1dfdd] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
 >
-  <div class="space-y-1 min-w-0">
-    @if(breadcrumbs && breadcrumbs.length)
-      <nav class="flex items-center gap-1.5 text-xs text-[#605e5c] font-normal mb-0.5">
-        <a
-          href="/"
-          class="hover:text-[#0f6cbd] transition-colors flex items-center gap-1"
-          title="Ana Panel"
-        >
-          <i class="ti ti-home text-xs"></i>
-        </a>
-        <i class="ti ti-chevron-right text-[10px] text-[#a19f9d]"></i>
-        @each((crumb, index) in breadcrumbs)
+  <div class="min-w-0">
+    @if(visibleCrumbs && visibleCrumbs.length)
+      <nav class="flex items-center gap-1.5 text-xs text-[#605e5c] mb-1" aria-label="Sayfa yolu">
+        @each((crumb, index) in visibleCrumbs)
           @if(index > 0)
             <i class="ti ti-chevron-right text-[10px] text-[#a19f9d]"></i>
           @end
-          @if(crumb.url)
+          @if(crumb.url && index < visibleCrumbs.length - 1)
             <a href="{{ crumb.url }}" class="hover:text-[#0f6cbd] hover:underline transition-colors">
               {{ crumb.label }}
             </a>
           @else
-            <span class="text-[#242424] font-semibold">{{ crumb.label }}</span>
+            <span class="text-[#323130] font-medium truncate max-w-[260px]">{{ crumb.label }}</span>
           @end
         @end
       </nav>
     @end
 
     <div class="flex items-center gap-2.5 flex-wrap">
-      <h1 class="text-xl sm:text-[22px] font-semibold text-[#1b1a19] font-sans leading-tight">
+      <h1 class="text-[20px] font-semibold text-[#1b1a19] font-sans leading-tight truncate">
         {{ title }}
       </h1>
       @if(badge)
@@ -47,7 +44,7 @@
       @end
     </div>
     @if(subtitle)
-      <p class="text-xs sm:text-[13px] text-[#605e5c] font-normal max-w-2xl leading-relaxed">
+      <p class="text-[12.5px] text-[#605e5c] mt-0.5 max-w-3xl leading-relaxed">
         {{ subtitle }}
       </p>
     @end

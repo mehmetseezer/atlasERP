@@ -27,7 +27,7 @@
               {{ csrfField() }}
               <div>
                 <label class="block font-bold text-[#323130] mb-1">Personel *</label>
-                <select name="employee_id" required class="w-full px-3 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs">
+                <select name="employee_id" required class="w-full px-3 py-2 bg-white border border-[#e1dfdd] rounded-md text-xs">
                   @each(emp in employees)
                     <option value="{{ emp.id }}">{{ emp.name }}</option>
                   @end
@@ -35,12 +35,12 @@
               </div>
               <div>
                 <label class="block font-bold text-[#323130] mb-1">Ekipman Adı *</label>
-                <input type="text" name="name" required placeholder="Örn: MacBook Pro 14 M4" class="w-full px-3 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs" />
+                <input type="text" name="name" required placeholder="Örn: MacBook Pro 14 M4" class="w-full px-3 py-2 bg-white border border-[#e1dfdd] rounded-md text-xs" />
               </div>
               <div class="grid grid-cols-2 gap-2">
                 <div>
                   <label class="block font-bold text-[#323130] mb-1">Kategori</label>
-                  <select name="category" class="w-full px-2.5 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs">
+                  <select name="category" class="w-full px-2.5 py-2 bg-white border border-[#e1dfdd] rounded-md text-xs">
                     <option value="laptop">Bilgisayar / Laptop</option>
                     <option value="phone">Telefon</option>
                     <option value="vehicle">Şirket Aracı</option>
@@ -50,7 +50,7 @@
                 </div>
                 <div>
                   <label class="block font-bold text-[#323130] mb-1">Seri No</label>
-                  <input type="text" name="serial_number" placeholder="SN-..." class="w-full px-2.5 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs font-mono" />
+                  <input type="text" name="serial_number" placeholder="SN-..." class="w-full px-2.5 py-2 bg-white border border-[#e1dfdd] rounded-md text-xs font-mono" />
                 </div>
               </div>
               <div class="flex justify-end gap-2 pt-2 border-t border-[#edebe9]">

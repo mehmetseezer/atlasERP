@@ -23,7 +23,7 @@
           <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
           <div>
             <label class="block font-bold text-[#323130] mb-1.5">Çalışan</label>
-            <select name="employee_id" required class="w-full px-3 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded text-xs">
+            <select name="employee_id" required class="w-full px-3 py-2.5 bg-white border border-[#d1d1d1] rounded text-xs">
               <option value="">-- Seçiniz --</option>
               @each(emp in employees)
                 <option value="{{ emp.id }}">{{ emp.name }}</option>
@@ -58,7 +58,7 @@
               </div>
               <form method="POST" action="/hr/goals/{{ g.id }}/progress" class="flex items-center gap-2">
                 <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
-                <input type="number" name="progress" min="0" max="100" value="{{ g.progress }}" class="w-20 px-2.5 py-1.5 bg-[#faf9f8] border border-[#d1d1d1] rounded text-xs font-mono text-center" />
+                <input type="number" name="progress" min="0" max="100" value="{{ g.progress }}" class="w-20 px-2.5 py-1.5 bg-white border border-[#d1d1d1] rounded text-xs font-mono text-center" />
                 <button type="submit" class="px-3 py-1.5 bg-[#0f6cbd] text-white rounded text-xs font-bold cursor-pointer">Güncelle</button>
               </form>
             </div>

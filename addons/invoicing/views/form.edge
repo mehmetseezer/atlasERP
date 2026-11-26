@@ -102,13 +102,13 @@
                     name="payment_date"
                     value="{{ new Date().toISOString().split('T')[0] }}"
                     required
-                    class="w-full px-2.5 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs font-mono font-bold text-[#242424] focus:bg-white focus:outline-none focus:border-emerald-600"
+                    class="w-full px-2.5 py-2 bg-white border border-[#e1dfdd] rounded-md text-xs font-mono font-bold text-[#242424] focus:outline-none focus:border-emerald-600"
                   />
                 </div>
 
                 <div>
                   <label class="block font-bold text-[#323130] mb-1">Kasa / Banka Hesabı</label>
-                  <select name="payment_method" class="w-full px-2.5 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none focus:border-emerald-600 cursor-pointer font-medium">
+                  <select name="payment_method" class="w-full px-2.5 py-2 bg-white border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:outline-none focus:border-emerald-600 cursor-pointer font-medium">
                     <option value="bank_transfer">102 Bankalar (Havale/EFT)</option>
                     <option value="cash">100 Kasa (Nakit)</option>
                     <option value="credit_card">108 Diğer (POS/Kart)</option>
@@ -124,7 +124,7 @@
                   name="amount"
                   x-model="amountTry"
                   required
-                  class="w-full px-3 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs font-mono font-bold text-[#242424] focus:bg-white focus:outline-none focus:border-emerald-600"
+                  class="w-full px-3 py-2 bg-white border border-[#e1dfdd] rounded-md text-xs font-mono font-bold text-[#242424] focus:outline-none focus:border-emerald-600"
                 />
               </div>
 
@@ -134,7 +134,7 @@
                   type="text"
                   name="notes"
                   placeholder="Tahsilat veya ödeme açıklaması..."
-                  class="w-full px-3 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none focus:border-emerald-600"
+                  class="w-full px-3 py-2 bg-white border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:outline-none focus:border-emerald-600"
                 />
               </div>
 
@@ -409,7 +409,7 @@
             <label class="block font-bold text-[#323130] mb-1.5">
               {{ type === 'out_invoice' ? 'Müşteri Seçin' : 'Tedarikçi Seçin' }} <span class="text-rose-500">*</span>
             </label>
-            <select name="contact_id" required class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none focus:border-[#0f6cbd] cursor-pointer">
+            <select name="contact_id" required class="w-full px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs text-[#242424] focus:outline-none focus:border-[#0f6cbd] cursor-pointer">
               <option value="">-- Cari Seçiniz --</option>
               @each(c in contacts)
                 <option value="{{ c.id }}">{{ c.name }} {{ c.company ? '(' + c.company + ')' : '' }}</option>
@@ -463,7 +463,7 @@
               id="invoice_currency_rate"
               name="currency_rate"
               value="1.0000"
-              class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs font-mono font-bold text-[#242424] focus:bg-white focus:outline-none focus:border-[#0f6cbd] disabled:opacity-60"
+              class="w-full px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs font-mono font-bold text-[#242424] focus:outline-none focus:border-[#0f6cbd] disabled:opacity-60"
             />
             <span id="rate-helper-text" class="text-[10px] text-[#707070] font-mono mt-0.5 block">1 TRY = 1.0000 TRY</span>
           </div>
@@ -530,7 +530,7 @@
           name="notes"
           rows="3"
           placeholder="Fatura üzerinde yer almasını istediğiniz ek açıklamalar veya ödeme şartları..."
-          class="w-full p-3 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none focus:border-[#0f6cbd]"
+          class="w-full p-3 bg-white border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:outline-none focus:border-[#0f6cbd]"
         ></textarea>
       @end
     </form>

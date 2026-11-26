@@ -13,7 +13,7 @@
     --font-mono: 'Cascadia Mono', 'Consolas', 'SF Mono', 'Courier New', monospace;
 
     /* ── Microsoft Fluent 2 — Light Theme Tokens (Pure White Canvas) ─────── */
-    --canvas-bg: #ffffff;
+    --canvas-bg: #faf9f8;
     --surface-card: #ffffff;
     --surface-elevated: #faf9f8;
     --surface-hover: #f3f2f1;
@@ -120,17 +120,66 @@ html:not(.dark) main .border-blue-200\/90 {
   border-color: #b4d6fa !important;
 }
 
-/* Crisp Fluent 2 Table DetailsList Styling */
+/* ── Fluent 2 DetailsList Tables (White header, crisp divider, blue hover rail) ── */
 table thead,
 table thead tr {
-  background-color: #faf9f8;
-  border-bottom: 1px solid #e1dfdd;
+  background-color: #ffffff;
+  border-bottom: 1px solid #d6d4d2;
+}
+table thead th {
+  color: #605e5c;
+  font-weight: 600;
 }
 table tbody tr {
-  transition: background-color 0.1s ease;
+  transition:
+    background-color 0.1s ease,
+    box-shadow 0.1s ease;
 }
 table tbody tr:hover {
-  background-color: #f3f2f1;
+  background-color: #f5f9fe;
+  box-shadow: inset 2px 0 0 #0f6cbd;
+}
+html.dark table tbody tr:hover {
+  box-shadow: inset 2px 0 0 #479ef5;
+}
+
+/* ── Fluent 2 Form Fields: white fill, neutral stroke, dark bottom accent ── */
+html:not(.dark) main input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='hidden']):not([type='range']):not([type='color']),
+html:not(.dark) main select,
+html:not(.dark) main textarea {
+  background-color: #ffffff;
+  border-color: #d1d1d1;
+  border-bottom-color: #8a8886;
+  color: #242424;
+}
+html:not(.dark) main input:not([type='checkbox']):not([type='radio']):hover,
+html:not(.dark) main select:hover,
+html:not(.dark) main textarea:hover {
+  border-color: #c7c7c7;
+  border-bottom-color: #616161;
+}
+html:not(.dark) main input:disabled,
+html:not(.dark) main select:disabled,
+html:not(.dark) main textarea:disabled,
+html:not(.dark) main input[readonly] {
+  background-color: #f5f5f5 !important;
+  color: #707070;
+}
+main label {
+  color: #323130;
+}
+main input::placeholder,
+main textarea::placeholder {
+  color: #8a8886;
+}
+
+/* ── Fluent 2 Type Ramp inside content ──────────────────────────────────── */
+main h2 {
+  color: #1b1a19;
+}
+main .uppercase.tracking-wider,
+main .uppercase.tracking-wide {
+  letter-spacing: 0.04em;
 }
 
 /* ── Fluent 2 Suite Bar (48px Microsoft 365 Top Header) ───────────────────── */
@@ -149,8 +198,36 @@ html.dark .fluent-ribbon {
   border-color: var(--border-subtle) !important;
 }
 html.dark .fluent-command-header {
-  background-color: #242424 !important;
+  background-color: #1f1f1f !important;
   border-color: var(--border-subtle) !important;
+}
+html.dark .fluent-card-header {
+  background-color: var(--surface-card) !important;
+  border-color: var(--border-subtle) !important;
+}
+html.dark .bg-\[\#f5f9fe\] {
+  background-color: rgba(71, 158, 245, 0.1) !important;
+}
+html.dark .bg-\[\#f5f5f5\] {
+  background-color: #333333 !important;
+}
+html.dark .hover\:bg-\[\#fdf3f4\]:hover {
+  background-color: rgba(197, 15, 31, 0.18) !important;
+}
+html.dark .hover\:bg-\[\#f1faf1\]:hover {
+  background-color: rgba(16, 124, 16, 0.18) !important;
+}
+html.dark .hover\:bg-\[\#f5f5fc\]:hover {
+  background-color: rgba(79, 82, 178, 0.2) !important;
+}
+html.dark .hover\:bg-\[\#f3f2f1\]:hover,
+html.dark .hover\:bg-\[\#ebf3fc\]:hover {
+  background-color: var(--surface-hover) !important;
+}
+
+/* ── Sticky Command Bar Elevation (appears once content scrolls under it) ── */
+.fluent-command-header {
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.02);
 }
 html.dark .bg-\[\#f8f7f6\] {
   background-color: #242424 !important;

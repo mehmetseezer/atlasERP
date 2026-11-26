@@ -40,7 +40,7 @@
                   name="test_email"
                   required
                   value="{{ settings.fromEmail || 'test@example.com' }}"
-                  class="w-full text-xs rounded-md border border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2.5 bg-[#faf9f8]"
+                  class="w-full text-xs rounded-md border border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2.5 bg-white"
                 />
               </div>
 
@@ -131,7 +131,7 @@
               name="from_name"
               value="{{ settings.fromName || 'Atlas ERP' }}"
               required
-              class="w-full text-xs rounded-md border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2.5 bg-[#faf9f8]"
+              class="w-full text-xs rounded-md border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2.5 bg-white"
             />
           </div>
 
@@ -144,7 +144,7 @@
               name="from_email"
               value="{{ settings.fromEmail || 'noreply@example.com' }}"
               required
-              class="w-full text-xs rounded-md border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2.5 bg-[#faf9f8]"
+              class="w-full text-xs rounded-md border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2.5 bg-white"
             />
           </div>
         </div>
@@ -160,7 +160,7 @@
               value="{{ settings.host || 'smtp.sendgrid.net' }}"
               required
               placeholder="smtp.example.com"
-              class="w-full text-xs rounded-md border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2.5 bg-[#faf9f8] font-mono"
+              class="w-full text-xs rounded-md border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2.5 bg-white font-mono"
             />
           </div>
 
@@ -173,7 +173,7 @@
               name="smtp_port"
               value="{{ settings.port || 587 }}"
               required
-              class="w-full text-xs rounded-md border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2.5 bg-[#faf9f8] font-mono"
+              class="w-full text-xs rounded-md border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2.5 bg-white font-mono"
             />
           </div>
         </div>
@@ -188,7 +188,7 @@
               name="smtp_user"
               value="{{ settings.user || '' }}"
               placeholder="apikey veya smtp_user"
-              class="w-full text-xs rounded-md border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2.5 bg-[#faf9f8] font-mono"
+              class="w-full text-xs rounded-md border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2.5 bg-white font-mono"
             />
           </div>
 
@@ -201,7 +201,7 @@
               name="smtp_pass"
               value="{{ settings.pass ? '********' : '' }}"
               placeholder="Yeni şifre girmek için doldurun"
-              class="w-full text-xs rounded-md border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2.5 bg-[#faf9f8] font-mono"
+              class="w-full text-xs rounded-md border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2.5 bg-white font-mono"
             />
           </div>
         </div>

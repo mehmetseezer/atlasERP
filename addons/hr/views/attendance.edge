@@ -27,7 +27,7 @@
               {{ csrfField() }}
               <div>
                 <label class="block font-bold text-[#323130] mb-1">Personel *</label>
-                <select name="employee_id" required class="w-full px-3 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs">
+                <select name="employee_id" required class="w-full px-3 py-2 bg-white border border-[#e1dfdd] rounded-md text-xs">
                   @each(emp in employees)
                     <option value="{{ emp.id }}">{{ emp.name }}</option>
                   @end
@@ -36,20 +36,20 @@
               <div class="grid grid-cols-3 gap-2">
                 <div>
                   <label class="block font-bold text-[#323130] mb-1">Tarih</label>
-                  <input type="date" name="date" value="{{ today }}" required class="w-full px-2.5 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs font-mono" />
+                  <input type="date" name="date" value="{{ today }}" required class="w-full px-2.5 py-2 bg-white border border-[#e1dfdd] rounded-md text-xs font-mono" />
                 </div>
                 <div>
                   <label class="block font-bold text-[#323130] mb-1">Giriş</label>
-                  <input type="time" name="check_in" value="09:00" required class="w-full px-2.5 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs font-mono" />
+                  <input type="time" name="check_in" value="09:00" required class="w-full px-2.5 py-2 bg-white border border-[#e1dfdd] rounded-md text-xs font-mono" />
                 </div>
                 <div>
                   <label class="block font-bold text-[#323130] mb-1">Çıkış</label>
-                  <input type="time" name="check_out" class="w-full px-2.5 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs font-mono" />
+                  <input type="time" name="check_out" class="w-full px-2.5 py-2 bg-white border border-[#e1dfdd] rounded-md text-xs font-mono" />
                 </div>
               </div>
               <div>
                 <label class="block font-bold text-[#323130] mb-1">Durum</label>
-                <select name="status" class="w-full px-3 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs">
+                <select name="status" class="w-full px-3 py-2 bg-white border border-[#e1dfdd] rounded-md text-xs">
                   <option value="present">Ofiste / Mevcut</option>
                   <option value="remote">Uzaktan (Remote)</option>
                   <option value="late">Geç Kaldı</option>

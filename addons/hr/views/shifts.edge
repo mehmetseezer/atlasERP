@@ -17,7 +17,7 @@
         @!component('atlas::components/input', { label: 'Mola (Dakika)', name: 'break_minutes', type: 'number', value: 60 })
         <div>
           <label class="block font-bold text-[#323130] mb-1.5">Tür</label>
-          <select name="shift_type" class="w-full px-3 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs">
+          <select name="shift_type" class="w-full px-3 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs">
             <option value="day">Gündüz</option>
             <option value="night">Gece</option>
             <option value="hybrid">Hibrit</option>
@@ -36,7 +36,7 @@
         <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
         <div>
           <label class="block font-bold text-[#323130] mb-1.5">Çalışan</label>
-          <select name="employee_id" required class="w-full px-3 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs">
+          <select name="employee_id" required class="w-full px-3 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs">
             <option value="">-- Çalışan Seçin --</option>
             @each(emp in employees)
               <option value="{{ emp.id }}">{{ emp.name }}</option>
@@ -45,7 +45,7 @@
         </div>
         <div>
           <label class="block font-bold text-[#323130] mb-1.5">Vardiya Şablonu</label>
-          <select name="shift_id" required class="w-full px-3 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs">
+          <select name="shift_id" required class="w-full px-3 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs">
             <option value="">-- Vardiya Seçin --</option>
             @each(s in shifts)
               <option value="{{ s.id }}">{{ s.name }} ({{ s.startTime }}–{{ s.endTime }})</option>

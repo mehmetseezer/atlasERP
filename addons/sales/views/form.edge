@@ -713,7 +713,7 @@
                 id="contact_id"
                 name="contact_id"
                 x-model="customerId"
-                class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs font-medium text-[#242424] focus:bg-white focus:outline-none focus:border-[#0f6cbd] cursor-pointer"
+                class="w-full px-3.5 py-2.5 bg-white border border-[#e1dfdd] rounded-md text-xs font-medium text-[#242424] focus:outline-none focus:border-[#0f6cbd] cursor-pointer"
                 required
               >
                 <option value="">Müşteri seçiniz...</option>
@@ -737,7 +737,7 @@
                 x-model="orderDate"
                 @change="onCurrencyChange()"
                 required
-                class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none focus:border-[#0f6cbd] font-mono"
+                class="w-full px-3.5 py-2.5 bg-white border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:outline-none focus:border-[#0f6cbd] font-mono"
               />
             </div>
 
@@ -748,7 +748,7 @@
                 name="currency_id"
                 x-model="currencyId"
                 @change="onCurrencyChange()"
-                class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs font-bold text-[#242424] focus:bg-white focus:outline-none focus:border-[#0f6cbd] cursor-pointer"
+                class="w-full px-3.5 py-2.5 bg-white border border-[#e1dfdd] rounded-md text-xs font-bold text-[#242424] focus:outline-none focus:border-[#0f6cbd] cursor-pointer"
               >
                 <template x-for="c in window.atlasCurrencies" :key="c.id">
                   <option
@@ -767,7 +767,7 @@
                 name="currency_rate"
                 x-model="currencyRate"
                 :disabled="selectedCurrency.isBase"
-                class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs font-mono font-bold text-[#242424] focus:bg-white focus:outline-none focus:border-[#0f6cbd] disabled:bg-[#f3f2f1] disabled:text-[#707070]"
+                class="w-full px-3.5 py-2.5 bg-white border border-[#e1dfdd] rounded-md text-xs font-mono font-bold text-[#242424] focus:outline-none focus:border-[#0f6cbd] disabled:bg-white disabled:text-[#707070]"
               />
               <span
                 class="text-[10px] text-[#707070] font-mono mt-0.5 block"
@@ -892,7 +892,7 @@
                   name="notes"
                   x-model="notes"
                   rows="3"
-                  class="w-full px-3.5 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none focus:border-[#0f6cbd] resize-y"
+                  class="w-full px-3.5 py-2 bg-white border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:outline-none focus:border-[#0f6cbd] resize-y"
                   placeholder="Müşteriye veya depoya özel notlar..."
                 ></textarea>
               </div>

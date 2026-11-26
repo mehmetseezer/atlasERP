@@ -149,7 +149,7 @@
             @!component('atlas::components/input', { label: 'Unvan / Görev', name: 'job_title', value: employee.jobTitle, required: true })
             <div>
               <label class="block font-bold text-[#323130] mb-1.5">Departman</label>
-              <select name="department_id" class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs">
+              <select name="department_id" class="w-full px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs">
                 <option value="">-- Seçiniz --</option>
                 @each(dept in departments)
                   <option value="{{ dept.id }}" {{ employee.departmentId == dept.id ? 'selected' : '' }}>{{ dept.name }}</option>
@@ -158,7 +158,7 @@
             </div>
             <div>
               <label class="block font-bold text-[#323130] mb-1.5">Bağlı Yönetici</label>
-              <select name="manager_id" class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs">
+              <select name="manager_id" class="w-full px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs">
                 <option value="">-- Üst Yönetici Yok --</option>
                 @each(mgr in managers)
                   <option value="{{ mgr.id }}" {{ employee.managerId == mgr.id ? 'selected' : '' }}>{{ mgr.name }} ({{ mgr.jobTitle }})</option>
@@ -177,7 +177,7 @@
             @!component('atlas::components/input', { label: 'Acil Durum İletişim', name: 'emergency_contact', value: employee.emergencyContact || '' })
             <div>
               <label class="block font-bold text-[#323130] mb-1.5">Durum</label>
-              <select name="status" class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs">
+              <select name="status" class="w-full px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs">
                 <option value="active" {{ employee.status === 'active' ? 'selected' : '' }}>Aktif Görevde</option>
                 <option value="on_leave" {{ employee.status === 'on_leave' ? 'selected' : '' }}>İzinde / Raporlu</option>
                 <option value="terminated" {{ employee.status === 'terminated' ? 'selected' : '' }}>İşten Ayrıldı (Offboarding)</option>
@@ -225,7 +225,7 @@
           @!component('atlas::components/input', { label: 'Sözleşme Başlığı', name: 'title', placeholder: '2026 Belirsiz Süreli İş Sözleşmesi', required: true })
           <div>
             <label class="block font-bold text-[#323130] mb-1.5">Sözleşme Türü</label>
-            <select name="contract_type" class="w-full px-3 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs">
+            <select name="contract_type" class="w-full px-3 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs">
               <option value="indefinite">Belirsiz Süreli</option>
               <option value="fixed_term">Belirli Süreli</option>
               <option value="part_time">Kısmi Süreli</option>
@@ -295,7 +295,7 @@
           @!component('atlas::components/input', { label: 'Belge Başlığı', name: 'title', placeholder: 'Sağlık Raporu 2026', required: true })
           <div>
             <label class="block font-bold text-[#323130] mb-1.5">Kategori</label>
-            <select name="category" class="w-full px-3 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs">
+            <select name="category" class="w-full px-3 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs">
               <option value="id_card">Kimlik / Pasaport</option>
               <option value="diploma">Diploma / Mezuniyet</option>
               <option value="health_report">Sağlık Raporu</option>

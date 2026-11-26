@@ -319,7 +319,7 @@
               name="custom_fields_lines"
               rows="5"
               placeholder="blood_type|Kan Grubu|text&#10;shoe_size|Ayakkabı Numarası|number&#10;driver_license_exp|Ehliyet Bitiş Tarihi|date"
-              class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md font-mono text-xs text-[#242424] focus:bg-white focus:outline-none focus:border-[#0f6cbd]"
+              class="w-full px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md font-mono text-xs text-[#242424] focus:outline-none focus:border-[#0f6cbd]"
             >{{ (config?.customFieldSchema || []).map((f) => f.key + '|' + f.label + '|' + f.type).join('\n') }}</textarea>
             <p class="text-[11px] text-[#707070]">
               Örnek: <code>blood_type|Kan Grubu|text</code> — Tanımlanan alanlar 360° Çalışan Profilinde otomatik görünür.

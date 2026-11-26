@@ -1,3 +1,4 @@
+{{-- Microsoft Fluent 2 Card: white surface, crisp stroke, blue icon anchor in header --}}
 @let(title = $props.get('title'))
 @let(subtitle = $props.get('subtitle'))
 @let(icon = $props.get('icon'))
@@ -10,32 +11,28 @@
   @if($slots.header)
     {{{ await $slots.header() }}}
   @elseif(title || $slots.headerActions)
-    {{-- Fluent 2 Tinted Card Header Band (Clear Visual Anchor on Pure White Canvas) --}}
     <div
-      class="px-5 py-3 border-b border-[#e1dfdd] rounded-t-md flex items-center justify-between gap-3 bg-[#f8f7f6]"
+      class="fluent-card-header px-5 py-3.5 border-b border-[#edebe9] rounded-t-md flex items-center justify-between gap-3 bg-white"
     >
-      <div class="flex items-center gap-2.5">
-        @if(icon)
-          <div
-            class="w-7 h-7 rounded bg-[#ebf3fc] border border-[#b4d6fa] text-[#0f6cbd] flex items-center justify-center text-sm shrink-0"
-          >
-            <i class="{{ icon }}"></i>
-          </div>
-        @end
-
-        <div>
+      <div class="flex items-center gap-3 min-w-0">
+        <div
+          class="w-8 h-8 rounded bg-[#ebf3fc] text-[#0f6cbd] flex items-center justify-center text-[15px] shrink-0"
+        >
+          <i class="{{ icon || 'ti ti-layout-list' }}"></i>
+        </div>
+        <div class="min-w-0">
           @if(title)
-            <h3 class="text-[13.5px] font-semibold text-[#1b1a19] leading-snug font-sans">
+            <h3 class="text-[14px] font-semibold text-[#1b1a19] leading-snug font-sans truncate">
               {{ title }}
             </h3>
           @end
           @if(subtitle)
-            <p class="text-[11.5px] font-normal text-[#605e5c] mt-0.5 leading-snug">{{ subtitle }}</p>
+            <p class="text-xs text-[#605e5c] mt-0.5 leading-snug">{{ subtitle }}</p>
           @end
         </div>
       </div>
       @if($slots.headerActions)
-        <div class="flex items-center gap-2">{{{ await $slots.headerActions() }}}</div>
+        <div class="flex items-center gap-2 shrink-0">{{{ await $slots.headerActions() }}}</div>
       @end
     </div>
   @end
@@ -43,7 +40,7 @@
   <div class="{{ flush ? '' : 'p-5' }}">{{{ await $slots.main() }}}</div>
   @if($slots.footer)
     <div
-      class="px-5 py-2.5 bg-[#f8f7f6] border-t border-[#e1dfdd] rounded-b-md flex items-center justify-between text-xs text-[#605e5c]"
+      class="px-5 py-3 bg-[#faf9f8] border-t border-[#edebe9] rounded-b-md flex items-center justify-between text-xs text-[#605e5c]"
     >
       {{{ await $slots.footer() }}}
     </div>

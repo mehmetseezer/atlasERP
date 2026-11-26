@@ -23,7 +23,7 @@
           <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
           <div>
             <label class="block font-bold text-[#323130] mb-1.5">Çalışan</label>
-            <select name="employee_id" required class="w-full px-3 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded text-xs">
+            <select name="employee_id" required class="w-full px-3 py-2.5 bg-white border border-[#d1d1d1] rounded text-xs">
               <option value="">-- Seçiniz --</option>
               @each(emp in employees)
                 <option value="{{ emp.id }}">{{ emp.name }}</option>
@@ -32,7 +32,7 @@
           </div>
           <div>
             <label class="block font-bold text-[#323130] mb-1.5">Kayıt Türü</label>
-            <select name="record_type" class="w-full px-3 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded text-xs">
+            <select name="record_type" class="w-full px-3 py-2.5 bg-white border border-[#d1d1d1] rounded text-xs">
               <option value="commendation">Takdir / Teşekkür</option>
               <option value="award">Ödül / Başarı</option>
               <option value="verbal_warning">Sözlü Uyarı</option>

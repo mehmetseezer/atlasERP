@@ -13,7 +13,7 @@
         @!component('atlas::components/input', { label: 'Eğitim Başlığı', name: 'title', placeholder: 'Temel İSG Eğitimi (16 Saat)', required: true })
         <div>
           <label class="block font-bold text-[#323130] mb-1.5">Kategori</label>
-          <select name="category" class="w-full px-3 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs">
+          <select name="category" class="w-full px-3 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs">
             <option value="isg">İSG (Zorunlu)</option>
             <option value="technical">Teknik</option>
             <option value="leadership">Liderlik</option>
@@ -40,7 +40,7 @@
         <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
         <div>
           <label class="block font-bold text-[#323130] mb-1.5">Eğitim</label>
-          <select name="training_id" required class="w-full px-3 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs">
+          <select name="training_id" required class="w-full px-3 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs">
             <option value="">-- Eğitim Seçin --</option>
             @each(t in trainings)
               <option value="{{ t.id }}">{{ t.title }} ({{ t.startDate }})</option>
@@ -49,7 +49,7 @@
         </div>
         <div>
           <label class="block font-bold text-[#323130] mb-1.5">Çalışan</label>
-          <select name="employee_id" required class="w-full px-3 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs">
+          <select name="employee_id" required class="w-full px-3 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs">
             <option value="">-- Çalışan Seçin --</option>
             @each(emp in employees)
               <option value="{{ emp.id }}">{{ emp.name }}</option>

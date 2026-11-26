@@ -6,7 +6,6 @@
 --}}
 @let(currentPath = request.url().split('?')[0])
 @let(activeModule = resolveActiveModule(sidebarMenus, currentPath, activeAddons))
-@let(quickCreateUrl = resolveQuickCreateRoute(sidebarMenus, currentPath, activeAddons))
 @let(appModules = (sidebarMenus || []).filter(
   (m) =>
     m.route &&
@@ -137,7 +136,7 @@
         <i class="ti ti-layout-sidebar text-base"></i>
       </button>
 
-      {{-- Brand + Active Module Context --}}
+      {{-- Brand (module context lives in the ribbon below — no duplicate label here) --}}
       <div class="flex items-center gap-2 px-2 min-w-0">
         <a
           href="/"
@@ -152,16 +151,10 @@
           <span>Atlas ERP</span>
         </a>
         @if(activeModule)
-          <span class="text-white/35 text-sm font-light hidden sm:inline">|</span>
-          <a
-            href="{{ activeModule.route || '/' }}"
-            class="hidden sm:inline-flex items-center gap-1.5 px-2 py-1 rounded text-[13px] font-medium text-white/95 hover:bg-white/15 transition-colors truncate max-w-[200px]"
-          >
-            @if(activeModule.icon && activeModule.icon.startsWith('ti '))
-              <i class="{{ activeModule.icon }} text-sm opacity-90 shrink-0"></i>
-            @end
-            <span class="truncate">{{ activeModule.name }}</span>
-          </a>
+          <span class="lg:hidden text-white/35 text-sm font-light">|</span>
+          <span class="lg:hidden text-[13px] font-medium text-white/95 truncate max-w-[150px]">
+            {{ activeModule.name }}
+          </span>
         @end
       </div>
     </div>
@@ -537,7 +530,7 @@
   {{-- ═══════════════════════════════════════════════════════════════════════ --}}
   <nav
     aria-label="Üst Modül Şeridi"
-    class="fluent-ribbon hidden lg:flex items-center justify-between h-9.5 px-3 bg-[#f8f7f6] border-b border-[#e1dfdd] gap-2"
+    class="fluent-ribbon hidden lg:flex items-center justify-between h-9 px-3 bg-white border-b border-[#e1dfdd] gap-2"
   >
     <div class="flex items-center gap-0.5 h-full min-w-0">
       {{-- Home / Dashboard Tab --}}
@@ -565,7 +558,7 @@
           href="{{ mod.route }}"
           class="relative h-full px-2.5 flex items-center gap-1.5 text-xs transition-colors shrink-0 {{
             isRibbonActive
-              ? 'text-[#0f6cbd] font-semibold bg-white/80'
+              ? 'text-[#0f6cbd] font-semibold'
               : 'text-[#323130] hover:text-[#242424] hover:bg-[#edebe9]/70 font-normal'
           }}"
         >
@@ -593,7 +586,7 @@
             @click="open = !open"
             class="relative h-full px-2.5 flex items-center gap-1 text-xs transition-colors cursor-pointer shrink-0 {{
               isOverflowActive
-                ? 'text-[#0f6cbd] font-semibold bg-white/80'
+                ? 'text-[#0f6cbd] font-semibold'
                 : 'text-[#616161] hover:text-[#242424] hover:bg-[#edebe9]/70 font-medium'
             }}"
           >
@@ -611,7 +604,7 @@
             x-transition:enter="transition ease-out duration-100"
             x-transition:enter-start="opacity-0 -translate-y-1"
             x-transition:enter-end="opacity-100 translate-y-0"
-            class="absolute left-0 top-9.5 w-56 bg-white border border-[#d6d4d2] rounded-b-md shadow-xl p-1.5 z-50"
+            class="absolute left-0 top-9 w-56 bg-white border border-[#d6d4d2] rounded-b-md shadow-xl p-1.5 z-50"
             style="display: none;"
           >
             @each(omod in overflowRibbonModules)
@@ -638,18 +631,8 @@
       @end
     </div>
 
-    {{-- Right Side of Ribbon: Context Quick Action + Admin Apps Link --}}
+    {{-- Right Side of Ribbon: Admin module catalog (record creation lives in "+ Yeni" and the page command bar) --}}
     <div class="flex items-center gap-1.5 shrink-0">
-      @if(quickCreateUrl)
-        <a
-          href="{{ quickCreateUrl }}"
-          class="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-semibold text-[#0f6cbd] hover:bg-[#ebf3fc] transition-colors"
-          title="Aktif modülde yeni kayıt oluştur"
-        >
-          <i class="ti ti-circle-plus text-sm"></i>
-          <span>Hızlı Kayıt</span>
-        </a>
-      @end
       @if(canManageSystem)
         <a
           href="/apps"

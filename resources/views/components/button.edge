@@ -35,11 +35,15 @@
       'bg-[#0f6cbd] hover:bg-[#115ea3] text-white border border-[#0f6cbd]',
     blue: 'bg-[#0f6cbd] hover:bg-[#115ea3] text-white border border-[#0f6cbd]',
     emerald:
-      'bg-[#107c10] hover:bg-[#0b6a0b] text-white border border-[#107c10]',
+      'bg-white hover:bg-[#f1faf1] text-[#107c10] border border-[#9fd89f] hover:border-[#107c10]',
     indigo:
-      'bg-[#4f52b2] hover:bg-[#444791] text-white border border-[#4f52b2]',
+      'bg-white hover:bg-[#f5f5fc] text-[#4f52b2] border border-[#c8cae8] hover:border-[#4f52b2]',
     danger:
+      'bg-white hover:bg-[#fdf3f4] text-[#c50f1f] border border-[#f1bbbc] hover:border-[#c50f1f]',
+    'danger-solid':
       'bg-[#c50f1f] hover:bg-[#b10e1c] text-white border border-[#c50f1f]',
+    subtle:
+      'bg-transparent hover:bg-[#f3f2f1] text-[#0f6cbd] border border-transparent',
   }[variant] || 'bg-[#0f6cbd] hover:bg-[#115ea3] text-white border border-[#0f6cbd]')
 @let(mergedClass = `${baseStyles} ${sizeStyles} ${variantStyles} ${$props.get('class') || ''}`)
 @if(href)
