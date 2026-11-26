@@ -5,13 +5,13 @@
 @let(customClass = $props.get('class') || '')
 
 <div
-  class="atlas-card rounded-xl shadow-xs overflow-hidden transition-all duration-200 {{ customClass }}"
+  class="atlas-card rounded-xl shadow-xs overflow-visible transition-all duration-200 {{ customClass }}"
 >
   @if($slots.header)
     {{{ await $slots.header() }}}
   @elseif(title || $slots.headerActions)
     <div
-      class="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3 bg-white"
+      class="px-5 sm:px-6 py-4 border-b border-slate-100 rounded-t-xl flex items-center justify-between gap-3 bg-white"
     >
       <div class="flex items-center gap-3">
         @if(icon)
@@ -42,7 +42,7 @@
   <div class="{{ flush ? '' : 'p-5 sm:p-6' }}">{{{ await $slots.main() }}}</div>
   @if($slots.footer)
     <div
-      class="px-5 sm:px-6 py-3 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600"
+      class="px-5 sm:px-6 py-3 bg-slate-50/70 border-t border-slate-100 rounded-b-xl flex items-center justify-between text-xs text-slate-600"
     >
       {{{ await $slots.footer() }}}
     </div>
