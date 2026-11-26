@@ -41,7 +41,7 @@
       })
 
       <div
-        class="atlas-card rounded-2xl p-5 border border-slate-200/90 shadow-2xs space-y-2 bg-indigo-50/40"
+        class="atlas-card rounded-xl p-5 border border-slate-200/90 shadow-2xs space-y-2 bg-indigo-50/40"
       >
         <div class="flex items-center justify-between text-indigo-700">
           <span class="text-xs font-bold uppercase tracking-wider">Sayım Düzeltme Modu</span>
@@ -57,7 +57,7 @@
     </div>
     {{-- ── 2. Arama & Filtre ─────────────────────────────────────────────────── --}}
     <div
-      class="flex items-center justify-between gap-3 flex-wrap bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-2xs"
+      class="flex items-center justify-between gap-3 flex-wrap bg-white p-3.5 rounded-xl border border-slate-200/90 shadow-2xs"
     >
       <form
         action="/stock/adjustments"
@@ -88,7 +88,7 @@
     </div>
     {{-- ── 3. Sayım & Düzeltme Tablosu ─────────────────────────────────────────── --}}
     @if(items && items.length)
-      <div class="atlas-card rounded-2xl overflow-hidden border border-slate-200/90 shadow-2xs">
+      <div class="atlas-card rounded-xl overflow-hidden border border-slate-200/90 shadow-2xs">
         <div class="overflow-x-auto">
           <table class="w-full text-left text-xs">
             <thead>

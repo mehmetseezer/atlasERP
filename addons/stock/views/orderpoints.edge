@@ -22,12 +22,12 @@
   <div class="space-y-6 pb-12" x-data="{ showAddRule: false }">
     {{-- ── 1. Üst Aksiyon Barı ─────────────────────────────────────────────── --}}
     <div
-      class="flex items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs"
+      class="flex items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200/90 shadow-2xs"
     >
       <button
         type="button"
         @click="showAddRule = !showAddRule"
-        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer"
+        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-blue-700 text-white hover:bg-blue-800 transition-colors shadow-2xs cursor-pointer"
       >
         <i class="ti ti-plus text-xs"></i>
         Yeni İkmal Kuralı Tanımla
@@ -43,11 +43,11 @@
     <div
       x-show="showAddRule"
       x-transition
-      class="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xs"
+      class="bg-slate-50 border border-slate-200 rounded-xl p-5 space-y-4 shadow-xs"
     >
       <div class="flex items-center justify-between border-b border-slate-200/70 pb-2.5">
         <h4 class="text-xs font-bold text-slate-900 flex items-center gap-2">
-          <i class="ti ti-refresh-dot text-pink-600 text-sm"></i>
+          <i class="ti ti-refresh-dot text-blue-700 text-sm"></i>
           Yeni Otomatik İkmal Kuralı
         </h4>
         <button
@@ -71,7 +71,7 @@
             <select
               name="product_id"
               required
-              class="w-full px-3.5 py-2.5 bg-white border border-slate-200/90 rounded-xl text-xs text-slate-800 focus:border-pink-600 focus:outline-none cursor-pointer"
+              class="w-full px-3.5 py-2.5 bg-white border border-slate-200/90 rounded-xl text-xs text-slate-800 focus:border-blue-700 focus:outline-none cursor-pointer"
             >
               <option value="">-- Ürün Seçiniz --</option>
               @each(p in products)
@@ -86,7 +86,7 @@
             </label>
             <select
               name="supplier_id"
-              class="w-full px-3.5 py-2.5 bg-white border border-slate-200/90 rounded-xl text-xs text-slate-800 focus:border-pink-600 focus:outline-none cursor-pointer"
+              class="w-full px-3.5 py-2.5 bg-white border border-slate-200/90 rounded-xl text-xs text-slate-800 focus:border-blue-700 focus:outline-none cursor-pointer"
             >
               <option value="">-- En Uygun / Varsayılan --</option>
               @each(s in suppliers)
@@ -148,7 +148,7 @@
           </button>
           <button
             type="submit"
-            class="px-4 py-2 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
+            class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-700 text-white hover:bg-blue-800 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
           >
             <i class="ti ti-check text-xs"></i>
             İkmal Kuralını Kaydet
@@ -158,13 +158,13 @@
     </div>
     {{-- ── 0. Odoo Style MPS & Procurement Engine Info Banner ─────────────────── --}}
     <div
-      class="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white rounded-2xl p-5 shadow-sm border border-slate-700/80"
+      class="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white rounded-xl p-5 shadow-sm border border-slate-700/80"
     >
       <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div class="space-y-1">
           <div class="flex items-center gap-2">
             <span
-              class="px-2 py-0.5 rounded-md bg-pink-500/20 text-pink-300 font-mono text-[10px] font-bold border border-pink-500/30 uppercase tracking-wider"
+              class="px-2 py-0.5 rounded-md bg-blue-600/20 text-blue-300 font-mono text-[10px] font-bold border border-blue-600/30 uppercase tracking-wider"
             >
               Akıllı İhtiyaç Planlayıcısı (MPS Engine)
             </span>
@@ -175,7 +175,7 @@
           </h3>
           <p class="text-xs text-slate-300 font-normal max-w-2xl leading-relaxed">
             Formül:
-            <span class="font-mono text-pink-300 font-bold">
+            <span class="font-mono text-blue-300 font-bold">
               Sanal Stok = Eldeki + Beklenen Gelen (Açık PO & MO) - Rezerve Çıkışlar (Onaylı SO & Üretim Sarfiyatı)
             </span>. Sanal stok minimum eşiğin altına indiğinde, reçeteli ürünler için
             <span class="text-emerald-300 font-bold">
@@ -190,7 +190,7 @@
           <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
           <button
             type="submit"
-            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-pink-600 hover:bg-pink-500 text-white transition-all shadow-md hover:shadow-lg cursor-pointer"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-blue-700 hover:bg-blue-600 text-white transition-all shadow-md hover:shadow-lg cursor-pointer"
           >
             <i class="ti ti-player-play text-sm"></i>
             <span>Planlayıcıyı Şimdi Çalıştır</span>
@@ -223,7 +223,7 @@
                   <td class="py-3.5 px-5 font-bold text-slate-900">
                     <div class="flex items-center gap-2.5">
                       <span
-                        class="w-7 h-7 rounded-lg bg-pink-50 border border-pink-200 text-pink-600 flex items-center justify-center text-xs shrink-0"
+                        class="w-7 h-7 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center text-xs shrink-0"
                       >
                         <i
                           class="ti {{ op.route === 'manufacture' ? 'ti-assembly' : 'ti-box' }}"

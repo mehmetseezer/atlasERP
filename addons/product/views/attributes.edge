@@ -12,7 +12,7 @@
             type="button"
             @click="showAddAttrPopover = !showAddAttrPopover"
             class="atlas-btn atlas-btn-primary text-xs flex items-center gap-1.5 cursor-pointer shadow-2xs"
-            :class="showAddAttrPopover ? 'ring-2 ring-pink-500/30' : ''"
+            :class="showAddAttrPopover ? 'ring-2 ring-blue-600/30' : ''"
           >
             <i class="ti ti-plus"></i>
             <span>Yeni Nitelik Ekle</span>
@@ -44,7 +44,7 @@
                   name="name"
                   required
                   placeholder="Örn: Renk, Beden, Malzeme, Voltaj"
-                  class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-500/20 text-slate-800"
+                  class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 text-slate-800"
                 />
               </div>
 
@@ -82,11 +82,11 @@
     @if(attributes && attributes.length)
       <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
         @each(attr in attributes)
-          <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs space-y-4">
+          <div class="bg-white border border-slate-200/90 rounded-xl p-5 shadow-2xs space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
               <div class="flex items-center gap-3">
                 <div
-                  class="w-9 h-9 rounded-xl bg-pink-50 border border-pink-200 text-pink-600 flex items-center justify-center text-base shadow-2xs"
+                  class="w-9 h-9 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center text-base shadow-2xs"
                 >
                   <i class="ti ti-palette"></i>
                 </div>
@@ -107,7 +107,7 @@
                   <button
                     type="button"
                     @click="showAddValPopover = !showAddValPopover"
-                    class="px-2.5 py-1.5 bg-pink-50 hover:bg-pink-100 border border-pink-200 text-pink-700 font-bold text-xs rounded-xl transition-all flex items-center gap-1 cursor-pointer shadow-2xs"
+                    class="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 font-bold text-xs rounded-xl transition-all flex items-center gap-1 cursor-pointer shadow-2xs"
                   >
                     <i class="ti ti-plus text-xs"></i>
                     Değer Ekle

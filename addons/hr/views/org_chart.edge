@@ -9,13 +9,13 @@
     @if(orgTree && orgTree.length)
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         @each(root in orgTree)
-          <div class="atlas-card rounded-2xl p-5 space-y-3">
+          <div class="atlas-card rounded-xl p-5 space-y-3">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-slate-900 text-white font-bold text-sm flex items-center justify-center shrink-0">
                 {{ root.employee.name.substring(0, 2).toUpperCase() }}
               </div>
               <div class="min-w-0">
-                <a href="/hr/employees/{{ root.employee.id }}" class="text-sm font-bold text-slate-900 hover:text-pink-600 truncate block">
+                <a href="/hr/employees/{{ root.employee.id }}" class="text-sm font-bold text-slate-900 hover:text-blue-700 truncate block">
                   {{ root.employee.name }}
                 </a>
                 <div class="text-xs text-slate-500 truncate">{{ root.employee.jobTitle }}</div>
@@ -32,7 +32,7 @@
                 @each(child in root.children)
                   <div class="flex items-center justify-between gap-2 bg-slate-50 rounded-xl px-3 py-2 border border-slate-200/70">
                     <div class="min-w-0">
-                      <a href="/hr/employees/{{ child.employee.id }}" class="text-xs font-bold text-slate-800 hover:text-pink-600 truncate block">
+                      <a href="/hr/employees/{{ child.employee.id }}" class="text-xs font-bold text-slate-800 hover:text-blue-700 truncate block">
                         {{ child.employee.name }}
                       </a>
                       <div class="text-[11px] text-slate-500 truncate">{{ child.employee.jobTitle }}</div>

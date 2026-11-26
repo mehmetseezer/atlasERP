@@ -15,7 +15,7 @@
           <input type="hidden" name="period" value="{{ period }}" />
           <button
             type="submit"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-pink-600 hover:bg-pink-700 text-white shadow-2xs transition-colors cursor-pointer"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-700 hover:bg-blue-800 text-white shadow-2xs transition-colors cursor-pointer"
           >
             <i class="ti ti-calculator text-xs"></i>
             <span>Bu Ay İçin Toplu Bordro Üret</span>
@@ -71,7 +71,7 @@
     </div>
     {{-- ── 2. Dönem Seçim & Filtre Barı ───────────────────────────────────────── --}}
     <div
-      class="flex items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-2xs flex-wrap"
+      class="flex items-center justify-between gap-3 bg-white p-3.5 rounded-xl border border-slate-200/90 shadow-2xs flex-wrap"
     >
       <form method="GET" action="/hr/payroll" class="flex items-center gap-3 flex-wrap">
         <div class="flex items-center gap-2">
@@ -81,7 +81,7 @@
             name="period"
             value="{{ period }}"
             onchange="this.form.submit()"
-            class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 cursor-pointer"
+            class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-blue-700 cursor-pointer"
           />
         </div>
       </form>
@@ -118,9 +118,9 @@
                   <td class="py-3.5 px-5 font-mono font-bold text-slate-900">
                     <a
                       href="/hr/payroll/{{ p.id }}"
-                      class="hover:text-pink-600 transition-colors flex items-center gap-1.5"
+                      class="hover:text-blue-700 transition-colors flex items-center gap-1.5"
                     >
-                      <i class="ti ti-file-text text-pink-600"></i>
+                      <i class="ti ti-file-text text-blue-700"></i>
                       <span>{{ p.code }}</span>
                     </a>
                   </td>

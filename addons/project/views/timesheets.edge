@@ -19,8 +19,8 @@
             <button
               type="button"
               @click="showBillPopover = !showBillPopover"
-              class="atlas-btn atlas-btn-ghost border border-pink-200 text-pink-700 hover:bg-pink-50 text-xs flex items-center gap-1.5 cursor-pointer shadow-2xs"
-              :class="showBillPopover ? 'ring-2 ring-pink-500/30' : ''"
+              class="atlas-btn atlas-btn-ghost border border-blue-200 text-blue-800 hover:bg-blue-50 text-xs flex items-center gap-1.5 cursor-pointer shadow-2xs"
+              :class="showBillPopover ? 'ring-2 ring-blue-600/30' : ''"
             >
               <i class="ti ti-file-invoice text-sm"></i>
               <span>Eforu Faturalandır</span>
@@ -50,7 +50,7 @@
                   <select
                     name="project_id"
                     required
-                    class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 font-medium"
+                    class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-700 font-medium"
                   >
                     @each(p in projects)
                       <option value="{{ p.id }}" {{ projectId == p.id ? 'selected' : '' }}>
@@ -72,7 +72,7 @@
                     name="hourly_rate"
                     value="1250"
                     required
-                    class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono font-bold focus:bg-white focus:outline-none focus:border-pink-600"
+                    class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono font-bold focus:bg-white focus:outline-none focus:border-blue-700"
                   />
                 </div>
 
@@ -126,7 +126,7 @@
                   <select
                     name="project_id"
                     required
-                    class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 font-medium"
+                    class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-700 font-medium"
                   >
                     @each(p in projects)
                       <option value="{{ p.id }}" {{ projectId == p.id ? 'selected' : '' }}>
@@ -143,7 +143,7 @@
                   <select
                     name="employee_id"
                     required
-                    class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 font-medium"
+                    class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-700 font-medium"
                   >
                     @each(emp in employees)
                       <option value="{{ emp.id }}" {{ employeeId == emp.id ? 'selected' : '' }}>
@@ -162,7 +162,7 @@
                       name="date"
                       value="{{ today }}"
                       required
-                      class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono focus:bg-white focus:outline-none focus:border-pink-600"
+                      class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono focus:bg-white focus:outline-none focus:border-blue-700"
                     />
                   </div>
 
@@ -178,7 +178,7 @@
                       min="0.25"
                       max="24"
                       required
-                      class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono font-bold focus:bg-white focus:outline-none focus:border-pink-600 text-center"
+                      class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono font-bold focus:bg-white focus:outline-none focus:border-blue-700 text-center"
                     />
                   </div>
                 </div>
@@ -190,7 +190,7 @@
                     rows="2"
                     required
                     placeholder="Gerçekleştirilen geliştirme, analiz veya toplantı notu..."
-                    class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 resize-none font-medium"
+                    class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-700 resize-none font-medium"
                   ></textarea>
                 </div>
 
@@ -252,7 +252,7 @@
       })
     </div>
     {{-- ── 2. Filtre ve Arama Çubuğu ───────────────────────────────────────────── --}}
-    <div class="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-2xs">
+    <div class="bg-white border border-slate-200/90 rounded-xl p-4 shadow-2xs">
       <form
         method="GET"
         action="/project/timesheets"
@@ -354,7 +354,7 @@
               @if(t.project)
                 <a
                   href="/project/{{ t.project.id }}"
-                  class="text-xs font-semibold text-slate-800 hover:text-pink-600 transition-colors flex items-center gap-1"
+                  class="text-xs font-semibold text-slate-800 hover:text-blue-700 transition-colors flex items-center gap-1"
                 >
                   <span>{{ t.project.name }}</span>
                   <span class="text-[10px] font-mono text-slate-400">({{ t.project.code }})</span>
@@ -367,7 +367,7 @@
             <td class="py-3.5 px-5 text-xs text-slate-700 max-w-xs">
               <div class="font-medium truncate" title="{{ t.name }}">{{ t.name }}</div>
               @if(t.task)
-                <div class="text-[10px] text-pink-600 font-semibold mt-0.5">
+                <div class="text-[10px] text-blue-700 font-semibold mt-0.5">
                   <i class="ti ti-subtask"></i>
                   {{ t.task.name }}
                 </div>

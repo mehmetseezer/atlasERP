@@ -46,7 +46,7 @@
   }"
 >
   {{-- ── 1. Filtreleme Araç Çubuğu ───────────────────────────────────────────── --}}
-  <div class="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
+  <div class="bg-white border border-slate-200/90 rounded-xl p-4 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
     <form method="GET" action="/project/tasks" class="flex items-center gap-2.5 flex-wrap w-full sm:w-auto">
       {{-- Proje Filtresi --}}
       <select
@@ -203,7 +203,7 @@
     x-data="kanbanBoard({ updateUrlTemplate: '/project/tasks/:id/stage', group: 'project-tasks' })"
   >
     {{-- ── Sütun 1: Yapılacaklar (To Do) ──────────────────────────────────────── --}}
-    <div class="bg-slate-100/70 border border-slate-200/80 rounded-2xl p-3.5 flex flex-col gap-3 min-h-[480px]">
+    <div class="bg-slate-100/70 border border-slate-200/80 rounded-xl p-3.5 flex flex-col gap-3 min-h-[480px]">
       <div class="flex items-center justify-between px-1.5 pt-1">
         <div class="flex items-center gap-2">
           <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
@@ -285,7 +285,7 @@
     </div>
 
     {{-- ── Sütun 2: Devam Edenler (In Progress) ────────────────────────────────── --}}
-    <div class="bg-blue-50/40 border border-blue-100 rounded-2xl p-3.5 flex flex-col gap-3 min-h-[480px]">
+    <div class="bg-blue-50/40 border border-blue-100 rounded-xl p-3.5 flex flex-col gap-3 min-h-[480px]">
       <div class="flex items-center justify-between px-1.5 pt-1">
         <div class="flex items-center gap-2">
           <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
@@ -376,7 +376,7 @@
     </div>
 
     {{-- ── Sütun 3: İncelemede (Review) ────────────────────────────────────────── --}}
-    <div class="bg-amber-50/40 border border-amber-100 rounded-2xl p-3.5 flex flex-col gap-3 min-h-[480px]">
+    <div class="bg-amber-50/40 border border-amber-100 rounded-xl p-3.5 flex flex-col gap-3 min-h-[480px]">
       <div class="flex items-center justify-between px-1.5 pt-1">
         <div class="flex items-center gap-2">
           <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
@@ -463,7 +463,7 @@
     </div>
 
     {{-- ── Sütun 4: Tamamlananlar (Done) ───────────────────────────────────────── --}}
-    <div class="bg-emerald-50/40 border border-emerald-100 rounded-2xl p-3.5 flex flex-col gap-3 min-h-[480px]">
+    <div class="bg-emerald-50/40 border border-emerald-100 rounded-xl p-3.5 flex flex-col gap-3 min-h-[480px]">
       <div class="flex items-center justify-between px-1.5 pt-1">
         <div class="flex items-center gap-2">
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>

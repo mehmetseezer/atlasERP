@@ -55,7 +55,7 @@
     {{-- ── Yüzen Üst Kontrol Çubuğu (Yazdırmada Otomatik Gizlenir) ───────────── --}}
     <aside
       aria-label="Baskı ve PDF Kontrol Çubuğu"
-      class="no-print fixed top-5 z-50 bg-slate-900/95 backdrop-blur-md text-white px-5 py-2.5 rounded-2xl shadow-xl flex items-center gap-4 border border-slate-700 text-xs"
+      class="no-print fixed top-5 z-50 bg-slate-900/95 backdrop-blur-md text-white px-5 py-2.5 rounded-xl shadow-xl flex items-center gap-4 border border-slate-700 text-xs"
     >
       <div class="flex items-center gap-2 font-bold font-mono">
         <i class="ti ti-printer text-emerald-400 text-base"></i>
@@ -80,7 +80,7 @@
     </aside>
     {{-- ── A4 Resmi Belge Sayfası (Sheet) ────────────────────────────────────── --}}
     <main
-      class="w-full max-w-[820px] bg-white print:max-w-none print:w-full border border-slate-200/90 rounded-2xl print:rounded-none p-8 sm:p-12 shadow-md print-shadow-none relative my-12 print:my-0 page-break-inside-avoid"
+      class="w-full max-w-[820px] bg-white print:max-w-none print:w-full border border-slate-200/90 rounded-xl print:rounded-none p-8 sm:p-12 shadow-md print-shadow-none relative my-12 print:my-0 page-break-inside-avoid"
     >
       {{{ await $slots.main() }}}
     </main>

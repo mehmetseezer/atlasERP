@@ -21,7 +21,7 @@
               type="button"
               @click="showAddTransfer = !showAddTransfer"
               class="atlas-btn atlas-btn-primary text-xs flex items-center gap-1.5 cursor-pointer shadow-2xs"
-              :class="showAddTransfer ? 'ring-2 ring-pink-500/30' : ''"
+              :class="showAddTransfer ? 'ring-2 ring-blue-600/30' : ''"
             >
               <i class="ti ti-truck text-xs"></i>
               <span>Yeni Transfer İrsaliyesi Aç</span>
@@ -46,7 +46,7 @@
                   <select
                     name="product_id"
                     required
-                    class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 font-medium"
+                    class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-700 font-medium"
                   >
                     @each(p in products)
                       <option value="{{ p.id }}">
@@ -63,7 +63,7 @@
                     <select
                       name="source_location_id"
                       required
-                      class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 font-medium"
+                      class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-700 font-medium"
                     >
                       @each(loc in locations)
                         <option value="{{ loc.id }}">{{ loc.name }}</option>
@@ -76,7 +76,7 @@
                     <select
                       name="dest_location_id"
                       required
-                      class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 font-medium"
+                      class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-700 font-medium"
                     >
                       @each(loc in locations)
                         <option value="{{ loc.id }}" {{ loc.id === 2 ? 'selected' : '' }}>
@@ -96,7 +96,7 @@
                       value="5"
                       min="1"
                       required
-                      class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono font-bold focus:bg-white focus:outline-none focus:border-pink-600 text-center"
+                      class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono font-bold focus:bg-white focus:outline-none focus:border-blue-700 text-center"
                     />
                   </div>
 
@@ -107,7 +107,7 @@
                       name="scheduled_date"
                       value="{{ today }}"
                       required
-                      class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono focus:bg-white focus:outline-none focus:border-pink-600"
+                      class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono focus:bg-white focus:outline-none focus:border-blue-700"
                     />
                   </div>
                 </div>
@@ -120,7 +120,7 @@
                     name="note"
                     rows="2"
                     placeholder="Sevk emri nedeni veya kargo takip referansı..."
-                    class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 resize-none font-medium"
+                    class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-700 resize-none font-medium"
                   ></textarea>
                 </div>
 
@@ -181,7 +181,7 @@
             name="q"
             value="{{ searchQuery || '' }}"
             placeholder="İrsaliye ref veya ürün ara..."
-            class="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-pink-500/20 focus:border-pink-600 transition-all font-sans"
+            class="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-700 transition-all font-sans"
           />
         </div>
         <button type="submit" class="atlas-btn atlas-btn-primary text-xs shrink-0">Ara</button>

@@ -382,7 +382,7 @@
             @each(p in payslips)
               <div class="py-2.5 flex items-center justify-between">
                 <div>
-                  <a href="/hr/payroll/{{ p.id }}" class="font-bold text-slate-900 hover:text-pink-600">{{ p.code }} ({{ p.period }})</a>
+                  <a href="/hr/payroll/{{ p.id }}" class="font-bold text-slate-900 hover:text-blue-700">{{ p.code }} ({{ p.period }})</a>
                   <span class="block text-[11px] text-slate-400 font-mono">Net: {{ Number(p.netSalary).toLocaleString('tr-TR') }} ₺</span>
                 </div>
                 @!component('atlas::components/badge', { text: p.status, variant: p.status === 'paid' ? 'emerald' : 'amber', size: 'xs' })
@@ -424,7 +424,7 @@
                 <span class="{{ item.isCompleted ? 'line-through text-slate-400' : 'text-slate-800 font-medium' }}">
                   [{{ item.checklistType }}] {{ item.title }}
                 </span>
-                <button type="submit" class="text-[11px] font-bold text-pink-600 hover:underline cursor-pointer">
+                <button type="submit" class="text-[11px] font-bold text-blue-700 hover:underline cursor-pointer">
                   {{ item.isCompleted ? 'Geri Al' : 'Tamamla' }}
                 </button>
               </form>

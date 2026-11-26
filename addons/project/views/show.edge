@@ -74,7 +74,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
       {{-- Sol: Proje Detayları & Açıklama --}}
       <div
-        class="lg:col-span-2 bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs space-y-4"
+        class="lg:col-span-2 bg-white border border-slate-200/90 rounded-xl p-6 shadow-xs space-y-4"
       >
         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
           <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800 font-sans">
@@ -125,7 +125,7 @@
             <span class="text-[10px] font-mono text-slate-400 font-bold uppercase">Etiketler:</span>
             @each(tag in project.tags)
               <span
-                class="px-2 py-0.5 rounded-md bg-pink-50 text-pink-700 border border-pink-200 text-[10px] font-bold"
+                class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200 text-[10px] font-bold"
               >
                 {{ tag }}
               </span>
@@ -134,7 +134,7 @@
         @end
       </div>
       {{-- Sağ: Müşteri & Ekip Bilgisi --}}
-      <div class="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs space-y-4">
+      <div class="bg-white border border-slate-200/90 rounded-xl p-6 shadow-xs space-y-4">
         <h3
           class="text-xs font-bold uppercase tracking-wider text-slate-800 border-b border-slate-100 pb-3 font-sans"
         >
@@ -156,7 +156,7 @@
                 <div>
                   <a
                     href="/contacts/{{ project.customer.id }}"
-                    class="text-xs font-bold text-slate-900 hover:text-pink-600 transition-colors"
+                    class="text-xs font-bold text-slate-900 hover:text-blue-700 transition-colors"
                   >
                     {{ project.customer.name }}
                   </a>
@@ -177,7 +177,7 @@
             @if(project.manager)
               <div class="flex items-center gap-2 mt-1">
                 <span
-                  class="w-7 h-7 rounded-lg bg-pink-100 text-pink-700 text-xs font-bold flex items-center justify-center"
+                  class="w-7 h-7 rounded-lg bg-blue-100 text-blue-800 text-xs font-bold flex items-center justify-center"
                 >
                   {{ project.manager.name.substring(0, 1).toUpperCase() }}
                 </span>
@@ -196,7 +196,7 @@
       </div>
     </div>
     {{-- ── 3. Proje Görevleri & Zaman Çizelgesi Sekmeleri ──────────────────────── --}}
-    <div class="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs space-y-5">
+    <div class="bg-white border border-slate-200/90 rounded-xl p-6 shadow-xs space-y-5">
       {{-- Sekme Başlıkları & Hızlı Aksiyonlar --}}
       <div
         class="flex items-center justify-between border-b border-slate-100 pb-3.5 flex-wrap gap-3"
@@ -224,7 +224,7 @@
             <button
               type="button"
               @click="showAddTask = !showAddTask"
-              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer"
+              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-blue-700 text-white hover:bg-blue-800 transition-colors shadow-2xs cursor-pointer"
             >
               <i class="ti ti-plus text-xs"></i>
               Yeni Görev Ekle
@@ -240,8 +240,8 @@
               <button
                 type="button"
                 @click="showBillPopover = !showBillPopover"
-                class="atlas-btn atlas-btn-ghost border border-pink-200 text-pink-700 hover:bg-pink-50 text-xs flex items-center gap-1.5 cursor-pointer shadow-2xs"
-                :class="showBillPopover ? 'ring-2 ring-pink-500/30' : ''"
+                class="atlas-btn atlas-btn-ghost border border-blue-200 text-blue-800 hover:bg-blue-50 text-xs flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                :class="showBillPopover ? 'ring-2 ring-blue-600/30' : ''"
               >
                 <i class="ti ti-file-invoice text-xs"></i>
                 <span>Eforu Faturalandır</span>
@@ -281,7 +281,7 @@
                     </div>
                     <div class="flex justify-between">
                       <span class="text-slate-500">Toplam Efor:</span>
-                      <span class="font-mono font-bold text-pink-600">
+                      <span class="font-mono font-bold text-blue-700">
                         {{
                           project.timesheets
                             ? project.timesheets.reduce((s, t) => s + Number(t.hours || 0), 0)
@@ -302,7 +302,7 @@
                       value="1250"
                       step="50"
                       required
-                      class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono font-bold focus:bg-white focus:outline-none focus:border-pink-600"
+                      class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono font-bold focus:bg-white focus:outline-none focus:border-blue-700"
                     />
                   </div>
 
@@ -413,7 +413,7 @@
               </button>
               <button
                 type="submit"
-                class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer"
+                class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-700 text-white hover:bg-blue-800 transition-colors shadow-2xs cursor-pointer"
               >
                 Görevi Kaydet
               </button>
@@ -479,7 +479,7 @@
                             task.stage === 'done'
                               ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                               : task.stage === 'in_progress'
-                                ? 'bg-pink-50 text-pink-700 border-pink-200'
+                                ? 'bg-blue-50 text-blue-800 border-blue-200'
                                 : task.stage === 'review'
                                   ? 'bg-amber-50 text-amber-700 border-amber-200'
                                   : 'bg-slate-100 text-slate-600 border-slate-200'
@@ -631,7 +631,7 @@
               </button>
               <button
                 type="submit"
-                class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer"
+                class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-700 text-white hover:bg-blue-800 transition-colors shadow-2xs cursor-pointer"
               >
                 Kaydı İşle
               </button>
@@ -665,7 +665,7 @@
                       {{ ts.task ? ts.task.title : 'Genel Proje Eforu' }}
                     </td>
                     <td class="py-3 px-3 text-slate-600">{{ ts.description || '—' }}</td>
-                    <td class="py-3 px-3 text-right font-mono font-bold text-pink-600">
+                    <td class="py-3 px-3 text-right font-mono font-bold text-blue-700">
                       {{ Number(ts.hours).toFixed(1) }}
                       sa
                     </td>

@@ -14,9 +14,9 @@
             type="button"
             @click="showTestMailPopover = !showTestMailPopover"
             class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold transition-all shadow-2xs cursor-pointer"
-            :class="showTestMailPopover ? 'ring-2 ring-pink-500/30' : ''"
+            :class="showTestMailPopover ? 'ring-2 ring-blue-600/30' : ''"
           >
-            <i class="ti ti-send text-sm text-pink-600"></i>
+            <i class="ti ti-send text-sm text-blue-700"></i>
             <span>Test E-Postası Gönder</span>
             <i
               class="ti ti-chevron-down text-[10px] transition-transform"
@@ -40,7 +40,7 @@
                   name="test_email"
                   required
                   value="{{ settings.fromEmail || 'test@example.com' }}"
-                  class="w-full text-xs rounded-xl border border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2.5 bg-slate-50/50"
+                  class="w-full text-xs rounded-xl border border-slate-200 focus:border-blue-600 focus:ring-blue-600 p-2.5 bg-slate-50/50"
                 />
               </div>
 
@@ -71,7 +71,7 @@
         type="button"
         @click="activeTab = 'settings'"
         class="px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer flex items-center gap-2"
-        :class="activeTab === 'settings' ? 'border-pink-600 text-pink-600' : 'border-transparent text-slate-500 hover:text-slate-800'"
+        :class="activeTab === 'settings' ? 'border-blue-700 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-800'"
       >
         <i class="ti ti-server-cog text-sm"></i>
         <span>SMTP Sunucu Ayarları</span>
@@ -80,7 +80,7 @@
         type="button"
         @click="activeTab = 'triggers'"
         class="px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer flex items-center gap-2"
-        :class="activeTab === 'triggers' ? 'border-pink-600 text-pink-600' : 'border-transparent text-slate-500 hover:text-slate-800'"
+        :class="activeTab === 'triggers' ? 'border-blue-700 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-800'"
       >
         <i class="ti ti-bell-ringing text-sm"></i>
         <span>Otomatik Olay Tetikleyicileri</span>
@@ -92,7 +92,7 @@
         type="button"
         @click="activeTab = 'logs'"
         class="px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer flex items-center gap-2"
-        :class="activeTab === 'logs' ? 'border-pink-600 text-pink-600' : 'border-transparent text-slate-500 hover:text-slate-800'"
+        :class="activeTab === 'logs' ? 'border-blue-700 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-800'"
       >
         <i class="ti ti-history text-sm"></i>
         <span>Giden E-Posta Günlüğü (Logs)</span>
@@ -106,14 +106,14 @@
       <form
         action="/settings/mail"
         method="POST"
-        class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-6 space-y-6"
+        class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-6 space-y-6"
       >
         {{ csrfField() }}
         <div>
           <h3
             class="text-sm font-bold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3"
           >
-            <i class="ti ti-mail text-pink-600"></i>
+            <i class="ti ti-mail text-blue-700"></i>
             <span>Giden E-Posta Sunucusu (SMTP) Yapılandırması</span>
           </h3>
           <p class="text-xs text-slate-500 mt-1">
@@ -131,7 +131,7 @@
               name="from_name"
               value="{{ settings.fromName || 'Atlas ERP' }}"
               required
-              class="w-full text-xs rounded-xl border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2.5 bg-slate-50/50"
+              class="w-full text-xs rounded-xl border-slate-200 focus:border-blue-600 focus:ring-blue-600 p-2.5 bg-slate-50/50"
             />
           </div>
 
@@ -144,7 +144,7 @@
               name="from_email"
               value="{{ settings.fromEmail || 'noreply@example.com' }}"
               required
-              class="w-full text-xs rounded-xl border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2.5 bg-slate-50/50"
+              class="w-full text-xs rounded-xl border-slate-200 focus:border-blue-600 focus:ring-blue-600 p-2.5 bg-slate-50/50"
             />
           </div>
         </div>
@@ -160,7 +160,7 @@
               value="{{ settings.host || 'smtp.sendgrid.net' }}"
               required
               placeholder="smtp.example.com"
-              class="w-full text-xs rounded-xl border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2.5 bg-slate-50/50 font-mono"
+              class="w-full text-xs rounded-xl border-slate-200 focus:border-blue-600 focus:ring-blue-600 p-2.5 bg-slate-50/50 font-mono"
             />
           </div>
 
@@ -173,7 +173,7 @@
               name="smtp_port"
               value="{{ settings.port || 587 }}"
               required
-              class="w-full text-xs rounded-xl border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2.5 bg-slate-50/50 font-mono"
+              class="w-full text-xs rounded-xl border-slate-200 focus:border-blue-600 focus:ring-blue-600 p-2.5 bg-slate-50/50 font-mono"
             />
           </div>
         </div>
@@ -188,7 +188,7 @@
               name="smtp_user"
               value="{{ settings.user || '' }}"
               placeholder="apikey veya smtp_user"
-              class="w-full text-xs rounded-xl border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2.5 bg-slate-50/50 font-mono"
+              class="w-full text-xs rounded-xl border-slate-200 focus:border-blue-600 focus:ring-blue-600 p-2.5 bg-slate-50/50 font-mono"
             />
           </div>
 
@@ -201,7 +201,7 @@
               name="smtp_pass"
               value="{{ settings.pass ? '********' : '' }}"
               placeholder="Yeni şifre girmek için doldurun"
-              class="w-full text-xs rounded-xl border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2.5 bg-slate-50/50 font-mono"
+              class="w-full text-xs rounded-xl border-slate-200 focus:border-blue-600 focus:ring-blue-600 p-2.5 bg-slate-50/50 font-mono"
             />
           </div>
         </div>
@@ -213,7 +213,7 @@
               id="smtp_secure"
               name="smtp_secure"
               {{ settings.secure ? 'checked' : '' }}
-              class="rounded border-slate-300 text-pink-600 focus:ring-pink-500"
+              class="rounded border-slate-300 text-blue-700 focus:ring-blue-600"
             />
             <label for="smtp_secure" class="text-xs text-slate-700 font-medium cursor-pointer">
               TLS / SSL Güvenli Bağlantıyı Zorunlu Kıl (Port 465 veya 587 STARTTLS)
@@ -231,7 +231,7 @@
     </div>
     {{-- 2. TAB: Otomatik Olay Tetikleyicileri --}}
     <div x-show="activeTab === 'triggers'" class="space-y-4" style="display: none;">
-      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
+      <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
         <div class="p-4 border-b border-slate-100 flex items-center justify-between">
           <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">
             Tanımlı Olay Bildirim Kuralları
@@ -273,7 +273,7 @@
     </div>
     {{-- 3. TAB: Giden E-Posta Günlüğü (Logs) --}}
     <div x-show="activeTab === 'logs'" class="space-y-4" style="display: none;">
-      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
+      <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
         <div class="p-4 border-b border-slate-100 flex items-center justify-between">
           <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">
             Son Giden E-Posta Kayıtları (Audit Log)
@@ -379,7 +379,7 @@
     <div
       x-show="showPreviewModal"
       x-transition
-      class="fixed inset-x-4 top-20 sm:max-w-2xl sm:mx-auto bg-white border border-slate-200 rounded-2xl shadow-2xl p-6 z-50 space-y-4"
+      class="fixed inset-x-4 top-20 sm:max-w-2xl sm:mx-auto bg-white border border-slate-200 rounded-xl shadow-2xl p-6 z-50 space-y-4"
       style="display: none;"
     >
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">

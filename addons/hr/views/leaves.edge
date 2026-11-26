@@ -26,14 +26,14 @@
         <h3
           class="text-xs font-bold text-slate-800 uppercase tracking-wider font-mono flex items-center gap-1.5"
         >
-          <i class="ti ti-calendar-check text-pink-600"></i>
+          <i class="ti ti-calendar-check text-blue-700"></i>
           {{ currentYear }}
           Yılı Personel İzin Bakiye Durumu
         </h3>
 
         <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
           @each(alloc in allocations)
-            <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-2">
+            <div class="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs space-y-2">
               <div class="flex items-center justify-between">
                 <span class="font-bold text-xs text-slate-900">
                   {{ alloc.employee ? alloc.employee.name : 'Personel' }}
@@ -58,7 +58,7 @@
 
               <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
                 <div
-                  class="bg-pink-600 h-full rounded-full"
+                  class="bg-blue-700 h-full rounded-full"
                   style="width: {{ Math.min(100, (alloc.usedDays / alloc.totalDays) * 100) }}%"
                 ></div>
               </div>
@@ -121,7 +121,7 @@
                   <td class="py-3.5 px-5 font-bold text-slate-900">
                     <div class="flex items-center gap-2">
                       <span
-                        class="w-6 h-6 rounded bg-pink-50 border border-pink-200 text-pink-600 flex items-center justify-center text-xs font-bold"
+                        class="w-6 h-6 rounded bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center text-xs font-bold"
                       >
                         {{
                           leave.employee
@@ -165,7 +165,7 @@
 
                   <td class="py-3.5 px-4 font-mono text-slate-600">{{ leave.endDate }}</td>
 
-                  <td class="py-3.5 px-4 text-center font-mono font-bold text-pink-600">
+                  <td class="py-3.5 px-4 text-center font-mono font-bold text-blue-700">
                     {{ leave.days }}
                     Gün
                   </td>

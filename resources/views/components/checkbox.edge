@@ -20,7 +20,7 @@
     for="{{ id }}"
     class="relative flex items-start p-4 rounded-xl border border-slate-200/90 bg-slate-50/60 hover:bg-white hover:border-slate-300 transition-all duration-150 cursor-pointer group shadow-2xs {{ disabled ? 'opacity-50 cursor-not-allowed pointer-events-none' : '' }} {{ customClass }}"
     x-data="{ isChecked: {{ checked ? 'true' : 'false' }} }"
-    :class="isChecked ? 'bg-pink-50/30 border-pink-200 ring-1 ring-pink-500/20' : ''"
+    :class="isChecked ? 'bg-blue-50/30 border-blue-200 ring-1 ring-blue-600/20' : ''"
   >
     <div class="flex items-center h-5">
       <input
@@ -37,7 +37,7 @@
       {{-- Custom Checkbox Box --}}
       <div
         class="w-4.5 h-4.5 rounded-lg border flex items-center justify-center transition-all duration-150 text-white"
-        :class="isChecked ? 'bg-pink-600 border-pink-600 shadow-2xs shadow-pink-500/30' : 'bg-white border-slate-300 group-hover:border-slate-400'"
+        :class="isChecked ? 'bg-blue-700 border-blue-700 shadow-2xs shadow-pink-500/30' : 'bg-white border-slate-300 group-hover:border-slate-400'"
       >
         <svg
           class="w-3 h-3 stroke-current transition-transform duration-150"
@@ -61,12 +61,12 @@
       <div class="flex items-center justify-between gap-2">
         <span
           class="font-bold text-slate-800 flex items-center gap-1.5 transition-colors"
-          :class="isChecked ? 'text-pink-900' : 'group-hover:text-pink-600'"
+          :class="isChecked ? 'text-pink-900' : 'group-hover:text-blue-700'"
         >
           @if(icon)
             <i
               class="{{ icon }}"
-              :class="isChecked ? 'text-pink-600' : 'text-slate-400 group-hover:text-pink-600'"
+              :class="isChecked ? 'text-blue-700' : 'text-slate-400 group-hover:text-blue-700'"
             ></i>
           @end
 
@@ -109,7 +109,7 @@
       {{-- Custom Checkbox Box --}}
       <div
         class="w-4 h-4 rounded-md border flex items-center justify-center transition-all duration-150 text-white"
-        :class="isChecked ? 'bg-pink-600 border-pink-600 shadow-2xs shadow-pink-500/30' : 'bg-white border-slate-300 group-hover:border-slate-400'"
+        :class="isChecked ? 'bg-blue-700 border-blue-700 shadow-2xs shadow-pink-500/30' : 'bg-white border-slate-300 group-hover:border-slate-400'"
       >
         <svg
           class="w-2.5 h-2.5 stroke-current transition-transform duration-150"

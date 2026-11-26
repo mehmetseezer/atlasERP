@@ -35,7 +35,7 @@
                 type="button"
                 @click="showSignPopover = !showSignPopover"
                 class="atlas-btn atlas-btn-primary text-xs flex items-center gap-1.5 cursor-pointer shadow-2xs"
-                :class="showSignPopover ? 'ring-2 ring-pink-500/30' : ''"
+                :class="showSignPopover ? 'ring-2 ring-blue-600/30' : ''"
               >
                 <i class="ti ti-signature text-sm"></i>
                 <span>Teklifi İmzala & Onayla</span>
@@ -68,7 +68,7 @@
                     </div>
                     <div class="flex justify-between">
                       <span class="text-slate-500">Onaylanacak Tutar:</span>
-                      <span class="font-mono font-bold text-pink-600">
+                      <span class="font-mono font-bold text-blue-700">
                         ₺{{
                           Number(order.totalAmount).toLocaleString('tr-TR', {
                             minimumFractionDigits: 2,
@@ -87,7 +87,7 @@
                       name="signer_name"
                       value="{{ customer.name }}"
                       required
-                      class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-bold focus:bg-white focus:outline-none focus:border-pink-600"
+                      class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-bold focus:bg-white focus:outline-none focus:border-blue-700"
                     />
                   </div>
 
@@ -96,7 +96,7 @@
                       type="checkbox"
                       id="terms"
                       required
-                      class="mt-0.5 rounded text-pink-600 focus:ring-pink-500 cursor-pointer"
+                      class="mt-0.5 rounded text-blue-700 focus:ring-blue-600 cursor-pointer"
                     />
                     <label
                       for="terms"
@@ -131,7 +131,7 @@
     {{-- ── 1. Durum Bildirim Kartı ────────────────────────────────────────────── --}}
     @if(order.status === 'confirmed')
       <div
-        class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-center justify-between"
+        class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex items-center justify-between"
       >
         <div class="flex items-center gap-3">
           <div
@@ -151,7 +151,7 @@
       </div>
     @else
       <div
-        class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center justify-between"
+        class="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-center justify-between"
       >
         <div class="flex items-center gap-3">
           <div
@@ -242,7 +242,7 @@
             class="flex items-center justify-between text-base font-extrabold text-slate-900 pt-2 border-t border-slate-200"
           >
             <span>GENEL TOPLAM:</span>
-            <span class="font-mono text-pink-600">
+            <span class="font-mono text-blue-700">
               ₺{{
                 Number(order.totalAmount).toLocaleString('tr-TR', {
                   minimumFractionDigits: 2,

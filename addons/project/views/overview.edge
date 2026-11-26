@@ -177,13 +177,13 @@
             <td class="py-3.5 px-5">
               <a href="/project/{{ project.id }}" class="flex items-start gap-2.5 group/title">
                 <div
-                  class="w-8 h-8 rounded-lg bg-pink-50 border border-pink-200 text-pink-600 flex items-center justify-center text-sm shrink-0 shadow-2xs group-hover/title:bg-pink-600 group-hover/title:text-white transition-colors"
+                  class="w-8 h-8 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center text-sm shrink-0 shadow-2xs group-hover/title:bg-blue-700 group-hover/title:text-white transition-colors"
                 >
                   <i class="ti ti-folder"></i>
                 </div>
                 <div class="min-w-0">
                   <p
-                    class="font-bold text-xs text-slate-900 group-hover/title:text-pink-600 transition-colors truncate font-sans"
+                    class="font-bold text-xs text-slate-900 group-hover/title:text-blue-700 transition-colors truncate font-sans"
                   >
                     {{ project.name }}
                   </p>
@@ -213,7 +213,7 @@
               @if(project.manager)
                 <div class="flex items-center gap-1.5">
                   <span
-                    class="w-5 h-5 rounded-full bg-pink-100 text-pink-700 text-[10px] font-bold flex items-center justify-center shrink-0"
+                    class="w-5 h-5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-bold flex items-center justify-center shrink-0"
                   >
                     {{ project.manager.name.substring(0, 1).toUpperCase() }}
                   </span>
@@ -247,7 +247,7 @@
                 </div>
                 <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
                   <div
-                    class="h-full rounded-full transition-all duration-300 {{ project.progressPercent === 100 ? 'bg-emerald-500' : 'bg-pink-600' }}"
+                    class="h-full rounded-full transition-all duration-300 {{ project.progressPercent === 100 ? 'bg-emerald-500' : 'bg-blue-700' }}"
                     style="width: {{ project.progressPercent }}%"
                   ></div>
                 </div>

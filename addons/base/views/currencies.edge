@@ -365,13 +365,13 @@
                       ></i>
                     </div>
                     <span
-                      class="w-8 h-8 rounded-xl bg-slate-100 group-hover:bg-pink-50 text-slate-700 group-hover:text-pink-600 font-mono font-black text-xs flex items-center justify-center transition-colors border border-transparent group-hover:border-pink-200"
+                      class="w-8 h-8 rounded-xl bg-slate-100 group-hover:bg-blue-50 text-slate-700 group-hover:text-blue-700 font-mono font-black text-xs flex items-center justify-center transition-colors border border-transparent group-hover:border-blue-200"
                     >
                       {{ curr.symbol }}
                     </span>
                     <div>
                       <div
-                        class="font-bold text-slate-900 group-hover:text-pink-600 transition-colors flex items-center gap-1.5"
+                        class="font-bold text-slate-900 group-hover:text-blue-700 transition-colors flex items-center gap-1.5"
                       >
                         {{ curr.name }}
                       </div>
@@ -477,7 +477,7 @@
                       @click="toggleRow({{ curr.id }}, 'edit')"
                       title="Düzenle"
                       class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer shadow-2xs"
-                      :class="expandedRowId === {{ curr.id }} && rowTab[{{ curr.id }}] === 'edit' ? 'bg-pink-600 text-white border-pink-600' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-50 border-slate-200'"
+                      :class="expandedRowId === {{ curr.id }} && rowTab[{{ curr.id }}] === 'edit' ? 'bg-blue-700 text-white border-blue-700' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-50 border-slate-200'"
                     >
                       <i class="ti ti-edit text-xs"></i>
                       <span>Düzenle</span>
@@ -497,7 +497,7 @@
                     x-transition:enter="transition ease-out duration-200"
                     x-transition:enter-start="opacity-0 -translate-y-2"
                     x-transition:enter-end="opacity-100 translate-y-0"
-                    class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden"
+                    class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden"
                   >
                     {{-- Sekme Başlık Çubuğu & Kapat Butonu --}}
                     <div
@@ -549,7 +549,7 @@
                         {{-- ŞİRKET BAZ PARA BİRİMİ ÖZEL KARTI --}}
                         @if(curr.isBase)
                           <div
-                            class="p-5 rounded-2xl bg-amber-50/50 border border-amber-200 shadow-2xs"
+                            class="p-5 rounded-xl bg-amber-50/50 border border-amber-200 shadow-2xs"
                           >
                             <div class="flex items-start gap-3.5">
                               <div
@@ -713,7 +713,7 @@
                           </div>
                           {{-- MANUEL KUR GİRİŞİ FORMU --}}
                           <div
-                            class="p-4 bg-slate-50/70 border border-slate-200/80 rounded-2xl space-y-3"
+                            class="p-4 bg-slate-50/70 border border-slate-200/80 rounded-xl space-y-3"
                           >
                             <div class="flex items-center justify-between">
                               <span

@@ -18,12 +18,12 @@
   <div class="space-y-6 pb-12" x-data="{ showAddWc: false }">
     {{-- ── 1. Üst İşlem Barı ─────────────────────────────────────────────── --}}
     <div
-      class="flex items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs"
+      class="flex items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200/90 shadow-2xs"
     >
       <button
         type="button"
         @click="showAddWc = !showAddWc"
-        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer"
+        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-blue-700 text-white hover:bg-blue-800 transition-colors shadow-2xs cursor-pointer"
       >
         <i class="ti ti-plus text-xs"></i>
         Yeni İş Merkezi Ekle
@@ -39,11 +39,11 @@
     <div
       x-show="showAddWc"
       x-transition
-      class="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xs"
+      class="bg-slate-50 border border-slate-200 rounded-xl p-5 space-y-4 shadow-xs"
     >
       <div class="flex items-center justify-between border-b border-slate-200/70 pb-2.5">
         <h4 class="text-xs font-bold text-slate-900 flex items-center gap-2">
-          <i class="ti ti-tool text-pink-600 text-sm"></i>
+          <i class="ti ti-tool text-blue-700 text-sm"></i>
           Yeni İş İstasyonu Tanımla
         </h4>
         <button
@@ -128,7 +128,7 @@
           </button>
           <button
             type="submit"
-            class="px-4 py-2 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
+            class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-700 text-white hover:bg-blue-800 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
           >
             <i class="ti ti-check text-xs"></i>
             İş Merkezini Kaydet
@@ -141,12 +141,12 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         @each(wc in workcenters)
           <div
-            class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-4 hover:border-pink-300 transition-all group"
+            class="bg-white rounded-xl border border-slate-200/90 p-5 shadow-2xs space-y-4 hover:border-blue-300 transition-all group"
           >
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
               <div class="flex items-center gap-3">
                 <div
-                  class="w-10 h-10 rounded-xl bg-pink-50 border border-pink-200 text-pink-600 flex items-center justify-center text-base font-bold group-hover:bg-pink-600 group-hover:text-white transition-colors"
+                  class="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center text-base font-bold group-hover:bg-blue-700 group-hover:text-white transition-colors"
                 >
                   <i class="ti ti-tool"></i>
                 </div>
@@ -189,7 +189,7 @@
                 <span class="block text-[10px] uppercase font-bold text-slate-400">
                   Saatlik Maliyet
                 </span>
-                <span class="font-mono font-bold text-xs text-pink-600">
+                <span class="font-mono font-bold text-xs text-blue-700">
                   ₺{{ Number(wc.costPerHour).toLocaleString('tr-TR') }}
                 </span>
               </div>

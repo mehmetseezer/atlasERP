@@ -141,14 +141,14 @@
         })
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <label
-              class="p-4 rounded-xl border border-slate-200 bg-white hover:border-pink-300 cursor-pointer transition-colors shadow-2xs flex items-start gap-3"
+              class="p-4 rounded-xl border border-slate-200 bg-white hover:border-blue-300 cursor-pointer transition-colors shadow-2xs flex items-start gap-3"
             >
               <input
                 type="radio"
                 name="invoicing_policy"
                 value="ordered"
                 {{ (config.invoicingPolicy || 'ordered') === 'ordered' ? 'checked' : '' }}
-                class="mt-0.5 text-pink-600 focus:ring-pink-500"
+                class="mt-0.5 text-blue-700 focus:ring-blue-600"
               />
               <div>
                 <span class="font-bold text-slate-900 block">
@@ -160,14 +160,14 @@
               </div>
             </label>
             <label
-              class="p-4 rounded-xl border border-slate-200 bg-white hover:border-pink-300 cursor-pointer transition-colors shadow-2xs flex items-start gap-3"
+              class="p-4 rounded-xl border border-slate-200 bg-white hover:border-blue-300 cursor-pointer transition-colors shadow-2xs flex items-start gap-3"
             >
               <input
                 type="radio"
                 name="invoicing_policy"
                 value="delivered"
                 {{ config.invoicingPolicy === 'delivered' ? 'checked' : '' }}
-                class="mt-0.5 text-pink-600 focus:ring-pink-500"
+                class="mt-0.5 text-blue-700 focus:ring-blue-600"
               />
               <div>
                 <span class="font-bold text-slate-900 block">

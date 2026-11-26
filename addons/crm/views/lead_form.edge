@@ -73,7 +73,7 @@
     @if(lead)
       {{-- ── 1. Aşama İlerleme Durumu Barı (Odoo Stage Pipeline Bar) ────────────── --}}
       <div
-        class="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs flex items-center justify-between gap-2 overflow-x-auto"
+        class="bg-white border border-slate-200/90 rounded-xl p-4 shadow-xs flex items-center justify-between gap-2 overflow-x-auto"
       >
         <span class="text-xs font-bold text-slate-500 uppercase tracking-wider font-mono">
           Fırsat Aşaması:
@@ -194,7 +194,7 @@
                 name="name"
                 placeholder="Örn: 25 Adet PLC Kontrol Ünitesi Alım Talebi"
                 required
-                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 font-medium"
+                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-700 font-medium"
               />
             </div>
 
@@ -204,7 +204,7 @@
               </label>
               <select
                 name="contact_id"
-                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-pink-600 cursor-pointer"
+                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-700 cursor-pointer"
               >
                 <option value="">-- Müşteri Seçiniz --</option>
                 @each(c in contacts)

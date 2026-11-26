@@ -45,7 +45,7 @@
         <div>
           <div class="flex items-center gap-2">
             <div
-              class="w-8 h-8 rounded-xl bg-pink-600 text-white flex items-center justify-center font-bold text-sm"
+              class="w-8 h-8 rounded-xl bg-blue-700 text-white flex items-center justify-center font-bold text-sm"
             >
               A
             </div>
@@ -62,13 +62,13 @@
           <h3 class="font-bold text-sm text-slate-900 uppercase tracking-wider">
             MAAŞ BORDRO HESAP PUSULASI
           </h3>
-          <div class="font-mono text-xs font-bold text-pink-600 mt-0.5">{{ payslip.code }}</div>
+          <div class="font-mono text-xs font-bold text-blue-700 mt-0.5">{{ payslip.code }}</div>
           <div class="text-xs text-slate-500 font-semibold mt-0.5">Dönem: {{ payslip.period }}</div>
         </div>
       </div>
       {{-- Personel Bilgi Kartı --}}
       <div
-        class="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 bg-slate-50 rounded-2xl border border-slate-200/70 text-xs"
+        class="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 bg-slate-50 rounded-xl border border-slate-200/70 text-xs"
       >
         <div>
           <span class="text-slate-400 font-bold block text-[10px] uppercase">
@@ -140,7 +140,7 @@
             </div>
             <div class="flex items-center justify-between pt-2 font-bold text-slate-900">
               <span>TOPLAM BRÜT KAZANÇ</span>
-              <span class="font-mono text-sm text-pink-600">
+              <span class="font-mono text-sm text-blue-700">
                 ₺{{
                   Number(payslip.grossSalary).toLocaleString('tr-TR', {
                     minimumFractionDigits: 2,
@@ -215,7 +215,7 @@
       </div>
       {{-- Net Ele Geçen Vurgulu Kutu --}}
       <div
-        class="bg-emerald-50/80 border-2 border-emerald-300 rounded-2xl p-5 flex items-center justify-between"
+        class="bg-emerald-50/80 border-2 border-emerald-300 rounded-xl p-5 flex items-center justify-between"
       >
         <div>
           <span class="text-[11px] font-bold text-emerald-800 uppercase tracking-wider block">
@@ -236,7 +236,7 @@
         </div>
       </div>
       {{-- İşveren Maliyet Detayı (İkincil Bilgi) --}}
-      <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 text-xs space-y-2">
+      <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 text-xs space-y-2">
         <h5 class="font-bold text-[11px] text-slate-700 uppercase tracking-wider">
           Şirket / İşveren Ek Yükü & Toplam Maliyeti
         </h5>
@@ -263,7 +263,7 @@
           </div>
           <div>
             <span>Toplam Şirket Maliyeti:</span>
-            <span class="font-mono font-bold text-pink-600 ml-1">
+            <span class="font-mono font-bold text-blue-700 ml-1">
               ₺{{
                 Number(payslip.totalCost).toLocaleString('tr-TR', {
                   minimumFractionDigits: 2,

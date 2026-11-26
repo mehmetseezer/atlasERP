@@ -20,7 +20,7 @@
     })
     {{-- ── 2. Kontrol & Navigasyon Araç Çubuğu (Toolbar) ─────────────────────── --}}
     <div
-      class="bg-white rounded-2xl border border-slate-200/90 p-3 shadow-2xs flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3.5"
+      class="bg-white rounded-xl border border-slate-200/90 p-3 shadow-2xs flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3.5"
     >
       {{-- Sol: Proje Seçimi & Görünüm Switcher --}}
       <div class="flex items-center gap-4 flex-wrap">
@@ -250,7 +250,7 @@
     <div
       x-show="isFilterOpen"
       x-transition
-      class="p-4 bg-white rounded-2xl border border-slate-200/90 shadow-xs flex flex-wrap items-center gap-4 text-xs"
+      class="p-4 bg-white rounded-xl border border-slate-200/90 shadow-xs flex flex-wrap items-center gap-4 text-xs"
       style="display: none;"
     >
       <form action="/project/gantt" method="GET" class="flex flex-wrap items-center gap-3 w-full">
@@ -346,12 +346,12 @@
     </template>
     {{-- ── 3. Ana Gantt Çalışma Masası (Split Table + Timeline) ──────────────── --}}
     <div
-      class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden flex flex-col"
+      class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden flex flex-col"
     >
       @if(ganttTasks.length === 0)
         <div class="p-16 text-center space-y-3">
           <div
-            class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto text-2xl"
+            class="w-12 h-12 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto text-2xl"
           >
             <i class="ti ti-calendar-off"></i>
           </div>

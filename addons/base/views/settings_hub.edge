@@ -33,7 +33,7 @@
         <!--🛡️ Yetki & İzin Matrisi-->
         <a
           href="/settings/permissions"
-          class="atlas-card atlas-card-hover rounded-2xl p-4.5 flex items-start gap-3.5 group relative select-none"
+          class="atlas-card atlas-card-hover rounded-xl p-4.5 flex items-start gap-3.5 group relative select-none"
         >
           <div
             class="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center text-lg group-hover:bg-indigo-600 group-hover:text-white transition-all shrink-0 shadow-2xs"
@@ -72,7 +72,7 @@
         <!--⏱️ Zamanlanmış Görevler & Cron-->
         <a
           href="/settings/schedules"
-          class="atlas-card atlas-card-hover rounded-2xl p-4.5 flex items-start gap-3.5 group relative select-none"
+          class="atlas-card atlas-card-hover rounded-xl p-4.5 flex items-start gap-3.5 group relative select-none"
         >
           <div
             class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center text-lg group-hover:bg-emerald-600 group-hover:text-white transition-all shrink-0 shadow-2xs"
@@ -111,7 +111,7 @@
         <!--📜 Sistem Denetim İzleri (Audit Logs)-->
         <a
           href="/settings/audit-logs"
-          class="atlas-card atlas-card-hover rounded-2xl p-4.5 flex items-start gap-3.5 group relative select-none"
+          class="atlas-card atlas-card-hover rounded-xl p-4.5 flex items-start gap-3.5 group relative select-none"
         >
           <div
             class="w-10 h-10 rounded-xl bg-amber-50 border border-amber-100 text-amber-600 flex items-center justify-center text-lg group-hover:bg-amber-600 group-hover:text-white transition-all shrink-0 shadow-2xs"
@@ -168,10 +168,10 @@
             @each(setting in settings)
               <a
                 href="{{ setting.route }}"
-                class="atlas-card atlas-card-hover rounded-2xl p-4.5 flex items-start gap-3.5 group relative select-none"
+                class="atlas-card atlas-card-hover rounded-xl p-4.5 flex items-start gap-3.5 group relative select-none"
               >
                 <div
-                  class="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200/90 text-slate-700 flex items-center justify-center text-lg group-hover:bg-pink-50 group-hover:text-pink-600 group-hover:border-pink-200 transition-all shrink-0 shadow-2xs"
+                  class="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200/90 text-slate-700 flex items-center justify-center text-lg group-hover:bg-blue-50 group-hover:text-blue-700 group-hover:border-blue-200 transition-all shrink-0 shadow-2xs"
                 >
                   <i class="{{ setting.icon || 'ti ti-settings' }}"></i>
                 </div>
@@ -179,7 +179,7 @@
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center justify-between gap-2">
                     <h3
-                      class="text-xs font-bold text-slate-800 group-hover:text-pink-600 truncate transition-colors font-sans"
+                      class="text-xs font-bold text-slate-800 group-hover:text-blue-700 truncate transition-colors font-sans"
                     >
                       {{ setting.name }}
                     </h3>
@@ -199,7 +199,7 @@
                       {{ setting.addonSlug }}
                     </span>
                     <span
-                      class="inline-flex items-center gap-1 text-[11px] font-semibold text-pink-600 group-hover:translate-x-0.5 transition-transform"
+                      class="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 group-hover:translate-x-0.5 transition-transform"
                     >
                       Yapılandır
                       <i class="ti ti-arrow-right text-[10px]"></i>

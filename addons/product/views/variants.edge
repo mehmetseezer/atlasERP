@@ -15,7 +15,7 @@
       @end
     @end
     {{-- ── 2. Filtreler & Arama Şeridi ────────────────────────────────────────── --}}
-    <div class="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-2xs">
+    <div class="bg-white border border-slate-200/90 rounded-xl p-4 shadow-2xs">
       <form
         method="GET"
         action="/product/variants"
@@ -75,7 +75,7 @@
             <td class="py-3.5 px-5">
               <div class="flex items-center gap-3">
                 <div
-                  class="w-8 h-8 rounded-xl bg-pink-50 border border-pink-200 text-pink-600 flex items-center justify-center text-sm shrink-0"
+                  class="w-8 h-8 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center text-sm shrink-0"
                 >
                   <i class="ti ti-versions"></i>
                 </div>
@@ -92,7 +92,7 @@
               @if(v.product)
                 <a
                   href="/product/{{ v.product.id }}"
-                  class="font-semibold text-slate-800 hover:text-pink-600 transition-colors text-xs flex items-center gap-1"
+                  class="font-semibold text-slate-800 hover:text-blue-700 transition-colors text-xs flex items-center gap-1"
                 >
                   {{ v.product.name }}
                   <i class="ti ti-arrow-up-right text-[10px] opacity-60"></i>
@@ -246,7 +246,7 @@
                           id="is_active_{{ v.id }}"
                           name="is_active"
                           {{ v.isActive !== false ? 'checked' : '' }}
-                          class="w-4 h-4 text-pink-600 rounded border-slate-300 focus:ring-pink-500"
+                          class="w-4 h-4 text-blue-700 rounded border-slate-300 focus:ring-blue-600"
                         />
                         <label
                           for="is_active_{{ v.id }}"

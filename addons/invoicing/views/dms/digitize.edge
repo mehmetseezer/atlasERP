@@ -45,7 +45,7 @@
       {{-- SOL: Orijinal Belge & Ham OCR Metni --}}
       <div class="lg:col-span-5 space-y-4">
         <div
-          class="bg-slate-900 text-slate-100 p-5 rounded-2xl border border-slate-800 shadow-sm space-y-4"
+          class="bg-slate-900 text-slate-100 p-5 rounded-xl border border-slate-800 shadow-sm space-y-4"
         >
           <div class="flex items-center justify-between border-b border-slate-800 pb-3">
             <div class="flex items-center gap-2">
@@ -60,7 +60,7 @@
               </div>
             </div>
             <span
-              class="text-[10px] font-bold bg-pink-500/20 text-pink-300 px-2 py-0.5 rounded-full"
+              class="text-[10px] font-bold bg-blue-600/20 text-blue-300 px-2 py-0.5 rounded-full"
             >
               %98 Doğruluk
             </span>
@@ -81,7 +81,7 @@
         <form
           action="/invoicing/dms/{{ document.id }}/convert"
           method="POST"
-          class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-2xs space-y-6"
+          class="bg-white p-6 rounded-xl border border-slate-200/90 shadow-2xs space-y-6"
         >
           {{ csrfField() }}
           <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -89,7 +89,7 @@
               <h3
                 class="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2"
               >
-                <i class="ti ti-file-invoice text-pink-600"></i>
+                <i class="ti ti-file-invoice text-blue-700"></i>
                 <span>Tedarikçi Faturası Bilgileri</span>
               </h3>
               <p class="text-[11px] text-slate-500 mt-0.5">
@@ -106,7 +106,7 @@
               <select
                 name="contact_id"
                 required
-                class="w-full text-xs rounded-xl border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2.5 bg-slate-50/50 font-bold"
+                class="w-full text-xs rounded-xl border-slate-200 focus:border-blue-600 focus:ring-blue-600 p-2.5 bg-slate-50/50 font-bold"
               >
                 @each(sup in suppliers)
                   <option
@@ -137,7 +137,7 @@
                 name="ref"
                 required
                 value="{{ document.extractedRef || '' }}"
-                class="w-full text-xs font-mono font-bold rounded-xl border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2.5 bg-slate-50/50"
+                class="w-full text-xs font-mono font-bold rounded-xl border-slate-200 focus:border-blue-600 focus:ring-blue-600 p-2.5 bg-slate-50/50"
               />
             </div>
 
@@ -170,7 +170,7 @@
               <button
                 type="button"
                 @click="addLine()"
-                class="text-xs font-bold text-pink-600 hover:text-pink-700 flex items-center gap-1 cursor-pointer"
+                class="text-xs font-bold text-blue-700 hover:text-blue-800 flex items-center gap-1 cursor-pointer"
               >
                 <i class="ti ti-plus text-xs"></i>
                 <span>Kalem Ekle</span>
@@ -189,7 +189,7 @@
                       x-model="line.productName"
                       required
                       placeholder="Mal / Hizmet Açıklaması"
-                      class="w-full text-xs rounded-lg border-slate-200 focus:border-pink-500 p-1.5 bg-white font-medium"
+                      class="w-full text-xs rounded-lg border-slate-200 focus:border-blue-600 p-1.5 bg-white font-medium"
                     />
                   </div>
 
@@ -201,7 +201,7 @@
                       required
                       min="1"
                       placeholder="Miktar"
-                      class="w-full text-xs font-mono text-center rounded-lg border-slate-200 focus:border-pink-500 p-1.5 bg-white"
+                      class="w-full text-xs font-mono text-center rounded-lg border-slate-200 focus:border-blue-600 p-1.5 bg-white"
                     />
                   </div>
 
@@ -213,7 +213,7 @@
                       x-model="line.unitPrice"
                       required
                       placeholder="Birim Fiyat"
-                      class="w-full text-xs font-mono text-right rounded-lg border-slate-200 focus:border-pink-500 p-1.5 bg-white"
+                      class="w-full text-xs font-mono text-right rounded-lg border-slate-200 focus:border-blue-600 p-1.5 bg-white"
                     />
                   </div>
 
@@ -266,7 +266,7 @@
               <div class="text-sm font-extrabold text-slate-900">
                 Genel Toplam:
                 <span
-                  class="text-pink-600 font-mono"
+                  class="text-blue-700 font-mono"
                   x-text="'₺' + calcTotal().toLocaleString('tr-TR', { minimumFractionDigits: 2 })"
                 ></span>
               </div>

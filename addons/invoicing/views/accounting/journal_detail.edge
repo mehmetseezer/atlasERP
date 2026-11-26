@@ -38,19 +38,19 @@
   <div class="space-y-6 pb-12">
     {{-- Fiş Özet Kartı --}}
     <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
-      <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
+      <div class="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs space-y-1">
         <span class="text-[10px] font-bold uppercase text-slate-400">Fiş Tarihi</span>
         <p class="font-bold text-slate-900 text-sm">{{ entry.date }}</p>
       </div>
 
-      <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
+      <div class="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs space-y-1">
         <span class="text-[10px] font-bold uppercase text-slate-400">Kaynak Referans</span>
         <p class="font-mono font-bold text-slate-900 text-sm">{{ entry.ref || '—' }}</p>
       </div>
 
-      <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
+      <div class="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs space-y-1">
         <span class="text-[10px] font-bold uppercase text-slate-400">Toplam Tutar</span>
-        <p class="font-mono font-bold text-pink-600 text-sm">
+        <p class="font-mono font-bold text-blue-700 text-sm">
           ₺{{
             Number(totalDebit).toLocaleString('tr-TR', {
               minimumFractionDigits: 2,
@@ -59,7 +59,7 @@
         </p>
       </div>
 
-      <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
+      <div class="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs space-y-1">
         <span class="text-[10px] font-bold uppercase text-slate-400">Durum & Denklik</span>
         <p class="font-bold text-emerald-600 text-sm flex items-center gap-1">
           <i class="ti ti-check text-base"></i>
@@ -68,7 +68,7 @@
       </div>
     </div>
     @if(entry.notes)
-      <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-700">
+      <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700">
         <span class="font-bold text-slate-900 block mb-1">Açıklama:</span>
         {{ entry.notes }}
       </div>

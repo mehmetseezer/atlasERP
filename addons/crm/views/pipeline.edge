@@ -68,7 +68,7 @@
     >
       @each(col in columns)
         <div
-          class="bg-slate-50/90 rounded-2xl p-3 border border-slate-200/80 flex flex-col min-w-[250px] shadow-2xs"
+          class="bg-slate-50/90 rounded-xl p-3 border border-slate-200/80 flex flex-col min-w-[250px] shadow-2xs"
         >
           {{-- Kolon Başlığı --}}
           <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-slate-200/80">
@@ -107,7 +107,7 @@
                   <a
                     href="/crm/{{ lead.id }}"
                     data-kanban-title
-                    class="font-semibold text-xs text-slate-800 group-hover:text-pink-600 transition-colors block line-clamp-2 {{ lead.stage === 'won' ? 'line-through text-slate-400' : '' }}"
+                    class="font-semibold text-xs text-slate-800 group-hover:text-blue-700 transition-colors block line-clamp-2 {{ lead.stage === 'won' ? 'line-through text-slate-400' : '' }}"
                   >
                     {{ lead.name }}
                   </a>

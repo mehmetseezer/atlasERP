@@ -161,15 +161,15 @@
     <div class="lg:col-span-7 space-y-4">
       {{-- Arama ve Barkod Giriş Barı --}}
       <div
-        class="bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center gap-3"
+        class="bg-white p-3.5 rounded-xl border border-slate-200/90 shadow-2xs flex items-center gap-3"
       >
         <div class="relative flex-1">
-          <i class="ti ti-barcode absolute left-3.5 top-3 text-pink-600 text-base"></i>
+          <i class="ti ti-barcode absolute left-3.5 top-3 text-blue-700 text-base"></i>
           <input
             type="text"
             x-model="searchQuery"
             placeholder="Barkod okutun veya ürün adı / kodu arayın..."
-            class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 font-medium focus:bg-white focus:outline-none focus:border-pink-600 transition-colors"
+            class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 font-medium focus:bg-white focus:outline-none focus:border-blue-700 transition-colors"
           />
         </div>
 
@@ -187,7 +187,7 @@
         <button
           type="button"
           @click="selectedCategory = 'all'"
-          :class="selectedCategory === 'all' ? 'bg-pink-600 text-white shadow-2xs' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'"
+          :class="selectedCategory === 'all' ? 'bg-blue-700 text-white shadow-2xs' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'"
           class="px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer"
         >
           Tüm Ürünler
@@ -196,7 +196,7 @@
           <button
             type="button"
             @click="selectedCategory = cat.id"
-            :class="selectedCategory === cat.id ? 'bg-pink-600 text-white shadow-2xs' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'"
+            :class="selectedCategory === cat.id ? 'bg-blue-700 text-white shadow-2xs' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'"
             class="px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer"
             x-text="cat.name"
           ></button>
@@ -207,7 +207,7 @@
         <template x-for="p in filteredProducts" :key="p.id">
           <div
             @click="addToCart(p)"
-            class="bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-2xs hover:border-pink-500 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between select-none active:scale-[0.98] group"
+            class="bg-white p-3.5 rounded-xl border border-slate-200/90 shadow-2xs hover:border-blue-600 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between select-none active:scale-[0.98] group"
           >
             <div class="space-y-1.5">
               <div class="flex items-center justify-between">
@@ -222,18 +222,18 @@
                 ></span>
               </div>
               <h4
-                class="text-xs font-bold text-slate-900 group-hover:text-pink-600 transition-colors line-clamp-2"
+                class="text-xs font-bold text-slate-900 group-hover:text-blue-700 transition-colors line-clamp-2"
                 x-text="p.name"
               ></h4>
             </div>
 
             <div class="pt-3 mt-2 border-t border-slate-100 flex items-center justify-between">
               <span
-                class="font-mono font-bold text-sm text-pink-600"
+                class="font-mono font-bold text-sm text-blue-700"
                 x-text="'₺' + Number(p.price).toLocaleString('tr-TR', { minimumFractionDigits: 2 })"
               ></span>
               <span
-                class="w-6 h-6 rounded-lg bg-pink-50 text-pink-600 flex items-center justify-center text-xs group-hover:bg-pink-600 group-hover:text-white transition-colors"
+                class="w-6 h-6 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center text-xs group-hover:bg-blue-700 group-hover:text-white transition-colors"
               >
                 <i class="ti ti-plus"></i>
               </span>
@@ -251,7 +251,7 @@
         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
           <div class="flex items-center gap-2">
             <div
-              class="w-7 h-7 rounded-lg bg-pink-50 text-pink-600 flex items-center justify-center text-sm"
+              class="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center text-sm"
             >
               <i class="ti ti-receipt"></i>
             </div>
@@ -275,7 +275,7 @@
         <div>
           <select
             x-model="selectedCustomerId"
-            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-pink-600 cursor-pointer font-medium"
+            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-blue-700 cursor-pointer font-medium"
           >
             <option value="">👤 Perakende / Misafir Müşteri</option>
             @each(c in customers)
@@ -355,7 +355,7 @@
           >
             <span>ÖDENECEK TUTAR:</span>
             <span
-              class="font-mono text-xl text-pink-600"
+              class="font-mono text-xl text-blue-700"
               x-text="'₺' + total.toLocaleString('tr-TR', { minimumFractionDigits: 2 })"
             ></span>
           </div>
@@ -365,8 +365,8 @@
           type="button"
           @click="openPayment()"
           :disabled="cart.length === 0"
-          :class="cart.length > 0 ? 'bg-pink-600 hover:bg-pink-700 cursor-pointer shadow-lg shadow-pink-500/25' : 'bg-slate-200 text-slate-400 cursor-not-allowed'"
-          class="w-full py-3.5 rounded-2xl text-sm font-bold text-white transition-all flex items-center justify-center gap-2"
+          :class="cart.length > 0 ? 'bg-blue-700 hover:bg-blue-800 cursor-pointer shadow-lg shadow-pink-500/25' : 'bg-slate-200 text-slate-400 cursor-not-allowed'"
+          class="w-full py-3.5 rounded-xl text-sm font-bold text-white transition-all flex items-center justify-center gap-2"
         >
           <i class="ti ti-credit-card text-base"></i>
           <span>Tahsilat Yap (Ödeme Al)</span>
@@ -388,7 +388,7 @@
           <div class="flex items-center justify-between border-b border-slate-100 pb-3">
             <div class="flex items-center gap-2">
               <div
-                class="w-8 h-8 rounded-xl bg-pink-50 text-pink-600 flex items-center justify-center text-base"
+                class="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center text-base"
               >
                 <i class="ti ti-cash"></i>
               </div>
@@ -403,10 +403,10 @@
             </button>
           </div>
           {{-- Tutar Bilgisi --}}
-          <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/70 text-center space-y-1">
+          <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/70 text-center space-y-1">
             <span class="text-[11px] font-bold text-slate-500 uppercase">Toplam Satış Tutarı</span>
             <div
-              class="font-mono font-extrabold text-2xl text-pink-600"
+              class="font-mono font-extrabold text-2xl text-blue-700"
               x-text="'₺' + total.toLocaleString('tr-TR', { minimumFractionDigits: 2 })"
             ></div>
           </div>
@@ -415,8 +415,8 @@
             <button
               type="button"
               @click="paymentMethod = 'cash'"
-              :class="paymentMethod === 'cash' ? 'border-pink-600 bg-pink-50/50 text-pink-700 font-bold ring-2 ring-pink-600' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'"
-              class="p-3.5 rounded-2xl border flex flex-col items-center gap-1.5 transition-all cursor-pointer"
+              :class="paymentMethod === 'cash' ? 'border-blue-700 bg-blue-50/50 text-blue-800 font-bold ring-2 ring-blue-700' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'"
+              class="p-3.5 rounded-xl border flex flex-col items-center gap-1.5 transition-all cursor-pointer"
             >
               <i class="ti ti-cash text-xl"></i>
               <span class="text-xs">Nakit Ödeme</span>
@@ -424,8 +424,8 @@
             <button
               type="button"
               @click="paymentMethod = 'credit_card'; amountTendered = total"
-              :class="paymentMethod === 'credit_card' ? 'border-pink-600 bg-pink-50/50 text-pink-700 font-bold ring-2 ring-pink-600' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'"
-              class="p-3.5 rounded-2xl border flex flex-col items-center gap-1.5 transition-all cursor-pointer"
+              :class="paymentMethod === 'credit_card' ? 'border-blue-700 bg-blue-50/50 text-blue-800 font-bold ring-2 ring-blue-700' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'"
+              class="p-3.5 rounded-xl border flex flex-col items-center gap-1.5 transition-all cursor-pointer"
             >
               <i class="ti ti-credit-card text-xl"></i>
               <span class="text-xs">Kredi Kartı / POS</span>
@@ -441,7 +441,7 @@
                 type="number"
                 x-model="amountTendered"
                 step="10"
-                class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-lg font-mono font-extrabold text-slate-900 text-center focus:bg-white focus:outline-none focus:border-pink-600"
+                class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-lg font-mono font-extrabold text-slate-900 text-center focus:bg-white focus:outline-none focus:border-blue-700"
               />
             </div>
 
@@ -468,7 +468,7 @@
           <button
             type="button"
             @click="submitOrder()"
-            class="px-5 py-2.5 rounded-xl text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
+            class="px-5 py-2.5 rounded-xl text-xs font-bold bg-blue-700 text-white hover:bg-blue-800 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
           >
             <i class="ti ti-check text-xs"></i>
             Satışı Onayla & Fiş Kes
@@ -570,7 +570,7 @@
           <button
             type="button"
             @click="showReceiptModal = false"
-            class="flex-1 py-2.5 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
+            class="flex-1 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
           >
             <i class="ti ti-plus"></i>
             Yeni Satış

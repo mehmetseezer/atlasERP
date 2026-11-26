@@ -61,6 +61,7 @@
     <div class="lg:col-span-2">
       @component('atlas::components/card', {
         title: 'Departman Bazlı Kafa Sayısı & Brüt Maliyet Dağılımı',
+        subtitle: 'Aktif kadro payı, kişi başı ortalama ücret ve toplam brüt yük',
       })
         @if(metrics.departmentBreakdown.length)
           <div class="overflow-x-auto">
@@ -68,23 +69,39 @@
               <thead class="text-[11px] uppercase text-slate-400 border-b border-slate-100">
                 <tr>
                   <th class="py-2.5 px-3">Departman</th>
-                  <th class="py-2.5 px-3 text-right">Aktif Personel</th>
-                  <th class="py-2.5 px-3 text-right">Aylık Brüt Toplam</th>
+                  <th class="py-2.5 px-3 w-44">Kadro Payı</th>
+                  <th class="py-2.5 px-3 text-right">Personel</th>
+                  <th class="py-2.5 px-3 text-right">Ort. Brüt</th>
+                  <th class="py-2.5 px-3 text-right">Aylık Toplam</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
                 @each(d in metrics.departmentBreakdown)
-                  <tr>
-                    <td class="py-3 px-3 font-bold text-slate-900">{{ d.name }}</td>
-                    <td class="py-3 px-3 text-right font-mono">{{ d.count }}</td>
-                    <td class="py-3 px-3 text-right font-bold text-slate-800">{{ Number(d.totalSalary).toLocaleString('tr-TR') }} ₺</td>
+                  @let(sharePct = metrics.activeHeadcount > 0 ? Math.round((d.count / metrics.activeHeadcount) * 100) : 0)
+                  @let(avgSalary = d.count > 0 ? Math.round(d.totalSalary / d.count) : 0)
+                  <tr class="hover:bg-slate-50/70 transition-colors">
+                    <td class="py-3 px-3 font-semibold text-slate-900">{{ d.name }}</td>
+                    <td class="py-3 px-3">
+                      <div class="flex items-center gap-2">
+                        <div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                          <div class="h-full bg-blue-700 rounded-full" style="width: {{ sharePct }}%"></div>
+                        </div>
+                        <span class="text-[11px] font-mono text-slate-500 w-8 text-right tabular-nums">%{{ sharePct }}</span>
+                      </div>
+                    </td>
+                    <td class="py-3 px-3 text-right font-mono tabular-nums text-slate-700">{{ d.count }}</td>
+                    <td class="py-3 px-3 text-right font-mono tabular-nums text-slate-500">{{ avgSalary.toLocaleString('tr-TR') }} ₺</td>
+                    <td class="py-3 px-3 text-right font-mono font-bold tabular-nums text-slate-900">{{ Number(d.totalSalary).toLocaleString('tr-TR') }} ₺</td>
                   </tr>
                 @end
               </tbody>
             </table>
           </div>
         @else
-          <p class="text-xs text-slate-400 text-center py-6">Departman verisi bulunmuyor.</p>
+          <div class="py-8 text-center text-xs text-slate-400">
+            <i class="ti ti-building-community text-2xl mb-2 block opacity-40"></i>
+            Departman verisi bulunmuyor.
+          </div>
         @end
       @end
     </div>
@@ -106,7 +123,16 @@
             @end
           </div>
         @else
-          <p class="text-xs text-emerald-600 text-center py-4 font-semibold">Süresi yaklaşan belge yok.</p>
+          <div class="py-6 text-center space-y-2">
+            <div class="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
+              <i class="ti ti-shield-check text-lg"></i>
+            </div>
+            <p class="text-xs font-semibold text-slate-700">Tüm özlük belgeleri güncel</p>
+            <p class="text-[11px] text-slate-400">Önümüzdeki 30 günde süresi dolacak belge yok.</p>
+            <a href="/hr" class="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 hover:underline pt-1">
+              Çalışan Profillerine Git <i class="ti ti-arrow-right text-xs"></i>
+            </a>
+          </div>
         @end
       @end
 
@@ -126,7 +152,13 @@
             @end
           </div>
         @else
-          <p class="text-xs text-slate-400 text-center py-4">Önümüzdeki 30 günde biten deneme süresi yok.</p>
+          <div class="py-6 text-center space-y-2">
+            <div class="w-9 h-9 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center mx-auto">
+              <i class="ti ti-calendar-check text-lg"></i>
+            </div>
+            <p class="text-xs font-semibold text-slate-700">Yaklaşan deneme bitişi yok</p>
+            <p class="text-[11px] text-slate-400">Önümüzdeki 30 günde biten sözleşme deneme süresi bulunmuyor.</p>
+          </div>
         @end
       @end
     </div>

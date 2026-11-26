@@ -11,7 +11,7 @@
             type="button"
             @click="showUploadPopover = !showUploadPopover"
             class="atlas-btn atlas-btn-primary text-xs flex items-center gap-1.5 cursor-pointer shadow-2xs"
-            :class="showUploadPopover ? 'ring-2 ring-pink-500/30' : ''"
+            :class="showUploadPopover ? 'ring-2 ring-blue-600/30' : ''"
           >
             <i class="ti ti-file-upload text-sm"></i>
             <span>Yeni Belge / Fatura Yükle</span>
@@ -37,7 +37,7 @@
                   name="name"
                   required
                   value="Tedarikci_Faturasi_{{ new Date().toISOString().split('T')[0] }}.pdf"
-                  class="w-full text-xs rounded-xl border border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2 bg-slate-50/50 font-medium"
+                  class="w-full text-xs rounded-xl border border-slate-200 focus:border-blue-600 focus:ring-blue-600 p-2 bg-slate-50/50 font-medium"
                 />
               </div>
 
@@ -45,7 +45,7 @@
                 <label class="block font-bold text-slate-700 mb-1">Belge Kategorisi</label>
                 <select
                   name="category"
-                  class="w-full text-xs rounded-xl border border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2 bg-slate-50/50 font-medium"
+                  class="w-full text-xs rounded-xl border border-slate-200 focus:border-blue-600 focus:ring-blue-600 p-2 bg-slate-50/50 font-medium"
                 >
                   <option value="finance">Finans & Tedarikçi Faturaları</option>
                   <option value="purchase">Satın Alma Siparişleri & İrsaliyeler</option>
@@ -60,7 +60,7 @@
                   name="raw_text"
                   rows="4"
                   placeholder="Fatura No: GIB2026000123&#10;Tarih: 2026-08-30&#10;Tedarikçi: ABC Sanayi ve Ticaret A.Ş.&#10;Tutar: 45.000,00 TL&#10;KDV: 9.000,00 TL&#10;Toplam: 54.000,00 TL"
-                  class="w-full text-xs rounded-xl border border-slate-200 focus:border-pink-500 focus:ring-pink-500 p-2 font-mono bg-slate-50/50"
+                  class="w-full text-xs rounded-xl border border-slate-200 focus:border-blue-600 focus:ring-blue-600 p-2 font-mono bg-slate-50/50"
                 ></textarea>
               </div>
 
@@ -88,10 +88,10 @@
     {{-- ── 1. KPI İstatistik Kartları ─────────────────────────────────────────── --}}
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
       <div
-        class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center gap-3.5"
+        class="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs flex items-center gap-3.5"
       >
         <div
-          class="w-10 h-10 rounded-xl bg-pink-50 text-pink-600 flex items-center justify-center text-lg"
+          class="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center text-lg"
         >
           <i class="ti ti-file-text"></i>
         </div>
@@ -107,7 +107,7 @@
       </div>
 
       <div
-        class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center gap-3.5"
+        class="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs flex items-center gap-3.5"
       >
         <div
           class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg"
@@ -129,7 +129,7 @@
       </div>
 
       <div
-        class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center gap-3.5"
+        class="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs flex items-center gap-3.5"
       >
         <div
           class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg"
@@ -147,19 +147,19 @@
       </div>
     </div>
     {{-- ── 2. Belge Listesi Tablosu ───────────────────────────────────────────── --}}
-    <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
+    <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
       <div class="p-4 border-b border-slate-100 flex items-center justify-between">
         <h3
           class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2"
         >
-          <i class="ti ti-list text-pink-600"></i>
+          <i class="ti ti-list text-blue-700"></i>
           <span>Arşivdeki Belgeler & OCR Faturaları</span>
         </h3>
       </div>
       @if(!documents || documents.length === 0)
         <div class="p-12 text-center space-y-3">
           <div
-            class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto text-xl"
+            class="w-12 h-12 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto text-xl"
           >
             <i class="ti ti-file-search"></i>
           </div>
@@ -288,7 +288,7 @@
                       @else
                         <a
                           href="/invoicing/dms/{{ doc.id }}/digitize"
-                          class="px-2.5 py-1 rounded-lg bg-pink-50 text-pink-600 hover:bg-pink-100 text-xs font-bold transition-colors flex items-center gap-1"
+                          class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-bold transition-colors flex items-center gap-1"
                         >
                           <i class="ti ti-sparkles"></i>
                           <span>Faturaya Dönüştür (OCR)</span>

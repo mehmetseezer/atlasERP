@@ -108,7 +108,7 @@
     <div class="space-y-6" x-data="{ activeTab: 'lines' }">
       {{-- Odoo Status Pipeline Ribbon --}}
       <div
-        class="flex flex-wrap items-center justify-between gap-3 bg-white px-5 py-3 rounded-2xl border border-slate-200/90 shadow-2xs"
+        class="flex flex-wrap items-center justify-between gap-3 bg-white px-5 py-3 rounded-xl border border-slate-200/90 shadow-2xs"
       >
         <div class="flex items-center gap-2.5">
           <span class="text-xs font-bold text-slate-500 uppercase tracking-wider font-mono">
@@ -162,7 +162,7 @@
         <div class="text-xs font-mono font-bold text-slate-500">Kayıt: {{ order.date }}</div>
       </div>
       {{-- Odoo Document Sheet (o_form_sheet) --}}
-      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 sm:p-8 space-y-6">
+      <div class="bg-white rounded-xl border border-slate-200/90 shadow-xs p-6 sm:p-8 space-y-6">
         {{-- Top Section: Smart Buttons Bar (oe_button_box) --}}
         <div class="flex flex-wrap items-center justify-end gap-2 border-b border-slate-100 pb-5">
           {{-- Sevkiyat / İrsaliye Butonu --}}
@@ -270,7 +270,7 @@
             <div class="mt-1">
               <a
                 href="/contacts/{{ order.contactId }}"
-                class="text-sm font-bold text-slate-900 hover:text-pink-600 hover:underline inline-flex items-center gap-1"
+                class="text-sm font-bold text-slate-900 hover:text-blue-700 hover:underline inline-flex items-center gap-1"
               >
                 <i class="ti ti-building text-slate-400 text-xs"></i>
                 <span>{{ order.customer }}</span>
@@ -491,7 +491,7 @@
               </div>
 
               <div
-                class="w-full sm:w-80 bg-slate-50/80 border border-slate-200/90 rounded-2xl p-5 space-y-2.5"
+                class="w-full sm:w-80 bg-slate-50/80 border border-slate-200/90 rounded-xl p-5 space-y-2.5"
               >
                 <div class="flex justify-between text-xs text-slate-600">
                   <span>Ara Toplam (KDV Hariç):</span>
@@ -698,7 +698,7 @@
       <form id="sales-order-form" method="POST" action="/sales" class="space-y-6">
         <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
         {{-- Form Sheet --}}
-        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 sm:p-8 space-y-6">
+        <div class="bg-white rounded-xl border border-slate-200/90 shadow-xs p-6 sm:p-8 space-y-6">
           <div>
             <span class="text-xs font-bold uppercase tracking-wider text-slate-400 font-mono">
               YENİ KAYIT
@@ -898,7 +898,7 @@
               </div>
 
               <div
-                class="bg-slate-50 border border-slate-200 rounded-2xl p-4 min-w-[280px] text-right space-y-1"
+                class="bg-slate-50 border border-slate-200 rounded-xl p-4 min-w-[280px] text-right space-y-1"
               >
                 <span
                   class="text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono"
