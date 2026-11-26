@@ -11,7 +11,7 @@
       @if(contact && contact.id)
         <a
           href="/contacts/{{ contact.id }}/statement"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100 transition-colors shadow-2xs cursor-pointer"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100 transition-colors shadow-2xs cursor-pointer"
         >
           <i class="ti ti-file-text text-sm"></i>
           <span>Cari Hesap Ekstresi</span>
@@ -102,7 +102,7 @@
               type="text"
               id="name"
               name="name"
-              class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+              class="px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-sm text-[#242424] focus:outline-none focus:border-[#0f6cbd] focus:ring-2 focus:ring-slate-900/5 transition-all"
               placeholder="Örn: Ahmet Yılmaz"
               value="{{ contact?.name || '' }}"
               required
@@ -117,7 +117,7 @@
               type="text"
               id="company"
               name="company"
-              class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+              class="px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-sm text-[#242424] focus:outline-none focus:border-[#0f6cbd] focus:ring-2 focus:ring-slate-900/5 transition-all"
               placeholder="Örn: Atlas Teknoloji A.Ş."
               value="{{ contact?.company || '' }}"
             />
@@ -129,7 +129,7 @@
             <select
               id="type"
               name="type"
-              class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all cursor-pointer"
+              class="px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-sm text-[#242424] focus:outline-none focus:border-[#0f6cbd] focus:ring-2 focus:ring-slate-900/5 transition-all cursor-pointer"
             >
               <option value="individual" {{ contact?.type === 'individual' ? 'selected' : '' }}>
                 Bireysel / Şahıs
@@ -148,7 +148,7 @@
               type="text"
               id="tags"
               name="tags"
-              class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+              class="px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-sm text-[#242424] focus:outline-none focus:border-[#0f6cbd] focus:ring-2 focus:ring-slate-900/5 transition-all"
               placeholder="VIP, Distribütör..."
               value="{{ contact?.tags ? contact.tags.join(', ') : '' }}"
             />
@@ -162,7 +162,7 @@
               type="email"
               id="email"
               name="email"
-              class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+              class="px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-sm text-[#242424] focus:outline-none focus:border-[#0f6cbd] focus:ring-2 focus:ring-slate-900/5 transition-all"
               placeholder="ornek@sirket.com"
               value="{{ contact?.email || '' }}"
             />
@@ -176,7 +176,7 @@
               type="tel"
               id="phone"
               name="phone"
-              class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+              class="px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-sm text-[#242424] focus:outline-none focus:border-[#0f6cbd] focus:ring-2 focus:ring-slate-900/5 transition-all"
               placeholder="+90 5xx xxx xxxx"
               value="{{ contact?.phone || '' }}"
             />
@@ -198,7 +198,7 @@
                 type="text"
                 id="address"
                 name="address"
-                class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+                class="px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-sm text-[#242424] focus:outline-none focus:border-[#0f6cbd] focus:ring-2 focus:ring-slate-900/5 transition-all"
                 placeholder="Mahalle, Cadde, No..."
                 value="{{ contact?.address || '' }}"
               />
@@ -212,7 +212,7 @@
               type="text"
               id="city"
               name="city"
-              class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+              class="px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-sm text-[#242424] focus:outline-none focus:border-[#0f6cbd] focus:ring-2 focus:ring-slate-900/5 transition-all"
               placeholder="İstanbul, Ankara..."
               value="{{ contact?.city || '' }}"
             />
@@ -225,7 +225,7 @@
               type="text"
               id="tax_id"
               name="tax_id"
-              class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+              class="px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-sm text-[#242424] focus:outline-none focus:border-[#0f6cbd] focus:ring-2 focus:ring-slate-900/5 transition-all"
               placeholder="Vergi kimlik numarası"
               value="{{ contact?.taxId || '' }}"
             />
@@ -244,7 +244,7 @@
             id="notes"
             name="notes"
             rows="3"
-            class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all resize-y"
+            class="px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-sm text-[#242424] focus:outline-none focus:border-[#0f6cbd] focus:ring-2 focus:ring-slate-900/5 transition-all resize-y"
             placeholder="Müşteri veya tedarikçi hakkında dahili hatırlatmalar..."
           >{{ contact?.notes || '' }}</textarea>
         @end

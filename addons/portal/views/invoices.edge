@@ -23,7 +23,7 @@
           <table class="w-full text-left text-xs">
             <thead>
               <tr
-                class="bg-slate-50/80 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px] tracking-wider font-sans"
+                class="bg-[#faf9f8] border-b border-[#e1dfdd] text-[#616161] font-bold uppercase text-[11px] tracking-wider font-sans"
               >
                 <th class="py-3 px-5 font-mono">Fatura No</th>
                 <th class="py-3 px-4">Fatura Tarihi</th>
@@ -35,10 +35,10 @@
                 <th class="py-3 px-5 text-right">İşlem</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100 font-sans">
+            <tbody class="divide-y divide-[#edebe9] font-sans">
               @each(inv in invoices)
-                <tr class="hover:bg-slate-50/80 transition-colors group">
-                  <td class="py-3.5 px-5 font-mono font-bold text-slate-900">
+                <tr class="hover:bg-[#faf9f8] transition-colors group">
+                  <td class="py-3.5 px-5 font-mono font-bold text-[#242424]">
                     <div class="flex items-center gap-2">
                       <span
                         class="w-6 h-6 rounded bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center text-xs"
@@ -49,15 +49,15 @@
                     </div>
                   </td>
 
-                  <td class="py-3.5 px-4 text-slate-600 font-mono text-[11px]">
+                  <td class="py-3.5 px-4 text-[#616161] font-mono text-[11px]">
                     {{ inv.invoiceDate }}
                   </td>
 
-                  <td class="py-3.5 px-4 text-slate-600 font-mono text-[11px]">
+                  <td class="py-3.5 px-4 text-[#616161] font-mono text-[11px]">
                     {{ inv.dueDate || 'Peşin' }}
                   </td>
 
-                  <td class="py-3.5 px-4 text-right font-mono font-bold text-slate-900">
+                  <td class="py-3.5 px-4 text-right font-mono font-bold text-[#242424]">
                     ₺{{
                       Number(inv.totalAmount).toLocaleString('tr-TR', {
                         minimumFractionDigits: 2,
@@ -110,7 +110,7 @@
                     <a
                       href="/invoicing/{{ inv.id }}/print"
                       target="_blank"
-                      class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-colors inline-flex items-center gap-1 shadow-2xs"
+                      class="px-3 py-1.5 bg-[#f3f2f1] hover:bg-slate-200 text-[#323130] rounded-md text-xs font-bold transition-colors inline-flex items-center gap-1 shadow-2xs"
                     >
                       <i class="ti ti-printer text-xs"></i>
                       <span>PDF / Yazdır</span>

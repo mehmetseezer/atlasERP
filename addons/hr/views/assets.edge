@@ -26,21 +26,21 @@
             <form method="POST" action="/hr/assets" class="space-y-3 text-xs text-left">
               {{ csrfField() }}
               <div>
-                <label class="block font-bold text-slate-700 mb-1">Personel *</label>
-                <select name="employee_id" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                <label class="block font-bold text-[#323130] mb-1">Personel *</label>
+                <select name="employee_id" required class="w-full px-3 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs">
                   @each(emp in employees)
                     <option value="{{ emp.id }}">{{ emp.name }}</option>
                   @end
                 </select>
               </div>
               <div>
-                <label class="block font-bold text-slate-700 mb-1">Ekipman Adı *</label>
-                <input type="text" name="name" required placeholder="Örn: MacBook Pro 14 M4" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
+                <label class="block font-bold text-[#323130] mb-1">Ekipman Adı *</label>
+                <input type="text" name="name" required placeholder="Örn: MacBook Pro 14 M4" class="w-full px-3 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs" />
               </div>
               <div class="grid grid-cols-2 gap-2">
                 <div>
-                  <label class="block font-bold text-slate-700 mb-1">Kategori</label>
-                  <select name="category" class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                  <label class="block font-bold text-[#323130] mb-1">Kategori</label>
+                  <select name="category" class="w-full px-2.5 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs">
                     <option value="laptop">Bilgisayar / Laptop</option>
                     <option value="phone">Telefon</option>
                     <option value="vehicle">Şirket Aracı</option>
@@ -49,11 +49,11 @@
                   </select>
                 </div>
                 <div>
-                  <label class="block font-bold text-slate-700 mb-1">Seri No</label>
-                  <input type="text" name="serial_number" placeholder="SN-..." class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono" />
+                  <label class="block font-bold text-[#323130] mb-1">Seri No</label>
+                  <input type="text" name="serial_number" placeholder="SN-..." class="w-full px-2.5 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs font-mono" />
                 </div>
               </div>
-              <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <div class="flex justify-end gap-2 pt-2 border-t border-[#edebe9]">
                 <button type="button" @click="showAssign = false" class="atlas-btn atlas-btn-ghost text-xs cursor-pointer">İptal</button>
                 <button type="submit" class="atlas-btn atlas-btn-primary text-xs cursor-pointer">Zimmetle</button>
               </div>
@@ -78,12 +78,12 @@
         ],
       })
         @each(asset in assets)
-          <tr class="hover:bg-slate-50/70 transition-colors">
-            <td class="py-3.5 px-5 font-mono font-bold text-slate-900">{{ asset.code }}</td>
-            <td class="py-3.5 px-5 font-bold text-slate-800">{{ asset.employee ? asset.employee.name : '-' }}</td>
-            <td class="py-3.5 px-5 text-slate-700">{{ asset.name }}</td>
-            <td class="py-3.5 px-5 font-mono text-xs text-slate-500">{{ asset.serialNumber || '—' }}</td>
-            <td class="py-3.5 px-5 font-mono text-xs text-slate-500">{{ asset.assignedDate }}</td>
+          <tr class="hover:bg-[#faf9f8] transition-colors">
+            <td class="py-3.5 px-5 font-mono font-bold text-[#242424]">{{ asset.code }}</td>
+            <td class="py-3.5 px-5 font-bold text-[#323130]">{{ asset.employee ? asset.employee.name : '-' }}</td>
+            <td class="py-3.5 px-5 text-[#323130]">{{ asset.name }}</td>
+            <td class="py-3.5 px-5 font-mono text-xs text-[#616161]">{{ asset.serialNumber || '—' }}</td>
+            <td class="py-3.5 px-5 font-mono text-xs text-[#616161]">{{ asset.assignedDate }}</td>
             <td class="py-3.5 px-5">
               @!component('atlas::components/badge', {
                 text: asset.status === 'returned' ? 'İade Edildi' : asset.status === 'assigned' ? 'Zimmetli' : asset.status,
@@ -96,12 +96,12 @@
               @if(asset.status === 'assigned')
                 <form method="POST" action="/hr/assets/{{ asset.id }}/return" class="inline">
                   {{ csrfField() }}
-                  <button type="submit" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white border border-emerald-200 text-xs font-bold transition-colors cursor-pointer">
+                  <button type="submit" class="px-2.5 py-1 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white border border-emerald-200 text-xs font-bold transition-colors cursor-pointer">
                     İade Al
                   </button>
                 </form>
               @else
-                <span class="text-xs font-mono text-slate-400">{{ asset.returnedDate || '—' }}</span>
+                <span class="text-xs font-mono text-[#707070]">{{ asset.returnedDate || '—' }}</span>
               @end
             </td>
           </tr>

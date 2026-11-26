@@ -1,12 +1,11 @@
+{{-- Microsoft Fluent 2 DetailsList Table --}}
 @let(headers = $props.get('headers') || [])
 @let(pagination = $props.get('pagination'))
 @let(exportable = Boolean($props.get('exportable')))
 
-<div class="atlas-card rounded-xl shadow-xs overflow-hidden transition-all duration-200">
+<div class="atlas-card rounded-md overflow-hidden">
   @if($slots.toolbar)
-    <div
-      class="p-3 sm:p-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between gap-3 flex-wrap"
-    >
+    <div class="px-4 py-3 border-b border-[#edebe9] bg-[#faf9f8] flex items-center justify-between gap-3 flex-wrap">
       {{{ await $slots.toolbar() }}}
     </div>
   @end
@@ -15,20 +14,16 @@
     <table class="w-full text-left border-collapse font-sans">
       @if($slots.header)
         <thead>
-          <tr
-            class="bg-slate-50/80 border-b border-slate-200/80 select-none text-[11px] font-bold text-slate-500 uppercase tracking-wider"
-          >
+          <tr class="bg-[#faf9f8] border-b border-[#e1dfdd] select-none text-[11px] font-semibold text-[#616161] uppercase tracking-wide">
             {{{ await $slots.header() }}}
           </tr>
         </thead>
       @elseif(headers.length)
         <thead>
-          <tr
-            class="bg-slate-50/80 border-b border-slate-200/80 select-none text-[11px] font-bold text-slate-500 uppercase tracking-wider"
-          >
+          <tr class="bg-[#faf9f8] border-b border-[#e1dfdd] select-none text-[11px] font-semibold text-[#616161] uppercase tracking-wide">
             @each(h in headers)
               <th
-                class="py-3.5 px-5 {{
+                class="py-3 px-4 {{
                   h.align === 'right'
                     ? 'text-right'
                     : h.align === 'center'
@@ -43,7 +38,7 @@
         </thead>
       @end
 
-      <tbody class="divide-y divide-slate-100 text-xs text-slate-700 font-medium">
+      <tbody class="divide-y divide-[#edebe9] text-[13px] text-[#242424]">
         {{{ await $slots.main() }}}
       </tbody>
     </table>
@@ -52,9 +47,7 @@
   @if(pagination)
     @!component('atlas::components/pagination', { pagination, exportable })
   @elseif($slots.footer)
-    <div
-      class="px-5 py-3 bg-slate-50/60 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 font-medium"
-    >
+    <div class="px-5 py-3 bg-[#faf9f8] border-t border-[#edebe9] flex items-center justify-between text-xs text-[#616161]">
       {{{ await $slots.footer() }}}
     </div>
   @end

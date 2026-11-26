@@ -85,24 +85,24 @@
           <form
             action="/purchase"
             method="GET"
-            class="flex items-center gap-2.5 px-3.5 py-2 bg-white border border-slate-300/90 focus-within:border-slate-900 focus-within:ring-2 focus-within:ring-slate-900/5 rounded-xl text-slate-400 text-xs transition-all w-full sm:w-80 shadow-2xs"
+            class="flex items-center gap-2.5 px-3.5 py-2 bg-white border border-[#d1d1d1]/90 focus-within:border-slate-900 focus-within:ring-2 focus-within:ring-slate-900/5 rounded-md text-[#707070] text-xs transition-all w-full sm:w-80 shadow-2xs"
           >
             @if(statusFilter && statusFilter !== 'all')
               <input type="hidden" name="status" value="{{ statusFilter }}" />
             @end
 
-            <i class="ti ti-search text-sm text-slate-400 shrink-0"></i>
+            <i class="ti ti-search text-sm text-[#707070] shrink-0"></i>
             <input
               type="text"
               name="q"
               placeholder="Sipariş ref veya tedarikçi ara..."
               value="{{ searchQuery || '' }}"
-              class="w-full bg-transparent border-none outline-none text-slate-900 placeholder:text-slate-400 text-xs font-medium"
+              class="w-full bg-transparent border-none outline-none text-[#242424] placeholder:text-[#707070] text-xs font-medium"
             />
             @if(searchQuery)
               <a
                 href="/purchase{{ statusFilter ? '?status=' + statusFilter : '' }}"
-                class="text-slate-400 hover:text-slate-700 p-0.5"
+                class="text-[#707070] hover:text-[#323130] p-0.5"
                 title="Aramayı Temizle"
               >
                 <i class="ti ti-x text-xs"></i>
@@ -113,7 +113,7 @@
           <div class="flex items-center gap-2 ml-auto">
             <a
               href="/purchase"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300/80 text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold bg-white border border-[#d1d1d1]/80 text-[#323130] hover:bg-[#faf9f8] transition-all cursor-pointer shadow-2xs"
             >
               <i class="ti ti-refresh text-xs"></i>
               Yenile
@@ -122,66 +122,66 @@
         @end
         @slot('header')
           <th
-            class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500 font-mono"
+            class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-[#616161] font-mono"
           >
             Sipariş No
           </th>
-          <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-[#616161]">
             Tedarikçi
           </th>
-          <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-[#616161]">
             Tarih
           </th>
           <th
-            class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500 text-center"
+            class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-[#616161] text-center"
           >
             Kalem
           </th>
           <th
-            class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500 text-right"
+            class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-[#616161] text-right"
           >
             Toplam Tutar
           </th>
           <th
-            class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500 text-center"
+            class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-[#616161] text-center"
           >
             Durum
           </th>
           <th
-            class="py-3 px-5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500"
+            class="py-3 px-5 text-right text-[11px] font-bold uppercase tracking-wider text-[#616161]"
           >
             İşlemler
           </th>
         @end
         @each(order in orders)
-          <tr class="hover:bg-slate-50/80 transition-colors group">
-            <td class="py-3.5 px-5 text-xs font-semibold text-slate-800">
+          <tr class="hover:bg-[#faf9f8] transition-colors group">
+            <td class="py-3.5 px-5 text-xs font-semibold text-[#323130]">
               <a
                 href="/purchase/{{ order.id }}"
-                class="group-hover:text-blue-700 transition-colors flex items-center gap-1.5"
+                class="group-hover:text-[#0f6cbd] transition-colors flex items-center gap-1.5"
               >
                 <span>{{ order.ref }}</span>
                 <i
-                  class="ti ti-external-link text-[11px] text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity"
+                  class="ti ti-external-link text-[11px] text-[#707070] opacity-0 group-hover:opacity-100 transition-opacity"
                 ></i>
               </a>
             </td>
-            <td class="py-3.5 px-5 font-semibold text-slate-800 text-xs">{{ order.supplier }}</td>
-            <td class="py-3.5 px-5 text-slate-500 font-mono text-xs">{{ order.date }}</td>
-            <td class="py-3.5 px-5 text-center font-mono text-xs text-slate-600 font-bold">
+            <td class="py-3.5 px-5 font-semibold text-[#323130] text-xs">{{ order.supplier }}</td>
+            <td class="py-3.5 px-5 text-[#616161] font-mono text-xs">{{ order.date }}</td>
+            <td class="py-3.5 px-5 text-center font-mono text-xs text-[#616161] font-bold">
               {{ order.itemCount }}
               adet
             </td>
             <td class="py-3.5 px-5 text-right font-mono">
               @if(order.currencyCode && order.currencyCode !== 'TRY')
-                <div class="text-xs font-bold text-slate-900">
+                <div class="text-xs font-bold text-[#242424]">
                   {{ order.currencySymbol }}{{
                     Number(order.totalCurrency).toLocaleString('tr-TR', {
                       minimumFractionDigits: 2,
                     })
                   }}
                 </div>
-                <div class="text-[10px] text-slate-400">
+                <div class="text-[10px] text-[#707070]">
                   (₺{{
                     (order.total || 0).toLocaleString('tr-TR', {
                       minimumFractionDigits: 2,
@@ -189,7 +189,7 @@
                   }})
                 </div>
               @else
-                <span class="text-xs font-bold text-slate-900">
+                <span class="text-xs font-bold text-[#242424]">
                   ₺{{
                     (order.total || 0).toLocaleString('tr-TR', {
                       minimumFractionDigits: 2,
@@ -234,10 +234,10 @@
         @slot('footer')
           <span>
             Toplam
-            <strong class="text-slate-800 font-mono">{{ orders.length }}</strong>
+            <strong class="text-[#323130] font-mono">{{ orders.length }}</strong>
             sipariş listelendi
           </span>
-          <span class="text-slate-400">Sayfa 1 / 1</span>
+          <span class="text-[#707070]">Sayfa 1 / 1</span>
         @end
       @end
     @else

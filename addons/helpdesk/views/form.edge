@@ -38,15 +38,15 @@
       {{-- ── 1. Aşama İlerleme Çubuğu (Pipeline Bar) ─────────────────────────── --}}
       @if(ticket)
         <div
-          class="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs flex flex-wrap items-center justify-between gap-4"
+          class="bg-white p-4 rounded-md border border-[#e1dfdd] shadow-2xs flex flex-wrap items-center justify-between gap-4"
         >
           <div class="flex items-center gap-2">
-            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider font-mono">
+            <span class="text-xs font-bold text-[#707070] uppercase tracking-wider font-mono">
               Mevcut Aşama:
             </span>
             <select
               name="stage_id"
-              class="px-3 py-1.5 bg-sky-50 border border-sky-200 rounded-xl text-xs font-bold text-sky-700 focus:outline-none cursor-pointer"
+              class="px-3 py-1.5 bg-sky-50 border border-sky-200 rounded-md text-xs font-bold text-sky-700 focus:outline-none cursor-pointer"
             >
               @each(stg in stages)
                 <option value="{{ stg.id }}" {{ ticket.stageId === stg.id ? 'selected' : '' }}>
@@ -58,9 +58,9 @@
           </div>
           {{-- SLA Bilgisi Rozeti --}}
           <div class="flex items-center gap-2 text-xs font-mono">
-            <span class="text-slate-400">Çözüm Hedefi:</span>
+            <span class="text-[#707070]">Çözüm Hedefi:</span>
             <span
-              class="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 font-bold text-slate-800"
+              class="px-2.5 py-1 rounded bg-[#f3f2f1] border border-[#e1dfdd] font-bold text-[#323130]"
             >
               {{
                 ticket.resolveDeadline
@@ -114,7 +114,7 @@
                 <select
                   name="customer_id"
                   id="customer_id"
-                  class="w-full px-3.5 py-2.5 bg-white border border-slate-200/90 hover:border-slate-300 focus:border-blue-700 focus:ring-3 focus:ring-blue-600/15 rounded-xl text-xs font-sans text-slate-800 transition-all outline-none cursor-pointer"
+                  class="w-full px-3.5 py-2.5 bg-white border border-[#e1dfdd] hover:border-[#d1d1d1] focus:border-[#0f6cbd] focus:ring-3 focus:ring-blue-600/15 rounded-md text-xs font-sans text-[#323130] transition-all outline-none cursor-pointer"
                 >
                   <option value="">-- Müşteri Seçiniz (Opsiyonel) --</option>
                   @each(c in customers)

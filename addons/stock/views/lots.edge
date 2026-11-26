@@ -36,24 +36,24 @@
   >
     {{-- ── 1. Üst Özet SKT & İzlenebilirlik İstatistik Kartları ───────────────── --}}
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="bg-white p-4.5 rounded-xl border border-slate-200/90 shadow-2xs">
+      <div class="bg-white p-4.5 rounded-md border border-[#e1dfdd] shadow-2xs">
         <div class="flex items-center justify-between mb-1.5">
-          <span class="text-xs font-bold text-slate-500">Toplam Parti / Lot</span>
+          <span class="text-xs font-bold text-[#616161]">Toplam Parti / Lot</span>
           <span
-            class="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center text-xs"
+            class="w-7 h-7 rounded bg-[#ebf3fc] text-[#0f6cbd] flex items-center justify-center text-xs"
           >
             <i class="ti ti-barcode"></i>
           </span>
         </div>
-        <div class="text-2xl font-black font-mono text-slate-900">{{ lots ? lots.length : 0 }}</div>
-        <div class="text-[11px] text-slate-400 mt-1">Tanımlı aktif ve geçmiş seriler</div>
+        <div class="text-2xl font-black font-mono text-[#242424]">{{ lots ? lots.length : 0 }}</div>
+        <div class="text-[11px] text-[#707070] mt-1">Tanımlı aktif ve geçmiş seriler</div>
       </div>
 
-      <div class="bg-white p-4.5 rounded-xl border border-slate-200/90 shadow-2xs">
+      <div class="bg-white p-4.5 rounded-md border border-[#e1dfdd] shadow-2xs">
         <div class="flex items-center justify-between mb-1.5">
           <span class="text-xs font-bold text-amber-700">SKT Yaklaşanlar (≤30 Gün)</span>
           <span
-            class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-xs"
+            class="w-7 h-7 rounded bg-amber-50 text-amber-600 flex items-center justify-center text-xs"
           >
             <i class="ti ti-clock-filled"></i>
           </span>
@@ -64,11 +64,11 @@
         </div>
       </div>
 
-      <div class="bg-white p-4.5 rounded-xl border border-slate-200/90 shadow-2xs">
+      <div class="bg-white p-4.5 rounded-md border border-[#e1dfdd] shadow-2xs">
         <div class="flex items-center justify-between mb-1.5">
           <span class="text-xs font-bold text-rose-700">Süresi Dolanlar (SKT Geçti)</span>
           <span
-            class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center text-xs"
+            class="w-7 h-7 rounded bg-rose-50 text-rose-600 flex items-center justify-center text-xs"
           >
             <i class="ti ti-alert-triangle-filled"></i>
           </span>
@@ -77,27 +77,27 @@
         <div class="text-[11px] text-rose-700/80 mt-1">Karantinaya alınmalı / raftan çekilmeli</div>
       </div>
 
-      <div class="bg-white p-4.5 rounded-xl border border-slate-200/90 shadow-2xs">
+      <div class="bg-white p-4.5 rounded-md border border-[#e1dfdd] shadow-2xs">
         <div class="flex items-center justify-between mb-1.5">
-          <span class="text-xs font-bold text-slate-500">Stoktaki Parti Adedi</span>
+          <span class="text-xs font-bold text-[#616161]">Stoktaki Parti Adedi</span>
           <span
-            class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs"
+            class="w-7 h-7 rounded bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs"
           >
             <i class="ti ti-box"></i>
           </span>
         </div>
-        <div class="text-2xl font-black font-mono text-slate-900">{{ totalOnHand || 0 }}</div>
-        <div class="text-[11px] text-slate-400 mt-1">Depolarda mevcut fiziki miktar</div>
+        <div class="text-2xl font-black font-mono text-[#242424]">{{ totalOnHand || 0 }}</div>
+        <div class="text-[11px] text-[#707070] mt-1">Depolarda mevcut fiziki miktar</div>
       </div>
     </div>
     {{-- ── 2. Üst İşlem & Filtre Barı ────────────────────────────────────────── --}}
     <div
-      class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200/90 shadow-2xs"
+      class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-md border border-[#e1dfdd] shadow-2xs"
     >
       <button
         type="button"
         @click="showAddLot = !showAddLot"
-        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-blue-700 text-white hover:bg-blue-800 transition-colors shadow-2xs cursor-pointer"
+        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-xs font-bold bg-[#0f6cbd] text-white hover:bg-[#115ea3] transition-colors shadow-2xs cursor-pointer"
       >
         <i class="ti ti-plus text-xs"></i>
         Yeni Lot / Seri No Tanımla
@@ -105,18 +105,18 @@
 
       <form method="GET" action="/stock/lots" class="flex items-center gap-2">
         <div class="relative w-full sm:w-64">
-          <i class="ti ti-search absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+          <i class="ti ti-search absolute left-3 top-2.5 text-[#707070] text-xs"></i>
           <input
             type="text"
             name="q"
             value="{{ searchQuery || '' }}"
             placeholder="Lot no veya ürün adı..."
-            class="w-full pl-8.5 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-blue-700 transition-colors"
+            class="w-full pl-8.5 pr-3 py-1.5 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#323130] placeholder:text-[#707070] focus:bg-white focus:outline-none focus:border-[#0f6cbd] transition-colors"
           />
         </div>
         <button
           type="submit"
-          class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
+          class="px-3 py-1.5 rounded-md bg-[#f3f2f1] hover:bg-slate-200 text-[#323130] text-xs font-bold transition-colors cursor-pointer"
         >
           Ara
         </button>
@@ -126,18 +126,18 @@
     <div
       x-show="showAddLot"
       x-transition
-      class="bg-slate-50 border border-slate-200 rounded-xl p-5 space-y-4 shadow-xs"
+      class="bg-[#faf9f8] border border-[#e1dfdd] rounded-md p-5 space-y-4 shadow-xs"
       style="display: none;"
     >
-      <div class="flex items-center justify-between border-b border-slate-200/70 pb-2.5">
-        <h4 class="text-xs font-bold text-slate-900 flex items-center gap-2">
-          <i class="ti ti-barcode text-blue-700 text-sm"></i>
+      <div class="flex items-center justify-between border-b border-[#e1dfdd] pb-2.5">
+        <h4 class="text-xs font-bold text-[#242424] flex items-center gap-2">
+          <i class="ti ti-barcode text-[#0f6cbd] text-sm"></i>
           Yeni Lot / Seri Numarası Kaydet
         </h4>
         <button
           type="button"
           @click="showAddLot = false"
-          class="text-slate-400 hover:text-slate-700 cursor-pointer"
+          class="text-[#707070] hover:text-[#323130] cursor-pointer"
         >
           <i class="ti ti-x text-xs"></i>
         </button>
@@ -149,7 +149,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <div class="flex items-center justify-between mb-1">
-              <label class="font-bold text-slate-700 text-xs">
+              <label class="font-bold text-[#323130] text-xs">
                 Lot / Seri No
                 <span class="text-rose-500">*</span>
               </label>
@@ -157,7 +157,7 @@
                 <button
                   type="button"
                   @click="lotName = autoLotCode()"
-                  class="text-[10px] font-bold text-blue-700 hover:underline cursor-pointer"
+                  class="text-[10px] font-bold text-[#0f6cbd] hover:underline cursor-pointer"
                 >
                   +Otomatik Lot
                 </button>
@@ -176,20 +176,20 @@
               name="name"
               x-model="lotName"
               placeholder="Örn: LOT-2026-09-01 veya SN-8849"
-              class="w-full px-3.5 py-2 bg-white border border-slate-200/90 rounded-xl text-xs font-mono font-bold text-slate-800 focus:outline-none focus:border-blue-700"
+              class="w-full px-3.5 py-2 bg-white border border-[#e1dfdd] rounded-md text-xs font-mono font-bold text-[#323130] focus:outline-none focus:border-[#0f6cbd]"
               required
             />
           </div>
 
           <div>
-            <label class="block font-bold text-slate-700 text-xs mb-1">
+            <label class="block font-bold text-[#323130] text-xs mb-1">
               İlişkili Ürün
               <span class="text-rose-500">*</span>
             </label>
             <select
               name="product_id"
               required
-              class="w-full px-3.5 py-2 bg-white border border-slate-200/90 hover:border-slate-300 focus:border-blue-700 rounded-xl text-xs text-slate-800 transition-all outline-none cursor-pointer"
+              class="w-full px-3.5 py-2 bg-white border border-[#e1dfdd] hover:border-[#d1d1d1] focus:border-[#0f6cbd] rounded-md text-xs text-[#323130] transition-all outline-none cursor-pointer"
             >
               <option value="">-- Ürün Seçiniz --</option>
               @each(p in products)
@@ -226,17 +226,17 @@
           </div>
         </div>
 
-        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200/70">
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#e1dfdd]">
           <button
             type="button"
             @click="showAddLot = false"
-            class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer"
+            class="px-3.5 py-2 rounded-md text-xs font-bold text-[#616161] hover:bg-slate-200/60 transition-colors cursor-pointer"
           >
             Vazgeç
           </button>
           <button
             type="submit"
-            class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-700 text-white hover:bg-blue-800 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
+            class="px-4 py-2 rounded-md text-xs font-bold bg-[#0f6cbd] text-white hover:bg-[#115ea3] transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
           >
             <i class="ti ti-check text-xs"></i>
             Lot / Seri No Kaydet
@@ -251,7 +251,7 @@
           <table class="w-full text-left text-xs">
             <thead>
               <tr
-                class="bg-slate-50/80 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px] tracking-wider font-sans"
+                class="bg-[#faf9f8] border-b border-[#e1dfdd] text-[#616161] font-bold uppercase text-[11px] tracking-wider font-sans"
               >
                 <th class="py-3 px-5 font-mono">Lot / Seri Kodu</th>
                 <th class="py-3 px-4">Ürün Adı</th>
@@ -262,13 +262,13 @@
                 <th class="py-3 px-5 text-right">İşlemler</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100">
+            <tbody class="divide-y divide-[#edebe9]">
               @each(l in lots)
-                <tr class="hover:bg-slate-50/80 transition-colors group">
-                  <td class="py-3.5 px-5 font-mono font-bold text-slate-900">
+                <tr class="hover:bg-[#faf9f8] transition-colors group">
+                  <td class="py-3.5 px-5 font-mono font-bold text-[#242424]">
                     <div class="flex items-center gap-2">
                       <span
-                        class="w-6 h-6 rounded bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center text-xs"
+                        class="w-6 h-6 rounded bg-[#ebf3fc] border border-[#b4d6fa] text-[#0f6cbd] flex items-center justify-center text-xs"
                       >
                         <i class="ti ti-barcode"></i>
                       </span>
@@ -276,11 +276,11 @@
                     </div>
                   </td>
 
-                  <td class="py-3.5 px-4 font-bold text-slate-800">
+                  <td class="py-3.5 px-4 font-bold text-[#323130]">
                     {{ l.product ? l.product.name : '—' }}
                   </td>
 
-                  <td class="py-3.5 px-4 text-center font-mono font-bold text-slate-800">
+                  <td class="py-3.5 px-4 text-center font-mono font-bold text-[#323130]">
                     {{ l.onHand }}
                     Adet
                   </td>
@@ -288,7 +288,7 @@
                   <td class="py-3.5 px-4 text-center font-mono text-xs">
                     @if(l.expirationDate)
                       <span
-                        class="px-2 py-0.5 rounded-md bg-slate-100 font-semibold text-slate-700"
+                        class="px-2 py-0.5 rounded-md bg-[#f3f2f1] font-semibold text-[#323130]"
                       >
                         {{
                           l.expirationDate.toFormat
@@ -297,11 +297,11 @@
                         }}
                       </span>
                     @else
-                      <span class="text-slate-400 font-mono">—</span>
+                      <span class="text-[#707070] font-mono">—</span>
                     @end
                   </td>
 
-                  <td class="py-3.5 px-4 text-slate-500 text-xs">{{ l.notes || '—' }}</td>
+                  <td class="py-3.5 px-4 text-[#616161] text-xs">{{ l.notes || '—' }}</td>
 
                   <td class="py-3.5 px-4 text-center">
                     @if(l.expirationStatus === 'expired')
@@ -326,14 +326,14 @@
                         Uygun
                       </span>
                     @else
-                      <span class="text-[10px] text-slate-400">Takipsiz</span>
+                      <span class="text-[10px] text-[#707070]">Takipsiz</span>
                     @end
                   </td>
 
                   <td class="py-3.5 px-5 text-right">
                     <a
                       href="/stock/lots/{{ l.id }}/traceability"
-                      class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors shadow-3xs"
+                      class="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors shadow-3xs"
                       title="Uçtan Uca İzlenebilirlik Seceresi"
                     >
                       <i class="ti ti-route text-xs"></i>

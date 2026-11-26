@@ -23,7 +23,7 @@
         @if(lead.salesOrderId)
           <a
             href="/sales/{{ lead.salesOrderId }}"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-xl text-xs font-bold font-mono transition-colors shadow-2xs"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-md text-xs font-bold font-mono transition-colors shadow-2xs"
           >
             <i class="ti ti-file-text text-sm"></i>
             Satış Siparişini Aç (SO)
@@ -73,9 +73,9 @@
     @if(lead)
       {{-- ── 1. Aşama İlerleme Durumu Barı (Odoo Stage Pipeline Bar) ────────────── --}}
       <div
-        class="bg-white border border-slate-200/90 rounded-xl p-4 shadow-xs flex items-center justify-between gap-2 overflow-x-auto"
+        class="bg-white border border-[#e1dfdd] rounded-md p-4 shadow-xs flex items-center justify-between gap-2 overflow-x-auto"
       >
-        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider font-mono">
+        <span class="text-xs font-bold text-[#616161] uppercase tracking-wider font-mono">
           Fırsat Aşaması:
         </span>
         <div class="flex items-center gap-2">
@@ -85,10 +85,10 @@
               <input type="hidden" name="stage" value="{{ st.code }}" />
               <button
                 type="submit"
-                class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer {{
+                class="px-3 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer {{
                   lead.stage === st.code
-                    ? 'bg-slate-900 text-white shadow-xs'
-                    : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200/80'
+                    ? 'bg-[#0f6cbd] text-white shadow-xs'
+                    : 'bg-[#faf9f8] hover:bg-[#f3f2f1] text-[#616161] border border-[#e1dfdd]'
                 }}"
               >
                 {{ st.label }}
@@ -105,30 +105,30 @@
       })
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 text-xs">
           <div>
-            <span class="text-slate-400 font-mono block text-[10px] uppercase">
+            <span class="text-[#707070] font-mono block text-[10px] uppercase">
               Müşteri / Cari:
             </span>
-            <h3 class="text-sm font-bold text-slate-900 mt-0.5">
+            <h3 class="text-sm font-bold text-[#242424] mt-0.5">
               {{ lead.contact ? lead.contact.name : lead.partnerName || '—' }}
             </h3>
             @if(lead.email)
-              <p class="text-slate-500 mt-1 font-mono flex items-center gap-1">
+              <p class="text-[#616161] mt-1 font-mono flex items-center gap-1">
                 <i class="ti ti-mail"></i>
                 {{ lead.email }}
               </p>
             @end
             @if(lead.phone)
-              <p class="text-slate-500 mt-0.5 font-mono flex items-center gap-1">
+              <p class="text-[#616161] mt-0.5 font-mono flex items-center gap-1">
                 <i class="ti ti-phone"></i>
                 {{ lead.phone }}
               </p>
             @end
           </div>
 
-          <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/80 space-y-1.5 font-mono">
+          <div class="bg-[#faf9f8] p-4 rounded-md border border-[#e1dfdd] space-y-1.5 font-mono">
             <div class="flex justify-between">
-              <span class="text-slate-500">Beklenen Gelir:</span>
-              <span class="font-black text-sm text-slate-900">
+              <span class="text-[#616161]">Beklenen Gelir:</span>
+              <span class="font-black text-sm text-[#242424]">
                 ₺{{
                   Number(lead.expectedRevenue).toLocaleString('tr-TR', {
                     minimumFractionDigits: 2,
@@ -137,24 +137,24 @@
               </span>
             </div>
             <div class="flex justify-between">
-              <span class="text-slate-500">Kazanma Olasılığı:</span>
-              <span class="font-semibold text-blue-600">%{{ lead.probability ?? 0 }}</span>
+              <span class="text-[#616161]">Kazanma Olasılığı:</span>
+              <span class="font-semibold text-[#0f6cbd]">%{{ lead.probability ?? 0 }}</span>
             </div>
             <div class="flex justify-between">
-              <span class="text-slate-500">Hedef Kapanış:</span>
-              <span class="font-bold text-slate-800">{{ lead.closingDate || '—' }}</span>
+              <span class="text-[#616161]">Hedef Kapanış:</span>
+              <span class="font-bold text-[#323130]">{{ lead.closingDate || '—' }}</span>
             </div>
           </div>
 
-          <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/80 space-y-1.5 font-mono">
+          <div class="bg-[#faf9f8] p-4 rounded-md border border-[#e1dfdd] space-y-1.5 font-mono">
             <div class="flex justify-between">
-              <span class="text-slate-500">Aşama:</span>
-              <span class="font-bold uppercase text-slate-800">
+              <span class="text-[#616161]">Aşama:</span>
+              <span class="font-bold uppercase text-[#323130]">
                 {{ lead.stageMeta?.label || lead.stage }}
               </span>
             </div>
             <div class="flex justify-between">
-              <span class="text-slate-500">Öncelik Seviyesi:</span>
+              <span class="text-[#616161]">Öncelik Seviyesi:</span>
               <span class="font-bold text-amber-600">
                 {{ lead.priorityMeta?.display || '★ Normal' }}
               </span>
@@ -162,9 +162,9 @@
           </div>
         </div>
         @if(lead.notes)
-          <div class="mt-5 pt-4 border-t border-slate-100 text-xs">
-            <span class="font-bold text-slate-700 block mb-1">Görüşme Notları & Talep Detayı:</span>
-            <p class="text-slate-600 italic bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+          <div class="mt-5 pt-4 border-t border-[#edebe9] text-xs">
+            <span class="font-bold text-[#323130] block mb-1">Görüşme Notları & Talep Detayı:</span>
+            <p class="text-[#616161] italic bg-[#faf9f8] p-3 rounded-md border border-[#e1dfdd]">
               {{ lead.notes }}
             </p>
           </div>
@@ -185,7 +185,7 @@
         })
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 text-xs">
             <div class="sm:col-span-2">
-              <label class="block font-bold text-slate-700 mb-1.5">
+              <label class="block font-bold text-[#323130] mb-1.5">
                 Fırsat Başlığı
                 <span class="text-rose-500">*</span>
               </label>
@@ -194,17 +194,17 @@
                 name="name"
                 placeholder="Örn: 25 Adet PLC Kontrol Ünitesi Alım Talebi"
                 required
-                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-700 font-medium"
+                class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none focus:border-[#0f6cbd] font-medium"
               />
             </div>
 
             <div>
-              <label class="block font-bold text-slate-700 mb-1.5">
+              <label class="block font-bold text-[#323130] mb-1.5">
                 Mevcut Müşteri Seçin (Opsiyonel)
               </label>
               <select
                 name="contact_id"
-                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-700 cursor-pointer"
+                class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none focus:border-[#0f6cbd] cursor-pointer"
               >
                 <option value="">-- Müşteri Seçiniz --</option>
                 @each(c in contacts)
@@ -217,34 +217,34 @@
             </div>
 
             <div>
-              <label class="block font-bold text-slate-700 mb-1.5">
+              <label class="block font-bold text-[#323130] mb-1.5">
                 veya Yeni Aday / Şirket Adı
               </label>
               <input
                 type="text"
                 name="partner_name"
                 placeholder="Örn: Aselsan Savunma A.Ş."
-                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none"
+                class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none"
               />
             </div>
 
             <div>
-              <label class="block font-bold text-slate-700 mb-1.5">İletişim E-posta</label>
+              <label class="block font-bold text-[#323130] mb-1.5">İletişim E-posta</label>
               <input
                 type="email"
                 name="email"
                 placeholder="iletisim@sirket.com"
-                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none"
+                class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none"
               />
             </div>
 
             <div>
-              <label class="block font-bold text-slate-700 mb-1.5">İletişim Telefon</label>
+              <label class="block font-bold text-[#323130] mb-1.5">İletişim Telefon</label>
               <input
                 type="text"
                 name="phone"
                 placeholder="0532 000 00 00"
-                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none"
+                class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none"
               />
             </div>
           </div>
@@ -256,34 +256,34 @@
         })
           <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-5 text-xs">
             <div>
-              <label class="block font-bold text-slate-700 mb-1.5">Beklenen Gelir (₺)</label>
+              <label class="block font-bold text-[#323130] mb-1.5">Beklenen Gelir (₺)</label>
               <input
                 type="number"
                 step="0.01"
                 name="expected_revenue"
                 value="0"
                 required
-                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900 focus:bg-white focus:outline-none"
+                class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs font-mono font-bold text-[#242424] focus:bg-white focus:outline-none"
               />
             </div>
 
             <div>
-              <label class="block font-bold text-slate-700 mb-1.5">Kazanma Olasılığı (%)</label>
+              <label class="block font-bold text-[#323130] mb-1.5">Kazanma Olasılığı (%)</label>
               <input
                 type="number"
                 name="probability"
                 value="20"
                 min="0"
                 max="100"
-                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900 focus:bg-white focus:outline-none"
+                class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs font-mono font-bold text-[#242424] focus:bg-white focus:outline-none"
               />
             </div>
 
             <div>
-              <label class="block font-bold text-slate-700 mb-1.5">Başlangıç Aşaması</label>
+              <label class="block font-bold text-[#323130] mb-1.5">Başlangıç Aşaması</label>
               <select
                 name="stage"
-                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none cursor-pointer"
+                class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none cursor-pointer"
               >
                 <option value="new">Yeni Talep</option>
                 <option value="qualified">Nitelikli Aday</option>
@@ -292,10 +292,10 @@
             </div>
 
             <div>
-              <label class="block font-bold text-slate-700 mb-1.5">Öncelik Seviyesi</label>
+              <label class="block font-bold text-[#323130] mb-1.5">Öncelik Seviyesi</label>
               <select
                 name="priority"
-                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none cursor-pointer"
+                class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none cursor-pointer"
               >
                 <option value="1">★ Normal</option>
                 <option value="2">★★ Yüksek</option>
@@ -312,13 +312,13 @@
             </div>
           </div>
 
-          <div class="mt-5 pt-4 border-t border-slate-100 text-xs">
-            <label class="block font-bold text-slate-700 mb-1.5">Ön Görüşme ve Talep Notları</label>
+          <div class="mt-5 pt-4 border-t border-[#edebe9] text-xs">
+            <label class="block font-bold text-[#323130] mb-1.5">Ön Görüşme ve Talep Notları</label>
             <textarea
               name="notes"
               rows="3"
               placeholder="Müşterinin özel şartları, bütçe aralığı veya teknik gereksinimleri..."
-              class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none"
+              class="w-full p-3 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none"
             ></textarea>
           </div>
         @end

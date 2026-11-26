@@ -47,14 +47,14 @@
           </div>
 
           <div>
-            <label class="block font-bold text-slate-700 text-xs mb-1.5">
+            <label class="block font-bold text-[#323130] text-xs mb-1.5">
               Fiş Türü
               <span class="text-rose-500">*</span>
             </label>
             <select
               name="journal_type"
               required
-              class="w-full px-3.5 py-2.5 bg-white border border-slate-200/90 rounded-xl text-xs text-slate-800 focus:border-blue-700 focus:outline-none cursor-pointer"
+              class="w-full px-3.5 py-2.5 bg-white border border-[#e1dfdd] rounded-md text-xs text-[#323130] focus:border-[#0f6cbd] focus:outline-none cursor-pointer"
             >
               <option value="general">Mahsup / Genel Muhasebe Fişi</option>
               <option value="bank">Banka Dekont Fişi</option>
@@ -90,16 +90,16 @@
         <div id="journal-lines-container" class="space-y-3">
           {{-- Satır 1 (Borç) --}}
           <div
-            class="grid grid-cols-12 gap-3 items-center bg-slate-50/80 p-3 rounded-xl border border-slate-200/80 journal-line-row"
+            class="grid grid-cols-12 gap-3 items-center bg-[#faf9f8] p-3 rounded-md border border-[#e1dfdd] journal-line-row"
           >
             <div class="col-span-12 sm:col-span-4">
-              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">
+              <label class="block text-[10px] font-bold text-[#616161] uppercase mb-1">
                 Hesap Kodu & Adı
               </label>
               <select
                 name="lines[0][account_id]"
                 required
-                class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs cursor-pointer"
+                class="w-full px-2.5 py-2 bg-white border border-[#d1d1d1] rounded text-xs cursor-pointer"
               >
                 <option value="">-- Hesap Seçiniz --</option>
                 @each(acc in accounts)
@@ -109,12 +109,12 @@
             </div>
 
             <div class="col-span-12 sm:col-span-3">
-              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">
+              <label class="block text-[10px] font-bold text-[#616161] uppercase mb-1">
                 Cari (İsteğe Bağlı)
               </label>
               <select
                 name="lines[0][contact_id]"
-                class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs cursor-pointer"
+                class="w-full px-2.5 py-2 bg-white border border-[#d1d1d1] rounded text-xs cursor-pointer"
               >
                 <option value="">-- Cari Yok --</option>
                 @each(c in contacts)
@@ -124,7 +124,7 @@
             </div>
 
             <div class="col-span-12 sm:col-span-2">
-              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">
+              <label class="block text-[10px] font-bold text-[#616161] uppercase mb-1">
                 Borç (₺)
               </label>
               <input
@@ -132,13 +132,13 @@
                 step="0.01"
                 name="lines[0][debit]"
                 value="0"
-                class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold debit-input text-right"
+                class="w-full px-2.5 py-2 bg-white border border-[#d1d1d1] rounded text-xs font-mono font-bold debit-input text-right"
                 oninput="calculateBalance()"
               />
             </div>
 
             <div class="col-span-12 sm:col-span-2">
-              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">
+              <label class="block text-[10px] font-bold text-[#616161] uppercase mb-1">
                 Alacak (₺)
               </label>
               <input
@@ -146,7 +146,7 @@
                 step="0.01"
                 name="lines[0][credit]"
                 value="0"
-                class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold credit-input text-right"
+                class="w-full px-2.5 py-2 bg-white border border-[#d1d1d1] rounded text-xs font-mono font-bold credit-input text-right"
                 oninput="calculateBalance()"
               />
             </div>
@@ -154,7 +154,7 @@
             <div class="col-span-12 sm:col-span-1 text-right">
               <button
                 type="button"
-                class="text-slate-400 hover:text-rose-600 p-1 remove-line-btn"
+                class="text-[#707070] hover:text-rose-600 p-1 remove-line-btn"
                 onclick="removeRow(this)"
               >
                 <i class="ti ti-trash text-sm"></i>
@@ -163,16 +163,16 @@
           </div>
           {{-- Satır 2 (Alacak) --}}
           <div
-            class="grid grid-cols-12 gap-3 items-center bg-slate-50/80 p-3 rounded-xl border border-slate-200/80 journal-line-row"
+            class="grid grid-cols-12 gap-3 items-center bg-[#faf9f8] p-3 rounded-md border border-[#e1dfdd] journal-line-row"
           >
             <div class="col-span-12 sm:col-span-4">
-              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">
+              <label class="block text-[10px] font-bold text-[#616161] uppercase mb-1">
                 Hesap Kodu & Adı
               </label>
               <select
                 name="lines[1][account_id]"
                 required
-                class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs cursor-pointer"
+                class="w-full px-2.5 py-2 bg-white border border-[#d1d1d1] rounded text-xs cursor-pointer"
               >
                 <option value="">-- Hesap Seçiniz --</option>
                 @each(acc in accounts)
@@ -182,12 +182,12 @@
             </div>
 
             <div class="col-span-12 sm:col-span-3">
-              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">
+              <label class="block text-[10px] font-bold text-[#616161] uppercase mb-1">
                 Cari (İsteğe Bağlı)
               </label>
               <select
                 name="lines[1][contact_id]"
-                class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs cursor-pointer"
+                class="w-full px-2.5 py-2 bg-white border border-[#d1d1d1] rounded text-xs cursor-pointer"
               >
                 <option value="">-- Cari Yok --</option>
                 @each(c in contacts)
@@ -197,7 +197,7 @@
             </div>
 
             <div class="col-span-12 sm:col-span-2">
-              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">
+              <label class="block text-[10px] font-bold text-[#616161] uppercase mb-1">
                 Borç (₺)
               </label>
               <input
@@ -205,13 +205,13 @@
                 step="0.01"
                 name="lines[1][debit]"
                 value="0"
-                class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold debit-input text-right"
+                class="w-full px-2.5 py-2 bg-white border border-[#d1d1d1] rounded text-xs font-mono font-bold debit-input text-right"
                 oninput="calculateBalance()"
               />
             </div>
 
             <div class="col-span-12 sm:col-span-2">
-              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">
+              <label class="block text-[10px] font-bold text-[#616161] uppercase mb-1">
                 Alacak (₺)
               </label>
               <input
@@ -219,7 +219,7 @@
                 step="0.01"
                 name="lines[1][credit]"
                 value="0"
-                class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold credit-input text-right"
+                class="w-full px-2.5 py-2 bg-white border border-[#d1d1d1] rounded text-xs font-mono font-bold credit-input text-right"
                 oninput="calculateBalance()"
               />
             </div>
@@ -227,7 +227,7 @@
             <div class="col-span-12 sm:col-span-1 text-right">
               <button
                 type="button"
-                class="text-slate-400 hover:text-rose-600 p-1 remove-line-btn"
+                class="text-[#707070] hover:text-rose-600 p-1 remove-line-btn"
                 onclick="removeRow(this)"
               >
                 <i class="ti ti-trash text-sm"></i>
@@ -236,19 +236,19 @@
           </div>
         </div>
 
-        <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+        <div class="mt-4 pt-3 border-t border-[#edebe9] flex items-center justify-between">
           <button
             type="button"
             id="add-journal-line-btn"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 transition-colors cursor-pointer"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold bg-[#f3f2f1] hover:bg-slate-200 text-[#323130] transition-colors cursor-pointer"
           >
             <i class="ti ti-plus text-xs"></i>
             Yeni Satır Ekle
           </button>
           {{-- Canlı Bakiye Denklik Göstergesi --}}
           <div class="flex items-center gap-4 text-xs font-mono">
-            <div>Borç: <span id="sum-debit" class="font-bold text-slate-900">₺0,00</span></div>
-            <div>Alacak: <span id="sum-credit" class="font-bold text-slate-900">₺0,00</span></div>
+            <div>Borç: <span id="sum-debit" class="font-bold text-[#242424]">₺0,00</span></div>
+            <div>Alacak: <span id="sum-credit" class="font-bold text-[#242424]">₺0,00</span></div>
             <div
               id="balance-badge"
               class="px-2 py-0.5 rounded-md font-bold text-[11px] bg-emerald-50 text-emerald-700 border border-emerald-200"
@@ -270,28 +270,28 @@
       document.getElementById('add-journal-line-btn')?.addEventListener('click', () => {
         const container = document.getElementById('journal-lines-container');
         const row = document.createElement('div');
-        row.className = 'grid grid-cols-12 gap-3 items-center bg-slate-50/80 p-3 rounded-xl border border-slate-200/80 journal-line-row';
+        row.className = 'grid grid-cols-12 gap-3 items-center bg-[#faf9f8] p-3 rounded-md border border-[#e1dfdd] journal-line-row';
         row.innerHTML = `
           <div class="col-span-12 sm:col-span-4">
-            <select name="lines[${jLineIndex}][account_id]" required class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs cursor-pointer">
+            <select name="lines[${jLineIndex}][account_id]" required class="w-full px-2.5 py-2 bg-white border border-[#d1d1d1] rounded text-xs cursor-pointer">
               <option value="">-- Hesap Seçiniz --</option>
               ${accountsOptions}
             </select>
           </div>
           <div class="col-span-12 sm:col-span-3">
-            <select name="lines[${jLineIndex}][contact_id]" class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs cursor-pointer">
+            <select name="lines[${jLineIndex}][contact_id]" class="w-full px-2.5 py-2 bg-white border border-[#d1d1d1] rounded text-xs cursor-pointer">
               <option value="">-- Cari Yok --</option>
               ${contactsOptions}
             </select>
           </div>
           <div class="col-span-12 sm:col-span-2">
-            <input type="number" step="0.01" name="lines[${jLineIndex}][debit]" value="0" class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold debit-input text-right" oninput="calculateBalance()" />
+            <input type="number" step="0.01" name="lines[${jLineIndex}][debit]" value="0" class="w-full px-2.5 py-2 bg-white border border-[#d1d1d1] rounded text-xs font-mono font-bold debit-input text-right" oninput="calculateBalance()" />
           </div>
           <div class="col-span-12 sm:col-span-2">
-            <input type="number" step="0.01" name="lines[${jLineIndex}][credit]" value="0" class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold credit-input text-right" oninput="calculateBalance()" />
+            <input type="number" step="0.01" name="lines[${jLineIndex}][credit]" value="0" class="w-full px-2.5 py-2 bg-white border border-[#d1d1d1] rounded text-xs font-mono font-bold credit-input text-right" oninput="calculateBalance()" />
           </div>
           <div class="col-span-12 sm:col-span-1 text-right">
-            <button type="button" class="text-slate-400 hover:text-rose-600 p-1 remove-line-btn" onclick="removeRow(this)">
+            <button type="button" class="text-[#707070] hover:text-rose-600 p-1 remove-line-btn" onclick="removeRow(this)">
               <i class="ti ti-trash text-sm"></i>
             </button>
           </div>

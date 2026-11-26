@@ -8,7 +8,7 @@
 
   <div class="space-y-6 pb-12" x-data="{ currentTab: '{{ currentTab || 'stages' }}' }">
     {{-- ── 1. Ayar Sekmeleri (URL Tab Parametresi ile Uyumlu) ───────────────────── --}}
-    <div class="border-b border-slate-200/90 pb-3">
+    <div class="border-b border-[#e1dfdd] pb-3">
       @!component('atlas::components/tabs', {
         tabs: [
           {
@@ -39,7 +39,7 @@
           <table class="w-full text-left text-xs">
             <thead>
               <tr
-                class="bg-slate-50 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px]"
+                class="bg-[#faf9f8] border-b border-[#e1dfdd] text-[#616161] font-bold uppercase text-[11px]"
               >
                 <th class="py-3 px-4">Sıra</th>
                 <th class="py-3 px-4">Aşama Adı</th>
@@ -47,11 +47,11 @@
                 <th class="py-3 px-4 text-right">Durum</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100">
+            <tbody class="divide-y divide-[#edebe9]">
               @each(stg in stages)
                 <tr>
-                  <td class="py-3 px-4 font-mono font-bold text-slate-400">#{{ stg.sequence }}</td>
-                  <td class="py-3 px-4 font-bold text-slate-800">{{ stg.name }}</td>
+                  <td class="py-3 px-4 font-mono font-bold text-[#707070]">#{{ stg.sequence }}</td>
+                  <td class="py-3 px-4 font-bold text-[#323130]">{{ stg.name }}</td>
                   <td class="py-3 px-4 text-center">
                     @if(stg.isCloseStage)
                       <span class="inline-flex items-center gap-1 text-emerald-600 font-bold">
@@ -59,7 +59,7 @@
                         Evet (Çözümlendi)
                       </span>
                     @else
-                      <span class="text-slate-400 font-medium">Hayır (Açık Süreç)</span>
+                      <span class="text-[#707070] font-medium">Hayır (Açık Süreç)</span>
                     @end
                   </td>
                   <td class="py-3 px-4 text-right">
@@ -85,17 +85,17 @@
       })
         <div class="space-y-4 text-xs">
           <div
-            class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 flex items-center justify-between"
+            class="p-4 rounded-md border border-[#e1dfdd] bg-[#faf9f8] flex items-center justify-between"
           >
             <div>
-              <h4 class="font-bold text-slate-900">SLA Öncelik & Yanıt Politikaları</h4>
-              <p class="text-[11px] text-slate-500 mt-0.5">
+              <h4 class="font-bold text-[#242424]">SLA Öncelik & Yanıt Politikaları</h4>
+              <p class="text-[11px] text-[#616161] mt-0.5">
                 Acil, Yüksek, Orta ve Düşük öncelikli biletlerin yanıt süreleri
               </p>
             </div>
             <a
               href="/helpdesk/sla"
-              class="font-bold text-blue-700 hover:underline inline-flex items-center gap-1"
+              class="font-bold text-[#0f6cbd] hover:underline inline-flex items-center gap-1"
             >
               SLA Sayfasına Git ➔
             </a>

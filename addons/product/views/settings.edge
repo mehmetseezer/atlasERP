@@ -19,7 +19,7 @@
 
   <div class="space-y-6 pb-12" x-data="{ currentTab: '{{ currentTab || 'barcode' }}' }">
     {{-- ── 1. Ayar Sekmeleri (URL Tab Parametresi ile Uyumlu) ───────────────────── --}}
-    <div class="border-b border-slate-200/90 pb-3">
+    <div class="border-b border-[#e1dfdd] pb-3">
       @!component('atlas::components/tabs', {
         tabs: [
           {
@@ -86,7 +86,7 @@
               })
             </div>
 
-            <div class="sm:col-span-2 pt-2 border-t border-slate-100">
+            <div class="sm:col-span-2 pt-2 border-t border-[#edebe9]">
               @!component('atlas::components/checkbox', {
                 card: true,
                 name: 'auto_generate_barcode',
@@ -109,56 +109,56 @@
             'Sistemde stok, satış ve satın alma sipariş satırlarında geçerli birimler',
         })
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1">
+            <div class="p-4 rounded-md border border-[#e1dfdd] bg-[#faf9f8] space-y-1">
               <div class="flex items-center justify-between">
-                <span class="font-bold text-xs text-slate-800">Adet (Unit)</span>
+                <span class="font-bold text-xs text-[#323130]">Adet (Unit)</span>
                 <span
-                  class="text-[10px] font-mono px-1.5 py-0.5 rounded font-bold bg-blue-50 text-blue-800 border border-blue-200"
+                  class="text-[10px] font-mono px-1.5 py-0.5 rounded font-bold bg-[#ebf3fc] text-blue-800 border border-[#b4d6fa]"
                 >
                   Varsayılan
                 </span>
               </div>
-              <p class="text-[11px] text-slate-500">Bireysel parça ve ambalajsız ürün adetleri</p>
+              <p class="text-[11px] text-[#616161]">Bireysel parça ve ambalajsız ürün adetleri</p>
             </div>
 
-            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1">
+            <div class="p-4 rounded-md border border-[#e1dfdd] bg-[#faf9f8] space-y-1">
               <div class="flex items-center justify-between">
-                <span class="font-bold text-xs text-slate-800">Kilogram (Kg)</span>
-                <span class="text-[10px] font-mono text-slate-400">Ağırlık</span>
+                <span class="font-bold text-xs text-[#323130]">Kilogram (Kg)</span>
+                <span class="text-[10px] font-mono text-[#707070]">Ağırlık</span>
               </div>
-              <p class="text-[11px] text-slate-500">Hammadde ve tartılı malzeme takibi</p>
+              <p class="text-[11px] text-[#616161]">Hammadde ve tartılı malzeme takibi</p>
             </div>
 
-            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1">
+            <div class="p-4 rounded-md border border-[#e1dfdd] bg-[#faf9f8] space-y-1">
               <div class="flex items-center justify-between">
-                <span class="font-bold text-xs text-slate-800">Metre (m)</span>
-                <span class="text-[10px] font-mono text-slate-400">Uzunluk</span>
+                <span class="font-bold text-xs text-[#323130]">Metre (m)</span>
+                <span class="text-[10px] font-mono text-[#707070]">Uzunluk</span>
               </div>
-              <p class="text-[11px] text-slate-500">Kablo, kumaş ve profil imalatı</p>
+              <p class="text-[11px] text-[#616161]">Kablo, kumaş ve profil imalatı</p>
             </div>
 
-            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1">
+            <div class="p-4 rounded-md border border-[#e1dfdd] bg-[#faf9f8] space-y-1">
               <div class="flex items-center justify-between">
-                <span class="font-bold text-xs text-slate-800">Litre (L)</span>
-                <span class="text-[10px] font-mono text-slate-400">Hacim</span>
+                <span class="font-bold text-xs text-[#323130]">Litre (L)</span>
+                <span class="text-[10px] font-mono text-[#707070]">Hacim</span>
               </div>
-              <p class="text-[11px] text-slate-500">Sıvı ve kimyasal solüsyonlar</p>
+              <p class="text-[11px] text-[#616161]">Sıvı ve kimyasal solüsyonlar</p>
             </div>
 
-            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1">
+            <div class="p-4 rounded-md border border-[#e1dfdd] bg-[#faf9f8] space-y-1">
               <div class="flex items-center justify-between">
-                <span class="font-bold text-xs text-slate-800">Paket / Koli</span>
-                <span class="text-[10px] font-mono text-slate-400">Ambalaj</span>
+                <span class="font-bold text-xs text-[#323130]">Paket / Koli</span>
+                <span class="text-[10px] font-mono text-[#707070]">Ambalaj</span>
               </div>
-              <p class="text-[11px] text-slate-500">Toplu sevkiyat kutuları</p>
+              <p class="text-[11px] text-[#616161]">Toplu sevkiyat kutuları</p>
             </div>
 
-            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1">
+            <div class="p-4 rounded-md border border-[#e1dfdd] bg-[#faf9f8] space-y-1">
               <div class="flex items-center justify-between">
-                <span class="font-bold text-xs text-slate-800">Saat (h)</span>
-                <span class="text-[10px] font-mono text-slate-400">Hizmet</span>
+                <span class="font-bold text-xs text-[#323130]">Saat (h)</span>
+                <span class="text-[10px] font-mono text-[#707070]">Hizmet</span>
               </div>
-              <p class="text-[11px] text-slate-500">Danışmanlık ve işçilik hizmetleri</p>
+              <p class="text-[11px] text-[#616161]">Danışmanlık ve işçilik hizmetleri</p>
             </div>
           </div>
         @end
@@ -170,29 +170,29 @@
           subtitle: 'Ürün kartları ve fiyat hesaplama genel parametreleri',
         })
           <div class="space-y-4">
-            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
-              <h4 class="text-xs font-bold text-slate-800 flex items-center gap-2">
-                <i class="ti ti-currency-lira text-blue-700"></i>
+            <div class="p-4 rounded-md border border-[#e1dfdd] bg-[#faf9f8] space-y-2">
+              <h4 class="text-xs font-bold text-[#323130] flex items-center gap-2">
+                <i class="ti ti-currency-lira text-[#0f6cbd]"></i>
                 Fiyatlandırma Kuralı
               </h4>
-              <p class="text-xs text-slate-500">
+              <p class="text-xs text-[#616161]">
                 Varyantlı ürünlerde ekstra fiyat farkı (+₺) ana ürün kartındaki satış fiyatına eklenerek hesaplanır.
               </p>
             </div>
 
-            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
-              <h4 class="text-xs font-bold text-slate-800 flex items-center gap-2">
+            <div class="p-4 rounded-md border border-[#e1dfdd] bg-[#faf9f8] space-y-2">
+              <h4 class="text-xs font-bold text-[#323130] flex items-center gap-2">
                 <i class="ti ti-tags text-purple-600"></i>
                 Kategori Ağacı Hiyerarşisi
               </h4>
-              <p class="text-xs text-slate-500">
+              <p class="text-xs text-[#616161]">
                 Kategorilerinizi yönetmek veya yeni alt kategori eklemek için doğrudan sol menüdeki
                 <strong>"Kategoriler"</strong>
                 sayfasını kullanabilirsiniz.
               </p>
               <a
                 href="/product/categories"
-                class="text-xs font-bold text-blue-700 hover:underline inline-flex items-center gap-1"
+                class="text-xs font-bold text-[#0f6cbd] hover:underline inline-flex items-center gap-1"
               >
                 Kategori Yönetimine Git ➔
               </a>

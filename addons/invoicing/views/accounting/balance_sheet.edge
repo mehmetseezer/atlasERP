@@ -9,7 +9,7 @@
       <div class="flex items-center gap-2">
         <button
           onclick="window.print()"
-          class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer"
+          class="px-3.5 py-2 rounded-md text-xs font-bold bg-[#f3f2f1] hover:bg-slate-200 text-[#323130] transition-colors flex items-center gap-1.5 cursor-pointer"
         >
           <i class="ti ti-printer text-xs"></i>
           Bilançoyu Yazdır
@@ -23,11 +23,11 @@
       {{-- ── AKTİF (VARLIKLAR) ─────────────────────────────────────────────── --}}
       <div class="space-y-4">
         <div
-          class="flex items-center justify-between bg-blue-50/80 p-4 rounded-xl border border-blue-200"
+          class="flex items-center justify-between bg-[#ebf3fc] p-4 rounded-md border border-[#b4d6fa]"
         >
           <div class="flex items-center gap-2.5">
             <span
-              class="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center text-sm font-bold"
+              class="w-8 h-8 rounded-md bg-blue-600 text-white flex items-center justify-center text-sm font-bold"
             >
               1
             </span>
@@ -44,13 +44,13 @@
         @component('atlas::components/card', { flush: true })
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
-              <tbody class="divide-y divide-slate-100">
+              <tbody class="divide-y divide-[#edebe9]">
                 @if(report.assets && report.assets.length)
                   @each(item in report.assets)
-                    <tr class="hover:bg-slate-50/80 transition-colors">
-                      <td class="py-3 px-4 font-mono font-bold text-slate-600">{{ item.code }}</td>
-                      <td class="py-3 px-4 font-semibold text-slate-900">{{ item.name }}</td>
-                      <td class="py-3 px-4 text-right font-mono font-bold text-slate-900">
+                    <tr class="hover:bg-[#faf9f8] transition-colors">
+                      <td class="py-3 px-4 font-mono font-bold text-[#616161]">{{ item.code }}</td>
+                      <td class="py-3 px-4 font-semibold text-[#242424]">{{ item.name }}</td>
+                      <td class="py-3 px-4 text-right font-mono font-bold text-[#242424]">
                         ₺{{
                           Number(item.amount).toLocaleString('tr-TR', {
                             minimumFractionDigits: 2,
@@ -61,15 +61,15 @@
                   @end
                 @else
                   <tr>
-                    <td colspan="3" class="py-4 px-4 text-center text-slate-400 italic">
+                    <td colspan="3" class="py-4 px-4 text-center text-[#707070] italic">
                       Varlık kaydı bulunmuyor.
                     </td>
                   </tr>
                 @end
               </tbody>
               <tfoot>
-                <tr class="bg-blue-50/50 font-bold border-t border-blue-100 text-xs">
-                  <td colspan="2" class="py-3 px-4 text-slate-800">TOPLAM AKTİF:</td>
+                <tr class="bg-[#ebf3fc]/70 font-bold border-t border-blue-100 text-xs">
+                  <td colspan="2" class="py-3 px-4 text-[#323130]">TOPLAM AKTİF:</td>
                   <td class="py-3 px-4 text-right font-mono text-blue-900">
                     ₺{{
                       Number(report.totalAssets).toLocaleString('tr-TR', {
@@ -86,11 +86,11 @@
       {{-- ── PASİF (KAYNAKLAR & ÖZKAYNAK) ──────────────────────────────────── --}}
       <div class="space-y-4">
         <div
-          class="flex items-center justify-between bg-purple-50/80 p-4 rounded-xl border border-purple-200"
+          class="flex items-center justify-between bg-purple-50/80 p-4 rounded-md border border-purple-200"
         >
           <div class="flex items-center gap-2.5">
             <span
-              class="w-8 h-8 rounded-xl bg-purple-600 text-white flex items-center justify-center text-sm font-bold"
+              class="w-8 h-8 rounded-md bg-purple-600 text-white flex items-center justify-center text-sm font-bold"
             >
               2
             </span>
@@ -108,17 +108,17 @@
         @component('atlas::components/card', { flush: true })
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
-              <tbody class="divide-y divide-slate-100">
+              <tbody class="divide-y divide-[#edebe9]">
                 {{-- Borçlar / Yabancı Kaynaklar --}}
-                <tr class="bg-slate-50 font-bold text-[11px] text-slate-500 uppercase">
+                <tr class="bg-[#faf9f8] font-bold text-[11px] text-[#616161] uppercase">
                   <td colspan="3" class="py-2 px-4">Yabancı Kaynaklar / Borçlar</td>
                 </tr>
                 @if(report.liabilities && report.liabilities.length)
                   @each(item in report.liabilities)
-                    <tr class="hover:bg-slate-50/80 transition-colors">
-                      <td class="py-3 px-4 font-mono font-bold text-slate-600">{{ item.code }}</td>
-                      <td class="py-3 px-4 font-semibold text-slate-900">{{ item.name }}</td>
-                      <td class="py-3 px-4 text-right font-mono font-bold text-slate-900">
+                    <tr class="hover:bg-[#faf9f8] transition-colors">
+                      <td class="py-3 px-4 font-mono font-bold text-[#616161]">{{ item.code }}</td>
+                      <td class="py-3 px-4 font-semibold text-[#242424]">{{ item.name }}</td>
+                      <td class="py-3 px-4 text-right font-mono font-bold text-[#242424]">
                         ₺{{
                           Number(item.amount).toLocaleString('tr-TR', {
                             minimumFractionDigits: 2,
@@ -130,16 +130,16 @@
                 @end
                 {{-- Özkaynaklar --}}
                 <tr
-                  class="bg-slate-50 font-bold text-[11px] text-slate-500 uppercase border-t border-slate-200"
+                  class="bg-[#faf9f8] font-bold text-[11px] text-[#616161] uppercase border-t border-[#e1dfdd]"
                 >
                   <td colspan="3" class="py-2 px-4">Özkaynaklar & Dönem Karı/Zararı</td>
                 </tr>
                 @if(report.equity && report.equity.length)
                   @each(item in report.equity)
-                    <tr class="hover:bg-slate-50/80 transition-colors">
-                      <td class="py-3 px-4 font-mono font-bold text-slate-600">{{ item.code }}</td>
-                      <td class="py-3 px-4 font-semibold text-slate-900">{{ item.name }}</td>
-                      <td class="py-3 px-4 text-right font-mono font-bold text-slate-900">
+                    <tr class="hover:bg-[#faf9f8] transition-colors">
+                      <td class="py-3 px-4 font-mono font-bold text-[#616161]">{{ item.code }}</td>
+                      <td class="py-3 px-4 font-semibold text-[#242424]">{{ item.name }}</td>
+                      <td class="py-3 px-4 text-right font-mono font-bold text-[#242424]">
                         ₺{{
                           Number(item.amount).toLocaleString('tr-TR', {
                             minimumFractionDigits: 2,
@@ -150,9 +150,9 @@
                   @end
                 @end
                 {{-- Net Dönem Karı --}}
-                <tr class="hover:bg-slate-50/80 transition-colors">
-                  <td class="py-3 px-4 font-mono font-bold text-slate-600">590</td>
-                  <td class="py-3 px-4 font-semibold text-slate-900">
+                <tr class="hover:bg-[#faf9f8] transition-colors">
+                  <td class="py-3 px-4 font-mono font-bold text-[#616161]">590</td>
+                  <td class="py-3 px-4 font-semibold text-[#242424]">
                     Dönem Net Karı / Zararı (Gelir Tablosundan)
                   </td>
                   <td
@@ -168,7 +168,7 @@
               </tbody>
               <tfoot>
                 <tr class="bg-purple-50/50 font-bold border-t border-purple-100 text-xs">
-                  <td colspan="2" class="py-3 px-4 text-slate-800">TOPLAM PASİF:</td>
+                  <td colspan="2" class="py-3 px-4 text-[#323130]">TOPLAM PASİF:</td>
                   <td class="py-3 px-4 text-right font-mono text-purple-900">
                     ₺{{
                       Number(report.totalLiabilitiesAndEquity).toLocaleString(

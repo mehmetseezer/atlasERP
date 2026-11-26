@@ -9,7 +9,7 @@
         <button
           type="button"
           @click="showForm = !showForm"
-          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition-colors cursor-pointer"
+          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded text-xs font-semibold bg-[#0f6cbd] hover:bg-[#115ea3] text-white transition-colors cursor-pointer"
         >
           <i class="ti" :class="showForm ? 'ti-x' : 'ti-plus'"></i>
           <span x-text="showForm ? 'Formu Kapat' : 'Yeni Yan Hak'"></span>
@@ -22,8 +22,8 @@
         <form method="POST" action="/hr/benefits" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 text-xs items-end">
           <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
           <div>
-            <label class="block font-bold text-slate-700 mb-1.5">Çalışan</label>
-            <select name="employee_id" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs">
+            <label class="block font-bold text-[#323130] mb-1.5">Çalışan</label>
+            <select name="employee_id" required class="w-full px-3 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded text-xs">
               <option value="">-- Seçiniz --</option>
               @each(emp in employees)
                 <option value="{{ emp.id }}">{{ emp.name }}</option>
@@ -31,8 +31,8 @@
             </select>
           </div>
           <div>
-            <label class="block font-bold text-slate-700 mb-1.5">Yan Hak Türü</label>
-            <select name="benefit_type" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs">
+            <label class="block font-bold text-[#323130] mb-1.5">Yan Hak Türü</label>
+            <select name="benefit_type" class="w-full px-3 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded text-xs">
               <option value="meal">Yemek Kartı</option>
               <option value="transport">Yol / Ulaşım</option>
               <option value="health_insurance">Özel Sağlık Sigortası</option>
@@ -55,7 +55,7 @@
       @if(benefits.length)
         <div class="overflow-x-auto">
           <table class="w-full text-left text-xs">
-            <thead class="text-[11px] uppercase text-slate-400 border-b border-slate-100">
+            <thead class="text-[11px] uppercase text-[#707070] border-b border-[#edebe9]">
               <tr>
                 <th class="py-2.5 px-3">Çalışan</th>
                 <th class="py-2.5 px-3">Tür</th>
@@ -65,12 +65,12 @@
                 <th class="py-2.5 px-3 text-right">İşlem</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100">
+            <tbody class="divide-y divide-[#edebe9]">
               @each(b in benefits)
-                <tr class="hover:bg-slate-50/70 transition-colors">
-                  <td class="py-3 px-3 font-bold text-slate-900">{{ b.employee ? b.employee.name : '-' }}</td>
-                  <td class="py-3 px-3 text-slate-600">{{ b.benefitType }}</td>
-                  <td class="py-3 px-3 font-semibold text-slate-800">{{ b.title }}</td>
+                <tr class="hover:bg-[#faf9f8] transition-colors">
+                  <td class="py-3 px-3 font-bold text-[#242424]">{{ b.employee ? b.employee.name : '-' }}</td>
+                  <td class="py-3 px-3 text-[#616161]">{{ b.benefitType }}</td>
+                  <td class="py-3 px-3 font-semibold text-[#323130]">{{ b.title }}</td>
                   <td class="py-3 px-3 text-right font-mono font-bold tabular-nums">{{ Number(b.monthlyAmount).toLocaleString('tr-TR') }} {{ b.currencyCode }}</td>
                   <td class="py-3 px-3">
                     @!component('atlas::components/badge', { text: b.isActive ? 'Aktif' : 'Pasif', variant: b.isActive ? 'emerald' : 'neutral', size: 'xs' })
@@ -78,7 +78,7 @@
                   <td class="py-3 px-3 text-right">
                     <form method="POST" action="/hr/benefits/{{ b.id }}/toggle" class="inline">
                       <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
-                      <button type="submit" class="text-blue-700 font-bold hover:underline cursor-pointer">{{ b.isActive ? 'Pasife Al' : 'Aktif Et' }}</button>
+                      <button type="submit" class="text-[#0f6cbd] font-bold hover:underline cursor-pointer">{{ b.isActive ? 'Pasife Al' : 'Aktif Et' }}</button>
                     </form>
                   </td>
                 </tr>
@@ -88,11 +88,11 @@
         </div>
       @else
         <div class="py-10 text-center space-y-2">
-          <div class="w-10 h-10 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center mx-auto">
+          <div class="w-10 h-10 rounded bg-[#f3f2f1] text-[#616161] flex items-center justify-center mx-auto">
             <i class="ti ti-gift text-xl"></i>
           </div>
-          <p class="text-xs font-semibold text-slate-700">Tanımlı yan hak bulunmuyor</p>
-          <p class="text-[11px] text-slate-400">Sağ üstteki "Yeni Yan Hak" butonuyla çalışanlara düzenli yan hak tanımlayabilirsiniz.</p>
+          <p class="text-xs font-semibold text-[#323130]">Tanımlı yan hak bulunmuyor</p>
+          <p class="text-[11px] text-[#707070]">Sağ üstteki "Yeni Yan Hak" butonuyla çalışanlara düzenli yan hak tanımlayabilirsiniz.</p>
         </div>
       @end
     @end

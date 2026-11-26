@@ -15,7 +15,7 @@
       <div class="flex items-center gap-2">
         <a
           href="/pos/sessions"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold bg-[#f3f2f1] hover:bg-slate-200 text-[#323130] transition-colors"
         >
           <i class="ti ti-history text-xs"></i>
           <span>Kasa Oturumları & Z-Raporları</span>
@@ -30,7 +30,7 @@
           <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
           <button
             type="submit"
-            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-2xs transition-colors cursor-pointer"
+            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-2xs transition-colors cursor-pointer"
           >
             <i class="ti ti-lock text-xs"></i>
             <span>Kasayı Kapat (Z-Raporu)</span>
@@ -161,15 +161,15 @@
     <div class="lg:col-span-7 space-y-4">
       {{-- Arama ve Barkod Giriş Barı --}}
       <div
-        class="bg-white p-3.5 rounded-xl border border-slate-200/90 shadow-2xs flex items-center gap-3"
+        class="bg-white p-3.5 rounded-md border border-[#e1dfdd] shadow-2xs flex items-center gap-3"
       >
         <div class="relative flex-1">
-          <i class="ti ti-barcode absolute left-3.5 top-3 text-blue-700 text-base"></i>
+          <i class="ti ti-barcode absolute left-3.5 top-3 text-[#0f6cbd] text-base"></i>
           <input
             type="text"
             x-model="searchQuery"
             placeholder="Barkod okutun veya ürün adı / kodu arayın..."
-            class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 font-medium focus:bg-white focus:outline-none focus:border-blue-700 transition-colors"
+            class="w-full pl-10 pr-4 py-2.5 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] placeholder:text-[#707070] font-medium focus:bg-white focus:outline-none focus:border-[#0f6cbd] transition-colors"
           />
         </div>
 
@@ -177,7 +177,7 @@
           type="button"
           @click="searchQuery = ''"
           x-show="searchQuery"
-          class="px-3 py-2 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-100"
+          class="px-3 py-2 rounded-md text-xs font-bold text-[#616161] hover:bg-[#f3f2f1]"
         >
           Temizle
         </button>
@@ -187,8 +187,8 @@
         <button
           type="button"
           @click="selectedCategory = 'all'"
-          :class="selectedCategory === 'all' ? 'bg-blue-700 text-white shadow-2xs' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'"
-          class="px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer"
+          :class="selectedCategory === 'all' ? 'bg-[#0f6cbd] text-white shadow-2xs' : 'bg-white text-[#323130] border border-[#e1dfdd] hover:bg-[#faf9f8]'"
+          class="px-3.5 py-2 rounded-md text-xs font-bold whitespace-nowrap transition-colors cursor-pointer"
         >
           Tüm Ürünler
         </button>
@@ -196,8 +196,8 @@
           <button
             type="button"
             @click="selectedCategory = cat.id"
-            :class="selectedCategory === cat.id ? 'bg-blue-700 text-white shadow-2xs' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'"
-            class="px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer"
+            :class="selectedCategory === cat.id ? 'bg-[#0f6cbd] text-white shadow-2xs' : 'bg-white text-[#323130] border border-[#e1dfdd] hover:bg-[#faf9f8]'"
+            class="px-3.5 py-2 rounded-md text-xs font-bold whitespace-nowrap transition-colors cursor-pointer"
             x-text="cat.name"
           ></button>
         </template>
@@ -207,12 +207,12 @@
         <template x-for="p in filteredProducts" :key="p.id">
           <div
             @click="addToCart(p)"
-            class="bg-white p-3.5 rounded-xl border border-slate-200/90 shadow-2xs hover:border-blue-600 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between select-none active:scale-[0.98] group"
+            class="bg-white p-3.5 rounded-md border border-[#e1dfdd] shadow-2xs hover:border-blue-600 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between select-none active:scale-[0.98] group"
           >
             <div class="space-y-1.5">
               <div class="flex items-center justify-between">
                 <span
-                  class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-mono"
+                  class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#f3f2f1] text-[#616161] font-mono"
                   x-text="p.code"
                 ></span>
                 <span
@@ -222,18 +222,18 @@
                 ></span>
               </div>
               <h4
-                class="text-xs font-bold text-slate-900 group-hover:text-blue-700 transition-colors line-clamp-2"
+                class="text-xs font-bold text-[#242424] group-hover:text-[#0f6cbd] transition-colors line-clamp-2"
                 x-text="p.name"
               ></h4>
             </div>
 
-            <div class="pt-3 mt-2 border-t border-slate-100 flex items-center justify-between">
+            <div class="pt-3 mt-2 border-t border-[#edebe9] flex items-center justify-between">
               <span
-                class="font-mono font-bold text-sm text-blue-700"
+                class="font-mono font-bold text-sm text-[#0f6cbd]"
                 x-text="'₺' + Number(p.price).toLocaleString('tr-TR', { minimumFractionDigits: 2 })"
               ></span>
               <span
-                class="w-6 h-6 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center text-xs group-hover:bg-blue-700 group-hover:text-white transition-colors"
+                class="w-6 h-6 rounded bg-[#ebf3fc] text-[#0f6cbd] flex items-center justify-center text-xs group-hover:bg-[#0f6cbd] group-hover:text-white transition-colors"
               >
                 <i class="ti ti-plus"></i>
               </span>
@@ -244,20 +244,20 @@
     </div>
     {{-- ── SAĞ: Canlı Kasa Fişi & Sepet Paneli (5 Kolon) ────────────────────── --}}
     <div
-      class="lg:col-span-5 bg-white rounded-3xl border border-slate-200/90 shadow-2xs p-5 space-y-4 flex flex-col justify-between min-h-[600px]"
+      class="lg:col-span-5 bg-white rounded-md border border-[#e1dfdd] shadow-2xs p-5 space-y-4 flex flex-col justify-between min-h-[600px]"
     >
       <div class="space-y-3">
         {{-- Fiş Başlığı --}}
-        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center justify-between border-b border-[#edebe9] pb-3">
           <div class="flex items-center gap-2">
             <div
-              class="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center text-sm"
+              class="w-7 h-7 rounded bg-[#ebf3fc] text-[#0f6cbd] flex items-center justify-center text-sm"
             >
               <i class="ti ti-receipt"></i>
             </div>
             <div>
-              <h3 class="text-xs font-bold text-slate-900">Aktif Satış Fişi</h3>
-              <span class="text-[10px] text-slate-400" x-text="cart.length + ' Çeşit Ürün'"></span>
+              <h3 class="text-xs font-bold text-[#242424]">Aktif Satış Fişi</h3>
+              <span class="text-[10px] text-[#707070]" x-text="cart.length + ' Çeşit Ürün'"></span>
             </div>
           </div>
 
@@ -275,7 +275,7 @@
         <div>
           <select
             x-model="selectedCustomerId"
-            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-blue-700 cursor-pointer font-medium"
+            class="w-full px-3 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#323130] focus:bg-white focus:outline-none focus:border-[#0f6cbd] cursor-pointer font-medium"
           >
             <option value="">👤 Perakende / Misafir Müşteri</option>
             @each(c in customers)
@@ -284,36 +284,36 @@
           </select>
         </div>
         {{-- Sepetteki Ürünler Listesi --}}
-        <div class="space-y-2 max-h-[300px] overflow-y-auto pr-1 divide-y divide-slate-100">
+        <div class="space-y-2 max-h-[300px] overflow-y-auto pr-1 divide-y divide-[#edebe9]">
           <template x-for="(item, idx) in cart" :key="idx">
             <div class="pt-2 flex items-center justify-between gap-2">
               <div class="flex-1 min-w-0">
                 <div
-                  class="text-xs font-bold text-slate-900 truncate"
+                  class="text-xs font-bold text-[#242424] truncate"
                   x-text="item.product_name"
                 ></div>
                 <div
-                  class="text-[11px] font-mono text-slate-500"
+                  class="text-[11px] font-mono text-[#616161]"
                   x-text="'₺' + Number(item.unit_price).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) + ' × ' + item.qty"
                 ></div>
               </div>
               {{-- Miktar Değiştirme Butonları --}}
-              <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+              <div class="flex items-center gap-1 bg-[#f3f2f1] p-1 rounded-md">
                 <button
                   type="button"
                   @click="changeQty(idx, -1)"
-                  class="w-6 h-6 rounded-lg bg-white text-slate-700 hover:bg-rose-50 hover:text-rose-600 flex items-center justify-center text-xs font-bold shadow-2xs cursor-pointer"
+                  class="w-6 h-6 rounded bg-white text-[#323130] hover:bg-rose-50 hover:text-rose-600 flex items-center justify-center text-xs font-bold shadow-2xs cursor-pointer"
                 >
                   -
                 </button>
                 <span
-                  class="font-mono font-bold text-xs px-2 text-slate-900"
+                  class="font-mono font-bold text-xs px-2 text-[#242424]"
                   x-text="item.qty"
                 ></span>
                 <button
                   type="button"
                   @click="changeQty(idx, 1)"
-                  class="w-6 h-6 rounded-lg bg-white text-slate-700 hover:bg-emerald-50 hover:text-emerald-600 flex items-center justify-center text-xs font-bold shadow-2xs cursor-pointer"
+                  class="w-6 h-6 rounded bg-white text-[#323130] hover:bg-emerald-50 hover:text-emerald-600 flex items-center justify-center text-xs font-bold shadow-2xs cursor-pointer"
                 >
                   +
                 </button>
@@ -321,29 +321,29 @@
 
               <div class="text-right min-w-[70px]">
                 <span
-                  class="font-mono font-bold text-xs text-slate-900"
+                  class="font-mono font-bold text-xs text-[#242424]"
                   x-text="'₺' + Number(item.qty * item.unit_price).toLocaleString('tr-TR', { minimumFractionDigits: 2 })"
                 ></span>
               </div>
             </div>
           </template>
 
-          <div x-show="cart.length === 0" class="py-12 text-center text-slate-400 text-xs italic">
+          <div x-show="cart.length === 0" class="py-12 text-center text-[#707070] text-xs italic">
             Sepet boş. Satış yapmak için sol taraftan ürün seçiniz.
           </div>
         </div>
       </div>
       {{-- Alt Kısım: Tutar Özeti & Ödeme Butonları --}}
-      <div class="border-t border-slate-100 pt-4 space-y-3">
+      <div class="border-t border-[#edebe9] pt-4 space-y-3">
         <div class="space-y-1.5 text-xs">
-          <div class="flex items-center justify-between text-slate-500">
+          <div class="flex items-center justify-between text-[#616161]">
             <span>Ara Toplam (KDV Dahil):</span>
             <span
-              class="font-mono font-bold text-slate-900"
+              class="font-mono font-bold text-[#242424]"
               x-text="'₺' + total.toLocaleString('tr-TR', { minimumFractionDigits: 2 })"
             ></span>
           </div>
-          <div class="flex items-center justify-between text-slate-400 text-[11px]">
+          <div class="flex items-center justify-between text-[#707070] text-[11px]">
             <span>Hesaplanan KDV (%20):</span>
             <span
               class="font-mono"
@@ -351,11 +351,11 @@
             ></span>
           </div>
           <div
-            class="flex items-center justify-between text-base font-extrabold text-slate-900 pt-1 border-t border-slate-100"
+            class="flex items-center justify-between text-base font-extrabold text-[#242424] pt-1 border-t border-[#edebe9]"
           >
             <span>ÖDENECEK TUTAR:</span>
             <span
-              class="font-mono text-xl text-blue-700"
+              class="font-mono text-xl text-[#0f6cbd]"
               x-text="'₺' + total.toLocaleString('tr-TR', { minimumFractionDigits: 2 })"
             ></span>
           </div>
@@ -365,8 +365,8 @@
           type="button"
           @click="openPayment()"
           :disabled="cart.length === 0"
-          :class="cart.length > 0 ? 'bg-blue-700 hover:bg-blue-800 cursor-pointer shadow-lg shadow-pink-500/25' : 'bg-slate-200 text-slate-400 cursor-not-allowed'"
-          class="w-full py-3.5 rounded-xl text-sm font-bold text-white transition-all flex items-center justify-center gap-2"
+          :class="cart.length > 0 ? 'bg-[#0f6cbd] hover:bg-[#115ea3] cursor-pointer shadow-lg shadow-pink-500/25' : 'bg-slate-200 text-[#707070] cursor-not-allowed'"
+          class="w-full py-3.5 rounded-md text-sm font-bold text-white transition-all flex items-center justify-center gap-2"
         >
           <i class="ti ti-credit-card text-base"></i>
           <span>Tahsilat Yap (Ödeme Al)</span>
@@ -385,28 +385,28 @@
         style="display: none;"
       >
         <div class="space-y-4">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div class="flex items-center justify-between border-b border-[#edebe9] pb-3">
             <div class="flex items-center gap-2">
               <div
-                class="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center text-base"
+                class="w-8 h-8 rounded-md bg-[#ebf3fc] text-[#0f6cbd] flex items-center justify-center text-base"
               >
                 <i class="ti ti-cash"></i>
               </div>
-              <h3 class="text-sm font-bold text-slate-900 font-sans">Kasa Tahsilat Ekranı</h3>
+              <h3 class="text-sm font-bold text-[#242424] font-sans">Kasa Tahsilat Ekranı</h3>
             </div>
             <button
               type="button"
               @click="showPayModal = false"
-              class="text-slate-400 hover:text-slate-700 p-1 cursor-pointer"
+              class="text-[#707070] hover:text-[#323130] p-1 cursor-pointer"
             >
               <i class="ti ti-x text-base"></i>
             </button>
           </div>
           {{-- Tutar Bilgisi --}}
-          <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/70 text-center space-y-1">
-            <span class="text-[11px] font-bold text-slate-500 uppercase">Toplam Satış Tutarı</span>
+          <div class="bg-[#faf9f8] p-4 rounded-md border border-[#e1dfdd] text-center space-y-1">
+            <span class="text-[11px] font-bold text-[#616161] uppercase">Toplam Satış Tutarı</span>
             <div
-              class="font-mono font-extrabold text-2xl text-blue-700"
+              class="font-mono font-extrabold text-2xl text-[#0f6cbd]"
               x-text="'₺' + total.toLocaleString('tr-TR', { minimumFractionDigits: 2 })"
             ></div>
           </div>
@@ -415,8 +415,8 @@
             <button
               type="button"
               @click="paymentMethod = 'cash'"
-              :class="paymentMethod === 'cash' ? 'border-blue-700 bg-blue-50/50 text-blue-800 font-bold ring-2 ring-blue-700' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'"
-              class="p-3.5 rounded-xl border flex flex-col items-center gap-1.5 transition-all cursor-pointer"
+              :class="paymentMethod === 'cash' ? 'border-blue-700 bg-[#ebf3fc]/70 text-blue-800 font-bold ring-2 ring-blue-700' : 'border-[#e1dfdd] bg-white text-[#323130] hover:bg-[#faf9f8]'"
+              class="p-3.5 rounded-md border flex flex-col items-center gap-1.5 transition-all cursor-pointer"
             >
               <i class="ti ti-cash text-xl"></i>
               <span class="text-xs">Nakit Ödeme</span>
@@ -424,8 +424,8 @@
             <button
               type="button"
               @click="paymentMethod = 'credit_card'; amountTendered = total"
-              :class="paymentMethod === 'credit_card' ? 'border-blue-700 bg-blue-50/50 text-blue-800 font-bold ring-2 ring-blue-700' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'"
-              class="p-3.5 rounded-xl border flex flex-col items-center gap-1.5 transition-all cursor-pointer"
+              :class="paymentMethod === 'credit_card' ? 'border-blue-700 bg-[#ebf3fc]/70 text-blue-800 font-bold ring-2 ring-blue-700' : 'border-[#e1dfdd] bg-white text-[#323130] hover:bg-[#faf9f8]'"
+              class="p-3.5 rounded-md border flex flex-col items-center gap-1.5 transition-all cursor-pointer"
             >
               <i class="ti ti-credit-card text-xl"></i>
               <span class="text-xs">Kredi Kartı / POS</span>
@@ -434,19 +434,19 @@
           {{-- Nakit Para Üstü Hesaplayıcı --}}
           <div x-show="paymentMethod === 'cash'" class="space-y-3 pt-2">
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">
+              <label class="block text-xs font-bold text-[#323130] mb-1">
                 Müşteriden Alınan Nakit (₺)
               </label>
               <input
                 type="number"
                 x-model="amountTendered"
                 step="10"
-                class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-lg font-mono font-extrabold text-slate-900 text-center focus:bg-white focus:outline-none focus:border-blue-700"
+                class="w-full px-4 py-3 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-lg font-mono font-extrabold text-[#242424] text-center focus:bg-white focus:outline-none focus:border-[#0f6cbd]"
               />
             </div>
 
             <div
-              class="flex items-center justify-between p-3 bg-emerald-50 rounded-xl border border-emerald-200"
+              class="flex items-center justify-between p-3 bg-emerald-50 rounded-md border border-emerald-200"
             >
               <span class="text-xs font-bold text-emerald-800">Verilecek Para Üstü:</span>
               <span
@@ -457,18 +457,18 @@
           </div>
         </div>
 
-        <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+        <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-[#edebe9]">
           <button
             type="button"
             @click="showPayModal = false"
-            class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+            class="px-4 py-2.5 rounded-md text-xs font-bold text-[#616161] hover:bg-[#f3f2f1] transition-colors cursor-pointer"
           >
             Vazgeç
           </button>
           <button
             type="button"
             @click="submitOrder()"
-            class="px-5 py-2.5 rounded-xl text-xs font-bold bg-blue-700 text-white hover:bg-blue-800 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
+            class="px-5 py-2.5 rounded-md text-xs font-bold bg-[#0f6cbd] text-white hover:bg-[#115ea3] transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
           >
             <i class="ti ti-check text-xs"></i>
             Satışı Onayla & Fiş Kes
@@ -489,16 +489,16 @@
       >
         <div
           id="pos-receipt-print"
-          class="space-y-3 font-mono text-xs text-slate-900 border-b border-dashed border-slate-300 pb-4"
+          class="space-y-3 font-mono text-xs text-[#242424] border-b border-dashed border-[#d1d1d1] pb-4"
         >
           <div class="text-center space-y-0.5">
             <div class="font-bold text-sm tracking-wider">ATLAS ERP KASA</div>
-            <div class="text-[10px] text-slate-500">Büyükdere Cad. No:192 Levent/İST</div>
-            <div class="text-[10px] text-slate-500">Mersis: 012345678900001</div>
+            <div class="text-[10px] text-[#616161]">Büyükdere Cad. No:192 Levent/İST</div>
+            <div class="text-[10px] text-[#616161]">Mersis: 012345678900001</div>
           </div>
 
           <div
-            class="border-t border-b border-dashed border-slate-300 py-1.5 text-[11px] space-y-0.5"
+            class="border-t border-b border-dashed border-[#d1d1d1] py-1.5 text-[11px] space-y-0.5"
           >
             <div class="flex justify-between">
               <span>Fiş No:</span>
@@ -529,21 +529,21 @@
             </template>
           </div>
 
-          <div class="border-t border-dashed border-slate-300 pt-2 space-y-1 text-[12px]">
+          <div class="border-t border-dashed border-[#d1d1d1] pt-2 space-y-1 text-[12px]">
             <div class="flex justify-between font-extrabold text-sm">
               <span>TOPLAM:</span>
               <span
                 x-text="'₺' + (completedOrder ? Number(completedOrder.total).toFixed(2) : '0.00')"
               ></span>
             </div>
-            <div class="flex justify-between text-[11px] text-slate-600">
+            <div class="flex justify-between text-[11px] text-[#616161]">
               <span x-text="completedOrder ? completedOrder.paymentMethod : ''"></span>
               <span
                 x-text="'₺' + (completedOrder ? Number(completedOrder.amountTendered).toFixed(2) : '0.00')"
               ></span>
             </div>
             <div
-              class="flex justify-between text-[11px] text-slate-600"
+              class="flex justify-between text-[11px] text-[#616161]"
               x-show="completedOrder && completedOrder.change > 0"
             >
               <span>Para Üstü:</span>
@@ -553,16 +553,16 @@
             </div>
           </div>
 
-          <div class="text-center pt-2 text-[10px] text-slate-500 italic">
+          <div class="text-center pt-2 text-[10px] text-[#616161] italic">
             Bizi tercih ettiğiniz için teşekkür ederiz!
           </div>
         </div>
 
-        <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-[#edebe9]">
           <button
             type="button"
             onclick="window.print()"
-            class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+            class="flex-1 py-2.5 rounded-md bg-[#0f6cbd] hover:bg-[#115ea3] text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <i class="ti ti-printer"></i>
             Fişi Yazdır
@@ -570,7 +570,7 @@
           <button
             type="button"
             @click="showReceiptModal = false"
-            class="flex-1 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
+            class="flex-1 py-2.5 rounded-md bg-[#0f6cbd] hover:bg-[#115ea3] text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
           >
             <i class="ti ti-plus"></i>
             Yeni Satış

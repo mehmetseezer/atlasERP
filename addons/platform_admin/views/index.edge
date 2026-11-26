@@ -26,9 +26,9 @@
         ],
       })
         @each(tenant in tenants)
-          <tr class="hover:bg-slate-50/70 transition-colors">
-            <td class="py-3.5 px-5 font-bold text-slate-900">{{ tenant.name }}</td>
-            <td class="py-3.5 px-5 font-mono text-xs text-slate-600">{{ tenant.slug }}</td>
+          <tr class="hover:bg-[#faf9f8] transition-colors">
+            <td class="py-3.5 px-5 font-bold text-[#242424]">{{ tenant.name }}</td>
+            <td class="py-3.5 px-5 font-mono text-xs text-[#616161]">{{ tenant.slug }}</td>
             <td class="py-3.5 px-5">
               @!component('atlas::components/badge', {
                 text: String(tenant.plan || 'free').toUpperCase(),
@@ -66,7 +66,7 @@
                     {{ csrfField() }}
                     <button
                       type="submit"
-                      class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white border border-emerald-200 text-xs font-bold transition-all cursor-pointer"
+                      class="px-2.5 py-1 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white border border-emerald-200 text-xs font-bold transition-all cursor-pointer"
                     >
                       Aktifleştir
                     </button>
@@ -76,7 +76,7 @@
                     {{ csrfField() }}
                     <button
                       type="submit"
-                      class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white border border-rose-200 text-xs font-bold transition-all cursor-pointer"
+                      class="px-2.5 py-1 rounded bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white border border-rose-200 text-xs font-bold transition-all cursor-pointer"
                     >
                       Askıya Al
                     </button>

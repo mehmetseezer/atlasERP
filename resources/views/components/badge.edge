@@ -1,3 +1,4 @@
+{{-- Microsoft Fluent 2 Tag / Status Badge --}}
 @let(variant = $props.get('variant') || 'neutral')
 @let(size = $props.get('size') || 'sm')
 @let(dot = $props.get('dot') || false)
@@ -5,51 +6,51 @@
 @let(slotContent = await $slots.main())
 @let(content = slotContent ? slotContent.trim() : $props.get('text') || '')
 @let(baseStyles =
-  'inline-flex items-center gap-1.5 font-semibold tracking-tight rounded-full select-none font-sans')
+  'inline-flex items-center gap-1.5 font-semibold rounded select-none font-sans')
 @let(sizeStyles =
   {
-    xs: 'text-[10px] px-2 py-0.5',
-    sm: 'text-[11px] px-2.5 py-0.5',
-    md: 'text-xs px-3 py-1',
-  }[size] || 'text-[11px] px-2.5 py-0.5')
+    xs: 'text-[10px] px-1.5 py-0.5',
+    sm: 'text-[11px] px-2 py-0.5',
+    md: 'text-xs px-2.5 py-0.5',
+  }[size] || 'text-[11px] px-2 py-0.5')
 @let(variantStyles =
   {
-    neutral: 'bg-slate-100 text-slate-700 border border-slate-200/90',
-    secondary: 'bg-slate-100 text-slate-700 border border-slate-200/90',
-    slate: 'bg-slate-900 text-white border border-slate-800 shadow-2xs',
-    blue: 'bg-blue-50 text-blue-700 border border-blue-200/80',
-    azure: 'bg-sky-50 text-sky-700 border border-sky-200/80',
-    sky: 'bg-sky-50 text-sky-700 border border-sky-200/80',
-    indigo: 'bg-indigo-50 text-indigo-700 border border-indigo-200/80',
-    emerald: 'bg-emerald-50 text-emerald-700 border border-emerald-200/80',
-    green: 'bg-emerald-50 text-emerald-700 border border-emerald-200/80',
-    amber: 'bg-amber-50 text-amber-700 border border-amber-200/80',
-    yellow: 'bg-amber-50 text-amber-700 border border-amber-200/80',
-    rose: 'bg-rose-50 text-rose-700 border border-rose-200/80',
-    red: 'bg-rose-50 text-rose-700 border border-rose-200/80',
-    pink: 'bg-blue-50 text-blue-800 border border-blue-200/90',
-    purple: 'bg-purple-50 text-purple-700 border border-purple-200/80',
-    violet: 'bg-violet-50 text-violet-700 border border-violet-200/80',
-  }[variant] || 'bg-slate-100 text-slate-700 border border-slate-200/90')
+    neutral: 'bg-[#f3f2f1] text-[#323130] border border-[#e1dfdd]',
+    secondary: 'bg-[#f3f2f1] text-[#323130] border border-[#e1dfdd]',
+    slate: 'bg-[#242424] text-white border border-[#242424]',
+    blue: 'bg-[#ebf3fc] text-[#0f6cbd] border border-[#b4d6fa]',
+    azure: 'bg-[#ebf3fc] text-[#0f6cbd] border border-[#b4d6fa]',
+    sky: 'bg-[#ebf3fc] text-[#0f6cbd] border border-[#b4d6fa]',
+    indigo: 'bg-[#eff0fa] text-[#4f52b2] border border-[#c8cae8]',
+    emerald: 'bg-[#dff6dd] text-[#107c10] border border-[#9fd89f]',
+    green: 'bg-[#dff6dd] text-[#107c10] border border-[#9fd89f]',
+    amber: 'bg-[#fff4ce] text-[#8a5a00] border border-[#f2d06b]',
+    yellow: 'bg-[#fff4ce] text-[#8a5a00] border border-[#f2d06b]',
+    rose: 'bg-[#fde7e9] text-[#c50f1f] border border-[#f1bbbc]',
+    red: 'bg-[#fde7e9] text-[#c50f1f] border border-[#f1bbbc]',
+    pink: 'bg-[#ebf3fc] text-[#0f6cbd] border border-[#b4d6fa]',
+    purple: 'bg-[#f4ecfa] text-[#744da9] border border-[#d6c2ea]',
+    violet: 'bg-[#f4ecfa] text-[#744da9] border border-[#d6c2ea]',
+  }[variant] || 'bg-[#f3f2f1] text-[#323130] border border-[#e1dfdd]')
 @let(dotStyles =
   {
-    neutral: 'bg-slate-400',
-    secondary: 'bg-slate-400',
-    slate: 'bg-slate-400',
-    blue: 'bg-blue-500 shadow-[0_0_6px_rgba(59,130,246,0.6)]',
-    azure: 'bg-sky-500 shadow-[0_0_6px_rgba(14,165,233,0.6)]',
-    sky: 'bg-sky-500 shadow-[0_0_6px_rgba(14,165,233,0.6)]',
-    indigo: 'bg-indigo-500 shadow-[0_0_6px_rgba(99,102,241,0.6)]',
-    emerald: 'bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.6)]',
-    green: 'bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.6)]',
-    amber: 'bg-amber-500 shadow-[0_0_6px_rgba(245,158,11,0.6)]',
-    yellow: 'bg-amber-500 shadow-[0_0_6px_rgba(245,158,11,0.6)]',
-    rose: 'bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.6)]',
-    red: 'bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.6)]',
-    pink: 'bg-blue-600 shadow-[0_0_6px_rgba(219,39,119,0.6)]',
-    purple: 'bg-purple-500 shadow-[0_0_6px_rgba(168,85,247,0.6)]',
-    violet: 'bg-violet-500 shadow-[0_0_6px_rgba(139,92,246,0.6)]',
-  }[variant] || 'bg-slate-400')
+    neutral: 'bg-[#707070]',
+    secondary: 'bg-[#707070]',
+    slate: 'bg-[#a19f9d]',
+    blue: 'bg-[#0f6cbd]',
+    azure: 'bg-[#0f6cbd]',
+    sky: 'bg-[#0f6cbd]',
+    indigo: 'bg-[#4f52b2]',
+    emerald: 'bg-[#107c10]',
+    green: 'bg-[#107c10]',
+    amber: 'bg-[#d83b01]',
+    yellow: 'bg-[#d83b01]',
+    rose: 'bg-[#c50f1f]',
+    red: 'bg-[#c50f1f]',
+    pink: 'bg-[#0f6cbd]',
+    purple: 'bg-[#744da9]',
+    violet: 'bg-[#744da9]',
+  }[variant] || 'bg-[#707070]')
 
 <span {{
   $props

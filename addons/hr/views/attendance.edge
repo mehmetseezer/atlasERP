@@ -26,8 +26,8 @@
             <form method="POST" action="/hr/attendance" class="space-y-3 text-xs text-left">
               {{ csrfField() }}
               <div>
-                <label class="block font-bold text-slate-700 mb-1">Personel *</label>
-                <select name="employee_id" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                <label class="block font-bold text-[#323130] mb-1">Personel *</label>
+                <select name="employee_id" required class="w-full px-3 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs">
                   @each(emp in employees)
                     <option value="{{ emp.id }}">{{ emp.name }}</option>
                   @end
@@ -35,28 +35,28 @@
               </div>
               <div class="grid grid-cols-3 gap-2">
                 <div>
-                  <label class="block font-bold text-slate-700 mb-1">Tarih</label>
-                  <input type="date" name="date" value="{{ today }}" required class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono" />
+                  <label class="block font-bold text-[#323130] mb-1">Tarih</label>
+                  <input type="date" name="date" value="{{ today }}" required class="w-full px-2.5 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs font-mono" />
                 </div>
                 <div>
-                  <label class="block font-bold text-slate-700 mb-1">Giriş</label>
-                  <input type="time" name="check_in" value="09:00" required class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono" />
+                  <label class="block font-bold text-[#323130] mb-1">Giriş</label>
+                  <input type="time" name="check_in" value="09:00" required class="w-full px-2.5 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs font-mono" />
                 </div>
                 <div>
-                  <label class="block font-bold text-slate-700 mb-1">Çıkış</label>
-                  <input type="time" name="check_out" class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono" />
+                  <label class="block font-bold text-[#323130] mb-1">Çıkış</label>
+                  <input type="time" name="check_out" class="w-full px-2.5 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs font-mono" />
                 </div>
               </div>
               <div>
-                <label class="block font-bold text-slate-700 mb-1">Durum</label>
-                <select name="status" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                <label class="block font-bold text-[#323130] mb-1">Durum</label>
+                <select name="status" class="w-full px-3 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs">
                   <option value="present">Ofiste / Mevcut</option>
                   <option value="remote">Uzaktan (Remote)</option>
                   <option value="late">Geç Kaldı</option>
                   <option value="half_day">Yarım Gün</option>
                 </select>
               </div>
-              <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <div class="flex justify-end gap-2 pt-2 border-t border-[#edebe9]">
                 <button type="button" @click="showAdd = false" class="atlas-btn atlas-btn-ghost text-xs cursor-pointer">İptal</button>
                 <button type="submit" class="atlas-btn atlas-btn-primary text-xs cursor-pointer">Kaydet</button>
               </div>
@@ -82,13 +82,13 @@
         ],
       })
         @each(att in attendances)
-          <tr class="hover:bg-slate-50/70 transition-colors">
-            <td class="py-3.5 px-5 font-mono text-xs text-slate-600">{{ att.date }}</td>
-            <td class="py-3.5 px-5 font-bold text-slate-900">{{ att.employee ? att.employee.name : '-' }}</td>
+          <tr class="hover:bg-[#faf9f8] transition-colors">
+            <td class="py-3.5 px-5 font-mono text-xs text-[#616161]">{{ att.date }}</td>
+            <td class="py-3.5 px-5 font-bold text-[#242424]">{{ att.employee ? att.employee.name : '-' }}</td>
             <td class="py-3.5 px-5 font-mono text-xs text-emerald-700 font-bold">{{ att.checkIn }}</td>
-            <td class="py-3.5 px-5 font-mono text-xs text-slate-600">{{ att.checkOut || '—' }}</td>
-            <td class="py-3.5 px-5 text-right font-mono font-bold text-slate-900">{{ Number(att.workedHours || 0).toFixed(1) }} sa</td>
-            <td class="py-3.5 px-5 text-right font-mono font-bold {{ Number(att.overtimeHours || 0) > 0 ? 'text-amber-600' : 'text-slate-400' }}">
+            <td class="py-3.5 px-5 font-mono text-xs text-[#616161]">{{ att.checkOut || '—' }}</td>
+            <td class="py-3.5 px-5 text-right font-mono font-bold text-[#242424]">{{ Number(att.workedHours || 0).toFixed(1) }} sa</td>
+            <td class="py-3.5 px-5 text-right font-mono font-bold {{ Number(att.overtimeHours || 0) > 0 ? 'text-amber-600' : 'text-[#707070]' }}">
               {{ Number(att.overtimeHours || 0).toFixed(1) }} sa
             </td>
             <td class="py-3.5 px-5">
@@ -102,12 +102,12 @@
               @if(!att.checkOut)
                 <form method="POST" action="/hr/attendance/{{ att.id }}/checkout" class="inline">
                   {{ csrfField() }}
-                  <button type="submit" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 cursor-pointer">
+                  <button type="submit" class="px-2.5 py-1 rounded bg-[#0f6cbd] text-white text-xs font-bold hover:bg-slate-800 cursor-pointer">
                     Çıkış Yap
                   </button>
                 </form>
               @else
-                <span class="text-slate-400 text-xs font-mono">Kapalı</span>
+                <span class="text-[#707070] text-xs font-mono">Kapalı</span>
               @end
             </td>
           </tr>

@@ -1,3 +1,4 @@
+{{-- Microsoft Fluent 2 DetailsList / Data Table --}}
 @let(search = $props.get('search') !== false)
 @let(searchPlaceholder = $props.get('searchPlaceholder') || 'Tabloda ara...')
 @let(searchValue = $props.get('searchValue') || '')
@@ -6,27 +7,21 @@
 @let(pagination = $props.get('pagination'))
 @let(exportable = Boolean($props.get('exportable')))
 
-<div class="atlas-card rounded-xl shadow-xs overflow-hidden transition-all duration-200">
+<div class="atlas-card rounded-md overflow-hidden">
   @if($slots.toolbar)
-    <div
-      class="p-3 sm:p-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between gap-3 flex-wrap"
-    >
+    <div class="px-4 py-3 border-b border-[#edebe9] bg-[#faf9f8] flex items-center justify-between gap-3 flex-wrap">
       {{{ await $slots.toolbar() }}}
     </div>
   @elseif(search || hasFilters || hasExport)
-    <div
-      class="p-3 sm:p-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between gap-3 flex-wrap"
-    >
+    <div class="px-4 py-3 border-b border-[#edebe9] bg-[#faf9f8] flex items-center justify-between gap-3 flex-wrap">
       @if(search)
-        <div
-          class="flex items-center gap-2.5 px-3 py-1.5 bg-white border border-slate-200/90 focus-within:border-blue-700 focus-within:ring-2 focus-within:ring-blue-600/15 rounded-xl text-slate-400 text-xs transition-all w-full sm:w-80 shadow-2xs"
-        >
-          <i class="ti ti-search text-xs text-slate-400 shrink-0"></i>
+        <div class="flex items-center gap-2 px-3 py-1.5 bg-white border border-[#d1d1d1] border-b-[#8a8886] focus-within:border-b-2 focus-within:border-b-[#0f6cbd] rounded text-[#616161] text-xs transition-colors w-full sm:w-80">
+          <i class="ti ti-search text-xs text-[#616161] shrink-0"></i>
           <input
             type="text"
             placeholder="{{ searchPlaceholder }}"
             value="{{ searchValue }}"
-            class="w-full bg-transparent border-none outline-none text-slate-800 placeholder:text-slate-400 text-xs font-medium"
+            class="w-full bg-transparent border-none outline-none text-[#242424] placeholder:text-[#707070] text-xs"
           />
         </div>
       @end
@@ -35,18 +30,18 @@
         @if(hasFilters)
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs hover:border-slate-300"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold bg-white border border-[#d1d1d1] text-[#242424] hover:bg-[#f3f2f1] transition-colors cursor-pointer"
           >
-            <i class="ti ti-filter text-xs"></i>
+            <i class="ti ti-filter text-xs text-[#616161]"></i>
             <span>Filtrele</span>
           </button>
         @end
         @if(hasExport)
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs hover:border-slate-300"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold bg-white border border-[#d1d1d1] text-[#242424] hover:bg-[#f3f2f1] transition-colors cursor-pointer"
           >
-            <i class="ti ti-download text-xs"></i>
+            <i class="ti ti-download text-xs text-[#616161]"></i>
             <span>Dışa Aktar</span>
           </button>
         @end
@@ -58,15 +53,13 @@
     <table class="w-full text-left border-collapse font-sans">
       @if($slots.header)
         <thead>
-          <tr
-            class="bg-slate-50/80 border-b border-slate-200/80 select-none text-[11px] font-bold text-slate-500 uppercase tracking-wider"
-          >
+          <tr class="bg-[#faf9f8] border-b border-[#e1dfdd] select-none text-[11px] font-semibold text-[#616161] uppercase tracking-wide">
             {{{ await $slots.header() }}}
           </tr>
         </thead>
       @end
 
-      <tbody class="divide-y divide-slate-100 text-xs text-slate-700 font-medium">
+      <tbody class="divide-y divide-[#edebe9] text-[13px] text-[#242424]">
         {{{ await $slots.main() }}}
       </tbody>
     </table>
@@ -74,9 +67,7 @@
   @if(pagination)
     @!component('atlas::components/pagination', { pagination, exportable })
   @elseif($slots.footer)
-    <div
-      class="px-5 py-3 bg-slate-50/60 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 font-medium"
-    >
+    <div class="px-5 py-3 bg-[#faf9f8] border-t border-[#edebe9] flex items-center justify-between text-xs text-[#616161]">
       {{{ await $slots.footer() }}}
     </div>
   @end

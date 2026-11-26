@@ -27,7 +27,7 @@
         <table class="w-full text-left text-xs">
           <thead>
             <tr
-              class="bg-slate-50 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px] tracking-wider"
+              class="bg-[#faf9f8] border-b border-[#e1dfdd] text-[#616161] font-bold uppercase text-[11px] tracking-wider"
             >
               <th class="py-3 px-4">Öncelik Seviyesi</th>
               <th class="py-3 px-4 text-center">İlk Yanıt Hedefi</th>
@@ -36,10 +36,10 @@
               <th class="py-3 px-4 text-right">Durum</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-slate-100">
+          <tbody class="divide-y divide-[#edebe9]">
             @each(sla in slas)
               <tr>
-                <td class="py-3.5 px-4 font-bold text-slate-900">
+                <td class="py-3.5 px-4 font-bold text-[#242424]">
                   <div class="flex items-center gap-2">
                     @if(sla.priority === 'urgent')
                       <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
@@ -55,17 +55,17 @@
                   </div>
                 </td>
 
-                <td class="py-3.5 px-4 text-center font-mono font-bold text-slate-800">
+                <td class="py-3.5 px-4 text-center font-mono font-bold text-[#323130]">
                   {{ sla.targetResponseHours }}
                   Saat
                 </td>
 
-                <td class="py-3.5 px-4 text-center font-mono font-bold text-blue-700">
+                <td class="py-3.5 px-4 text-center font-mono font-bold text-[#0f6cbd]">
                   {{ sla.targetResolveHours }}
                   Saat
                 </td>
 
-                <td class="py-3.5 px-4 text-slate-500 text-xs">{{ sla.description || '—' }}</td>
+                <td class="py-3.5 px-4 text-[#616161] text-xs">{{ sla.description || '—' }}</td>
 
                 <td class="py-3.5 px-4 text-right">
                   @!component('atlas::components/badge', {

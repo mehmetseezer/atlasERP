@@ -23,7 +23,7 @@
           <table class="w-full text-left text-xs">
             <thead>
               <tr
-                class="bg-slate-50/80 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px] tracking-wider font-sans"
+                class="bg-[#faf9f8] border-b border-[#e1dfdd] text-[#616161] font-bold uppercase text-[11px] tracking-wider font-sans"
               >
                 <th class="py-3 px-5 font-mono">Sipariş No</th>
                 <th class="py-3 px-4">Tarih</th>
@@ -33,13 +33,13 @@
                 <th class="py-3 px-5 text-right">İşlem</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100 font-sans">
+            <tbody class="divide-y divide-[#edebe9] font-sans">
               @each(o in orders)
-                <tr class="hover:bg-slate-50/80 transition-colors group">
-                  <td class="py-3.5 px-5 font-mono font-bold text-slate-900">
+                <tr class="hover:bg-[#faf9f8] transition-colors group">
+                  <td class="py-3.5 px-5 font-mono font-bold text-[#242424]">
                     <div class="flex items-center gap-2">
                       <span
-                        class="w-6 h-6 rounded bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center text-xs"
+                        class="w-6 h-6 rounded bg-[#ebf3fc] border border-[#b4d6fa] text-[#0f6cbd] flex items-center justify-center text-xs"
                       >
                         <i class="ti ti-file-invoice"></i>
                       </span>
@@ -47,14 +47,14 @@
                     </div>
                   </td>
 
-                  <td class="py-3.5 px-4 text-slate-600 font-mono">{{ o.orderDate }}</td>
+                  <td class="py-3.5 px-4 text-[#616161] font-mono">{{ o.orderDate }}</td>
 
-                  <td class="py-3.5 px-4 text-slate-700">
+                  <td class="py-3.5 px-4 text-[#323130]">
                     {{ o.lines ? o.lines.length : 0 }}
                     Çeşit Ürün
                   </td>
 
-                  <td class="py-3.5 px-4 text-right font-mono font-bold text-sm text-blue-700">
+                  <td class="py-3.5 px-4 text-right font-mono font-bold text-sm text-[#0f6cbd]">
                     ₺{{
                       Number(o.totalAmount).toLocaleString('tr-TR', {
                         minimumFractionDigits: 2,
@@ -95,7 +95,7 @@
                   <td class="py-3.5 px-5 text-right whitespace-nowrap">
                     <a
                       href="/portal/orders/{{ o.id }}"
-                      class="px-3 py-1.5 bg-slate-100 hover:bg-blue-700 hover:text-white text-slate-700 rounded-xl text-xs font-bold transition-colors inline-flex items-center gap-1 shadow-2xs"
+                      class="px-3 py-1.5 bg-[#f3f2f1] hover:bg-[#0f6cbd] hover:text-white text-[#323130] rounded-md text-xs font-bold transition-colors inline-flex items-center gap-1 shadow-2xs"
                     >
                       <span>İncele</span>
                       <i class="ti ti-chevron-right text-xs"></i>

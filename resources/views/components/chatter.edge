@@ -1,49 +1,38 @@
+{{-- Microsoft Fluent 2 Activity Timeline / Chatter --}}
 @let(logs = $props.get('logs') || [])
 @let(title = $props.get('title') || 'Aktivite & İşlem Geçmişi')
 
-<div class="bg-white border border-slate-200/90 rounded-xl shadow-xs overflow-hidden">
-  <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-    <div class="flex items-center gap-2.5">
-      <i class="ti ti-history text-slate-500 text-base"></i>
-      <h3 class="text-xs font-bold text-slate-900 tracking-wide uppercase font-mono">
+<div class="atlas-card rounded-md overflow-hidden">
+  <div class="px-5 py-3.5 border-b border-[#edebe9] flex items-center justify-between bg-[#faf9f8]">
+    <div class="flex items-center gap-2">
+      <i class="ti ti-history text-[#0f6cbd] text-base"></i>
+      <h3 class="text-[13px] font-semibold text-[#242424] font-sans">
         {{ title }}
       </h3>
     </div>
-    <span
-      class="text-[11px] font-mono font-bold text-slate-400 bg-white px-2 py-0.5 rounded border border-slate-200"
-    >
-      {{ logs.length }}
-      Kayıt
+    <span class="text-[11px] font-mono font-semibold text-[#616161] bg-white px-2 py-0.5 rounded border border-[#e1dfdd]">
+      {{ logs.length }} Kayıt
     </span>
   </div>
 
   <div class="p-5">
     @if(logs && logs.length)
-      <div
-        class="relative pl-6 space-y-6 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-100"
-      >
+      <div class="relative pl-6 space-y-5 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-px before:bg-[#e1dfdd]">
         @each(log in logs)
           <div class="relative flex items-start gap-3 group">
-            {{-- Durum Noktası / İkon --}}
-            <div
-              class="absolute -left-6 top-0.5 w-5 h-5 rounded-full bg-white border-2 border-slate-300 flex items-center justify-center group-hover:border-slate-900 transition-colors"
-            >
-              <span class="w-1.5 h-1.5 rounded-full bg-slate-600 group-hover:bg-slate-900"></span>
+            <div class="absolute -left-6 top-1 w-4.5 h-4.5 rounded-full bg-white border-2 border-[#c8c6c4] flex items-center justify-center group-hover:border-[#0f6cbd] transition-colors">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#616161] group-hover:bg-[#0f6cbd]"></span>
             </div>
 
-            <div
-              class="flex-1 min-w-0 bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 hover:bg-white hover:border-slate-300 transition-all shadow-2xs"
-            >
+            <div class="flex-1 min-w-0 bg-[#faf9f8] border border-[#e1dfdd] rounded-md p-3.5 hover:bg-white hover:border-[#c8c6c4] transition-colors">
               <div class="flex items-center justify-between gap-2 flex-wrap mb-1">
                 <div class="flex items-center gap-2">
-                  <span class="text-xs font-bold text-slate-900">{{ log.author }}</span>
-                  <span
-                    class="text-[10px] font-mono font-bold text-slate-500 bg-white px-1.5 py-0.5 rounded border border-slate-200"
-                  >
+                  <span class="text-xs font-semibold text-[#242424]">{{ log.author }}</span>
+                  <span class="text-[10px] font-mono font-semibold text-[#0f6cbd] bg-[#ebf3fc] px-1.5 py-0.5 rounded border border-[#b4d6fa]">
                     {{ log.action }}
                   </span>
                 </div>
-                <span class="text-[10px] font-mono text-slate-400">
+                <span class="text-[11px] font-mono text-[#707070]">
                   {{
                     log.createdAt
                       ? log.createdAt.toFormat('yyyy-MM-dd HH:mm')
@@ -52,11 +41,9 @@
                 </span>
               </div>
 
-              <p class="text-xs text-slate-700 font-normal leading-relaxed">{{ log.summary }}</p>
+              <p class="text-xs text-[#323130] font-normal leading-relaxed">{{ log.summary }}</p>
               @if(log.details)
-                <div
-                  class="mt-2 pt-2 border-t border-slate-200/60 font-mono text-[10px] text-slate-500"
-                >
+                <div class="mt-2 pt-2 border-t border-[#edebe9] font-mono text-[11px] text-[#616161]">
                   {{ log.details }}
                 </div>
               @end
@@ -65,8 +52,8 @@
         @end
       </div>
     @else
-      <div class="py-6 text-center text-slate-400 text-xs">
-        <i class="ti ti-clock-off text-2xl mb-1 text-slate-300 block"></i>
+      <div class="py-6 text-center text-[#707070] text-xs">
+        <i class="ti ti-clock-off text-2xl mb-1 text-[#a19f9d] block"></i>
         <span>Bu kayıt için henüz bir geçmiş aktivite bulunmuyor.</span>
       </div>
     @end

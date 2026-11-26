@@ -23,15 +23,15 @@
   <div class="space-y-6">
     <!--ℹ️ Bilgilendirme Kartı-->
     <div
-      class="atlas-card rounded-xl p-4 bg-gradient-to-r from-emerald-500/10 via-teal-500/5 to-transparent border border-emerald-200/60 flex items-start gap-3.5"
+      class="atlas-card rounded-md p-4 bg-gradient-to-r from-emerald-500/10 via-teal-500/5 to-transparent border border-emerald-200/60 flex items-start gap-3.5"
     >
       <div
-        class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center text-lg shrink-0"
+        class="w-9 h-9 rounded-md bg-emerald-500/10 text-emerald-600 flex items-center justify-center text-lg shrink-0"
       >
         <i class="ti ti-clock-play"></i>
       </div>
-      <div class="text-xs text-slate-600 leading-relaxed">
-        <strong class="text-slate-800 font-semibold">Dinamik Arka Plan Yürütücüsü:</strong>
+      <div class="text-xs text-[#616161] leading-relaxed">
+        <strong class="text-[#323130] font-semibold">Dinamik Arka Plan Yürütücüsü:</strong>
         Eklentiler kendi
         <code>schedules.json</code>
         dosyalarında Cron ifadeleri veya dakika bazlı periyotlar tanımlayarak sisteme görev kaydeder. Yöneticiler diledikleri görevi aşağıdaki "Şimdi Çalıştır" butonunu kullanarak anında tetikleyebilir.
@@ -49,18 +49,18 @@
         ],
       })
         @each(schedule in allSchedules)
-          <tr class="hover:bg-slate-50/50 transition-colors">
+          <tr class="hover:bg-[#faf9f8] transition-colors">
             <td class="py-3.5 px-5">
-              <div class="font-bold text-slate-800 font-sans flex items-center gap-1.5">
+              <div class="font-bold text-[#323130] font-sans flex items-center gap-1.5">
                 <i class="ti ti-bolt text-amber-500 text-sm"></i>
                 {{ schedule.name }}
               </div>
               <div
-                class="text-[10px] font-mono text-slate-400 mt-0.5 flex items-center gap-2"
+                class="text-[10px] font-mono text-[#707070] mt-0.5 flex items-center gap-2"
               >
                 <code>{{ schedule.key }}</code>
                 <span
-                  class="uppercase px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 font-medium"
+                  class="uppercase px-1.5 py-0.2 rounded bg-[#f3f2f1] text-[#616161] font-medium"
                 >
                   {{ schedule.addonSlug }}
                 </span>
@@ -85,11 +85,11 @@
                   dakikada bir
                 </span>
               @else
-                <span class="text-slate-400">-</span>
+                <span class="text-[#707070]">-</span>
               @end
             </td>
 
-            <td class="py-3.5 px-5 text-slate-600 max-w-xs text-[11px] leading-relaxed">
+            <td class="py-3.5 px-5 text-[#616161] max-w-xs text-[11px] leading-relaxed">
               {{ schedule.description || 'Açıklama belirtilmemiş.' }}
             </td>
 

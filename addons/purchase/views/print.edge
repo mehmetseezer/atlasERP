@@ -8,18 +8,18 @@
     <div class="space-y-1.5">
       <div class="flex items-center gap-3">
         <div
-          class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center font-black text-xl font-mono"
+          class="w-10 h-10 rounded-md bg-[#0f6cbd] text-white flex items-center justify-center font-black text-xl font-mono"
         >
           A
         </div>
         <div>
-          <h1 class="text-xl font-black tracking-tight text-slate-900">Atlas Teknoloji A.Ş.</h1>
-          <p class="text-[11px] font-mono text-slate-500">
+          <h1 class="text-xl font-black tracking-tight text-[#242424]">Atlas Teknoloji A.Ş.</h1>
+          <p class="text-[11px] font-mono text-[#616161]">
             Satın Alma & Tedarik Yönetimi Departmanı
           </p>
         </div>
       </div>
-      <div class="text-[11px] text-slate-600 leading-relaxed pt-1">
+      <div class="text-[11px] text-[#616161] leading-relaxed pt-1">
         <p>Büyükdere Cad. No:192 Levent, Beşiktaş / İstanbul</p>
         <p class="font-mono">
           Tel: +90 (212) 555 0100 • E-posta: satinalma@atlas.dev • www.atlas.dev
@@ -29,52 +29,52 @@
 
     <div class="text-left sm:text-right space-y-1">
       <span
-        class="inline-block font-mono text-[11px] font-bold uppercase tracking-wider bg-sky-600 text-white px-3 py-1 rounded-lg"
+        class="inline-block font-mono text-[11px] font-bold uppercase tracking-wider bg-sky-600 text-white px-3 py-1 rounded"
       >
         {{ order.status === 'draft' ? 'FİYAT TEKLİF TALEBİ (RFQ)' : 'SATIN ALMA SİPARİŞİ (PO)' }}
       </span>
-      <h2 class="text-2xl font-black font-mono text-slate-900 tracking-tight">{{ order.ref }}</h2>
-      <p class="text-xs font-mono text-slate-500">
+      <h2 class="text-2xl font-black font-mono text-[#242424] tracking-tight">{{ order.ref }}</h2>
+      <p class="text-xs font-mono text-[#616161]">
         Sipariş Tarihi:
-        <strong class="text-slate-800">{{ order.date }}</strong>
+        <strong class="text-[#323130]">{{ order.date }}</strong>
       </p>
-      <p class="text-xs font-mono text-slate-500">
+      <p class="text-xs font-mono text-[#616161]">
         Durum:
-        <strong class="text-slate-800 font-bold uppercase">{{ order.status }}</strong>
+        <strong class="text-[#323130] font-bold uppercase">{{ order.status }}</strong>
       </p>
     </div>
   </div>
   {{-- ── 2. Tedarikçi Bilgi Bloğu ───────────────────────────────────────────── --}}
-  <div class="py-6 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs">
+  <div class="py-6 border-b border-[#e1dfdd] grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs">
     <div class="space-y-1">
-      <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono block">
+      <span class="text-[10px] font-bold uppercase tracking-wider text-[#707070] font-mono block">
         SAYIN TEDARİKÇİ / SATICI:
       </span>
-      <h3 class="text-sm font-bold text-slate-900">{{ order.supplier }}</h3>
+      <h3 class="text-sm font-bold text-[#242424]">{{ order.supplier }}</h3>
       @if(order.supplierCompany)
-        <p class="font-semibold text-slate-700">{{ order.supplierCompany }}</p>
+        <p class="font-semibold text-[#323130]">{{ order.supplierCompany }}</p>
       @end
       @if(order.supplierAddress)
-        <p class="text-slate-600 leading-relaxed">{{ order.supplierAddress }}</p>
+        <p class="text-[#616161] leading-relaxed">{{ order.supplierAddress }}</p>
       @end
 
-      <p class="text-slate-500 font-mono">Vergi No / TCKN: {{ order.supplierTaxId || '—' }}</p>
+      <p class="text-[#616161] font-mono">Vergi No / TCKN: {{ order.supplierTaxId || '—' }}</p>
     </div>
 
     <div
-      class="bg-slate-50 p-4 rounded-xl border border-slate-200/80 space-y-1.5 font-mono text-[11px] self-start"
+      class="bg-[#faf9f8] p-4 rounded-md border border-[#e1dfdd] space-y-1.5 font-mono text-[11px] self-start"
     >
       <div class="flex justify-between">
-        <span class="text-slate-500">Teslimat Adresi:</span>
-        <span class="font-bold text-slate-800">Ana Depo (Merkez)</span>
+        <span class="text-[#616161]">Teslimat Adresi:</span>
+        <span class="font-bold text-[#323130]">Ana Depo (Merkez)</span>
       </div>
       <div class="flex justify-between">
-        <span class="text-slate-500">Mal Kabul Türü:</span>
-        <span class="font-bold text-slate-800">Depo Girişi (WH/IN)</span>
+        <span class="text-[#616161]">Mal Kabul Türü:</span>
+        <span class="font-bold text-[#323130]">Depo Girişi (WH/IN)</span>
       </div>
       <div class="flex justify-between">
-        <span class="text-slate-500">Ödeme Koşulu:</span>
-        <span class="font-bold text-slate-800">Fatura Tebliğinden Sonra 30 Gün</span>
+        <span class="text-[#616161]">Ödeme Koşulu:</span>
+        <span class="font-bold text-[#323130]">Fatura Tebliğinden Sonra 30 Gün</span>
       </div>
     </div>
   </div>
@@ -82,7 +82,7 @@
   <div class="py-6">
     <table class="w-full text-left text-xs">
       <thead
-        class="bg-slate-100 border-y border-slate-300 font-mono text-[11px] text-slate-700 uppercase"
+        class="bg-[#f3f2f1] border-y border-[#d1d1d1] font-mono text-[11px] text-[#323130] uppercase"
       >
         <tr>
           <th class="py-2.5 px-3">#</th>
@@ -92,11 +92,11 @@
           <th class="py-2.5 px-3 text-right">Toplam Tutar</th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-slate-200">
+      <tbody class="divide-y divide-[#e1dfdd]">
         @each((line, index) in order.lines)
           <tr>
-            <td class="py-3 px-3 font-mono text-slate-400 text-center">{{ index + 1 }}</td>
-            <td class="py-3 px-3 font-bold text-slate-900">{{ line.productName }}</td>
+            <td class="py-3 px-3 font-mono text-[#707070] text-center">{{ index + 1 }}</td>
+            <td class="py-3 px-3 font-bold text-[#242424]">{{ line.productName }}</td>
             <td class="py-3 px-3 font-mono text-center">{{ line.qty }} adet</td>
             <td class="py-3 px-3 font-mono text-right">
               ₺{{
@@ -105,7 +105,7 @@
                 })
               }}
             </td>
-            <td class="py-3 px-3 font-mono font-bold text-slate-900 text-right">
+            <td class="py-3 px-3 font-mono font-bold text-[#242424] text-right">
               ₺{{
                 line.subtotal.toLocaleString('tr-TR', {
                   minimumFractionDigits: 2,
@@ -121,36 +121,36 @@
   <div
     class="pt-4 border-t-2 border-slate-900 flex flex-col sm:flex-row justify-between items-start gap-8"
   >
-    <div class="w-full sm:w-1/2 space-y-3 text-xs text-slate-600">
+    <div class="w-full sm:w-1/2 space-y-3 text-xs text-[#616161]">
       @if(order.notes)
         <div>
-          <span class="font-bold text-slate-800 block text-[11px] font-mono uppercase mb-1">
+          <span class="font-bold text-[#323130] block text-[11px] font-mono uppercase mb-1">
             Tedarik Şartları & Notlar:
           </span>
           <p
-            class="italic leading-relaxed text-slate-700 bg-slate-50 p-3 rounded-lg border border-slate-200"
+            class="italic leading-relaxed text-[#323130] bg-[#faf9f8] p-3 rounded border border-[#e1dfdd]"
           >
             {{ order.notes }}
           </p>
         </div>
       @end
 
-      <div class="text-[11px] text-slate-500 leading-relaxed font-mono pt-2">
+      <div class="text-[11px] text-[#616161] leading-relaxed font-mono pt-2">
         <p>• Mal kabul teslimatı sırasında sevk irsaliyesi ve sipariş no ibraz edilmelidir.</p>
         <p>• Hasarlı veya eksik teslimatlarda tutanak tutulacaktır.</p>
       </div>
     </div>
 
     <div
-      class="w-full sm:w-80 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs space-y-2 font-mono"
+      class="w-full sm:w-80 bg-[#faf9f8] p-4 rounded-md border border-[#e1dfdd] text-xs space-y-2 font-mono"
     >
-      <div class="flex justify-between text-slate-600">
+      <div class="flex justify-between text-[#616161]">
         <span>Ara Toplam:</span>
         <span class="font-bold">
           ₺{{ order.total.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
         </span>
       </div>
-      <div class="flex justify-between text-slate-600">
+      <div class="flex justify-between text-[#616161]">
         <span>KDV (%20):</span>
         <span class="font-bold">
           ₺{{
@@ -161,7 +161,7 @@
         </span>
       </div>
       <div
-        class="flex justify-between text-slate-900 font-bold text-sm border-t-2 border-slate-900 pt-2"
+        class="flex justify-between text-[#242424] font-bold text-sm border-t-2 border-slate-900 pt-2"
       >
         <span>TOPLAM SİPARİŞ TUTARI:</span>
         <span class="text-base font-black text-sky-600">
@@ -176,17 +176,17 @@
   </div>
   {{-- ── 5. İmza ve Onay Alanı ──────────────────────────────────────────────── --}}
   <div
-    class="pt-12 mt-8 border-t border-slate-200 grid grid-cols-2 gap-8 text-center text-xs font-mono"
+    class="pt-12 mt-8 border-t border-[#e1dfdd] grid grid-cols-2 gap-8 text-center text-xs font-mono"
   >
     <div>
-      <p class="font-bold text-slate-800">Siparişi Veren (Atlas Satın Alma Yetkilisi)</p>
-      <p class="text-slate-400 text-[10px] mt-1">Yetkili İmza & Kaşe</p>
-      <div class="h-20 mt-2 border-b border-dashed border-slate-300"></div>
+      <p class="font-bold text-[#323130]">Siparişi Veren (Atlas Satın Alma Yetkilisi)</p>
+      <p class="text-[#707070] text-[10px] mt-1">Yetkili İmza & Kaşe</p>
+      <div class="h-20 mt-2 border-b border-dashed border-[#d1d1d1]"></div>
     </div>
     <div>
-      <p class="font-bold text-slate-800">Tedarikçi Onayı</p>
-      <p class="text-slate-400 text-[10px] mt-1">Kaşe, Yetkili İmza & Tarih</p>
-      <div class="h-20 mt-2 border-b border-dashed border-slate-300"></div>
+      <p class="font-bold text-[#323130]">Tedarikçi Onayı</p>
+      <p class="text-[#707070] text-[10px] mt-1">Kaşe, Yetkili İmza & Tarih</p>
+      <div class="h-20 mt-2 border-b border-dashed border-[#d1d1d1]"></div>
     </div>
   </div>
 @end

@@ -66,7 +66,7 @@
         @if(metrics.departmentBreakdown.length)
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
-              <thead class="text-[11px] uppercase text-slate-400 border-b border-slate-100">
+              <thead class="text-[11px] uppercase text-[#707070] border-b border-[#edebe9]">
                 <tr>
                   <th class="py-2.5 px-3">Departman</th>
                   <th class="py-2.5 px-3 w-44">Kadro Payı</th>
@@ -75,30 +75,30 @@
                   <th class="py-2.5 px-3 text-right">Aylık Toplam</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-slate-100">
+              <tbody class="divide-y divide-[#edebe9]">
                 @each(d in metrics.departmentBreakdown)
                   @let(sharePct = metrics.activeHeadcount > 0 ? Math.round((d.count / metrics.activeHeadcount) * 100) : 0)
                   @let(avgSalary = d.count > 0 ? Math.round(d.totalSalary / d.count) : 0)
-                  <tr class="hover:bg-slate-50/70 transition-colors">
-                    <td class="py-3 px-3 font-semibold text-slate-900">{{ d.name }}</td>
+                  <tr class="hover:bg-[#faf9f8] transition-colors">
+                    <td class="py-3 px-3 font-semibold text-[#242424]">{{ d.name }}</td>
                     <td class="py-3 px-3">
                       <div class="flex items-center gap-2">
-                        <div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                          <div class="h-full bg-blue-700 rounded-full" style="width: {{ sharePct }}%"></div>
+                        <div class="flex-1 h-1.5 bg-[#f3f2f1] rounded-full overflow-hidden">
+                          <div class="h-full bg-[#0f6cbd] rounded-full" style="width: {{ sharePct }}%"></div>
                         </div>
-                        <span class="text-[11px] font-mono text-slate-500 w-8 text-right tabular-nums">%{{ sharePct }}</span>
+                        <span class="text-[11px] font-mono text-[#616161] w-8 text-right tabular-nums">%{{ sharePct }}</span>
                       </div>
                     </td>
-                    <td class="py-3 px-3 text-right font-mono tabular-nums text-slate-700">{{ d.count }}</td>
-                    <td class="py-3 px-3 text-right font-mono tabular-nums text-slate-500">{{ avgSalary.toLocaleString('tr-TR') }} ₺</td>
-                    <td class="py-3 px-3 text-right font-mono font-bold tabular-nums text-slate-900">{{ Number(d.totalSalary).toLocaleString('tr-TR') }} ₺</td>
+                    <td class="py-3 px-3 text-right font-mono tabular-nums text-[#323130]">{{ d.count }}</td>
+                    <td class="py-3 px-3 text-right font-mono tabular-nums text-[#616161]">{{ avgSalary.toLocaleString('tr-TR') }} ₺</td>
+                    <td class="py-3 px-3 text-right font-mono font-bold tabular-nums text-[#242424]">{{ Number(d.totalSalary).toLocaleString('tr-TR') }} ₺</td>
                   </tr>
                 @end
               </tbody>
             </table>
           </div>
         @else
-          <div class="py-8 text-center text-xs text-slate-400">
+          <div class="py-8 text-center text-xs text-[#707070]">
             <i class="ti ti-building-community text-2xl mb-2 block opacity-40"></i>
             Departman verisi bulunmuyor.
           </div>
@@ -111,12 +111,12 @@
         title: 'Süresi Dolacak Özlük Belgeleri (30 Gün)',
       })
         @if(metrics.expiringDocuments.length)
-          <div class="divide-y divide-slate-100 text-xs">
+          <div class="divide-y divide-[#edebe9] text-xs">
             @each(doc in metrics.expiringDocuments)
               <div class="py-2.5 flex items-center justify-between">
                 <div>
-                  <span class="font-bold text-slate-900">{{ doc.title }}</span>
-                  <span class="block text-[11px] text-slate-400">{{ doc.employeeName }}</span>
+                  <span class="font-bold text-[#242424]">{{ doc.title }}</span>
+                  <span class="block text-[11px] text-[#707070]">{{ doc.employeeName }}</span>
                 </div>
                 @!component('atlas::components/badge', { text: doc.expiryDate, variant: 'rose', size: 'xs' })
               </div>
@@ -124,12 +124,12 @@
           </div>
         @else
           <div class="py-6 text-center space-y-2">
-            <div class="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
+            <div class="w-9 h-9 rounded bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
               <i class="ti ti-shield-check text-lg"></i>
             </div>
-            <p class="text-xs font-semibold text-slate-700">Tüm özlük belgeleri güncel</p>
-            <p class="text-[11px] text-slate-400">Önümüzdeki 30 günde süresi dolacak belge yok.</p>
-            <a href="/hr" class="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 hover:underline pt-1">
+            <p class="text-xs font-semibold text-[#323130]">Tüm özlük belgeleri güncel</p>
+            <p class="text-[11px] text-[#707070]">Önümüzdeki 30 günde süresi dolacak belge yok.</p>
+            <a href="/hr" class="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0f6cbd] hover:underline pt-1">
               Çalışan Profillerine Git <i class="ti ti-arrow-right text-xs"></i>
             </a>
           </div>
@@ -140,12 +140,12 @@
         title: 'Yaklaşan Deneme Süresi Bitişleri',
       })
         @if(metrics.upcomingProbations.length)
-          <div class="divide-y divide-slate-100 text-xs">
+          <div class="divide-y divide-[#edebe9] text-xs">
             @each(p in metrics.upcomingProbations)
               <div class="py-2.5 flex items-center justify-between">
                 <div>
-                  <span class="font-bold text-slate-900">{{ p.employeeName }}</span>
-                  <span class="block text-[11px] text-slate-400">{{ p.title }}</span>
+                  <span class="font-bold text-[#242424]">{{ p.employeeName }}</span>
+                  <span class="block text-[11px] text-[#707070]">{{ p.title }}</span>
                 </div>
                 @!component('atlas::components/badge', { text: p.probationEndDate, variant: 'amber', size: 'xs' })
               </div>
@@ -153,11 +153,11 @@
           </div>
         @else
           <div class="py-6 text-center space-y-2">
-            <div class="w-9 h-9 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center mx-auto">
+            <div class="w-9 h-9 rounded bg-[#f3f2f1] text-[#616161] flex items-center justify-center mx-auto">
               <i class="ti ti-calendar-check text-lg"></i>
             </div>
-            <p class="text-xs font-semibold text-slate-700">Yaklaşan deneme bitişi yok</p>
-            <p class="text-[11px] text-slate-400">Önümüzdeki 30 günde biten sözleşme deneme süresi bulunmuyor.</p>
+            <p class="text-xs font-semibold text-[#323130]">Yaklaşan deneme bitişi yok</p>
+            <p class="text-[11px] text-[#707070]">Önümüzdeki 30 günde biten sözleşme deneme süresi bulunmuyor.</p>
           </div>
         @end
       @end

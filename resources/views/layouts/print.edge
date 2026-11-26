@@ -1,22 +1,13 @@
 <!DOCTYPE html>
-<html lang="tr" class="bg-slate-100 print:bg-white text-slate-800">
+<html lang="tr" class="bg-[#faf9f8] print:bg-white text-[#242424]">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{{ title || 'Resmi Belge Çıktısı' }} — Atlas ERP</title>
-    {{-- Favicon --}}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
-    {{-- Tabler Icons --}}
     <link
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"
-    />
-    {{-- Google Inter Font --}}
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=JetBrains+Mono:wght@400;600;700&display=swap"
-      rel="stylesheet"
     />
     @vite(['resources/css/app.css'])
 
@@ -28,7 +19,7 @@
         }
         body {
           background-color: #ffffff !important;
-          color: #0f172a !important;
+          color: #242424 !important;
           -webkit-print-color-adjust: exact;
           print-color-adjust: exact;
         }
@@ -37,35 +28,35 @@
         }
         .print-shadow-none {
           box-shadow: none !important;
-          border: 1px solid #e2e8f0 !important;
+          border: 1px solid #e1dfdd !important;
         }
         .page-break-inside-avoid {
           break-inside: avoid;
         }
       }
       .font-mono {
-        font-family: 'JetBrains Mono', monospace;
+        font-family: 'Cascadia Mono', 'Consolas', monospace;
       }
     </style>
   </head>
 
   <body
-    class="min-h-screen antialiased bg-slate-100 print:bg-white p-4 sm:p-8 flex flex-col items-center"
+    class="min-h-screen antialiased bg-[#faf9f8] print:bg-white p-4 sm:p-8 flex flex-col items-center"
   >
-    {{-- ── Yüzen Üst Kontrol Çubuğu (Yazdırmada Otomatik Gizlenir) ───────────── --}}
+    {{-- Microsoft Fluent 2 Print Command Bar --}}
     <aside
       aria-label="Baskı ve PDF Kontrol Çubuğu"
-      class="no-print fixed top-5 z-50 bg-slate-900/95 backdrop-blur-md text-white px-5 py-2.5 rounded-xl shadow-xl flex items-center gap-4 border border-slate-700 text-xs"
+      class="no-print fixed top-4 z-50 bg-[#0f6cbd] text-white px-5 py-2.5 rounded-md shadow-xl flex items-center gap-4 border border-[#115ea3] text-xs"
     >
-      <div class="flex items-center gap-2 font-bold font-mono">
-        <i class="ti ti-printer text-emerald-400 text-base"></i>
+      <div class="flex items-center gap-2 font-semibold">
+        <i class="ti ti-printer text-base"></i>
         <span>{{ title || 'Belge Baskı Önizleme' }}</span>
       </div>
-      <div class="h-4 w-px bg-slate-700"></div>
+      <div class="h-4 w-px bg-white/30"></div>
       <button
         type="button"
         onclick="window.print()"
-        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl font-bold transition-colors cursor-pointer shadow-xs"
+        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white hover:bg-[#f3f2f1] text-[#0f6cbd] rounded font-semibold transition-colors cursor-pointer"
       >
         <i class="ti ti-printer text-sm"></i>
         Yazdır / PDF Olarak Kaydet
@@ -73,14 +64,14 @@
       <button
         type="button"
         onclick="window.close();"
-        class="inline-flex items-center gap-1 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl font-medium transition-colors cursor-pointer"
+        class="inline-flex items-center gap-1 px-3 py-1.5 bg-white/15 hover:bg-white/25 text-white rounded font-medium transition-colors cursor-pointer"
       >
         Kapat
       </button>
     </aside>
-    {{-- ── A4 Resmi Belge Sayfası (Sheet) ────────────────────────────────────── --}}
+
     <main
-      class="w-full max-w-[820px] bg-white print:max-w-none print:w-full border border-slate-200/90 rounded-xl print:rounded-none p-8 sm:p-12 shadow-md print-shadow-none relative my-12 print:my-0 page-break-inside-avoid"
+      class="w-full max-w-[820px] bg-white print:max-w-none print:w-full border border-[#e1dfdd] rounded-md print:rounded-none p-8 sm:p-12 shadow-md print-shadow-none relative my-12 print:my-0 page-break-inside-avoid"
     >
       {{{ await $slots.main() }}}
     </main>

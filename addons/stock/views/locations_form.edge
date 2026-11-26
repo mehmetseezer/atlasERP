@@ -67,7 +67,7 @@
               type="text"
               id="name"
               name="name"
-              class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+              class="px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-sm text-[#242424] focus:outline-none focus:border-[#0f6cbd] focus:ring-2 focus:ring-slate-900/5 transition-all"
               placeholder="Örn: Kadıköy Şube Depo"
               value="{{ location?.name || '' }}"
               required
@@ -83,7 +83,7 @@
               type="text"
               id="code"
               name="code"
-              class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-mono uppercase text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all w-48"
+              class="px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-sm font-mono uppercase text-[#242424] focus:outline-none focus:border-[#0f6cbd] focus:ring-2 focus:ring-slate-900/5 transition-all w-48"
               placeholder="Örn: WH-KDK-01"
               value="{{ location?.code || '' }}"
               required
@@ -98,7 +98,7 @@
             <select
               id="type"
               name="type"
-              class="px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all cursor-pointer"
+              class="px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-sm text-[#242424] focus:outline-none focus:border-[#0f6cbd] focus:ring-2 focus:ring-slate-900/5 transition-all cursor-pointer"
             >
               <option value="internal" {{ location?.type === 'internal' ? 'selected' : '' }}>
                 Dahili Depo (Fiziksel depolama alanı)

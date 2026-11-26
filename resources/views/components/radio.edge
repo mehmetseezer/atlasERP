@@ -1,7 +1,4 @@
-{{--
-  Atlas Enterprise 2026 Radio Component
-  Supports both standard compact inline radio and interactive card tile style
---}}
+{{-- Microsoft Fluent 2 Radio Component --}}
 @let(name = $props.get('name') || '')
 @let(id = $props.get('id') || 'rb_' + Math.random().toString(36).substring(2, 8))
 @let(value = $props.get('value') !== undefined ? $props.get('value') : '')
@@ -15,10 +12,9 @@
 @let(required = $props.get('required') || false)
 @let(customClass = $props.get('class') || '')
 @if(card)
-  {{-- ── 1. Interactive Card Tile Radio ─────────────────────────────────────── --}}
   <label
     for="{{ id }}"
-    class="relative flex items-start p-4 rounded-xl border border-slate-200/90 bg-slate-50/60 hover:bg-white hover:border-slate-300 transition-all duration-150 cursor-pointer group shadow-2xs {{ disabled ? 'opacity-50 cursor-not-allowed pointer-events-none' : '' }} {{ customClass }}"
+    class="relative flex items-start p-3.5 rounded-md border border-[#e1dfdd] bg-white hover:bg-[#faf9f8] hover:border-[#c8c6c4] transition-colors duration-100 cursor-pointer group {{ disabled ? 'opacity-50 cursor-not-allowed pointer-events-none' : '' }} {{ customClass }}"
   >
     <div class="flex items-center h-5">
       <input
@@ -31,44 +27,37 @@
         {{ required ? 'required' : '' }}
         class="sr-only peer"
       />
-      {{-- Custom Radio Outer Circle --}}
       <div
-        class="w-4.5 h-4.5 rounded-full border border-slate-300 bg-white flex items-center justify-center transition-all duration-150 group-hover:border-slate-400 peer-checked:border-blue-700 peer-checked:bg-white peer-checked:ring-3 peer-checked:ring-blue-600/20"
+        class="w-4 h-4 rounded-full border border-[#616161] bg-white flex items-center justify-center transition-colors duration-100 group-hover:border-[#242424] peer-checked:border-[#0f6cbd]"
       >
         <span
-          class="w-2 h-2 rounded-full bg-blue-700 scale-0 peer-checked:scale-100 transition-transform duration-150"
+          class="w-2 h-2 rounded-full bg-[#0f6cbd] scale-0 peer-checked:scale-100 transition-transform duration-100"
         ></span>
       </div>
     </div>
 
     <div class="ml-3 text-xs flex-1 min-w-0">
       <div class="flex items-center justify-between gap-2">
-        <span
-          class="font-bold text-slate-800 flex items-center gap-1.5 transition-colors group-hover:text-blue-700"
-        >
+        <span class="font-semibold text-[#242424] flex items-center gap-1.5 group-hover:text-[#0f6cbd] transition-colors">
           @if(icon)
-            <i class="{{ icon }} text-slate-400 group-hover:text-blue-700"></i>
+            <i class="{{ icon }} text-[#616161] group-hover:text-[#0f6cbd]"></i>
           @end
-
           <span>{{{ label }}}</span>
         </span>
         @if(badge)
-          <span
-            class="text-[10px] font-mono px-1.5 py-0.5 rounded font-bold bg-slate-100 text-slate-600 border border-slate-200/80"
-          >
+          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded font-semibold bg-[#f3f2f1] text-[#616161] border border-[#e1dfdd]">
             {{ badge }}
           </span>
         @end
       </div>
       @if(description)
-        <span class="text-slate-500 font-normal mt-0.5 block leading-relaxed">
+        <span class="text-[#616161] font-normal mt-0.5 block leading-relaxed">
           {{{ description }}}
         </span>
       @end
     </div>
   </label>
 @else
-  {{-- ── 2. Compact Inline Radio ───────────────────────────────────────────── --}}
   <label
     for="{{ id }}"
     class="inline-flex items-start gap-2.5 cursor-pointer group select-none {{ disabled ? 'opacity-50 cursor-not-allowed pointer-events-none' : '' }} {{ customClass }}"
@@ -84,26 +73,23 @@
         {{ required ? 'required' : '' }}
         class="sr-only peer"
       />
-      {{-- Custom Radio Outer Circle --}}
       <div
-        class="w-4 h-4 rounded-full border border-slate-300 bg-white flex items-center justify-center transition-all duration-150 group-hover:border-slate-400 peer-checked:border-blue-700 peer-checked:bg-white peer-checked:ring-2 peer-checked:ring-blue-600/20"
+        class="w-4 h-4 rounded-full border border-[#616161] bg-white flex items-center justify-center transition-colors duration-100 group-hover:border-[#242424] peer-checked:border-[#0f6cbd]"
       >
         <span
-          class="w-1.5 h-1.5 rounded-full bg-blue-700 scale-0 peer-checked:scale-100 transition-transform duration-150"
+          class="w-2 h-2 rounded-full bg-[#0f6cbd] scale-0 peer-checked:scale-100 transition-transform duration-100"
         ></span>
       </div>
     </div>
     @if(label || description)
       <div class="text-xs">
         @if(label)
-          <span
-            class="font-medium text-slate-700 group-hover:text-slate-900 transition-colors block leading-tight"
-          >
+          <span class="font-normal text-[#242424] block leading-tight">
             {{{ label }}}
           </span>
         @end
         @if(description)
-          <span class="text-[11px] text-slate-400 font-normal mt-0.5 block leading-tight">
+          <span class="text-[11px] text-[#616161] font-normal mt-0.5 block leading-tight">
             {{{ description }}}
           </span>
         @end

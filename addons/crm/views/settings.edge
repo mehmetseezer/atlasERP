@@ -19,7 +19,7 @@
 
   <div class="space-y-6 pb-12" x-data="{ currentTab: '{{ currentTab || 'pipeline' }}' }">
     {{-- ── 1. Ayar Sekmeleri (URL Tab Parametresi ile Uyumlu) ───────────────────── --}}
-    <div class="border-b border-slate-200/90 pb-3">
+    <div class="border-b border-[#e1dfdd] pb-3">
       @!component('atlas::components/tabs', {
         tabs: [
           {
@@ -64,7 +64,7 @@
               })
             </div>
 
-            <div class="sm:col-span-2 pt-2 border-t border-slate-100">
+            <div class="sm:col-span-2 pt-2 border-t border-[#edebe9]">
               @!component('atlas::components/checkbox', {
                 card: true,
                 name: 'lost_reason_required',

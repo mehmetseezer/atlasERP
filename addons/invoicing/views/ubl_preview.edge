@@ -9,21 +9,21 @@
         <div class="flex items-center gap-2 mb-1">
           <a
             href="/invoicing/{{ invoice.id }}"
-            class="text-xs font-bold text-slate-500 hover:text-slate-900 transition-colors flex items-center gap-1"
+            class="text-xs font-bold text-[#616161] hover:text-[#242424] transition-colors flex items-center gap-1"
           >
             <i class="ti ti-arrow-left"></i>
             <span>Fatura Detayına Dön</span>
           </a>
         </div>
-        <h1 class="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
+        <h1 class="text-xl font-extrabold text-[#242424] tracking-tight flex items-center gap-2.5">
           <span
-            class="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-600 flex items-center justify-center text-lg"
+            class="w-8 h-8 rounded-md bg-rose-500/10 text-rose-600 flex items-center justify-center text-lg"
           >
             <i class="ti ti-file-certificate"></i>
           </span>
           <span>Resmi GİB E-Fatura / E-Arşiv Önizleme</span>
         </h1>
-        <p class="text-xs text-slate-500 mt-0.5">
+        <p class="text-xs text-[#616161] mt-0.5">
           Gelir İdaresi Başkanlığı UBL-TR 1.2 şemasına tam uyumlu e-fatura görseli ve elektronik XML çıktısı.
         </p>
       </div>
@@ -31,7 +31,7 @@
       <div class="flex items-center gap-2">
         <a
           href="/invoicing/{{ invoice.id }}/ubl"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 text-white hover:bg-rose-700 text-xs font-bold transition-all shadow-xs"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-rose-600 text-white hover:bg-rose-700 text-xs font-bold transition-all shadow-xs"
           download="{{ filename }}"
         >
           <i class="ti ti-download text-sm"></i>
@@ -40,7 +40,7 @@
         <button
           type="button"
           onclick="window.print()"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold transition-all shadow-2xs cursor-pointer"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-white border border-[#e1dfdd] text-[#323130] hover:bg-[#faf9f8] text-xs font-bold transition-all shadow-2xs cursor-pointer"
         >
           <i class="ti ti-printer text-sm"></i>
           <span>Yazdır</span>
@@ -51,13 +51,13 @@
 
   <div class="space-y-6 pb-12" x-data="{ viewMode: 'visual' }">
     {{-- Görünüm Değiştirici (Görsel Fatura / Ham XML Kodu) --}}
-    <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+    <div class="flex items-center justify-between border-b border-[#e1dfdd] pb-3">
       <div class="flex items-center gap-2">
         <button
           type="button"
           @click="viewMode = 'visual'"
-          :class="viewMode === 'visual' ? 'bg-slate-900 text-white shadow-2xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
-          class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
+          :class="viewMode === 'visual' ? 'bg-[#0f6cbd] text-white shadow-2xs' : 'bg-[#f3f2f1] text-[#616161] hover:bg-slate-200'"
+          class="px-3 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
         >
           <i class="ti ti-layout-board-split text-sm"></i>
           <span>GİB Resmi Görünüm</span>
@@ -65,63 +65,63 @@
         <button
           type="button"
           @click="viewMode = 'xml'"
-          :class="viewMode === 'xml' ? 'bg-slate-900 text-white shadow-2xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
-          class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
+          :class="viewMode === 'xml' ? 'bg-[#0f6cbd] text-white shadow-2xs' : 'bg-[#f3f2f1] text-[#616161] hover:bg-slate-200'"
+          class="px-3 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
         >
           <i class="ti ti-code text-sm"></i>
           <span>Ham UBL-TR 1.2 XML</span>
         </button>
       </div>
 
-      <div class="text-[11px] font-mono text-slate-500">
+      <div class="text-[11px] font-mono text-[#616161]">
         ETTN:
-        <strong class="text-slate-800">{{ uuid }}</strong>
+        <strong class="text-[#323130]">{{ uuid }}</strong>
       </div>
     </div>
     {{-- 1. GİB Resmi Görsel E-Fatura Şablonu --}}
     <div
       x-show="viewMode === 'visual'"
-      class="bg-white border-2 border-slate-300 rounded-xl p-8 max-w-4xl mx-auto shadow-sm space-y-6 print:border-none print:shadow-none print:p-0"
+      class="bg-white border-2 border-[#d1d1d1] rounded-md p-8 max-w-4xl mx-auto shadow-sm space-y-6 print:border-none print:shadow-none print:p-0"
     >
       {{-- GİB Başlık & Damga --}}
       <div class="flex items-start justify-between border-b-2 border-slate-900 pb-6">
         <div>
           <div
-            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border-2 border-rose-600 text-rose-600 text-sm font-black tracking-widest uppercase mb-2"
+            class="inline-flex items-center gap-1.5 px-3 py-1 rounded border-2 border-rose-600 text-rose-600 text-sm font-black tracking-widest uppercase mb-2"
           >
             <i class="ti ti-certificate"></i>
             <span>{{ profileId === 'EARSIVFATURA' ? 'E-ARŞİV FATURA' : 'E-FATURA' }}</span>
           </div>
-          <h2 class="text-lg font-black text-slate-900 uppercase tracking-tight">
+          <h2 class="text-lg font-black text-[#242424] uppercase tracking-tight">
             Atlas SCADA ve Endüstriyel Yazılım A.Ş.
           </h2>
-          <p class="text-xs text-slate-600 mt-0.5">Boğaziçi Kurumlar V.D. — VKN: 1234567890</p>
-          <p class="text-xs text-slate-500">Büyükdere Cad. No:199 Levent / İstanbul • Türkiye</p>
+          <p class="text-xs text-[#616161] mt-0.5">Boğaziçi Kurumlar V.D. — VKN: 1234567890</p>
+          <p class="text-xs text-[#616161]">Büyükdere Cad. No:199 Levent / İstanbul • Türkiye</p>
         </div>
 
         <div class="text-right space-y-1">
-          <div class="text-xs text-slate-500 font-medium">
+          <div class="text-xs text-[#616161] font-medium">
             Özelleştirme No:
-            <span class="font-mono font-bold text-slate-800">TR1.2</span>
+            <span class="font-mono font-bold text-[#323130]">TR1.2</span>
           </div>
-          <div class="text-xs text-slate-500 font-medium">
+          <div class="text-xs text-[#616161] font-medium">
             Senaryo:
-            <span class="font-bold text-slate-800">{{ profileId }}</span>
+            <span class="font-bold text-[#323130]">{{ profileId }}</span>
           </div>
-          <div class="text-xs text-slate-500 font-medium">
+          <div class="text-xs text-[#616161] font-medium">
             Fatura Tipi:
-            <span class="font-bold text-slate-800">{{ invoice.invoiceTypeCode || 'SATIS' }}</span>
+            <span class="font-bold text-[#323130]">{{ invoice.invoiceTypeCode || 'SATIS' }}</span>
           </div>
-          <div class="text-sm font-extrabold text-slate-900 mt-2 font-mono">
+          <div class="text-sm font-extrabold text-[#242424] mt-2 font-mono">
             Fatura No:
             {{ invoice.ref }}
           </div>
-          <div class="text-xs text-slate-700 font-medium">
+          <div class="text-xs text-[#323130] font-medium">
             Tarih:
             {{ invoice.invoiceDate || new Date().toISOString().split('T')[0] }}
           </div>
           <div
-            class="text-[10px] font-mono text-slate-400 max-w-[220px] truncate"
+            class="text-[10px] font-mono text-[#707070] max-w-[220px] truncate"
             title="{{ uuid }}"
           >
             ETTN:
@@ -131,33 +131,33 @@
       </div>
       {{-- Taraflar (Satıcı & Alıcı Bilgileri) --}}
       <div
-        class="grid grid-cols-1 sm:grid-cols-2 gap-6 p-4 bg-slate-50 rounded-xl border border-slate-200/80 text-xs"
+        class="grid grid-cols-1 sm:grid-cols-2 gap-6 p-4 bg-[#faf9f8] rounded-md border border-[#e1dfdd] text-xs"
       >
         <div class="space-y-1">
-          <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+          <span class="text-[10px] font-bold text-[#707070] uppercase tracking-wider block">
             SAYIN / ALICI BİLGİLERİ
           </span>
-          <div class="font-bold text-slate-900 text-sm">
+          <div class="font-bold text-[#242424] text-sm">
             {{
               invoice.contact
                 ? invoice.contact.company || invoice.contact.name
                 : 'Muhtelif Müşteri'
             }}
           </div>
-          <div class="text-slate-600">
+          <div class="text-[#616161]">
             Vergi Dairesi / No:
-            <strong class="text-slate-800">
+            <strong class="text-[#323130]">
               {{ invoice.contact?.taxOffice || 'Marmara' }}
               V.D. —
               {{ invoice.contact?.taxNumber || invoice.contact?.phone || '11111111111' }}
             </strong>
           </div>
-          <div class="text-slate-600">
+          <div class="text-[#616161]">
             Adres:
             {{ invoice.contact?.address || 'Merkez Mah.' }}
             {{ invoice.contact?.city || 'İstanbul' }}
           </div>
-          <div class="text-slate-500">
+          <div class="text-[#616161]">
             E-Posta:
             {{ invoice.contact?.email || '—' }}
             • Tel:
@@ -166,20 +166,20 @@
         </div>
 
         <div class="space-y-1 sm:text-right">
-          <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+          <span class="text-[10px] font-bold text-[#707070] uppercase tracking-wider block">
             ÖDEME & VADE BİLGİLERİ
           </span>
-          <div class="text-slate-700">
+          <div class="text-[#323130]">
             Ödeme Durumu:
             <strong class="text-emerald-700 font-bold uppercase">{{ invoice.paymentState }}</strong>
           </div>
-          <div class="text-slate-700">
+          <div class="text-[#323130]">
             Vade Tarihi:
-            <strong class="text-slate-900">{{ invoice.dueDate || 'Peşin' }}</strong>
+            <strong class="text-[#242424]">{{ invoice.dueDate || 'Peşin' }}</strong>
           </div>
-          <div class="text-slate-700">
+          <div class="text-[#323130]">
             Para Birimi:
-            <strong class="text-slate-900">TRY (Türk Lirası)</strong>
+            <strong class="text-[#242424]">TRY (Türk Lirası)</strong>
           </div>
         </div>
       </div>
@@ -187,7 +187,7 @@
       <div class="overflow-x-auto">
         <table class="w-full text-left text-xs border-collapse">
           <thead>
-            <tr class="bg-slate-900 text-white font-bold uppercase text-[10px] tracking-wider">
+            <tr class="bg-[#0f6cbd] text-white font-bold uppercase text-[10px] tracking-wider">
               <th class="py-2.5 px-3">Sıra</th>
               <th class="py-2.5 px-3">Mal / Hizmet Açıklaması</th>
               <th class="py-2.5 px-3 text-right">Miktar</th>
@@ -197,10 +197,10 @@
               <th class="py-2.5 px-3 text-right">Mal Hizmet Tutarı</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-slate-200 text-slate-800">
+          <tbody class="divide-y divide-[#e1dfdd] text-[#323130]">
             @each((line, index) in invoice.lines)
               <tr>
-                <td class="py-2.5 px-3 font-mono text-slate-500">{{ index + 1 }}</td>
+                <td class="py-2.5 px-3 font-mono text-[#616161]">{{ index + 1 }}</td>
                 <td class="py-2.5 px-3 font-semibold">{{ line.productName }}</td>
                 <td class="py-2.5 px-3 text-right font-mono">{{ Number(line.qty) }} Adet</td>
                 <td class="py-2.5 px-3 text-right font-mono">
@@ -231,10 +231,10 @@
         </table>
       </div>
       {{-- Toplamlar & Dipnot --}}
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t-2 border-slate-200">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t-2 border-[#e1dfdd]">
         <div class="space-y-2 text-xs">
-          <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 text-slate-600">
-            <span class="font-bold text-slate-800 block mb-1">Not:</span>
+          <div class="p-3 bg-[#faf9f8] rounded-md border border-[#e1dfdd] text-[#616161]">
+            <span class="font-bold text-[#323130] block mb-1">Not:</span>
             {{
               invoice.notes ||
               'İşbu e-fatura 213 sayılı VUK hükümlerine ve Gelir İdaresi Başkanlığı e-belge standartlarına uygun olarak düzenlenmiştir.'
@@ -243,9 +243,9 @@
         </div>
 
         <div class="space-y-1.5 text-xs text-right">
-          <div class="flex justify-between py-1 border-b border-slate-100">
-            <span class="text-slate-500">Mal / Hizmet Toplam Tutarı:</span>
-            <span class="font-mono font-bold text-slate-800">
+          <div class="flex justify-between py-1 border-b border-[#edebe9]">
+            <span class="text-[#616161]">Mal / Hizmet Toplam Tutarı:</span>
+            <span class="font-mono font-bold text-[#323130]">
               ₺{{
                 Number(invoice.untaxedAmount).toLocaleString('tr-TR', {
                   minimumFractionDigits: 2,
@@ -253,9 +253,9 @@
               }}
             </span>
           </div>
-          <div class="flex justify-between py-1 border-b border-slate-100">
-            <span class="text-slate-500">Hesaplanan KDV (%20):</span>
-            <span class="font-mono font-bold text-slate-800">
+          <div class="flex justify-between py-1 border-b border-[#edebe9]">
+            <span class="text-[#616161]">Hesaplanan KDV (%20):</span>
+            <span class="font-mono font-bold text-[#323130]">
               ₺{{
                 Number(invoice.taxAmount).toLocaleString('tr-TR', {
                   minimumFractionDigits: 2,
@@ -264,7 +264,7 @@
             </span>
           </div>
           <div class="flex justify-between py-2 border-b-2 border-slate-900 text-sm">
-            <span class="font-extrabold text-slate-900 uppercase">Ödenecek Tutar:</span>
+            <span class="font-extrabold text-[#242424] uppercase">Ödenecek Tutar:</span>
             <span class="font-mono font-black text-rose-600 text-base">
               ₺{{
                 Number(invoice.totalAmount).toLocaleString('tr-TR', {
@@ -276,18 +276,18 @@
         </div>
       </div>
 
-      <div class="text-center pt-4 border-t border-slate-200 text-[10px] text-slate-400">
+      <div class="text-center pt-4 border-t border-[#e1dfdd] text-[10px] text-[#707070]">
         Bu belge e-İmza ile imzalanmış olup Gelir İdaresi Başkanlığı (GİB) portali üzerinden doğrulanabilir.
       </div>
     </div>
     {{-- 2. Ham UBL-TR 1.2 XML Kodu --}}
     <div x-show="viewMode === 'xml'" class="space-y-3">
       <div class="flex items-center justify-between">
-        <span class="text-xs font-bold text-slate-700">UBL-TR 1.2 XML İçeriği</span>
+        <span class="text-xs font-bold text-[#323130]">UBL-TR 1.2 XML İçeriği</span>
         <button
           type="button"
           @click="navigator.clipboard.writeText($refs.xmlCode.innerText); alert('XML panoya kopyalandı!')"
-          class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold shadow-2xs cursor-pointer flex items-center gap-1"
+          class="px-3 py-1.5 rounded-md bg-white border border-[#e1dfdd] text-[#323130] hover:bg-[#faf9f8] text-xs font-bold shadow-2xs cursor-pointer flex items-center gap-1"
         >
           <i class="ti ti-copy text-sm"></i>
           <span>XML'i Kopyala</span>
@@ -295,7 +295,7 @@
       </div>
 
       <pre
-        class="bg-slate-900 text-emerald-400 p-5 rounded-xl text-xs font-mono overflow-x-auto border border-slate-800 max-h-[600px] leading-relaxed select-all"
+        class="bg-slate-900 text-emerald-400 p-5 rounded-md text-xs font-mono overflow-x-auto border border-slate-800 max-h-[600px] leading-relaxed select-all"
         x-ref="xmlCode"
       >{{ xml }}</pre>
     </div>

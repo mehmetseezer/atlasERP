@@ -45,7 +45,7 @@
       })
     </div>
     {{-- ── 2. Filtreleme ve Arama Çubuğu ──────────────────────────────────────── --}}
-    <div class="bg-white border border-slate-200/90 rounded-xl p-5 shadow-xs">
+    <div class="bg-white border border-[#e1dfdd] rounded-md p-5 shadow-xs">
       <form
         method="GET"
         action="/settings/audit-logs"
@@ -54,14 +54,14 @@
         {{-- Arama Kutusu --}}
         <div class="relative flex-1 w-full">
           <i
-            class="ti ti-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"
+            class="ti ti-search absolute left-3.5 top-1/2 -translate-y-1/2 text-[#707070] text-sm"
           ></i>
           <input
             type="text"
             name="q"
             value="{{ searchQuery || '' }}"
             placeholder="İşlem özeti, detay veya kullanıcı ara..."
-            class="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 transition-colors"
+            class="w-full pl-9 pr-4 py-2.5 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none focus:border-[#0f6cbd] transition-colors"
           />
         </div>
         {{-- Dinamik Modül Filtresi (AddonManager üzerinden otomatik yüklenir) --}}
@@ -69,7 +69,7 @@
           <select
             name="module"
             onchange="this.form.submit()"
-            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 transition-colors cursor-pointer font-medium"
+            class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none focus:border-[#0f6cbd] transition-colors cursor-pointer font-medium"
           >
             <option value="all" {{ !selectedModule || selectedModule === 'all' ? 'selected' : '' }}>
               Tüm Modüller
@@ -88,14 +88,14 @@
         <div class="flex items-center gap-2 w-full sm:w-auto">
           <button
             type="submit"
-            class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer w-full sm:w-auto shadow-2xs"
+            class="px-4 py-2.5 bg-[#0f6cbd] hover:bg-[#115ea3] text-white rounded-md text-xs font-bold transition-colors cursor-pointer w-full sm:w-auto shadow-2xs"
           >
             Filtrele
           </button>
           @if(searchQuery || (selectedModule && selectedModule !== 'all'))
             <a
               href="/settings/audit-logs"
-              class="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition-colors"
+              class="px-3.5 py-2.5 bg-[#f3f2f1] hover:bg-slate-200 text-[#323130] rounded-md text-xs font-semibold transition-colors"
               title="Filtreleri Temizle"
             >
               Temizle
@@ -118,15 +118,15 @@
         ],
       })
         @each(log in logs)
-          <tr class="hover:bg-slate-50/60 transition-colors">
+          <tr class="hover:bg-[#faf9f8] transition-colors">
             {{-- Tarih / Zaman --}}
-            <td class="py-4 px-5 font-mono text-[11px] text-slate-500 whitespace-nowrap">
+            <td class="py-4 px-5 font-mono text-[11px] text-[#616161] whitespace-nowrap">
               {{ log.dateFormatted }}
             </td>
             {{-- Modül Rozeti (100% Dinamik: İsim, İkon ve Renk Manifest'ten otomatik gelir) --}}
             <td class="py-4 px-4 whitespace-nowrap">
               <span
-                class="inline-flex items-center gap-1.5 font-bold text-[10px] px-2.5 py-1 rounded-lg border font-mono shadow-2xs"
+                class="inline-flex items-center gap-1.5 font-bold text-[10px] px-2.5 py-1 rounded border font-mono shadow-2xs"
                 style="background-color: {{ log.moduleColor }}18; color: {{ log.moduleColor }}; border-color: {{ log.moduleColor }}40;"
               >
                 <i class="{{ log.moduleIcon }} text-xs"></i>
@@ -136,18 +136,18 @@
             {{-- İşlem Türü --}}
             <td class="py-4 px-4 whitespace-nowrap">
               <span
-                class="font-mono text-[11px] font-bold text-slate-800 bg-slate-100 border border-slate-200/80 px-2 py-0.5 rounded-md"
+                class="font-mono text-[11px] font-bold text-[#323130] bg-[#f3f2f1] border border-[#e1dfdd] px-2 py-0.5 rounded-md"
               >
                 {{ log.action }}
               </span>
             </td>
             {{-- Özet --}}
             <td class="py-4 px-5">
-              <span class="font-bold text-slate-900 block leading-snug">
+              <span class="font-bold text-[#242424] block leading-snug">
                 {{ log.summary }}
               </span>
               @if(log.entityType && log.entityId)
-                <span class="font-mono text-[10px] text-slate-400">
+                <span class="font-mono text-[10px] text-[#707070]">
                   Varlık:
                   {{ log.entityType }}
                   #{{ log.entityId }}
@@ -156,17 +156,17 @@
             </td>
             {{-- Detay --}}
             <td
-              class="py-4 px-5 text-slate-500 max-w-xs truncate"
+              class="py-4 px-5 text-[#616161] max-w-xs truncate"
               title="{{ log.details || '' }}"
             >
               {{ log.details || '—' }}
             </td>
             {{-- Kullanıcı --}}
-            <td class="py-4 px-5 text-right font-mono text-slate-700 whitespace-nowrap">
+            <td class="py-4 px-5 text-right font-mono text-[#323130] whitespace-nowrap">
               <span
-                class="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-100 rounded-md text-[11px] font-medium text-slate-600"
+                class="inline-flex items-center gap-1 px-2 py-0.5 bg-[#f3f2f1] rounded-md text-[11px] font-medium text-[#616161]"
               >
-                <i class="ti ti-user text-xs text-slate-400"></i>
+                <i class="ti ti-user text-xs text-[#707070]"></i>
                 {{ log.author }}
               </span>
             </td>

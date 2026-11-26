@@ -93,18 +93,18 @@
         @end
 
         <div class="relative w-full sm:w-64">
-          <i class="ti ti-search absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+          <i class="ti ti-search absolute left-3 top-2.5 text-[#707070] text-xs"></i>
           <input
             type="text"
             name="q"
             value="{{ searchQuery || '' }}"
             placeholder="Bilet no, başlık veya müşteri..."
-            class="w-full pl-8.5 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-blue-700 transition-colors"
+            class="w-full pl-8.5 pr-3 py-1.5 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#323130] placeholder:text-[#707070] focus:bg-white focus:outline-none focus:border-[#0f6cbd] transition-colors"
           />
         </div>
         <button
           type="submit"
-          class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
+          class="px-3 py-1.5 rounded-md bg-[#f3f2f1] hover:bg-slate-200 text-[#323130] text-xs font-bold transition-colors cursor-pointer"
         >
           Ara
         </button>
@@ -117,7 +117,7 @@
           <table class="w-full text-left text-xs">
             <thead>
               <tr
-                class="bg-slate-50/80 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px] tracking-wider font-sans"
+                class="bg-[#faf9f8] border-b border-[#e1dfdd] text-[#616161] font-bold uppercase text-[11px] tracking-wider font-sans"
               >
                 <th class="py-3 px-5 font-mono">Bilet No</th>
                 <th class="py-3 px-4">Talep Başlığı & Detay</th>
@@ -128,12 +128,12 @@
                 <th class="py-3 px-5 text-right">İşlem</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100">
+            <tbody class="divide-y divide-[#edebe9]">
               @each(t in tickets)
-                <tr class="hover:bg-slate-50/80 transition-colors group">
+                <tr class="hover:bg-[#faf9f8] transition-colors group">
                   {{-- Kod --}}
-                  <td class="py-3.5 px-5 font-mono font-bold text-slate-800">
-                    <a href="/helpdesk/{{ t.id }}" class="hover:text-blue-700 transition-colors">
+                  <td class="py-3.5 px-5 font-mono font-bold text-[#323130]">
+                    <a href="/helpdesk/{{ t.id }}" class="hover:text-[#0f6cbd] transition-colors">
                       {{ t.code }}
                     </a>
                   </td>
@@ -141,21 +141,21 @@
                   <td class="py-3.5 px-4 max-w-xs">
                     <a
                       href="/helpdesk/{{ t.id }}"
-                      class="font-bold text-slate-900 group-hover:text-blue-700 transition-colors block truncate"
+                      class="font-bold text-[#242424] group-hover:text-[#0f6cbd] transition-colors block truncate"
                     >
                       {{ t.title }}
                     </a>
-                    <span class="text-[11px] text-slate-400 block mt-0.5">
+                    <span class="text-[11px] text-[#707070] block mt-0.5">
                       Atanan:
-                      <span class="font-semibold text-slate-600">
+                      <span class="font-semibold text-[#616161]">
                         {{ t.assignedTo || 'Atanmamış' }}
                       </span>
                     </span>
                   </td>
                   {{-- Müşteri --}}
-                  <td class="py-3.5 px-4 font-semibold text-slate-800">
+                  <td class="py-3.5 px-4 font-semibold text-[#323130]">
                     <div class="flex items-center gap-2">
-                      <i class="ti ti-building text-slate-400 text-xs"></i>
+                      <i class="ti ti-building text-[#707070] text-xs"></i>
                       <span>
                         {{
                           t.customer
@@ -189,7 +189,7 @@
                       </span>
                     @else
                       <span
-                        class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200"
+                        class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#f3f2f1] text-[#616161] border border-[#e1dfdd]"
                       >
                         Düşük
                       </span>
@@ -222,12 +222,12 @@
                         Çözümlendi
                       </span>
                     @elseif(t.resolveDeadline)
-                      <span class="text-slate-600 font-semibold">
+                      <span class="text-[#616161] font-semibold">
                         Hedef:
                         {{ t.resolveDeadline.toFormat('dd.MM HH:mm') }}
                       </span>
                     @else
-                      <span class="text-slate-400">—</span>
+                      <span class="text-[#707070]">—</span>
                     @end
                   </td>
                   {{-- İşlem --}}

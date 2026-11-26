@@ -13,10 +13,10 @@
           <button
             type="button"
             @click="showTestMailPopover = !showTestMailPopover"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold transition-all shadow-2xs cursor-pointer"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-white border border-[#e1dfdd] text-[#323130] hover:bg-[#faf9f8] text-xs font-bold transition-all shadow-2xs cursor-pointer"
             :class="showTestMailPopover ? 'ring-2 ring-blue-600/30' : ''"
           >
-            <i class="ti ti-send text-sm text-blue-700"></i>
+            <i class="ti ti-send text-sm text-[#0f6cbd]"></i>
             <span>Test E-Postası Gönder</span>
             <i
               class="ti ti-chevron-down text-[10px] transition-transform"
@@ -34,17 +34,17 @@
             <form action="/settings/mail/test" method="POST" class="space-y-3.5 text-xs text-left">
               {{ csrfField() }}
               <div>
-                <label class="block font-bold text-slate-700 mb-1">Alıcı E-Posta Adresi *</label>
+                <label class="block font-bold text-[#323130] mb-1">Alıcı E-Posta Adresi *</label>
                 <input
                   type="email"
                   name="test_email"
                   required
                   value="{{ settings.fromEmail || 'test@example.com' }}"
-                  class="w-full text-xs rounded-xl border border-slate-200 focus:border-blue-600 focus:ring-blue-600 p-2.5 bg-slate-50/50"
+                  class="w-full text-xs rounded-md border border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2.5 bg-[#faf9f8]"
                 />
               </div>
 
-              <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+              <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#edebe9]">
                 <button
                   type="button"
                   @click="showTestMailPopover = false"
@@ -66,12 +66,12 @@
       @end
     @end
     {{-- Sekmeler --}}
-    <div class="flex items-center gap-2 border-b border-slate-200">
+    <div class="flex items-center gap-2 border-b border-[#e1dfdd]">
       <button
         type="button"
         @click="activeTab = 'settings'"
         class="px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer flex items-center gap-2"
-        :class="activeTab === 'settings' ? 'border-blue-700 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-800'"
+        :class="activeTab === 'settings' ? 'border-blue-700 text-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#323130]'"
       >
         <i class="ti ti-server-cog text-sm"></i>
         <span>SMTP Sunucu Ayarları</span>
@@ -80,11 +80,11 @@
         type="button"
         @click="activeTab = 'triggers'"
         class="px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer flex items-center gap-2"
-        :class="activeTab === 'triggers' ? 'border-blue-700 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-800'"
+        :class="activeTab === 'triggers' ? 'border-blue-700 text-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#323130]'"
       >
         <i class="ti ti-bell-ringing text-sm"></i>
         <span>Otomatik Olay Tetikleyicileri</span>
-        <span class="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-600">
+        <span class="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-[#f3f2f1] text-[#616161]">
           {{ triggers.length }}
         </span>
       </button>
@@ -92,11 +92,11 @@
         type="button"
         @click="activeTab = 'logs'"
         class="px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer flex items-center gap-2"
-        :class="activeTab === 'logs' ? 'border-blue-700 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-800'"
+        :class="activeTab === 'logs' ? 'border-blue-700 text-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#323130]'"
       >
         <i class="ti ti-history text-sm"></i>
         <span>Giden E-Posta Günlüğü (Logs)</span>
-        <span class="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-600">
+        <span class="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-[#f3f2f1] text-[#616161]">
           {{ logs.length }}
         </span>
       </button>
@@ -106,24 +106,24 @@
       <form
         action="/settings/mail"
         method="POST"
-        class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-6 space-y-6"
+        class="bg-white rounded-md border border-[#e1dfdd] shadow-2xs p-6 space-y-6"
       >
         {{ csrfField() }}
         <div>
           <h3
-            class="text-sm font-bold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3"
+            class="text-sm font-bold text-[#242424] flex items-center gap-2 border-b border-[#edebe9] pb-3"
           >
-            <i class="ti ti-mail text-blue-700"></i>
+            <i class="ti ti-mail text-[#0f6cbd]"></i>
             <span>Giden E-Posta Sunucusu (SMTP) Yapılandırması</span>
           </h3>
-          <p class="text-xs text-slate-500 mt-1">
+          <p class="text-xs text-[#616161] mt-1">
             Faturalar, sipariş onayları ve sistem bildirimleri bu sunucu üzerinden gönderilecektir.
           </p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div class="space-y-1">
-            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+            <label class="text-[11px] font-bold uppercase tracking-wider text-[#616161]">
               Görünen Gönderen Adı
             </label>
             <input
@@ -131,12 +131,12 @@
               name="from_name"
               value="{{ settings.fromName || 'Atlas ERP' }}"
               required
-              class="w-full text-xs rounded-xl border-slate-200 focus:border-blue-600 focus:ring-blue-600 p-2.5 bg-slate-50/50"
+              class="w-full text-xs rounded-md border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2.5 bg-[#faf9f8]"
             />
           </div>
 
           <div class="space-y-1">
-            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+            <label class="text-[11px] font-bold uppercase tracking-wider text-[#616161]">
               Gönderen E-Posta Adresi (From)
             </label>
             <input
@@ -144,14 +144,14 @@
               name="from_email"
               value="{{ settings.fromEmail || 'noreply@example.com' }}"
               required
-              class="w-full text-xs rounded-xl border-slate-200 focus:border-blue-600 focus:ring-blue-600 p-2.5 bg-slate-50/50"
+              class="w-full text-xs rounded-md border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2.5 bg-[#faf9f8]"
             />
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-[#edebe9]">
           <div class="space-y-1 sm:col-span-2">
-            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+            <label class="text-[11px] font-bold uppercase tracking-wider text-[#616161]">
               SMTP Sunucu Host / Adresi
             </label>
             <input
@@ -160,12 +160,12 @@
               value="{{ settings.host || 'smtp.sendgrid.net' }}"
               required
               placeholder="smtp.example.com"
-              class="w-full text-xs rounded-xl border-slate-200 focus:border-blue-600 focus:ring-blue-600 p-2.5 bg-slate-50/50 font-mono"
+              class="w-full text-xs rounded-md border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2.5 bg-[#faf9f8] font-mono"
             />
           </div>
 
           <div class="space-y-1">
-            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+            <label class="text-[11px] font-bold uppercase tracking-wider text-[#616161]">
               SMTP Port
             </label>
             <input
@@ -173,14 +173,14 @@
               name="smtp_port"
               value="{{ settings.port || 587 }}"
               required
-              class="w-full text-xs rounded-xl border-slate-200 focus:border-blue-600 focus:ring-blue-600 p-2.5 bg-slate-50/50 font-mono"
+              class="w-full text-xs rounded-md border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2.5 bg-[#faf9f8] font-mono"
             />
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div class="space-y-1">
-            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+            <label class="text-[11px] font-bold uppercase tracking-wider text-[#616161]">
               Kullanıcı Adı (Username)
             </label>
             <input
@@ -188,12 +188,12 @@
               name="smtp_user"
               value="{{ settings.user || '' }}"
               placeholder="apikey veya smtp_user"
-              class="w-full text-xs rounded-xl border-slate-200 focus:border-blue-600 focus:ring-blue-600 p-2.5 bg-slate-50/50 font-mono"
+              class="w-full text-xs rounded-md border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2.5 bg-[#faf9f8] font-mono"
             />
           </div>
 
           <div class="space-y-1">
-            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+            <label class="text-[11px] font-bold uppercase tracking-wider text-[#616161]">
               Şifre / API Anahtarı (Password)
             </label>
             <input
@@ -201,28 +201,28 @@
               name="smtp_pass"
               value="{{ settings.pass ? '********' : '' }}"
               placeholder="Yeni şifre girmek için doldurun"
-              class="w-full text-xs rounded-xl border-slate-200 focus:border-blue-600 focus:ring-blue-600 p-2.5 bg-slate-50/50 font-mono"
+              class="w-full text-xs rounded-md border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2.5 bg-[#faf9f8] font-mono"
             />
           </div>
         </div>
 
-        <div class="flex items-center justify-between pt-4 border-t border-slate-100">
+        <div class="flex items-center justify-between pt-4 border-t border-[#edebe9]">
           <div class="flex items-center gap-2">
             <input
               type="checkbox"
               id="smtp_secure"
               name="smtp_secure"
               {{ settings.secure ? 'checked' : '' }}
-              class="rounded border-slate-300 text-blue-700 focus:ring-blue-600"
+              class="rounded border-[#d1d1d1] text-[#0f6cbd] focus:ring-blue-600"
             />
-            <label for="smtp_secure" class="text-xs text-slate-700 font-medium cursor-pointer">
+            <label for="smtp_secure" class="text-xs text-[#323130] font-medium cursor-pointer">
               TLS / SSL Güvenli Bağlantıyı Zorunlu Kıl (Port 465 veya 587 STARTTLS)
             </label>
           </div>
 
           <button
             type="submit"
-            class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors shadow-xs cursor-pointer"
+            class="px-5 py-2 rounded-md bg-[#0f6cbd] hover:bg-[#115ea3] text-white text-xs font-bold transition-colors shadow-xs cursor-pointer"
           >
             Ayarları Kaydet
           </button>
@@ -231,30 +231,30 @@
     </div>
     {{-- 2. TAB: Otomatik Olay Tetikleyicileri --}}
     <div x-show="activeTab === 'triggers'" class="space-y-4" style="display: none;">
-      <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
-        <div class="p-4 border-b border-slate-100 flex items-center justify-between">
-          <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">
+      <div class="bg-white rounded-md border border-[#e1dfdd] shadow-2xs overflow-hidden">
+        <div class="p-4 border-b border-[#edebe9] flex items-center justify-between">
+          <h3 class="text-xs font-bold text-[#323130] uppercase tracking-wider">
             Tanımlı Olay Bildirim Kuralları
           </h3>
         </div>
 
-        <div class="divide-y divide-slate-100">
+        <div class="divide-y divide-[#edebe9]">
           @each(tr in triggers)
             <div
-              class="p-4 flex items-center justify-between gap-4 hover:bg-slate-50/60 transition-colors"
+              class="p-4 flex items-center justify-between gap-4 hover:bg-[#faf9f8] transition-colors"
             >
               <div class="space-y-1">
                 <div class="flex items-center gap-2">
-                  <span class="text-xs font-bold text-slate-900">{{ tr.name }}</span>
+                  <span class="text-xs font-bold text-[#242424]">{{ tr.name }}</span>
                   <span
-                    class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-600"
+                    class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#f3f2f1] text-[#616161]"
                   >
                     {{ tr.eventType }}
                   </span>
                 </div>
-                <p class="text-xs text-slate-500">
+                <p class="text-xs text-[#616161]">
                   Şablon Konusu:
-                  <span class="font-medium text-slate-700">"{{ tr.subjectTemplate }}"</span>
+                  <span class="font-medium text-[#323130]">"{{ tr.subjectTemplate }}"</span>
                 </p>
               </div>
 
@@ -273,16 +273,16 @@
     </div>
     {{-- 3. TAB: Giden E-Posta Günlüğü (Logs) --}}
     <div x-show="activeTab === 'logs'" class="space-y-4" style="display: none;">
-      <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
-        <div class="p-4 border-b border-slate-100 flex items-center justify-between">
-          <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">
+      <div class="bg-white rounded-md border border-[#e1dfdd] shadow-2xs overflow-hidden">
+        <div class="p-4 border-b border-[#edebe9] flex items-center justify-between">
+          <h3 class="text-xs font-bold text-[#323130] uppercase tracking-wider">
             Son Giden E-Posta Kayıtları (Audit Log)
           </h3>
         </div>
         @if(!logs || logs.length === 0)
           <div class="p-12 text-center space-y-2">
-            <i class="ti ti-mail-opened text-2xl text-slate-400"></i>
-            <p class="text-xs text-slate-500">
+            <i class="ti ti-mail-opened text-2xl text-[#707070]"></i>
+            <p class="text-xs text-[#616161]">
               Henüz sistemden gönderilmiş bir e-posta kaydı bulunmuyor.
             </p>
           </div>
@@ -291,7 +291,7 @@
             <table class="w-full text-left text-xs border-collapse">
               <thead>
                 <tr
-                  class="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px] tracking-wider"
+                  class="bg-[#faf9f8] border-b border-[#e1dfdd] text-[#616161] font-bold uppercase text-[10px] tracking-wider"
                 >
                   <th class="py-3 px-4">Tarih</th>
                   <th class="py-3 px-4">Alıcı</th>
@@ -301,10 +301,10 @@
                   <th class="py-3 px-4 text-right">İçerik</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-slate-100 text-slate-700">
+              <tbody class="divide-y divide-[#edebe9] text-[#323130]">
                 @each(log in logs)
-                  <tr class="hover:bg-slate-50/70 transition-colors">
-                    <td class="py-3 px-4 font-mono text-slate-500 text-[11px] whitespace-nowrap">
+                  <tr class="hover:bg-[#faf9f8] transition-colors">
+                    <td class="py-3 px-4 font-mono text-[#616161] text-[11px] whitespace-nowrap">
                       {{
                         new Date(log.createdAt).toLocaleDateString('tr-TR', {
                           hour: '2-digit',
@@ -313,19 +313,19 @@
                       }}
                     </td>
                     <td class="py-3 px-4">
-                      <div class="font-bold text-slate-900 truncate max-w-[140px]">
+                      <div class="font-bold text-[#242424] truncate max-w-[140px]">
                         {{ log.toEmail }}
                       </div>
                       @if(log.toName)
-                        <div class="text-[10px] text-slate-400 truncate">{{ log.toName }}</div>
+                        <div class="text-[10px] text-[#707070] truncate">{{ log.toName }}</div>
                       @end
                     </td>
                     <td class="py-3 px-4 truncate max-w-[180px]">
-                      <span class="text-slate-800">{{ log.subject }}</span>
+                      <span class="text-[#323130]">{{ log.subject }}</span>
                     </td>
                     <td class="py-3 px-4 text-center">
                       <span
-                        class="text-[10px] font-mono bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded"
+                        class="text-[10px] font-mono bg-[#f3f2f1] text-[#616161] px-1.5 py-0.5 rounded"
                       >
                         {{ log.eventType }}
                       </span>
@@ -340,7 +340,7 @@
                         </span>
                       @elseif(log.status === 'mock_sent')
                         <span
-                          class="inline-flex items-center gap-1 text-[10px] font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full"
+                          class="inline-flex items-center gap-1 text-[10px] font-bold text-[#0f6cbd] bg-blue-100 px-2 py-0.5 rounded-full"
                           title="Geliştirici ortamında simüle edildi"
                         >
                           <i class="ti ti-device-laptop text-xs"></i>
@@ -361,7 +361,7 @@
                         type="button"
                         @click="selectedMailSubject = '{{ log.subject }}'; selectedMailBody = $el.getAttribute('data-html'); showPreviewModal = true"
                         data-html="{{ log.bodyHtml }}"
-                        class="p-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 transition-colors cursor-pointer"
+                        class="p-1.5 rounded bg-[#f3f2f1] text-[#616161] hover:bg-slate-200 hover:text-[#242424] transition-colors cursor-pointer"
                         title="E-Posta HTML Görünümünü İncele"
                       >
                         <i class="ti ti-eye text-xs"></i>
@@ -379,22 +379,22 @@
     <div
       x-show="showPreviewModal"
       x-transition
-      class="fixed inset-x-4 top-20 sm:max-w-2xl sm:mx-auto bg-white border border-slate-200 rounded-xl shadow-2xl p-6 z-50 space-y-4"
+      class="fixed inset-x-4 top-20 sm:max-w-2xl sm:mx-auto bg-white border border-[#e1dfdd] rounded-md shadow-2xl p-6 z-50 space-y-4"
       style="display: none;"
     >
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h3 class="text-xs font-bold text-slate-800" x-text="selectedMailSubject"></h3>
+      <div class="flex items-center justify-between border-b border-[#edebe9] pb-3">
+        <h3 class="text-xs font-bold text-[#323130]" x-text="selectedMailSubject"></h3>
         <button
           type="button"
           @click="showPreviewModal = false"
-          class="text-slate-400 hover:text-slate-600"
+          class="text-[#707070] hover:text-[#616161]"
         >
           <i class="ti ti-x text-sm"></i>
         </button>
       </div>
 
       <div
-        class="border border-slate-200 rounded-xl p-4 bg-white max-h-96 overflow-y-auto"
+        class="border border-[#e1dfdd] rounded-md p-4 bg-white max-h-96 overflow-y-auto"
         x-html="selectedMailBody"
       ></div>
 

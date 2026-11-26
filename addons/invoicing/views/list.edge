@@ -77,24 +77,24 @@
           <form
             action="/invoicing/{{ type === 'out_invoice' ? 'invoices' : 'bills' }}"
             method="GET"
-            class="flex items-center gap-2.5 px-3.5 py-2 bg-white border border-slate-300/90 focus-within:border-slate-900 focus-within:ring-2 focus-within:ring-slate-900/5 rounded-xl text-slate-400 text-xs transition-all w-full sm:w-80 shadow-2xs"
+            class="flex items-center gap-2.5 px-3.5 py-2 bg-white border border-[#d1d1d1]/90 focus-within:border-slate-900 focus-within:ring-2 focus-within:ring-slate-900/5 rounded-md text-[#707070] text-xs transition-all w-full sm:w-80 shadow-2xs"
           >
             @if(statusFilter && statusFilter !== 'all')
               <input type="hidden" name="status" value="{{ statusFilter }}" />
             @end
 
-            <i class="ti ti-search text-sm text-slate-400 shrink-0"></i>
+            <i class="ti ti-search text-sm text-[#707070] shrink-0"></i>
             <input
               type="text"
               name="q"
               placeholder="Fatura no, cari veya kaynak ara..."
               value="{{ searchQuery || '' }}"
-              class="w-full bg-transparent border-none outline-none text-slate-900 placeholder:text-slate-400 text-xs font-medium"
+              class="w-full bg-transparent border-none outline-none text-[#242424] placeholder:text-[#707070] text-xs font-medium"
             />
             @if(searchQuery)
               <a
                 href="/invoicing/{{ type === 'out_invoice' ? 'invoices' : 'bills' }}{{ statusFilter ? '?status=' + statusFilter : '' }}"
-                class="text-slate-400 hover:text-slate-700 p-0.5"
+                class="text-[#707070] hover:text-[#323130] p-0.5"
                 title="Aramayı Temizle"
               >
                 <i class="ti ti-x text-xs"></i>
@@ -105,7 +105,7 @@
           <div class="flex items-center gap-2 ml-auto">
             <a
               href="/invoicing/{{ type === 'out_invoice' ? 'invoices' : 'bills' }}"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300/80 text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-2xs"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold bg-white border border-[#d1d1d1]/80 text-[#323130] hover:bg-[#faf9f8] transition-all cursor-pointer shadow-2xs"
             >
               <i class="ti ti-refresh text-xs"></i>
               Yenile
@@ -113,56 +113,56 @@
           </div>
         @end
         @slot('header')
-          <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-[#616161]">
             Fatura No
           </th>
-          <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-[#616161]">
             {{ type === 'out_invoice' ? 'Müşteri' : 'Tedarikçi' }}
           </th>
-          <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-[#616161]">
             Fatura Tarihi
           </th>
-          <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-[#616161]">
             Kaynak Belge
           </th>
           <th
-            class="py-3 px-5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500"
+            class="py-3 px-5 text-right text-[11px] font-bold uppercase tracking-wider text-[#616161]"
           >
             Toplam Tutar
           </th>
           <th
-            class="py-3 px-5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500"
+            class="py-3 px-5 text-right text-[11px] font-bold uppercase tracking-wider text-[#616161]"
           >
             Kalan Bakiye
           </th>
           <th
-            class="py-3 px-5 text-center text-[11px] font-bold uppercase tracking-wider text-slate-500"
+            class="py-3 px-5 text-center text-[11px] font-bold uppercase tracking-wider text-[#616161]"
           >
             Ödeme Durumu
           </th>
           <th
-            class="py-3 px-5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500"
+            class="py-3 px-5 text-right text-[11px] font-bold uppercase tracking-wider text-[#616161]"
           >
             Durum
           </th>
         @end
         @each(inv in invoices)
-          <tr class="hover:bg-slate-50/80 transition-colors">
+          <tr class="hover:bg-[#faf9f8] transition-colors">
             <td class="py-3.5 px-5">
               <a
                 href="/invoicing/{{ inv.id }}"
-                class="font-bold text-slate-800 hover:text-blue-700 transition-colors text-xs flex items-center gap-1.5"
+                class="font-bold text-[#323130] hover:text-[#0f6cbd] transition-colors text-xs flex items-center gap-1.5"
               >
-                <i class="ti ti-file-text text-slate-400"></i>
+                <i class="ti ti-file-text text-[#707070]"></i>
                 {{ inv.ref }}
               </a>
             </td>
-            <td class="py-3.5 px-5 font-semibold text-slate-800 text-xs">{{ inv.contact }}</td>
-            <td class="py-3.5 px-5 text-xs font-mono text-slate-600">{{ inv.date }}</td>
-            <td class="py-3.5 px-5 text-xs font-mono text-slate-500">
+            <td class="py-3.5 px-5 font-semibold text-[#323130] text-xs">{{ inv.contact }}</td>
+            <td class="py-3.5 px-5 text-xs font-mono text-[#616161]">{{ inv.date }}</td>
+            <td class="py-3.5 px-5 text-xs font-mono text-[#616161]">
               @if(inv.sourceDocument && inv.sourceDocument !== '—')
                 <span
-                  class="bg-slate-100 px-2 py-0.5 rounded border border-slate-200 text-slate-700 font-bold text-[11px]"
+                  class="bg-[#f3f2f1] px-2 py-0.5 rounded border border-[#e1dfdd] text-[#323130] font-bold text-[11px]"
                 >
                   {{ inv.sourceDocument }}
                 </span>
@@ -170,7 +170,7 @@
                 —
               @end
             </td>
-            <td class="py-3.5 px-5 text-right font-mono font-bold text-slate-900 text-xs">
+            <td class="py-3.5 px-5 text-right font-mono font-bold text-[#242424] text-xs">
               @if(inv.currencyCode && inv.currencyCode !== 'TRY')
                 <div>
                   {{ inv.currencySymbol }}{{
@@ -179,7 +179,7 @@
                     })
                   }}
                 </div>
-                <div class="text-[10px] text-slate-400 font-normal">
+                <div class="text-[10px] text-[#707070] font-normal">
                   (₺{{
                     inv.total.toLocaleString('tr-TR', {
                       minimumFractionDigits: 2,
@@ -196,7 +196,7 @@
               @end
             </td>
             <td
-              class="py-3.5 px-5 text-right font-mono text-xs {{ inv.residual > 0 ? 'text-amber-600 font-bold' : 'text-slate-400' }}"
+              class="py-3.5 px-5 text-right font-mono text-xs {{ inv.residual > 0 ? 'text-amber-600 font-bold' : 'text-[#707070]' }}"
             >
               {{ inv.currencySymbol || '₺' }}{{
                 inv.residual.toLocaleString('tr-TR', {
@@ -259,10 +259,10 @@
         @slot('footer')
           <span>
             Toplam
-            <strong class="text-slate-800 font-mono">{{ invoices.length }}</strong>
+            <strong class="text-[#323130] font-mono">{{ invoices.length }}</strong>
             fatura kaydı
           </span>
-          <span class="text-slate-400">Sayfa 1 / 1</span>
+          <span class="text-[#707070]">Sayfa 1 / 1</span>
         @end
       @end
     @else

@@ -1,34 +1,29 @@
-{{--
-  Atlas Corporate Toast Notification Container
-  Stacked at top-right corner. Powered by Alpine.js store('toasts').
-  Compatible with Turbo Drive and AdonisJS flashMessages.
---}}
+{{-- Microsoft Fluent 2 Toast Notification Stack --}}
 <div
   x-data
-  class="fixed top-4 right-4 sm:top-5 sm:right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none"
+  class="fixed top-14 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"
   aria-live="assertive"
 >
   <template x-for="toast in $store.toasts.items" :key="toast.id">
     <div
       x-show="true"
-      x-transition:enter="transform ease-out duration-300 transition"
-      x-transition:enter-start="translate-y-2 opacity-0 sm:translate-y-0 sm:translate-x-4 scale-95"
-      x-transition:enter-end="translate-y-0 opacity-100 sm:translate-x-0 scale-100"
-      x-transition:leave="transition ease-in duration-200"
-      x-transition:leave-start="opacity-100 scale-100"
-      x-transition:leave-end="opacity-0 scale-90 sm:translate-x-4"
-      class="pointer-events-auto w-full bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-xl shadow-xl shadow-slate-900/10 overflow-hidden relative group select-none"
+      x-transition:enter="transform ease-out duration-200 transition"
+      x-transition:enter-start="translate-y-1 opacity-0 sm:translate-x-4"
+      x-transition:enter-end="translate-y-0 opacity-100 sm:translate-x-0"
+      x-transition:leave="transition ease-in duration-150"
+      x-transition:leave-start="opacity-100"
+      x-transition:leave-end="opacity-0 sm:translate-x-4"
+      class="pointer-events-auto w-full bg-white border border-[#e1dfdd] rounded-md shadow-xl overflow-hidden relative group select-none"
       role="status"
     >
-      {{-- Progress countdown bar --}}
-      <div class="h-1 w-full bg-slate-100 overflow-hidden">
+      <div class="h-0.5 w-full bg-[#edebe9] overflow-hidden">
         <div
           class="h-full transition-all ease-linear"
           :class="{
-            'bg-emerald-500': toast.type === 'success',
-            'bg-rose-500': toast.type === 'error',
-            'bg-amber-500': toast.type === 'warning',
-            'bg-blue-500': toast.type === 'info' || !toast.type
+            'bg-[#107c10]': toast.type === 'success',
+            'bg-[#c50f1f]': toast.type === 'error',
+            'bg-[#d83b01]': toast.type === 'warning',
+            'bg-[#0f6cbd]': toast.type === 'info' || !toast.type
           }"
           :style="{
             animation: `shrinkWidth ${toast.duration || 4500}ms linear forwards`
@@ -36,15 +31,14 @@
         ></div>
       </div>
 
-      <div class="p-4 flex items-start gap-3">
-        {{-- Type Icon Badge --}}
+      <div class="p-3.5 flex items-start gap-3">
         <div
-          class="w-9 h-9 rounded-xl border flex items-center justify-center text-lg shrink-0 shadow-2xs"
+          class="w-8 h-8 rounded border flex items-center justify-center text-base shrink-0"
           :class="{
-            'bg-emerald-50 border-emerald-200 text-emerald-600': toast.type === 'success',
-            'bg-rose-50 border-rose-200 text-rose-600': toast.type === 'error',
-            'bg-amber-50 border-amber-200 text-amber-600': toast.type === 'warning',
-            'bg-blue-50 border-blue-200 text-blue-600': toast.type === 'info' || !toast.type
+            'bg-[#dff6dd] border-[#9fd89f] text-[#107c10]': toast.type === 'success',
+            'bg-[#fde7e9] border-[#f1bbbc] text-[#c50f1f]': toast.type === 'error',
+            'bg-[#fff4ce] border-[#f2d06b] text-[#8a5a00]': toast.type === 'warning',
+            'bg-[#ebf3fc] border-[#b4d6fa] text-[#0f6cbd]': toast.type === 'info' || !toast.type
           }"
         >
           <template x-if="toast.type === 'success'">
@@ -61,19 +55,17 @@
           </template>
         </div>
 
-        {{-- Toast Body --}}
         <div class="flex-1 min-w-0 pt-0.5">
           <template x-if="toast.title">
-            <h4 class="text-xs sm:text-[13px] font-bold text-slate-900 leading-tight mb-1" x-text="toast.title"></h4>
+            <h4 class="text-[13px] font-semibold text-[#242424] leading-tight mb-0.5" x-text="toast.title"></h4>
           </template>
-          <p class="text-xs text-slate-600 leading-relaxed font-medium break-words" x-text="toast.message"></p>
+          <p class="text-xs text-[#616161] leading-relaxed break-words" x-text="toast.message"></p>
         </div>
 
-        {{-- Close Button --}}
         <button
           type="button"
           @click="$store.toasts.remove(toast.id)"
-          class="text-slate-400 hover:text-slate-700 hover:bg-slate-100 p-1.5 rounded-lg transition-colors cursor-pointer shrink-0"
+          class="text-[#616161] hover:text-[#242424] hover:bg-[#f3f2f1] p-1 rounded transition-colors cursor-pointer shrink-0"
           aria-label="Kapat"
         >
           <i class="ti ti-x text-xs"></i>
@@ -83,7 +75,6 @@
   </template>
 </div>
 
-{{-- ── Auto-Inject Server Flash Messages on Render ────────────────────────── --}}
 @if(flashMessages && (flashMessages.has('success') || flashMessages.has('error') || flashMessages.has('warning') || flashMessages.has('info') || flashMessages.has('notification')))
   <div
     x-data

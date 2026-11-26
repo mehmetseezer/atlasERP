@@ -1,140 +1,99 @@
 <!DOCTYPE html>
-<html lang="tr" class="h-full bg-slate-100">
+<html lang="tr" class="h-full bg-[#faf9f8]">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Atlas ERP — Kurumsal Yönetim Sistemi" />
     <meta name="turbo-cache-control" content="no-preview" />
-    <title>Giriş Yap — Atlas ERP</title>
-    {{-- Favicon --}}
+    <title>Oturum Aç — Atlas ERP</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
-    {{-- Tabler Icons --}}
     <link
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"
     />
-    {{-- Google Fonts --}}
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
-      rel="stylesheet"
-    />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
   </head>
   <body
-    class="h-full antialiased flex items-center justify-center p-4 text-slate-700 bg-slate-100 selection:bg-slate-900 selection:text-white"
+    class="h-full antialiased flex items-center justify-center p-4 text-[#242424] bg-[#faf9f8] selection:bg-[#0f6cbd] selection:text-white"
+    style="background-image: radial-gradient(circle at 20% 20%, rgba(15, 108, 189, 0.07), transparent 45%), radial-gradient(circle at 80% 80%, rgba(15, 108, 189, 0.05), transparent 45%);"
   >
-    <div
-      class="w-full max-w-md bg-white border border-slate-200/90 rounded-3xl p-8 sm:p-9 shadow-lg shadow-slate-200/50"
-    >
-      <div class="text-center mb-8">
-        {{-- Monogram Emblem --}}
-        <div
-          class="inline-flex items-center justify-center w-14 h-14 bg-slate-900 text-white rounded-xl shadow-md shadow-slate-900/20 mb-4 border border-slate-800"
-        >
-          <svg
-            class="w-7 h-7 text-white"
-            viewBox="0 0 24 24"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              d="M12 2L3 7V17L12 22L21 17V7L12 2Z"
-              stroke="currentColor"
-              stroke-width="1.75"
-              stroke-linejoin="round"
-            />
-            <path
-              d="M12 6L7 9V15L12 18L17 15V9L12 6Z"
-              fill="currentColor"
-              fill-opacity="0.2"
-              stroke="currentColor"
-              stroke-width="1.5"
-              stroke-linejoin="round"
-            />
-            <circle cx="12" cy="12" r="2" fill="currentColor" />
-          </svg>
+    <div class="w-full max-w-[420px] bg-white border border-[#e1dfdd] rounded-md p-8 sm:p-10 shadow-lg">
+      {{-- Microsoft 365 / Entra ID Inspired Brand Header --}}
+      <div class="mb-7">
+        <div class="flex items-center gap-2.5 mb-5">
+          <div class="grid grid-cols-2 gap-0.5 w-6 h-6 shrink-0">
+            <span class="bg-[#0f6cbd] rounded-[1px]"></span>
+            <span class="bg-[#2886de] rounded-[1px]"></span>
+            <span class="bg-[#479ef5] rounded-[1px]"></span>
+            <span class="bg-[#115ea3] rounded-[1px]"></span>
+          </div>
+          <span class="text-[17px] font-semibold text-[#242424] tracking-tight">Atlas ERP</span>
         </div>
-        <div class="flex items-center justify-center gap-1.5 mb-1">
-          <h1 class="text-2xl font-black text-slate-900 tracking-tight">ATLAS</h1>
-          <span
-            class="text-[10px] font-extrabold bg-slate-900 text-white px-1.5 py-0.5 rounded font-mono"
-          >
-            ERP
-          </span>
-        </div>
-        <p class="text-xs sm:text-sm font-medium text-slate-500">
-          Kurumsal ERP hesabınıza giriş yapın
+
+        <h1 class="text-[22px] font-semibold text-[#242424] leading-snug">Oturum açın</h1>
+        <p class="text-[13px] text-[#616161] mt-1">
+          Kurumsal çalışma alanınıza devam edin
         </p>
       </div>
 
       <form action="/login" method="POST" class="space-y-4">
         {{ csrfField() }}
-        <div class="flex flex-col gap-1.5">
-          <label for="email" class="text-xs font-bold text-slate-700">E-posta Adresi</label>
+        <div class="flex flex-col gap-1">
+          <label for="email" class="text-xs font-semibold text-[#242424]">E-posta adresi</label>
           <div class="relative">
-            <i
-              class="ti ti-mail absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"
-            ></i>
+            <i class="ti ti-mail absolute left-3 top-1/2 -translate-y-1/2 text-[#616161] text-sm"></i>
             <input
               type="email"
               id="email"
               name="email"
-              class="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+              class="w-full pl-9 pr-3 py-2 bg-white border border-[#d1d1d1] border-b-[#8a8886] rounded text-[13px] text-[#242424] placeholder:text-[#707070] focus:outline-none focus:border-b-2 focus:border-b-[#0f6cbd] transition-colors"
               placeholder="admin@atlas.dev"
               required
             />
           </div>
         </div>
 
-        <div class="flex flex-col gap-1.5">
+        <div class="flex flex-col gap-1">
           <div class="flex items-center justify-between">
-            <label for="password" class="text-xs font-bold text-slate-700">Şifre</label>
-            <a
-              href="#"
-              class="text-[11px] font-medium text-slate-500 hover:text-slate-900 transition-colors"
-            >
-              Şifremi Unuttum
+            <label for="password" class="text-xs font-semibold text-[#242424]">Parola</label>
+            <a href="#" class="text-xs font-normal text-[#0f6cbd] hover:underline">
+              Parolamı unuttum
             </a>
           </div>
           <div class="relative">
-            <i
-              class="ti ti-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"
-            ></i>
+            <i class="ti ti-lock absolute left-3 top-1/2 -translate-y-1/2 text-[#616161] text-sm"></i>
             <input
               type="password"
               id="password"
               name="password"
-              class="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/5 transition-all"
+              class="w-full pl-9 pr-3 py-2 bg-white border border-[#d1d1d1] border-b-[#8a8886] rounded text-[13px] text-[#242424] placeholder:text-[#707070] focus:outline-none focus:border-b-2 focus:border-b-[#0f6cbd] transition-colors"
               placeholder="••••••••"
               required
             />
           </div>
         </div>
 
-        <div class="pt-2 space-y-2.5">
+        <div class="pt-3 flex flex-col gap-2">
           @!component('atlas::components/button', {
-            text: 'Giriş Yap',
+            text: 'Oturum Aç',
             type: 'submit',
             variant: 'primary',
             size: 'md',
             class: 'w-full',
           })
           @!component('atlas::components/button', {
-            text: 'Misafir Olarak Devam Et →',
+            text: 'Misafir Olarak Devam Et',
             href: '/',
-            variant: 'secondary',
+            variant: 'outline',
             size: 'md',
             class: 'w-full',
           })
         </div>
       </form>
 
-      <div class="mt-8 pt-5 border-t border-slate-100 text-center">
-        <span class="text-[10px] font-bold text-slate-400 font-mono tracking-wider">
-          POWERED BY SEZKON SOFTWARE
-        </span>
+      <div class="mt-7 pt-4 border-t border-[#edebe9] flex items-center justify-between text-[11px] text-[#707070]">
+        <span>Atlas Dynamics Suite</span>
+        <span>Sezkon Software</span>
       </div>
     </div>
   </body>

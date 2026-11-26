@@ -68,23 +68,23 @@
     >
       @each(col in columns)
         <div
-          class="bg-slate-50/90 rounded-xl p-3 border border-slate-200/80 flex flex-col min-w-[250px] shadow-2xs"
+          class="bg-[#faf9f8]/90 rounded-md p-3 border border-[#e1dfdd] flex flex-col min-w-[250px] shadow-2xs"
         >
           {{-- Kolon Başlığı --}}
-          <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-slate-200/80">
-            <div class="flex items-center gap-1.5 font-semibold text-xs text-slate-800">
-              <i class="{{ col.icon }} text-sm text-slate-500"></i>
+          <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-[#e1dfdd]">
+            <div class="flex items-center gap-1.5 font-semibold text-xs text-[#323130]">
+              <i class="{{ col.icon }} text-sm text-[#616161]"></i>
               <span>{{ col.name }}</span>
               <span
                 data-count-badge="{{ col.id }}"
-                class="w-5 h-5 rounded bg-white text-slate-600 text-[10px] flex items-center justify-center font-mono border border-slate-200"
+                class="w-5 h-5 rounded bg-white text-[#616161] text-[10px] flex items-center justify-center font-mono border border-[#e1dfdd]"
               >
                 {{ col.count }}
               </span>
             </div>
             <span
               data-col-total="{{ col.id }}"
-              class="text-[11px] font-mono font-semibold text-slate-600"
+              class="text-[11px] font-mono font-semibold text-[#616161]"
             >
               ₺{{ col.total.toLocaleString('tr-TR') }}
             </span>
@@ -101,17 +101,17 @@
                 data-id="{{ lead.id }}"
                 data-stage="{{ lead.stage }}"
                 data-revenue="{{ lead.expectedRevenue || 0 }}"
-                class="atlas-card atlas-card-hover p-3.5 rounded-xl space-y-2 group relative bg-white border border-slate-200/90 cursor-grab active:cursor-grabbing"
+                class="atlas-card atlas-card-hover p-3.5 rounded-md space-y-2 group relative bg-white border border-[#e1dfdd] cursor-grab active:cursor-grabbing"
               >
                 <div>
                   <a
                     href="/crm/{{ lead.id }}"
                     data-kanban-title
-                    class="font-semibold text-xs text-slate-800 group-hover:text-blue-700 transition-colors block line-clamp-2 {{ lead.stage === 'won' ? 'line-through text-slate-400' : '' }}"
+                    class="font-semibold text-xs text-[#323130] group-hover:text-[#0f6cbd] transition-colors block line-clamp-2 {{ lead.stage === 'won' ? 'line-through text-[#707070]' : '' }}"
                   >
                     {{ lead.name }}
                   </a>
-                  <p class="text-[11px] text-slate-500 font-normal truncate mt-0.5">
+                  <p class="text-[11px] text-[#616161] font-normal truncate mt-0.5">
                     {{
                       lead.contact
                         ? lead.contact.name
@@ -121,9 +121,9 @@
                 </div>
 
                 <div
-                  class="flex items-center justify-between text-xs pt-1 border-t border-slate-100"
+                  class="flex items-center justify-between text-xs pt-1 border-t border-[#edebe9]"
                 >
-                  <span class="font-mono font-semibold text-slate-800">
+                  <span class="font-mono font-semibold text-[#323130]">
                     ₺{{
                       Number(lead.expectedRevenue).toLocaleString('tr-TR', {
                         minimumFractionDigits: 2,
@@ -131,13 +131,13 @@
                     }}
                   </span>
                   <span
-                    class="text-[10px] font-mono font-medium bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded border border-slate-200"
+                    class="text-[10px] font-mono font-medium bg-[#f3f2f1] text-[#616161] px-1.5 py-0.5 rounded border border-[#e1dfdd]"
                   >
                     %{{ lead.probability ?? 0 }}
                   </span>
                 </div>
                 {{-- Hızlı Aşama Butonları & Öncelik --}}
-                <div class="pt-1.5 flex items-center justify-between text-[10px] text-slate-400">
+                <div class="pt-1.5 flex items-center justify-between text-[10px] text-[#707070]">
                   <div class="flex items-center gap-1.5 font-mono">
                     @if(lead.priorityMeta?.stars)
                       <span class="text-amber-500 font-bold">{{ lead.priorityMeta.stars }}</span>
@@ -154,7 +154,7 @@
                         <input type="hidden" name="stage" value="won" />
                         <button
                           type="submit"
-                          class="p-1 rounded bg-slate-100 hover:bg-slate-900 hover:text-white text-slate-700 cursor-pointer transition-colors"
+                          class="p-1 rounded bg-[#f3f2f1] hover:bg-[#0f6cbd] hover:text-white text-[#323130] cursor-pointer transition-colors"
                           title="Kazanıldı Olarak İşaretle"
                         >
                           <i class="ti ti-check text-xs"></i>
@@ -164,7 +164,7 @@
 
                     <a
                       href="/crm/{{ lead.id }}"
-                      class="p-1 rounded bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer"
+                      class="p-1 rounded bg-[#f3f2f1] text-[#323130] hover:bg-slate-200 cursor-pointer"
                       title="İncele"
                     >
                       <i class="ti ti-arrow-right text-xs"></i>
@@ -176,7 +176,7 @@
 
             <div
               data-empty-placeholder
-              class="h-32 border border-dashed border-slate-200/80 rounded-xl flex items-center justify-center text-slate-400 text-[11px] italic"
+              class="h-32 border border-dashed border-[#e1dfdd] rounded-md flex items-center justify-center text-[#707070] text-[11px] italic"
               style="{{ col.leads && col.leads.length ? 'display: none;' : '' }}"
             >
               Bu aşamada fırsat yok

@@ -10,7 +10,7 @@
         <button
           type="button"
           @click="showAddAccount = !showAddAccount"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-700 text-white hover:bg-blue-800 transition-colors shadow-2xs cursor-pointer"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-bold bg-[#0f6cbd] text-white hover:bg-[#115ea3] transition-colors shadow-2xs cursor-pointer"
         >
           <i class="ti ti-plus text-xs"></i>
           Yeni Hesap Tanımla
@@ -24,17 +24,17 @@
     <div
       x-show="showAddAccount"
       x-transition
-      class="bg-slate-50 border border-slate-200 rounded-xl p-5 space-y-4 shadow-xs"
+      class="bg-[#faf9f8] border border-[#e1dfdd] rounded-md p-5 space-y-4 shadow-xs"
     >
-      <div class="flex items-center justify-between border-b border-slate-200/70 pb-2.5">
-        <h4 class="text-xs font-bold text-slate-900 flex items-center gap-2">
-          <i class="ti ti-book-2 text-blue-700 text-sm"></i>
+      <div class="flex items-center justify-between border-b border-[#e1dfdd] pb-2.5">
+        <h4 class="text-xs font-bold text-[#242424] flex items-center gap-2">
+          <i class="ti ti-book-2 text-[#0f6cbd] text-sm"></i>
           Yeni Tekdüzen Hesap Tanımla
         </h4>
         <button
           type="button"
           @click="showAddAccount = false"
-          class="text-slate-400 hover:text-slate-700"
+          class="text-[#707070] hover:text-[#323130]"
         >
           <i class="ti ti-x text-xs"></i>
         </button>
@@ -63,14 +63,14 @@
           </div>
 
           <div>
-            <label class="block font-bold text-slate-700 text-xs mb-1.5">
+            <label class="block font-bold text-[#323130] text-xs mb-1.5">
               Hesap Sınıfı / Türü
               <span class="text-rose-500">*</span>
             </label>
             <select
               name="type"
               required
-              class="w-full px-3.5 py-2.5 bg-white border border-slate-200/90 rounded-xl text-xs text-slate-800 focus:border-blue-700 focus:outline-none cursor-pointer"
+              class="w-full px-3.5 py-2.5 bg-white border border-[#e1dfdd] rounded-md text-xs text-[#323130] focus:border-[#0f6cbd] focus:outline-none cursor-pointer"
             >
               <option value="asset">1/2 - Varlıklar / Aktif (Asset)</option>
               <option value="liability">3/4 - Yabancı Kaynaklar / Borçlar (Liability)</option>
@@ -81,17 +81,17 @@
           </div>
         </div>
 
-        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200/70">
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#e1dfdd]">
           <button
             type="button"
             @click="showAddAccount = false"
-            class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer"
+            class="px-3.5 py-2 rounded-md text-xs font-bold text-[#616161] hover:bg-slate-200/60 transition-colors cursor-pointer"
           >
             Vazgeç
           </button>
           <button
             type="submit"
-            class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-700 text-white hover:bg-blue-800 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
+            class="px-4 py-2 rounded-md text-xs font-bold bg-[#0f6cbd] text-white hover:bg-[#115ea3] transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
           >
             <i class="ti ti-check text-xs"></i>
             Hesabı Kaydet
@@ -106,7 +106,7 @@
           <table class="w-full text-left text-xs">
             <thead>
               <tr
-                class="bg-slate-50/80 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px] tracking-wider font-sans"
+                class="bg-[#faf9f8] border-b border-[#e1dfdd] text-[#616161] font-bold uppercase text-[11px] tracking-wider font-sans"
               >
                 <th class="py-3 px-5 font-mono">Hesap Kodu</th>
                 <th class="py-3 px-4">Hesap Adı</th>
@@ -116,13 +116,13 @@
                 <th class="py-3 px-5 text-right font-mono">Bakiye</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100">
+            <tbody class="divide-y divide-[#edebe9]">
               @each(acc in accounts)
-                <tr class="hover:bg-slate-50/80 transition-colors group">
-                  <td class="py-3.5 px-5 font-mono font-bold text-slate-900">
+                <tr class="hover:bg-[#faf9f8] transition-colors group">
+                  <td class="py-3.5 px-5 font-mono font-bold text-[#242424]">
                     <div class="flex items-center gap-2">
                       <span
-                        class="w-6 h-6 rounded bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center text-xs font-mono font-bold"
+                        class="w-6 h-6 rounded bg-[#ebf3fc] border border-[#b4d6fa] text-[#0f6cbd] flex items-center justify-center text-xs font-mono font-bold"
                       >
                         {{ acc.code.substring(0, 1) }}
                       </span>
@@ -130,12 +130,12 @@
                     </div>
                   </td>
 
-                  <td class="py-3.5 px-4 font-bold text-slate-800">{{ acc.name }}</td>
+                  <td class="py-3.5 px-4 font-bold text-[#323130]">{{ acc.name }}</td>
 
                   <td class="py-3.5 px-4">
                     @if(acc.type === 'asset')
                       <span
-                        class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200"
+                        class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#ebf3fc] text-[#0f6cbd] border border-[#b4d6fa]"
                       >
                         Dönen / Duran Varlık
                       </span>
@@ -166,7 +166,7 @@
                     @end
                   </td>
 
-                  <td class="py-3.5 px-4 text-right font-mono font-bold text-slate-700">
+                  <td class="py-3.5 px-4 text-right font-mono font-bold text-[#323130]">
                     ₺{{
                       Number(acc.totalDebit).toLocaleString('tr-TR', {
                         minimumFractionDigits: 2,
@@ -174,7 +174,7 @@
                     }}
                   </td>
 
-                  <td class="py-3.5 px-4 text-right font-mono font-bold text-slate-700">
+                  <td class="py-3.5 px-4 text-right font-mono font-bold text-[#323130]">
                     ₺{{
                       Number(acc.totalCredit).toLocaleString('tr-TR', {
                         minimumFractionDigits: 2,
@@ -184,7 +184,7 @@
 
                   <td class="py-3.5 px-5 text-right font-mono font-bold">
                     @if(acc.balanceDebit > 0)
-                      <span class="text-blue-700">
+                      <span class="text-[#0f6cbd]">
                         ₺{{
                           Number(acc.balanceDebit).toLocaleString('tr-TR', {
                             minimumFractionDigits: 2,
@@ -202,7 +202,7 @@
                         (A)
                       </span>
                     @else
-                      <span class="text-slate-400">₺0,00</span>
+                      <span class="text-[#707070]">₺0,00</span>
                     @end
                   </td>
                 </tr>

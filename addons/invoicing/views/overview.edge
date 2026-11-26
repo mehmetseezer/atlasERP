@@ -62,33 +62,33 @@
     {{-- ── 2. Hızlı Aksiyon Kartları (Müşteri Faturaları & Tedarikçi Faturaları) ─ --}}
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
       {{-- Müşteri Faturaları Kartı --}}
-      <div class="atlas-card atlas-card-hover rounded-lg p-4 flex flex-col justify-between group">
+      <div class="atlas-card atlas-card-hover rounded p-4 flex flex-col justify-between group">
         <div>
           <div class="flex items-center justify-between mb-3">
             <span
-              class="w-9 h-9 rounded-md bg-slate-50 text-slate-600 border border-slate-200 flex items-center justify-center text-lg group-hover:bg-blue-50 group-hover:text-blue-700 group-hover:border-blue-200 transition-colors shrink-0"
+              class="w-9 h-9 rounded-md bg-[#faf9f8] text-[#616161] border border-[#e1dfdd] flex items-center justify-center text-lg group-hover:bg-[#ebf3fc] group-hover:text-[#0f6cbd] group-hover:border-[#b4d6fa] transition-colors shrink-0"
             >
               <i class="ti ti-file-invoice"></i>
             </span>
             <span
-              class="text-[10px] font-mono font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-200"
+              class="text-[10px] font-mono font-medium text-[#616161] bg-[#f3f2f1] px-2 py-0.5 rounded border border-[#e1dfdd]"
             >
               Müşteri Satış
             </span>
           </div>
           <h3
-            class="text-sm font-semibold text-slate-800 group-hover:text-blue-700 transition-colors"
+            class="text-sm font-semibold text-[#323130] group-hover:text-[#0f6cbd] transition-colors"
           >
             Müşteri Faturaları
           </h3>
-          <p class="text-xs text-slate-500 mt-0.5 leading-normal font-normal">
+          <p class="text-xs text-[#616161] mt-0.5 leading-normal font-normal">
             Satış siparişlerinden onaylanan veya serbest kesilen satış faturaları ve tahsilatlar
           </p>
         </div>
-        <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+        <div class="mt-4 pt-3 border-t border-[#edebe9] flex items-center justify-between">
           <a
             href="/invoicing/invoices"
-            class="inline-flex items-center gap-1 text-xs font-medium text-slate-700 hover:text-blue-700 transition-colors"
+            class="inline-flex items-center gap-1 text-xs font-medium text-[#323130] hover:text-[#0f6cbd] transition-colors"
           >
             Tüm Müşteri Faturaları
             <i class="ti ti-arrow-right text-[11px]"></i>
@@ -102,33 +102,33 @@
         </div>
       </div>
       {{-- Tedarikçi Faturaları Kartı --}}
-      <div class="atlas-card atlas-card-hover rounded-lg p-4 flex flex-col justify-between group">
+      <div class="atlas-card atlas-card-hover rounded p-4 flex flex-col justify-between group">
         <div>
           <div class="flex items-center justify-between mb-3">
             <span
-              class="w-9 h-9 rounded-md bg-slate-50 text-slate-600 border border-slate-200 flex items-center justify-center text-lg group-hover:bg-blue-50 group-hover:text-blue-700 group-hover:border-blue-200 transition-colors shrink-0"
+              class="w-9 h-9 rounded-md bg-[#faf9f8] text-[#616161] border border-[#e1dfdd] flex items-center justify-center text-lg group-hover:bg-[#ebf3fc] group-hover:text-[#0f6cbd] group-hover:border-[#b4d6fa] transition-colors shrink-0"
             >
               <i class="ti ti-receipt-2"></i>
             </span>
             <span
-              class="text-[10px] font-mono font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-200"
+              class="text-[10px] font-mono font-medium text-[#616161] bg-[#f3f2f1] px-2 py-0.5 rounded border border-[#e1dfdd]"
             >
               Tedarikçi Alım
             </span>
           </div>
           <h3
-            class="text-sm font-semibold text-slate-800 group-hover:text-blue-700 transition-colors"
+            class="text-sm font-semibold text-[#323130] group-hover:text-[#0f6cbd] transition-colors"
           >
             Tedarikçi Faturaları
           </h3>
-          <p class="text-xs text-slate-500 mt-0.5 leading-normal font-normal">
+          <p class="text-xs text-[#616161] mt-0.5 leading-normal font-normal">
             Satın alma siparişlerinden işlenen hammadde/hizmet gider faturaları ve borç ödemeleri
           </p>
         </div>
-        <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+        <div class="mt-4 pt-3 border-t border-[#edebe9] flex items-center justify-between">
           <a
             href="/invoicing/bills"
-            class="inline-flex items-center gap-1 text-xs font-medium text-slate-700 hover:text-blue-700 transition-colors"
+            class="inline-flex items-center gap-1 text-xs font-medium text-[#323130] hover:text-[#0f6cbd] transition-colors"
           >
             Tüm Tedarikçi Faturaları
             <i class="ti ti-arrow-right text-[11px]"></i>
@@ -150,21 +150,21 @@
         subtitle: 'Sistemde kayıtlı en son müşteri ve tedarikçi faturaları',
       })
         @if(recentInvoices && recentInvoices.length)
-          <div class="divide-y divide-slate-100 text-xs">
+          <div class="divide-y divide-[#edebe9] text-xs">
             @each(inv in recentInvoices)
               <div
-                class="py-3 flex items-center justify-between hover:bg-slate-50/60 rounded-xl px-2.5 transition-colors"
+                class="py-3 flex items-center justify-between hover:bg-[#faf9f8] rounded-md px-2.5 transition-colors"
               >
                 <div>
                   <a
                     href="/invoicing/{{ inv.id }}"
-                    class="font-bold text-slate-900 hover:text-blue-700 transition-colors block text-xs"
+                    class="font-bold text-[#242424] hover:text-[#0f6cbd] transition-colors block text-xs"
                   >
                     {{ inv.ref }}
                     —
                     {{ inv.contact }}
                   </a>
-                  <span class="text-[11px] text-slate-400 font-mono flex items-center gap-1 mt-0.5">
+                  <span class="text-[11px] text-[#707070] font-mono flex items-center gap-1 mt-0.5">
                     <span>
                       {{
                         inv.type === 'out_invoice'
@@ -177,14 +177,14 @@
                   </span>
                 </div>
                 <div class="text-right">
-                  <span class="font-mono font-bold text-slate-900 block text-xs">
+                  <span class="font-mono font-bold text-[#242424] block text-xs">
                     ₺{{
                       inv.total.toLocaleString('tr-TR', {
                         minimumFractionDigits: 2,
                       })
                     }}
                   </span>
-                  <span class="text-[10px] font-mono mt-0.5 inline-block text-slate-500 font-bold">
+                  <span class="text-[10px] font-mono mt-0.5 inline-block text-[#616161] font-bold">
                     {{
                       inv.paymentState === 'paid'
                         ? '✓ Ödendi'
@@ -196,7 +196,7 @@
             @end
           </div>
         @else
-          <p class="text-xs text-slate-400 italic py-6 text-center">
+          <p class="text-xs text-[#707070] italic py-6 text-center">
             Henüz kayıtlı bir fatura bulunmuyor.
           </p>
         @end
@@ -207,15 +207,15 @@
         subtitle: 'Kasalardan ve bankalardan işlenen son tahsilat ve ödeme hareketleri',
       })
         @if(recentPayments && recentPayments.length)
-          <div class="divide-y divide-slate-100 text-xs">
+          <div class="divide-y divide-[#edebe9] text-xs">
             @each(p in recentPayments)
               <div
-                class="py-3 flex items-center justify-between hover:bg-slate-50/60 rounded-xl px-2.5 transition-colors"
+                class="py-3 flex items-center justify-between hover:bg-[#faf9f8] rounded-md px-2.5 transition-colors"
               >
                 <div>
-                  <span class="font-bold text-slate-900 block text-xs">{{ p.contact_name }}</span>
-                  <span class="text-[11px] text-slate-400 font-mono flex items-center gap-1 mt-0.5">
-                    <span class="font-bold text-slate-700">{{ p.invoice_ref }}</span>
+                  <span class="font-bold text-[#242424] block text-xs">{{ p.contact_name }}</span>
+                  <span class="text-[11px] text-[#707070] font-mono flex items-center gap-1 mt-0.5">
+                    <span class="font-bold text-[#323130]">{{ p.invoice_ref }}</span>
                     •
                     {{
                       p.payment_method === 'bank_transfer'
@@ -228,7 +228,7 @@
                 </div>
                 <div class="text-right">
                   <span
-                    class="font-mono font-bold text-slate-900 block text-xs bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200"
+                    class="font-mono font-bold text-[#242424] block text-xs bg-[#f3f2f1] px-2 py-0.5 rounded-md border border-[#e1dfdd]"
                   >
                     ₺{{
                       p.amount.toLocaleString('tr-TR', {
@@ -236,7 +236,7 @@
                       })
                     }}
                   </span>
-                  <span class="text-[10px] text-slate-400 font-mono mt-1 block">
+                  <span class="text-[10px] text-[#707070] font-mono mt-1 block">
                     {{ p.payment_date }}
                   </span>
                 </div>
@@ -244,7 +244,7 @@
             @end
           </div>
         @else
-          <p class="text-xs text-slate-400 italic py-6 text-center">
+          <p class="text-xs text-[#707070] italic py-6 text-center">
             Henüz kaydedilmiş bir ödeme hareketi bulunmuyor.
           </p>
         @end

@@ -22,76 +22,76 @@
     <!--📊 Üst KPI Kartları-->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <!--Test Geçiş Oranı-->
-      <div class="atlas-card rounded-xl p-4 bg-white border border-slate-200/80 shadow-2xs">
+      <div class="atlas-card rounded-md p-4 bg-white border border-[#e1dfdd] shadow-2xs">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold text-slate-500">Kalite Geçiş Oranı</span>
+          <span class="text-xs font-semibold text-[#616161]">Kalite Geçiş Oranı</span>
           <div
-            class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm"
+            class="w-8 h-8 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm"
           >
             <i class="ti ti-chart-pie"></i>
           </div>
         </div>
-        <div class="text-2xl font-black text-slate-800 mt-2 font-mono flex items-baseline gap-1">
+        <div class="text-2xl font-black text-[#323130] mt-2 font-mono flex items-baseline gap-1">
           <span>%{{ kpi.passRate }}</span>
-          <span class="text-xs font-normal text-slate-400">başarı</span>
+          <span class="text-xs font-normal text-[#707070]">başarı</span>
         </div>
-        <div class="w-full bg-slate-100 h-1.5 rounded-full mt-3 overflow-hidden">
+        <div class="w-full bg-[#f3f2f1] h-1.5 rounded-full mt-3 overflow-hidden">
           <div class="bg-emerald-500 h-full rounded-full" style="width: {{ kpi.passRate }}%"></div>
         </div>
       </div>
       <!--Hata / Red Oranı-->
-      <div class="atlas-card rounded-xl p-4 bg-white border border-slate-200/80 shadow-2xs">
+      <div class="atlas-card rounded-md p-4 bg-white border border-[#e1dfdd] shadow-2xs">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold text-slate-500">Kusur / Hata Oranı</span>
+          <span class="text-xs font-semibold text-[#616161]">Kusur / Hata Oranı</span>
           <div
-            class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-sm"
+            class="w-8 h-8 rounded-md bg-rose-50 text-rose-600 flex items-center justify-center text-sm"
           >
             <i class="ti ti-trending-down"></i>
           </div>
         </div>
         <div class="text-2xl font-black text-rose-600 mt-2 font-mono flex items-baseline gap-1">
           <span>%{{ kpi.defectRate }}</span>
-          <span class="text-xs font-normal text-slate-400">red</span>
+          <span class="text-xs font-normal text-[#707070]">red</span>
         </div>
-        <div class="w-full bg-slate-100 h-1.5 rounded-full mt-3 overflow-hidden">
+        <div class="w-full bg-[#f3f2f1] h-1.5 rounded-full mt-3 overflow-hidden">
           <div class="bg-rose-500 h-full rounded-full" style="width: {{ kpi.defectRate }}%"></div>
         </div>
       </div>
       <!--Açık DÖF & Uygunsuzluklar-->
-      <div class="atlas-card rounded-xl p-4 bg-white border border-slate-200/80 shadow-2xs">
+      <div class="atlas-card rounded-md p-4 bg-white border border-[#e1dfdd] shadow-2xs">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold text-slate-500">Açık DÖF / Uyarı</span>
+          <span class="text-xs font-semibold text-[#616161]">Açık DÖF / Uyarı</span>
           <div
-            class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-sm"
+            class="w-8 h-8 rounded-md bg-amber-50 text-amber-600 flex items-center justify-center text-sm"
           >
             <i class="ti ti-alert-triangle"></i>
           </div>
         </div>
         <div class="text-2xl font-black text-amber-600 mt-2 font-mono">{{ kpi.openAlerts }}</div>
-        <p class="text-[11px] text-slate-400 mt-1">İnceleme ve kök neden bekleyen</p>
+        <p class="text-[11px] text-[#707070] mt-1">İnceleme ve kök neden bekleyen</p>
       </div>
       <!--Kontrol Noktaları-->
-      <div class="atlas-card rounded-xl p-4 bg-white border border-slate-200/80 shadow-2xs">
+      <div class="atlas-card rounded-md p-4 bg-white border border-[#e1dfdd] shadow-2xs">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold text-slate-500">Aktif Kontrol Noktası</span>
+          <span class="text-xs font-semibold text-[#616161]">Aktif Kontrol Noktası</span>
           <div
-            class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm"
+            class="w-8 h-8 rounded-md bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm"
           >
             <i class="ti ti-target-arrow"></i>
           </div>
         </div>
         <div class="text-2xl font-black text-indigo-600 mt-2 font-mono">{{ kpi.totalPoints }}</div>
-        <p class="text-[11px] text-slate-400 mt-1">Mal kabul, üretim ve sevkiyat kuralı</p>
+        <p class="text-[11px] text-[#707070] mt-1">Mal kabul, üretim ve sevkiyat kuralı</p>
       </div>
     </div>
     <!--🔍 Kök Neden Analitiği & Hızlı Geçişler-->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <!--Kök Neden Dağılım Kartı-->
       <div
-        class="atlas-card rounded-xl p-5 bg-white border border-slate-200/80 shadow-2xs space-y-4"
+        class="atlas-card rounded-md p-5 bg-white border border-[#e1dfdd] shadow-2xs space-y-4"
       >
-        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-          <h3 class="text-xs font-bold text-slate-800 font-sans flex items-center gap-1.5">
+        <div class="flex items-center justify-between border-b border-[#edebe9] pb-3">
+          <h3 class="text-xs font-bold text-[#323130] font-sans flex items-center gap-1.5">
             <i class="ti ti-brain text-cyan-600"></i>
             Kök Neden Dağılımı (Pareto)
           </h3>
@@ -99,48 +99,48 @@
 
         <div class="space-y-2.5 text-xs">
           <div class="flex items-center justify-between">
-            <span class="text-slate-600 flex items-center gap-1.5">
+            <span class="text-[#616161] flex items-center gap-1.5">
               <i class="ti ti-truck text-amber-500"></i>
               Tedarikçi Hatası
             </span>
-            <span class="font-mono font-bold text-slate-800">{{ rootCauses.supplier || 0 }}</span>
+            <span class="font-mono font-bold text-[#323130]">{{ rootCauses.supplier || 0 }}</span>
           </div>
           <div class="flex items-center justify-between">
-            <span class="text-slate-600 flex items-center gap-1.5">
+            <span class="text-[#616161] flex items-center gap-1.5">
               <i class="ti ti-cpu text-blue-500"></i>
               Makine / Ekipman
             </span>
-            <span class="font-mono font-bold text-slate-800">{{ rootCauses.machine || 0 }}</span>
+            <span class="font-mono font-bold text-[#323130]">{{ rootCauses.machine || 0 }}</span>
           </div>
           <div class="flex items-center justify-between">
-            <span class="text-slate-600 flex items-center gap-1.5">
+            <span class="text-[#616161] flex items-center gap-1.5">
               <i class="ti ti-user-x text-rose-500"></i>
               Operatör / İnsan Faktörü
             </span>
-            <span class="font-mono font-bold text-slate-800">{{ rootCauses.operator || 0 }}</span>
+            <span class="font-mono font-bold text-[#323130]">{{ rootCauses.operator || 0 }}</span>
           </div>
           <div class="flex items-center justify-between">
-            <span class="text-slate-600 flex items-center gap-1.5">
+            <span class="text-[#616161] flex items-center gap-1.5">
               <i class="ti ti-pencil-ruler text-purple-500"></i>
               Tasarım Hatası
             </span>
-            <span class="font-mono font-bold text-slate-800">{{ rootCauses.design || 0 }}</span>
+            <span class="font-mono font-bold text-[#323130]">{{ rootCauses.design || 0 }}</span>
           </div>
           <div class="flex items-center justify-between">
-            <span class="text-slate-600 flex items-center gap-1.5">
+            <span class="text-[#616161] flex items-center gap-1.5">
               <i class="ti ti-cube text-emerald-500"></i>
               Hammadde Kusuru
             </span>
-            <span class="font-mono font-bold text-slate-800">{{ rootCauses.material || 0 }}</span>
+            <span class="font-mono font-bold text-[#323130]">{{ rootCauses.material || 0 }}</span>
           </div>
         </div>
       </div>
       <!--Son Muayeneler-->
       <div
-        class="lg:col-span-2 atlas-card rounded-xl p-5 bg-white border border-slate-200/80 shadow-2xs space-y-4"
+        class="lg:col-span-2 atlas-card rounded-md p-5 bg-white border border-[#e1dfdd] shadow-2xs space-y-4"
       >
-        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-          <h3 class="text-xs font-bold text-slate-800 font-sans flex items-center gap-1.5">
+        <div class="flex items-center justify-between border-b border-[#edebe9] pb-3">
+          <h3 class="text-xs font-bold text-[#323130] font-sans flex items-center gap-1.5">
             <i class="ti ti-history text-indigo-600"></i>
             Son Muayene & Test Hareketleri
           </h3>
@@ -152,16 +152,16 @@
           </a>
         </div>
         @if(recentChecks && recentChecks.length)
-          <div class="divide-y divide-slate-100">
+          <div class="divide-y divide-[#edebe9]">
             @each(check in recentChecks)
               <div class="py-2.5 flex items-center justify-between gap-3 text-xs">
                 <div>
-                  <div class="font-bold text-slate-800 font-sans">
+                  <div class="font-bold text-[#323130] font-sans">
                     {{ check.code }}
                     -
                     {{ check.title }}
                   </div>
-                  <div class="text-[11px] text-slate-500 mt-0.5">
+                  <div class="text-[11px] text-[#616161] mt-0.5">
                     Ürün:
                     <strong>{{ check.product ? check.product.name : 'Ürün' }}</strong>
                     • Uzman:
@@ -193,7 +193,7 @@
             @end
           </div>
         @else
-          <div class="text-xs text-slate-400 py-6 text-center">Henüz muayene kaydı bulunmuyor.</div>
+          <div class="text-xs text-[#707070] py-6 text-center">Henüz muayene kaydı bulunmuyor.</div>
         @end
       </div>
     </div>

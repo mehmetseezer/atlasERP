@@ -1,45 +1,46 @@
+{{-- Microsoft Fluent 2 MessageBar --}}
 @let(variant = $props.get('variant') || 'info')
 @let(title = $props.get('title'))
 @let(slotContent = await $slots.main())
 @let(message = slotContent ? slotContent.trim() : $props.get('message') || '')
 @let(variantStyles =
   {
-    info: 'bg-blue-50/80 border-blue-200/80 text-pink-950',
-    success: 'bg-emerald-50/70 border-emerald-200/80 text-emerald-950',
-    warning: 'bg-amber-50/70 border-amber-200/80 text-amber-950',
-    danger: 'bg-rose-50/70 border-rose-200/80 text-rose-950',
-  }[variant] || 'bg-blue-50/80 border-blue-200/80 text-pink-950')
+    info: 'bg-[#ebf3fc] border-[#b4d6fa] text-[#242424]',
+    success: 'bg-[#dff6dd] border-[#9fd89f] text-[#242424]',
+    warning: 'bg-[#fff4ce] border-[#f2d06b] text-[#242424]',
+    danger: 'bg-[#fde7e9] border-[#f1bbbc] text-[#242424]',
+  }[variant] || 'bg-[#ebf3fc] border-[#b4d6fa] text-[#242424]')
 @let(iconDefault =
   {
-    info: 'ti ti-info-circle text-blue-700',
-    success: 'ti ti-circle-check text-emerald-600',
-    warning: 'ti ti-alert-triangle text-amber-600',
-    danger: 'ti ti-alert-circle text-rose-600',
-  }[variant] || 'ti ti-info-circle text-blue-700')
+    info: 'ti ti-info-circle text-[#0f6cbd]',
+    success: 'ti ti-circle-check text-[#107c10]',
+    warning: 'ti ti-alert-triangle text-[#8a5a00]',
+    danger: 'ti ti-alert-circle text-[#c50f1f]',
+  }[variant] || 'ti ti-info-circle text-[#0f6cbd]')
 @let(icon = $props.get('icon') || iconDefault)
 
 <div
   x-data="{ show: true }"
   x-show="show"
-  x-transition:leave="transition ease-in duration-150"
-  x-transition:leave-start="opacity-100 scale-100"
-  x-transition:leave-end="opacity-0 scale-95"
-  class="flex items-start gap-3.5 p-4 rounded-xl border mb-4 text-xs sm:text-[13px] leading-relaxed shadow-2xs {{ variantStyles }}"
+  x-transition:leave="transition ease-in duration-120"
+  x-transition:leave-start="opacity-100"
+  x-transition:leave-end="opacity-0"
+  class="flex items-start gap-3 px-4 py-3 rounded border mb-4 text-[13px] leading-relaxed {{ variantStyles }}"
   role="alert"
 >
-  <div class="shrink-0 text-lg mt-0.5"><i class="{{ icon }}"></i></div>
+  <div class="shrink-0 text-base mt-0.5"><i class="{{ icon }}"></i></div>
   <div class="flex-1 min-w-0">
     @if(title)
-      <h4 class="font-bold text-slate-900 mb-0.5 text-xs sm:text-[13px]">{{ title }}</h4>
+      <h4 class="font-semibold text-[#242424] mb-0.5 text-[13px]">{{ title }}</h4>
     @end
 
-    <div class="font-medium opacity-90">{{{ message }}}</div>
+    <div class="font-normal text-[#323130]">{{{ message }}}</div>
   </div>
   @if($props.get('dismissible'))
     <button
       type="button"
       @click="show = false"
-      class="text-slate-400 hover:text-slate-700 hover:bg-black/5 transition-colors p-1 rounded-lg cursor-pointer shrink-0"
+      class="text-[#616161] hover:text-[#242424] hover:bg-black/5 transition-colors p-1 rounded cursor-pointer shrink-0"
       aria-label="Kapat"
     >
       <i class="ti ti-x text-xs"></i>

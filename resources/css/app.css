@@ -252,6 +252,7 @@ html.dark header .bg-slate-900:hover {
 html.dark .border-\[\#e1dfdd\],
 html.dark .border-\[\#edebe9\],
 html.dark .border-\[\#d1d1d1\],
+html.dark .border-\[\#c8c6c4\],
 html.dark .border-slate-50,
 html.dark .border-slate-100,
 html.dark .border-slate-200,
@@ -262,9 +263,52 @@ html.dark .border-slate-200\/60,
 html.dark .border-slate-300 {
   border-color: var(--border-subtle) !important;
 }
+html.dark .divide-\[\#edebe9\] > :not(:last-child),
+html.dark .divide-\[\#e1dfdd\] > :not(:last-child),
 html.dark .divide-slate-100 > :not(:last-child),
 html.dark .divide-slate-200 > :not(:last-child) {
   border-color: var(--border-subtle) !important;
+}
+
+/* Fluent 2 Semantic Badges & MessageBars in Dark Mode */
+html.dark .bg-\[\#dff6dd\] {
+  background-color: rgba(16, 124, 16, 0.22) !important;
+}
+html.dark .border-\[\#9fd89f\] {
+  border-color: rgba(84, 176, 84, 0.4) !important;
+}
+html.dark .text-\[\#107c10\] {
+  color: #6ccb5f !important;
+}
+html.dark .bg-\[\#fff4ce\] {
+  background-color: rgba(216, 59, 1, 0.2) !important;
+}
+html.dark .border-\[\#f2d06b\] {
+  border-color: rgba(252, 225, 0, 0.35) !important;
+}
+html.dark .text-\[\#8a5a00\] {
+  color: #fce100 !important;
+}
+html.dark .bg-\[\#fde7e9\] {
+  background-color: rgba(197, 15, 31, 0.22) !important;
+}
+html.dark .border-\[\#f1bbbc\] {
+  border-color: rgba(241, 112, 122, 0.4) !important;
+}
+html.dark .text-\[\#c50f1f\] {
+  color: #ff99a4 !important;
+}
+html.dark .bg-\[\#eff0fa\] {
+  background-color: rgba(98, 100, 167, 0.22) !important;
+}
+html.dark .text-\[\#4f52b2\] {
+  color: #a6a7dc !important;
+}
+html.dark .bg-\[\#f4ecfa\] {
+  background-color: rgba(116, 77, 169, 0.22) !important;
+}
+html.dark .text-\[\#744da9\] {
+  color: #c8a2f0 !important;
 }
 
 /* Typography Hierarchy */
@@ -549,7 +593,12 @@ html.sidebar-collapsed aside#app-sidebar {
   transform: scale(0.985);
 }
 
-/* ── Fluent 2 Signature Focus Underline & Ring ────────────────────────────── */
+/* ── Fluent 2 Signature Form Control Baseline & Focus Underline ───────────── */
+html:not(.dark) main input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='hidden']):not([type='range']),
+html:not(.dark) main select,
+html:not(.dark) main textarea {
+  border-bottom-color: #8a8886;
+}
 .atlas-focus-ring:focus-visible,
 main input:not([type='checkbox']):not([type='radio']):focus,
 main select:focus,

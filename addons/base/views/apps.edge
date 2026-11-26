@@ -16,7 +16,7 @@
   <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-stretch pb-12">
     @each(addon in allAddons)
       <div
-        class="h-full flex flex-col justify-between bg-white border border-slate-200/90 rounded-lg p-5 transition-all duration-150 hover:shadow-xs hover:border-slate-300 group"
+        class="h-full flex flex-col justify-between bg-white border border-[#e1dfdd] rounded p-5 transition-all duration-150 hover:shadow-xs hover:border-[#d1d1d1] group"
       >
         {{-- ── Üst & Gövde Bölümü ────────────────────────────────────────── --}}
         <div>
@@ -24,7 +24,7 @@
           <div class="flex items-start justify-between gap-3 mb-3">
             <a
               href="/apps/{{ addon.manifest.slug }}"
-              class="w-10 h-10 rounded-md bg-slate-50 text-slate-700 border border-slate-200 flex items-center justify-center text-xl shrink-0 group-hover:bg-blue-50 group-hover:text-blue-700 group-hover:border-blue-200 transition-colors"
+              class="w-10 h-10 rounded-md bg-[#faf9f8] text-[#323130] border border-[#e1dfdd] flex items-center justify-center text-xl shrink-0 group-hover:bg-[#ebf3fc] group-hover:text-[#0f6cbd] group-hover:border-[#b4d6fa] transition-colors"
             >
               @if(addon.manifest.icon && addon.manifest.icon.startsWith('ti '))
                 <i class="{{ addon.manifest.icon }}"></i>
@@ -53,7 +53,7 @@
           {{-- Modül Adı & Slug --}}
           <a href="/apps/{{ addon.manifest.slug }}" class="block group/link">
             <h3
-              class="text-sm font-semibold text-slate-800 mb-1 group-hover/link:text-blue-700 transition-colors flex items-center gap-1.5"
+              class="text-sm font-semibold text-[#323130] mb-1 group-hover/link:text-[#0f6cbd] transition-colors flex items-center gap-1.5"
             >
               <span>{{ addon.manifest.name }}</span>
               <i
@@ -62,7 +62,7 @@
             </h3>
           </a>
           {{-- Açıklama Metni --}}
-          <p class="text-xs text-slate-500 line-clamp-2 leading-normal min-h-[32px] font-normal">
+          <p class="text-xs text-[#616161] line-clamp-2 leading-normal min-h-[32px] font-normal">
             {{
               addon.manifest.description ||
               'Bu modül için henüz detaylı bir açıklama tanımlanmamış.'
@@ -73,33 +73,33 @@
             class="mt-4 pt-3 border-t border-slate-50 min-h-[28px] flex items-center gap-1.5 flex-wrap"
           >
             @if(addon.manifest.depends && Object.keys(addon.manifest.depends).length)
-              <span class="text-[10px] font-mono text-slate-400 font-bold uppercase tracking-wider">
+              <span class="text-[10px] font-mono text-[#707070] font-bold uppercase tracking-wider">
                 Bağımlılık:
               </span>
               @each((ver, dep) in addon.manifest.depends)
                 <span
-                  class="text-[10px] font-mono font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200/60"
+                  class="text-[10px] font-mono font-bold bg-[#f3f2f1] text-[#616161] px-2 py-0.5 rounded-md border border-[#e1dfdd]"
                 >
                   {{ dep }}
                 </span>
               @end
             @else
-              <span class="text-[10px] font-mono text-slate-400 font-medium italic">
+              <span class="text-[10px] font-mono text-[#707070] font-medium italic">
                 Bağımsız Modül
               </span>
             @end
           </div>
         </div>
         {{-- ── Alt Çizgi & Butonlar (Footer) ──────────────────────────────── --}}
-        <div class="pt-4 mt-5 border-t border-slate-100 flex items-center justify-between gap-3">
+        <div class="pt-4 mt-5 border-t border-[#edebe9] flex items-center justify-between gap-3">
           {{-- Sol: Sürüm & Kategori --}}
           <div class="flex items-center gap-2 shrink-0">
-            <span class="font-mono font-bold text-[11px] text-slate-400">
+            <span class="font-mono font-bold text-[11px] text-[#707070]">
               v{{ addon.manifest.version }}
             </span>
             @if(addon.manifest.category)
               <span
-                class="text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200/80"
+                class="text-[10px] font-bold text-[#616161] bg-[#f3f2f1] px-2 py-0.5 rounded-md border border-[#e1dfdd]"
               >
                 {{ addon.manifest.category }}
               </span>
@@ -116,7 +116,7 @@
             })
             @if(addon.manifest.slug === 'base')
               <span
-                class="text-[10px] font-mono font-bold text-slate-400 px-2.5 py-1 bg-slate-50 border border-slate-200/80 rounded-lg"
+                class="text-[10px] font-mono font-bold text-[#707070] px-2.5 py-1 bg-[#faf9f8] border border-[#e1dfdd] rounded"
               >
                 Kilitli
               </span>
@@ -126,7 +126,7 @@
                   type="button"
                   disabled
                   title="Bu modüle bağımlı aktif modüller olduğu için pasife alınamaz"
-                  class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-slate-100 border border-slate-200 text-slate-400 cursor-not-allowed"
+                  class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[11px] font-bold bg-[#f3f2f1] border border-[#e1dfdd] text-[#707070] cursor-not-allowed"
                 >
                   <i class="ti ti-lock text-[10px]"></i>
                   Kilitli

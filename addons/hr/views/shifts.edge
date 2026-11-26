@@ -16,8 +16,8 @@
         @!component('atlas::components/input', { label: 'Bitiş Saati', name: 'end_time', type: 'time', value: '18:00' })
         @!component('atlas::components/input', { label: 'Mola (Dakika)', name: 'break_minutes', type: 'number', value: 60 })
         <div>
-          <label class="block font-bold text-slate-700 mb-1.5">Tür</label>
-          <select name="shift_type" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs">
+          <label class="block font-bold text-[#323130] mb-1.5">Tür</label>
+          <select name="shift_type" class="w-full px-3 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs">
             <option value="day">Gündüz</option>
             <option value="night">Gece</option>
             <option value="hybrid">Hibrit</option>
@@ -35,8 +35,8 @@
       <form method="POST" action="/hr/shifts/assign" class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
         <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
         <div>
-          <label class="block font-bold text-slate-700 mb-1.5">Çalışan</label>
-          <select name="employee_id" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs">
+          <label class="block font-bold text-[#323130] mb-1.5">Çalışan</label>
+          <select name="employee_id" required class="w-full px-3 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs">
             <option value="">-- Çalışan Seçin --</option>
             @each(emp in employees)
               <option value="{{ emp.id }}">{{ emp.name }}</option>
@@ -44,8 +44,8 @@
           </select>
         </div>
         <div>
-          <label class="block font-bold text-slate-700 mb-1.5">Vardiya Şablonu</label>
-          <select name="shift_id" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs">
+          <label class="block font-bold text-[#323130] mb-1.5">Vardiya Şablonu</label>
+          <select name="shift_id" required class="w-full px-3 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs">
             <option value="">-- Vardiya Seçin --</option>
             @each(s in shifts)
               <option value="{{ s.id }}">{{ s.name }} ({{ s.startTime }}–{{ s.endTime }})</option>
@@ -64,19 +64,19 @@
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 pb-12">
     @component('atlas::components/card', { title: 'Tanımlı Vardiya Şablonları' })
       @if(shifts.length)
-        <div class="divide-y divide-slate-100 text-xs">
+        <div class="divide-y divide-[#edebe9] text-xs">
           @each(s in shifts)
             <div class="py-2.5 flex items-center justify-between">
               <div>
-                <span class="font-bold text-slate-900">{{ s.name }}</span>
-                <span class="block text-[11px] font-mono text-slate-400">{{ s.code }} · {{ s.startTime }}–{{ s.endTime }} ({{ s.breakMinutes }}dk mola)</span>
+                <span class="font-bold text-[#242424]">{{ s.name }}</span>
+                <span class="block text-[11px] font-mono text-[#707070]">{{ s.code }} · {{ s.startTime }}–{{ s.endTime }} ({{ s.breakMinutes }}dk mola)</span>
               </div>
               @!component('atlas::components/badge', { text: s.shiftType, variant: 'azure', size: 'xs' })
             </div>
           @end
         </div>
       @else
-        <p class="text-xs text-slate-400 text-center py-6">Henüz vardiya şablonu oluşturulmadı.</p>
+        <p class="text-xs text-[#707070] text-center py-6">Henüz vardiya şablonu oluşturulmadı.</p>
       @end
     @end
 
@@ -85,7 +85,7 @@
         @if(assignments.length)
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
-              <thead class="text-[11px] uppercase text-slate-400 border-b border-slate-100">
+              <thead class="text-[11px] uppercase text-[#707070] border-b border-[#edebe9]">
                 <tr>
                   <th class="py-2 px-3">Çalışan</th>
                   <th class="py-2 px-3">Vardiya</th>
@@ -93,20 +93,20 @@
                   <th class="py-2 px-3">Tarih Aralığı</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-slate-100">
+              <tbody class="divide-y divide-[#edebe9]">
                 @each(a in assignments)
                   <tr>
-                    <td class="py-2.5 px-3 font-bold text-slate-900">{{ a.employee ? a.employee.name : '-' }}</td>
+                    <td class="py-2.5 px-3 font-bold text-[#242424]">{{ a.employee ? a.employee.name : '-' }}</td>
                     <td class="py-2.5 px-3">{{ a.shift ? a.shift.name : '-' }}</td>
-                    <td class="py-2.5 px-3 font-mono text-slate-500">{{ a.shift ? a.shift.startTime + '–' + a.shift.endTime : '-' }}</td>
-                    <td class="py-2.5 px-3 font-mono text-slate-500">{{ a.startDate }} → {{ a.endDate || 'Sürekli' }}</td>
+                    <td class="py-2.5 px-3 font-mono text-[#616161]">{{ a.shift ? a.shift.startTime + '–' + a.shift.endTime : '-' }}</td>
+                    <td class="py-2.5 px-3 font-mono text-[#616161]">{{ a.startDate }} → {{ a.endDate || 'Sürekli' }}</td>
                   </tr>
                 @end
               </tbody>
             </table>
           </div>
         @else
-          <p class="text-xs text-slate-400 text-center py-6">Henüz vardiya ataması yapılmadı.</p>
+          <p class="text-xs text-[#707070] text-center py-6">Henüz vardiya ataması yapılmadı.</p>
         @end
       @end
     </div>

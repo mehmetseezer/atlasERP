@@ -74,10 +74,10 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
       {{-- Sol: Proje Detayları & Açıklama --}}
       <div
-        class="lg:col-span-2 bg-white border border-slate-200/90 rounded-xl p-6 shadow-xs space-y-4"
+        class="lg:col-span-2 bg-white border border-[#e1dfdd] rounded-md p-6 shadow-xs space-y-4"
       >
-        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800 font-sans">
+        <div class="flex items-center justify-between border-b border-[#edebe9] pb-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-[#323130] font-sans">
             Proje Bilgileri & Kapsam
           </h3>
           <div>
@@ -117,15 +117,15 @@
           </div>
         </div>
 
-        <p class="text-xs text-slate-600 leading-relaxed font-normal">
+        <p class="text-xs text-[#616161] leading-relaxed font-normal">
           {{ project.description || 'Bu proje için henüz detaylı bir açıklama girilmemiş.' }}
         </p>
         @if(project.tags && project.tags.length)
-          <div class="pt-3 border-t border-slate-100 flex items-center gap-1.5 flex-wrap">
-            <span class="text-[10px] font-mono text-slate-400 font-bold uppercase">Etiketler:</span>
+          <div class="pt-3 border-t border-[#edebe9] flex items-center gap-1.5 flex-wrap">
+            <span class="text-[10px] font-mono text-[#707070] font-bold uppercase">Etiketler:</span>
             @each(tag in project.tags)
               <span
-                class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200 text-[10px] font-bold"
+                class="px-2 py-0.5 rounded-md bg-[#ebf3fc] text-blue-800 border border-[#b4d6fa] text-[10px] font-bold"
               >
                 {{ tag }}
               </span>
@@ -134,72 +134,72 @@
         @end
       </div>
       {{-- Sağ: Müşteri & Ekip Bilgisi --}}
-      <div class="bg-white border border-slate-200/90 rounded-xl p-6 shadow-xs space-y-4">
+      <div class="bg-white border border-[#e1dfdd] rounded-md p-6 shadow-xs space-y-4">
         <h3
-          class="text-xs font-bold uppercase tracking-wider text-slate-800 border-b border-slate-100 pb-3 font-sans"
+          class="text-xs font-bold uppercase tracking-wider text-[#323130] border-b border-[#edebe9] pb-3 font-sans"
         >
           İş Ortağı & Ekip
         </h3>
 
         <div class="space-y-3.5">
           <div>
-            <span class="text-[10px] font-mono text-slate-400 uppercase font-bold">
+            <span class="text-[10px] font-mono text-[#707070] uppercase font-bold">
               Müşteri / Cari:
             </span>
             @if(project.customer)
               <div class="flex items-center gap-2 mt-1">
                 <span
-                  class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold flex items-center justify-center border border-slate-200"
+                  class="w-7 h-7 rounded bg-[#f3f2f1] text-[#323130] text-xs font-bold flex items-center justify-center border border-[#e1dfdd]"
                 >
                   {{ project.customer.name.substring(0, 1).toUpperCase() }}
                 </span>
                 <div>
                   <a
                     href="/contacts/{{ project.customer.id }}"
-                    class="text-xs font-bold text-slate-900 hover:text-blue-700 transition-colors"
+                    class="text-xs font-bold text-[#242424] hover:text-[#0f6cbd] transition-colors"
                   >
                     {{ project.customer.name }}
                   </a>
-                  <p class="text-[10px] text-slate-400">
+                  <p class="text-[10px] text-[#707070]">
                     {{ project.customer.email || project.customer.phone || 'İletişim yok' }}
                   </p>
                 </div>
               </div>
             @else
-              <p class="text-xs text-slate-500 italic mt-0.5">Dahili Proje</p>
+              <p class="text-xs text-[#616161] italic mt-0.5">Dahili Proje</p>
             @end
           </div>
 
-          <div class="pt-3 border-t border-slate-100">
-            <span class="text-[10px] font-mono text-slate-400 uppercase font-bold">
+          <div class="pt-3 border-t border-[#edebe9]">
+            <span class="text-[10px] font-mono text-[#707070] uppercase font-bold">
               Proje Yöneticisi:
             </span>
             @if(project.manager)
               <div class="flex items-center gap-2 mt-1">
                 <span
-                  class="w-7 h-7 rounded-lg bg-blue-100 text-blue-800 text-xs font-bold flex items-center justify-center"
+                  class="w-7 h-7 rounded bg-blue-100 text-blue-800 text-xs font-bold flex items-center justify-center"
                 >
                   {{ project.manager.name.substring(0, 1).toUpperCase() }}
                 </span>
                 <div>
-                  <p class="text-xs font-bold text-slate-900">{{ project.manager.name }}</p>
-                  <p class="text-[10px] text-slate-400">
+                  <p class="text-xs font-bold text-[#242424]">{{ project.manager.name }}</p>
+                  <p class="text-[10px] text-[#707070]">
                     {{ project.manager.jobTitle || 'Proje Sorumlusu' }}
                   </p>
                 </div>
               </div>
             @else
-              <p class="text-xs text-slate-400 italic mt-0.5">Atanmadı</p>
+              <p class="text-xs text-[#707070] italic mt-0.5">Atanmadı</p>
             @end
           </div>
         </div>
       </div>
     </div>
     {{-- ── 3. Proje Görevleri & Zaman Çizelgesi Sekmeleri ──────────────────────── --}}
-    <div class="bg-white border border-slate-200/90 rounded-xl p-6 shadow-xs space-y-5">
+    <div class="bg-white border border-[#e1dfdd] rounded-md p-6 shadow-xs space-y-5">
       {{-- Sekme Başlıkları & Hızlı Aksiyonlar --}}
       <div
-        class="flex items-center justify-between border-b border-slate-100 pb-3.5 flex-wrap gap-3"
+        class="flex items-center justify-between border-b border-[#edebe9] pb-3.5 flex-wrap gap-3"
       >
         @!component('atlas::components/tabs', {
           model: 'activeTab',
@@ -224,7 +224,7 @@
             <button
               type="button"
               @click="showAddTask = !showAddTask"
-              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-blue-700 text-white hover:bg-blue-800 transition-colors shadow-2xs cursor-pointer"
+              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-bold bg-[#0f6cbd] text-white hover:bg-[#115ea3] transition-colors shadow-2xs cursor-pointer"
             >
               <i class="ti ti-plus text-xs"></i>
               Yeni Görev Ekle
@@ -240,7 +240,7 @@
               <button
                 type="button"
                 @click="showBillPopover = !showBillPopover"
-                class="atlas-btn atlas-btn-ghost border border-blue-200 text-blue-800 hover:bg-blue-50 text-xs flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                class="atlas-btn atlas-btn-ghost border border-[#b4d6fa] text-blue-800 hover:bg-[#ebf3fc] text-xs flex items-center gap-1.5 cursor-pointer shadow-2xs"
                 :class="showBillPopover ? 'ring-2 ring-blue-600/30' : ''"
               >
                 <i class="ti ti-file-invoice text-xs"></i>
@@ -267,11 +267,11 @@
                   <input type="hidden" name="project_id" value="{{ project.id }}" />
 
                   <div
-                    class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs text-slate-600 space-y-1"
+                    class="bg-[#faf9f8] p-3 rounded-md border border-[#e1dfdd] text-xs text-[#616161] space-y-1"
                   >
                     <div class="flex justify-between">
-                      <span class="text-slate-500">Müşteri (Cari):</span>
-                      <span class="font-bold text-slate-900">
+                      <span class="text-[#616161]">Müşteri (Cari):</span>
+                      <span class="font-bold text-[#242424]">
                         {{
                           project.customer
                             ? project.customer.name
@@ -280,8 +280,8 @@
                       </span>
                     </div>
                     <div class="flex justify-between">
-                      <span class="text-slate-500">Toplam Efor:</span>
-                      <span class="font-mono font-bold text-blue-700">
+                      <span class="text-[#616161]">Toplam Efor:</span>
+                      <span class="font-mono font-bold text-[#0f6cbd]">
                         {{
                           project.timesheets
                             ? project.timesheets.reduce((s, t) => s + Number(t.hours || 0), 0)
@@ -293,7 +293,7 @@
                   </div>
 
                   <div>
-                    <label class="block font-bold text-slate-700 mb-1">
+                    <label class="block font-bold text-[#323130] mb-1">
                       Adam/Saat Birim Ücreti (₺) *
                     </label>
                     <input
@@ -302,11 +302,11 @@
                       value="1250"
                       step="50"
                       required
-                      class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono font-bold focus:bg-white focus:outline-none focus:border-blue-700"
+                      class="w-full px-3 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] font-mono font-bold focus:bg-white focus:outline-none focus:border-[#0f6cbd]"
                     />
                   </div>
 
-                  <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                  <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#edebe9]">
                     <button
                       type="button"
                       @click="showBillPopover = false"
@@ -342,9 +342,9 @@
         <div
           x-show="showAddTask"
           x-transition
-          class="bg-slate-50 border border-slate-200 rounded-xl p-4.5 space-y-4 mb-4"
+          class="bg-[#faf9f8] border border-[#e1dfdd] rounded-md p-4.5 space-y-4 mb-4"
         >
-          <h4 class="text-xs font-bold text-slate-800">Yeni Görev Tanımla</h4>
+          <h4 class="text-xs font-bold text-[#323130]">Yeni Görev Tanımla</h4>
           <form method="POST" action="/project/tasks" class="space-y-4">
             <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
             <input type="hidden" name="project_id" value="{{ project.id }}" />
@@ -357,14 +357,14 @@
                   name="title"
                   required
                   placeholder="Görev başlığı (Örn: Veritabanı Yedekleme Scripti)"
-                  class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-slate-900 font-medium"
+                  class="w-full px-3 py-2 bg-white border border-[#e1dfdd] rounded text-xs text-[#242424] focus:outline-none focus:border-[#0f6cbd] font-medium"
                 />
               </div>
 
               <div>
                 <select
                   name="assigned_to"
-                  class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-slate-900 font-medium"
+                  class="w-full px-3 py-2 bg-white border border-[#e1dfdd] rounded text-xs text-[#242424] focus:outline-none focus:border-[#0f6cbd] font-medium"
                 >
                   <option value="">— Personel Ata —</option>
                   @each(emp in employees)
@@ -376,7 +376,7 @@
               <div>
                 <select
                   name="stage"
-                  class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-slate-900 font-medium"
+                  class="w-full px-3 py-2 bg-white border border-[#e1dfdd] rounded text-xs text-[#242424] focus:outline-none focus:border-[#0f6cbd] font-medium"
                 >
                   <option value="todo">Yapılacak (To Do)</option>
                   <option value="in_progress">Devam Ediyor (In Progress)</option>
@@ -391,7 +391,7 @@
                   step="0.5"
                   name="estimated_hours"
                   placeholder="Planlanan Saat (Örn: 8)"
-                  class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 font-mono focus:outline-none focus:border-slate-900"
+                  class="w-full px-3 py-2 bg-white border border-[#e1dfdd] rounded text-xs text-[#242424] font-mono focus:outline-none focus:border-[#0f6cbd]"
                 />
               </div>
 
@@ -403,17 +403,17 @@
               </div>
             </div>
 
-            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200/60">
+            <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#e1dfdd]">
               <button
                 type="button"
                 @click="showAddTask = false"
-                class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer"
+                class="px-3 py-1.5 rounded text-xs font-bold text-[#616161] hover:bg-slate-200/60 transition-colors cursor-pointer"
               >
                 Vazgeç
               </button>
               <button
                 type="submit"
-                class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-700 text-white hover:bg-blue-800 transition-colors shadow-2xs cursor-pointer"
+                class="px-3.5 py-1.5 rounded text-xs font-bold bg-[#0f6cbd] text-white hover:bg-[#115ea3] transition-colors shadow-2xs cursor-pointer"
               >
                 Görevi Kaydet
               </button>
@@ -426,7 +426,7 @@
             <table class="w-full text-left text-xs">
               <thead>
                 <tr
-                  class="border-b border-slate-100 text-slate-400 font-bold uppercase text-[10px] tracking-wider font-sans"
+                  class="border-b border-[#edebe9] text-[#707070] font-bold uppercase text-[10px] tracking-wider font-sans"
                 >
                   <th class="py-2.5 px-3">Görev Başlığı</th>
                   <th class="py-2.5 px-3">Atanan Personel</th>
@@ -436,12 +436,12 @@
                   <th class="py-2.5 px-3 text-right">İşlem</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-slate-100">
+              <tbody class="divide-y divide-[#edebe9]">
                 @each(task in project.tasks)
-                  <tr class="hover:bg-slate-50/80 transition-colors group">
+                  <tr class="hover:bg-[#faf9f8] transition-colors group">
                     <td class="py-3 px-3">
                       <div
-                        class="font-bold text-slate-800 {{ task.stage === 'done' ? 'line-through text-slate-400' : '' }}"
+                        class="font-bold text-[#323130] {{ task.stage === 'done' ? 'line-through text-[#707070]' : '' }}"
                       >
                         {{ task.title }}
                       </div>
@@ -450,17 +450,17 @@
                     <td class="py-3 px-3">
                       @if(task.assignee)
                         <span
-                          class="inline-flex items-center gap-1.5 text-xs text-slate-700 font-medium"
+                          class="inline-flex items-center gap-1.5 text-xs text-[#323130] font-medium"
                         >
                           <span
-                            class="w-5 h-5 rounded-full bg-slate-100 text-[10px] font-bold text-slate-600 flex items-center justify-center"
+                            class="w-5 h-5 rounded-full bg-[#f3f2f1] text-[10px] font-bold text-[#616161] flex items-center justify-center"
                           >
                             {{ task.assignee.name.substring(0, 1).toUpperCase() }}
                           </span>
                           {{ task.assignee.name }}
                         </span>
                       @else
-                        <span class="text-slate-400 italic text-[11px]">Atanmadı</span>
+                        <span class="text-[#707070] italic text-[11px]">Atanmadı</span>
                       @end
                     </td>
 
@@ -479,10 +479,10 @@
                             task.stage === 'done'
                               ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                               : task.stage === 'in_progress'
-                                ? 'bg-blue-50 text-blue-800 border-blue-200'
+                                ? 'bg-[#ebf3fc] text-blue-800 border-[#b4d6fa]'
                                 : task.stage === 'review'
                                   ? 'bg-amber-50 text-amber-700 border-amber-200'
-                                  : 'bg-slate-100 text-slate-600 border-slate-200'
+                                  : 'bg-[#f3f2f1] text-[#616161] border-[#e1dfdd]'
                           }}"
                         >
                           <option value="todo" {{ task.stage === 'todo' ? 'selected' : '' }}>
@@ -504,12 +504,12 @@
                       </form>
                     </td>
 
-                    <td class="py-3 px-3 font-mono text-[11px] text-slate-600">
+                    <td class="py-3 px-3 font-mono text-[11px] text-[#616161]">
                       {{ Number(task.spentHours || 0) }}s /
                       {{ Number(task.estimatedHours || 0) }}s
                     </td>
 
-                    <td class="py-3 px-3 font-mono text-[11px] text-slate-500">
+                    <td class="py-3 px-3 font-mono text-[11px] text-[#616161]">
                       {{ task.deadline || '—' }}
                     </td>
 
@@ -524,7 +524,7 @@
                         <input type="hidden" name="return_url" value="/project/{{ project.id }}" />
                         <button
                           type="submit"
-                          class="text-slate-400 hover:text-rose-600 transition-colors p-1 cursor-pointer"
+                          class="text-[#707070] hover:text-rose-600 transition-colors p-1 cursor-pointer"
                           title="Görevi Sil"
                         >
                           <i class="ti ti-trash text-xs"></i>
@@ -537,10 +537,10 @@
             </table>
           </div>
         @else
-          <div class="text-center py-8 border border-dashed border-slate-200 rounded-xl">
+          <div class="text-center py-8 border border-dashed border-[#e1dfdd] rounded-md">
             <i class="ti ti-checkbox text-2xl text-slate-300 mb-1.5 inline-block"></i>
-            <p class="text-xs font-bold text-slate-700">Henüz Görev Eklenmemiş</p>
-            <p class="text-[11px] text-slate-400 mt-0.5">
+            <p class="text-xs font-bold text-[#323130]">Henüz Görev Eklenmemiş</p>
+            <p class="text-[11px] text-[#707070] mt-0.5">
               Yukarıdaki "Yeni Görev Ekle" butonuna tıklayarak ilk iş paketini oluşturun.
             </p>
           </div>
@@ -552,9 +552,9 @@
         <div
           x-show="showLogTime"
           x-transition
-          class="bg-slate-50 border border-slate-200 rounded-xl p-4.5 space-y-4 mb-4"
+          class="bg-[#faf9f8] border border-[#e1dfdd] rounded-md p-4.5 space-y-4 mb-4"
         >
-          <h4 class="text-xs font-bold text-slate-800">Çalışma Süresi İşle</h4>
+          <h4 class="text-xs font-bold text-[#323130]">Çalışma Süresi İşle</h4>
           <form method="POST" action="/project/timesheets" class="space-y-4">
             <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
             <input type="hidden" name="project_id" value="{{ project.id }}" />
@@ -562,11 +562,11 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-4 gap-3.5">
               <div>
-                <label class="block text-[11px] font-bold text-slate-700 mb-1">Personel *</label>
+                <label class="block text-[11px] font-bold text-[#323130] mb-1">Personel *</label>
                 <select
                   name="employee_id"
                   required
-                  class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-slate-900 font-medium"
+                  class="w-full px-3 py-2 bg-white border border-[#e1dfdd] rounded text-xs text-[#242424] focus:outline-none focus:border-[#0f6cbd] font-medium"
                 >
                   @each(emp in employees)
                     <option value="{{ emp.id }}">{{ emp.name }}</option>
@@ -575,12 +575,12 @@
               </div>
 
               <div>
-                <label class="block text-[11px] font-bold text-slate-700 mb-1">
+                <label class="block text-[11px] font-bold text-[#323130] mb-1">
                   İlgili Görev (Opsiyonel)
                 </label>
                 <select
                   name="task_id"
-                  class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-slate-900 font-medium"
+                  class="w-full px-3 py-2 bg-white border border-[#e1dfdd] rounded text-xs text-[#242424] focus:outline-none focus:border-[#0f6cbd] font-medium"
                 >
                   <option value="">— Genel Proje Eforu —</option>
                   @each(task in project.tasks)
@@ -599,7 +599,7 @@
               </div>
 
               <div>
-                <label class="block text-[11px] font-bold text-slate-700 mb-1">Süre (Saat) *</label>
+                <label class="block text-[11px] font-bold text-[#323130] mb-1">Süre (Saat) *</label>
                 <input
                   type="number"
                   step="0.25"
@@ -607,7 +607,7 @@
                   name="hours"
                   required
                   placeholder="Örn: 2.5"
-                  class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 font-mono font-bold focus:outline-none focus:border-slate-900"
+                  class="w-full px-3 py-2 bg-white border border-[#e1dfdd] rounded text-xs text-[#242424] font-mono font-bold focus:outline-none focus:border-[#0f6cbd]"
                 />
               </div>
             </div>
@@ -617,21 +617,21 @@
                 type="text"
                 name="description"
                 placeholder="Yapılan iş özeti (Örn: Kullanıcı arayüzü responsive testleri)"
-                class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-slate-900 font-normal"
+                class="w-full px-3 py-2 bg-white border border-[#e1dfdd] rounded text-xs text-[#242424] focus:outline-none focus:border-[#0f6cbd] font-normal"
               />
             </div>
 
-            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200/60">
+            <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#e1dfdd]">
               <button
                 type="button"
                 @click="showLogTime = false"
-                class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer"
+                class="px-3 py-1.5 rounded text-xs font-bold text-[#616161] hover:bg-slate-200/60 transition-colors cursor-pointer"
               >
                 Vazgeç
               </button>
               <button
                 type="submit"
-                class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-700 text-white hover:bg-blue-800 transition-colors shadow-2xs cursor-pointer"
+                class="px-3.5 py-1.5 rounded text-xs font-bold bg-[#0f6cbd] text-white hover:bg-[#115ea3] transition-colors shadow-2xs cursor-pointer"
               >
                 Kaydı İşle
               </button>
@@ -644,7 +644,7 @@
             <table class="w-full text-left text-xs">
               <thead>
                 <tr
-                  class="border-b border-slate-100 text-slate-400 font-bold uppercase text-[10px] tracking-wider font-sans"
+                  class="border-b border-[#edebe9] text-[#707070] font-bold uppercase text-[10px] tracking-wider font-sans"
                 >
                   <th class="py-2.5 px-3">Tarih</th>
                   <th class="py-2.5 px-3">Personel</th>
@@ -654,18 +654,18 @@
                   <th class="py-2.5 px-3 text-right">İşlem</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-slate-100">
+              <tbody class="divide-y divide-[#edebe9]">
                 @each(ts in project.timesheets)
-                  <tr class="hover:bg-slate-50/80 transition-colors">
-                    <td class="py-3 px-3 font-mono text-slate-600">{{ ts.date }}</td>
-                    <td class="py-3 px-3 font-bold text-slate-800">
+                  <tr class="hover:bg-[#faf9f8] transition-colors">
+                    <td class="py-3 px-3 font-mono text-[#616161]">{{ ts.date }}</td>
+                    <td class="py-3 px-3 font-bold text-[#323130]">
                       {{ ts.employee ? ts.employee.name : '—' }}
                     </td>
-                    <td class="py-3 px-3 text-slate-600">
+                    <td class="py-3 px-3 text-[#616161]">
                       {{ ts.task ? ts.task.title : 'Genel Proje Eforu' }}
                     </td>
-                    <td class="py-3 px-3 text-slate-600">{{ ts.description || '—' }}</td>
-                    <td class="py-3 px-3 text-right font-mono font-bold text-blue-700">
+                    <td class="py-3 px-3 text-[#616161]">{{ ts.description || '—' }}</td>
+                    <td class="py-3 px-3 text-right font-mono font-bold text-[#0f6cbd]">
                       {{ Number(ts.hours).toFixed(1) }}
                       sa
                     </td>
@@ -680,7 +680,7 @@
                         <input type="hidden" name="return_url" value="/project/{{ project.id }}" />
                         <button
                           type="submit"
-                          class="text-slate-400 hover:text-rose-600 transition-colors p-1 cursor-pointer"
+                          class="text-[#707070] hover:text-rose-600 transition-colors p-1 cursor-pointer"
                           title="Çalışma Kaydını Sil"
                         >
                           <i class="ti ti-trash text-xs"></i>
@@ -693,10 +693,10 @@
             </table>
           </div>
         @else
-          <div class="text-center py-8 border border-dashed border-slate-200 rounded-xl">
+          <div class="text-center py-8 border border-dashed border-[#e1dfdd] rounded-md">
             <i class="ti ti-clock-off text-2xl text-slate-300 mb-1.5 inline-block"></i>
-            <p class="text-xs font-bold text-slate-700">Henüz Zaman Kaydı Bulunmuyor</p>
-            <p class="text-[11px] text-slate-400 mt-0.5">
+            <p class="text-xs font-bold text-[#323130]">Henüz Zaman Kaydı Bulunmuyor</p>
+            <p class="text-[11px] text-[#707070] mt-0.5">
               Yukarıdaki "Süre Kaydı Ekle" butonuna tıklayarak bu projeye harcanan eforu kaydedin.
             </p>
           </div>

@@ -15,7 +15,7 @@
           <input type="hidden" name="period" value="{{ period }}" />
           <button
             type="submit"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-700 hover:bg-blue-800 text-white shadow-2xs transition-colors cursor-pointer"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-bold bg-[#0f6cbd] hover:bg-[#115ea3] text-white shadow-2xs transition-colors cursor-pointer"
           >
             <i class="ti ti-calculator text-xs"></i>
             <span>Bu Ay İçin Toplu Bordro Üret</span>
@@ -71,24 +71,24 @@
     </div>
     {{-- ── 2. Dönem Seçim & Filtre Barı ───────────────────────────────────────── --}}
     <div
-      class="flex items-center justify-between gap-3 bg-white p-3.5 rounded-xl border border-slate-200/90 shadow-2xs flex-wrap"
+      class="flex items-center justify-between gap-3 bg-white p-3.5 rounded-md border border-[#e1dfdd] shadow-2xs flex-wrap"
     >
       <form method="GET" action="/hr/payroll" class="flex items-center gap-3 flex-wrap">
         <div class="flex items-center gap-2">
-          <label class="text-xs font-bold text-slate-700">Dönem:</label>
+          <label class="text-xs font-bold text-[#323130]">Dönem:</label>
           <input
             type="month"
             name="period"
             value="{{ period }}"
             onchange="this.form.submit()"
-            class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-blue-700 cursor-pointer"
+            class="px-3 py-1.5 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs font-mono font-bold text-[#242424] focus:bg-white focus:outline-none focus:border-[#0f6cbd] cursor-pointer"
           />
         </div>
       </form>
 
-      <div class="text-xs text-slate-500 font-semibold">
+      <div class="text-xs text-[#616161] font-semibold">
         Toplam
-        <span class="font-bold text-slate-900">{{ payslips.length }}</span>
+        <span class="font-bold text-[#242424]">{{ payslips.length }}</span>
         adet bordro kaydı listeleniyor
       </div>
     </div>
@@ -99,42 +99,42 @@
           <table class="w-full text-left text-xs">
             <thead>
               <tr
-                class="bg-slate-50/80 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px] tracking-wider font-sans"
+                class="bg-[#faf9f8] border-b border-[#e1dfdd] text-[#616161] font-bold uppercase text-[11px] tracking-wider font-sans"
               >
                 <th class="py-3 px-5 font-mono">Bordro No</th>
                 <th class="py-3 px-4">Çalışan Personel</th>
                 <th class="py-3 px-4 text-right">Brüt Maaş</th>
                 <th class="py-3 px-4 text-right">SGK İşçi (%14)</th>
                 <th class="py-3 px-4 text-right">Gelir & Damga V.</th>
-                <th class="py-3 px-4 text-right font-bold text-slate-900">Net Ücret</th>
-                <th class="py-3 px-4 text-right text-slate-600">İşveren Maliyeti</th>
+                <th class="py-3 px-4 text-right font-bold text-[#242424]">Net Ücret</th>
+                <th class="py-3 px-4 text-right text-[#616161]">İşveren Maliyeti</th>
                 <th class="py-3 px-4 text-center">Durum</th>
                 <th class="py-3 px-5 text-right">İşlem</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100 font-sans">
+            <tbody class="divide-y divide-[#edebe9] font-sans">
               @each(p in payslips)
-                <tr class="hover:bg-slate-50/80 transition-colors group">
-                  <td class="py-3.5 px-5 font-mono font-bold text-slate-900">
+                <tr class="hover:bg-[#faf9f8] transition-colors group">
+                  <td class="py-3.5 px-5 font-mono font-bold text-[#242424]">
                     <a
                       href="/hr/payroll/{{ p.id }}"
-                      class="hover:text-blue-700 transition-colors flex items-center gap-1.5"
+                      class="hover:text-[#0f6cbd] transition-colors flex items-center gap-1.5"
                     >
-                      <i class="ti ti-file-text text-blue-700"></i>
+                      <i class="ti ti-file-text text-[#0f6cbd]"></i>
                       <span>{{ p.code }}</span>
                     </a>
                   </td>
 
                   <td class="py-3.5 px-4">
-                    <div class="font-bold text-slate-900">
+                    <div class="font-bold text-[#242424]">
                       {{ p.employee ? p.employee.name : '—' }}
                     </div>
-                    <div class="text-[11px] text-slate-500">
+                    <div class="text-[11px] text-[#616161]">
                       {{ p.employee ? p.employee.jobTitle : '' }}
                     </div>
                   </td>
 
-                  <td class="py-3.5 px-4 text-right font-mono font-medium text-slate-700">
+                  <td class="py-3.5 px-4 text-right font-mono font-medium text-[#323130]">
                     ₺{{
                       Number(p.grossSalary).toLocaleString('tr-TR', {
                         minimumFractionDigits: 2,
@@ -142,7 +142,7 @@
                     }}
                   </td>
 
-                  <td class="py-3.5 px-4 text-right font-mono text-slate-500">
+                  <td class="py-3.5 px-4 text-right font-mono text-[#616161]">
                     ₺{{
                       Number(p.sgkWorker).toLocaleString('tr-TR', {
                         minimumFractionDigits: 2,
@@ -150,7 +150,7 @@
                     }}
                   </td>
 
-                  <td class="py-3.5 px-4 text-right font-mono text-slate-500">
+                  <td class="py-3.5 px-4 text-right font-mono text-[#616161]">
                     ₺{{
                       Number(p.incomeTax + p.stampTax).toLocaleString(
                         'tr-TR',
@@ -167,7 +167,7 @@
                     }}
                   </td>
 
-                  <td class="py-3.5 px-4 text-right font-mono font-bold text-slate-700">
+                  <td class="py-3.5 px-4 text-right font-mono font-bold text-[#323130]">
                     ₺{{
                       Number(p.totalCost).toLocaleString('tr-TR', {
                         minimumFractionDigits: 2,
@@ -203,7 +203,7 @@
                     <div class="flex items-center justify-end gap-1.5">
                       <a
                         href="/hr/payroll/{{ p.id }}"
-                        class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition-colors"
+                        class="px-2.5 py-1 bg-[#f3f2f1] hover:bg-slate-200 text-[#323130] rounded text-xs font-bold transition-colors"
                         title="Bordro Pusulasını Görüntüle"
                       >
                         <i class="ti ti-printer"></i>
@@ -214,7 +214,7 @@
                           <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
                           <button
                             type="submit"
-                            class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg text-xs font-bold transition-colors cursor-pointer"
+                            class="px-2.5 py-1 bg-[#ebf3fc] hover:bg-blue-100 text-[#0f6cbd] rounded text-xs font-bold transition-colors cursor-pointer"
                             title="Onayla"
                           >
                             Onayla
@@ -225,7 +225,7 @@
                           <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
                           <button
                             type="submit"
-                            class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition-colors cursor-pointer shadow-2xs"
+                            class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-xs font-bold transition-colors cursor-pointer shadow-2xs"
                             title="Maaşı Öde"
                           >
                             Öde
@@ -241,7 +241,7 @@
                           <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
                           <button
                             type="submit"
-                            class="px-2.5 py-1 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded-lg text-xs font-bold transition-colors cursor-pointer"
+                            class="px-2.5 py-1 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded text-xs font-bold transition-colors cursor-pointer"
                           >
                             <i class="ti ti-book-2"></i>
                             Yevmiye

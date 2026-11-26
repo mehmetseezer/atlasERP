@@ -19,7 +19,7 @@
             <button
               type="button"
               @click="showBillPopover = !showBillPopover"
-              class="atlas-btn atlas-btn-ghost border border-blue-200 text-blue-800 hover:bg-blue-50 text-xs flex items-center gap-1.5 cursor-pointer shadow-2xs"
+              class="atlas-btn atlas-btn-ghost border border-[#b4d6fa] text-blue-800 hover:bg-[#ebf3fc] text-xs flex items-center gap-1.5 cursor-pointer shadow-2xs"
               :class="showBillPopover ? 'ring-2 ring-blue-600/30' : ''"
             >
               <i class="ti ti-file-invoice text-sm"></i>
@@ -44,13 +44,13 @@
                 <input type="hidden" name="_csrf" value="" />
 
                 <div>
-                  <label class="block font-bold text-slate-700 mb-1">
+                  <label class="block font-bold text-[#323130] mb-1">
                     Faturalandırılacak Proje *
                   </label>
                   <select
                     name="project_id"
                     required
-                    class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-700 font-medium"
+                    class="w-full px-3 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none focus:border-[#0f6cbd] font-medium"
                   >
                     @each(p in projects)
                       <option value="{{ p.id }}" {{ projectId == p.id ? 'selected' : '' }}>
@@ -63,7 +63,7 @@
                 </div>
 
                 <div>
-                  <label class="block font-bold text-slate-700 mb-1">
+                  <label class="block font-bold text-[#323130] mb-1">
                     Adam/Saat Birim Ücreti (₺) *
                   </label>
                   <input
@@ -72,11 +72,11 @@
                     name="hourly_rate"
                     value="1250"
                     required
-                    class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono font-bold focus:bg-white focus:outline-none focus:border-blue-700"
+                    class="w-full px-3 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] font-mono font-bold focus:bg-white focus:outline-none focus:border-[#0f6cbd]"
                   />
                 </div>
 
-                <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#edebe9]">
                   <button
                     type="button"
                     @click="showBillPopover = false"
@@ -122,11 +122,11 @@
                 <input type="hidden" name="return_url" value="/project/timesheets" />
 
                 <div>
-                  <label class="block font-bold text-slate-700 mb-1">İlgili Proje *</label>
+                  <label class="block font-bold text-[#323130] mb-1">İlgili Proje *</label>
                   <select
                     name="project_id"
                     required
-                    class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-700 font-medium"
+                    class="w-full px-3 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none focus:border-[#0f6cbd] font-medium"
                   >
                     @each(p in projects)
                       <option value="{{ p.id }}" {{ projectId == p.id ? 'selected' : '' }}>
@@ -139,11 +139,11 @@
                 </div>
 
                 <div>
-                  <label class="block font-bold text-slate-700 mb-1">Personel *</label>
+                  <label class="block font-bold text-[#323130] mb-1">Personel *</label>
                   <select
                     name="employee_id"
                     required
-                    class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-700 font-medium"
+                    class="w-full px-3 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none focus:border-[#0f6cbd] font-medium"
                   >
                     @each(emp in employees)
                       <option value="{{ emp.id }}" {{ employeeId == emp.id ? 'selected' : '' }}>
@@ -156,18 +156,18 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label class="block font-bold text-slate-700 mb-1">Tarih *</label>
+                    <label class="block font-bold text-[#323130] mb-1">Tarih *</label>
                     <input
                       type="date"
                       name="date"
                       value="{{ today }}"
                       required
-                      class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono focus:bg-white focus:outline-none focus:border-blue-700"
+                      class="w-full px-2.5 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] font-mono focus:bg-white focus:outline-none focus:border-[#0f6cbd]"
                     />
                   </div>
 
                   <div>
-                    <label class="block font-bold text-slate-700 mb-1">
+                    <label class="block font-bold text-[#323130] mb-1">
                       Harcanan Süre (Saat) *
                     </label>
                     <input
@@ -178,23 +178,23 @@
                       min="0.25"
                       max="24"
                       required
-                      class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono font-bold focus:bg-white focus:outline-none focus:border-blue-700 text-center"
+                      class="w-full px-2.5 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] font-mono font-bold focus:bg-white focus:outline-none focus:border-[#0f6cbd] text-center"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label class="block font-bold text-slate-700 mb-1">Yapılan İş Açıklaması *</label>
+                  <label class="block font-bold text-[#323130] mb-1">Yapılan İş Açıklaması *</label>
                   <textarea
                     name="name"
                     rows="2"
                     required
                     placeholder="Gerçekleştirilen geliştirme, analiz veya toplantı notu..."
-                    class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-700 resize-none font-medium"
+                    class="w-full px-3 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none focus:border-[#0f6cbd] resize-none font-medium"
                   ></textarea>
                 </div>
 
-                <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#edebe9]">
                   <button
                     type="button"
                     @click="showAddTimesheetPopover = false"
@@ -252,7 +252,7 @@
       })
     </div>
     {{-- ── 2. Filtre ve Arama Çubuğu ───────────────────────────────────────────── --}}
-    <div class="bg-white border border-slate-200/90 rounded-xl p-4 shadow-2xs">
+    <div class="bg-white border border-[#e1dfdd] rounded-md p-4 shadow-2xs">
       <form
         method="GET"
         action="/project/timesheets"
@@ -260,14 +260,14 @@
       >
         <div class="relative flex-1 w-full">
           <i
-            class="ti ti-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"
+            class="ti ti-search absolute left-3.5 top-1/2 -translate-y-1/2 text-[#707070] text-sm"
           ></i>
           <input
             type="text"
             name="q"
             value="{{ searchQuery || '' }}"
             placeholder="İş açıklaması veya notlarda ara..."
-            class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-all font-sans"
+            class="w-full pl-9 pr-4 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-all font-sans"
           />
         </div>
 
@@ -275,7 +275,7 @@
           <select
             name="project_id"
             onchange="this.form.submit()"
-            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none font-medium"
+            class="w-full px-3 py-2 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none font-medium"
           >
             <option value="">-- Tüm Projeler --</option>
             @each(p in projects)
@@ -290,7 +290,7 @@
           @if(searchQuery || projectId)
             <a
               href="/project/timesheets"
-              class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-colors shrink-0"
+              class="px-3 py-2 bg-[#f3f2f1] hover:bg-slate-200 text-[#323130] text-xs font-semibold rounded-md transition-colors shrink-0"
             >
               Temizle
             </a>
@@ -320,8 +320,8 @@
         ],
       })
         @each(t in timesheets)
-          <tr class="hover:bg-slate-50/70 transition-colors">
-            <td class="py-3.5 px-5 text-xs font-mono font-semibold text-slate-700">
+          <tr class="hover:bg-[#faf9f8] transition-colors">
+            <td class="py-3.5 px-5 text-xs font-mono font-semibold text-[#323130]">
               @if(t.date)
                 {{
                   typeof t.date === 'string'
@@ -336,7 +336,7 @@
             <td class="py-3.5 px-5">
               <div class="flex items-center gap-2.5">
                 <div
-                  class="w-7 h-7 rounded-full bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center border border-slate-200 shrink-0"
+                  class="w-7 h-7 rounded-full bg-[#f3f2f1] text-[#323130] font-bold text-xs flex items-center justify-center border border-[#e1dfdd] shrink-0"
                 >
                   {{
                     t.employee
@@ -344,7 +344,7 @@
                       : 'PE'
                   }}
                 </div>
-                <span class="text-xs font-bold text-slate-900 font-sans">
+                <span class="text-xs font-bold text-[#242424] font-sans">
                   {{ t.employee ? t.employee.name : 'Genel Personel' }}
                 </span>
               </div>
@@ -354,28 +354,28 @@
               @if(t.project)
                 <a
                   href="/project/{{ t.project.id }}"
-                  class="text-xs font-semibold text-slate-800 hover:text-blue-700 transition-colors flex items-center gap-1"
+                  class="text-xs font-semibold text-[#323130] hover:text-[#0f6cbd] transition-colors flex items-center gap-1"
                 >
                   <span>{{ t.project.name }}</span>
-                  <span class="text-[10px] font-mono text-slate-400">({{ t.project.code }})</span>
+                  <span class="text-[10px] font-mono text-[#707070]">({{ t.project.code }})</span>
                 </a>
               @else
-                <span class="text-xs text-slate-400 italic">Genel Proje</span>
+                <span class="text-xs text-[#707070] italic">Genel Proje</span>
               @end
             </td>
 
-            <td class="py-3.5 px-5 text-xs text-slate-700 max-w-xs">
+            <td class="py-3.5 px-5 text-xs text-[#323130] max-w-xs">
               <div class="font-medium truncate" title="{{ t.name }}">{{ t.name }}</div>
               @if(t.task)
-                <div class="text-[10px] text-blue-700 font-semibold mt-0.5">
+                <div class="text-[10px] text-[#0f6cbd] font-semibold mt-0.5">
                   <i class="ti ti-subtask"></i>
                   {{ t.task.name }}
                 </div>
               @end
             </td>
 
-            <td class="py-3.5 px-5 text-right font-mono font-bold text-xs text-slate-900">
-              <span class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200">
+            <td class="py-3.5 px-5 text-right font-mono font-bold text-xs text-[#242424]">
+              <span class="px-2 py-0.5 rounded-md bg-[#f3f2f1] border border-[#e1dfdd]">
                 {{ t.unitAmount }}
                 sa
               </span>
@@ -408,7 +408,7 @@
                 <input type="hidden" name="_csrf" value="" />
                 <button
                   type="submit"
-                  class="p-1 text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
+                  class="p-1 text-[#707070] hover:text-rose-600 transition-colors cursor-pointer"
                   title="Kaydı Sil"
                 >
                   <i class="ti ti-trash text-sm"></i>
@@ -420,10 +420,10 @@
         @slot('footer')
           <span>
             Toplam
-            <strong class="text-slate-800 font-mono">{{ timesheets.length }}</strong>
+            <strong class="text-[#323130] font-mono">{{ timesheets.length }}</strong>
             efor kaydı
           </span>
-          <span class="text-slate-400">Atlas TimeTracking</span>
+          <span class="text-[#707070]">Atlas TimeTracking</span>
         @end
       @end
     @else

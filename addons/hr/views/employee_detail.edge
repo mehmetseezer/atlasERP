@@ -75,12 +75,12 @@
     class="space-y-6 pb-12"
     x-data="{ tab: new URLSearchParams(window.location.search).get('tab') || 'overview' }"
   >
-    <div class="flex flex-wrap gap-1.5 border-b border-slate-200 pb-3">
+    <div class="flex flex-wrap gap-1.5 border-b border-[#e1dfdd] pb-3">
       <button
         type="button"
         @click="tab = 'overview'"
-        :class="tab === 'overview' ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'"
-        class="px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+        :class="tab === 'overview' ? 'bg-[#0f6cbd] text-white' : 'bg-white text-[#616161] border border-[#e1dfdd] hover:bg-[#faf9f8]'"
+        class="px-3.5 py-2 rounded-md text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
       >
         <i class="ti ti-id-badge-2"></i>
         <span>Özlük & Bilgiler</span>
@@ -89,8 +89,8 @@
         <button
           type="button"
           @click="tab = 'contracts'"
-          :class="tab === 'contracts' ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'"
-          class="px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+          :class="tab === 'contracts' ? 'bg-[#0f6cbd] text-white' : 'bg-white text-[#616161] border border-[#e1dfdd] hover:bg-[#faf9f8]'"
+          class="px-3.5 py-2 rounded-md text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
         >
           <i class="ti ti-file-certificate"></i>
           <span>Sözleşmeler ({{ contracts.length }})</span>
@@ -100,8 +100,8 @@
         <button
           type="button"
           @click="tab = 'documents'"
-          :class="tab === 'documents' ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'"
-          class="px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+          :class="tab === 'documents' ? 'bg-[#0f6cbd] text-white' : 'bg-white text-[#616161] border border-[#e1dfdd] hover:bg-[#faf9f8]'"
+          class="px-3.5 py-2 rounded-md text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
         >
           <i class="ti ti-folder-check"></i>
           <span>Dijital Belgeler ({{ documents.length }})</span>
@@ -110,8 +110,8 @@
       <button
         type="button"
         @click="tab = 'leaves_payroll'"
-        :class="tab === 'leaves_payroll' ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'"
-        class="px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+        :class="tab === 'leaves_payroll' ? 'bg-[#0f6cbd] text-white' : 'bg-white text-[#616161] border border-[#e1dfdd] hover:bg-[#faf9f8]'"
+        class="px-3.5 py-2 rounded-md text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
       >
         <i class="ti ti-file-dollar"></i>
         <span>İzin, Masraf & Bordro</span>
@@ -119,8 +119,8 @@
       <button
         type="button"
         @click="tab = 'assets_checklists'"
-        :class="tab === 'assets_checklists' ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'"
-        class="px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+        :class="tab === 'assets_checklists' ? 'bg-[#0f6cbd] text-white' : 'bg-white text-[#616161] border border-[#e1dfdd] hover:bg-[#faf9f8]'"
+        class="px-3.5 py-2 rounded-md text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
       >
         <i class="ti ti-checklist"></i>
         <span>Zimmet & Onboarding</span>
@@ -128,8 +128,8 @@
       <button
         type="button"
         @click="tab = 'activity'"
-        :class="tab === 'activity' ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'"
-        class="px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+        :class="tab === 'activity' ? 'bg-[#0f6cbd] text-white' : 'bg-white text-[#616161] border border-[#e1dfdd] hover:bg-[#faf9f8]'"
+        class="px-3.5 py-2 rounded-md text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
       >
         <i class="ti ti-history"></i>
         <span>Hareketler</span>
@@ -148,8 +148,8 @@
             @!component('atlas::components/input', { label: 'Adı Soyadı', name: 'name', value: employee.name, required: true })
             @!component('atlas::components/input', { label: 'Unvan / Görev', name: 'job_title', value: employee.jobTitle, required: true })
             <div>
-              <label class="block font-bold text-slate-700 mb-1.5">Departman</label>
-              <select name="department_id" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs">
+              <label class="block font-bold text-[#323130] mb-1.5">Departman</label>
+              <select name="department_id" class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs">
                 <option value="">-- Seçiniz --</option>
                 @each(dept in departments)
                   <option value="{{ dept.id }}" {{ employee.departmentId == dept.id ? 'selected' : '' }}>{{ dept.name }}</option>
@@ -157,8 +157,8 @@
               </select>
             </div>
             <div>
-              <label class="block font-bold text-slate-700 mb-1.5">Bağlı Yönetici</label>
-              <select name="manager_id" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs">
+              <label class="block font-bold text-[#323130] mb-1.5">Bağlı Yönetici</label>
+              <select name="manager_id" class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs">
                 <option value="">-- Üst Yönetici Yok --</option>
                 @each(mgr in managers)
                   <option value="{{ mgr.id }}" {{ employee.managerId == mgr.id ? 'selected' : '' }}>{{ mgr.name }} ({{ mgr.jobTitle }})</option>
@@ -176,8 +176,8 @@
             @!component('atlas::components/input', { label: 'Çalışma Lokasyonu', name: 'work_location', value: employee.workLocation || 'Merkez Ofis' })
             @!component('atlas::components/input', { label: 'Acil Durum İletişim', name: 'emergency_contact', value: employee.emergencyContact || '' })
             <div>
-              <label class="block font-bold text-slate-700 mb-1.5">Durum</label>
-              <select name="status" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs">
+              <label class="block font-bold text-[#323130] mb-1.5">Durum</label>
+              <select name="status" class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs">
                 <option value="active" {{ employee.status === 'active' ? 'selected' : '' }}>Aktif Görevde</option>
                 <option value="on_leave" {{ employee.status === 'on_leave' ? 'selected' : '' }}>İzinde / Raporlu</option>
                 <option value="terminated" {{ employee.status === 'terminated' ? 'selected' : '' }}>İşten Ayrıldı (Offboarding)</option>
@@ -186,8 +186,8 @@
           </div>
 
           @if(hrConfig?.customFieldSchema && hrConfig.customFieldSchema.length)
-            <div class="mt-6 pt-5 border-t border-slate-100">
-              <h4 class="text-xs font-bold text-slate-800 mb-3">Şirket Özel Özlük Alanları</h4>
+            <div class="mt-6 pt-5 border-t border-[#edebe9]">
+              <h4 class="text-xs font-bold text-[#323130] mb-3">Şirket Özel Özlük Alanları</h4>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                 @each(cf in hrConfig.customFieldSchema)
                   @!component('atlas::components/input', {
@@ -201,7 +201,7 @@
             </div>
           @end
 
-          <div class="mt-6 pt-4 border-t border-slate-100 flex justify-end">
+          <div class="mt-6 pt-4 border-t border-[#edebe9] flex justify-end">
             @!component('atlas::components/button', {
               text: 'Değişiklikleri Kaydet',
               type: 'submit',
@@ -224,8 +224,8 @@
           <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
           @!component('atlas::components/input', { label: 'Sözleşme Başlığı', name: 'title', placeholder: '2026 Belirsiz Süreli İş Sözleşmesi', required: true })
           <div>
-            <label class="block font-bold text-slate-700 mb-1.5">Sözleşme Türü</label>
-            <select name="contract_type" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs">
+            <label class="block font-bold text-[#323130] mb-1.5">Sözleşme Türü</label>
+            <select name="contract_type" class="w-full px-3 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs">
               <option value="indefinite">Belirsiz Süreli</option>
               <option value="fixed_term">Belirli Süreli</option>
               <option value="part_time">Kısmi Süreli</option>
@@ -248,7 +248,7 @@
         @if(contracts.length)
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
-              <thead class="text-[11px] uppercase text-slate-400 border-b border-slate-100">
+              <thead class="text-[11px] uppercase text-[#707070] border-b border-[#edebe9]">
                 <tr>
                   <th class="py-2.5 px-3">Sözleşme</th>
                   <th class="py-2.5 px-3">Tür</th>
@@ -258,14 +258,14 @@
                   <th class="py-2.5 px-3">Durum</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-slate-100">
+              <tbody class="divide-y divide-[#edebe9]">
                 @each(c in contracts)
                   <tr>
-                    <td class="py-3 px-3 font-bold text-slate-900">{{ c.title }}</td>
-                    <td class="py-3 px-3 text-slate-600">{{ c.contractType }}</td>
-                    <td class="py-3 px-3 font-mono text-slate-500">{{ c.startDate }} → {{ c.endDate || 'Süresiz' }}</td>
-                    <td class="py-3 px-3 font-mono text-slate-500">{{ c.probationEndDate || '-' }}</td>
-                    <td class="py-3 px-3 text-right font-bold text-slate-900">{{ Number(c.salary).toLocaleString('tr-TR') }} {{ c.currencyCode }}</td>
+                    <td class="py-3 px-3 font-bold text-[#242424]">{{ c.title }}</td>
+                    <td class="py-3 px-3 text-[#616161]">{{ c.contractType }}</td>
+                    <td class="py-3 px-3 font-mono text-[#616161]">{{ c.startDate }} → {{ c.endDate || 'Süresiz' }}</td>
+                    <td class="py-3 px-3 font-mono text-[#616161]">{{ c.probationEndDate || '-' }}</td>
+                    <td class="py-3 px-3 text-right font-bold text-[#242424]">{{ Number(c.salary).toLocaleString('tr-TR') }} {{ c.currencyCode }}</td>
                     <td class="py-3 px-3">
                       @!component('atlas::components/badge', {
                         text: c.status === 'active' ? 'Aktif' : c.status === 'superseded' ? 'Revize Edildi' : c.status,
@@ -279,7 +279,7 @@
             </table>
           </div>
         @else
-          <p class="text-xs text-slate-400 text-center py-6">Henüz kayıtlı iş sözleşmesi bulunmuyor.</p>
+          <p class="text-xs text-[#707070] text-center py-6">Henüz kayıtlı iş sözleşmesi bulunmuyor.</p>
         @end
       @end
     </div>
@@ -294,8 +294,8 @@
           <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
           @!component('atlas::components/input', { label: 'Belge Başlığı', name: 'title', placeholder: 'Sağlık Raporu 2026', required: true })
           <div>
-            <label class="block font-bold text-slate-700 mb-1.5">Kategori</label>
-            <select name="category" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs">
+            <label class="block font-bold text-[#323130] mb-1.5">Kategori</label>
+            <select name="category" class="w-full px-3 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs">
               <option value="id_card">Kimlik / Pasaport</option>
               <option value="diploma">Diploma / Mezuniyet</option>
               <option value="health_report">Sağlık Raporu</option>
@@ -308,8 +308,8 @@
           @!component('atlas::components/datepicker', { label: 'Düzenleme Tarihi', name: 'issue_date' })
           @!component('atlas::components/datepicker', { label: 'Son Geçerlilik Tarihi', name: 'expiry_date' })
           <div class="sm:col-span-2">
-            <label class="block font-bold text-slate-700 mb-1.5">Dosya (PDF / Görsel, Maks 10MB)</label>
-            <input type="file" name="document_file" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-slate-900 file:text-white file:font-bold" />
+            <label class="block font-bold text-[#323130] mb-1.5">Dosya (PDF / Görsel, Maks 10MB)</label>
+            <input type="file" name="document_file" class="w-full text-xs text-[#616161] file:mr-3 file:py-2 file:px-3 file:rounded file:border-0 file:bg-slate-900 file:text-white file:font-bold" />
           </div>
           <div class="flex items-end">
             @!component('atlas::components/button', { text: 'Belgeyi Arşivle', type: 'submit', variant: 'primary', size: 'sm', icon: 'ti ti-upload' })
@@ -319,12 +319,12 @@
 
       @component('atlas::components/card', { title: 'Kayıtlı Özlük Belgeleri' })
         @if(documents.length)
-          <div class="divide-y divide-slate-100 text-xs">
+          <div class="divide-y divide-[#edebe9] text-xs">
             @each(doc in documents)
               <div class="py-3 flex items-center justify-between gap-4">
                 <div>
-                  <div class="font-bold text-slate-900">{{ doc.title }}</div>
-                  <div class="text-[11px] text-slate-500">
+                  <div class="font-bold text-[#242424]">{{ doc.title }}</div>
+                  <div class="text-[11px] text-[#616161]">
                     Kategori: <span class="font-semibold">{{ doc.category }}</span>
                     @if(doc.fileName)
                       · Dosya: {{ doc.fileName }}
@@ -351,7 +351,7 @@
             @end
           </div>
         @else
-          <p class="text-xs text-slate-400 text-center py-6">Henüz dijital özlük belgesi yüklenmemiş.</p>
+          <p class="text-xs text-[#707070] text-center py-6">Henüz dijital özlük belgesi yüklenmemiş.</p>
         @end
       @end
     </div>
@@ -360,37 +360,37 @@
     <div x-show="tab === 'leaves_payroll'" x-cloak class="grid grid-cols-1 lg:grid-cols-2 gap-6">
       @component('atlas::components/card', { title: 'İzin Geçmişi' })
         @if(employee.leaves && employee.leaves.length)
-          <div class="divide-y divide-slate-100 text-xs">
+          <div class="divide-y divide-[#edebe9] text-xs">
             @each(leave in employee.leaves)
               <div class="py-2.5 flex items-center justify-between">
                 <div>
-                  <span class="font-bold text-slate-900">{{ leave.leaveType }}</span>
-                  <span class="block text-[11px] text-slate-400 font-mono">{{ leave.startDate }} — {{ leave.endDate }} ({{ leave.days }}g)</span>
+                  <span class="font-bold text-[#242424]">{{ leave.leaveType }}</span>
+                  <span class="block text-[11px] text-[#707070] font-mono">{{ leave.startDate }} — {{ leave.endDate }} ({{ leave.days }}g)</span>
                 </div>
                 @!component('atlas::components/badge', { text: leave.status, variant: leave.status === 'approved' ? 'emerald' : 'neutral', size: 'xs' })
               </div>
             @end
           </div>
         @else
-          <p class="text-xs text-slate-400 text-center py-4">İzin kaydı yok.</p>
+          <p class="text-xs text-[#707070] text-center py-4">İzin kaydı yok.</p>
         @end
       @end
 
       @component('atlas::components/card', { title: 'Son Bordrolar' })
         @if(payslips.length)
-          <div class="divide-y divide-slate-100 text-xs">
+          <div class="divide-y divide-[#edebe9] text-xs">
             @each(p in payslips)
               <div class="py-2.5 flex items-center justify-between">
                 <div>
-                  <a href="/hr/payroll/{{ p.id }}" class="font-bold text-slate-900 hover:text-blue-700">{{ p.code }} ({{ p.period }})</a>
-                  <span class="block text-[11px] text-slate-400 font-mono">Net: {{ Number(p.netSalary).toLocaleString('tr-TR') }} ₺</span>
+                  <a href="/hr/payroll/{{ p.id }}" class="font-bold text-[#242424] hover:text-[#0f6cbd]">{{ p.code }} ({{ p.period }})</a>
+                  <span class="block text-[11px] text-[#707070] font-mono">Net: {{ Number(p.netSalary).toLocaleString('tr-TR') }} ₺</span>
                 </div>
                 @!component('atlas::components/badge', { text: p.status, variant: p.status === 'paid' ? 'emerald' : 'amber', size: 'xs' })
               </div>
             @end
           </div>
         @else
-          <p class="text-xs text-slate-400 text-center py-4">Bordro kaydı yok.</p>
+          <p class="text-xs text-[#707070] text-center py-4">Bordro kaydı yok.</p>
         @end
       @end
     </div>
@@ -399,39 +399,39 @@
     <div x-show="tab === 'assets_checklists'" x-cloak class="grid grid-cols-1 lg:grid-cols-2 gap-6">
       @component('atlas::components/card', { title: 'Zimmetli Ekipmanlar' })
         @if(assets.length)
-          <div class="divide-y divide-slate-100 text-xs">
+          <div class="divide-y divide-[#edebe9] text-xs">
             @each(asset in assets)
               <div class="py-2.5 flex items-center justify-between">
                 <div>
-                  <span class="font-bold text-slate-900">{{ asset.name }}</span>
-                  <span class="block text-[11px] text-slate-400 font-mono">{{ asset.code }} · {{ asset.category }}</span>
+                  <span class="font-bold text-[#242424]">{{ asset.name }}</span>
+                  <span class="block text-[11px] text-[#707070] font-mono">{{ asset.code }} · {{ asset.category }}</span>
                 </div>
                 @!component('atlas::components/badge', { text: asset.status === 'assigned' ? 'Zimmetli' : 'İade Edildi', variant: asset.status === 'assigned' ? 'amber' : 'emerald', size: 'xs' })
               </div>
             @end
           </div>
         @else
-          <p class="text-xs text-slate-400 text-center py-4">Zimmet kaydı yok.</p>
+          <p class="text-xs text-[#707070] text-center py-4">Zimmet kaydı yok.</p>
         @end
       @end
 
       @component('atlas::components/card', { title: 'Onboarding / Offboarding Kontrol Listesi' })
         @if(checklists.length)
-          <div class="divide-y divide-slate-100 text-xs">
+          <div class="divide-y divide-[#edebe9] text-xs">
             @each(item in checklists)
               <form method="POST" action="/hr/checklists/{{ item.id }}/toggle" class="py-2.5 flex items-center justify-between">
                 <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
-                <span class="{{ item.isCompleted ? 'line-through text-slate-400' : 'text-slate-800 font-medium' }}">
+                <span class="{{ item.isCompleted ? 'line-through text-[#707070]' : 'text-[#323130] font-medium' }}">
                   [{{ item.checklistType }}] {{ item.title }}
                 </span>
-                <button type="submit" class="text-[11px] font-bold text-blue-700 hover:underline cursor-pointer">
+                <button type="submit" class="text-[11px] font-bold text-[#0f6cbd] hover:underline cursor-pointer">
                   {{ item.isCompleted ? 'Geri Al' : 'Tamamla' }}
                 </button>
               </form>
             @end
           </div>
         @else
-          <p class="text-xs text-slate-400 text-center py-4">Kontrol listesi boş.</p>
+          <p class="text-xs text-[#707070] text-center py-4">Kontrol listesi boş.</p>
         @end
       @end
     </div>

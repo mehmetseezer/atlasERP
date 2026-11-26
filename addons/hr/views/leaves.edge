@@ -24,31 +24,31 @@
     @if(allocations && allocations.length)
       <div class="space-y-2.5">
         <h3
-          class="text-xs font-bold text-slate-800 uppercase tracking-wider font-mono flex items-center gap-1.5"
+          class="text-xs font-bold text-[#323130] uppercase tracking-wider font-mono flex items-center gap-1.5"
         >
-          <i class="ti ti-calendar-check text-blue-700"></i>
+          <i class="ti ti-calendar-check text-[#0f6cbd]"></i>
           {{ currentYear }}
           Yılı Personel İzin Bakiye Durumu
         </h3>
 
         <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
           @each(alloc in allocations)
-            <div class="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs space-y-2">
+            <div class="bg-white p-4 rounded-md border border-[#e1dfdd] shadow-2xs space-y-2">
               <div class="flex items-center justify-between">
-                <span class="font-bold text-xs text-slate-900">
+                <span class="font-bold text-xs text-[#242424]">
                   {{ alloc.employee ? alloc.employee.name : 'Personel' }}
                 </span>
                 <span
-                  class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200"
+                  class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#f3f2f1] text-[#616161] border border-[#e1dfdd]"
                 >
                   {{ currentYear }}
                 </span>
               </div>
 
               <div class="flex items-center justify-between text-xs font-mono">
-                <span class="text-slate-500">
+                <span class="text-[#616161]">
                   Toplam Hak:
-                  <strong class="text-slate-800">{{ alloc.totalDays }} gün</strong>
+                  <strong class="text-[#323130]">{{ alloc.totalDays }} gün</strong>
                 </span>
                 <span class="text-amber-600">
                   Kullanılan:
@@ -56,15 +56,15 @@
                 </span>
               </div>
 
-              <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+              <div class="w-full bg-[#f3f2f1] h-2 rounded-full overflow-hidden">
                 <div
-                  class="bg-blue-700 h-full rounded-full"
+                  class="bg-[#0f6cbd] h-full rounded-full"
                   style="width: {{ Math.min(100, (alloc.usedDays / alloc.totalDays) * 100) }}%"
                 ></div>
               </div>
 
-              <div class="flex items-center justify-between pt-1 border-t border-slate-100 text-xs">
-                <span class="text-slate-400 text-[11px]">Kalan İzin:</span>
+              <div class="flex items-center justify-between pt-1 border-t border-[#edebe9] text-xs">
+                <span class="text-[#707070] text-[11px]">Kalan İzin:</span>
                 <span class="font-mono font-bold text-emerald-600">
                   {{ alloc.remainingDays }}
                   Gün
@@ -117,11 +117,11 @@
         ],
       })
         @each(leave in leaves)
-                <tr class="hover:bg-slate-50/80 transition-colors group">
-                  <td class="py-3.5 px-5 font-bold text-slate-900">
+                <tr class="hover:bg-[#faf9f8] transition-colors group">
+                  <td class="py-3.5 px-5 font-bold text-[#242424]">
                     <div class="flex items-center gap-2">
                       <span
-                        class="w-6 h-6 rounded bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center text-xs font-bold"
+                        class="w-6 h-6 rounded bg-[#ebf3fc] border border-[#b4d6fa] text-[#0f6cbd] flex items-center justify-center text-xs font-bold"
                       >
                         {{
                           leave.employee
@@ -139,10 +139,10 @@
                     </div>
                   </td>
 
-                  <td class="py-3.5 px-4 font-semibold text-slate-700">
+                  <td class="py-3.5 px-4 font-semibold text-[#323130]">
                     @if(leave.leaveType === 'annual')
                       <span
-                        class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200"
+                        class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#ebf3fc] text-[#0f6cbd] border border-[#b4d6fa]"
                       >
                         Yıllık İzin
                       </span>
@@ -154,18 +154,18 @@
                       </span>
                     @else
                       <span
-                        class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200"
+                        class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#f3f2f1] text-[#323130] border border-[#e1dfdd]"
                       >
                         Mazeret / Ücretsiz
                       </span>
                     @end
                   </td>
 
-                  <td class="py-3.5 px-4 font-mono text-slate-600">{{ leave.startDate }}</td>
+                  <td class="py-3.5 px-4 font-mono text-[#616161]">{{ leave.startDate }}</td>
 
-                  <td class="py-3.5 px-4 font-mono text-slate-600">{{ leave.endDate }}</td>
+                  <td class="py-3.5 px-4 font-mono text-[#616161]">{{ leave.endDate }}</td>
 
-                  <td class="py-3.5 px-4 text-center font-mono font-bold text-blue-700">
+                  <td class="py-3.5 px-4 text-center font-mono font-bold text-[#0f6cbd]">
                     {{ leave.days }}
                     Gün
                   </td>
@@ -188,7 +188,7 @@
                           <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
                           <button
                             type="submit"
-                            class="px-2.5 py-1 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-lg text-xs font-bold transition-colors cursor-pointer"
+                            class="px-2.5 py-1 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded text-xs font-bold transition-colors cursor-pointer"
                           >
                             Onayla
                           </button>
@@ -201,7 +201,7 @@
                           <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
                           <button
                             type="submit"
-                            class="px-2.5 py-1 bg-rose-50 text-rose-700 hover:bg-rose-100 rounded-lg text-xs font-bold transition-colors cursor-pointer"
+                            class="px-2.5 py-1 bg-rose-50 text-rose-700 hover:bg-rose-100 rounded text-xs font-bold transition-colors cursor-pointer"
                           >
                             Reddet
                           </button>

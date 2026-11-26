@@ -1,5 +1,5 @@
 @layout('atlas::components/layout')
-  {{-- ── 1. Page Header ────────────────────────────────────────────────────────── --}}
+  {{-- ── 1. Dynamics 365 Command Header ───────────────────────────────────────── --}}
   @component('atlas::components/page_header', {
     title: 'Genel Bakış',
     subtitle: 'Atlas modüler ERP sistem durumu, aktif servisler ve hızlı erişim',
@@ -16,8 +16,9 @@
       @end
     @end
   @end
-  {{-- ── 2. Stat Cards Grid ─────────────────────────────────────────────────────── --}}
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 mb-8">
+
+  {{-- ── 2. Fluent 2 KPI Stat Tiles ───────────────────────────────────────────── --}}
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-7">
     @!component('atlas::components/stat_card', {
       title: 'Aktif Modül',
       value: activeAddons.length,
@@ -48,29 +49,30 @@
       icon: 'ti ti-bolt',
       trend: 'TypeScript',
       trendType: 'up',
-      trendLabel: 'Edge.js v6 & Tailwind 4',
+      trendLabel: 'Edge.js v6 & Fluent 2',
     })
   </div>
-  {{-- ── 3. Installed Applications Grid ────────────────────────────────────────── --}}
+
+  {{-- ── 3. Microsoft 365 App Hub Grid ────────────────────────────────────────── --}}
   <div class="mb-8">
-    <div class="flex items-center justify-between mb-4">
+    <div class="flex items-center justify-between mb-3.5">
       <div>
-        <h2 class="text-sm font-bold text-slate-900 font-sans tracking-tight">
+        <h2 class="text-[15px] font-semibold text-[#242424] font-sans">
           Yüklü Uygulamalar & Servisler
         </h2>
-        <p class="text-xs text-slate-500 font-normal">Kullanıma hazır aktif modüller</p>
+        <p class="text-xs text-[#616161] font-normal">Kullanıma hazır aktif modüller</p>
       </div>
       @if(canManageSystem)
         @!component('atlas::components/button', {
           text: 'Tümünü Gör →',
           href: '/apps',
-          variant: 'secondary',
+          variant: 'outline',
           size: 'xs',
         })
       @end
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
       @each(addon in activeAddons)
         @if(addon.manifest.application)
           <a
@@ -79,10 +81,10 @@
                 ? addon.manifest.routePrefix
                 : addon.manifest.slug
             }}"
-            class="atlas-card atlas-card-hover rounded-xl p-4.5 flex items-start gap-3.5 group relative"
+            class="atlas-card atlas-card-hover rounded-md p-4 flex items-start gap-3.5 group relative"
           >
             <div
-              class="w-10 h-10 rounded-lg bg-slate-50 text-slate-700 border border-slate-200/90 flex items-center justify-center text-lg group-hover:bg-blue-50 group-hover:text-blue-700 group-hover:border-blue-200 transition-all shrink-0 shadow-2xs"
+              class="w-10 h-10 rounded bg-[#f3f2f1] text-[#0f6cbd] border border-[#e1dfdd] flex items-center justify-center text-lg group-hover:bg-[#0f6cbd] group-hover:text-white group-hover:border-[#0f6cbd] transition-colors shrink-0"
             >
               @if(addon.manifest.icon && addon.manifest.icon.startsWith('ti '))
                 <i class="{{ addon.manifest.icon }}"></i>
@@ -93,17 +95,17 @@
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between gap-2">
                 <h3
-                  class="text-[13px] font-bold text-slate-800 group-hover:text-blue-700 transition-colors truncate font-sans"
+                  class="text-[14px] font-semibold text-[#242424] group-hover:text-[#0f6cbd] transition-colors truncate font-sans"
                 >
                   {{ addon.manifest.name }}
                 </h3>
                 <span
-                  class="text-[10px] font-mono text-slate-400 bg-slate-100/80 border border-slate-200/80 px-2 py-0.5 rounded-full shrink-0"
+                  class="text-[10px] font-mono text-[#616161] bg-[#f3f2f1] border border-[#e1dfdd] px-1.5 py-0.5 rounded shrink-0"
                 >
                   v{{ addon.manifest.version }}
                 </span>
               </div>
-              <p class="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed font-normal">
+              <p class="text-xs text-[#616161] mt-1 line-clamp-2 leading-relaxed font-normal">
                 {{ addon.manifest.description || 'Açıklama yok' }}
               </p>
             </div>

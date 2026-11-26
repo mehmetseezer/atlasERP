@@ -12,7 +12,7 @@
           <select
             name="employee_id"
             onchange="this.form.submit()"
-            class="px-3 py-1.5 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-700 cursor-pointer"
+            class="px-3 py-1.5 bg-white border border-[#d1d1d1] rounded-md text-xs font-semibold text-[#323130] cursor-pointer"
           >
             <option value="">{{ ownEmployee ? 'Kendi Profilim (' + ownEmployee.name + ')' : 'Çalışan Gözünden Önizle...' }}</option>
             @each(emp in allEmployees)
@@ -66,7 +66,7 @@
   @end
 
   @if(isPreviewMode && employee)
-    <div class="mb-5 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center justify-between gap-3">
+    <div class="mb-5 p-3.5 rounded-md bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center justify-between gap-3">
       <div class="flex items-center gap-2">
         <i class="ti ti-eye text-base text-amber-600"></i>
         <span>
@@ -114,8 +114,8 @@
             <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
             <input type="hidden" name="mode" value="link" />
             <div>
-              <label class="block font-bold text-slate-700 mb-1.5">Çalışan Kartı Seçin</label>
-              <select name="employee_id" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs">
+              <label class="block font-bold text-[#323130] mb-1.5">Çalışan Kartı Seçin</label>
+              <select name="employee_id" required class="w-full px-3 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md text-xs">
                 <option value="">-- Çalışan Seçin --</option>
                 @each(emp in allEmployees)
                   <option value="{{ emp.id }}">{{ emp.name }} — {{ emp.jobTitle }}</option>
@@ -176,39 +176,39 @@
       <div class="lg:col-span-2 space-y-6">
         @component('atlas::components/card', { title: 'Şirket Duyuruları', subtitle: 'Güncel İK ve kurum içi bilgilendirmeler' })
           @if(announcements.length)
-            <div class="divide-y divide-slate-100 text-xs">
+            <div class="divide-y divide-[#edebe9] text-xs">
               @each(ann in announcements)
                 <div class="py-3">
                   <div class="flex items-center justify-between gap-2 mb-1">
-                    <span class="font-bold text-slate-900">{{ ann.title }}</span>
-                    <span class="text-[10px] font-mono text-slate-400">{{ ann.publishedAt }}</span>
+                    <span class="font-bold text-[#242424]">{{ ann.title }}</span>
+                    <span class="text-[10px] font-mono text-[#707070]">{{ ann.publishedAt }}</span>
                   </div>
-                  <p class="text-slate-600 leading-relaxed">{{ ann.body }}</p>
+                  <p class="text-[#616161] leading-relaxed">{{ ann.body }}</p>
                 </div>
               @end
             </div>
           @else
-            <p class="text-xs text-slate-400 text-center py-4">Henüz yayınlanmış bir duyuru yok.</p>
+            <p class="text-xs text-[#707070] text-center py-4">Henüz yayınlanmış bir duyuru yok.</p>
           @end
         @end
 
         @component('atlas::components/card', { title: 'Son Maaş Pusulalarım', subtitle: 'Bordro kayıtlarınızı görüntüleyin veya yazdırın' })
           @if(payslips.length)
-            <div class="divide-y divide-slate-100 text-xs">
+            <div class="divide-y divide-[#edebe9] text-xs">
               @each(p in payslips)
                 <div class="py-2.5 flex items-center justify-between">
                   <div>
-                    <span class="font-bold text-slate-900">{{ p.code }} ({{ p.period }})</span>
-                    <span class="block text-[11px] text-slate-400 font-mono">Net: {{ Number(p.netSalary).toLocaleString('tr-TR') }} ₺</span>
+                    <span class="font-bold text-[#242424]">{{ p.code }} ({{ p.period }})</span>
+                    <span class="block text-[11px] text-[#707070] font-mono">Net: {{ Number(p.netSalary).toLocaleString('tr-TR') }} ₺</span>
                   </div>
-                  <a href="/hr/payroll/{{ p.id }}/print" target="_blank" class="text-blue-700 font-bold hover:underline inline-flex items-center gap-1">
+                  <a href="/hr/payroll/{{ p.id }}/print" target="_blank" class="text-[#0f6cbd] font-bold hover:underline inline-flex items-center gap-1">
                     <i class="ti ti-printer"></i> Yazdır
                   </a>
                 </div>
               @end
             </div>
           @else
-            <p class="text-xs text-slate-400 text-center py-4">Kayıtlı maaş pusulası bulunmuyor.</p>
+            <p class="text-xs text-[#707070] text-center py-4">Kayıtlı maaş pusulası bulunmuyor.</p>
           @end
         @end
       </div>
@@ -217,34 +217,34 @@
       <div class="space-y-6">
         @component('atlas::components/card', { title: 'Yaklaşan Resmi Tatiller' })
           @if(upcomingHolidays.length)
-            <div class="divide-y divide-slate-100 text-xs">
+            <div class="divide-y divide-[#edebe9] text-xs">
               @each(h in upcomingHolidays)
                 <div class="py-2.5 flex items-center justify-between">
-                  <span class="font-semibold text-slate-800">{{ h.name }}</span>
-                  <span class="font-mono text-[11px] text-slate-500">{{ h.holidayDate }}</span>
+                  <span class="font-semibold text-[#323130]">{{ h.name }}</span>
+                  <span class="font-mono text-[11px] text-[#616161]">{{ h.holidayDate }}</span>
                 </div>
               @end
             </div>
           @else
-            <p class="text-xs text-slate-400 text-center py-4">Yaklaşan resmi tatil kaydı yok.</p>
+            <p class="text-xs text-[#707070] text-center py-4">Yaklaşan resmi tatil kaydı yok.</p>
           @end
         @end
 
         @component('atlas::components/card', { title: 'Son İzin Taleplerim' })
           @if(leaves.length)
-            <div class="divide-y divide-slate-100 text-xs">
+            <div class="divide-y divide-[#edebe9] text-xs">
               @each(l in leaves)
                 <div class="py-2.5 flex items-center justify-between">
                   <div>
-                    <span class="font-bold text-slate-800">{{ l.startDate }} → {{ l.endDate }}</span>
-                    <span class="block text-[11px] text-slate-400">{{ l.days }} gün · {{ l.leaveType }}</span>
+                    <span class="font-bold text-[#323130]">{{ l.startDate }} → {{ l.endDate }}</span>
+                    <span class="block text-[11px] text-[#707070]">{{ l.days }} gün · {{ l.leaveType }}</span>
                   </div>
                   @!component('atlas::components/badge', { text: l.status, variant: l.status === 'approved' ? 'emerald' : 'amber', size: 'xs' })
                 </div>
               @end
             </div>
           @else
-            <p class="text-xs text-slate-400 text-center py-4">İzin talebi yok.</p>
+            <p class="text-xs text-[#707070] text-center py-4">İzin talebi yok.</p>
           @end
         @end
       </div>

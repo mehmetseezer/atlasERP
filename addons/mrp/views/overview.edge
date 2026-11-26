@@ -58,33 +58,33 @@
     {{-- ── 2. Hızlı Kartlar ────────────────────────────────────────────────────── --}}
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
       {{-- Üretim Emirleri --}}
-      <div class="atlas-card atlas-card-hover rounded-lg p-4 flex flex-col justify-between group">
+      <div class="atlas-card atlas-card-hover rounded p-4 flex flex-col justify-between group">
         <div>
           <div class="flex items-center justify-between mb-3">
             <span
-              class="w-9 h-9 rounded-md bg-slate-50 text-slate-600 border border-slate-200 flex items-center justify-center text-lg group-hover:bg-blue-50 group-hover:text-blue-700 group-hover:border-blue-200 transition-colors shrink-0"
+              class="w-9 h-9 rounded-md bg-[#faf9f8] text-[#616161] border border-[#e1dfdd] flex items-center justify-center text-lg group-hover:bg-[#ebf3fc] group-hover:text-[#0f6cbd] group-hover:border-[#b4d6fa] transition-colors shrink-0"
             >
               <i class="ti ti-building-factory-2"></i>
             </span>
             <span
-              class="text-[10px] font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-200"
+              class="text-[10px] font-medium text-[#616161] bg-[#f3f2f1] px-2 py-0.5 rounded border border-[#e1dfdd]"
             >
               İş Emirleri
             </span>
           </div>
           <h3
-            class="text-sm font-semibold text-slate-800 group-hover:text-blue-700 transition-colors"
+            class="text-sm font-semibold text-[#323130] group-hover:text-[#0f6cbd] transition-colors"
           >
             Üretim & Montaj Emirleri
           </h3>
-          <p class="text-xs text-slate-500 mt-0.5 leading-normal font-normal">
+          <p class="text-xs text-[#616161] mt-0.5 leading-normal font-normal">
             Depodaki hammaddeleri sarf ederek mamul üretimi gerçekleştiren üretim iş emirleri
           </p>
         </div>
-        <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+        <div class="mt-4 pt-3 border-t border-[#edebe9] flex items-center justify-between">
           <a
             href="/mrp/orders"
-            class="inline-flex items-center gap-1 text-xs font-medium text-slate-700 hover:text-blue-700 transition-colors"
+            class="inline-flex items-center gap-1 text-xs font-medium text-[#323130] hover:text-[#0f6cbd] transition-colors"
           >
             Tüm Üretim Emirleri
             <i class="ti ti-arrow-right text-[11px]"></i>
@@ -98,33 +98,33 @@
         </div>
       </div>
       {{-- Ürün Reçeteleri --}}
-      <div class="atlas-card atlas-card-hover rounded-lg p-4 flex flex-col justify-between group">
+      <div class="atlas-card atlas-card-hover rounded p-4 flex flex-col justify-between group">
         <div>
           <div class="flex items-center justify-between mb-3">
             <span
-              class="w-9 h-9 rounded-md bg-slate-50 text-slate-600 border border-slate-200 flex items-center justify-center text-lg group-hover:bg-blue-50 group-hover:text-blue-700 group-hover:border-blue-200 transition-colors shrink-0"
+              class="w-9 h-9 rounded-md bg-[#faf9f8] text-[#616161] border border-[#e1dfdd] flex items-center justify-center text-lg group-hover:bg-[#ebf3fc] group-hover:text-[#0f6cbd] group-hover:border-[#b4d6fa] transition-colors shrink-0"
             >
               <i class="ti ti-clipboard-list"></i>
             </span>
             <span
-              class="text-[10px] font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-200"
+              class="text-[10px] font-medium text-[#616161] bg-[#f3f2f1] px-2 py-0.5 rounded border border-[#e1dfdd]"
             >
               Ürün Reçeteleri
             </span>
           </div>
           <h3
-            class="text-sm font-semibold text-slate-800 group-hover:text-blue-700 transition-colors"
+            class="text-sm font-semibold text-[#323130] group-hover:text-[#0f6cbd] transition-colors"
           >
             Ürün Reçeteleri
           </h3>
-          <p class="text-xs text-slate-500 mt-0.5 leading-normal font-normal">
+          <p class="text-xs text-[#616161] mt-0.5 leading-normal font-normal">
             1 adet mamul üretmek için gereken hammadde ve yarı mamul bileşen listeleri
           </p>
         </div>
-        <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+        <div class="mt-4 pt-3 border-t border-[#edebe9] flex items-center justify-between">
           <a
             href="/mrp/boms"
-            class="inline-flex items-center gap-1 text-xs font-medium text-slate-700 hover:text-blue-700 transition-colors"
+            class="inline-flex items-center gap-1 text-xs font-medium text-[#323130] hover:text-[#0f6cbd] transition-colors"
           >
             Tüm Reçeteleri Görüntüle
             <i class="ti ti-arrow-right text-[11px]"></i>
@@ -146,23 +146,23 @@
         subtitle: 'En son açılan veya tamamlanan iş emirleri',
       })
         @if(recentMos && recentMos.length)
-          <div class="divide-y divide-slate-100 text-xs">
+          <div class="divide-y divide-[#edebe9] text-xs">
             @each(mo in recentMos)
               <div
-                class="py-3 flex items-center justify-between hover:bg-slate-50/60 rounded-xl px-2.5 transition-colors"
+                class="py-3 flex items-center justify-between hover:bg-[#faf9f8] rounded-md px-2.5 transition-colors"
               >
                 <div>
                   <a
                     href="/mrp/orders/{{ mo.id }}"
-                    class="font-semibold text-slate-800 hover:text-blue-700 transition-colors block text-xs"
+                    class="font-semibold text-[#323130] hover:text-[#0f6cbd] transition-colors block text-xs"
                   >
                     {{ mo.ref }}
                     —
                     {{ mo.product ? mo.product.name : 'Ürün' }}
                   </a>
-                  <span class="text-[11px] text-slate-400 flex items-center gap-1 mt-0.5">
+                  <span class="text-[11px] text-[#707070] flex items-center gap-1 mt-0.5">
                     Hedef:
-                    <strong class="text-slate-700">{{ mo.productQty }} adet</strong>
+                    <strong class="text-[#323130]">{{ mo.productQty }} adet</strong>
                     •
                     {{ mo.orderDate }}
                   </span>
@@ -199,7 +199,7 @@
             @end
           </div>
         @else
-          <p class="text-xs text-slate-400 italic py-6 text-center">
+          <p class="text-xs text-[#707070] italic py-6 text-center">
             Henüz bir üretim emri açılmamış.
           </p>
         @end
@@ -210,22 +210,22 @@
         subtitle: 'Sistemde kayıtlı hammadde ağaçları',
       })
         @if(boms && boms.length)
-          <div class="divide-y divide-slate-100 text-xs">
+          <div class="divide-y divide-[#edebe9] text-xs">
             @each(bom in boms)
               <div
-                class="py-3 flex items-center justify-between hover:bg-slate-50/60 rounded-xl px-2.5 transition-colors"
+                class="py-3 flex items-center justify-between hover:bg-[#faf9f8] rounded-md px-2.5 transition-colors"
               >
                 <div>
-                  <span class="font-bold text-slate-900 block text-xs">{{ bom.name }}</span>
-                  <span class="text-[11px] text-slate-400 font-mono flex items-center gap-1 mt-0.5">
-                    <span class="font-bold text-slate-700">{{ bom.code }}</span>
+                  <span class="font-bold text-[#242424] block text-xs">{{ bom.name }}</span>
+                  <span class="text-[11px] text-[#707070] font-mono flex items-center gap-1 mt-0.5">
+                    <span class="font-bold text-[#323130]">{{ bom.code }}</span>
                     • Mamul:
                     {{ bom.product ? bom.product.name : '—' }}
                   </span>
                 </div>
                 <div class="text-right">
                   <span
-                    class="font-mono text-xs font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded border border-slate-200"
+                    class="font-mono text-xs font-bold text-[#323130] bg-[#f3f2f1] px-2 py-0.5 rounded border border-[#e1dfdd]"
                   >
                     {{ bom.lines ? bom.lines.length : 0 }}
                     Bileşen
@@ -235,7 +235,7 @@
             @end
           </div>
         @else
-          <p class="text-xs text-slate-400 italic py-6 text-center">
+          <p class="text-xs text-[#707070] italic py-6 text-center">
             Henüz tanımlanmış bir reçete bulunmuyor.
           </p>
         @end

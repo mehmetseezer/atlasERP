@@ -10,7 +10,7 @@
           <button
             type="button"
             @click="showAddExpense = !showAddExpense"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-700 hover:bg-blue-800 text-white shadow-2xs transition-colors cursor-pointer"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-bold bg-[#0f6cbd] hover:bg-[#115ea3] text-white shadow-2xs transition-colors cursor-pointer"
           >
             <i class="ti ti-receipt-tax text-xs"></i>
             <span>Yeni Masraf Fişi Ekle</span>
@@ -50,17 +50,17 @@
     <div
       x-show="showAddExpense"
       x-transition
-      class="bg-slate-50 border border-slate-200 rounded-xl p-5 space-y-4 shadow-xs"
+      class="bg-[#faf9f8] border border-[#e1dfdd] rounded-md p-5 space-y-4 shadow-xs"
     >
-      <div class="flex items-center justify-between border-b border-slate-200/70 pb-2.5">
-        <h4 class="text-xs font-bold text-slate-900 flex items-center gap-2">
-          <i class="ti ti-receipt-plus text-blue-700 text-sm"></i>
+      <div class="flex items-center justify-between border-b border-[#e1dfdd] pb-2.5">
+        <h4 class="text-xs font-bold text-[#242424] flex items-center gap-2">
+          <i class="ti ti-receipt-plus text-[#0f6cbd] text-sm"></i>
           Yeni Masraf Beyanı
         </h4>
         <button
           type="button"
           @click="showAddExpense = false"
-          class="text-slate-400 hover:text-slate-700"
+          class="text-[#707070] hover:text-[#323130]"
         >
           <i class="ti ti-x text-xs"></i>
         </button>
@@ -71,14 +71,14 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <label class="block font-bold text-slate-700 text-xs mb-1.5">
+            <label class="block font-bold text-[#323130] text-xs mb-1.5">
               İlgili Personel
               <span class="text-rose-500">*</span>
             </label>
             <select
               name="employee_id"
               required
-              class="w-full px-3.5 py-2.5 bg-white border border-slate-200/90 rounded-xl text-xs text-slate-800 focus:border-blue-700 focus:outline-none cursor-pointer"
+              class="w-full px-3.5 py-2.5 bg-white border border-[#e1dfdd] rounded-md text-xs text-[#323130] focus:border-[#0f6cbd] focus:outline-none cursor-pointer"
             >
               <option value="">-- Personel Seçiniz --</option>
               @each(emp in employees)
@@ -100,14 +100,14 @@
           </div>
 
           <div>
-            <label class="block font-bold text-slate-700 text-xs mb-1.5">
+            <label class="block font-bold text-[#323130] text-xs mb-1.5">
               Masraf Kategorisi
               <span class="text-rose-500">*</span>
             </label>
             <select
               name="category"
               required
-              class="w-full px-3.5 py-2.5 bg-white border border-slate-200/90 rounded-xl text-xs text-slate-800 focus:border-blue-700 focus:outline-none cursor-pointer"
+              class="w-full px-3.5 py-2.5 bg-white border border-[#e1dfdd] rounded-md text-xs text-[#323130] focus:border-[#0f6cbd] focus:outline-none cursor-pointer"
             >
               <option value="travel">Ulaşım & Seyahat (Uçak, Taksi, Yakıt)</option>
               <option value="meals">Yemek & Temsil Ağırlama</option>
@@ -154,17 +154,17 @@
           </div>
         </div>
 
-        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200/70">
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#e1dfdd]">
           <button
             type="button"
             @click="showAddExpense = false"
-            class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer"
+            class="px-3.5 py-2 rounded-md text-xs font-bold text-[#616161] hover:bg-slate-200/60 transition-colors cursor-pointer"
           >
             Vazgeç
           </button>
           <button
             type="submit"
-            class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-700 text-white hover:bg-blue-800 transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
+            class="px-4 py-2 rounded-md text-xs font-bold bg-[#0f6cbd] text-white hover:bg-[#115ea3] transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
           >
             <i class="ti ti-check text-xs"></i>
             Masrafı Onaya Sun
@@ -210,18 +210,18 @@
 
       <form method="GET" action="/hr/expenses" class="flex items-center gap-2">
         <div class="relative w-full sm:w-64">
-          <i class="ti ti-search absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+          <i class="ti ti-search absolute left-3 top-2.5 text-[#707070] text-xs"></i>
           <input
             type="text"
             name="q"
             value="{{ searchQuery || '' }}"
             placeholder="Masraf kodu, personel, fiş no..."
-            class="w-full pl-8.5 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-blue-700 transition-colors"
+            class="w-full pl-8.5 pr-3 py-1.5 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#323130] placeholder:text-[#707070] focus:bg-white focus:outline-none focus:border-[#0f6cbd] transition-colors"
           />
         </div>
         <button
           type="submit"
-          class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
+          class="px-3 py-1.5 rounded-md bg-[#f3f2f1] hover:bg-slate-200 text-[#323130] text-xs font-bold transition-colors cursor-pointer"
         >
           Ara
         </button>
@@ -234,7 +234,7 @@
           <table class="w-full text-left text-xs">
             <thead>
               <tr
-                class="bg-slate-50/80 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px] tracking-wider font-sans"
+                class="bg-[#faf9f8] border-b border-[#e1dfdd] text-[#616161] font-bold uppercase text-[11px] tracking-wider font-sans"
               >
                 <th class="py-3 px-5 font-mono">Masraf Kodu</th>
                 <th class="py-3 px-4">Tarih</th>
@@ -246,13 +246,13 @@
                 <th class="py-3 px-5 text-right">İşlemler</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100">
+            <tbody class="divide-y divide-[#edebe9]">
               @each(e in expenses)
-                <tr class="hover:bg-slate-50/80 transition-colors group">
-                  <td class="py-3.5 px-5 font-mono font-bold text-slate-900">
+                <tr class="hover:bg-[#faf9f8] transition-colors group">
+                  <td class="py-3.5 px-5 font-mono font-bold text-[#242424]">
                     <div class="flex items-center gap-2">
                       <span
-                        class="w-6 h-6 rounded bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center text-xs"
+                        class="w-6 h-6 rounded bg-[#ebf3fc] border border-[#b4d6fa] text-[#0f6cbd] flex items-center justify-center text-xs"
                       >
                         <i class="ti ti-receipt-2"></i>
                       </span>
@@ -260,16 +260,16 @@
                     </div>
                   </td>
 
-                  <td class="py-3.5 px-4 font-semibold text-slate-600">{{ e.date }}</td>
+                  <td class="py-3.5 px-4 font-semibold text-[#616161]">{{ e.date }}</td>
 
-                  <td class="py-3.5 px-4 font-bold text-slate-800">
+                  <td class="py-3.5 px-4 font-bold text-[#323130]">
                     {{ e.employee ? e.employee.name : '—' }}
                   </td>
 
                   <td class="py-3.5 px-4">
                     @if(e.category === 'travel')
                       <span
-                        class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 flex items-center gap-1 w-max"
+                        class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#ebf3fc] text-[#0f6cbd] border border-[#b4d6fa] flex items-center gap-1 w-max"
                       >
                         <i class="ti ti-plane text-xs"></i>
                         Seyahat / Ulaşım
@@ -290,7 +290,7 @@
                       </span>
                     @else
                       <span
-                        class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200 flex items-center gap-1 w-max"
+                        class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#f3f2f1] text-[#323130] border border-[#e1dfdd] flex items-center gap-1 w-max"
                       >
                         <i class="ti ti-box text-xs"></i>
                         Sarf & Diğer
@@ -298,17 +298,17 @@
                     @end
                   </td>
 
-                  <td class="py-3.5 px-4 text-slate-700">
+                  <td class="py-3.5 px-4 text-[#323130]">
                     <span class="font-medium block">{{ e.name }}</span>
                     @if(e.receiptRef)
-                      <span class="text-[10px] text-slate-400 font-mono">
+                      <span class="text-[10px] text-[#707070] font-mono">
                         Belge:
                         {{ e.receiptRef }}
                       </span>
                     @end
                   </td>
 
-                  <td class="py-3.5 px-4 text-right font-mono font-bold text-slate-900 text-sm">
+                  <td class="py-3.5 px-4 text-right font-mono font-bold text-[#242424] text-sm">
                     ₺{{
                       Number(e.amount).toLocaleString('tr-TR', {
                         minimumFractionDigits: 2,
@@ -355,7 +355,7 @@
                           <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
                           <button
                             type="submit"
-                            class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors flex items-center gap-1 cursor-pointer"
+                            class="px-2.5 py-1 rounded text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors flex items-center gap-1 cursor-pointer"
                             title="Masrafı Onayla"
                           >
                             <i class="ti ti-check text-xs"></i>
@@ -367,7 +367,7 @@
                           <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
                           <button
                             type="submit"
-                            class="px-2.5 py-1 rounded-lg text-xs font-bold bg-purple-50 text-purple-700 hover:bg-purple-100 transition-colors flex items-center gap-1 cursor-pointer"
+                            class="px-2.5 py-1 rounded text-xs font-bold bg-purple-50 text-purple-700 hover:bg-purple-100 transition-colors flex items-center gap-1 cursor-pointer"
                             title="Ödendi Olarak Kapat"
                           >
                             <i class="ti ti-cash text-xs"></i>
@@ -385,7 +385,7 @@
                         <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
                         <button
                           type="submit"
-                          class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer"
+                          class="w-7 h-7 rounded text-[#707070] hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer"
                           title="Sil"
                         >
                           <i class="ti ti-trash text-xs"></i>

@@ -14,7 +14,7 @@
       <a
         href="/contacts/{{ contact.id }}/statement/print"
         target="_blank"
-        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-black text-white shadow-2xs transition-all cursor-pointer"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-bold bg-slate-900 hover:bg-black text-white shadow-2xs transition-all cursor-pointer"
       >
         <i class="ti ti-printer text-sm"></i>
         <span>Resmi Ekstre Yazdır (A4)</span>
@@ -25,13 +25,13 @@
   <div class="space-y-6 pb-12">
     {{-- ── 1. Cari Kart Özeti & Finansal KPI Kartları ────────────────────────────── --}}
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-      <div class="atlas-card rounded-xl p-5 border border-slate-200/90 shadow-2xs space-y-2">
-        <div class="flex items-center justify-between text-slate-400">
+      <div class="atlas-card rounded-md p-5 border border-[#e1dfdd] shadow-2xs space-y-2">
+        <div class="flex items-center justify-between text-[#707070]">
           <span class="text-xs font-bold uppercase tracking-wider">Cari Ünvanı</span>
           <i class="ti ti-building text-base"></i>
         </div>
-        <div class="font-bold text-slate-900 text-sm truncate font-sans">{{ contact.name }}</div>
-        <div class="text-[11px] text-slate-500 font-mono">
+        <div class="font-bold text-[#242424] text-sm truncate font-sans">{{ contact.name }}</div>
+        <div class="text-[11px] text-[#616161] font-mono">
           Vergi No / TC:
           {{ contact.taxId || 'Belirtilmedi' }}
         </div>
@@ -56,15 +56,15 @@
       })
 
       <div
-        class="atlas-card rounded-xl p-5 border shadow-2xs space-y-2 {{
+        class="atlas-card rounded-md p-5 border shadow-2xs space-y-2 {{
           balance > 0
             ? 'bg-amber-50/50 border-amber-200'
             : balance < 0
               ? 'bg-emerald-50/50 border-emerald-200'
-              : 'bg-slate-50/50 border-slate-200'
+              : 'bg-[#faf9f8] border-[#e1dfdd]'
         }}"
       >
-        <div class="flex items-center justify-between text-slate-500">
+        <div class="flex items-center justify-between text-[#616161]">
           <span class="text-xs font-bold uppercase tracking-wider">Kalan Güncel Bakiye</span>
           <i class="ti ti-scale text-base"></i>
         </div>
@@ -74,7 +74,7 @@
               ? 'text-amber-700'
               : balance < 0
                 ? 'text-emerald-700'
-                : 'text-slate-800'
+                : 'text-[#323130]'
           }}"
         >
           ₺{{
@@ -89,7 +89,7 @@
               ? 'text-amber-700'
               : balance < 0
                 ? 'text-emerald-700'
-                : 'text-slate-500'
+                : 'text-[#616161]'
           }}"
         >
           {{
@@ -104,15 +104,15 @@
     </div>
     {{-- ── 2. Hesap Hareketleri Tablosu (Ledger Table) ────────────────────────── --}}
     @if(ledgerItems && ledgerItems.length)
-      <div class="atlas-card rounded-xl overflow-hidden border border-slate-200/90 shadow-2xs">
-        <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800 font-sans">
+      <div class="atlas-card rounded-md overflow-hidden border border-[#e1dfdd] shadow-2xs">
+        <div class="p-4 border-b border-[#edebe9] flex items-center justify-between bg-[#faf9f8]">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-[#323130] font-sans">
             Kronolojik Hesap Hareketleri ({{ ledgerItems.length }}
             İşlem)
           </h3>
-          <span class="text-xs font-medium text-slate-500">
+          <span class="text-xs font-medium text-[#616161]">
             Açık Fatura Sayısı:
-            <b class="text-slate-900 font-mono">{{ openInvoicesCount }}</b>
+            <b class="text-[#242424] font-mono">{{ openInvoicesCount }}</b>
           </span>
         </div>
 
@@ -120,7 +120,7 @@
           <table class="w-full text-left text-xs">
             <thead>
               <tr
-                class="bg-slate-50/75 border-b border-slate-200/80 text-slate-500 font-bold uppercase text-[10px] tracking-wider font-sans"
+                class="bg-[#faf9f8]/75 border-b border-[#e1dfdd] text-[#616161] font-bold uppercase text-[10px] tracking-wider font-sans"
               >
                 <th class="py-3 px-4">İşlem Tarihi</th>
                 <th class="py-3 px-4">Evrak Türü</th>
@@ -131,15 +131,15 @@
                 <th class="py-3 px-4 text-right font-bold">Yürüyen Bakiye (₺)</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100 font-sans">
+            <tbody class="divide-y divide-[#edebe9] font-sans">
               @each(item in ledgerItems)
-                <tr class="hover:bg-slate-50/80 transition-colors">
-                  <td class="py-3.5 px-4 font-mono text-slate-600">{{ item.date }}</td>
+                <tr class="hover:bg-[#faf9f8] transition-colors">
+                  <td class="py-3.5 px-4 font-mono text-[#616161]">{{ item.date }}</td>
 
                   <td class="py-3.5 px-4">
                     @if(item.documentType === 'invoice')
                       <span
-                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200"
+                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#ebf3fc] text-[#0f6cbd] border border-[#b4d6fa]"
                       >
                         <i class="ti ti-file-invoice text-xs"></i>
                         Satış Faturası
@@ -161,12 +161,12 @@
                     @end
                   </td>
 
-                  <td class="py-3.5 px-4 font-mono font-bold text-slate-800">{{ item.ref }}</td>
+                  <td class="py-3.5 px-4 font-mono font-bold text-[#323130]">{{ item.ref }}</td>
 
-                  <td class="py-3.5 px-4 text-slate-600">{{ item.description }}</td>
+                  <td class="py-3.5 px-4 text-[#616161]">{{ item.description }}</td>
 
                   <td
-                    class="py-3.5 px-4 text-right font-mono font-semibold {{ item.debit > 0 ? 'text-slate-900' : 'text-slate-300' }}"
+                    class="py-3.5 px-4 text-right font-mono font-semibold {{ item.debit > 0 ? 'text-[#242424]' : 'text-slate-300' }}"
                   >
                     {{
                       item.debit > 0
@@ -197,7 +197,7 @@
                         ? 'text-amber-700'
                         : item.balance < 0
                           ? 'text-emerald-700'
-                          : 'text-slate-500'
+                          : 'text-[#616161]'
                     }}"
                   >
                     ₺{{
@@ -211,7 +211,7 @@
                           ? 'text-amber-600'
                           : item.balance < 0
                             ? 'text-emerald-600'
-                            : 'text-slate-400'
+                            : 'text-[#707070]'
                       }}"
                     >
                       ({{ item.balance > 0 ? 'B' : item.balance < 0 ? 'A' : '0' }})
@@ -220,15 +220,15 @@
                 </tr>
               @end
             </tbody>
-            <tfoot class="bg-slate-50 border-t border-slate-200 font-mono font-bold text-xs">
+            <tfoot class="bg-[#faf9f8] border-t border-[#e1dfdd] font-mono font-bold text-xs">
               <tr>
                 <td
                   colspan="4"
-                  class="py-3.5 px-4 text-slate-700 uppercase tracking-wider font-sans"
+                  class="py-3.5 px-4 text-[#323130] uppercase tracking-wider font-sans"
                 >
                   Genel Toplamlar & Kapanış Bakiyesi
                 </td>
-                <td class="py-3.5 px-4 text-right text-slate-900">
+                <td class="py-3.5 px-4 text-right text-[#242424]">
                   ₺{{
                     Number(totalDebit).toLocaleString('tr-TR', {
                       minimumFractionDigits: 2,
@@ -248,7 +248,7 @@
                       ? 'text-amber-700'
                       : balance < 0
                         ? 'text-emerald-700'
-                        : 'text-slate-900'
+                        : 'text-[#242424]'
                   }}"
                 >
                   ₺{{

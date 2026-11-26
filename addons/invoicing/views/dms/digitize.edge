@@ -45,18 +45,18 @@
       {{-- SOL: Orijinal Belge & Ham OCR Metni --}}
       <div class="lg:col-span-5 space-y-4">
         <div
-          class="bg-slate-900 text-slate-100 p-5 rounded-xl border border-slate-800 shadow-sm space-y-4"
+          class="bg-slate-900 text-slate-100 p-5 rounded-md border border-slate-800 shadow-sm space-y-4"
         >
           <div class="flex items-center justify-between border-b border-slate-800 pb-3">
             <div class="flex items-center gap-2">
               <span
-                class="w-7 h-7 rounded-lg bg-rose-500/20 text-rose-400 flex items-center justify-center text-sm"
+                class="w-7 h-7 rounded bg-rose-500/20 text-rose-400 flex items-center justify-center text-sm"
               >
                 <i class="ti ti-file-text"></i>
               </span>
               <div>
                 <h3 class="text-xs font-bold text-white">{{ document.name }}</h3>
-                <span class="text-[10px] text-slate-400 font-mono">OCR Metin Taraması</span>
+                <span class="text-[10px] text-[#707070] font-mono">OCR Metin Taraması</span>
               </div>
             </div>
             <span
@@ -67,11 +67,11 @@
           </div>
 
           <div class="space-y-2">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-[#707070] block">
               Taranan Ham Belge İçeriği:
             </span>
             <pre
-              class="bg-black/40 p-4 rounded-xl text-xs font-mono text-emerald-400 overflow-x-auto max-h-[480px] leading-relaxed select-all whitespace-pre-wrap border border-slate-800"
+              class="bg-black/40 p-4 rounded-md text-xs font-mono text-emerald-400 overflow-x-auto max-h-[480px] leading-relaxed select-all whitespace-pre-wrap border border-slate-800"
             >{{ document.rawText }}</pre>
           </div>
         </div>
@@ -81,18 +81,18 @@
         <form
           action="/invoicing/dms/{{ document.id }}/convert"
           method="POST"
-          class="bg-white p-6 rounded-xl border border-slate-200/90 shadow-2xs space-y-6"
+          class="bg-white p-6 rounded-md border border-[#e1dfdd] shadow-2xs space-y-6"
         >
           {{ csrfField() }}
-          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div class="flex items-center justify-between border-b border-[#edebe9] pb-3">
             <div>
               <h3
-                class="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2"
+                class="text-xs font-bold text-[#242424] uppercase tracking-wider flex items-center gap-2"
               >
-                <i class="ti ti-file-invoice text-blue-700"></i>
+                <i class="ti ti-file-invoice text-[#0f6cbd]"></i>
                 <span>Tedarikçi Faturası Bilgileri</span>
               </h3>
-              <p class="text-[11px] text-slate-500 mt-0.5">
+              <p class="text-[11px] text-[#616161] mt-0.5">
                 Yapay zeka tarafından otomatik tespit edilen veriler aşağıya doldurulmuştur.
               </p>
             </div>
@@ -100,13 +100,13 @@
           {{-- Tedarikçi & Fatura Bilgileri --}}
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <div class="space-y-1">
-              <label class="font-bold text-slate-600 uppercase tracking-wider text-[10px]">
+              <label class="font-bold text-[#616161] uppercase tracking-wider text-[10px]">
                 Tedarikçi (Cari Kart)
               </label>
               <select
                 name="contact_id"
                 required
-                class="w-full text-xs rounded-xl border-slate-200 focus:border-blue-600 focus:ring-blue-600 p-2.5 bg-slate-50/50 font-bold"
+                class="w-full text-xs rounded-md border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2.5 bg-[#faf9f8] font-bold"
               >
                 @each(sup in suppliers)
                   <option
@@ -129,7 +129,7 @@
             </div>
 
             <div class="space-y-1">
-              <label class="font-bold text-slate-600 uppercase tracking-wider text-[10px]">
+              <label class="font-bold text-[#616161] uppercase tracking-wider text-[10px]">
                 Fatura Seri / Sıra No
               </label>
               <input
@@ -137,7 +137,7 @@
                 name="ref"
                 required
                 value="{{ document.extractedRef || '' }}"
-                class="w-full text-xs font-mono font-bold rounded-xl border-slate-200 focus:border-blue-600 focus:ring-blue-600 p-2.5 bg-slate-50/50"
+                class="w-full text-xs font-mono font-bold rounded-md border-[#e1dfdd] focus:border-[#0f6cbd] focus:ring-blue-600 p-2.5 bg-[#faf9f8]"
               />
             </div>
 
@@ -162,15 +162,15 @@
             </div>
           </div>
           {{-- Fatura Kalemleri --}}
-          <div class="space-y-3 pt-3 border-t border-slate-100">
+          <div class="space-y-3 pt-3 border-t border-[#edebe9]">
             <div class="flex items-center justify-between">
-              <h4 class="text-xs font-bold text-slate-900 uppercase tracking-wider">
+              <h4 class="text-xs font-bold text-[#242424] uppercase tracking-wider">
                 Fatura Kalemleri
               </h4>
               <button
                 type="button"
                 @click="addLine()"
-                class="text-xs font-bold text-blue-700 hover:text-blue-800 flex items-center gap-1 cursor-pointer"
+                class="text-xs font-bold text-[#0f6cbd] hover:text-[#115ea3] flex items-center gap-1 cursor-pointer"
               >
                 <i class="ti ti-plus text-xs"></i>
                 <span>Kalem Ekle</span>
@@ -180,7 +180,7 @@
             <div class="space-y-2">
               <template x-for="(line, index) in lines" :key="index">
                 <div
-                  class="grid grid-cols-12 gap-2 items-center bg-slate-50 p-2.5 rounded-xl border border-slate-200/80 text-xs"
+                  class="grid grid-cols-12 gap-2 items-center bg-[#faf9f8] p-2.5 rounded-md border border-[#e1dfdd] text-xs"
                 >
                   <div class="col-span-5">
                     <input
@@ -189,7 +189,7 @@
                       x-model="line.productName"
                       required
                       placeholder="Mal / Hizmet Açıklaması"
-                      class="w-full text-xs rounded-lg border-slate-200 focus:border-blue-600 p-1.5 bg-white font-medium"
+                      class="w-full text-xs rounded border-[#e1dfdd] focus:border-[#0f6cbd] p-1.5 bg-white font-medium"
                     />
                   </div>
 
@@ -201,7 +201,7 @@
                       required
                       min="1"
                       placeholder="Miktar"
-                      class="w-full text-xs font-mono text-center rounded-lg border-slate-200 focus:border-blue-600 p-1.5 bg-white"
+                      class="w-full text-xs font-mono text-center rounded border-[#e1dfdd] focus:border-[#0f6cbd] p-1.5 bg-white"
                     />
                   </div>
 
@@ -213,7 +213,7 @@
                       x-model="line.unitPrice"
                       required
                       placeholder="Birim Fiyat"
-                      class="w-full text-xs font-mono text-right rounded-lg border-slate-200 focus:border-blue-600 p-1.5 bg-white"
+                      class="w-full text-xs font-mono text-right rounded border-[#e1dfdd] focus:border-[#0f6cbd] p-1.5 bg-white"
                     />
                   </div>
 
@@ -221,7 +221,7 @@
                     <select
                       name="line_tax[]"
                       x-model="line.taxRate"
-                      class="w-full text-[11px] font-mono rounded-lg border-slate-200 p-1 bg-white"
+                      class="w-full text-[11px] font-mono rounded border-[#e1dfdd] p-1 bg-white"
                     >
                       <option value="20">%20</option>
                       <option value="10">%10</option>
@@ -234,7 +234,7 @@
                     <button
                       type="button"
                       @click="removeLine(index)"
-                      class="text-slate-400 hover:text-rose-600 p-1 cursor-pointer"
+                      class="text-[#707070] hover:text-rose-600 p-1 cursor-pointer"
                       title="Kalemi Sil"
                     >
                       <i class="ti ti-trash text-xs"></i>
@@ -246,27 +246,27 @@
           </div>
           {{-- Hesaplanan Toplamlar & Kayıt Butonu --}}
           <div
-            class="pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-4 items-center"
+            class="pt-4 border-t border-[#edebe9] grid grid-cols-1 sm:grid-cols-2 gap-4 items-center"
           >
-            <div class="space-y-1 text-xs text-slate-600">
+            <div class="space-y-1 text-xs text-[#616161]">
               <div>
                 Matrah:
                 <strong
-                  class="text-slate-900 font-mono"
+                  class="text-[#242424] font-mono"
                   x-text="'₺' + calcSubtotal().toLocaleString('tr-TR', { minimumFractionDigits: 2 })"
                 ></strong>
               </div>
               <div>
                 KDV:
                 <strong
-                  class="text-slate-900 font-mono"
+                  class="text-[#242424] font-mono"
                   x-text="'₺' + calcTax().toLocaleString('tr-TR', { minimumFractionDigits: 2 })"
                 ></strong>
               </div>
-              <div class="text-sm font-extrabold text-slate-900">
+              <div class="text-sm font-extrabold text-[#242424]">
                 Genel Toplam:
                 <span
-                  class="text-blue-700 font-mono"
+                  class="text-[#0f6cbd] font-mono"
                   x-text="'₺' + calcTotal().toLocaleString('tr-TR', { minimumFractionDigits: 2 })"
                 ></span>
               </div>
@@ -275,13 +275,13 @@
             <div class="flex justify-end gap-2">
               <a
                 href="/invoicing/dms"
-                class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-bold transition-all"
+                class="px-4 py-2.5 rounded-md bg-[#f3f2f1] text-[#323130] hover:bg-slate-200 text-xs font-bold transition-all"
               >
                 Vazgeç
               </a>
               <button
                 type="submit"
-                class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-bold shadow-xs transition-all cursor-pointer flex items-center gap-1.5"
+                class="px-5 py-2.5 rounded-md bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-bold shadow-xs transition-all cursor-pointer flex items-center gap-1.5"
               >
                 <i class="ti ti-check text-sm"></i>
                 <span>Tedarikçi Faturasını Oluştur</span>

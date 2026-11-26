@@ -46,11 +46,11 @@
                 <input type="hidden" name="_csrf" value="" />
 
                 <div>
-                  <label class="block font-semibold text-slate-700 mb-1">Denetlenecek Ürün *</label>
+                  <label class="block font-semibold text-[#323130] mb-1">Denetlenecek Ürün *</label>
                   <select
                     name="product_id"
                     required
-                    class="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none text-slate-800"
+                    class="w-full px-2.5 py-2 rounded-md bg-[#faf9f8] border border-[#e1dfdd] focus:bg-white focus:outline-none text-[#323130]"
                   >
                     @each(prod in products)
                       <option value="{{ prod.id }}">
@@ -62,22 +62,22 @@
                 </div>
 
                 <div>
-                  <label class="block font-semibold text-slate-700 mb-1">Test Başlığı *</label>
+                  <label class="block font-semibold text-[#323130] mb-1">Test Başlığı *</label>
                   <input
                     type="text"
                     name="title"
                     value="Giriş / Proses Kalite Muayenesi"
                     required
-                    class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none text-slate-800"
+                    class="w-full px-3 py-2 rounded-md bg-[#faf9f8] border border-[#e1dfdd] focus:bg-white focus:outline-none text-[#323130]"
                   />
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
-                    <label class="block font-semibold text-slate-700 mb-1">İşlem Tipi</label>
+                    <label class="block font-semibold text-[#323130] mb-1">İşlem Tipi</label>
                     <select
                       name="operation_type"
-                      class="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none text-slate-800"
+                      class="w-full px-2.5 py-2 rounded-md bg-[#faf9f8] border border-[#e1dfdd] focus:bg-white focus:outline-none text-[#323130]"
                     >
                       <option value="receipt">Mal Kabul (WH/IN)</option>
                       <option value="manufacturing">Üretim Emri (MO)</option>
@@ -85,10 +85,10 @@
                     </select>
                   </div>
                   <div>
-                    <label class="block font-semibold text-slate-700 mb-1">Test Tipi</label>
+                    <label class="block font-semibold text-[#323130] mb-1">Test Tipi</label>
                     <select
                       name="test_type"
-                      class="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none text-slate-800"
+                      class="w-full px-2.5 py-2 rounded-md bg-[#faf9f8] border border-[#e1dfdd] focus:bg-white focus:outline-none text-[#323130]"
                     >
                       <option value="pass_fail">Geçti / Kaldı</option>
                       <option value="measure">Ölçüm Değeri</option>
@@ -99,33 +99,33 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <div>
-                    <label class="block font-semibold text-slate-700 mb-1">Min Tolerans</label>
+                    <label class="block font-semibold text-[#323130] mb-1">Min Tolerans</label>
                     <input
                       type="number"
                       step="0.01"
                       name="tolerance_min"
                       placeholder="24.0"
-                      class="w-full px-2 py-1.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-slate-800"
+                      class="w-full px-2 py-1.5 rounded-md bg-[#faf9f8] border border-[#e1dfdd] font-mono text-[#323130]"
                     />
                   </div>
 
                   <div>
-                    <label class="block font-semibold text-slate-700 mb-1">Max Tolerans</label>
+                    <label class="block font-semibold text-[#323130] mb-1">Max Tolerans</label>
                     <input
                       type="number"
                       step="0.01"
                       name="tolerance_max"
                       placeholder="25.0"
-                      class="w-full px-2 py-1.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-slate-800"
+                      class="w-full px-2 py-1.5 rounded-md bg-[#faf9f8] border border-[#e1dfdd] font-mono text-[#323130]"
                     />
                   </div>
                   <div>
-                    <label class="block font-semibold text-slate-700 mb-1">Birim</label>
+                    <label class="block font-semibold text-[#323130] mb-1">Birim</label>
                     <input
                       type="text"
                       name="norm_unit"
                       value="mm"
-                      class="w-full px-2 py-1.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-slate-800"
+                      class="w-full px-2 py-1.5 rounded-md bg-[#faf9f8] border border-[#e1dfdd] font-mono text-[#323130]"
                     />
                   </div>
                 </div>
@@ -153,25 +153,25 @@
     @end
     <!--📊 İstatistik Şeridi-->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="atlas-card rounded-xl p-4 bg-white border border-slate-200/80 shadow-2xs">
+      <div class="atlas-card rounded-md p-4 bg-white border border-[#e1dfdd] shadow-2xs">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold text-slate-500">Toplam Test</span>
+          <span class="text-xs font-semibold text-[#616161]">Toplam Test</span>
           <div
-            class="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center text-sm"
+            class="w-8 h-8 rounded-md bg-[#f3f2f1] text-[#616161] flex items-center justify-center text-sm"
           >
             <i class="ti ti-microscope"></i>
           </div>
         </div>
-        <div class="text-xl font-extrabold text-slate-800 mt-2 font-mono">
+        <div class="text-xl font-extrabold text-[#323130] mt-2 font-mono">
           {{ stats.total || 0 }}
         </div>
       </div>
 
-      <div class="atlas-card rounded-xl p-4 bg-white border border-slate-200/80 shadow-2xs">
+      <div class="atlas-card rounded-md p-4 bg-white border border-[#e1dfdd] shadow-2xs">
         <div class="flex items-center justify-between">
           <span class="text-xs font-semibold text-emerald-600">Onaylanan (PASS)</span>
           <div
-            class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm"
+            class="w-8 h-8 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm"
           >
             <i class="ti ti-check"></i>
           </div>
@@ -181,11 +181,11 @@
         </div>
       </div>
 
-      <div class="atlas-card rounded-xl p-4 bg-white border border-slate-200/80 shadow-2xs">
+      <div class="atlas-card rounded-md p-4 bg-white border border-[#e1dfdd] shadow-2xs">
         <div class="flex items-center justify-between">
           <span class="text-xs font-semibold text-rose-600">Reddedilen (FAIL)</span>
           <div
-            class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-sm"
+            class="w-8 h-8 rounded-md bg-rose-50 text-rose-600 flex items-center justify-center text-sm"
           >
             <i class="ti ti-x"></i>
           </div>
@@ -195,11 +195,11 @@
         </div>
       </div>
 
-      <div class="atlas-card rounded-xl p-4 bg-white border border-slate-200/80 shadow-2xs">
+      <div class="atlas-card rounded-md p-4 bg-white border border-[#e1dfdd] shadow-2xs">
         <div class="flex items-center justify-between">
           <span class="text-xs font-semibold text-amber-600">Karar Bekleyen</span>
           <div
-            class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-sm"
+            class="w-8 h-8 rounded-md bg-amber-50 text-amber-600 flex items-center justify-center text-sm"
           >
             <i class="ti ti-clock"></i>
           </div>
@@ -212,13 +212,13 @@
     <!--📋 Muayene Tablosu-->
     @if(checks && checks.length)
       <div
-        class="atlas-card rounded-xl bg-white border border-slate-200/80 shadow-2xs overflow-hidden"
+        class="atlas-card rounded-md bg-white border border-[#e1dfdd] shadow-2xs overflow-hidden"
       >
         <div class="overflow-x-auto">
           <table class="w-full text-left text-xs border-collapse">
             <thead>
               <tr
-                class="border-b border-slate-100 bg-slate-50/75 text-slate-500 text-[11px] font-bold uppercase tracking-wider"
+                class="border-b border-[#edebe9] bg-[#faf9f8]/75 text-[#616161] text-[11px] font-bold uppercase tracking-wider"
               >
                 <th class="py-3 px-4">Referans / Test</th>
                 <th class="py-3 px-4">Aşama & Ürün</th>
@@ -229,23 +229,23 @@
                 <th class="py-3 px-4 text-right">Karar Ver</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100 text-slate-700">
+            <tbody class="divide-y divide-[#edebe9] text-[#323130]">
               @each(check in checks)
-                <tr class="hover:bg-slate-50/50 transition-colors">
+                <tr class="hover:bg-[#faf9f8] transition-colors">
                   <td class="py-3.5 px-4">
-                    <div class="font-bold text-slate-800 font-sans">{{ check.code }}</div>
-                    <div class="text-[11px] text-slate-500">{{ check.title }}</div>
+                    <div class="font-bold text-[#323130] font-sans">{{ check.code }}</div>
+                    <div class="text-[11px] text-[#616161]">{{ check.title }}</div>
                   </td>
 
                   <td class="py-3.5 px-4">
-                    <div class="font-medium text-slate-800">
+                    <div class="font-medium text-[#323130]">
                       {{
                         check.product
                           ? check.product.name
                           : 'Ürün #' + check.productId
                       }}
                     </div>
-                    <div class="text-[10px] text-slate-400 mt-0.5">
+                    <div class="text-[10px] text-[#707070] mt-0.5">
                       @if(check.operationType === 'receipt')
                         Mal Kabul
                       @elseif(check.operationType === 'manufacturing')
@@ -272,7 +272,7 @@
                         }}
                       </span>
                     @else
-                      <span class="text-slate-600 font-medium">Görsel Kontrol</span>
+                      <span class="text-[#616161] font-medium">Görsel Kontrol</span>
                     @end
                   </td>
 
@@ -284,7 +284,7 @@
                             ? 'text-emerald-600'
                             : check.status === 'fail'
                               ? 'text-rose-600'
-                              : 'text-slate-700'
+                              : 'text-[#323130]'
                         }}"
                       >
                         {{ check.actualMeasure }}
@@ -293,13 +293,13 @@
                     @elseif(check.actualValue)
                       <span>{{ check.actualValue }}</span>
                     @else
-                      <span class="text-slate-400 font-normal">-</span>
+                      <span class="text-[#707070] font-normal">-</span>
                     @end
                   </td>
 
-                  <td class="py-3.5 px-4 text-slate-600">
+                  <td class="py-3.5 px-4 text-[#616161]">
                     <div>{{ check.inspectorName }}</div>
-                    <div class="text-[10px] font-mono text-slate-400">
+                    <div class="text-[10px] font-mono text-[#707070]">
                       {{ check.team || 'IQC' }}
                     </div>
                   </td>
@@ -337,7 +337,7 @@
                           <button
                             type="button"
                             @click="showPassPopover = !showPassPopover"
-                            class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white text-xs font-bold transition-all cursor-pointer border border-emerald-200"
+                            class="px-2.5 py-1 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white text-xs font-bold transition-all cursor-pointer border border-emerald-200"
                           >
                             PASS
                           </button>
@@ -357,7 +357,7 @@
                             >
                               <input type="hidden" name="_csrf" value="" />
                               <div>
-                                <label class="block font-semibold text-slate-700 mb-1">
+                                <label class="block font-semibold text-[#323130] mb-1">
                                   Ölçülen Değer
                                 </label>
                                 <input
@@ -365,7 +365,7 @@
                                   step="0.01"
                                   name="actual_measure"
                                   placeholder="Örn: 24.6"
-                                  class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 font-mono text-slate-800"
+                                  class="w-full px-2.5 py-1.5 rounded bg-[#faf9f8] border border-[#e1dfdd] font-mono text-[#323130]"
                                 />
                               </div>
                             </form>
@@ -392,7 +392,7 @@
                           <button
                             type="button"
                             @click="showFailPopover = !showFailPopover"
-                            class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white text-xs font-bold transition-all cursor-pointer border border-rose-200"
+                            class="px-2.5 py-1 rounded bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white text-xs font-bold transition-all cursor-pointer border border-rose-200"
                           >
                             FAIL
                           </button>
@@ -412,7 +412,7 @@
                             >
                               <input type="hidden" name="_csrf" value="" />
                               <div>
-                                <label class="block font-semibold text-slate-700 mb-0.5">
+                                <label class="block font-semibold text-[#323130] mb-0.5">
                                   Kusur Gerekçesi *
                                 </label>
                                 <input
@@ -420,11 +420,11 @@
                                   name="failure_reason"
                                   required
                                   value="Tolerans dışı ölçüm / Görsel kusur"
-                                  class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800"
+                                  class="w-full px-2.5 py-1.5 rounded bg-[#faf9f8] border border-[#e1dfdd] text-[#323130]"
                                 />
                               </div>
                               <div>
-                                <label class="block font-semibold text-slate-700 mb-0.5">
+                                <label class="block font-semibold text-[#323130] mb-0.5">
                                   Ölçülen Hatalı Değer
                                 </label>
                                 <input
@@ -432,7 +432,7 @@
                                   step="0.01"
                                   name="actual_measure"
                                   placeholder="Örn: 26.2"
-                                  class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 font-mono text-slate-800"
+                                  class="w-full px-2.5 py-1.5 rounded bg-[#faf9f8] border border-[#e1dfdd] font-mono text-[#323130]"
                                 />
                               </div>
                               <div class="flex items-center gap-1.5 pt-1">
@@ -471,7 +471,7 @@
                         </div>
                       </div>
                     @else
-                      <span class="text-[11px] text-slate-400 font-mono">Tamamlandı</span>
+                      <span class="text-[11px] text-[#707070] font-mono">Tamamlandı</span>
                     @end
                   </td>
                 </tr>

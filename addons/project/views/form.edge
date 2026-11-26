@@ -25,9 +25,9 @@
       class="space-y-6"
     >
       <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
-      <div class="bg-white border border-slate-200/90 rounded-xl p-6 sm:p-8 shadow-xs space-y-6">
+      <div class="bg-white border border-[#e1dfdd] rounded-md p-6 sm:p-8 shadow-xs space-y-6">
         <h3
-          class="text-sm font-bold uppercase tracking-wider text-slate-800 border-b border-slate-100 pb-3 font-sans"
+          class="text-sm font-bold uppercase tracking-wider text-[#323130] border-b border-[#edebe9] pb-3 font-sans"
         >
           Genel Proje Bilgileri
         </h3>
@@ -45,7 +45,7 @@
                 required
                 placeholder="Örn: E-Ticaret Platformu Entegrasyonu"
                 value="{{ project ? project.name : '' }}"
-                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 transition-colors font-medium"
+                class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none focus:border-[#0f6cbd] transition-colors font-medium"
               />
             @end
           </div>
@@ -61,7 +61,7 @@
                 name="code"
                 required
                 value="{{ project ? project.code : autoCode }}"
-                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono font-bold focus:bg-white focus:outline-none focus:border-slate-900 transition-colors"
+                class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] font-mono font-bold focus:bg-white focus:outline-none focus:border-[#0f6cbd] transition-colors"
               />
             @end
           </div>
@@ -73,7 +73,7 @@
             })
               <select
                 name="status"
-                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 transition-colors font-medium"
+                class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none focus:border-[#0f6cbd] transition-colors font-medium"
               >
                 <option
                   value="in_progress"
@@ -120,7 +120,7 @@
             })
               <select
                 name="contact_id"
-                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 transition-colors font-medium"
+                class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none focus:border-[#0f6cbd] transition-colors font-medium"
               >
                 <option value="">— Dahili / Firma İçi Proje —</option>
                 @each(contact in contacts)
@@ -143,7 +143,7 @@
             })
               <select
                 name="manager_id"
-                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 transition-colors font-medium"
+                class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none focus:border-[#0f6cbd] transition-colors font-medium"
               >
                 <option value="">— Yönetici Seçiniz —</option>
                 @each(emp in employees)
@@ -170,7 +170,7 @@
                 name="budget"
                 placeholder="0.00"
                 value="{{ project ? project.budget : '' }}"
-                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono focus:bg-white focus:outline-none focus:border-slate-900 transition-colors font-bold"
+                class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] font-mono focus:bg-white focus:outline-none focus:border-[#0f6cbd] transition-colors font-bold"
               />
             @end
           </div>
@@ -179,7 +179,7 @@
             @component('atlas::components/form_group', { label: 'Öncelik Derecesi' })
               <select
                 name="priority"
-                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 transition-colors font-medium"
+                class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none focus:border-[#0f6cbd] transition-colors font-medium"
               >
                 <option value="1" {{ project && project.priority === 1 ? 'selected' : '' }}>
                   1 - Düşük
@@ -232,7 +232,7 @@
                       : project.tags
                     : ''
                 }}"
-                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 transition-colors"
+                class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none focus:border-[#0f6cbd] transition-colors"
               />
             @end
           </div>
@@ -245,13 +245,13 @@
                 name="description"
                 rows="4"
                 placeholder="Proje teslimat kriterleri, hedefler ve notlar..."
-                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900 transition-colors font-normal leading-relaxed"
+                class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:bg-white focus:outline-none focus:border-[#0f6cbd] transition-colors font-normal leading-relaxed"
               >{{ project ? (project.description || '') : '' }}</textarea>
             @end
           </div>
         </div>
         {{-- Form Aksiyonları --}}
-        <div class="pt-6 border-t border-slate-100 flex items-center justify-between">
+        <div class="pt-6 border-t border-[#edebe9] flex items-center justify-between">
           @if(project)
             <button
               type="button"
@@ -268,7 +268,7 @@
           <div class="flex items-center gap-2.5">
             <a
               href="{{ project ? '/project/' + project.id : '/project' }}"
-              class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+              class="px-4 py-2 rounded-md text-xs font-bold text-[#616161] hover:bg-[#f3f2f1] transition-colors cursor-pointer"
             >
               İptal
             </a>

@@ -20,7 +20,7 @@
       <div class="flex items-center gap-2">
         <button
           onclick="window.print()"
-          class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer"
+          class="px-3.5 py-2 rounded-md text-xs font-bold bg-[#f3f2f1] hover:bg-slate-200 text-[#323130] transition-colors flex items-center gap-1.5 cursor-pointer"
         >
           <i class="ti ti-printer text-xs"></i>
           Yazdır
@@ -38,19 +38,19 @@
   <div class="space-y-6 pb-12">
     {{-- Fiş Özet Kartı --}}
     <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
-      <div class="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs space-y-1">
-        <span class="text-[10px] font-bold uppercase text-slate-400">Fiş Tarihi</span>
-        <p class="font-bold text-slate-900 text-sm">{{ entry.date }}</p>
+      <div class="bg-white p-4 rounded-md border border-[#e1dfdd] shadow-2xs space-y-1">
+        <span class="text-[10px] font-bold uppercase text-[#707070]">Fiş Tarihi</span>
+        <p class="font-bold text-[#242424] text-sm">{{ entry.date }}</p>
       </div>
 
-      <div class="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs space-y-1">
-        <span class="text-[10px] font-bold uppercase text-slate-400">Kaynak Referans</span>
-        <p class="font-mono font-bold text-slate-900 text-sm">{{ entry.ref || '—' }}</p>
+      <div class="bg-white p-4 rounded-md border border-[#e1dfdd] shadow-2xs space-y-1">
+        <span class="text-[10px] font-bold uppercase text-[#707070]">Kaynak Referans</span>
+        <p class="font-mono font-bold text-[#242424] text-sm">{{ entry.ref || '—' }}</p>
       </div>
 
-      <div class="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs space-y-1">
-        <span class="text-[10px] font-bold uppercase text-slate-400">Toplam Tutar</span>
-        <p class="font-mono font-bold text-blue-700 text-sm">
+      <div class="bg-white p-4 rounded-md border border-[#e1dfdd] shadow-2xs space-y-1">
+        <span class="text-[10px] font-bold uppercase text-[#707070]">Toplam Tutar</span>
+        <p class="font-mono font-bold text-[#0f6cbd] text-sm">
           ₺{{
             Number(totalDebit).toLocaleString('tr-TR', {
               minimumFractionDigits: 2,
@@ -59,8 +59,8 @@
         </p>
       </div>
 
-      <div class="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs space-y-1">
-        <span class="text-[10px] font-bold uppercase text-slate-400">Durum & Denklik</span>
+      <div class="bg-white p-4 rounded-md border border-[#e1dfdd] shadow-2xs space-y-1">
+        <span class="text-[10px] font-bold uppercase text-[#707070]">Durum & Denklik</span>
         <p class="font-bold text-emerald-600 text-sm flex items-center gap-1">
           <i class="ti ti-check text-base"></i>
           Onaylı & Dengeli
@@ -68,8 +68,8 @@
       </div>
     </div>
     @if(entry.notes)
-      <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700">
-        <span class="font-bold text-slate-900 block mb-1">Açıklama:</span>
+      <div class="p-4 rounded-md bg-[#faf9f8] border border-[#e1dfdd] text-xs text-[#323130]">
+        <span class="font-bold text-[#242424] block mb-1">Açıklama:</span>
         {{ entry.notes }}
       </div>
     @end
@@ -82,7 +82,7 @@
         <table class="w-full text-left text-xs">
           <thead>
             <tr
-              class="bg-slate-50/80 border-b border-slate-200/90 text-slate-500 font-bold uppercase text-[11px] tracking-wider font-sans"
+              class="bg-[#faf9f8] border-b border-[#e1dfdd] text-[#616161] font-bold uppercase text-[11px] tracking-wider font-sans"
             >
               <th class="py-3 px-5 font-mono">Hesap</th>
               <th class="py-3 px-4">İlişkili Cari</th>
@@ -91,23 +91,23 @@
               <th class="py-3 px-5 text-right font-mono">Alacak (Credit)</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-slate-100">
+          <tbody class="divide-y divide-[#edebe9]">
             @each(item in entry.items)
-              <tr class="hover:bg-slate-50/80 transition-colors">
-                <td class="py-3.5 px-5 font-mono font-bold text-slate-900">
-                  <span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 mr-1.5">
+              <tr class="hover:bg-[#faf9f8] transition-colors">
+                <td class="py-3.5 px-5 font-mono font-bold text-[#242424]">
+                  <span class="px-2 py-0.5 rounded bg-[#f3f2f1] border border-[#e1dfdd] mr-1.5">
                     {{ item.account ? item.account.code : '—' }}
                   </span>
                   <span>{{ item.account ? item.account.name : '—' }}</span>
                 </td>
 
-                <td class="py-3.5 px-4 font-semibold text-slate-700">
+                <td class="py-3.5 px-4 font-semibold text-[#323130]">
                   {{ item.contact ? item.contact.name : '—' }}
                 </td>
 
-                <td class="py-3.5 px-4 text-slate-600">{{ item.name }}</td>
+                <td class="py-3.5 px-4 text-[#616161]">{{ item.name }}</td>
 
-                <td class="py-3.5 px-4 text-right font-mono font-bold text-slate-900">
+                <td class="py-3.5 px-4 text-right font-mono font-bold text-[#242424]">
                   @if(Number(item.debit) > 0)
                     ₺
                     {{
@@ -120,7 +120,7 @@
                   @end
                 </td>
 
-                <td class="py-3.5 px-5 text-right font-mono font-bold text-slate-900">
+                <td class="py-3.5 px-5 text-right font-mono font-bold text-[#242424]">
                   @if(Number(item.credit) > 0)
                     ₺
                     {{
@@ -136,18 +136,18 @@
             @end
           </tbody>
           <tfoot>
-            <tr class="bg-slate-50/90 font-bold border-t border-slate-200 text-xs">
-              <td colspan="3" class="py-3 px-5 text-right text-slate-600 uppercase font-sans">
+            <tr class="bg-[#faf9f8]/90 font-bold border-t border-[#e1dfdd] text-xs">
+              <td colspan="3" class="py-3 px-5 text-right text-[#616161] uppercase font-sans">
                 Toplamlar:
               </td>
-              <td class="py-3 px-4 text-right font-mono text-slate-900">
+              <td class="py-3 px-4 text-right font-mono text-[#242424]">
                 ₺{{
                   Number(totalDebit).toLocaleString('tr-TR', {
                     minimumFractionDigits: 2,
                   })
                 }}
               </td>
-              <td class="py-3 px-5 text-right font-mono text-slate-900">
+              <td class="py-3 px-5 text-right font-mono text-[#242424]">
                 ₺{{
                   Number(totalCredit).toLocaleString('tr-TR', {
                     minimumFractionDigits: 2,

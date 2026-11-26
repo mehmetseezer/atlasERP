@@ -18,7 +18,7 @@
 
   <div class="space-y-6 pb-12" x-data="{ currentTab: '{{ currentTab || 'orders' }}' }">
     {{-- ── 1. Ayar Sekmeleri (URL Tab Parametresi ile Uyumlu) ───────────────────── --}}
-    <div class="border-b border-slate-200/90 pb-3">
+    <div class="border-b border-[#e1dfdd] pb-3">
       @!component('atlas::components/tabs', {
         tabs: [
           {
@@ -61,7 +61,7 @@
               })
             </div>
 
-            <div class="sm:col-span-2 pt-2 border-t border-slate-100">
+            <div class="sm:col-span-2 pt-2 border-t border-[#edebe9]">
               @!component('atlas::components/checkbox', {
                 card: true,
                 name: 'auto_consume',
@@ -105,21 +105,21 @@
               })
             </div>
 
-            <div class="sm:col-span-2 pt-3 border-t border-slate-100">
+            <div class="sm:col-span-2 pt-3 border-t border-[#edebe9]">
               <div
-                class="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between"
+                class="p-3 bg-[#faf9f8] border border-[#e1dfdd] rounded-md flex items-center justify-between"
               >
                 <div>
-                  <span class="font-bold text-slate-800 block">
+                  <span class="font-bold text-[#323130] block">
                     İş Merkezleri & İstasyon Yönetimi
                   </span>
-                  <span class="text-slate-500 text-[11px]">
+                  <span class="text-[#616161] text-[11px]">
                     Tezgahlar, hatlar ve saatlik maliyetleri yönetmek için müstakil sayfayı kullanın.
                   </span>
                 </div>
                 <a
                   href="/mrp/workcenters"
-                  class="font-bold text-blue-700 hover:underline inline-flex items-center gap-1"
+                  class="font-bold text-[#0f6cbd] hover:underline inline-flex items-center gap-1"
                 >
                   İş Merkezlerine Git ➔
                 </a>

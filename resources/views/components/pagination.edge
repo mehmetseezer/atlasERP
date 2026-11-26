@@ -1,3 +1,4 @@
+{{-- Microsoft Fluent 2 Pagination --}}
 @let(meta = $props.get('pagination'))
 @let(exportable = Boolean($props.get('exportable')))
 @if(meta && meta.total > 0)
@@ -11,24 +12,22 @@
   @let(endItem = Math.min(currentPage * perPage, total))
   @let(pages = paginationPages(currentPage, lastPage))
 
-  <div
-    class="px-5 py-3 bg-slate-50/60 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 font-medium"
-  >
+  <div class="px-5 py-3 bg-[#faf9f8] border-t border-[#edebe9] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#616161]">
     <div class="flex items-center gap-3 flex-wrap">
       <span>
         Toplam
-        <strong class="text-slate-800 font-mono">{{ total }}</strong>
+        <strong class="text-[#242424] font-mono">{{ total }}</strong>
         kayıttan
-        <strong class="text-slate-800 font-mono">{{ startItem }}–{{ endItem }}</strong>
+        <strong class="text-[#242424] font-mono">{{ startItem }}–{{ endItem }}</strong>
         arası gösteriliyor
       </span>
 
-      <div class="inline-flex items-center gap-1.5 text-[11px] text-slate-500">
+      <div class="inline-flex items-center gap-1.5 text-[11px] text-[#616161]">
         <span>Sayfa başı:</span>
         <select
           aria-label="Sayfa başına kayıt sayısı"
           onchange="window.location.href = this.value"
-          class="px-2 py-1 bg-white border border-slate-200 rounded-lg text-xs font-mono font-semibold text-slate-700 focus:outline-none focus:border-blue-700 cursor-pointer"
+          class="px-2 py-1 bg-white border border-[#d1d1d1] rounded text-xs font-mono font-semibold text-[#242424] focus:outline-none focus:border-[#0f6cbd] cursor-pointer"
         >
           @each(size in [15, 25, 50, 100])
             <option
@@ -45,7 +44,7 @@
         <a
           href="{{ exportUrl(baseUrl, qs, 'csv') }}"
           data-turbo="false"
-          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white border border-emerald-200 text-[11px] font-bold transition-colors"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#dff6dd] text-[#107c10] hover:bg-[#107c10] hover:text-white border border-[#9fd89f] text-[11px] font-semibold transition-colors"
           title="Mevcut filtrelere göre Excel / CSV indir"
         >
           <i class="ti ti-file-spreadsheet text-xs"></i>
@@ -59,15 +58,13 @@
         @if(meta.hasPrevPage)
           <a
             href="{{ paginationUrl(baseUrl, qs, currentPage - 1) }}"
-            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 hover:border-slate-300 font-semibold transition-colors"
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-white border border-[#d1d1d1] text-[#242424] hover:bg-[#f3f2f1] font-semibold transition-colors"
           >
             <i class="ti ti-chevron-left text-xs"></i>
             <span class="hidden sm:inline">Önceki</span>
           </a>
         @else
-          <span
-            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100/70 border border-slate-200/60 text-slate-400 cursor-not-allowed font-semibold"
-          >
+          <span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-[#f3f2f1] border border-[#e1dfdd] text-[#a19f9d] cursor-not-allowed font-semibold">
             <i class="ti ti-chevron-left text-xs"></i>
             <span class="hidden sm:inline">Önceki</span>
           </span>
@@ -75,17 +72,15 @@
 
         @each(p in pages)
           @if(p === '...')
-            <span class="px-2 py-1 text-slate-400 select-none">…</span>
+            <span class="px-2 py-1 text-[#707070] select-none">…</span>
           @elseif(p === currentPage)
-            <span
-              class="min-w-[30px] text-center px-2.5 py-1.5 rounded-lg bg-slate-900 text-white font-mono font-bold shadow-2xs"
-            >
+            <span class="min-w-[30px] text-center px-2.5 py-1.5 rounded bg-[#0f6cbd] text-white font-mono font-semibold">
               {{ p }}
             </span>
           @else
             <a
               href="{{ paginationUrl(baseUrl, qs, p) }}"
-              class="min-w-[30px] text-center px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 hover:border-slate-300 font-mono font-semibold transition-colors"
+              class="min-w-[30px] text-center px-2.5 py-1.5 rounded bg-white border border-[#d1d1d1] text-[#242424] hover:bg-[#f3f2f1] font-mono font-semibold transition-colors"
             >
               {{ p }}
             </a>
@@ -95,15 +90,13 @@
         @if(meta.hasNextPage)
           <a
             href="{{ paginationUrl(baseUrl, qs, currentPage + 1) }}"
-            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 hover:border-slate-300 font-semibold transition-colors"
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-white border border-[#d1d1d1] text-[#242424] hover:bg-[#f3f2f1] font-semibold transition-colors"
           >
             <span class="hidden sm:inline">Sonraki</span>
             <i class="ti ti-chevron-right text-xs"></i>
           </a>
         @else
-          <span
-            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100/70 border border-slate-200/60 text-slate-400 cursor-not-allowed font-semibold"
-          >
+          <span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-[#f3f2f1] border border-[#e1dfdd] text-[#a19f9d] cursor-not-allowed font-semibold">
             <span class="hidden sm:inline">Sonraki</span>
             <i class="ti ti-chevron-right text-xs"></i>
           </span>

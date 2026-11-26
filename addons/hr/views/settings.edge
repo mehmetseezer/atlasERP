@@ -17,7 +17,7 @@
   @end
 
   <div class="space-y-6 pb-12" x-data="{ currentTab: '{{ currentTab || 'leaves' }}' }">
-    <div class="border-b border-slate-200/90 pb-3">
+    <div class="border-b border-[#e1dfdd] pb-3">
       @!component('atlas::components/tabs', {
         tabs: [
           {
@@ -101,7 +101,7 @@
               })
             </div>
 
-            <div class="sm:col-span-3 pt-2 border-t border-slate-100">
+            <div class="sm:col-span-3 pt-2 border-t border-[#edebe9]">
               @!component('atlas::components/checkbox', {
                 card: true,
                 name: 'require_manager_approval',
@@ -136,7 +136,7 @@
               })
             </div>
 
-            <div class="sm:col-span-2 pt-2 border-t border-slate-100">
+            <div class="sm:col-span-2 pt-2 border-t border-[#edebe9]">
               @!component('atlas::components/checkbox', {
                 card: true,
                 name: 'auto_notify_applicant',
@@ -314,14 +314,14 @@
           subtitle: 'Her satıra anahtar|etiket|tip (text, number, date) formatında şirket özel alanları tanımlayın',
         })
           <div class="text-xs space-y-2">
-            <label class="block font-bold text-slate-700">Özel Alan Şeması</label>
+            <label class="block font-bold text-[#323130]">Özel Alan Şeması</label>
             <textarea
               name="custom_fields_lines"
               rows="5"
               placeholder="blood_type|Kan Grubu|text&#10;shoe_size|Ayakkabı Numarası|number&#10;driver_license_exp|Ehliyet Bitiş Tarihi|date"
-              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-mono text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-slate-900"
+              class="w-full px-3.5 py-2.5 bg-[#faf9f8] border border-[#d1d1d1] rounded-md font-mono text-xs text-[#242424] focus:bg-white focus:outline-none focus:border-[#0f6cbd]"
             >{{ (config?.customFieldSchema || []).map((f) => f.key + '|' + f.label + '|' + f.type).join('\n') }}</textarea>
-            <p class="text-[11px] text-slate-400">
+            <p class="text-[11px] text-[#707070]">
               Örnek: <code>blood_type|Kan Grubu|text</code> — Tanımlanan alanlar 360° Çalışan Profilinde otomatik görünür.
             </p>
           </div>
