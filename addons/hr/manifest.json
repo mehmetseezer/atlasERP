@@ -13,7 +13,9 @@
   "application": true,
   "depends": {
     "base": "^1.0.0",
-    "contacts": "^1.0.0"
+    "contacts": "^1.0.0",
+    "product": "^1.0.0",
+    "sales": "^1.0.0"
   },
   "routes": [
     "routes.ts"

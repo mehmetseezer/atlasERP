@@ -1,0 +1,8 @@
+[
+  {
+    "key": "base.system.manage",
+    "name": "Sistem, Modül ve Kur Yönetimi",
+    "category": "Çekirdek Sistem",
+    "description": "Uygulama mağazası, genel ayarlar, SMTP, zamanlanmış görevler, denetim günlüğü ve döviz kurlarını yönetebilir."
+  }
+]

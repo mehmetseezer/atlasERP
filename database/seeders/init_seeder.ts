@@ -31,6 +31,7 @@ import HrLeaveAllocation from '../../addons/hr/models/hr_leave_allocation.ts'
 import HrJobPosition from '../../addons/hr/models/hr_job_position.ts'
 import HrApplicant from '../../addons/hr/models/hr_applicant.ts'
 import HrPayslip from '../../addons/hr/models/hr_payslip.ts'
+import HrPublicHoliday from '../../addons/hr/models/hr_public_holiday.ts'
 import payrollService from '../../addons/hr/services/payroll_service.ts'
 import StockTransfer from '../../addons/stock/models/stock_transfer.ts'
 import PosSession from '../../addons/pos/models/pos_session.ts'
@@ -141,12 +142,17 @@ export default class extends BaseSeeder {
           'product.view',
           'product.price.edit',
           'purchase.order.view',
+          'purchase.order.create',
           'purchase.order.confirm',
           'mrp.bom.manage',
           'mrp.order.create',
           'mrp.order.produce',
           'quality.overview.view',
           'quality.point.manage',
+          'quality.check.view',
+          'quality.check.validate',
+          'quality.alert.manage',
+          'quality.team.manage',
         ],
       },
       {
@@ -762,6 +768,8 @@ export default class extends BaseSeeder {
         employmentType: 'full_time',
         status: 'on_leave',
         hireDate: '2023-03-15',
+        baseSalary: 82000,
+        currencyCode: 'TRY',
       })
 
       await HrEmployee.createMany([
@@ -775,6 +783,8 @@ export default class extends BaseSeeder {
           employmentType: 'full_time',
           status: 'active',
           hireDate: '2022-06-01',
+          baseSalary: 78000,
+          currencyCode: 'TRY',
         },
         {
           name: 'Burak Demir',
@@ -786,6 +796,8 @@ export default class extends BaseSeeder {
           employmentType: 'full_time',
           status: 'active',
           hireDate: '2021-09-10',
+          baseSalary: 95000,
+          currencyCode: 'TRY',
         },
         {
           name: 'Zeynep Şahin',
@@ -797,6 +809,8 @@ export default class extends BaseSeeder {
           employmentType: 'full_time',
           status: 'active',
           hireDate: '2024-01-08',
+          baseSalary: 68000,
+          currencyCode: 'TRY',
         },
       ])
 
@@ -809,6 +823,56 @@ export default class extends BaseSeeder {
         status: 'approved',
         notes: 'Yıllık izin kullanımı.',
       })
+    }
+
+    // Backfill base salaries on existing demo employees if 0 & seed 2026 TR public holidays
+    const demoSalaryMap: Record<string, number> = {
+      'ahmet.yilmaz@atlas.dev': 82000,
+      'elif.kaya@atlas.dev': 78000,
+      'burak.demir@atlas.dev': 95000,
+      'zeynep.sahin@atlas.dev': 68000,
+    }
+    for (const [email, salary] of Object.entries(demoSalaryMap)) {
+      const emp = await HrEmployee.findBy('email', email)
+      if (emp && Number(emp.baseSalary || 0) === 0) {
+        emp.baseSalary = salary
+        emp.currencyCode = 'TRY'
+        await emp.save()
+      }
+    }
+
+    const trHolidays2026 = [
+      { name: 'Yılbaşı', holidayDate: '2026-01-01', isHalfDay: false },
+      {
+        name: '23 Nisan Ulusal Egemenlik ve Çocuk Bayramı',
+        holidayDate: '2026-04-23',
+        isHalfDay: false,
+      },
+      { name: '1 Mayıs Emek ve Dayanışma Günü', holidayDate: '2026-05-01', isHalfDay: false },
+      {
+        name: '19 Mayıs Atatürk’ü Anma, Gençlik ve Spor Bayramı',
+        holidayDate: '2026-05-19',
+        isHalfDay: false,
+      },
+      {
+        name: '15 Temmuz Demokrasi ve Millî Birlik Günü',
+        holidayDate: '2026-07-15',
+        isHalfDay: false,
+      },
+      { name: '30 Ağustos Zafer Bayramı', holidayDate: '2026-08-30', isHalfDay: false },
+      { name: '29 Ekim Cumhuriyet Bayramı', holidayDate: '2026-10-29', isHalfDay: false },
+    ]
+    for (const h of trHolidays2026) {
+      await HrPublicHoliday.firstOrCreate(
+        { holidayDate: h.holidayDate },
+        {
+          name: h.name,
+          holidayDate: h.holidayDate,
+          year: 2026,
+          isHalfDay: h.isHalfDay,
+          isRecurring: true,
+        }
+      )
     }
 
     // 12. Projects, Tasks & Timesheets

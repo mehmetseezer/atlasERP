@@ -1,11 +1,15 @@
 import router from '@adonisjs/core/services/router'
+import { middleware } from '#start/kernel'
 
 const PortalController = () => import('./controllers/portal_controller.ts')
 
 export default function portalRoutes() {
   // 🏠 Portal Ana Sayfası (Dashboard)
   router.get('/', [PortalController, 'dashboard']).as('portal.dashboard')
-  router.post('/switch-contact', [PortalController, 'switchContact']).as('portal.switchContact')
+  router
+    .post('/switch-contact', [PortalController, 'switchContact'])
+    .as('portal.switchContact')
+    .use(middleware.permission('contacts.view'))
 
   // 📄 Teklifler & Siparişler
   router.get('/orders', [PortalController, 'orders']).as('portal.orders')

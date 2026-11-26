@@ -1,5 +1,11 @@
 [
   {
+    "key": "sales.order.read",
+    "name": "Satış Siparişlerini Okuma",
+    "category": "Satış",
+    "description": "Satış siparişleri ve teklif verilerini okuma yetkisi."
+  },
+  {
     "key": "sales.order.view",
     "name": "Satış Siparişlerini Görüntüleme",
     "category": "Satış",
