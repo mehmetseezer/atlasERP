@@ -282,6 +282,11 @@ Alpine.data('fluentDataGrid', function (options = {}) {
             }
             return a.value.localeCompare(b.value, 'tr')
           })
+        const isCategorical =
+          !isNumeric &&
+          uniqueValues.length > 0 &&
+          uniqueValues.length <= 8 &&
+          uniqueValues.length < nonEmptyHits
 
         if (!disabled && rawRows.length > 0 && !th.dataset.fluentEnhanced) {
           th.dataset.fluentEnhanced = 'true'
@@ -306,7 +311,7 @@ Alpine.data('fluentDataGrid', function (options = {}) {
           th.appendChild(btn)
         }
 
-        return { idx, label, disabled, isNumeric, uniqueValues, th }
+        return { idx, label, disabled, isNumeric, isCategorical, uniqueValues, th }
       })
     },
 
@@ -319,8 +324,12 @@ Alpine.data('fluentDataGrid', function (options = {}) {
       const col = this.activeColumn
       if (!col) return []
       const q = (this.optionSearch || '').toLowerCase().trim()
-      if (!q) return col.uniqueValues
-      return col.uniqueValues.filter((opt) => opt.value.toLowerCase().includes(q))
+      if (q) {
+        return col.uniqueValues.filter((opt) => opt.value.toLowerCase().includes(q)).slice(0, 30)
+      }
+      if (col.isCategorical) return col.uniqueValues
+      const selected = this.colSelectedValues[col.idx] || []
+      return selected.length ? col.uniqueValues.filter((opt) => selected.includes(opt.value)) : []
     },
 
     isColFiltered(idx) {

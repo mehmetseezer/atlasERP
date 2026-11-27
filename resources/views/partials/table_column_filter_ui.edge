@@ -120,8 +120,11 @@
           </div>
         </div>
 
-        {{-- Unique Values Checkbox List (Excel / SharePoint Style) --}}
-        <div class="max-h-44 overflow-y-auto space-y-0.5 pr-0.5">
+        {{-- Unique Values Checkbox List (Smart Cardinality: instant for categorical, search-first for unique columns) --}}
+        <div
+          x-show="filteredColumnOptions.length > 0 || (optionSearch && optionSearch.trim().length > 0)"
+          class="max-h-44 overflow-y-auto space-y-0.5 pr-0.5"
+        >
           <template x-for="opt in filteredColumnOptions" :key="opt.value">
             <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded hover:bg-[#f5f5f5] cursor-pointer text-xs">
               <span class="flex items-center gap-2 min-w-0">
@@ -139,6 +142,12 @@
           <template x-if="filteredColumnOptions.length === 0">
             <div class="py-3 text-center text-[11px] text-[#707070]">Eşleşen değer yok</div>
           </template>
+        </div>
+        <div
+          x-show="!activeColumn.isCategorical && filteredColumnOptions.length === 0 && !(optionSearch && optionSearch.trim().length > 0)"
+          class="py-1.5 text-[11px] text-[#707070] text-center"
+        >
+          Değerleri listelemek için aramaya başlayın
         </div>
 
         {{-- Footer Actions --}}
