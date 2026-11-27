@@ -53,11 +53,12 @@ export interface AtlasLicense extends AtlasLicensePayload {
  * Default addon distribution across subscription tiers
  */
 export const PLAN_DEFAULT_ADDONS: Record<LicensePlan, string[]> = {
-  community: ['base', 'contacts', 'product', 'sales', 'invoicing'],
+  community: ['base', 'contacts', 'product', 'discuss', 'sales', 'invoicing'],
   starter: [
     'base',
     'contacts',
     'product',
+    'discuss',
     'sales',
     'invoicing',
     'purchase',
@@ -69,6 +70,7 @@ export const PLAN_DEFAULT_ADDONS: Record<LicensePlan, string[]> = {
     'base',
     'contacts',
     'product',
+    'discuss',
     'sales',
     'invoicing',
     'purchase',
@@ -84,6 +86,7 @@ export const PLAN_DEFAULT_ADDONS: Record<LicensePlan, string[]> = {
     'base',
     'contacts',
     'product',
+    'discuss',
     'sales',
     'invoicing',
     'purchase',
