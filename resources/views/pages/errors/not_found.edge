@@ -3,10 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="turbo-visit-control" content="reload" />
+    <meta name="turbo-cache-control" content="no-cache" />
     <title>404 — Sayfa Bulunamadı | Atlas ERP</title>
     <style>
-      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-      body {
+      .atlas-error-page,
+      .atlas-error-page *,
+      .atlas-error-page *::before,
+      .atlas-error-page *::after {
+        box-sizing: border-box;
+      }
+      body.atlas-error-page {
+        margin: 0;
         font-family: 'Segoe UI Variable', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
         background: #ffffff;
         color: #1b1a19;
@@ -16,17 +24,17 @@
         justify-content: center;
         padding: 24px;
       }
-      .card {
+      .atlas-error-page .error-card {
         width: 100%;
         max-width: 460px;
         background: #ffffff;
         border: 1px solid #e2e8f0;
-        border-radius: 6px;
+        border-radius: 8px;
         padding: 36px 32px;
         box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
         text-align: center;
       }
-      .icon-wrap {
+      .atlas-error-page .error-icon-wrap {
         width: 56px;
         height: 56px;
         margin: 0 auto 18px;
@@ -38,7 +46,7 @@
         align-items: center;
         justify-content: center;
       }
-      .badge {
+      .atlas-error-page .error-badge {
         display: inline-block;
         font-size: 11px;
         font-weight: 600;
@@ -51,10 +59,10 @@
         border-radius: 4px;
         margin-bottom: 14px;
       }
-      h1 { font-size: 20px; font-weight: 600; color: #1b1a19; margin-bottom: 8px; }
-      .desc { font-size: 13.5px; line-height: 1.55; color: #525866; margin-bottom: 24px; }
-      .actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-      .btn {
+      .atlas-error-page h1 { margin: 0 0 8px 0; font-size: 20px; font-weight: 600; color: #1b1a19; }
+      .atlas-error-page .error-desc { margin: 0 0 24px 0; font-size: 13.5px; line-height: 1.55; color: #525866; }
+      .atlas-error-page .error-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+      .atlas-error-page .error-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -66,32 +74,32 @@
         cursor: pointer;
         border: 1px solid transparent;
       }
-      .btn-primary { background: #0f6cbd; color: #ffffff; }
-      .btn-primary:hover { background: #115ea3; }
-      .btn-secondary { background: #ffffff; color: #1b1a19; border-color: #cfd8e3; }
-      .btn-secondary:hover { background: #f4f7fb; }
-      .footer { margin-top: 22px; font-size: 11px; color: #6e7787; }
+      .atlas-error-page .error-btn-primary { background: #0f6cbd; color: #ffffff; }
+      .atlas-error-page .error-btn-primary:hover { background: #115ea3; }
+      .atlas-error-page .error-btn-secondary { background: #ffffff; color: #1b1a19; border-color: #cfd8e3; }
+      .atlas-error-page .error-btn-secondary:hover { background: #f4f7fb; }
+      .atlas-error-page .error-footer { margin: 22px 0 0 0; font-size: 11px; color: #6e7787; }
     </style>
   </head>
-  <body>
-    <main class="card" role="main">
-      <div class="icon-wrap" aria-hidden="true">
+  <body class="atlas-error-page">
+    <main class="error-card" role="main">
+      <div class="error-icon-wrap" aria-hidden="true">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="11" cy="11" r="8" />
           <line x1="21" y1="21" x2="16.65" y2="16.65" />
           <line x1="8" y1="11" x2="14" y2="11" />
         </svg>
       </div>
-      <span class="badge">HTTP 404 · NOT FOUND</span>
+      <span class="error-badge">HTTP 404 · NOT FOUND</span>
       <h1>Aradığınız Sayfa Bulunamadı</h1>
-      <p class="desc">
+      <p class="error-desc">
         Ulaşmaya çalıştığınız adres taşınmış, silinmiş veya yazım hatası içeriyor olabilir.
       </p>
-      <div class="actions">
-        <a href="/" class="btn btn-primary">Kontrol Paneline Dön</a>
-        <button type="button" onclick="window.history.back()" class="btn btn-secondary">Önceki Sayfa</button>
+      <div class="error-actions">
+        <a href="/" data-turbo="false" class="error-btn error-btn-primary">Kontrol Paneline Dön</a>
+        <button type="button" onclick="window.history.back()" class="error-btn error-btn-secondary">Önceki Sayfa</button>
       </div>
-      <p class="footer">Atlas Enterprise ERP · Fluent 2</p>
+      <p class="error-footer">Atlas Enterprise ERP · Fluent 2</p>
     </main>
   </body>
 </html>
