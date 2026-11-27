@@ -15,7 +15,7 @@
         } catch (e) {}
       })();
     </script>
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
     <link
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"
@@ -27,16 +27,10 @@
     style="background-image: radial-gradient(circle at 20% 20%, rgba(15, 108, 189, 0.07), transparent 45%), radial-gradient(circle at 80% 80%, rgba(15, 108, 189, 0.05), transparent 45%);"
   >
     <div class="w-full max-w-[420px] bg-white border border-[#e1dfdd] rounded-md p-8 sm:p-10 shadow-lg">
-      {{-- Microsoft 365 / Entra ID Inspired Brand Header --}}
+      {{-- Atlas ERP Brand Header --}}
       <div class="mb-7">
-        <div class="flex items-center gap-2.5 mb-5">
-          <div class="grid grid-cols-2 gap-0.5 w-6 h-6 shrink-0">
-            <span class="bg-[#0f6cbd] rounded-[1px]"></span>
-            <span class="bg-[#2886de] rounded-[1px]"></span>
-            <span class="bg-[#479ef5] rounded-[1px]"></span>
-            <span class="bg-[#115ea3] rounded-[1px]"></span>
-          </div>
-          <span class="text-[17px] font-semibold text-[#242424] tracking-tight">Atlas ERP</span>
+        <div class="mb-5">
+          @!component('atlas::components/logo', { size: 28, showWordmark: true, wordmarkClass: 'text-[18px]' })
         </div>
 
         <h1 class="text-[22px] font-semibold text-[#242424] leading-snug">Oturum açın</h1>

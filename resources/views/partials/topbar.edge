@@ -125,12 +125,10 @@
     <div class="flex items-center gap-2 pl-1 pr-2">
       <a
         href="/"
-        class="flex items-center gap-2 text-[15px] font-semibold text-[#242424] hover:opacity-85 transition-opacity shrink-0"
+        class="flex items-center hover:opacity-85 transition-opacity shrink-0"
+        aria-label="Atlas ERP Ana Sayfa"
       >
-        <span class="w-6 h-6 rounded bg-[#0f6cbd] text-white text-xs font-bold flex items-center justify-center shrink-0" aria-hidden="true">
-          A
-        </span>
-        <span>Atlas ERP</span>
+        @!component('atlas::components/logo', { size: 22, showWordmark: true })
       </a>
 
       @if(activeCompany && activeCompany.name)

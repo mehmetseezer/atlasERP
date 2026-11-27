@@ -1,0 +1,43 @@
+{{--
+  Atlas ERP — Official Brand Logo Component ("Atlas Asymmetric")
+  Props:
+    size          (number, default: 24) — SVG width/height in px
+    showWordmark  (boolean, default: false) — Render "Atlas ERP" lockup beside mark
+    wordmarkClass (string, optional) — Extra classes for wordmark text
+--}}
+@let(size = Number($props.get('size')) || 24)
+@let(showWordmark = Boolean($props.get('showWordmark')))
+@let(wordmarkClass = $props.get('wordmarkClass') || 'text-[15px]')
+
+<span class="inline-flex items-center gap-2 shrink-0 select-none">
+  <svg
+    width="{{ size }}"
+    height="{{ size }}"
+    viewBox="0 0 48 48"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    class="shrink-0"
+    aria-hidden="true"
+  >
+    <path
+      class="atlas-logo-primary"
+      d="M7 19L19 7H22V41H10C8.34315 41 7 39.6569 7 38V19Z"
+      fill="#0F6CBD"
+    />
+    <path
+      class="atlas-logo-accent"
+      d="M26 7H38C39.6569 7 41 8.34315 41 10V21H26V7Z"
+      fill="#479EF5"
+    />
+    <path
+      class="atlas-logo-deep"
+      d="M26 25H41V29L29 41H26V25Z"
+      fill="#0F548C"
+    />
+  </svg>
+  @if(showWordmark)
+    <span class="{{ wordmarkClass }} font-semibold text-[#242424] tracking-tight leading-none">
+      Atlas <span class="font-normal text-[#616161]">ERP</span>
+    </span>
+  @end
+</span>

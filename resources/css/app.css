@@ -1076,3 +1076,14 @@ html.dark .fluent-th-btn.is-filtered:hover {
 html.dark .fluent-th-icons .text-\[\#0f6cbd\] {
   color: var(--colorBrandForeground1) !important;
 }
+
+/* ── Atlas Brand Logo Dark Mode Tones ─────────────────────────────────────── */
+html.dark .atlas-logo-primary {
+  fill: #2886de;
+}
+html.dark .atlas-logo-accent {
+  fill: #77b7f7;
+}
+html.dark .atlas-logo-deep {
+  fill: #115ea3;
+}

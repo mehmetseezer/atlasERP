@@ -1,13 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <!-- Sleek Dark/Black Rounded Container matching Sidebar -->
-  <rect width="64" height="64" rx="16" fill="#0f172a" stroke="#1e293b" stroke-width="1.5" />
-
-  <!-- Outer Isometric Hexagon in crisp White -->
-  <path d="M32 10L52 21.5V44.5L32 56L12 44.5V21.5L32 10Z" stroke="#ffffff" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round"/>
-
-  <!-- Inner Geometric Mesh in White with subtle opacity -->
-  <path d="M32 20L43 26.5V38.5L32 45L21 38.5V26.5L32 20Z" fill="#ffffff" fill-opacity="0.25" stroke="#ffffff" stroke-width="1.75" stroke-linejoin="round"/>
-
-  <!-- Center Core Node in Pure White -->
-  <circle cx="32" cy="32.5" r="3.5" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <path d="M7 19L19 7H22V41H10C8.34315 41 7 39.6569 7 38V19Z" fill="#0F6CBD"/>
+  <path d="M26 7H38C39.6569 7 41 8.34315 41 10V21H26V7Z" fill="#479EF5"/>
+  <path d="M26 25H41V29L29 41H26V25Z" fill="#0F548C"/>
 </svg>
