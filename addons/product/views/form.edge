@@ -1,23 +1,28 @@
 @layout('atlas::components/layout')
 
 @component('atlas::components/page_header', {
-  title: product && product.id ? ('Ürün: ' + product.name) : 'Yeni Ürün Oluştur',
-  subtitle: 'Ürün kartı parametreleri, satış/satın alma tercihleri, stok rotaları ve varyant yönetimi',
+  title: product && product.id ? product.name : 'Yeni Ürün Oluştur',
+  subtitle: 'Ürün kartı parametreleri, fiyatlandırma, satış/satın alma tercihleri ve envanter yönetimi',
   breadcrumbs: [
     { label: 'Ürünler', url: '/product' },
-    { label: product && product.id ? product.name : 'Yeni Ürün' }
-  ]
+    { label: product && product.id ? product.name : 'Yeni Ürün' },
+  ],
 })
   @slot('actions')
     @if(product && product.id)
-      <form action="/product/{{ product.id }}/delete" method="POST" onsubmit="return confirm('Bu ürünü silmek istediğinize emin misiniz?');" class="inline">
-        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+      <form
+        action="/product/{{ product.id }}/delete"
+        method="POST"
+        onsubmit="return confirm('Bu ürünü silmek istediğinize emin misiniz?');"
+        class="inline"
+      >
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
         @!component('atlas::components/button', {
           text: 'Sil',
           type: 'submit',
           variant: 'danger',
           size: 'sm',
-          icon: 'ti ti-trash'
+          icon: 'ti ti-trash',
         })
       </form>
     @end
@@ -26,7 +31,7 @@
       text: 'Vazgeç',
       href: '/product',
       variant: 'outline',
-      size: 'sm'
+      size: 'sm',
     })
     @!component('atlas::components/button', {
       text: 'Kaydet',
@@ -34,216 +39,256 @@
       form: 'product-form',
       variant: 'primary',
       size: 'sm',
-      icon: 'ti ti-check'
+      icon: 'ti ti-check',
     })
   @end
 @end
 
-<div class="space-y-6 pb-16" x-data="{
-  activeTab: 'general',
-  priceVal: {{ product?.price ?? 0 }},
-  costVal: {{ product?.cost ?? 0 }},
-  get profitMargin() {
-    const p = parseFloat(this.priceVal) || 0;
-    const c = parseFloat(this.costVal) || 0;
-    if (p <= 0) return 0;
-    return (((p - c) / p) * 100).toFixed(1);
-  },
-  get profitAmount() {
-    const p = parseFloat(this.priceVal) || 0;
-    const c = parseFloat(this.costVal) || 0;
-    return (p - c).toFixed(2);
-  },
-  showGenerator: false,
-  showCustomAdd: false,
-  editModalOpen: false,
-  activeVariant: { id: null, combinationName: '', sku: '', barcode: '', priceExtra: 0, costExtra: 0, onHand: 0, isActive: true },
-  openVariantEdit(v) {
-    this.activeVariant = {
-      id: v.id,
-      combinationName: v.combinationName || '',
-      sku: v.sku || '',
-      barcode: v.barcode || '',
-      priceExtra: Number(v.priceExtra || 0),
-      costExtra: Number(v.costExtra || 0),
-      onHand: Number(v.onHand || 0),
-      isActive: v.isActive !== false
-    };
-    this.editModalOpen = true;
-  }
-}">
-  {{-- ── Odoo Sheet Card Container ───────────────────────────────────────────── --}}
-  <div class="bg-white border border-[#e1dfdd] rounded-md shadow-xs overflow-hidden">
-    
-    {{-- ── 1. Odoo Akıllı Butonlar Barı (Smart Buttons) ──────────────────────── --}}
-    @if(product && product.id)
-      <div class="border-b border-[#edebe9] bg-[#faf9f8] p-2.5 grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2">
-        {{-- Smart Button: Eldeki Stok --}}
-        @if(product.type === 'storable')
-          <a
-            href="/stock/movements"
-            class="flex items-center gap-2.5 px-3 py-1.5 rounded-md border border-[#e1dfdd] bg-white hover:bg-[#faf9f8] hover:border-[#d1d1d1] transition-all text-left shadow-2xs group cursor-pointer"
-            title="Stok Hareketlerini İncele"
-          >
-            <div class="w-7 h-7 rounded bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm group-hover:scale-105 transition-transform">
-              <i class="ti ti-building-warehouse"></i>
+<div
+  class="space-y-5 pb-14"
+  x-data="{
+    activeTab: 'general',
+    priceVal: {{ product?.price ?? 0 }},
+    costVal: {{ product?.cost ?? 0 }},
+    canBeSold: {{ (product ? product.canBeSold !== false : true) ? 'true' : 'false' }},
+    canBePurchased: {{ (product ? product.canBePurchased !== false : true) ? 'true' : 'false' }},
+    get profitMargin() {
+      const p = parseFloat(this.priceVal) || 0;
+      const c = parseFloat(this.costVal) || 0;
+      if (p <= 0) return 0;
+      return (((p - c) / p) * 100).toFixed(1);
+    },
+    get profitMarginClamped() {
+      return Math.max(0, Math.min(100, parseFloat(this.profitMargin) || 0));
+    },
+    get profitAmount() {
+      const p = parseFloat(this.priceVal) || 0;
+      const c = parseFloat(this.costVal) || 0;
+      return (p - c).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    },
+    showGenerator: false,
+    showCustomAdd: false,
+    editModalOpen: false,
+    activeVariant: { id: null, combinationName: '', sku: '', barcode: '', priceExtra: 0, costExtra: 0, onHand: 0, isActive: true },
+    openVariantEdit(v) {
+      this.activeVariant = {
+        id: v.id,
+        combinationName: v.combinationName || '',
+        sku: v.sku || '',
+        barcode: v.barcode || '',
+        priceExtra: Number(v.priceExtra || 0),
+        costExtra: Number(v.costExtra || 0),
+        onHand: Number(v.onHand || 0),
+        isActive: v.isActive !== false
+      };
+      this.editModalOpen = true;
+    }
+  }"
+>
+  {{-- ── 1. Fluent 2 KPI Özet Kartları (Mevcut Ürünlerde) ───────────────────── --}}
+  @if(product && product.id)
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <a
+        href="/stock/movements"
+        class="atlas-card atlas-card-hover p-4 flex items-center justify-between gap-3 group"
+        title="Stok hareketlerini incele"
+      >
+        <div class="min-w-0">
+          <div class="text-xs font-medium text-[#616161]">Eldeki stok</div>
+          <div class="text-xl font-semibold font-mono text-[#242424] mt-1 tabular-nums">
+            @if(product.type === 'storable')
+              {{ stats?.onHand ?? 0 }} <span class="text-xs font-sans font-normal text-[#616161]">adet</span>
+            @else
+              <span class="text-sm font-sans font-medium text-[#616161]">Hizmet</span>
+            @end
+          </div>
+        </div>
+        <div class="w-10 h-10 rounded-lg bg-[#dff6dd] text-[#107c10] flex items-center justify-center text-lg shrink-0">
+          <i class="ti ti-building-warehouse" aria-hidden="true"></i>
+        </div>
+      </a>
+
+      <a
+        href="/sales"
+        class="atlas-card atlas-card-hover p-4 flex items-center justify-between gap-3 group"
+        title="Satış siparişlerini gör"
+      >
+        <div class="min-w-0">
+          <div class="text-xs font-medium text-[#616161]">Satış siparişleri</div>
+          <div class="text-xl font-semibold font-mono text-[#242424] mt-1 tabular-nums">
+            {{ stats?.salesCount ?? 0 }} <span class="text-xs font-sans font-normal text-[#616161]">sipariş</span>
+          </div>
+        </div>
+        <div class="w-10 h-10 rounded-lg bg-[#ebf3fc] text-[#0f6cbd] flex items-center justify-center text-lg shrink-0">
+          <i class="ti ti-shopping-cart" aria-hidden="true"></i>
+        </div>
+      </a>
+
+      <a
+        href="/purchase"
+        class="atlas-card atlas-card-hover p-4 flex items-center justify-between gap-3 group"
+        title="Satın alma siparişlerini gör"
+      >
+        <div class="min-w-0">
+          <div class="text-xs font-medium text-[#616161]">Satın alma</div>
+          <div class="text-xl font-semibold font-mono text-[#242424] mt-1 tabular-nums">
+            {{ stats?.purchasesCount ?? 0 }} <span class="text-xs font-sans font-normal text-[#616161]">sipariş</span>
+          </div>
+        </div>
+        <div class="w-10 h-10 rounded-lg bg-[#f4ecfa] text-[#744da9] flex items-center justify-center text-lg shrink-0">
+          <i class="ti ti-truck-delivery" aria-hidden="true"></i>
+        </div>
+      </a>
+
+      <button
+        type="button"
+        x-on:click="activeTab = 'variants'"
+        class="atlas-card atlas-card-hover p-4 flex items-center justify-between gap-3 text-left cursor-pointer group"
+        title="Varyant sekmesine geç"
+      >
+        <div class="min-w-0">
+          <div class="text-xs font-medium text-[#616161]">Tanımlı varyant</div>
+          <div class="text-xl font-semibold font-mono text-[#242424] mt-1 tabular-nums">
+            {{ stats?.variantsCount ?? 0 }} <span class="text-xs font-sans font-normal text-[#616161]">varyant</span>
+          </div>
+        </div>
+        <div class="w-10 h-10 rounded-lg bg-[#eff0fa] text-[#4f52b2] flex items-center justify-center text-lg shrink-0">
+          <i class="ti ti-versions" aria-hidden="true"></i>
+        </div>
+      </button>
+    </div>
+  @end
+
+  {{-- ── 2. Ana Ürün Formu (Dynamics 365 / Fluent 2 Yapısı) ─────────────────── --}}
+  <form
+    id="product-form"
+    method="POST"
+    action="/product{{ (product && product.id) ? '/' + product.id : '' }}"
+    class="space-y-5"
+  >
+    <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+
+    {{-- Hero Kimlik Kartı + Pivot Sekmeler --}}
+    <div class="atlas-card overflow-hidden">
+      <div class="p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="flex items-start gap-3.5 flex-1 min-w-0">
+            <div class="w-11 h-11 rounded-lg bg-[#ebf3fc] text-[#0f6cbd] border border-[#b4d6fa]/60 flex items-center justify-center text-xl shrink-0 mt-1">
+              <i class="{{ product?.type === 'service' ? 'ti ti-briefcase' : 'ti ti-package' }}" aria-hidden="true"></i>
             </div>
-            <div>
-              <div class="text-[10px] uppercase font-bold text-[#707070] leading-none">Eldeki Stok</div>
-              <div class="text-xs font-extrabold font-mono text-[#323130]">{{ stats?.onHand ?? 0 }} Adet</div>
+            <div class="flex-1 min-w-0">
+              <label for="name" class="block text-xs font-semibold text-[#616161] mb-1">
+                Ürün adı <span class="text-[#c50f1f]">*</span>
+              </label>
+              <input
+                type="text"
+                id="name"
+                name="name"
+                value="{{ product?.name || '' }}"
+                placeholder="Örn: 24V Endüstriyel Güç Rölesi veya Danışmanlık Hizmeti"
+                class="w-full px-3 py-2 bg-white border border-[#d1d1d1] border-b-[1.5px] border-b-[#616161] focus:border-b-2 focus:border-b-[#0f6cbd] rounded text-base sm:text-lg font-semibold text-[#242424] placeholder:text-[#707070] outline-none transition-colors"
+                required
+              />
             </div>
-          </a>
-        @end
+          </div>
 
-        {{-- Smart Button: Satışlar --}}
-        <a
-          href="/sales"
-          class="flex items-center gap-2.5 px-3 py-1.5 rounded-md border border-[#e1dfdd] bg-white hover:bg-[#faf9f8] hover:border-[#d1d1d1] transition-all text-left shadow-2xs group cursor-pointer"
-          title="Satış Siparişlerini Gör"
-        >
-          <div class="w-7 h-7 rounded bg-[#ebf3fc] text-[#0f6cbd] flex items-center justify-center text-sm group-hover:scale-105 transition-transform">
-            <i class="ti ti-shopping-cart"></i>
-          </div>
-          <div>
-            <div class="text-[10px] uppercase font-bold text-[#707070] leading-none">Satışlar</div>
-            <div class="text-xs font-extrabold font-mono text-[#323130]">{{ stats?.salesCount ?? 0 }} Sipariş</div>
-          </div>
-        </a>
-
-        {{-- Smart Button: Satın Almalar --}}
-        <a
-          href="/purchase"
-          class="flex items-center gap-2.5 px-3 py-1.5 rounded-md border border-[#e1dfdd] bg-white hover:bg-[#faf9f8] hover:border-[#d1d1d1] transition-all text-left shadow-2xs group cursor-pointer"
-          title="Satın Alma Siparişlerini Gör"
-        >
-          <div class="w-7 h-7 rounded bg-purple-50 text-purple-600 flex items-center justify-center text-sm group-hover:scale-105 transition-transform">
-            <i class="ti ti-truck-delivery"></i>
-          </div>
-          <div>
-            <div class="text-[10px] uppercase font-bold text-[#707070] leading-none">Satın Alma</div>
-            <div class="text-xs font-extrabold font-mono text-[#323130]">{{ stats?.purchasesCount ?? 0 }} Sipariş</div>
-          </div>
-        </a>
-
-        {{-- Smart Button: Varyantlar --}}
-        <a
-          href="/product/variants"
-          class="flex items-center gap-2.5 px-3 py-1.5 rounded-md border border-[#e1dfdd] bg-white hover:bg-[#faf9f8] hover:border-[#d1d1d1] transition-all text-left shadow-2xs group cursor-pointer"
-          title="Varyantları Yönet"
-        >
-          <div class="w-7 h-7 rounded bg-[#ebf3fc] text-[#0f6cbd] flex items-center justify-center text-sm group-hover:scale-105 transition-transform">
-            <i class="ti ti-versions"></i>
-          </div>
-          <div>
-            <div class="text-[10px] uppercase font-bold text-[#707070] leading-none">Varyantlar</div>
-            <div class="text-xs font-extrabold font-mono text-[#323130]">{{ stats?.variantsCount ?? 0 }} Tanımlı</div>
-          </div>
-        </a>
-      </div>
-    @end
-
-    {{-- ── 2. Odoo Form Ana Gövdesi ─────────────────────────────────────────── --}}
-    <form id="product-form" method="POST" action="/product{{ (product && product.id) ? '/' + product.id : '' }}" class="p-6 space-y-6">
-      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-
-      {{-- Ürün Başlık Alanı (Name + Can be Sold / Purchased Checkboxes) --}}
-      <div class="space-y-4 border-b border-[#edebe9] pb-5">
-        <div class="flex items-start justify-between gap-4 flex-wrap">
-          <div class="flex-1 min-w-[280px]">
-            <label for="name" class="block text-xs font-bold text-[#616161] uppercase tracking-wider mb-1">
-              Ürün Adı <span class="text-rose-500">*</span>
+          {{-- Kullanım Rolleri & Durum Rozeti --}}
+          <div class="flex items-center gap-2.5 flex-wrap lg:self-end lg:pb-0.5 shrink-0">
+            <label
+              class="inline-flex items-center gap-2 px-3 py-2 rounded border text-xs font-semibold cursor-pointer select-none transition-colors"
+              :class="canBeSold ? 'bg-[#ebf3fc] border-[#b4d6fa] text-[#0f6cbd]' : 'bg-[#fafafa] border-[#e0e0e0] text-[#616161]'"
+            >
+              <input
+                type="checkbox"
+                name="can_be_sold"
+                value="1"
+                x-model="canBeSold"
+                class="w-3.5 h-3.5 accent-[#0f6cbd] rounded cursor-pointer"
+              />
+              <span>Satılabilir</span>
             </label>
-            <input
-              type="text"
-              id="name"
-              name="name"
-              value="{{ product?.name || '' }}"
-              placeholder="Örn: 15.6 inç Taşınabilir Monitör veya Danışmanlık Hizmeti"
-              class="w-full text-xl sm:text-2xl font-extrabold text-[#242424] border-b-2 border-[#d1d1d1] focus:border-[#0f6cbd] outline-none pb-1 bg-transparent placeholder:text-slate-300 transition-colors"
-              required
-            />
-          </div>
 
-          <div class="flex items-center gap-3 self-center">
+            <label
+              class="inline-flex items-center gap-2 px-3 py-2 rounded border text-xs font-semibold cursor-pointer select-none transition-colors"
+              :class="canBePurchased ? 'bg-[#eff0fa] border-[#c8cae8] text-[#4f52b2]' : 'bg-[#fafafa] border-[#e0e0e0] text-[#616161]'"
+            >
+              <input
+                type="checkbox"
+                name="can_be_purchased"
+                value="1"
+                x-model="canBePurchased"
+                class="w-3.5 h-3.5 accent-[#4f52b2] rounded cursor-pointer"
+              />
+              <span>Satın alınabilir</span>
+            </label>
+
             @if(product && product.id)
               @!component('atlas::components/badge', {
-                text: product.status === 'active' ? 'Aktif Ürün' : 'Pasif',
+                text: product.status === 'active' ? 'Aktif' : 'Arşivlendi',
                 variant: product.status === 'active' ? 'success' : 'neutral',
                 size: 'md',
-                dot: true
+                dot: true,
               })
             @end
           </div>
         </div>
-
-        {{-- Odoo Style Roles: Can be Sold / Can be Purchased --}}
-        <div class="flex items-center gap-6 pt-1 flex-wrap">
-          <label class="inline-flex items-center gap-2 text-xs font-semibold text-[#323130] cursor-pointer select-none">
-            <input
-              type="checkbox"
-              name="can_be_sold"
-              value="1"
-              {{ (product ? product.canBeSold !== false : true) ? 'checked' : '' }}
-              class="w-4 h-4 rounded text-[#0f6cbd] focus:ring-blue-600 border-[#d1d1d1] cursor-pointer"
-            />
-            <span>Satılabilir (Can be Sold)</span>
-          </label>
-
-          <label class="inline-flex items-center gap-2 text-xs font-semibold text-[#323130] cursor-pointer select-none">
-            <input
-              type="checkbox"
-              name="can_be_purchased"
-              value="1"
-              {{ (product ? product.canBePurchased !== false : true) ? 'checked' : '' }}
-              class="w-4 h-4 rounded text-[#0f6cbd] focus:ring-blue-600 border-[#d1d1d1] cursor-pointer"
-            />
-            <span>Satın Alınabilir (Can be Purchased)</span>
-          </label>
-        </div>
       </div>
 
-      {{-- ── 3. Sekmeler (Tabs - Senior UI/UX) ───────────────────────────── --}}
-      @!component('atlas::components/tabs', {
-        model: 'activeTab',
-        variant: 'underline',
-        tabs: [
-          { id: 'general', label: 'Genel Bilgiler', icon: 'ti ti-info-circle' },
-          { id: 'variants', label: 'Nitelikler & Varyantlar', icon: 'ti ti-versions', count: stats?.variantsCount ?? 0 },
-          { id: 'sales', label: 'Satış & Pazarlama', icon: 'ti ti-shopping-cart' },
-          { id: 'purchase', label: 'Satın Alma & Tedarik', icon: 'ti ti-truck-delivery' },
-          { id: 'inventory', label: 'Envanter & Lojistik', icon: 'ti ti-building-warehouse' }
-        ]
-      })
+      {{-- Fluent 2 Pivot Sekme Çubuğu --}}
+      <div class="px-5 sm:px-6 border-t border-black/[0.06] bg-[#fafafa]">
+        @!component('atlas::components/tabs', {
+          model: 'activeTab',
+          variant: 'underline',
+          tabs: [
+            { id: 'general', label: 'Genel bilgiler', icon: 'ti ti-info-circle' },
+            { id: 'variants', label: 'Nitelikler & varyantlar', icon: 'ti ti-versions', count: stats?.variantsCount ?? 0 },
+            { id: 'sales', label: 'Satış & pazarlama', icon: 'ti ti-shopping-cart' },
+            { id: 'purchase', label: 'Satın alma & tedarik', icon: 'ti ti-truck-delivery' },
+            { id: 'inventory', label: 'Envanter & lojistik', icon: 'ti ti-building-warehouse' },
+          ],
+        })
+      </div>
+    </div>
 
-      {{-- ── TAB 1: GENEL BİLGİLER ──────────────────────────────────────────── --}}
-      <div x-show="activeTab === 'general'" class="space-y-6 pt-2">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {{-- Sol Kolon: Ürün Türü, Kategori, Fiyatlandırma --}}
-          <div class="space-y-4">
+    {{-- ── TAB 1: GENEL BİLGİLER (2 Kolonlu Dynamics 365 Form Düzeni) ─────────── --}}
+    <div x-show="activeTab === 'general'" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      {{-- Sol 8 Kolon: Temel Tanım + Açıklama --}}
+      <div class="lg:col-span-8 space-y-5">
+        <div class="atlas-card p-5 space-y-4">
+          <div class="flex items-center gap-2 pb-3 border-b border-black/[0.06]">
+            <i class="ti ti-id-badge-2 text-base text-[#0f6cbd]" aria-hidden="true"></i>
+            <h3 class="text-sm font-semibold text-[#242424]">Temel tanım ve sınıflandırma</h3>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label for="type" class="block text-xs font-bold text-[#323130] mb-1">
-                Ürün Türü (Product Type) <span class="text-rose-500">*</span>
+              <label for="type" class="block text-xs font-semibold text-[#323130] mb-1.5">
+                Ürün türü <span class="text-[#c50f1f]">*</span>
               </label>
               <select
                 id="type"
                 name="type"
-                class="w-full px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs text-[#242424] focus:outline-none focus:border-[#0f6cbd] font-medium"
+                class="w-full px-3 py-2 bg-white border border-[#d1d1d1] border-b-[#616161] rounded text-xs text-[#242424] focus:outline-none focus:border-b-2 focus:border-b-[#0f6cbd] font-medium"
               >
-                <option value="storable" {{ product?.type === 'storable' ? 'selected' : '' }}>Stoklanabilir Ürün (Envanter takip edilir)</option>
-                <option value="service" {{ product?.type === 'service' ? 'selected' : '' }}>Hizmet / Servis (Stok tutulmaz)</option>
+                <option value="storable" {{ product?.type === 'storable' ? 'selected' : '' }}>
+                  Stoklanabilir ürün (Envanter takip edilir)
+                </option>
+                <option value="service" {{ product?.type === 'service' ? 'selected' : '' }}>
+                  Hizmet / Servis (Stok tutulmaz)
+                </option>
               </select>
             </div>
 
             <div>
-              <label for="category_id" class="block text-xs font-bold text-[#323130] mb-1">
-                Ürün Kategorisi
+              <label for="category_id" class="block text-xs font-semibold text-[#323130] mb-1.5">
+                Ürün kategorisi
               </label>
               <select
                 id="category_id"
                 name="category_id"
-                class="w-full px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs text-[#242424] focus:outline-none focus:border-[#0f6cbd] font-medium"
+                class="w-full px-3 py-2 bg-white border border-[#d1d1d1] border-b-[#616161] rounded text-xs text-[#242424] focus:outline-none focus:border-b-2 focus:border-b-[#0f6cbd] font-medium"
               >
-                <option value="">Kategori Seçiniz</option>
+                <option value="">Kategori seçiniz</option>
                 @each(cat in categories)
                   <option value="{{ cat.id }}" {{ product?.categoryId == cat.id ? 'selected' : '' }}>
                     {{ cat.name }}
@@ -252,79 +297,9 @@
               </select>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label for="price" class="block text-xs font-bold text-[#323130] mb-1">
-                  Satış Fiyatı (₺) <span class="text-rose-500">*</span>
-                </label>
-                <div class="relative">
-                  <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-[#707070] font-mono text-xs">₺</span>
-                  <input
-                    type="number"
-                    step="0.01"
-                    id="price"
-                    name="price"
-                    x-model="priceVal"
-                    class="w-full pl-8 pr-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs font-mono font-bold text-[#242424] focus:outline-none focus:border-[#0f6cbd]"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label for="cost" class="block text-xs font-bold text-[#323130] mb-1">
-                  Maliyet Fiyatı (₺)
-                </label>
-                <div class="relative">
-                  <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-[#707070] font-mono text-xs">₺</span>
-                  <input
-                    type="number"
-                    step="0.01"
-                    id="cost"
-                    name="cost"
-                    x-model="costVal"
-                    class="w-full pl-8 pr-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs font-mono font-medium text-[#242424] focus:outline-none focus:border-[#0f6cbd]"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {{-- Canlı Kar Marjı Önizlemesi (Senior UI/UX) --}}
-            <div class="p-3 bg-[#faf9f8] rounded-md border border-[#e1dfdd] flex items-center justify-between text-xs">
-              <span class="text-[#616161] font-medium">Tahmini Birim Kar / Marj:</span>
-              <div class="flex items-center gap-2">
-                <span class="font-mono font-bold text-[#323130]">₺<span x-text="profitAmount"></span></span>
-                <span
-                  class="font-mono font-extrabold px-2 py-0.5 rounded-md text-[11px]"
-                  :class="profitMargin >= 30 ? 'bg-emerald-100 text-emerald-800' : (profitMargin > 0 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800')"
-                >
-                  %<span x-text="profitMargin"></span> Marj
-                </span>
-              </div>
-            </div>
-
-            @if(!product || !product.id)
-              <div>
-                <label for="initial_stock" class="block text-xs font-bold text-[#323130] mb-1">
-                  Başlangıç Stoğu (Adet)
-                </label>
-                <input
-                  type="number"
-                  id="initial_stock"
-                  name="initial_stock"
-                  value="0"
-                  min="0"
-                  class="w-full px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs font-mono text-[#242424] focus:outline-none focus:border-[#0f6cbd]"
-                />
-              </div>
-            @end
-          </div>
-
-          {{-- Sağ Kolon: Dahili Referans (SKU), Barkod, Durum --}}
-          <div class="space-y-4">
             <div>
-              <label for="internal_ref" class="block text-xs font-bold text-[#323130] mb-1">
-                Dahili Referans (SKU / Ürün Kodu)
+              <label for="internal_ref" class="block text-xs font-semibold text-[#323130] mb-1.5">
+                Dahili referans (SKU / Ürün kodu)
               </label>
               <input
                 type="text"
@@ -332,12 +307,12 @@
                 name="internal_ref"
                 value="{{ product?.internalRef || '' }}"
                 placeholder="Örn: SKU-2026-X1"
-                class="w-full px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs font-mono text-[#242424] focus:outline-none focus:border-[#0f6cbd]"
+                class="w-full px-3 py-2 bg-white border border-[#d1d1d1] border-b-[#616161] rounded text-xs font-mono text-[#242424] focus:outline-none focus:border-b-2 focus:border-b-[#0f6cbd]"
               />
             </div>
 
             <div>
-              <label for="barcode" class="block text-xs font-bold text-[#323130] mb-1">
+              <label for="barcode" class="block text-xs font-semibold text-[#323130] mb-1.5">
                 Barkod (EAN13 / Code128)
               </label>
               <input
@@ -346,537 +321,618 @@
                 name="barcode"
                 value="{{ product?.barcode || '' }}"
                 placeholder="Örn: 8690000012345"
-                class="w-full px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs font-mono text-[#242424] focus:outline-none focus:border-[#0f6cbd]"
+                class="w-full px-3 py-2 bg-white border border-[#d1d1d1] border-b-[#616161] rounded text-xs font-mono text-[#242424] focus:outline-none focus:border-b-2 focus:border-b-[#0f6cbd]"
               />
-            </div>
-
-            <div>
-              <label for="status" class="block text-xs font-bold text-[#323130] mb-1">
-                Yayın / Kart Durumu
-              </label>
-              <select
-                id="status"
-                name="status"
-                class="w-full px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs text-[#242424] focus:outline-none focus:border-[#0f6cbd] font-medium"
-              >
-                <option value="active" {{ (product?.status || 'active') === 'active' ? 'selected' : '' }}>Aktif (Kullanımda)</option>
-                <option value="archived" {{ product?.status === 'archived' ? 'selected' : '' }}>Arşivlendi (Kullanım dışı)</option>
-              </select>
             </div>
           </div>
         </div>
 
-        {{-- Açıklama / Dahili Notlar --}}
-        <div>
-          <label for="description" class="block text-xs font-bold text-[#323130] mb-1">
-            Ürün Açıklaması & Dahili Notlar
-          </label>
+        <div class="atlas-card p-5 space-y-3">
+          <div class="flex items-center gap-2 pb-3 border-b border-black/[0.06]">
+            <i class="ti ti-notes text-base text-[#0f6cbd]" aria-hidden="true"></i>
+            <h3 class="text-sm font-semibold text-[#242424]">Ürün açıklaması ve dahili notlar</h3>
+          </div>
           <textarea
             id="description"
             name="description"
-            rows="3"
-            class="w-full px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs text-[#242424] focus:outline-none focus:border-[#0f6cbd] placeholder:text-[#707070]"
+            rows="4"
+            class="w-full px-3 py-2.5 bg-white border border-[#d1d1d1] border-b-[#616161] rounded text-xs text-[#242424] focus:outline-none focus:border-b-2 focus:border-b-[#0f6cbd] placeholder:text-[#707070]"
             placeholder="Teknik detaylar, kullanım kılavuzu notları veya ürün özellikleri..."
           >{{ product?.description || '' }}</textarea>
         </div>
       </div>
 
-      {{-- ── TAB 2: NİTELİKLER & VARYANTLAR ─────────────────────────────────── --}}
-      <div x-show="activeTab === 'variants'" class="space-y-4 pt-2">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-[#edebe9]">
-          <div>
-            <h4 class="text-xs font-bold text-[#242424]">Varyant Matrisi & Nitelik Tanımları</h4>
-            <p class="text-[11px] text-[#616161]">Bu ürünün renk, beden, voltaj vb. nitelik kombinasyonlarını yapılandırın ve yönetin</p>
+      {{-- Sağ 4 Kolon: Fiyatlandırma & Kârlılık + Yayın Durumu --}}
+      <div class="lg:col-span-4 space-y-5">
+        <div class="atlas-card p-5 space-y-4">
+          <div class="flex items-center gap-2 pb-3 border-b border-black/[0.06]">
+            <i class="ti ti-currency-lira text-base text-[#0f6cbd]" aria-hidden="true"></i>
+            <h3 class="text-sm font-semibold text-[#242424]">Fiyatlandırma ve kârlılık</h3>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
-            @if(product && product.id)
-              <button
-                type="button"
-                @click="showGenerator = true"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold bg-[#0f6cbd] hover:bg-[#115ea3] text-white transition-colors shadow-2xs cursor-pointer"
-              >
-                <i class="ti ti-wand text-xs"></i> <span>Niteliklerden Varyant Türet</span>
-              </button>
-              <button
-                type="button"
-                @click="showCustomAdd = true"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold bg-white border border-[#d1d1d1] hover:bg-[#faf9f8] text-[#323130] transition-colors shadow-2xs cursor-pointer"
-              >
-                <i class="ti ti-plus text-xs"></i> <span>Özel Varyant Ekle</span>
-              </button>
-            @end
-            <a
-              href="/product/attributes"
-              target="_blank"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold bg-[#f3f2f1] hover:bg-slate-200 text-[#323130] transition-colors"
-              title="Global Nitelik Kataloğunu Yeni Sekmede Aç"
-            >
-              <i class="ti ti-palette text-xs"></i> <span>Nitelik Kataloğu (Ayarlar)</span>
-            </a>
-          </div>
-        </div>
 
-        @if(!product || !product.id)
-          <div class="p-6 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-center text-xs text-[#616161] space-y-2">
-            <i class="ti ti-info-circle text-2xl text-[#0f6cbd] block"></i>
-            <span class="font-bold text-[#323130]">Ürün Henüz Kaydedilmedi</span>
-            <p class="max-w-md mx-auto text-[#616161]">
-              Varyant kombinasyonlarını (renk, beden vb.) türetebilmek için önce ana ürün kartının temel bilgilerini girip sağ üstteki <strong>"Kaydet"</strong> butonuna basınız.
-            </p>
-          </div>
-        @elseif(variants && variants.length)
-          <div class="border border-[#e1dfdd] rounded-md overflow-hidden">
-            <table class="w-full text-left text-xs">
-              <thead class="bg-[#faf9f8] border-b border-[#e1dfdd] text-[#616161] font-bold uppercase text-[10px]">
-                <tr>
-                  <th class="py-2.5 px-4">Kombinasyon Adı</th>
-                  <th class="py-2.5 px-4">SKU / Kod</th>
-                  <th class="py-2.5 px-4">Barkod</th>
-                  <th class="py-2.5 px-4 text-right">Ek Fiyat Farkı</th>
-                  <th class="py-2.5 px-4 text-center">Depo Stoğu</th>
-                  <th class="py-2.5 px-4 text-center">Durum</th>
-                  <th class="py-2.5 px-4 text-right">İşlemler</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-[#edebe9]">
-                @each(v in variants)
-                  <tr class="hover:bg-[#faf9f8] transition-colors group">
-                    <td class="py-2.5 px-4">
-                      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold bg-[#f3f2f1] text-[#323130] border border-[#e1dfdd]">
-                        <i class="ti ti-versions text-xs text-[#0f6cbd]"></i>
-                        {{ v.combinationName || 'Varsayılan' }}
-                      </span>
-                    </td>
-                    <td class="py-2.5 px-4 font-mono font-bold text-[#323130] text-[11px]">
-                      {{ v.sku || '-' }}
-                    </td>
-                    <td class="py-2.5 px-4 font-mono text-[#616161] text-[11px]">
-                      {{ v.barcode || '-' }}
-                    </td>
-                    <td class="py-2.5 px-4 text-right font-mono font-bold {{ v.priceExtra > 0 ? 'text-emerald-600' : 'text-[#616161]' }}">
-                      {{ v.priceExtra > 0 ? '+' : '' }}₺{{ Number(v.priceExtra || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
-                    </td>
-                    <td class="py-2.5 px-4 text-center font-mono font-bold text-[#323130]">
-                      {{ v.onHand || 0 }} adet
-                    </td>
-                    <td class="py-2.5 px-4 text-center">
-                      @!component('atlas::components/badge', {
-                        text: v.isActive !== false ? 'Aktif' : 'Pasif',
-                        variant: v.isActive !== false ? 'success' : 'neutral',
-                        size: 'xs'
-                      })
-                    </td>
-                    <td class="py-2.5 px-4 text-right">
-                      <div class="inline-flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          @click="openVariantEdit({
-                            id: {{ v.id }},
-                            combinationName: '{{ v.combinationName }}',
-                            sku: '{{ v.sku || '' }}',
-                            barcode: '{{ v.barcode || '' }}',
-                            priceExtra: {{ v.priceExtra || 0 }},
-                            costExtra: {{ v.costExtra || 0 }},
-                            onHand: {{ v.onHand || 0 }},
-                            isActive: {{ v.isActive !== false ? 'true' : 'false' }}
-                          })"
-                          class="px-2 py-1 rounded text-xs font-semibold bg-white border border-[#d1d1d1] hover:bg-[#faf9f8] text-[#323130] transition-colors shadow-2xs cursor-pointer flex items-center gap-1"
-                          title="Varyantı Düzenle"
-                        >
-                          <i class="ti ti-edit text-xs"></i> Düzenle
-                        </button>
-                        <button
-                          type="button"
-                          onclick="deleteVariantAction({{ v.id }})"
-                          class="p-1 text-[#707070] hover:text-rose-600 transition-colors cursor-pointer"
-                          title="Varyantı Sil"
-                        >
-                          <i class="ti ti-trash text-sm"></i>
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                @end
-              </tbody>
-            </table>
-          </div>
-        @else
-          <div class="bg-[#faf9f8] border border-[#e1dfdd] rounded-md p-8 text-center text-xs text-[#616161] space-y-3">
-            <div class="w-12 h-12 rounded-md bg-[#ebf3fc] text-[#0f6cbd] flex items-center justify-center mx-auto text-xl">
-              <i class="ti ti-versions"></i>
-            </div>
+          <div class="space-y-3.5">
             <div>
-              <h4 class="font-bold text-[#242424] text-sm">Bu Ürün İçin Henüz Varyant Tanımlanmamış</h4>
-              <p class="text-[#616161] max-w-md mx-auto mt-1">
-                Renk, beden veya boyut gibi seçenekler sunmak için yukarıdaki <strong>"Niteliklerden Varyant Türet"</strong> butonuna tıklayabilir ya da elle özel varyant ekleyebilirsiniz.
-              </p>
-            </div>
-            <div class="pt-2 flex items-center justify-center gap-3">
-              <button
-                type="button"
-                @click="showGenerator = true"
-                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-xs font-bold bg-[#0f6cbd] hover:bg-[#115ea3] text-white transition-colors shadow-2xs cursor-pointer"
-              >
-                <i class="ti ti-wand text-xs"></i> Niteliklerden Varyant Türet
-              </button>
-              <button
-                type="button"
-                @click="showCustomAdd = true"
-                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-xs font-bold bg-white border border-[#d1d1d1] hover:bg-[#faf9f8] text-[#323130] transition-colors shadow-2xs cursor-pointer"
-              >
-                <i class="ti ti-plus text-xs"></i> Özel Varyant Ekle
-              </button>
-            </div>
-          </div>
-        @end
-      </div>
-
-      {{-- ── TAB 3: SATIŞ & PAZARLAMA (Senior UI/UX) ────────────────────────── --}}
-      <div x-show="activeTab === 'sales'" class="space-y-6 pt-2">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {{-- Kart 1: Satış Koşulları & İade Politikası --}}
-          <div class="bg-[#faf9f8] border border-[#e1dfdd] rounded-md p-5 space-y-4">
-            <div class="flex items-center justify-between">
-              <h4 class="text-xs font-bold text-[#242424] flex items-center gap-2">
-                <i class="ti ti-shopping-cart text-[#0f6cbd] text-base"></i> Müşteri Satış Politikası
-              </h4>
-              <span class="text-[10px] font-bold text-blue-800 bg-[#ebf3fc] border border-[#b4d6fa] px-2 py-0.5 rounded-md">Ticari</span>
+              <label for="price" class="block text-xs font-semibold text-[#323130] mb-1.5">
+                Satış fiyatı (₺) <span class="text-[#c50f1f]">*</span>
+              </label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-[#707070] font-mono text-xs">₺</span>
+                <input
+                  type="number"
+                  step="0.01"
+                  id="price"
+                  name="price"
+                  x-model="priceVal"
+                  class="w-full pl-8 pr-3 py-2 bg-white border border-[#d1d1d1] border-b-[#616161] rounded text-xs font-mono font-bold text-[#242424] focus:outline-none focus:border-b-2 focus:border-b-[#0f6cbd]"
+                  required
+                />
+              </div>
             </div>
 
-            <div class="space-y-3 text-xs">
-              <div class="p-3 bg-white rounded-md border border-[#e1dfdd] flex items-center justify-between">
-                <div>
-                  <span class="font-bold text-[#323130] block">Satılabilir Ürün Durumu</span>
-                  <span class="text-[11px] text-[#707070]">Teklif, sipariş ve faturalarda aranabilir ve seçilebilir</span>
-                </div>
-                <span class="inline-flex items-center px-2 py-1 rounded text-xs font-bold {{ (product ? product.canBeSold !== false : true) ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-[#f3f2f1] text-[#616161]' }}">
-                  {{ (product ? product.canBeSold !== false : true) ? 'Satışta Aktif' : 'Satışa Kapalı' }}
+            <div>
+              <label for="cost" class="block text-xs font-semibold text-[#323130] mb-1.5">
+                Maliyet fiyatı (₺)
+              </label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-[#707070] font-mono text-xs">₺</span>
+                <input
+                  type="number"
+                  step="0.01"
+                  id="cost"
+                  name="cost"
+                  x-model="costVal"
+                  class="w-full pl-8 pr-3 py-2 bg-white border border-[#d1d1d1] border-b-[#616161] rounded text-xs font-mono font-medium text-[#242424] focus:outline-none focus:border-b-2 focus:border-b-[#0f6cbd]"
+                />
+              </div>
+            </div>
+
+            {{-- Canlı Kâr Marjı Göstergesi --}}
+            <div class="p-3.5 rounded-md bg-[#fafafa] border border-black/[0.06] space-y-2.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-[#616161] font-medium">Birim kâr</span>
+                <span class="font-mono font-bold text-[#242424]">₺<span x-text="profitAmount"></span></span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-[#e0e0e0] overflow-hidden">
+                <div
+                  class="h-full rounded-full transition-all duration-200"
+                  :class="profitMargin >= 30 ? 'bg-[#107c10]' : (profitMargin > 0 ? 'bg-[#d83b01]' : 'bg-[#c50f1f]')"
+                  :style="'width: ' + profitMarginClamped + '%'"
+                ></div>
+              </div>
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="text-[#707070]">Tahmini marj oranı</span>
+                <span
+                  class="font-mono font-semibold px-2 py-0.5 rounded-full"
+                  :class="profitMargin >= 30 ? 'bg-[#dff6dd] text-[#107c10]' : (profitMargin > 0 ? 'bg-[#fff4ce] text-[#8a5a00]' : 'bg-[#fde7e9] text-[#c50f1f]')"
+                >
+                  %<span x-text="profitMargin"></span>
                 </span>
               </div>
+            </div>
 
+            @if(!product || !product.id)
               <div>
-                <label class="block font-bold text-[#323130] mb-1">Standart Müşteri KDV Oranı</label>
-                <div class="grid grid-cols-4 gap-2">
-                  <span class="p-2 text-center rounded border border-[#e1dfdd] bg-white font-mono text-xs font-bold text-[#323130]">%20 (Genel)</span>
-                  <span class="p-2 text-center rounded border border-[#e1dfdd] bg-white font-mono text-xs text-[#616161]">%10 (Gıda)</span>
-                  <span class="p-2 text-center rounded border border-[#e1dfdd] bg-white font-mono text-xs text-[#616161]">%1 (Özel)</span>
-                  <span class="p-2 text-center rounded border border-[#e1dfdd] bg-white font-mono text-xs text-[#616161]">%0 (İstisna)</span>
-                </div>
+                <label for="initial_stock" class="block text-xs font-semibold text-[#323130] mb-1.5">
+                  Başlangıç stoğu (Adet)
+                </label>
+                <input
+                  type="number"
+                  id="initial_stock"
+                  name="initial_stock"
+                  value="0"
+                  min="0"
+                  class="w-full px-3 py-2 bg-white border border-[#d1d1d1] border-b-[#616161] rounded text-xs font-mono text-[#242424] focus:outline-none focus:border-b-2 focus:border-b-[#0f6cbd]"
+                />
               </div>
-            </div>
-          </div>
-
-          {{-- Kart 2: Fiyat Listeleri & İskonto Politikaları --}}
-          <div class="bg-[#faf9f8] border border-[#e1dfdd] rounded-md p-5 space-y-4">
-            <div class="flex items-center justify-between">
-              <h4 class="text-xs font-bold text-[#242424] flex items-center gap-2">
-                <i class="ti ti-tag text-[#0f6cbd] text-base"></i> Fiyat Listeleri & İskontolar
-              </h4>
-              <a href="/product/pricelists" class="text-[11px] font-bold text-[#0f6cbd] hover:underline flex items-center gap-1">
-                Yönet <i class="ti ti-external-link text-xs"></i>
-              </a>
-            </div>
-
-            <p class="text-xs text-[#616161] leading-relaxed">
-              Müşteri grubuna göre (Toptan, Bayi, B2B Portalı) otomatik kademeli iskonto veya dövizli özel fiyat kuralları tanımlanabilir.
-            </p>
-
-            <div class="p-3 bg-white rounded-md border border-[#e1dfdd] space-y-2 text-xs">
-              <div class="flex justify-between items-center">
-                <span class="text-[#616161]">Standart Satış Fiyatı:</span>
-                <span class="font-mono font-bold text-[#242424]">₺{{ Number(product?.price || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
-              </div>
-              <div class="flex justify-between items-center text-[#707070] text-[11px]">
-                <span>Özel Fiyat Listeleri:</span>
-                <span>Aktif Kurallar Uygulanır</span>
-              </div>
-            </div>
+            @end
           </div>
         </div>
 
-        {{-- Kart 3: Teklif & Fatura Satış Açıklaması --}}
-        <div class="bg-[#faf9f8] border border-[#e1dfdd] rounded-md p-5 space-y-3 text-xs">
-          <div class="flex items-center justify-between">
-            <h4 class="font-bold text-[#242424] flex items-center gap-2">
-              <i class="ti ti-file-description text-[#0f6cbd] text-base"></i> Müşteri Belge Notu (Teklif & E-Fatura)
-            </h4>
-            <span class="text-[10px] text-[#707070]">Belge satırlarında otomatik çıkar</span>
+        <div class="atlas-card p-5 space-y-3.5">
+          <div class="flex items-center gap-2 pb-3 border-b border-black/[0.06]">
+            <i class="ti ti-toggle-right text-base text-[#0f6cbd]" aria-hidden="true"></i>
+            <h3 class="text-sm font-semibold text-[#242424]">Yayın ve kart durumu</h3>
           </div>
-          <textarea
-            name="sales_description"
-            rows="2"
-            class="w-full p-3 bg-white border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:outline-none focus:border-[#0f6cbd] placeholder:text-[#707070]"
-            placeholder="Satış tekliflerinde, sipariş formunda ve e-fatura çıktısında müşteriye iletilecek standart garanti, teslimat veya montaj şartları..."
-          >{{ product?.salesDescription || '' }}</textarea>
-        </div>
 
-        {{-- Kart 4: Muhasebe Gelir Hesabı --}}
-        <div class="p-4 bg-white border border-[#e1dfdd] rounded-md flex items-center justify-between text-xs">
-          <div class="flex items-center gap-3">
-            <div class="w-8 h-8 rounded bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <i class="ti ti-scale text-base"></i>
-            </div>
-            <div>
-              <span class="font-bold text-[#323130] block">Genel Muhasebe Gelir Hesabı</span>
-              <span class="text-[11px] text-[#707070]">Satış faturası onaylandığında alacaklandırılacak defter hesabı</span>
-            </div>
+          <div>
+            <label for="status" class="block text-xs font-semibold text-[#323130] mb-1.5">
+              Durum
+            </label>
+            <select
+              id="status"
+              name="status"
+              class="w-full px-3 py-2 bg-white border border-[#d1d1d1] border-b-[#616161] rounded text-xs text-[#242424] focus:outline-none focus:border-b-2 focus:border-b-[#0f6cbd] font-medium"
+            >
+              <option value="active" {{ (product?.status || 'active') === 'active' ? 'selected' : '' }}>
+                Aktif (Kullanımda)
+              </option>
+              <option value="archived" {{ product?.status === 'archived' ? 'selected' : '' }}>
+                Arşivlendi (Kullanım dışı)
+              </option>
+            </select>
           </div>
-          <span class="font-mono font-bold text-[#323130] bg-[#f3f2f1] px-3 py-1 rounded border border-[#e1dfdd]">
-            600 - Yurtiçi Satışlar Hesabı
-          </span>
         </div>
       </div>
+    </div>
 
-      {{-- ── TAB 4: SATIN ALMA & TEDARİK (Senior UI/UX) ──────────────────────── --}}
-      <div x-show="activeTab === 'purchase'" class="space-y-6 pt-2">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {{-- Kart 1: Tedarik Politikası --}}
-          <div class="bg-[#faf9f8] border border-[#e1dfdd] rounded-md p-5 space-y-4 text-xs">
-            <div class="flex items-center justify-between">
-              <h4 class="font-bold text-[#242424] flex items-center gap-2">
-                <i class="ti ti-truck-delivery text-purple-600 text-base"></i> Tedarik & Alım Politikası
-              </h4>
-              <span class="text-[10px] font-bold text-purple-700 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-md">Satınalma</span>
-            </div>
-
-            <div class="p-3 bg-white rounded-md border border-[#e1dfdd] flex items-center justify-between">
-              <div>
-                <span class="font-bold text-[#323130] block">Satın Alınabilir Ürün</span>
-                <span class="text-[11px] text-[#707070]">Tedarikçiye Satın Alma Siparişi (PO) açılabilir</span>
-              </div>
-              <span class="inline-flex items-center px-2 py-1 rounded text-xs font-bold {{ (product ? product.canBePurchased !== false : true) ? 'bg-purple-50 text-purple-700 border border-purple-200' : 'bg-[#f3f2f1] text-[#616161]' }}">
-                {{ (product ? product.canBePurchased !== false : true) ? 'Alıma Açık' : 'Alıma Kapalı' }}
-              </span>
-            </div>
-
-            <div class="p-3 bg-white rounded-md border border-[#e1dfdd] flex items-center justify-between">
-              <span class="text-[#616161]">Maliyet / Alış Fiyatı:</span>
-              <span class="font-mono font-bold text-[#242424]">₺{{ Number(product?.cost || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
-            </div>
-          </div>
-
-          {{-- Kart 2: Tedarikçi & Teslim Süresi --}}
-          <div class="bg-[#faf9f8] border border-[#e1dfdd] rounded-md p-5 space-y-4 text-xs">
-            <div class="flex items-center justify-between">
-              <h4 class="font-bold text-[#242424] flex items-center gap-2">
-                <i class="ti ti-clock text-amber-600 text-base"></i> Lojistik & Teslim Süresi (Lead Time)
-              </h4>
-              <a href="/contacts?type=vendor" class="text-[11px] font-bold text-purple-600 hover:underline flex items-center gap-1">
-                Tedarikçiler <i class="ti ti-external-link text-xs"></i>
-              </a>
-            </div>
-
-            <div class="grid grid-cols-2 gap-3">
-              <div class="p-3 bg-white rounded-md border border-[#e1dfdd]">
-                <span class="text-[#707070] text-[10px] uppercase font-bold block mb-1">Tedarik Süresi</span>
-                <div class="font-mono text-base font-extrabold text-[#323130]">3 İş Günü</div>
-              </div>
-              <div class="p-3 bg-white rounded-md border border-[#e1dfdd]">
-                <span class="text-[#707070] text-[10px] uppercase font-bold block mb-1">Asgari Sipariş (MOQ)</span>
-                <div class="font-mono text-base font-extrabold text-[#323130]">1 Adet</div>
-              </div>
-            </div>
-
-            <p class="text-[11px] text-[#616161]">
-              Otomatik ihtiyaç planlayıcısı (MPS) sipariş verirken bu teslim süresini göz önüne alarak kritik stok uyarıları üretir.
-            </p>
-          </div>
+    {{-- ── TAB 2: NİTELİKLER & VARYANTLAR ───────────────────────────────────── --}}
+    <div x-show="activeTab === 'variants'" x-cloak class="atlas-card p-5 space-y-4" style="display: none;">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-black/[0.06]">
+        <div>
+          <h3 class="text-sm font-semibold text-[#242424]">Varyant matrisi ve nitelik tanımları</h3>
+          <p class="text-xs text-[#616161] mt-0.5">
+            Bu ürünün renk, beden, voltaj gibi nitelik kombinasyonlarını yapılandırın ve yönetin
+          </p>
         </div>
-
-        {{-- Kart 3: Tedarikçi Satın Alma Açıklaması --}}
-        <div class="bg-[#faf9f8] border border-[#e1dfdd] rounded-md p-5 space-y-3 text-xs">
-          <div class="flex items-center justify-between">
-            <h4 class="font-bold text-[#242424] flex items-center gap-2">
-              <i class="ti ti-file-text text-purple-600 text-base"></i> Tedarikçi Sipariş Notu (PO Talimatı)
-            </h4>
-            <span class="text-[10px] text-[#707070]">Satınalma emrinde tedarikçiye gider</span>
-          </div>
-          <textarea
-            name="purchase_description"
-            rows="2"
-            class="w-full p-3 bg-white border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:outline-none focus:border-[#0f6cbd] placeholder:text-[#707070]"
-            placeholder="Tedarikçiye gidecek satınalma siparişinde (PO) yer alacak teknik ambalajlama, koli içi adet veya teslimat talimatları..."
-          >{{ product?.purchaseDescription || '' }}</textarea>
-        </div>
-
-        {{-- Kart 4: Muhasebe Gider Hesabı --}}
-        <div class="p-4 bg-white border border-[#e1dfdd] rounded-md flex items-center justify-between text-xs">
-          <div class="flex items-center gap-3">
-            <div class="w-8 h-8 rounded bg-purple-50 text-purple-600 flex items-center justify-center">
-              <i class="ti ti-scale text-base"></i>
-            </div>
-            <div>
-              <span class="font-bold text-[#323130] block">Genel Muhasebe Alış / Maliyet Hesabı</span>
-              <span class="text-[11px] text-[#707070]">Tedarikçi faturası onaylandığında borçlandırılacak defter hesabı</span>
-            </div>
-          </div>
-          <span class="font-mono font-bold text-[#323130] bg-[#f3f2f1] px-3 py-1 rounded border border-[#e1dfdd]">
-            153 - Ticari Mallar / 621 - Satılan Mal Maliyeti
-          </span>
-        </div>
-      </div>
-
-      {{-- ── TAB 5: ENVANTER & LOJİSTİK (Senior UI/UX) ───────────────────────── --}}
-      <div x-show="activeTab === 'inventory'" class="space-y-6 pt-2" x-data="{ useExp: {{ product?.useExpirationDate ? 'true' : 'false' }} }">
-        {{-- Kart 1: Depo Stoğu & Stok Hareketleri Geçişi --}}
-        <div class="bg-emerald-50/30 border border-emerald-100 rounded-md p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div class="flex items-center gap-3.5">
-            <div class="w-10 h-10 rounded-md bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg shadow-2xs">
-              <i class="ti ti-building-warehouse"></i>
-            </div>
-            <div>
-              <span class="text-[11px] font-bold text-emerald-800 uppercase tracking-wider block">Depo Envanter Durumu</span>
-              <div class="font-mono text-xl font-extrabold text-[#242424]">
-                {{ stats?.onHand ?? 0 }} <span class="text-xs font-medium text-[#616161] font-sans">Adet Mevcut</span>
-              </div>
-            </div>
-          </div>
+        <div class="flex items-center gap-2 shrink-0 flex-wrap">
+          @if(product && product.id)
+            <button
+              type="button"
+              x-on:click="showGenerator = true"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold bg-[#0f6cbd] hover:bg-[#115ea3] text-white transition-colors cursor-pointer"
+            >
+              <i class="ti ti-wand text-xs"></i>
+              <span>Niteliklerden türet</span>
+            </button>
+            <button
+              type="button"
+              x-on:click="showCustomAdd = true"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold bg-white border border-[#d1d1d1] hover:bg-[#f5f5f5] text-[#242424] transition-colors cursor-pointer"
+            >
+              <i class="ti ti-plus text-xs"></i>
+              <span>Özel varyant ekle</span>
+            </button>
+          @end
           <a
-            href="/stock/movements"
-            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-white border border-emerald-200 hover:bg-emerald-50 text-emerald-800 text-xs font-bold transition-colors shadow-2xs cursor-pointer shrink-0"
+            href="/product/attributes"
+            target="_blank"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold bg-[#f5f5f5] hover:bg-[#e0e0e0] text-[#242424] transition-colors"
+            title="Global nitelik kataloğunu yeni sekmede aç"
           >
-            <i class="ti ti-arrows-transfer-down text-sm"></i> <span>Stok Hareketlerini Gör ➔</span>
+            <i class="ti ti-palette text-xs"></i>
+            <span>Nitelik kataloğu</span>
           </a>
         </div>
+      </div>
 
-        {{-- Kart 2: İzlenebilirlik & Parti/Seri No Takibi --}}
-        <div class="bg-[#faf9f8] border border-[#e1dfdd] rounded-md p-5 space-y-4">
-          <div class="flex items-center justify-between">
-            <h4 class="text-xs font-bold text-[#242424] flex items-center gap-2">
-              <i class="ti ti-barcode text-[#0f6cbd] text-base"></i> İzlenebilirlik (Traceability) & Parti Takibi
-            </h4>
-            <span class="text-[10px] font-bold text-blue-800 bg-[#ebf3fc] border border-[#b4d6fa] px-2 py-0.5 rounded-md">Depo Kontrol</span>
+      @if(!product || !product.id)
+        <div class="p-8 bg-[#fafafa] border border-black/[0.06] rounded-md text-center text-xs text-[#616161] space-y-2">
+          <i class="ti ti-info-circle text-2xl text-[#0f6cbd] block"></i>
+          <span class="font-semibold text-[#242424] block">Ürün henüz kaydedilmedi</span>
+          <p class="max-w-md mx-auto">
+            Varyant kombinasyonlarını türetebilmek için önce ana ürün kartının temel bilgilerini girip sağ üstteki <strong>Kaydet</strong> butonuna basın.
+          </p>
+        </div>
+      @elseif(variants && variants.length)
+        <div class="border border-black/[0.06] rounded-md overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-[#fafafa] border-b border-black/[0.06] text-[#616161] font-semibold text-xs">
+              <tr>
+                <th class="py-2.5 px-4">Kombinasyon adı</th>
+                <th class="py-2.5 px-4">SKU / Kod</th>
+                <th class="py-2.5 px-4">Barkod</th>
+                <th class="py-2.5 px-4 text-right">Ek fiyat farkı</th>
+                <th class="py-2.5 px-4 text-center">Depo stoğu</th>
+                <th class="py-2.5 px-4 text-center">Durum</th>
+                <th class="py-2.5 px-4 text-right">İşlemler</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-black/[0.05]">
+              @each(v in variants)
+                <tr class="hover:bg-[#fafafa] transition-colors">
+                  <td class="py-2.5 px-4">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold bg-[#f5f5f5] text-[#242424] border border-black/[0.06]">
+                      <i class="ti ti-versions text-xs text-[#0f6cbd]"></i>
+                      {{ v.combinationName || 'Varsayılan' }}
+                    </span>
+                  </td>
+                  <td class="py-2.5 px-4 font-mono font-semibold text-[#242424] text-[11px]">
+                    {{ v.sku || '-' }}
+                  </td>
+                  <td class="py-2.5 px-4 font-mono text-[#616161] text-[11px]">
+                    {{ v.barcode || '-' }}
+                  </td>
+                  <td class="py-2.5 px-4 text-right font-mono font-semibold {{ v.priceExtra > 0 ? 'text-[#107c10]' : 'text-[#616161]' }}">
+                    {{ v.priceExtra > 0 ? '+' : '' }}₺{{ Number(v.priceExtra || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
+                  </td>
+                  <td class="py-2.5 px-4 text-center font-mono font-semibold text-[#242424]">
+                    {{ v.onHand || 0 }} adet
+                  </td>
+                  <td class="py-2.5 px-4 text-center">
+                    @!component('atlas::components/badge', {
+                      text: v.isActive !== false ? 'Aktif' : 'Pasif',
+                      variant: v.isActive !== false ? 'success' : 'neutral',
+                      size: 'xs',
+                    })
+                  </td>
+                  <td class="py-2.5 px-4 text-right">
+                    <div class="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        x-on:click="openVariantEdit({
+                          id: {{ v.id }},
+                          combinationName: '{{ v.combinationName }}',
+                          sku: '{{ v.sku || '' }}',
+                          barcode: '{{ v.barcode || '' }}',
+                          priceExtra: {{ v.priceExtra || 0 }},
+                          costExtra: {{ v.costExtra || 0 }},
+                          onHand: {{ v.onHand || 0 }},
+                          isActive: {{ v.isActive !== false ? 'true' : 'false' }}
+                        })"
+                        class="px-2.5 py-1 rounded text-xs font-semibold bg-white border border-[#d1d1d1] hover:bg-[#f5f5f5] text-[#242424] transition-colors cursor-pointer inline-flex items-center gap-1"
+                      >
+                        <i class="ti ti-edit text-xs"></i> Düzenle
+                      </button>
+                      <button
+                        type="button"
+                        onclick="deleteVariantAction({{ v.id }})"
+                        class="p-1.5 rounded text-[#707070] hover:text-[#c50f1f] hover:bg-[#fde7e9] transition-colors cursor-pointer"
+                        title="Varyantı sil"
+                      >
+                        <i class="ti ti-trash text-sm"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              @end
+            </tbody>
+          </table>
+        </div>
+      @else
+        <div class="bg-[#fafafa] border border-black/[0.06] rounded-md p-8 text-center text-xs text-[#616161] space-y-3">
+          <div class="w-11 h-11 rounded-lg bg-[#ebf3fc] text-[#0f6cbd] flex items-center justify-center mx-auto text-xl">
+            <i class="ti ti-versions"></i>
+          </div>
+          <div>
+            <h4 class="font-semibold text-[#242424] text-sm">Henüz varyant tanımlanmamış</h4>
+            <p class="max-w-md mx-auto mt-1">
+              Renk, beden veya teknik seçenekler sunmak için niteliklerden otomatik türetebilir ya da özel varyant ekleyebilirsiniz.
+            </p>
+          </div>
+        </div>
+      @end
+    </div>
+
+    {{-- ── TAB 3: SATIŞ & PAZARLAMA ─────────────────────────────────────────── --}}
+    <div x-show="activeTab === 'sales'" x-cloak class="space-y-5" style="display: none;">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="atlas-card p-5 space-y-4">
+          <div class="flex items-center justify-between pb-3 border-b border-black/[0.06]">
+            <h3 class="text-sm font-semibold text-[#242424] flex items-center gap-2">
+              <i class="ti ti-shopping-cart text-[#0f6cbd] text-base"></i> Müşteri satış politikası
+            </h3>
+            @!component('atlas::components/badge', { text: 'Ticari', variant: 'info', size: 'xs' })
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <label class="flex items-start gap-2.5 p-3.5 rounded-md border border-[#e1dfdd] bg-white hover:border-blue-300 cursor-pointer transition-colors shadow-2xs">
-              <input type="radio" name="tracking_type" value="none" {{ (!product?.trackingType || product?.trackingType === 'none') ? 'checked' : '' }} class="mt-0.5 text-[#0f6cbd] focus:ring-blue-600">
+          <div class="space-y-3 text-xs">
+            <div class="p-3 bg-[#fafafa] rounded border border-black/[0.06] flex items-center justify-between gap-2">
               <div>
-                <div class="text-xs font-bold text-[#242424]">İzleme Yok</div>
-                <div class="text-[11px] text-[#616161]">Genel miktar bazında basit stok takibi</div>
+                <span class="font-semibold text-[#242424] block">Satılabilir ürün durumu</span>
+                <span class="text-[11px] text-[#616161]">Teklif, sipariş ve faturalarda seçilebilir</span>
               </div>
-            </label>
+              <span
+                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold"
+                :class="canBeSold ? 'bg-[#dff6dd] text-[#107c10]' : 'bg-[#f5f5f5] text-[#616161]'"
+                x-text="canBeSold ? 'Satışta aktif' : 'Satışa kapalı'"
+              ></span>
+            </div>
 
-            <label class="flex items-start gap-2.5 p-3.5 rounded-md border border-[#e1dfdd] bg-white hover:border-blue-300 cursor-pointer transition-colors shadow-2xs">
-              <input type="radio" name="tracking_type" value="lot" {{ product?.trackingType === 'lot' ? 'checked' : '' }} class="mt-0.5 text-[#0f6cbd] focus:ring-blue-600">
-              <div>
-                <div class="text-xs font-bold text-[#242424]">Parti / Lot Takibi</div>
-                <div class="text-[11px] text-[#616161]">Üretim veya tedarik partileri bazında izleme</div>
-              </div>
-            </label>
-
-            <label class="flex items-start gap-2.5 p-3.5 rounded-md border border-[#e1dfdd] bg-white hover:border-blue-300 cursor-pointer transition-colors shadow-2xs">
-              <input type="radio" name="tracking_type" value="serial" {{ product?.trackingType === 'serial' ? 'checked' : '' }} class="mt-0.5 text-[#0f6cbd] focus:ring-blue-600">
-              <div>
-                <div class="text-xs font-bold text-[#242424]">Benzersiz Seri No</div>
-                <div class="text-[11px] text-[#616161]">Her adet için tekil seri numarası (1 Adet/SN)</div>
-              </div>
-            </label>
-          </div>
-
-          {{-- Son Kullanma Tarihi (SKT) & Raf Ömrü Ayarları --}}
-          <div class="pt-4 border-t border-[#e1dfdd] space-y-3">
-            <label class="flex items-center gap-2 cursor-pointer select-none">
-              <input type="checkbox" name="use_expiration_date" value="1" x-model="useExp" class="rounded text-[#0f6cbd] focus:ring-blue-600 w-4 h-4">
-              <span class="text-xs font-bold text-[#323130]">Son Kullanma Tarihi (SKT) ve Raf Ömrü Takibi Yapılsın</span>
-            </label>
-
-            <div x-show="useExp" x-transition class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white p-4 rounded-md border border-[#e1dfdd] shadow-2xs">
-              <div>
-                <label class="block text-[11px] font-bold text-[#323130] mb-1">Toplam Raf Ömrü (Gün)</label>
-                <input
-                  type="number"
-                  name="shelf_life_days"
-                  value="{{ product?.shelfLifeDays || 0 }}"
-                  class="w-full px-3 py-2 bg-white border border-[#e1dfdd] rounded text-xs font-mono text-[#242424] focus:outline-none focus:border-[#0f6cbd]"
-                  placeholder="Örn: 365"
-                />
-              </div>
-              <div>
-                <label class="block text-[11px] font-bold text-[#323130] mb-1">SKT Erken Uyarı (Gün)</label>
-                <input
-                  type="number"
-                  name="alert_days"
-                  value="{{ product?.alertDays || 30 }}"
-                  class="w-full px-3 py-2 bg-white border border-[#e1dfdd] rounded text-xs font-mono text-[#242424] focus:outline-none focus:border-[#0f6cbd]"
-                  placeholder="Örn: 30"
-                />
-              </div>
-              <div>
-                <label class="block text-[11px] font-bold text-[#323130] mb-1">Raftan Kaldırma Süresi (Gün)</label>
-                <input
-                  type="number"
-                  name="removal_days"
-                  value="{{ product?.removalDays || 7 }}"
-                  class="w-full px-3 py-2 bg-white border border-[#e1dfdd] rounded text-xs font-mono text-[#242424] focus:outline-none focus:border-[#0f6cbd]"
-                  placeholder="Örn: 7"
-                />
+            <div>
+              <label class="block font-semibold text-[#323130] mb-1.5">Standart müşteri KDV oranları</label>
+              <div class="grid grid-cols-4 gap-2">
+                <span class="p-2 text-center rounded border border-[#b4d6fa] bg-[#ebf3fc] font-mono text-xs font-semibold text-[#0f6cbd]">%20</span>
+                <span class="p-2 text-center rounded border border-black/[0.06] bg-[#fafafa] font-mono text-xs text-[#616161]">%10</span>
+                <span class="p-2 text-center rounded border border-black/[0.06] bg-[#fafafa] font-mono text-xs text-[#616161]">%1</span>
+                <span class="p-2 text-center rounded border border-black/[0.06] bg-[#fafafa] font-mono text-xs text-[#616161]">%0</span>
               </div>
             </div>
           </div>
         </div>
 
-        {{-- Kart 3: Lojistik Rotaları & Otomatik İkmal (Reordering) --}}
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-          <div class="bg-[#faf9f8] border border-[#e1dfdd] rounded-md p-5 space-y-3">
-            <h4 class="text-xs font-bold text-[#323130] flex items-center gap-2">
-              <i class="ti ti-route text-emerald-600 text-base"></i> Lojistik Tedarik Rotaları
-            </h4>
-            <div class="space-y-2 text-xs text-[#323130]">
-              <label class="flex items-center gap-2.5 p-2.5 bg-white rounded-md border border-[#e1dfdd] cursor-pointer">
-                <input type="checkbox" checked disabled class="rounded text-emerald-600">
-                <div>
-                  <span class="font-bold block">Satın Al (Buy Route)</span>
-                  <span class="text-[11px] text-[#707070]">Eksik stok için tedarikçiden satın alma yapılır</span>
-                </div>
-              </label>
-              <label class="flex items-center gap-2.5 p-2.5 bg-white rounded-md border border-[#e1dfdd] cursor-pointer">
-                <input type="checkbox" {{ product?.type === 'storable' ? 'checked' : '' }} disabled class="rounded text-emerald-600">
-                <div>
-                  <span class="font-bold block">İmalat / Üret (Manufacture Route)</span>
-                  <span class="text-[11px] text-[#707070]">Ürün Reçetesi (BOM) varsa üretim emri tetiklenir</span>
-                </div>
-              </label>
-            </div>
+        <div class="atlas-card p-5 space-y-4">
+          <div class="flex items-center justify-between pb-3 border-b border-black/[0.06]">
+            <h3 class="text-sm font-semibold text-[#242424] flex items-center gap-2">
+              <i class="ti ti-tag text-[#0f6cbd] text-base"></i> Fiyat listeleri ve iskontolar
+            </h3>
+            <a href="/product/pricelists" class="text-xs font-semibold text-[#0f6cbd] hover:underline inline-flex items-center gap-1">
+              Yönet <i class="ti ti-external-link text-xs"></i>
+            </a>
           </div>
-
-          <div class="bg-[#faf9f8] border border-[#e1dfdd] rounded-md p-5 space-y-3">
-            <div class="flex items-center justify-between">
-              <h4 class="text-xs font-bold text-[#323130] flex items-center gap-2">
-                <i class="ti ti-refresh-dot text-[#0f6cbd] text-base"></i> Otomatik İhtiyaç Planlaması (MPS)
-              </h4>
-              <a href="/stock/orderpoints" class="text-[11px] font-bold text-[#0f6cbd] hover:underline flex items-center gap-1">
-                Yönet <i class="ti ti-external-link text-xs"></i>
-              </a>
+          <p class="text-xs text-[#616161] leading-relaxed">
+            Müşteri grubuna göre (Toptan, Bayi, B2B Portalı) otomatik kademeli iskonto veya dövizli özel fiyat kuralları tanımlanabilir.
+          </p>
+          <div class="p-3 bg-[#fafafa] rounded border border-black/[0.06] space-y-1.5 text-xs">
+            <div class="flex justify-between items-center">
+              <span class="text-[#616161]">Standart satış fiyatı</span>
+              <span class="font-mono font-bold text-[#242424]">₺{{ Number(product?.price || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
             </div>
-            <p class="text-xs text-[#616161] leading-relaxed">
-              Sanal stok miktarı (Eldeki + Gelen - Giden) belirlediğiniz asgari limitin altına düştüğünde sistem otomatik taslak sipariş oluşturur.
-            </p>
-            <div class="p-3 bg-white rounded-md border border-[#e1dfdd] flex items-center justify-between text-xs">
-              <span class="text-[#616161]">İkmal Kuralı Durumu:</span>
-              <span class="font-bold text-[#323130]">Odoo Kuralları Aktif</span>
+            <div class="flex justify-between items-center text-[11px] text-[#707070]">
+              <span>Özel fiyat listeleri</span>
+              <span>Aktif kurallar uygulanır</span>
             </div>
           </div>
         </div>
       </div>
 
-    </form>
-  </div>
+      <div class="atlas-card p-5 space-y-3 text-xs">
+        <div class="flex items-center justify-between pb-2 border-b border-black/[0.06]">
+          <h3 class="text-sm font-semibold text-[#242424] flex items-center gap-2">
+            <i class="ti ti-file-description text-[#0f6cbd] text-base"></i> Müşteri belge notu (Teklif & E-Fatura)
+          </h3>
+          <span class="text-[11px] text-[#707070]">Belge satırlarında otomatik görünür</span>
+        </div>
+        <textarea
+          name="sales_description"
+          rows="2"
+          class="w-full p-3 bg-white border border-[#d1d1d1] border-b-[#616161] rounded text-xs text-[#242424] focus:outline-none focus:border-b-2 focus:border-b-[#0f6cbd] placeholder:text-[#707070]"
+          placeholder="Satış tekliflerinde, sipariş formunda ve e-fatura çıktısında müşteriye iletilecek garanti, teslimat veya montaj şartları..."
+        >{{ product?.salesDescription || '' }}</textarea>
+      </div>
 
-    {{-- Silme İşlemi İçin Gizli Form & JS --}}
-    <form id="delete-variant-action-form" method="POST" style="display:none">
-      <input type="hidden" name="_csrf" value="" />
-    </form>
-    <script>
-      function deleteVariantAction(id) {
-        if (confirm('Bu varyant kombinasyonunu silmek istediğinize emin misiniz?')) {
-          const form = document.getElementById('delete-variant-action-form');
-          form.action = '/product/variants/' + id + '/delete';
-          form.submit();
-        }
+      <div class="atlas-card p-4 flex items-center justify-between gap-3 flex-wrap text-xs">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-[#dff6dd] text-[#107c10] flex items-center justify-center shrink-0">
+            <i class="ti ti-scale text-base"></i>
+          </div>
+          <div>
+            <span class="font-semibold text-[#242424] block">Genel muhasebe gelir hesabı</span>
+            <span class="text-[11px] text-[#616161]">Satış faturası onaylandığında alacaklandırılacak defter hesabı</span>
+          </div>
+        </div>
+        <span class="font-mono font-semibold text-[#242424] bg-[#f5f5f5] px-3 py-1 rounded border border-black/[0.06]">
+          600 - Yurtiçi Satışlar Hesabı
+        </span>
+      </div>
+    </div>
+
+    {{-- ── TAB 4: SATIN ALMA & TEDARİK ──────────────────────────────────────── --}}
+    <div x-show="activeTab === 'purchase'" x-cloak class="space-y-5" style="display: none;">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="atlas-card p-5 space-y-4 text-xs">
+          <div class="flex items-center justify-between pb-3 border-b border-black/[0.06]">
+            <h3 class="text-sm font-semibold text-[#242424] flex items-center gap-2">
+              <i class="ti ti-truck-delivery text-[#744da9] text-base"></i> Tedarik ve alım politikası
+            </h3>
+            @!component('atlas::components/badge', { text: 'Satın alma', variant: 'purple', size: 'xs' })
+          </div>
+
+          <div class="p-3 bg-[#fafafa] rounded border border-black/[0.06] flex items-center justify-between gap-2">
+            <div>
+              <span class="font-semibold text-[#242424] block">Satın alınabilir ürün</span>
+              <span class="text-[11px] text-[#616161]">Tedarikçiye Satın Alma Siparişi (PO) açılabilir</span>
+            </div>
+            <span
+              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold"
+              :class="canBePurchased ? 'bg-[#f4ecfa] text-[#744da9]' : 'bg-[#f5f5f5] text-[#616161]'"
+              x-text="canBePurchased ? 'Alıma açık' : 'Alıma kapalı'"
+            ></span>
+          </div>
+
+          <div class="p-3 bg-[#fafafa] rounded border border-black/[0.06] flex items-center justify-between">
+            <span class="text-[#616161]">Maliyet / alış fiyatı</span>
+            <span class="font-mono font-bold text-[#242424]">₺{{ Number(product?.cost || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+          </div>
+        </div>
+
+        <div class="atlas-card p-5 space-y-4 text-xs">
+          <div class="flex items-center justify-between pb-3 border-b border-black/[0.06]">
+            <h3 class="text-sm font-semibold text-[#242424] flex items-center gap-2">
+              <i class="ti ti-clock text-[#d83b01] text-base"></i> Lojistik ve teslim süresi
+            </h3>
+            <a href="/contacts?type=vendor" class="text-xs font-semibold text-[#0f6cbd] hover:underline inline-flex items-center gap-1">
+              Tedarikçiler <i class="ti ti-external-link text-xs"></i>
+            </a>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="p-3 bg-[#fafafa] rounded border border-black/[0.06]">
+              <span class="text-[#616161] text-[11px] font-medium block mb-1">Tedarik süresi</span>
+              <div class="font-mono text-base font-bold text-[#242424]">3 İş Günü</div>
+            </div>
+            <div class="p-3 bg-[#fafafa] rounded border border-black/[0.06]">
+              <span class="text-[#616161] text-[11px] font-medium block mb-1">Asgari sipariş (MOQ)</span>
+              <div class="font-mono text-base font-bold text-[#242424]">1 Adet</div>
+            </div>
+          </div>
+
+          <p class="text-[11px] text-[#616161]">
+            Otomatik ihtiyaç planlayıcısı (MPS) sipariş önerisi üretirken bu teslim süresini dikkate alır.
+          </p>
+        </div>
+      </div>
+
+      <div class="atlas-card p-5 space-y-3 text-xs">
+        <div class="flex items-center justify-between pb-2 border-b border-black/[0.06]">
+          <h3 class="text-sm font-semibold text-[#242424] flex items-center gap-2">
+            <i class="ti ti-file-text text-[#744da9] text-base"></i> Tedarikçi sipariş notu (PO talimatı)
+          </h3>
+          <span class="text-[11px] text-[#707070]">Satın alma emrinde tedarikçiye iletilir</span>
+        </div>
+        <textarea
+          name="purchase_description"
+          rows="2"
+          class="w-full p-3 bg-white border border-[#d1d1d1] border-b-[#616161] rounded text-xs text-[#242424] focus:outline-none focus:border-b-2 focus:border-b-[#0f6cbd] placeholder:text-[#707070]"
+          placeholder="Tedarikçiye gidecek satın alma siparişinde yer alacak ambalajlama, koli içi adet veya teslimat talimatları..."
+        >{{ product?.purchaseDescription || '' }}</textarea>
+      </div>
+
+      <div class="atlas-card p-4 flex items-center justify-between gap-3 flex-wrap text-xs">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-[#f4ecfa] text-[#744da9] flex items-center justify-center shrink-0">
+            <i class="ti ti-scale text-base"></i>
+          </div>
+          <div>
+            <span class="font-semibold text-[#242424] block">Genel muhasebe alış / maliyet hesabı</span>
+            <span class="text-[11px] text-[#616161]">Tedarikçi faturası onaylandığında borçlandırılacak defter hesabı</span>
+          </div>
+        </div>
+        <span class="font-mono font-semibold text-[#242424] bg-[#f5f5f5] px-3 py-1 rounded border border-black/[0.06]">
+          153 - Ticari Mallar / 621 - Satılan Mal Maliyeti
+        </span>
+      </div>
+    </div>
+
+    {{-- ── TAB 5: ENVANTER & LOJİSTİK ───────────────────────────────────────── --}}
+    <div
+      x-show="activeTab === 'inventory'"
+      x-cloak
+      class="space-y-5"
+      style="display: none;"
+      x-data="{ useExp: {{ product?.useExpirationDate ? 'true' : 'false' }} }"
+    >
+      <div class="atlas-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <div class="w-11 h-11 rounded-lg bg-[#dff6dd] text-[#107c10] flex items-center justify-center text-xl shrink-0">
+            <i class="ti ti-building-warehouse"></i>
+          </div>
+          <div>
+            <span class="text-xs font-medium text-[#616161] block">Depo envanter durumu</span>
+            <div class="font-mono text-xl font-bold text-[#242424]">
+              {{ stats?.onHand ?? 0 }} <span class="text-xs font-normal text-[#616161] font-sans">adet mevcut</span>
+            </div>
+          </div>
+        </div>
+        <a
+          href="/stock/movements"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-white border border-[#d1d1d1] hover:bg-[#f5f5f5] text-[#242424] text-xs font-semibold transition-colors shrink-0"
+        >
+          <i class="ti ti-arrows-transfer-down text-sm text-[#0f6cbd]"></i>
+          <span>Stok hareketlerini gör</span>
+        </a>
+      </div>
+
+      <div class="atlas-card p-5 space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-black/[0.06]">
+          <h3 class="text-sm font-semibold text-[#242424] flex items-center gap-2">
+            <i class="ti ti-barcode text-[#0f6cbd] text-base"></i> İzlenebilirlik ve parti takibi
+          </h3>
+          @!component('atlas::components/badge', { text: 'Depo kontrol', variant: 'info', size: 'xs' })
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <label class="flex items-start gap-2.5 p-3.5 rounded-md border border-black/[0.08] bg-[#fafafa] hover:border-[#0f6cbd] cursor-pointer transition-colors">
+            <input type="radio" name="tracking_type" value="none" {{ (!product?.trackingType || product?.trackingType === 'none') ? 'checked' : '' }} class="mt-0.5 accent-[#0f6cbd]">
+            <div>
+              <div class="text-xs font-semibold text-[#242424]">İzleme yok</div>
+              <div class="text-[11px] text-[#616161] mt-0.5">Genel miktar bazında stok takibi</div>
+            </div>
+          </label>
+
+          <label class="flex items-start gap-2.5 p-3.5 rounded-md border border-black/[0.08] bg-[#fafafa] hover:border-[#0f6cbd] cursor-pointer transition-colors">
+            <input type="radio" name="tracking_type" value="lot" {{ product?.trackingType === 'lot' ? 'checked' : '' }} class="mt-0.5 accent-[#0f6cbd]">
+            <div>
+              <div class="text-xs font-semibold text-[#242424]">Parti / Lot takibi</div>
+              <div class="text-[11px] text-[#616161] mt-0.5">Üretim veya tedarik partileri bazında</div>
+            </div>
+          </label>
+
+          <label class="flex items-start gap-2.5 p-3.5 rounded-md border border-black/[0.08] bg-[#fafafa] hover:border-[#0f6cbd] cursor-pointer transition-colors">
+            <input type="radio" name="tracking_type" value="serial" {{ product?.trackingType === 'serial' ? 'checked' : '' }} class="mt-0.5 accent-[#0f6cbd]">
+            <div>
+              <div class="text-xs font-semibold text-[#242424]">Benzersiz seri no</div>
+              <div class="text-[11px] text-[#616161] mt-0.5">Her adet için tekil seri numarası</div>
+            </div>
+          </label>
+        </div>
+
+        <div class="pt-4 border-t border-black/[0.06] space-y-3">
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input type="checkbox" name="use_expiration_date" value="1" x-model="useExp" class="accent-[#0f6cbd] rounded w-4 h-4">
+            <span class="text-xs font-semibold text-[#242424]">Son kullanma tarihi (SKT) ve raf ömrü takibi yapılsın</span>
+          </label>
+
+          <div x-show="useExp" x-transition class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-[#fafafa] p-4 rounded-md border border-black/[0.06]">
+            <div>
+              <label class="block text-xs font-semibold text-[#323130] mb-1">Toplam raf ömrü (Gün)</label>
+              <input
+                type="number"
+                name="shelf_life_days"
+                value="{{ product?.shelfLifeDays || 0 }}"
+                class="w-full px-3 py-2 bg-white border border-[#d1d1d1] border-b-[#616161] rounded text-xs font-mono text-[#242424] focus:outline-none focus:border-b-2 focus:border-b-[#0f6cbd]"
+                placeholder="Örn: 365"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#323130] mb-1">SKT erken uyarı (Gün)</label>
+              <input
+                type="number"
+                name="alert_days"
+                value="{{ product?.alertDays || 30 }}"
+                class="w-full px-3 py-2 bg-white border border-[#d1d1d1] border-b-[#616161] rounded text-xs font-mono text-[#242424] focus:outline-none focus:border-b-2 focus:border-b-[#0f6cbd]"
+                placeholder="Örn: 30"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#323130] mb-1">Raftan kaldırma süresi (Gün)</label>
+              <input
+                type="number"
+                name="removal_days"
+                value="{{ product?.removalDays || 7 }}"
+                class="w-full px-3 py-2 bg-white border border-[#d1d1d1] border-b-[#616161] rounded text-xs font-mono text-[#242424] focus:outline-none focus:border-b-2 focus:border-b-[#0f6cbd]"
+                placeholder="Örn: 7"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div class="atlas-card p-5 space-y-3">
+          <h3 class="text-sm font-semibold text-[#242424] flex items-center gap-2 pb-2 border-b border-black/[0.06]">
+            <i class="ti ti-route text-[#107c10] text-base"></i> Lojistik tedarik rotaları
+          </h3>
+          <div class="space-y-2 text-xs">
+            <label class="flex items-center gap-2.5 p-2.5 bg-[#fafafa] rounded border border-black/[0.06]">
+              <input type="checkbox" checked disabled class="accent-[#107c10]">
+              <div>
+                <span class="font-semibold text-[#242424] block">Satın al rotası</span>
+                <span class="text-[11px] text-[#616161]">Eksik stok için tedarikçiden satın alma yapılır</span>
+              </div>
+            </label>
+            <label class="flex items-center gap-2.5 p-2.5 bg-[#fafafa] rounded border border-black/[0.06]">
+              <input type="checkbox" {{ product?.type === 'storable' ? 'checked' : '' }} disabled class="accent-[#107c10]">
+              <div>
+                <span class="font-semibold text-[#242424] block">İmalat / üretim rotası</span>
+                <span class="text-[11px] text-[#616161]">Ürün reçetesi (BOM) varsa üretim emri tetiklenir</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="atlas-card p-5 space-y-3">
+          <div class="flex items-center justify-between pb-2 border-b border-black/[0.06]">
+            <h3 class="text-sm font-semibold text-[#242424] flex items-center gap-2">
+              <i class="ti ti-refresh-dot text-[#0f6cbd] text-base"></i> Otomatik ihtiyaç planlaması (MPS)
+            </h3>
+            <a href="/stock/orderpoints" class="text-xs font-semibold text-[#0f6cbd] hover:underline inline-flex items-center gap-1">
+              Yönet <i class="ti ti-external-link text-xs"></i>
+            </a>
+          </div>
+          <p class="text-xs text-[#616161] leading-relaxed">
+            Sanal stok miktarı (Eldeki + Gelen - Giden) belirlediğiniz asgari limitin altına düştüğünde sistem otomatik taslak sipariş oluşturur.
+          </p>
+          <div class="p-3 bg-[#fafafa] rounded border border-black/[0.06] flex items-center justify-between text-xs">
+            <span class="text-[#616161]">İkmal kuralı durumu</span>
+            @!component('atlas::components/badge', { text: 'Atlas ikmal kuralları aktif', variant: 'success', size: 'xs', dot: true })
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+
+  {{-- Silme İşlemi İçin Gizli Form & JS --}}
+  <form id="delete-variant-action-form" method="POST" style="display:none">
+    <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+  </form>
+  <script>
+    function deleteVariantAction(id) {
+      if (confirm('Bu varyant kombinasyonunu silmek istediğinize emin misiniz?')) {
+        const form = document.getElementById('delete-variant-action-form');
+        form.action = '/product/variants/' + id + '/delete';
+        form.submit();
       }
-    </script>
-  @end
+    }
+  </script>
 </div>
 
 @end
