@@ -1,23 +1,32 @@
-<div class="mb-4">
-  @if(flashMessages.has('error'))
-    @!component('atlas::components/alert', {
-      variant: 'danger',
-      message: flashMessages.get('error'),
-      dismissible: true,
-    })
-  @end
-  @if(flashMessages.has('success'))
-    @!component('atlas::components/alert', {
-      variant: 'success',
-      message: flashMessages.get('success'),
-      dismissible: true,
-    })
-  @end
-  @if(flashMessages.has('info'))
-    @!component('atlas::components/alert', {
-      variant: 'info',
-      message: flashMessages.get('info'),
-      dismissible: true,
-    })
-  @end
-</div>
+@if(flashMessages && (flashMessages.has('error') || flashMessages.has('success') || flashMessages.has('info') || flashMessages.has('warning')))
+  <div class="relative z-30 mb-8 sm:mb-9 lg:mb-10 space-y-2">
+    @if(flashMessages.has('error'))
+      @!component('atlas::components/alert', {
+        variant: 'danger',
+        message: flashMessages.get('error'),
+        dismissible: true,
+      })
+    @end
+    @if(flashMessages.has('warning'))
+      @!component('atlas::components/alert', {
+        variant: 'warning',
+        message: flashMessages.get('warning'),
+        dismissible: true,
+      })
+    @end
+    @if(flashMessages.has('success'))
+      @!component('atlas::components/alert', {
+        variant: 'success',
+        message: flashMessages.get('success'),
+        dismissible: true,
+      })
+    @end
+    @if(flashMessages.has('info'))
+      @!component('atlas::components/alert', {
+        variant: 'info',
+        message: flashMessages.get('info'),
+        dismissible: true,
+      })
+    @end
+  </div>
+@end
