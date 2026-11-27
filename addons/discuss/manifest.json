@@ -1,0 +1,40 @@
+{
+  "name": "Mesajlaşma",
+  "slug": "discuss",
+  "version": "1.0.0",
+  "description": "Şirket içi kanallar, birebir sohbetler (DM), okunmamış takibi ve her sayfadan erişilebilen sağ alt yüzer mesajlaşma penceresi.",
+  "author": "Atlas Framework",
+  "icon": "ti ti-messages",
+  "color": "#4f52b2",
+  "category": "İletişim",
+  "sequence": 14,
+  "active": true,
+  "installable": true,
+  "application": true,
+  "depends": {
+    "base": "^1.0.0"
+  },
+  "routes": [
+    "routes.ts"
+  ],
+  "menus": [
+    "menus.json"
+  ],
+  "settings": [
+    "settings.json"
+  ],
+  "permissions": [
+    "permissions.json"
+  ],
+  "assets": {
+    "styles": [
+      "assets/discuss.css"
+    ],
+    "scripts": [
+      "assets/discuss.js"
+    ]
+  },
+  "globalWidgets": [
+    "discuss::partials/floating_chat"
+  ]
+}

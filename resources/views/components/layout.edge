@@ -29,6 +29,11 @@
       href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"
     />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @if(addonAssets && addonAssets.styles)
+      @each(styleUrl in addonAssets.styles)
+        <link rel="stylesheet" href="{{ styleUrl }}" />
+      @end
+    @end
     @stack('dumper')
   </head>
 
@@ -69,5 +74,17 @@
     {{-- Fluent 2 Non-Blocking Wait UX & Toast Notification Stack --}}
     @include('partials/loading_feedback')
     @include('partials/toast_container')
+
+    {{-- Dynamic Global Plugin Widgets & Self-Contained Addon Scripts --}}
+    @if(addonGlobalWidgets && addonGlobalWidgets.length)
+      @each(widgetPartial in addonGlobalWidgets)
+        @include(widgetPartial)
+      @end
+    @end
+    @if(addonAssets && addonAssets.scripts)
+      @each(scriptUrl in addonAssets.scripts)
+        <script src="{{ scriptUrl }}" defer></script>
+      @end
+    @end
   </body>
 </html>

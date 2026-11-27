@@ -164,6 +164,8 @@ export class AddonManager {
     this.viewManager.shareGlobal('allSchedules', this.schedules.getAll())
     this.viewManager.shareGlobal('activeAddons', this.registry.all())
     this.viewManager.shareGlobal('allAddons', this.allDescriptors)
+    this.viewManager.shareGlobal('addonGlobalWidgets', this.collectGlobalWidgets())
+    this.viewManager.shareGlobal('addonAssets', this.collectAddonAssets())
     this.viewManager.shareGlobal('activeLicense', licenseManager.getLicense())
     this.viewManager.shareGlobal('licenseManager', licenseManager)
     this.viewManager.shareGlobal('paginationUrl', buildPaginationUrl)
@@ -197,6 +199,40 @@ export class AddonManager {
     }
 
     this.shareGlobals()
+  }
+
+  /**
+   * Collect global Edge widget partials declared by active addons.
+   */
+  private collectGlobalWidgets(): string[] {
+    const widgets: string[] = []
+    for (const addon of this.registry.all()) {
+      for (const w of addon.manifest.globalWidgets ?? []) {
+        if (w && !widgets.includes(w)) widgets.push(w)
+      }
+    }
+    return widgets
+  }
+
+  /**
+   * Collect self-contained CSS/JS asset URLs declared by active addons.
+   */
+  private collectAddonAssets(): { styles: string[]; scripts: string[] } {
+    const styles: string[] = []
+    const scripts: string[] = []
+    for (const addon of this.registry.all()) {
+      const slug = addon.manifest.slug
+      const version = encodeURIComponent(addon.manifest.version || '1.0.0')
+      for (const style of addon.manifest.assets?.styles ?? []) {
+        const clean = style.replace(/^\/+/, '').replace(/^assets\//, '')
+        styles.push(`/addon-assets/${slug}/${clean}?v=${version}`)
+      }
+      for (const script of addon.manifest.assets?.scripts ?? []) {
+        const clean = script.replace(/^\/+/, '').replace(/^assets\//, '')
+        scripts.push(`/addon-assets/${slug}/${clean}?v=${version}`)
+      }
+    }
+    return { styles, scripts }
   }
 
   /**

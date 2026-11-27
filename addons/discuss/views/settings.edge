@@ -1,0 +1,74 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Mesajlaşma Ayarları',
+  subtitle: 'Sağ alt yüzer sohbet penceresi tercihi ve eklenti yapılandırması',
+  breadcrumbs: [
+    { label: 'Mesajlaşma', url: '/discuss' },
+    { label: 'Ayarlar' },
+  ],
+})
+  @slot('actions')
+    @!component('atlas::components/button', {
+      text: 'Sohbetlere Dön',
+      href: '/discuss',
+      icon: 'ti ti-arrow-left',
+      variant: 'outline',
+      size: 'sm',
+    })
+  @end
+@end
+
+<div
+  class="max-w-3xl space-y-5 pb-12"
+  x-data="{
+    widgetEnabled: localStorage.getItem('atlas_discuss_widget_hidden') !== 'true',
+    toggleWidget() {
+      this.widgetEnabled = !this.widgetEnabled;
+      localStorage.setItem('atlas_discuss_widget_hidden', this.widgetEnabled ? 'false' : 'true');
+      const el = document.getElementById('atlas-discuss-floating');
+      if (el) el.style.display = this.widgetEnabled && !window.location.pathname.startsWith('/discuss') ? '' : 'none';
+    }
+  }"
+>
+  <div class="atlas-card p-5 space-y-4">
+    <div class="flex items-center gap-2 pb-3 border-b border-black/[0.06]">
+      <i class="ti ti-message-2-cog text-base text-[#4f52b2]"></i>
+      <h3 class="text-sm font-semibold text-[#242424]">Yüzer sohbet penceresi tercihi</h3>
+    </div>
+
+    <div class="flex items-center justify-between gap-4">
+      <div>
+        <div class="text-xs font-semibold text-[#242424]">Sağ alt yüzer mesajlaşma penceresini göster</div>
+        <div class="text-xs text-[#616161] mt-0.5">
+          Aktifken tüm ERP sayfalarında sağ alt köşeden anlık mesajlaşmaya erişebilirsiniz.
+        </div>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        :aria-checked="widgetEnabled"
+        x-on:click="toggleWidget()"
+        class="w-11 h-6 rounded-full transition-colors relative cursor-pointer shrink-0"
+        :class="widgetEnabled ? 'bg-[#4f52b2]' : 'bg-[#d1d1d1]'"
+      >
+        <span
+          class="block w-4 h-4 rounded-full bg-white shadow transition-transform absolute top-1"
+          :class="widgetEnabled ? 'translate-x-6' : 'translate-x-1'"
+        ></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="atlas-card p-5 space-y-2 text-xs text-[#616161]">
+    <div class="font-semibold text-[#242424] flex items-center gap-2">
+      <i class="ti ti-puzzle text-sm text-[#0f6cbd]"></i>
+      <span>Bağımsız Eklenti (Plugin-Oriented) Mimarisi</span>
+    </div>
+    <p class="leading-relaxed">
+      Bu modül kendi veritabanı migrasyonlarını, kendi <code>assets/discuss.css</code> ve <code>assets/discuss.js</code> dosyalarını ve kendi global yüzer bileşenini (<code>globalWidgets</code>) <code>addons/discuss/</code> klasöründen dinamik olarak yükler. Uygulama Mağazasından pasife alındığında tüm varlıkları sistemden otomatik olarak kalkar.
+    </p>
+  </div>
+</div>
+
+@end

@@ -1,0 +1,11 @@
+[
+  {
+    "id": "discuss_settings",
+    "name": "Şirket İçi Mesajlaşma",
+    "description": "Kanallar, yüzer sohbet penceresi ve bildirim tercihleri",
+    "icon": "ti ti-messages",
+    "route": "/discuss/settings",
+    "group": "İletişim",
+    "sequence": 10
+  }
+]

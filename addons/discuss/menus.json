@@ -1,0 +1,25 @@
+[
+  {
+    "id": "discuss",
+    "name": "Mesajlaşma",
+    "icon": "ti ti-messages",
+    "route": "/discuss",
+    "sequence": 14,
+    "children": [
+      {
+        "id": "discuss_inbox",
+        "name": "Sohbetler & Kanallar",
+        "icon": "ti ti-message-circle",
+        "route": "/discuss",
+        "sequence": 10
+      },
+      {
+        "id": "discuss_settings",
+        "name": "Mesajlaşma Ayarları",
+        "icon": "ti ti-settings",
+        "route": "/discuss/settings",
+        "sequence": 20
+      }
+    ]
+  }
+]

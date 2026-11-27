@@ -85,11 +85,14 @@ export interface AddonManifest {
   /** Custom CLI command files relative to addon root */
   commands?: string[]
 
-  /** Frontend asset bundles */
+  /** Frontend asset bundles served from addons/<slug>/assets */
   assets?: {
     styles?: string[]
     scripts?: string[]
   }
+
+  /** Optional Edge view partials rendered globally in the app shell when active */
+  globalWidgets?: string[]
 }
 
 // ─── Schedule / Cron System ──────────────────────────────────────────────────

@@ -1,0 +1,302 @@
+/* ==========================================================================
+   Atlas Discuss Addon — Self-Contained Microsoft Teams / Fluent 2 Styles
+   Loaded dynamically from addons/discuss/assets/discuss.css when addon is active
+   ========================================================================== */
+
+/* ── Floating Bottom-Right Chat Launcher & Popup ──────────────────────────── */
+.discuss-floating-root {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 70;
+  font-family: var(--font-sans, 'Segoe UI Variable', 'Segoe UI', sans-serif);
+}
+
+@media (max-width: 1023px) {
+  .discuss-floating-root {
+    right: 14px;
+    bottom: 76px;
+  }
+}
+
+.discuss-fab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 9999px;
+  background-color: #4f52b2;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 8px 24px rgba(79, 82, 178, 0.32), 0 2px 6px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+  transition: transform 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+}
+.discuss-fab:hover {
+  background-color: #42459d;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 28px rgba(79, 82, 178, 0.4), 0 3px 8px rgba(0, 0, 0, 0.15);
+}
+
+.discuss-fab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9999px;
+  background-color: #c50f1f;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  font-family: var(--font-mono, monospace);
+}
+
+.discuss-popup {
+  width: 368px;
+  max-width: calc(100vw - 28px);
+  height: 500px;
+  max-height: calc(100vh - 110px);
+  display: flex;
+  flex-direction: column;
+  background-color: var(--colorNeutralBackground1, #ffffff);
+  color: var(--colorNeutralForeground1, #242424);
+  border: 1px solid var(--colorNeutralStroke2, rgba(0, 0, 0, 0.1));
+  border-radius: 12px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+.discuss-popup-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  background-color: #4f52b2;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.discuss-popup-header-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.9);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+.discuss-popup-header-btn:hover {
+  background-color: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+/* ── Shared Message Feed & Bubbles ────────────────────────────────────────── */
+.discuss-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background-color: var(--colorNeutralBackground2, #fafafa);
+}
+
+.discuss-msg-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: 86%;
+}
+.discuss-msg-row.is-mine {
+  align-self: flex-end;
+  flex-direction: row-reverse;
+}
+
+.discuss-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background-color: #eff0fa;
+  color: #4f52b2;
+  font-size: 10px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid rgba(79, 82, 178, 0.22);
+}
+
+.discuss-bubble {
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  word-break: break-word;
+  white-space: pre-wrap;
+  background-color: var(--colorNeutralBackground1, #ffffff);
+  color: var(--colorNeutralForeground1, #242424);
+  border: 1px solid var(--colorNeutralStrokeSubtle, rgba(0, 0, 0, 0.08));
+}
+
+.discuss-msg-row.is-mine .discuss-bubble {
+  background-color: #0f6cbd;
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.discuss-msg-meta {
+  font-size: 10px;
+  color: var(--colorNeutralForeground3, #707070);
+  margin-bottom: 3px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.discuss-msg-row.is-mine .discuss-msg-meta {
+  justify-content: flex-end;
+}
+
+.discuss-composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 10px 12px;
+  background-color: var(--colorNeutralBackground1, #ffffff);
+  border-top: 1px solid var(--colorNeutralStrokeSubtle, rgba(0, 0, 0, 0.08));
+  flex-shrink: 0;
+}
+
+.discuss-composer textarea {
+  flex: 1;
+  resize: none;
+  min-height: 36px;
+  max-height: 96px;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  border-radius: 6px;
+  border: 1px solid var(--colorNeutralStroke1, #d1d1d1);
+  border-bottom-width: 1.5px;
+  background-color: var(--colorNeutralBackground1, #ffffff);
+  color: var(--colorNeutralForeground1, #242424);
+  outline: none;
+}
+.discuss-composer textarea:focus {
+  border-bottom-color: #0f6cbd;
+}
+
+.discuss-send-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  background-color: #0f6cbd;
+  color: #ffffff;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.12s ease;
+}
+.discuss-send-btn:hover {
+  background-color: #115ea3;
+}
+
+/* ── Channel List Items ───────────────────────────────────────────────────── */
+.discuss-channel-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--colorNeutralForeground1, #242424);
+  background: transparent;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+.discuss-channel-item:hover {
+  background-color: var(--colorNeutralBackground1Hover, #f5f5f5);
+}
+.discuss-channel-item.is-active {
+  background-color: var(--colorBrandBackground2, #ebf3fc);
+  color: var(--colorBrandForeground1, #0f6cbd);
+  font-weight: 600;
+}
+
+.discuss-unread-pill {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9999px;
+  background-color: #0f6cbd;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  font-family: var(--font-mono, monospace);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* ── Full-Page Teams Workspace ────────────────────────────────────────────── */
+.discuss-shell {
+  height: calc(100vh - 190px);
+  min-height: 520px;
+  display: flex;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.discuss-sidebar {
+  width: 276px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--colorNeutralStrokeSubtle, rgba(0, 0, 0, 0.08));
+  background-color: var(--colorNeutralBackground1, #ffffff);
+}
+
+@media (max-width: 767px) {
+  .discuss-shell {
+    flex-direction: column;
+    height: auto;
+  }
+  .discuss-sidebar {
+    width: 100%;
+    max-height: 240px;
+    border-right: none;
+    border-bottom: 1px solid var(--colorNeutralStrokeSubtle, rgba(0, 0, 0, 0.08));
+  }
+}
+
+/* ── Dark Mode Overrides ──────────────────────────────────────────────────── */
+html.dark .discuss-avatar {
+  background-color: rgba(91, 95, 199, 0.25);
+  color: #a6a7dc;
+  border-color: rgba(166, 167, 220, 0.35);
+}
+html.dark .discuss-popup {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+html.dark .discuss-msg-row.is-mine .discuss-bubble {
+  background-color: #115ea3;
+}

@@ -1,0 +1,94 @@
+{{--
+  Atlas Discuss Addon — Floating Bottom-Right Chat Widget
+  Injected dynamically via manifest.json -> globalWidgets (zero core coupling)
+--}}
+<div id="atlas-discuss-floating" class="discuss-floating-root" style="display: none;">
+  {{-- Floating Popup Window --}}
+  <div
+    data-discuss-popup
+    class="discuss-popup"
+    role="dialog"
+    aria-label="Şirket içi mesajlaşma penceresi"
+    style="display: none;"
+  >
+    <div class="discuss-popup-header">
+      <div style="display: flex; align-items: center; gap: 6px; min-width: 0;">
+        <button
+          type="button"
+          data-discuss-back
+          class="discuss-popup-header-btn"
+          title="Sohbet listesine dön"
+          aria-label="Geri"
+          style="display: none;"
+        >
+          <i class="ti ti-arrow-left text-sm"></i>
+        </button>
+        <i class="ti ti-messages text-base shrink-0" aria-hidden="true"></i>
+        <span data-discuss-title class="text-xs font-semibold truncate">Şirket İçi Mesajlaşma</span>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 2px; shrink: 0;">
+        <a
+          href="/discuss"
+          data-discuss-expand
+          class="discuss-popup-header-btn"
+          title="Tam ekranda aç"
+          aria-label="Tam ekranda aç"
+        >
+          <i class="ti ti-arrows-maximize text-sm"></i>
+        </a>
+        <button
+          type="button"
+          data-discuss-close
+          class="discuss-popup-header-btn"
+          title="Küçült"
+          aria-label="Küçült"
+        >
+          <i class="ti ti-minus text-sm"></i>
+        </button>
+      </div>
+    </div>
+
+    {{-- View 1: Channels & Colleagues List --}}
+    <div data-discuss-list-view class="flex-1 overflow-y-auto p-2.5 space-y-3">
+      <div>
+        <div class="px-2.5 py-1 text-[11px] font-semibold text-[#616161]">Kanallar ve sohbetler</div>
+        <div data-discuss-channels class="space-y-0.5"></div>
+      </div>
+      <div class="pt-2 border-t border-black/[0.06]">
+        <div class="px-2.5 py-1 text-[11px] font-semibold text-[#616161]">Çalışma arkadaşları</div>
+        <div data-discuss-colleagues class="space-y-0.5"></div>
+      </div>
+    </div>
+
+    {{-- View 2: Active Chat Conversation --}}
+    <div data-discuss-chat-view class="flex-1 flex flex-col min-h-0" style="display: none;">
+      <div data-discuss-messages class="discuss-messages"></div>
+      <form data-discuss-form class="discuss-composer">
+        <textarea
+          data-discuss-input
+          rows="1"
+          placeholder="Mesaj yazın… (Enter ile gönder)"
+          aria-label="Mesaj yazın"
+        ></textarea>
+        <button type="submit" class="discuss-send-btn" title="Gönder" aria-label="Gönder">
+          <i class="ti ti-send text-sm"></i>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  {{-- Floating Launcher Pill --}}
+  <div style="display: flex; justify-content: flex-end;">
+    <button
+      type="button"
+      data-discuss-fab
+      class="discuss-fab"
+      aria-label="Şirket içi mesajlaşmayı aç veya kapat"
+    >
+      <i class="ti ti-messages text-base" aria-hidden="true"></i>
+      <span>Mesajlar</span>
+      <span data-discuss-fab-badge class="discuss-fab-badge" style="display: none;">0</span>
+    </button>
+  </div>
+</div>

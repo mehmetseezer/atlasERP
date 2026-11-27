@@ -11,6 +11,8 @@
 import { middleware } from '#start/kernel'
 import { controllers } from '#generated/controllers'
 import router from '@adonisjs/core/services/router'
+import fs from 'node:fs/promises'
+import path from 'node:path'
 
 /**
  * Auth routes — login, signup (guest only)
@@ -31,6 +33,46 @@ router
 router
   .group(() => {
     router.post('logout', [controllers.Session, 'destroy']).as('session.destroy')
+
+    /**
+     * 🧩 Generic Self-Contained Addon Static Asset Server (CSS / JS inside addons/<slug>/assets/)
+     */
+    router.get('/addon-assets/:slug/*', async ({ params, response }) => {
+      const slug = String(params.slug || '').replace(/[^a-z0-9_-]/gi, '')
+      const wildcard = Array.isArray(params['*'])
+        ? params['*'].join('/')
+        : String(params['*'] || '')
+      if (!slug || !wildcard || !addonManager.isAddonActive(slug)) {
+        return response.notFound()
+      }
+
+      const addon = addonManager.getAllDescriptors().find((d) => d.manifest.slug === slug)
+      if (!addon) return response.notFound()
+
+      const assetsRoot = path.resolve(addon.path, 'assets')
+      const resolvedFile = path.resolve(assetsRoot, wildcard)
+      if (!resolvedFile.startsWith(assetsRoot + path.sep)) {
+        return response.forbidden()
+      }
+
+      const ext = path.extname(resolvedFile).toLowerCase()
+      const mimeMap: Record<string, string> = {
+        '.css': 'text/css; charset=utf-8',
+        '.js': 'application/javascript; charset=utf-8',
+      }
+      const contentType = mimeMap[ext]
+      if (!contentType) return response.notFound()
+
+      try {
+        const content = await fs.readFile(resolvedFile, 'utf-8')
+        return response
+          .header('Content-Type', contentType)
+          .header('Cache-Control', 'public, max-age=300')
+          .send(content)
+      } catch {
+        return response.notFound()
+      }
+    })
   })
   .use(middleware.auth())
 

@@ -1,0 +1,20 @@
+[
+  {
+    "key": "discuss.view",
+    "name": "Şirket İçi Mesajlaşmayı Görüntüleme",
+    "category": "Mesajlaşma",
+    "description": "Şirket içi kanalları ve birebir sohbetleri görüntüleyebilir."
+  },
+  {
+    "key": "discuss.send",
+    "name": "Mesaj Gönderme",
+    "category": "Mesajlaşma",
+    "description": "Kanallara ve çalışma arkadaşlarına anlık mesaj gönderebilir."
+  },
+  {
+    "key": "discuss.channel.create",
+    "name": "Yeni Kanal Oluşturma",
+    "category": "Mesajlaşma",
+    "description": "Yeni ekip veya proje mesajlaşma kanalı açabilir."
+  }
+]
