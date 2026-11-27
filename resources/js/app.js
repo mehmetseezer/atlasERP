@@ -22,6 +22,45 @@ Alpine.store('ui', {
   isMobileSearchOpen: false,
   isAppDrawerOpen: false,
   navMode: localStorage.getItem('atlas_nav_mode') || 'scoped',
+  favorites: (() => {
+    try {
+      return JSON.parse(localStorage.getItem('atlas_favorites') || '[]')
+    } catch (_) {
+      return []
+    }
+  })(),
+  recents: (() => {
+    try {
+      return JSON.parse(localStorage.getItem('atlas_recents') || '[]')
+    } catch (_) {
+      return []
+    }
+  })(),
+  isFavorite(route) {
+    return this.favorites.some((f) => f.route === route)
+  },
+  toggleFavorite(route, name) {
+    if (!route) return
+    if (this.isFavorite(route)) {
+      this.favorites = this.favorites.filter((f) => f.route !== route)
+    } else {
+      this.favorites = [{ route, name: name || route }, ...this.favorites].slice(0, 8)
+    }
+    try {
+      localStorage.setItem('atlas_favorites', JSON.stringify(this.favorites))
+    } catch (_) {}
+  },
+  recordVisit(route, name) {
+    if (!route || route === '/' || route === '/login') return
+    const cleanName = (name || route).replace(/\s*[—–-]\s*Atlas ERP\s*$/i, '').trim()
+    this.recents = [
+      { route, name: cleanName || route },
+      ...this.recents.filter((r) => r.route !== route),
+    ].slice(0, 5)
+    try {
+      localStorage.setItem('atlas_recents', JSON.stringify(this.recents))
+    } catch (_) {}
+  },
   toggleNoMotion() {
     this.noMotion = !this.noMotion
     if (this.noMotion) {
@@ -794,31 +833,74 @@ Alpine.data('ganttTimeline', function (initialData = {}) {
   }
 })
 
+// ─── Fluent 2 Wait UX Store (<1s silent, 1-3s spinner, >3s progress) ────────
+Alpine.store('loading', {
+  stage: 'idle', // 'idle' | 'spinner' | 'progress'
+  message: 'Yükleniyor…',
+  _spinnerTimer: null,
+  _progressTimer: null,
+  start(message = 'Sayfa yükleniyor…') {
+    this.stop()
+    this.message = message
+    this._spinnerTimer = setTimeout(() => {
+      this.stage = 'spinner'
+    }, 1000)
+    this._progressTimer = setTimeout(() => {
+      this.stage = 'progress'
+    }, 3000)
+  },
+  stop() {
+    if (this._spinnerTimer) clearTimeout(this._spinnerTimer)
+    if (this._progressTimer) clearTimeout(this._progressTimer)
+    this._spinnerTimer = null
+    this._progressTimer = null
+    this.stage = 'idle'
+  },
+})
+
+window.Atlas = window.Atlas || {}
+window.Atlas.loading = {
+  start: (message) => Alpine.store('loading').start(message),
+  stop: () => Alpine.store('loading').stop(),
+}
+
 // ─── Turbo Drive Lifecycle Hooks ─────────────────────────────────────────────
 document.addEventListener('turbo:visit', () => {
   Alpine.store('ui').isMobileOpen = false
+  Alpine.store('loading').start('Sayfa yükleniyor…')
+})
+
+document.addEventListener('turbo:fetch-request-error', () => {
+  Alpine.store('loading').stop()
 })
 
 document.addEventListener('turbo:load', () => {
-  // Keep dark mode & sidebar state synced across Turbo visits
+  Alpine.store('loading').stop()
+  // Keep dark mode, no-motion & sidebar state synced across Turbo visits
   try {
     const isDark = localStorage.getItem('atlas_theme') === 'dark'
     const isCollapsed = localStorage.getItem('atlas_sidebar_collapsed') === 'true'
+    const noMotion = localStorage.getItem('atlas_no_motion') === 'true'
     document.documentElement.classList.toggle('dark', isDark)
     document.documentElement.classList.toggle('sidebar-collapsed', isCollapsed)
+    document.documentElement.classList.toggle('no-motion', noMotion)
     if (Alpine.store('ui')) {
       Alpine.store('ui').isDark = isDark
       Alpine.store('ui').isCollapsed = isCollapsed
+      Alpine.store('ui').noMotion = noMotion
+      Alpine.store('ui').recordVisit(window.location.pathname, document.title)
     }
   } catch (_) {}
 })
 
-// ─── Global POST Form Double-Submit Loading Guard ────────────────────────────
+// ─── Global POST Form Double-Submit Loading Guard + Wait UX ─────────────────
 document.addEventListener('submit', (event) => {
   const form = event.target
   if (!(form instanceof HTMLFormElement)) return
   if (form.method.toUpperCase() !== 'POST') return
   if (event.defaultPrevented) return
+
+  Alpine.store('loading').start('Değişiklikler kaydediliyor…')
 
   const submitBtn =
     (event.submitter instanceof HTMLButtonElement && event.submitter) ||
@@ -831,6 +913,7 @@ document.addEventListener('submit', (event) => {
   setTimeout(() => {
     submitBtn.style.opacity = submitBtn.dataset.originalOpacity || ''
     submitBtn.style.pointerEvents = ''
+    Alpine.store('loading').stop()
   }, 6000)
 })
 

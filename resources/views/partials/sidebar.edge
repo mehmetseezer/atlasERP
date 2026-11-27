@@ -16,11 +16,24 @@
   role="navigation"
   aria-label="Alt Menü"
 >
-  {{-- Compact Context Header --}}
-  <header class="h-12 flex items-center justify-between gap-2 bg-white shrink-0 px-4">
-    <span class="text-sm font-semibold text-[#242424] truncate">
+  {{-- Compact Context Header + Pin Favorite Button --}}
+  <header class="h-12 flex items-center justify-between gap-1.5 bg-white shrink-0 px-3.5">
+    <span class="text-sm font-semibold text-[#242424] truncate flex-1">
       {{ activeModule ? activeModule.name : 'Genel bakış' }}
     </span>
+    @if(currentPath !== '/')
+      <button
+        type="button"
+        @click="$store.ui.toggleFavorite(window.location.pathname, document.title.replace(/\s*[—–-]\s*Atlas ERP\s*$/i, ''))"
+        class="w-7 h-7 rounded flex items-center justify-center transition-colors cursor-pointer shrink-0"
+        :class="$store.ui.isFavorite(window.location.pathname) ? 'text-[#d83b01] bg-[#fff4ce]/60' : 'text-[#616161] hover:text-[#242424] hover:bg-[#f5f5f5]'"
+        :title="$store.ui.isFavorite(window.location.pathname) ? 'Favorilerden çıkar' : 'Bu sayfayı favorilere ekle'"
+        :aria-pressed="$store.ui.isFavorite(window.location.pathname)"
+        aria-label="Sayfayı favorilere ekle veya çıkar"
+      >
+        <i class="ti text-sm" :class="$store.ui.isFavorite(window.location.pathname) ? 'ti-star-filled' : 'ti-star'" aria-hidden="true"></i>
+      </button>
+    @end
     <button
       type="button"
       @click="$store.ui.collapseSidebar()"
@@ -28,7 +41,7 @@
       title="Alt menüyü gizle"
       aria-label="Alt menüyü gizle"
     >
-      <i class="ti ti-chevrons-left text-sm"></i>
+      <i class="ti ti-chevrons-left text-sm" aria-hidden="true"></i>
     </button>
   </header>
 
@@ -46,6 +59,9 @@
 
           <a
             href="{{ sub.route }}"
+            @if(isExactActive)
+              aria-current="page"
+            @end
             class="sidebar-item-link relative flex items-center gap-2.5 px-2.5 py-2 rounded text-[13.5px] leading-5 transition-colors cursor-pointer {{
               isExactActive
                 ? 'fluent-nav-active'
@@ -76,6 +92,7 @@
             <button
               type="button"
               @click="open = !open"
+              :aria-expanded="open"
               class="w-full px-2.5 py-1.5 rounded text-xs font-semibold text-[#616161] hover:text-[#242424] hover:bg-[#f5f5f5] flex items-center justify-between gap-1.5 transition-colors cursor-pointer"
             >
               <span class="truncate">{{ sub.name }}</span>
@@ -96,6 +113,9 @@
 
                 <a
                   href="{{ nestedItem.route }}"
+                  @if(isNestedExactActive)
+                    aria-current="page"
+                  @end
                   class="sidebar-item-link relative flex items-center gap-2.5 px-2.5 py-2 rounded text-[13.5px] leading-5 transition-colors cursor-pointer {{
                     isNestedExactActive
                       ? 'fluent-nav-active'
@@ -197,6 +217,41 @@
         @end
       </div>
     @end
+
+    {{-- Persisted Favorites & Recently Visited Pages (Client-Side Productivity) --}}
+    <template x-if="$store.ui.favorites.length > 0">
+      <div class="pt-4">
+        <div class="px-2.5 pb-1.5 text-xs font-semibold text-[#616161]">Favoriler</div>
+        <div class="space-y-0.5">
+          <template x-for="fav in $store.ui.favorites" :key="fav.route">
+            <a
+              :href="fav.route"
+              class="flex items-center gap-2.5 px-2.5 py-1.5 rounded text-[13px] text-[#424242] hover:text-[#242424] hover:bg-[#f5f5f5] transition-colors"
+            >
+              <i class="ti ti-star-filled text-xs text-[#d83b01] w-5 text-center shrink-0" aria-hidden="true"></i>
+              <span class="truncate" x-text="fav.name"></span>
+            </a>
+          </template>
+        </div>
+      </div>
+    </template>
+
+    <template x-if="$store.ui.recents.length > 0">
+      <div class="pt-4">
+        <div class="px-2.5 pb-1.5 text-xs font-semibold text-[#616161]">Son ziyaret edilenler</div>
+        <div class="space-y-0.5">
+          <template x-for="rec in $store.ui.recents" :key="rec.route">
+            <a
+              :href="rec.route"
+              class="flex items-center gap-2.5 px-2.5 py-1.5 rounded text-[13px] text-[#616161] hover:text-[#242424] hover:bg-[#f5f5f5] transition-colors"
+            >
+              <i class="ti ti-clock text-xs w-5 text-center shrink-0" aria-hidden="true"></i>
+              <span class="truncate" x-text="rec.name"></span>
+            </a>
+          </template>
+        </div>
+      </div>
+    </template>
   </div>
 </aside>
 

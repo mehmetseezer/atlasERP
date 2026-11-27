@@ -36,6 +36,9 @@
     x-data
     class="h-full antialiased text-[#242424] bg-[#fafafa] selection:bg-[#0f6cbd] selection:text-white overflow-hidden"
   >
+    {{-- WCAG 2.1 AA Skip-to-Content Navigation --}}
+    <a href="#main-content" class="skip-link">Ana içeriğe atla</a>
+
     {{-- Official Microsoft Fluent 2 App Shell: 52px Solid White Topbar + 64px Mica Activity Rail + Clean White Sub-Sidebar + #FAFAFA Canvas --}}
     <div class="flex flex-col h-screen w-screen overflow-hidden">
       @include('partials/topbar')
@@ -45,7 +48,9 @@
         @include('partials/sidebar')
 
         <main
-          class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-7 pb-24 sm:pb-8 bg-[#fafafa] page-enter min-w-0"
+          id="main-content"
+          tabindex="-1"
+          class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-7 pb-24 sm:pb-8 bg-[#fafafa] page-enter min-w-0 focus:outline-none"
         >
           @include('partials/flash_alerts')
           {{{ await $slots.main() }}}
@@ -61,7 +66,8 @@
     @let(flatMenuItems = flattenMenusForSearch(sidebarMenus))
     <script id="atlas-menus" type="application/json">{{{ JSON.stringify(flatMenuItems) }}}</script>
 
-    {{-- Toast Notification Stack --}}
+    {{-- Fluent 2 Non-Blocking Wait UX & Toast Notification Stack --}}
+    @include('partials/loading_feedback')
     @include('partials/toast_container')
   </body>
 </html>

@@ -31,6 +31,18 @@
     --size520: 52px;
     --size560: 56px;
 
+    /* ── 2b. SHELL DIMENSIONS, ICON SIZES & COMPONENT HEIGHTS ───────────── */
+    --shellHeaderHeight: 52px;
+    --shellRailWidth: 64px;
+    --shellSidebarWidth: 228px;
+    --iconSizeSmall: 14px;
+    --iconSizeMedium: 16px;
+    --iconSizeLarge: 20px;
+    --controlHeightSmall: 28px;
+    --controlHeightMedium: 34px;
+    --controlHeightLarge: 40px;
+    --touchTargetMin: 44px;
+
     /* ── 3. SHAPES — Official Corner Radius & Stroke Tokens ─────────────── */
     --borderRadiusNone: 0px;
     --borderRadiusSmall: 2px;
@@ -208,6 +220,84 @@ html.no-motion *::after {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ── WCAG 2.1 AA Skip-to-Content Link ─────────────────────────────────────── */
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 12px;
+  z-index: 200;
+  padding: 8px 16px;
+  border-radius: var(--borderRadiusMedium);
+  background: var(--colorBrandBackground);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: var(--shadow-md);
+  transition: top var(--durationFaster) var(--curveDecelerateMid);
+}
+.skip-link:focus {
+  top: 10px;
+  outline: 2px solid var(--colorStrokeFocus2);
+  outline-offset: 2px;
+}
+
+/* ── Fluent 2 Wait UX: Spinner, Indeterminate Progress & Skeleton Shimmer ─── */
+@keyframes fluent-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.fluent-spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--colorBrandStroke2);
+  border-top-color: var(--colorBrandForeground1);
+  animation: fluent-spin 700ms linear infinite;
+  flex-shrink: 0;
+}
+@keyframes fluent-progress-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+.fluent-progress-track {
+  width: 100%;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--colorBrandBackground2);
+  overflow: hidden;
+}
+.fluent-progress-bar {
+  width: 35%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--colorBrandBackground);
+  animation: fluent-progress-slide 1.2s var(--curveEasyEase) infinite;
+}
+@keyframes fluent-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+.fluent-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--colorNeutralBackground3) 25%,
+    var(--colorNeutralBackground1Hover) 50%,
+    var(--colorNeutralBackground3) 75%
+  );
+  background-size: 200% 100%;
+  animation: fluent-shimmer 1.5s var(--curveEasyEase) infinite;
+  border-radius: var(--borderRadiusMedium);
 }
 
 /* ── Official Fluent 2 Keyboard Focus Stroke (2px, Color Does Not Change) ─── */

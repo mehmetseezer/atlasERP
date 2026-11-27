@@ -62,11 +62,16 @@ export default class CompanyContextMiddleware {
           ? new Set<string>()
           : await authorization.getUserPermissions(user, activeCompanyId)
 
+        const activeCompanyRecord = activeCompanyId ? await Company.find(activeCompanyId) : null
+
         ctx.view.share({
           sidebarMenus: filterMenuTreeForUser(addonManager.menus.getTree(), user, userPermissions),
           activeAddons: filterAddonsForUser(addonManager.registry.all(), user, userPermissions),
           canManageSystem: Boolean(user.isSuperuser || userPermissions.has('base.system.manage')),
           isSuperuser: Boolean(user.isSuperuser),
+          activeCompany: activeCompanyRecord
+            ? { id: activeCompanyRecord.id, name: activeCompanyRecord.name }
+            : null,
         })
       } catch {
         // AddonManager may not be ready in isolated unit tests

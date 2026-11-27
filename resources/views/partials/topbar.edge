@@ -48,6 +48,8 @@
         :class="isOpen ? 'bg-[#f5f5f5] text-[#0f6cbd]' : ''"
         title="Uygulama başlatıcı"
         aria-label="Uygulama başlatıcı"
+        aria-haspopup="menu"
+        :aria-expanded="isOpen"
       >
         <i class="ti ti-grid-dots text-[19px]"></i>
       </button>
@@ -121,25 +123,37 @@
       </div>
     </div>
 
-    {{-- Brand Mark + Title --}}
+    {{-- Brand Mark + Title + Active Company / Tenant Context --}}
     <div class="flex items-center gap-2.5 pl-1 pr-2 min-w-0">
       <a
         href="/"
         class="flex items-center gap-2 text-[15px] font-semibold text-[#242424] hover:opacity-85 transition-opacity shrink-0"
       >
-        <span class="w-6 h-6 rounded bg-[#0f6cbd] text-white text-xs font-bold flex items-center justify-center shrink-0">
+        <span class="w-6 h-6 rounded bg-[#0f6cbd] text-white text-xs font-bold flex items-center justify-center shrink-0" aria-hidden="true">
           A
         </span>
         <span>Atlas ERP</span>
       </a>
 
+      @if(activeCompany && activeCompany.name)
+        <span
+          class="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#f5f5f5] border border-black/[0.06] text-[11px] font-medium text-[#424242] truncate max-w-[160px]"
+          title="Aktif şirket: {{ activeCompany.name }}"
+        >
+          <i class="ti ti-building text-xs text-[#616161]" aria-hidden="true"></i>
+          <span class="truncate">{{ activeCompany.name }}</span>
+        </span>
+      @end
+
       {{-- Sub-Sidebar Toggle Button (Desktop) --}}
       <button
         type="button"
         @click="$store.ui.isCollapsed ? $store.ui.expandSidebar() : $store.ui.collapseSidebar()"
-        class="hidden lg:flex w-8 h-8 rounded items-center justify-center text-[#616161] hover:text-[#242424] hover:bg-[#f5f5f5] transition-colors cursor-pointer shrink-0 ml-1"
+        class="hidden lg:flex w-8 h-8 rounded items-center justify-center text-[#616161] hover:text-[#242424] hover:bg-[#f5f5f5] transition-colors cursor-pointer shrink-0 ml-0.5"
         :title="$store.ui.isCollapsed ? 'Alt menüyü aç' : 'Alt menüyü gizle'"
         aria-label="Alt menüyü aç/kapat"
+        aria-controls="app-sidebar"
+        :aria-expanded="!$store.ui.isCollapsed"
       >
         <i class="ti ti-layout-sidebar text-base"></i>
       </button>
@@ -248,23 +262,27 @@
     {{-- WCAG Accessible No-Motion Pill Switch --}}
     <button
       type="button"
+      role="switch"
+      :aria-checked="$store.ui.noMotion"
       @click="$store.ui.toggleNoMotion()"
       class="hidden xl:inline-flex items-center gap-2 text-xs text-[#424242] hover:text-[#242424] cursor-pointer py-1 px-1.5 rounded"
       title="Hareketi azalt (WCAG Erişilebilirlik)"
     >
       <span>Hareketi azalt</span>
-      <span class="fluent-switch" :class="$store.ui.noMotion ? 'is-on' : ''"></span>
+      <span class="fluent-switch" :class="$store.ui.noMotion ? 'is-on' : ''" aria-hidden="true"></span>
     </button>
 
     {{-- Official Fluent 2 Dark Theme Pill Switch --}}
     <button
       type="button"
+      role="switch"
+      :aria-checked="$store.ui.isDark"
       @click="$store.ui.toggleTheme()"
       class="inline-flex items-center gap-2 text-xs text-[#424242] hover:text-[#242424] cursor-pointer py-1 px-1.5 rounded"
       :title="$store.ui.isDark ? 'Açık temaya geç' : 'Koyu temaya geç'"
     >
       <span class="hidden sm:inline">Koyu tema</span>
-      <span class="fluent-switch" :class="$store.ui.isDark ? 'is-on' : ''"></span>
+      <span class="fluent-switch" :class="$store.ui.isDark ? 'is-on' : ''" aria-hidden="true"></span>
     </button>
 
     {{-- Official Fluent 2 Split Primary Button (+ Yeni | v) with Acrylic Beak Popover --}}

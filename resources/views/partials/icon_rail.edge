@@ -24,13 +24,16 @@
     <a
       href="/"
       title="Kontrol paneli"
+      @if(currentPath === '/')
+        aria-current="page"
+      @end
       class="relative w-14 h-[50px] rounded flex flex-col items-center justify-center gap-0.5 shrink-0 transition-all {{
         currentPath === '/'
           ? 'fluent-rail-active'
           : 'text-[#616161] hover:text-[#242424] hover:bg-white/70'
       }}"
     >
-      <i class="ti ti-home text-[19px]"></i>
+      <i class="ti ti-home text-[19px]" aria-hidden="true"></i>
       <span class="text-[10px] leading-[13px] truncate max-w-[50px]">Panel</span>
     </a>
 
@@ -41,6 +44,9 @@
       <a
         href="{{ mod.route }}"
         title="{{ mod.name }}"
+        @if(isActive)
+          aria-current="page"
+        @end
         class="relative w-14 h-[50px] rounded flex flex-col items-center justify-center gap-0.5 shrink-0 transition-all {{
           isActive
             ? 'fluent-rail-active'
@@ -48,9 +54,9 @@
         }}"
       >
         @if(mod.icon && mod.icon.startsWith('ti '))
-          <i class="{{ mod.icon }} text-[19px]"></i>
+          <i class="{{ mod.icon }} text-[19px]" aria-hidden="true"></i>
         @else
-          <i class="ti ti-box text-[19px]"></i>
+          <i class="ti ti-box text-[19px]" aria-hidden="true"></i>
         @end
         <span class="text-[10px] leading-[13px] truncate max-w-[50px]">{{ shortName }}</span>
       </a>

@@ -1,0 +1,41 @@
+{{--
+  Atlas ERP — Official Fluent 2 Non-Blocking Wait UX & Loading Feedback
+  Timing Rules:
+  - < 1s  : Hidden (no visual flicker)
+  - 1–3s  : Spinner + descriptive present-progressive label
+  - > 3s  : Indeterminate progress bar + extended status message
+  - WCAG  : role="status" aria-live="polite", respects prefers-reduced-motion & html.no-motion
+--}}
+<div
+  x-data
+  x-show="$store.loading.stage !== 'idle'"
+  x-cloak
+  x-transition:enter="transition ease-out duration-150"
+  x-transition:enter-start="opacity-0 translate-y-1"
+  x-transition:enter-end="opacity-100 translate-y-0"
+  x-transition:leave="transition ease-in duration-100"
+  x-transition:leave-start="opacity-100"
+  x-transition:leave-end="opacity-0"
+  class="fixed bottom-5 right-5 z-[70] w-72 fluent-acrylic rounded-xl px-4 py-3 text-[#242424] pointer-events-auto"
+  role="status"
+  aria-live="polite"
+  aria-atomic="true"
+  style="display: none;"
+>
+  <div class="flex items-center gap-3">
+    <span class="fluent-spinner" aria-hidden="true"></span>
+    <div class="min-w-0 flex-1">
+      <p class="text-[13px] font-semibold text-[#242424] truncate" x-text="$store.loading.message"></p>
+      <p
+        x-show="$store.loading.stage === 'progress'"
+        class="text-[11px] text-[#616161] mt-0.5 truncate"
+      >
+        Sunucu yanıtı bekleniyor…
+      </p>
+    </div>
+  </div>
+
+  <div x-show="$store.loading.stage === 'progress'" class="fluent-progress-track mt-2.5" aria-hidden="true">
+    <div class="fluent-progress-bar"></div>
+  </div>
+</div>
