@@ -57,31 +57,14 @@
         ],
         variant: 'pill',
       })
-
-      <form method="GET" action="/invoicing/journals" class="flex items-center gap-2">
-        <div class="relative w-full sm:w-64">
-          <i class="ti ti-search absolute left-3 top-2.5 text-[#707070] text-xs"></i>
-          <input
-            type="text"
-            name="q"
-            value="{{ searchQuery || '' }}"
-            placeholder="Yevmiye no, fatura ref..."
-            class="w-full pl-8.5 pr-3 py-1.5 bg-white border border-[#e1dfdd] rounded-md text-xs text-[#323130] placeholder:text-[#707070] focus:outline-none focus:border-[#0f6cbd] transition-colors"
-          />
-        </div>
-        <button
-          type="submit"
-          class="px-3 py-1.5 rounded-md bg-[#f3f2f1] hover:bg-slate-200 text-[#323130] text-xs font-bold transition-colors cursor-pointer"
-        >
-          Ara
-        </button>
-      </form>
     </div>
     {{-- ── 2. Yevmiye Fişleri Listesi Tablosu ──────────────────────────── --}}
     @if(entries && entries.length)
       @component('atlas::components/card', { flush: true })
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
+        <div x-data="fluentDataGrid({ enabled: true })">
+          @include('partials/table_column_filter_ui')
+          <div class="overflow-x-auto">
+            <table x-ref="tableEl" class="w-full text-left text-xs">
             <thead>
               <tr
                 class="bg-[#faf9f8] border-b border-[#e1dfdd] text-[#616161] font-bold uppercase text-[11px] tracking-wider font-sans"
@@ -184,6 +167,7 @@
               @end
             </tbody>
           </table>
+          </div>
         </div>
       @end
     @else

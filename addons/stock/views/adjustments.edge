@@ -55,42 +55,15 @@
         </div>
       </div>
     </div>
-    {{-- ── 2. Arama & Filtre ─────────────────────────────────────────────────── --}}
-    <div
-      class="flex items-center justify-between gap-3 flex-wrap bg-white p-3.5 rounded-md border border-[#e1dfdd] shadow-2xs"
-    >
-      <form
-        action="/stock/adjustments"
-        method="GET"
-        class="flex items-center gap-3 flex-wrap flex-1 min-w-0"
-      >
-        <div
-          class="flex items-center gap-2 px-3 py-1.5 bg-[#faf9f8] border border-[#e1dfdd] rounded-md text-xs focus-within:bg-white focus-within:border-slate-900 transition-all w-full sm:w-80"
-        >
-          <i class="ti ti-search text-[#707070] text-sm"></i>
-          <input
-            type="text"
-            name="q"
-            value="{{ searchQuery || '' }}"
-            placeholder="Ürün adı veya kodu ile ara..."
-            class="w-full bg-transparent border-none outline-none text-[#242424] placeholder:text-[#707070] font-medium"
-          />
-        </div>
-        @if(searchQuery)
-          <a
-            href="/stock/adjustments"
-            class="text-xs text-[#616161] hover:text-[#242424] font-semibold px-2 py-1"
-          >
-            Aramayı Temizle
-          </a>
-        @end
-      </form>
-    </div>
-    {{-- ── 3. Sayım & Düzeltme Tablosu ─────────────────────────────────────────── --}}
+    {{-- ── 2. Sayım & Düzeltme Tablosu ─────────────────────────────────────────── --}}
     @if(items && items.length)
-      <div class="atlas-card rounded-md overflow-hidden border border-[#e1dfdd] shadow-2xs">
+      <div
+        class="atlas-card rounded-md overflow-hidden border border-[#e1dfdd] shadow-2xs"
+        x-data="fluentDataGrid({ enabled: true })"
+      >
+        @include('partials/table_column_filter_ui')
         <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
+          <table x-ref="tableEl" class="w-full text-left text-xs">
             <thead>
               <tr
                 class="bg-[#faf9f8]/75 border-b border-[#e1dfdd] text-[#616161] font-bold uppercase text-[10px] tracking-wider font-sans"

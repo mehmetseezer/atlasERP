@@ -14,47 +14,7 @@
         </a>
       @end
     @end
-    {{-- ── 2. Filtreler & Arama Şeridi ────────────────────────────────────────── --}}
-    <div class="bg-white border border-[#e1dfdd] rounded-md p-4 shadow-2xs">
-      <form
-        method="GET"
-        action="/product/variants"
-        class="flex flex-col sm:flex-row items-center gap-3"
-      >
-        <div class="relative flex-1 w-full">
-          <i
-            class="ti ti-search absolute left-3.5 top-1/2 -translate-y-1/2 text-[#707070] text-sm"
-          ></i>
-          <input
-            type="text"
-            name="q"
-            value="{{ searchQuery || '' }}"
-            placeholder="Varyant adı, SKU, barkod veya ana ürün adıyla filtrele..."
-            class="w-full pl-9 pr-4 py-2 bg-white border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-all font-sans"
-          />
-        </div>
-
-        <div class="flex items-center gap-2 w-full sm:w-auto">
-          @if(searchQuery)
-            <a
-              href="/product/variants"
-              class="px-3 py-2 bg-[#f3f2f1] hover:bg-slate-200 text-[#323130] text-xs font-semibold rounded-md transition-colors shrink-0"
-            >
-              Filtreyi Temizle
-            </a>
-          @end
-
-          <button
-            type="submit"
-            class="atlas-btn atlas-btn-primary text-xs flex items-center gap-1.5 shrink-0"
-          >
-            <i class="ti ti-filter text-xs"></i>
-            Filtrele
-          </button>
-        </div>
-      </form>
-    </div>
-    {{-- ── 3. Varyant Tablosu ────────────────────────────────────────────────── --}}
+    {{-- ── 2. Varyant Tablosu ────────────────────────────────────────────────── --}}
     @if(variants && variants.length)
       @component('atlas::components/table', {
         pagination,

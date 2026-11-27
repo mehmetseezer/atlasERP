@@ -251,27 +251,14 @@
         trendType: 'neutral',
       })
     </div>
-    {{-- ── 2. Filtre ve Arama Çubuğu ───────────────────────────────────────────── --}}
+    {{-- ── 2. Proje Filtresi ──────────────────────────────────────────────────── --}}
     <div class="bg-white border border-[#e1dfdd] rounded-md p-4 shadow-2xs">
       <form
         method="GET"
         action="/project/timesheets"
         class="flex flex-col sm:flex-row items-center gap-3"
       >
-        <div class="relative flex-1 w-full">
-          <i
-            class="ti ti-search absolute left-3.5 top-1/2 -translate-y-1/2 text-[#707070] text-sm"
-          ></i>
-          <input
-            type="text"
-            name="q"
-            value="{{ searchQuery || '' }}"
-            placeholder="İş açıklaması veya notlarda ara..."
-            class="w-full pl-9 pr-4 py-2 bg-white border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-all font-sans"
-          />
-        </div>
-
-        <div class="w-full sm:w-56">
+        <div class="w-full sm:w-64">
           <select
             name="project_id"
             onchange="this.form.submit()"

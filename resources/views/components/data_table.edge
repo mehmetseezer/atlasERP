@@ -1,7 +1,4 @@
 {{-- Official Microsoft Fluent 2 DetailsList / Data Table (with Automatic Column Filter & Sort) --}}
-@let(search = $props.get('search') !== false)
-@let(searchPlaceholder = $props.get('searchPlaceholder') || 'Tabloda ara...')
-@let(searchValue = $props.get('searchValue') || '')
 @let(hasFilters = $props.get('hasFilters') !== false)
 @let(hasExport = $props.get('hasExport') !== false)
 @let(pagination = $props.get('pagination'))
@@ -16,22 +13,8 @@
     <div class="px-4 py-3 border-b border-black/[0.06] bg-[#fafafa] flex items-center justify-between gap-3 flex-wrap">
       {{{ await $slots.toolbar() }}}
     </div>
-  @elseif(search || hasFilters || hasExport)
-    <div class="px-4 py-3 border-b border-black/[0.06] bg-[#fafafa] flex items-center justify-between gap-3 flex-wrap">
-      @if(search)
-        <div class="flex items-center gap-2 px-3 py-1.5 bg-white border border-[#d1d1d1] border-b-[#616161] focus-within:border-b-2 focus-within:border-b-[#0f6cbd] rounded text-[#616161] text-xs transition-colors w-full sm:w-80">
-          <i class="ti ti-search text-xs text-[#616161] shrink-0" aria-hidden="true"></i>
-          <input
-            type="text"
-            x-model="globalQuery"
-            x-on:input="applyFiltersAndSort()"
-            placeholder="{{ searchPlaceholder }}"
-            value="{{ searchValue }}"
-            class="w-full bg-transparent border-none outline-none text-[#242424] placeholder:text-[#707070] text-xs"
-          />
-        </div>
-      @end
-
+  @elseif(hasFilters || hasExport)
+    <div class="px-4 py-2.5 border-b border-black/[0.06] bg-[#fafafa] flex items-center justify-end gap-2 flex-wrap">
       <div class="flex items-center gap-2 ml-auto">
         @if(hasFilters)
           <button

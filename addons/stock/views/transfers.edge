@@ -170,22 +170,6 @@
         ],
         variant: 'pill',
       })
-
-      <form method="GET" action="/stock/transfers" class="flex items-center gap-2">
-        <div class="relative w-full sm:w-64">
-          <i
-            class="ti ti-search absolute left-3.5 top-1/2 -translate-y-1/2 text-[#707070] text-sm"
-          ></i>
-          <input
-            type="text"
-            name="q"
-            value="{{ searchQuery || '' }}"
-            placeholder="İrsaliye ref veya ürün ara..."
-            class="w-full pl-9 pr-4 py-2 bg-white border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-[#0f6cbd] transition-all font-sans"
-          />
-        </div>
-        <button type="submit" class="atlas-btn atlas-btn-primary text-xs shrink-0">Ara</button>
-      </form>
     </div>
     {{-- ── 2. Transfer İrsaliyeleri Tablosu ────────────────────────────────────── --}}
     @if(transfers && transfers.length)

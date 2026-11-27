@@ -44,28 +44,15 @@
         trend: 'Otomatik Takip',
       })
     </div>
-    {{-- ── 2. Filtreleme ve Arama Çubuğu ──────────────────────────────────────── --}}
-    <div class="bg-white border border-[#e1dfdd] rounded-md p-5 shadow-xs">
+    {{-- ── 2. Modül Filtresi ──────────────────────────────────────────────────── --}}
+    <div class="bg-white border border-[#e1dfdd] rounded-md p-4 shadow-xs">
       <form
         method="GET"
         action="/settings/audit-logs"
-        class="flex flex-col sm:flex-row items-center gap-4"
+        class="flex flex-col sm:flex-row items-center gap-3"
       >
-        {{-- Arama Kutusu --}}
-        <div class="relative flex-1 w-full">
-          <i
-            class="ti ti-search absolute left-3.5 top-1/2 -translate-y-1/2 text-[#707070] text-sm"
-          ></i>
-          <input
-            type="text"
-            name="q"
-            value="{{ searchQuery || '' }}"
-            placeholder="İşlem özeti, detay veya kullanıcı ara..."
-            class="w-full pl-9 pr-4 py-2.5 bg-white border border-[#e1dfdd] rounded-md text-xs text-[#242424] focus:outline-none focus:border-[#0f6cbd] transition-colors"
-          />
-        </div>
         {{-- Dinamik Modül Filtresi (AddonManager üzerinden otomatik yüklenir) --}}
-        <div class="w-full sm:w-56">
+        <div class="w-full sm:w-64">
           <select
             name="module"
             onchange="this.form.submit()"
