@@ -731,9 +731,15 @@ html.dark .border-cyan-200 {
   border-color: var(--colorBrandStroke2) !important;
 }
 html.dark .text-\[\#0f6cbd\],
+html.dark .text-blue-900,
+html.dark .text-blue-800,
 html.dark .text-blue-700,
 html.dark .text-blue-600,
-html.dark .text-sky-700 {
+html.dark .text-sky-900,
+html.dark .text-sky-800,
+html.dark .text-sky-700,
+html.dark .text-cyan-800,
+html.dark .text-cyan-700 {
   color: var(--colorBrandForeground1) !important;
 }
 
@@ -758,9 +764,12 @@ html.dark .border-emerald-300 {
   border-color: rgba(108, 203, 95, 0.35) !important;
 }
 html.dark .text-\[\#107c10\],
+html.dark .text-emerald-900,
 html.dark .text-emerald-800,
 html.dark .text-emerald-700,
-html.dark .text-emerald-600 {
+html.dark .text-emerald-600,
+html.dark .text-teal-800,
+html.dark .text-teal-700 {
   color: var(--colorStatusSuccessForeground1) !important;
 }
 
@@ -784,6 +793,7 @@ html.dark .border-amber-300 {
   border-color: rgba(247, 185, 85, 0.35) !important;
 }
 html.dark .text-\[\#8a5a00\],
+html.dark .text-amber-900,
 html.dark .text-amber-800,
 html.dark .text-amber-700,
 html.dark .text-amber-600 {
@@ -805,6 +815,7 @@ html.dark .border-rose-300 {
   border-color: rgba(255, 153, 164, 0.36) !important;
 }
 html.dark .text-\[\#c50f1f\],
+html.dark .text-rose-900,
 html.dark .text-rose-800,
 html.dark .text-rose-700,
 html.dark .text-rose-600 {
@@ -831,6 +842,8 @@ html.dark .border-indigo-300 {
   border-color: rgba(166, 167, 220, 0.34) !important;
 }
 html.dark .text-\[\#4f52b2\],
+html.dark .text-indigo-900,
+html.dark .text-indigo-800,
 html.dark .text-indigo-700,
 html.dark .text-indigo-600 {
   color: #a6a7dc !important;
@@ -849,6 +862,8 @@ html.dark .border-purple-200 {
   border-color: rgba(200, 162, 240, 0.34) !important;
 }
 html.dark .text-\[\#744da9\],
+html.dark .text-purple-900,
+html.dark .text-purple-800,
 html.dark .text-purple-700,
 html.dark .text-purple-600 {
   color: #c8a2f0 !important;

@@ -164,27 +164,27 @@
             <td class="py-3.5 px-5">
               <div class="flex items-center gap-1.5 flex-wrap">
                 @if(product.canBeSold)
-                  <span
-                    class="text-[10px] font-medium text-blue-800 bg-[#ebf3fc] border border-[#b4d6fa] px-1.5 py-0.5 rounded"
-                    title="Satış Modülünde Kullanılabilir"
-                  >
-                    Satış
-                  </span>
+                  @!component('atlas::components/badge', {
+                    text: 'Satış',
+                    variant: 'blue',
+                    size: 'xs',
+                    title: 'Satış Modülünde Kullanılabilir',
+                  })
                 @end
                 @if(product.canBePurchased)
-                  <span
-                    class="text-[10px] font-bold text-blue-900 bg-blue-100/70 border border-[#b4d6fa] px-1.5 py-0.5 rounded font-mono"
-                    title="Satın Alma Modülünde Kullanılabilir"
-                  >
-                    Alım
-                  </span>
+                  @!component('atlas::components/badge', {
+                    text: 'Alım',
+                    variant: 'indigo',
+                    size: 'xs',
+                    title: 'Satın Alma Modülünde Kullanılabilir',
+                  })
                 @end
                 @if(product.type === 'service')
-                  <span
-                    class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-1.5 py-0.5 rounded font-mono"
-                  >
-                    Hizmet
-                  </span>
+                  @!component('atlas::components/badge', {
+                    text: 'Hizmet',
+                    variant: 'emerald',
+                    size: 'xs',
+                  })
                 @end
               </div>
             </td>
