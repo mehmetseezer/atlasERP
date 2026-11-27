@@ -128,19 +128,31 @@ Alpine.store('ui', {
   },
 })
 
-// ─── Toast Notification Store ───────────────────────────────────────────────
+// ─── Toast Notification Store (+ Notification Center History) ───────────────
 Alpine.store('toasts', {
   items: [],
+  history: [],
+  unreadCount: 0,
   add({ type = 'info', title = '', message = '', duration = 4500 }) {
     const id = Date.now() + Math.random().toString(36).substring(2, 9)
-    const toast = { id, type, title, message, duration }
+    const time = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
+    const toast = { id, type, title, message, duration, time }
     this.items.push(toast)
+    this.history = [toast, ...this.history].slice(0, 15)
+    this.unreadCount++
 
     if (duration > 0) {
       setTimeout(() => {
         this.remove(id)
       }, duration)
     }
+  },
+  markAllRead() {
+    this.unreadCount = 0
+  },
+  clearHistory() {
+    this.history = []
+    this.unreadCount = 0
   },
   remove(id) {
     this.items = this.items.filter((t) => t.id !== id)
