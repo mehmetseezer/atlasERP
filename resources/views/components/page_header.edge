@@ -1,4 +1,4 @@
-{{-- Official Microsoft Fluent 2 Sticky Command Bar (Title 3: 24px/32px, Sentence Case) --}}
+{{-- Official Microsoft Fluent 2 Full-Bleed Command Header (Title 3: 24px/32px, Sentence Case) --}}
 @let(title = $props.get('title'))
 @let(subtitle = $props.get('subtitle'))
 @let(badge = $props.get('badge'))
@@ -7,7 +7,7 @@
 @let(visibleCrumbs = breadcrumbs && breadcrumbs.length > 1 ? breadcrumbs.slice(1) : breadcrumbs)
 
 <div
-  class="fluent-command-header sticky top-0 z-20 -mx-4 sm:-mx-6 lg:-mx-7 -mt-4 sm:-mt-6 lg:-mt-7 px-4 sm:px-6 lg:px-7 py-4 mb-6 bg-white border-b border-black/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+  class="fluent-command-header -mx-4 sm:-mx-6 lg:-mx-7 -mt-4 sm:-mt-6 lg:-mt-7 px-4 sm:px-6 lg:px-7 py-4 mb-6 bg-white border-b border-black/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
 >
   <div class="min-w-0">
     @if(visibleCrumbs && visibleCrumbs.length)
