@@ -1,8 +1,8 @@
 {{--
   Atlas ERP — Official Microsoft Fluent 2 Global Header (52px Solid Neutral Background 1)
-  - Left   : 64px 9-dot Waffle (Acrylic), Brand + Active Company pill, Clear Expand/Collapse Sidebar Toggle
+  - Left   : Single fixed 64px Sidebar/Drawer Toggle (aligned over the 64px Mica Activity Rail) + Brand + Active Company pill
   - Center : Fluid, viewport-adaptive Global Search (Ctrl+K) with Acrylic results
-  - Right  : Contextual Quick-Create (only when active module has quickCreateRoute), Notification Center, Help & Shortcuts, Accessible Presence Avatar (full name in tooltip + Appearance/Motion preferences inside Profile Menu)
+  - Right  : Contextual Quick-Create (only when active module has quickCreateRoute), Notification Center, Help & Shortcuts, Accessible Presence Avatar
 --}}
 @let(currentPath = request.url().split('?')[0])
 @let(activeModule = resolveActiveModule(sidebarMenus, currentPath, activeAddons))
@@ -31,98 +31,41 @@
 <header
   class="fluent-topbar h-[52px] pr-3 sm:pr-4 bg-white border-b border-black/[0.06] flex items-center justify-between gap-2 sm:gap-3 shrink-0 z-40 select-none"
 >
-  {{-- ── 1. LEFT: 64px Waffle + Brand + Company + Distinct Sidebar Toggle ─── --}}
+  {{-- ── 1. LEFT: Single 64px Sidebar Toggle + Brand + Active Company ─────── --}}
   <div class="flex items-center h-full shrink-0">
-    {{-- 9-Dot Waffle App Launcher --}}
-    <div
-      class="relative h-full shrink-0"
-      x-data="{ isOpen: false }"
-      @click.outside="isOpen = false"
-      @keydown.escape.window="isOpen = false"
-    >
+    {{-- Single Unified Navigation Toggle (Desktop: Sub-Sidebar Collapse/Expand | Mobile: Drawer) --}}
+    <div class="w-12 lg:w-16 h-full flex items-center justify-center border-r border-black/[0.06] shrink-0">
       <button
         type="button"
-        @click="isOpen = !isOpen"
-        class="w-16 h-[52px] flex items-center justify-center text-[#242424] hover:bg-[#f5f5f5] active:bg-[#e0e0e0] transition-colors cursor-pointer"
-        :class="isOpen ? 'bg-[#f5f5f5] text-[#0f6cbd]' : ''"
-        title="Uygulama başlatıcı (Tüm modüller)"
-        aria-label="Uygulama başlatıcı"
-        aria-haspopup="menu"
-        :aria-expanded="isOpen"
+        x-on:click="$store.ui.toggleSidebar()"
+        class="hidden lg:inline-flex items-center justify-center w-9 h-9 rounded transition-colors cursor-pointer"
+        :class="$store.ui.isCollapsed ? 'bg-[#ebf3fc] text-[#0f6cbd]' : 'text-[#424242] hover:text-[#242424] hover:bg-[#f5f5f5]'"
+        :title="$store.ui.isCollapsed ? 'Alt menüyü göster' : 'Alt menüyü gizle'"
+        aria-label="Alt menüyü gizle veya göster"
+        aria-controls="app-sidebar"
+        :aria-expanded="!$store.ui.isCollapsed"
       >
-        <i class="ti ti-grid-dots text-[19px]" aria-hidden="true"></i>
+        <i
+          class="ti text-[19px]"
+          :class="$store.ui.isCollapsed ? 'ti-layout-sidebar-left-expand' : 'ti-layout-sidebar-left-collapse'"
+          aria-hidden="true"
+        ></i>
       </button>
 
-      {{-- Acrylic Waffle Flyout --}}
-      <div
-        x-show="isOpen"
-        x-cloak
-        role="menu"
-        x-transition:enter="transition ease-out duration-150"
-        x-transition:enter-start="opacity-0 -translate-y-1 scale-98"
-        x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-        class="fluent-acrylic absolute left-2 top-[56px] w-[350px] sm:w-[460px] rounded-xl p-4 z-50 text-[#242424]"
-        style="display: none;"
+      <button
+        type="button"
+        x-on:click="$store.ui.isMobileOpen = true"
+        class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded text-[#424242] hover:text-[#242424] hover:bg-[#f5f5f5] transition-colors cursor-pointer"
+        title="Menüyü aç"
+        aria-label="Menüyü aç"
+        :aria-expanded="$store.ui.isMobileOpen"
       >
-        <div class="flex items-center justify-between pb-3 mb-3 border-b border-black/[0.06]">
-          <div class="flex items-center gap-2">
-            <span class="text-sm font-semibold text-[#242424]">Uygulamalar</span>
-            <span class="text-[11px] font-medium text-[#616161] bg-[#f5f5f5] px-2 py-0.5 rounded-full">
-              {{ sidebarMenus ? sidebarMenus.length : 0 }} modül
-            </span>
-          </div>
-          <a
-            href="/"
-            @click="isOpen = false"
-            class="text-xs font-semibold text-[#0f6cbd] hover:underline flex items-center gap-1"
-          >
-            <span>Kontrol paneli</span>
-            <i class="ti ti-arrow-right text-xs" aria-hidden="true"></i>
-          </a>
-        </div>
-
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-[380px] overflow-y-auto pr-0.5">
-          @if(sidebarMenus && sidebarMenus.length)
-            @each(menu in sidebarMenus)
-              @if(menu.route)
-                @let(modColor = resolveModuleColor(menu, activeAddons))
-                <a
-                  href="{{ menu.route }}"
-                  role="menuitem"
-                  @click="isOpen = false"
-                  class="flex items-center gap-2.5 p-2 rounded hover:bg-[#f5f5f5] transition-colors cursor-pointer"
-                >
-                  <div
-                    class="w-7 h-7 rounded flex items-center justify-center text-sm shrink-0"
-                    style="background-color: {{ modColor }}18; color: {{ modColor }};"
-                  >
-                    <i class="{{ menu.icon || 'ti ti-box' }}" aria-hidden="true"></i>
-                  </div>
-                  <span class="text-xs font-medium text-[#242424] truncate">{{ menu.name }}</span>
-                </a>
-              @end
-            @end
-          @end
-        </div>
-
-        @if(canManageSystem)
-          <div class="mt-3 pt-3 border-t border-black/[0.06] flex items-center justify-between text-xs">
-            <span class="text-[#616161]">Atlas Fluent 2 Suite</span>
-            <a
-              href="/apps"
-              @click="isOpen = false"
-              class="text-[#0f6cbd] font-semibold hover:underline flex items-center gap-1"
-            >
-              <span>Uygulama mağazası</span>
-              <i class="ti ti-arrow-right text-xs" aria-hidden="true"></i>
-            </a>
-          </div>
-        @end
-      </div>
+        <i class="ti ti-menu-2 text-[19px]" aria-hidden="true"></i>
+      </button>
     </div>
 
-    {{-- Brand Mark + Title + Active Company + Distinct Sidebar Toggle --}}
-    <div class="flex items-center gap-2 pl-1 pr-2">
+    {{-- Brand Lockup + Active Company --}}
+    <div class="flex items-center gap-2.5 pl-3.5 pr-2">
       <a
         href="/"
         class="flex items-center hover:opacity-85 transition-opacity shrink-0"
@@ -140,25 +83,6 @@
           <span class="truncate">{{ activeCompany.name }}</span>
         </span>
       @end
-
-      {{-- Distinct State-Aware Sidebar Toggle Button --}}
-      <button
-        type="button"
-        @click="$store.ui.isCollapsed ? $store.ui.expandSidebar() : $store.ui.collapseSidebar()"
-        class="hidden lg:inline-flex items-center gap-1.5 h-8 px-2 rounded text-xs font-medium transition-colors cursor-pointer shrink-0 ml-1"
-        :class="$store.ui.isCollapsed ? 'bg-[#ebf3fc] text-[#0f6cbd] border border-[#b4d6fa]' : 'text-[#616161] hover:text-[#242424] hover:bg-[#f5f5f5] border border-transparent'"
-        :title="$store.ui.isCollapsed ? 'Alt menüyü genişlet' : 'Alt menüyü daralt'"
-        aria-label="Alt menüyü daralt veya genişlet"
-        aria-controls="app-sidebar"
-        :aria-expanded="!$store.ui.isCollapsed"
-      >
-        <i
-          class="ti text-base"
-          :class="$store.ui.isCollapsed ? 'ti-layout-sidebar-left-expand' : 'ti-layout-sidebar-left-collapse'"
-          aria-hidden="true"
-        ></i>
-        <span x-show="$store.ui.isCollapsed" x-cloak class="hidden xl:inline">Menü</span>
-      </button>
 
       @if(activeModule)
         <span class="lg:hidden text-[#d1d1d1] text-sm">/</span>
