@@ -1,6 +1,9 @@
+import { DateTime } from 'luxon'
 import type { HttpContext } from '@adonisjs/core/http'
 import CrmLead from '../models/crm_lead.ts'
+import CrmActivity from '../models/crm_activity.ts'
 import Contact from '../../contacts/models/contact.ts'
+import User from '#models/user'
 import crmService from '../services/crm_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import {
@@ -9,6 +12,11 @@ import {
   getCrmStageMeta,
   CRM_PRIORITY_LEVELS,
   isCrmPriority,
+  CRM_LEAD_SOURCES,
+  isCrmLeadSource,
+  CRM_LOST_REASONS,
+  CRM_ACTIVITY_TYPES,
+  DEFAULT_CRM_CONFIG,
 } from '../constants.ts'
 
 export default class CrmLeadController {
@@ -29,16 +37,20 @@ export default class CrmLeadController {
       id: def.code,
       name: def.label,
       color: def.badgeColor,
+      accentHex: def.accentHex,
       icon: def.icon,
+      defaultProbability: def.defaultProbability,
     }))
 
     const columns = stages.map((st) => {
       const stageLeads = leads.filter((l) => l.stage === st.id)
       const stageTotal = stageLeads.reduce((sum, l) => sum + (Number(l.expectedRevenue) || 0), 0)
+      const stageWeighted = stageLeads.reduce((sum, l) => sum + l.weightedRevenue, 0)
       return {
         ...st,
         leads: stageLeads,
         total: stageTotal,
+        weightedTotal: stageWeighted,
         count: stageLeads.length,
       }
     })
@@ -46,11 +58,12 @@ export default class CrmLeadController {
     return view.render('crm::pipeline', {
       stats,
       columns,
+      lostReasons: CRM_LOST_REASONS,
     })
   }
 
   /**
-   * 📋 Fırsatlar Liste Görünümü
+   * 📋 Fırsatlar Liste Görünümü (Fluent 2 DataGrid)
    */
   async index({ view, request }: HttpContext) {
     const searchQuery = (request.input('q') || '').trim()
@@ -72,14 +85,56 @@ export default class CrmLeadController {
       query = query.where('stage', stageFilter)
     }
 
-    const leads = await query
+    const [leads, stats] = await Promise.all([query, crmService.calculatePipelineKPIs()])
 
     return view.render('crm::list', {
       leads,
+      stats,
       searchQuery,
       stageFilter,
       stages: CRM_STAGE_DEFINITIONS,
       priorities: CRM_PRIORITY_LEVELS,
+      sources: CRM_LEAD_SOURCES,
+    })
+  }
+
+  /**
+   * 📈 Satış Tahmini & CRM Analitik (Dynamics 365 Sales Insights)
+   */
+  async forecast({ view }: HttpContext) {
+    const [stats, forecast, sourceBreakdown, upcomingActivities] = await Promise.all([
+      crmService.calculatePipelineKPIs(),
+      crmService.calculateForecastAnalytics(DEFAULT_CRM_CONFIG.monthlyQuota),
+      crmService.getSourceAnalytics(),
+      CrmActivity.query()
+        .where('is_completed', false)
+        .preload('lead')
+        .orderBy('due_date', 'asc')
+        .limit(10),
+    ])
+
+    const enrichedStages = Object.values(CRM_STAGE_DEFINITIONS)
+      .filter((s) => s.code !== 'lost')
+      .map((meta) => {
+        const found = forecast.stageBreakdown.find((b) => b.stage === meta.code)
+        return {
+          ...meta,
+          count: found?.count ?? 0,
+          revenue: found?.revenue ?? 0,
+          weighted: found?.weighted ?? 0,
+          sharePct:
+            forecast.nominalRevenue > 0
+              ? Math.round(((found?.revenue ?? 0) / forecast.nominalRevenue) * 100)
+              : 0,
+        }
+      })
+
+    return view.render('crm::forecast', {
+      stats,
+      forecast,
+      enrichedStages,
+      sourceBreakdown,
+      upcomingActivities,
     })
   }
 
@@ -87,20 +142,32 @@ export default class CrmLeadController {
    * ➕ Yeni Fırsat Formu
    */
   async create({ view }: HttpContext) {
-    const contacts = await Contact.query().where('is_customer', true).orderBy('name', 'asc')
+    const [customerContacts, users] = await Promise.all([
+      Contact.query().where('is_customer', true).orderBy('name', 'asc'),
+      User.query().orderBy('full_name', 'asc'),
+    ])
+    const contacts = customerContacts.length
+      ? customerContacts
+      : await Contact.query().orderBy('name', 'asc')
+
     return view.render('crm::lead_form', {
       lead: null,
-      contacts: contacts.length ? contacts : await Contact.query().orderBy('name', 'asc'),
+      contacts,
+      users,
+      activities: [],
       auditLogs: [],
       stages: CRM_STAGE_DEFINITIONS,
       priorities: CRM_PRIORITY_LEVELS,
+      sources: CRM_LEAD_SOURCES,
+      lostReasons: CRM_LOST_REASONS,
+      activityTypes: CRM_ACTIVITY_TYPES,
     })
   }
 
   /**
    * 💾 Yeni Fırsat Kaydet
    */
-  async store({ request, response, session }: HttpContext) {
+  async store({ request, response, session, auth }: HttpContext) {
     const name = (request.input('name') || '').trim()
     const contactId = Number(request.input('contact_id')) || null
     const partnerName = (request.input('partner_name') || '').trim()
@@ -108,7 +175,6 @@ export default class CrmLeadController {
     const phone = (request.input('phone') || '').trim()
     const expectedRevenue = Math.max(0, Number(request.input('expected_revenue')) || 0)
     const rawStage = request.input('stage')
-    // Won/Lost aşaması doğrudan kayıt oluşturma ile girilemez (pipeline yaşam döngüsü kuralı)
     const stage =
       isCrmStage(rawStage) &&
       rawStage !== CRM_STAGE_DEFINITIONS.won.code &&
@@ -124,7 +190,20 @@ export default class CrmLeadController {
     const closingDate = request.input('closing_date') || null
     const rawPriority = Number(request.input('priority'))
     const priority = isCrmPriority(rawPriority) ? rawPriority : 1
+    const rawSource = request.input('source')
+    const source = isCrmLeadSource(rawSource) ? rawSource : 'direct'
+    const tags = (request.input('tags') || '').trim()
     const notes = (request.input('notes') || '').trim()
+
+    let userId = Number(request.input('user_id')) || null
+    let assignedTo = (request.input('assigned_to') || '').trim() || null
+    if (userId) {
+      const owner = await User.find(userId)
+      if (owner) assignedTo = owner.fullName || owner.email
+    } else if (!assignedTo && auth.user) {
+      userId = auth.user.id
+      assignedTo = auth.user.fullName || auth.user.email
+    }
 
     if (!name) {
       session.flash('error', 'Lütfen fırsat başlığını girin.')
@@ -142,6 +221,10 @@ export default class CrmLeadController {
     lead.closingDate = closingDate
     lead.stage = stage
     lead.priority = priority
+    lead.source = source
+    lead.tags = tags || null
+    lead.userId = userId
+    lead.assignedTo = assignedTo
     lead.notes = notes || null
     await lead.save()
 
@@ -154,11 +237,11 @@ export default class CrmLeadController {
     })
 
     session.flash('success', `"${name}" fırsatı başarıyla oluşturuldu.`)
-    return response.redirect('/crm')
+    return response.redirect(`/crm/${lead.id}`)
   }
 
   /**
-   * 🔍 Fırsat Detayı
+   * 🔍 Fırsat Detayı & Düzenleme (Dynamics 365 View-Mode → Edit-Mode Object Page)
    */
   async show({ view, params, response, session }: HttpContext) {
     const leadId = Number(params.id)
@@ -167,9 +250,15 @@ export default class CrmLeadController {
       return response.redirect('/crm')
     }
 
-    const [lead, contacts, auditLogs] = await Promise.all([
+    const [lead, customerContacts, users, activities, auditLogs] = await Promise.all([
       CrmLead.query().where('id', leadId).preload('contact').preload('salesOrder').first(),
       Contact.query().where('is_customer', true).orderBy('name', 'asc'),
+      User.query().orderBy('full_name', 'asc'),
+      CrmActivity.query()
+        .where('lead_id', leadId)
+        .orderBy('is_completed', 'asc')
+        .orderBy('due_date', 'asc')
+        .orderBy('id', 'desc'),
       audit.getForEntity('crm_lead', leadId),
     ])
 
@@ -178,22 +267,103 @@ export default class CrmLeadController {
       return response.redirect('/crm')
     }
 
+    const contacts = customerContacts.length
+      ? customerContacts
+      : await Contact.query().orderBy('name', 'asc')
+
     return view.render('crm::lead_form', {
       lead,
-      contacts: contacts.length ? contacts : await Contact.query().orderBy('name', 'asc'),
+      contacts,
+      users,
+      activities,
       auditLogs,
       stages: CRM_STAGE_DEFINITIONS,
       priorities: CRM_PRIORITY_LEVELS,
+      sources: CRM_LEAD_SOURCES,
+      lostReasons: CRM_LOST_REASONS,
+      activityTypes: CRM_ACTIVITY_TYPES,
     })
   }
 
   /**
-   * 🔀 Aşama Değiştir (Stage Update - Odoo Crm.Stage Otomasyon Standardı)
+   * ✏️ Fırsat Bilgilerini Güncelle (POST /crm/:id)
+   */
+  async update({ params, request, response, session }: HttpContext) {
+    const leadId = Number(params.id)
+    const lead = leadId ? await CrmLead.find(leadId) : null
+    if (!lead) {
+      session.flash('error', 'Güncellenecek fırsat bulunamadı.')
+      return response.redirect('/crm')
+    }
+
+    const name = (request.input('name') || '').trim()
+    if (!name) {
+      session.flash('error', 'Fırsat başlığı boş bırakılamaz.')
+      return response.redirect().back()
+    }
+
+    const contactId = Number(request.input('contact_id')) || null
+    const partnerName = (request.input('partner_name') || '').trim()
+    const email = (request.input('email') || '').trim()
+    const phone = (request.input('phone') || '').trim()
+    const expectedRevenue = Math.max(0, Number(request.input('expected_revenue')) || 0)
+    const rawProb = Number(request.input('probability'))
+    const probability =
+      Number.isFinite(rawProb) && rawProb >= 0 && rawProb <= 100 ? rawProb : lead.probability
+    const closingDate = request.input('closing_date') || null
+    const rawPriority = Number(request.input('priority'))
+    const priority = isCrmPriority(rawPriority) ? rawPriority : lead.priority
+    const rawSource = request.input('source')
+    const source = isCrmLeadSource(rawSource) ? rawSource : lead.source || 'direct'
+    const tags = (request.input('tags') || '').trim()
+    const notes = (request.input('notes') || '').trim()
+
+    const userId = Number(request.input('user_id')) || null
+    let assignedTo = lead.assignedTo
+    if (userId) {
+      const owner = await User.find(userId)
+      assignedTo = owner ? owner.fullName || owner.email : assignedTo
+    } else if (request.input('user_id') === '') {
+      assignedTo = null
+    }
+
+    lead.name = name
+    lead.contactId = contactId
+    lead.partnerName = partnerName || null
+    lead.email = email || null
+    lead.phone = phone || null
+    lead.expectedRevenue = expectedRevenue
+    lead.probability = probability
+    lead.closingDate = closingDate
+    lead.priority = priority
+    lead.source = source
+    lead.tags = tags || null
+    lead.userId = userId
+    lead.assignedTo = assignedTo
+    lead.notes = notes || null
+    await lead.save()
+
+    await audit.log({
+      module: 'crm',
+      action: 'Fırsat Güncellendi',
+      summary: `"${lead.name}" fırsat kartı güncellendi (₺${expectedRevenue.toLocaleString('tr-TR')}, %${probability}).`,
+      entityType: 'crm_lead',
+      entityId: lead.id,
+    })
+
+    session.flash('success', `"${lead.name}" fırsatı güncellendi.`)
+    return response.redirect(`/crm/${lead.id}`)
+  }
+
+  /**
+   * 🔀 Aşama Değiştir (Business Process Flow & Kanban Drag/Drop)
    */
   async updateStage({ params, request, response, session }: HttpContext) {
     const leadId = Number(params.id)
     const lead = leadId ? await CrmLead.find(leadId) : null
     const rawStage = request.input('stage')
+    const lostReason = (request.input('lost_reason') || '').trim() || null
+    const lostNote = (request.input('lost_note') || '').trim() || null
     const wantsJson =
       request.header('accept')?.includes('application/json') ||
       request.header('x-requested-with') === 'XMLHttpRequest'
@@ -202,9 +372,20 @@ export default class CrmLeadController {
       const oldStage = lead.stage
       lead.stage = rawStage
 
-      // 🎯 Odoo Standardı: Aşama değişiminde kazanma olasılığı hedef aşamanın varsayılan olasılığına otomatik senkronize edilir
       const newMeta = getCrmStageMeta(rawStage)
       lead.probability = newMeta.defaultProbability
+
+      if (rawStage === 'won') {
+        lead.wonAt = lead.wonAt || DateTime.now()
+        lead.lostReason = null
+        lead.lostNote = null
+      } else if (rawStage === 'lost') {
+        lead.lostReason = lostReason || lead.lostReason || 'other'
+        lead.lostNote = lostNote
+      } else {
+        lead.lostReason = null
+        lead.lostNote = null
+      }
 
       await lead.save()
 
@@ -214,7 +395,10 @@ export default class CrmLeadController {
         module: 'crm',
         action: 'Aşama Güncellendi',
         summary: `"${lead.name}" fırsatının aşaması "${oldMeta.label}" ➔ "${newMeta.label}" olarak değiştirildi.`,
-        details: `Kazanma Olasılığı: %${newMeta.defaultProbability}`,
+        details:
+          rawStage === 'lost' && lostReason
+            ? `Kazanma Olasılığı: %0 · Kaybetme Nedeni: ${lostReason}`
+            : `Kazanma Olasılığı: %${newMeta.defaultProbability}`,
         entityType: 'crm_lead',
         entityId: lead.id,
       })
@@ -250,6 +434,96 @@ export default class CrmLeadController {
   }
 
   /**
+   * 🎯 Tek Tıkla İş Yüküne Göre Otomatik Temsilci Ata
+   */
+  async autoAssign({ params, response, session }: HttpContext) {
+    try {
+      const leadId = Number(params.id)
+      const users = await User.query().orderBy('id', 'asc')
+      const candidates = users.map((u) => ({ id: u.id, name: u.fullName || u.email }))
+      if (!candidates.length) {
+        throw new Error('Atanabilecek sistem kullanıcısı bulunamadı.')
+      }
+
+      const result = await crmService.autoAssignLead(leadId, candidates)
+
+      await audit.log({
+        module: 'crm',
+        action: 'Otomatik Temsilci Atandı',
+        summary: `"${result.lead.name}" fırsatı iş yükü dengesine göre ${result.assignedUserName} temsilcisine atandı.`,
+        entityType: 'crm_lead',
+        entityId: result.lead.id,
+      })
+
+      session.flash(
+        'success',
+        `Fırsat otomatik olarak "${result.assignedUserName}" temsilcisine atandı.`
+      )
+    } catch (error: unknown) {
+      session.flash('error', error instanceof Error ? error.message : 'Otomatik atama başarısız.')
+    }
+    return response.redirect().back()
+  }
+
+  /**
+   * 📅 Yeni CRM Aktivitesi Ekle (Arama / Toplantı / E-posta / Görev / Not)
+   */
+  async storeActivity({ params, request, response, session, auth }: HttpContext) {
+    const leadId = Number(params.id)
+    const lead = leadId ? await CrmLead.find(leadId) : null
+    if (!lead) {
+      session.flash('error', 'Fırsat bulunamadı.')
+      return response.redirect('/crm')
+    }
+
+    const title = (request.input('title') || '').trim()
+    if (!title) {
+      session.flash('error', 'Lütfen aktivite başlığını girin.')
+      return response.redirect().back()
+    }
+
+    await crmService.logActivity({
+      leadId: lead.id,
+      type: request.input('type', 'note'),
+      title,
+      description: request.input('description') || null,
+      dueDate: request.input('due_date') || null,
+      userId: auth.user?.id || null,
+      createdByName: auth.user?.fullName || auth.user?.email || 'Sistem',
+    })
+
+    session.flash('success', `"${title}" aktivitesi kaydedildi.`)
+    return response.redirect(`/crm/${lead.id}#activities`)
+  }
+
+  /**
+   * ✅ Aktivite Durumunu Değiştir
+   */
+  async toggleActivity({ params, response, session }: HttpContext) {
+    const leadId = Number(params.id)
+    const activityId = Number(params.activityId)
+    const updated = await crmService.toggleActivity(leadId, activityId)
+    if (updated) {
+      session.flash(
+        'success',
+        updated.isCompleted ? 'Aktivite tamamlandı olarak işaretlendi.' : 'Aktivite tekrar açıldı.'
+      )
+    }
+    return response.redirect(`/crm/${leadId}#activities`)
+  }
+
+  /**
+   * 🗑️ Aktiviteyi Sil
+   */
+  async destroyActivity({ params, response, session }: HttpContext) {
+    const leadId = Number(params.id)
+    const activityId = Number(params.activityId)
+    await crmService.deleteActivity(leadId, activityId)
+    session.flash('success', 'Aktivite silindi.')
+    return response.redirect(`/crm/${leadId}#activities`)
+  }
+
+  /**
    * 🚀 Fırsatı Satış Siparişine Dönüştür
    */
   async convertToSales({ params, response, session }: HttpContext) {
@@ -278,7 +552,6 @@ export default class CrmLeadController {
     const leadId = Number(params.id)
     const lead = leadId ? await CrmLead.find(leadId) : null
     if (lead) {
-      // Won stage'indeki ve sipariş bağlantılı fırsatlar korunur
       if (lead.stage === CRM_STAGE_DEFINITIONS.won.code && lead.salesOrderId) {
         session.flash(
           'error',

@@ -15,10 +15,17 @@
       },
       {
         "id": "crm_list",
-        "name": "Müşteri Adayları & Fırsatlar",
+        "name": "Fırsatlar Listesi",
         "icon": "ti ti-list",
         "route": "/crm/list",
         "sequence": 20
+      },
+      {
+        "id": "crm_forecast",
+        "name": "Satış Tahmini & Analitik",
+        "icon": "ti ti-chart-bar",
+        "route": "/crm/forecast",
+        "sequence": 25
       },
       {
         "id": "crm_settings",

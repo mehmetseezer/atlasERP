@@ -1,189 +1,323 @@
 @layout('atlas::components/layout')
-  @component('atlas::components/page_header', {
-    title: 'Satış Hunisi',
-    subtitle:
-      'Aday müşteri fırsatları, tahmini cirolar, teklifler ve satışa dönüşüm takibi',
-    breadcrumbs: [{ label: 'CRM', url: '/crm' }, { label: 'Satış Hunisi' }],
-  })
-    @slot('actions')
-      @!component('atlas::components/button', {
-        text: 'Yeni Fırsat Ekle',
-        href: '/crm/create',
-        icon: 'ti ti-plus',
-        variant: 'primary',
-        size: 'sm',
-      })
-      @!component('atlas::components/button', {
-        text: 'Liste Görünümü',
-        href: '/crm/list',
-        icon: 'ti ti-list',
-        variant: 'outline',
-        size: 'sm',
-      })
-    @end
-  @end
 
-  <div class="space-y-6 pb-12">
-    {{-- ── 1. KPI İstatistikleri ───────────────────────────────────────────────── --}}
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-      @!component('atlas::components/stat_card', {
-        title: 'Açık Fırsat Geliri',
-        value:
-          '₺' +
-          stats.totalExpectedRevenue.toLocaleString('tr-TR', {
-            minimumFractionDigits: 2,
-          }),
-        icon: 'ti ti-target-arrow',
-        trend: stats.activeCount + ' Aktif Fırsat',
-        trendType: 'up',
-      })
-      @!component('atlas::components/stat_card', {
-        title: 'Kazanılan Ciro',
-        value:
-          '₺' +
-          stats.totalWonRevenue.toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
-        icon: 'ti ti-trophy',
-        trend: stats.wonCount + ' Fırsat Kapatıldı',
-        trendType: 'up',
-      })
-      @!component('atlas::components/stat_card', {
-        title: 'Kazanma Oranı',
-        value: '%' + stats.winRate,
-        icon: 'ti ti-percentage',
-        trend: 'Dönüşüm',
-        trendType: 'neutral',
-      })
-      @!component('atlas::components/stat_card', {
-        title: 'Toplam Süreç',
-        value: stats.activeCount + stats.wonCount + ' Fırsat',
-        icon: 'ti ti-chart-arrows',
-        trend: 'Hunideki Toplam',
-        trendType: 'neutral',
-      })
+@component('atlas::components/page_header', {
+  title: 'Satış Hunisi',
+  subtitle: 'Aday müşteri fırsatları, ağırlıklı gelir tahmini, Kanban aşama takibi ve satışa dönüşüm',
+  breadcrumbs: [{ label: 'CRM', url: '/crm' }, { label: 'Satış Hunisi' }],
+})
+  @slot('actions')
+    @!component('atlas::components/button', {
+      text: 'Yeni Fırsat',
+      href: '/crm/create',
+      icon: 'ti ti-plus',
+      variant: 'primary',
+      size: 'sm',
+    })
+    @!component('atlas::components/button', {
+      text: 'Liste',
+      href: '/crm/list',
+      icon: 'ti ti-list',
+      variant: 'outline',
+      size: 'sm',
+    })
+    @!component('atlas::components/button', {
+      text: 'Analitik',
+      href: '/crm/forecast',
+      icon: 'ti ti-chart-bar',
+      variant: 'outline',
+      size: 'sm',
+    })
+  @end
+@end
+
+<div
+  class="space-y-5 pb-12"
+  x-data="{
+    lostModalOpen: false,
+    lostLeadId: null,
+    lostLeadName: '',
+    openLostModal(id, name) {
+      this.lostLeadId = id;
+      this.lostLeadName = name;
+      this.lostModalOpen = true;
+    }
+  }"
+>
+  {{-- ── 1. Fluent 2 KPI Özet Şeridi ────────────────────────────────────────── --}}
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="atlas-card p-4 flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="text-xs font-medium text-[#616161]">Açık huni değeri</div>
+        <div class="text-xl font-semibold font-mono text-[#242424] mt-1 tabular-nums">
+          ₺{{ stats.totalExpectedRevenue.toLocaleString('tr-TR', { minimumFractionDigits: 0 }) }}
+        </div>
+        <div class="text-[11px] text-[#616161] mt-1">{{ stats.activeCount }} aktif fırsat</div>
+      </div>
+      <div class="w-10 h-10 rounded-lg bg-[#ebf3fc] text-[#0f6cbd] flex items-center justify-center text-lg shrink-0">
+        <i class="ti ti-target-arrow" aria-hidden="true"></i>
+      </div>
     </div>
-    {{-- ── 2. Odoo Kanban Pipeline Tahtası (Drag & Drop Sortable) ────────────── --}}
-    <div
-      class="grid grid-cols-1 md:grid-cols-5 gap-3.5 items-start overflow-x-auto pb-4"
-      x-data="kanbanBoard({ updateUrlTemplate: '/crm/:id/stage', group: 'crm-pipeline' })"
-    >
-      @each(col in columns)
-        <div
-          class="bg-[#faf9f8]/90 rounded-md p-3 border border-[#e1dfdd] flex flex-col min-w-[250px] shadow-2xs"
-        >
-          {{-- Kolon Başlığı --}}
-          <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-[#e1dfdd]">
-            <div class="flex items-center gap-1.5 font-semibold text-xs text-[#323130]">
-              <i class="{{ col.icon }} text-sm text-[#616161]"></i>
-              <span>{{ col.name }}</span>
+
+    <div class="atlas-card p-4 flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="text-xs font-medium text-[#616161]">Ağırlıklı tahmin</div>
+        <div class="text-xl font-semibold font-mono text-[#0f6cbd] mt-1 tabular-nums">
+          ₺{{ stats.weightedForecast.toLocaleString('tr-TR', { minimumFractionDigits: 0 }) }}
+        </div>
+        <div class="text-[11px] text-[#616161] mt-1">Olasılık ağırlıklı beklenen</div>
+      </div>
+      <div class="w-10 h-10 rounded-lg bg-[#eff0fa] text-[#4f52b2] flex items-center justify-center text-lg shrink-0">
+        <i class="ti ti-chart-arrows" aria-hidden="true"></i>
+      </div>
+    </div>
+
+    <div class="atlas-card p-4 flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="text-xs font-medium text-[#616161]">Kazanılan ciro</div>
+        <div class="text-xl font-semibold font-mono text-[#107c10] mt-1 tabular-nums">
+          ₺{{ stats.totalWonRevenue.toLocaleString('tr-TR', { minimumFractionDigits: 0 }) }}
+        </div>
+        <div class="text-[11px] text-[#616161] mt-1">{{ stats.wonCount }} fırsat kapatıldı</div>
+      </div>
+      <div class="w-10 h-10 rounded-lg bg-[#dff6dd] text-[#107c10] flex items-center justify-center text-lg shrink-0">
+        <i class="ti ti-trophy" aria-hidden="true"></i>
+      </div>
+    </div>
+
+    <div class="atlas-card p-4 flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="text-xs font-medium text-[#616161]">Kazanma oranı</div>
+        <div class="text-xl font-semibold font-mono text-[#242424] mt-1 tabular-nums">
+          %{{ stats.winRate }}
+        </div>
+        <div class="text-[11px] text-[#616161] mt-1">
+          @if(stats.overdueActivitiesCount > 0)
+            <span class="text-[#c50f1f] font-semibold">{{ stats.overdueActivitiesCount }} geciken takip</span>
+          @else
+            <span>{{ stats.wonCount }} kazanılan · {{ stats.lostCount }} kaybedilen</span>
+          @end
+        </div>
+      </div>
+      <div class="w-10 h-10 rounded-lg bg-[#fff4ce] text-[#8a5a00] flex items-center justify-center text-lg shrink-0">
+        <i class="ti ti-percentage" aria-hidden="true"></i>
+      </div>
+    </div>
+  </div>
+
+  {{-- ── 2. Dynamics 365 Fluent 2 Kanban Satış Hunisi ───────────────────────── --}}
+  <div
+    class="grid grid-cols-1 md:grid-cols-5 gap-3.5 items-start overflow-x-auto pb-4"
+    x-data="kanbanBoard({ updateUrlTemplate: '/crm/:id/stage', group: 'crm-pipeline' })"
+  >
+    @each(col in columns)
+      <div class="bg-[#f5f5f5]/80 rounded-lg border border-black/[0.06] flex flex-col min-w-[252px] overflow-hidden">
+        {{-- Üst Aşama Vurgu Şeridi --}}
+        <div class="h-1 w-full" style="background-color: {{ col.accentHex }};"></div>
+
+        {{-- Kolon Başlığı --}}
+        <div class="px-3 py-2.5 bg-white border-b border-black/[0.06]">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 font-semibold text-xs text-[#242424] min-w-0">
+              <i class="{{ col.icon }} text-sm shrink-0" style="color: {{ col.accentHex }};" aria-hidden="true"></i>
+              <span class="truncate">{{ col.name }}</span>
               <span
                 data-count-badge="{{ col.id }}"
-                class="w-5 h-5 rounded bg-white text-[#616161] text-[10px] flex items-center justify-center font-mono border border-[#e1dfdd]"
+                class="px-1.5 py-0.5 rounded-full bg-[#f5f5f5] text-[#616161] text-[10px] font-mono border border-black/[0.06] shrink-0"
               >
                 {{ col.count }}
               </span>
             </div>
             <span
               data-col-total="{{ col.id }}"
-              class="text-[11px] font-mono font-semibold text-[#616161]"
+              class="text-[11px] font-mono font-semibold text-[#242424] shrink-0"
             >
               ₺{{ col.total.toLocaleString('tr-TR') }}
             </span>
           </div>
-          {{-- Kolon Kartları --}}
-          <div
-            data-kanban-column="{{ col.id }}"
-            data-stage="{{ col.id }}"
-            class="space-y-2.5 min-h-[300px] p-0.5"
-          >
-            @each(lead in col.leads)
-              <div
-                data-kanban-card
-                data-id="{{ lead.id }}"
-                data-stage="{{ lead.stage }}"
-                data-revenue="{{ lead.expectedRevenue || 0 }}"
-                class="atlas-card atlas-card-hover p-3.5 rounded-md space-y-2 group relative bg-white border border-[#e1dfdd] cursor-grab active:cursor-grabbing"
-              >
-                <div>
+          @if(col.id !== 'lost' && col.total > 0)
+            <div class="text-[10px] text-[#707070] font-mono mt-1 flex items-center justify-between">
+              <span>Varsayılan olasılık: %{{ col.defaultProbability }}</span>
+              <span>Ağırlıklı: ₺{{ col.weightedTotal.toLocaleString('tr-TR') }}</span>
+            </div>
+          @end
+        </div>
+
+        {{-- Kolon Kartları (Drag & Drop) --}}
+        <div
+          data-kanban-column="{{ col.id }}"
+          data-stage="{{ col.id }}"
+          class="p-2.5 space-y-2.5 min-h-[320px]"
+        >
+          @each(lead in col.leads)
+            <div
+              data-kanban-card
+              data-id="{{ lead.id }}"
+              data-stage="{{ lead.stage }}"
+              data-revenue="{{ lead.expectedRevenue || 0 }}"
+              class="atlas-card atlas-card-hover p-3.5 space-y-2.5 group relative cursor-grab active:cursor-grabbing"
+            >
+              {{-- Başlık & Müşteri --}}
+              <div>
+                <div class="flex items-start justify-between gap-1.5">
                   <a
                     href="/crm/{{ lead.id }}"
                     data-kanban-title
-                    class="font-semibold text-xs text-[#323130] group-hover:text-[#0f6cbd] transition-colors block line-clamp-2 {{ lead.stage === 'won' ? 'line-through text-[#707070]' : '' }}"
+                    class="font-semibold text-xs text-[#242424] group-hover:text-[#0f6cbd] transition-colors line-clamp-2 leading-snug"
                   >
                     {{ lead.name }}
                   </a>
-                  <p class="text-[11px] text-[#616161] font-normal truncate mt-0.5">
-                    {{
-                      lead.contact
-                        ? lead.contact.name
-                        : lead.partnerName || 'İsimsiz Aday'
-                    }}
-                  </p>
+                  @if(lead.priority >= 2)
+                    <span class="text-[10px] text-amber-500 font-bold shrink-0" title="{{ lead.priorityMeta.label }}">
+                      {{ lead.priorityMeta.stars }}
+                    </span>
+                  @end
                 </div>
+                <p class="text-[11px] text-[#616161] truncate mt-0.5">
+                  {{ lead.contact ? lead.contact.name : lead.partnerName || 'İsimsiz aday' }}
+                </p>
+              </div>
 
-                <div
-                  class="flex items-center justify-between text-xs pt-1 border-t border-[#edebe9]"
-                >
-                  <span class="font-mono font-semibold text-[#323130]">
-                    ₺{{
-                      Number(lead.expectedRevenue).toLocaleString('tr-TR', {
-                        minimumFractionDigits: 2,
-                      })
-                    }}
-                  </span>
-                  <span
-                    class="text-[10px] font-mono font-medium bg-[#f3f2f1] text-[#616161] px-1.5 py-0.5 rounded border border-[#e1dfdd]"
-                  >
-                    %{{ lead.probability ?? 0 }}
-                  </span>
-                </div>
-                {{-- Hızlı Aşama Butonları & Öncelik --}}
-                <div class="pt-1.5 flex items-center justify-between text-[10px] text-[#707070]">
-                  <div class="flex items-center gap-1.5 font-mono">
-                    @if(lead.priorityMeta?.stars)
-                      <span class="text-amber-500 font-bold">{{ lead.priorityMeta.stars }}</span>
-                    @end
+              {{-- Gelir & Olasılık --}}
+              <div class="flex items-center justify-between text-xs pt-2 border-t border-black/[0.05]">
+                <span class="font-mono font-semibold text-[#242424] tabular-nums">
+                  ₺{{ Number(lead.expectedRevenue).toLocaleString('tr-TR', { minimumFractionDigits: 0 }) }}
+                </span>
+                <span class="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-[#f5f5f5] text-[#616161] border border-black/[0.06]">
+                  %{{ lead.probability ?? 0 }}
+                </span>
+              </div>
 
-                    <span>{{ lead.closingDate || 'Vade yok' }}</span>
-                  </div>
-                  <div
-                    class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity"
-                  >
-                    @if(lead.stage !== 'won')
-                      <form action="/crm/{{ lead.id }}/stage" method="POST" class="inline">
-                        <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
-                        <input type="hidden" name="stage" value="won" />
-                        <button
-                          type="submit"
-                          class="p-1 rounded bg-[#f3f2f1] hover:bg-[#0f6cbd] hover:text-white text-[#323130] cursor-pointer transition-colors"
-                          title="Kazanıldı Olarak İşaretle"
-                        >
-                          <i class="ti ti-check text-xs"></i>
-                        </button>
-                      </form>
-                    @end
-
-                    <a
-                      href="/crm/{{ lead.id }}"
-                      class="p-1 rounded bg-[#f3f2f1] text-[#323130] hover:bg-slate-200 cursor-pointer"
-                      title="İncele"
+              {{-- Alt Meta: Kapanış / Sorumlu / Hızlı Aksiyonlar --}}
+              <div class="flex items-center justify-between gap-1.5 pt-0.5 text-[10px] text-[#707070]">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  @if(lead.assignedTo)
+                    <span
+                      class="w-5 h-5 rounded-full bg-[#ebf3fc] text-[#0f6cbd] font-semibold text-[9px] inline-flex items-center justify-center shrink-0"
+                      title="Sorumlu: {{ lead.assignedTo }}"
                     >
-                      <i class="ti ti-arrow-right text-xs"></i>
-                    </a>
-                  </div>
+                      {{ lead.assignedTo.slice(0, 2).toUpperCase() }}
+                    </span>
+                  @end
+                  @if(lead.closingDate)
+                    <span
+                      class="font-mono truncate {{ lead.isOverdueClosing ? 'text-[#c50f1f] font-semibold' : '' }}"
+                      title="Hedef kapanış tarihi"
+                    >
+                      {{ lead.closingDate }}
+                    </span>
+                  @else
+                    <span class="truncate">{{ lead.sourceMeta.label }}</span>
+                  @end
+                </div>
+
+                <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                  @if(lead.stage !== 'won')
+                    <form action="/crm/{{ lead.id }}/stage" method="POST" class="inline">
+                      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                      <input type="hidden" name="stage" value="won" />
+                      <button
+                        type="submit"
+                        class="w-6 h-6 rounded bg-[#dff6dd] hover:bg-[#107c10] text-[#107c10] hover:text-white inline-flex items-center justify-center cursor-pointer transition-colors"
+                        title="Kazanıldı olarak işaretle"
+                      >
+                        <i class="ti ti-check text-xs"></i>
+                      </button>
+                    </form>
+                  @end
+                  @if(lead.stage !== 'lost')
+                    <button
+                      type="button"
+                      x-on:click="openLostModal({{ lead.id }}, '{{ lead.name.replace(/'/g, "\\'") }}')"
+                      class="w-6 h-6 rounded bg-[#fde7e9] hover:bg-[#c50f1f] text-[#c50f1f] hover:text-white inline-flex items-center justify-center cursor-pointer transition-colors"
+                      title="Kaybedildi olarak işaretle"
+                    >
+                      <i class="ti ti-x text-xs"></i>
+                    </button>
+                  @end
                 </div>
               </div>
-            @end
-
-            <div
-              data-empty-placeholder
-              class="h-32 border border-dashed border-[#e1dfdd] rounded-md flex items-center justify-center text-[#707070] text-[11px] italic"
-              style="{{ col.leads && col.leads.length ? 'display: none;' : '' }}"
-            >
-              Bu aşamada fırsat yok
             </div>
-          </div>
+          @end
         </div>
-      @end
+      </div>
+    @end
+  </div>
+
+  {{-- ── 3. Kaybetme Nedeni Modalı (Fluent 2 Smoke + Acrylic) ───────────────── --}}
+  <div
+    x-show="lostModalOpen"
+    x-cloak
+    x-on:keydown.escape.window="lostModalOpen = false"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 fluent-smoke"
+    style="display: none;"
+  >
+    <div
+      x-on:click.outside="lostModalOpen = false"
+      class="atlas-card w-full max-w-md p-5 space-y-4 shadow-2xl"
+      role="dialog"
+      aria-label="Fırsatı kaybedildi olarak işaretle"
+    >
+      <div class="flex items-center justify-between pb-3 border-b border-black/[0.06]">
+        <div>
+          <h3 class="text-sm font-semibold text-[#242424]">Fırsatı kaybedildi olarak işaretle</h3>
+          <p class="text-xs text-[#616161] mt-0.5 truncate" x-text="lostLeadName"></p>
+        </div>
+        <button
+          type="button"
+          x-on:click="lostModalOpen = false"
+          class="w-7 h-7 rounded text-[#616161] hover:bg-[#f5f5f5] flex items-center justify-center cursor-pointer"
+        >
+          <i class="ti ti-x text-sm"></i>
+        </button>
+      </div>
+
+      <form :action="'/crm/' + lostLeadId + '/stage'" method="POST" class="space-y-4">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+        <input type="hidden" name="stage" value="lost" />
+
+        <div>
+          <label class="block text-xs font-semibold text-[#323130] mb-1.5">
+            Kaybetme nedeni <span class="text-[#c50f1f]">*</span>
+          </label>
+          <select
+            name="lost_reason"
+            required
+            class="w-full px-3 py-2 bg-white border border-[#d1d1d1] border-b-[#616161] rounded text-xs text-[#242424] focus:outline-none focus:border-b-2 focus:border-b-[#0f6cbd]"
+          >
+            @each(reason in Object.values(lostReasons))
+              <option value="{{ reason.code }}">{{ reason.label }}</option>
+            @end
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-[#323130] mb-1.5">Açıklama / Rakip notu</label>
+          <textarea
+            name="lost_note"
+            rows="3"
+            placeholder="Kayıp nedenine dair kısa notlar..."
+            class="w-full px-3 py-2 bg-white border border-[#d1d1d1] border-b-[#616161] rounded text-xs text-[#242424] focus:outline-none focus:border-b-2 focus:border-b-[#0f6cbd]"
+          ></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-black/[0.06]">
+          <button
+            type="button"
+            x-on:click="lostModalOpen = false"
+            class="px-3.5 py-1.5 rounded text-xs font-semibold bg-white border border-[#d1d1d1] text-[#242424] hover:bg-[#f5f5f5] cursor-pointer"
+          >
+            Vazgeç
+          </button>
+          <button
+            type="submit"
+            class="px-3.5 py-1.5 rounded text-xs font-semibold bg-[#c50f1f] hover:bg-[#a40b19] text-white cursor-pointer"
+          >
+            Kaybedildi olarak işaretle
+          </button>
+        </div>
+      </form>
     </div>
   </div>
+</div>
+
 @end

@@ -7,6 +7,7 @@ export const CRM_STAGE_DEFINITIONS = {
     code: 'new',
     label: 'Yeni Talep',
     badgeColor: 'sky',
+    accentHex: '#0f6cbd',
     icon: 'ti ti-sparkles',
     defaultProbability: 20,
     isClosed: false,
@@ -15,6 +16,7 @@ export const CRM_STAGE_DEFINITIONS = {
     code: 'qualified',
     label: 'Nitelikli Aday',
     badgeColor: 'indigo',
+    accentHex: '#5b5fc7',
     icon: 'ti ti-user-check',
     defaultProbability: 40,
     isClosed: false,
@@ -23,6 +25,7 @@ export const CRM_STAGE_DEFINITIONS = {
     code: 'proposition',
     label: 'Teklif Aşaması',
     badgeColor: 'amber',
+    accentHex: '#d83b01',
     icon: 'ti ti-file-text',
     defaultProbability: 70,
     isClosed: false,
@@ -31,6 +34,7 @@ export const CRM_STAGE_DEFINITIONS = {
     code: 'won',
     label: 'Kazanıldı',
     badgeColor: 'emerald',
+    accentHex: '#107c10',
     icon: 'ti ti-trophy',
     defaultProbability: 100,
     isClosed: true,
@@ -39,6 +43,7 @@ export const CRM_STAGE_DEFINITIONS = {
     code: 'lost',
     label: 'Kaybedildi',
     badgeColor: 'rose',
+    accentHex: '#c50f1f',
     icon: 'ti ti-circle-x',
     defaultProbability: 0,
     isClosed: true,
@@ -83,10 +88,87 @@ export function getCrmPriorityMeta(priority: unknown) {
 }
 
 /**
+ * 📡 Fırsat Kaynak Kanalları SSOT
+ */
+export const CRM_LEAD_SOURCES = {
+  direct: { code: 'direct', label: 'Doğrudan Başvuru', icon: 'ti ti-building' },
+  website: { code: 'website', label: 'Web Sitesi', icon: 'ti ti-world' },
+  referral: { code: 'referral', label: 'Referans / Tavsiye', icon: 'ti ti-users' },
+  linkedin: { code: 'linkedin', label: 'LinkedIn / Sosyal', icon: 'ti ti-brand-linkedin' },
+  cold_call: { code: 'cold_call', label: 'Dış Arama', icon: 'ti ti-phone-outgoing' },
+  event: { code: 'event', label: 'Fuar / Etkinlik', icon: 'ti ti-calendar-event' },
+  partner: { code: 'partner', label: 'İş Ortağı / Bayi', icon: 'ti ti-affiliate' },
+} as const
+
+export type CrmLeadSource = keyof typeof CRM_LEAD_SOURCES
+
+export function isCrmLeadSource(val: unknown): val is CrmLeadSource {
+  return typeof val === 'string' && val in CRM_LEAD_SOURCES
+}
+
+export function getCrmLeadSourceMeta(source: unknown) {
+  if (isCrmLeadSource(source)) {
+    return CRM_LEAD_SOURCES[source]
+  }
+  return CRM_LEAD_SOURCES.direct
+}
+
+/**
+ * ❌ Kaybetme Nedenleri SSOT
+ */
+export const CRM_LOST_REASONS = {
+  price: { code: 'price', label: 'Fiyat / Bütçe uyumsuzluğu' },
+  competitor: { code: 'competitor', label: 'Rakip firma tercih edildi' },
+  timing: { code: 'timing', label: 'Proje ertelendi / Zamanlama' },
+  scope: { code: 'scope', label: 'Teknik kapsam uyuşmadı' },
+  no_response: { code: 'no_response', label: 'Müşteriden geri dönüş alınamadı' },
+  other: { code: 'other', label: 'Diğer' },
+} as const
+
+export type CrmLostReason = keyof typeof CRM_LOST_REASONS
+
+export function getCrmLostReasonLabel(code: unknown): string | null {
+  if (typeof code === 'string' && code in CRM_LOST_REASONS) {
+    return CRM_LOST_REASONS[code as CrmLostReason].label
+  }
+  return typeof code === 'string' && code.trim() ? code.trim() : null
+}
+
+/**
+ * 📅 CRM Aktivite Türleri SSOT
+ */
+export const CRM_ACTIVITY_TYPES = {
+  call: { code: 'call', label: 'Telefon Görüşmesi', icon: 'ti ti-phone', badgeVariant: 'info' },
+  meeting: {
+    code: 'meeting',
+    label: 'Toplantı / Demo',
+    icon: 'ti ti-video',
+    badgeVariant: 'purple',
+  },
+  email: { code: 'email', label: 'E-posta', icon: 'ti ti-mail', badgeVariant: 'indigo' },
+  task: { code: 'task', label: 'Görev / Takip', icon: 'ti ti-checkbox', badgeVariant: 'warning' },
+  note: { code: 'note', label: 'Dahili Not', icon: 'ti ti-note', badgeVariant: 'neutral' },
+} as const
+
+export type CrmActivityType = keyof typeof CRM_ACTIVITY_TYPES
+
+export function isCrmActivityType(val: unknown): val is CrmActivityType {
+  return typeof val === 'string' && val in CRM_ACTIVITY_TYPES
+}
+
+export function getCrmActivityTypeMeta(type: unknown) {
+  if (isCrmActivityType(type)) {
+    return CRM_ACTIVITY_TYPES[type]
+  }
+  return CRM_ACTIVITY_TYPES.note
+}
+
+/**
  * ⚙️ CRM Modül Konfigürasyon SSOT
  */
 export interface CrmConfig {
   defaultProbability: number
+  monthlyQuota: number
   autoCreateContact: boolean
   autoCreateSalesOrder: boolean
   lostReasonRequired: boolean
@@ -94,6 +176,7 @@ export interface CrmConfig {
 
 export const DEFAULT_CRM_CONFIG: CrmConfig = {
   defaultProbability: 20,
+  monthlyQuota: 250000,
   autoCreateContact: true,
   autoCreateSalesOrder: true,
   lostReasonRequired: true,
