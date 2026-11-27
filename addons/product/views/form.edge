@@ -164,6 +164,9 @@
     id="product-form"
     method="POST"
     action="/product{{ (product && product.id) ? '/' + product.id : '' }}"
+    @if(product && product.id)
+      data-fluent-record-form="true"
+    @end
     class="space-y-5"
   >
     <input type="hidden" name="_csrf" value="{{ csrfToken }}" />

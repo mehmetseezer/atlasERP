@@ -32,6 +32,9 @@
       id="helpdesk-form"
       method="POST"
       action="/helpdesk{{ ticket ? '/' + ticket.id : '' }}"
+      @if(ticket && ticket.id)
+        data-fluent-record-form="true"
+      @end
       class="space-y-6"
     >
       <input type="hidden" name="_csrf" value="{{ csrfToken }}" />

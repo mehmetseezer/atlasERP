@@ -1087,3 +1087,32 @@ html.dark .atlas-logo-accent {
 html.dark .atlas-logo-deep {
   fill: #115ea3;
 }
+
+/* ── Fluent 2 Record View-Mode (Read-First Object Page, Dynamics 365 Pattern) ─ */
+form.fluent-view-mode input:not([type='checkbox']):not([type='radio']):not([type='hidden']),
+form.fluent-view-mode select,
+form.fluent-view-mode textarea {
+  background-color: var(--colorNeutralBackground2) !important;
+  color: var(--colorNeutralForeground1) !important;
+  border-color: transparent !important;
+  border-bottom-color: var(--colorNeutralStrokeSubtle) !important;
+  box-shadow: none !important;
+  cursor: default !important;
+  opacity: 1 !important;
+  -webkit-text-fill-color: var(--colorNeutralForeground1) !important;
+}
+form.fluent-view-mode select {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  background-image: none !important;
+}
+form.fluent-view-mode input[type='checkbox'],
+form.fluent-view-mode input[type='radio'] {
+  pointer-events: none;
+  opacity: 0.85;
+}
+form.fluent-view-mode label:has(input[type='checkbox'][disabled]),
+form.fluent-view-mode label:has(input[type='radio'][disabled]) {
+  cursor: default !important;
+  pointer-events: none;
+}

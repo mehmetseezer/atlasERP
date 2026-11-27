@@ -22,6 +22,9 @@
     <form
       method="POST"
       action="{{ project ? '/project/' + project.id : '/project' }}"
+      @if(project && project.id)
+        data-fluent-record-form="true"
+      @end
       class="space-y-6"
     >
       <input type="hidden" name="_csrf" value="{{ csrfToken }}" />

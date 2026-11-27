@@ -52,6 +52,9 @@
       id="employee-form"
       method="POST"
       action="{{ employee ? '/hr/employees/' + employee.id : '/hr/employees' }}"
+      @if(employee && employee.id)
+        data-fluent-record-form="true"
+      @end
       class="space-y-6"
     >
       <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
