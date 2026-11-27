@@ -1035,3 +1035,44 @@ html.dark ::-webkit-scrollbar-thumb {
   transform: rotate(45deg);
   border-radius: var(--borderRadiusSmall);
 }
+
+/* ── Fluent 2 DataGrid Column Header Filter & Sort Triggers ───────────────── */
+.fluent-th-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: -0.25rem -0.375rem;
+  padding: 0.25rem 0.375rem;
+  border-radius: var(--borderRadiusMedium);
+  color: inherit;
+  transition:
+    background-color var(--durationFaster) var(--curveEasyEase),
+    color var(--durationFaster) var(--curveEasyEase);
+}
+.fluent-th-btn:hover {
+  background-color: var(--colorNeutralBackground1Hover);
+  color: var(--colorNeutralForeground1);
+}
+.fluent-th-btn:focus-visible {
+  outline: 2px solid var(--colorBrandStroke1);
+  outline-offset: 1px;
+}
+.fluent-th-btn.is-filtered {
+  color: var(--colorBrandForeground1);
+}
+.fluent-th-btn.is-filtered:hover {
+  background-color: var(--colorBrandBackground2);
+}
+html.dark .fluent-th-btn:hover {
+  background-color: var(--colorNeutralBackground1Hover) !important;
+  color: #ffffff !important;
+}
+html.dark .fluent-th-btn.is-filtered {
+  color: var(--colorBrandForeground1) !important;
+}
+html.dark .fluent-th-btn.is-filtered:hover {
+  background-color: var(--colorBrandBackground2) !important;
+}
+html.dark .fluent-th-icons .text-\[\#0f6cbd\] {
+  color: var(--colorBrandForeground1) !important;
+}

@@ -1,28 +1,39 @@
-{{-- Microsoft Fluent 2 DetailsList Table --}}
+{{-- Official Microsoft Fluent 2 DetailsList Table (with Automatic Column Filter & Sort) --}}
 @let(headers = $props.get('headers') || [])
 @let(pagination = $props.get('pagination'))
 @let(exportable = Boolean($props.get('exportable')))
+@let(columnFilters = $props.get('columnFilters') !== false)
 
-<div class="atlas-card rounded-md overflow-hidden">
+<div
+  class="atlas-card rounded-lg overflow-hidden"
+  x-data="fluentDataGrid({ enabled: {{ columnFilters ? 'true' : 'false' }} })"
+>
   @if($slots.toolbar)
-    <div class="px-4 py-3 border-b border-[#edebe9] bg-[#faf9f8] flex items-center justify-between gap-3 flex-wrap">
+    <div class="px-4 py-3 border-b border-black/[0.06] bg-[#fafafa] flex items-center justify-between gap-3 flex-wrap">
       {{{ await $slots.toolbar() }}}
     </div>
   @end
 
+  @if(columnFilters)
+    @include('partials/table_column_filter_ui')
+  @end
+
   <div class="overflow-x-auto">
-    <table class="w-full text-left border-collapse font-sans">
+    <table x-ref="tableEl" class="w-full text-left border-collapse font-sans">
       @if($slots.header)
         <thead>
-          <tr class="bg-[#faf9f8] border-b border-[#e1dfdd] select-none text-[11px] font-semibold text-[#616161] uppercase tracking-wide">
+          <tr class="bg-white border-b border-[#e0e0e0] select-none text-xs font-semibold text-[#616161]">
             {{{ await $slots.header() }}}
           </tr>
         </thead>
       @elseif(headers.length)
         <thead>
-          <tr class="bg-[#faf9f8] border-b border-[#e1dfdd] select-none text-[11px] font-semibold text-[#616161] uppercase tracking-wide">
+          <tr class="bg-white border-b border-[#e0e0e0] select-none text-xs font-semibold text-[#616161]">
             @each(h in headers)
               <th
+                @if(h.filterable === false)
+                  data-no-filter
+                @end
                 class="py-3 px-4 {{
                   h.align === 'right'
                     ? 'text-right'
@@ -38,7 +49,7 @@
         </thead>
       @end
 
-      <tbody class="divide-y divide-[#edebe9] text-[13px] text-[#242424]">
+      <tbody class="divide-y divide-black/[0.05] text-[13.5px] text-[#242424]">
         {{{ await $slots.main() }}}
       </tbody>
     </table>
@@ -47,7 +58,7 @@
   @if(pagination)
     @!component('atlas::components/pagination', { pagination, exportable })
   @elseif($slots.footer)
-    <div class="px-5 py-3 bg-[#faf9f8] border-t border-[#edebe9] flex items-center justify-between text-xs text-[#616161]">
+    <div class="px-5 py-3 bg-[#fafafa] border-t border-black/[0.06] flex items-center justify-between text-xs text-[#616161]">
       {{{ await $slots.footer() }}}
     </div>
   @end
