@@ -76,6 +76,13 @@ export type ScannedRoutes = {
     'product.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'discuss.index': { paramsTuple?: []; params?: {} }
+    'discuss.settings': { paramsTuple?: []; params?: {} }
+    'discuss.api.bootstrap': { paramsTuple?: []; params?: {} }
+    'discuss.api.messages': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'discuss.api.send': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'discuss.api.channels.create': { paramsTuple?: []; params?: {} }
+    'discuss.api.direct': { paramsTuple?: []; params?: {} }
     'purchase.settings': { paramsTuple?: []; params?: {} }
     'purchase.settings.update': { paramsTuple?: []; params?: {} }
     'purchase.index': { paramsTuple?: []; params?: {} }
@@ -124,10 +131,16 @@ export type ScannedRoutes = {
     'crm.settings.update': { paramsTuple?: []; params?: {} }
     'crm.pipeline': { paramsTuple?: []; params?: {} }
     'crm.index': { paramsTuple?: []; params?: {} }
+    'crm.forecast': { paramsTuple?: []; params?: {} }
     'crm.create': { paramsTuple?: []; params?: {} }
     'crm.store': { paramsTuple?: []; params?: {} }
     'crm.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.auto_assign': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.activities.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.activities.toggle': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'activityId': ParamValue} }
+    'crm.activities.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'activityId': ParamValue} }
     'crm.convert': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.settings': { paramsTuple?: []; params?: {} }
@@ -382,6 +395,10 @@ export type ScannedRoutes = {
     'product.index': { paramsTuple?: []; params?: {} }
     'product.create': { paramsTuple?: []; params?: {} }
     'product.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'discuss.index': { paramsTuple?: []; params?: {} }
+    'discuss.settings': { paramsTuple?: []; params?: {} }
+    'discuss.api.bootstrap': { paramsTuple?: []; params?: {} }
+    'discuss.api.messages': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'purchase.settings': { paramsTuple?: []; params?: {} }
     'purchase.index': { paramsTuple?: []; params?: {} }
     'purchase.create': { paramsTuple?: []; params?: {} }
@@ -407,6 +424,7 @@ export type ScannedRoutes = {
     'crm.settings': { paramsTuple?: []; params?: {} }
     'crm.pipeline': { paramsTuple?: []; params?: {} }
     'crm.index': { paramsTuple?: []; params?: {} }
+    'crm.forecast': { paramsTuple?: []; params?: {} }
     'crm.create': { paramsTuple?: []; params?: {} }
     'crm.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.settings': { paramsTuple?: []; params?: {} }
@@ -540,6 +558,10 @@ export type ScannedRoutes = {
     'product.index': { paramsTuple?: []; params?: {} }
     'product.create': { paramsTuple?: []; params?: {} }
     'product.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'discuss.index': { paramsTuple?: []; params?: {} }
+    'discuss.settings': { paramsTuple?: []; params?: {} }
+    'discuss.api.bootstrap': { paramsTuple?: []; params?: {} }
+    'discuss.api.messages': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'purchase.settings': { paramsTuple?: []; params?: {} }
     'purchase.index': { paramsTuple?: []; params?: {} }
     'purchase.create': { paramsTuple?: []; params?: {} }
@@ -565,6 +587,7 @@ export type ScannedRoutes = {
     'crm.settings': { paramsTuple?: []; params?: {} }
     'crm.pipeline': { paramsTuple?: []; params?: {} }
     'crm.index': { paramsTuple?: []; params?: {} }
+    'crm.forecast': { paramsTuple?: []; params?: {} }
     'crm.create': { paramsTuple?: []; params?: {} }
     'crm.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.settings': { paramsTuple?: []; params?: {} }
@@ -698,6 +721,9 @@ export type ScannedRoutes = {
     'product.store': { paramsTuple?: []; params?: {} }
     'product.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'discuss.api.send': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'discuss.api.channels.create': { paramsTuple?: []; params?: {} }
+    'discuss.api.direct': { paramsTuple?: []; params?: {} }
     'purchase.settings.update': { paramsTuple?: []; params?: {} }
     'purchase.store': { paramsTuple?: []; params?: {} }
     'purchase.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -722,7 +748,12 @@ export type ScannedRoutes = {
     'sales.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.settings.update': { paramsTuple?: []; params?: {} }
     'crm.store': { paramsTuple?: []; params?: {} }
+    'crm.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.auto_assign': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.activities.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.activities.toggle': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'activityId': ParamValue} }
+    'crm.activities.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'activityId': ParamValue} }
     'crm.convert': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.settings.update': { paramsTuple?: []; params?: {} }

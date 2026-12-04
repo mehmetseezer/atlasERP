@@ -394,8 +394,37 @@ export class CountrySchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class CrmActivitySchema extends BaseModel {
+  static $columns = ['completedAt', 'createdAt', 'createdByName', 'description', 'dueDate', 'id', 'isCompleted', 'leadId', 'title', 'type', 'updatedAt', 'userId'] as const
+  $columns = CrmActivitySchema.$columns
+  @column.dateTime()
+  declare completedAt: DateTime | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare createdByName: string | null
+  @column()
+  declare description: string | null
+  @column()
+  declare dueDate: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isCompleted: boolean
+  @column()
+  declare leadId: number
+  @column()
+  declare title: string
+  @column()
+  declare type: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare userId: number | null
+}
+
 export class CrmLeadSchema extends BaseModel {
-  static $columns = ['assignedTo', 'closingDate', 'contactId', 'createdAt', 'email', 'expectedRevenue', 'id', 'name', 'notes', 'partnerName', 'phone', 'priority', 'probability', 'salesOrderId', 'stage', 'updatedAt', 'userId'] as const
+  static $columns = ['assignedTo', 'closingDate', 'contactId', 'createdAt', 'email', 'expectedRevenue', 'id', 'lostNote', 'lostReason', 'name', 'nextActionAt', 'notes', 'partnerName', 'phone', 'priority', 'probability', 'salesOrderId', 'source', 'stage', 'tags', 'updatedAt', 'userId', 'wonAt'] as const
   $columns = CrmLeadSchema.$columns
   @column()
   declare assignedTo: string | null
@@ -412,7 +441,13 @@ export class CrmLeadSchema extends BaseModel {
   @column({ isPrimary: true })
   declare id: number
   @column()
+  declare lostNote: string | null
+  @column()
+  declare lostReason: string | null
+  @column()
   declare name: string
+  @column()
+  declare nextActionAt: string | null
   @column()
   declare notes: string | null
   @column()
@@ -426,11 +461,78 @@ export class CrmLeadSchema extends BaseModel {
   @column()
   declare salesOrderId: number | null
   @column()
+  declare source: string | null
+  @column()
   declare stage: string
+  @column()
+  declare tags: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
   @column()
   declare userId: number | null
+  @column.dateTime()
+  declare wonAt: DateTime | null
+}
+
+export class DiscussChannelSchema extends BaseModel {
+  static $columns = ['createdAt', 'createdBy', 'description', 'id', 'isPrivate', 'lastMessageAt', 'name', 'slug', 'type', 'updatedAt'] as const
+  $columns = DiscussChannelSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare createdBy: number | null
+  @column()
+  declare description: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isPrivate: boolean
+  @column.dateTime()
+  declare lastMessageAt: DateTime | null
+  @column()
+  declare name: string
+  @column()
+  declare slug: string
+  @column()
+  declare type: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class DiscussMemberSchema extends BaseModel {
+  static $columns = ['channelId', 'createdAt', 'id', 'isMuted', 'lastReadMessageId', 'userId'] as const
+  $columns = DiscussMemberSchema.$columns
+  @column()
+  declare channelId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isMuted: boolean
+  @column()
+  declare lastReadMessageId: number
+  @column()
+  declare userId: number
+}
+
+export class DiscussMessageSchema extends BaseModel {
+  static $columns = ['body', 'channelId', 'createdAt', 'id', 'senderId', 'senderName', 'updatedAt'] as const
+  $columns = DiscussMessageSchema.$columns
+  @column()
+  declare body: string
+  @column()
+  declare channelId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare senderId: number
+  @column()
+  declare senderName: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
 }
 
 export class DmsDocumentSchema extends BaseModel {
