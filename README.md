@@ -27,9 +27,12 @@
 
 ## Genel Bakış
 
-**Atlas ERP**, Odoo'nun eklenti mimarisinden ve **Microsoft Dynamics 365 / Fluent 2** kurumsal tasarım dilinden ilham alan, çekirdekten tamamen izole edilmiş **17 bağımsız eklenti (addon)** üzerine kurulu modüler bir ERP platformudur.
+**Atlas ERP**, Odoo'nun eklenti mimarisinden ve **Microsoft Dynamics 365 / Fluent 2** kurumsal tasarım dilinden ilham alan, **plugin bazlı ve sınırsız genişletilebilirlik** odağıyla tasarlanmış modüler bir ERP platformudur.
 
-Her modül kendi **migrasyonlarını, modellerini, servislerini, rotalarını, yetkilerini, menülerini, ayarlarını, zamanlanmış görevlerini (cron), Edge görünümlerini** ve hatta kendi **izole CSS/JS dosyaları ile global yüzer bileşenlerini (`globalWidgets`)** kendi klasörü içinde barındırır.
+Sistem **17 adet built-in (yerleşik) iş modülü** ile birlikte gelir; ancak mimari bu modüllerle sınırlı kalmayacak şekilde kurgulanmıştır:
+- **Edge.js Çoklu Disk İzolasyonu:** Çekirdek mimari, **Edge.js** adlandırılmış görünüm diskleri (`<slug>::...`) sayesinde her modülün kendi şablonlarını, kendi izole `assets/` (CSS/JS) dosyalarını ve tamamen kendine özel arayüzlerini çekirdeğe dokunmadan geliştirmesine olanak tanır.
+- **Built-in Fluent 2 Bileşen Kütüphanesi:** Çekirdekte (`atlas::components/*`) yerleşik olarak sunulan kurumsal UI bileşenleri (`data_table`, `table`, `page_header`, `card`, `stat_card`, `tabs`, `badge`, `button`, `input`, `datepicker`, `empty_state`, `skeleton` vb.) sayesinde yeni modüller tutarlı Fluent 2 deneyimiyle hızla inşa edilebilir.
+- **Kendi Kendine Yeten Eklenti Yapısı:** Her modül kendi migrasyonlarını, modellerini, servislerini, rotalarını, yetkilerini, menülerini, ayarlarını, zamanlanmış görevlerini (cron), izole CSS/JS varlıklarını ve global yüzer bileşenlerini (`globalWidgets`) kendi klasörü içinde barındırır.
 
 ---
 
@@ -183,6 +186,16 @@ Uygulama varsayılan olarak `http://localhost:3333` adresinde açılır.
 | `npm test` | Japa test paketini çalıştırır |
 | `npm run verify` | `typecheck` + `lint` + `test` doğrulamasını art arda çalıştırır |
 | `npm run build` | Vite asset derlemesi ve production TypeScript çıktısını üretir |
+
+---
+
+## Genişletilebilirlik Vizyonu & Yol Haritası
+
+Atlas ERP, yalnızca 17 built-in modülden oluşan kapalı bir uygulama değil, **üzerine yeni iş uygulamaları inşa edilebilen bir kurumsal platform** olarak tasarlanmaktadır:
+
+- **Module Builder (Planlanan):** İlerleyen güncellemelerde, çekirdekte halihazırda **built-in** olarak bulunan Fluent 2 UI bileşen setini (`atlas::components/*`) ve standart eklenti şablonlarını kullanan bir **Module Builder** eklenecektir. Bu sayede kullanıcılar ve geliştiriciler kendi iş süreçlerine özel modülleri kolayca tasarlayıp sisteme dahil edebilecektir.
+- **Modüller Arası Özellik İçe Aktarımı (Cross-Module Composition):** Topolojik bağımlılık çözümleyici (`depends`) ve servis/olay mimarisi genişletilerek, özel bir modülün başka modüllerin modellerini, iş servislerini, aksiyonlarını ve arayüz parçalarını doğrudan import edip kendi içinde yeniden kullanabilmesi hedeflenmektedir.
+- **Sıfır Çekirdek Bağımlılığı:** Her yeni modül kendi Edge.js görünüm diskine (`<slug>::`), kendi `assets/` CSS/JS paketine ve kendi `globalWidgets` uzantılarına sahip olduğu için, çekirdeği değiştirmeden tamamen özgün ekranlar ve etkileşimler geliştirilebilir.
 
 ---
 
