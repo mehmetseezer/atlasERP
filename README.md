@@ -53,6 +53,20 @@ Sistem **17 adet built-in (yerleşik) iş modülü** ile birlikte gelir; ancak m
       </td>
     </tr>
   </table>
+  <table>
+    <tr>
+      <td align="center" width="50%">
+        <img src="./docs/screenshots/crm-pipeline.png" alt="Atlas ERP CRM Satış Hunisi (Kanban)" />
+        <br />
+        <sub><strong>CRM & Satış Hunisi</strong> — Ağırlıklı Gelir Tahmini, Sürükle-Bırak Kanban ve Aşama Yönetimi</sub>
+      </td>
+      <td align="center" width="50%">
+        <img src="./docs/screenshots/project-gantt.png" alt="Atlas ERP Proje Gantt Şeması" />
+        <br />
+        <sub><strong>Proje Yönetimi · Gantt Şeması</strong> — Zaman Çizelgesi, Görev Bağımlılıkları ve İlerleme Takibi</sub>
+      </td>
+    </tr>
+  </table>
 </div>
 
 ---
