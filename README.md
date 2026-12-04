@@ -36,6 +36,27 @@ Sistem **17 adet built-in (yerleşik) iş modülü** ile birlikte gelir; ancak m
 
 ---
 
+## Ekran Görüntüleri
+
+<div align="center">
+  <table>
+    <tr>
+      <td align="center" width="74%">
+        <img src="./docs/screenshots/dashboard-desktop.jpg" alt="Atlas ERP Masaüstü Kontrol Paneli (Microsoft Fluent 2)" />
+        <br />
+        <sub><strong>Masaüstü Kontrol Paneli</strong> — 17 Aktif Modül, 64px Mica Activity Rail ve Sağ Alt Yüzer Mesajlaşma</sub>
+      </td>
+      <td align="center" width="26%">
+        <img src="./docs/screenshots/dashboard-mobile.jpg" alt="Atlas ERP Mobil Duyarlı Görünüm" />
+        <br />
+        <sub><strong>Mobil Görünüm</strong> — Alt Navigasyon Dock & Yüzer Mesajlar</sub>
+      </td>
+    </tr>
+  </table>
+</div>
+
+---
+
 ## Sistem Mimarisi
 
 Atlas ERP, **Plugin-Oriented Modular Monolith** mimarisiyle tasarlanmıştır. Çekirdek (`app/core/`) hiçbir iş modülüne (CRM, Satış, Stok, Mesajlaşma vb.) doğrudan bağımlı değildir; modüller başlangıçta otomatik keşfedilir, bağımlılık sırasına göre yüklenir ve çalışma zamanında açılıp kapatılabilir.
