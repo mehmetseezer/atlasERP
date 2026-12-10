@@ -7,39 +7,74 @@
     "sequence": 12,
     "children": [
       {
-        "id": "crm_pipeline",
-        "name": "Satış Hunisi",
-        "icon": "ti ti-layout-kanban",
-        "route": "/crm",
-        "sequence": 10
+        "id": "crm_sales_group",
+        "name": "Satış",
+        "sequence": 10,
+        "children": [
+          {
+            "id": "crm_pipeline",
+            "name": "Satış Hunisi",
+            "icon": "ti ti-layout-kanban",
+            "route": "/crm",
+            "sequence": 10
+          },
+          {
+            "id": "crm_leads",
+            "name": "Aday Müşteriler",
+            "icon": "ti ti-inbox",
+            "route": "/crm/leads",
+            "sequence": 20
+          },
+          {
+            "id": "crm_activities",
+            "name": "Aktivitelerim",
+            "icon": "ti ti-calendar-check",
+            "route": "/crm/activities",
+            "sequence": 30
+          },
+          {
+            "id": "crm_customers",
+            "name": "Müşteriler",
+            "icon": "ti ti-users",
+            "route": "/contacts",
+            "sequence": 40
+          }
+        ]
       },
       {
-        "id": "crm_gantt",
-        "name": "Zaman Çizelgesi (Gantt)",
-        "icon": "ti ti-timeline-event",
-        "route": "/crm/gantt",
-        "sequence": 15
+        "id": "crm_reporting_group",
+        "name": "Raporlama",
+        "sequence": 20,
+        "children": [
+          {
+            "id": "crm_forecast",
+            "name": "Satış Tahmini & Analitik",
+            "icon": "ti ti-chart-bar",
+            "route": "/crm/forecast",
+            "sequence": 10
+          }
+        ]
       },
       {
-        "id": "crm_list",
-        "name": "Fırsatlar Listesi",
-        "icon": "ti ti-list",
-        "route": "/crm/list",
-        "sequence": 20
-      },
-      {
-        "id": "crm_forecast",
-        "name": "Satış Tahmini & Analitik",
-        "icon": "ti ti-chart-bar",
-        "route": "/crm/forecast",
-        "sequence": 25
-      },
-      {
-        "id": "crm_settings",
-        "name": "CRM Ayarları",
-        "icon": "ti ti-settings",
-        "route": "/crm/settings",
-        "sequence": 30
+        "id": "crm_config_group",
+        "name": "Yapılandırma",
+        "sequence": 30,
+        "children": [
+          {
+            "id": "crm_teams",
+            "name": "Satış Ekipleri",
+            "icon": "ti ti-users-group",
+            "route": "/crm/teams",
+            "sequence": 10
+          },
+          {
+            "id": "crm_settings",
+            "name": "CRM Ayarları",
+            "icon": "ti ti-settings",
+            "route": "/crm/settings",
+            "sequence": 20
+          }
+        ]
       }
     ]
   }

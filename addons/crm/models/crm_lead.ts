@@ -18,6 +18,7 @@ import CrmActivity from './crm_activity.ts'
 import CrmStage from './crm_stage.ts'
 import CrmLostReason from './crm_lost_reason.ts'
 import CrmLeadLine from './crm_lead_line.ts'
+import CrmTeam from './crm_team.ts'
 
 function formatShortTrDate(iso: string | null): string | null {
   if (!iso) return null
@@ -35,6 +36,15 @@ export default class CrmLead extends BaseModel {
 
   @column({ isPrimary: true })
   declare id: number
+
+  @column({ columnName: 'record_type' })
+  declare recordType: 'lead' | 'opportunity' | string
+
+  @column({ columnName: 'team_id' })
+  declare teamId: number | null
+
+  @column({ columnName: 'lead_score' })
+  declare leadScore: number
 
   @column()
   declare code: string | null
@@ -131,6 +141,9 @@ export default class CrmLead extends BaseModel {
 
   @belongsTo(() => CrmLostReason, { foreignKey: 'lostReasonId' })
   declare lostReasonRecord: BelongsTo<typeof CrmLostReason>
+
+  @belongsTo(() => CrmTeam, { foreignKey: 'teamId' })
+  declare team: BelongsTo<typeof CrmTeam>
 
   @hasMany(() => CrmActivity, { foreignKey: 'leadId' })
   declare activities: HasMany<typeof CrmActivity>

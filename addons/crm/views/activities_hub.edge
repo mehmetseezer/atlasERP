@@ -1,0 +1,139 @@
+@layout('atlas::components/layout')
+  @component('atlas::components/page_header', {
+    title: 'Aktivitelerim',
+    subtitle: 'Tüm satış fırsatlarına bağlı arama, toplantı, demo ve görev takiplerini tek merkezden yönetin.',
+    breadcrumb: 'CRM / Aktivitelerim'
+  })
+    @slot('actions')
+      <a
+        href="/crm"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#d1d5db] dark:border-[#3d3d3d] bg-white dark:bg-[#242424] text-xs font-semibold text-[#374151] dark:text-[#d6d6d6] hover:bg-[#f3f4f6]"
+      >
+        <i class="ti ti-layout-kanban text-sm" aria-hidden="true"></i>
+        <span>Satış Hunisi</span>
+      </a>
+    @end
+  @end
+
+  {{-- 1. Activity Status KPI Strip --}}
+  <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-5">
+    <div class="bg-white dark:bg-[#242424] border border-[#e5e7eb] dark:border-white/[0.08] rounded-lg p-4">
+      <div class="text-xs font-medium text-[#6b7280]">Geciken aktiviteler</div>
+      <div class="text-2xl font-semibold mt-1 tabular-nums {{ summary.overdueCount > 0 ? 'text-[#c50f1f]' : 'text-[#1f2937] dark:text-[#f5f5f5]' }}">
+        {{ summary.overdueCount }}
+      </div>
+    </div>
+    <div class="bg-white dark:bg-[#242424] border border-[#e5e7eb] dark:border-white/[0.08] rounded-lg p-4">
+      <div class="text-xs font-medium text-[#6b7280]">Bugün planlanan</div>
+      <div class="text-2xl font-semibold text-[#d47500] mt-1 tabular-nums">{{ summary.todayCount }}</div>
+    </div>
+    <div class="bg-white dark:bg-[#242424] border border-[#e5e7eb] dark:border-white/[0.08] rounded-lg p-4">
+      <div class="text-xs font-medium text-[#6b7280]">Yaklaşan</div>
+      <div class="text-2xl font-semibold text-[#0f6cbd] dark:text-[#62abf5] mt-1 tabular-nums">{{ summary.upcomingCount }}</div>
+    </div>
+    <div class="bg-white dark:bg-[#242424] border border-[#e5e7eb] dark:border-white/[0.08] rounded-lg p-4">
+      <div class="text-xs font-medium text-[#6b7280]">Toplam açık takip</div>
+      <div class="text-2xl font-semibold text-[#1f2937] dark:text-[#f5f5f5] mt-1 tabular-nums">{{ summary.totalOpen }}</div>
+    </div>
+  </div>
+
+  {{-- 2. Filter Bar --}}
+  <div class="bg-white dark:bg-[#242424] border border-[#e5e7eb] dark:border-white/[0.08] rounded-lg px-4 py-3 mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div class="inline-flex items-center p-0.5 rounded-md bg-[#e5e7eb]/70 dark:bg-[#1b1b1b]">
+      <a
+        href="/crm/activities?status=open&type={{ typeFilter }}"
+        class="px-3 py-1 rounded text-xs font-semibold {{ statusFilter === 'open' ? 'bg-white dark:bg-[#292929] text-[#0f6cbd] shadow-xs' : 'text-[#6b7280]' }}"
+      >
+        Açık
+      </a>
+      <a
+        href="/crm/activities?status=completed&type={{ typeFilter }}"
+        class="px-3 py-1 rounded text-xs font-semibold {{ statusFilter === 'completed' ? 'bg-white dark:bg-[#292929] text-[#0f6cbd] shadow-xs' : 'text-[#6b7280]' }}"
+      >
+        Tamamlanan
+      </a>
+      <a
+        href="/crm/activities?status=all&type={{ typeFilter }}"
+        class="px-3 py-1 rounded text-xs font-semibold {{ statusFilter === 'all' ? 'bg-white dark:bg-[#292929] text-[#0f6cbd] shadow-xs' : 'text-[#6b7280]' }}"
+      >
+        Tümü
+      </a>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-1.5">
+      <a
+        href="/crm/activities?status={{ statusFilter }}&type=all"
+        class="px-2.5 py-1 rounded text-xs font-medium {{ typeFilter === 'all' ? 'bg-[#dbeafe] text-[#0f6cbd]' : 'text-[#6b7280] hover:bg-[#f3f4f6]' }}"
+      >
+        Tüm türler
+      </a>
+      @each(at in activityTypes)
+        <a
+          href="/crm/activities?status={{ statusFilter }}&type={{ at.code }}"
+          class="px-2.5 py-1 rounded text-xs font-medium {{ typeFilter === at.code ? 'bg-[#dbeafe] text-[#0f6cbd]' : 'text-[#6b7280] hover:bg-[#f3f4f6]' }}"
+        >
+          {{ at.label }}
+        </a>
+      @end
+    </div>
+  </div>
+
+  {{-- 3. Centralized Activities List --}}
+  <section class="bg-white dark:bg-[#242424] border border-[#e5e7eb] dark:border-white/[0.08] rounded-lg overflow-hidden">
+    <div class="divide-y divide-[#e5e7eb] dark:divide-white/[0.06]">
+      @if(activities.length > 0)
+        @each(act in activities)
+          @let(isOverdue = !act.isCompleted && act.dueDate && act.dueDate < today)
+          <div class="px-5 py-3.5 flex items-center justify-between gap-4 hover:bg-[#f8fafc] dark:hover:bg-white/[0.02]">
+            <div class="flex items-start gap-3 min-w-0">
+              <form method="POST" action="/crm/{{ act.leadId }}/activities/{{ act.id }}/toggle">
+                {{ csrfField() }}
+                <button
+                  type="submit"
+                  class="mt-0.5 text-lg cursor-pointer {{ act.isCompleted ? 'text-[#107c10]' : 'text-[#9ca3af] hover:text-[#0f6cbd]' }}"
+                  title="{{ act.isCompleted ? 'Tekrar aç' : 'Tamamlandı işaretle' }}"
+                >
+                  <i class="ti {{ act.isCompleted ? 'ti-circle-check-filled' : 'ti-circle' }}" aria-hidden="true"></i>
+                </button>
+              </form>
+              <div class="min-w-0">
+                <div class="text-sm font-semibold {{ act.isCompleted ? 'line-through text-[#9ca3af]' : 'text-[#1f2937] dark:text-[#f5f5f5]' }}">
+                  {{ act.title }}
+                </div>
+                <div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#6b7280]">
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#f3f4f6] dark:bg-white/[0.08] text-[#374151] dark:text-[#d6d6d6] font-medium">
+                    <i class="{{ act.typeMeta.icon }} text-xs" aria-hidden="true"></i>
+                    <span>{{ act.typeMeta.label }}</span>
+                  </span>
+                  @if(act.lead)
+                    <a href="/crm/{{ act.lead.id }}" class="text-[#0f6cbd] hover:underline font-medium">
+                      {{ act.lead.name }}
+                    </a>
+                  @end
+                  @if(act.dueDate)
+                    <span class="{{ isOverdue ? 'text-[#c50f1f] font-semibold' : '' }}">
+                      · Planlanan: {{ act.dueDate }}
+                    </span>
+                  @end
+                </div>
+              </div>
+            </div>
+
+            @if(act.lead)
+              <a
+                href="/crm/{{ act.lead.id }}"
+                class="px-3 py-1.5 rounded border border-[#d1d5db] dark:border-[#3d3d3d] text-xs font-semibold text-[#374151] dark:text-[#d6d6d6] hover:border-[#0f6cbd] hover:text-[#0f6cbd] shrink-0"
+              >
+                Fırsata Git
+              </a>
+            @end
+          </div>
+        @end
+      @else
+        <div class="py-12 px-5 text-center text-xs text-[#6b7280]">
+          Seçili filtrelerde aktivite bulunmuyor.
+        </div>
+      @end
+    </div>
+  </section>
+@end

@@ -449,7 +449,7 @@ export class CrmLeadLineSchema extends BaseModel {
 }
 
 export class CrmLeadSchema extends BaseModel {
-  static $columns = ['assignedTo', 'closingDate', 'code', 'companySize', 'contactId', 'createdAt', 'email', 'expectedRevenue', 'id', 'lostAt', 'lostNote', 'lostReason', 'lostReasonId', 'name', 'nextActionAt', 'notes', 'partnerName', 'phone', 'priority', 'probability', 'salesOrderId', 'source', 'stage', 'stageId', 'startDate', 'tags', 'updatedAt', 'userId', 'wonAt'] as const
+  static $columns = ['assignedTo', 'closingDate', 'code', 'companySize', 'contactId', 'createdAt', 'email', 'expectedRevenue', 'id', 'leadScore', 'lostAt', 'lostNote', 'lostReason', 'lostReasonId', 'name', 'nextActionAt', 'notes', 'partnerName', 'phone', 'priority', 'probability', 'recordType', 'salesOrderId', 'source', 'stage', 'stageId', 'startDate', 'tags', 'teamId', 'updatedAt', 'userId', 'wonAt'] as const
   $columns = CrmLeadSchema.$columns
   @column()
   declare assignedTo: string | null
@@ -469,6 +469,8 @@ export class CrmLeadSchema extends BaseModel {
   declare expectedRevenue: number
   @column({ isPrimary: true })
   declare id: number
+  @column()
+  declare leadScore: number
   @column.dateTime()
   declare lostAt: DateTime | null
   @column()
@@ -492,6 +494,8 @@ export class CrmLeadSchema extends BaseModel {
   @column()
   declare probability: number
   @column()
+  declare recordType: string
+  @column()
   declare salesOrderId: number | null
   @column()
   declare source: string | null
@@ -503,6 +507,8 @@ export class CrmLeadSchema extends BaseModel {
   declare startDate: string | null
   @column()
   declare tags: string | null
+  @column()
+  declare teamId: number | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
   @column()
@@ -551,6 +557,44 @@ export class CrmStageSchema extends BaseModel {
   declare sequence: number
   @column()
   declare slug: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class CrmTagSchema extends BaseModel {
+  static $columns = ['colorToken', 'createdAt', 'id', 'name', 'updatedAt'] as const
+  $columns = CrmTagSchema.$columns
+  @column()
+  declare colorToken: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare name: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class CrmTeamSchema extends BaseModel {
+  static $columns = ['code', 'colorToken', 'createdAt', 'id', 'isActive', 'leaderName', 'monthlyTarget', 'name', 'updatedAt'] as const
+  $columns = CrmTeamSchema.$columns
+  @column()
+  declare code: string
+  @column()
+  declare colorToken: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isActive: boolean
+  @column()
+  declare leaderName: string | null
+  @column()
+  declare monthlyTarget: number
+  @column()
+  declare name: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }

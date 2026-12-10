@@ -14,6 +14,7 @@ export default class CrmPipelineController {
     const ownerFilter = String(request.input('owner', 'all') || 'all').trim()
     const priorityFilter = String(request.input('priority', 'all') || 'all').trim()
     const sourceFilter = String(request.input('source', 'all') || 'all').trim()
+    const teamFilter = String(request.input('team', 'all') || 'all').trim()
     const onlyOverdue = request.input('overdue') === '1'
 
     const [stats, stages, lostReasons, allLeads] = await Promise.all([
@@ -21,9 +22,11 @@ export default class CrmPipelineController {
       crmService.getActiveStages(),
       crmService.getActiveLostReasons(),
       CrmLead.query()
+        .where('record_type', 'opportunity')
         .preload('contact')
         .preload('stageRecord')
         .preload('lostReasonRecord')
+        .preload('team')
         .preload('activities', (q) => q.where('is_completed', false).orderBy('due_date', 'asc'))
         .orderBy('priority', 'desc')
         .orderBy('expected_revenue', 'desc')
@@ -39,6 +42,7 @@ export default class CrmPipelineController {
       if (ownerFilter !== 'all' && (l.assignedTo || '') !== ownerFilter) return false
       if (priorityFilter !== 'all' && String(l.priority) !== priorityFilter) return false
       if (sourceFilter !== 'all' && (l.source || 'direct') !== sourceFilter) return false
+      if (teamFilter !== 'all' && String(l.teamId || '') !== teamFilter) return false
       if (onlyOverdue && !l.isOverdueClosing) return false
       return true
     })
@@ -115,10 +119,12 @@ export default class CrmPipelineController {
     const stageFilter = String(request.input('stage', 'all') || 'all').trim()
 
     let query = CrmLead.query()
+      .where('record_type', 'opportunity')
       .preload('contact')
       .preload('salesOrder')
       .preload('stageRecord')
       .preload('lostReasonRecord')
+      .preload('team')
       .orderBy('id', 'desc')
 
     if (stageFilter !== 'all') {

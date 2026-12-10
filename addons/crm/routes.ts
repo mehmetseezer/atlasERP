@@ -5,9 +5,24 @@ const CrmPipelineController = () => import('./controllers/crm_pipeline_controlle
 const CrmOpportunityController = () => import('./controllers/crm_opportunity_controller.ts')
 const CrmAnalyticsController = () => import('./controllers/crm_analytics_controller.ts')
 const CrmSettingsController = () => import('./controllers/crm_settings_controller.ts')
+const CrmWorkspaceController = () => import('./controllers/crm_workspace_controller.ts')
 
 export default function crmRoutes() {
-  // ⚙️ CRM Ayarları, Dinamik Aşamalar & Kayıp Nedenleri
+  // ⚙️ Yapılandırma: Satış Ekipleri & CRM Ayarları
+  router
+    .get('/teams', [CrmWorkspaceController, 'teams'])
+    .as('crm.teams')
+    .use(middleware.permission('crm.lead.view'))
+  router
+    .post('/teams', [CrmWorkspaceController, 'storeTeam'])
+    .as('crm.teams.store')
+    .use(middleware.permission('crm.lead.convert'))
+  router
+    .post('/teams/:id/delete', [CrmWorkspaceController, 'destroyTeam'])
+    .as('crm.teams.destroy')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('crm.lead.convert'))
+
   router
     .get('/settings', [CrmSettingsController, 'index'])
     .as('crm.settings')
@@ -35,7 +50,32 @@ export default function crmRoutes() {
     .where('id', router.matchers.number())
     .use(middleware.permission('crm.lead.convert'))
 
-  // 📊 Görünümler: Kanban, Gantt/Zaman Çizelgesi, Liste, Analitik
+  // 📥 Aday Müşteriler (Leads Inbox) & Aktivitelerim
+  router
+    .get('/leads', [CrmWorkspaceController, 'leads'])
+    .as('crm.leads')
+    .use(middleware.permission('crm.lead.view'))
+  router
+    .post('/leads', [CrmWorkspaceController, 'storeLead'])
+    .as('crm.leads.store')
+    .use(middleware.permission('crm.lead.create'))
+  router
+    .post('/leads/:id/qualify', [CrmWorkspaceController, 'qualifyLead'])
+    .as('crm.leads.qualify')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('crm.lead.create'))
+  router
+    .post('/leads/:id/discard', [CrmWorkspaceController, 'discardLead'])
+    .as('crm.leads.discard')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('crm.lead.create'))
+
+  router
+    .get('/activities', [CrmWorkspaceController, 'activities'])
+    .as('crm.activities')
+    .use(middleware.permission('crm.lead.view'))
+
+  // 📊 Satış Hunisi Görünümleri (Kanban / Gantt / Liste — tek sayfa içi View Switcher) & Raporlama
   router
     .get('/', [CrmPipelineController, 'pipeline'])
     .as('crm.pipeline')
