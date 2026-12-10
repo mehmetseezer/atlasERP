@@ -69,21 +69,39 @@
     pollTimers = []
   }
 
-  // ── 1. Floating Bottom-Right Popup Controller ─────────────────────────────
+  // ── 1. Topbar Icon + Right-Side Fluent 2 Slide-Over Drawer Controller ─────
   function mountFloatingPopup() {
     const root = document.getElementById('atlas-discuss-floating')
-    if (!root) return
+    const topbarSlot = document.getElementById('atlas-topbar-plugin-slot')
+    if (!root || !topbarSlot) return
 
     const onDiscussPage = window.location.pathname.startsWith('/discuss')
     const isHiddenPref = localStorage.getItem(STORAGE_HIDDEN) === 'true'
     if (onDiscussPage || isHiddenPref) {
       root.style.display = 'none'
+      const oldBtn = topbarSlot.querySelector('[data-discuss-topbar-btn]')
+      if (oldBtn) oldBtn.remove()
       return
     }
     root.style.display = ''
 
-    const fab = root.querySelector('[data-discuss-fab]')
-    const fabBadge = root.querySelector('[data-discuss-fab-badge]')
+    // Inject clean Fluent 2 icon trigger into Global Header utility cluster
+    let fab = topbarSlot.querySelector('[data-discuss-topbar-btn]')
+    if (!fab) {
+      fab = document.createElement('button')
+      fab.type = 'button'
+      fab.dataset.discussTopbarBtn = '1'
+      fab.className = 'discuss-topbar-btn'
+      fab.title = 'Şirket içi mesajlaşma'
+      fab.setAttribute('aria-label', 'Şirket içi mesajlaşma panelini aç')
+      fab.innerHTML =
+        '<i class="ti ti-messages text-[18px]" aria-hidden="true"></i>' +
+        '<span data-discuss-fab-badge class="discuss-topbar-badge" style="display: none;">0</span>'
+      topbarSlot.appendChild(fab)
+    }
+
+    const fabBadge = fab.querySelector('[data-discuss-fab-badge]')
+    const backdrop = root.querySelector('[data-discuss-backdrop]')
     const popup = root.querySelector('[data-discuss-popup]')
     const closeBtn = root.querySelector('[data-discuss-close]')
     const backBtn = root.querySelector('[data-discuss-back]')
@@ -97,11 +115,11 @@
     const form = root.querySelector('[data-discuss-form]')
     const textarea = root.querySelector('[data-discuss-input]')
 
-    if (!fab || !popup) return
+    if (!popup) return
     if (root.dataset.mounted === '1') return
     root.dataset.mounted = '1'
 
-    let isOpen = localStorage.getItem(STORAGE_OPEN) === 'true'
+    let isOpen = false
     let activeChannelId = Number(localStorage.getItem(STORAGE_CHANNEL)) || null
     let lastMsgId = 0
     let workspace = null
@@ -224,6 +242,7 @@
       } catch (err) {
         if (String(err.message).includes('403') || String(err.message).includes('401')) {
           root.style.display = 'none'
+          fab.remove()
           clearPolls()
         }
       }
@@ -231,6 +250,9 @@
 
     function applyOpenState() {
       popup.style.display = isOpen ? 'flex' : 'none'
+      if (backdrop) backdrop.style.display = isOpen ? 'block' : 'none'
+      fab.classList.toggle('is-active', isOpen)
+      fab.setAttribute('aria-expanded', isOpen ? 'true' : 'false')
       localStorage.setItem(STORAGE_OPEN, isOpen ? 'true' : 'false')
       if (isOpen) {
         refreshBootstrap().then(() => {
@@ -257,6 +279,18 @@
     closeBtn.addEventListener('click', () => {
       isOpen = false
       applyOpenState()
+    })
+    if (backdrop) {
+      backdrop.addEventListener('click', () => {
+        isOpen = false
+        applyOpenState()
+      })
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isOpen) {
+        isOpen = false
+        applyOpenState()
+      }
     })
     backBtn.addEventListener('click', () => {
       showList()
