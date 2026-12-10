@@ -71,7 +71,7 @@
             class="crm-bpf-step {{ isCurrent ? (s.isWon ? 'is-active-won' : (s.isLost ? 'is-active-lost' : 'is-active')) : (isPassed ? 'is-passed' : '') }}"
           >
             @if(isPassed)
-              <i class="ti ti-circle-check-filled text-sm" aria-hidden="true"></i>
+              <i class="ti ti-circle-check text-sm" aria-hidden="true"></i>
             @else
               <span
                 class="w-2 h-2 rounded-full shrink-0"
@@ -635,7 +635,7 @@
                       class="mt-0.5 text-base cursor-pointer {{ act.isCompleted ? 'text-[#107c10]' : 'text-[#8a8a8a] hover:text-[#0f6cbd]' }}"
                       title="{{ act.isCompleted ? 'Tekrar aç' : 'Tamamlandı işaretle' }}"
                     >
-                      <i class="ti {{ act.isCompleted ? 'ti-circle-check-filled' : 'ti-circle' }}" aria-hidden="true"></i>
+                      <i class="ti {{ act.isCompleted ? 'ti-circle-check' : 'ti-circle' }}" aria-hidden="true"></i>
                     </button>
                   </form>
                   <div class="min-w-0 flex-1">
