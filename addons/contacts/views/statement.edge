@@ -27,7 +27,7 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
       <div class="atlas-card rounded-md p-5 border border-[#e1dfdd] shadow-2xs space-y-2">
         <div class="flex items-center justify-between text-[#707070]">
-          <span class="text-xs font-bold uppercase tracking-wider">Cari Ünvanı</span>
+          <span class="text-xs font-bold">Cari Ünvanı</span>
           <i class="ti ti-building text-base"></i>
         </div>
         <div class="font-bold text-[#242424] text-sm truncate font-sans">{{ contact.name }}</div>
@@ -65,7 +65,7 @@
         }}"
       >
         <div class="flex items-center justify-between text-[#616161]">
-          <span class="text-xs font-bold uppercase tracking-wider">Kalan Güncel Bakiye</span>
+          <span class="text-xs font-bold">Kalan Güncel Bakiye</span>
           <i class="ti ti-scale text-base"></i>
         </div>
         <div
@@ -106,7 +106,7 @@
     @if(ledgerItems && ledgerItems.length)
       <div class="atlas-card rounded-md overflow-hidden border border-[#e1dfdd] shadow-2xs">
         <div class="p-4 border-b border-[#edebe9] flex items-center justify-between bg-[#faf9f8]">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-[#323130] font-sans">
+          <h3 class="text-xs font-bold text-[#323130] font-sans">
             Kronolojik Hesap Hareketleri ({{ ledgerItems.length }}
             İşlem)
           </h3>
@@ -166,7 +166,7 @@
                   <td class="py-3.5 px-4 text-[#616161]">{{ item.description }}</td>
 
                   <td
-                    class="py-3.5 px-4 text-right font-mono font-semibold {{ item.debit > 0 ? 'text-[#242424]' : 'text-slate-300' }}"
+                    class="py-3.5 px-4 text-right font-mono font-semibold {{ item.debit > 0 ? 'text-[#242424]' : 'text-[#a19f9d]' }}"
                   >
                     {{
                       item.debit > 0
@@ -179,7 +179,7 @@
                   </td>
 
                   <td
-                    class="py-3.5 px-4 text-right font-mono font-semibold {{ item.credit > 0 ? 'text-emerald-700 font-bold' : 'text-slate-300' }}"
+                    class="py-3.5 px-4 text-right font-mono font-semibold {{ item.credit > 0 ? 'text-emerald-700 font-bold' : 'text-[#a19f9d]' }}"
                   >
                     {{
                       item.credit > 0
@@ -224,7 +224,7 @@
               <tr>
                 <td
                   colspan="4"
-                  class="py-3.5 px-4 text-[#323130] uppercase tracking-wider font-sans"
+                  class="py-3.5 px-4 text-[#323130] font-sans"
                 >
                   Genel Toplamlar & Kapanış Bakiyesi
                 </td>

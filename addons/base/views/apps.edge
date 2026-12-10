@@ -73,7 +73,7 @@
             class="mt-4 pt-3 border-t border-slate-50 min-h-[28px] flex items-center gap-1.5 flex-wrap"
           >
             @if(addon.manifest.depends && Object.keys(addon.manifest.depends).length)
-              <span class="text-[10px] font-mono text-[#707070] font-bold uppercase tracking-wider">
+              <span class="text-[10px] font-mono text-[#707070] font-bold">
                 Bağımlılık:
               </span>
               @each((ver, dep) in addon.manifest.depends)
@@ -135,7 +135,7 @@
                 <form
                   action="/apps/{{ addon.manifest.slug }}/deactivate"
                   method="POST"
-                  onsubmit="return confirm('Bu modülü pasife almak istediğinize emin misiniz?');"
+                  data-confirm="Bu modülü pasife almak istediğinize emin misiniz?"
                   class="inline"
                 >
                   <input type="hidden" name="_csrf" value="{{ csrfToken }}" />

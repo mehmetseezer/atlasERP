@@ -31,7 +31,7 @@
 
     <div class="text-left sm:text-right space-y-1">
       <span
-        class="inline-block font-mono text-[11px] font-bold uppercase tracking-wider bg-[#0f6cbd] text-white px-3 py-1 rounded"
+        class="inline-block font-mono text-[11px] font-bold bg-[#0f6cbd] text-white px-3 py-1 rounded"
       >
         {{ invoice.type === 'out_invoice' ? 'SATIŞ FATURASI' : 'TEDARİKÇİ FATURASI' }}
       </span>
@@ -57,7 +57,7 @@
   {{-- ── 2. Alıcı / Cari Bilgi Bloğu ────────────────────────────────────────── --}}
   <div class="py-6 border-b border-[#e1dfdd] grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs">
     <div class="space-y-1">
-      <span class="text-[10px] font-bold uppercase tracking-wider text-[#707070] font-mono block">
+      <span class="text-[10px] font-bold text-[#707070] font-mono block">
         {{
           invoice.type === 'out_invoice'
             ? 'SAYIN MÜŞTERİ / ALICI:'

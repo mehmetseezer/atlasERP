@@ -1,4 +1,17 @@
 @import 'tailwindcss';
+@import '@tabler/icons-webfont/dist/tabler-icons.min.css';
+
+@theme {
+  --color-canvas: var(--colorNeutralBackground2);
+  --color-surface: var(--colorNeutralBackground1);
+  --color-surface-subtle: var(--colorNeutralBackground3);
+  --color-fg: var(--colorNeutralForeground1);
+  --color-fg-secondary: var(--colorNeutralForeground2);
+  --color-fg-muted: var(--colorNeutralForeground3);
+  --color-stroke: var(--colorNeutralStrokeSubtle);
+  --color-brand: var(--colorBrandBackground);
+  --color-atlas-indigo: #4f52b2;
+}
 
 [x-cloak] {
   display: none !important;

@@ -101,7 +101,7 @@
                     action="/hr/departments/{{ dept.id }}/delete"
                     method="POST"
                     class="inline"
-                    onsubmit="return confirm('Bu departmanı silmek istediğinize emin misiniz?');"
+                    data-confirm="Bu departmanı silmek istediğinize emin misiniz?"
                   >
                     <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
                     <button

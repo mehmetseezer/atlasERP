@@ -1,15 +1,24 @@
-{{-- Microsoft Fluent 2 Empty State --}}
+{{-- Atlas Fluent 2 Empty State (with subtle Atlas Asymmetric geometric mark) --}}
 @let(icon = $props.get('icon') || 'ti ti-inbox')
-@let(title = $props.get('title') || 'Kayıt Bulunamadı')
+@let(title = $props.get('title') || 'Kayıt bulunamadı')
 @let(description =
   $props.get('description') || 'Henüz burada listelenecek bir veri bulunmuyor.')
 @let(actionText = $props.get('actionText'))
 @let(actionHref = $props.get('actionHref'))
 @let(actionIcon = $props.get('actionIcon') || 'ti ti-plus')
 
-<div class="flex flex-col items-center justify-center text-center p-8 sm:p-12 my-2 select-none">
-  <div class="w-12 h-12 rounded-md bg-[#f3f2f1] border border-[#e1dfdd] text-[#616161] flex items-center justify-center text-2xl mb-3">
-    <i class="{{ icon }}"></i>
+<div class="flex flex-col items-center justify-center text-center py-12 px-6 select-none">
+  <div class="relative mb-4">
+    <div class="w-12 h-12 rounded-xl bg-[#ebf3fc] border border-[#b4d6fa]/70 text-[#0f6cbd] flex items-center justify-center text-2xl shadow-2xs">
+      <i class="{{ icon }}" aria-hidden="true"></i>
+    </div>
+    <span class="absolute -bottom-1 -right-1 w-4 h-4 rounded bg-white border border-black/[0.08] flex items-center justify-center shadow-2xs" aria-hidden="true">
+      <svg width="10" height="10" viewBox="0 0 48 48" fill="none">
+        <path d="M7 19L19 7H22V41H10C8.34315 41 7 39.6569 7 38V19Z" fill="#0F6CBD"/>
+        <path d="M26 7H38C39.6569 7 41 8.34315 41 10V21H26V7Z" fill="#479EF5"/>
+        <path d="M26 25H41V29L29 41H26V25Z" fill="#0F548C"/>
+      </svg>
+    </span>
   </div>
   <h3 class="text-sm font-semibold text-[#242424] mb-1 font-sans">{{ title }}</h3>
   <p class="text-xs text-[#616161] max-w-sm mb-5 leading-relaxed">{{ description }}</p>

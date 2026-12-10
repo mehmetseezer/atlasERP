@@ -142,7 +142,7 @@
           <button
             type="button"
             @click="showAddRule = false"
-            class="px-3.5 py-2 rounded-md text-xs font-bold text-[#616161] hover:bg-slate-200/60 transition-colors cursor-pointer"
+            class="px-3.5 py-2 rounded-md text-xs font-bold text-[#616161] hover:bg-[#e0e0e0]/60 transition-colors cursor-pointer"
           >
             Vazgeç
           </button>
@@ -156,7 +156,7 @@
         </div>
       </form>
     </div>
-    {{-- ── 0. Odoo Style MPS & Procurement Engine Info Banner ─────────────────── --}}
+    {{-- ── 0. Atlas Style MPS & Procurement Engine Info Banner ─────────────────── --}}
     <div
       class="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white rounded-md p-5 shadow-sm border border-slate-700/80"
     >
@@ -164,16 +164,16 @@
         <div class="space-y-1">
           <div class="flex items-center gap-2">
             <span
-              class="px-2 py-0.5 rounded-md bg-blue-600/20 text-blue-300 font-mono text-[10px] font-bold border border-blue-600/30 uppercase tracking-wider"
+              class="px-2 py-0.5 rounded-md bg-blue-600/20 text-blue-300 font-mono text-[10px] font-bold border border-blue-600/30"
             >
               Akıllı İhtiyaç Planlayıcısı (MPS Engine)
             </span>
-            <span class="text-xs text-slate-300 font-mono">Otomatik Tedarik & Üretim</span>
+            <span class="text-xs text-[#a19f9d] font-mono">Otomatik Tedarik & Üretim</span>
           </div>
           <h3 class="text-sm font-bold text-white">
             Sanal Stok (Forecast) Tabanlı Dinamik Tedarik
           </h3>
-          <p class="text-xs text-slate-300 font-normal max-w-2xl leading-relaxed">
+          <p class="text-xs text-[#a19f9d] font-normal max-w-2xl leading-relaxed">
             Formül:
             <span class="font-mono text-blue-300 font-bold">
               Sanal Stok = Eldeki + Beklenen Gelen (Açık PO & MO) - Rezerve Çıkışlar (Onaylı SO & Üretim Sarfiyatı)
@@ -274,7 +274,7 @@
                       <span class="text-emerald-600 font-semibold" title="Beklenen Gelen (PO/MO)">
                         +{{ op.incoming }}
                       </span>
-                      <span class="text-slate-300">/</span>
+                      <span class="text-[#a19f9d]">/</span>
                       <span class="text-rose-600 font-semibold" title="Rezerve Çıkacak (SO/Sarf)">
                         -{{ op.outgoing }}
                       </span>
@@ -296,7 +296,7 @@
 
                   <td class="py-3.5 px-3 text-center font-mono text-xs text-[#616161]">
                     <span class="font-bold text-[#616161]">{{ op.minQty }}</span>
-                    <span class="text-slate-300">➔</span>
+                    <span class="text-[#a19f9d]">➔</span>
                     <span class="font-bold text-[#323130]">{{ op.maxQty }}</span>
                   </td>
 
@@ -323,7 +323,7 @@
                       method="POST"
                       action="/stock/orderpoints/{{ op.id }}/delete"
                       class="inline"
-                      onsubmit="return confirm('Bu ikmal kuralını silmek istediğinize emin misiniz?');"
+                      data-confirm="Bu ikmal kuralını silmek istediğinize emin misiniz?"
                     >
                       <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
                       <button

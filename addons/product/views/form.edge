@@ -13,7 +13,7 @@
       <form
         action="/product/{{ product.id }}/delete"
         method="POST"
-        onsubmit="return confirm('Bu ürünü silmek istediğinize emin misiniz?');"
+        data-confirm="Bu ürünü silmek istediğinize emin misiniz?"
         class="inline"
       >
         <input type="hidden" name="_csrf" value="{{ csrfToken }}" />

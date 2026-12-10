@@ -277,7 +277,7 @@
           @if(searchQuery || projectId)
             <a
               href="/project/timesheets"
-              class="px-3 py-2 bg-[#f3f2f1] hover:bg-slate-200 text-[#323130] text-xs font-semibold rounded-md transition-colors shrink-0"
+              class="px-3 py-2 bg-[#f3f2f1] hover:bg-[#e0e0e0] text-[#323130] text-xs font-semibold rounded-md transition-colors shrink-0"
             >
               Temizle
             </a>
@@ -389,7 +389,7 @@
               <form
                 action="/project/timesheets/{{ t.id }}/delete"
                 method="POST"
-                onsubmit="return confirm('Bu süre kaydını silmek istediğinize emin misiniz?');"
+                data-confirm="Bu süre kaydını silmek istediğinize emin misiniz?"
                 class="inline"
               >
                 <input type="hidden" name="_csrf" value="" />

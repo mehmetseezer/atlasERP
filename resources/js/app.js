@@ -1,9 +1,12 @@
 import '@hotwired/turbo'
 import Alpine from 'alpinejs'
 import Sortable from 'sortablejs'
+import { initFluentConfirmDialog } from './modules/confirm_dialog.js'
+import { initFluentRecordForms } from './modules/record_form.js'
 
 window.Alpine = Alpine
 window.Sortable = Sortable
+initFluentConfirmDialog()
 
 // ─── CSRF Token Helper ───────────────────────────────────────────────────────
 function getCsrfToken() {
@@ -1258,110 +1261,6 @@ window.Atlas = window.Atlas || {}
 window.Atlas.loading = {
   start: (message) => Alpine.store('loading').start(message),
   stop: () => Alpine.store('loading').stop(),
-}
-
-// ─── Global Fluent 2 Record View-Mode → Edit-Mode Engine ────────────────────
-function initFluentRecordForms() {
-  const forms = document.querySelectorAll('form[data-fluent-record-form="true"]')
-  forms.forEach((form) => {
-    if (!(form instanceof HTMLFormElement) || form.dataset.fluentRecordInit === '1') return
-    form.dataset.fluentRecordInit = '1'
-
-    const submitBtn =
-      (form.id ? document.querySelector(`button[type="submit"][form="${form.id}"]`) : null) ||
-      form.querySelector('button[type="submit"]')
-    if (!submitBtn || !submitBtn.parentElement) return
-
-    const actionsParent = submitBtn.parentElement
-    const backLink = Array.from(actionsParent.querySelectorAll('a')).find((a) =>
-      /vazgeç|iptal/i.test((a.textContent || '').trim())
-    )
-
-    const editBtn = document.createElement('button')
-    editBtn.type = 'button'
-    editBtn.className =
-      'inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold bg-[#0f6cbd] hover:bg-[#115ea3] text-white transition-colors cursor-pointer'
-    editBtn.innerHTML = '<i class="ti ti-edit text-xs" aria-hidden="true"></i><span>Düzenle</span>'
-
-    const cancelEditBtn = document.createElement('button')
-    cancelEditBtn.type = 'button'
-    cancelEditBtn.className =
-      'inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold bg-white border border-[#d1d1d1] hover:bg-[#f5f5f5] text-[#242424] transition-colors cursor-pointer'
-    cancelEditBtn.innerHTML =
-      '<i class="ti ti-x text-xs" aria-hidden="true"></i><span>Vazgeç</span>'
-
-    actionsParent.insertBefore(cancelEditBtn, submitBtn)
-    actionsParent.insertBefore(editBtn, submitBtn)
-
-    const editBanner = document.createElement('div')
-    editBanner.className =
-      'fluent-edit-banner flex items-center justify-between gap-3 px-4 py-2.5 rounded-lg bg-[#ebf3fc] border border-[#b4d6fa] text-[#0f6cbd] text-xs font-medium'
-    editBanner.innerHTML =
-      '<div class="flex items-center gap-2"><i class="ti ti-edit text-sm shrink-0" aria-hidden="true"></i><span><strong>Düzenleme modu aktif</strong> — Değişikliklerinizi tamamladıktan sonra <strong>Kaydet</strong> butonuna basın.</span></div><span class="text-[11px] opacity-80 hidden sm:inline shrink-0">İptal için Esc</span>'
-    form.prepend(editBanner)
-
-    let isEditing = false
-
-    const enterViewMode = (shouldReset = false) => {
-      isEditing = false
-      if (shouldReset) {
-        form.reset()
-        form.querySelectorAll('input, select, textarea').forEach((el) => {
-          el.dispatchEvent(new Event('input', { bubbles: true }))
-          el.dispatchEvent(new Event('change', { bubbles: true }))
-        })
-      }
-      form.classList.add('fluent-view-mode')
-      form.querySelectorAll('input:not([type="hidden"]), select, textarea').forEach((field) => {
-        if (!field.disabled) {
-          field.disabled = true
-          field.dataset.fluentLocked = '1'
-        }
-      })
-      editBtn.style.display = ''
-      submitBtn.style.display = 'none'
-      cancelEditBtn.style.display = 'none'
-      editBanner.style.display = 'none'
-      if (backLink) backLink.style.display = ''
-    }
-
-    const enterEditMode = () => {
-      isEditing = true
-      form.classList.remove('fluent-view-mode')
-      form.querySelectorAll('[data-fluent-locked="1"]').forEach((field) => {
-        field.disabled = false
-        delete field.dataset.fluentLocked
-      })
-      editBtn.style.display = 'none'
-      submitBtn.style.display = ''
-      cancelEditBtn.style.display = ''
-      editBanner.style.display = ''
-      if (backLink) backLink.style.display = 'none'
-
-      const firstEditable = form.querySelector(
-        'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([disabled]), textarea:not([disabled]), select:not([disabled])'
-      )
-      if (firstEditable && typeof firstEditable.focus === 'function') {
-        firstEditable.focus()
-      }
-    }
-
-    editBtn.addEventListener('click', enterEditMode)
-    cancelEditBtn.addEventListener('click', () => enterViewMode(true))
-
-    const onKeyDown = (e) => {
-      if (!document.body.contains(form)) {
-        document.removeEventListener('keydown', onKeyDown)
-        return
-      }
-      if (e.key === 'Escape' && isEditing) {
-        enterViewMode(true)
-      }
-    }
-    document.addEventListener('keydown', onKeyDown)
-
-    enterViewMode(false)
-  })
 }
 
 // ─── Turbo Drive Lifecycle Hooks ─────────────────────────────────────────────

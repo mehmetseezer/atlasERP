@@ -26,7 +26,7 @@
       <div class="flex items-center gap-4 flex-wrap">
         {{-- Proje Seçin --}}
         <form action="/project/gantt" method="GET" class="flex flex-col gap-1 min-w-[280px]">
-          <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#707070]">
+          <span class="text-[10px] font-extrabold text-[#707070]">
             PROJE SEÇİN
           </span>
           <div class="relative">
@@ -51,7 +51,7 @@
         </form>
         {{-- Görünüm Switcher (Gün / Hafta / Ay) --}}
         <div class="flex flex-col gap-1">
-          <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#707070]">
+          <span class="text-[10px] font-extrabold text-[#707070]">
             GÖRÜNÜM
           </span>
           <div
@@ -315,7 +315,7 @@
           <i class="ti ti-plus text-xs"></i>
         </button>
 
-        <div class="w-px h-3.5 bg-slate-200 mx-1"></div>
+        <div class="w-px h-3.5 bg-[#e0e0e0] mx-1"></div>
 
         <button
           type="button"
@@ -339,7 +339,7 @@
         <span x-text="previewStartDate + ' ➔ ' + previewDeadline"></span>
         <span
           class="px-1.5 py-0.5 rounded text-[10px] font-bold"
-          :class="previewDaysDelta > 0 ? 'bg-emerald-500/30 text-emerald-300' : (previewDaysDelta < 0 ? 'bg-amber-500/30 text-amber-300' : 'bg-slate-700 text-slate-300')"
+          :class="previewDaysDelta > 0 ? 'bg-emerald-500/30 text-emerald-300' : (previewDaysDelta < 0 ? 'bg-amber-500/30 text-amber-300' : 'bg-slate-700 text-[#a19f9d]')"
           x-text="(previewDaysDelta > 0 ? '+' : '') + previewDaysDelta + ' gün'"
         ></span>
       </div>
@@ -368,7 +368,7 @@
           >
             {{-- Tablo Başlık Satırı --}}
             <div
-              class="h-14 flex items-center px-4 bg-[#faf9f8]/90 border-b border-[#e1dfdd] text-[11px] font-black uppercase tracking-wider text-[#616161] sticky top-0 z-20"
+              class="h-14 flex items-center px-4 bg-[#faf9f8]/90 border-b border-[#e1dfdd] text-[11px] font-black text-[#616161] sticky top-0 z-20"
             >
               <div class="flex-1 font-bold">GÖREV ADI</div>
               <div class="w-28 text-left font-bold pl-2">SORUMLU</div>
@@ -565,7 +565,7 @@
                 >
                   @each(w in timelineWeeks)
                     <div
-                      class="border-r border-[#e1dfdd] px-2 flex items-center justify-between text-center truncate uppercase tracking-wider"
+                      class="border-r border-[#e1dfdd] px-2 flex items-center justify-between text-center truncate"
                       style="flex: {{ w.dayCount }} {{ w.dayCount }} 0%;"
                     >
                       <span class="text-[9px] font-extrabold text-[#707070]">
@@ -796,7 +796,7 @@
           <span>Gecikmiş</span>
         </div>
         <div class="flex items-center gap-2">
-          <span class="w-3 h-3 rounded bg-slate-200/80 border border-[#d1d1d1] shadow-2xs"></span>
+          <span class="w-3 h-3 rounded bg-[#e0e0e0]/80 border border-[#d1d1d1] shadow-2xs"></span>
           <span>Hafta Sonu</span>
         </div>
       </div>
@@ -819,7 +819,7 @@
           class="p-3 bg-[#faf9f8] rounded-md border border-[#e1dfdd] flex items-center justify-between"
         >
           <div>
-            <span class="text-[10px] font-bold uppercase tracking-wider text-[#707070] block">
+            <span class="text-[10px] font-bold text-[#707070] block">
               İlgili Proje
             </span>
             <span

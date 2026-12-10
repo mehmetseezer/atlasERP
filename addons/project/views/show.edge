@@ -77,7 +77,7 @@
         class="lg:col-span-2 bg-white border border-[#e1dfdd] rounded-md p-6 shadow-xs space-y-4"
       >
         <div class="flex items-center justify-between border-b border-[#edebe9] pb-3">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-[#323130] font-sans">
+          <h3 class="text-xs font-bold text-[#323130] font-sans">
             Proje Bilgileri & Kapsam
           </h3>
           <div>
@@ -136,7 +136,7 @@
       {{-- Sağ: Müşteri & Ekip Bilgisi --}}
       <div class="bg-white border border-[#e1dfdd] rounded-md p-6 shadow-xs space-y-4">
         <h3
-          class="text-xs font-bold uppercase tracking-wider text-[#323130] border-b border-[#edebe9] pb-3 font-sans"
+          class="text-xs font-bold text-[#323130] border-b border-[#edebe9] pb-3 font-sans"
         >
           İş Ortağı & Ekip
         </h3>
@@ -407,7 +407,7 @@
               <button
                 type="button"
                 @click="showAddTask = false"
-                class="px-3 py-1.5 rounded text-xs font-bold text-[#616161] hover:bg-slate-200/60 transition-colors cursor-pointer"
+                class="px-3 py-1.5 rounded text-xs font-bold text-[#616161] hover:bg-[#e0e0e0]/60 transition-colors cursor-pointer"
               >
                 Vazgeç
               </button>
@@ -517,7 +517,7 @@
                       <form
                         method="POST"
                         action="/project/tasks/{{ task.id }}/delete"
-                        onsubmit="return confirm('Bu görevi silmek istediğinize emin misiniz?');"
+                        data-confirm="Bu görevi silmek istediğinize emin misiniz?"
                         class="inline"
                       >
                         <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
@@ -538,7 +538,7 @@
           </div>
         @else
           <div class="text-center py-8 border border-dashed border-[#e1dfdd] rounded-md">
-            <i class="ti ti-checkbox text-2xl text-slate-300 mb-1.5 inline-block"></i>
+            <i class="ti ti-checkbox text-2xl text-[#a19f9d] mb-1.5 inline-block"></i>
             <p class="text-xs font-bold text-[#323130]">Henüz Görev Eklenmemiş</p>
             <p class="text-[11px] text-[#707070] mt-0.5">
               Yukarıdaki "Yeni Görev Ekle" butonuna tıklayarak ilk iş paketini oluşturun.
@@ -625,7 +625,7 @@
               <button
                 type="button"
                 @click="showLogTime = false"
-                class="px-3 py-1.5 rounded text-xs font-bold text-[#616161] hover:bg-slate-200/60 transition-colors cursor-pointer"
+                class="px-3 py-1.5 rounded text-xs font-bold text-[#616161] hover:bg-[#e0e0e0]/60 transition-colors cursor-pointer"
               >
                 Vazgeç
               </button>
@@ -673,7 +673,7 @@
                       <form
                         method="POST"
                         action="/project/timesheets/{{ ts.id }}/delete"
-                        onsubmit="return confirm('Bu çalışma kaydını silmek istediğinize emin misiniz?');"
+                        data-confirm="Bu çalışma kaydını silmek istediğinize emin misiniz?"
                         class="inline"
                       >
                         <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
@@ -694,7 +694,7 @@
           </div>
         @else
           <div class="text-center py-8 border border-dashed border-[#e1dfdd] rounded-md">
-            <i class="ti ti-clock-off text-2xl text-slate-300 mb-1.5 inline-block"></i>
+            <i class="ti ti-clock-off text-2xl text-[#a19f9d] mb-1.5 inline-block"></i>
             <p class="text-xs font-bold text-[#323130]">Henüz Zaman Kaydı Bulunmuyor</p>
             <p class="text-[11px] text-[#707070] mt-0.5">
               Yukarıdaki "Süre Kaydı Ekle" butonuna tıklayarak bu projeye harcanan eforu kaydedin.

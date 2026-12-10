@@ -50,7 +50,7 @@
           <form
             action="/apps/{{ addon.manifest.slug }}/deactivate"
             method="POST"
-            onsubmit="return confirm('Bu modülü pasife almak istediğinize emin misiniz?');"
+            data-confirm="Bu modülü pasife almak istediğinize emin misiniz?"
           >
             <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
             @!component('atlas::components/button', {
@@ -228,7 +228,7 @@
         </div>
       @else
         <div class="p-6 text-center text-[#707070] text-xs">
-          <i class="ti ti-settings-off text-2xl mb-1.5 text-slate-300 block"></i>
+          <i class="ti ti-settings-off text-2xl mb-1.5 text-[#a19f9d] block"></i>
           <span class="font-medium text-[#616161]">
             Bu modül için harici bir ayar tanımı bulunmuyor.
           </span>

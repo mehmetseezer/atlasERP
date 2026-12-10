@@ -175,7 +175,7 @@
     @end
     {{-- ── 3. Para Birimleri Yönetim Tablosu (Atlas Card & Data Table) ─────────── --}}
     @component('atlas::components/card', {
-      title: 'Sistemde Tanımlı Para Birimleri (Odoo Çoklu Kur Mimarisi)',
+      title: 'Sistemde Tanımlı Para Birimleri (Atlas Çoklu Kur Mimarisi)',
       subtitle:
         'Satış, satın alma, faturalama ve genel muhasebe modüllerinde kullanılan resmi kurlar',
       icon: 'ti ti-coins',
@@ -186,7 +186,7 @@
           type="button"
           @click="showAddPanel = !showAddPanel"
           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold transition-all shadow-2xs cursor-pointer select-none"
-          :class="showAddPanel ? 'bg-slate-200 text-[#323130] hover:bg-slate-300' : 'bg-[#0f6cbd] text-white hover:bg-slate-800'"
+          :class="showAddPanel ? 'bg-[#e0e0e0] text-[#323130] hover:bg-slate-300' : 'bg-[#0f6cbd] text-white hover:bg-[#323130]'"
         >
           <i class="ti text-xs" :class="showAddPanel ? 'ti-x' : 'ti-plus'"></i>
           <span x-text="showAddPanel ? 'Formu Kapat' : 'Yeni Para Birimi Ekle'"></span>
@@ -211,7 +211,7 @@
             <div>
               <h4 class="text-xs font-bold text-[#242424]">Yeni Para Birimi Tanımla</h4>
               <p class="text-[11px] text-[#616161]">
-                Odoo res.currency standardında sisteme yeni döviz cinsi ekleyin
+                Atlas res.currency standardında sisteme yeni döviz cinsi ekleyin
               </p>
             </div>
           </div>
@@ -334,7 +334,7 @@
         <table class="w-full text-left border-collapse">
           <thead>
             <tr
-              class="border-b border-[#edebe9] text-[11px] font-bold text-[#707070] bg-[#faf9f8] uppercase tracking-wider font-sans"
+              class="border-b border-[#edebe9] text-[11px] font-bold text-[#707070] bg-[#faf9f8] font-sans"
             >
               <th class="py-3 px-4">Para Birimi</th>
               <th class="py-3 px-4">Sembol & Konum</th>
@@ -508,7 +508,7 @@
                           type="button"
                           @click="setTab({{ curr.id }}, 'history')"
                           class="px-3 py-1.5 rounded-md text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer select-none"
-                          :class="(rowTab[{{ curr.id }}] || 'history') === 'history' ? 'bg-[#0f6cbd] text-white shadow-2xs' : 'text-[#616161] hover:bg-slate-200/60'"
+                          :class="(rowTab[{{ curr.id }}] || 'history') === 'history' ? 'bg-[#0f6cbd] text-white shadow-2xs' : 'text-[#616161] hover:bg-[#e0e0e0]/60'"
                         >
                           <i class="ti ti-history text-xs"></i>
                           TCMB & Tarihsel Kurlar
@@ -517,7 +517,7 @@
                           type="button"
                           @click="setTab({{ curr.id }}, 'edit')"
                           class="px-3 py-1.5 rounded-md text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer select-none"
-                          :class="rowTab[{{ curr.id }}] === 'edit' ? 'bg-[#0f6cbd] text-white shadow-2xs' : 'text-[#616161] hover:bg-slate-200/60'"
+                          :class="rowTab[{{ curr.id }}] === 'edit' ? 'bg-[#0f6cbd] text-white shadow-2xs' : 'text-[#616161] hover:bg-[#e0e0e0]/60'"
                         >
                           <i class="ti ti-settings text-xs"></i>
                           Para Birimi Ayarları
@@ -532,7 +532,7 @@
                         <button
                           type="button"
                           @click="expandedRowId = null"
-                          class="p-1.5 rounded text-[#707070] hover:text-[#323130] hover:bg-slate-200/60 transition-colors cursor-pointer"
+                          class="p-1.5 rounded text-[#707070] hover:text-[#323130] hover:bg-[#e0e0e0]/60 transition-colors cursor-pointer"
                           title="Kapat"
                         >
                           <i class="ti ti-x text-sm"></i>
@@ -630,7 +630,7 @@
                           <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
                             <div class="p-3.5 bg-[#faf9f8] rounded-md border border-[#e1dfdd]">
                               <span
-                                class="text-[10px] font-bold text-[#707070] uppercase tracking-wider block"
+                                class="text-[10px] font-bold text-[#707070] block"
                               >
                                 Güncel Doğrudan Kur
                               </span>
@@ -647,9 +647,9 @@
                             </div>
                             <div class="p-3.5 bg-[#faf9f8] rounded-md border border-[#e1dfdd]">
                               <span
-                                class="text-[10px] font-bold text-[#616161] uppercase tracking-wider block"
+                                class="text-[10px] font-bold text-[#616161] block"
                               >
-                                Ters Kur (Odoo Standardı)
+                                Ters Kur (Atlas Standardı)
                               </span>
                               <span
                                 class="text-base font-black font-mono text-[#242424] mt-0.5 block"
@@ -667,7 +667,7 @@
                             </div>
                             <div class="p-3.5 bg-[#faf9f8] rounded-md border border-[#e1dfdd]">
                               <span
-                                class="text-[10px] font-bold text-[#707070] uppercase tracking-wider block"
+                                class="text-[10px] font-bold text-[#707070] block"
                               >
                                 Basamak & Yuvarlama
                               </span>
@@ -688,7 +688,7 @@
                             >
                               <div>
                                 <span
-                                  class="text-[10px] font-bold text-[#707070] uppercase tracking-wider block"
+                                  class="text-[10px] font-bold text-[#707070] block"
                                 >
                                   TCMB Entegrasyonu
                                 </span>
@@ -720,7 +720,7 @@
                                 class="text-xs font-bold text-[#323130] flex items-center gap-1.5"
                               >
                                 <i class="ti ti-calendar-plus text-[#323130]"></i>
-                                Özel / Manuel Tarihli Kur Girişi (Odoo res.currency.rate)
+                                Özel / Manuel Tarihli Kur Girişi (Atlas res.currency.rate)
                               </span>
                               <span class="text-[11px] text-[#707070]">
                                 Gümrük, sözleşme veya özel gün kuru girin
@@ -785,7 +785,7 @@
                           {{-- Geçmiş Kurlar Tablosu --}}
                           <div>
                             <div
-                              class="text-[11px] font-bold text-[#616161] uppercase tracking-wider mb-2 flex items-center justify-between"
+                              class="text-[11px] font-bold text-[#616161] mb-2 flex items-center justify-between"
                             >
                               <span>Tarihsel Kur Oranları (Son 30 Gün)</span>
                               <span class="text-[10px] text-[#707070] font-normal">
@@ -847,7 +847,7 @@
                           </div>
                         @end
                       </div>
-                      {{-- 2. Para Birimini Düzenle Sekmesi (Odoo Ayarları) --}}
+                      {{-- 2. Para Birimini Düzenle Sekmesi (Atlas Ayarları) --}}
                       <div x-show="rowTab[{{ curr.id }}] === 'edit'">
                         <form
                           action="/settings/currencies/{{ curr.id }}"

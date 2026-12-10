@@ -207,7 +207,7 @@
       <div class="flex items-center justify-between px-1.5 pt-1">
         <div class="flex items-center gap-2">
           <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
-          <h3 class="text-xs font-bold uppercase tracking-wider text-[#323130] font-sans">Yapılacaklar</h3>
+          <h3 class="text-xs font-bold text-[#323130] font-sans">Yapılacaklar</h3>
         </div>
         <span
           data-count-badge="todo"
@@ -244,7 +244,7 @@
               class="text-xs font-bold text-[#242424] leading-snug font-sans cursor-pointer hover:text-indigo-600 transition-colors flex items-center justify-between gap-1"
             >
               <span>{{ task.title }}</span>
-              <i class="ti ti-arrow-up-right text-[11px] text-slate-300 group-hover:text-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+              <i class="ti ti-arrow-up-right text-[11px] text-[#a19f9d] group-hover:text-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity"></i>
             </h4>
 
             @if(task.description)
@@ -289,7 +289,7 @@
       <div class="flex items-center justify-between px-1.5 pt-1">
         <div class="flex items-center gap-2">
           <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
-          <h3 class="text-xs font-bold uppercase tracking-wider text-blue-900 font-sans">Devam Edenler</h3>
+          <h3 class="text-xs font-bold text-blue-900 font-sans">Devam Edenler</h3>
         </div>
         <span
           data-count-badge="in_progress"
@@ -326,7 +326,7 @@
               class="text-xs font-bold text-[#242424] leading-snug font-sans cursor-pointer hover:text-indigo-600 transition-colors flex items-center justify-between gap-1"
             >
               <span>{{ task.title }}</span>
-              <i class="ti ti-arrow-up-right text-[11px] text-slate-300 group-hover:text-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+              <i class="ti ti-arrow-up-right text-[11px] text-[#a19f9d] group-hover:text-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity"></i>
             </h4>
 
             @if(task.description)
@@ -380,7 +380,7 @@
       <div class="flex items-center justify-between px-1.5 pt-1">
         <div class="flex items-center gap-2">
           <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-          <h3 class="text-xs font-bold uppercase tracking-wider text-amber-900 font-sans">İnceleme & Test</h3>
+          <h3 class="text-xs font-bold text-amber-900 font-sans">İnceleme & Test</h3>
         </div>
         <span
           data-count-badge="review"
@@ -417,7 +417,7 @@
               class="text-xs font-bold text-[#242424] leading-snug font-sans cursor-pointer hover:text-indigo-600 transition-colors flex items-center justify-between gap-1"
             >
               <span>{{ task.title }}</span>
-              <i class="ti ti-arrow-up-right text-[11px] text-slate-300 group-hover:text-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+              <i class="ti ti-arrow-up-right text-[11px] text-[#a19f9d] group-hover:text-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity"></i>
             </h4>
 
             <div class="pt-2 border-t border-[#edebe9] flex items-center justify-between">
@@ -467,7 +467,7 @@
       <div class="flex items-center justify-between px-1.5 pt-1">
         <div class="flex items-center gap-2">
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-          <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-900 font-sans">Tamamlananlar</h3>
+          <h3 class="text-xs font-bold text-emerald-900 font-sans">Tamamlananlar</h3>
         </div>
         <span
           data-count-badge="done"
@@ -504,7 +504,7 @@
               class="text-xs font-bold text-[#616161] line-through leading-snug font-sans cursor-pointer hover:text-indigo-600 transition-colors flex items-center justify-between gap-1"
             >
               <span>{{ task.title }}</span>
-              <i class="ti ti-arrow-up-right text-[11px] text-slate-300 group-hover:text-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+              <i class="ti ti-arrow-up-right text-[11px] text-[#a19f9d] group-hover:text-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity"></i>
             </h4>
 
             <div class="pt-2 border-t border-[#edebe9] flex items-center justify-between">
@@ -552,7 +552,7 @@
 
       <div class="p-3 bg-[#faf9f8] rounded-md border border-[#e1dfdd] flex items-center justify-between">
         <div>
-          <span class="text-[10px] font-bold uppercase tracking-wider text-[#707070] block">İlgili Proje</span>
+          <span class="text-[10px] font-bold text-[#707070] block">İlgili Proje</span>
           <span class="font-bold text-[#242424] font-mono text-xs" x-text="(activeTask.projectCode || '') + ' — ' + (activeTask.projectName || 'Genel Proje')"></span>
         </div>
         <span class="font-mono text-xs font-bold text-[#707070]" x-text="'#' + activeTask.id"></span>

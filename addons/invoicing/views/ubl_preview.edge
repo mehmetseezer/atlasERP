@@ -56,7 +56,7 @@
         <button
           type="button"
           @click="viewMode = 'visual'"
-          :class="viewMode === 'visual' ? 'bg-[#0f6cbd] text-white shadow-2xs' : 'bg-[#f3f2f1] text-[#616161] hover:bg-slate-200'"
+          :class="viewMode === 'visual' ? 'bg-[#0f6cbd] text-white shadow-2xs' : 'bg-[#f3f2f1] text-[#616161] hover:bg-[#e0e0e0]'"
           class="px-3 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
         >
           <i class="ti ti-layout-board-split text-sm"></i>
@@ -65,7 +65,7 @@
         <button
           type="button"
           @click="viewMode = 'xml'"
-          :class="viewMode === 'xml' ? 'bg-[#0f6cbd] text-white shadow-2xs' : 'bg-[#f3f2f1] text-[#616161] hover:bg-slate-200'"
+          :class="viewMode === 'xml' ? 'bg-[#0f6cbd] text-white shadow-2xs' : 'bg-[#f3f2f1] text-[#616161] hover:bg-[#e0e0e0]'"
           class="px-3 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
         >
           <i class="ti ti-code text-sm"></i>
@@ -134,7 +134,7 @@
         class="grid grid-cols-1 sm:grid-cols-2 gap-6 p-4 bg-[#faf9f8] rounded-md border border-[#e1dfdd] text-xs"
       >
         <div class="space-y-1">
-          <span class="text-[10px] font-bold text-[#707070] uppercase tracking-wider block">
+          <span class="text-[10px] font-bold text-[#707070] block">
             SAYIN / ALICI BİLGİLERİ
           </span>
           <div class="font-bold text-[#242424] text-sm">
@@ -166,7 +166,7 @@
         </div>
 
         <div class="space-y-1 sm:text-right">
-          <span class="text-[10px] font-bold text-[#707070] uppercase tracking-wider block">
+          <span class="text-[10px] font-bold text-[#707070] block">
             ÖDEME & VADE BİLGİLERİ
           </span>
           <div class="text-[#323130]">

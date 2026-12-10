@@ -59,7 +59,7 @@
 
         <div class="flex items-center gap-6 text-right">
           <div>
-            <span class="text-[10px] font-bold uppercase tracking-wider text-[#707070] block">
+            <span class="text-[10px] font-bold text-[#707070] block">
               Açılış Bakiye
             </span>
             <span class="font-mono text-xs text-[#323130]">
@@ -72,7 +72,7 @@
             </span>
           </div>
           <div>
-            <span class="text-[10px] font-bold uppercase tracking-wider text-[#707070] block">
+            <span class="text-[10px] font-bold text-[#707070] block">
               Kapanış Bakiye
             </span>
             <span class="font-mono text-xs font-bold text-[#242424]">
@@ -108,7 +108,7 @@
     {{-- Mutabakat Satırları --}}
     <div class="space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="text-xs font-bold text-[#242424] uppercase tracking-wider">
+        <h3 class="text-xs font-bold text-[#242424]">
           Ekstre Hareketleri & Eşleşme Önerileri
         </h3>
       </div>
@@ -164,7 +164,7 @@
             </div>
           </div>
         @else
-          {{-- ── 2. Eşleştirme Bekleyen İnteraktif Kart (Odoo 2-Column Style) ───── --}}
+          {{-- ── 2. Eşleştirme Bekleyen İnteraktif Kart (Atlas 2-Column Style) ───── --}}
           <div
             class="bg-white border-2 border-[#e1dfdd] rounded-md overflow-hidden shadow-2xs hover:border-blue-300 transition-colors"
           >
@@ -176,7 +176,7 @@
                 <div class="space-y-1.5">
                   <div class="flex items-center justify-between">
                     <span
-                      class="text-[10px] font-bold uppercase tracking-wider text-[#707070] font-mono"
+                      class="text-[10px] font-bold text-[#707070] font-mono"
                     >
                       {{ new Date(line.date).toLocaleDateString('tr-TR') }}
                     </span>
@@ -205,7 +205,7 @@
                 </div>
 
                 <div class="pt-3 border-t border-[#e1dfdd] flex items-center justify-between">
-                  <span class="text-[11px] font-bold text-[#616161] uppercase tracking-wider">
+                  <span class="text-[11px] font-bold text-[#616161]">
                     İşlem Tutarı:
                   </span>
                   <span
@@ -223,7 +223,7 @@
               <div class="lg:col-span-7 p-5 space-y-4">
                 <div class="flex items-center justify-between">
                   <span
-                    class="text-[10px] font-extrabold uppercase tracking-wider text-[#707070] flex items-center gap-1"
+                    class="text-[10px] font-extrabold text-[#707070] flex items-center gap-1"
                   >
                     <i class="ti ti-sparkles text-[#0f6cbd]"></i>
                     <span>Sistem Eşleştirme Önerileri</span>
@@ -337,7 +337,7 @@
                     </select>
                     <button
                       type="submit"
-                      class="w-full sm:w-auto px-3.5 py-2 rounded-md bg-slate-800 text-white hover:bg-[#0f6cbd] text-xs font-bold transition-all shrink-0 cursor-pointer"
+                      class="w-full sm:w-auto px-3.5 py-2 rounded-md bg-[#323130] text-white hover:bg-[#0f6cbd] text-xs font-bold transition-all shrink-0 cursor-pointer"
                     >
                       <span>Hesaba Kapat</span>
                     </button>

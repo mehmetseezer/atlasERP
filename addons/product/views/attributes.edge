@@ -181,7 +181,7 @@
                   method="POST"
                   action="/product/settings/attributes/{{ attr.id }}/delete"
                   class="inline"
-                  onsubmit="return confirm('Bu niteliği ve tüm varyant değerlerini silmek istediğinize emin misiniz?');"
+                  data-confirm="Bu niteliği ve tüm varyant değerlerini silmek istediğinize emin misiniz?"
                 >
                   <input type="hidden" name="_csrf" value="" />
                   <button

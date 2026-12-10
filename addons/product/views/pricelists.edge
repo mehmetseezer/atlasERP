@@ -189,7 +189,7 @@
                   method="POST"
                   action="/product/settings/pricelists/{{ pl.id }}/delete"
                   class="inline"
-                  onsubmit="return confirm('Bu fiyat listesini silmek istediğinize emin misiniz?');"
+                  data-confirm="Bu fiyat listesini silmek istediğinize emin misiniz?"
                 >
                   <input type="hidden" name="_csrf" value="" />
                   <button
@@ -294,7 +294,7 @@
                 <table class="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr
-                      class="border-b border-[#edebe9] bg-[#faf9f8]/75 text-[#616161] text-[10px] font-bold uppercase tracking-wider"
+                      class="border-b border-[#edebe9] bg-[#faf9f8]/75 text-[#616161] text-[10px] font-bold"
                     >
                       <th class="py-2.5 px-3">Uygulanan Ürün</th>
                       <th class="py-2.5 px-3 text-center">Min. Miktar</th>

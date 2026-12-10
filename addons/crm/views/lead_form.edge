@@ -38,7 +38,7 @@
         action="/crm/{{ lead.id }}/delete"
         method="POST"
         class="inline"
-        onsubmit="return confirm('Bu fırsatı silmek istediğinize emin misiniz?');"
+        data-confirm="Bu fırsatı silmek istediğinize emin misiniz?"
       >
         <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
         @!component('atlas::components/button', {

@@ -158,7 +158,7 @@
           <button
             type="button"
             @click="showAddExpense = false"
-            class="px-3.5 py-2 rounded-md text-xs font-bold text-[#616161] hover:bg-slate-200/60 transition-colors cursor-pointer"
+            class="px-3.5 py-2 rounded-md text-xs font-bold text-[#616161] hover:bg-[#e0e0e0]/60 transition-colors cursor-pointer"
           >
             Vazgeç
           </button>
@@ -363,7 +363,7 @@
                         method="POST"
                         action="/hr/expenses/{{ e.id }}/delete"
                         class="inline"
-                        onsubmit="return confirm('Bu masraf kaydını silmek istediğinize emin misiniz?');"
+                        data-confirm="Bu masraf kaydını silmek istediğinize emin misiniz?"
                       >
                         <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
                         <button

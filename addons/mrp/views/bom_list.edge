@@ -22,27 +22,27 @@
           <div class="text-xs font-bold text-[#323130]">Sistemde Tanımlı Reçeteler</div>
         @end
         @slot('header')
-          <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-[#616161]">
+          <th class="py-3 px-5 text-[11px] font-bold text-[#616161]">
             Reçete Kodu
           </th>
-          <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-[#616161]">
+          <th class="py-3 px-5 text-[11px] font-bold text-[#616161]">
             Reçete Adı
           </th>
-          <th class="py-3 px-5 text-[11px] font-bold uppercase tracking-wider text-[#616161]">
+          <th class="py-3 px-5 text-[11px] font-bold text-[#616161]">
             Üretilen Mamul
           </th>
           <th
-            class="py-3 px-5 text-center text-[11px] font-bold uppercase tracking-wider text-[#616161]"
+            class="py-3 px-5 text-center text-[11px] font-bold text-[#616161]"
           >
             Baz Miktar
           </th>
           <th
-            class="py-3 px-5 text-center text-[11px] font-bold uppercase tracking-wider text-[#616161]"
+            class="py-3 px-5 text-center text-[11px] font-bold text-[#616161]"
           >
             Bileşen Sayısı
           </th>
           <th
-            class="py-3 px-5 text-right text-[11px] font-bold uppercase tracking-wider text-[#616161]"
+            class="py-3 px-5 text-right text-[11px] font-bold text-[#616161]"
           >
             İşlem
           </th>
@@ -71,7 +71,7 @@
                 action="/mrp/boms/{{ bom.id }}/delete"
                 method="POST"
                 class="inline"
-                onsubmit="return confirm('Bu reçeteyi silmek istediğinize emin misiniz?');"
+                data-confirm="Bu reçeteyi silmek istediğinize emin misiniz?"
               >
                 <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
                 <button

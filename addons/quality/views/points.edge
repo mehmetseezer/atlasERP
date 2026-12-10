@@ -182,7 +182,7 @@
           <table class="w-full text-left text-xs border-collapse">
             <thead>
               <tr
-                class="border-b border-[#edebe9] bg-[#faf9f8]/75 text-[#616161] text-[11px] font-bold uppercase tracking-wider"
+                class="border-b border-[#edebe9] bg-[#faf9f8]/75 text-[#616161] text-[11px] font-bold"
               >
                 <th class="py-3 px-4">Kod / Başlık</th>
                 <th class="py-3 px-4">İşlem Aşaması</th>
@@ -273,7 +273,7 @@
                       method="POST"
                       action="/quality/points/{{ pt.id }}/delete"
                       class="inline"
-                      onsubmit="return confirm('Bu kontrol noktasını silmek istediğinize emin misiniz?')"
+                      data-confirm="Bu kontrol noktasını silmek istediğinize emin misiniz?"
                     >
                       <input type="hidden" name="_csrf" value="" />
                       <button

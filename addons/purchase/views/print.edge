@@ -29,7 +29,7 @@
 
     <div class="text-left sm:text-right space-y-1">
       <span
-        class="inline-block font-mono text-[11px] font-bold uppercase tracking-wider bg-sky-600 text-white px-3 py-1 rounded"
+        class="inline-block font-mono text-[11px] font-bold bg-sky-600 text-white px-3 py-1 rounded"
       >
         {{ order.status === 'draft' ? 'FİYAT TEKLİF TALEBİ (RFQ)' : 'SATIN ALMA SİPARİŞİ (PO)' }}
       </span>
@@ -47,7 +47,7 @@
   {{-- ── 2. Tedarikçi Bilgi Bloğu ───────────────────────────────────────────── --}}
   <div class="py-6 border-b border-[#e1dfdd] grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs">
     <div class="space-y-1">
-      <span class="text-[10px] font-bold uppercase tracking-wider text-[#707070] font-mono block">
+      <span class="text-[10px] font-bold text-[#707070] font-mono block">
         SAYIN TEDARİKÇİ / SATICI:
       </span>
       <h3 class="text-sm font-bold text-[#242424]">{{ order.supplier }}</h3>

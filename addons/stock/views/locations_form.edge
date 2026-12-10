@@ -15,7 +15,7 @@
         <form
           action="/stock/locations/{{ location.id }}/delete"
           method="POST"
-          onsubmit="return confirm('Bu lokasyonu silmek istediğinize emin misiniz?');"
+          data-confirm="Bu lokasyonu silmek istediğinize emin misiniz?"
         >
           <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
           @!component('atlas::components/button', {

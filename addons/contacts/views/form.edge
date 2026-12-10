@@ -20,7 +20,7 @@
         <form
           action="/contacts/{{ contact.id }}/delete"
           method="POST"
-          onsubmit="return confirm('Bu kişiyi silmek istediğinize emin misiniz?');"
+          data-confirm="Bu kişiyi silmek istediğinize emin misiniz?"
         >
           <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
           @!component('atlas::components/button', {
@@ -60,7 +60,7 @@
       class="space-y-6"
     >
       <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
-      {{-- ── 0. Odoo Style Partner Roles (Müşteri & Tedarikçi Rolleri) ──────────── --}}
+      {{-- ── 0. Atlas Style Partner Roles (Müşteri & Tedarikçi Rolleri) ──────────── --}}
       @component('atlas::components/card', {
         title: 'Cari Rolleri & Tanımları',
         subtitle:

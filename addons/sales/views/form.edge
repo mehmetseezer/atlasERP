@@ -33,7 +33,7 @@
             action="/sales/{{ order.id }}/cancel"
             method="POST"
             class="inline"
-            onsubmit="return confirm('Bu siparişi iptal etmek istediğinize emin misiniz?');"
+            data-confirm="Bu siparişi iptal etmek istediğinize emin misiniz?"
           >
             <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
             @!component('atlas::components/button', {
@@ -104,14 +104,14 @@
     @end
   @end
   @if(order)
-    {{-- ── SHOW / VIEW MODE (Odoo Enterprise Document Sheet) ─────────────────── --}}
+    {{-- ── SHOW / VIEW MODE (Atlas Enterprise Document Sheet) ─────────────────── --}}
     <div class="space-y-6" x-data="{ activeTab: 'lines' }">
-      {{-- Odoo Status Pipeline Ribbon --}}
+      {{-- Atlas Status Pipeline Ribbon --}}
       <div
         class="flex flex-wrap items-center justify-between gap-3 bg-white px-5 py-3 rounded-md border border-[#e1dfdd] shadow-2xs"
       >
         <div class="flex items-center gap-2.5">
-          <span class="text-xs font-bold text-[#616161] uppercase tracking-wider font-mono">
+          <span class="text-xs font-bold text-[#616161] font-mono">
             Belge Aşaması:
           </span>
           @if(order.status === 'cancelled')
@@ -161,7 +161,7 @@
 
         <div class="text-xs font-mono font-bold text-[#616161]">Kayıt: {{ order.date }}</div>
       </div>
-      {{-- Odoo Document Sheet (o_form_sheet) --}}
+      {{-- Atlas Document Sheet (o_form_sheet) --}}
       <div class="bg-white rounded-md border border-[#e1dfdd] shadow-xs p-6 sm:p-8 space-y-6">
         {{-- Top Section: Smart Buttons Bar (oe_button_box) --}}
         <div class="flex flex-wrap items-center justify-end gap-2 border-b border-[#edebe9] pb-5">
@@ -252,7 +252,7 @@
         </div>
         {{-- Sheet Header: Document Title & Main Meta --}}
         <div class="space-y-1">
-          <span class="text-xs font-bold uppercase tracking-wider text-[#707070] font-mono">
+          <span class="text-xs font-bold text-[#707070] font-mono">
             {{ order.status === 'draft' ? 'Fiyat Teklifi' : 'Satış Siparişi' }}
           </span>
           <h1 class="text-3xl font-black font-mono tracking-tight text-[#242424]">
@@ -263,7 +263,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pt-2">
           <div>
             <span
-              class="text-[11px] font-bold text-[#707070] uppercase tracking-wider block font-sans"
+              class="text-[11px] font-bold text-[#707070] block font-sans"
             >
               Müşteri / Cari
             </span>
@@ -288,7 +288,7 @@
 
           <div>
             <span
-              class="text-[11px] font-bold text-[#707070] uppercase tracking-wider block font-sans"
+              class="text-[11px] font-bold text-[#707070] block font-sans"
             >
               Sipariş Tarihi
             </span>
@@ -305,7 +305,7 @@
 
           <div>
             <span
-              class="text-[11px] font-bold text-[#707070] uppercase tracking-wider block font-sans"
+              class="text-[11px] font-bold text-[#707070] block font-sans"
             >
               Para Birimi & Kur
             </span>
@@ -328,7 +328,7 @@
 
           <div>
             <span
-              class="text-[11px] font-bold text-[#707070] uppercase tracking-wider block font-sans"
+              class="text-[11px] font-bold text-[#707070] block font-sans"
             >
               Ödeme & Teslimat
             </span>
@@ -341,7 +341,7 @@
             </div>
           </div>
         </div>
-        {{-- Sekmeli Not Defteri (Odoo Notebook - Tabs) --}}
+        {{-- Sekmeli Not Defteri (Atlas Notebook - Tabs) --}}
         <div class="pt-4">
           {{-- Sekme Başlıkları --}}
           <div class="flex items-center gap-2 border-b border-[#e1dfdd]">
@@ -373,13 +373,13 @@
               Şartlar & Müşteri Notu
             </button>
           </div>
-          {{-- Sekme 1: Sipariş Kalemleri (Odoo 3-Way Quantity Tablosu) --}}
+          {{-- Sekme 1: Sipariş Kalemleri (Atlas 3-Way Quantity Tablosu) --}}
           <div x-show="activeTab === 'lines'" class="pt-4 space-y-6">
             <div class="overflow-x-auto rounded-md border border-[#e1dfdd]">
               <table class="w-full text-left border-collapse">
                 <thead>
                   <tr
-                    class="bg-[#faf9f8] border-b border-[#e1dfdd] text-[11px] font-bold uppercase tracking-wider text-[#616161] font-sans"
+                    class="bg-[#faf9f8] border-b border-[#e1dfdd] text-[11px] font-bold text-[#616161] font-sans"
                   >
                     <th class="py-3 px-4">Ürün / Hizmet</th>
                     <th class="py-3 px-3 text-center">Sipariş Edilen</th>
@@ -457,7 +457,7 @@
                 </tbody>
               </table>
             </div>
-            {{-- Dip Toplamlar (Odoo Totals Section) --}}
+            {{-- Dip Toplamlar (Atlas Totals Section) --}}
             <div
               class="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-6 pt-2"
             >
@@ -471,7 +471,7 @@
                 @if(order.currencyCode !== 'TRY')
                   <div class="p-3.5 bg-[#faf9f8] border border-[#e1dfdd] rounded-md space-y-1">
                     <span
-                      class="text-[10px] font-bold text-[#707070] uppercase tracking-wider block"
+                      class="text-[10px] font-bold text-[#707070] block"
                     >
                       Şirket Defter Değeri (TCMB)
                     </span>
@@ -535,7 +535,7 @@
           <div x-show="activeTab === 'shipping'" class="pt-4 space-y-4">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div class="p-4 bg-[#faf9f8] rounded-md border border-[#e1dfdd] space-y-2 text-xs">
-                <span class="font-bold text-[#323130] text-xs block uppercase tracking-wider">
+                <span class="font-bold text-[#323130] text-xs block">
                   Sevkiyat Bilgileri
                 </span>
                 <div class="flex justify-between py-1 border-b border-[#e1dfdd]">
@@ -561,13 +561,13 @@
               </div>
 
               <div class="p-4 bg-[#faf9f8] rounded-md border border-[#e1dfdd] space-y-2 text-xs">
-                <span class="font-bold text-[#323130] text-xs block uppercase tracking-wider">
+                <span class="font-bold text-[#323130] text-xs block">
                   Faturalama & Muhasebe
                 </span>
                 <div class="flex justify-between py-1 border-b border-[#e1dfdd]">
                   <span class="text-[#616161]">Faturalama Kuralı:</span>
                   <span class="font-bold text-[#323130]">
-                    Sipariş Edilen Miktarlar (Odoo Default)
+                    Sipariş Edilen Miktarlar (Atlas Default)
                   </span>
                 </div>
                 <div class="flex justify-between py-1 border-b border-[#e1dfdd]">
@@ -700,7 +700,7 @@
         {{-- Form Sheet --}}
         <div class="bg-white rounded-md border border-[#e1dfdd] shadow-xs p-6 sm:p-8 space-y-6">
           <div>
-            <span class="text-xs font-bold uppercase tracking-wider text-[#707070] font-mono">
+            <span class="text-xs font-bold text-[#707070] font-mono">
               YENİ KAYIT
             </span>
             <h2 class="text-2xl font-black text-[#242424]">Satış Siparişi & Teklif Oluştur</h2>
@@ -784,13 +784,13 @@
           {{-- Order Lines Table --}}
           <div class="space-y-4 pt-2">
             <div class="flex items-center justify-between">
-              <h3 class="text-xs font-bold text-[#242424] uppercase tracking-wider">
+              <h3 class="text-xs font-bold text-[#242424]">
                 Sipariş Kalemleri
               </h3>
               <button
                 type="button"
                 @click="addLine()"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold bg-[#f3f2f1] hover:bg-slate-200 text-[#323130] transition-all cursor-pointer"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold bg-[#f3f2f1] hover:bg-[#e0e0e0] text-[#323130] transition-all cursor-pointer"
               >
                 <i class="ti ti-plus text-xs"></i>
                 <span>Satır Ekle</span>
@@ -801,7 +801,7 @@
               <table class="w-full text-left border-collapse">
                 <thead>
                   <tr
-                    class="bg-[#faf9f8] border-b border-[#e1dfdd] text-[11px] font-bold uppercase tracking-wider text-[#616161] font-sans"
+                    class="bg-[#faf9f8] border-b border-[#e1dfdd] text-[11px] font-bold text-[#616161] font-sans"
                   >
                     <th class="py-3 px-4">Ürün</th>
                     <th class="py-3 px-4 w-28 text-center">Miktar</th>
@@ -901,7 +901,7 @@
                 class="bg-[#faf9f8] border border-[#e1dfdd] rounded-md p-4 min-w-[280px] text-right space-y-1"
               >
                 <span
-                  class="text-[10px] font-bold uppercase tracking-wider text-[#707070] font-mono"
+                  class="text-[10px] font-bold text-[#707070] font-mono"
                 >
                   TOPLAM TUTAR (<span x-text="selectedCurrency.code"></span>)
                 </span>

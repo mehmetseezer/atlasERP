@@ -96,7 +96,7 @@
           <i class="ti ti-file-text"></i>
         </div>
         <div>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-[#707070] block">
+          <span class="text-[11px] font-bold text-[#707070] block">
             Toplam Belge
           </span>
           <span class="text-xl font-black font-mono text-[#242424]">
@@ -115,7 +115,7 @@
           <i class="ti ti-sparkles"></i>
         </div>
         <div>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-[#707070] block">
+          <span class="text-[11px] font-bold text-[#707070] block">
             Ayrıştırılan (OCR)
           </span>
           <span class="text-xl font-black font-mono text-amber-600">
@@ -137,7 +137,7 @@
           <i class="ti ti-receipt-tax"></i>
         </div>
         <div>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-[#707070] block">
+          <span class="text-[11px] font-bold text-[#707070] block">
             Faturaya Dönüştürülen
           </span>
           <span class="text-xl font-black font-mono text-emerald-600">
@@ -150,7 +150,7 @@
     <div class="bg-white rounded-md border border-[#e1dfdd] shadow-2xs overflow-hidden">
       <div class="p-4 border-b border-[#edebe9] flex items-center justify-between">
         <h3
-          class="text-xs font-bold text-[#323130] uppercase tracking-wider flex items-center gap-2"
+          class="text-xs font-bold text-[#323130] flex items-center gap-2"
         >
           <i class="ti ti-list text-[#0f6cbd]"></i>
           <span>Arşivdeki Belgeler & OCR Faturaları</span>
@@ -299,7 +299,7 @@
                         action="/invoicing/dms/{{ doc.id }}/delete"
                         method="POST"
                         class="inline"
-                        onsubmit="return confirm('Bu belgeyi silmek istediğinize emin misiniz?');"
+                        data-confirm="Bu belgeyi silmek istediğinize emin misiniz?"
                       >
                         {{ csrfField() }}
                         <button

@@ -15,7 +15,7 @@
       <div class="flex items-center gap-2">
         <a
           href="/pos/sessions"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold bg-[#f3f2f1] hover:bg-slate-200 text-[#323130] transition-colors"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold bg-[#f3f2f1] hover:bg-[#e0e0e0] text-[#323130] transition-colors"
         >
           <i class="ti ti-history text-xs"></i>
           <span>Kasa Oturumları & Z-Raporları</span>
@@ -25,7 +25,7 @@
           method="POST"
           action="/pos/sessions/{{ session.id }}/close"
           class="inline"
-          onsubmit="return confirm('Bu kasa oturumunu kapatmak ve Gün Sonu Z-Raporu almak istediğinize emin misiniz?');"
+          data-confirm="Bu kasa oturumunu kapatmak ve Gün Sonu Z-Raporu almak istediğinize emin misiniz?"
         >
           <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
           <button
@@ -182,7 +182,7 @@
           Temizle
         </button>
       </div>
-      {{-- Kategori Butonları (Odoo POS Tab Style) --}}
+      {{-- Kategori Butonları (Atlas POS Tab Style) --}}
       <div class="flex items-center gap-2 overflow-x-auto pb-1">
         <button
           type="button"
@@ -365,7 +365,7 @@
           type="button"
           @click="openPayment()"
           :disabled="cart.length === 0"
-          :class="cart.length > 0 ? 'bg-[#0f6cbd] hover:bg-[#115ea3] cursor-pointer shadow-lg shadow-pink-500/25' : 'bg-slate-200 text-[#707070] cursor-not-allowed'"
+          :class="cart.length > 0 ? 'bg-[#0f6cbd] hover:bg-[#115ea3] cursor-pointer shadow-lg shadow-pink-500/25' : 'bg-[#e0e0e0] text-[#707070] cursor-not-allowed'"
           class="w-full py-3.5 rounded-md text-sm font-bold text-white transition-all flex items-center justify-center gap-2"
         >
           <i class="ti ti-credit-card text-base"></i>
