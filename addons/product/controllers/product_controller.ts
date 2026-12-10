@@ -6,8 +6,14 @@ import ProductCategory from '../models/product_category.ts'
 import ProductAttribute from '../models/product_attribute.ts'
 import ProductSupplierInfo from '../models/product_supplier_info.ts'
 import ProductBarcode from '../models/product_barcode.ts'
+import ProductRevision from '../models/product_revision.ts'
+import ProductRelation from '../models/product_relation.ts'
+import ProductChannel from '../models/product_channel.ts'
+import ProductLifecycleLog from '../models/product_lifecycle_log.ts'
 import Uom from '../models/uom.ts'
 import Contact from '../../contacts/models/contact.ts'
+import productGovernanceService from '../services/product_governance_service.ts'
+import { ProductLifecycleEngine } from '../domain/product_lifecycle_engine.ts'
 import stockService from '../../stock/services/stock_service.ts'
 import productVariantService from '../services/product_variant_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
@@ -17,6 +23,10 @@ import {
   type ProductType,
   type ProductStatus,
   type ProductTrackingType,
+  PRODUCT_TYPE_DEFINITIONS,
+  PRODUCT_LIFECYCLE_DEFINITIONS,
+  PRODUCT_RELATION_TYPES,
+  PRODUCT_CHANNELS,
   isProductType,
   isProductStatus,
   isProductTrackingType,
@@ -200,6 +210,18 @@ export default class ProductController {
       suppliers,
       supplierInfos: [],
       barcodes: [],
+      revisions: [],
+      relations: [],
+      channels: [],
+      publishedChannelCodes: [],
+      lifecycleLogs: [],
+      qualityReport: null,
+      duplicates: [],
+      allowedTransitions: [],
+      allProducts: [],
+      productTypes: Object.values(PRODUCT_TYPE_DEFINITIONS),
+      relationTypes: Object.values(PRODUCT_RELATION_TYPES),
+      channelDefinitions: Object.values(PRODUCT_CHANNELS),
       stats: {
         onHand: 0,
         salesCount: 0,
@@ -343,6 +365,12 @@ export default class ProductController {
       suppliers,
       supplierInfos,
       barcodes,
+      revisions,
+      relations,
+      channels,
+      lifecycleLogs,
+      allProducts,
+      qualityReport,
       stockMap,
     ] = await Promise.all([
       ProductTemplate.query().where('id', productId).preload('category').preload('uom').first(),
@@ -356,6 +384,18 @@ export default class ProductController {
         .orderBy('is_preferred', 'desc')
         .orderBy('price', 'asc'),
       ProductBarcode.query().where('product_id', productId).orderBy('id', 'asc'),
+      ProductRevision.query().where('product_id', productId).orderBy('id', 'desc'),
+      ProductRelation.query()
+        .where('product_id', productId)
+        .preload('relatedProduct')
+        .orderBy('id', 'desc'),
+      ProductChannel.query().where('product_id', productId),
+      ProductLifecycleLog.query().where('product_id', productId).orderBy('id', 'desc').limit(10),
+      ProductTemplate.query()
+        .whereNot('id', productId)
+        .orderBy('name', 'asc')
+        .select('id', 'name', 'internal_ref'),
+      productGovernanceService.evaluateProductQuality(productId),
       stockService.getStockOnHandMap(),
     ])
 
@@ -423,6 +463,19 @@ export default class ProductController {
       variantsCount: variants.length,
     }
 
+    const duplicates = await productGovernanceService.findPotentialDuplicates({
+      name: product.name,
+      internalRef: product.internalRef,
+      barcode: product.barcode,
+      excludeId: product.id,
+    })
+
+    const allowedTransitions = ProductLifecycleEngine.getAllowedTransitions(
+      product.lifecycleStage || 'active'
+    ).map((code) => PRODUCT_LIFECYCLE_DEFINITIONS[code])
+
+    const publishedChannelCodes = channels.filter((c) => c.isPublished).map((c) => c.channelCode)
+
     return view.render('product::form', {
       product: formattedProduct,
       categories,
@@ -432,6 +485,18 @@ export default class ProductController {
       suppliers,
       supplierInfos,
       barcodes,
+      revisions,
+      relations,
+      channels,
+      publishedChannelCodes,
+      lifecycleLogs,
+      allProducts,
+      qualityReport,
+      duplicates,
+      allowedTransitions,
+      productTypes: Object.values(PRODUCT_TYPE_DEFINITIONS),
+      relationTypes: Object.values(PRODUCT_RELATION_TYPES),
+      channelDefinitions: Object.values(PRODUCT_CHANNELS),
       stats,
     })
   }

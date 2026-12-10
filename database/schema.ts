@@ -2328,6 +2328,48 @@ export class ProductCategorySchema extends BaseModel {
   declare updatedAt: DateTime
 }
 
+export class ProductChannelSchema extends BaseModel {
+  static $columns = ['channelCode', 'channelPrice', 'channelTitle', 'createdAt', 'id', 'isPublished', 'productId', 'publishedAt', 'updatedAt'] as const
+  $columns = ProductChannelSchema.$columns
+  @column()
+  declare channelCode: string
+  @column()
+  declare channelPrice: number | null
+  @column()
+  declare channelTitle: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isPublished: boolean
+  @column()
+  declare productId: number
+  @column.dateTime()
+  declare publishedAt: DateTime | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class ProductLifecycleLogSchema extends BaseModel {
+  static $columns = ['actorName', 'createdAt', 'fromStage', 'id', 'productId', 'reason', 'toStage'] as const
+  $columns = ProductLifecycleLogSchema.$columns
+  @column()
+  declare actorName: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare fromStage: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare productId: number
+  @column()
+  declare reason: string | null
+  @column()
+  declare toStage: string
+}
+
 export class ProductPricelistSchema extends BaseModel {
   static $columns = ['code', 'createdAt', 'currency', 'discountPolicy', 'id', 'isActive', 'name', 'notes', 'updatedAt'] as const
   $columns = ProductPricelistSchema.$columns
@@ -2347,6 +2389,62 @@ export class ProductPricelistSchema extends BaseModel {
   declare name: string
   @column()
   declare notes: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class ProductRelationSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'isOptional', 'notes', 'productId', 'quantity', 'relatedProductId', 'relationType', 'updatedAt'] as const
+  $columns = ProductRelationSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isOptional: boolean
+  @column()
+  declare notes: string | null
+  @column()
+  declare productId: number
+  @column()
+  declare quantity: number
+  @column()
+  declare relatedProductId: number
+  @column()
+  declare relationType: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class ProductRevisionSchema extends BaseModel {
+  static $columns = ['approvedAt', 'approvedByName', 'changeReason', 'createdAt', 'createdByName', 'effectiveFrom', 'effectiveTo', 'id', 'productId', 'revisionCode', 'snapshotJson', 'status', 'summary', 'updatedAt'] as const
+  $columns = ProductRevisionSchema.$columns
+  @column.dateTime()
+  declare approvedAt: DateTime | null
+  @column()
+  declare approvedByName: string | null
+  @column()
+  declare changeReason: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare createdByName: string | null
+  @column()
+  declare effectiveFrom: string | null
+  @column()
+  declare effectiveTo: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare productId: number
+  @column()
+  declare revisionCode: string
+  @column()
+  declare snapshotJson: string | null
+  @column()
+  declare status: string
+  @column()
+  declare summary: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }

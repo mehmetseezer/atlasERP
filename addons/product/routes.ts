@@ -5,6 +5,7 @@ const ProductController = () => import('./controllers/product_controller.ts')
 const ProductCategoryController = () => import('./controllers/product_category_controller.ts')
 const ProductSettingsController = () => import('./controllers/product_settings_controller.ts')
 const ProductEnterpriseController = () => import('./controllers/product_enterprise_controller.ts')
+const ProductPimController = () => import('./controllers/product_pim_controller.ts')
 
 export default function () {
   // ── Product Settings, Attributes & Pricelists (Odoo Modülü) ───────────────
@@ -112,6 +113,55 @@ export default function () {
   router
     .post('/categories/:id/delete', [ProductCategoryController, 'destroy'])
     .as('product.categories.destroy')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('product.create'))
+
+  // 📊 Enterprise Product Hub Governance Dashboard & Versioned REST API
+  router
+    .get('/dashboard', [ProductPimController, 'dashboard'])
+    .as('product.dashboard')
+    .use(middleware.permission('product.view'))
+  router
+    .get('/api/v1/search', [ProductPimController, 'apiSearch'])
+    .as('product.api.search')
+    .use(middleware.permission('product.view'))
+  router
+    .get('/api/v1/:id/quality', [ProductPimController, 'apiQuality'])
+    .as('product.api.quality')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('product.view'))
+
+  // 🔄 PLM Lifecycle, Engineering Revisions (ECM), Product Relations & Channels
+  router
+    .post('/:id/lifecycle', [ProductPimController, 'transitionLifecycle'])
+    .as('product.lifecycle.transition')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('product.create'))
+  router
+    .post('/:id/revisions', [ProductPimController, 'storeRevision'])
+    .as('product.revisions.store')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('product.create'))
+  router
+    .post('/:id/revisions/:revId/approve', [ProductPimController, 'approveRevision'])
+    .as('product.revisions.approve')
+    .where('id', router.matchers.number())
+    .where('revId', router.matchers.number())
+    .use(middleware.permission('product.price.edit'))
+  router
+    .post('/:id/relations', [ProductPimController, 'storeRelation'])
+    .as('product.relations.store')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('product.create'))
+  router
+    .post('/:id/relations/:relId/delete', [ProductPimController, 'destroyRelation'])
+    .as('product.relations.destroy')
+    .where('id', router.matchers.number())
+    .where('relId', router.matchers.number())
+    .use(middleware.permission('product.create'))
+  router
+    .post('/:id/channels', [ProductPimController, 'saveChannels'])
+    .as('product.channels.save')
     .where('id', router.matchers.number())
     .use(middleware.permission('product.create'))
 

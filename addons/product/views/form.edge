@@ -249,6 +249,9 @@
             { id: 'purchase', label: 'Tedarikçiler & satın alma', icon: 'ti ti-truck-delivery', count: supplierInfos ? supplierInfos.length : 0 },
             { id: 'inventory', label: 'Envanter, lojistik & maliyet', icon: 'ti ti-building-warehouse' },
             { id: 'barcodes', label: 'Çoklu barkod & ambalaj', icon: 'ti ti-barcode', count: barcodes ? barcodes.length : 0 },
+            { id: 'relations', label: 'İlişkiler & Kit', icon: 'ti ti-packages', count: relations ? relations.length : 0 },
+            { id: 'revisions', label: 'Revizyonlar (ECM)', icon: 'ti ti-git-branch', count: revisions ? revisions.length : 0 },
+            { id: 'governance', label: 'Kanallar & Kalite (PIM)', icon: 'ti ti-shield-check' },
           ],
         })
       </div>
@@ -274,12 +277,11 @@
                 name="type"
                 class="w-full px-3 py-2 bg-white border border-[#d1d1d1] border-b-[#616161] rounded text-xs text-[#242424] focus:outline-none focus:border-b-2 focus:border-b-[#0f6cbd] font-medium"
               >
-                <option value="storable" {{ product?.type === 'storable' ? 'selected' : '' }}>
-                  Stoklanabilir ürün (Envanter takip edilir)
-                </option>
-                <option value="service" {{ product?.type === 'service' ? 'selected' : '' }}>
-                  Hizmet / Servis (Stok tutulmaz)
-                </option>
+                @each(pt in productTypes)
+                  <option value="{{ pt.code }}" {{ (product?.type || 'storable') === pt.code ? 'selected' : '' }}>
+                    {{ pt.label }}
+                  </option>
+                @end
               </select>
             </div>
 
@@ -1224,6 +1226,296 @@
           </button>
         </div>
       </form>
+    </div>
+
+    {{-- ── ENTERPRISE SUB-PANEL C: İLİŞKİLİ & KİT/BUNDLE ÜRÜNLER ── --}}
+    <div x-show="activeTab === 'relations'" x-cloak class="space-y-4" style="display: none;">
+      @component('atlas::components/table', {
+        headers: [
+          { label: 'İlişki Türü' },
+          { label: 'İlişkili Ürün' },
+          { label: 'Miktar / Katsayı', align: 'right' },
+          { label: 'Not' },
+          { label: 'İşlem', align: 'right', filterable: false },
+        ],
+        columnFilters: false,
+      })
+        @slot('toolbar')
+          <div>
+            <h3 class="text-sm font-semibold text-[#1f2937]">Alternatif, İkame, Yedek Parça ve Kit / Bundle Bileşenleri</h3>
+            <p class="text-xs text-[#6b7280]">Satış ve satın alma süreçlerinde önerilecek çapraz ürün ilişkilerini yönetin</p>
+          </div>
+        @end
+
+        @if(relations && relations.length > 0)
+          @each(rel in relations)
+            <tr class="hover:bg-[#f8fafc]">
+              <td class="py-3 px-4 text-xs font-semibold text-[#0f6cbd]">{{ rel.relationMeta.label }}</td>
+              <td class="py-3 px-4 text-xs font-semibold text-[#1f2937]">
+                @if(rel.relatedProduct)
+                  <a href="/product/{{ rel.relatedProduct.id }}" class="hover:text-[#0f6cbd] hover:underline">{{ rel.relatedProduct.name }}</a>
+                @else
+                  #{{ rel.relatedProductId }}
+                @end
+              </td>
+              <td class="py-3 px-4 text-right font-mono text-xs">{{ rel.quantity }}</td>
+              <td class="py-3 px-4 text-xs text-[#6b7280]">{{ rel.notes || '—' }}</td>
+              <td class="py-3 px-4 text-right">
+                <form method="POST" action="/product/{{ product.id }}/relations/{{ rel.id }}/delete">
+                  {{ csrfField() }}
+                  <button type="submit" class="text-[#9ca3af] hover:text-[#c50f1f] cursor-pointer"><i class="ti ti-trash text-sm"></i></button>
+                </form>
+              </td>
+            </tr>
+          @end
+        @else
+          <tr>
+            <td colspan="5" class="py-6 px-4 text-center text-xs text-[#6b7280]">Henüz ilişkili ürün veya kit bileşeni tanımlanmamış.</td>
+          </tr>
+        @end
+      @end
+
+      <form method="POST" action="/product/{{ product.id }}/relations" class="atlas-card p-4 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+        {{ csrfField() }}
+        <div class="sm:col-span-3">
+          <label class="block text-[11px] font-semibold text-[#374151] mb-1">İlişki türü</label>
+          <select name="relation_type" class="w-full h-8 px-2 rounded border border-[#d1d5db] bg-white text-xs">
+            @each(rt in relationTypes)
+              <option value="{{ rt.code }}">{{ rt.label }}</option>
+            @end
+          </select>
+        </div>
+        <div class="sm:col-span-4">
+          <label class="block text-[11px] font-semibold text-[#374151] mb-1">İlişkili ürün *</label>
+          <select name="related_product_id" required class="w-full h-8 px-2 rounded border border-[#d1d5db] bg-white text-xs">
+            <option value="">— Ürün seçin —</option>
+            @each(ap in allProducts)
+              <option value="{{ ap.id }}">{{ ap.name }} {{ ap.internalRef ? '(' + ap.internalRef + ')' : '' }}</option>
+            @end
+          </select>
+        </div>
+        <div class="sm:col-span-1">
+          <label class="block text-[11px] font-semibold text-[#374151] mb-1">Adet</label>
+          <input type="number" step="0.01" min="0.01" name="quantity" value="1" class="w-full h-8 px-2 rounded border border-[#d1d5db] bg-white text-xs" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-[11px] font-semibold text-[#374151] mb-1">Not</label>
+          <input type="text" name="notes" placeholder="Opsiyonel" class="w-full h-8 px-2 rounded border border-[#d1d5db] bg-white text-xs" />
+        </div>
+        <div class="sm:col-span-2">
+          <button type="submit" class="w-full h-8 rounded bg-[#0f6cbd] hover:bg-[#115ea3] text-white text-xs font-semibold cursor-pointer">+ İlişki Ekle</button>
+        </div>
+      </form>
+    </div>
+
+    {{-- ── ENTERPRISE SUB-PANEL D: MÜHENDİSLİK REVİZYONLARI (Dynamics 365 ECM) ── --}}
+    <div x-show="activeTab === 'revisions'" x-cloak class="space-y-4" style="display: none;">
+      @component('atlas::components/table', {
+        headers: [
+          { label: 'Revizyon' },
+          { label: 'Özet & Gerekçe' },
+          { label: 'Durum' },
+          { label: 'Geçerlilik' },
+          { label: 'Onaylayan' },
+          { label: 'İşlem', align: 'right', filterable: false },
+        ],
+        columnFilters: false,
+      })
+        @slot('toolbar')
+          <div>
+            <h3 class="text-sm font-semibold text-[#1f2937]">Mühendislik Değişiklik Yönetimi & Revizyonlar (ECM)</h3>
+            <p class="text-xs text-[#6b7280]">Ürün değişikliklerini değiştirilemez (immutable) anlık görüntülerle versiyonlayın</p>
+          </div>
+        @end
+
+        @if(revisions && revisions.length > 0)
+          @each(rev in revisions)
+            <tr class="hover:bg-[#f8fafc]">
+              <td class="py-3 px-4 font-mono font-semibold text-[#0f6cbd]">{{ rev.revisionCode }}</td>
+              <td class="py-3 px-4 text-xs">
+                <div class="font-semibold text-[#1f2937]">{{ rev.summary }}</div>
+                @if(rev.changeReason)
+                  <div class="text-[11px] text-[#6b7280]">{{ rev.changeReason }}</div>
+                @end
+              </td>
+              <td class="py-3 px-4 text-xs">
+                @!component('atlas::components/badge', {
+                  text: rev.status === 'effective' ? 'Yürürlükte' : (rev.status === 'superseded' ? 'Eski Revizyon' : 'Taslak'),
+                  variant: rev.status === 'effective' ? 'success' : (rev.status === 'superseded' ? 'neutral' : 'warning'),
+                  size: 'xs',
+                  dot: true,
+                })
+              </td>
+              <td class="py-3 px-4 font-mono text-xs text-[#6b7280]">{{ rev.effectiveFrom || '—' }}</td>
+              <td class="py-3 px-4 text-xs text-[#374151]">{{ rev.approvedByName || 'Bekliyor' }}</td>
+              <td class="py-3 px-4 text-right">
+                @if(rev.status === 'draft')
+                  <form method="POST" action="/product/{{ product.id }}/revisions/{{ rev.id }}/approve">
+                    {{ csrfField() }}
+                    <button type="submit" class="px-2.5 py-1 rounded bg-[#107c10] hover:bg-[#0e6b0e] text-white text-xs font-semibold cursor-pointer">
+                      Onayla & Yürürlüğe Al
+                    </button>
+                  </form>
+                @end
+              </td>
+            </tr>
+          @end
+        @else
+          <tr>
+            <td colspan="6" class="py-6 px-4 text-center text-xs text-[#6b7280]">Henüz mühendislik revizyonu oluşturulmamış.</td>
+          </tr>
+        @end
+      @end
+
+      <form method="POST" action="/product/{{ product.id }}/revisions" class="atlas-card p-4 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+        {{ csrfField() }}
+        <div class="sm:col-span-2">
+          <label class="block text-[11px] font-semibold text-[#374151] mb-1">Revizyon kodu</label>
+          <input type="text" name="revision_code" placeholder="Otomatik (Rev A)" class="w-full h-8 px-2.5 rounded border border-[#d1d5db] bg-white text-xs font-mono" />
+        </div>
+        <div class="sm:col-span-4">
+          <label class="block text-[11px] font-semibold text-[#374151] mb-1">Değişiklik özeti *</label>
+          <input type="text" name="summary" required placeholder="Örn: Malzeme toleransı revizyonu" class="w-full h-8 px-2.5 rounded border border-[#d1d5db] bg-white text-xs" />
+        </div>
+        <div class="sm:col-span-4">
+          <label class="block text-[11px] font-semibold text-[#374151] mb-1">Gerekçe</label>
+          <input type="text" name="change_reason" placeholder="Kalite / maliyet iyileştirmesi" class="w-full h-8 px-2.5 rounded border border-[#d1d5db] bg-white text-xs" />
+        </div>
+        <div class="sm:col-span-2">
+          <button type="submit" class="w-full h-8 rounded bg-[#0f6cbd] hover:bg-[#115ea3] text-white text-xs font-semibold cursor-pointer">+ Revizyon Aç</button>
+        </div>
+      </form>
+    </div>
+
+    {{-- ── ENTERPRISE SUB-PANEL E: SATIŞ KANALLARI, YAŞAM DÖNGÜSÜ & VERİ KALİTESİ ── --}}
+    <div x-show="activeTab === 'governance'" x-cloak class="space-y-5" style="display: none;">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {{-- PLM Lifecycle State Machine Transitions --}}
+        <section class="atlas-card p-5 space-y-4">
+          <div class="flex items-center justify-between pb-3 border-b border-[#e5e7eb]">
+            <div>
+              <h3 class="text-sm font-semibold text-[#1f2937]">Yaşam Döngüsü Geçişi (PLM Governance)</h3>
+              <p class="text-xs text-[#6b7280]">Kontrollü onay ve durum geçişleri denetim günlüğüne kaydedilir</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-[#dbeafe] text-[#0f6cbd]">
+              {{ product.lifecycleStage || 'active' }}
+            </span>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            @each(tr in allowedTransitions)
+              <form method="POST" action="/product/{{ product.id }}/lifecycle">
+                {{ csrfField() }}
+                <input type="hidden" name="target_stage" value="{{ tr.code }}" />
+                <button
+                  type="submit"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#d1d5db] bg-white hover:border-[#0f6cbd] hover:text-[#0f6cbd] text-xs font-semibold cursor-pointer"
+                >
+                  <span class="w-2 h-2 rounded-full" style="background-color: {{ tr.dotHex }};"></span>
+                  <span>→ {{ tr.label }}</span>
+                </button>
+              </form>
+            @end
+          </div>
+
+          @if(lifecycleLogs && lifecycleLogs.length > 0)
+            <div class="pt-3 border-t border-[#e5e7eb] space-y-2">
+              <div class="text-[11px] font-semibold text-[#6b7280]">Son Geçiş Geçmişi</div>
+              @each(log in lifecycleLogs)
+                <div class="text-xs flex items-center justify-between text-[#374151]">
+                  <span><strong>{{ log.fromMeta.label }}</strong> → <strong>{{ log.toMeta.label }}</strong></span>
+                  <span class="text-[11px] text-[#6b7280]">{{ log.actorName || 'Sistem' }}</span>
+                </div>
+              @end
+            </div>
+          @end
+        </section>
+
+        {{-- Akeneo PIM Multi-Channel Publishing --}}
+        <section class="atlas-card p-5 space-y-4">
+          <div class="pb-3 border-b border-[#e5e7eb]">
+            <h3 class="text-sm font-semibold text-[#1f2937]">Satış Kanalları Yayınlama (PIM Channels)</h3>
+            <p class="text-xs text-[#6b7280]">Bu ürünün hangi kanallarda yayınlanacağını seçin</p>
+          </div>
+          <form method="POST" action="/product/{{ product.id }}/channels" class="space-y-3">
+            {{ csrfField() }}
+            <div class="space-y-2">
+              @each(ch in channelDefinitions)
+                <label class="flex items-center justify-between p-2.5 rounded border border-[#e5e7eb] bg-[#f8fafc] cursor-pointer">
+                  <span class="inline-flex items-center gap-2 text-xs font-semibold text-[#1f2937]">
+                    <i class="{{ ch.icon }} text-[#0f6cbd]" aria-hidden="true"></i>
+                    <span>{{ ch.label }}</span>
+                  </span>
+                  <input
+                    type="checkbox"
+                    name="channels"
+                    value="{{ ch.code }}"
+                    {{ publishedChannelCodes && publishedChannelCodes.includes(ch.code) ? 'checked' : '' }}
+                    class="rounded text-[#0f6cbd]"
+                  />
+                </label>
+              @end
+            </div>
+            <button type="submit" class="px-4 py-1.5 rounded bg-[#0f6cbd] hover:bg-[#115ea3] text-white text-xs font-semibold cursor-pointer">
+              Kanal Ayarlarını Kaydet
+            </button>
+          </form>
+        </section>
+      </div>
+
+      {{-- Deterministic Data Quality Report + Duplicate Detection --}}
+      @if(qualityReport)
+        <section class="atlas-card p-5 space-y-4">
+          <div class="flex items-center justify-between pb-3 border-b border-[#e5e7eb]">
+            <div>
+              <h3 class="text-sm font-semibold text-[#1f2937]">Veri Kalitesi Skoru & Mükerrer Kontrolü</h3>
+              <p class="text-xs text-[#6b7280]">Gerçek ana veri doğrulama kurallarına göre hesaplanan şeffaf puanlama</p>
+            </div>
+            <span class="text-xl font-bold tabular-nums text-[#0f6cbd]">%{{ qualityReport.overallScore }} ({{ qualityReport.grade }})</span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <div class="p-3 rounded bg-[#f8fafc] border border-[#e5e7eb]">
+              <div class="text-[#6b7280]">Genel Bilgiler</div>
+              <div class="text-base font-semibold text-[#1f2937] mt-0.5">%{{ qualityReport.dimensions.general }}</div>
+            </div>
+            <div class="p-3 rounded bg-[#f8fafc] border border-[#e5e7eb]">
+              <div class="text-[#6b7280]">Ticari & Fiyat</div>
+              <div class="text-base font-semibold text-[#1f2937] mt-0.5">%{{ qualityReport.dimensions.commercial }}</div>
+            </div>
+            <div class="p-3 rounded bg-[#f8fafc] border border-[#e5e7eb]">
+              <div class="text-[#6b7280]">Tanımlayıcı & Barkod</div>
+              <div class="text-base font-semibold text-[#1f2937] mt-0.5">%{{ qualityReport.dimensions.identifiers }}</div>
+            </div>
+            <div class="p-3 rounded bg-[#f8fafc] border border-[#e5e7eb]">
+              <div class="text-[#6b7280]">Lojistik & Tedarik</div>
+              <div class="text-base font-semibold text-[#1f2937] mt-0.5">%{{ qualityReport.dimensions.logistics }}</div>
+            </div>
+          </div>
+
+          @if(qualityReport.issues.length > 0)
+            <div class="space-y-1.5">
+              @each(iss in qualityReport.issues)
+                <div class="flex items-center gap-2 text-xs px-3 py-2 rounded {{ iss.severity === 'error' ? 'bg-[#fde7e9] text-[#c50f1f]' : 'bg-[#fff4ce] text-[#8a5a00]' }}">
+                  <i class="ti {{ iss.severity === 'error' ? 'ti-alert-circle' : 'ti-alert-triangle' }} text-sm shrink-0"></i>
+                  <span>{{ iss.message }}</span>
+                </div>
+              @end
+            </div>
+          @end
+
+          @if(duplicates && duplicates.length > 0)
+            <div class="p-3.5 rounded bg-[#fde7e9] border border-[#f1bbbc] text-xs text-[#c50f1f] space-y-1">
+              <div class="font-semibold">Olası Mükerrer Ürün Eşleşmesi Tespit Edildi:</div>
+              @each(dup in duplicates)
+                <div>
+                  <a href="/product/{{ dup.id }}" class="underline font-semibold">{{ dup.name }}</a> — {{ dup.matchReason }}
+                </div>
+              @end
+            </div>
+          @end
+        </section>
+      @end
     </div>
   @end
 

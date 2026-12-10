@@ -12,6 +12,13 @@
         "sequence": 10,
         "children": [
           {
+            "id": "product_dashboard",
+            "name": "Ürün Paneli (PIM)",
+            "icon": "ti ti-dashboard",
+            "route": "/product/dashboard",
+            "sequence": 5
+          },
+          {
             "id": "product_list",
             "name": "Ürünler",
             "icon": "ti ti-box",

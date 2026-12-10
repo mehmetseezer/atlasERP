@@ -7,6 +7,7 @@ import Uom from '../models/uom.ts'
 import Contact from '../../contacts/models/contact.ts'
 import { roundMoney } from '../../../app/utils/money.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
+import { validateProductBarcode } from '../domain/barcode_validator.ts'
 
 export default class ProductEnterpriseController {
   /**
@@ -135,8 +136,16 @@ export default class ProductEnterpriseController {
     }
 
     const barcode = String(request.input('barcode', '')).trim()
+    const barcodeType =
+      String(request.input('barcode_type', 'EAN13')).trim().toUpperCase() || 'EAN13'
     if (!barcode) {
       session.flash('error', 'Barkod numarası zorunludur.')
+      return response.redirect(`/product/${product.id}`)
+    }
+
+    const validation = validateProductBarcode(barcode, barcodeType)
+    if (!validation.valid) {
+      session.flash('error', validation.reason || 'Geçersiz barkod formatı.')
       return response.redirect(`/product/${product.id}`)
     }
 
@@ -149,7 +158,7 @@ export default class ProductEnterpriseController {
     await ProductBarcode.create({
       productId: product.id,
       barcode,
-      barcodeType: String(request.input('barcode_type', 'EAN13')).trim().toUpperCase() || 'EAN13',
+      barcodeType,
       uomLabel: String(request.input('uom_label', 'Adet')).trim() || 'Adet',
       packagingQty: Math.max(0.01, Number(request.input('packaging_qty')) || 1),
     })
