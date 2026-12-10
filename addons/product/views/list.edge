@@ -15,7 +15,39 @@
     @end
   @end
 
-  <div class="space-y-6 pb-12">
+  <div class="space-y-5 pb-12">
+    {{-- ── 0. Built-in Fluent 2 Katalog KPI Özeti ───────────────────────────── --}}
+    @if(catalogStats)
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        @!component('atlas::components/stat_card', {
+          title: 'Toplam ürün kartı',
+          value: catalogStats.total,
+          icon: 'ti ti-box',
+          trendLabel: 'Aktif ve taslak şablonlar',
+        })
+        @!component('atlas::components/stat_card', {
+          title: 'Stoklu ürünler',
+          value: catalogStats.storable,
+          icon: 'ti ti-building-warehouse',
+          trendType: 'up',
+          trendLabel: 'Envanter takibi yapılan',
+        })
+        @!component('atlas::components/stat_card', {
+          title: 'Hizmet & lisans',
+          value: catalogStats.service,
+          icon: 'ti ti-briefcase',
+          trendLabel: 'Stoksuz hizmet kalemleri',
+        })
+        @!component('atlas::components/stat_card', {
+          title: 'Emniyet stoku altı',
+          value: catalogStats.lowStock,
+          icon: 'ti ti-alert-triangle',
+          trendType: catalogStats.lowStock > 0 ? 'down' : 'neutral',
+          trendLabel: 'Yeniden sipariş gerektiren',
+        })
+      </div>
+    @end
+
     {{-- ── 1. Standart Ürün Filtre Sekmeleri ─────────────────────────────────── --}}
     @!component('atlas::components/tabs', {
       tabs: [

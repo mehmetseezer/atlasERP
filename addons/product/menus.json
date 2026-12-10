@@ -7,46 +7,74 @@
     "sequence": 10,
     "children": [
       {
-        "id": "product_list",
-        "name": "Ürünler",
-        "icon": "ti ti-box",
-        "route": "/product",
-        "sequence": 10
+        "id": "product_catalog_group",
+        "name": "Katalog",
+        "sequence": 10,
+        "children": [
+          {
+            "id": "product_list",
+            "name": "Ürünler",
+            "icon": "ti ti-box",
+            "route": "/product",
+            "sequence": 10
+          },
+          {
+            "id": "product_variants",
+            "name": "Ürün Varyantları",
+            "icon": "ti ti-versions",
+            "route": "/product/variants",
+            "sequence": 20
+          },
+          {
+            "id": "product_uoms",
+            "name": "Ölçü Birimleri (UoM)",
+            "icon": "ti ti-ruler-measure",
+            "route": "/product/uoms",
+            "sequence": 30
+          }
+        ]
       },
       {
-        "id": "product_variants",
-        "name": "Ürün Varyantları",
-        "icon": "ti ti-versions",
-        "route": "/product/variants",
-        "sequence": 20
+        "id": "product_pricing_group",
+        "name": "Fiyatlandırma",
+        "sequence": 20,
+        "children": [
+          {
+            "id": "product_pricelists",
+            "name": "Fiyat Listeleri",
+            "icon": "ti ti-tag",
+            "route": "/product/pricelists",
+            "sequence": 10
+          }
+        ]
       },
       {
-        "id": "product_pricelists",
-        "name": "Fiyat Listeleri",
-        "icon": "ti ti-tag",
-        "route": "/product/pricelists",
-        "sequence": 30
-      },
-      {
-        "id": "product_attributes",
-        "name": "Nitelikler & Değerler",
-        "icon": "ti ti-palette",
-        "route": "/product/attributes",
-        "sequence": 40
-      },
-      {
-        "id": "product_categories",
-        "name": "Kategoriler",
-        "icon": "ti ti-category",
-        "route": "/product/categories",
-        "sequence": 50
-      },
-      {
-        "id": "product_settings",
-        "name": "Modül Ayarları",
-        "icon": "ti ti-settings",
-        "route": "/product/settings",
-        "sequence": 60
+        "id": "product_config_group",
+        "name": "Yapılandırma",
+        "sequence": 30,
+        "children": [
+          {
+            "id": "product_categories",
+            "name": "Kategoriler",
+            "icon": "ti ti-category",
+            "route": "/product/categories",
+            "sequence": 10
+          },
+          {
+            "id": "product_attributes",
+            "name": "Nitelikler & Değerler",
+            "icon": "ti ti-palette",
+            "route": "/product/attributes",
+            "sequence": 20
+          },
+          {
+            "id": "product_settings",
+            "name": "Modül Ayarları",
+            "icon": "ti ti-settings",
+            "route": "/product/settings",
+            "sequence": 30
+          }
+        ]
       }
     ]
   }

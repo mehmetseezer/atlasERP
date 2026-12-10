@@ -4,6 +4,10 @@ import ProductTemplate from '../models/product_template.ts'
 import ProductVariant from '../models/product_variant.ts'
 import ProductCategory from '../models/product_category.ts'
 import ProductAttribute from '../models/product_attribute.ts'
+import ProductSupplierInfo from '../models/product_supplier_info.ts'
+import ProductBarcode from '../models/product_barcode.ts'
+import Uom from '../models/uom.ts'
+import Contact from '../../contacts/models/contact.ts'
 import stockService from '../../stock/services/stock_service.ts'
 import productVariantService from '../services/product_variant_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
@@ -57,7 +61,7 @@ export default class ProductController {
     const typeFilter = isProductType(rawType) ? rawType : rawType === 'all' ? 'all' : 'all'
     const categoryFilter = request.input('category', '')
 
-    let query = ProductTemplate.query().preload('category').orderBy('id', 'desc')
+    let query = ProductTemplate.query().preload('category').preload('uom').orderBy('id', 'desc')
 
     if (searchQuery) {
       query = query.where((builder) => {
@@ -90,12 +94,17 @@ export default class ProductController {
         [
           { header: 'ID', value: (p) => p.id },
           { header: 'Ürün Adı', value: (p) => p.name },
+          { header: 'Marka', value: (p) => p.brand || '' },
           { header: 'SKU / İç Ref', value: (p) => p.internalRef || '' },
-          { header: 'Barkod', value: (p) => p.barcode || '' },
+          { header: 'Barkod / GTIN', value: (p) => p.barcode || p.gtin || '' },
+          { header: 'GTİP / HS Kodu', value: (p) => p.hsCode || '' },
           { header: 'Kategori', value: (p) => (p.category ? p.category.name : 'Kategorisiz') },
+          { header: 'Birim', value: (p) => (p.uom ? p.uom.name : 'Adet') },
           { header: 'Tür', value: (p) => p.type || 'storable' },
           { header: 'Satış Fiyatı', value: (p) => Number(p.price) || 0 },
           { header: 'Maliyet', value: (p) => Number(p.cost) || 0 },
+          { header: 'KDV (%)', value: (p) => Number(p.taxRate ?? 20) },
+          { header: 'Marj (%)', value: (p) => p.marginPercent },
           {
             header: 'Mevcut Stok',
             value: (p) => (p.type === 'service' ? 'Hizmet' : stockMap.get(p.id) || 0),
@@ -106,22 +115,43 @@ export default class ProductController {
       )
     }
 
-    const [paginated, stockMap, categories] = await Promise.all([
+    const [paginated, allForStats, stockMap, categories] = await Promise.all([
       paginateQuery(query, parsePagination(request)),
+      ProductTemplate.query(),
       stockService.getStockOnHandMap(),
       ProductCategory.query().orderBy('name', 'asc'),
     ])
 
+    const catalogStats = {
+      total: allForStats.length,
+      storable: allForStats.filter((p) => p.type === 'storable').length,
+      service: allForStats.filter((p) => p.type === 'service').length,
+      lowStock: allForStats.filter(
+        (p) =>
+          p.type === 'storable' &&
+          Number(p.minStockQty || 0) > 0 &&
+          (stockMap.get(p.id) || 0) <= Number(p.minStockQty)
+      ).length,
+    }
+
     const products = paginated.data.map((p) => ({
       id: p.id,
       name: p.name,
+      brand: p.brand,
       category: p.category ? p.category.name : 'Kategorisiz',
+      uomName: p.uom ? p.uom.name : 'Adet',
       price: Number(p.price) || 0,
       cost: Number(p.cost) || 0,
+      taxRate: Number(p.taxRate ?? 20),
+      marginPercent: p.marginPercent,
       internalRef: p.internalRef,
       barcode: p.barcode,
+      hsCode: p.hsCode,
       stock: p.type === 'service' ? null : stockMap.get(p.id) || 0,
+      minStockQty: Number(p.minStockQty || 0),
       status: p.status,
+      lifecycleStage: p.lifecycleStage || 'active',
+      lifecycleMeta: p.lifecycleMeta,
       canBeSold: Boolean(p.canBeSold),
       canBePurchased: Boolean(p.canBePurchased),
       type: p.type || 'storable',
@@ -129,6 +159,7 @@ export default class ProductController {
 
     return view.render('product::list', {
       products,
+      catalogStats,
       pagination: paginated.meta,
       categories,
       searchQuery,
@@ -142,9 +173,11 @@ export default class ProductController {
    * ➕ Yeni Ürün Formu
    */
   async create({ view }: HttpContext) {
-    const [categories, attributes] = await Promise.all([
+    const [categories, attributes, uoms, suppliers] = await Promise.all([
       ProductCategory.query().orderBy('name', 'asc'),
       ProductAttribute.query().preload('values').orderBy('sequence', 'asc'),
+      Uom.query().orderBy('id', 'asc'),
+      Contact.query().where('is_supplier', true).orderBy('name', 'asc'),
     ])
 
     return view.render('product::form', {
@@ -153,11 +186,20 @@ export default class ProductController {
         canBePurchased: true,
         type: 'storable',
         status: 'active',
+        lifecycleStage: 'active',
+        costingMethod: 'avco',
+        taxRate: 20,
+        warrantyMonths: 24,
+        countryOfOrigin: 'Türkiye',
         price: 0,
         cost: 0,
       },
       categories,
       attributes,
+      uoms,
+      suppliers,
+      supplierInfos: [],
+      barcodes: [],
       stats: {
         onHand: 0,
         salesCount: 0,
@@ -234,6 +276,23 @@ export default class ProductController {
       shelfLifeDays,
       alertDays,
       removalDays,
+      uomId: Number(request.input('uom_id')) || null,
+      purchaseUomId: Number(request.input('purchase_uom_id')) || null,
+      brand: String(request.input('brand', '')).trim() || null,
+      manufacturerPartNo: String(request.input('manufacturer_part_no', '')).trim() || null,
+      gtin: String(request.input('gtin', '')).trim() || null,
+      hsCode: String(request.input('hs_code', '')).trim() || null,
+      countryOfOrigin: String(request.input('country_of_origin', 'Türkiye')).trim() || 'Türkiye',
+      taxRate: Math.min(100, Math.max(0, Number(request.input('tax_rate', 20)) || 0)),
+      costingMethod: String(request.input('costing_method', 'avco')).trim() || 'avco',
+      weightKg: request.input('weight_kg') ? Number(request.input('weight_kg')) : null,
+      volumeM3: request.input('volume_m3') ? Number(request.input('volume_m3')) : null,
+      leadTimeDays: Math.max(0, Number(request.input('lead_time_days')) || 0),
+      minStockQty: Math.max(0, Number(request.input('min_stock_qty')) || 0),
+      maxStockQty: Math.max(0, Number(request.input('max_stock_qty')) || 0),
+      reorderQty: Math.max(0, Number(request.input('reorder_qty')) || 0),
+      lifecycleStage: String(request.input('lifecycle_stage', 'active')).trim() || 'active',
+      warrantyMonths: Math.max(0, Number(request.input('warranty_months', 24)) || 0),
     })
 
     // Başlangıç stoğu sadece stoklanabilir ürünler için geçerlidir
@@ -275,11 +334,28 @@ export default class ProductController {
       return response.redirect('/product')
     }
 
-    const [product, categories, attributes, variants, stockMap] = await Promise.all([
-      ProductTemplate.query().where('id', productId).preload('category').first(),
+    const [
+      product,
+      categories,
+      attributes,
+      variants,
+      uoms,
+      suppliers,
+      supplierInfos,
+      barcodes,
+      stockMap,
+    ] = await Promise.all([
+      ProductTemplate.query().where('id', productId).preload('category').preload('uom').first(),
       ProductCategory.query().orderBy('name', 'asc'),
       ProductAttribute.query().preload('values').orderBy('sequence', 'asc'),
       ProductVariant.query().where('productId', productId),
+      Uom.query().orderBy('id', 'asc'),
+      Contact.query().where('is_supplier', true).orderBy('name', 'asc'),
+      ProductSupplierInfo.query()
+        .where('product_id', productId)
+        .orderBy('is_preferred', 'desc')
+        .orderBy('price', 'asc'),
+      ProductBarcode.query().where('product_id', productId).orderBy('id', 'asc'),
       stockService.getStockOnHandMap(),
     ])
 
@@ -316,6 +392,28 @@ export default class ProductController {
       canBeSold: Boolean(product.canBeSold),
       canBePurchased: Boolean(product.canBePurchased),
       type: product.type || 'storable',
+      trackingType: product.trackingType || 'none',
+      useExpirationDate: Boolean(product.useExpirationDate),
+      shelfLifeDays: product.shelfLifeDays || 0,
+      alertDays: product.alertDays || 0,
+      removalDays: product.removalDays || 0,
+      uomId: product.uomId,
+      purchaseUomId: product.purchaseUomId,
+      brand: product.brand,
+      manufacturerPartNo: product.manufacturerPartNo,
+      gtin: product.gtin,
+      hsCode: product.hsCode,
+      countryOfOrigin: product.countryOfOrigin || 'Türkiye',
+      taxRate: Number(product.taxRate ?? 20),
+      costingMethod: product.costingMethod || 'avco',
+      weightKg: product.weightKg,
+      volumeM3: product.volumeM3,
+      leadTimeDays: product.leadTimeDays || 0,
+      minStockQty: Number(product.minStockQty || 0),
+      maxStockQty: Number(product.maxStockQty || 0),
+      reorderQty: Number(product.reorderQty || 0),
+      lifecycleStage: product.lifecycleStage || 'active',
+      warrantyMonths: product.warrantyMonths ?? 24,
     }
 
     const stats = {
@@ -330,6 +428,10 @@ export default class ProductController {
       categories,
       attributes,
       variants,
+      uoms,
+      suppliers,
+      supplierInfos,
+      barcodes,
       stats,
     })
   }
@@ -411,6 +513,58 @@ export default class ProductController {
     product.shelfLifeDays = shelfLifeDays
     product.alertDays = alertDays
     product.removalDays = removalDays
+    if (request.input('uom_id') !== undefined) {
+      product.uomId = Number(request.input('uom_id')) || null
+    }
+    if (request.input('purchase_uom_id') !== undefined) {
+      product.purchaseUomId = Number(request.input('purchase_uom_id')) || null
+    }
+    if (request.input('brand') !== undefined) {
+      product.brand = String(request.input('brand', '')).trim() || null
+    }
+    if (request.input('manufacturer_part_no') !== undefined) {
+      product.manufacturerPartNo = String(request.input('manufacturer_part_no', '')).trim() || null
+    }
+    if (request.input('gtin') !== undefined) {
+      product.gtin = String(request.input('gtin', '')).trim() || null
+    }
+    if (request.input('hs_code') !== undefined) {
+      product.hsCode = String(request.input('hs_code', '')).trim() || null
+    }
+    if (request.input('country_of_origin') !== undefined) {
+      product.countryOfOrigin =
+        String(request.input('country_of_origin', 'Türkiye')).trim() || 'Türkiye'
+    }
+    if (request.input('tax_rate') !== undefined) {
+      product.taxRate = Math.min(100, Math.max(0, Number(request.input('tax_rate', 20)) || 0))
+    }
+    if (request.input('costing_method') !== undefined) {
+      product.costingMethod = String(request.input('costing_method', 'avco')).trim() || 'avco'
+    }
+    if (request.input('weight_kg') !== undefined) {
+      product.weightKg = request.input('weight_kg') ? Number(request.input('weight_kg')) : null
+    }
+    if (request.input('volume_m3') !== undefined) {
+      product.volumeM3 = request.input('volume_m3') ? Number(request.input('volume_m3')) : null
+    }
+    if (request.input('lead_time_days') !== undefined) {
+      product.leadTimeDays = Math.max(0, Number(request.input('lead_time_days')) || 0)
+    }
+    if (request.input('min_stock_qty') !== undefined) {
+      product.minStockQty = Math.max(0, Number(request.input('min_stock_qty')) || 0)
+    }
+    if (request.input('max_stock_qty') !== undefined) {
+      product.maxStockQty = Math.max(0, Number(request.input('max_stock_qty')) || 0)
+    }
+    if (request.input('reorder_qty') !== undefined) {
+      product.reorderQty = Math.max(0, Number(request.input('reorder_qty')) || 0)
+    }
+    if (request.input('lifecycle_stage') !== undefined) {
+      product.lifecycleStage = String(request.input('lifecycle_stage', 'active')).trim() || 'active'
+    }
+    if (request.input('warranty_months') !== undefined) {
+      product.warrantyMonths = Math.max(0, Number(request.input('warranty_months', 24)) || 0)
+    }
 
     await product.save()
 

@@ -4,6 +4,7 @@ import { middleware } from '#start/kernel'
 const ProductController = () => import('./controllers/product_controller.ts')
 const ProductCategoryController = () => import('./controllers/product_category_controller.ts')
 const ProductSettingsController = () => import('./controllers/product_settings_controller.ts')
+const ProductEnterpriseController = () => import('./controllers/product_enterprise_controller.ts')
 
 export default function () {
   // ── Product Settings, Attributes & Pricelists (Odoo Modülü) ───────────────
@@ -112,6 +113,40 @@ export default function () {
     .post('/categories/:id/delete', [ProductCategoryController, 'destroy'])
     .as('product.categories.destroy')
     .where('id', router.matchers.number())
+    .use(middleware.permission('product.create'))
+
+  // 📏 Ölçü Birimleri (UoM) & Dönüşüm Oranları
+  router
+    .get('/uoms', [ProductEnterpriseController, 'uoms'])
+    .as('product.uoms.index')
+    .use(middleware.permission('product.view'))
+  router
+    .post('/uoms', [ProductEnterpriseController, 'storeUom'])
+    .as('product.uoms.store')
+    .use(middleware.permission('product.create'))
+
+  // 🏭 Tedarikçi Fiyat Listeleri & Çoklu Barkod (SAP MM / Odoo Master)
+  router
+    .post('/:id/suppliers', [ProductEnterpriseController, 'storeSupplierInfo'])
+    .as('product.suppliers.store')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('product.create'))
+  router
+    .post('/:id/suppliers/:infoId/delete', [ProductEnterpriseController, 'destroySupplierInfo'])
+    .as('product.suppliers.destroy')
+    .where('id', router.matchers.number())
+    .where('infoId', router.matchers.number())
+    .use(middleware.permission('product.create'))
+  router
+    .post('/:id/barcodes', [ProductEnterpriseController, 'storeBarcode'])
+    .as('product.barcodes.store')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('product.create'))
+  router
+    .post('/:id/barcodes/:barcodeId/delete', [ProductEnterpriseController, 'destroyBarcode'])
+    .as('product.barcodes.destroy')
+    .where('id', router.matchers.number())
+    .where('barcodeId', router.matchers.number())
     .use(middleware.permission('product.create'))
 
   // ── Products CRUD ──────────────────────────────────────────────────────────

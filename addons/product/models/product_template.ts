@@ -13,6 +13,9 @@ import {
 import ProductCategory from './product_category.ts'
 import ProductVariant from './product_variant.ts'
 import PricelistItem from './pricelist_item.ts'
+import Uom from './uom.ts'
+import ProductSupplierInfo from './product_supplier_info.ts'
+import ProductBarcode from './product_barcode.ts'
 
 export default class ProductTemplate extends BaseModel {
   static table = 'product_templates'
@@ -68,14 +71,77 @@ export default class ProductTemplate extends BaseModel {
   @column({ columnName: 'removal_days' })
   declare removalDays: number
 
+  @column({ columnName: 'uom_id' })
+  declare uomId: number | null
+
+  @column({ columnName: 'purchase_uom_id' })
+  declare purchaseUomId: number | null
+
+  @column()
+  declare brand: string | null
+
+  @column({ columnName: 'manufacturer_part_no' })
+  declare manufacturerPartNo: string | null
+
+  @column()
+  declare gtin: string | null
+
+  @column({ columnName: 'hs_code' })
+  declare hsCode: string | null
+
+  @column({ columnName: 'country_of_origin' })
+  declare countryOfOrigin: string | null
+
+  @column({ columnName: 'tax_rate' })
+  declare taxRate: number
+
+  @column({ columnName: 'costing_method' })
+  declare costingMethod: 'standard' | 'fifo' | 'avco' | string
+
+  @column({ columnName: 'weight_kg' })
+  declare weightKg: number | null
+
+  @column({ columnName: 'volume_m3' })
+  declare volumeM3: number | null
+
+  @column({ columnName: 'lead_time_days' })
+  declare leadTimeDays: number
+
+  @column({ columnName: 'min_stock_qty' })
+  declare minStockQty: number
+
+  @column({ columnName: 'max_stock_qty' })
+  declare maxStockQty: number
+
+  @column({ columnName: 'reorder_qty' })
+  declare reorderQty: number
+
+  @column({ columnName: 'lifecycle_stage' })
+  declare lifecycleStage: 'draft' | 'active' | 'eol' | 'archived' | string
+
+  @column({ columnName: 'warranty_months' })
+  declare warrantyMonths: number
+
   @belongsTo(() => ProductCategory, { foreignKey: 'categoryId' })
   declare category: BelongsTo<typeof ProductCategory>
+
+  @belongsTo(() => Uom, { foreignKey: 'uomId' })
+  declare uom: BelongsTo<typeof Uom>
+
+  @belongsTo(() => Uom, { foreignKey: 'purchaseUomId' })
+  declare purchaseUom: BelongsTo<typeof Uom>
 
   @hasMany(() => ProductVariant, { foreignKey: 'productId' })
   declare variants: HasMany<typeof ProductVariant>
 
   @hasMany(() => PricelistItem, { foreignKey: 'productId' })
   declare pricelistItems: HasMany<typeof PricelistItem>
+
+  @hasMany(() => ProductSupplierInfo, { foreignKey: 'productId' })
+  declare supplierInfos: HasMany<typeof ProductSupplierInfo>
+
+  @hasMany(() => ProductBarcode, { foreignKey: 'productId' })
+  declare barcodes: HasMany<typeof ProductBarcode>
 
   @column.dateTime({ autoCreate: true, consume: (v) => safeDateTime(v) })
   declare createdAt: DateTime
@@ -136,5 +202,28 @@ export default class ProductTemplate extends BaseModel {
    */
   get isService(): boolean {
     return this.type === 'service'
+  }
+
+  get marginAmount(): number {
+    return Number((Number(this.price || 0) - Number(this.cost || 0)).toFixed(2))
+  }
+
+  get marginPercent(): number {
+    const p = Number(this.price || 0)
+    if (p <= 0) return 0
+    return Number((((p - Number(this.cost || 0)) / p) * 100).toFixed(1))
+  }
+
+  get lifecycleMeta(): { label: string; badgeClass: string } {
+    switch (this.lifecycleStage) {
+      case 'draft':
+        return { label: 'Taslak', badgeClass: 'bg-[#f3f4f6] text-[#4b5563]' }
+      case 'eol':
+        return { label: 'Üretim Sonu (EOL)', badgeClass: 'bg-[#fff4ce] text-[#8a5a00]' }
+      case 'archived':
+        return { label: 'Arşiv', badgeClass: 'bg-[#fde7e9] text-[#c50f1f]' }
+      default:
+        return { label: 'Aktif', badgeClass: 'bg-[#dff6dd] text-[#107c10]' }
+    }
   }
 }

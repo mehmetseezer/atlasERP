@@ -56,6 +56,7 @@ function resolveMenuMeta(route) {
           return {
             icon: exact.icon && exact.icon.startsWith('ti ') ? exact.icon : 'ti ti-file-description',
             module: exact.module || '',
+            label: exact.name || '',
           }
         }
         const prefix = items.find(
@@ -65,13 +66,14 @@ function resolveMenuMeta(route) {
           return {
             icon: prefix.icon && prefix.icon.startsWith('ti ') ? prefix.icon : 'ti ti-file-description',
             module: prefix.module || '',
+            label: '',
           }
         }
       }
     }
   } catch (_) {}
-  if (route === '/') return { icon: 'ti ti-layout-dashboard', module: 'Genel Bakış' }
-  return { icon: 'ti ti-file-description', module: '' }
+  if (route === '/') return { icon: 'ti ti-layout-dashboard', module: 'Genel Bakış', label: 'Kontrol Paneli' }
+  return { icon: 'ti ti-file-description', module: '', label: '' }
 }
 
 // ─── Global UI Store ────────────────────────────────────────────────────────
@@ -125,12 +127,13 @@ Alpine.store('ui', {
   },
   recordVisit(route, name) {
     if (!route || route === '/' || route === '/login' || route === '/signup') return
-    const cleanName = (name || route).replace(/\s*[—–-]\s*Atlas ERP\s*$/i, '').trim()
     const meta = resolveMenuMeta(route)
+    const rawClean = (name || route).replace(/\s*[—–-]\s*Atlas ERP\s*$/i, '').trim()
+    const displayName = meta.label || rawClean || route
     this.recents = [
       {
         route,
-        name: cleanName || route,
+        name: displayName,
         icon: meta.icon,
         module: meta.module || '',
         visitedAt: Date.now(),
