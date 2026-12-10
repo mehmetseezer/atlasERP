@@ -1,6 +1,7 @@
 /* ==========================================================================
-   Atlas Discuss Addon — WhatsApp / Microsoft Teams Unified Client Engine
-   Powers both Full-Page Workspace (/discuss) and Floating / Dockable Sidebar
+   Atlas Discuss Addon — Full WhatsApp / Microsoft Teams Client Engine
+   Features: Floating Popover <-> Docked Right Sidebar, Unified Newest-First Feed,
+   On-Demand New Chat Picker, Emoji Picker, Quick Reactions, Pin, Archive, Delete Chat & Message
    ========================================================================== */
 ;(function () {
   if (window.__atlasDiscussLoaded) return
@@ -10,6 +11,14 @@
   const STORAGE_CHANNEL = 'atlas_discuss_active_channel'
   const STORAGE_HIDDEN = 'atlas_discuss_widget_hidden'
   const STORAGE_DOCK = 'atlas_discuss_dock_mode'
+
+  const EMOJI_PALETTE = [
+    '👍', '❤️', '😂', '🎉', '🔥', '👏',
+    '✅', '⚠️', '📌', '🙏', '😊', '🤝',
+    '🚀', '📦', '📊', '💡', '👌', '🤔',
+    '😅', '🙌', '💯', '🗓️', '📎', '🔔',
+  ]
+  const QUICK_REACTIONS = ['👍', '❤️', '😂', '🎉', '👀']
 
   function getCsrfToken() {
     return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
@@ -48,18 +57,99 @@
     return res.json()
   }
 
-  function renderMessageNode(msg) {
+  function bindEmojiPicker(btn, popover, textarea) {
+    if (!btn || !popover || !textarea) return
+    popover.innerHTML = EMOJI_PALETTE.map(
+      (e) => `<button type="button" class="discuss-emoji-item" data-emoji="${e}">${e}</button>`
+    ).join('')
+
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation()
+      const isVisible = popover.style.display === 'grid'
+      popover.style.display = isVisible ? 'none' : 'grid'
+    })
+
+    popover.addEventListener('click', (e) => {
+      const item = e.target.closest('[data-emoji]')
+      if (!item) return
+      const emoji = item.dataset.emoji
+      const start = textarea.selectionStart || textarea.value.length
+      const end = textarea.selectionEnd || textarea.value.length
+      textarea.value = textarea.value.slice(0, start) + emoji + textarea.value.slice(end)
+      textarea.focus()
+      textarea.selectionStart = textarea.selectionEnd = start + emoji.length
+      popover.style.display = 'none'
+    })
+
+    document.addEventListener('click', (e) => {
+      if (!popover.contains(e.target) && e.target !== btn && !btn.contains(e.target)) {
+        popover.style.display = 'none'
+      }
+    })
+  }
+
+  function renderMessageNode(msg, onRefreshMessage) {
     const row = document.createElement('div')
     row.className = 'discuss-msg-row' + (msg.isMine ? ' is-mine' : '')
     row.dataset.msgId = String(msg.id)
+
+    const reactionsHtml = (msg.reactions || []).length
+      ? `<div class="discuss-reactions-row">` +
+        msg.reactions
+          .map(
+            (r) =>
+              `<button type="button" class="discuss-reaction-pill${r.reactedByMe ? ' is-mine' : ''}" data-react-emoji="${escapeHtml(r.emoji)}">${escapeHtml(r.emoji)} <span>${r.count}</span></button>`
+          )
+          .join('') +
+        `</div>`
+      : ''
+
+    const hoverBarHtml = !msg.isDeleted
+      ? `<div class="discuss-msg-hover-bar">` +
+        QUICK_REACTIONS.map(
+          (em) =>
+            `<button type="button" class="discuss-react-quick-btn" data-react-emoji="${em}" title="Tepki ver">${em}</button>`
+        ).join('') +
+        (msg.isMine
+          ? `<button type="button" class="discuss-react-quick-btn" data-del-msg="${msg.id}" title="Mesajı sil" style="color:#c50f1f;"><i class="ti ti-trash"></i></button>`
+          : '') +
+        `</div>`
+      : ''
+
     row.innerHTML =
       (!msg.isMine
         ? `<div class="discuss-avatar" title="${escapeHtml(msg.senderName)}">${escapeHtml(msg.initials)}</div>`
         : '') +
       `<div style="min-width:0;">` +
       `<div class="discuss-msg-meta"><span>${escapeHtml(msg.isMine ? 'Siz' : msg.senderName)}</span><span>${escapeHtml(msg.time)}</span></div>` +
-      `<div class="discuss-bubble">${escapeHtml(msg.body)}</div>` +
+      `<div class="discuss-bubble${msg.isDeleted ? ' discuss-msg-deleted' : ''}">${escapeHtml(msg.body)}</div>` +
+      reactionsHtml +
+      hoverBarHtml +
       `</div>`
+
+    row.querySelectorAll('[data-react-emoji]').forEach((b) => {
+      b.addEventListener('click', async () => {
+        try {
+          const res = await apiPost(`/discuss/api/messages/${msg.id}/react`, {
+            emoji: b.dataset.reactEmoji,
+          })
+          if (res.message && onRefreshMessage) onRefreshMessage(res.message)
+        } catch (_) {}
+      })
+    })
+
+    const delBtn = row.querySelector('[data-del-msg]')
+    if (delBtn) {
+      delBtn.addEventListener('click', async () => {
+        try {
+          await apiPost(`/discuss/api/messages/${msg.id}/delete`, {})
+          if (onRefreshMessage) {
+            onRefreshMessage({ ...msg, isDeleted: true, body: 'Bu mesaj silindi.', reactions: [] })
+          }
+        } catch (_) {}
+      })
+    }
+
     return row
   }
 
@@ -121,6 +211,7 @@
       `<div class="discuss-conv-actions">` +
       `<button type="button" class="discuss-conv-action-btn" data-pin-ch="${ch.id}" title="${ch.isPinned ? 'Sabitlemeyi kaldır' : 'Yukarı sabitle'}"><i class="ti ti-pin" style="font-size:13px;"></i></button>` +
       `<button type="button" class="discuss-conv-action-btn" data-archive-ch="${ch.id}" title="${ch.isArchived ? 'Arşivden çıkar' : 'Arşivle'}"><i class="ti ${ch.isArchived ? 'ti-archive-off' : 'ti-archive'}" style="font-size:13px;"></i></button>` +
+      `<button type="button" class="discuss-conv-action-btn" data-delete-ch="${ch.id}" title="Sohbeti sil" style="color:#c50f1f;"><i class="ti ti-trash" style="font-size:13px;"></i></button>` +
       `</div>` +
       `</div>`
     )
@@ -167,29 +258,37 @@
     const popup = root.querySelector('[data-discuss-popup]')
     const closeBtn = root.querySelector('[data-discuss-close]')
     const backBtn = root.querySelector('[data-discuss-back]')
+    const newChatBtn = root.querySelector('[data-discuss-new-chat-btn]')
     const dockToggleBtn = root.querySelector('[data-discuss-dock-toggle]')
     const activeArchiveBtn = root.querySelector('[data-discuss-active-archive]')
+    const activeDeleteBtn = root.querySelector('[data-discuss-active-delete]')
     const expandLink = root.querySelector('[data-discuss-expand]')
     const titleEl = root.querySelector('[data-discuss-title]')
     const listView = root.querySelector('[data-discuss-list-view]')
+    const newChatView = root.querySelector('[data-discuss-newchat-view]')
     const chatView = root.querySelector('[data-discuss-chat-view]')
     const searchInput = root.querySelector('[data-discuss-search]')
+    const userSearchInput = root.querySelector('[data-discuss-user-search]')
     const filterBar = root.querySelector('[data-discuss-filters]')
     const channelsBox = root.querySelector('[data-discuss-channels]')
-    const colleaguesWrap = root.querySelector('[data-discuss-colleagues-wrap]')
     const colleaguesBox = root.querySelector('[data-discuss-colleagues]')
     const messagesBox = root.querySelector('[data-discuss-messages]')
     const form = root.querySelector('[data-discuss-form]')
     const textarea = root.querySelector('[data-discuss-input]')
+    const emojiBtn = root.querySelector('[data-discuss-emoji-btn]')
+    const emojiPopover = root.querySelector('[data-discuss-emoji-popover]')
 
     if (!popup || root.dataset.mounted === '1') return
     root.dataset.mounted = '1'
+
+    bindEmojiPicker(emojiBtn, emojiPopover, textarea)
 
     let isOpen = false
     let isDocked = localStorage.getItem(STORAGE_DOCK) === 'sidebar'
     let activeChannelId = Number(localStorage.getItem(STORAGE_CHANNEL)) || null
     let activeFilter = 'all'
     let searchQuery = ''
+    let userSearchQuery = ''
     let lastMsgId = 0
     let workspace = null
 
@@ -221,11 +320,38 @@
       activeChannelId = null
       localStorage.removeItem(STORAGE_CHANNEL)
       listView.style.display = 'flex'
+      if (newChatView) newChatView.style.display = 'none'
       chatView.style.display = 'none'
       backBtn.style.display = 'none'
+      if (newChatBtn) newChatBtn.style.display = 'inline-flex'
       if (activeArchiveBtn) activeArchiveBtn.style.display = 'none'
+      if (activeDeleteBtn) activeDeleteBtn.style.display = 'none'
       titleEl.textContent = 'Mesajlar'
       expandLink.href = '/discuss'
+    }
+
+    function showNewChatPicker() {
+      listView.style.display = 'none'
+      chatView.style.display = 'none'
+      if (newChatView) newChatView.style.display = 'flex'
+      backBtn.style.display = 'inline-flex'
+      if (newChatBtn) newChatBtn.style.display = 'none'
+      if (activeArchiveBtn) activeArchiveBtn.style.display = 'none'
+      if (activeDeleteBtn) activeDeleteBtn.style.display = 'none'
+      titleEl.textContent = 'Yeni Sohbet Başlat'
+      userSearchQuery = ''
+      if (userSearchInput) {
+        userSearchInput.value = ''
+        userSearchInput.focus()
+      }
+      renderColleagues()
+    }
+
+    function replaceMessageNode(updatedMsg) {
+      const existing = messagesBox.querySelector(`[data-msg-id="${updatedMsg.id}"]`)
+      if (existing) {
+        existing.replaceWith(renderMessageNode(updatedMsg, replaceMessageNode))
+      }
     }
 
     async function openChannel(channelId, channelLabel) {
@@ -233,9 +359,12 @@
       lastMsgId = 0
       localStorage.setItem(STORAGE_CHANNEL, String(channelId))
       listView.style.display = 'none'
+      if (newChatView) newChatView.style.display = 'none'
       chatView.style.display = 'flex'
       backBtn.style.display = 'inline-flex'
+      if (newChatBtn) newChatBtn.style.display = 'none'
       if (activeArchiveBtn) activeArchiveBtn.style.display = 'inline-flex'
+      if (activeDeleteBtn) activeDeleteBtn.style.display = 'inline-flex'
       titleEl.textContent = channelLabel || 'Sohbet'
       expandLink.href = '/discuss?channel=' + channelId
       messagesBox.innerHTML =
@@ -265,7 +394,7 @@
           }
           for (const m of msgs) {
             if (!messagesBox.querySelector(`[data-msg-id="${m.id}"]`)) {
-              messagesBox.appendChild(renderMessageNode(m))
+              messagesBox.appendChild(renderMessageNode(m, replaceMessageNode))
             }
             if (m.id > lastMsgId) lastMsgId = m.id
           }
@@ -274,14 +403,38 @@
       } catch (_) {}
     }
 
+    function renderColleagues() {
+      if (!workspace || !colleaguesBox) return
+      const matched = filterColleagues(workspace.colleagues, userSearchQuery)
+      colleaguesBox.innerHTML =
+        matched.length > 0
+          ? matched
+              .map(
+                (u) =>
+                  `<div class="discuss-conv-row" data-open-dm="${u.id}" data-dm-name="${escapeHtml(u.name)}">` +
+                  `<div class="discuss-avatar" style="width:30px;height:30px;font-size:10px;">${escapeHtml(u.initials)}</div>` +
+                  `<div style="flex:1;min-width:0;">` +
+                  `<div style="font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(u.name)}</div>` +
+                  `<div style="font-size:10.5px;opacity:.65;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(u.email)}</div>` +
+                  `</div>` +
+                  `<i class="ti ti-message-plus" style="font-size:14px;opacity:.65;"></i>` +
+                  `</div>`
+              )
+              .join('')
+          : `<div style="text-align:center;font-size:12px;color:#707070;padding:24px 12px;">Eşleşen kişi bulunamadı.</div>`
+
+      colleaguesBox.querySelectorAll('[data-open-dm]').forEach((row) => {
+        row.addEventListener('click', async () => {
+          const res = await apiPost('/discuss/api/direct', { user_id: Number(row.dataset.openDm) })
+          await refreshBootstrap()
+          openChannel(res.channelId, row.dataset.dmName)
+        })
+      })
+    }
+
     function renderList() {
       if (!workspace) return
-      const allConvs = workspace.conversations || [
-        ...(workspace.channels || []),
-        ...(workspace.directs || []),
-      ]
-
-      // Update archive chip label with count
+      const allConvs = workspace.conversations || []
       const archBtn = filterBar?.querySelector('[data-filter="archived"]')
       if (archBtn) {
         const c = workspace.archivedCount || 0
@@ -292,31 +445,11 @@
       channelsBox.innerHTML =
         filtered.length > 0
           ? filtered.map((ch) => buildConversationRowHtml(ch, activeChannelId)).join('')
-          : `<div style="text-align:center;font-size:12px;color:#707070;padding:24px 12px;">Eşleşen sohbet bulunamadı.</div>`
-
-      const matchedColleagues = filterColleagues(workspace.colleagues, searchQuery)
-      const showColleagues =
-        matchedColleagues.length > 0 &&
-        (searchQuery.trim().length > 0 || activeFilter === 'all' || activeFilter === 'direct')
-      if (colleaguesWrap) colleaguesWrap.style.display = showColleagues ? 'block' : 'none'
-
-      colleaguesBox.innerHTML = matchedColleagues
-        .map(
-          (u) =>
-            `<div class="discuss-conv-row" data-open-dm="${u.id}" data-dm-name="${escapeHtml(u.name)}">` +
-            `<div class="discuss-avatar" style="width:28px;height:28px;font-size:10px;">${escapeHtml(u.initials)}</div>` +
-            `<div style="flex:1;min-width:0;">` +
-            `<div style="font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(u.name)}</div>` +
-            `<div style="font-size:10px;opacity:.65;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(u.email)}</div>` +
-            `</div>` +
-            `<i class="ti ti-message-plus" style="font-size:14px;opacity:.65;"></i>` +
-            `</div>`
-        )
-        .join('')
+          : `<div style="text-align:center;font-size:12px;color:#707070;padding:28px 12px;">Henüz sohbet yok. Sağ üstteki <strong>Yeni Sohbet</strong> butonuyla başlayın.</div>`
 
       channelsBox.querySelectorAll('[data-open-ch]').forEach((row) => {
         row.addEventListener('click', (e) => {
-          if (e.target.closest('[data-pin-ch]') || e.target.closest('[data-archive-ch]')) return
+          if (e.target.closest('.discuss-conv-actions')) return
           openChannel(Number(row.dataset.openCh), row.dataset.chName)
         })
       })
@@ -334,13 +467,12 @@
           await refreshBootstrap()
         })
       })
-      colleaguesBox.querySelectorAll('[data-open-dm]').forEach((row) => {
-        row.addEventListener('click', async () => {
-          try {
-            const res = await apiPost('/discuss/api/direct', { user_id: Number(row.dataset.openDm) })
-            await refreshBootstrap()
-            openChannel(res.channelId, row.dataset.dmName)
-          } catch (_) {}
+      channelsBox.querySelectorAll('[data-delete-ch]').forEach((btn) => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation()
+          await apiPost(`/discuss/api/channels/${btn.dataset.deleteCh}/delete`, {})
+          if (activeChannelId === Number(btn.dataset.deleteCh)) showList()
+          await refreshBootstrap()
         })
       })
     }
@@ -350,6 +482,7 @@
         workspace = await apiGet('/discuss/api/bootstrap')
         updateBadge(workspace.totalUnread || 0)
         renderList()
+        renderColleagues()
       } catch (err) {
         if (String(err.message).includes('403') || String(err.message).includes('401')) {
           root.style.display = 'none'
@@ -367,8 +500,7 @@
       if (isOpen) {
         refreshBootstrap().then(() => {
           if (activeChannelId && workspace) {
-            const all = workspace.conversations || []
-            const found = all.find((c) => c.id === activeChannelId)
+            const found = (workspace.conversations || []).find((c) => c.id === activeChannelId)
             if (found) openChannel(found.id, (found.type === 'channel' ? '# ' : '') + found.name)
             else showList()
           } else {
@@ -386,6 +518,7 @@
       isOpen = false
       applyOpenState()
     })
+    if (newChatBtn) newChatBtn.addEventListener('click', showNewChatPicker)
     if (dockToggleBtn) {
       dockToggleBtn.addEventListener('click', () => {
         isDocked = !isDocked
@@ -397,6 +530,14 @@
       activeArchiveBtn.addEventListener('click', async () => {
         if (!activeChannelId) return
         await apiPost(`/discuss/api/channels/${activeChannelId}/archive`, {})
+        showList()
+        await refreshBootstrap()
+      })
+    }
+    if (activeDeleteBtn) {
+      activeDeleteBtn.addEventListener('click', async () => {
+        if (!activeChannelId) return
+        await apiPost(`/discuss/api/channels/${activeChannelId}/delete`, {})
         showList()
         await refreshBootstrap()
       })
@@ -423,6 +564,12 @@
         renderList()
       })
     }
+    if (userSearchInput) {
+      userSearchInput.addEventListener('input', () => {
+        userSearchQuery = userSearchInput.value
+        renderColleagues()
+      })
+    }
     if (filterBar) {
       filterBar.querySelectorAll('[data-filter]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -444,7 +591,7 @@
           const data = await apiPost(`/discuss/api/channels/${activeChannelId}/messages`, { body })
           if (data.message) {
             if (messagesBox.querySelectorAll('[data-msg-id]').length === 0) messagesBox.innerHTML = ''
-            messagesBox.appendChild(renderMessageNode(data.message))
+            messagesBox.appendChild(renderMessageNode(data.message, replaceMessageNode))
             lastMsgId = data.message.id
             messagesBox.scrollTop = messagesBox.scrollHeight
           }
@@ -478,23 +625,37 @@
     page.dataset.mounted = '1'
 
     const convsBox = page.querySelector('[data-page-conversations]')
-    const colleaguesBox = page.querySelector('[data-page-colleagues]')
+    const colleaguesBox = document.querySelector('[data-page-colleagues]')
     const searchInput = page.querySelector('[data-page-search]')
+    const userSearchInput = document.querySelector('[data-page-user-search]')
     const filterBar = page.querySelector('[data-page-filters]')
     const titleEl = page.querySelector('[data-page-ch-title]')
     const descEl = page.querySelector('[data-page-ch-desc]')
     const pinBtn = page.querySelector('[data-page-pin-btn]')
     const archiveBtn = page.querySelector('[data-page-archive-btn]')
+    const deleteBtn = page.querySelector('[data-page-delete-btn]')
     const messagesBox = page.querySelector('[data-page-messages]')
     const form = page.querySelector('[data-page-form]')
     const textarea = page.querySelector('[data-page-input]')
-    const newChForm = page.querySelector('[data-new-channel-form]')
+    const emojiBtn = page.querySelector('[data-page-emoji-btn]')
+    const emojiPopover = page.querySelector('[data-page-emoji-popover]')
+    const newChForm = document.querySelector('[data-new-channel-form]')
+
+    bindEmojiPicker(emojiBtn, emojiPopover, textarea)
 
     let workspace = null
     let activeChannelId = Number(page.dataset.initialChannel) || null
     let activeFilter = 'all'
     let searchQuery = ''
+    let userSearchQuery = ''
     let lastMsgId = 0
+
+    function replaceMessageNode(updatedMsg) {
+      const existing = messagesBox.querySelector(`[data-msg-id="${updatedMsg.id}"]`)
+      if (existing) {
+        existing.replaceWith(renderMessageNode(updatedMsg, replaceMessageNode))
+      }
+    }
 
     function updateHeaderButtons() {
       if (!workspace || !activeChannelId) return
@@ -506,6 +667,35 @@
       if (archiveBtn) {
         archiveBtn.querySelector('span').textContent = cur.isArchived ? 'Arşivden Çıkar' : 'Arşivle'
       }
+    }
+
+    function renderColleaguesModal() {
+      if (!workspace || !colleaguesBox) return
+      const matched = filterColleagues(workspace.colleagues, userSearchQuery)
+      colleaguesBox.innerHTML =
+        matched.length > 0
+          ? matched
+              .map(
+                (u) =>
+                  `<div class="discuss-conv-row" data-open-dm="${u.id}">` +
+                  `<div class="discuss-avatar" style="width:32px;height:32px;font-size:11px;">${escapeHtml(u.initials)}</div>` +
+                  `<div style="flex:1;min-width:0;">` +
+                  `<div style="font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(u.name)}</div>` +
+                  `<div style="font-size:11px;opacity:.65;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(u.email)}</div>` +
+                  `</div>` +
+                  `<i class="ti ti-message-plus" style="font-size:15px;color:#0f6cbd;"></i>` +
+                  `</div>`
+              )
+              .join('')
+          : `<div style="text-align:center;font-size:12px;color:#707070;padding:24px 8px;">Eşleşen kişi bulunamadı.</div>`
+
+      colleaguesBox.querySelectorAll('[data-open-dm]').forEach((row) => {
+        row.addEventListener('click', async () => {
+          const res = await apiPost('/discuss/api/direct', { user_id: Number(row.dataset.openDm) })
+          await loadWorkspace(false)
+          selectChannel(res.channelId)
+        })
+      })
     }
 
     function renderSidebar() {
@@ -521,26 +711,11 @@
       convsBox.innerHTML =
         filtered.length > 0
           ? filtered.map((ch) => buildConversationRowHtml(ch, activeChannelId)).join('')
-          : `<div style="text-align:center;font-size:12px;color:#707070;padding:24px 8px;">Sohbet bulunamadı.</div>`
-
-      const matchedColleagues = filterColleagues(workspace.colleagues, searchQuery)
-      colleaguesBox.innerHTML = matchedColleagues
-        .map(
-          (u) =>
-            `<div class="discuss-conv-row" data-open-dm="${u.id}">` +
-            `<div class="discuss-avatar" style="width:28px;height:28px;font-size:10px;">${escapeHtml(u.initials)}</div>` +
-            `<div style="flex:1;min-width:0;">` +
-            `<div style="font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(u.name)}</div>` +
-            `<div style="font-size:10px;opacity:.65;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(u.email)}</div>` +
-            `</div>` +
-            `<i class="ti ti-message-plus" style="font-size:14px;opacity:.65;"></i>` +
-            `</div>`
-        )
-        .join('')
+          : `<div style="text-align:center;font-size:12px;color:#707070;padding:28px 12px;">Sohbet bulunamadı.</div>`
 
       convsBox.querySelectorAll('[data-open-ch]').forEach((row) => {
         row.addEventListener('click', (e) => {
-          if (e.target.closest('[data-pin-ch]') || e.target.closest('[data-archive-ch]')) return
+          if (e.target.closest('.discuss-conv-actions')) return
           selectChannel(Number(row.dataset.openCh))
         })
       })
@@ -558,13 +733,19 @@
           await loadWorkspace(false)
         })
       })
-      colleaguesBox.querySelectorAll('[data-open-dm]').forEach((row) => {
-        row.addEventListener('click', async () => {
-          const res = await apiPost('/discuss/api/direct', { user_id: Number(row.dataset.openDm) })
-          await loadWorkspace(false)
-          selectChannel(res.channelId)
+      convsBox.querySelectorAll('[data-delete-ch]').forEach((btn) => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation()
+          const id = Number(btn.dataset.deleteCh)
+          await apiPost(`/discuss/api/channels/${id}/delete`, {})
+          if (activeChannelId === id) {
+            activeChannelId = null
+            messagesBox.innerHTML = ''
+          }
+          await loadWorkspace(true)
         })
       })
+      renderColleaguesModal()
       updateHeaderButtons()
     }
 
@@ -589,7 +770,7 @@
           }
           for (const m of msgs) {
             if (!messagesBox.querySelector(`[data-msg-id="${m.id}"]`)) {
-              messagesBox.appendChild(renderMessageNode(m))
+              messagesBox.appendChild(renderMessageNode(m, replaceMessageNode))
             }
             if (m.id > lastMsgId) lastMsgId = m.id
           }
@@ -628,6 +809,12 @@
         renderSidebar()
       })
     }
+    if (userSearchInput) {
+      userSearchInput.addEventListener('input', () => {
+        userSearchQuery = userSearchInput.value
+        renderColleaguesModal()
+      })
+    }
     if (filterBar) {
       filterBar.querySelectorAll('[data-filter]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -653,6 +840,15 @@
         await loadWorkspace(false)
       })
     }
+    if (deleteBtn) {
+      deleteBtn.addEventListener('click', async () => {
+        if (!activeChannelId) return
+        await apiPost(`/discuss/api/channels/${activeChannelId}/delete`, {})
+        activeChannelId = null
+        messagesBox.innerHTML = ''
+        await loadWorkspace(true)
+      })
+    }
     if (newChForm) {
       newChForm.addEventListener('submit', async (e) => {
         e.preventDefault()
@@ -674,7 +870,7 @@
         const data = await apiPost(`/discuss/api/channels/${activeChannelId}/messages`, { body })
         if (data.message) {
           if (messagesBox.querySelectorAll('[data-msg-id]').length === 0) messagesBox.innerHTML = ''
-          messagesBox.appendChild(renderMessageNode(data.message))
+          messagesBox.appendChild(renderMessageNode(data.message, replaceMessageNode))
           lastMsgId = data.message.id
           messagesBox.scrollTop = messagesBox.scrollHeight
           await loadWorkspace(false)

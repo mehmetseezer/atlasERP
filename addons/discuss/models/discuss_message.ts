@@ -22,6 +22,12 @@ export default class DiscussMessage extends BaseModel {
   @column()
   declare body: string
 
+  @column({ columnName: 'reactions_json' })
+  declare reactionsJson: string | null
+
+  @column({ columnName: 'is_deleted', consume: (v) => Boolean(v) })
+  declare isDeleted: boolean
+
   @column.dateTime({ autoCreate: true, consume: (v) => safeDateTime(v) })
   declare createdAt: DateTime
 

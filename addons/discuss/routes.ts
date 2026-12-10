@@ -47,4 +47,19 @@ export default function discussRoutes() {
     .as('discuss.api.channels.pin')
     .where('id', router.matchers.number())
     .use(middleware.permission('discuss.view'))
+  router
+    .post('/api/channels/:id/delete', [DiscussController, 'deleteConversation'])
+    .as('discuss.api.channels.delete')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('discuss.view'))
+  router
+    .post('/api/messages/:msgId/delete', [DiscussController, 'deleteMessage'])
+    .as('discuss.api.messages.delete')
+    .where('msgId', router.matchers.number())
+    .use(middleware.permission('discuss.send'))
+  router
+    .post('/api/messages/:msgId/react', [DiscussController, 'toggleReaction'])
+    .as('discuss.api.messages.react')
+    .where('msgId', router.matchers.number())
+    .use(middleware.permission('discuss.view'))
 }

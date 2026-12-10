@@ -1,6 +1,5 @@
 {{--
-  Atlas Discuss Addon — Fluent 2 Floating Popover / User-Dockable Right Sidebar
-  User can switch between Floating Popover and Docked Right Sidebar anytime (persisted in localStorage)
+  Atlas Discuss Addon — WhatsApp / Microsoft Teams Floating Popover & Dockable Right Sidebar
 --}}
 <div id="atlas-discuss-floating" class="discuss-drawer-root" style="display: none;">
   <div data-discuss-backdrop class="discuss-drawer-backdrop" style="display: none;"></div>
@@ -31,12 +30,30 @@
       <div style="display: flex; align-items: center; gap: 2px; flex-shrink: 0;">
         <button
           type="button"
+          data-discuss-new-chat-btn
+          class="discuss-popup-header-btn"
+          title="Yeni sohbet başlat"
+          aria-label="Yeni sohbet başlat"
+        >
+          <i class="ti ti-message-plus text-sm"></i>
+        </button>
+        <button
+          type="button"
           data-discuss-active-archive
           class="discuss-popup-header-btn"
           title="Arşivle / Arşivden çıkar"
           style="display: none;"
         >
           <i class="ti ti-archive text-sm"></i>
+        </button>
+        <button
+          type="button"
+          data-discuss-active-delete
+          class="discuss-popup-header-btn"
+          title="Sohbeti sil"
+          style="display: none;"
+        >
+          <i class="ti ti-trash text-sm"></i>
         </button>
         <button
           type="button"
@@ -68,7 +85,7 @@
       </div>
     </div>
 
-    {{-- View 1: WhatsApp / Teams Unified Conversation List + Search + Filters --}}
+    {{-- View 1: Clean Unified Conversation List (Zero Permanent Colleague Clutter!) --}}
     <div data-discuss-list-view class="flex-1 flex flex-col min-h-0">
       <div class="p-2.5 border-b border-black/[0.06] dark:border-white/[0.08] space-y-2 shrink-0">
         <div class="discuss-search-wrap">
@@ -76,7 +93,7 @@
           <input
             type="text"
             data-discuss-search
-            placeholder="Sohbet veya kişi ara..."
+            placeholder="Sohbetlerde ara..."
             class="discuss-search-input"
             autocomplete="off"
           />
@@ -90,21 +107,38 @@
         </div>
       </div>
 
-      <div class="flex-1 overflow-y-auto p-2 space-y-2">
+      <div class="flex-1 overflow-y-auto p-2">
         <div data-discuss-channels class="space-y-0.5"></div>
-        <div data-discuss-colleagues-wrap class="pt-2 border-t border-black/[0.06] dark:border-white/[0.08]" style="display: none;">
-          <div class="px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-[#616161] dark:text-[#a6a6a6]">
-            Kişiler — Yeni Sohbet Başlat
-          </div>
-          <div data-discuss-colleagues class="space-y-0.5"></div>
-        </div>
       </div>
     </div>
 
-    {{-- View 2: Active Chat Conversation --}}
+    {{-- View 1B: On-Demand New Chat User Picker (WhatsApp / Teams Style) --}}
+    <div data-discuss-newchat-view class="flex-1 flex flex-col min-h-0" style="display: none;">
+      <div class="p-2.5 border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
+        <div class="discuss-search-wrap">
+          <i class="ti ti-search" aria-hidden="true"></i>
+          <input
+            type="text"
+            data-discuss-user-search
+            placeholder="Kişi adı veya e-posta ara..."
+            class="discuss-search-input"
+            autocomplete="off"
+          />
+        </div>
+      </div>
+      <div class="flex-1 overflow-y-auto p-2">
+        <div data-discuss-colleagues class="space-y-0.5"></div>
+      </div>
+    </div>
+
+    {{-- View 2: Active Chat Conversation + Emoji Picker --}}
     <div data-discuss-chat-view class="flex-1 flex flex-col min-h-0" style="display: none;">
       <div data-discuss-messages class="discuss-messages"></div>
       <form data-discuss-form class="discuss-composer">
+        <div data-discuss-emoji-popover class="discuss-emoji-popover" style="display: none;"></div>
+        <button type="button" data-discuss-emoji-btn class="discuss-emoji-btn" title="Emoji ekle" aria-label="Emoji ekle">
+          <i class="ti ti-mood-smile text-lg"></i>
+        </button>
         <textarea
           data-discuss-input
           rows="1"

@@ -78,7 +78,10 @@ export class DiscussService {
 
     for (const ch of allChannels) {
       const mem = membershipMap.get(ch.id)
-      const lastReadId = mem?.lastReadMessageId ?? 0
+      if (mem?.isHidden) continue
+
+      const clearedBefore = Number(mem?.clearedBeforeMessageId || 0)
+      const lastReadId = Math.max(mem?.lastReadMessageId ?? 0, clearedBefore)
 
       const [unreadRow, lastMsg] = await Promise.all([
         DiscussMessage.query()
@@ -86,7 +89,11 @@ export class DiscussService {
           .where('id', '>', lastReadId)
           .whereNot('sender_id', userId)
           .count('* as total'),
-        DiscussMessage.query().where('channel_id', ch.id).orderBy('id', 'desc').first(),
+        DiscussMessage.query()
+          .where('channel_id', ch.id)
+          .where('id', '>', clearedBefore)
+          .orderBy('id', 'desc')
+          .first(),
       ])
 
       const unreadCount = Number(unreadRow[0]?.$extras?.total ?? 0)
@@ -233,13 +240,17 @@ export class DiscussService {
       })
     }
 
-    await DiscussMember.firstOrCreate(
+    const memA = await DiscussMember.firstOrCreate(
       { channelId: channel.id, userId: userAId },
-      { lastReadMessageId: 0, isMuted: false }
+      { lastReadMessageId: 0, isMuted: false, isHidden: false, clearedBeforeMessageId: 0 }
     )
+    if (memA.isHidden) {
+      memA.isHidden = false
+      await memA.save()
+    }
     await DiscussMember.firstOrCreate(
       { channelId: channel.id, userId: userBId },
-      { lastReadMessageId: 0, isMuted: false }
+      { lastReadMessageId: 0, isMuted: false, isHidden: false, clearedBeforeMessageId: 0 }
     )
 
     return channel
@@ -263,9 +274,16 @@ export class DiscussService {
    * Fetch messages in a channel (optionally incremental after a message ID) and mark read.
    */
   async getMessages(channelId: number, userId: number, afterId = 0) {
+    const mem = await DiscussMember.query()
+      .where('channel_id', channelId)
+      .where('user_id', userId)
+      .first()
+    const clearedBefore = Number(mem?.clearedBeforeMessageId || 0)
+    const minId = Math.max(afterId, clearedBefore)
+
     let query = DiscussMessage.query().where('channel_id', channelId).orderBy('id', 'asc')
-    if (afterId > 0) {
-      query = query.where('id', '>', afterId)
+    if (minId > 0) {
+      query = query.where('id', '>', minId)
     } else {
       query = query.limit(80)
     }
@@ -276,17 +294,86 @@ export class DiscussService {
       await this.markRead(channelId, userId, latestId)
     }
 
-    return messages.map((m) => ({
+    return messages.map((m) => this.serializeMessage(m, userId))
+  }
+
+  private parseReactions(raw: string | null): Record<string, number[]> {
+    if (!raw) return {}
+    try {
+      const parsed = JSON.parse(raw)
+      return parsed && typeof parsed === 'object' ? parsed : {}
+    } catch {
+      return {}
+    }
+  }
+
+  private serializeMessage(m: DiscussMessage, userId: number) {
+    const rawMap = this.parseReactions(m.reactionsJson)
+    const reactions = Object.entries(rawMap)
+      .filter(([, users]) => Array.isArray(users) && users.length > 0)
+      .map(([emoji, users]) => ({
+        emoji,
+        count: users.length,
+        reactedByMe: users.includes(userId),
+      }))
+
+    return {
       id: m.id,
       channelId: m.channelId,
       senderId: m.senderId,
       senderName: m.senderName,
       initials: m.senderName.slice(0, 2).toUpperCase(),
       isMine: m.senderId === userId,
-      body: m.body,
+      isDeleted: Boolean(m.isDeleted),
+      body: m.isDeleted ? 'Bu mesaj silindi.' : m.body,
+      reactions,
       time: m.createdAt ? m.createdAt.toFormat('HH:mm') : '',
       date: m.createdAt ? m.createdAt.toFormat('dd.MM.yyyy') : '',
-    }))
+    }
+  }
+
+  async deleteConversationForUser(channelId: number, userId: number): Promise<void> {
+    const latest = await DiscussMessage.query()
+      .where('channel_id', channelId)
+      .orderBy('id', 'desc')
+      .first()
+    const mem = await DiscussMember.firstOrCreate(
+      { channelId, userId },
+      { lastReadMessageId: 0, isMuted: false, isArchived: false, isPinned: false }
+    )
+    mem.clearedBeforeMessageId = latest ? latest.id : mem.clearedBeforeMessageId || 0
+    mem.lastReadMessageId = Math.max(mem.lastReadMessageId || 0, mem.clearedBeforeMessageId)
+    mem.isHidden = true
+    mem.isArchived = false
+    mem.isPinned = false
+    await mem.save()
+  }
+
+  async deleteMessage(messageId: number, userId: number): Promise<boolean> {
+    const msg = await DiscussMessage.find(messageId)
+    if (!msg || msg.senderId !== userId) return false
+    msg.isDeleted = true
+    msg.body = 'Bu mesaj silindi.'
+    msg.reactionsJson = null
+    await msg.save()
+    return true
+  }
+
+  async toggleReaction(messageId: number, userId: number, emoji: string) {
+    const msg = await DiscussMessage.find(messageId)
+    if (!msg || msg.isDeleted) return null
+    const map = this.parseReactions(msg.reactionsJson)
+    const list = Array.isArray(map[emoji]) ? [...map[emoji]] : []
+    const idx = list.indexOf(userId)
+    if (idx >= 0) list.splice(idx, 1)
+    else list.push(userId)
+
+    if (list.length === 0) delete map[emoji]
+    else map[emoji] = list
+
+    msg.reactionsJson = JSON.stringify(map)
+    await msg.save()
+    return this.serializeMessage(msg, userId)
   }
 
   /**
@@ -307,6 +394,9 @@ export class DiscussService {
       senderName: params.senderName,
       body,
     })
+
+    // Unhide any member who previously deleted/cleared the conversation so new messages arrive!
+    await DiscussMember.query().where('channel_id', params.channelId).update({ is_hidden: false })
 
     await DiscussChannel.query()
       .where('id', params.channelId)

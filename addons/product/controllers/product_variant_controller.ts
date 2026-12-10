@@ -1,7 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import ProductTemplate from '../models/product_template.ts'
 import ProductVariant from '../models/product_variant.ts'
-import productVariantService from '../application/product_variant_service.ts'
+import productVariantService from '../services/product_variant_service.ts'
 import { parsePagination, paginateQuery } from '../../../app/core/utils/pagination.ts'
 import { sendCsvExport } from '../../../app/core/utils/export.ts'
 

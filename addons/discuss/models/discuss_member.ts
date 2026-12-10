@@ -28,6 +28,12 @@ export default class DiscussMember extends BaseModel {
   @column({ columnName: 'is_pinned', consume: (v) => Boolean(v) })
   declare isPinned: boolean
 
+  @column({ columnName: 'cleared_before_message_id' })
+  declare clearedBeforeMessageId: number
+
+  @column({ columnName: 'is_hidden', consume: (v) => Boolean(v) })
+  declare isHidden: boolean
+
   @column.dateTime({ autoCreate: true, consume: (v) => safeDateTime(v) })
   declare createdAt: DateTime
 

@@ -119,6 +119,9 @@ export type ScannedRoutes = {
     'discuss.api.direct': { paramsTuple?: []; params?: {} }
     'discuss.api.channels.archive': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'discuss.api.channels.pin': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'discuss.api.channels.delete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'discuss.api.messages.delete': { paramsTuple: [ParamValue]; params: {'msgId': ParamValue} }
+    'discuss.api.messages.react': { paramsTuple: [ParamValue]; params: {'msgId': ParamValue} }
     'purchase.settings': { paramsTuple?: []; params?: {} }
     'purchase.settings.update': { paramsTuple?: []; params?: {} }
     'purchase.index': { paramsTuple?: []; params?: {} }
@@ -830,6 +833,9 @@ export type ScannedRoutes = {
     'discuss.api.direct': { paramsTuple?: []; params?: {} }
     'discuss.api.channels.archive': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'discuss.api.channels.pin': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'discuss.api.channels.delete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'discuss.api.messages.delete': { paramsTuple: [ParamValue]; params: {'msgId': ParamValue} }
+    'discuss.api.messages.react': { paramsTuple: [ParamValue]; params: {'msgId': ParamValue} }
     'purchase.settings.update': { paramsTuple?: []; params?: {} }
     'purchase.store': { paramsTuple?: []; params?: {} }
     'purchase.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

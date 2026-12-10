@@ -213,6 +213,144 @@ html.dark .discuss-conv-action-btn:hover {
   color: #ffffff;
 }
 
+/* ── Emoji Picker Popover & Message Reactions (Teams / WhatsApp Style) ────── */
+.discuss-composer {
+  position: relative;
+}
+.discuss-emoji-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #616161;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 110ms ease, color 110ms ease;
+}
+.discuss-emoji-btn:hover {
+  background-color: #f0f0f0;
+  color: #0f6cbd;
+}
+.discuss-emoji-popover {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 10px;
+  width: 264px;
+  padding: 8px;
+  border-radius: 10px;
+  background-color: #ffffff;
+  border: 1px solid #e1dfdd;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.16);
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  z-index: 80;
+}
+.discuss-emoji-item {
+  height: 34px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  font-size: 18px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 90ms ease, transform 90ms ease;
+}
+.discuss-emoji-item:hover {
+  background-color: #f3f2f1;
+  transform: scale(1.15);
+}
+
+.discuss-msg-row {
+  position: relative;
+}
+.discuss-msg-hover-bar {
+  display: none;
+  align-items: center;
+  gap: 2px;
+  margin-top: 3px;
+  background-color: #ffffff;
+  border: 1px solid #e1dfdd;
+  border-radius: 9999px;
+  padding: 2px 5px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  width: fit-content;
+}
+.discuss-msg-row:hover .discuss-msg-hover-bar {
+  display: inline-flex;
+}
+.discuss-react-quick-btn {
+  border: none;
+  background: transparent;
+  font-size: 12px;
+  padding: 1px 4px;
+  border-radius: 9999px;
+  cursor: pointer;
+  line-height: 1.2;
+}
+.discuss-react-quick-btn:hover {
+  background-color: #f3f2f1;
+  transform: scale(1.15);
+}
+.discuss-reactions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.discuss-reaction-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  font-size: 11px;
+  border: 1px solid #e1dfdd;
+  background-color: #ffffff;
+  color: #242424;
+  cursor: pointer;
+}
+.discuss-reaction-pill.is-mine {
+  border-color: #b4d6fa;
+  background-color: #ebf3fc;
+  color: #0f6cbd;
+  font-weight: 600;
+}
+.discuss-msg-deleted {
+  font-style: italic;
+  opacity: 0.65;
+}
+
+html.dark .discuss-emoji-btn {
+  color: #a6a6a6;
+}
+html.dark .discuss-emoji-btn:hover {
+  background-color: #333333;
+  color: #77b7f7;
+}
+html.dark .discuss-emoji-popover,
+html.dark .discuss-msg-hover-bar,
+html.dark .discuss-reaction-pill {
+  background-color: #292929;
+  border-color: #444444;
+  color: #f5f5f5;
+}
+html.dark .discuss-emoji-item:hover,
+html.dark .discuss-react-quick-btn:hover {
+  background-color: #383838;
+}
+html.dark .discuss-reaction-pill.is-mine {
+  background-color: rgba(15, 108, 189, 0.28);
+  border-color: rgba(15, 108, 189, 0.55);
+  color: #77b7f7;
+}
+
 .discuss-popup-header {
   display: flex;
   align-items: center;

@@ -152,4 +152,41 @@ export default class DiscussController {
     const isPinned = await discussService.togglePin(channel.id, user.id)
     return response.json({ channelId: channel.id, isPinned })
   }
+
+  /**
+   * 🗑️ Sohbeti Kullanıcı İçin Sil / Temizle
+   */
+  async deleteConversation({ params, auth, response }: HttpContext) {
+    const user = auth.user!
+    const channelId = Number(params.id)
+    const channel = await discussService.canAccessChannel(channelId, user.id)
+    if (!channel) return response.status(404).json({ error: 'Kanal bulunamadı.' })
+    await discussService.deleteConversationForUser(channel.id, user.id)
+    return response.json({ success: true, channelId: channel.id })
+  }
+
+  /**
+   * 🗑️ Kendi Gönderdiği Mesajı Sil
+   */
+  async deleteMessage({ params, auth, response }: HttpContext) {
+    const user = auth.user!
+    const ok = await discussService.deleteMessage(Number(params.msgId), user.id)
+    if (!ok)
+      return response.status(403).json({ error: 'Yalnızca kendi mesajlarınızı silebilirsiniz.' })
+    return response.json({ success: true, messageId: Number(params.msgId) })
+  }
+
+  /**
+   * 😊 Mesaja Emoji Tepkisi Ekle / Kaldır
+   */
+  async toggleReaction({ params, request, auth, response }: HttpContext) {
+    const user = auth.user!
+    const emoji = String(request.input('emoji') || '')
+      .trim()
+      .slice(0, 8)
+    if (!emoji) return response.status(422).json({ error: 'Emoji zorunludur.' })
+    const message = await discussService.toggleReaction(Number(params.msgId), user.id, emoji)
+    if (!message) return response.status(404).json({ error: 'Mesaj bulunamadı.' })
+    return response.json({ message })
+  }
 }

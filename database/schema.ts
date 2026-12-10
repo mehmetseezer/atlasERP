@@ -654,16 +654,20 @@ export class DiscussChannelSchema extends BaseModel {
 }
 
 export class DiscussMemberSchema extends BaseModel {
-  static $columns = ['channelId', 'createdAt', 'id', 'isArchived', 'isMuted', 'isPinned', 'lastReadMessageId', 'userId'] as const
+  static $columns = ['channelId', 'clearedBeforeMessageId', 'createdAt', 'id', 'isArchived', 'isHidden', 'isMuted', 'isPinned', 'lastReadMessageId', 'userId'] as const
   $columns = DiscussMemberSchema.$columns
   @column()
   declare channelId: number
+  @column()
+  declare clearedBeforeMessageId: number
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column({ isPrimary: true })
   declare id: number
   @column()
   declare isArchived: boolean
+  @column()
+  declare isHidden: boolean
   @column()
   declare isMuted: boolean
   @column()
@@ -675,7 +679,7 @@ export class DiscussMemberSchema extends BaseModel {
 }
 
 export class DiscussMessageSchema extends BaseModel {
-  static $columns = ['body', 'channelId', 'createdAt', 'id', 'senderId', 'senderName', 'updatedAt'] as const
+  static $columns = ['body', 'channelId', 'createdAt', 'id', 'isDeleted', 'reactionsJson', 'senderId', 'senderName', 'updatedAt'] as const
   $columns = DiscussMessageSchema.$columns
   @column()
   declare body: string
@@ -685,6 +689,10 @@ export class DiscussMessageSchema extends BaseModel {
   declare createdAt: DateTime
   @column({ isPrimary: true })
   declare id: number
+  @column()
+  declare isDeleted: boolean
+  @column()
+  declare reactionsJson: string | null
   @column()
   declare senderId: number
   @column()
