@@ -172,6 +172,9 @@ export default class CrmPipelineController {
     lead.stage = targetStage.slug
     lead.stageId = targetStage.id
     lead.probability = targetStage.defaultProbability
+    if (oldStage !== targetStage.slug) {
+      lead.stageEnteredAt = DateTime.now()
+    }
 
     if (targetStage.isWon) {
       lead.wonAt = lead.wonAt || DateTime.now()

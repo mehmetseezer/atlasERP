@@ -175,6 +175,150 @@ export default class CrmWorkspaceController {
   }
 
   /**
+   * POST /crm/leads/import — Toplu CSV Aday İçe Aktarma (Baslik,Firma,Eposta,Telefon,Butce,Kaynak)
+   */
+  async importCsvLeads({ request, response, session }: HttpContext) {
+    const rawCsv = String(request.input('csv_data', '')).trim()
+    if (!rawCsv) {
+      session.flash('error', 'Lütfen içe aktarılacak CSV satırlarını yapıştırın.')
+      return response.redirect('/crm/leads')
+    }
+
+    const lines = rawCsv
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean)
+
+    const newStage = await crmService.resolveStage('new')
+    const today = new Date().toISOString().split('T')[0]
+    let importedCount = 0
+
+    for (const [idx, line] of lines.entries()) {
+      const sep = line.includes(';') ? ';' : ','
+      const cols = line.split(sep).map((c) => c.trim().replace(/^"|"$/g, ''))
+      const name = cols[0] || ''
+
+      // Skip header row if detected
+      if (idx === 0 && /baslik|başlık|ad|name|title/i.test(name)) {
+        continue
+      }
+      if (name.length < 2) continue
+
+      const partnerName = cols[1] || null
+      const email = cols[2] || null
+      const phone = cols[3] || null
+      const expectedRevenue = Math.max(0, roundMoney(Number(cols[4]) || 0))
+      const rawSource = (cols[5] || 'event').toLowerCase()
+      const source = isCrmLeadSource(rawSource) ? rawSource : 'event'
+
+      let score = 35
+      if (email) score += 15
+      if (phone) score += 15
+      if (partnerName) score += 10
+      if (expectedRevenue >= 100000) score += 15
+      else if (expectedRevenue > 0) score += 5
+
+      const code = await crmService.generateOpportunityCode()
+      await CrmLead.create({
+        recordType: 'lead',
+        code,
+        name,
+        partnerName,
+        email,
+        phone,
+        expectedRevenue,
+        probability: newStage?.defaultProbability ?? 20,
+        stage: 'new',
+        stageId: newStage?.id || null,
+        leadScore: Math.min(98, score),
+        priority: score >= 75 ? 2 : 1,
+        source,
+        startDate: today,
+      })
+      importedCount += 1
+    }
+
+    if (importedCount === 0) {
+      session.flash(
+        'error',
+        'Geçerli aday satırı bulunamadı. Örnek format: Başlık, Firma, E-posta, Telefon, Bütçe'
+      )
+    } else {
+      session.flash(
+        'success',
+        `${importedCount} adet aday müşteri başarıyla içe aktarıldı ve skorlandı.`
+      )
+    }
+    return response.redirect('/crm/leads')
+  }
+
+  /**
+   * POST /crm/web-lead — Harici Web Formu / Landing Page JSON Webhook Ucu
+   */
+  async webLeadWebhook({ request, response }: HttpContext) {
+    const name = String(request.input('name', '')).trim()
+    if (!name || name.length < 2) {
+      return response.status(422).json({
+        success: false,
+        error: 'name alanı en az 2 karakter olmalıdır.',
+      })
+    }
+
+    const partnerName =
+      String(request.input('company', request.input('partner_name', ''))).trim() || null
+    const email = String(request.input('email', '')).trim() || null
+    const phone = String(request.input('phone', '')).trim() || null
+    const expectedRevenue = Math.max(
+      0,
+      roundMoney(Number(request.input('budget', request.input('expected_revenue', 0))) || 0)
+    )
+    const rawSource = String(request.input('source', 'website')).trim()
+    const source = isCrmLeadSource(rawSource) ? rawSource : 'website'
+
+    let score = 40
+    if (email) score += 15
+    if (phone) score += 15
+    if (partnerName) score += 10
+    if (expectedRevenue >= 100000) score += 15
+
+    const newStage = await crmService.resolveStage('new')
+    const code = await crmService.generateOpportunityCode()
+
+    const lead = await CrmLead.create({
+      recordType: 'lead',
+      code,
+      name,
+      partnerName,
+      email,
+      phone,
+      expectedRevenue,
+      probability: newStage?.defaultProbability ?? 20,
+      stage: 'new',
+      stageId: newStage?.id || null,
+      leadScore: Math.min(98, score),
+      priority: score >= 75 ? 2 : 1,
+      source,
+      startDate: new Date().toISOString().split('T')[0],
+      notes: String(request.input('notes', '')).trim() || 'Web-to-Lead Webhook üzerinden alındı.',
+    })
+
+    await audit.log({
+      module: 'crm',
+      action: 'Web-to-Lead Alındı',
+      summary: `Harici web formu üzerinden aday kaydedildi: ${lead.name} (${lead.displayCode})`,
+      entityType: 'crm_lead',
+      entityId: lead.id,
+    })
+
+    return response.status(201).json({
+      success: true,
+      leadId: lead.id,
+      code: lead.displayCode,
+      score: lead.leadScore,
+    })
+  }
+
+  /**
    * POST /crm/leads/:id/discard — Adayı Reddet / Sil
    */
   async discardLead({ params, response, session }: HttpContext) {

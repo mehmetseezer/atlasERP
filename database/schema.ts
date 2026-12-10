@@ -448,8 +448,35 @@ export class CrmLeadLineSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class CrmLeadStakeholderSchema extends BaseModel {
+  static $columns = ['createdAt', 'email', 'fullName', 'id', 'isDecisionMaker', 'leadId', 'notes', 'phone', 'roleTitle', 'stance', 'updatedAt'] as const
+  $columns = CrmLeadStakeholderSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare email: string | null
+  @column()
+  declare fullName: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isDecisionMaker: boolean
+  @column()
+  declare leadId: number
+  @column()
+  declare notes: string | null
+  @column()
+  declare phone: string | null
+  @column()
+  declare roleTitle: string | null
+  @column()
+  declare stance: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class CrmLeadSchema extends BaseModel {
-  static $columns = ['assignedTo', 'closingDate', 'code', 'companySize', 'contactId', 'createdAt', 'email', 'expectedRevenue', 'id', 'leadScore', 'lostAt', 'lostNote', 'lostReason', 'lostReasonId', 'name', 'nextActionAt', 'notes', 'partnerName', 'phone', 'priority', 'probability', 'recordType', 'salesOrderId', 'source', 'stage', 'stageId', 'startDate', 'tags', 'teamId', 'updatedAt', 'userId', 'wonAt'] as const
+  static $columns = ['assignedTo', 'closingDate', 'code', 'companySize', 'contactId', 'createdAt', 'email', 'expectedRevenue', 'id', 'leadScore', 'lostAt', 'lostNote', 'lostReason', 'lostReasonId', 'name', 'nextActionAt', 'notes', 'partnerName', 'phone', 'priority', 'probability', 'recordType', 'salesOrderId', 'source', 'stage', 'stageEnteredAt', 'stageId', 'startDate', 'tags', 'teamId', 'updatedAt', 'userId', 'wonAt'] as const
   $columns = CrmLeadSchema.$columns
   @column()
   declare assignedTo: string | null
@@ -501,6 +528,8 @@ export class CrmLeadSchema extends BaseModel {
   declare source: string | null
   @column()
   declare stage: string
+  @column.dateTime()
+  declare stageEnteredAt: DateTime | null
   @column()
   declare stageId: number | null
   @column()
@@ -535,7 +564,7 @@ export class CrmLostReasonSchema extends BaseModel {
 }
 
 export class CrmStageSchema extends BaseModel {
-  static $columns = ['colorToken', 'createdAt', 'defaultProbability', 'id', 'isActive', 'isLost', 'isWon', 'name', 'sequence', 'slug', 'updatedAt'] as const
+  static $columns = ['colorToken', 'createdAt', 'defaultProbability', 'id', 'isActive', 'isLost', 'isWon', 'name', 'rottingDays', 'sequence', 'slug', 'updatedAt'] as const
   $columns = CrmStageSchema.$columns
   @column()
   declare colorToken: string
@@ -553,6 +582,8 @@ export class CrmStageSchema extends BaseModel {
   declare isWon: boolean
   @column()
   declare name: string
+  @column()
+  declare rottingDays: number
   @column()
   declare sequence: number
   @column()

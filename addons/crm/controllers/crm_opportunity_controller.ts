@@ -2,6 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { DateTime } from 'luxon'
 import CrmLead from '../models/crm_lead.ts'
 import CrmLeadLine from '../models/crm_lead_line.ts'
+import CrmLeadStakeholder from '../models/crm_lead_stakeholder.ts'
 import Contact from '../../contacts/models/contact.ts'
 import ProductTemplate from '../../product/models/product_template.ts'
 import User from '#models/user'
@@ -120,6 +121,7 @@ export default class CrmOpportunityController {
     lead.source = source
     lead.startDate = startDate
     lead.closingDate = closingDate
+    lead.stageEnteredAt = DateTime.now()
     lead.userId = userId
     lead.assignedTo = assignedTo
     lead.companySize = String(request.input('company_size', '')).trim() || null
@@ -159,6 +161,7 @@ export default class CrmOpportunityController {
         .preload('stageRecord')
         .preload('lostReasonRecord')
         .preload('lines', (q) => q.preload('product').orderBy('id', 'asc'))
+        .preload('stakeholders', (q) => q.orderBy('is_decision_maker', 'desc').orderBy('id', 'asc'))
         .first(),
       Contact.query().orderBy('name', 'asc'),
       User.query().orderBy('full_name', 'asc'),
@@ -422,6 +425,59 @@ export default class CrmOpportunityController {
     await crmService.deleteActivity(activityId)
     session.flash('success', 'Aktivite silindi.')
     return response.redirect().back()
+  }
+
+  /**
+   * POST /crm/:id/stakeholders — Karar Verici / Paydaş Ekle (Dynamics 365 Buying Committee)
+   */
+  async storeStakeholder({ params, request, response, session }: HttpContext) {
+    const leadId = Number(params.id)
+    const lead = Number.isInteger(leadId) && leadId > 0 ? await CrmLead.find(leadId) : null
+    if (!lead) {
+      session.flash('error', 'Fırsat bulunamadı.')
+      return response.redirect('/crm')
+    }
+
+    const fullName = String(request.input('full_name', '')).trim()
+    if (!fullName) {
+      session.flash('error', 'Paydaş adı zorunludur.')
+      return response.redirect().back()
+    }
+
+    const rawStance = String(request.input('stance', 'neutral')).trim()
+    const stance = rawStance === 'champion' || rawStance === 'blocker' ? rawStance : 'neutral'
+
+    await CrmLeadStakeholder.create({
+      leadId: lead.id,
+      fullName,
+      roleTitle: String(request.input('role_title', '')).trim() || null,
+      email: String(request.input('email', '')).trim() || null,
+      phone: String(request.input('phone', '')).trim() || null,
+      stance,
+      isDecisionMaker:
+        request.input('is_decision_maker') === '1' || request.input('is_decision_maker') === 'on',
+      notes: String(request.input('notes', '')).trim() || null,
+    })
+
+    session.flash('success', `"${fullName}" fırsat paydaşlarına eklendi.`)
+    return response.redirect(`/crm/${lead.id}`)
+  }
+
+  /**
+   * POST /crm/:id/stakeholders/:stakeholderId/delete — Paydaş Kaldır
+   */
+  async destroyStakeholder({ params, response, session }: HttpContext) {
+    const leadId = Number(params.id)
+    const stakeholderId = Number(params.stakeholderId)
+    const item = await CrmLeadStakeholder.query()
+      .where('id', stakeholderId)
+      .where('lead_id', leadId)
+      .first()
+    if (item) {
+      await item.delete()
+      session.flash('info', `"${item.fullName}" paydaş listesinden kaldırıldı.`)
+    }
+    return response.redirect(`/crm/${leadId}`)
   }
 
   /**

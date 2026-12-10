@@ -19,6 +19,7 @@ import CrmStage from './crm_stage.ts'
 import CrmLostReason from './crm_lost_reason.ts'
 import CrmLeadLine from './crm_lead_line.ts'
 import CrmTeam from './crm_team.ts'
+import CrmLeadStakeholder from './crm_lead_stakeholder.ts'
 
 function formatShortTrDate(iso: string | null): string | null {
   if (!iso) return null
@@ -121,6 +122,9 @@ export default class CrmLead extends BaseModel {
   @column.dateTime({ columnName: 'lost_at', consume: (v) => safeDateTime(v) })
   declare lostAt: DateTime | null
 
+  @column.dateTime({ columnName: 'stage_entered_at', consume: (v) => safeDateTime(v) })
+  declare stageEnteredAt: DateTime | null
+
   @column()
   declare notes: string | null
 
@@ -150,6 +154,9 @@ export default class CrmLead extends BaseModel {
 
   @hasMany(() => CrmLeadLine, { foreignKey: 'leadId' })
   declare lines: HasMany<typeof CrmLeadLine>
+
+  @hasMany(() => CrmLeadStakeholder, { foreignKey: 'leadId' })
+  declare stakeholders: HasMany<typeof CrmLeadStakeholder>
 
   get displayCode(): string {
     return this.code || `OPP-${new Date().getFullYear()}-${String(this.id || 0).padStart(4, '0')}`
@@ -195,6 +202,27 @@ export default class CrmLead extends BaseModel {
     if (this.isClosed || !this.closingDate) return false
     const today = new Date().toISOString().split('T')[0]
     return this.closingDate < today
+  }
+
+  get daysInStage(): number {
+    const ref = this.stageEnteredAt || this.createdAt
+    if (!ref) return 0
+    const diffMs = Date.now() - ref.toMillis()
+    return Math.max(0, Math.floor(diffMs / 86400000))
+  }
+
+  get rottingThresholdDays(): number {
+    if (this.isClosed) return 0
+    if (this.stageRecord && typeof this.stageRecord.rottingDays === 'number') {
+      return this.stageRecord.rottingDays
+    }
+    return 14
+  }
+
+  get isRotting(): boolean {
+    const threshold = this.rottingThresholdDays
+    if (this.isClosed || threshold <= 0) return false
+    return this.daysInStage >= threshold
   }
 
   get formattedClosingDate(): string | null {

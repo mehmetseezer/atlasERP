@@ -60,6 +60,14 @@ export default function crmRoutes() {
     .as('crm.leads.store')
     .use(middleware.permission('crm.lead.create'))
   router
+    .post('/leads/import', [CrmWorkspaceController, 'importCsvLeads'])
+    .as('crm.leads.import')
+    .use(middleware.permission('crm.lead.create'))
+  router
+    .post('/web-lead', [CrmWorkspaceController, 'webLeadWebhook'])
+    .as('crm.web_lead')
+    .use(middleware.permission('crm.lead.create'))
+  router
     .post('/leads/:id/qualify', [CrmWorkspaceController, 'qualifyLead'])
     .as('crm.leads.qualify')
     .where('id', router.matchers.number())
@@ -156,6 +164,20 @@ export default function crmRoutes() {
     .as('crm.activities.destroy')
     .where('id', router.matchers.number())
     .where('activityId', router.matchers.number())
+    .use(middleware.permission('crm.lead.create'))
+  router
+    .post('/:id/stakeholders', [CrmOpportunityController, 'storeStakeholder'])
+    .as('crm.stakeholders.store')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('crm.lead.create'))
+  router
+    .post('/:id/stakeholders/:stakeholderId/delete', [
+      CrmOpportunityController,
+      'destroyStakeholder',
+    ])
+    .as('crm.stakeholders.destroy')
+    .where('id', router.matchers.number())
+    .where('stakeholderId', router.matchers.number())
     .use(middleware.permission('crm.lead.create'))
   router
     .post('/:id/convert', [CrmOpportunityController, 'convertToSales'])

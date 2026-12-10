@@ -254,6 +254,16 @@
                   @end
                 </div>
 
+                @if(lead.isRotting)
+                  <span
+                    class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#fff4ce] dark:bg-[#d47500]/20 text-[#9d5d00] dark:text-[#f7b955] font-semibold shrink-0"
+                    title="Bu fırsat {{ lead.daysInStage }} gündür aynı aşamada bekliyor (SLA: {{ lead.rottingThresholdDays }} gün)"
+                  >
+                    <i class="ti ti-hourglass-high text-xs" aria-hidden="true"></i>
+                    <span>{{ lead.daysInStage }}g</span>
+                  </span>
+                @end
+
                 @if(lead.activities && lead.activities.length > 0)
                   <span
                     class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#ebf3fc] dark:bg-[#0f6cbd]/20 text-[#0f6cbd] dark:text-[#62abf5] font-medium shrink-0"

@@ -502,6 +502,89 @@
           </div>
         </section>
 
+        {{-- Dynamics 365 Buying Committee / Stakeholders --}}
+        <section class="bg-white dark:bg-[#242424] border border-[#e5e7eb] dark:border-white/[0.08] rounded-lg overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-[#e5e7eb] dark:border-white/[0.08] flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-[#1f2937] dark:text-[#f5f5f5]">Karar Vericiler & Paydaşlar</h2>
+            <span class="text-xs text-[#6b7280]">{{ lead.stakeholders ? lead.stakeholders.length : 0 }} kişi</span>
+          </div>
+
+          <div class="divide-y divide-[#e5e7eb] dark:divide-white/[0.06]">
+            @if(lead.stakeholders && lead.stakeholders.length > 0)
+              @each(st in lead.stakeholders)
+                <div class="px-4 py-3 flex items-start justify-between gap-2 text-xs">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="font-semibold text-[#1f2937] dark:text-[#f5f5f5]">{{ st.fullName }}</span>
+                      @if(st.isDecisionMaker)
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#dbeafe] text-[#0f6cbd]">Karar Verici</span>
+                      @end
+                      <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold {{ st.stanceMeta.bgClass }} {{ st.stanceMeta.textClass }}">
+                        {{ st.stanceMeta.label }}
+                      </span>
+                    </div>
+                    @if(st.roleTitle)
+                      <div class="text-[11px] text-[#6b7280] mt-0.5">{{ st.roleTitle }}</div>
+                    @end
+                    @if(st.email || st.phone)
+                      <div class="text-[11px] text-[#6b7280] mt-0.5">{{ st.email || '' }} {{ st.phone ? '· ' + st.phone : '' }}</div>
+                    @end
+                  </div>
+                  <form method="POST" action="/crm/{{ lead.id }}/stakeholders/{{ st.id }}/delete">
+                    {{ csrfField() }}
+                    <button type="submit" class="text-[#9ca3af] hover:text-[#c50f1f] cursor-pointer" aria-label="Paydaşı kaldır">
+                      <i class="ti ti-x text-xs" aria-hidden="true"></i>
+                    </button>
+                  </form>
+                </div>
+              @end
+            @else
+              <div class="p-4 text-center text-xs text-[#6b7280]">
+                Henüz karar verici veya paydaş eklenmemiş.
+              </div>
+            @end
+          </div>
+
+          <form method="POST" action="/crm/{{ lead.id }}/stakeholders" class="p-4 bg-[#f8fafc] dark:bg-[#1f1f1f] border-t border-[#e5e7eb] dark:border-white/[0.08] space-y-2">
+            {{ csrfField() }}
+            <div class="grid grid-cols-2 gap-2">
+              <input
+                type="text"
+                name="full_name"
+                required
+                placeholder="Ad Soyad *"
+                class="h-8 px-2.5 rounded border border-[#d1d5db] dark:border-[#3d3d3d] bg-white dark:bg-[#242424] text-xs"
+              />
+              <input
+                type="text"
+                name="role_title"
+                placeholder="Unvan (Örn: CTO)"
+                class="h-8 px-2.5 rounded border border-[#d1d5db] dark:border-[#3d3d3d] bg-white dark:bg-[#242424] text-xs"
+              />
+            </div>
+            <div class="grid grid-cols-2 gap-2 items-center">
+              <select
+                name="stance"
+                class="h-8 px-2 rounded border border-[#d1d5db] dark:border-[#3d3d3d] bg-white dark:bg-[#242424] text-xs"
+              >
+                <option value="champion">Destekçi</option>
+                <option value="neutral" selected>Nötr</option>
+                <option value="blocker">Engelleyici</option>
+              </select>
+              <label class="inline-flex items-center gap-1.5 text-xs text-[#374151] dark:text-[#d6d6d6] cursor-pointer">
+                <input type="checkbox" name="is_decision_maker" value="1" class="rounded text-[#0f6cbd]" />
+                <span>Karar verici</span>
+              </label>
+            </div>
+            <button
+              type="submit"
+              class="w-full h-8 rounded border border-[#0f6cbd] text-[#0f6cbd] hover:bg-[#dbeafe]/50 text-xs font-semibold cursor-pointer"
+            >
+              + Paydaş Ekle
+            </button>
+          </form>
+        </section>
+
         {{-- Dynamics 365 Activity Timeline --}}
         <section class="bg-white dark:bg-[#242424] border border-black/[0.08] dark:border-white/[0.08] rounded-lg overflow-hidden">
           <div class="px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">

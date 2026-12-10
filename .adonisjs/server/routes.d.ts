@@ -138,6 +138,8 @@ export type ScannedRoutes = {
     'crm.settings.lost_reasons.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.leads': { paramsTuple?: []; params?: {} }
     'crm.leads.store': { paramsTuple?: []; params?: {} }
+    'crm.leads.import': { paramsTuple?: []; params?: {} }
+    'crm.web_lead': { paramsTuple?: []; params?: {} }
     'crm.leads.qualify': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.leads.discard': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.activities': { paramsTuple?: []; params?: {} }
@@ -157,6 +159,8 @@ export type ScannedRoutes = {
     'crm.activities.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.activities.toggle': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'activityId': ParamValue} }
     'crm.activities.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'activityId': ParamValue} }
+    'crm.stakeholders.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.stakeholders.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'stakeholderId': ParamValue} }
     'crm.convert': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.settings': { paramsTuple?: []; params?: {} }
@@ -778,6 +782,8 @@ export type ScannedRoutes = {
     'crm.settings.lost_reasons.store': { paramsTuple?: []; params?: {} }
     'crm.settings.lost_reasons.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.leads.store': { paramsTuple?: []; params?: {} }
+    'crm.leads.import': { paramsTuple?: []; params?: {} }
+    'crm.web_lead': { paramsTuple?: []; params?: {} }
     'crm.leads.qualify': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.leads.discard': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.store': { paramsTuple?: []; params?: {} }
@@ -790,6 +796,8 @@ export type ScannedRoutes = {
     'crm.activities.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.activities.toggle': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'activityId': ParamValue} }
     'crm.activities.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'activityId': ParamValue} }
+    'crm.stakeholders.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.stakeholders.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'stakeholderId': ParamValue} }
     'crm.convert': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.settings.update': { paramsTuple?: []; params?: {} }

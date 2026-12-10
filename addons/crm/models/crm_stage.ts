@@ -22,6 +22,9 @@ export default class CrmStage extends BaseModel {
   @column({ columnName: 'default_probability' })
   declare defaultProbability: number
 
+  @column({ columnName: 'rotting_days' })
+  declare rottingDays: number
+
   @column({ columnName: 'color_token' })
   declare colorToken: CrmStageColorToken | string
 
