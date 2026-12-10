@@ -363,13 +363,21 @@ export class DiscussService {
     const msg = await DiscussMessage.find(messageId)
     if (!msg || msg.isDeleted) return null
     const map = this.parseReactions(msg.reactionsJson)
-    const list = Array.isArray(map[emoji]) ? [...map[emoji]] : []
-    const idx = list.indexOf(userId)
-    if (idx >= 0) list.splice(idx, 1)
-    else list.push(userId)
 
-    if (list.length === 0) delete map[emoji]
-    else map[emoji] = list
+    const currentList = Array.isArray(map[emoji]) ? map[emoji] : []
+    const alreadyHadSame = currentList.includes(userId)
+
+    // WhatsApp / Teams rule: each user can have at most 1 active reaction per message
+    for (const key of Object.keys(map)) {
+      if (Array.isArray(map[key])) {
+        map[key] = map[key].filter((id) => id !== userId)
+        if (map[key].length === 0) delete map[key]
+      }
+    }
+
+    if (!alreadyHadSame) {
+      map[emoji] = [...(map[emoji] || []), userId]
+    }
 
     msg.reactionsJson = JSON.stringify(map)
     await msg.save()

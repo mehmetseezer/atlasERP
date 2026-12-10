@@ -285,22 +285,35 @@ html.dark .discuss-conv-action-btn:hover {
 }
 .discuss-msg-hover-bar {
   position: absolute;
-  top: -12px;
-  left: 0;
-  z-index: 10;
+  top: 50%;
+  left: calc(100% + 6px);
+  transform: translateY(-50%);
+  z-index: 15;
   display: none;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
   background-color: #ffffff;
   border: 1px solid #e1dfdd;
   border-radius: 9999px;
-  padding: 2px 5px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  padding: 4px 8px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
   white-space: nowrap;
+}
+.discuss-msg-hover-bar::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -10px;
+  width: 12px;
 }
 .discuss-msg-row.is-mine .discuss-msg-hover-bar {
   left: auto;
-  right: 0;
+  right: calc(100% + 6px);
+}
+.discuss-msg-row.is-mine .discuss-msg-hover-bar::before {
+  left: auto;
+  right: -10px;
 }
 .discuss-msg-row:hover .discuss-msg-hover-bar {
   display: inline-flex;
@@ -308,15 +321,20 @@ html.dark .discuss-conv-action-btn:hover {
 .discuss-react-quick-btn {
   border: none;
   background: transparent;
-  font-size: 12px;
-  padding: 1px 4px;
+  font-size: 16px;
+  width: 28px;
+  height: 28px;
   border-radius: 9999px;
   cursor: pointer;
-  line-height: 1.2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  transition: background-color 100ms ease, transform 100ms ease;
 }
 .discuss-react-quick-btn:hover {
   background-color: #f3f2f1;
-  transform: scale(1.15);
+  transform: scale(1.18);
 }
 .discuss-reactions-row {
   display: flex;
