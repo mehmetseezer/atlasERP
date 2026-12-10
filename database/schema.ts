@@ -423,13 +423,42 @@ export class CrmActivitySchema extends BaseModel {
   declare userId: number | null
 }
 
+export class CrmLeadLineSchema extends BaseModel {
+  static $columns = ['createdAt', 'description', 'discountRate', 'id', 'leadId', 'productId', 'quantity', 'subtotal', 'unitPrice', 'updatedAt'] as const
+  $columns = CrmLeadLineSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare description: string
+  @column()
+  declare discountRate: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare leadId: number
+  @column()
+  declare productId: number | null
+  @column()
+  declare quantity: number
+  @column()
+  declare subtotal: number
+  @column()
+  declare unitPrice: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class CrmLeadSchema extends BaseModel {
-  static $columns = ['assignedTo', 'closingDate', 'contactId', 'createdAt', 'email', 'expectedRevenue', 'id', 'lostNote', 'lostReason', 'name', 'nextActionAt', 'notes', 'partnerName', 'phone', 'priority', 'probability', 'salesOrderId', 'source', 'stage', 'tags', 'updatedAt', 'userId', 'wonAt'] as const
+  static $columns = ['assignedTo', 'closingDate', 'code', 'companySize', 'contactId', 'createdAt', 'email', 'expectedRevenue', 'id', 'lostAt', 'lostNote', 'lostReason', 'lostReasonId', 'name', 'nextActionAt', 'notes', 'partnerName', 'phone', 'priority', 'probability', 'salesOrderId', 'source', 'stage', 'stageId', 'startDate', 'tags', 'updatedAt', 'userId', 'wonAt'] as const
   $columns = CrmLeadSchema.$columns
   @column()
   declare assignedTo: string | null
   @column()
   declare closingDate: string | null
+  @column()
+  declare code: string | null
+  @column()
+  declare companySize: string | null
   @column()
   declare contactId: number | null
   @column.dateTime({ autoCreate: true })
@@ -440,10 +469,14 @@ export class CrmLeadSchema extends BaseModel {
   declare expectedRevenue: number
   @column({ isPrimary: true })
   declare id: number
+  @column.dateTime()
+  declare lostAt: DateTime | null
   @column()
   declare lostNote: string | null
   @column()
   declare lostReason: string | null
+  @column()
+  declare lostReasonId: number | null
   @column()
   declare name: string
   @column()
@@ -465,6 +498,10 @@ export class CrmLeadSchema extends BaseModel {
   @column()
   declare stage: string
   @column()
+  declare stageId: number | null
+  @column()
+  declare startDate: string | null
+  @column()
   declare tags: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
@@ -472,6 +509,50 @@ export class CrmLeadSchema extends BaseModel {
   declare userId: number | null
   @column.dateTime()
   declare wonAt: DateTime | null
+}
+
+export class CrmLostReasonSchema extends BaseModel {
+  static $columns = ['code', 'createdAt', 'id', 'isActive', 'name', 'updatedAt'] as const
+  $columns = CrmLostReasonSchema.$columns
+  @column()
+  declare code: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isActive: boolean
+  @column()
+  declare name: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class CrmStageSchema extends BaseModel {
+  static $columns = ['colorToken', 'createdAt', 'defaultProbability', 'id', 'isActive', 'isLost', 'isWon', 'name', 'sequence', 'slug', 'updatedAt'] as const
+  $columns = CrmStageSchema.$columns
+  @column()
+  declare colorToken: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare defaultProbability: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isActive: boolean
+  @column()
+  declare isLost: boolean
+  @column()
+  declare isWon: boolean
+  @column()
+  declare name: string
+  @column()
+  declare sequence: number
+  @column()
+  declare slug: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
 }
 
 export class DiscussChannelSchema extends BaseModel {

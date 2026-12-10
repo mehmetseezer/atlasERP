@@ -129,7 +129,12 @@ export type ScannedRoutes = {
     'sales.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.settings': { paramsTuple?: []; params?: {} }
     'crm.settings.update': { paramsTuple?: []; params?: {} }
+    'crm.settings.stages.store': { paramsTuple?: []; params?: {} }
+    'crm.settings.stages.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.settings.lost_reasons.store': { paramsTuple?: []; params?: {} }
+    'crm.settings.lost_reasons.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.pipeline': { paramsTuple?: []; params?: {} }
+    'crm.gantt': { paramsTuple?: []; params?: {} }
     'crm.index': { paramsTuple?: []; params?: {} }
     'crm.forecast': { paramsTuple?: []; params?: {} }
     'crm.create': { paramsTuple?: []; params?: {} }
@@ -137,6 +142,9 @@ export type ScannedRoutes = {
     'crm.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.schedule': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.lines.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.lines.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'lineId': ParamValue} }
     'crm.auto_assign': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.activities.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.activities.toggle': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'activityId': ParamValue} }
@@ -423,6 +431,7 @@ export type ScannedRoutes = {
     'sales.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.settings': { paramsTuple?: []; params?: {} }
     'crm.pipeline': { paramsTuple?: []; params?: {} }
+    'crm.gantt': { paramsTuple?: []; params?: {} }
     'crm.index': { paramsTuple?: []; params?: {} }
     'crm.forecast': { paramsTuple?: []; params?: {} }
     'crm.create': { paramsTuple?: []; params?: {} }
@@ -586,6 +595,7 @@ export type ScannedRoutes = {
     'sales.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.settings': { paramsTuple?: []; params?: {} }
     'crm.pipeline': { paramsTuple?: []; params?: {} }
+    'crm.gantt': { paramsTuple?: []; params?: {} }
     'crm.index': { paramsTuple?: []; params?: {} }
     'crm.forecast': { paramsTuple?: []; params?: {} }
     'crm.create': { paramsTuple?: []; params?: {} }
@@ -747,9 +757,16 @@ export type ScannedRoutes = {
     'sales.create_invoice': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'sales.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.settings.update': { paramsTuple?: []; params?: {} }
+    'crm.settings.stages.store': { paramsTuple?: []; params?: {} }
+    'crm.settings.stages.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.settings.lost_reasons.store': { paramsTuple?: []; params?: {} }
+    'crm.settings.lost_reasons.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.store': { paramsTuple?: []; params?: {} }
     'crm.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.schedule': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.lines.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crm.lines.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'lineId': ParamValue} }
     'crm.auto_assign': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.activities.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crm.activities.toggle': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'activityId': ParamValue} }
