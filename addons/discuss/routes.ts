@@ -37,4 +37,14 @@ export default function discussRoutes() {
     .post('/api/direct', [DiscussController, 'openDirect'])
     .as('discuss.api.direct')
     .use(middleware.permission('discuss.send'))
+  router
+    .post('/api/channels/:id/archive', [DiscussController, 'toggleArchive'])
+    .as('discuss.api.channels.archive')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('discuss.view'))
+  router
+    .post('/api/channels/:id/pin', [DiscussController, 'togglePin'])
+    .as('discuss.api.channels.pin')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('discuss.view'))
 }

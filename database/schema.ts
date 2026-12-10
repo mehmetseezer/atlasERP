@@ -654,7 +654,7 @@ export class DiscussChannelSchema extends BaseModel {
 }
 
 export class DiscussMemberSchema extends BaseModel {
-  static $columns = ['channelId', 'createdAt', 'id', 'isMuted', 'lastReadMessageId', 'userId'] as const
+  static $columns = ['channelId', 'createdAt', 'id', 'isArchived', 'isMuted', 'isPinned', 'lastReadMessageId', 'userId'] as const
   $columns = DiscussMemberSchema.$columns
   @column()
   declare channelId: number
@@ -663,7 +663,11 @@ export class DiscussMemberSchema extends BaseModel {
   @column({ isPrimary: true })
   declare id: number
   @column()
+  declare isArchived: boolean
+  @column()
   declare isMuted: boolean
+  @column()
+  declare isPinned: boolean
   @column()
   declare lastReadMessageId: number
   @column()

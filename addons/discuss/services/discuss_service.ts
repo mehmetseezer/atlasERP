@@ -13,7 +13,10 @@ export interface DiscussChannelSummary {
   unreadCount: number
   lastMessagePreview: string | null
   lastMessageAt: string | null
+  lastMessageTs: number
   peerUserId: number | null
+  isArchived: boolean
+  isPinned: boolean
 }
 
 export class DiscussService {
@@ -87,7 +90,11 @@ export class DiscussService {
       ])
 
       const unreadCount = Number(unreadRow[0]?.$extras?.total ?? 0)
-      totalUnread += unreadCount
+      const isArchived = Boolean(mem?.isArchived)
+      const isPinned = Boolean(mem?.isPinned)
+      if (!isArchived) {
+        totalUnread += unreadCount
+      }
 
       let displayName = ch.name
       let peerUserId: number | null = null
@@ -100,6 +107,14 @@ export class DiscussService {
         }
       }
 
+      const lastMessageTs = lastMsg?.createdAt
+        ? lastMsg.createdAt.toMillis()
+        : ch.lastMessageAt
+          ? ch.lastMessageAt.toMillis()
+          : ch.createdAt
+            ? ch.createdAt.toMillis()
+            : 0
+
       summaries.push({
         id: ch.id,
         name: displayName,
@@ -109,9 +124,18 @@ export class DiscussService {
         unreadCount,
         lastMessagePreview: lastMsg ? lastMsg.body.slice(0, 70) : null,
         lastMessageAt: lastMsg?.createdAt ? lastMsg.createdAt.toFormat('HH:mm') : null,
+        lastMessageTs,
         peerUserId,
+        isArchived,
+        isPinned,
       })
     }
+
+    // WhatsApp / Teams Unified Feed: Pinned first, then newest message activity on top!
+    summaries.sort((a, b) => {
+      if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1
+      return b.lastMessageTs - a.lastMessageTs
+    })
 
     const colleagues = users
       .filter((u) => u.id !== userId)
@@ -122,12 +146,44 @@ export class DiscussService {
         initials: (u.fullName || u.email).slice(0, 2).toUpperCase(),
       }))
 
+    const archivedCount = summaries.filter((s) => s.isArchived).length
+
     return {
-      channels: summaries.filter((s) => s.type === 'channel'),
-      directs: summaries.filter((s) => s.type === 'direct'),
+      conversations: summaries,
+      channels: summaries.filter((s) => s.type === 'channel' && !s.isArchived),
+      directs: summaries.filter((s) => s.type === 'direct' && !s.isArchived),
       colleagues,
       totalUnread,
+      archivedCount,
     }
+  }
+
+  /**
+   * Toggle per-user archive state for a channel or direct conversation.
+   */
+  async toggleArchive(channelId: number, userId: number): Promise<boolean> {
+    const mem = await DiscussMember.firstOrCreate(
+      { channelId, userId },
+      { lastReadMessageId: 0, isMuted: false, isArchived: false, isPinned: false }
+    )
+    mem.isArchived = !mem.isArchived
+    if (mem.isArchived) mem.isPinned = false
+    await mem.save()
+    return mem.isArchived
+  }
+
+  /**
+   * Toggle per-user pin state for a channel or direct conversation.
+   */
+  async togglePin(channelId: number, userId: number): Promise<boolean> {
+    const mem = await DiscussMember.firstOrCreate(
+      { channelId, userId },
+      { lastReadMessageId: 0, isMuted: false, isArchived: false, isPinned: false }
+    )
+    mem.isPinned = !mem.isPinned
+    if (mem.isPinned) mem.isArchived = false
+    await mem.save()
+    return mem.isPinned
   }
 
   /**

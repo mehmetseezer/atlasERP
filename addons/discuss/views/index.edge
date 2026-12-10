@@ -1,128 +1,122 @@
 @layout('atlas::components/layout')
-
-@component('atlas::components/page_header', {
-  title: 'Şirket İçi Mesajlaşma',
-  subtitle: 'Ekip kanalları, birebir sohbetler ve anlık kurumsal iletişim alanı',
-  breadcrumbs: [{ label: 'Mesajlaşma', url: '/discuss' }, { label: 'Sohbetler & Kanallar' }],
-})
-  @slot('actions')
-    @!component('atlas::components/button', {
-      text: 'Ayarlar',
-      href: '/discuss/settings',
-      icon: 'ti ti-settings',
-      variant: 'outline',
-      size: 'sm',
-    })
+<div class="space-y-5 w-full">
+  @component('atlas::components/page_header', {
+    title: 'Şirket İçi Mesajlaşma',
+    subtitle: 'En yeni mesajlar üstte — ekip kanalları, birebir sohbetler, okunmamış filtresi ve arşiv yönetimi.',
+    breadcrumb: 'Mesajlaşma / Sohbetler'
+  })
+    @slot('actions')
+      <a href="/discuss/settings" class="atlas-btn atlas-btn-secondary">
+        <i class="ti ti-settings text-sm"></i>
+        <span>Ayarlar</span>
+      </a>
+    @endslot
   @end
-@end
 
-<div
-  id="atlas-discuss-page"
-  data-initial-channel="{{ initialChannelId || '' }}"
-  class="atlas-card discuss-shell"
-  x-data="{ showNewChannel: false }"
->
-  {{-- ── Sol Sütun: Kanallar, Birebir Sohbetler & Çalışma Arkadaşları ──────── --}}
-  <aside class="discuss-sidebar">
-    <div class="px-3.5 py-3 border-b border-black/[0.06] flex items-center justify-between gap-2">
-      <span class="text-xs font-semibold text-[#242424]">Çalışma alanı</span>
-      <button
-        type="button"
-        x-on:click="showNewChannel = !showNewChannel"
-        class="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-semibold bg-[#eff0fa] text-[#4f52b2] hover:bg-[#e1e3f7] transition-colors cursor-pointer"
-        title="Yeni kanal oluştur"
-      >
-        <i class="ti ti-plus text-xs"></i>
-        <span>Kanal</span>
-      </button>
-    </div>
-
-    {{-- Yeni Kanal Hızlı Formu --}}
-    <form
-      data-new-channel-form
-      x-show="showNewChannel"
-      x-cloak
-      x-on:submit="showNewChannel = false"
-      class="p-3 border-b border-black/[0.06] bg-[#fafafa] space-y-2"
-      style="display: none;"
-    >
-      <input
-        type="text"
-        name="name"
-        required
-        placeholder="Kanal adı (örn: Satış Ekibi)"
-        class="w-full px-2.5 py-1.5 bg-white border border-[#d1d1d1] rounded text-xs text-[#242424] outline-none"
-      />
-      <input
-        type="text"
-        name="description"
-        placeholder="Kısa açıklama (isteğe bağlı)"
-        class="w-full px-2.5 py-1.5 bg-white border border-[#d1d1d1] rounded text-xs text-[#242424] outline-none"
-      />
-      <div class="flex justify-end gap-1.5">
+  <div
+    id="atlas-discuss-page"
+    data-initial-channel="{{ initialChannelId || '' }}"
+    class="atlas-card discuss-shell"
+    x-data="{ showNewChannel: false }"
+  >
+    {{-- Left Column: WhatsApp / Teams Unified Conversation List --}}
+    <aside class="discuss-sidebar">
+      <div class="px-3.5 py-3 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2">
+        <span class="text-xs font-semibold text-[#242424] dark:text-white">Sohbetler</span>
         <button
           type="button"
-          x-on:click="showNewChannel = false"
-          class="px-2.5 py-1 rounded text-[11px] text-[#616161] hover:bg-[#f0f0f0] cursor-pointer"
+          x-on:click="showNewChannel = !showNewChannel"
+          class="atlas-btn atlas-btn-secondary text-[11px] py-1 px-2 min-h-0"
+          title="Yeni kanal oluştur"
         >
-          Vazgeç
-        </button>
-        <button
-          type="submit"
-          class="px-3 py-1 rounded text-[11px] font-semibold bg-[#4f52b2] hover:bg-[#42459d] text-white cursor-pointer"
-        >
-          Oluştur
+          <i class="ti ti-plus text-xs"></i>
+          <span>Yeni Kanal</span>
         </button>
       </div>
-    </form>
 
-    <div class="flex-1 overflow-y-auto p-2.5 space-y-4">
-      <div>
-        <div class="px-2.5 py-1 text-[11px] font-semibold text-[#616161]">Kanallar</div>
-        <div data-page-channels class="space-y-0.5"></div>
+      <form
+        data-new-channel-form
+        x-show="showNewChannel"
+        x-on:submit="showNewChannel = false"
+        class="p-3 border-b border-black/[0.06] dark:border-white/[0.08] bg-[#fafafa] dark:bg-[#1f1f1f] space-y-2"
+        style="display: none;"
+      >
+        <input type="text" name="name" required placeholder="Kanal adı (Örn: Satış Ekibi)" class="atlas-input text-xs py-1.5 min-h-0" />
+        <input type="text" name="description" placeholder="Kısa açıklama (opsiyonel)" class="atlas-input text-xs py-1.5 min-h-0" />
+        <div class="flex justify-end gap-1.5">
+          <button type="button" x-on:click="showNewChannel = false" class="atlas-btn atlas-btn-secondary text-[11px] py-1 px-2 min-h-0">Vazgeç</button>
+          <button type="submit" class="atlas-btn atlas-btn-primary text-[11px] py-1 px-2.5 min-h-0">Oluştur</button>
+        </div>
+      </form>
+
+      {{-- Search & Filter Chips --}}
+      <div class="p-2.5 border-b border-black/[0.06] dark:border-white/[0.08] space-y-2 shrink-0">
+        <div class="discuss-search-wrap">
+          <i class="ti ti-search" aria-hidden="true"></i>
+          <input
+            type="text"
+            data-page-search
+            placeholder="Sohbet veya kişi ara..."
+            class="discuss-search-input"
+            autocomplete="off"
+          />
+        </div>
+        <div class="discuss-filter-bar" data-page-filters>
+          <button type="button" data-filter="all" class="discuss-filter-chip is-active">Tümü</button>
+          <button type="button" data-filter="unread" class="discuss-filter-chip">Okunmamış</button>
+          <button type="button" data-filter="direct" class="discuss-filter-chip">Birebir</button>
+          <button type="button" data-filter="channel" class="discuss-filter-chip">Kanallar</button>
+          <button type="button" data-filter="archived" class="discuss-filter-chip">Arşiv</button>
+        </div>
       </div>
 
-      <div class="pt-2 border-t border-black/[0.06]">
-        <div class="px-2.5 py-1 text-[11px] font-semibold text-[#616161]">Birebir sohbetler</div>
-        <div data-page-directs class="space-y-0.5"></div>
+      <div class="flex-1 overflow-y-auto p-2 space-y-3">
+        <div data-page-conversations class="space-y-0.5"></div>
+
+        <div data-page-colleagues-wrap class="pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
+          <div class="px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-[#616161] dark:text-[#a6a6a6]">
+            Kişiler — Yeni Sohbet Başlat
+          </div>
+          <div data-page-colleagues class="space-y-0.5"></div>
+        </div>
       </div>
+    </aside>
 
-      <div class="pt-2 border-t border-black/[0.06]">
-        <div class="px-2.5 py-1 text-[11px] font-semibold text-[#616161]">Çalışma arkadaşları</div>
-        <div data-page-colleagues class="space-y-0.5"></div>
-      </div>
-    </div>
-  </aside>
+    {{-- Right Main Chat Workspace --}}
+    <section class="flex-1 flex flex-col min-w-0 min-h-0">
+      <header class="px-5 py-3 border-b border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-[#242424] flex items-center justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+          <h2 data-page-ch-title class="text-sm font-semibold text-[#242424] dark:text-white truncate"># Genel</h2>
+          <p data-page-ch-desc class="text-xs text-[#616161] dark:text-[#a6a6a6] truncate">
+            Şirket geneli iletişim ve günlük ekip koordinasyonu
+          </p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" data-page-pin-btn class="atlas-btn atlas-btn-secondary text-xs py-1 px-2.5 min-h-0" title="Yukarı Sabitle">
+            <i class="ti ti-pin text-xs"></i>
+            <span>Sabitle</span>
+          </button>
+          <button type="button" data-page-archive-btn class="atlas-btn atlas-btn-secondary text-xs py-1 px-2.5 min-h-0" title="Arşivle">
+            <i class="ti ti-archive text-xs"></i>
+            <span>Arşivle</span>
+          </button>
+        </div>
+      </header>
 
-  {{-- ── Sağ Ana Alan: Aktif Kanal Başlığı, Mesaj Akışı & Yazma Alanı ─────── --}}
-  <section class="flex-1 flex flex-col min-w-0 min-h-0">
-    <header class="px-5 py-3 border-b border-black/[0.06] bg-white flex items-center justify-between gap-3 shrink-0">
-      <div class="min-w-0">
-        <h2 data-page-ch-title class="text-sm font-semibold text-[#242424] truncate"># Genel</h2>
-        <p data-page-ch-desc class="text-xs text-[#616161] truncate">
-          Şirket geneli iletişim ve günlük ekip koordinasyonu
-        </p>
-      </div>
-      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#dff6dd] text-[#107c10] text-[11px] font-semibold shrink-0">
-        <span class="w-1.5 h-1.5 rounded-full bg-[#107c10]"></span>
-        Canlı senkron
-      </span>
-    </header>
+      <div data-page-messages class="discuss-messages"></div>
 
-    <div data-page-messages class="discuss-messages"></div>
-
-    <form data-page-form class="discuss-composer">
-      <textarea
-        data-page-input
-        rows="1"
-        placeholder="Mesajınızı yazın… (Göndermek için Enter, yeni satır için Shift+Enter)"
-        aria-label="Mesajınızı yazın"
-      ></textarea>
-      <button type="submit" class="discuss-send-btn" title="Gönder" aria-label="Gönder">
-        <i class="ti ti-send text-base"></i>
-      </button>
-    </form>
-  </section>
+      <form data-page-form class="discuss-composer">
+        <textarea
+          data-page-input
+          rows="1"
+          placeholder="Mesajınızı yazın… (Enter ile gönder, Shift+Enter yeni satır)"
+          aria-label="Mesajınızı yazın"
+        ></textarea>
+        <button type="submit" class="discuss-send-btn" title="Gönder" aria-label="Gönder">
+          <i class="ti ti-send text-base"></i>
+        </button>
+      </form>
+    </section>
+  </div>
 </div>
-
 @end

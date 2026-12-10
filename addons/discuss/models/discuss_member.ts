@@ -19,8 +19,14 @@ export default class DiscussMember extends BaseModel {
   @column({ columnName: 'last_read_message_id' })
   declare lastReadMessageId: number
 
-  @column({ columnName: 'is_muted' })
+  @column({ columnName: 'is_muted', consume: (v) => Boolean(v) })
   declare isMuted: boolean
+
+  @column({ columnName: 'is_archived', consume: (v) => Boolean(v) })
+  declare isArchived: boolean
+
+  @column({ columnName: 'is_pinned', consume: (v) => Boolean(v) })
+  declare isPinned: boolean
 
   @column.dateTime({ autoCreate: true, consume: (v) => safeDateTime(v) })
   declare createdAt: DateTime

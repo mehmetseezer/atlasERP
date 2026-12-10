@@ -1,6 +1,6 @@
 /* ==========================================================================
-   Atlas Discuss Addon — Self-Contained Client Engine
-   Powers both the Full-Page Teams Workspace (/discuss) and the Floating Popup
+   Atlas Discuss Addon — WhatsApp / Microsoft Teams Unified Client Engine
+   Powers both Full-Page Workspace (/discuss) and Floating / Dockable Sidebar
    ========================================================================== */
 ;(function () {
   if (window.__atlasDiscussLoaded) return
@@ -9,6 +9,7 @@
   const STORAGE_OPEN = 'atlas_discuss_popup_open'
   const STORAGE_CHANNEL = 'atlas_discuss_active_channel'
   const STORAGE_HIDDEN = 'atlas_discuss_widget_hidden'
+  const STORAGE_DOCK = 'atlas_discuss_dock_mode'
 
   function getCsrfToken() {
     return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
@@ -62,14 +63,76 @@
     return row
   }
 
-  // ── Shared Poll Timer Registry (cleaned up cleanly on Turbo visits) ───────
+  function filterConversations(conversations, filter, query) {
+    const q = (query || '').trim().toLocaleLowerCase('tr')
+    return (conversations || []).filter((ch) => {
+      if (filter === 'archived') {
+        if (!ch.isArchived) return false
+      } else {
+        if (ch.isArchived) return false
+        if (filter === 'unread' && !(ch.unreadCount > 0)) return false
+        if (filter === 'direct' && ch.type !== 'direct') return false
+        if (filter === 'channel' && ch.type !== 'channel') return false
+      }
+      if (!q) return true
+      return (
+        String(ch.name || '').toLocaleLowerCase('tr').includes(q) ||
+        String(ch.lastMessagePreview || '').toLocaleLowerCase('tr').includes(q)
+      )
+    })
+  }
+
+  function filterColleagues(colleagues, query) {
+    const q = (query || '').trim().toLocaleLowerCase('tr')
+    if (!q) return colleagues || []
+    return (colleagues || []).filter(
+      (u) =>
+        String(u.name || '').toLocaleLowerCase('tr').includes(q) ||
+        String(u.email || '').toLocaleLowerCase('tr').includes(q)
+    )
+  }
+
+  function buildConversationRowHtml(ch, activeId) {
+    const initials = (ch.name || '?').slice(0, 2).toUpperCase()
+    const isActive = activeId === ch.id
+    const iconHtml =
+      ch.type === 'channel'
+        ? `<div class="discuss-avatar" style="background:#ebf3fc;color:#0f6cbd;width:32px;height:32px;font-size:13px;"><i class="ti ti-hash"></i></div>`
+        : `<div class="discuss-avatar" style="width:32px;height:32px;font-size:11px;">${escapeHtml(initials)}</div>`
+
+    return (
+      `<div class="discuss-conv-row${isActive ? ' is-active' : ''}" data-open-ch="${ch.id}" data-ch-name="${escapeHtml((ch.type === 'channel' ? '# ' : '') + ch.name)}">` +
+      iconHtml +
+      `<div style="flex:1;min-width:0;">` +
+      `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">` +
+      `<span style="font-size:12.5px;font-weight:${ch.unreadCount > 0 ? '700' : '600'};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">` +
+      (ch.isPinned ? '<i class="ti ti-pin" style="font-size:11px;color:#0f6cbd;margin-right:3px;"></i>' : '') +
+      `${escapeHtml(ch.name)}</span>` +
+      (ch.lastMessageAt
+        ? `<span style="font-size:10px;opacity:.65;flex-shrink:0;">${escapeHtml(ch.lastMessageAt)}</span>`
+        : '') +
+      `</div>` +
+      `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:1px;">` +
+      `<span style="font-size:11px;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">` +
+      `${escapeHtml(ch.lastMessagePreview || (ch.type === 'channel' ? 'Kanal sohbeti' : 'Birebir sohbet'))}</span>` +
+      (ch.unreadCount > 0 ? `<span class="discuss-unread-pill">${ch.unreadCount}</span>` : '') +
+      `</div>` +
+      `</div>` +
+      `<div class="discuss-conv-actions">` +
+      `<button type="button" class="discuss-conv-action-btn" data-pin-ch="${ch.id}" title="${ch.isPinned ? 'Sabitlemeyi kaldır' : 'Yukarı sabitle'}"><i class="ti ti-pin" style="font-size:13px;"></i></button>` +
+      `<button type="button" class="discuss-conv-action-btn" data-archive-ch="${ch.id}" title="${ch.isArchived ? 'Arşivden çıkar' : 'Arşivle'}"><i class="ti ${ch.isArchived ? 'ti-archive-off' : 'ti-archive'}" style="font-size:13px;"></i></button>` +
+      `</div>` +
+      `</div>`
+    )
+  }
+
   let pollTimers = []
   function clearPolls() {
     pollTimers.forEach((id) => clearInterval(id))
     pollTimers = []
   }
 
-  // ── 1. Topbar Icon + Right-Side Fluent 2 Slide-Over Drawer Controller ─────
+  // ── 1. Topbar Floating Popover / User-Dockable Right Sidebar ──────────────
   function mountFloatingPopup() {
     const root = document.getElementById('atlas-discuss-floating')
     const topbarSlot = document.getElementById('atlas-topbar-plugin-slot')
@@ -85,7 +148,6 @@
     }
     root.style.display = ''
 
-    // Inject clean Fluent 2 icon trigger into Global Header utility cluster
     let fab = topbarSlot.querySelector('[data-discuss-topbar-btn]')
     if (!fab) {
       fab = document.createElement('button')
@@ -93,7 +155,7 @@
       fab.dataset.discussTopbarBtn = '1'
       fab.className = 'discuss-topbar-btn'
       fab.title = 'Şirket içi mesajlaşma'
-      fab.setAttribute('aria-label', 'Şirket içi mesajlaşma panelini aç')
+      fab.setAttribute('aria-label', 'Şirket içi mesajlaşma')
       fab.innerHTML =
         '<i class="ti ti-messages text-[18px]" aria-hidden="true"></i>' +
         '<span data-discuss-fab-badge class="discuss-topbar-badge" style="display: none;">0</span>'
@@ -105,24 +167,45 @@
     const popup = root.querySelector('[data-discuss-popup]')
     const closeBtn = root.querySelector('[data-discuss-close]')
     const backBtn = root.querySelector('[data-discuss-back]')
+    const dockToggleBtn = root.querySelector('[data-discuss-dock-toggle]')
+    const activeArchiveBtn = root.querySelector('[data-discuss-active-archive]')
     const expandLink = root.querySelector('[data-discuss-expand]')
     const titleEl = root.querySelector('[data-discuss-title]')
     const listView = root.querySelector('[data-discuss-list-view]')
     const chatView = root.querySelector('[data-discuss-chat-view]')
+    const searchInput = root.querySelector('[data-discuss-search]')
+    const filterBar = root.querySelector('[data-discuss-filters]')
     const channelsBox = root.querySelector('[data-discuss-channels]')
+    const colleaguesWrap = root.querySelector('[data-discuss-colleagues-wrap]')
     const colleaguesBox = root.querySelector('[data-discuss-colleagues]')
     const messagesBox = root.querySelector('[data-discuss-messages]')
     const form = root.querySelector('[data-discuss-form]')
     const textarea = root.querySelector('[data-discuss-input]')
 
-    if (!popup) return
-    if (root.dataset.mounted === '1') return
+    if (!popup || root.dataset.mounted === '1') return
     root.dataset.mounted = '1'
 
     let isOpen = false
+    let isDocked = localStorage.getItem(STORAGE_DOCK) === 'sidebar'
     let activeChannelId = Number(localStorage.getItem(STORAGE_CHANNEL)) || null
+    let activeFilter = 'all'
+    let searchQuery = ''
     let lastMsgId = 0
     let workspace = null
+
+    function applyDockMode() {
+      popup.classList.toggle('is-docked', isDocked)
+      if (dockToggleBtn) {
+        dockToggleBtn.title = isDocked
+          ? 'Yüzen pencere moduna geç'
+          : 'Sağ kenara sidebar olarak sabitle'
+        dockToggleBtn.innerHTML = isDocked
+          ? '<i class="ti ti-picture-in-picture-off text-sm"></i>'
+          : '<i class="ti ti-layout-sidebar-right text-sm"></i>'
+      }
+      localStorage.setItem(STORAGE_DOCK, isDocked ? 'sidebar' : 'popover')
+    }
+    applyDockMode()
 
     function updateBadge(total) {
       if (!fabBadge) return
@@ -137,10 +220,11 @@
     function showList() {
       activeChannelId = null
       localStorage.removeItem(STORAGE_CHANNEL)
-      listView.style.display = 'block'
+      listView.style.display = 'flex'
       chatView.style.display = 'none'
       backBtn.style.display = 'none'
-      titleEl.textContent = 'Şirket İçi Mesajlaşma'
+      if (activeArchiveBtn) activeArchiveBtn.style.display = 'none'
+      titleEl.textContent = 'Mesajlar'
       expandLink.href = '/discuss'
     }
 
@@ -151,6 +235,7 @@
       listView.style.display = 'none'
       chatView.style.display = 'flex'
       backBtn.style.display = 'inline-flex'
+      if (activeArchiveBtn) activeArchiveBtn.style.display = 'inline-flex'
       titleEl.textContent = channelLabel || 'Sohbet'
       expandLink.href = '/discuss?channel=' + channelId
       messagesBox.innerHTML =
@@ -171,7 +256,7 @@
           messagesBox.innerHTML = ''
           if (msgs.length === 0) {
             messagesBox.innerHTML =
-              '<div style="text-align:center;font-size:12px;color:#707070;padding:28px 12px;">Henüz mesaj yok. İlk mesajı siz gönderin.</div>'
+              '<div style="text-align:center;font-size:12px;color:#707070;padding:28px 12px;">Henüz mesaj yok. İlk mesajı gönderin.</div>'
           }
         }
         if (msgs.length > 0) {
@@ -191,44 +276,70 @@
 
     function renderList() {
       if (!workspace) return
-      const all = [...(workspace.channels || []), ...(workspace.directs || [])]
-      channelsBox.innerHTML = all
-        .map(
-          (ch) =>
-            `<button type="button" class="discuss-channel-item" data-open-ch="${ch.id}" data-ch-name="${escapeHtml((ch.type === 'channel' ? '# ' : '') + ch.name)}">` +
-            `<span style="display:flex;align-items:center;gap:8px;min-width:0;">` +
-            `<i class="ti ${ch.type === 'channel' ? 'ti-hash' : 'ti-user'}" style="opacity:.7;"></i>` +
-            `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(ch.name)}</span>` +
-            `</span>` +
-            (ch.unreadCount > 0 ? `<span class="discuss-unread-pill">${ch.unreadCount}</span>` : '') +
-            `</button>`
-        )
-        .join('')
+      const allConvs = workspace.conversations || [
+        ...(workspace.channels || []),
+        ...(workspace.directs || []),
+      ]
 
-      colleaguesBox.innerHTML = (workspace.colleagues || [])
+      // Update archive chip label with count
+      const archBtn = filterBar?.querySelector('[data-filter="archived"]')
+      if (archBtn) {
+        const c = workspace.archivedCount || 0
+        archBtn.textContent = c > 0 ? `Arşiv (${c})` : 'Arşiv'
+      }
+
+      const filtered = filterConversations(allConvs, activeFilter, searchQuery)
+      channelsBox.innerHTML =
+        filtered.length > 0
+          ? filtered.map((ch) => buildConversationRowHtml(ch, activeChannelId)).join('')
+          : `<div style="text-align:center;font-size:12px;color:#707070;padding:24px 12px;">Eşleşen sohbet bulunamadı.</div>`
+
+      const matchedColleagues = filterColleagues(workspace.colleagues, searchQuery)
+      const showColleagues =
+        matchedColleagues.length > 0 &&
+        (searchQuery.trim().length > 0 || activeFilter === 'all' || activeFilter === 'direct')
+      if (colleaguesWrap) colleaguesWrap.style.display = showColleagues ? 'block' : 'none'
+
+      colleaguesBox.innerHTML = matchedColleagues
         .map(
           (u) =>
-            `<button type="button" class="discuss-channel-item" data-open-dm="${u.id}" data-dm-name="${escapeHtml(u.name)}">` +
-            `<span style="display:flex;align-items:center;gap:8px;min-width:0;">` +
-            `<span class="discuss-avatar" style="width:22px;height:22px;font-size:9px;">${escapeHtml(u.initials)}</span>` +
-            `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(u.name)}</span>` +
-            `</span>` +
-            `<i class="ti ti-message-plus" style="font-size:13px;opacity:.6;"></i>` +
-            `</button>`
+            `<div class="discuss-conv-row" data-open-dm="${u.id}" data-dm-name="${escapeHtml(u.name)}">` +
+            `<div class="discuss-avatar" style="width:28px;height:28px;font-size:10px;">${escapeHtml(u.initials)}</div>` +
+            `<div style="flex:1;min-width:0;">` +
+            `<div style="font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(u.name)}</div>` +
+            `<div style="font-size:10px;opacity:.65;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(u.email)}</div>` +
+            `</div>` +
+            `<i class="ti ti-message-plus" style="font-size:14px;opacity:.65;"></i>` +
+            `</div>`
         )
         .join('')
 
-      channelsBox.querySelectorAll('[data-open-ch]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          openChannel(Number(btn.dataset.openCh), btn.dataset.chName)
+      channelsBox.querySelectorAll('[data-open-ch]').forEach((row) => {
+        row.addEventListener('click', (e) => {
+          if (e.target.closest('[data-pin-ch]') || e.target.closest('[data-archive-ch]')) return
+          openChannel(Number(row.dataset.openCh), row.dataset.chName)
         })
       })
-      colleaguesBox.querySelectorAll('[data-open-dm]').forEach((btn) => {
-        btn.addEventListener('click', async () => {
+      channelsBox.querySelectorAll('[data-pin-ch]').forEach((btn) => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation()
+          await apiPost(`/discuss/api/channels/${btn.dataset.pinCh}/pin`, {})
+          await refreshBootstrap()
+        })
+      })
+      channelsBox.querySelectorAll('[data-archive-ch]').forEach((btn) => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation()
+          await apiPost(`/discuss/api/channels/${btn.dataset.archiveCh}/archive`, {})
+          await refreshBootstrap()
+        })
+      })
+      colleaguesBox.querySelectorAll('[data-open-dm]').forEach((row) => {
+        row.addEventListener('click', async () => {
           try {
-            const res = await apiPost('/discuss/api/direct', { user_id: Number(btn.dataset.openDm) })
+            const res = await apiPost('/discuss/api/direct', { user_id: Number(row.dataset.openDm) })
             await refreshBootstrap()
-            openChannel(res.channelId, btn.dataset.dmName)
+            openChannel(res.channelId, row.dataset.dmName)
           } catch (_) {}
         })
       })
@@ -250,21 +361,16 @@
 
     function applyOpenState() {
       popup.style.display = isOpen ? 'flex' : 'none'
-      if (backdrop) backdrop.style.display = isOpen ? 'block' : 'none'
+      if (backdrop) backdrop.style.display = isOpen && !isDocked ? 'block' : 'none'
       fab.classList.toggle('is-active', isOpen)
-      fab.setAttribute('aria-expanded', isOpen ? 'true' : 'false')
       localStorage.setItem(STORAGE_OPEN, isOpen ? 'true' : 'false')
       if (isOpen) {
         refreshBootstrap().then(() => {
           if (activeChannelId && workspace) {
-            const found = [...(workspace.channels || []), ...(workspace.directs || [])].find(
-              (c) => c.id === activeChannelId
-            )
-            if (found) {
-              openChannel(found.id, (found.type === 'channel' ? '# ' : '') + found.name)
-            } else {
-              showList()
-            }
+            const all = workspace.conversations || []
+            const found = all.find((c) => c.id === activeChannelId)
+            if (found) openChannel(found.id, (found.type === 'channel' ? '# ' : '') + found.name)
+            else showList()
           } else {
             showList()
           }
@@ -280,6 +386,21 @@
       isOpen = false
       applyOpenState()
     })
+    if (dockToggleBtn) {
+      dockToggleBtn.addEventListener('click', () => {
+        isDocked = !isDocked
+        applyDockMode()
+        if (backdrop) backdrop.style.display = isOpen && !isDocked ? 'block' : 'none'
+      })
+    }
+    if (activeArchiveBtn) {
+      activeArchiveBtn.addEventListener('click', async () => {
+        if (!activeChannelId) return
+        await apiPost(`/discuss/api/channels/${activeChannelId}/archive`, {})
+        showList()
+        await refreshBootstrap()
+      })
+    }
     if (backdrop) {
       backdrop.addEventListener('click', () => {
         isOpen = false
@@ -296,6 +417,23 @@
       showList()
       refreshBootstrap()
     })
+    if (searchInput) {
+      searchInput.addEventListener('input', () => {
+        searchQuery = searchInput.value
+        renderList()
+      })
+    }
+    if (filterBar) {
+      filterBar.querySelectorAll('[data-filter]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeFilter = btn.dataset.filter || 'all'
+          filterBar.querySelectorAll('[data-filter]').forEach((b) => {
+            b.classList.toggle('is-active', b === btn)
+          })
+          renderList()
+        })
+      })
+    }
 
     if (form && textarea) {
       const submitMessage = async () => {
@@ -305,16 +443,13 @@
         try {
           const data = await apiPost(`/discuss/api/channels/${activeChannelId}/messages`, { body })
           if (data.message) {
-            if (messagesBox.querySelectorAll('[data-msg-id]').length === 0) {
-              messagesBox.innerHTML = ''
-            }
+            if (messagesBox.querySelectorAll('[data-msg-id]').length === 0) messagesBox.innerHTML = ''
             messagesBox.appendChild(renderMessageNode(data.message))
             lastMsgId = data.message.id
             messagesBox.scrollTop = messagesBox.scrollHeight
           }
         } catch (_) {}
       }
-
       form.addEventListener('submit', (e) => {
         e.preventDefault()
         submitMessage()
@@ -328,40 +463,110 @@
     }
 
     refreshBootstrap()
-    if (isOpen) applyOpenState()
-
     pollTimers.push(
       setInterval(() => {
-        if (document.hidden) return
-        if (isOpen && activeChannelId) {
-          fetchMessages(true)
-        } else {
-          refreshBootstrap()
-        }
-      }, 5000)
+        if (isOpen && activeChannelId) fetchMessages(true)
+        else refreshBootstrap()
+      }, 4500)
     )
   }
 
-  // ── 2. Full-Page Teams Workspace Controller (/discuss) ────────────────────
+  // ── 2. Full-Page /discuss Workspace Controller ────────────────────────────
   function mountFullPage() {
     const page = document.getElementById('atlas-discuss-page')
     if (!page || page.dataset.mounted === '1') return
     page.dataset.mounted = '1'
 
-    const initialId = Number(page.dataset.initialChannel) || null
-    const channelsBox = page.querySelector('[data-page-channels]')
-    const directsBox = page.querySelector('[data-page-directs]')
+    const convsBox = page.querySelector('[data-page-conversations]')
     const colleaguesBox = page.querySelector('[data-page-colleagues]')
-    const headerTitle = page.querySelector('[data-page-ch-title]')
-    const headerDesc = page.querySelector('[data-page-ch-desc]')
+    const searchInput = page.querySelector('[data-page-search]')
+    const filterBar = page.querySelector('[data-page-filters]')
+    const titleEl = page.querySelector('[data-page-ch-title]')
+    const descEl = page.querySelector('[data-page-ch-desc]')
+    const pinBtn = page.querySelector('[data-page-pin-btn]')
+    const archiveBtn = page.querySelector('[data-page-archive-btn]')
     const messagesBox = page.querySelector('[data-page-messages]')
     const form = page.querySelector('[data-page-form]')
     const textarea = page.querySelector('[data-page-input]')
     const newChForm = page.querySelector('[data-new-channel-form]')
 
-    let activeChannelId = initialId
-    let lastMsgId = 0
     let workspace = null
+    let activeChannelId = Number(page.dataset.initialChannel) || null
+    let activeFilter = 'all'
+    let searchQuery = ''
+    let lastMsgId = 0
+
+    function updateHeaderButtons() {
+      if (!workspace || !activeChannelId) return
+      const cur = (workspace.conversations || []).find((c) => c.id === activeChannelId)
+      if (!cur) return
+      if (pinBtn) {
+        pinBtn.querySelector('span').textContent = cur.isPinned ? 'Sabitlemeyi Kaldır' : 'Sabitle'
+      }
+      if (archiveBtn) {
+        archiveBtn.querySelector('span').textContent = cur.isArchived ? 'Arşivden Çıkar' : 'Arşivle'
+      }
+    }
+
+    function renderSidebar() {
+      if (!workspace || !convsBox) return
+      const allConvs = workspace.conversations || []
+      const archBtn = filterBar?.querySelector('[data-filter="archived"]')
+      if (archBtn) {
+        const c = workspace.archivedCount || 0
+        archBtn.textContent = c > 0 ? `Arşiv (${c})` : 'Arşiv'
+      }
+
+      const filtered = filterConversations(allConvs, activeFilter, searchQuery)
+      convsBox.innerHTML =
+        filtered.length > 0
+          ? filtered.map((ch) => buildConversationRowHtml(ch, activeChannelId)).join('')
+          : `<div style="text-align:center;font-size:12px;color:#707070;padding:24px 8px;">Sohbet bulunamadı.</div>`
+
+      const matchedColleagues = filterColleagues(workspace.colleagues, searchQuery)
+      colleaguesBox.innerHTML = matchedColleagues
+        .map(
+          (u) =>
+            `<div class="discuss-conv-row" data-open-dm="${u.id}">` +
+            `<div class="discuss-avatar" style="width:28px;height:28px;font-size:10px;">${escapeHtml(u.initials)}</div>` +
+            `<div style="flex:1;min-width:0;">` +
+            `<div style="font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(u.name)}</div>` +
+            `<div style="font-size:10px;opacity:.65;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(u.email)}</div>` +
+            `</div>` +
+            `<i class="ti ti-message-plus" style="font-size:14px;opacity:.65;"></i>` +
+            `</div>`
+        )
+        .join('')
+
+      convsBox.querySelectorAll('[data-open-ch]').forEach((row) => {
+        row.addEventListener('click', (e) => {
+          if (e.target.closest('[data-pin-ch]') || e.target.closest('[data-archive-ch]')) return
+          selectChannel(Number(row.dataset.openCh))
+        })
+      })
+      convsBox.querySelectorAll('[data-pin-ch]').forEach((btn) => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation()
+          await apiPost(`/discuss/api/channels/${btn.dataset.pinCh}/pin`, {})
+          await loadWorkspace(false)
+        })
+      })
+      convsBox.querySelectorAll('[data-archive-ch]').forEach((btn) => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation()
+          await apiPost(`/discuss/api/channels/${btn.dataset.archiveCh}/archive`, {})
+          await loadWorkspace(false)
+        })
+      })
+      colleaguesBox.querySelectorAll('[data-open-dm]').forEach((row) => {
+        row.addEventListener('click', async () => {
+          const res = await apiPost('/discuss/api/direct', { user_id: Number(row.dataset.openDm) })
+          await loadWorkspace(false)
+          selectChannel(res.channelId)
+        })
+      })
+      updateHeaderButtons()
+    }
 
     async function fetchMessages(incremental) {
       if (!activeChannelId) return
@@ -375,7 +580,7 @@
           messagesBox.innerHTML = ''
           if (msgs.length === 0) {
             messagesBox.innerHTML =
-              '<div style="text-align:center;font-size:12.5px;color:#707070;padding:48px 16px;">Bu kanalda henüz mesaj yok. İlk mesajı aşağıdan gönderin.</div>'
+              '<div style="text-align:center;font-size:12px;color:#707070;padding:36px 12px;">Henüz mesaj yok. İlk mesajı gönderin.</div>'
           }
         }
         if (msgs.length > 0) {
@@ -393,152 +598,115 @@
       } catch (_) {}
     }
 
-    function selectChannel(ch) {
-      activeChannelId = ch.id
+    async function selectChannel(channelId) {
+      activeChannelId = channelId
       lastMsgId = 0
-      headerTitle.textContent = (ch.type === 'channel' ? '# ' : '') + ch.name
-      headerDesc.textContent =
-        ch.description || (ch.type === 'direct' ? 'Birebir şirket içi sohbet' : 'Ekip kanalı')
+      const ch = (workspace?.conversations || []).find((c) => c.id === channelId)
+      if (ch) {
+        titleEl.textContent = (ch.type === 'channel' ? '# ' : '') + ch.name
+        descEl.textContent =
+          ch.description || (ch.type === 'direct' ? 'Birebir özel sohbet' : 'Şirket içi kanal')
+      }
       renderSidebar()
-      fetchMessages(false)
+      await fetchMessages(false)
       if (textarea) textarea.focus()
     }
 
-    function renderSidebar() {
-      if (!workspace) return
-      channelsBox.innerHTML = (workspace.channels || [])
-        .map(
-          (ch) =>
-            `<button type="button" class="discuss-channel-item ${ch.id === activeChannelId ? 'is-active' : ''}" data-select-ch="${ch.id}">` +
-            `<span style="display:flex;align-items:center;gap:8px;min-width:0;"><i class="ti ti-hash" style="opacity:.7;"></i><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(ch.name)}</span></span>` +
-            (ch.unreadCount > 0 && ch.id !== activeChannelId
-              ? `<span class="discuss-unread-pill">${ch.unreadCount}</span>`
-              : '') +
-            `</button>`
-        )
-        .join('')
-
-      directsBox.innerHTML =
-        (workspace.directs || []).length > 0
-          ? workspace.directs
-              .map(
-                (ch) =>
-                  `<button type="button" class="discuss-channel-item ${ch.id === activeChannelId ? 'is-active' : ''}" data-select-ch="${ch.id}">` +
-                  `<span style="display:flex;align-items:center;gap:8px;min-width:0;"><span class="discuss-avatar" style="width:22px;height:22px;font-size:9px;">${escapeHtml(ch.name.slice(0, 2).toUpperCase())}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(ch.name)}</span></span>` +
-                  (ch.unreadCount > 0 && ch.id !== activeChannelId
-                    ? `<span class="discuss-unread-pill">${ch.unreadCount}</span>`
-                    : '') +
-                  `</button>`
-              )
-              .join('')
-          : '<div style="padding:4px 10px;font-size:11px;color:#707070;">Henüz birebir sohbet yok</div>'
-
-      colleaguesBox.innerHTML = (workspace.colleagues || [])
-        .map(
-          (u) =>
-            `<button type="button" class="discuss-channel-item" data-start-dm="${u.id}">` +
-            `<span style="display:flex;align-items:center;gap:8px;min-width:0;"><span class="discuss-avatar" style="width:22px;height:22px;font-size:9px;">${escapeHtml(u.initials)}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(u.name)}</span></span>` +
-            `<i class="ti ti-message-plus" style="font-size:13px;opacity:.6;"></i>` +
-            `</button>`
-        )
-        .join('')
-
-      const all = [...(workspace.channels || []), ...(workspace.directs || [])]
-      page.querySelectorAll('[data-select-ch]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const found = all.find((c) => c.id === Number(btn.dataset.selectCh))
-          if (found) selectChannel(found)
-        })
-      })
-      page.querySelectorAll('[data-start-dm]').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          try {
-            const res = await apiPost('/discuss/api/direct', { user_id: Number(btn.dataset.startDm) })
-            await loadWorkspace(res.channelId)
-          } catch (_) {}
-        })
-      })
-    }
-
-    async function loadWorkspace(preferredChannelId) {
+    async function loadWorkspace(autoSelect) {
       workspace = await apiGet('/discuss/api/bootstrap')
-      const all = [...(workspace.channels || []), ...(workspace.directs || [])]
-      const targetId = preferredChannelId || activeChannelId || all[0]?.id
-      const target = all.find((c) => c.id === targetId) || all[0]
-      if (target) {
-        selectChannel(target)
-      } else {
-        renderSidebar()
+      if (autoSelect && !activeChannelId && workspace.conversations?.length > 0) {
+        const firstActive = workspace.conversations.find((c) => !c.isArchived)
+        if (firstActive) activeChannelId = firstActive.id
       }
+      renderSidebar()
+      if (autoSelect && activeChannelId) await selectChannel(activeChannelId)
     }
 
+    if (searchInput) {
+      searchInput.addEventListener('input', () => {
+        searchQuery = searchInput.value
+        renderSidebar()
+      })
+    }
+    if (filterBar) {
+      filterBar.querySelectorAll('[data-filter]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeFilter = btn.dataset.filter || 'all'
+          filterBar.querySelectorAll('[data-filter]').forEach((b) => {
+            b.classList.toggle('is-active', b === btn)
+          })
+          renderSidebar()
+        })
+      })
+    }
+    if (pinBtn) {
+      pinBtn.addEventListener('click', async () => {
+        if (!activeChannelId) return
+        await apiPost(`/discuss/api/channels/${activeChannelId}/pin`, {})
+        await loadWorkspace(false)
+      })
+    }
+    if (archiveBtn) {
+      archiveBtn.addEventListener('click', async () => {
+        if (!activeChannelId) return
+        await apiPost(`/discuss/api/channels/${activeChannelId}/archive`, {})
+        await loadWorkspace(false)
+      })
+    }
+    if (newChForm) {
+      newChForm.addEventListener('submit', async (e) => {
+        e.preventDefault()
+        const fd = new FormData(newChForm)
+        const name = String(fd.get('name') || '').trim()
+        const description = String(fd.get('description') || '').trim()
+        if (!name) return
+        const res = await apiPost('/discuss/api/channels', { name, description })
+        newChForm.reset()
+        await loadWorkspace(false)
+        if (res.channel?.id) selectChannel(res.channel.id)
+      })
+    }
     if (form && textarea) {
-      const sendNow = async () => {
+      const sendMsg = async () => {
         const body = textarea.value.trim()
         if (!body || !activeChannelId) return
         textarea.value = ''
-        try {
-          const data = await apiPost(`/discuss/api/channels/${activeChannelId}/messages`, { body })
-          if (data.message) {
-            if (messagesBox.querySelectorAll('[data-msg-id]').length === 0) {
-              messagesBox.innerHTML = ''
-            }
-            messagesBox.appendChild(renderMessageNode(data.message))
-            lastMsgId = data.message.id
-            messagesBox.scrollTop = messagesBox.scrollHeight
-          }
-        } catch (_) {}
+        const data = await apiPost(`/discuss/api/channels/${activeChannelId}/messages`, { body })
+        if (data.message) {
+          if (messagesBox.querySelectorAll('[data-msg-id]').length === 0) messagesBox.innerHTML = ''
+          messagesBox.appendChild(renderMessageNode(data.message))
+          lastMsgId = data.message.id
+          messagesBox.scrollTop = messagesBox.scrollHeight
+          await loadWorkspace(false)
+        }
       }
-
       form.addEventListener('submit', (e) => {
         e.preventDefault()
-        sendNow()
+        sendMsg()
       })
       textarea.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' && !e.shiftKey) {
           e.preventDefault()
-          sendNow()
+          sendMsg()
         }
       })
     }
 
-    if (newChForm) {
-      newChForm.addEventListener('submit', async (e) => {
-        e.preventDefault()
-        const nameInput = newChForm.querySelector('input[name="name"]')
-        const descInput = newChForm.querySelector('input[name="description"]')
-        const name = (nameInput?.value || '').trim()
-        if (!name) return
-        try {
-          const res = await apiPost('/discuss/api/channels', {
-            name,
-            description: descInput?.value || '',
-          })
-          if (nameInput) nameInput.value = ''
-          if (descInput) descInput.value = ''
-          await loadWorkspace(res.channel?.id)
-        } catch (_) {}
-      })
-    }
-
-    loadWorkspace(initialId)
+    loadWorkspace(true)
     pollTimers.push(
       setInterval(() => {
-        if (!document.hidden && activeChannelId) fetchMessages(true)
-      }, 4000)
+        if (activeChannelId) fetchMessages(true)
+        loadWorkspace(false)
+      }, 4500)
     )
   }
 
-  function bootDiscuss() {
+  function boot() {
     clearPolls()
     mountFloatingPopup()
     mountFullPage()
   }
 
-  document.addEventListener('turbo:load', bootDiscuss)
-  if (document.readyState !== 'loading') {
-    bootDiscuss()
-  } else {
-    document.addEventListener('DOMContentLoaded', bootDiscuss)
-  }
+  document.addEventListener('DOMContentLoaded', boot)
+  document.addEventListener('turbo:load', boot)
 })()

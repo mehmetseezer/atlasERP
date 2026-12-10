@@ -117,6 +117,8 @@ export type ScannedRoutes = {
     'discuss.api.send': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'discuss.api.channels.create': { paramsTuple?: []; params?: {} }
     'discuss.api.direct': { paramsTuple?: []; params?: {} }
+    'discuss.api.channels.archive': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'discuss.api.channels.pin': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'purchase.settings': { paramsTuple?: []; params?: {} }
     'purchase.settings.update': { paramsTuple?: []; params?: {} }
     'purchase.index': { paramsTuple?: []; params?: {} }
@@ -826,6 +828,8 @@ export type ScannedRoutes = {
     'discuss.api.send': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'discuss.api.channels.create': { paramsTuple?: []; params?: {} }
     'discuss.api.direct': { paramsTuple?: []; params?: {} }
+    'discuss.api.channels.archive': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'discuss.api.channels.pin': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'purchase.settings.update': { paramsTuple?: []; params?: {} }
     'purchase.store': { paramsTuple?: []; params?: {} }
     'purchase.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

@@ -128,4 +128,28 @@ export default class DiscussController {
     const channel = await discussService.getOrCreateDirectChannel(user.id, peerUserId)
     return response.json({ channelId: channel.id })
   }
+
+  /**
+   * 📦 Sohbeti Arşivle / Arşivden Çıkar (Kullanıcı Bazlı)
+   */
+  async toggleArchive({ params, auth, response }: HttpContext) {
+    const user = auth.user!
+    const channelId = Number(params.id)
+    const channel = await discussService.canAccessChannel(channelId, user.id)
+    if (!channel) return response.status(404).json({ error: 'Kanal bulunamadı.' })
+    const isArchived = await discussService.toggleArchive(channel.id, user.id)
+    return response.json({ channelId: channel.id, isArchived })
+  }
+
+  /**
+   * 📌 Sohbeti Yukarı Sabitle / Kaldır (Kullanıcı Bazlı)
+   */
+  async togglePin({ params, auth, response }: HttpContext) {
+    const user = auth.user!
+    const channelId = Number(params.id)
+    const channel = await discussService.canAccessChannel(channelId, user.id)
+    if (!channel) return response.status(404).json({ error: 'Kanal bulunamadı.' })
+    const isPinned = await discussService.togglePin(channel.id, user.id)
+    return response.json({ channelId: channel.id, isPinned })
+  }
 }
