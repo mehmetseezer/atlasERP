@@ -18,6 +18,62 @@ function getCsrfToken() {
   return input ? input.value : ''
 }
 
+// ─── User + Company Storage Scope Helper ────────────────────────────────────
+function getAtlasUserScope() {
+  const meta = document.querySelector('meta[name="atlas-user-scope"]')
+  const raw = meta && meta.content ? meta.content.trim() : 'guest:default'
+  return raw || 'guest:default'
+}
+
+function scopedKey(base) {
+  return `${base}_${getAtlasUserScope()}`
+}
+
+function readScopedJson(base, fallback) {
+  try {
+    const raw = localStorage.getItem(scopedKey(base))
+    const parsed = JSON.parse(raw || 'null')
+    return Array.isArray(parsed) ? parsed : fallback
+  } catch (_) {
+    return fallback
+  }
+}
+
+function writeScopedJson(base, value) {
+  try {
+    localStorage.setItem(scopedKey(base), JSON.stringify(value))
+  } catch (_) {}
+}
+
+function resolveMenuMeta(route) {
+  try {
+    const el = document.getElementById('atlas-menus')
+    if (el && el.textContent) {
+      const items = JSON.parse(el.textContent)
+      if (Array.isArray(items)) {
+        const exact = items.find((i) => i.route === route)
+        if (exact) {
+          return {
+            icon: exact.icon && exact.icon.startsWith('ti ') ? exact.icon : 'ti ti-file-description',
+            module: exact.module || '',
+          }
+        }
+        const prefix = items.find(
+          (i) => i.route && i.route !== '/' && route.startsWith(i.route + '/')
+        )
+        if (prefix) {
+          return {
+            icon: prefix.icon && prefix.icon.startsWith('ti ') ? prefix.icon : 'ti ti-file-description',
+            module: prefix.module || '',
+          }
+        }
+      }
+    }
+  } catch (_) {}
+  if (route === '/') return { icon: 'ti ti-layout-dashboard', module: 'Genel Bakış' }
+  return { icon: 'ti ti-file-description', module: '' }
+}
+
 // ─── Global UI Store ────────────────────────────────────────────────────────
 Alpine.store('ui', {
   isCollapsed: localStorage.getItem('atlas_sidebar_collapsed') === 'true',
@@ -27,44 +83,70 @@ Alpine.store('ui', {
   isMobileSearchOpen: false,
   isAppDrawerOpen: false,
   navMode: localStorage.getItem('atlas_nav_mode') || 'scoped',
-  favorites: (() => {
-    try {
-      return JSON.parse(localStorage.getItem('atlas_favorites') || '[]')
-    } catch (_) {
-      return []
+  userScope: getAtlasUserScope(),
+  currentPath: window.location.pathname,
+  favorites: readScopedJson('atlas_favorites', []),
+  recents: readScopedJson('atlas_recents', []),
+  syncUserScope() {
+    const nextScope = getAtlasUserScope()
+    this.currentPath = window.location.pathname
+    if (nextScope !== this.userScope) {
+      this.userScope = nextScope
+      this.favorites = readScopedJson('atlas_favorites', [])
+      this.recents = readScopedJson('atlas_recents', [])
     }
-  })(),
-  recents: (() => {
-    try {
-      return JSON.parse(localStorage.getItem('atlas_recents') || '[]')
-    } catch (_) {
-      return []
-    }
-  })(),
+  },
   isFavorite(route) {
     return this.favorites.some((f) => f.route === route)
   },
-  toggleFavorite(route, name) {
+  toggleFavorite(route, name, icon, moduleName) {
     if (!route) return
     if (this.isFavorite(route)) {
       this.favorites = this.favorites.filter((f) => f.route !== route)
     } else {
-      this.favorites = [{ route, name: name || route }, ...this.favorites].slice(0, 8)
+      const meta = resolveMenuMeta(route)
+      const cleanName = (name || route).replace(/\s*[—–-]\s*Atlas ERP\s*$/i, '').trim()
+      this.favorites = [
+        {
+          route,
+          name: cleanName || route,
+          icon: icon && icon.startsWith('ti ') ? icon : meta.icon,
+          module: moduleName || meta.module || '',
+        },
+        ...this.favorites,
+      ].slice(0, 10)
     }
-    try {
-      localStorage.setItem('atlas_favorites', JSON.stringify(this.favorites))
-    } catch (_) {}
+    writeScopedJson('atlas_favorites', this.favorites)
+  },
+  removeFavorite(route) {
+    if (!route) return
+    this.favorites = this.favorites.filter((f) => f.route !== route)
+    writeScopedJson('atlas_favorites', this.favorites)
   },
   recordVisit(route, name) {
-    if (!route || route === '/' || route === '/login') return
+    if (!route || route === '/' || route === '/login' || route === '/signup') return
     const cleanName = (name || route).replace(/\s*[—–-]\s*Atlas ERP\s*$/i, '').trim()
+    const meta = resolveMenuMeta(route)
     this.recents = [
-      { route, name: cleanName || route },
+      {
+        route,
+        name: cleanName || route,
+        icon: meta.icon,
+        module: meta.module || '',
+        visitedAt: Date.now(),
+      },
       ...this.recents.filter((r) => r.route !== route),
-    ].slice(0, 5)
-    try {
-      localStorage.setItem('atlas_recents', JSON.stringify(this.recents))
-    } catch (_) {}
+    ].slice(0, 8)
+    writeScopedJson('atlas_recents', this.recents)
+  },
+  removeRecent(route) {
+    if (!route) return
+    this.recents = this.recents.filter((r) => r.route !== route)
+    writeScopedJson('atlas_recents', this.recents)
+  },
+  clearRecents() {
+    this.recents = []
+    writeScopedJson('atlas_recents', [])
   },
   toggleNoMotion() {
     this.noMotion = !this.noMotion
@@ -1290,6 +1372,7 @@ document.addEventListener('turbo:load', () => {
       Alpine.store('ui').isDark = isDark
       Alpine.store('ui').isCollapsed = isCollapsed
       Alpine.store('ui').noMotion = noMotion
+      Alpine.store('ui').syncUserScope()
       Alpine.store('ui').recordVisit(window.location.pathname, document.title)
     }
     if (Alpine.store('workspaceTabs')) {

@@ -5,12 +5,18 @@
  * (like Excel sheets / Dynamics 365 Session Tabs) powered by Turbo Drive.
  */
 
-const STORAGE_KEY = 'atlas_workspace_tabs'
+const STORAGE_KEY_PREFIX = 'atlas_workspace_tabs'
 const MAX_TABS = 8
+
+function getScopedStorageKey() {
+  const meta = document.querySelector('meta[name="atlas-user-scope"]')
+  const scope = meta && meta.content ? meta.content.trim() : 'guest:default'
+  return `${STORAGE_KEY_PREFIX}_${scope || 'guest:default'}`
+}
 
 function readStoredTabs() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw = localStorage.getItem(getScopedStorageKey())
     const parsed = JSON.parse(raw || '[]')
     if (!Array.isArray(parsed)) return []
     return parsed
@@ -23,7 +29,7 @@ function readStoredTabs() {
 
 function saveStoredTabs(tabs) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(tabs.slice(0, MAX_TABS)))
+    localStorage.setItem(getScopedStorageKey(), JSON.stringify(tabs.slice(0, MAX_TABS)))
   } catch (_) {}
 }
 
@@ -74,10 +80,16 @@ function navigateTurbo(route) {
 export function initWorkspaceTabs(Alpine) {
   Alpine.store('workspaceTabs', {
     tabs: readStoredTabs(),
+    scopeKey: getScopedStorageKey(),
     currentRoute: window.location.pathname,
     currentTitle: cleanPageTitle(document.title, window.location.pathname),
 
     syncCurrent() {
+      const nextScope = getScopedStorageKey()
+      if (nextScope !== this.scopeKey) {
+        this.scopeKey = nextScope
+        this.tabs = readStoredTabs()
+      }
       const route = window.location.pathname
       const title = cleanPageTitle(document.title, route)
       this.currentRoute = route

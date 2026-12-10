@@ -1,35 +1,45 @@
-{{-- Official Atlas Fluent 2 Full-Bleed Command Header (Title 3: 24px/32px, Sentence Case, Unified Content Rhythm) --}}
+{{-- Official Atlas Fluent 2 Full-Bleed Command Header (Unified standard across all 17 modules) --}}
 @let(title = $props.get('title'))
 @let(subtitle = $props.get('subtitle'))
 @let(badge = $props.get('badge'))
 @let(badgeVariant = $props.get('badgeVariant') || 'azure')
 @let(breadcrumbs = $props.get('breadcrumbs'))
-@let(visibleCrumbs = breadcrumbs && breadcrumbs.length > 1 ? breadcrumbs.slice(1) : breadcrumbs)
+@let(breadcrumbStr = $props.get('breadcrumb'))
+@let(parsedCrumbs = breadcrumbs && breadcrumbs.length
+  ? (breadcrumbs.length > 1 ? breadcrumbs.slice(1) : breadcrumbs)
+  : (breadcrumbStr
+      ? String(breadcrumbStr)
+          .split('/')
+          .map((seg) => ({ label: seg.trim(), url: null }))
+          .filter((seg) => seg.label.length > 0)
+      : []))
 
 <div
-  class="fluent-command-header -mx-4 sm:-mx-6 lg:-mx-8 -mt-4 sm:-mt-6 lg:-mt-7 px-4 sm:px-6 lg:px-8 py-4 sm:py-5 mb-6 sm:mb-7 bg-white border-b border-black/[0.06]"
+  class="fluent-command-header -mx-4 sm:-mx-6 lg:-mx-8 -mt-4 sm:-mt-6 lg:-mt-7 px-4 sm:px-6 lg:px-8 py-4 sm:py-5 mb-6 bg-white border-b border-[#e5e7eb]"
 >
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
     <div class="min-w-0">
-      @if(visibleCrumbs && visibleCrumbs.length)
-        <nav class="flex items-center gap-1.5 text-xs leading-4 text-[#616161] mb-1.5" aria-label="Sayfa yolu">
-          @each((crumb, index) in visibleCrumbs)
+      @if(parsedCrumbs && parsedCrumbs.length)
+        <nav class="flex items-center gap-1.5 text-xs leading-4 text-[#6b7280] mb-1.5" aria-label="Sayfa yolu">
+          @each((crumb, index) in parsedCrumbs)
             @if(index > 0)
-              <i class="ti ti-chevron-right text-[10px] text-[#707070]" aria-hidden="true"></i>
+              <i class="ti ti-chevron-right text-[10px] text-[#9ca3af]" aria-hidden="true"></i>
             @end
-            @if(crumb.url && index < visibleCrumbs.length - 1)
+            @if(crumb.url && index < parsedCrumbs.length - 1)
               <a href="{{ crumb.url }}" class="hover:text-[#0f6cbd] hover:underline transition-colors">
                 {{ crumb.label }}
               </a>
+            @elseif(index < parsedCrumbs.length - 1)
+              <span class="text-[#6b7280]">{{ crumb.label }}</span>
             @else
-              <span class="text-[#242424] font-medium truncate max-w-[280px]" aria-current="page">{{ crumb.label }}</span>
+              <span class="text-[#374151] font-medium truncate max-w-[280px]" aria-current="page">{{ crumb.label }}</span>
             @end
           @end
         </nav>
       @end
 
       <div class="flex items-center gap-2.5 flex-wrap">
-        <h1 class="text-[22px] sm:text-[24px] leading-[30px] font-semibold text-[#242424] tracking-tight font-sans truncate">
+        <h1 class="text-[21px] sm:text-[23px] leading-[29px] font-semibold text-[#1f2937] tracking-tight font-sans truncate">
           {{ title }}
         </h1>
         @if(badge)
@@ -41,7 +51,7 @@
         @end
       </div>
       @if(subtitle)
-        <p class="text-[13.5px] leading-5 text-[#616161] mt-1 max-w-3xl">
+        <p class="text-[13px] leading-5 text-[#6b7280] mt-1 max-w-3xl">
           {{ subtitle }}
         </p>
       @end

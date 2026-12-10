@@ -6,6 +6,7 @@
     <meta name="description" content="Atlas — Kurumsal Modüler ERP Sistemi (Microsoft Fluent 2)" />
     <meta name="turbo-cache-control" content="no-preview" />
     <meta name="csrf-token" content="{{ csrfToken || '' }}" />
+    <meta name="atlas-user-scope" content="{{ auth?.user?.id || 'guest' }}:{{ activeCompany?.id || 'default' }}" />
     <title>{{ resolvePageTitle(sidebarMenus, request.url(), activeAddons) }}</title>
     {{-- Zero-FOUC Synchronous State Init (Sidebar + Dark Mode + WCAG No-Motion) --}}
     <script>
@@ -35,7 +36,7 @@
 
   <body
     x-data
-    class="h-full antialiased text-[#242424] bg-[#fafafa] selection:bg-[#0f6cbd] selection:text-white overflow-hidden"
+    class="h-full antialiased text-[var(--colorNeutralForeground1)] bg-[var(--colorNeutralBackground2)] selection:bg-[#0f6cbd] selection:text-white overflow-hidden"
   >
     {{-- WCAG 2.1 AA Skip-to-Content Navigation --}}
     <a href="#main-content" class="skip-link">Ana içeriğe atla</a>
@@ -53,7 +54,7 @@
           <main
             id="main-content"
             tabindex="-1"
-            class="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 lg:pt-7 pb-24 sm:pb-10 bg-[#fafafa] page-enter min-w-0 focus:outline-none"
+            class="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 lg:pt-7 pb-24 sm:pb-10 bg-[var(--colorNeutralBackground2)] page-enter min-w-0 focus:outline-none"
           >
             @include('partials/flash_alerts')
             {{{ await $slots.main() }}}
