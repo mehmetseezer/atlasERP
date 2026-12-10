@@ -208,7 +208,17 @@ export default function () {
     .where('id', router.matchers.number())
     .use(middleware.permission('product.variant.manage'))
 
-  // ── 9. Product-Level Sub-Resources (Releases, Specs, Suppliers, Barcodes, PLM) ─
+  // ── 9. Product-Level Sub-Resources (Media, Releases, Specs, Suppliers, Barcodes, PLM) ─
+  router
+    .post('/:id/image', [ProductCatalogController, 'uploadImage'])
+    .as('product.image.upload')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('product.create'))
+  router
+    .post('/:id/image/delete', [ProductCatalogController, 'removeImage'])
+    .as('product.image.remove')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('product.create'))
   router
     .post('/:id/releases', [ProductCatalogController, 'upsertRelease'])
     .as('product.releases.upsert')

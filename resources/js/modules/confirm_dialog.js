@@ -53,6 +53,23 @@ export function initFluentConfirmDialog() {
     return true
   }
 
+  function upgradeNativeConfirmForms() {
+    document.querySelectorAll('form[onsubmit]').forEach((form) => {
+      const raw = form.getAttribute('onsubmit') || ''
+      const match = raw.match(/confirm\((['"])([\s\S]*?)\1\)/)
+      if (match) {
+        if (!form.hasAttribute('data-confirm')) {
+          form.setAttribute('data-confirm', match[2])
+        }
+        form.removeAttribute('onsubmit')
+      }
+    })
+  }
+
+  upgradeNativeConfirmForms()
+  document.addEventListener('DOMContentLoaded', upgradeNativeConfirmForms)
+  document.addEventListener('turbo:load', upgradeNativeConfirmForms)
+
   document.addEventListener(
     'submit',
     (event) => {

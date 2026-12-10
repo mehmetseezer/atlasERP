@@ -4,6 +4,7 @@
   x-data="{
     activeTab: 'general',
     editMode: {{ isEdit ? 'false' : 'true' }},
+    imageModalOpen: false,
     price: {{ Number(product.price || 0) }},
     cost: {{ Number(product.cost || 0) }},
     minMarginAlert: {{ Number(minMarginAlert || 10) }},
@@ -275,9 +276,41 @@
         </div>
       </fieldset>
 
-      <fieldset x-bind:disabled="!editMode" class="lg:col-span-4 atlas-card rounded-lg p-5 space-y-4 min-w-0">
-        <div class="flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] pb-3">
-          <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Fiyatlandırma & Maliyet</h2>
+      <fieldset x-bind:disabled="!editMode" class="lg:col-span-4 space-y-5 min-w-0">
+        @if(isEdit)
+          <div class="atlas-card rounded-lg p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-xs font-semibold text-[#242424] dark:text-white">Ürün Görseli</h2>
+              <button
+                type="button"
+                x-on:click="imageModalOpen = true"
+                class="text-xs font-semibold text-[#0f6cbd] dark:text-[#479ef5] hover:underline cursor-pointer"
+                style="pointer-events: auto;"
+              >
+                {{ product.imageUrl ? 'Değiştir' : 'Görsel Yükle' }}
+              </button>
+            </div>
+            @if(product.imageUrl)
+              <div class="relative rounded-md overflow-hidden border border-black/[0.06] dark:border-white/[0.08] bg-[#f8f9fa] dark:bg-[#1a1a1a] aspect-[16/10] flex items-center justify-center">
+                <img src="{{ product.imageUrl }}" alt="{{ product.name }}" class="w-full h-full object-contain" />
+              </div>
+            @else
+              <button
+                type="button"
+                x-on:click="imageModalOpen = true"
+                class="w-full rounded-md border border-dashed border-[#c7c7c7] dark:border-[#444444] bg-[#fafafa] dark:bg-[#1f1f1f] hover:border-[#0f6cbd] py-6 flex flex-col items-center justify-center gap-1.5 text-xs text-[#616161] dark:text-[#a6a6a6] transition-colors cursor-pointer"
+                style="pointer-events: auto;"
+              >
+                <i class="ti ti-photo-plus text-2xl opacity-70"></i>
+                <span>Ürün fotoğrafı ekle (JPG, PNG, WEBP)</span>
+              </button>
+            @end
+          </div>
+        @end
+
+        <div class="atlas-card rounded-lg p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] pb-3">
+            <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Fiyatlandırma & Maliyet</h2>
           <span
             class="text-xs font-bold px-2 py-0.5 rounded"
             x-bind:class="marginPct < minMarginAlert && price > 0 ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400' : 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/20 text-[#0f6cbd] dark:text-[#77b7f7]'"
@@ -314,6 +347,7 @@
             <input type="number" step="1" min="0" name="initial_stock" value="0" class="atlas-input tabular-nums" />
           </div>
         @end
+        </div>
       </fieldset>
     </div>
 
@@ -573,19 +607,31 @@
 
     {{-- TAB 6: SUPPLIERS --}}
     <div x-show="activeTab === 'suppliers'" style="display: none;" class="atlas-card rounded-lg p-5 space-y-4">
-      <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Tedarikçi Bilgi Kayıtları (SAP MM)</h2>
-      <form method="POST" action="/product/{{ product.id }}/suppliers" class="grid grid-cols-1 sm:grid-cols-6 gap-2.5 p-3.5 rounded-lg bg-[#f8f9fa] dark:bg-[#1f1f1f] border border-black/[0.06] dark:border-white/[0.08]">
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <div>
+          <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Tedarikçi Bilgi Kayıtları (SAP MM)</h2>
+          <p class="text-xs text-[#616161] dark:text-[#a6a6a6] mt-0.5">Kayıtlı tedarikçiler arasında anlık arama yaparak alış fiyatı, MOQ ve termin süresi tanımlayın.</p>
+        </div>
+        <a href="/contacts/create" class="text-xs font-medium text-[#0f6cbd] dark:text-[#479ef5] hover:underline">+ Yeni Tedarikçi Kartı</a>
+      </div>
+      <form method="POST" action="/product/{{ product.id }}/suppliers" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 p-3.5 rounded-lg bg-[#f8f9fa] dark:bg-[#1f1f1f] border border-black/[0.06] dark:border-white/[0.08] items-center">
         {{ csrfField() }}
-        <select name="supplier_id" class="atlas-input sm:col-span-2 text-xs">
-          <option value="">Tedarikçi Seçin...</option>
-          @each(sup in suppliers)
-            <option value="{{ sup.id }}">{{ sup.name }}</option>
-          @end
-        </select>
-        <input type="text" name="supplier_name" placeholder="veya Tedarikçi Adı" class="atlas-input text-xs" />
-        <input type="text" name="supplier_product_code" placeholder="Tedarikçi Kodu" class="atlas-input font-mono text-xs" />
-        <input type="number" step="0.01" min="0" name="price" placeholder="Alış Fiyatı" class="atlas-input tabular-nums text-xs" />
-        <button type="submit" class="atlas-btn atlas-btn-primary text-xs justify-center">Ekle</button>
+        <div class="sm:col-span-4">
+          @!component('atlas::components/select', {
+            name: 'supplier_id',
+            searchable: true,
+            required: true,
+            size: 'sm',
+            placeholder: 'Tedarikçi ara ve seç...',
+            options: supplierOptions
+          })
+        </div>
+        <input type="text" name="supplier_product_code" placeholder="Tedarikçi Ürün Kodu" class="atlas-input sm:col-span-3 font-mono text-xs" />
+        <input type="number" step="0.01" min="0" name="price" placeholder="Alış Fiyatı (₺)" class="atlas-input sm:col-span-2 tabular-nums text-xs" />
+        <input type="number" min="0" name="lead_time_days" value="3" placeholder="Termin (Gün)" class="atlas-input sm:col-span-1 tabular-nums text-xs" title="Termin Süresi (Gün)" />
+        <button type="submit" class="atlas-btn atlas-btn-primary sm:col-span-2 text-xs justify-center">
+          <i class="ti ti-plus text-sm"></i><span>Ekle</span>
+        </button>
       </form>
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse text-xs">
@@ -670,21 +716,25 @@
     {{-- TAB 8: RELATIONS & KIT --}}
     <div x-show="activeTab === 'relations'" style="display: none;" class="atlas-card rounded-lg p-5 space-y-4">
       <h2 class="text-sm font-semibold text-[#242424] dark:text-white">İlişkili Ürünler, Muadiller & Kit Bileşenleri</h2>
-      <form method="POST" action="/product/{{ product.id }}/relations" class="grid grid-cols-1 sm:grid-cols-5 gap-2.5 p-3.5 rounded-lg bg-[#f8f9fa] dark:bg-[#1f1f1f] border border-black/[0.06] dark:border-white/[0.08]">
+      <form method="POST" action="/product/{{ product.id }}/relations" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 p-3.5 rounded-lg bg-[#f8f9fa] dark:bg-[#1f1f1f] border border-black/[0.06] dark:border-white/[0.08] items-center">
         {{ csrfField() }}
-        <select name="related_product_id" required class="atlas-input sm:col-span-2 text-xs">
-          <option value="">İlişkili Ürün Seçin...</option>
-          @each(ap in allProducts)
-            <option value="{{ ap.id }}">{{ ap.name }}</option>
-          @end
-        </select>
-        <select name="relation_type" class="atlas-input text-xs">
+        <div class="sm:col-span-5">
+          @!component('atlas::components/select', {
+            name: 'related_product_id',
+            searchable: true,
+            required: true,
+            size: 'sm',
+            placeholder: 'İlişkili ürün ara ve seç...',
+            options: relatedProductOptions
+          })
+        </div>
+        <select name="relation_type" class="atlas-input sm:col-span-3 text-xs">
           @each(rt in relationTypes)
             <option value="{{ rt.code }}">{{ rt.label }}</option>
           @end
         </select>
-        <input type="number" step="0.01" min="0.01" name="quantity" value="1" class="atlas-input tabular-nums text-xs" />
-        <button type="submit" class="atlas-btn atlas-btn-primary text-xs justify-center">Ekle</button>
+        <input type="number" step="0.01" min="0.01" name="quantity" value="1" class="atlas-input sm:col-span-2 tabular-nums text-xs" />
+        <button type="submit" class="atlas-btn atlas-btn-primary sm:col-span-2 text-xs justify-center">Ekle</button>
       </form>
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse text-xs">
@@ -818,6 +868,45 @@
         </div>
       </div>
     </div>
+
+    {{-- Centered Fluent 2 Product Image Upload Modal --}}
+    @component('atlas::components/modal', {
+      id: 'imageModalOpen',
+      title: 'Ürün Görseli Yönetimi',
+      subtitle: 'Katalog, galeri ve satış ekranlarında görünecek yüksek çözünürlüklü ürün fotoğrafı yükleyin.',
+      icon: 'ti ti-photo',
+      size: 'sm'
+    })
+      <form method="POST" action="/product/{{ product.id }}/image" enctype="multipart/form-data" class="space-y-4">
+        {{ csrfField() }}
+        <div>
+          <label class="block text-xs font-semibold mb-1.5">Görsel Dosyası (JPG, PNG, WEBP — Maks. 5 MB)</label>
+          <input type="file" name="product_image" accept="image/jpeg,image/png,image/webp,image/gif" required class="atlas-input text-xs py-2" />
+        </div>
+        <div class="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2">
+          <div>
+            @if(product.imageUrl)
+              <button
+                type="submit"
+                form="remove-product-image-form"
+                class="atlas-btn atlas-btn-danger text-xs"
+              >
+                Görseli Kaldır
+              </button>
+            @end
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" x-on:click="imageModalOpen = false" class="atlas-btn atlas-btn-secondary">Vazgeç</button>
+            <button type="submit" class="atlas-btn atlas-btn-primary">Yükle</button>
+          </div>
+        </div>
+      </form>
+      @if(product.imageUrl)
+        <form id="remove-product-image-form" method="POST" action="/product/{{ product.id }}/image/delete" data-confirm="Ürün görselini kaldırmak istediğinize emin misiniz?">
+          {{ csrfField() }}
+        </form>
+      @end
+    @end
   @end
 </div>
 @end

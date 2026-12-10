@@ -1,4 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import app from '@adonisjs/core/services/app'
+import fs from 'node:fs/promises'
 import db from '@adonisjs/lucid/services/db'
 import ProductTemplate from '../models/product_template.ts'
 import ProductItemTemplate from '../models/product_item_template.ts'
@@ -170,6 +172,7 @@ export default class ProductCatalogController {
       return {
         id: p.id,
         name: p.name,
+        imageUrl: p.imageUrl,
         brand: p.brand,
         category: p.category ? p.category.name : 'Kategorisiz',
         uomName: p.uom ? p.uom.name : 'Adet',
@@ -266,6 +269,8 @@ export default class ProductCatalogController {
       attributes,
       uoms,
       suppliers,
+      supplierOptions: [],
+      relatedProductOptions: [],
       companies,
       supplierInfos: [],
       barcodes: [],
@@ -494,6 +499,16 @@ export default class ProductCatalogController {
       variants,
       uoms,
       suppliers,
+      supplierOptions: suppliers.map((s) => ({
+        value: String(s.id),
+        label: s.name,
+        sublabel: s.email || s.phone || '',
+      })),
+      relatedProductOptions: allProducts.map((ap) => ({
+        value: String(ap.id),
+        label: ap.name,
+        sublabel: ap.internalRef || '',
+      })),
       companies,
       supplierInfos,
       barcodes,
@@ -611,6 +626,59 @@ export default class ProductCatalogController {
       session.flash('success', `"${name}" silindi.`)
     }
     return response.redirect('/product')
+  }
+
+  /**
+   * POST /product/:id/image — Upload Product Image (PNG/JPG/WEBP, max 5MB)
+   */
+  async uploadImage({ params, request, response, session }: HttpContext) {
+    const product = await ProductTemplate.find(Number(params.id))
+    if (!product) return response.redirect('/product')
+
+    const file = request.file('product_image', {
+      size: '5mb',
+      extnames: ['jpg', 'jpeg', 'png', 'webp', 'gif'],
+    })
+
+    if (!file || !file.isValid) {
+      session.flash(
+        'error',
+        file?.errors?.[0]?.message || 'Geçerli bir görsel seçin (JPG, PNG, WEBP — maks. 5 MB).'
+      )
+      return response.redirect(`/product/${product.id}`)
+    }
+
+    const uploadDir = app.publicPath('uploads/products')
+    await fs.mkdir(uploadDir, { recursive: true })
+    const fileName = `prod_${product.id}_${Date.now()}.${file.extname}`
+    await file.move(uploadDir, { name: fileName, overwrite: true })
+
+    product.imageUrl = `/uploads/products/${fileName}`
+    await product.save()
+
+    session.flash('success', 'Ürün görseli yüklendi.')
+    return response.redirect(`/product/${product.id}`)
+  }
+
+  /**
+   * POST /product/:id/image/delete — Remove Product Image
+   */
+  async removeImage({ params, response, session }: HttpContext) {
+    const product = await ProductTemplate.find(Number(params.id))
+    if (product && product.imageUrl) {
+      try {
+        const diskPath = app.publicPath(product.imageUrl.replace(/^\/+/, ''))
+        if (diskPath.startsWith(app.publicPath('uploads/products'))) {
+          await fs.unlink(diskPath).catch(() => {})
+        }
+      } catch {
+        // Ignore missing file on disk
+      }
+      product.imageUrl = null
+      await product.save()
+      session.flash('info', 'Ürün görseli kaldırıldı.')
+    }
+    return response.redirect(`/product/${params.id}`)
   }
 
   /**

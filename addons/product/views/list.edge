@@ -152,9 +152,13 @@
         <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#292929] transition-colors">
           <td class="px-4 py-3">
             <div class="flex items-center gap-3 min-w-0">
-              <div class="w-9 h-9 rounded-md bg-[#ebf3fc] dark:bg-[#0f6cbd]/20 text-[#0f6cbd] dark:text-[#479ef5] border border-[#b4d6fa]/70 dark:border-[#0f6cbd]/30 flex items-center justify-center shrink-0">
-                <i class="ti {{ p.typeIcon }} text-base"></i>
-              </div>
+              @if(p.imageUrl)
+                <img src="{{ p.imageUrl }}" alt="{{ p.name }}" class="w-9 h-9 rounded-md object-cover border border-black/[0.08] dark:border-white/[0.1] shrink-0 bg-[#f8f9fa]" />
+              @else
+                <div class="w-9 h-9 rounded-md bg-[#ebf3fc] dark:bg-[#0f6cbd]/20 text-[#0f6cbd] dark:text-[#479ef5] border border-[#b4d6fa]/70 dark:border-[#0f6cbd]/30 flex items-center justify-center shrink-0">
+                  <i class="ti {{ p.typeIcon }} text-base"></i>
+                </div>
+              @end
               <div class="min-w-0">
                 <a href="/product/{{ p.id }}" class="font-semibold text-[13px] text-[#242424] dark:text-white hover:text-[#0f6cbd] dark:hover:text-[#479ef5] block truncate">
                   {{ p.name }}
@@ -230,18 +234,28 @@
   @elseif(viewMode === 'grid')
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
       @each(p in products)
-        <a href="/product/{{ p.id }}" class="prod-gallery-card flex flex-col justify-between p-4">
+        <a href="/product/{{ p.id }}" class="prod-gallery-card flex flex-col justify-between overflow-hidden">
+          @if(p.imageUrl)
+            <div class="w-full h-36 bg-[#f8f9fa] dark:bg-[#1a1a1a] border-b border-black/[0.06] dark:border-white/[0.08] overflow-hidden flex items-center justify-center">
+              <img src="{{ p.imageUrl }}" alt="{{ p.name }}" class="w-full h-full object-contain" />
+            </div>
+          @end
+          <div class="p-4 flex-1 flex flex-col justify-between">
           <div>
             <div class="flex items-start justify-between gap-2 mb-3">
-              <div class="w-10 h-10 rounded-lg bg-[#ebf3fc] dark:bg-[#0f6cbd]/20 text-[#0f6cbd] dark:text-[#479ef5] border border-[#b4d6fa]/70 dark:border-[#0f6cbd]/30 flex items-center justify-center">
-                <i class="ti {{ p.typeIcon }} text-lg"></i>
-              </div>
+              @if(!p.imageUrl)
+                <div class="w-10 h-10 rounded-lg bg-[#ebf3fc] dark:bg-[#0f6cbd]/20 text-[#0f6cbd] dark:text-[#479ef5] border border-[#b4d6fa]/70 dark:border-[#0f6cbd]/30 flex items-center justify-center">
+                  <i class="ti {{ p.typeIcon }} text-lg"></i>
+                </div>
+              @else
+                <span class="text-[11px] font-mono text-[#616161] dark:text-[#a6a6a6]">{{ p.internalRef || '' }}</span>
+              @end
               <span class="prod-quality-pill {{ p.qualityScore >= 80 ? 'prod-quality-a' : (p.qualityScore >= 60 ? 'prod-quality-b' : 'prod-quality-c') }}">
                 {{ p.qualityGrade }} · %{{ p.qualityScore }}
               </span>
             </div>
             <h3 class="font-semibold text-[14px] text-[#242424] dark:text-white line-clamp-2">{{ p.name }}</h3>
-            <div class="text-[11px] text-[#616161] dark:text-[#a6a6a6] mt-1">{{ p.internalRef || '-' }} · {{ p.category }}</div>
+            <div class="text-[11px] text-[#616161] dark:text-[#a6a6a6] mt-1">{{ p.category }}</div>
           </div>
           <div class="mt-4 pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex items-end justify-between">
             <div class="font-bold text-[15px] text-[#242424] dark:text-white tabular-nums">
@@ -250,6 +264,7 @@
             <div class="text-xs font-medium text-[#616161] dark:text-[#a6a6a6]">
               {{ p.stock === null ? 'Hizmet' : (p.stock + ' ' + p.uomName) }}
             </div>
+          </div>
           </div>
         </a>
       @end

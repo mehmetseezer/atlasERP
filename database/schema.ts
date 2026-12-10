@@ -2603,7 +2603,7 @@ export class ProductSupplierInfoSchema extends BaseModel {
 }
 
 export class ProductTemplateSchema extends BaseModel {
-  static $columns = ['alertDays', 'barcode', 'brand', 'canBePurchased', 'canBeSold', 'categoryId', 'companyId', 'cost', 'costingMethod', 'countryOfOrigin', 'createdAt', 'deletedAt', 'description', 'gtin', 'hsCode', 'id', 'internalRef', 'itemTemplateId', 'leadTimeDays', 'lifecycleStage', 'manufacturerPartNo', 'maxStockQty', 'minStockQty', 'name', 'price', 'purchaseUomId', 'removalDays', 'reorderQty', 'shelfLifeDays', 'status', 'taxRate', 'trackingType', 'type', 'uomId', 'updatedAt', 'useExpirationDate', 'volumeM3', 'warrantyMonths', 'weightKg'] as const
+  static $columns = ['alertDays', 'barcode', 'brand', 'canBePurchased', 'canBeSold', 'categoryId', 'companyId', 'cost', 'costingMethod', 'countryOfOrigin', 'createdAt', 'deletedAt', 'description', 'gtin', 'hsCode', 'id', 'imageUrl', 'internalRef', 'itemTemplateId', 'leadTimeDays', 'lifecycleStage', 'manufacturerPartNo', 'maxStockQty', 'minStockQty', 'name', 'price', 'purchaseUomId', 'removalDays', 'reorderQty', 'shelfLifeDays', 'status', 'taxRate', 'trackingType', 'type', 'uomId', 'updatedAt', 'useExpirationDate', 'volumeM3', 'warrantyMonths', 'weightKg'] as const
   $columns = ProductTemplateSchema.$columns
   @column()
   declare alertDays: number
@@ -2637,6 +2637,8 @@ export class ProductTemplateSchema extends BaseModel {
   declare hsCode: string | null
   @column({ isPrimary: true })
   declare id: number
+  @column()
+  declare imageUrl: string | null
   @column()
   declare internalRef: string | null
   @column()

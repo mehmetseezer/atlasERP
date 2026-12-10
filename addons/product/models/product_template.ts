@@ -35,6 +35,9 @@ export default class ProductTemplate extends BaseModel {
   @column()
   declare description: string | null
 
+  @column({ columnName: 'image_url' })
+  declare imageUrl: string | null
+
   @column()
   declare price: number
 
