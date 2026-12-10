@@ -4,6 +4,11 @@ import Project from '../models/project.ts'
 import HrEmployee from '../../hr/models/hr_employee.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import { isTaskStage } from '../constants.ts'
+import {
+  getShortDayName,
+  getShortMonthName,
+  getIsoWeekNumber,
+} from '../../../app/core/utils/locale_helper.ts'
 
 export default class GanttController {
   /**
@@ -70,36 +75,7 @@ export default class GanttController {
       Math.ceil((maxDate.getTime() - minDate.getTime()) / (1000 * 60 * 60 * 24)) + 1
     )
 
-    const dayNames = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt']
-    const monthNames = [
-      'Oca',
-      'Şub',
-      'Mar',
-      'Nis',
-      'May',
-      'Haz',
-      'Tem',
-      'Ağu',
-      'Eyl',
-      'Eki',
-      'Kas',
-      'Ara',
-    ]
-
-    // ISO Hafta numarasını hesapla
-    function getWeekNum(d: Date) {
-      const target = new Date(d.valueOf())
-      const dayNr = (d.getDay() + 6) % 7
-      target.setDate(target.getDate() - dayNr + 3)
-      const firstThursday = target.valueOf()
-      target.setMonth(0, 1)
-      if (target.getDay() !== 4) {
-        target.setMonth(0, 1 + ((4 - target.getDay() + 7) % 7))
-      }
-      return 1 + Math.ceil((firstThursday - target.valueOf()) / 604800000)
-    }
-
-    // Günlük takvim sütunları
+    // Günlük takvim sütunları (Intl tabanlı merkezi locale_helper kullanımı)
     const timelineDays: Array<{
       dateStr: string
       dayNum: number
@@ -120,9 +96,9 @@ export default class GanttController {
       timelineDays.push({
         dateStr: current.toISOString().split('T')[0],
         dayNum: current.getDate(),
-        dayName: dayNames[current.getDay()],
-        monthName: monthNames[current.getMonth()],
-        weekNum: getWeekNum(current),
+        dayName: getShortDayName(current),
+        monthName: getShortMonthName(current),
+        weekNum: getIsoWeekNumber(current),
         isToday,
         isWeekend,
       })
@@ -235,7 +211,7 @@ export default class GanttController {
         startDate: t.startDate || t.createdAt.toISODate() || '',
         deadline: t.deadline || '',
         deadlineDisplay: t.deadline
-          ? `${new Date(t.deadline).getDate()} ${monthNames[new Date(t.deadline).getMonth()]}`
+          ? `${new Date(t.deadline).getDate()} ${getShortMonthName(new Date(t.deadline))}`
           : '',
         estimatedHours: t.estimatedHours,
         spentHours: t.spentHours,
