@@ -15,31 +15,31 @@
       : []))
 
 <div
-  class="fluent-command-header -mx-4 sm:-mx-6 lg:-mx-8 -mt-4 sm:-mt-6 lg:-mt-7 px-4 sm:px-6 lg:px-8 py-4 sm:py-5 mb-6 bg-white border-b border-[#e5e7eb]"
+  class="fluent-command-header -mx-4 sm:-mx-6 lg:-mx-8 -mt-4 sm:-mt-6 lg:-mt-7 px-4 sm:px-6 lg:px-8 py-4 sm:py-5 mb-6 bg-white dark:bg-[#242424] border-b border-[#e5e7eb] dark:border-[#333333]"
 >
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
     <div class="min-w-0">
       @if(parsedCrumbs && parsedCrumbs.length)
-        <nav class="flex items-center gap-1.5 text-xs leading-4 text-[#6b7280] mb-1.5" aria-label="Sayfa yolu">
+        <nav class="flex items-center gap-1.5 text-xs leading-4 text-[#6b7280] dark:text-[#a6a6a6] mb-1.5" aria-label="Sayfa yolu">
           @each((crumb, index) in parsedCrumbs)
             @if(index > 0)
-              <i class="ti ti-chevron-right text-[10px] text-[#9ca3af]" aria-hidden="true"></i>
+              <i class="ti ti-chevron-right text-[10px] text-[#9ca3af] dark:text-[#6e6e6e]" aria-hidden="true"></i>
             @end
             @if(crumb.url && index < parsedCrumbs.length - 1)
-              <a href="{{ crumb.url }}" class="hover:text-[#0f6cbd] hover:underline transition-colors">
+              <a href="{{ crumb.url }}" class="hover:text-[#0f6cbd] dark:hover:text-[#479ef5] hover:underline transition-colors">
                 {{ crumb.label }}
               </a>
             @elseif(index < parsedCrumbs.length - 1)
-              <span class="text-[#6b7280]">{{ crumb.label }}</span>
+              <span class="text-[#6b7280] dark:text-[#a6a6a6]">{{ crumb.label }}</span>
             @else
-              <span class="text-[#374151] font-medium truncate max-w-[280px]" aria-current="page">{{ crumb.label }}</span>
+              <span class="text-[#374151] dark:text-[#e5e5e5] font-medium truncate max-w-[280px]" aria-current="page">{{ crumb.label }}</span>
             @end
           @end
         </nav>
       @end
 
       <div class="flex items-center gap-2.5 flex-wrap">
-        <h1 class="text-[21px] sm:text-[23px] leading-[29px] font-semibold text-[#1f2937] tracking-tight font-sans truncate">
+        <h1 class="text-[20px] sm:text-[22px] leading-[28px] font-semibold text-[#1f2937] dark:text-white tracking-tight font-sans truncate">
           {{ title }}
         </h1>
         @if(badge)
@@ -51,14 +51,14 @@
         @end
       </div>
       @if(subtitle)
-        <p class="text-[13px] leading-5 text-[#6b7280] mt-1 max-w-3xl">
+        <p class="text-[13px] leading-5 text-[#6b7280] dark:text-[#a6a6a6] mt-1 max-w-3xl">
           {{ subtitle }}
         </p>
       @end
     </div>
 
     @if($slots.actions)
-      <div class="flex items-center gap-2 flex-wrap w-full sm:w-auto justify-start sm:justify-end shrink-0">
+      <div class="dynamics-command-group w-full sm:w-auto justify-start sm:justify-end shrink-0">
         {{{ await $slots.actions() }}}
       </div>
     @end

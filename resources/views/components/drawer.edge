@@ -1,71 +1,29 @@
-{{-- Microsoft Fluent 2 Side Panel / Drawer --}}
+{{-- Deprecated Side Drawer: Permanently redirected to Fluent 2 Centered Dialog Modal --}}
 @let(id = $props.get('id') || 'isDrawerOpen')
 @let(title = $props.get('title') || '')
 @let(subtitle = $props.get('subtitle') || '')
 @let(icon = $props.get('icon'))
-@let(width = $props.get('width') || 'sm:max-w-lg md:max-w-xl')
 @let(customClass = $props.get('class') || '')
 
-<div
-  x-show="{{ id }}"
-  x-transition:enter="transition-opacity ease-out duration-150"
-  x-transition:enter-start="opacity-0"
-  x-transition:enter-end="opacity-100"
-  x-transition:leave="transition-opacity ease-in duration-120"
-  x-transition:leave-start="opacity-100"
-  x-transition:leave-end="opacity-0"
-  class="fluent-smoke fixed inset-0 z-50 overflow-hidden flex justify-end"
-  style="display: none;"
-  @keydown.escape.window="{{ id }} = false"
->
-  <div
-    x-show="{{ id }}"
-    x-transition:enter="transition transform ease-out duration-200"
-    x-transition:enter-start="translate-x-full"
-    x-transition:enter-end="translate-x-0"
-    x-transition:leave="transition transform ease-in duration-150"
-    x-transition:leave-start="translate-x-0"
-    x-transition:leave-end="translate-x-full"
-    @click.outside="{{ id }} = false"
-    class="w-full {{ width }} bg-white h-full max-h-screen shadow-2xl border-l border-[#e1dfdd] flex flex-col z-50 {{ customClass }}"
-  >
-    <div class="px-6 py-4 border-b border-[#edebe9] flex items-center justify-between gap-4 bg-white sticky top-0 z-10 shrink-0">
-      @if($slots.header)
-        {{{ await $slots.header() }}}
-      @else
-        <div class="flex items-center gap-3 min-w-0">
-          @if(icon)
-            <div class="w-8 h-8 rounded bg-[#ebf3fc] text-[#0f6cbd] border border-[#b4d6fa] flex items-center justify-center text-base shrink-0">
-              <i class="{{ icon }}"></i>
-            </div>
-          @end
-          <div class="truncate">
-            <h3 class="text-[15px] font-semibold text-[#242424] font-sans truncate leading-tight">
-              {{ title }}
-            </h3>
-            @if(subtitle)
-              <p class="text-xs text-[#616161] truncate mt-0.5">{{ subtitle }}</p>
-            @end
-          </div>
-        </div>
-      @end
+@component('atlas::components/modal', {
+  id: id,
+  title: title,
+  subtitle: subtitle,
+  icon: icon,
+  size: 'lg',
+  class: customClass
+})
+  @if($slots.header)
+    @slot('header')
+      {{{ await $slots.header() }}}
+    @endslot
+  @end
 
-      <button
-        type="button"
-        @click="{{ id }} = false"
-        class="w-8 h-8 rounded text-[#616161] hover:text-[#242424] hover:bg-[#f3f2f1] flex items-center justify-center transition-colors cursor-pointer text-sm shrink-0"
-        aria-label="Kapat"
-      >
-        <i class="ti ti-x"></i>
-      </button>
-    </div>
+  {{{ await $slots.main() }}}
 
-    <div class="flex-1 overflow-y-auto p-6 space-y-5 select-text">{{{ await $slots.main() }}}</div>
-
-    @if($slots.footer)
-      <div class="px-6 py-3.5 bg-[#faf9f8] border-t border-[#edebe9] shrink-0 sticky bottom-0 z-10">
-        {{{ await $slots.footer() }}}
-      </div>
-    @end
-  </div>
-</div>
+  @if($slots.footer)
+    @slot('footer')
+      {{{ await $slots.footer() }}}
+    @endslot
+  @end
+@end

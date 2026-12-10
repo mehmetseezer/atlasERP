@@ -359,12 +359,13 @@
     @end
   @end
 
-  {{-- KOBİ Quick-Create Fluent 2 Drawer --}}
-  @component('atlas::components/drawer', {
+  {{-- KOBİ Quick-Create Fluent 2 Dialog Modal --}}
+  @component('atlas::components/modal', {
     id: 'quickCreateOpen',
     title: 'Hızlı Ürün Oluştur',
     subtitle: 'Temel ticari alanlarla 15 saniyede ürün kartı açın. Detaylı ERP/PIM ayarları kart içinde hazırdır.',
-    icon: 'ti ti-bolt'
+    icon: 'ti ti-bolt',
+    size: 'lg'
   })
     <form id="prod-quick-create-form" method="POST" action="/product" class="space-y-4">
       {{ csrfField() }}

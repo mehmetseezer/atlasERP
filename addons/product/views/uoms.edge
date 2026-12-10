@@ -138,7 +138,7 @@
   </div>
 
   {{-- Drawer 1: Yeni Birim --}}
-  @component('atlas::components/drawer', {
+  @component('atlas::components/modal', {
     id: 'createUomOpen',
     title: 'Yeni Ölçü Birimi Ekle',
     subtitle: 'Koli, palet veya özel paketleme birimleri için dönüşüm oranı tanımlayın.',
@@ -180,7 +180,7 @@
   @end
 
   {{-- Drawer 2: Yeni Birim Kategorisi --}}
-  @component('atlas::components/drawer', {
+  @component('atlas::components/modal', {
     id: 'createCatOpen',
     title: 'Yeni Birim Kategorisi',
     subtitle: 'Örn: Enerji, Alan, Basınç veya Özel Paketleme.',
@@ -200,7 +200,7 @@
   @end
 
   {{-- Drawer 3: Birim Düzenle --}}
-  @component('atlas::components/drawer', {
+  @component('atlas::components/modal', {
     id: 'editUomOpen',
     title: 'Ölçü Birimini Düzenle',
     subtitle: 'Birim adını, dönüşüm oranını ve yuvarlama hassasiyetini güncelleyin.',

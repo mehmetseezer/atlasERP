@@ -22,11 +22,13 @@
     breadcrumb: isEdit ? ('Ürün Yönetimi (PIM) / Ürün Kataloğu / ' + product.name) : 'Ürün Yönetimi (PIM) / Yeni Ürün'
   })
     @slot('actions')
-      <div class="flex items-center gap-2 flex-wrap">
+      <div class="dynamics-command-group">
         <a href="/product" class="atlas-btn atlas-btn-secondary">
           <i class="ti ti-arrow-left text-sm"></i>
           <span>Kataloğa Dön</span>
         </a>
+
+        <span class="dynamics-command-divider hidden sm:inline-block" aria-hidden="true"></span>
 
         @if(isEdit)
           <button
@@ -45,7 +47,8 @@
             x-on:click="editMode = false"
             class="atlas-btn atlas-btn-secondary"
           >
-            Vazgeç
+            <i class="ti ti-x text-sm"></i>
+            <span>Vazgeç</span>
           </button>
         @end
 
@@ -63,10 +66,12 @@
         </button>
 
         @if(isEdit)
-          <form method="POST" action="/product/{{ product.id }}/delete" onsubmit="return confirm('Bu ürünü silmek istediğinize emin misiniz?')">
+          <span class="dynamics-command-divider hidden sm:inline-block" aria-hidden="true"></span>
+          <form method="POST" action="/product/{{ product.id }}/delete" onsubmit="return confirm('Bu ürünü silmek istediğinize emin misiniz?')" class="inline">
             {{ csrfField() }}
-            <button type="submit" class="atlas-btn atlas-btn-secondary text-rose-600 dark:text-rose-400 hover:border-rose-300" title="Ürünü Sil">
+            <button type="submit" class="atlas-btn atlas-btn-danger" title="Ürünü Sil">
               <i class="ti ti-trash text-sm"></i>
+              <span>Sil</span>
             </button>
           </form>
         @end

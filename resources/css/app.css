@@ -1182,3 +1182,187 @@ form.fluent-view-mode label:has(input[type='radio'][disabled]) {
   cursor: default !important;
   pointer-events: none;
 }
+
+/* ── Official Microsoft Fluent 2 / Dynamics 365 Button System (.atlas-btn) ── */
+.atlas-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: 32px;
+  padding: 0.375rem 0.75rem;
+  border-radius: var(--borderRadiusMedium, 4px);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  border: 1px solid transparent;
+  transition:
+    background-color 110ms ease,
+    border-color 110ms ease,
+    color 110ms ease,
+    box-shadow 110ms ease,
+    transform 80ms ease;
+}
+.atlas-btn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+.atlas-btn:focus-visible {
+  outline: 2px solid var(--colorBrandStroke1, #0f6cbd);
+  outline-offset: 2px;
+}
+.atlas-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.atlas-btn-primary {
+  background-color: #0f6cbd;
+  color: #ffffff !important;
+  border-color: #0f6cbd;
+  box-shadow: 0 1px 2px rgba(15, 108, 189, 0.18);
+}
+.atlas-btn-primary:hover {
+  background-color: #115ea3;
+  border-color: #115ea3;
+}
+.atlas-btn-primary:active {
+  background-color: #0f548c;
+}
+
+.atlas-btn-secondary,
+.atlas-btn-outline {
+  background-color: #ffffff;
+  color: #242424 !important;
+  border-color: #d1d1d1;
+  border-bottom-color: #b3b3b3;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.03);
+}
+.atlas-btn-secondary:hover,
+.atlas-btn-outline:hover {
+  background-color: #f5f5f5;
+  border-color: #c7c7c7;
+  color: #141414 !important;
+}
+.atlas-btn-secondary:active,
+.atlas-btn-outline:active {
+  background-color: #e8e8e8;
+}
+
+.atlas-btn-ghost {
+  background-color: transparent;
+  color: #424242 !important;
+  border-color: transparent;
+}
+.atlas-btn-ghost:hover {
+  background-color: #f0f0f0;
+  color: #242424 !important;
+}
+
+.atlas-btn-danger {
+  background-color: #ffffff;
+  color: #c50f1f !important;
+  border-color: #f1bbbc;
+}
+.atlas-btn-danger:hover {
+  background-color: #fdf3f4;
+  border-color: #c50f1f;
+}
+
+html.dark .atlas-btn-secondary,
+html.dark .atlas-btn-outline {
+  background-color: #292929;
+  color: #f5f5f5 !important;
+  border-color: #4a4a4a;
+  border-bottom-color: #616161;
+}
+html.dark .atlas-btn-secondary:hover,
+html.dark .atlas-btn-outline:hover {
+  background-color: #333333;
+  border-color: #666666;
+}
+html.dark .atlas-btn-ghost {
+  color: #d6d6d6 !important;
+}
+html.dark .atlas-btn-ghost:hover {
+  background-color: #2e2e2e;
+  color: #ffffff !important;
+}
+html.dark .atlas-btn-danger {
+  background-color: #292929;
+  color: #f48771 !important;
+  border-color: rgba(244, 135, 113, 0.35);
+}
+html.dark .atlas-btn-danger:hover {
+  background-color: rgba(197, 15, 31, 0.2);
+  border-color: #f48771;
+}
+
+/* ── Official Microsoft Fluent 2 / Dynamics 365 Form Inputs (.atlas-input) ── */
+.atlas-input {
+  display: block;
+  width: 100%;
+  min-height: 34px;
+  padding: 0.42rem 0.65rem;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #242424;
+  background-color: #ffffff;
+  border: 1px solid #d1d1d1;
+  border-bottom: 1.5px solid #8a8886;
+  border-radius: var(--borderRadiusMedium, 4px);
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease,
+    background-color 120ms ease;
+}
+.atlas-input:hover:not(:disabled):not(:focus) {
+  border-color: #b3b0ad;
+  border-bottom-color: #605e5c;
+}
+.atlas-input:focus {
+  outline: none;
+  border-color: #d1d1d1;
+  border-bottom-color: #0f6cbd;
+  box-shadow: 0 1px 0 0 #0f6cbd;
+}
+fieldset:disabled .atlas-input,
+.atlas-input:disabled {
+  background-color: #f8f9fa;
+  color: #242424;
+  border-color: #ebeef2;
+  border-bottom-color: #e5e7eb;
+  cursor: default;
+  opacity: 1;
+}
+html.dark fieldset:disabled .atlas-input,
+html.dark .atlas-input:disabled {
+  background-color: #1b1b1b !important;
+  color: #e5e5e5 !important;
+  border-color: #2f2f2f !important;
+  border-bottom-color: #3a3a3a !important;
+}
+textarea.atlas-input {
+  min-height: 76px;
+  resize: vertical;
+}
+
+/* ── Dynamics 365 Command Action Group ────────────────────────────────────── */
+.dynamics-command-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex-wrap: wrap;
+}
+.dynamics-command-divider {
+  width: 1px;
+  height: 20px;
+  background-color: #e1dfdd;
+  margin: 0 0.125rem;
+}
+html.dark .dynamics-command-divider {
+  background-color: #3d3d3d;
+}
