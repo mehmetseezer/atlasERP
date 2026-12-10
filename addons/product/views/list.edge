@@ -107,21 +107,21 @@
       <input type="hidden" name="view" value="{{ viewMode }}" />
       <input type="hidden" name="role" value="{{ roleFilter }}" />
 
-      <select name="category" onchange="this.form.submit()" class="atlas-input text-xs py-1.5 h-8 w-auto min-w-[140px]">
+      <select name="category" onchange="this.form.submit()" class="atlas-input !w-auto min-w-[155px] h-8 py-1 text-xs">
         <option value="">Tüm Kategoriler</option>
         @each(cat in categories)
           <option value="{{ cat.id }}" {{ String(categoryFilter) === String(cat.id) ? 'selected' : '' }}>{{ cat.name }}</option>
         @end
       </select>
 
-      <select name="type" onchange="this.form.submit()" class="atlas-input text-xs py-1.5 h-8 w-auto min-w-[140px]">
+      <select name="type" onchange="this.form.submit()" class="atlas-input !w-auto min-w-[145px] h-8 py-1 text-xs">
         <option value="all">Tüm Türler</option>
         @each(pt in productTypes)
           <option value="{{ pt.code }}" {{ typeFilter === pt.code ? 'selected' : '' }}>{{ pt.label }}</option>
         @end
       </select>
 
-      <select name="lifecycle" onchange="this.form.submit()" class="atlas-input text-xs py-1.5 h-8 w-auto min-w-[145px]">
+      <select name="lifecycle" onchange="this.form.submit()" class="atlas-input !w-auto min-w-[165px] h-8 py-1 text-xs">
         <option value="all">Tüm Yaşam Döngüleri</option>
         @each(lc in lifecycleDefinitions)
           <option value="{{ lc.code }}" {{ lifecycleFilter === lc.code ? 'selected' : '' }}>{{ lc.label }}</option>

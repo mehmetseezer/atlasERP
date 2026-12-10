@@ -1,6 +1,6 @@
 @layout('atlas::components/layout')
 @let(isEdit = Boolean(category && category.id))
-<div class="space-y-5 max-w-2xl">
+<div class="space-y-5 w-full">
   @component('atlas::components/page_header', {
     title: isEdit ? category.name : 'Yeni Ürün Kategorisi',
     subtitle: 'Kategori adı, üst kategori hiyerarşisi ve sıralama ayarlarını düzenleyin.',

@@ -1,5 +1,5 @@
 @layout('atlas::components/layout')
-<div class="space-y-5 max-w-4xl">
+<div class="space-y-5 w-full">
   @component('atlas::components/page_header', {
     title: 'Ürün Yönetimi Ayarları',
     subtitle: 'Kodlama kuralları, barkod standartları, varsayılan ticari değerler ve PLM yönetişim politikaları.',
@@ -13,7 +13,7 @@
     @endslot
   @end
 
-  <form id="product-settings-form" method="POST" action="/product/settings" class="space-y-5">
+  <form id="product-settings-form" method="POST" action="/product/settings" class="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
     {{ csrfField() }}
     <input type="hidden" name="tab" value="{{ currentTab || 'barcode' }}" />
 

@@ -1184,6 +1184,7 @@ form.fluent-view-mode label:has(input[type='radio'][disabled]) {
 }
 
 /* ── Official Microsoft Fluent 2 / Dynamics 365 Button System (.atlas-btn) ── */
+@layer components {
 .atlas-btn {
   display: inline-flex;
   align-items: center;
@@ -1365,4 +1366,5 @@ textarea.atlas-input {
 }
 html.dark .dynamics-command-divider {
   background-color: #3d3d3d;
+}
 }

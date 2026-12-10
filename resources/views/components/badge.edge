@@ -4,9 +4,9 @@
 @let(dot = $props.get('dot') || false)
 @let(icon = $props.get('icon'))
 @let(slotContent = await $slots.main())
-@let(content = slotContent ? slotContent.trim() : $props.get('text') || '')
+@let(content = slotContent ? slotContent.trim() : ($props.get('text') || $props.get('label') || ''))
 @let(baseStyles =
-  'inline-flex items-center gap-1.5 font-semibold rounded-full select-none font-sans')
+  'inline-flex items-center gap-1.5 font-semibold rounded-full select-none font-sans whitespace-nowrap')
 @let(sizeStyles =
   {
     xs: 'text-[10px] px-1.5 py-0.5',
@@ -15,37 +15,45 @@
   }[size] || 'text-[11px] px-2 py-0.5')
 @let(variantStyles =
   {
-    neutral: 'bg-[#f3f2f1] text-[#323130] border border-[#e1dfdd]',
-    secondary: 'bg-[#f3f2f1] text-[#323130] border border-[#e1dfdd]',
+    neutral: 'bg-[#f3f2f1] dark:bg-[#2f2f2f] text-[#323130] dark:text-[#d6d6d6] border border-[#e1dfdd] dark:border-[#444444]',
+    secondary: 'bg-[#f3f2f1] dark:bg-[#2f2f2f] text-[#323130] dark:text-[#d6d6d6] border border-[#e1dfdd] dark:border-[#444444]',
     slate: 'bg-[#242424] text-white border border-[#242424]',
-    blue: 'bg-[#ebf3fc] text-[#0f6cbd] border border-[#b4d6fa]',
-    azure: 'bg-[#ebf3fc] text-[#0f6cbd] border border-[#b4d6fa]',
-    sky: 'bg-[#ebf3fc] text-[#0f6cbd] border border-[#b4d6fa]',
-    indigo: 'bg-[#eff0fa] text-[#4f52b2] border border-[#c8cae8]',
-    emerald: 'bg-[#dff6dd] text-[#107c10] border border-[#9fd89f]',
-    green: 'bg-[#dff6dd] text-[#107c10] border border-[#9fd89f]',
-    amber: 'bg-[#fff4ce] text-[#8a5a00] border border-[#f2d06b]',
-    yellow: 'bg-[#fff4ce] text-[#8a5a00] border border-[#f2d06b]',
-    rose: 'bg-[#fde7e9] text-[#c50f1f] border border-[#f1bbbc]',
-    red: 'bg-[#fde7e9] text-[#c50f1f] border border-[#f1bbbc]',
-    pink: 'bg-[#ebf3fc] text-[#0f6cbd] border border-[#b4d6fa]',
-    purple: 'bg-[#f4ecfa] text-[#744da9] border border-[#d6c2ea]',
-    violet: 'bg-[#f4ecfa] text-[#744da9] border border-[#d6c2ea]',
-  }[variant] || 'bg-[#f3f2f1] text-[#323130] border border-[#e1dfdd]')
+    blue: 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/20 text-[#0f6cbd] dark:text-[#77b7f7] border border-[#b4d6fa] dark:border-[#0f6cbd]/40',
+    info: 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/20 text-[#0f6cbd] dark:text-[#77b7f7] border border-[#b4d6fa] dark:border-[#0f6cbd]/40',
+    azure: 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/20 text-[#0f6cbd] dark:text-[#77b7f7] border border-[#b4d6fa] dark:border-[#0f6cbd]/40',
+    sky: 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/20 text-[#0f6cbd] dark:text-[#77b7f7] border border-[#b4d6fa] dark:border-[#0f6cbd]/40',
+    indigo: 'bg-[#eff0fa] dark:bg-[#4f52b2]/25 text-[#4f52b2] dark:text-[#a9ace8] border border-[#c8cae8] dark:border-[#4f52b2]/40',
+    emerald: 'bg-[#dff6dd] dark:bg-[#107c10]/25 text-[#107c10] dark:text-[#6ccb5f] border border-[#9fd89f] dark:border-[#107c10]/40',
+    success: 'bg-[#dff6dd] dark:bg-[#107c10]/25 text-[#107c10] dark:text-[#6ccb5f] border border-[#9fd89f] dark:border-[#107c10]/40',
+    green: 'bg-[#dff6dd] dark:bg-[#107c10]/25 text-[#107c10] dark:text-[#6ccb5f] border border-[#9fd89f] dark:border-[#107c10]/40',
+    amber: 'bg-[#fff4ce] dark:bg-[#8a5a00]/30 text-[#8a5a00] dark:text-[#fce100] border border-[#f2d06b] dark:border-[#8a5a00]/50',
+    warning: 'bg-[#fff4ce] dark:bg-[#8a5a00]/30 text-[#8a5a00] dark:text-[#fce100] border border-[#f2d06b] dark:border-[#8a5a00]/50',
+    yellow: 'bg-[#fff4ce] dark:bg-[#8a5a00]/30 text-[#8a5a00] dark:text-[#fce100] border border-[#f2d06b] dark:border-[#8a5a00]/50',
+    rose: 'bg-[#fde7e9] dark:bg-[#c50f1f]/25 text-[#c50f1f] dark:text-[#f48771] border border-[#f1bbbc] dark:border-[#c50f1f]/40',
+    danger: 'bg-[#fde7e9] dark:bg-[#c50f1f]/25 text-[#c50f1f] dark:text-[#f48771] border border-[#f1bbbc] dark:border-[#c50f1f]/40',
+    red: 'bg-[#fde7e9] dark:bg-[#c50f1f]/25 text-[#c50f1f] dark:text-[#f48771] border border-[#f1bbbc] dark:border-[#c50f1f]/40',
+    pink: 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/20 text-[#0f6cbd] dark:text-[#77b7f7] border border-[#b4d6fa] dark:border-[#0f6cbd]/40',
+    purple: 'bg-[#f4ecfa] dark:bg-[#744da9]/25 text-[#744da9] dark:text-[#c7a9eb] border border-[#d6c2ea] dark:border-[#744da9]/40',
+    violet: 'bg-[#f4ecfa] dark:bg-[#744da9]/25 text-[#744da9] dark:text-[#c7a9eb] border border-[#d6c2ea] dark:border-[#744da9]/40',
+  }[variant] || 'bg-[#f3f2f1] dark:bg-[#2f2f2f] text-[#323130] dark:text-[#d6d6d6] border border-[#e1dfdd] dark:border-[#444444]')
 @let(dotStyles =
   {
     neutral: 'bg-[#707070]',
     secondary: 'bg-[#707070]',
     slate: 'bg-[#a19f9d]',
     blue: 'bg-[#0f6cbd]',
+    info: 'bg-[#0f6cbd]',
     azure: 'bg-[#0f6cbd]',
     sky: 'bg-[#0f6cbd]',
     indigo: 'bg-[#4f52b2]',
     emerald: 'bg-[#107c10]',
+    success: 'bg-[#107c10]',
     green: 'bg-[#107c10]',
     amber: 'bg-[#d83b01]',
+    warning: 'bg-[#d83b01]',
     yellow: 'bg-[#d83b01]',
     rose: 'bg-[#c50f1f]',
+    danger: 'bg-[#c50f1f]',
     red: 'bg-[#c50f1f]',
     pink: 'bg-[#0f6cbd]',
     purple: 'bg-[#744da9]',
@@ -54,7 +62,7 @@
 
 <span {{
   $props
-    .except(['variant', 'size', 'dot', 'icon', 'text', 'class'])
+    .except(['variant', 'size', 'dot', 'icon', 'text', 'label', 'class'])
     .merge({
       class: `${baseStyles} ${sizeStyles} ${variantStyles} ${$props.get('class') || ''}`,
     })
