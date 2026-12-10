@@ -288,8 +288,8 @@
       ></span>
     </button>
 
-    {{-- Generic Plugin Topbar Action Slot (zero core coupling) --}}
-    <div id="atlas-topbar-plugin-slot" class="flex items-center gap-1"></div>
+    {{-- Generic Plugin Topbar Action Slot (zero core coupling; collapses cleanly when empty) --}}
+    <div id="atlas-topbar-plugin-slot" class="flex items-center gap-1 sm:gap-1.5 empty:hidden"></div>
 
     {{-- Notification Center (Bell + Unread Badge + Acrylic Popover) --}}
     <div

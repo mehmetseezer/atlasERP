@@ -2,7 +2,7 @@
 
 @component('atlas::components/page_header', {
   title: 'Mesajlaşma Ayarları',
-  subtitle: 'Sağ alt yüzer sohbet penceresi tercihi ve eklenti yapılandırması',
+  subtitle: 'Üst çubuk hızlı mesajlaşma, görünüm modu ve eklenti yapılandırması',
   breadcrumbs: [
     { label: 'Mesajlaşma', url: '/discuss' },
     { label: 'Ayarlar' },
@@ -20,54 +20,102 @@
 @end
 
 <div
-  class="max-w-3xl space-y-5 pb-12"
+  class="w-full space-y-5 pb-12"
   x-data="{
     widgetEnabled: localStorage.getItem('atlas_discuss_widget_hidden') !== 'true',
+    dockMode: localStorage.getItem('atlas_discuss_dock_mode') === 'sidebar' ? 'sidebar' : 'popover',
     toggleWidget() {
       this.widgetEnabled = !this.widgetEnabled;
       localStorage.setItem('atlas_discuss_widget_hidden', this.widgetEnabled ? 'false' : 'true');
       const el = document.getElementById('atlas-discuss-floating');
       if (el) el.style.display = this.widgetEnabled && !window.location.pathname.startsWith('/discuss') ? '' : 'none';
+      const slot = document.getElementById('atlas-topbar-plugin-slot');
+      const btn = slot ? slot.querySelector('[data-discuss-topbar-btn]') : null;
+      if (!this.widgetEnabled && btn) btn.remove();
+    },
+    setDockMode(mode) {
+      this.dockMode = mode;
+      localStorage.setItem('atlas_discuss_dock_mode', mode);
     }
   }"
 >
-  <div class="atlas-card p-5 space-y-4">
-    <div class="flex items-center gap-2 pb-3 border-b border-black/[0.06]">
-      <i class="ti ti-message-2-cog text-base text-[#4f52b2]"></i>
-      <h3 class="text-sm font-semibold text-[#242424]">Üst çubuk mesajlaşma çekmecesi tercihi</h3>
-    </div>
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+    <div class="atlas-card p-5 space-y-5">
+      <div class="flex items-center gap-2 pb-3 border-b border-black/[0.06]">
+        <i class="ti ti-message-2-cog text-base text-[#0f6cbd]"></i>
+        <h3 class="text-sm font-semibold text-[#242424]">Üst Çubuk & Hızlı Erişim Tercihleri</h3>
+      </div>
 
-    <div class="flex items-center justify-between gap-4">
-      <div>
-        <div class="text-xs font-semibold text-[#242424]">Global üst çubukta hızlı mesajlaşma butonunu göster</div>
-        <div class="text-xs text-[#616161] mt-0.5">
-          Aktifken üst çubuktaki mesaj ikonuyla sağdan açılan Fluent 2 sohbet çekmecesine her sayfadan erişebilirsiniz.
+      <div class="flex items-center justify-between gap-4">
+        <div>
+          <div class="text-xs font-semibold text-[#242424]">Global üst çubukta hızlı mesajlaşma butonunu göster</div>
+          <div class="text-xs text-[#616161] mt-0.5">
+            Aktifken diğer modüllerde gezinirken üst çubuktaki mesaj ikonuyla sohbetlere anında erişebilirsiniz.
+          </div>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          :aria-checked="widgetEnabled"
+          x-on:click="toggleWidget()"
+          class="w-11 h-6 rounded-full transition-colors relative cursor-pointer shrink-0"
+          :class="widgetEnabled ? 'bg-[#0f6cbd]' : 'bg-[#d1d1d1]'"
+        >
+          <span
+            class="block w-4 h-4 rounded-full bg-white shadow transition-transform absolute top-1"
+            :class="widgetEnabled ? 'translate-x-6' : 'translate-x-1'"
+          ></span>
+        </button>
+      </div>
+
+      <div class="pt-4 border-t border-black/[0.06] space-y-2.5">
+        <div>
+          <div class="text-xs font-semibold text-[#242424]">Varsayılan sohbet penceresi görünümü</div>
+          <div class="text-xs text-[#616161] mt-0.5">
+            Üst çubuktan mesajlaşmayı açtığınızda pencerenin nasıl konumlanacağını seçin.
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            x-on:click="setDockMode('popover')"
+            class="flex items-center gap-2.5 p-3 rounded-lg border text-left transition-colors cursor-pointer"
+            :class="dockMode === 'popover' ? 'border-[#0f6cbd] bg-[#ebf3fc]/60 text-[#0f6cbd]' : 'border-black/[0.08] hover:bg-[#f5f5f5] text-[#242424]'"
+          >
+            <i class="ti ti-picture-in-picture text-lg shrink-0"></i>
+            <div>
+              <div class="text-xs font-semibold">Yüzen Pencere (Popover)</div>
+              <div class="text-[11px] opacity-75">Üst çubuktan açılır</div>
+            </div>
+          </button>
+          <button
+            type="button"
+            x-on:click="setDockMode('sidebar')"
+            class="flex items-center gap-2.5 p-3 rounded-lg border text-left transition-colors cursor-pointer"
+            :class="dockMode === 'sidebar' ? 'border-[#0f6cbd] bg-[#ebf3fc]/60 text-[#0f6cbd]' : 'border-black/[0.08] hover:bg-[#f5f5f5] text-[#242424]'"
+          >
+            <i class="ti ti-layout-sidebar-right text-lg shrink-0"></i>
+            <div>
+              <div class="text-xs font-semibold">Sağ Kenar Çubuğu</div>
+              <div class="text-[11px] opacity-75">Dynamics 365 sabit panel</div>
+            </div>
+          </button>
         </div>
       </div>
-      <button
-        type="button"
-        role="switch"
-        :aria-checked="widgetEnabled"
-        x-on:click="toggleWidget()"
-        class="w-11 h-6 rounded-full transition-colors relative cursor-pointer shrink-0"
-        :class="widgetEnabled ? 'bg-[#4f52b2]' : 'bg-[#d1d1d1]'"
-      >
-        <span
-          class="block w-4 h-4 rounded-full bg-white shadow transition-transform absolute top-1"
-          :class="widgetEnabled ? 'translate-x-6' : 'translate-x-1'"
-        ></span>
-      </button>
     </div>
-  </div>
 
-  <div class="atlas-card p-5 space-y-2 text-xs text-[#616161]">
-    <div class="font-semibold text-[#242424] flex items-center gap-2">
-      <i class="ti ti-puzzle text-sm text-[#0f6cbd]"></i>
-      <span>Bağımsız Eklenti (Plugin-Oriented) Mimarisi</span>
+    <div class="atlas-card p-5 space-y-3 text-xs text-[#616161]">
+      <div class="font-semibold text-sm text-[#242424] flex items-center gap-2 pb-3 border-b border-black/[0.06]">
+        <i class="ti ti-puzzle text-base text-[#0f6cbd]"></i>
+        <span>Bağımsız Eklenti (Plugin-Oriented) Mimarisi</span>
+      </div>
+      <p class="leading-relaxed">
+        Bu modül kendi veritabanı migrasyonlarını, kendi <code>assets/discuss.css</code> ve <code>assets/discuss.js</code> dosyalarını ve kendi global üst çubuk bileşenini (<code>globalWidgets</code>) <code>addons/discuss/</code> klasöründen dinamik olarak yükler.
+      </p>
+      <p class="leading-relaxed">
+        Uygulama Mağazasından pasife alındığında veya üst çubuk kısayolu kapatıldığında, eklenti slotu otomatik olarak gizlenir ve üst çubuktaki diğer araçların hizalaması bozulmaz.
+      </p>
     </div>
-    <p class="leading-relaxed">
-      Bu modül kendi veritabanı migrasyonlarını, kendi <code>assets/discuss.css</code> ve <code>assets/discuss.js</code> dosyalarını ve kendi global yüzer bileşenini (<code>globalWidgets</code>) <code>addons/discuss/</code> klasöründen dinamik olarak yükler. Uygulama Mağazasından pasife alındığında tüm varlıkları sistemden otomatik olarak kalkar.
-    </p>
   </div>
 </div>
 
