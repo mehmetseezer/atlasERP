@@ -23,6 +23,9 @@ import BomLine from '../../addons/mrp/models/bom_line.ts'
 import ManufacturingOrder from '../../addons/mrp/models/manufacturing_order.ts'
 import ManufacturingOrderLine from '../../addons/mrp/models/manufacturing_order_line.ts'
 import CrmLead from '../../addons/crm/models/crm_lead.ts'
+import CrmStage from '../../addons/crm/models/crm_stage.ts'
+import CrmLostReason from '../../addons/crm/models/crm_lost_reason.ts'
+import CrmActivity from '../../addons/crm/models/crm_activity.ts'
 import HrDepartment from '../../addons/hr/models/hr_department.ts'
 import HrEmployee from '../../addons/hr/models/hr_employee.ts'
 import HrLeave from '../../addons/hr/models/hr_leave.ts'
@@ -683,43 +686,69 @@ export default class extends BaseSeeder {
       })
     }
 
-    // 10. CRM Leads (Pipeline)
+    // 10. CRM v2 Leads, Stages & Activities (Pipeline + Gantt Timeline)
     const crmCount = await CrmLead.query().count('* as total')
     if (Number(crmCount[0].$extras.total) === 0) {
-      await CrmLead.createMany([
+      const stages = await CrmStage.query().orderBy('sequence', 'asc')
+      const stageIdBySlug = new Map<string, number>()
+      for (const s of stages) stageIdBySlug.set(s.slug, s.id)
+      const priceLost = await CrmLostReason.findBy('code', 'price')
+      const relDate = (days: number) => DateTime.now().plus({ days }).toISODate()!
+      const yr = new Date().getFullYear()
+
+      const createdLeads = await CrmLead.createMany([
         {
+          code: `OPP-${yr}-0001`,
           name: '50 Adet SCADA Lisansı & PLC Paketi',
           contactId: mehmet.id,
+          partnerName: mehmet.name,
           expectedRevenue: 1225000,
-          probability: 80,
+          probability: 75,
           stage: 'proposition',
-          closingDate: '2026-09-30',
+          stageId: stageIdBySlug.get('proposition') || null,
+          startDate: relDate(-12),
+          closingDate: relDate(14),
           priority: 3,
+          source: 'referral',
+          assignedTo: 'Elif Kaya',
           notes: 'Teklif dosyası sunuldu, yönetim kurulu onayı bekleniyor.',
         },
         {
+          code: `OPP-${yr}-0002`,
           name: 'Otomotiv Fabrikası Konum Sensörleri',
           partnerName: 'Oyak Renault Otomobil Fabrikaları',
           email: 'tedarik@renault.com.tr',
           phone: '+90 224 230 0000',
           expectedRevenue: 445000,
-          probability: 50,
+          probability: 45,
           stage: 'qualified',
-          closingDate: '2026-10-15',
+          stageId: stageIdBySlug.get('qualified') || null,
+          startDate: relDate(-6),
+          closingDate: relDate(24),
           priority: 2,
+          source: 'partner',
+          assignedTo: 'Zeynep Şahin',
           notes: 'Teknik şartname incelendi, demo cihaz gönderilecek.',
         },
         {
+          code: `OPP-${yr}-0003`,
           name: 'Teknopark İklimlendirme Otomasyonu',
           contactId: can.id,
+          partnerName: can.name,
           expectedRevenue: 180000,
           probability: 100,
           stage: 'won',
+          stageId: stageIdBySlug.get('won') || null,
+          startDate: relDate(-22),
           closingDate: today,
           priority: 2,
-          notes: 'Fırsat kazanıldı.',
+          source: 'direct',
+          assignedTo: 'Elif Kaya',
+          wonAt: DateTime.now(),
+          notes: 'Fırsat kazanıldı, sözleşme imzalandı.',
         },
         {
+          code: `OPP-${yr}-0004`,
           name: 'Yeni Tesis Hat Genişletme Talebi',
           partnerName: 'Tofaş Türk Otomobil Fabrikası',
           email: 'info@tofas.com.tr',
@@ -727,11 +756,73 @@ export default class extends BaseSeeder {
           expectedRevenue: 650000,
           probability: 20,
           stage: 'new',
-          closingDate: '2026-11-01',
+          stageId: stageIdBySlug.get('new') || null,
+          startDate: relDate(-2),
+          closingDate: relDate(35),
           priority: 1,
-          notes: 'Web sitesi üzerinden gelen yeni talep formu.',
+          source: 'website',
+          assignedTo: 'Zeynep Şahin',
+          notes: 'Web sitesi üzerinden gelen kurumsal talep formu.',
+        },
+        {
+          code: `OPP-${yr}-0005`,
+          name: 'Enerji İzleme & Akıllı Pano Modernizasyonu',
+          partnerName: 'Arçelik Elektronik A.Ş.',
+          email: 'otomasyon@arcelik.com',
+          phone: '+90 216 585 8888',
+          expectedRevenue: 310000,
+          probability: 70,
+          stage: 'proposition',
+          stageId: stageIdBySlug.get('proposition') || null,
+          startDate: relDate(-18),
+          closingDate: relDate(-3),
+          priority: 3,
+          source: 'event',
+          assignedTo: 'Elif Kaya',
+          notes: 'Fiyat revizyonu görüşülüyor; kapanış tarihi yaklaştı.',
+        },
+        {
+          code: `OPP-${yr}-0006`,
+          name: 'Depo Barkod Terminali Yenileme',
+          partnerName: 'Ege Lojistik A.Ş.',
+          email: 'it@egelojistik.com.tr',
+          expectedRevenue: 95000,
+          probability: 0,
+          stage: 'lost',
+          stageId: stageIdBySlug.get('lost') || null,
+          lostReasonId: priceLost?.id || null,
+          lostReason: 'price',
+          lostNote: 'Müşteri bütçesi bu çeyrekte onaylanmadı.',
+          startDate: relDate(-25),
+          closingDate: relDate(-5),
+          priority: 1,
+          source: 'cold_call',
+          assignedTo: 'Zeynep Şahin',
+          lostAt: DateTime.now().minus({ days: 5 }),
+          notes: 'Gelecek yıl Q2 bütçesi için tekrar aranacak.',
         },
       ])
+
+      if (createdLeads[0]) {
+        await CrmActivity.createMany([
+          {
+            leadId: createdLeads[0].id,
+            type: 'meeting',
+            title: 'Yönetim kurulu final sunumu',
+            dueDate: relDate(3),
+            isCompleted: false,
+            createdByName: 'Elif Kaya',
+          },
+          {
+            leadId: createdLeads[1].id,
+            type: 'call',
+            title: 'Demo cihaz teslimat teyidi',
+            dueDate: relDate(2),
+            isCompleted: false,
+            createdByName: 'Zeynep Şahin',
+          },
+        ])
+      }
     }
 
     // 11. HR Departments & Employees
