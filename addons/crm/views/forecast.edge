@@ -111,36 +111,31 @@
     </section>
   </div>
 
-  {{-- 3. Lead Source Performance Table --}}
-  <section class="bg-white dark:bg-[#242424] border border-black/[0.08] dark:border-white/[0.08] rounded-lg overflow-hidden">
-    <div class="px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08]">
-      <h2 class="text-sm font-semibold text-[#242424] dark:text-[#f5f5f5]">Kaynak Bazlı Dönüşüm Performansı</h2>
-    </div>
-    <div class="overflow-x-auto">
-      <table class="w-full text-left border-collapse text-xs">
-        <thead>
-          <tr class="border-b border-black/[0.06] dark:border-white/[0.08] bg-[#fafafa] dark:bg-[#1f1f1f] text-[#616161] dark:text-[#a6a6a6]">
-            <th class="py-2.5 px-5 font-semibold">Kaynak</th>
-            <th class="py-2.5 px-4 font-semibold text-right">Fırsat</th>
-            <th class="py-2.5 px-4 font-semibold text-right">Kazanılan</th>
-            <th class="py-2.5 px-4 font-semibold text-right">Kazanma Oranı</th>
-            <th class="py-2.5 px-5 font-semibold text-right">Toplam Hacim</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
-          @each(src in sources)
-            <tr>
-              <td class="py-3 px-5 font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ src.label }}</td>
-              <td class="py-3 px-4 text-right tabular-nums">{{ src.count }}</td>
-              <td class="py-3 px-4 text-right tabular-nums text-[#107c10] font-semibold">{{ src.wonCount }}</td>
-              <td class="py-3 px-4 text-right tabular-nums">%{{ src.winRate }}</td>
-              <td class="py-3 px-5 text-right tabular-nums font-semibold">
-                {{ new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 }).format(src.revenue || 0) }}
-              </td>
-            </tr>
-          @end
-        </tbody>
-      </table>
-    </div>
-  </section>
+  {{-- 3. Built-in Fluent 2 Table: Kaynak Bazlı Dönüşüm Performansı --}}
+  @component('atlas::components/table', {
+    headers: [
+      { label: 'Kaynak' },
+      { label: 'Fırsat', align: 'right' },
+      { label: 'Kazanılan', align: 'right' },
+      { label: 'Kazanma Oranı', align: 'right' },
+      { label: 'Toplam Hacim', align: 'right' },
+    ],
+    columnFilters: true,
+  })
+    @slot('toolbar')
+      <h2 class="text-sm font-semibold text-[#1f2937] dark:text-[#f5f5f5]">Kaynak Bazlı Dönüşüm Performansı</h2>
+    @end
+
+    @each(src in sources)
+      <tr class="hover:bg-[#f8fafc] dark:hover:bg-white/[0.02]">
+        <td class="py-3 px-4 font-semibold text-[#1f2937] dark:text-[#f5f5f5]">{{ src.label }}</td>
+        <td class="py-3 px-4 text-right tabular-nums">{{ src.count }}</td>
+        <td class="py-3 px-4 text-right tabular-nums text-[#107c10] font-semibold">{{ src.wonCount }}</td>
+        <td class="py-3 px-4 text-right tabular-nums">%{{ src.winRate }}</td>
+        <td class="py-3 px-4 text-right tabular-nums font-semibold">
+          {{ new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 }).format(src.revenue || 0) }}
+        </td>
+      </tr>
+    @end
+  @end
 @end

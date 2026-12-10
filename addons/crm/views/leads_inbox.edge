@@ -1,282 +1,363 @@
 @layout('atlas::components/layout')
-  @component('atlas::components/page_header', {
-    title: 'Aday Müşteriler',
-    subtitle: 'Web, referans ve dış aramadan gelen ham talepleri puanlayın, nitelendirin ve tek tıkla satış fırsatına dönüştürün.',
-    breadcrumb: 'CRM / Aday Müşteriler'
-  })
-    @slot('actions')
-      <a
-        href="/crm"
-        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#d1d5db] dark:border-[#3d3d3d] bg-white dark:bg-[#242424] text-xs font-semibold text-[#374151] dark:text-[#d6d6d6] hover:bg-[#f3f4f6]"
-      >
-        <i class="ti ti-layout-kanban text-sm" aria-hidden="true"></i>
-        <span>Satış Hunisi</span>
-      </a>
-    @end
-  @end
-
-  {{-- 1. Leads Summary KPI Strip --}}
-  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
-    <div class="bg-white dark:bg-[#242424] border border-[#e5e7eb] dark:border-white/[0.08] rounded-lg p-4 flex items-start justify-between">
-      <div>
-        <div class="text-xs font-medium text-[#6b7280] dark:text-[#a6a6a6]">Bekleyen adaylar</div>
-        <div class="text-2xl font-semibold text-[#1f2937] dark:text-[#f5f5f5] mt-1 tabular-nums">{{ summary.total }}</div>
-        <div class="text-[11px] text-[#6b7280] mt-0.5">Ön değerlendirme havuzu</div>
-      </div>
-      <span class="w-9 h-9 rounded-md bg-[#dbeafe] dark:bg-[#0f6cbd]/20 text-[#0f6cbd] dark:text-[#62abf5] flex items-center justify-center">
-        <i class="ti ti-inbox text-lg" aria-hidden="true"></i>
-      </span>
-    </div>
-
-    <div class="bg-white dark:bg-[#242424] border border-[#e5e7eb] dark:border-white/[0.08] rounded-lg p-4 flex items-start justify-between">
-      <div>
-        <div class="text-xs font-medium text-[#6b7280] dark:text-[#a6a6a6]">Yüksek skorlu (≥70)</div>
-        <div class="text-2xl font-semibold text-[#107c10] dark:text-[#54b054] mt-1 tabular-nums">{{ summary.highScoreCount }}</div>
-        <div class="text-[11px] text-[#6b7280] mt-0.5">Fırsata dönüşmeye hazır</div>
-      </div>
-      <span class="w-9 h-9 rounded-md bg-[#dff6dd] dark:bg-[#107c10]/20 text-[#107c10] dark:text-[#54b054] flex items-center justify-center">
-        <i class="ti ti-sparkles text-lg" aria-hidden="true"></i>
-      </span>
-    </div>
-
-    <div class="bg-white dark:bg-[#242424] border border-[#e5e7eb] dark:border-white/[0.08] rounded-lg p-4 flex items-start justify-between">
-      <div>
-        <div class="text-xs font-medium text-[#6b7280] dark:text-[#a6a6a6]">Tahmini potansiyel</div>
-        <div class="text-2xl font-semibold text-[#0f6cbd] dark:text-[#62abf5] mt-1 tabular-nums">
-          {{ new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 }).format(summary.totalPotential || 0) }}
-        </div>
-        <div class="text-[11px] text-[#6b7280] mt-0.5">Nitelendirme öncesi toplam</div>
-      </div>
-      <span class="w-9 h-9 rounded-md bg-[#f0effc] dark:bg-[#5b5fc7]/20 text-[#5b5fc7] dark:text-[#a6a9f5] flex items-center justify-center">
-        <i class="ti ti-coin text-lg" aria-hidden="true"></i>
-      </span>
-    </div>
-  </div>
-
-  {{-- 2. Quick Inline Lead Capture Bar --}}
-  <form
-    method="POST"
-    action="/crm/leads"
-    class="bg-white dark:bg-[#242424] border border-[#e5e7eb] dark:border-white/[0.08] rounded-lg p-4 mb-5 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end"
-  >
-    {{ csrfField() }}
-    <div class="sm:col-span-3">
-      <label class="block text-[11px] font-semibold text-[#374151] dark:text-[#d6d6d6] mb-1">Talep / Aday Başlığı *</label>
-      <input
-        type="text"
-        name="name"
-        required
-        placeholder="Örn: Fabrika ERP Kurulum Talebi"
-        class="w-full h-9 px-3 rounded border border-[#d1d5db] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-xs"
-      />
-    </div>
-    <div class="sm:col-span-2">
-      <label class="block text-[11px] font-semibold text-[#374151] dark:text-[#d6d6d6] mb-1">Firma / Kişi</label>
-      <input
-        type="text"
-        name="partner_name"
-        placeholder="Örn: Kordsa A.Ş."
-        class="w-full h-9 px-3 rounded border border-[#d1d5db] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-xs"
-      />
-    </div>
-    <div class="sm:col-span-2">
-      <label class="block text-[11px] font-semibold text-[#374151] dark:text-[#d6d6d6] mb-1">E-posta</label>
-      <input
-        type="email"
-        name="email"
-        placeholder="yetkili@firma.com"
-        class="w-full h-9 px-3 rounded border border-[#d1d5db] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-xs"
-      />
-    </div>
-    <div class="sm:col-span-2">
-      <label class="block text-[11px] font-semibold text-[#374151] dark:text-[#d6d6d6] mb-1">Kaynak</label>
-      <select
-        name="source"
-        class="w-full h-9 px-2.5 rounded border border-[#d1d5db] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-xs"
-      >
-        @each(s in sources)
-          <option value="{{ s.code }}">{{ s.label }}</option>
-        @end
-      </select>
-    </div>
-    <div class="sm:col-span-1">
-      <label class="block text-[11px] font-semibold text-[#374151] dark:text-[#d6d6d6] mb-1">Bütçe (₺)</label>
-      <input
-        type="number"
-        name="expected_revenue"
-        min="0"
-        placeholder="0"
-        class="w-full h-9 px-2.5 rounded border border-[#d1d5db] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-xs"
-      />
-    </div>
-    <div class="sm:col-span-2">
-      <button
-        type="submit"
-        class="w-full h-9 rounded-md bg-[#0f6cbd] hover:bg-[#115ea3] text-white text-xs font-semibold cursor-pointer"
-      >
-        + Aday Ekle
-      </button>
-    </div>
-  </form>
-
-  {{-- 2b. Bulk CSV Lead Import & Web-to-Lead Webhook Drawer --}}
-  <div x-data="{ openImport: false }" class="mb-5">
-    <button
-      type="button"
-      x-on:click="openImport = !openImport"
-      class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#d1d5db] dark:border-[#3d3d3d] bg-white dark:bg-[#242424] text-xs font-semibold text-[#374151] dark:text-[#d6d6d6] hover:bg-[#f3f4f6] cursor-pointer"
-    >
-      <i class="ti ti-file-import text-sm text-[#0f6cbd]" aria-hidden="true"></i>
-      <span>Toplu CSV Aday İçe Aktar / Web-to-Lead API</span>
-      <i class="ti ti-chevron-down text-xs transition-transform" :class="openImport ? 'rotate-180' : ''" aria-hidden="true"></i>
-    </button>
-
-    <div
-      x-show="openImport"
-      x-cloak
-      x-transition
-      class="mt-3 bg-white dark:bg-[#242424] border border-[#e5e7eb] dark:border-white/[0.08] rounded-lg p-5 grid grid-cols-1 lg:grid-cols-12 gap-5"
-      style="display: none;"
-    >
-      <form method="POST" action="/crm/leads/import" class="lg:col-span-7 space-y-2.5">
-        {{ csrfField() }}
-        <div class="text-xs font-semibold text-[#1f2937] dark:text-[#f5f5f5]">Excel / CSV Satırlarından Toplu İçe Aktar</div>
-        <p class="text-[11px] text-[#6b7280]">Her satıra <code>Başlık, Firma, E-posta, Telefon, Bütçe, Kaynak</code> formatında yapıştırın (virgül veya noktalı virgül desteklenir).</p>
-        <textarea
-          name="csv_data"
-          rows="4"
-          required
-          placeholder="PLC Otomasyon Talebi, Anadolu Makina, info@anadolumakina.com, 0212 555 0101, 280000, event"
-          class="w-full px-3 py-2 rounded border border-[#d1d5db] dark:border-[#3d3d3d] bg-[#f8fafc] dark:bg-[#1f1f1f] text-xs font-mono"
-        ></textarea>
+  <div x-data="{ createLeadDrawerOpen: false, importDrawerOpen: false, importTab: 'csv', copied: false }">
+    @component('atlas::components/page_header', {
+      title: 'Aday Müşteriler',
+      subtitle: 'Web, referans ve dış aramadan gelen ham talepleri puanlayın, nitelendirin ve tek tıkla satış fırsatına dönüştürün.',
+      breadcrumb: 'CRM / Aday Müşteriler'
+    })
+      @slot('actions')
         <button
-          type="submit"
-          class="px-4 py-1.5 rounded-md bg-[#0f6cbd] hover:bg-[#115ea3] text-white text-xs font-semibold cursor-pointer"
+          type="button"
+          x-on:click="importDrawerOpen = true"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#d1d5db] dark:border-[#3d3d3d] bg-white dark:bg-[#242424] text-xs font-semibold text-[#374151] dark:text-[#d6d6d6] hover:bg-[#f3f4f6] cursor-pointer"
         >
-          CSV Adaylarını İçe Aktar & Skorla
+          <i class="ti ti-file-import text-sm text-[#0f6cbd]" aria-hidden="true"></i>
+          <span>İçe Aktar / API</span>
         </button>
+
+        <button
+          type="button"
+          x-on:click="createLeadDrawerOpen = true"
+          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#0f6cbd] hover:bg-[#115ea3] text-white text-xs font-semibold shadow-xs cursor-pointer"
+        >
+          <i class="ti ti-plus text-sm" aria-hidden="true"></i>
+          <span>Yeni Aday</span>
+        </button>
+      @end
+    @end
+
+    {{-- 1. Built-in Fluent 2 Stat Cards --}}
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
+      @!component('atlas::components/stat_card', {
+        title: 'Bekleyen adaylar',
+        value: summary.total,
+        icon: 'ti ti-inbox',
+        trendLabel: 'Ön değerlendirme havuzu',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Yüksek skorlu (≥70)',
+        value: summary.highScoreCount,
+        icon: 'ti ti-sparkles',
+        trendType: 'up',
+        trendLabel: 'Fırsata dönüşmeye hazır',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Tahmini potansiyel',
+        value: new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 }).format(summary.totalPotential || 0),
+        icon: 'ti ti-coin',
+        trendLabel: 'Nitelendirme öncesi toplam',
+      })
+    </div>
+
+    {{-- 2. Built-in Fluent 2 Table (Column Filters + Sorting + Pagination + Excel/CSV Export) --}}
+    @component('atlas::components/table', {
+      headers: [
+        { label: 'Aday & Firma' },
+        { label: 'İletişim' },
+        { label: 'Kaynak' },
+        { label: 'Aday Skoru' },
+        { label: 'Potansiyel', align: 'right' },
+        { label: 'Nitelendirme', align: 'right', filterable: false },
+      ],
+      pagination,
+      exportable: true,
+      columnFilters: true,
+    })
+      @slot('toolbar')
+        <div class="flex flex-wrap items-center gap-1.5">
+          <a
+            href="/crm/leads"
+            class="px-2.5 py-1 rounded text-xs font-semibold transition-colors {{ sourceFilter === 'all' ? 'bg-[#dbeafe] text-[#0f6cbd]' : 'text-[#6b7280] hover:bg-[#f3f4f6]' }}"
+          >
+            Tümü ({{ summary.total }})
+          </a>
+          @each(src in sources)
+            <a
+              href="/crm/leads?source={{ src.code }}"
+              class="px-2.5 py-1 rounded text-xs font-medium transition-colors {{ sourceFilter === src.code ? 'bg-[#dbeafe] text-[#0f6cbd] font-semibold' : 'text-[#6b7280] hover:bg-[#f3f4f6]' }}"
+            >
+              {{ src.label }}
+            </a>
+          @end
+        </div>
+      @end
+
+      @if(leads.length > 0)
+        @each(item in leads)
+          <tr class="hover:bg-[#f8fafc] dark:hover:bg-white/[0.02] transition-colors">
+            <td class="py-3.5 px-4">
+              <div class="font-semibold text-[#1f2937] dark:text-[#f5f5f5]">{{ item.name }}</div>
+              <div class="text-[11px] text-[#6b7280] mt-0.5">{{ item.partnerName || 'Firma belirtilmedi' }} · {{ item.displayCode }}</div>
+            </td>
+            <td class="py-3.5 px-4 text-xs text-[#374151] dark:text-[#d6d6d6]">
+              <div>{{ item.email || '—' }}</div>
+              @if(item.phone)
+                <div class="text-[11px] text-[#6b7280]">{{ item.phone }}</div>
+              @end
+            </td>
+            <td class="py-3.5 px-4">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-[#f3f4f6] dark:bg-white/[0.08] text-[#374151] dark:text-[#d6d6d6] font-medium">
+                <i class="{{ item.sourceMeta.icon }} text-xs" aria-hidden="true"></i>
+                <span>{{ item.sourceMeta.label }}</span>
+              </span>
+            </td>
+            <td class="py-3.5 px-4">
+              <div class="flex items-center gap-2">
+                <div class="w-16 h-1.5 rounded-full bg-[#e5e7eb] dark:bg-[#383838] overflow-hidden">
+                  <div
+                    class="h-full rounded-full {{ item.leadScore >= 70 ? 'bg-[#107c10]' : (item.leadScore >= 45 ? 'bg-[#0f6cbd]' : 'bg-[#d47500]') }}"
+                    style="width: {{ item.leadScore }}%;"
+                  ></div>
+                </div>
+                <span class="text-xs font-semibold tabular-nums text-[#1f2937] dark:text-[#f5f5f5]">{{ item.leadScore }}</span>
+              </div>
+            </td>
+            <td class="py-3.5 px-4 text-right font-semibold tabular-nums text-[#1f2937] dark:text-[#f5f5f5]">
+              {{ new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 }).format(item.expectedRevenue || 0) }}
+            </td>
+            <td class="py-3.5 px-4 text-right">
+              <div class="inline-flex items-center gap-1.5">
+                <form method="POST" action="/crm/leads/{{ item.id }}/qualify">
+                  {{ csrfField() }}
+                  <button
+                    type="submit"
+                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-[#0f6cbd] hover:bg-[#115ea3] text-white text-xs font-semibold cursor-pointer"
+                  >
+                    <i class="ti ti-arrow-right text-xs" aria-hidden="true"></i>
+                    <span>Fırsata Dönüştür</span>
+                  </button>
+                </form>
+                <form method="POST" action="/crm/leads/{{ item.id }}/discard">
+                  {{ csrfField() }}
+                  <button
+                    type="submit"
+                    data-confirm="Bu aday havuzdan silinecek. Devam edilsin mi?"
+                    data-confirm-title="Adayı Reddet"
+                    data-confirm-danger="true"
+                    class="px-2 py-1.5 rounded border border-[#e5e7eb] dark:border-[#3d3d3d] text-[#6b7280] hover:text-[#c50f1f] hover:border-[#f1bbbc] cursor-pointer"
+                    title="Adayı reddet"
+                  >
+                    <i class="ti ti-x text-xs" aria-hidden="true"></i>
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        @end
+      @else
+        <tr>
+          <td colspan="6" class="py-12 px-5 text-center text-xs text-[#6b7280]">
+            Bekleyen ham aday bulunmuyor. Sağ üstten <strong>Yeni Aday</strong> ekleyebilir veya <strong>İçe Aktar / API</strong> panelini kullanabilirsiniz.
+          </td>
+        </tr>
+      @end
+    @end
+
+    {{-- 3. Built-in Fluent 2 Side Panel: Yeni Aday Müşteri --}}
+    @component('atlas::components/drawer', {
+      id: 'createLeadDrawerOpen',
+      title: 'Yeni Aday Müşteri',
+      subtitle: 'Ham talebi ön değerlendirme havuzuna kaydedin; sistem otomatik puanlar.',
+      icon: 'ti ti-user-plus',
+      width: 'sm:max-w-md',
+    })
+      <form id="crm-create-lead-form" method="POST" action="/crm/leads" class="space-y-4">
+        {{ csrfField() }}
+        <div>
+          <label class="block text-xs font-semibold text-[#374151] mb-1">Talep / Aday başlığı *</label>
+          <input
+            type="text"
+            name="name"
+            required
+            placeholder="Örn: Fabrika ERP Kurulum Talebi"
+            class="w-full h-9 px-3 rounded border border-[#d1d5db] bg-white text-sm"
+          />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#374151] mb-1">Firma / Kişi adı</label>
+          <input
+            type="text"
+            name="partner_name"
+            placeholder="Örn: Kordsa Teknik Tekstil"
+            class="w-full h-9 px-3 rounded border border-[#d1d5db] bg-white text-sm"
+          />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-[#374151] mb-1">E-posta</label>
+            <input
+              type="email"
+              name="email"
+              placeholder="yetkili@firma.com"
+              class="w-full h-9 px-3 rounded border border-[#d1d5db] bg-white text-sm"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#374151] mb-1">Telefon</label>
+            <input
+              type="text"
+              name="phone"
+              placeholder="+90 5xx xxx xx xx"
+              class="w-full h-9 px-3 rounded border border-[#d1d5db] bg-white text-sm"
+            />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-[#374151] mb-1">Kaynak</label>
+            <select name="source" class="w-full h-9 px-2.5 rounded border border-[#d1d5db] bg-white text-sm">
+              @each(s in sources)
+                <option value="{{ s.code }}">{{ s.label }}</option>
+              @end
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#374151] mb-1">Tahmini bütçe (₺)</label>
+            <input
+              type="number"
+              name="expected_revenue"
+              min="0"
+              placeholder="0"
+              class="w-full h-9 px-3 rounded border border-[#d1d5db] bg-white text-sm"
+            />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#374151] mb-1">Notlar</label>
+          <textarea
+            name="notes"
+            rows="3"
+            placeholder="Ön görüşme notları veya talep kapsamı..."
+            class="w-full px-3 py-2 rounded border border-[#d1d5db] bg-white text-sm"
+          ></textarea>
+        </div>
       </form>
 
-      <div class="lg:col-span-5 bg-[#f8fafc] dark:bg-[#1f1f1f] border border-[#e5e7eb] dark:border-white/[0.08] rounded-md p-4 space-y-2">
-        <div class="text-xs font-semibold text-[#1f2937] dark:text-[#f5f5f5] flex items-center gap-1.5">
-          <i class="ti ti-webhook text-[#0f6cbd]" aria-hidden="true"></i>
-          <span>Web-to-Lead JSON Webhook Ucu</span>
-        </div>
-        <p class="text-[11px] text-[#6b7280]">Harici web sitenizden veya Zapier/n8n üzerinden bu uca POST göndererek adayları otomatik puanlayıp havuza düşürebilirsiniz:</p>
-        <div class="px-2.5 py-1.5 rounded bg-white dark:bg-[#292929] border border-[#e5e7eb] dark:border-white/[0.08] text-[11px] font-mono text-[#0f6cbd]">
-          POST /crm/web-lead
-        </div>
-        <pre class="text-[10.5px] font-mono text-[#374151] dark:text-[#d6d6d6] overflow-x-auto">{ "name": "ERP Demo Talebi", "company": "Acme A.Ş.", "email": "ali@acme.com", "budget": 180000 }</pre>
-      </div>
-    </div>
-  </div>
-
-  {{-- 3. Leads Inbox Table --}}
-  <section class="bg-white dark:bg-[#242424] border border-[#e5e7eb] dark:border-white/[0.08] rounded-lg overflow-hidden">
-    <div class="px-5 py-3.5 border-b border-[#e5e7eb] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
-      <h2 class="text-sm font-semibold text-[#1f2937] dark:text-[#f5f5f5]">Gelen Aday Havuzu</h2>
-      <div class="flex flex-wrap items-center gap-1.5">
-        <a
-          href="/crm/leads"
-          class="px-2.5 py-1 rounded text-xs font-medium {{ sourceFilter === 'all' ? 'bg-[#dbeafe] text-[#0f6cbd]' : 'text-[#6b7280] hover:bg-[#f3f4f6]' }}"
-        >
-          Tümü
-        </a>
-        @each(src in sources)
-          <a
-            href="/crm/leads?source={{ src.code }}"
-            class="px-2.5 py-1 rounded text-xs font-medium {{ sourceFilter === src.code ? 'bg-[#dbeafe] text-[#0f6cbd]' : 'text-[#6b7280] hover:bg-[#f3f4f6]' }}"
+      @slot('footer')
+        <div class="flex items-center justify-end gap-2">
+          <button
+            type="button"
+            x-on:click="createLeadDrawerOpen = false"
+            class="px-3.5 py-1.5 rounded border border-[#d1d5db] text-xs font-semibold text-[#374151] hover:bg-[#f3f4f6] cursor-pointer"
           >
-            {{ src.label }}
-          </a>
-        @end
-      </div>
-    </div>
+            Vazgeç
+          </button>
+          <button
+            type="submit"
+            form="crm-create-lead-form"
+            class="px-4 py-1.5 rounded bg-[#0f6cbd] hover:bg-[#115ea3] text-white text-xs font-semibold cursor-pointer"
+          >
+            Adayı Kaydet
+          </button>
+        </div>
+      @end
+    @end
 
-    <div class="overflow-x-auto">
-      <table class="w-full text-left border-collapse text-xs">
-        <thead>
-          <tr>
-            <th class="py-3 px-5 font-semibold">Aday & Firma</th>
-            <th class="py-3 px-4 font-semibold">İletişim</th>
-            <th class="py-3 px-4 font-semibold">Kaynak</th>
-            <th class="py-3 px-4 font-semibold">Aday Skoru</th>
-            <th class="py-3 px-4 font-semibold text-right">Potansiyel</th>
-            <th class="py-3 px-5 font-semibold text-right">Nitelendirme</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-[#e5e7eb] dark:divide-white/[0.06]">
-          @if(leads.length > 0)
-            @each(item in leads)
-              <tr class="hover:bg-[#f8fafc] dark:hover:bg-white/[0.02]">
-                <td class="py-3.5 px-5">
-                  <div class="font-semibold text-[#1f2937] dark:text-[#f5f5f5]">{{ item.name }}</div>
-                  <div class="text-[11px] text-[#6b7280] mt-0.5">{{ item.partnerName || 'Firma belirtilmedi' }} · {{ item.displayCode }}</div>
-                </td>
-                <td class="py-3.5 px-4 text-[#374151] dark:text-[#d6d6d6]">
-                  <div>{{ item.email || '—' }}</div>
-                  @if(item.phone)
-                    <div class="text-[11px] text-[#6b7280]">{{ item.phone }}</div>
-                  @end
-                </td>
-                <td class="py-3.5 px-4">
-                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#f3f4f6] dark:bg-white/[0.08] text-[#374151] dark:text-[#d6d6d6] font-medium">
-                    <i class="{{ item.sourceMeta.icon }} text-xs" aria-hidden="true"></i>
-                    <span>{{ item.sourceMeta.label }}</span>
-                  </span>
-                </td>
-                <td class="py-3.5 px-4">
-                  <div class="flex items-center gap-2">
-                    <div class="w-16 h-1.5 rounded-full bg-[#e5e7eb] dark:bg-[#383838] overflow-hidden">
-                      <div
-                        class="h-full rounded-full {{ item.leadScore >= 70 ? 'bg-[#107c10]' : (item.leadScore >= 45 ? 'bg-[#0f6cbd]' : 'bg-[#d47500]') }}"
-                        style="width: {{ item.leadScore }}%;"
-                      ></div>
-                    </div>
-                    <span class="font-semibold tabular-nums text-[#1f2937] dark:text-[#f5f5f5]">{{ item.leadScore }}</span>
-                  </div>
-                </td>
-                <td class="py-3.5 px-4 text-right font-semibold tabular-nums text-[#1f2937] dark:text-[#f5f5f5]">
-                  {{ new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 }).format(item.expectedRevenue || 0) }}
-                </td>
-                <td class="py-3.5 px-5 text-right">
-                  <div class="inline-flex items-center gap-1.5">
-                    <form method="POST" action="/crm/leads/{{ item.id }}/qualify">
-                      {{ csrfField() }}
-                      <button
-                        type="submit"
-                        class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-[#0f6cbd] hover:bg-[#115ea3] text-white font-semibold cursor-pointer"
-                      >
-                        <i class="ti ti-arrow-right text-xs" aria-hidden="true"></i>
-                        <span>Fırsata Dönüştür</span>
-                      </button>
-                    </form>
-                    <form method="POST" action="/crm/leads/{{ item.id }}/discard">
-                      {{ csrfField() }}
-                      <button
-                        type="submit"
-                        data-confirm="Bu aday havuzdan silinecek. Devam edilsin mi?"
-                        data-confirm-title="Adayı Reddet"
-                        data-confirm-danger="true"
-                        class="px-2 py-1.5 rounded border border-[#e5e7eb] dark:border-[#3d3d3d] text-[#6b7280] hover:text-[#c50f1f] hover:border-[#f1bbbc] cursor-pointer"
-                        title="Adayı reddet"
-                      >
-                        <i class="ti ti-x text-xs" aria-hidden="true"></i>
-                      </button>
-                    </form>
-                  </div>
-                </td>
-              </tr>
-            @end
-          @else
-            <tr>
-              <td colspan="6" class="py-12 px-5 text-center text-[#6b7280]">
-                Bekleyen ham aday bulunmuyor. Yukarıdaki hızlı formdan yeni aday müşteri kaydedebilirsiniz.
-              </td>
-            </tr>
-          @end
-        </tbody>
-      </table>
-    </div>
-  </section>
+    {{-- 4. Built-in Fluent 2 Side Panel: Toplu CSV İçe Aktar & Web-to-Lead API (Microsoft Dynamics 365 Pattern) --}}
+    @component('atlas::components/drawer', {
+      id: 'importDrawerOpen',
+      title: 'Veri İçe Aktar & Web-to-Lead API',
+      subtitle: 'Fuar/Excel listelerinden toplu aday aktarın veya web sitenizi doğrudan bağlayın.',
+      icon: 'ti ti-file-import',
+      width: 'sm:max-w-lg',
+    })
+      {{-- Fluent 2 Segmented Tab Bar inside Drawer --}}
+      <div class="inline-flex items-center p-0.5 rounded-md bg-[#f3f4f6] border border-[#e5e7eb] mb-4">
+        <button
+          type="button"
+          x-on:click="importTab = 'csv'"
+          class="px-3 py-1.5 rounded text-xs font-semibold cursor-pointer transition-colors"
+          :class="importTab === 'csv' ? 'bg-white text-[#0f6cbd] shadow-xs' : 'text-[#6b7280]'"
+        >
+          CSV Toplu İçe Aktar
+        </button>
+        <button
+          type="button"
+          x-on:click="importTab = 'webhook'"
+          class="px-3 py-1.5 rounded text-xs font-semibold cursor-pointer transition-colors"
+          :class="importTab === 'webhook' ? 'bg-white text-[#0f6cbd] shadow-xs' : 'text-[#6b7280]'"
+        >
+          Web-to-Lead Webhook
+        </button>
+      </div>
+
+      {{-- Tab 1: Bulk CSV Import --}}
+      <form
+        x-show="importTab === 'csv'"
+        id="crm-csv-import-form"
+        method="POST"
+        action="/crm/leads/import"
+        class="space-y-4"
+      >
+        {{ csrfField() }}
+        <div class="p-3.5 rounded-md bg-[#f8fafc] border border-[#e5e7eb] text-xs text-[#374151] space-y-1">
+          <div class="font-semibold text-[#1f2937]">Beklenen sütun sırası</div>
+          <p class="text-[#6b7280]"><code>Başlık, Firma, E-posta, Telefon, Bütçe, Kaynak</code> (virgül veya noktalı virgül ayracı desteklenir).</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-[#374151] mb-1.5">CSV satırları</label>
+          <textarea
+            name="csv_data"
+            rows="7"
+            required
+            placeholder="PLC Otomasyon Talebi, Anadolu Makina, info@anadolumakina.com, 0212 555 0101, 280000, event"
+            class="w-full px-3 py-2 rounded border border-[#d1d5db] bg-white text-xs font-mono"
+          ></textarea>
+        </div>
+      </form>
+
+      {{-- Tab 2: Web-to-Lead Webhook Documentation --}}
+      <div x-show="importTab === 'webhook'" class="space-y-4 text-xs">
+        <p class="text-[#6b7280] leading-relaxed">
+          Kurumsal web sitenizdeki "Teklif Al" formunu veya Zapier / Make / n8n otomasyonlarınızı aşağıdaki JSON ucuna bağlayarak gelen taleplerin otomatik skorlanıp <strong>Aday Müşteriler</strong> havuzuna düşmesini sağlayabilirsiniz.
+        </p>
+
+        <div>
+          <div class="font-semibold text-[#374151] mb-1">Endpoint</div>
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded bg-[#f8fafc] border border-[#e5e7eb] font-mono text-[#0f6cbd]">
+            <span>POST /crm/web-lead</span>
+            <button
+              type="button"
+              x-on:click="navigator.clipboard && navigator.clipboard.writeText(window.location.origin + '/crm/web-lead'); copied = true; setTimeout(() => copied = false, 2000)"
+              class="text-[11px] font-sans font-semibold text-[#374151] hover:text-[#0f6cbd] cursor-pointer"
+              x-text="copied ? 'Kopyalandı ✓' : 'URL Kopyala'"
+            ></button>
+          </div>
+        </div>
+
+        <div>
+          <div class="font-semibold text-[#374151] mb-1">Örnek JSON Gövdesi</div>
+          <pre class="p-3 rounded bg-[#1f2937] text-[#f3f4f6] text-[11px] font-mono overflow-x-auto">{
+  "name": "Fabrika SCADA Kurulum Talebi",
+  "company": "Anadolu Otomasyon A.Ş.",
+  "email": "satinalma@anadolu.com.tr",
+  "phone": "+90 216 555 0101",
+  "budget": 320000,
+  "source": "website"
+}</pre>
+        </div>
+      </div>
+
+      @slot('footer')
+        <div class="flex items-center justify-end gap-2">
+          <button
+            type="button"
+            x-on:click="importDrawerOpen = false"
+            class="px-3.5 py-1.5 rounded border border-[#d1d5db] text-xs font-semibold text-[#374151] hover:bg-[#f3f4f6] cursor-pointer"
+          >
+            Kapat
+          </button>
+          <button
+            x-show="importTab === 'csv'"
+            type="submit"
+            form="crm-csv-import-form"
+            class="px-4 py-1.5 rounded bg-[#0f6cbd] hover:bg-[#115ea3] text-white text-xs font-semibold cursor-pointer"
+          >
+            İçe Aktar & Skorla
+          </button>
+        </div>
+      @end
+    @end
+  </div>
 @end

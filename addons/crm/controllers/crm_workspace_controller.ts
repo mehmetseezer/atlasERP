@@ -28,6 +28,8 @@ export default class CrmWorkspaceController {
    */
   async leads({ request, view }: HttpContext) {
     const sourceFilter = String(request.input('source', 'all') || 'all').trim()
+    const page = Math.max(1, Number(request.input('page', 1)) || 1)
+    const limit = Math.min(100, Math.max(10, Number(request.input('limit', 25)) || 25))
 
     let query = CrmLead.query()
       .where('record_type', 'lead')
@@ -39,25 +41,27 @@ export default class CrmWorkspaceController {
       query = query.where('source', sourceFilter)
     }
 
-    const [leads, teams, users] = await Promise.all([
-      query,
+    const [leadsPaginator, allRawLeads, teams, users] = await Promise.all([
+      query.paginate(page, limit),
+      CrmLead.query().where('record_type', 'lead'),
       CrmTeam.query().where('is_active', true).orderBy('id', 'asc'),
       User.query().orderBy('full_name', 'asc'),
     ])
 
-    const highScoreCount = leads.filter((l) => (Number(l.leadScore) || 0) >= 70).length
+    const highScoreCount = allRawLeads.filter((l) => (Number(l.leadScore) || 0) >= 70).length
     const totalPotential = roundMoney(
-      leads.reduce((sum, l) => sum + (Number(l.expectedRevenue) || 0), 0)
+      allRawLeads.reduce((sum, l) => sum + (Number(l.expectedRevenue) || 0), 0)
     )
 
     return view.render('crm::leads_inbox', {
-      leads,
+      leads: leadsPaginator.all(),
+      pagination: leadsPaginator.getMeta(),
       teams,
       users,
       sources: Object.values(CRM_LEAD_SOURCES),
       sourceFilter,
       summary: {
-        total: leads.length,
+        total: allRawLeads.length,
         highScoreCount,
         totalPotential,
       },

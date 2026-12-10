@@ -117,6 +117,8 @@ export default class CrmPipelineController {
    */
   async list({ request, view }: HttpContext) {
     const stageFilter = String(request.input('stage', 'all') || 'all').trim()
+    const page = Math.max(1, Number(request.input('page', 1)) || 1)
+    const limit = Math.min(100, Math.max(10, Number(request.input('limit', 25)) || 25))
 
     let query = CrmLead.query()
       .where('record_type', 'opportunity')
@@ -131,14 +133,15 @@ export default class CrmPipelineController {
       query = query.where('stage', stageFilter)
     }
 
-    const [leads, stats, stages] = await Promise.all([
-      query,
+    const [leadsPaginator, stats, stages] = await Promise.all([
+      query.paginate(page, limit),
       crmService.calculatePipelineKPIs(),
       crmService.getActiveStages(),
     ])
 
     return view.render('crm::list', {
-      leads,
+      leads: leadsPaginator.all(),
+      pagination: leadsPaginator.getMeta(),
       stats,
       stages,
       stageFilter,

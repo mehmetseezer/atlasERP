@@ -15,26 +15,30 @@
     @end
   @end
 
-  {{-- 1. Activity Status KPI Strip --}}
-  <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-5">
-    <div class="bg-white dark:bg-[#242424] border border-[#e5e7eb] dark:border-white/[0.08] rounded-lg p-4">
-      <div class="text-xs font-medium text-[#6b7280]">Geciken aktiviteler</div>
-      <div class="text-2xl font-semibold mt-1 tabular-nums {{ summary.overdueCount > 0 ? 'text-[#c50f1f]' : 'text-[#1f2937] dark:text-[#f5f5f5]' }}">
-        {{ summary.overdueCount }}
-      </div>
-    </div>
-    <div class="bg-white dark:bg-[#242424] border border-[#e5e7eb] dark:border-white/[0.08] rounded-lg p-4">
-      <div class="text-xs font-medium text-[#6b7280]">Bugün planlanan</div>
-      <div class="text-2xl font-semibold text-[#d47500] mt-1 tabular-nums">{{ summary.todayCount }}</div>
-    </div>
-    <div class="bg-white dark:bg-[#242424] border border-[#e5e7eb] dark:border-white/[0.08] rounded-lg p-4">
-      <div class="text-xs font-medium text-[#6b7280]">Yaklaşan</div>
-      <div class="text-2xl font-semibold text-[#0f6cbd] dark:text-[#62abf5] mt-1 tabular-nums">{{ summary.upcomingCount }}</div>
-    </div>
-    <div class="bg-white dark:bg-[#242424] border border-[#e5e7eb] dark:border-white/[0.08] rounded-lg p-4">
-      <div class="text-xs font-medium text-[#6b7280]">Toplam açık takip</div>
-      <div class="text-2xl font-semibold text-[#1f2937] dark:text-[#f5f5f5] mt-1 tabular-nums">{{ summary.totalOpen }}</div>
-    </div>
+  {{-- 1. Built-in Fluent 2 Stat Cards --}}
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+    @!component('atlas::components/stat_card', {
+      title: 'Geciken aktiviteler',
+      value: summary.overdueCount,
+      icon: 'ti ti-alert-triangle',
+      trendType: summary.overdueCount > 0 ? 'down' : 'neutral',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Bugün planlanan',
+      value: summary.todayCount,
+      icon: 'ti ti-calendar-due',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Yaklaşan takipler',
+      value: summary.upcomingCount,
+      icon: 'ti ti-calendar-event',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Toplam açık takip',
+      value: summary.totalOpen,
+      icon: 'ti ti-checklist',
+      trendType: 'up',
+    })
   </div>
 
   {{-- 2. Filter Bar --}}
