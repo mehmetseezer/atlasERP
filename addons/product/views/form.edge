@@ -6,20 +6,21 @@
     editMode: {{ isEdit ? 'false' : 'true' }},
     price: {{ Number(product.price || 0) }},
     cost: {{ Number(product.cost || 0) }},
+    minMarginAlert: {{ Number(minMarginAlert || 10) }},
     get marginPct() {
       const p = Number(this.price) || 0;
       const c = Number(this.cost) || 0;
       return p > 0 ? Math.round(((p - c) / p) * 100) : 0;
     }
   }"
-  class="space-y-5"
+  class="space-y-5 w-full"
 >
   @component('atlas::components/page_header', {
     title: isEdit ? product.name : 'Yeni Ürün Kartı',
     subtitle: isEdit
-      ? ((product.internalRef ? product.internalRef + ' · ' : '') + (product.brand ? product.brand + ' · ' : '') + '360° Ürün Ana Verisi, Varyant, Tedarik ve PLM Yönetimi')
+      ? ((product.internalRef ? product.internalRef + ' · ' : '') + (product.brand ? product.brand + ' · ' : '') + '360° Ürün Ana Verisi, Şirket Dağıtımı, Varyant ve PLM Yönetimi')
       : 'Standart veya kurumsal seviye yeni ürün ana verisi oluşturun.',
-    breadcrumb: isEdit ? ('Ürün Yönetimi (PIM) / Ürün Kataloğu / ' + product.name) : 'Ürün Yönetimi (PIM) / Yeni Ürün'
+    breadcrumb: isEdit ? ('Ürünler / Katalog / ' + product.name) : 'Ürünler / Yeni Ürün'
   })
     @slot('actions')
       <div class="dynamics-command-group">
@@ -31,22 +32,11 @@
         <span class="dynamics-command-divider hidden sm:inline-block" aria-hidden="true"></span>
 
         @if(isEdit)
-          <button
-            type="button"
-            x-show="!editMode"
-            x-on:click="editMode = true"
-            class="atlas-btn atlas-btn-primary"
-          >
+          <button type="button" x-show="!editMode" x-on:click="editMode = true" class="atlas-btn atlas-btn-primary">
             <i class="ti ti-edit text-sm"></i>
             <span>Düzenle</span>
           </button>
-          <button
-            type="button"
-            x-show="editMode"
-            style="display: none;"
-            x-on:click="editMode = false"
-            class="atlas-btn atlas-btn-secondary"
-          >
+          <button type="button" x-show="editMode" style="display: none;" x-on:click="editMode = false" class="atlas-btn atlas-btn-secondary">
             <i class="ti ti-x text-sm"></i>
             <span>Vazgeç</span>
           </button>
@@ -69,7 +59,7 @@
           <span class="dynamics-command-divider hidden sm:inline-block" aria-hidden="true"></span>
           <form method="POST" action="/product/{{ product.id }}/delete" onsubmit="return confirm('Bu ürünü silmek istediğinize emin misiniz?')" class="inline">
             {{ csrfField() }}
-            <button type="submit" class="atlas-btn atlas-btn-danger" title="Ürünü Sil">
+            <button type="submit" class="atlas-btn atlas-btn-danger">
               <i class="ti ti-trash text-sm"></i>
               <span>Sil</span>
             </button>
@@ -79,8 +69,8 @@
     @endslot
   @end
 
-  {{-- Dynamics 365 PLM Business Process Flow (BPF) + Quality Pill --}}
   @if(isEdit)
+    {{-- Dynamics 365 PLM Business Process Flow (BPF) + Smart KPIs --}}
     <div class="atlas-card rounded-lg p-3.5 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="prod-bpf-bar flex-1 min-w-[280px]">
@@ -98,7 +88,6 @@
               type="button"
               x-on:click="activeTab = 'governance'"
               class="prod-quality-pill cursor-pointer {{ qualityReport.overallScore >= 80 ? 'prod-quality-a' : (qualityReport.overallScore >= 60 ? 'prod-quality-b' : 'prod-quality-c') }}"
-              title="Veri Kalitesi Detaylarını Gör"
             >
               <i class="ti ti-shield-check text-xs"></i>
               <span>Kalite {{ qualityReport.grade }} · %{{ qualityReport.overallScore }}</span>
@@ -109,11 +98,7 @@
             <form method="POST" action="/product/{{ product.id }}/lifecycle" class="inline">
               {{ csrfField() }}
               <input type="hidden" name="target_stage" value="{{ nextStage.code }}" />
-              <button
-                type="submit"
-                class="atlas-btn atlas-btn-secondary text-[11px] py-1 px-2.5"
-                title="Yaşam döngüsünü {{ nextStage.label }} aşamasına geçir"
-              >
+              <button type="submit" class="atlas-btn atlas-btn-secondary text-[11px] py-1 px-2.5">
                 <i class="ti ti-arrow-right text-xs"></i>
                 <span>{{ nextStage.label }}</span>
               </button>
@@ -122,7 +107,6 @@
         </div>
       </div>
 
-      {{-- Compact Smart Stats Strip --}}
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2.5 border-t border-black/[0.06] dark:border-white/[0.08]">
         <div class="px-3 py-2 rounded bg-[#f8f9fa] dark:bg-[#1f1f1f] flex items-center justify-between">
           <span class="text-[11px] text-[#616161] dark:text-[#a6a6a6]">Eldeki Stok</span>
@@ -137,388 +121,398 @@
           <span class="text-sm font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">{{ stats.purchasesCount }}</span>
         </div>
         <div class="px-3 py-2 rounded bg-[#f8f9fa] dark:bg-[#1f1f1f] flex items-center justify-between">
-          <span class="text-[11px] text-[#616161] dark:text-[#a6a6a6]">Varyant Sayısı</span>
-          <span class="text-sm font-bold text-[#242424] dark:text-white tabular-nums">{{ stats.variantsCount }}</span>
+          <span class="text-[11px] text-[#616161] dark:text-[#a6a6a6]">Varyant / Şirket</span>
+          <span class="text-sm font-bold text-[#242424] dark:text-white tabular-nums">{{ stats.variantsCount }} / {{ releases.length }}</span>
         </div>
       </div>
     </div>
 
-    {{-- Duplicate Master Data Warning --}}
     @if(duplicates.length > 0)
-      <div class="rounded-lg border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/30 px-4 py-3 flex items-start gap-3">
-        <i class="ti ti-alert-triangle text-amber-600 dark:text-amber-400 text-lg mt-0.5 shrink-0"></i>
-        <div class="text-xs text-amber-900 dark:text-amber-200 space-y-1">
-          <div class="font-semibold">Olası Mükerrer Ürün Kaydı Tespit Edildi ({{ duplicates.length }})</div>
-          <div class="flex flex-wrap gap-2">
-            @each(dup in duplicates)
-              <a href="/product/{{ dup.id }}" class="underline font-medium hover:text-amber-700 dark:hover:text-amber-100">
-                {{ dup.name }} ({{ dup.matchReason }})
-              </a>
-            @end
-          </div>
+      <div class="rounded-lg border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/30 px-4 py-3 flex items-start gap-3 text-xs text-amber-900 dark:text-amber-200">
+        <i class="ti ti-alert-triangle text-amber-600 dark:text-amber-400 text-lg shrink-0"></i>
+        <div>
+          <span class="font-semibold">Olası Mükerrer Ürün Tespit Edildi:</span>
+          @each(dup in duplicates)
+            <a href="/product/{{ dup.id }}" class="underline font-medium ml-2">{{ dup.name }} ({{ dup.matchReason }})</a>
+          @end
         </div>
       </div>
     @end
   @end
 
-  {{-- Fluent 2 Workspace Navigation Tabs --}}
+  {{-- SAP / Dynamics 365 Functional View Tabs --}}
   <div class="border-b border-[#e1dfdd] dark:border-[#333333] flex items-center gap-1 overflow-x-auto">
-    <button
-      type="button"
-      x-on:click="activeTab = 'general'"
-      class="px-3.5 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5 cursor-pointer"
-      x-bind:class="activeTab === 'general' ? 'border-[#0f6cbd] text-[#0f6cbd] dark:text-[#479ef5]' : 'border-transparent text-[#616161] dark:text-[#a6a6a6] hover:text-[#242424] dark:hover:text-white'"
-    >
-      <i class="ti ti-info-circle text-sm"></i>
-      <span>Genel & Fiyat</span>
+    <button type="button" x-on:click="activeTab = 'general'" class="px-3 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap flex items-center gap-1.5 cursor-pointer" x-bind:class="activeTab === 'general' ? 'border-[#0f6cbd] text-[#0f6cbd] dark:text-[#479ef5]' : 'border-transparent text-[#616161] dark:text-[#a6a6a6]'">
+      <i class="ti ti-info-circle text-sm"></i><span>Temel Veri & Fiyat</span>
     </button>
-
-    <button
-      type="button"
-      x-on:click="activeTab = 'inventory'"
-      class="px-3.5 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5 cursor-pointer"
-      x-bind:class="activeTab === 'inventory' ? 'border-[#0f6cbd] text-[#0f6cbd] dark:text-[#479ef5]' : 'border-transparent text-[#616161] dark:text-[#a6a6a6] hover:text-[#242424] dark:hover:text-white'"
-    >
-      <i class="ti ti-truck-delivery text-sm"></i>
-      <span>Lojistik & Stok</span>
+    <button type="button" x-on:click="activeTab = 'inventory'" class="px-3 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap flex items-center gap-1.5 cursor-pointer" x-bind:class="activeTab === 'inventory' ? 'border-[#0f6cbd] text-[#0f6cbd] dark:text-[#479ef5]' : 'border-transparent text-[#616161] dark:text-[#a6a6a6]'">
+      <i class="ti ti-truck-delivery text-sm"></i><span>Depo & Lojistik</span>
     </button>
-
     @if(isEdit)
-      <button
-        type="button"
-        x-on:click="activeTab = 'variants'"
-        class="px-3.5 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5 cursor-pointer"
-        x-bind:class="activeTab === 'variants' ? 'border-[#0f6cbd] text-[#0f6cbd] dark:text-[#479ef5]' : 'border-transparent text-[#616161] dark:text-[#a6a6a6] hover:text-[#242424] dark:hover:text-white'"
-      >
-        <i class="ti ti-versions text-sm"></i>
-        <span>Varyantlar ({{ variants.length }})</span>
+      <button type="button" x-on:click="activeTab = 'releases'" class="px-3 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap flex items-center gap-1.5 cursor-pointer" x-bind:class="activeTab === 'releases' ? 'border-[#0f6cbd] text-[#0f6cbd] dark:text-[#479ef5]' : 'border-transparent text-[#616161] dark:text-[#a6a6a6]'">
+        <i class="ti ti-building-community text-sm"></i><span>Şirket Dağıtımı ({{ releases.length }})</span>
       </button>
-
-      <button
-        type="button"
-        x-on:click="activeTab = 'suppliers'"
-        class="px-3.5 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5 cursor-pointer"
-        x-bind:class="activeTab === 'suppliers' ? 'border-[#0f6cbd] text-[#0f6cbd] dark:text-[#479ef5]' : 'border-transparent text-[#616161] dark:text-[#a6a6a6] hover:text-[#242424] dark:hover:text-white'"
-      >
-        <i class="ti ti-building-factory text-sm"></i>
-        <span>Tedarikçiler ({{ supplierInfos.length }})</span>
+      <button type="button" x-on:click="activeTab = 'specs'" class="px-3 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap flex items-center gap-1.5 cursor-pointer" x-bind:class="activeTab === 'specs' ? 'border-[#0f6cbd] text-[#0f6cbd] dark:text-[#479ef5]' : 'border-transparent text-[#616161] dark:text-[#a6a6a6]'">
+        <i class="ti ti-list-details text-sm"></i><span>Teknik Özellikler ({{ specEntries.length }})</span>
       </button>
-
-      <button
-        type="button"
-        x-on:click="activeTab = 'barcodes'"
-        class="px-3.5 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5 cursor-pointer"
-        x-bind:class="activeTab === 'barcodes' ? 'border-[#0f6cbd] text-[#0f6cbd] dark:text-[#479ef5]' : 'border-transparent text-[#616161] dark:text-[#a6a6a6] hover:text-[#242424] dark:hover:text-white'"
-      >
-        <i class="ti ti-barcode text-sm"></i>
-        <span>Barkodlar ({{ barcodes.length }})</span>
+      <button type="button" x-on:click="activeTab = 'variants'" class="px-3 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap flex items-center gap-1.5 cursor-pointer" x-bind:class="activeTab === 'variants' ? 'border-[#0f6cbd] text-[#0f6cbd] dark:text-[#479ef5]' : 'border-transparent text-[#616161] dark:text-[#a6a6a6]'">
+        <i class="ti ti-versions text-sm"></i><span>Varyantlar ({{ variants.length }})</span>
       </button>
-
-      <button
-        type="button"
-        x-on:click="activeTab = 'relations'"
-        class="px-3.5 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5 cursor-pointer"
-        x-bind:class="activeTab === 'relations' ? 'border-[#0f6cbd] text-[#0f6cbd] dark:text-[#479ef5]' : 'border-transparent text-[#616161] dark:text-[#a6a6a6] hover:text-[#242424] dark:hover:text-white'"
-      >
-        <i class="ti ti-hierarchy-2 text-sm"></i>
-        <span>İlişkiler & Kit ({{ relations.length }})</span>
+      <button type="button" x-on:click="activeTab = 'suppliers'" class="px-3 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap flex items-center gap-1.5 cursor-pointer" x-bind:class="activeTab === 'suppliers' ? 'border-[#0f6cbd] text-[#0f6cbd] dark:text-[#479ef5]' : 'border-transparent text-[#616161] dark:text-[#a6a6a6]'">
+        <i class="ti ti-building-factory text-sm"></i><span>Tedarikçiler ({{ supplierInfos.length }})</span>
       </button>
-
-      <button
-        type="button"
-        x-on:click="activeTab = 'revisions'"
-        class="px-3.5 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5 cursor-pointer"
-        x-bind:class="activeTab === 'revisions' ? 'border-[#0f6cbd] text-[#0f6cbd] dark:text-[#479ef5]' : 'border-transparent text-[#616161] dark:text-[#a6a6a6] hover:text-[#242424] dark:hover:text-white'"
-      >
-        <i class="ti ti-git-commit text-sm"></i>
-        <span>Revizyonlar ({{ revisions.length }})</span>
+      <button type="button" x-on:click="activeTab = 'barcodes'" class="px-3 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap flex items-center gap-1.5 cursor-pointer" x-bind:class="activeTab === 'barcodes' ? 'border-[#0f6cbd] text-[#0f6cbd] dark:text-[#479ef5]' : 'border-transparent text-[#616161] dark:text-[#a6a6a6]'">
+        <i class="ti ti-barcode text-sm"></i><span>Barkodlar ({{ barcodes.length }})</span>
       </button>
-
-      <button
-        type="button"
-        x-on:click="activeTab = 'governance'"
-        class="px-3.5 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5 cursor-pointer"
-        x-bind:class="activeTab === 'governance' ? 'border-[#0f6cbd] text-[#0f6cbd] dark:text-[#479ef5]' : 'border-transparent text-[#616161] dark:text-[#a6a6a6] hover:text-[#242424] dark:hover:text-white'"
-      >
-        <i class="ti ti-shield-check text-sm"></i>
-        <span>Kanallar & Kalite</span>
+      <button type="button" x-on:click="activeTab = 'relations'" class="px-3 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap flex items-center gap-1.5 cursor-pointer" x-bind:class="activeTab === 'relations' ? 'border-[#0f6cbd] text-[#0f6cbd] dark:text-[#479ef5]' : 'border-transparent text-[#616161] dark:text-[#a6a6a6]'">
+        <i class="ti ti-hierarchy-2 text-sm"></i><span>İlişkiler & Kit ({{ relations.length }})</span>
+      </button>
+      <button type="button" x-on:click="activeTab = 'governance'" class="px-3 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap flex items-center gap-1.5 cursor-pointer" x-bind:class="activeTab === 'governance' ? 'border-[#0f6cbd] text-[#0f6cbd] dark:text-[#479ef5]' : 'border-transparent text-[#616161] dark:text-[#a6a6a6]'">
+        <i class="ti ti-shield-check text-sm"></i><span>Revizyon & Kalite</span>
       </button>
     @end
   </div>
 
-  {{-- MAIN MASTER DATA FORM (Wraps ONLY General + Inventory tabs — Zero Nested Forms!) --}}
-  <form
-    id="product-master-form"
-    method="POST"
-    action="{{ isEdit ? '/product/' + product.id : '/product' }}"
-  >
+  {{-- MAIN FORM (General + Inventory) --}}
+  <form id="product-master-form" method="POST" action="{{ isEdit ? '/product/' + product.id : '/product' }}">
     {{ csrfField() }}
     <input type="hidden" name="lifecycle_stage" value="{{ product.lifecycleStage || 'active' }}" />
+    @if(product.itemTemplateId)
+      <input type="hidden" name="item_template_id" value="{{ product.itemTemplateId }}" />
+    @end
 
-    {{-- TAB 1: GENERAL & COMMERCIAL (8+4 Dynamics 365 Layout) --}}
     <div x-show="activeTab === 'general'" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-      <fieldset x-bind:disabled="!editMode" class="lg:col-span-8 space-y-5 min-w-0">
-        <div class="atlas-card rounded-lg p-5 space-y-4">
-          <div class="flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] pb-3">
-            <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Temel Ürün Kimliği</h2>
-            <div class="flex items-center gap-4 text-xs">
-              <label class="inline-flex items-center gap-1.5 cursor-pointer text-[#242424] dark:text-white">
-                <input type="checkbox" name="can_be_sold" value="1" {{ product.canBeSold ? 'checked' : '' }} class="rounded border-[#d1d1d1] text-[#0f6cbd]" />
-                <span>Satılabilir</span>
-              </label>
-              <label class="inline-flex items-center gap-1.5 cursor-pointer text-[#242424] dark:text-white">
-                <input type="checkbox" name="can_be_purchased" value="1" {{ product.canBePurchased ? 'checked' : '' }} class="rounded border-[#d1d1d1] text-[#0f6cbd]" />
-                <span>Satın Alınabilir</span>
-              </label>
-            </div>
+      <fieldset x-bind:disabled="!editMode" class="lg:col-span-8 atlas-card rounded-lg p-5 space-y-4 min-w-0">
+        <div class="flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] pb-3">
+          <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Temel Ürün Kimliği</h2>
+          <div class="flex items-center gap-4 text-xs">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer text-[#242424] dark:text-white">
+              <input type="checkbox" name="can_be_sold" value="1" {{ product.canBeSold ? 'checked' : '' }} class="rounded border-[#d1d1d1] text-[#0f6cbd]" />
+              <span>Satılabilir</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer text-[#242424] dark:text-white">
+              <input type="checkbox" name="can_be_purchased" value="1" {{ product.canBePurchased ? 'checked' : '' }} class="rounded border-[#d1d1d1] text-[#0f6cbd]" />
+              <span>Satın Alınabilir</span>
+            </label>
           </div>
+        </div>
 
+        <div>
+          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Ürün Adı *</label>
+          <input type="text" name="name" required value="{{ product.name || '' }}" placeholder="Örn: Endüstriyel PLC Kontrol Ünitesi" class="atlas-input" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           <div>
-            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Ürün Adı *</label>
-            <input type="text" name="name" required value="{{ product.name || '' }}" placeholder="Örn: Endüstriyel PLC Kontrol Ünitesi" class="atlas-input w-full" />
+            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Ürün Türü</label>
+            <select name="type" class="atlas-input">
+              @each(pt in productTypes)
+                <option value="{{ pt.code }}" {{ product.type === pt.code ? 'selected' : '' }}>{{ pt.label }} ({{ pt.sapCode }})</option>
+              @end
+            </select>
           </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-            <div>
-              <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Ürün Türü</label>
-              <select name="type" class="atlas-input w-full">
-                @each(pt in productTypes)
-                  <option value="{{ pt.code }}" {{ product.type === pt.code ? 'selected' : '' }}>{{ pt.label }}</option>
-                @end
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Ana Kategori</label>
-              <select name="category_id" class="atlas-input w-full">
-                <option value="">Kategorisiz</option>
-                @each(cat in categories)
-                  <option value="{{ cat.id }}" {{ String(product.categoryId) === String(cat.id) ? 'selected' : '' }}>{{ cat.name }}</option>
-                @end
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Durum</label>
-              <select name="status" class="atlas-input w-full">
-                <option value="active" {{ product.status === 'active' ? 'selected' : '' }}>Aktif</option>
-                <option value="draft" {{ product.status === 'draft' ? 'selected' : '' }}>Taslak</option>
-                <option value="inactive" {{ product.status === 'inactive' ? 'selected' : '' }}>Pasif</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-            <div>
-              <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">SKU / İç Referans</label>
-              <input type="text" name="internal_ref" value="{{ product.internalRef || '' }}" placeholder="PRD-2026-001" class="atlas-input w-full font-mono" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Ana Barkod (EAN/UPC)</label>
-              <input type="text" name="barcode" value="{{ product.barcode || '' }}" placeholder="8690000000000" class="atlas-input w-full font-mono" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Marka / Üretici</label>
-              <input type="text" name="brand" value="{{ product.brand || '' }}" placeholder="Örn: Siemens, Bosch" class="atlas-input w-full" />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-            <div>
-              <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Temel Ölçü Birimi</label>
-              <select name="uom_id" class="atlas-input w-full">
-                @each(u in uoms)
-                  <option value="{{ u.id }}" {{ String(product.uomId) === String(u.id) ? 'selected' : '' }}>{{ u.name }} ({{ u.code }})</option>
-                @end
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Satın Alma Birimi</label>
-              <select name="purchase_uom_id" class="atlas-input w-full">
-                <option value="">Temel Birimle Aynı</option>
-                @each(u in uoms)
-                  <option value="{{ u.id }}" {{ String(product.purchaseUomId) === String(u.id) ? 'selected' : '' }}>{{ u.name }} ({{ u.code }})</option>
-                @end
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Üretici Parça No (MPN)</label>
-              <input type="text" name="manufacturer_part_no" value="{{ product.manufacturerPartNo || '' }}" placeholder="MPN-..." class="atlas-input w-full font-mono" />
-            </div>
-          </div>
-
           <div>
-            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Ürün Açıklaması & Teknik Özet</label>
-            <textarea name="description" rows="3" placeholder="Satış teklifleri, katalog ve teknik dökümantasyon açıklaması..." class="atlas-input w-full">{{ product.description || '' }}</textarea>
+            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Ana Kategori</label>
+            <select name="category_id" class="atlas-input">
+              <option value="">Kategorisiz</option>
+              @each(cat in categories)
+                <option value="{{ cat.id }}" {{ String(product.categoryId) === String(cat.id) ? 'selected' : '' }}>{{ cat.name }}</option>
+              @end
+            </select>
           </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Durum</label>
+            <select name="status" class="atlas-input">
+              <option value="active" {{ product.status === 'active' ? 'selected' : '' }}>Aktif</option>
+              <option value="draft" {{ product.status === 'draft' ? 'selected' : '' }}>Taslak</option>
+              <option value="inactive" {{ product.status === 'inactive' ? 'selected' : '' }}>Pasif</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">SKU / İç Referans</label>
+            <input type="text" name="internal_ref" value="{{ product.internalRef || '' }}" placeholder="PRD-2026-001" class="atlas-input font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Ana Barkod (EAN/UPC)</label>
+            <input type="text" name="barcode" value="{{ product.barcode || '' }}" placeholder="869..." class="atlas-input font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Marka / Üretici</label>
+            <input type="text" name="brand" value="{{ product.brand || '' }}" placeholder="Siemens, Atlas..." class="atlas-input" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Temel Ölçü Birimi</label>
+            <select name="uom_id" class="atlas-input">
+              @each(u in uoms)
+                <option value="{{ u.id }}" {{ String(product.uomId) === String(u.id) ? 'selected' : '' }}>{{ u.name }}</option>
+              @end
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Satın Alma Birimi</label>
+            <select name="purchase_uom_id" class="atlas-input">
+              <option value="">Temel Birimle Aynı</option>
+              @each(u in uoms)
+                <option value="{{ u.id }}" {{ String(product.purchaseUomId) === String(u.id) ? 'selected' : '' }}>{{ u.name }}</option>
+              @end
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Üretici Parça No (MPN)</label>
+            <input type="text" name="manufacturer_part_no" value="{{ product.manufacturerPartNo || '' }}" class="atlas-input font-mono" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Açıklama & Teknik Özet</label>
+          <textarea name="description" rows="3" class="atlas-input">{{ product.description || '' }}</textarea>
         </div>
       </fieldset>
 
-      {{-- Right Column: Live Commercial & Margin Card --}}
-      <fieldset x-bind:disabled="!editMode" class="lg:col-span-4 space-y-5 min-w-0">
-        <div class="atlas-card rounded-lg p-5 space-y-4">
-          <div class="flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] pb-3">
-            <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Fiyatlandırma & Maliyet</h2>
-            <span class="text-xs font-bold px-2 py-0.5 rounded bg-[#ebf3fc] dark:bg-[#0f6cbd]/20 text-[#0f6cbd] dark:text-[#479ef5]">
-              Marj: <span x-text="'%' + marginPct"></span>
-            </span>
-          </div>
-
-          <div>
-            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Satış Fiyatı (₺)</label>
-            <input type="number" step="0.01" min="0" name="price" x-model="price" value="{{ Number(product.price || 0) }}" class="atlas-input w-full tabular-nums font-semibold" />
-          </div>
-
-          <div>
-            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Standart / Birim Maliyet (₺)</label>
-            <input type="number" step="0.01" min="0" name="cost" x-model="cost" value="{{ Number(product.cost || 0) }}" class="atlas-input w-full tabular-nums" />
-          </div>
-
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">KDV Oranı (%)</label>
-              <input type="number" step="1" min="0" max="100" name="tax_rate" value="{{ Number(product.taxRate ?? 20) }}" class="atlas-input w-full tabular-nums" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Maliyetleme</label>
-              <select name="costing_method" class="atlas-input w-full">
-                <option value="avco" {{ product.costingMethod === 'avco' ? 'selected' : '' }}>Ağırlıklı Ort. (AVCO)</option>
-                <option value="fifo" {{ product.costingMethod === 'fifo' ? 'selected' : '' }}>FIFO</option>
-                <option value="standard" {{ product.costingMethod === 'standard' ? 'selected' : '' }}>Standart Maliyet</option>
-              </select>
-            </div>
-          </div>
-
-          @if(!isEdit)
-            <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
-              <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Açılış Stok Miktarı</label>
-              <input type="number" step="1" min="0" name="initial_stock" value="0" class="atlas-input w-full tabular-nums" />
-              <p class="text-[11px] text-[#616161] dark:text-[#a6a6a6] mt-1">Sadece stoklanabilir ürünler için başlangıç hareketi oluşturur.</p>
-            </div>
-          @end
+      <fieldset x-bind:disabled="!editMode" class="lg:col-span-4 atlas-card rounded-lg p-5 space-y-4 min-w-0">
+        <div class="flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] pb-3">
+          <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Fiyatlandırma & Maliyet</h2>
+          <span
+            class="text-xs font-bold px-2 py-0.5 rounded"
+            x-bind:class="marginPct < minMarginAlert && price > 0 ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400' : 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/20 text-[#0f6cbd] dark:text-[#77b7f7]'"
+          >
+            Marj: <span x-text="'%' + marginPct"></span>
+          </span>
         </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Satış Fiyatı (₺)</label>
+          <input type="number" step="0.01" min="0" name="price" x-model="price" value="{{ Number(product.price || 0) }}" class="atlas-input tabular-nums font-semibold" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Birim Maliyet (₺)</label>
+          <input type="number" step="0.01" min="0" name="cost" x-model="cost" value="{{ Number(product.cost || 0) }}" class="atlas-input tabular-nums" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">KDV (%)</label>
+            <input type="number" step="1" min="0" max="100" name="tax_rate" value="{{ Number(product.taxRate ?? 20) }}" class="atlas-input tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Maliyetleme</label>
+            <select name="costing_method" class="atlas-input">
+              <option value="avco" {{ product.costingMethod === 'avco' ? 'selected' : '' }}>AVCO</option>
+              <option value="fifo" {{ product.costingMethod === 'fifo' ? 'selected' : '' }}>FIFO</option>
+              <option value="standard" {{ product.costingMethod === 'standard' ? 'selected' : '' }}>Standart</option>
+            </select>
+          </div>
+        </div>
+        @if(!isEdit)
+          <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
+            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Açılış Stoğu</label>
+            <input type="number" step="1" min="0" name="initial_stock" value="0" class="atlas-input tabular-nums" />
+          </div>
+        @end
       </fieldset>
     </div>
 
-    {{-- TAB 2: INVENTORY, LOGISTICS, CUSTOMS & TRACEABILITY --}}
     <div x-show="activeTab === 'inventory'" style="display: none;" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
       <fieldset x-bind:disabled="!editMode" class="atlas-card rounded-lg p-5 space-y-4">
-        <h2 class="text-sm font-semibold text-[#242424] dark:text-white border-b border-black/[0.06] dark:border-white/[0.08] pb-3">Stok Politikası & Planlama</h2>
+        <h2 class="text-sm font-semibold text-[#242424] dark:text-white border-b border-black/[0.06] dark:border-white/[0.08] pb-3">Stok Politikası & İzlenebilirlik</h2>
         <div class="grid grid-cols-3 gap-3">
           <div>
             <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Min. Stok</label>
-            <input type="number" step="1" min="0" name="min_stock_qty" value="{{ Number(product.minStockQty || 0) }}" class="atlas-input w-full tabular-nums" />
+            <input type="number" min="0" name="min_stock_qty" value="{{ Number(product.minStockQty || 0) }}" class="atlas-input tabular-nums" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Maks. Stok</label>
-            <input type="number" step="1" min="0" name="max_stock_qty" value="{{ Number(product.maxStockQty || 0) }}" class="atlas-input w-full tabular-nums" />
+            <input type="number" min="0" name="max_stock_qty" value="{{ Number(product.maxStockQty || 0) }}" class="atlas-input tabular-nums" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Sipariş Miktarı</label>
-            <input type="number" step="1" min="0" name="reorder_qty" value="{{ Number(product.reorderQty || 0) }}" class="atlas-input w-full tabular-nums" />
+            <input type="number" min="0" name="reorder_qty" value="{{ Number(product.reorderQty || 0) }}" class="atlas-input tabular-nums" />
           </div>
         </div>
-
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">İzlenebilirlik (Lot / Seri)</label>
-            <select name="tracking_type" class="atlas-input w-full">
+            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">İzleme Yöntemi</label>
+            <select name="tracking_type" class="atlas-input">
               <option value="none" {{ product.trackingType === 'none' ? 'selected' : '' }}>Takipsiz</option>
-              <option value="lot" {{ product.trackingType === 'lot' ? 'selected' : '' }}>Lot / Parti Bazlı</option>
+              <option value="lot" {{ product.trackingType === 'lot' ? 'selected' : '' }}>Lot / Parti</option>
               <option value="serial" {{ product.trackingType === 'serial' ? 'selected' : '' }}>Benzersiz Seri No</option>
             </select>
           </div>
           <div>
             <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Tedarik Süresi (Gün)</label>
-            <input type="number" min="0" name="lead_time_days" value="{{ Number(product.leadTimeDays || 0) }}" class="atlas-input w-full tabular-nums" />
-          </div>
-        </div>
-
-        <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.08] space-y-3">
-          <label class="inline-flex items-center gap-2 text-xs font-semibold text-[#242424] dark:text-white cursor-pointer">
-            <input type="checkbox" name="use_expiration_date" value="1" {{ product.useExpirationDate ? 'checked' : '' }} class="rounded border-[#d1d1d1] text-[#0f6cbd]" />
-            <span>Son Kullanma Tarihi (SKT) / Raf Ömrü Takibi Aktif</span>
-          </label>
-          <div class="grid grid-cols-3 gap-3">
-            <div>
-              <label class="block text-[11px] font-medium text-[#616161] dark:text-[#a6a6a6] mb-1">Raf Ömrü (Gün)</label>
-              <input type="number" min="0" name="shelf_life_days" value="{{ Number(product.shelfLifeDays || 0) }}" class="atlas-input w-full tabular-nums" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-medium text-[#616161] dark:text-[#a6a6a6] mb-1">Uyarı (Gün)</label>
-              <input type="number" min="0" name="alert_days" value="{{ Number(product.alertDays || 0) }}" class="atlas-input w-full tabular-nums" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-medium text-[#616161] dark:text-[#a6a6a6] mb-1">İmha / Çekme (Gün)</label>
-              <input type="number" min="0" name="removal_days" value="{{ Number(product.removalDays || 0) }}" class="atlas-input w-full tabular-nums" />
-            </div>
+            <input type="number" min="0" name="lead_time_days" value="{{ Number(product.leadTimeDays || 0) }}" class="atlas-input tabular-nums" />
           </div>
         </div>
       </fieldset>
 
       <fieldset x-bind:disabled="!editMode" class="atlas-card rounded-lg p-5 space-y-4">
-        <h2 class="text-sm font-semibold text-[#242424] dark:text-white border-b border-black/[0.06] dark:border-white/[0.08] pb-3">Gümrük, Dış Ticaret & Fiziksel Ölçüler</h2>
+        <h2 class="text-sm font-semibold text-[#242424] dark:text-white border-b border-black/[0.06] dark:border-white/[0.08] pb-3">Dış Ticaret & Fiziksel Ölçüler</h2>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">GTİP / HS Kodu</label>
-            <input type="text" name="hs_code" value="{{ product.hsCode || '' }}" placeholder="8537.10.91.00.00" class="atlas-input w-full font-mono" />
+            <input type="text" name="hs_code" value="{{ product.hsCode || '' }}" class="atlas-input font-mono" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">GTIN-14</label>
-            <input type="text" name="gtin" value="{{ product.gtin || '' }}" placeholder="0869..." class="atlas-input w-full font-mono" />
+            <input type="text" name="gtin" value="{{ product.gtin || '' }}" class="atlas-input font-mono" />
           </div>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Menşei Ülke</label>
-            <input type="text" name="country_of_origin" value="{{ product.countryOfOrigin || 'Türkiye' }}" class="atlas-input w-full" />
+            <input type="text" name="country_of_origin" value="{{ product.countryOfOrigin || 'Türkiye' }}" class="atlas-input" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Garanti Süresi (Ay)</label>
-            <input type="number" min="0" name="warranty_months" value="{{ Number(product.warrantyMonths ?? 24) }}" class="atlas-input w-full tabular-nums" />
+            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Garanti (Ay)</label>
+            <input type="number" min="0" name="warranty_months" value="{{ Number(product.warrantyMonths ?? 24) }}" class="atlas-input tabular-nums" />
           </div>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Brüt Ağırlık (kg)</label>
-            <input type="number" step="0.001" min="0" name="weight_kg" value="{{ product.weightKg || '' }}" class="atlas-input w-full tabular-nums" />
+            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Ağırlık (kg)</label>
+            <input type="number" step="0.001" min="0" name="weight_kg" value="{{ product.weightKg || '' }}" class="atlas-input tabular-nums" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Hacim (m³)</label>
-            <input type="number" step="0.0001" min="0" name="volume_m3" value="{{ product.volumeM3 || '' }}" class="atlas-input w-full tabular-nums" />
+            <input type="number" step="0.0001" min="0" name="volume_m3" value="{{ product.volumeM3 || '' }}" class="atlas-input tabular-nums" />
           </div>
         </div>
       </fieldset>
     </div>
   </form>
 
-  {{-- ENTERPRISE SUB-MODULES (Completely outside main form — Zero Nested Forms!) --}}
+  {{-- ENTERPRISE SUB-MODULES (Outside main form — Zero Nested Forms!) --}}
   @if(isEdit)
-    {{-- TAB 3: VARIANTS (Manual Add + Automatic Attribute Matrix Generator) --}}
+    {{-- TAB 3: COMPANY RELEASES (SAP Org Level / Dynamics 365 Released Products) --}}
+    <div x-show="activeTab === 'releases'" style="display: none;" class="atlas-card rounded-lg p-5 space-y-4">
+      <div>
+        <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Şirket Bazlı Yayınlama (Dynamics 365 Released Products / SAP Org Levels)</h2>
+        <p class="text-xs text-[#616161] dark:text-[#a6a6a6] mt-0.5">Bu global ürünü holding iştiraklerine şirket bazlı SKU, satış fiyatı, maliyet ve KDV parametreleriyle dağıtın.</p>
+      </div>
+
+      <form method="POST" action="/product/{{ product.id }}/releases" class="grid grid-cols-1 sm:grid-cols-6 gap-2.5 p-3.5 rounded-lg bg-[#f8f9fa] dark:bg-[#1f1f1f] border border-black/[0.06] dark:border-white/[0.08]">
+        {{ csrfField() }}
+        <select name="company_id" required class="atlas-input sm:col-span-2 text-xs">
+          <option value="">Şirket Seçin...</option>
+          @each(comp in companies)
+            <option value="{{ comp.id }}">{{ comp.name }}</option>
+          @end
+        </select>
+        <input type="text" name="company_sku" placeholder="Şirket Özel SKU" class="atlas-input font-mono text-xs" />
+        <input type="number" step="0.01" name="sales_price" placeholder="Yerel Satış Fiyatı" class="atlas-input tabular-nums text-xs" />
+        <input type="number" step="0.01" name="tax_rate" placeholder="Yerel KDV %" class="atlas-input tabular-nums text-xs" />
+        <button type="submit" class="atlas-btn atlas-btn-primary text-xs justify-center">
+          <i class="ti ti-send text-sm"></i><span>Şirkete Yayınla</span>
+        </button>
+      </form>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-black/[0.06] dark:border-white/[0.08] text-[#616161] dark:text-[#a6a6a6]">
+              <th class="py-2.5 px-3 font-semibold">Şirket / İştirak</th>
+              <th class="py-2.5 px-3 font-semibold">Yerel SKU</th>
+              <th class="py-2.5 px-3 font-semibold text-right">Yerel Fiyat</th>
+              <th class="py-2.5 px-3 font-semibold text-right">KDV</th>
+              <th class="py-2.5 px-3 font-semibold text-right">İşlem</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+            @each(rel in releases)
+              <tr>
+                <td class="py-2.5 px-3 font-semibold text-[#242424] dark:text-white">{{ rel.company ? rel.company.name : ('Şirket #' + rel.companyId) }}</td>
+                <td class="py-2.5 px-3 font-mono">{{ rel.companySku || product.internalRef || '-' }}</td>
+                <td class="py-2.5 px-3 text-right tabular-nums">{{ rel.salesPrice !== null ? ('₺' + Number(rel.salesPrice).toLocaleString('tr-TR')) : 'Global Fiyat' }}</td>
+                <td class="py-2.5 px-3 text-right tabular-nums">%{{ rel.taxRate !== null ? rel.taxRate : product.taxRate }}</td>
+                <td class="py-2.5 px-3 text-right">
+                  <form method="POST" action="/product/{{ product.id }}/releases/{{ rel.id }}/delete" class="inline">
+                    {{ csrfField() }}
+                    <button type="submit" class="text-rose-600 dark:text-rose-400 hover:underline cursor-pointer">Kaldır</button>
+                  </form>
+                </td>
+              </tr>
+            @else
+              <tr>
+                <td colspan="5" class="py-6 text-center text-[#616161] dark:text-[#a6a6a6]">Bu ürün henüz belirli bir şirkete özelleştirilmemiş (global varsayılanlarla geçerli).</td>
+              </tr>
+            @end
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {{-- TAB 4: TECHNICAL SPECIFICATIONS (Typed PIM Attributes) --}}
+    <div x-show="activeTab === 'specs'" style="display: none;" class="atlas-card rounded-lg p-5 space-y-4">
+      <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Teknik Özellikler & Nitelik Değerleri</h2>
+      <form method="POST" action="/product/{{ product.id }}/specs" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 p-3.5 rounded-lg bg-[#f8f9fa] dark:bg-[#1f1f1f] border border-black/[0.06] dark:border-white/[0.08]">
+        {{ csrfField() }}
+        <select name="attribute_id" required class="atlas-input text-xs">
+          <option value="">Nitelik Seçin...</option>
+          @each(attr in attributes)
+            <option value="{{ attr.id }}">{{ attr.name }} {{ attr.unit ? '(' + attr.unit + ')' : '' }}</option>
+          @end
+        </select>
+        <input type="text" name="value_text" required placeholder="Değer (Örn: 24V DC, IP65, 120mm)" class="atlas-input sm:col-span-2 text-xs" />
+        <button type="submit" class="atlas-btn atlas-btn-primary text-xs justify-center">Özellik Ekle</button>
+      </form>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-black/[0.06] dark:border-white/[0.08] text-[#616161] dark:text-[#a6a6a6]">
+              <th class="py-2.5 px-3 font-semibold">Grup</th>
+              <th class="py-2.5 px-3 font-semibold">Nitelik</th>
+              <th class="py-2.5 px-3 font-semibold">Değer</th>
+              <th class="py-2.5 px-3 font-semibold text-right">İşlem</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+            @each(sp in specEntries)
+              <tr>
+                <td class="py-2.5 px-3 text-[#616161] dark:text-[#a6a6a6]">{{ sp.attribute ? sp.attribute.attributeGroup : '-' }}</td>
+                <td class="py-2.5 px-3 font-semibold text-[#242424] dark:text-white">{{ sp.attribute ? sp.attribute.name : '#' + sp.attributeId }}</td>
+                <td class="py-2.5 px-3">{{ sp.valueText }} {{ sp.attribute && sp.attribute.unit ? sp.attribute.unit : '' }}</td>
+                <td class="py-2.5 px-3 text-right">
+                  <form method="POST" action="/product/{{ product.id }}/specs/{{ sp.id }}/delete" class="inline">
+                    {{ csrfField() }}
+                    <button type="submit" class="text-rose-600 dark:text-rose-400 hover:underline cursor-pointer">Sil</button>
+                  </form>
+                </td>
+              </tr>
+            @else
+              <tr><td colspan="4" class="py-6 text-center text-[#616161] dark:text-[#a6a6a6]">Henüz teknik özellik atanmamış.</td></tr>
+            @end
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {{-- TAB 5: VARIANTS (Matrix Generator + Manual Add) --}}
     <div x-show="activeTab === 'variants'" style="display: none;" class="space-y-4">
       @if(attributes.length > 0)
         <div class="atlas-card rounded-lg p-5 space-y-4">
-          <div class="flex items-center justify-between flex-wrap gap-2 border-b border-black/[0.06] dark:border-white/[0.08] pb-3">
+          <div class="flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] pb-3">
             <div>
-              <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Otomatik Varyant Matrisi Üretici (Dynamics 365 / SAP)</h2>
-              <p class="text-xs text-[#616161] dark:text-[#a6a6a6] mt-0.5">Aşağıdaki nitelik boyutlarından değerleri seçin; sistem tüm kombinasyonları benzersiz SKU ile otomatik üretir.</p>
+              <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Otomatik Varyant Matrisi Üretici</h2>
+              <p class="text-xs text-[#616161] dark:text-[#a6a6a6]">Boyut değerlerini seçin; sistem benzersiz SKU'lu varyantları otomatik üretir.</p>
             </div>
             <a href="/product/attributes" class="text-xs font-medium text-[#0f6cbd] dark:text-[#479ef5] hover:underline">Nitelikleri Yönet →</a>
           </div>
-
           <form method="POST" action="/product/{{ product.id }}/variants/generate" class="space-y-4">
             {{ csrfField() }}
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
               @each(attr in attributes)
                 @if(attr.values && attr.values.length > 0)
-                  <div class="p-3.5 rounded-lg bg-[#f8f9fa] dark:bg-[#1f1f1f] border border-black/[0.06] dark:border-white/[0.08] space-y-2">
+                  <div class="p-3 rounded-lg bg-[#f8f9fa] dark:bg-[#1f1f1f] border border-black/[0.06] dark:border-white/[0.08] space-y-2">
                     <div class="text-xs font-semibold text-[#242424] dark:text-white">{{ attr.name }}</div>
                     <div class="flex flex-wrap gap-2">
                       @each(val in attr.values)
-                        <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#e1dfdd] dark:border-[#3d3d3d] bg-white dark:bg-[#292929] text-xs cursor-pointer hover:border-[#0f6cbd]">
+                        <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#e1dfdd] dark:border-[#3d3d3d] bg-white dark:bg-[#292929] text-xs cursor-pointer">
                           <input type="checkbox" name="attr_{{ attr.id }}[]" value="{{ val.name }}" class="rounded border-[#d1d1d1] text-[#0f6cbd]" />
                           @if(val.colorCode)
                             <span class="w-2.5 h-2.5 rounded-full border border-black/20" style="background-color: {{ val.colorCode }}"></span>
                           @end
-                          <span class="text-[#242424] dark:text-[#f0f0f0]">{{ val.name }}</span>
+                          <span>{{ val.name }}</span>
                         </label>
                       @end
                     </div>
@@ -527,41 +521,28 @@
               @end
             </div>
             <div class="flex justify-end">
-              <button type="submit" class="atlas-btn atlas-btn-primary text-xs">
-                <i class="ti ti-sparkles text-sm"></i>
-                <span>Matristen Otomatik Varyant Üret</span>
-              </button>
+              <button type="submit" class="atlas-btn atlas-btn-primary text-xs">Matristen Varyant Üret</button>
             </div>
           </form>
         </div>
       @end
 
       <div class="atlas-card rounded-lg p-5 space-y-4">
-        <div class="flex items-center justify-between flex-wrap gap-3">
-          <div>
-            <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Kayıtlı Ürün Varyantları ({{ variants.length }})</h2>
-            <p class="text-xs text-[#616161] dark:text-[#a6a6a6] mt-0.5">Tekil özel varyant ekleyebilir veya mevcut varyantları yönetebilirsiniz.</p>
-          </div>
-        </div>
-
+        <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Kayıtlı Varyantlar ({{ variants.length }})</h2>
         <form method="POST" action="/product/{{ product.id }}/variants/add" class="grid grid-cols-1 sm:grid-cols-6 gap-2.5 p-3.5 rounded-lg bg-[#f8f9fa] dark:bg-[#1f1f1f] border border-black/[0.06] dark:border-white/[0.08]">
           {{ csrfField() }}
-          <input type="text" name="combination_name" required placeholder="Varyant adı (Örn: Mat Siyah / 24V)" class="atlas-input sm:col-span-2 text-xs" />
-          <input type="text" name="sku" placeholder="Varyant SKU" class="atlas-input font-mono text-xs" />
-          <input type="number" step="0.01" name="price_extra" value="0" placeholder="Ek Fiyat (₺)" class="atlas-input tabular-nums text-xs" />
-          <input type="number" step="1" min="0" name="on_hand" value="0" placeholder="Stok" class="atlas-input tabular-nums text-xs" />
-          <button type="submit" class="atlas-btn atlas-btn-primary text-xs justify-center">
-            <i class="ti ti-plus text-sm"></i>
-            <span>Tekil Ekle</span>
-          </button>
+          <input type="text" name="combination_name" required placeholder="Varyant adı" class="atlas-input sm:col-span-2 text-xs" />
+          <input type="text" name="sku" placeholder="SKU" class="atlas-input font-mono text-xs" />
+          <input type="number" step="0.01" name="price_extra" value="0" placeholder="Ek Fiyat" class="atlas-input tabular-nums text-xs" />
+          <input type="number" min="0" name="on_hand" value="0" placeholder="Stok" class="atlas-input tabular-nums text-xs" />
+          <button type="submit" class="atlas-btn atlas-btn-primary text-xs justify-center">Ekle</button>
         </form>
-
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs">
             <thead>
               <tr class="border-b border-black/[0.06] dark:border-white/[0.08] text-[#616161] dark:text-[#a6a6a6]">
-                <th class="py-2.5 px-3 font-semibold">Varyant Kombinasyonu</th>
-                <th class="py-2.5 px-3 font-semibold">SKU / Barkod</th>
+                <th class="py-2.5 px-3 font-semibold">Varyant</th>
+                <th class="py-2.5 px-3 font-semibold">SKU</th>
                 <th class="py-2.5 px-3 font-semibold text-right">Ek Fiyat</th>
                 <th class="py-2.5 px-3 font-semibold text-right">Stok</th>
                 <th class="py-2.5 px-3 font-semibold text-right">İşlem</th>
@@ -570,21 +551,19 @@
             <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
               @each(v in variants)
                 <tr>
-                  <td class="py-2.5 px-3 font-medium text-[#242424] dark:text-white">{{ v.combinationName }}</td>
-                  <td class="py-2.5 px-3 font-mono text-[#616161] dark:text-[#a6a6a6]">{{ v.sku || '-' }} {{ v.barcode ? '· ' + v.barcode : '' }}</td>
+                  <td class="py-2.5 px-3 font-medium">{{ v.combinationName }}</td>
+                  <td class="py-2.5 px-3 font-mono">{{ v.sku || '-' }}</td>
                   <td class="py-2.5 px-3 text-right tabular-nums">+₺{{ Number(v.priceExtra || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
                   <td class="py-2.5 px-3 text-right tabular-nums">{{ Number(v.onHand || 0) }}</td>
                   <td class="py-2.5 px-3 text-right">
-                    <form method="POST" action="/product/variants/{{ v.id }}/delete" onsubmit="return confirm('Bu varyantı silmek istediğinize emin misiniz?')" class="inline">
+                    <form method="POST" action="/product/variants/{{ v.id }}/delete" class="inline">
                       {{ csrfField() }}
                       <button type="submit" class="text-rose-600 dark:text-rose-400 hover:underline cursor-pointer">Sil</button>
                     </form>
                   </td>
                 </tr>
               @else
-                <tr>
-                  <td colspan="5" class="py-6 text-center text-[#616161] dark:text-[#a6a6a6]">Henüz varyant tanımlanmamış.</td>
-                </tr>
+                <tr><td colspan="5" class="py-6 text-center text-[#616161] dark:text-[#a6a6a6]">Varyant bulunmuyor.</td></tr>
               @end
             </tbody>
           </table>
@@ -592,211 +571,174 @@
       </div>
     </div>
 
-    {{-- TAB 4: SUPPLIERS (SAP MM Purchasing Info Records) --}}
-    <div x-show="activeTab === 'suppliers'" style="display: none;" class="space-y-4">
-      <div class="atlas-card rounded-lg p-5 space-y-4">
-        <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Tedarikçi Fiyat Listeleri & Termin Kayıtları</h2>
-
-        <form method="POST" action="/product/{{ product.id }}/suppliers" class="grid grid-cols-1 sm:grid-cols-6 gap-2.5 p-3.5 rounded-lg bg-[#f8f9fa] dark:bg-[#1f1f1f] border border-black/[0.06] dark:border-white/[0.08]">
-          {{ csrfField() }}
-          <select name="supplier_id" class="atlas-input sm:col-span-2 text-xs">
-            <option value="">Kayıtlı Tedarikçi Seçin...</option>
-            @each(sup in suppliers)
-              <option value="{{ sup.id }}">{{ sup.name }}</option>
-            @end
-          </select>
-          <input type="text" name="supplier_name" placeholder="veya Tedarikçi Adı" class="atlas-input text-xs" />
-          <input type="text" name="supplier_product_code" placeholder="Tedarikçi Kodu" class="atlas-input font-mono text-xs" />
-          <input type="number" step="0.01" min="0" name="price" placeholder="Alış Fiyatı (₺)" class="atlas-input tabular-nums text-xs" />
-          <button type="submit" class="atlas-btn atlas-btn-primary text-xs justify-center">
-            <i class="ti ti-plus text-sm"></i>
-            <span>Ekle</span>
-          </button>
-        </form>
-
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="border-b border-black/[0.06] dark:border-white/[0.08] text-[#616161] dark:text-[#a6a6a6]">
-                <th class="py-2.5 px-3 font-semibold">Tedarikçi</th>
-                <th class="py-2.5 px-3 font-semibold">Tedarikçi Kodu</th>
-                <th class="py-2.5 px-3 font-semibold text-right">Alış Fiyatı</th>
-                <th class="py-2.5 px-3 font-semibold text-right">MOQ / Termin</th>
-                <th class="py-2.5 px-3 font-semibold text-right">İşlem</th>
+    {{-- TAB 6: SUPPLIERS --}}
+    <div x-show="activeTab === 'suppliers'" style="display: none;" class="atlas-card rounded-lg p-5 space-y-4">
+      <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Tedarikçi Bilgi Kayıtları (SAP MM)</h2>
+      <form method="POST" action="/product/{{ product.id }}/suppliers" class="grid grid-cols-1 sm:grid-cols-6 gap-2.5 p-3.5 rounded-lg bg-[#f8f9fa] dark:bg-[#1f1f1f] border border-black/[0.06] dark:border-white/[0.08]">
+        {{ csrfField() }}
+        <select name="supplier_id" class="atlas-input sm:col-span-2 text-xs">
+          <option value="">Tedarikçi Seçin...</option>
+          @each(sup in suppliers)
+            <option value="{{ sup.id }}">{{ sup.name }}</option>
+          @end
+        </select>
+        <input type="text" name="supplier_name" placeholder="veya Tedarikçi Adı" class="atlas-input text-xs" />
+        <input type="text" name="supplier_product_code" placeholder="Tedarikçi Kodu" class="atlas-input font-mono text-xs" />
+        <input type="number" step="0.01" min="0" name="price" placeholder="Alış Fiyatı" class="atlas-input tabular-nums text-xs" />
+        <button type="submit" class="atlas-btn atlas-btn-primary text-xs justify-center">Ekle</button>
+      </form>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-black/[0.06] dark:border-white/[0.08] text-[#616161] dark:text-[#a6a6a6]">
+              <th class="py-2.5 px-3 font-semibold">Tedarikçi</th>
+              <th class="py-2.5 px-3 font-semibold">Kod</th>
+              <th class="py-2.5 px-3 font-semibold text-right">Fiyat</th>
+              <th class="py-2.5 px-3 font-semibold text-right">MOQ / Termin</th>
+              <th class="py-2.5 px-3 font-semibold text-right">İşlem</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+            @each(s in supplierInfos)
+              <tr>
+                <td class="py-2.5 px-3 font-semibold">{{ s.supplierName }}</td>
+                <td class="py-2.5 px-3 font-mono">{{ s.supplierProductCode || '-' }}</td>
+                <td class="py-2.5 px-3 text-right tabular-nums">₺{{ Number(s.price || 0).toLocaleString('tr-TR') }} {{ s.currencyCode }}</td>
+                <td class="py-2.5 px-3 text-right tabular-nums">{{ s.minQty }} · {{ s.leadTimeDays }} gün</td>
+                <td class="py-2.5 px-3 text-right">
+                  <form method="POST" action="/product/{{ product.id }}/suppliers/{{ s.id }}/delete" class="inline">
+                    {{ csrfField() }}
+                    <button type="submit" class="text-rose-600 dark:text-rose-400 hover:underline cursor-pointer">Kaldır</button>
+                  </form>
+                </td>
               </tr>
-            </thead>
-            <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
-              @each(s in supplierInfos)
-                <tr>
-                  <td class="py-2.5 px-3 font-medium text-[#242424] dark:text-white">
-                    {{ s.supplierName }}
-                    @if(s.isPreferred)
-                      <span class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 font-semibold">Birincil</span>
-                    @end
-                  </td>
-                  <td class="py-2.5 px-3 font-mono text-[#616161] dark:text-[#a6a6a6]">{{ s.supplierProductCode || '-' }}</td>
-                  <td class="py-2.5 px-3 text-right font-semibold tabular-nums">₺{{ Number(s.price || 0).toLocaleString('tr-TR') }} {{ s.currencyCode }}</td>
-                  <td class="py-2.5 px-3 text-right tabular-nums text-[#616161] dark:text-[#a6a6a6]">{{ s.minQty }} adet · {{ s.leadTimeDays }} gün</td>
-                  <td class="py-2.5 px-3 text-right">
-                    <form method="POST" action="/product/{{ product.id }}/suppliers/{{ s.id }}/delete" class="inline">
-                      {{ csrfField() }}
-                      <button type="submit" class="text-rose-600 dark:text-rose-400 hover:underline">Kaldır</button>
-                    </form>
-                  </td>
-                </tr>
-              @else
-                <tr>
-                  <td colspan="5" class="py-6 text-center text-[#616161] dark:text-[#a6a6a6]">Bu ürün için tedarikçi kaydı bulunmuyor.</td>
-                </tr>
-              @end
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    {{-- TAB 5: MULTI-BARCODE & PACKAGING (GS1) --}}
-    <div x-show="activeTab === 'barcodes'" style="display: none;" class="space-y-4">
-      <div class="atlas-card rounded-lg p-5 space-y-4">
-        <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Çoklu Barkod & Ambalaj Hiyerarşisi (GS1 Doğrulamalı)</h2>
-
-        <form method="POST" action="/product/{{ product.id }}/barcodes" class="grid grid-cols-1 sm:grid-cols-5 gap-2.5 p-3.5 rounded-lg bg-[#f8f9fa] dark:bg-[#1f1f1f] border border-black/[0.06] dark:border-white/[0.08]">
-          {{ csrfField() }}
-          <input type="text" name="barcode" required placeholder="Barkod Numarası" class="atlas-input font-mono sm:col-span-2 text-xs" />
-          <select name="barcode_type" class="atlas-input text-xs">
-            <option value="EAN13">EAN-13</option>
-            <option value="EAN8">EAN-8</option>
-            <option value="GTIN14">GTIN-14 (Koli)</option>
-            <option value="UPCA">UPC-A</option>
-            <option value="CODE128">Code-128</option>
-          </select>
-          <input type="text" name="uom_label" value="Koli" placeholder="Ambalaj (Koli/Palet)" class="atlas-input text-xs" />
-          <button type="submit" class="atlas-btn atlas-btn-primary text-xs justify-center">
-            <i class="ti ti-plus text-sm"></i>
-            <span>Barkod Ekle</span>
-          </button>
-        </form>
-
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="border-b border-black/[0.06] dark:border-white/[0.08] text-[#616161] dark:text-[#a6a6a6]">
-                <th class="py-2.5 px-3 font-semibold">Barkod</th>
-                <th class="py-2.5 px-3 font-semibold">Standart</th>
-                <th class="py-2.5 px-3 font-semibold">Ambalaj Birimi</th>
-                <th class="py-2.5 px-3 font-semibold text-right">İşlem</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
-              @each(b in barcodes)
-                <tr>
-                  <td class="py-2.5 px-3 font-mono font-semibold text-[#242424] dark:text-white">{{ b.barcode }}</td>
-                  <td class="py-2.5 px-3">{{ b.barcodeType }}</td>
-                  <td class="py-2.5 px-3">{{ b.uomLabel }} ({{ b.packagingQty }}x)</td>
-                  <td class="py-2.5 px-3 text-right">
-                    <form method="POST" action="/product/{{ product.id }}/barcodes/{{ b.id }}/delete" class="inline">
-                      {{ csrfField() }}
-                      <button type="submit" class="text-rose-600 dark:text-rose-400 hover:underline">Sil</button>
-                    </form>
-                  </td>
-                </tr>
-              @else
-                <tr>
-                  <td colspan="4" class="py-6 text-center text-[#616161] dark:text-[#a6a6a6]">Ek ambalaj barkodu tanımlanmamış.</td>
-                </tr>
-              @end
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    {{-- TAB 6: RELATIONS & KIT / BUNDLE --}}
-    <div x-show="activeTab === 'relations'" style="display: none;" class="space-y-4">
-      <div class="atlas-card rounded-lg p-5 space-y-4">
-        <h2 class="text-sm font-semibold text-[#242424] dark:text-white">İlişkili Ürünler, Yedek Parçalar & Kit Bileşenleri</h2>
-
-        <form method="POST" action="/product/{{ product.id }}/relations" class="grid grid-cols-1 sm:grid-cols-5 gap-2.5 p-3.5 rounded-lg bg-[#f8f9fa] dark:bg-[#1f1f1f] border border-black/[0.06] dark:border-white/[0.08]">
-          {{ csrfField() }}
-          <select name="related_product_id" required class="atlas-input sm:col-span-2 text-xs">
-            <option value="">İlişkili Ürün Seçin...</option>
-            @each(ap in allProducts)
-              <option value="{{ ap.id }}">{{ ap.name }} {{ ap.internalRef ? '(' + ap.internalRef + ')' : '' }}</option>
+            @else
+              <tr><td colspan="5" class="py-6 text-center text-[#616161] dark:text-[#a6a6a6]">Tedarikçi kaydı yok.</td></tr>
             @end
-          </select>
-          <select name="relation_type" class="atlas-input text-xs">
-            @each(rt in relationTypes)
-              <option value="{{ rt.code }}">{{ rt.label }}</option>
-            @end
-          </select>
-          <input type="number" step="0.01" min="0.01" name="quantity" value="1" class="atlas-input tabular-nums text-xs" />
-          <button type="submit" class="atlas-btn atlas-btn-primary text-xs justify-center">
-            <i class="ti ti-plus text-sm"></i>
-            <span>İlişki Ekle</span>
-          </button>
-        </form>
-
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="border-b border-black/[0.06] dark:border-white/[0.08] text-[#616161] dark:text-[#a6a6a6]">
-                <th class="py-2.5 px-3 font-semibold">İlişkili Ürün</th>
-                <th class="py-2.5 px-3 font-semibold">İlişki Tipi</th>
-                <th class="py-2.5 px-3 font-semibold text-right">Miktar</th>
-                <th class="py-2.5 px-3 font-semibold text-right">İşlem</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
-              @each(rel in relations)
-                <tr>
-                  <td class="py-2.5 px-3 font-medium">
-                    @if(rel.relatedProduct)
-                      <a href="/product/{{ rel.relatedProduct.id }}" class="text-[#0f6cbd] dark:text-[#479ef5] hover:underline">{{ rel.relatedProduct.name }}</a>
-                    @else
-                      #{{ rel.relatedProductId }}
-                    @end
-                  </td>
-                  <td class="py-2.5 px-3">{{ rel.relationType }}</td>
-                  <td class="py-2.5 px-3 text-right tabular-nums">{{ rel.quantity }}</td>
-                  <td class="py-2.5 px-3 text-right">
-                    <form method="POST" action="/product/{{ product.id }}/relations/{{ rel.id }}/delete" class="inline">
-                      {{ csrfField() }}
-                      <button type="submit" class="text-rose-600 dark:text-rose-400 hover:underline">Kaldır</button>
-                    </form>
-                  </td>
-                </tr>
-              @else
-                <tr>
-                  <td colspan="4" class="py-6 text-center text-[#616161] dark:text-[#a6a6a6]">Tanımlı ürün ilişkisi bulunmuyor.</td>
-                </tr>
-              @end
-            </tbody>
-          </table>
-        </div>
+          </tbody>
+        </table>
       </div>
     </div>
 
-    {{-- TAB 7: ENGINEERING REVISIONS (ECM) --}}
-    <div x-show="activeTab === 'revisions'" style="display: none;" class="space-y-4">
-      <div class="atlas-card rounded-lg p-5 space-y-4">
-        <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Mühendislik Değişiklik Revizyonları (ECM / Versiyon Kontrolü)</h2>
+    {{-- TAB 7: BARCODES --}}
+    <div x-show="activeTab === 'barcodes'" style="display: none;" class="atlas-card rounded-lg p-5 space-y-4">
+      <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Çoklu Barkod & Ambalaj Hiyerarşisi (GS1)</h2>
+      <form method="POST" action="/product/{{ product.id }}/barcodes" class="grid grid-cols-1 sm:grid-cols-5 gap-2.5 p-3.5 rounded-lg bg-[#f8f9fa] dark:bg-[#1f1f1f] border border-black/[0.06] dark:border-white/[0.08]">
+        {{ csrfField() }}
+        <input type="text" name="barcode" required placeholder="Barkod" class="atlas-input font-mono sm:col-span-2 text-xs" />
+        <select name="barcode_type" class="atlas-input text-xs">
+          <option value="EAN13">EAN-13</option>
+          <option value="EAN8">EAN-8</option>
+          <option value="GTIN14">GTIN-14</option>
+          <option value="UPCA">UPC-A</option>
+          <option value="CODE128">Code-128</option>
+        </select>
+        <input type="text" name="uom_label" value="Koli" placeholder="Ambalaj" class="atlas-input text-xs" />
+        <button type="submit" class="atlas-btn atlas-btn-primary text-xs justify-center">Ekle</button>
+      </form>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-black/[0.06] dark:border-white/[0.08] text-[#616161] dark:text-[#a6a6a6]">
+              <th class="py-2.5 px-3 font-semibold">Barkod</th>
+              <th class="py-2.5 px-3 font-semibold">Tip</th>
+              <th class="py-2.5 px-3 font-semibold">Ambalaj</th>
+              <th class="py-2.5 px-3 font-semibold text-right">İşlem</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+            @each(b in barcodes)
+              <tr>
+                <td class="py-2.5 px-3 font-mono font-semibold">{{ b.barcode }}</td>
+                <td class="py-2.5 px-3">{{ b.barcodeType }}</td>
+                <td class="py-2.5 px-3">{{ b.uomLabel }} ({{ b.packagingQty }}x)</td>
+                <td class="py-2.5 px-3 text-right">
+                  <form method="POST" action="/product/{{ product.id }}/barcodes/{{ b.id }}/delete" class="inline">
+                    {{ csrfField() }}
+                    <button type="submit" class="text-rose-600 dark:text-rose-400 hover:underline cursor-pointer">Sil</button>
+                  </form>
+                </td>
+              </tr>
+            @else
+              <tr><td colspan="4" class="py-6 text-center text-[#616161] dark:text-[#a6a6a6]">Ek barkod bulunmuyor.</td></tr>
+            @end
+          </tbody>
+        </table>
+      </div>
+    </div>
 
+    {{-- TAB 8: RELATIONS & KIT --}}
+    <div x-show="activeTab === 'relations'" style="display: none;" class="atlas-card rounded-lg p-5 space-y-4">
+      <h2 class="text-sm font-semibold text-[#242424] dark:text-white">İlişkili Ürünler, Muadiller & Kit Bileşenleri</h2>
+      <form method="POST" action="/product/{{ product.id }}/relations" class="grid grid-cols-1 sm:grid-cols-5 gap-2.5 p-3.5 rounded-lg bg-[#f8f9fa] dark:bg-[#1f1f1f] border border-black/[0.06] dark:border-white/[0.08]">
+        {{ csrfField() }}
+        <select name="related_product_id" required class="atlas-input sm:col-span-2 text-xs">
+          <option value="">İlişkili Ürün Seçin...</option>
+          @each(ap in allProducts)
+            <option value="{{ ap.id }}">{{ ap.name }}</option>
+          @end
+        </select>
+        <select name="relation_type" class="atlas-input text-xs">
+          @each(rt in relationTypes)
+            <option value="{{ rt.code }}">{{ rt.label }}</option>
+          @end
+        </select>
+        <input type="number" step="0.01" min="0.01" name="quantity" value="1" class="atlas-input tabular-nums text-xs" />
+        <button type="submit" class="atlas-btn atlas-btn-primary text-xs justify-center">Ekle</button>
+      </form>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-black/[0.06] dark:border-white/[0.08] text-[#616161] dark:text-[#a6a6a6]">
+              <th class="py-2.5 px-3 font-semibold">Ürün</th>
+              <th class="py-2.5 px-3 font-semibold">İlişki</th>
+              <th class="py-2.5 px-3 font-semibold text-right">Miktar</th>
+              <th class="py-2.5 px-3 font-semibold text-right">İşlem</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+            @each(rel in relations)
+              <tr>
+                <td class="py-2.5 px-3 font-medium">
+                  @if(rel.relatedProduct)
+                    <a href="/product/{{ rel.relatedProduct.id }}" class="text-[#0f6cbd] dark:text-[#479ef5] hover:underline">{{ rel.relatedProduct.name }}</a>
+                  @else
+                    #{{ rel.relatedProductId }}
+                  @end
+                </td>
+                <td class="py-2.5 px-3">{{ rel.relationType }}</td>
+                <td class="py-2.5 px-3 text-right tabular-nums">{{ rel.quantity }}</td>
+                <td class="py-2.5 px-3 text-right">
+                  <form method="POST" action="/product/{{ product.id }}/relations/{{ rel.id }}/delete" class="inline">
+                    {{ csrfField() }}
+                    <button type="submit" class="text-rose-600 dark:text-rose-400 hover:underline cursor-pointer">Kaldır</button>
+                  </form>
+                </td>
+              </tr>
+            @else
+              <tr><td colspan="4" class="py-6 text-center text-[#616161] dark:text-[#a6a6a6]">İlişkili ürün bulunmuyor.</td></tr>
+            @end
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {{-- TAB 9: ECM REVISIONS, CHANNELS & DATA QUALITY --}}
+    <div x-show="activeTab === 'governance'" style="display: none;" class="space-y-5">
+      <div class="atlas-card rounded-lg p-5 space-y-4">
+        <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Mühendislik Revizyonları (ECM)</h2>
         <form method="POST" action="/product/{{ product.id }}/revisions" class="grid grid-cols-1 sm:grid-cols-5 gap-2.5 p-3.5 rounded-lg bg-[#f8f9fa] dark:bg-[#1f1f1f] border border-black/[0.06] dark:border-white/[0.08]">
           {{ csrfField() }}
-          <input type="text" name="revision_code" placeholder="Revizyon (Örn: REV-B)" class="atlas-input font-mono text-xs" />
+          <input type="text" name="revision_code" placeholder="Revizyon (Örn: REV-2)" class="atlas-input font-mono text-xs" />
           <input type="text" name="summary" required placeholder="Değişiklik özeti *" class="atlas-input sm:col-span-2 text-xs" />
-          <input type="text" name="change_reason" placeholder="Değişiklik nedeni" class="atlas-input text-xs" />
-          <button type="submit" class="atlas-btn atlas-btn-primary text-xs justify-center">
-            <i class="ti ti-git-commit text-sm"></i>
-            <span>Revizyon Aç</span>
-          </button>
+          <input type="text" name="change_reason" placeholder="Neden" class="atlas-input text-xs" />
+          <button type="submit" class="atlas-btn atlas-btn-primary text-xs justify-center">Revizyon Aç</button>
         </form>
-
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs">
             <thead>
               <tr class="border-b border-black/[0.06] dark:border-white/[0.08] text-[#616161] dark:text-[#a6a6a6]">
-                <th class="py-2.5 px-3 font-semibold">Revizyon</th>
+                <th class="py-2.5 px-3 font-semibold">Kod</th>
                 <th class="py-2.5 px-3 font-semibold">Özet</th>
                 <th class="py-2.5 px-3 font-semibold">Durum</th>
                 <th class="py-2.5 px-3 font-semibold text-right">İşlem</th>
@@ -805,16 +747,11 @@
             <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
               @each(rev in revisions)
                 <tr>
-                  <td class="py-2.5 px-3 font-mono font-semibold text-[#242424] dark:text-white">{{ rev.revisionCode }}</td>
-                  <td class="py-2.5 px-3">
-                    <div class="font-medium text-[#242424] dark:text-white">{{ rev.summary }}</div>
-                    @if(rev.changeReason)
-                      <div class="text-[11px] text-[#616161] dark:text-[#a6a6a6]">{{ rev.changeReason }}</div>
-                    @end
-                  </td>
+                  <td class="py-2.5 px-3 font-mono font-semibold">{{ rev.revisionCode }}</td>
+                  <td class="py-2.5 px-3">{{ rev.summary }}</td>
                   <td class="py-2.5 px-3">
                     @!component('atlas::components/badge', {
-                      label: rev.status === 'approved' ? 'Yürürlükte' : (rev.status === 'draft' ? 'Taslak' : 'Eski'),
+                      text: rev.status === 'approved' ? 'Yürürlükte' : (rev.status === 'draft' ? 'Taslak' : 'Eski'),
                       variant: rev.status === 'approved' ? 'success' : (rev.status === 'draft' ? 'warning' : 'neutral')
                     })
                   </td>
@@ -822,84 +759,50 @@
                     @if(rev.status === 'draft')
                       <form method="POST" action="/product/{{ product.id }}/revisions/{{ rev.id }}/approve" class="inline">
                         {{ csrfField() }}
-                        <button type="submit" class="atlas-btn atlas-btn-secondary text-[11px] py-1 px-2">Onayla & Yürürlüğe Al</button>
+                        <button type="submit" class="atlas-btn atlas-btn-secondary text-[11px] py-1 px-2">Onayla</button>
                       </form>
                     @else
-                      <span class="text-[#616161] dark:text-[#a6a6a6]">{{ rev.approvedByName || '-' }}</span>
+                      <span class="text-[#616161]">{{ rev.approvedByName || '-' }}</span>
                     @end
                   </td>
                 </tr>
               @else
-                <tr>
-                  <td colspan="4" class="py-6 text-center text-[#616161] dark:text-[#a6a6a6]">Henüz mühendislik revizyonu açılmamış.</td>
-                </tr>
+                <tr><td colspan="4" class="py-6 text-center text-[#616161] dark:text-[#a6a6a6]">Revizyon yok.</td></tr>
               @end
             </tbody>
           </table>
         </div>
       </div>
-    </div>
 
-    {{-- TAB 8: CHANNELS & DATA QUALITY GOVERNANCE --}}
-    <div x-show="activeTab === 'governance'" style="display: none;" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-      <div class="atlas-card rounded-lg p-5 space-y-4">
-        <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Çoklu Satış Kanalı Yayını (Omnichannel PIM)</h2>
-        <form method="POST" action="/product/{{ product.id }}/channels" class="space-y-3">
-          {{ csrfField() }}
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            @each(ch in channelDefinitions)
-              <label class="flex items-center gap-2.5 p-3 rounded-lg border border-black/[0.08] dark:border-white/[0.1] hover:bg-[#f8f9fa] dark:hover:bg-[#292929] cursor-pointer">
-                <input
-                  type="checkbox"
-                  name="channels[]"
-                  value="{{ ch.code }}"
-                  {{ publishedChannelCodes.includes(ch.code) ? 'checked' : '' }}
-                  class="rounded border-[#d1d1d1] text-[#0f6cbd]"
-                />
-                <i class="ti {{ ch.icon }} text-[#0f6cbd] dark:text-[#479ef5]"></i>
-                <span class="text-xs font-medium text-[#242424] dark:text-white">{{ ch.label }}</span>
-              </label>
-            @end
-          </div>
-          <div class="flex justify-end pt-2">
-            <button type="submit" class="atlas-btn atlas-btn-primary text-xs">Kanal Ayarlarını Kaydet</button>
-          </div>
-        </form>
-      </div>
-
-      <div class="atlas-card rounded-lg p-5 space-y-4">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Veri Kalitesi Karnesi (Oracle Product Hub)</h2>
-          @if(qualityReport)
-            <span class="prod-quality-pill {{ qualityReport.overallScore >= 80 ? 'prod-quality-a' : (qualityReport.overallScore >= 60 ? 'prod-quality-b' : 'prod-quality-c') }}">
-              Sınıf {{ qualityReport.grade }} · %{{ qualityReport.overallScore }}
-            </span>
-          @end
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="atlas-card rounded-lg p-5 space-y-4">
+          <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Çoklu Satış Kanalı Yayını (PIM)</h2>
+          <form method="POST" action="/product/{{ product.id }}/channels" class="space-y-3">
+            {{ csrfField() }}
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              @each(ch in channelDefinitions)
+                <label class="flex items-center gap-2.5 p-3 rounded-lg border border-black/[0.08] dark:border-white/[0.1] cursor-pointer">
+                  <input type="checkbox" name="channels[]" value="{{ ch.code }}" {{ publishedChannelCodes.includes(ch.code) ? 'checked' : '' }} class="rounded border-[#d1d1d1] text-[#0f6cbd]" />
+                  <i class="ti {{ ch.icon }} text-[#0f6cbd] dark:text-[#479ef5]"></i>
+                  <span class="text-xs font-medium">{{ ch.label }}</span>
+                </label>
+              @end
+            </div>
+            <div class="flex justify-end"><button type="submit" class="atlas-btn atlas-btn-primary text-xs">Kaydet</button></div>
+          </form>
         </div>
 
-        @if(qualityReport)
-          <div class="grid grid-cols-2 gap-2.5 text-xs">
-            <div class="p-2.5 rounded bg-[#f8f9fa] dark:bg-[#1f1f1f] flex justify-between">
-              <span class="text-[#616161] dark:text-[#a6a6a6]">Genel Ana Veri</span>
-              <span class="font-bold">%{{ qualityReport.dimensions.general }}</span>
-            </div>
-            <div class="p-2.5 rounded bg-[#f8f9fa] dark:bg-[#1f1f1f] flex justify-between">
-              <span class="text-[#616161] dark:text-[#a6a6a6]">Ticari & Fiyat</span>
-              <span class="font-bold">%{{ qualityReport.dimensions.commercial }}</span>
-            </div>
-            <div class="p-2.5 rounded bg-[#f8f9fa] dark:bg-[#1f1f1f] flex justify-between">
-              <span class="text-[#616161] dark:text-[#a6a6a6]">Barkod & GTIN</span>
-              <span class="font-bold">%{{ qualityReport.dimensions.identifiers }}</span>
-            </div>
-            <div class="p-2.5 rounded bg-[#f8f9fa] dark:bg-[#1f1f1f] flex justify-between">
-              <span class="text-[#616161] dark:text-[#a6a6a6]">Lojistik & Tedarik</span>
-              <span class="font-bold">%{{ qualityReport.dimensions.logistics }}</span>
-            </div>
+        <div class="atlas-card rounded-lg p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Veri Kalitesi Karnesi</h2>
+            @if(qualityReport)
+              <span class="prod-quality-pill {{ qualityReport.overallScore >= 80 ? 'prod-quality-a' : 'prod-quality-c' }}">
+                Sınıf {{ qualityReport.grade }} · %{{ qualityReport.overallScore }}
+              </span>
+            @end
           </div>
-
-          @if(qualityReport.issues.length > 0)
-            <div class="space-y-1.5 pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
-              <div class="text-[11px] font-semibold text-[#616161] dark:text-[#a6a6a6]">İyileştirme Önerileri ({{ qualityReport.issues.length }})</div>
+          @if(qualityReport && qualityReport.issues.length > 0)
+            <div class="space-y-1.5">
               @each(issue in qualityReport.issues)
                 <div class="flex items-start gap-2 text-xs {{ issue.severity === 'error' ? 'text-rose-600 dark:text-rose-400' : 'text-amber-700 dark:text-amber-300' }}">
                   <i class="ti {{ issue.severity === 'error' ? 'ti-alert-circle' : 'ti-info-circle' }} mt-0.5 shrink-0"></i>
@@ -908,12 +811,11 @@
               @end
             </div>
           @else
-            <div class="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 text-xs flex items-center gap-2">
-              <i class="ti ti-circle-check text-base"></i>
-              <span>Tüm kurumsal veri kalitesi kuralları eksiksiz sağlanıyor.</span>
+            <div class="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 text-xs">
+              Tüm veri kalitesi kuralları eksiksiz sağlanıyor.
             </div>
           @end
-        @end
+        </div>
       </div>
     </div>
   @end

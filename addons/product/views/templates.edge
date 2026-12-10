@@ -1,0 +1,195 @@
+@layout('atlas::components/layout')
+<div x-data="{ createOpen: false }" class="space-y-5 w-full">
+  @component('atlas::components/page_header', {
+    title: 'Ürün Şablonları',
+    subtitle: 'Dynamics 365 & SAP malzeme türü şablonlarıyla önceden tanımlı kategori, KDV, maliyetleme ve izleme kurallarıyla tek tıkla ürün oluşturun.',
+    breadcrumb: 'Ürünler / Ürün Şablonları'
+  })
+    @slot('actions')
+      <button type="button" x-on:click="createOpen = true" class="atlas-btn atlas-btn-primary">
+        <i class="ti ti-plus text-sm"></i>
+        <span>Yeni Şablon</span>
+      </button>
+    @endslot
+  @end
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    @!component('atlas::components/stat_card', {
+      title: 'Toplam Şablon',
+      value: stats.total,
+      icon: 'ti ti-template',
+      color: 'blue',
+      subtitle: 'Hammadde, Mamul, Hizmet, Lisans şablonları'
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Aktif Şablon',
+      value: stats.active,
+      icon: 'ti ti-circle-check',
+      color: 'emerald',
+      subtitle: 'Hızlı ürün oluşturmada kullanılabilir'
+    })
+  </div>
+
+  @if(templates.length > 0)
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+      @each(tpl in templates)
+        <div class="atlas-card rounded-lg p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="text-sm font-semibold text-[#242424] dark:text-white">{{ tpl.name }}</h3>
+                  @if(tpl.code)
+                    <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#f3f2f1] dark:bg-[#2a2a2a] text-[#616161] dark:text-[#a6a6a6]">{{ tpl.code }}</span>
+                  @end
+                </div>
+                @if(tpl.description)
+                  <p class="text-xs text-[#616161] dark:text-[#a6a6a6] mt-1">{{ tpl.description }}</p>
+                @end
+              </div>
+              @!component('atlas::components/badge', {
+                text: tpl.isActive ? 'Aktif' : 'Pasif',
+                variant: tpl.isActive ? 'success' : 'neutral'
+              })
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 text-[11px] bg-[#f8f9fa] dark:bg-[#1f1f1f] p-3 rounded-md">
+              <div><span class="text-[#616161] dark:text-[#a6a6a6]">Tür:</span> <strong class="text-[#242424] dark:text-white">{{ tpl.defaultType }}</strong></div>
+              <div><span class="text-[#616161] dark:text-[#a6a6a6]">KDV:</span> <strong class="text-[#242424] dark:text-white">%{{ tpl.defaultTaxRate }}</strong></div>
+              <div><span class="text-[#616161] dark:text-[#a6a6a6]">Maliyet:</span> <strong class="uppercase text-[#242424] dark:text-white">{{ tpl.defaultCostingMethod }}</strong></div>
+              <div><span class="text-[#616161] dark:text-[#a6a6a6]">İzleme:</span> <strong class="text-[#242424] dark:text-white">{{ tpl.defaultTrackingType }}</strong></div>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2">
+            <a href="/product/create?template_id={{ tpl.id }}" class="atlas-btn atlas-btn-primary text-xs py-1.5 px-3">
+              <i class="ti ti-plus text-xs"></i>
+              <span>Bu Şablondan Ürün Aç</span>
+            </a>
+            <div class="flex items-center gap-1.5">
+              <form method="POST" action="/product/templates/{{ tpl.id }}" class="inline">
+                {{ csrfField() }}
+                <input type="hidden" name="toggle_active" value="1" />
+                <button type="submit" class="atlas-btn atlas-btn-secondary text-xs py-1 px-2">
+                  {{ tpl.isActive ? 'Pasif' : 'Aktif' }}
+                </button>
+              </form>
+              <form method="POST" action="/product/templates/{{ tpl.id }}/delete" onsubmit="return confirm('Bu şablonu silmek istediğinize emin misiniz?')" class="inline">
+                {{ csrfField() }}
+                <button type="submit" class="atlas-btn atlas-btn-danger text-xs py-1 px-2" title="Sil">
+                  <i class="ti ti-trash text-xs"></i>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      @end
+    </div>
+  @else
+    <div class="atlas-card rounded-lg p-12 text-center text-[#616161] dark:text-[#a6a6a6]">
+      <i class="ti ti-template text-3xl opacity-60 mb-2 block"></i>
+      <p class="text-sm font-semibold text-[#242424] dark:text-white">Henüz ürün şablonu tanımlanmamış</p>
+      <p class="text-xs mt-1">"Elektronik Mamul", "Hammadde" veya "Danışmanlık Hizmeti" gibi şablonlar oluşturarak veri girişini standartlaştırın.</p>
+    </div>
+  @end
+
+  @component('atlas::components/modal', {
+    id: 'createOpen',
+    title: 'Yeni Ürün Şablonu',
+    subtitle: 'Tekrarlayan ürün tipleri için varsayılan kategori, KDV, maliyetleme ve takip kuralları.',
+    icon: 'ti ti-template',
+    size: 'lg'
+  })
+    <form method="POST" action="/product/templates" class="space-y-4">
+      {{ csrfField() }}
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Şablon Adı *</label>
+          <input type="text" name="name" required placeholder="Örn: Endüstriyel Elektronik Mamul" class="atlas-input" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Şablon Kodu</label>
+          <input type="text" name="code" placeholder="TPL-FERT" class="atlas-input font-mono" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Varsayılan Ürün Türü</label>
+          <select name="default_type" class="atlas-input">
+            @each(pt in productTypes)
+              <option value="{{ pt.code }}">{{ pt.label }}</option>
+            @end
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Varsayılan Kategori</label>
+          <select name="default_category_id" class="atlas-input">
+            <option value="">Seçilmedi</option>
+            @each(cat in categories)
+              <option value="{{ cat.id }}">{{ cat.name }}</option>
+            @end
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Varsayılan Birim</label>
+          <select name="default_uom_id" class="atlas-input">
+            <option value="">Seçilmedi</option>
+            @each(u in uoms)
+              <option value="{{ u.id }}">{{ u.name }}</option>
+            @end
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">KDV (%)</label>
+          <input type="number" min="0" max="100" name="default_tax_rate" value="20" class="atlas-input tabular-nums" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Maliyetleme</label>
+          <select name="default_costing_method" class="atlas-input">
+            <option value="avco">AVCO</option>
+            <option value="fifo">FIFO</option>
+            <option value="standard">Standart</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">İzlenebilirlik</label>
+          <select name="default_tracking_type" class="atlas-input">
+            <option value="none">Takipsiz</option>
+            <option value="lot">Lot / Parti</option>
+            <option value="serial">Seri No</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Garanti (Ay)</label>
+          <input type="number" min="0" name="default_warranty_months" value="24" class="atlas-input tabular-nums" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Açıklama</label>
+        <textarea name="description" rows="2" class="atlas-input" placeholder="Bu şablonun hangi ürün grupları için kullanılacağını belirtin..."></textarea>
+      </div>
+
+      <div class="flex items-center gap-5">
+        <label class="inline-flex items-center gap-2 text-xs font-medium text-[#242424] dark:text-white cursor-pointer">
+          <input type="checkbox" name="default_can_be_sold" value="1" checked class="rounded border-[#d1d1d1] text-[#0f6cbd]" />
+          <span>Satılabilir</span>
+        </label>
+        <label class="inline-flex items-center gap-2 text-xs font-medium text-[#242424] dark:text-white cursor-pointer">
+          <input type="checkbox" name="default_can_be_purchased" value="1" checked class="rounded border-[#d1d1d1] text-[#0f6cbd]" />
+          <span>Satın Alınabilir</span>
+        </label>
+      </div>
+
+      <div class="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex justify-end gap-2">
+        <button type="button" x-on:click="createOpen = false" class="atlas-btn atlas-btn-secondary">Vazgeç</button>
+        <button type="submit" class="atlas-btn atlas-btn-primary">Şablonu Kaydet</button>
+      </div>
+    </form>
+  @end
+</div>
+@end

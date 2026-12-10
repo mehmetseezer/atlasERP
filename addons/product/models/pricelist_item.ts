@@ -2,7 +2,7 @@ import { DateTime } from 'luxon'
 import { BaseModel, column, belongsTo } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
-import { type PricelistComputePrice } from '../constants.ts'
+import { type PricelistComputePrice } from '../domain/constants.ts'
 import ProductPricelist from './product_pricelist.ts'
 import ProductTemplate from './product_template.ts'
 import ProductCategory from './product_category.ts'
@@ -26,7 +26,7 @@ export default class PricelistItem extends BaseModel {
   declare minQuantity: number
 
   @column({ columnName: 'compute_price' })
-  declare computePrice: PricelistComputePrice // 'fixed' | 'percentage'
+  declare computePrice: PricelistComputePrice
 
   @column({ columnName: 'fixed_price' })
   declare fixedPrice: number
@@ -40,18 +40,12 @@ export default class PricelistItem extends BaseModel {
   @column.dateTime({ autoCreate: true, autoUpdate: true, consume: (v) => safeDateTime(v) })
   declare updatedAt: DateTime | null
 
-  @belongsTo(() => ProductPricelist, {
-    foreignKey: 'pricelistId',
-  })
+  @belongsTo(() => ProductPricelist, { foreignKey: 'pricelistId' })
   declare pricelist: BelongsTo<typeof ProductPricelist>
 
-  @belongsTo(() => ProductTemplate, {
-    foreignKey: 'productId',
-  })
+  @belongsTo(() => ProductTemplate, { foreignKey: 'productId' })
   declare product: BelongsTo<typeof ProductTemplate>
 
-  @belongsTo(() => ProductCategory, {
-    foreignKey: 'categoryId',
-  })
+  @belongsTo(() => ProductCategory, { foreignKey: 'categoryId' })
   declare category: BelongsTo<typeof ProductCategory>
 }

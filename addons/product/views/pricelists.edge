@@ -11,12 +11,12 @@
       this.addRuleOpen = true;
     }
   }"
-  class="space-y-5"
+  class="space-y-5 w-full"
 >
   @component('atlas::components/page_header', {
-    title: 'Fiyat Listeleri & İskonto Kuralları',
-    subtitle: 'Müşteri grupları, bayiler ve toptan satışlar için çoklu dövizli dinamik fiyat ve kademeli iskonto yönetimi.',
-    breadcrumb: 'Ürün Yönetimi (PIM) / Fiyat Listeleri'
+    title: 'Fiyat Listeleri',
+    subtitle: 'Bayi, toptan ve müşteri gruplarına özel çoklu dövizli dinamik fiyat ve kademeli iskonto kuralları.',
+    breadcrumb: 'Ürünler / Fiyat Listeleri'
   })
     @slot('actions')
       <button type="button" x-on:click="createListOpen = true" class="atlas-btn atlas-btn-primary">
@@ -27,27 +27,9 @@
   @end
 
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-    @!component('atlas::components/stat_card', {
-      title: 'Toplam Fiyat Listesi',
-      value: stats.total,
-      icon: 'ti ti-tag',
-      color: 'blue',
-      subtitle: 'Kayıtlı ticari fiyat şablonları'
-    })
-    @!component('atlas::components/stat_card', {
-      title: 'Aktif Listeler',
-      value: stats.active,
-      icon: 'ti ti-circle-check',
-      color: 'emerald',
-      subtitle: 'Satış ve tekliflerde geçerli'
-    })
-    @!component('atlas::components/stat_card', {
-      title: 'Toplam İskonto Kuralı',
-      value: stats.totalRules,
-      icon: 'ti ti-percentage',
-      color: 'indigo',
-      subtitle: 'Ürün ve miktar bazlı kurallar'
-    })
+    @!component('atlas::components/stat_card', { title: 'Toplam Liste', value: stats.total, icon: 'ti ti-tag', color: 'blue', subtitle: 'Ticari fiyat şablonları' })
+    @!component('atlas::components/stat_card', { title: 'Aktif Listeler', value: stats.active, icon: 'ti ti-circle-check', color: 'emerald', subtitle: 'Satışta geçerli' })
+    @!component('atlas::components/stat_card', { title: 'Toplam Kural', value: stats.totalRules, icon: 'ti ti-percentage', color: 'indigo', subtitle: 'Ürün ve miktar bazlı kurallar' })
   </div>
 
   @if(pricelists.length > 0)
@@ -55,54 +37,26 @@
       @each(pl in pricelists)
         <div class="atlas-card rounded-lg overflow-hidden">
           <div class="px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="w-9 h-9 rounded-md bg-[#ebf3fc] dark:bg-[#0f6cbd]/20 text-[#0f6cbd] dark:text-[#479ef5] border border-[#b4d6fa]/70 dark:border-[#0f6cbd]/30 flex items-center justify-center shrink-0">
-                <i class="ti ti-tag text-base"></i>
-              </div>
-              <div class="min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <h3 class="text-sm font-semibold text-[#242424] dark:text-white">{{ pl.name }}</h3>
-                  @if(pl.code)
-                    <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#f3f2f1] dark:bg-[#2a2a2a] text-[#616161] dark:text-[#a6a6a6]">{{ pl.code }}</span>
-                  @end
-                  <span class="font-mono text-[11px] font-semibold text-[#0f6cbd] dark:text-[#479ef5]">{{ pl.currency }}</span>
-                  @!component('atlas::components/badge', {
-                    label: pl.isActive ? 'Aktif' : 'Pasif',
-                    variant: pl.isActive ? 'success' : 'neutral'
-                  })
-                </div>
-                @if(pl.notes)
-                  <p class="text-xs text-[#616161] dark:text-[#a6a6a6] mt-0.5">{{ pl.notes }}</p>
-                @end
-              </div>
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <h3 class="text-sm font-semibold text-[#242424] dark:text-white">{{ pl.name }}</h3>
+              @if(pl.code)
+                <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#f3f2f1] dark:bg-[#2a2a2a]">{{ pl.code }}</span>
+              @end
+              <span class="font-mono text-xs font-semibold text-[#0f6cbd] dark:text-[#479ef5]">{{ pl.currency }}</span>
+              @!component('atlas::components/badge', { text: pl.isActive ? 'Aktif' : 'Pasif', variant: pl.isActive ? 'success' : 'neutral' })
             </div>
-
             <div class="flex items-center gap-2">
-              <button
-                type="button"
-                x-on:click="openAddRule({{ pl.id }}, {{ JSON.stringify(pl.name) }})"
-                class="atlas-btn atlas-btn-secondary text-xs py-1 px-2.5"
-              >
-                <i class="ti ti-plus text-xs"></i>
-                <span>Kural Ekle</span>
+              <button type="button" x-on:click="openAddRule({{ pl.id }}, {{ JSON.stringify(pl.name) }})" class="atlas-btn atlas-btn-secondary text-xs py-1 px-2.5">
+                <i class="ti ti-plus text-xs"></i><span>Kural Ekle</span>
               </button>
               <form method="POST" action="/product/settings/pricelists/{{ pl.id }}" class="inline">
                 {{ csrfField() }}
                 <input type="hidden" name="toggle_active" value="1" />
-                <button type="submit" class="atlas-btn atlas-btn-secondary text-xs py-1 px-2.5">
-                  {{ pl.isActive ? 'Pasife Al' : 'Aktifleştir' }}
-                </button>
+                <button type="submit" class="atlas-btn atlas-btn-secondary text-xs py-1 px-2.5">{{ pl.isActive ? 'Pasif Yap' : 'Aktif Yap' }}</button>
               </form>
-              <form
-                method="POST"
-                action="/product/settings/pricelists/{{ pl.id }}/delete"
-                onsubmit="return confirm('Bu fiyat listesini ve tüm kurallarını silmek istediğinize emin misiniz?')"
-                class="inline"
-              >
+              <form method="POST" action="/product/settings/pricelists/{{ pl.id }}/delete" onsubmit="return confirm('Bu fiyat listesini silmek istediğinize emin misiniz?')" class="inline">
                 {{ csrfField() }}
-                <button type="submit" class="atlas-btn atlas-btn-secondary text-xs py-1 px-2 text-rose-600 dark:text-rose-400" title="Listeyi Sil">
-                  <i class="ti ti-trash text-xs"></i>
-                </button>
+                <button type="submit" class="atlas-btn atlas-btn-danger text-xs py-1 px-2"><i class="ti ti-trash text-xs"></i></button>
               </form>
             </div>
           </div>
@@ -111,26 +65,26 @@
             <table class="w-full text-left border-collapse text-xs">
               <thead>
                 <tr class="border-b border-black/[0.06] dark:border-white/[0.08] bg-[#fafafa] dark:bg-[#1f1f1f] text-[#616161] dark:text-[#a6a6a6]">
-                  <th class="py-2.5 px-5 font-semibold">Kapsam / Ürün</th>
+                  <th class="py-2.5 px-5 font-semibold">Kapsam</th>
                   <th class="py-2.5 px-4 font-semibold text-right">Min. Miktar</th>
-                  <th class="py-2.5 px-4 font-semibold">Hesaplama Yöntemi</th>
+                  <th class="py-2.5 px-4 font-semibold">Yöntem</th>
                   <th class="py-2.5 px-4 font-semibold text-right">Değer</th>
                   <th class="py-2.5 px-5 font-semibold text-right">İşlem</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                 @each(item in pl.items)
-                  <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#292929]">
-                    <td class="py-2.5 px-5 font-medium text-[#242424] dark:text-white">
+                  <tr>
+                    <td class="py-2.5 px-5 font-medium">
                       @if(item.product)
                         <a href="/product/{{ item.product.id }}" class="text-[#0f6cbd] dark:text-[#479ef5] hover:underline">{{ item.product.name }}</a>
                       @else
-                        <span>Tüm Katalog Ürünleri</span>
+                        Tüm Katalog
                       @end
                     </td>
-                    <td class="py-2.5 px-4 text-right tabular-nums">{{ item.minQuantity }} adet</td>
+                    <td class="py-2.5 px-4 text-right tabular-nums">{{ item.minQuantity }}</td>
                     <td class="py-2.5 px-4">{{ item.computePrice === 'fixed' ? 'Sabit Fiyat' : 'Yüzde İskonto' }}</td>
-                    <td class="py-2.5 px-4 text-right font-semibold tabular-nums text-[#242424] dark:text-white">
+                    <td class="py-2.5 px-4 text-right font-semibold tabular-nums">
                       @if(item.computePrice === 'fixed')
                         {{ Number(item.fixedPrice || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }} {{ pl.currency }}
                       @else
@@ -138,25 +92,14 @@
                       @end
                     </td>
                     <td class="py-2.5 px-5 text-right">
-                      <form
-                        method="POST"
-                        action="/product/settings/pricelists/items/{{ item.id }}/delete"
-                        onsubmit="return confirm('Bu fiyat kuralını silmek istediğinize emin misiniz?')"
-                        class="inline"
-                      >
+                      <form method="POST" action="/product/settings/pricelists/items/{{ item.id }}/delete" class="inline">
                         {{ csrfField() }}
-                        <button type="submit" class="text-rose-600 dark:text-rose-400 hover:underline font-medium cursor-pointer">
-                          Sil
-                        </button>
+                        <button type="submit" class="text-rose-600 dark:text-rose-400 hover:underline cursor-pointer">Sil</button>
                       </form>
                     </td>
                   </tr>
                 @else
-                  <tr>
-                    <td colspan="5" class="py-6 px-5 text-center text-[#616161] dark:text-[#a6a6a6]">
-                      Bu fiyat listesinde henüz kural tanımlanmamış. "Kural Ekle" butonunu kullanın.
-                    </td>
-                  </tr>
+                  <tr><td colspan="5" class="py-5 px-5 text-center text-[#616161] dark:text-[#a6a6a6]">Henüz kural eklenmemiş.</td></tr>
                 @end
               </tbody>
             </table>
@@ -165,32 +108,24 @@
       @end
     </div>
   @else
-    <div class="atlas-card rounded-lg p-12 text-center text-[#616161] dark:text-[#a6a6a6]">
-      Henüz fiyat listesi tanımlanmamış.
-    </div>
+    <div class="atlas-card rounded-lg p-12 text-center text-xs text-[#616161]">Fiyat listesi bulunmuyor.</div>
   @end
 
-  {{-- Drawer 1: Yeni Fiyat Listesi --}}
-  @component('atlas::components/modal', {
-    id: 'createListOpen',
-    title: 'Yeni Fiyat Listesi Oluştur',
-    subtitle: 'Bayi, toptan veya kurumsal müşteriler için yeni fiyatlandırma şablonu.',
-    icon: 'ti ti-tag'
-  })
+  @component('atlas::components/modal', { id: 'createListOpen', title: 'Yeni Fiyat Listesi', icon: 'ti ti-tag', size: 'md' })
     <form method="POST" action="/product/settings/pricelists" class="space-y-4">
       {{ csrfField() }}
       <div>
-        <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Fiyat Listesi Adı *</label>
-        <input type="text" name="name" required placeholder="Örn: VIP Bayi %15 İskonto" class="atlas-input w-full" />
+        <label class="block text-xs font-semibold mb-1">Liste Adı *</label>
+        <input type="text" name="name" required placeholder="Örn: VIP Bayi %15" class="atlas-input" />
       </div>
       <div class="grid grid-cols-2 gap-3">
         <div>
-          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Liste Kodu</label>
-          <input type="text" name="code" placeholder="PL-VIP" class="atlas-input w-full font-mono" />
+          <label class="block text-xs font-semibold mb-1">Kod</label>
+          <input type="text" name="code" placeholder="PL-VIP" class="atlas-input font-mono" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Para Birimi</label>
-          <select name="currency" class="atlas-input w-full">
+          <label class="block text-xs font-semibold mb-1">Para Birimi</label>
+          <select name="currency" class="atlas-input">
             <option value="TRY">TRY (₺)</option>
             <option value="USD">USD ($)</option>
             <option value="EUR">EUR (€)</option>
@@ -198,33 +133,24 @@
         </div>
       </div>
       <div>
-        <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Açıklama / Notlar</label>
-        <textarea name="notes" rows="2" class="atlas-input w-full" placeholder="Geçerlilik koşulları..."></textarea>
+        <label class="block text-xs font-semibold mb-1">Notlar</label>
+        <textarea name="notes" rows="2" class="atlas-input"></textarea>
       </div>
       <div class="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex justify-end gap-2">
-        <button type="button" x-on:click="createListOpen = false" class="atlas-btn atlas-btn-secondary">İptal</button>
-        <button type="submit" class="atlas-btn atlas-btn-primary">Listeyi Kaydet</button>
+        <button type="button" x-on:click="createListOpen = false" class="atlas-btn atlas-btn-secondary">Vazgeç</button>
+        <button type="submit" class="atlas-btn atlas-btn-primary">Kaydet</button>
       </div>
     </form>
   @end
 
-  {{-- Drawer 2: Fiyat Kuralı Ekle --}}
-  @component('atlas::components/modal', {
-    id: 'addRuleOpen',
-    title: 'İskonto / Fiyat Kuralı Ekle',
-    subtitle: 'Seçili fiyat listesine ürün veya miktar kademeli kural tanımlayın.',
-    icon: 'ti ti-percentage'
-  })
+  @component('atlas::components/modal', { id: 'addRuleOpen', title: 'Fiyat Kuralı Ekle', icon: 'ti ti-percentage', size: 'md' })
     <form method="POST" action="/product/settings/pricelists/items" class="space-y-4">
       {{ csrfField() }}
       <input type="hidden" name="pricelist_id" x-bind:value="rulePricelist.id" />
-      <div class="p-3 rounded-md bg-[#f5f5f5] dark:bg-[#1f1f1f] text-xs">
-        <span class="text-[#616161] dark:text-[#a6a6a6]">Fiyat Listesi:</span>
-        <strong class="ml-1 text-[#242424] dark:text-white" x-text="rulePricelist.name"></strong>
-      </div>
+      <div class="p-2.5 rounded bg-[#f5f5f5] dark:bg-[#1f1f1f] text-xs">Liste: <strong x-text="rulePricelist.name"></strong></div>
       <div>
-        <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Ürün (Boş = Tüm Katalog)</label>
-        <select name="product_id" class="atlas-input w-full">
+        <label class="block text-xs font-semibold mb-1">Ürün</label>
+        <select name="product_id" class="atlas-input">
           <option value="">Tüm Katalog Ürünleri</option>
           @each(prod in products)
             <option value="{{ prod.id }}">{{ prod.name }}</option>
@@ -233,28 +159,28 @@
       </div>
       <div class="grid grid-cols-2 gap-3">
         <div>
-          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Min. Sipariş Miktarı</label>
-          <input type="number" min="1" name="min_quantity" value="1" class="atlas-input w-full tabular-nums" />
+          <label class="block text-xs font-semibold mb-1">Min. Miktar</label>
+          <input type="number" min="1" name="min_quantity" value="1" class="atlas-input tabular-nums" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Hesaplama Yöntemi</label>
-          <select name="compute_price" x-model="computeType" class="atlas-input w-full">
+          <label class="block text-xs font-semibold mb-1">Yöntem</label>
+          <select name="compute_price" x-model="computeType" class="atlas-input">
             <option value="percentage">Yüzde İskonto (%)</option>
             <option value="fixed">Sabit Fiyat</option>
           </select>
         </div>
       </div>
       <div x-show="computeType === 'percentage'">
-        <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">İskonto Oranı (%)</label>
-        <input type="number" step="0.1" min="0" max="100" name="percent_discount" value="10" class="atlas-input w-full tabular-nums" />
+        <label class="block text-xs font-semibold mb-1">İskonto Oranı (%)</label>
+        <input type="number" step="0.1" min="0" max="100" name="percent_discount" value="10" class="atlas-input tabular-nums" />
       </div>
       <div x-show="computeType === 'fixed'" style="display: none;">
-        <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Sabit Birim Fiyat</label>
-        <input type="number" step="0.01" min="0" name="fixed_price" value="0" class="atlas-input w-full tabular-nums" />
+        <label class="block text-xs font-semibold mb-1">Sabit Birim Fiyat</label>
+        <input type="number" step="0.01" min="0" name="fixed_price" value="0" class="atlas-input tabular-nums" />
       </div>
       <div class="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex justify-end gap-2">
-        <button type="button" x-on:click="addRuleOpen = false" class="atlas-btn atlas-btn-secondary">İptal</button>
-        <button type="submit" class="atlas-btn atlas-btn-primary">Kuralı Ekle</button>
+        <button type="button" x-on:click="addRuleOpen = false" class="atlas-btn atlas-btn-secondary">Vazgeç</button>
+        <button type="submit" class="atlas-btn atlas-btn-primary">Ekle</button>
       </div>
     </form>
   @end

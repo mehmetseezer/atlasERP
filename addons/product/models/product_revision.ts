@@ -23,13 +23,10 @@ export default class ProductRevision extends BaseModel {
   declare changeReason: string | null
 
   @column()
-  declare status: 'draft' | 'approved' | 'effective' | 'superseded' | string
+  declare status: 'draft' | 'approved' | 'superseded'
 
   @column({ columnName: 'effective_from' })
   declare effectiveFrom: string | null
-
-  @column({ columnName: 'effective_to' })
-  declare effectiveTo: string | null
 
   @column({ columnName: 'snapshot_json' })
   declare snapshotJson: string | null

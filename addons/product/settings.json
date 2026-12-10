@@ -1,11 +1,10 @@
 [
   {
-    "id": "product_settings",
-    "name": "Ürün & Katalog Ayarları",
-    "description": "Barkod formatları, varsayılan birimler ve kategori hiyerarşisi",
-    "icon": "ti ti-tag",
-    "route": "/product/settings",
-    "group": "Ürün Yönetimi",
-    "sequence": 10
+    "group": "Ürünler",
+    "title": "Ürün Yönetimi Parametreleri",
+    "description": "SKU/Barkod kodlama, varyant sınırları, maliyetleme, PLM onay ve veri kalitesi kuralları",
+    "url": "/product/settings",
+    "icon": "ti-package",
+    "sequence": 20
   }
 ]

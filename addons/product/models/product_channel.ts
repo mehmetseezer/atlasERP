@@ -16,7 +16,7 @@ export default class ProductChannel extends BaseModel {
   @column({ columnName: 'channel_code' })
   declare channelCode: string
 
-  @column({ columnName: 'is_published' })
+  @column({ columnName: 'is_published', consume: (v) => Boolean(v) })
   declare isPublished: boolean
 
   @column({ columnName: 'channel_title' })
@@ -24,9 +24,6 @@ export default class ProductChannel extends BaseModel {
 
   @column({ columnName: 'channel_price' })
   declare channelPrice: number | null
-
-  @column.dateTime({ columnName: 'published_at', consume: (v) => safeDateTime(v) })
-  declare publishedAt: DateTime | null
 
   @column.dateTime({ autoCreate: true, consume: (v) => safeDateTime(v) })
   declare createdAt: DateTime

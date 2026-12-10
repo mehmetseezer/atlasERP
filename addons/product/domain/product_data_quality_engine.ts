@@ -1,6 +1,5 @@
 /**
- * Oracle Product Hub–inspired Deterministic Product Data Quality Engine.
- * Zero random numbers — every point is backed by an explicit, explainable business rule.
+ * Oracle Fusion Cloud Product Hub — Deterministic 4-Dimension Product Data Quality Engine.
  */
 
 export interface ProductQualitySubject {
@@ -85,7 +84,7 @@ export class ProductDataQualityEngine {
       issues.push({
         dimension: 'general',
         field: 'uom_id',
-        message: 'Ana ölçü birimi (UoM) atanmamış.',
+        message: 'Temel ölçü birimi (UoM) atanmamış.',
         severity: 'warning',
       })
 
@@ -117,72 +116,61 @@ export class ProductDataQualityEngine {
       issues.push({
         dimension: 'commercial',
         field: 'cost',
-        message: 'Fiziksel ürünün maliyet fiyatı girilmemiş.',
+        message: 'Fiziksel ürünün birim maliyeti girilmemiş.',
         severity: 'warning',
       })
 
-    if (!subject.canBeSold || price >= cost) commercialPts += 7
+    if (subject.description && subject.description.trim().length >= 10) commercialPts += 7
     else
       issues.push({
         dimension: 'commercial',
-        field: 'margin',
-        message: 'Satış fiyatı maliyetin altında (negatif marj).',
-        severity: 'error',
+        field: 'description',
+        message: 'Katalog açıklaması eksik veya çok kısa.',
+        severity: 'warning',
       })
 
-    // 3. Identifiers & Barcodes (20 pts)
-    let identifierPts = 0
-    const hasBarcode = Boolean(
-      (subject.barcode && subject.barcode.trim()) || subject.barcodesCount > 0
-    )
-    if (!isPhysical || hasBarcode) identifierPts += 14
-    else
+    // 3. Identifiers & Barcodes (25 pts)
+    let idPts = 0
+    if (subject.barcode || subject.gtin || subject.barcodesCount > 0) idPts += 15
+    else if (isPhysical)
       issues.push({
         dimension: 'identifiers',
         field: 'barcode',
-        message: 'Barkod (EAN-13 / Code128) tanımlanmamış.',
+        message: 'Barkod (EAN/UPC) veya GTIN tanımlanmamış.',
         severity: 'warning',
       })
+    else idPts += 15
 
-    if (subject.description && subject.description.trim().length >= 10) identifierPts += 6
+    if (!isPhysical || (subject.hsCode && subject.hsCode.trim().length >= 4)) idPts += 10
     else
       issues.push({
         dimension: 'identifiers',
-        field: 'description',
-        message: 'Ürün açıklaması boş veya yetersiz.',
-        severity: 'warning',
-      })
-
-    // 4. Logistics, Supply & Compliance (25 pts)
-    let logisticsPts = 0
-    if (!subject.canBePurchased || subject.suppliersCount > 0) logisticsPts += 10
-    else
-      issues.push({
-        dimension: 'logistics',
-        field: 'suppliers',
-        message: 'Satın alınabilir ürün için onaylı tedarikçi kaydı yok.',
-        severity: 'warning',
-      })
-
-    if (!isPhysical || (subject.hsCode && subject.hsCode.trim().length >= 4)) logisticsPts += 8
-    else
-      issues.push({
-        dimension: 'logistics',
         field: 'hs_code',
-        message: 'Dış ticaret / GTİP (HS) kodu girilmemiş.',
+        message: 'Dış ticaret GTİP / HS kodu eksik.',
         severity: 'warning',
       })
 
-    if (!isPhysical || Number(subject.weightKg || 0) > 0) logisticsPts += 7
+    // 4. Logistics & Procurement (20 pts)
+    let logPts = 0
+    if (!isPhysical || (subject.weightKg !== null && Number(subject.weightKg) > 0)) logPts += 10
     else
       issues.push({
         dimension: 'logistics',
         field: 'weight_kg',
-        message: 'Lojistik ağırlık (kg) bilgisi eksik.',
+        message: 'Fiziksel ağırlık (kg) bilgisi girilmemiş.',
         severity: 'warning',
       })
 
-    const overallScore = Math.min(100, generalPts + commercialPts + identifierPts + logisticsPts)
+    if (!subject.canBePurchased || subject.suppliersCount > 0) logPts += 10
+    else
+      issues.push({
+        dimension: 'logistics',
+        field: 'suppliers',
+        message: 'Satın alınabilir ürün için tedarikçi kaydı tanımlanmamış.',
+        severity: 'warning',
+      })
+
+    const overallScore = Math.min(100, generalPts + commercialPts + idPts + logPts)
     const grade: 'A' | 'B' | 'C' | 'D' =
       overallScore >= 85 ? 'A' : overallScore >= 70 ? 'B' : overallScore >= 50 ? 'C' : 'D'
 
@@ -192,8 +180,8 @@ export class ProductDataQualityEngine {
       dimensions: {
         general: Math.round((generalPts / 30) * 100),
         commercial: Math.round((commercialPts / 25) * 100),
-        identifiers: Math.round((identifierPts / 20) * 100),
-        logistics: Math.round((logisticsPts / 25) * 100),
+        identifiers: Math.round((idPts / 25) * 100),
+        logistics: Math.round((logPts / 20) * 100),
       },
       issues,
     }

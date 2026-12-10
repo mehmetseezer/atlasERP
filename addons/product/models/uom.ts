@@ -27,7 +27,7 @@ export default class Uom extends BaseModel {
   @column()
   declare rounding: number
 
-  @column({ consume: (v) => Boolean(v) })
+  @column({ consume: (v) => v !== 0 && v !== false })
   declare active: boolean
 
   @column.dateTime({ autoCreate: true, consume: (v) => safeDateTime(v) })

@@ -35,7 +35,7 @@ export default class ProductSupplierInfo extends BaseModel {
   @column({ columnName: 'lead_time_days' })
   declare leadTimeDays: number
 
-  @column({ columnName: 'is_preferred' })
+  @column({ columnName: 'is_preferred', consume: (v) => Boolean(v) })
   declare isPreferred: boolean
 
   @column.dateTime({ autoCreate: true, consume: (v) => safeDateTime(v) })

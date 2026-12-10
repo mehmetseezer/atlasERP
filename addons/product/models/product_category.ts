@@ -13,11 +13,23 @@ export default class ProductCategory extends BaseModel {
   @column()
   declare name: string
 
+  @column()
+  declare code: string | null
+
+  @column()
+  declare description: string | null
+
   @column({ columnName: 'parent_id' })
   declare parentId: number | null
 
   @column()
   declare sequence: number
+
+  @column({ columnName: 'is_active', consume: (v) => v !== 0 && v !== false })
+  declare isActive: boolean
+
+  @column({ columnName: 'company_id' })
+  declare companyId: number | null
 
   @belongsTo(() => ProductCategory, { foreignKey: 'parentId' })
   declare parent: BelongsTo<typeof ProductCategory>
@@ -34,9 +46,6 @@ export default class ProductCategory extends BaseModel {
   @column.dateTime({ autoCreate: true, autoUpdate: true, consume: (v) => safeDateTime(v) })
   declare updatedAt: DateTime | null
 
-  /**
-   * 📦 Kategoriye bağlı ürün sayısı
-   */
   get productCount(): number {
     return this.products?.length || Number((this as any).$extras?.products_count || 0)
   }

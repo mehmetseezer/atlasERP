@@ -2,47 +2,47 @@
 @let(isEdit = Boolean(category && category.id))
 <div class="space-y-5 w-full">
   @component('atlas::components/page_header', {
-    title: isEdit ? category.name : 'Yeni Ürün Kategorisi',
-    subtitle: 'Kategori adı, üst kategori hiyerarşisi ve sıralama ayarlarını düzenleyin.',
-    breadcrumb: 'Ürün Yönetimi (PIM) / Kategoriler / ' + (isEdit ? category.name : 'Yeni')
+    title: isEdit ? category.name : 'Yeni Kategori',
+    subtitle: 'Kategori adı, kodu, üst kategori hiyerarşisi ve sıralamasını düzenleyin.',
+    breadcrumb: 'Ürünler / Kategoriler / ' + (isEdit ? category.name : 'Yeni')
   })
     @slot('actions')
       <a href="/product/categories" class="atlas-btn atlas-btn-secondary">
-        <i class="ti ti-arrow-left text-sm"></i>
-        <span>Kategorilere Dön</span>
+        <i class="ti ti-arrow-left text-sm"></i><span>Kategorilere Dön</span>
       </a>
     @endslot
   @end
 
-  <form
-    method="POST"
-    action="{{ isEdit ? '/product/categories/' + category.id : '/product/categories' }}"
-    class="atlas-card rounded-lg p-5 space-y-4"
-  >
+  <form method="POST" action="{{ isEdit ? '/product/categories/' + category.id : '/product/categories' }}" class="atlas-card rounded-lg p-6 space-y-4">
     {{ csrfField() }}
-    <div>
-      <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Kategori Adı *</label>
-      <input type="text" name="name" required value="{{ category ? category.name : '' }}" class="atlas-input w-full" />
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="sm:col-span-2">
+        <label class="block text-xs font-semibold mb-1">Kategori Adı *</label>
+        <input type="text" name="name" required value="{{ category ? category.name : '' }}" class="atlas-input" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold mb-1">Kategori Kodu</label>
+        <input type="text" name="code" value="{{ category && category.code ? category.code : '' }}" class="atlas-input font-mono" />
+      </div>
     </div>
-    <div>
-      <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Üst Kategori</label>
-      <select name="parent_id" class="atlas-input w-full">
-        <option value="">Ana Kategori (Üst Kategori Yok)</option>
-        @each(c in allCategories)
-          <option value="{{ c.id }}" {{ category && String(category.parentId) === String(c.id) ? 'selected' : '' }}>{{ c.name }}</option>
-        @end
-      </select>
-    </div>
-    <div>
-      <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Sıralama</label>
-      <input type="number" name="sequence" value="{{ category ? category.sequence : 10 }}" class="atlas-input w-full tabular-nums" />
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label class="block text-xs font-semibold mb-1">Üst Kategori</label>
+        <select name="parent_id" class="atlas-input">
+          <option value="">Ana Kategori</option>
+          @each(c in allCategories)
+            <option value="{{ c.id }}" {{ category && String(category.parentId) === String(c.id) ? 'selected' : '' }}>{{ c.name }}</option>
+          @end
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold mb-1">Sıralama</label>
+        <input type="number" name="sequence" value="{{ category ? category.sequence : 10 }}" class="atlas-input tabular-nums" />
+      </div>
     </div>
     <div class="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex justify-end gap-2">
       <a href="/product/categories" class="atlas-btn atlas-btn-secondary">Vazgeç</a>
-      <button type="submit" class="atlas-btn atlas-btn-primary">
-        <i class="ti ti-device-floppy text-sm"></i>
-        <span>{{ isEdit ? 'Değişiklikleri Kaydet' : 'Kategoriyi Oluştur' }}</span>
-      </button>
+      <button type="submit" class="atlas-btn atlas-btn-primary">Kaydet</button>
     </div>
   </form>
 </div>

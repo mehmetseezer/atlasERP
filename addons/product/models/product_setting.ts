@@ -1,6 +1,7 @@
 import { DateTime } from 'luxon'
 import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
+import { DEFAULT_PRODUCT_PARAMETERS } from '../domain/constants.ts'
 
 export default class ProductSetting extends BaseModel {
   static table = 'product_settings'
@@ -23,10 +24,10 @@ export default class ProductSetting extends BaseModel {
   @column.dateTime({ autoCreate: true, autoUpdate: true, consume: (v) => safeDateTime(v) })
   declare updatedAt: DateTime | null
 
-  static async getMap(defaults: Record<string, string>): Promise<Record<string, string>> {
+  static async getAllParameters(): Promise<Record<string, string>> {
     try {
       const rows = await this.query()
-      const map: Record<string, string> = { ...defaults }
+      const map: Record<string, string> = { ...DEFAULT_PRODUCT_PARAMETERS }
       for (const r of rows) {
         if (r.value !== null && r.value !== undefined) {
           map[r.key] = r.value
@@ -34,7 +35,7 @@ export default class ProductSetting extends BaseModel {
       }
       return map
     } catch {
-      return { ...defaults }
+      return { ...DEFAULT_PRODUCT_PARAMETERS }
     }
   }
 

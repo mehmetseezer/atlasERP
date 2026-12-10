@@ -3,24 +3,24 @@
     "key": "product.view",
     "name": "Ürünleri Görüntüleme",
     "category": "Ürün & Katalog",
-    "description": "Ürün ve hizmet kartlarını, stok kodlarını ve satış fiyatlarını görüntüleyebilir."
+    "description": "Ürün kartlarını, şablonları, fiyat listelerini ve veri kalitesi raporlarını görüntüleyebilir."
   },
   {
     "key": "product.create",
-    "name": "Yeni Ürün Tanımlama",
+    "name": "Ürün & Ana Veri Yönetimi",
     "category": "Ürün & Katalog",
-    "description": "Yeni ürün, hizmet veya hammadde kartı oluşturabilir."
+    "description": "Yeni ürün, şablon, kategori, barkod, tedarikçi ve şirket dağıtımı oluşturup düzenleyebilir."
   },
   {
     "key": "product.price.edit",
-    "name": "Satış/Alış Fiyatı Düzenleme",
+    "name": "Fiyat, Maliyet & Onay Yönetimi",
     "category": "Ürün & Katalog",
-    "description": "Ürünlerin standart satış ve maliyet fiyatlarını değiştirebilir."
+    "description": "Fiyat listelerini, ürün fiyatlarını, revizyon onaylarını ve modül parametrelerini yönetebilir."
   },
   {
     "key": "product.variant.manage",
-    "name": "Varyant ve Nitelik Yönetimi",
+    "name": "Varyant & Nitelik Yönetimi",
     "category": "Ürün & Katalog",
-    "description": "Renk, beden gibi varyant nitelikleri ekleyebilir ve varyant matrisi üretebilir."
+    "description": "Nitelik boyutları tanımlayabilir ve otomatik varyant matrisi üretebilir."
   }
 ]

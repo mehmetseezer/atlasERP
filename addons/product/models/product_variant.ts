@@ -31,7 +31,7 @@ export default class ProductVariant extends BaseModel {
   @column({ columnName: 'on_hand' })
   declare onHand: number
 
-  @column({ columnName: 'is_active' })
+  @column({ columnName: 'is_active', consume: (v) => v !== 0 && v !== false })
   declare isActive: boolean
 
   @column.dateTime({ autoCreate: true, consume: (v) => safeDateTime(v) })
@@ -40,26 +40,6 @@ export default class ProductVariant extends BaseModel {
   @column.dateTime({ autoCreate: true, autoUpdate: true, consume: (v) => safeDateTime(v) })
   declare updatedAt: DateTime | null
 
-  @belongsTo(() => ProductTemplate, {
-    foreignKey: 'productId',
-  })
+  @belongsTo(() => ProductTemplate, { foreignKey: 'productId' })
   declare product: BelongsTo<typeof ProductTemplate>
-
-  /**
-   * 💰 Efektif Satış Fiyatı (Ana Ürün Fiyatı + Ek Fiyat)
-   */
-  get effectivePrice(): number {
-    const basePrice = Number(this.product?.price || 0)
-    const extra = Number(this.priceExtra || 0)
-    return basePrice + extra
-  }
-
-  /**
-   * 💵 Efektif Maliyet Fiyatı (Ana Ürün Maliyeti + Ek Maliyet)
-   */
-  get effectiveCost(): number {
-    const baseCost = Number(this.product?.cost || 0)
-    const extra = Number(this.costExtra || 0)
-    return baseCost + extra
-  }
 }

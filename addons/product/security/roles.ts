@@ -12,7 +12,8 @@ export const productRoles: SecurityRoleDecl[] = [
     code: 'product_manager',
     name: 'Ürün Yöneticisi',
     addon: 'product',
-    description: 'Tüm ürün, varyant, kategori ve fiyat listesi tanımlarını yönetebilir.',
+    description:
+      'Tüm ürün, varyant, şablon, kategori, şirket dağıtımı ve fiyat listesi tanımlarını yönetebilir.',
     permissions: [
       'product.template.read',
       'product.template.create',

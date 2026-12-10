@@ -331,7 +331,7 @@ export class CompanySchema extends BaseModel {
 }
 
 export class ContactSchema extends BaseModel {
-  static $columns = ['address', 'city', 'company', 'companyId', 'createdAt', 'creditLimit', 'email', 'id', 'isCustomer', 'isSupplier', 'name', 'notes', 'phone', 'pricelistId', 'tags', 'taxId', 'type', 'updatedAt', 'useCreditLimit', 'website'] as const
+  static $columns = ['address', 'city', 'company', 'companyId', 'createdAt', 'creditLimit', 'email', 'id', 'isCustomer', 'isSupplier', 'name', 'notes', 'phone', 'tags', 'taxId', 'type', 'updatedAt', 'useCreditLimit', 'website'] as const
   $columns = ContactSchema.$columns
   @column()
   declare address: string | null
@@ -359,8 +359,6 @@ export class ContactSchema extends BaseModel {
   declare notes: string | null
   @column()
   declare phone: string | null
-  @column()
-  declare pricelistId: number | null
   @column()
   declare tags: string | null
   @column()
@@ -2237,23 +2235,40 @@ export class PricelistItemSchema extends BaseModel {
   @column()
   declare categoryId: number | null
   @column()
-  declare computePrice: string | null
+  declare computePrice: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
-  declare fixedPrice: number | null
+  declare fixedPrice: number
   @column({ isPrimary: true })
   declare id: number
   @column()
-  declare minQuantity: number | null
+  declare minQuantity: number
   @column()
-  declare percentDiscount: number | null
+  declare percentDiscount: number
   @column()
   declare pricelistId: number
   @column()
   declare productId: number | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+}
+
+export class ProductAttributeEntrySchema extends BaseModel {
+  static $columns = ['attributeId', 'createdAt', 'id', 'productId', 'updatedAt', 'valueText'] as const
+  $columns = ProductAttributeEntrySchema.$columns
+  @column()
+  declare attributeId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare productId: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare valueText: string
 }
 
 export class ProductAttributeValueSchema extends BaseModel {
@@ -2270,22 +2285,34 @@ export class ProductAttributeValueSchema extends BaseModel {
   @column()
   declare name: string
   @column()
-  declare sequence: number | null
+  declare sequence: number
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }
 
 export class ProductAttributeSchema extends BaseModel {
-  static $columns = ['createdAt', 'id', 'name', 'sequence', 'updatedAt'] as const
+  static $columns = ['attributeGroup', 'code', 'createdAt', 'dataType', 'id', 'isRequired', 'isVariantDimension', 'name', 'sequence', 'unit', 'updatedAt'] as const
   $columns = ProductAttributeSchema.$columns
+  @column()
+  declare attributeGroup: string
+  @column()
+  declare code: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
+  @column()
+  declare dataType: string
   @column({ isPrimary: true })
   declare id: number
   @column()
+  declare isRequired: boolean
+  @column()
+  declare isVariantDimension: boolean
+  @column()
   declare name: string
   @column()
-  declare sequence: number | null
+  declare sequence: number
+  @column()
+  declare unit: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }
@@ -2312,12 +2339,22 @@ export class ProductBarcodeSchema extends BaseModel {
 }
 
 export class ProductCategorySchema extends BaseModel {
-  static $columns = ['createdAt', 'id', 'name', 'parentId', 'sequence', 'updatedAt'] as const
+  static $columns = ['code', 'companyId', 'createdAt', 'deletedAt', 'description', 'id', 'isActive', 'name', 'parentId', 'sequence', 'updatedAt'] as const
   $columns = ProductCategorySchema.$columns
+  @column()
+  declare code: string | null
+  @column()
+  declare companyId: number | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
+  @column.dateTime()
+  declare deletedAt: DateTime | null
+  @column()
+  declare description: string | null
   @column({ isPrimary: true })
   declare id: number
+  @column()
+  declare isActive: boolean
   @column()
   declare name: string
   @column()
@@ -2325,11 +2362,11 @@ export class ProductCategorySchema extends BaseModel {
   @column()
   declare sequence: number | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime
+  declare updatedAt: DateTime | null
 }
 
 export class ProductChannelSchema extends BaseModel {
-  static $columns = ['channelCode', 'channelPrice', 'channelTitle', 'createdAt', 'id', 'isPublished', 'productId', 'publishedAt', 'updatedAt'] as const
+  static $columns = ['channelCode', 'channelPrice', 'channelTitle', 'createdAt', 'id', 'isPublished', 'productId', 'updatedAt'] as const
   $columns = ProductChannelSchema.$columns
   @column()
   declare channelCode: string
@@ -2345,17 +2382,85 @@ export class ProductChannelSchema extends BaseModel {
   declare isPublished: boolean
   @column()
   declare productId: number
-  @column.dateTime()
-  declare publishedAt: DateTime | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class ProductCompanyReleaseSchema extends BaseModel {
+  static $columns = ['canBePurchased', 'canBeSold', 'companyId', 'companySku', 'costPrice', 'costingMethod', 'createdAt', 'id', 'isActive', 'productId', 'salesPrice', 'taxRate', 'updatedAt'] as const
+  $columns = ProductCompanyReleaseSchema.$columns
+  @column()
+  declare canBePurchased: boolean
+  @column()
+  declare canBeSold: boolean
+  @column()
+  declare companyId: number
+  @column()
+  declare companySku: string | null
+  @column()
+  declare costPrice: number | null
+  @column()
+  declare costingMethod: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isActive: boolean
+  @column()
+  declare productId: number
+  @column()
+  declare salesPrice: number | null
+  @column()
+  declare taxRate: number | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class ProductItemTemplateSchema extends BaseModel {
+  static $columns = ['code', 'createdAt', 'defaultCanBePurchased', 'defaultCanBeSold', 'defaultCategoryId', 'defaultCostingMethod', 'defaultLifecycleStage', 'defaultTaxRate', 'defaultTrackingType', 'defaultType', 'defaultUomId', 'defaultWarrantyMonths', 'description', 'id', 'isActive', 'name', 'updatedAt'] as const
+  $columns = ProductItemTemplateSchema.$columns
+  @column()
+  declare code: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare defaultCanBePurchased: boolean
+  @column()
+  declare defaultCanBeSold: boolean
+  @column()
+  declare defaultCategoryId: number | null
+  @column()
+  declare defaultCostingMethod: string
+  @column()
+  declare defaultLifecycleStage: string
+  @column()
+  declare defaultTaxRate: number
+  @column()
+  declare defaultTrackingType: string
+  @column()
+  declare defaultType: string
+  @column()
+  declare defaultUomId: number | null
+  @column()
+  declare defaultWarrantyMonths: number
+  @column()
+  declare description: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isActive: boolean
+  @column()
+  declare name: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }
 
 export class ProductLifecycleLogSchema extends BaseModel {
-  static $columns = ['actorName', 'createdAt', 'fromStage', 'id', 'productId', 'reason', 'toStage'] as const
+  static $columns = ['changedByName', 'createdAt', 'fromStage', 'id', 'productId', 'reason', 'toStage'] as const
   $columns = ProductLifecycleLogSchema.$columns
   @column()
-  declare actorName: string | null
+  declare changedByName: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
@@ -2371,20 +2476,24 @@ export class ProductLifecycleLogSchema extends BaseModel {
 }
 
 export class ProductPricelistSchema extends BaseModel {
-  static $columns = ['code', 'createdAt', 'currency', 'discountPolicy', 'id', 'isActive', 'name', 'notes', 'updatedAt'] as const
+  static $columns = ['code', 'companyId', 'createdAt', 'currency', 'deletedAt', 'discountPolicy', 'id', 'isActive', 'name', 'notes', 'updatedAt'] as const
   $columns = ProductPricelistSchema.$columns
   @column()
   declare code: string | null
+  @column()
+  declare companyId: number | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
   declare currency: string
+  @column.dateTime()
+  declare deletedAt: DateTime | null
   @column()
-  declare discountPolicy: string | null
+  declare discountPolicy: string
   @column({ isPrimary: true })
   declare id: number
   @column()
-  declare isActive: boolean | null
+  declare isActive: boolean
   @column()
   declare name: string
   @column()
@@ -2417,7 +2526,7 @@ export class ProductRelationSchema extends BaseModel {
 }
 
 export class ProductRevisionSchema extends BaseModel {
-  static $columns = ['approvedAt', 'approvedByName', 'changeReason', 'createdAt', 'createdByName', 'effectiveFrom', 'effectiveTo', 'id', 'productId', 'revisionCode', 'snapshotJson', 'status', 'summary', 'updatedAt'] as const
+  static $columns = ['approvedAt', 'approvedByName', 'changeReason', 'createdAt', 'createdByName', 'effectiveFrom', 'id', 'productId', 'revisionCode', 'snapshotJson', 'status', 'summary', 'updatedAt'] as const
   $columns = ProductRevisionSchema.$columns
   @column.dateTime()
   declare approvedAt: DateTime | null
@@ -2431,8 +2540,6 @@ export class ProductRevisionSchema extends BaseModel {
   declare createdByName: string | null
   @column()
   declare effectiveFrom: string | null
-  @column()
-  declare effectiveTo: string | null
   @column({ isPrimary: true })
   declare id: number
   @column()
@@ -2496,7 +2603,7 @@ export class ProductSupplierInfoSchema extends BaseModel {
 }
 
 export class ProductTemplateSchema extends BaseModel {
-  static $columns = ['alertDays', 'barcode', 'brand', 'canBePurchased', 'canBeSold', 'categoryId', 'cost', 'costingMethod', 'countryOfOrigin', 'createdAt', 'deletedAt', 'description', 'gtin', 'hsCode', 'id', 'internalRef', 'leadTimeDays', 'lifecycleStage', 'manufacturerPartNo', 'maxStockQty', 'minStockQty', 'name', 'price', 'purchaseUomId', 'removalDays', 'reorderQty', 'shelfLifeDays', 'status', 'taxRate', 'trackingType', 'type', 'uomId', 'updatedAt', 'useExpirationDate', 'volumeM3', 'warrantyMonths', 'weightKg'] as const
+  static $columns = ['alertDays', 'barcode', 'brand', 'canBePurchased', 'canBeSold', 'categoryId', 'companyId', 'cost', 'costingMethod', 'countryOfOrigin', 'createdAt', 'deletedAt', 'description', 'gtin', 'hsCode', 'id', 'internalRef', 'itemTemplateId', 'leadTimeDays', 'lifecycleStage', 'manufacturerPartNo', 'maxStockQty', 'minStockQty', 'name', 'price', 'purchaseUomId', 'removalDays', 'reorderQty', 'shelfLifeDays', 'status', 'taxRate', 'trackingType', 'type', 'uomId', 'updatedAt', 'useExpirationDate', 'volumeM3', 'warrantyMonths', 'weightKg'] as const
   $columns = ProductTemplateSchema.$columns
   @column()
   declare alertDays: number
@@ -2505,13 +2612,15 @@ export class ProductTemplateSchema extends BaseModel {
   @column()
   declare brand: string | null
   @column()
-  declare canBePurchased: boolean | null
+  declare canBePurchased: boolean
   @column()
-  declare canBeSold: boolean | null
+  declare canBeSold: boolean
   @column()
   declare categoryId: number | null
   @column()
-  declare cost: number | null
+  declare companyId: number | null
+  @column()
+  declare cost: number
   @column()
   declare costingMethod: string
   @column()
@@ -2531,6 +2640,8 @@ export class ProductTemplateSchema extends BaseModel {
   @column()
   declare internalRef: string | null
   @column()
+  declare itemTemplateId: number | null
+  @column()
   declare leadTimeDays: number
   @column()
   declare lifecycleStage: string
@@ -2543,7 +2654,7 @@ export class ProductTemplateSchema extends BaseModel {
   @column()
   declare name: string
   @column()
-  declare price: number | null
+  declare price: number
   @column()
   declare purchaseUomId: number | null
   @column()
@@ -2563,7 +2674,7 @@ export class ProductTemplateSchema extends BaseModel {
   @column()
   declare uomId: number | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime
+  declare updatedAt: DateTime | null
   @column()
   declare useExpirationDate: boolean
   @column()
@@ -2582,17 +2693,17 @@ export class ProductVariantSchema extends BaseModel {
   @column()
   declare combinationName: string
   @column()
-  declare costExtra: number | null
+  declare costExtra: number
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column({ isPrimary: true })
   declare id: number
   @column()
-  declare isActive: boolean | null
+  declare isActive: boolean
   @column()
-  declare onHand: number | null
+  declare onHand: number
   @column()
-  declare priceExtra: number | null
+  declare priceExtra: number
   @column()
   declare productId: number
   @column()

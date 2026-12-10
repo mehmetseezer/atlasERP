@@ -2,7 +2,6 @@ import { DateTime } from 'luxon'
 import { BaseModel, column, belongsTo } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
-import { PRODUCT_RELATION_TYPES, isProductRelationType } from '../constants.ts'
 import ProductTemplate from './product_template.ts'
 
 export default class ProductRelation extends BaseModel {
@@ -23,7 +22,7 @@ export default class ProductRelation extends BaseModel {
   @column()
   declare quantity: number
 
-  @column({ columnName: 'is_optional' })
+  @column({ columnName: 'is_optional', consume: (v) => Boolean(v) })
   declare isOptional: boolean
 
   @column()
@@ -40,10 +39,4 @@ export default class ProductRelation extends BaseModel {
 
   @belongsTo(() => ProductTemplate, { foreignKey: 'relatedProductId' })
   declare relatedProduct: BelongsTo<typeof ProductTemplate>
-
-  get relationMeta() {
-    return isProductRelationType(this.relationType)
-      ? PRODUCT_RELATION_TYPES[this.relationType]
-      : PRODUCT_RELATION_TYPES.alternative
-  }
 }

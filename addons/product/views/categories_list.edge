@@ -1,40 +1,21 @@
 @layout('atlas::components/layout')
-<div x-data="{ createCatOpen: false }" class="space-y-5">
+<div x-data="{ createCatOpen: false }" class="space-y-5 w-full">
   @component('atlas::components/page_header', {
-    title: 'Kategoriler & Taksonomi',
-    subtitle: 'Hiyerarşik ürün sınıflandırması, üst-alt kategori ağacı ve ürün grup yönetimi.',
-    breadcrumb: 'Ürün Yönetimi (PIM) / Kategoriler & Taksonomi'
+    title: 'Kategoriler',
+    subtitle: 'Hiyerarşik ürün sınıflandırması ve üst-alt kategori taksonomisi.',
+    breadcrumb: 'Ürünler / Kategoriler'
   })
     @slot('actions')
       <button type="button" x-on:click="createCatOpen = true" class="atlas-btn atlas-btn-primary">
-        <i class="ti ti-plus text-sm"></i>
-        <span>Yeni Kategori</span>
+        <i class="ti ti-plus text-sm"></i><span>Yeni Kategori</span>
       </button>
     @endslot
   @end
 
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-    @!component('atlas::components/stat_card', {
-      title: 'Toplam Kategori',
-      value: stats.total,
-      icon: 'ti ti-category',
-      color: 'blue',
-      subtitle: 'Katalog sınıflandırma düğümleri'
-    })
-    @!component('atlas::components/stat_card', {
-      title: 'Ana Kategoriler',
-      value: stats.rootCount,
-      icon: 'ti ti-folders',
-      color: 'emerald',
-      subtitle: 'Üst seviye ürün grupları'
-    })
-    @!component('atlas::components/stat_card', {
-      title: 'Alt Kategoriler',
-      value: stats.subCount,
-      icon: 'ti ti-hierarchy-2',
-      color: 'indigo',
-      subtitle: 'Üst kategoriye bağlı alt dallar'
-    })
+    @!component('atlas::components/stat_card', { title: 'Toplam Kategori', value: stats.total, icon: 'ti ti-category', color: 'blue', subtitle: 'Taksonomi düğümleri' })
+    @!component('atlas::components/stat_card', { title: 'Ana Kategoriler', value: stats.rootCount, icon: 'ti ti-folders', color: 'emerald', subtitle: 'Üst seviye gruplar' })
+    @!component('atlas::components/stat_card', { title: 'Alt Kategoriler', value: stats.subCount, icon: 'ti ti-hierarchy-2', color: 'indigo', subtitle: 'Hiyerarşik alt dallar' })
   </div>
 
   @component('atlas::components/table', {
@@ -50,83 +31,64 @@
     columnFilters: true
   })
     @each(cat in categories)
-      <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#292929] transition-colors">
+      <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#292929]">
         <td class="px-4 py-3 font-mono text-xs text-[#616161] dark:text-[#a6a6a6] w-20">#{{ cat.sequence }}</td>
         <td class="px-4 py-3">
-          <a href="/product/categories/{{ cat.id }}" class="font-semibold text-[13px] text-[#242424] dark:text-white hover:text-[#0f6cbd] dark:hover:text-[#479ef5]">
-            {{ cat.name }}
-          </a>
-        </td>
-        <td class="px-4 py-3 text-xs text-[#616161] dark:text-[#a6a6a6]">
-          @if(cat.parentName)
-            <span class="inline-flex items-center gap-1">
-              <i class="ti ti-corner-down-right text-xs opacity-60"></i>
-              <span>{{ cat.parentName }}</span>
-            </span>
-          @else
-            <span class="opacity-70">Ana Kategori</span>
+          <a href="/product/categories/{{ cat.id }}" class="font-semibold text-[13px] text-[#242424] dark:text-white hover:text-[#0f6cbd]">{{ cat.name }}</a>
+          @if(cat.code)
+            <span class="ml-1.5 font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#f3f2f1] dark:bg-[#2a2a2a]">{{ cat.code }}</span>
           @end
         </td>
-        <td class="px-4 py-3 text-right tabular-nums">
-          @!component('atlas::components/badge', {
-            label: cat.productCount + ' ürün',
-            variant: cat.productCount > 0 ? 'info' : 'neutral'
-          })
+        <td class="px-4 py-3 text-xs text-[#616161] dark:text-[#a6a6a6]">{{ cat.parentName || 'Ana Kategori' }}</td>
+        <td class="px-4 py-3 text-right">
+          @!component('atlas::components/badge', { text: cat.productCount + ' ürün', variant: cat.productCount > 0 ? 'info' : 'neutral' })
         </td>
         <td class="px-4 py-3 text-right">
           <div class="inline-flex items-center gap-1.5">
             <a href="/product/categories/{{ cat.id }}" class="atlas-btn atlas-btn-secondary text-xs py-1 px-2.5">Düzenle</a>
-            <form
-              method="POST"
-              action="/product/categories/{{ cat.id }}/delete"
-              onsubmit="return confirm('Bu kategoriyi silmek istediğinize emin misiniz?')"
-              class="inline"
-            >
+            <form method="POST" action="/product/categories/{{ cat.id }}/delete" onsubmit="return confirm('Bu kategoriyi silmek istediğinize emin misiniz?')" class="inline">
               {{ csrfField() }}
-              <button type="submit" class="atlas-btn atlas-btn-secondary text-xs py-1 px-2 text-rose-600 dark:text-rose-400" title="Sil">
-                <i class="ti ti-trash text-xs"></i>
-              </button>
+              <button type="submit" class="atlas-btn atlas-btn-danger text-xs py-1 px-2"><i class="ti ti-trash text-xs"></i></button>
             </form>
           </div>
         </td>
       </tr>
     @else
-      <tr>
-        <td colspan="5" class="px-6 py-12 text-center text-xs text-[#616161] dark:text-[#a6a6a6]">
-          Henüz kategori tanımlanmamış.
-        </td>
-      </tr>
+      <tr><td colspan="5" class="px-6 py-10 text-center text-xs text-[#616161]">Kategori bulunmuyor.</td></tr>
     @end
   @end
 
-  @component('atlas::components/modal', {
-    id: 'createCatOpen',
-    title: 'Yeni Ürün Kategorisi',
-    subtitle: 'Ana kategori veya mevcut bir kategori altında alt kategori oluşturun.',
-    icon: 'ti ti-category'
-  })
+  @component('atlas::components/modal', { id: 'createCatOpen', title: 'Yeni Ürün Kategorisi', icon: 'ti ti-category', size: 'md' })
     <form method="POST" action="/product/categories" class="space-y-4">
       {{ csrfField() }}
-      <div>
-        <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Kategori Adı *</label>
-        <input type="text" name="name" required placeholder="Örn: Endüstriyel Otomasyon" class="atlas-input w-full" />
+      <div class="grid grid-cols-3 gap-3">
+        <div class="col-span-2">
+          <label class="block text-xs font-semibold mb-1">Kategori Adı *</label>
+          <input type="text" name="name" required placeholder="Örn: Otomasyon" class="atlas-input" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Kod</label>
+          <input type="text" name="code" placeholder="CAT-01" class="atlas-input font-mono" />
+        </div>
       </div>
-      <div>
-        <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Üst Kategori (Opsiyonel)</label>
-        <select name="parent_id" class="atlas-input w-full">
-          <option value="">Ana Kategori (Üst Kategori Yok)</option>
-          @each(c in allCategories)
-            <option value="{{ c.id }}">{{ c.name }}</option>
-          @end
-        </select>
-      </div>
-      <div>
-        <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Sıralama</label>
-        <input type="number" name="sequence" value="10" class="atlas-input w-full tabular-nums" />
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold mb-1">Üst Kategori</label>
+          <select name="parent_id" class="atlas-input">
+            <option value="">Ana Kategori</option>
+            @each(c in allCategories)
+              <option value="{{ c.id }}">{{ c.name }}</option>
+            @end
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Sıralama</label>
+          <input type="number" name="sequence" value="10" class="atlas-input tabular-nums" />
+        </div>
       </div>
       <div class="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex justify-end gap-2">
-        <button type="button" x-on:click="createCatOpen = false" class="atlas-btn atlas-btn-secondary">İptal</button>
-        <button type="submit" class="atlas-btn atlas-btn-primary">Kategoriyi Kaydet</button>
+        <button type="button" x-on:click="createCatOpen = false" class="atlas-btn atlas-btn-secondary">Vazgeç</button>
+        <button type="submit" class="atlas-btn atlas-btn-primary">Kaydet</button>
       </div>
     </form>
   @end

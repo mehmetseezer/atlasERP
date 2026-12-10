@@ -6,21 +6,22 @@ export const productPermissions: SecurityPermissionDecl[] = [
     name: 'Ürün Kartlarını Görüntüleme',
     addon: 'product',
     category: 'Ürün Yönetimi',
-    description: 'Ürün şablonlarını, fiyatlarını ve varyantlarını görüntüleyebilir.',
+    description: 'Ürün kartlarını, şablonları, fiyat listelerini ve varyantları görüntüleyebilir.',
   },
   {
     code: 'product.template.create',
     name: 'Yeni Ürün Kartı Açma',
     addon: 'product',
     category: 'Ürün Yönetimi',
-    description: 'Yeni hammadde, ticari mal veya hizmet ürünü tanımlayabilir.',
+    description: 'Yeni hammadde, mamul, ticari mal veya hizmet kartı oluşturabilir.',
   },
   {
     code: 'product.template.write',
     name: 'Ürün Kartı Düzenleme',
     addon: 'product',
     category: 'Ürün Yönetimi',
-    description: 'Ürün fiyatı, maliyeti, birimi ve özelliklerini güncelleyebilir.',
+    description:
+      'Ürün ana verisini, şirket dağıtımını, niteliklerini ve özelliklerini güncelleyebilir.',
   },
   {
     code: 'product.template.delete',
@@ -31,14 +32,14 @@ export const productPermissions: SecurityPermissionDecl[] = [
   },
   {
     code: 'product.category.manage',
-    name: 'Ürün Kategorilerini Yönetme',
+    name: 'Kategori & Taksonomi Yönetimi',
     addon: 'product',
     category: 'Ürün Yönetimi',
-    description: 'Kategori hiyerarşisini ve varsayılan özelliklerini yönetebilir.',
+    description: 'Kategori hiyerarşisini ve şablonları yönetebilir.',
   },
   {
     code: 'product.pricelist.manage',
-    name: 'Fiyat Listelerini Yönetme',
+    name: 'Fiyat Listeleri Yönetimi',
     addon: 'product',
     category: 'Fiyatlandırma',
     description: 'Müşteri bazlı ve kademeli fiyat listesi kurallarını tanımlayabilir.',

@@ -1,101 +1,88 @@
 [
   {
-    "id": "product_root",
-    "name": "Ürünler",
-    "icon": "ti ti-box",
-    "route": "/product",
+    "label": "Çalışma Alanı",
+    "icon": "ti-package",
     "sequence": 10,
+    "permission": "product.view",
     "children": [
       {
-        "id": "product_hub_group",
-        "name": "Ürün Yönetimi (PIM)",
+        "label": "Genel Bakış",
+        "url": "/product/dashboard",
+        "icon": "ti-chart-donut-3",
         "sequence": 10,
-        "children": [
-          {
-            "id": "product_dashboard",
-            "name": "Ürün Paneli",
-            "icon": "ti ti-dashboard",
-            "route": "/product/dashboard",
-            "sequence": 5
-          },
-          {
-            "id": "product_list",
-            "name": "Ürün Kataloğu",
-            "icon": "ti ti-box",
-            "route": "/product",
-            "sequence": 10
-          },
-          {
-            "id": "product_variants",
-            "name": "Varyant Matrisi",
-            "icon": "ti ti-versions",
-            "route": "/product/variants",
-            "sequence": 20
-          },
-          {
-            "id": "product_revisions",
-            "name": "Revizyonlar (ECM)",
-            "icon": "ti ti-git-branch",
-            "route": "/product/revisions",
-            "sequence": 30
-          }
-        ]
+        "permission": "product.view"
       },
       {
-        "id": "product_commercial_group",
-        "name": "Ticari & Tedarik",
+        "label": "Ürünler",
+        "url": "/product",
+        "icon": "ti-box",
         "sequence": 20,
-        "children": [
-          {
-            "id": "product_pricelists",
-            "name": "Fiyat Listeleri",
-            "icon": "ti ti-tag",
-            "route": "/product/pricelists",
-            "sequence": 10
-          },
-          {
-            "id": "product_suppliers",
-            "name": "Tedarikçi Katalogları",
-            "icon": "ti ti-truck-delivery",
-            "route": "/product/suppliers",
-            "sequence": 20
-          }
-        ]
+        "permission": "product.view"
       },
       {
-        "id": "product_config_group",
-        "name": "Yapılandırma",
+        "label": "Ürün Şablonları",
+        "url": "/product/templates",
+        "icon": "ti-template",
         "sequence": 30,
-        "children": [
-          {
-            "id": "product_categories",
-            "name": "Kategoriler & Taksonomi",
-            "icon": "ti ti-category",
-            "route": "/product/categories",
-            "sequence": 10
-          },
-          {
-            "id": "product_attributes",
-            "name": "Nitelikler & Değerler",
-            "icon": "ti ti-palette",
-            "route": "/product/attributes",
-            "sequence": 20
-          },
-          {
-            "id": "product_uoms",
-            "name": "Ölçü Birimleri (UoM)",
-            "icon": "ti ti-ruler-measure",
-            "route": "/product/uoms",
-            "sequence": 30
-          },
-          {
-            "id": "product_settings",
-            "name": "Modül Ayarları",
-            "icon": "ti ti-settings",
-            "route": "/product/settings",
-            "sequence": 40
-          }
-        ]
+        "permission": "product.view"
+      }
+    ]
+  },
+  {
+    "label": "Ticari",
+    "icon": "ti-tag",
+    "sequence": 20,
+    "permission": "product.view",
+    "children": [
+      {
+        "label": "Fiyat Listeleri",
+        "url": "/product/pricelists",
+        "icon": "ti-tag",
+        "sequence": 10,
+        "permission": "product.view"
+      },
+      {
+        "label": "Tedarikçiler",
+        "url": "/product/suppliers",
+        "icon": "ti-building-factory",
+        "sequence": 20,
+        "permission": "product.view"
+      }
+    ]
+  },
+  {
+    "label": "Yapılandırma",
+    "icon": "ti-settings",
+    "sequence": 30,
+    "permission": "product.view",
+    "children": [
+      {
+        "label": "Kategoriler",
+        "url": "/product/categories",
+        "icon": "ti-category",
+        "sequence": 10,
+        "permission": "product.view"
+      },
+      {
+        "label": "Nitelikler",
+        "url": "/product/attributes",
+        "icon": "ti-palette",
+        "sequence": 20,
+        "permission": "product.view"
+      },
+      {
+        "label": "Ölçü Birimleri",
+        "url": "/product/uoms",
+        "icon": "ti-ruler-measure",
+        "sequence": 30,
+        "permission": "product.view"
+      },
+      {
+        "label": "Ayarlar",
+        "url": "/product/settings",
+        "icon": "ti-adjustments-horizontal",
+        "sequence": 40,
+        "permission": "product.view"
       }
     ]
   }

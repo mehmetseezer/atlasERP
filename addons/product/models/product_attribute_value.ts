@@ -28,8 +28,6 @@ export default class ProductAttributeValue extends BaseModel {
   @column.dateTime({ autoCreate: true, autoUpdate: true, consume: (v) => safeDateTime(v) })
   declare updatedAt: DateTime | null
 
-  @belongsTo(() => ProductAttribute, {
-    foreignKey: 'attributeId',
-  })
+  @belongsTo(() => ProductAttribute, { foreignKey: 'attributeId' })
   declare attribute: BelongsTo<typeof ProductAttribute>
 }

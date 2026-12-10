@@ -2,34 +2,21 @@ import type { AddonContext } from '../../app/core/addons/types.ts'
 
 export default {
   register({ addon }: AddonContext) {
-    console.log(`[atlas:${addon.manifest.slug}] ✓ Product models registered`)
+    console.log(`[atlas:${addon.manifest.slug}] ✓ Product Hub (PIM/PLM) services registered`)
   },
 
   boot({ addon }: AddonContext) {
-    console.log(`[atlas:${addon.manifest.slug}] ✓ Product module booted`)
+    console.log(`[atlas:${addon.manifest.slug}] ✓ Product Hub (PIM/PLM) module booted`)
   },
 
-  /**
-   * 🚀 Modül aktif edildiğinde çalışacak yaşam döngüsü kancası
-   */
   async activate({ addon, runMigrations }: AddonContext) {
-    console.log(`[atlas:${addon.manifest.slug}] 🚀 Ürün Yönetimi modülü aktif ediliyor...`)
-
-    // 1. Modüle ait veritabanı migrasyonlarını çalıştır
     if (runMigrations) {
-      const migrations = await runMigrations()
-      if (migrations.length > 0) {
-        console.log(
-          `[atlas:${addon.manifest.slug}] ✓ ${migrations.length} migrasyon dosyası başarıyla uygulandı.`
-        )
-      }
+      await runMigrations()
     }
+    console.log(`[atlas:${addon.manifest.slug}] 🚀 Product Hub active`)
   },
 
-  /**
-   * ⏸️ Modül pasife alındığında çalışacak yaşam döngüsü kancası
-   */
   async deactivate({ addon }: AddonContext) {
-    console.log(`[atlas:${addon.manifest.slug}] ⏸️ Ürün Yönetimi modülü pasife alındı.`)
+    console.log(`[atlas:${addon.manifest.slug}] ⏸️ Product Hub deactivated`)
   },
 }

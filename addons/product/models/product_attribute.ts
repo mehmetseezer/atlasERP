@@ -14,6 +14,24 @@ export default class ProductAttribute extends BaseModel {
   declare name: string
 
   @column()
+  declare code: string | null
+
+  @column({ columnName: 'data_type' })
+  declare dataType: string
+
+  @column({ columnName: 'attribute_group' })
+  declare attributeGroup: string
+
+  @column()
+  declare unit: string | null
+
+  @column({ columnName: 'is_variant_dimension', consume: (v) => Boolean(v) })
+  declare isVariantDimension: boolean
+
+  @column({ columnName: 'is_required', consume: (v) => Boolean(v) })
+  declare isRequired: boolean
+
+  @column()
   declare sequence: number
 
   @column.dateTime({ autoCreate: true, consume: (v) => safeDateTime(v) })
@@ -22,8 +40,6 @@ export default class ProductAttribute extends BaseModel {
   @column.dateTime({ autoCreate: true, autoUpdate: true, consume: (v) => safeDateTime(v) })
   declare updatedAt: DateTime | null
 
-  @hasMany(() => ProductAttributeValue, {
-    foreignKey: 'attributeId',
-  })
+  @hasMany(() => ProductAttributeValue, { foreignKey: 'attributeId' })
   declare values: HasMany<typeof ProductAttributeValue>
 }

@@ -1,68 +1,72 @@
-import {
-  type ProductLifecycleStage,
-  PRODUCT_LIFECYCLE_TRANSITIONS,
-  PRODUCT_LIFECYCLE_DEFINITIONS,
-  isProductLifecycleStage,
-} from '../constants.ts'
+/**
+ * SAP / Dynamics 365 SCM Product Lifecycle Management (PLM) State Machine.
+ */
 
-export interface LifecycleValidationInput {
-  name: string | null | undefined
-  internalRef: string | null | undefined
-  price: number
-  canBeSold: boolean
-}
+import { type ProductLifecycleStage, isProductLifecycleStage } from './constants.ts'
 
-export interface LifecycleCheckResult {
+export interface LifecycleTransitionCheck {
   allowed: boolean
   reason?: string
 }
 
-/**
- * Pure Domain State Machine for Enterprise Product Lifecycle Management (PLM).
- * Enforces legal state transitions and minimum master-data readiness gates.
- */
+export interface ProductLifecycleSubject {
+  name?: string | null
+  internalRef?: string | null
+  price?: number | null
+  canBeSold?: boolean
+  uomId?: number | null
+  type?: string | null
+}
+
+const LEGAL_TRANSITIONS: Record<ProductLifecycleStage, ProductLifecycleStage[]> = {
+  draft: ['in_review', 'approved', 'active', 'archived'],
+  in_review: ['draft', 'approved', 'archived'],
+  approved: ['active', 'in_review', 'archived'],
+  active: ['temporarily_inactive', 'eol', 'archived'],
+  temporarily_inactive: ['active', 'eol', 'archived'],
+  eol: ['archived', 'active'],
+  archived: ['draft'],
+}
+
 export class ProductLifecycleEngine {
-  static getAllowedTransitions(current: unknown): readonly ProductLifecycleStage[] {
+  static getAllowedTransitions(current: string): ProductLifecycleStage[] {
     const stage: ProductLifecycleStage = isProductLifecycleStage(current) ? current : 'active'
-    return PRODUCT_LIFECYCLE_TRANSITIONS[stage]
+    return LEGAL_TRANSITIONS[stage] || []
   }
 
   static canTransition(
-    from: unknown,
-    to: unknown,
-    product?: LifecycleValidationInput
-  ): LifecycleCheckResult {
-    const fromStage: ProductLifecycleStage = isProductLifecycleStage(from) ? from : 'active'
-    if (!isProductLifecycleStage(to)) {
-      return { allowed: false, reason: 'Geçersiz yaşam döngüsü durumu.' }
+    fromStage: string,
+    toStage: string,
+    subject?: ProductLifecycleSubject
+  ): LifecycleTransitionCheck {
+    if (!isProductLifecycleStage(toStage)) {
+      return { allowed: false, reason: `Geçersiz hedef yaşam döngüsü durumu: ${toStage}` }
     }
 
-    if (fromStage === to) {
+    const normalizedFrom: ProductLifecycleStage = isProductLifecycleStage(fromStage)
+      ? fromStage
+      : 'active'
+
+    if (normalizedFrom === toStage) {
       return { allowed: false, reason: 'Ürün zaten bu yaşam döngüsü aşamasında.' }
     }
 
-    const allowedTargets = PRODUCT_LIFECYCLE_TRANSITIONS[fromStage]
-    if (!allowedTargets.includes(to)) {
-      const fromLabel = PRODUCT_LIFECYCLE_DEFINITIONS[fromStage].label
-      const toLabel = PRODUCT_LIFECYCLE_DEFINITIONS[to].label
+    const allowedNext = LEGAL_TRANSITIONS[normalizedFrom] || []
+    if (!allowedNext.includes(toStage)) {
       return {
         allowed: false,
-        reason: `"${fromLabel}" aşamasından doğrudan "${toLabel}" aşamasına geçilemez.`,
+        reason: `"${normalizedFrom}" durumundan doğrudan "${toStage}" durumuna geçiş yapılamaz.`,
       }
     }
 
-    // Readiness gates before approving or activating
-    if ((to === 'in_review' || to === 'approved' || to === 'active') && product) {
-      if (!product.name || product.name.trim().length < 2) {
-        return {
-          allowed: false,
-          reason: 'Ürünü aktifleştirmek için geçerli bir ürün adı zorunludur.',
-        }
+    if (toStage === 'active' && subject) {
+      if (!subject.name || subject.name.trim().length < 2) {
+        return { allowed: false, reason: 'Ürünü aktifleştirmek için geçerli bir ürün adı gerekir.' }
       }
-      if (product.canBeSold && Number(product.price || 0) <= 0) {
+      if (subject.canBeSold && Number(subject.price || 0) <= 0) {
         return {
           allowed: false,
-          reason: 'Satılabilir ürünler için satış fiyatı 0’dan büyük olmalıdır.',
+          reason: 'Satılabilir ürünün aktifleştirilmesi için satış fiyatı 0’dan büyük olmalıdır.',
         }
       }
     }

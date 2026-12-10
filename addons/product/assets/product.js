@@ -1,34 +1,26 @@
-/* ============================================================================
-   Atlas ERP — Enterprise Product Hub Client Helpers
-   Self-contained module script served via /addon-assets/product/product.js
-   ============================================================================ */
 ;(function () {
-  function initProductHelpers() {
-    // Auto-calculate margin preview in Quick Create Drawer if present
+  function bindQuickCreateMargin() {
     const form = document.getElementById('prod-quick-create-form')
-    if (!form || form.dataset.bound === '1') return
-    form.dataset.bound = '1'
+    if (!form || form.dataset.marginBound === '1') return
+    form.dataset.marginBound = '1'
 
-    const priceInput = form.querySelector('[name="price"]')
-    const costInput = form.querySelector('[name="cost"]')
-    const marginOut = document.getElementById('prod-quick-margin-preview')
-    if (!priceInput || !costInput || !marginOut) return
+    const priceInput = form.querySelector('input[name="price"]')
+    const costInput = form.querySelector('input[name="cost"]')
+    const preview = form.querySelector('[data-prod-margin-preview]')
+    if (!priceInput || !costInput || !preview) return
 
-    function updateMargin() {
-      const p = Number.parseFloat(priceInput.value) || 0
-      const c = Number.parseFloat(costInput.value) || 0
-      if (p <= 0) {
-        marginOut.textContent = '%0.0'
-        return
-      }
-      const pct = (((p - c) / p) * 100).toFixed(1)
-      marginOut.textContent = `%${pct}`
+    const update = () => {
+      const p = Number(priceInput.value) || 0
+      const c = Number(costInput.value) || 0
+      const pct = p > 0 ? Math.round(((p - c) / p) * 100) : 0
+      preview.textContent = `%${pct}`
     }
 
-    priceInput.addEventListener('input', updateMargin)
-    costInput.addEventListener('input', updateMargin)
+    priceInput.addEventListener('input', update)
+    costInput.addEventListener('input', update)
+    update()
   }
 
-  document.addEventListener('DOMContentLoaded', initProductHelpers)
-  document.addEventListener('turbo:load', initProductHelpers)
+  document.addEventListener('DOMContentLoaded', bindQuickCreateMargin)
+  document.addEventListener('turbo:load', bindQuickCreateMargin)
 })()

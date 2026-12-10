@@ -3,13 +3,13 @@
   x-data="{
     createAttrOpen: false,
     editAttrOpen: false,
-    editAttr: { id: null, name: '', sequence: 10 },
+    editAttr: { id: null, name: '', code: '', dataType: 'select', attributeGroup: 'Teknik Özellikler', unit: '', isVariantDimension: true, sequence: 10 },
     addValueOpen: false,
     addValueAttr: { id: null, name: '' },
     editValOpen: false,
     editVal: { id: null, name: '', colorCode: '', sequence: 10 },
-    openEditAttr(id, name, seq) {
-      this.editAttr = { id, name, sequence: seq };
+    openEditAttr(id, name, code, dataType, group, unit, isVar, seq) {
+      this.editAttr = { id, name, code: code || '', dataType: dataType || 'select', attributeGroup: group || 'Teknik Özellikler', unit: unit || '', isVariantDimension: Boolean(isVar), sequence: seq || 10 };
       this.editAttrOpen = true;
     },
     openAddValue(id, name) {
@@ -17,39 +17,46 @@
       this.addValueOpen = true;
     },
     openEditVal(id, name, colorCode, seq) {
-      this.editVal = { id, name, colorCode: colorCode || '', sequence: seq };
+      this.editVal = { id, name, colorCode: colorCode || '', sequence: seq || 10 };
       this.editValOpen = true;
     }
   }"
-  class="space-y-5"
+  class="space-y-5 w-full"
 >
   @component('atlas::components/page_header', {
-    title: 'Nitelikler & Değerler',
-    subtitle: 'Varyant matrisi ve teknik ürün özellikleri için merkezi boyut ve seçenek kütüphanesi.',
-    breadcrumb: 'Ürün Yönetimi (PIM) / Nitelikler & Değerler'
+    title: 'Nitelikler',
+    subtitle: 'Varyant boyutları (renk, beden, voltaj) ve tipli teknik ürün özellikleri kütüphanesi.',
+    breadcrumb: 'Ürünler / Nitelikler'
   })
     @slot('actions')
       <button type="button" x-on:click="createAttrOpen = true" class="atlas-btn atlas-btn-primary">
         <i class="ti ti-plus text-sm"></i>
-        <span>Yeni Nitelik Ekle</span>
+        <span>Yeni Nitelik</span>
       </button>
     @endslot
   @end
 
-  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
     @!component('atlas::components/stat_card', {
-      title: 'Tanımlı Nitelik Grubu',
+      title: 'Nitelik Grubu',
       value: stats.totalAttributes,
       icon: 'ti ti-palette',
       color: 'blue',
-      subtitle: 'Renk, beden, voltaj, malzeme vb. boyutlar'
+      subtitle: 'Tanımlı boyut ve teknik özellikler'
     })
     @!component('atlas::components/stat_card', {
-      title: 'Toplam Seçenek / Değer',
+      title: 'Varyant Boyutu',
+      value: stats.variantDimensions,
+      icon: 'ti ti-versions',
+      color: 'indigo',
+      subtitle: 'Matris üretiminde kullanılabilir'
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Toplam Seçenek',
       value: stats.totalValues,
       icon: 'ti ti-tags',
       color: 'emerald',
-      subtitle: 'Varyant kombinasyonlarında kullanılabilir'
+      subtitle: 'Kayıtlı seçenek değerleri'
     })
   </div>
 
@@ -58,48 +65,32 @@
       @each(attr in attributes)
         <div class="atlas-card rounded-lg p-5 space-y-4">
           <div class="flex items-start justify-between gap-3 border-b border-black/[0.06] dark:border-white/[0.08] pb-3.5">
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="w-9 h-9 rounded-md bg-[#ebf3fc] dark:bg-[#0f6cbd]/20 text-[#0f6cbd] dark:text-[#479ef5] border border-[#b4d6fa]/70 dark:border-[#0f6cbd]/30 flex items-center justify-center shrink-0">
-                <i class="ti ti-palette text-base"></i>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="text-sm font-semibold text-[#242424] dark:text-white">{{ attr.name }}</h3>
+                @if(attr.unit)
+                  <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#f3f2f1] dark:bg-[#2a2a2a]">{{ attr.unit }}</span>
+                @end
+                @!component('atlas::components/badge', {
+                  text: attr.attributeGroup || 'Teknik Özellikler',
+                  variant: 'info',
+                  size: 'xs'
+                })
               </div>
-              <div class="min-w-0">
-                <h3 class="text-sm font-semibold text-[#242424] dark:text-white truncate">{{ attr.name }}</h3>
-                <p class="text-[11px] text-[#616161] dark:text-[#a6a6a6]">
-                  {{ attr.values ? attr.values.length : 0 }} seçenek · Sıra #{{ attr.sequence }}
-                </p>
-              </div>
+              <p class="text-[11px] text-[#616161] dark:text-[#a6a6a6] mt-0.5">
+                {{ attr.values ? attr.values.length : 0 }} seçenek · {{ attr.dataType }} · Sıra #{{ attr.sequence }}
+              </p>
             </div>
-
             <div class="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                x-on:click="openAddValue({{ attr.id }}, {{ JSON.stringify(attr.name) }})"
-                class="atlas-btn atlas-btn-secondary text-xs py-1 px-2.5"
-              >
-                <i class="ti ti-plus text-xs"></i>
-                <span>Değer Ekle</span>
+              <button type="button" x-on:click="openAddValue({{ attr.id }}, {{ JSON.stringify(attr.name) }})" class="atlas-btn atlas-btn-secondary text-xs py-1 px-2.5">
+                <i class="ti ti-plus text-xs"></i><span>Değer Ekle</span>
               </button>
-              <button
-                type="button"
-                x-on:click="openEditAttr({{ attr.id }}, {{ JSON.stringify(attr.name) }}, {{ attr.sequence || 10 }})"
-                class="atlas-btn atlas-btn-secondary text-xs py-1 px-2"
-                title="Niteliği Düzenle"
-              >
+              <button type="button" x-on:click="openEditAttr({{ attr.id }}, {{ JSON.stringify(attr.name) }}, {{ JSON.stringify(attr.code || '') }}, {{ JSON.stringify(attr.dataType || 'select') }}, {{ JSON.stringify(attr.attributeGroup || 'Teknik Özellikler') }}, {{ JSON.stringify(attr.unit || '') }}, {{ attr.isVariantDimension ? 'true' : 'false' }}, {{ attr.sequence || 10 }})" class="atlas-btn atlas-btn-secondary text-xs py-1 px-2" title="Düzenle">
                 <i class="ti ti-edit text-xs"></i>
               </button>
-              <form
-                method="POST"
-                action="/product/settings/attributes/{{ attr.id }}/delete"
-                onsubmit="return confirm('Bu niteliği ve bağlı tüm seçeneklerini silmek istediğinize emin misiniz?')"
-                class="inline"
-              >
+              <form method="POST" action="/product/settings/attributes/{{ attr.id }}/delete" onsubmit="return confirm('Bu niteliği ve bağlı tüm değerlerini silmek istediğinize emin misiniz?')" class="inline">
                 {{ csrfField() }}
-                <input type="hidden" name="cascade" value="1" />
-                <button
-                  type="submit"
-                  class="atlas-btn atlas-btn-secondary text-xs py-1 px-2 text-rose-600 dark:text-rose-400 hover:border-rose-300"
-                  title="Niteliği Sil"
-                >
+                <button type="submit" class="atlas-btn atlas-btn-danger text-xs py-1 px-2" title="Sil">
                   <i class="ti ti-trash text-xs"></i>
                 </button>
               </form>
@@ -108,158 +99,157 @@
 
           <div class="flex flex-wrap gap-2">
             @each(val in attr.values)
-              <div class="inline-flex items-center gap-2 pl-2.5 pr-1.5 py-1.5 rounded-md border border-[#e1dfdd] dark:border-[#3d3d3d] bg-[#fafafa] dark:bg-[#1f1f1f] text-xs text-[#242424] dark:text-[#f0f0f0]">
+              <div class="inline-flex items-center gap-2 pl-2.5 pr-1.5 py-1.5 rounded-md border border-[#e1dfdd] dark:border-[#3d3d3d] bg-[#fafafa] dark:bg-[#1f1f1f] text-xs">
                 @if(val.colorCode)
                   <span class="w-3 h-3 rounded-full border border-black/20 shrink-0" style="background-color: {{ val.colorCode }}"></span>
                 @end
-                <span class="font-medium">{{ val.name }}</span>
-                <button
-                  type="button"
-                  x-on:click="openEditVal({{ val.id }}, {{ JSON.stringify(val.name) }}, {{ JSON.stringify(val.colorCode || '') }}, {{ val.sequence || 10 }})"
-                  class="w-5 h-5 rounded hover:bg-black/[0.06] dark:hover:bg-white/[0.1] text-[#616161] dark:text-[#a6a6a6] hover:text-[#0f6cbd] flex items-center justify-center transition-colors cursor-pointer"
-                  title="Değeri Düzenle"
-                >
+                <span class="font-medium text-[#242424] dark:text-[#f0f0f0]">{{ val.name }}</span>
+                <button type="button" x-on:click="openEditVal({{ val.id }}, {{ JSON.stringify(val.name) }}, {{ JSON.stringify(val.colorCode || '') }}, {{ val.sequence || 10 }})" class="w-5 h-5 rounded hover:bg-black/[0.06] dark:hover:bg-white/[0.1] text-[#616161] hover:text-[#0f6cbd] flex items-center justify-center cursor-pointer" title="Düzenle">
                   <i class="ti ti-pencil text-[11px]"></i>
                 </button>
-                <form
-                  method="POST"
-                  action="/product/settings/attributes/values/{{ val.id }}/delete"
-                  onsubmit="return confirm('Bu seçeneği silmek istediğinize emin misiniz?')"
-                  class="inline"
-                >
+                <form method="POST" action="/product/settings/attributes/values/{{ val.id }}/delete" onsubmit="return confirm('Bu değeri silmek istediğinize emin misiniz?')" class="inline">
                   {{ csrfField() }}
-                  <button
-                    type="submit"
-                    class="w-5 h-5 rounded hover:bg-rose-50 dark:hover:bg-rose-950/50 text-[#616161] dark:text-[#a6a6a6] hover:text-rose-600 dark:hover:text-rose-400 flex items-center justify-center transition-colors cursor-pointer"
-                    title="Değeri Sil"
-                  >
+                  <button type="submit" class="w-5 h-5 rounded hover:bg-rose-50 dark:hover:bg-rose-950/50 text-[#616161] hover:text-rose-600 flex items-center justify-center cursor-pointer" title="Sil">
                     <i class="ti ti-x text-[11px]"></i>
                   </button>
                 </form>
               </div>
             @else
-              <p class="text-xs text-[#616161] dark:text-[#a6a6a6] italic">Henüz seçenek eklenmemiş. "Değer Ekle" ile seçenek tanımlayın.</p>
+              <span class="text-xs text-[#616161] dark:text-[#a6a6a6] italic">Henüz seçenek tanımlanmamış.</span>
             @end
           </div>
         </div>
       @end
     </div>
   @else
-    <div class="atlas-card rounded-lg p-12 text-center text-[#616161] dark:text-[#a6a6a6]">
-      <i class="ti ti-palette-off text-3xl opacity-60 mb-2 block"></i>
-      <p class="text-sm font-medium text-[#242424] dark:text-white">Henüz ürün niteliği tanımlanmamış</p>
-      <p class="text-xs mt-1">Renk, Beden, Voltaj veya Malzeme gibi varyant boyutları ekleyerek başlayın.</p>
-    </div>
+    <div class="atlas-card rounded-lg p-12 text-center text-xs text-[#616161] dark:text-[#a6a6a6]">Henüz nitelik tanımlanmamış.</div>
   @end
 
-  {{-- Drawer 1: Yeni Nitelik --}}
-  @component('atlas::components/modal', {
-    id: 'createAttrOpen',
-    title: 'Yeni Nitelik Grubu',
-    subtitle: 'Varyant üretiminde kullanılacak yeni bir boyut tanımlayın.',
-    icon: 'ti ti-palette'
-  })
+  @component('atlas::components/modal', { id: 'createAttrOpen', title: 'Yeni Nitelik Tanımla', subtitle: 'Varyant boyutu veya teknik özellik grubu ekleyin.', icon: 'ti ti-palette', size: 'md' })
     <form method="POST" action="/product/settings/attributes" class="space-y-4">
       {{ csrfField() }}
-      <div>
-        <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Nitelik Adı *</label>
-        <input type="text" name="name" required placeholder="Örn: Renk, Beden, Çalışma Voltajı" class="atlas-input w-full" />
+      <div class="grid grid-cols-3 gap-3">
+        <div class="col-span-2">
+          <label class="block text-xs font-semibold mb-1">Nitelik Adı *</label>
+          <input type="text" name="name" required placeholder="Örn: Çalışma Voltajı, Gövde Rengi" class="atlas-input" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Birim</label>
+          <input type="text" name="unit" placeholder="V, W, mm" class="atlas-input" />
+        </div>
       </div>
-      <div>
-        <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Sıralama</label>
-        <input type="number" name="sequence" value="10" class="atlas-input w-full tabular-nums" />
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold mb-1">Veri Tipi</label>
+          <select name="data_type" class="atlas-input">
+            @each(dt in dataTypes)
+              <option value="{{ dt.code }}">{{ dt.label }}</option>
+            @end
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Özellik Grubu</label>
+          <select name="attribute_group" class="atlas-input">
+            @each(grp in attributeGroups)
+              <option value="{{ grp }}">{{ grp }}</option>
+            @end
+          </select>
+        </div>
       </div>
+      <label class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
+        <input type="checkbox" name="is_variant_dimension" value="1" checked class="rounded border-[#d1d1d1] text-[#0f6cbd]" />
+        <span>Varyant matrisi boyutu olarak kullan</span>
+      </label>
       <div class="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex justify-end gap-2">
-        <button type="button" x-on:click="createAttrOpen = false" class="atlas-btn atlas-btn-secondary">İptal</button>
-        <button type="submit" class="atlas-btn atlas-btn-primary">Niteliği Kaydet</button>
+        <button type="button" x-on:click="createAttrOpen = false" class="atlas-btn atlas-btn-secondary">Vazgeç</button>
+        <button type="submit" class="atlas-btn atlas-btn-primary">Kaydet</button>
       </div>
     </form>
   @end
 
-  {{-- Drawer 2: Nitelik Düzenle --}}
-  @component('atlas::components/modal', {
-    id: 'editAttrOpen',
-    title: 'Niteliği Düzenle',
-    subtitle: 'Nitelik adını ve görüntülenme sırasını güncelleyin.',
-    icon: 'ti ti-edit'
-  })
+  @component('atlas::components/modal', { id: 'editAttrOpen', title: 'Niteliği Düzenle', icon: 'ti ti-edit', size: 'md' })
     <form method="POST" x-bind:action="'/product/settings/attributes/' + editAttr.id" class="space-y-4">
       {{ csrfField() }}
-      <div>
-        <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Nitelik Adı *</label>
-        <input type="text" name="name" required x-model="editAttr.name" class="atlas-input w-full" />
+      <div class="grid grid-cols-3 gap-3">
+        <div class="col-span-2">
+          <label class="block text-xs font-semibold mb-1">Nitelik Adı *</label>
+          <input type="text" name="name" required x-model="editAttr.name" class="atlas-input" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Birim</label>
+          <input type="text" name="unit" x-model="editAttr.unit" class="atlas-input" />
+        </div>
       </div>
-      <div>
-        <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Sıralama</label>
-        <input type="number" name="sequence" x-model="editAttr.sequence" class="atlas-input w-full tabular-nums" />
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold mb-1">Özellik Grubu</label>
+          <select name="attribute_group" x-model="editAttr.attributeGroup" class="atlas-input">
+            @each(grp in attributeGroups)
+              <option value="{{ grp }}">{{ grp }}</option>
+            @end
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Sıralama</label>
+          <input type="number" name="sequence" x-model="editAttr.sequence" class="atlas-input tabular-nums" />
+        </div>
       </div>
+      <label class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
+        <input type="checkbox" name="is_variant_dimension" value="1" x-model="editAttr.isVariantDimension" class="rounded border-[#d1d1d1] text-[#0f6cbd]" />
+        <span>Varyant matrisi boyutu</span>
+      </label>
       <div class="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex justify-end gap-2">
-        <button type="button" x-on:click="editAttrOpen = false" class="atlas-btn atlas-btn-secondary">İptal</button>
+        <button type="button" x-on:click="editAttrOpen = false" class="atlas-btn atlas-btn-secondary">Vazgeç</button>
         <button type="submit" class="atlas-btn atlas-btn-primary">Güncelle</button>
       </div>
     </form>
   @end
 
-  {{-- Drawer 3: Niteliğe Değer Ekle --}}
-  @component('atlas::components/modal', {
-    id: 'addValueOpen',
-    title: 'Nitelik Değeri Ekle',
-    subtitle: 'Seçili nitelik grubuna yeni bir seçenek ekleyin.',
-    icon: 'ti ti-plus'
-  })
+  @component('atlas::components/modal', { id: 'addValueOpen', title: 'Değer Seçeneği Ekle', icon: 'ti ti-plus', size: 'sm' })
     <form method="POST" action="/product/settings/attributes/values" class="space-y-4">
       {{ csrfField() }}
       <input type="hidden" name="attribute_id" x-bind:value="addValueAttr.id" />
-      <div class="p-3 rounded-md bg-[#f5f5f5] dark:bg-[#1f1f1f] text-xs">
-        <span class="text-[#616161] dark:text-[#a6a6a6]">Nitelik Grubu:</span>
-        <strong class="ml-1 text-[#242424] dark:text-white" x-text="addValueAttr.name"></strong>
-      </div>
+      <div class="p-2.5 rounded bg-[#f5f5f5] dark:bg-[#1f1f1f] text-xs">Nitelik: <strong x-text="addValueAttr.name"></strong></div>
       <div>
-        <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Seçenek / Değer Adı *</label>
-        <input type="text" name="name" required placeholder="Örn: Antrasit Gri, XL, 24V DC" class="atlas-input w-full" />
+        <label class="block text-xs font-semibold mb-1">Değer Adı *</label>
+        <input type="text" name="name" required placeholder="Örn: 24V DC, Mat Siyah" class="atlas-input" />
       </div>
       <div class="grid grid-cols-2 gap-3">
         <div>
-          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Renk Kodu (Opsiyonel)</label>
-          <input type="text" name="color_code" placeholder="#0f6cbd" class="atlas-input w-full font-mono" />
+          <label class="block text-xs font-semibold mb-1">Renk Kodu</label>
+          <input type="text" name="color_code" placeholder="#0f6cbd" class="atlas-input font-mono" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Sıralama</label>
-          <input type="number" name="sequence" value="10" class="atlas-input w-full tabular-nums" />
+          <label class="block text-xs font-semibold mb-1">Sıralama</label>
+          <input type="number" name="sequence" value="10" class="atlas-input tabular-nums" />
         </div>
       </div>
       <div class="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex justify-end gap-2">
-        <button type="button" x-on:click="addValueOpen = false" class="atlas-btn atlas-btn-secondary">İptal</button>
-        <button type="submit" class="atlas-btn atlas-btn-primary">Değeri Kaydet</button>
+        <button type="button" x-on:click="addValueOpen = false" class="atlas-btn atlas-btn-secondary">Vazgeç</button>
+        <button type="submit" class="atlas-btn atlas-btn-primary">Ekle</button>
       </div>
     </form>
   @end
 
-  {{-- Drawer 4: Değer Düzenle --}}
-  @component('atlas::components/modal', {
-    id: 'editValOpen',
-    title: 'Seçeneği Düzenle',
-    subtitle: 'Nitelik değerinin adını veya renk kodunu güncelleyin.',
-    icon: 'ti ti-pencil'
-  })
+  @component('atlas::components/modal', { id: 'editValOpen', title: 'Değeri Düzenle', icon: 'ti ti-pencil', size: 'sm' })
     <form method="POST" x-bind:action="'/product/settings/attributes/values/' + editVal.id" class="space-y-4">
       {{ csrfField() }}
       <div>
-        <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Seçenek Adı *</label>
-        <input type="text" name="name" required x-model="editVal.name" class="atlas-input w-full" />
+        <label class="block text-xs font-semibold mb-1">Değer Adı *</label>
+        <input type="text" name="name" required x-model="editVal.name" class="atlas-input" />
       </div>
       <div class="grid grid-cols-2 gap-3">
         <div>
-          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Renk Kodu</label>
-          <input type="text" name="color_code" x-model="editVal.colorCode" placeholder="#0f6cbd" class="atlas-input w-full font-mono" />
+          <label class="block text-xs font-semibold mb-1">Renk Kodu</label>
+          <input type="text" name="color_code" x-model="editVal.colorCode" class="atlas-input font-mono" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Sıralama</label>
-          <input type="number" name="sequence" x-model="editVal.sequence" class="atlas-input w-full tabular-nums" />
+          <label class="block text-xs font-semibold mb-1">Sıralama</label>
+          <input type="number" name="sequence" x-model="editVal.sequence" class="atlas-input tabular-nums" />
         </div>
       </div>
       <div class="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex justify-end gap-2">
-        <button type="button" x-on:click="editValOpen = false" class="atlas-btn atlas-btn-secondary">İptal</button>
+        <button type="button" x-on:click="editValOpen = false" class="atlas-btn atlas-btn-secondary">Vazgeç</button>
         <button type="submit" class="atlas-btn atlas-btn-primary">Güncelle</button>
       </div>
     </form>

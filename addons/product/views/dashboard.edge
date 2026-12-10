@@ -1,160 +1,121 @@
 @layout('atlas::components/layout')
+<div class="space-y-5 w-full">
   @component('atlas::components/page_header', {
-    title: 'Ürün Yönetişimi & PIM Paneli',
-    subtitle: 'Ürün ana veri kalitesi, yaşam döngüsü dağılımı, stok uyarıları ve katalog bütünlüğü özeti.',
-    breadcrumb: 'Ürünler / Ürün Paneli (PIM)'
+    title: 'Ürün Ana Veri Yönetimi',
+    subtitle: 'Katalog sağlığı, veri kalitesi skoru, PLM yaşam döngüsü dağılımı, bekleyen revizyonlar ve kritik stoklar.',
+    breadcrumb: 'Ürünler / Genel Bakış'
   })
     @slot('actions')
-      <a
-        href="/product"
-        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#d1d5db] bg-white text-xs font-semibold text-[#374151] hover:bg-[#f3f4f6]"
-      >
-        <i class="ti ti-box text-sm" aria-hidden="true"></i>
-        <span>Ürün Kataloğu</span>
-      </a>
-      <a
-        href="/product/create"
-        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#0f6cbd] hover:bg-[#115ea3] text-white text-xs font-semibold shadow-xs"
-      >
-        <i class="ti ti-plus text-sm" aria-hidden="true"></i>
-        <span>Yeni Ürün</span>
-      </a>
-    @end
+      <div class="dynamics-command-group">
+        <a href="/product/variants" class="atlas-btn atlas-btn-secondary">
+          <i class="ti ti-versions text-sm"></i>
+          <span>Varyantlar</span>
+        </a>
+        <a href="/product/revisions" class="atlas-btn atlas-btn-secondary">
+          <i class="ti ti-git-commit text-sm"></i>
+          <span>Revizyonlar</span>
+        </a>
+        <span class="dynamics-command-divider hidden sm:inline-block" aria-hidden="true"></span>
+        <a href="/product" class="atlas-btn atlas-btn-primary">
+          <i class="ti ti-box text-sm"></i>
+          <span>Ürün Kataloğu</span>
+        </a>
+      </div>
+    @endslot
   @end
 
-  {{-- 1. Built-in Fluent 2 Executive PIM KPIs --}}
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
     @!component('atlas::components/stat_card', {
-      title: 'Toplam ürün ana verisi',
-      value: analytics.summary.totalProducts,
-      icon: 'ti ti-box',
-      trendLabel: analytics.summary.activeCount + ' aktif kullanımda',
+      title: 'Toplam Ürün',
+      value: analytics.totalProducts,
+      icon: 'ti ti-package',
+      color: 'blue',
+      subtitle: analytics.activeProducts + ' aktif katalog ürünü'
     })
     @!component('atlas::components/stat_card', {
-      title: 'Ortalama veri kalitesi',
-      value: '%' + analytics.summary.avgQualityScore,
+      title: 'Ortalama Veri Kalitesi',
+      value: '%' + analytics.avgQualityScore,
       icon: 'ti ti-shield-check',
-      trendType: analytics.summary.avgQualityScore >= 75 ? 'up' : 'down',
-      trendLabel: analytics.summary.incompleteCount + ' ürün zenginleştirme bekliyor',
+      color: analytics.avgQualityScore >= 75 ? 'emerald' : 'amber',
+      subtitle: 'Oracle Product Hub kurallarına göre'
     })
     @!component('atlas::components/stat_card', {
-      title: 'Onay bekleyen (PLM)',
-      value: analytics.summary.inReviewCount,
-      icon: 'ti ti-clock-check',
-      trendLabel: 'Yaşam döngüsü incelemesinde',
+      title: 'Onay Bekleyen (PLM)',
+      value: analytics.inReviewCount,
+      icon: 'ti ti-clock',
+      color: 'amber',
+      subtitle: 'İnceleme aşamasındaki kartlar'
     })
     @!component('atlas::components/stat_card', {
-      title: 'Emniyet stoku uyarısı',
-      value: analytics.summary.lowStockCount,
+      title: 'Kritik Stok',
+      value: analytics.lowStockCount,
       icon: 'ti ti-alert-triangle',
-      trendType: analytics.summary.lowStockCount > 0 ? 'down' : 'up',
-      trendLabel: 'Minimum stok altındaki ürünler',
+      color: analytics.lowStockCount > 0 ? 'rose' : 'emerald',
+      subtitle: 'Minimum seviye altındaki ürünler'
     })
   </div>
 
-  {{-- 2. Distribution Cards (Lifecycle + Product Types) --}}
-  <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
-    <section class="atlas-card p-5">
-      <h2 class="text-sm font-semibold text-[#1f2937] mb-4">Ürün Yaşam Döngüsü (PLM) Dağılımı</h2>
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+    {{-- Lifecycle Distribution --}}
+    <div class="lg:col-span-5 atlas-card rounded-lg p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] pb-3">
+        <h2 class="text-sm font-semibold text-[#242424] dark:text-white">PLM Yaşam Döngüsü Dağılımı</h2>
+        <a href="/product?view=board" class="text-xs font-medium text-[#0f6cbd] dark:text-[#479ef5] hover:underline">Kanban Pano →</a>
+      </div>
       <div class="space-y-3">
-        @each(lc in analytics.byLifecycle)
-          <div>
-            <div class="flex items-center justify-between text-xs mb-1">
-              <span class="inline-flex items-center gap-2 font-semibold text-[#1f2937]">
-                <span class="w-2.5 h-2.5 rounded-full" style="background-color: {{ lc.meta.dotHex }};"></span>
-                <span>{{ lc.meta.label }}</span>
+        @each(st in analytics.lifecycleDistribution)
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-medium text-[#242424] dark:text-[#f0f0f0] flex items-center gap-1.5">
+                <i class="ti {{ st.icon }} text-sm" style="color: {{ st.color }}"></i>
+                <span>{{ st.label }}</span>
               </span>
-              <span class="tabular-nums text-[#6b7280]">{{ lc.count }} ürün (%{{ lc.pct }})</span>
+              <span class="font-semibold tabular-nums text-[#616161] dark:text-[#a6a6a6]">{{ st.count }} (%{{ st.percent }})</span>
             </div>
-            <div class="h-2 w-full rounded-full bg-[#f3f4f6] overflow-hidden">
-              <div class="h-full rounded-full" style="width: {{ lc.pct }}%; background-color: {{ lc.meta.dotHex }};"></div>
-            </div>
-          </div>
-        @end
-      </div>
-    </section>
-
-    <section class="atlas-card p-5">
-      <h2 class="text-sm font-semibold text-[#1f2937] mb-4">Ürün Türü Dağılımı</h2>
-      <div class="space-y-3">
-        @each(tp in analytics.byType)
-          <div>
-            <div class="flex items-center justify-between text-xs mb-1">
-              <span class="font-semibold text-[#1f2937]">{{ tp.label }}</span>
-              <span class="tabular-nums text-[#6b7280]">{{ tp.count }} ürün (%{{ tp.pct }})</span>
-            </div>
-            <div class="h-2 w-full rounded-full bg-[#f3f4f6] overflow-hidden">
-              <div class="h-full rounded-full bg-[#0f6cbd]" style="width: {{ tp.pct }}%;"></div>
+            <div class="h-1.5 w-full rounded-full bg-[#f0f0f0] dark:bg-[#2f2f2f] overflow-hidden">
+              <div class="h-full rounded-full transition-all" style="width: {{ st.percent }}%; background-color: {{ st.color }};"></div>
             </div>
           </div>
         @end
       </div>
-    </section>
-  </div>
+    </div>
 
-  {{-- 3. Built-in Fluent 2 Table: Product Data Quality Governance Leaderboard --}}
-  @component('atlas::components/table', {
-    headers: [
-      { label: 'Ürün & SKU' },
-      { label: 'Kategori' },
-      { label: 'Tür' },
-      { label: 'Yaşam Döngüsü' },
-      { label: 'Veri Kalite Skoru' },
-      { label: 'Eksik Alanlar' },
-      { label: 'İşlem', align: 'right', filterable: false },
-    ],
-    columnFilters: true,
-  })
-    @slot('toolbar')
-      <div class="flex items-center justify-between w-full">
+    {{-- Low Quality Products Action List --}}
+    <div class="lg:col-span-7 atlas-card rounded-lg p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] pb-3">
         <div>
-          <h2 class="text-sm font-semibold text-[#1f2937]">Ürün Veri Kalitesi Denetimi (Oracle Product Hub Modeli)</h2>
-          <p class="text-xs text-[#6b7280]">En düşük skorlu ürünlerden başlayarak eksik SKU, barkod, GTİP ve tedarikçi kayıtlarını tamamlayın</p>
+          <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Veri Zenginleştirme Gereken Ürünler</h2>
+          <p class="text-xs text-[#616161] dark:text-[#a6a6a6]">Kalite skoru %75 altında olan ana veri kayıtları</p>
         </div>
+        <a href="/product" class="text-xs font-medium text-[#0f6cbd] dark:text-[#479ef5] hover:underline">Tüm Katalog →</a>
       </div>
-    @end
 
-    @each(row in analytics.qualityRows)
-      <tr class="hover:bg-[#f8fafc] transition-colors">
-        <td class="py-3 px-4">
-          <a href="/product/{{ row.id }}" class="font-semibold text-[#1f2937] hover:text-[#0f6cbd]">{{ row.name }}</a>
-          <div class="text-[11px] font-mono text-[#6b7280]">{{ row.internalRef || 'SKU YOK' }}</div>
-        </td>
-        <td class="py-3 px-4 text-xs text-[#374151]">{{ row.category }}</td>
-        <td class="py-3 px-4 text-xs text-[#374151]">{{ row.typeLabel }}</td>
-        <td class="py-3 px-4">
-          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-semibold {{ row.lifecycleMeta.badgeClass }}">
-            <span class="w-1.5 h-1.5 rounded-full" style="background-color: {{ row.lifecycleMeta.dotHex }};"></span>
-            <span>{{ row.lifecycleMeta.label }}</span>
-          </span>
-        </td>
-        <td class="py-3 px-4">
-          <div class="flex items-center gap-2">
-            <div class="w-20 h-1.5 rounded-full bg-[#e5e7eb] overflow-hidden">
-              <div
-                class="h-full rounded-full {{ row.quality.overallScore >= 85 ? 'bg-[#107c10]' : (row.quality.overallScore >= 60 ? 'bg-[#0f6cbd]' : 'bg-[#d47500]') }}"
-                style="width: {{ row.quality.overallScore }}%;"
-              ></div>
+      @if(analytics.lowQualityProducts.length > 0)
+        <div class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+          @each(item in analytics.lowQualityProducts)
+            <div class="py-2.5 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <a href="/product/{{ item.id }}" class="font-semibold text-xs text-[#242424] dark:text-white hover:text-[#0f6cbd] dark:hover:text-[#479ef5] block truncate">
+                  {{ item.name }}
+                </a>
+                <div class="text-[11px] text-[#616161] dark:text-[#a6a6a6] truncate">{{ item.topIssue }}</div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="prod-quality-pill {{ item.score >= 60 ? 'prod-quality-b' : 'prod-quality-c' }}">
+                  {{ item.grade }} · %{{ item.score }}
+                </span>
+                <a href="/product/{{ item.id }}" class="atlas-btn atlas-btn-secondary text-[11px] py-1 px-2">Düzelt</a>
+              </div>
             </div>
-            <span class="text-xs font-semibold tabular-nums">%{{ row.quality.overallScore }} ({{ row.quality.grade }})</span>
-          </div>
-        </td>
-        <td class="py-3 px-4 text-xs text-[#6b7280]">
-          @if(row.quality.issues.length > 0)
-            {{ row.quality.issues.length }} eksik kural
-          @else
-            <span class="text-[#107c10] font-semibold">Eksiksiz</span>
           @end
-        </td>
-        <td class="py-3 px-4 text-right">
-          <a
-            href="/product/{{ row.id }}"
-            class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#d1d5db] text-xs font-medium text-[#1f2937] hover:border-[#0f6cbd] hover:text-[#0f6cbd]"
-          >
-            Zenginleştir
-          </a>
-        </td>
-      </tr>
-    @end
-  @end
+        </div>
+      @else
+        <div class="py-8 text-center text-xs text-emerald-700 dark:text-emerald-400">
+          <i class="ti ti-circle-check text-2xl block mb-1"></i>
+          Tüm katalog ürünleri yüksek veri kalitesi standardında!
+        </div>
+      @end
+    </div>
+  </div>
+</div>
 @end

@@ -1,77 +1,266 @@
 @layout('atlas::components/layout')
-<div class="space-y-5 w-full">
+<div x-data="{ tab: '{{ currentTab || 'coding' }}' }" class="space-y-5 w-full">
   @component('atlas::components/page_header', {
-    title: 'Ürün Yönetimi Ayarları',
-    subtitle: 'Kodlama kuralları, barkod standartları, varsayılan ticari değerler ve PLM yönetişim politikaları.',
-    breadcrumb: 'Ürün Yönetimi (PIM) / Modül Ayarları'
+    title: 'Ürün Yönetimi Parametreleri',
+    subtitle: 'Dynamics 365 SCM & SAP S/4HANA standartlarında kodlama, varyant sınırları, ticari maliyetleme, PLM yönetişim ve izlenebilirlik kuralları.',
+    breadcrumb: 'Ürünler / Ayarlar'
   })
     @slot('actions')
-      <button type="submit" form="product-settings-form" class="atlas-btn atlas-btn-primary">
+      <button type="submit" form="product-enterprise-settings-form" class="atlas-btn atlas-btn-primary">
         <i class="ti ti-device-floppy text-sm"></i>
-        <span>Ayarları Kaydet</span>
+        <span>Parametreleri Kaydet</span>
       </button>
     @endslot
   @end
 
-  <form id="product-settings-form" method="POST" action="/product/settings" class="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
+  {{-- Dynamics 365 SCM Left-Tab Parameter Center (Full Width 12-Col Layout) --}}
+  <form
+    id="product-enterprise-settings-form"
+    method="POST"
+    action="/product/settings"
+    class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start"
+  >
     {{ csrfField() }}
-    <input type="hidden" name="tab" value="{{ currentTab || 'barcode' }}" />
+    <input type="hidden" name="tab" x-bind:value="tab" />
 
-    <div class="atlas-card rounded-lg p-5 space-y-4">
-      <h2 class="text-sm font-semibold text-[#242424] dark:text-white border-b border-black/[0.06] dark:border-white/[0.08] pb-3">
-        SKU & Barkod Kodlama Standartları
-      </h2>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div>
-          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">SKU Öneki</label>
-          <input type="text" name="sku_prefix" value="{{ config.skuPrefix }}" class="atlas-input w-full font-mono" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">EAN-13 Barkod Öneki</label>
-          <input type="text" name="barcode_prefix" value="{{ config.barcodePrefix }}" class="atlas-input w-full font-mono" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Varsayılan Ölçü Birimi</label>
-          <input type="text" name="default_uom" value="{{ config.defaultUnitOfMeasure }}" class="atlas-input w-full" />
-        </div>
-      </div>
-
-      <div class="flex flex-wrap gap-6 pt-2">
-        <label class="inline-flex items-center gap-2 text-xs font-medium text-[#242424] dark:text-white cursor-pointer">
-          <input type="checkbox" name="auto_generate_barcode" value="1" {{ config.autoGenerateBarcode ? 'checked' : '' }} class="rounded border-[#d1d1d1] text-[#0f6cbd]" />
-          <span>Yeni ürünlerde otomatik barkod üret</span>
-        </label>
-        <label class="inline-flex items-center gap-2 text-xs font-medium text-[#242424] dark:text-white cursor-pointer">
-          <input type="checkbox" name="enforce_unique_barcode" value="1" {{ config.enforceUniqueBarcode ? 'checked' : '' }} class="rounded border-[#d1d1d1] text-[#0f6cbd]" />
-          <span>Barkod benzersizliğini zorunlu tut (GS1)</span>
-        </label>
-      </div>
+    {{-- Left Navigation Rail inside Parameters --}}
+    <div class="lg:col-span-3 atlas-card rounded-lg p-2 space-y-1">
+      <button
+        type="button"
+        x-on:click="tab = 'coding'"
+        class="w-full text-left px-3 py-2.5 rounded-md text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer"
+        x-bind:class="tab === 'coding' ? 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/25 text-[#0f6cbd] dark:text-[#77b7f7]' : 'text-[#424242] dark:text-[#d6d6d6] hover:bg-[#f5f5f5] dark:hover:bg-[#292929]'"
+      >
+        <i class="ti ti-barcode text-base"></i>
+        <span>Kodlama & Numara Serileri</span>
+      </button>
+      <button
+        type="button"
+        x-on:click="tab = 'variants'"
+        class="w-full text-left px-3 py-2.5 rounded-md text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer"
+        x-bind:class="tab === 'variants' ? 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/25 text-[#0f6cbd] dark:text-[#77b7f7]' : 'text-[#424242] dark:text-[#d6d6d6] hover:bg-[#f5f5f5] dark:hover:bg-[#292929]'"
+      >
+        <i class="ti ti-versions text-base"></i>
+        <span>Varyant & Şablon Kuralları</span>
+      </button>
+      <button
+        type="button"
+        x-on:click="tab = 'commercial'"
+        class="w-full text-left px-3 py-2.5 rounded-md text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer"
+        x-bind:class="tab === 'commercial' ? 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/25 text-[#0f6cbd] dark:text-[#77b7f7]' : 'text-[#424242] dark:text-[#d6d6d6] hover:bg-[#f5f5f5] dark:hover:bg-[#292929]'"
+      >
+        <i class="ti ti-currency-lira text-base"></i>
+        <span>Ticari & Maliyetleme</span>
+      </button>
+      <button
+        type="button"
+        x-on:click="tab = 'governance'"
+        class="w-full text-left px-3 py-2.5 rounded-md text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer"
+        x-bind:class="tab === 'governance' ? 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/25 text-[#0f6cbd] dark:text-[#77b7f7]' : 'text-[#424242] dark:text-[#d6d6d6] hover:bg-[#f5f5f5] dark:hover:bg-[#292929]'"
+      >
+        <i class="ti ti-shield-check text-base"></i>
+        <span>PLM & Veri Kalitesi</span>
+      </button>
+      <button
+        type="button"
+        x-on:click="tab = 'inventory'"
+        class="w-full text-left px-3 py-2.5 rounded-md text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer"
+        x-bind:class="tab === 'inventory' ? 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/25 text-[#0f6cbd] dark:text-[#77b7f7]' : 'text-[#424242] dark:text-[#d6d6d6] hover:bg-[#f5f5f5] dark:hover:bg-[#292929]'"
+      >
+        <i class="ti ti-building-warehouse text-base"></i>
+        <span>Stok & İzlenebilirlik</span>
+      </button>
     </div>
 
-    <div class="atlas-card rounded-lg p-5 space-y-4">
-      <h2 class="text-sm font-semibold text-[#242424] dark:text-white border-b border-black/[0.06] dark:border-white/[0.08] pb-3">
-        Ticari Varsayılanlar & PLM Yönetişimi
-      </h2>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Varsayılan KDV Oranı (%)</label>
-          <input type="number" min="0" max="100" name="default_tax_rate" value="{{ config.defaultTaxRate }}" class="atlas-input w-full tabular-nums" />
+    {{-- Right Parameter Panels --}}
+    <div class="lg:col-span-9 space-y-5">
+      {{-- TAB 1: CODING & NUMBER SEQUENCES --}}
+      <div x-show="tab === 'coding'" class="atlas-card rounded-lg p-6 space-y-5">
+        <div class="border-b border-black/[0.06] dark:border-white/[0.08] pb-3">
+          <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Kodlama & Numara Serileri</h2>
+          <p class="text-xs text-[#616161] dark:text-[#a6a6a6] mt-0.5">Otomatik SKU üretimi, EAN-13 barkod öneki ve GS1 kontrol hanesi doğrulama kuralları.</p>
         </div>
-        <div>
-          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Varsayılan Maliyetleme Yöntemi</label>
-          <select name="default_costing_method" class="atlas-input w-full">
-            <option value="avco" {{ config.defaultCostingMethod === 'avco' ? 'selected' : '' }}>Ağırlıklı Ortalama (AVCO)</option>
-            <option value="fifo" {{ config.defaultCostingMethod === 'fifo' ? 'selected' : '' }}>FIFO</option>
-            <option value="standard" {{ config.defaultCostingMethod === 'standard' ? 'selected' : '' }}>Standart Maliyet</option>
-          </select>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">SKU Öneki</label>
+            <input type="text" name="sku_prefix" value="{{ params.sku_prefix }}" class="atlas-input font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">EAN-13 Barkod Öneki</label>
+            <input type="text" name="barcode_prefix" value="{{ params.barcode_prefix }}" class="atlas-input font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">ECM Revizyon Öneki</label>
+            <input type="text" name="revision_prefix" value="{{ params.revision_prefix }}" class="atlas-input font-mono" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+          <label class="flex items-start gap-2.5 p-3 rounded-md bg-[#f8f9fa] dark:bg-[#1f1f1f] border border-black/[0.05] dark:border-white/[0.07] cursor-pointer">
+            <input type="checkbox" name="sku_auto_generate" value="1" {{ params.sku_auto_generate === '1' ? 'checked' : '' }} class="mt-0.5 rounded border-[#d1d1d1] text-[#0f6cbd]" />
+            <div>
+              <div class="text-xs font-semibold text-[#242424] dark:text-white">Boş bırakıldığında otomatik SKU üret</div>
+              <div class="text-[11px] text-[#616161] dark:text-[#a6a6a6]">Örn: PRD-0001 formatında benzersiz kod atar</div>
+            </div>
+          </label>
+          <label class="flex items-start gap-2.5 p-3 rounded-md bg-[#f8f9fa] dark:bg-[#1f1f1f] border border-black/[0.05] dark:border-white/[0.07] cursor-pointer">
+            <input type="checkbox" name="enforce_gs1_checkdigit" value="1" {{ params.enforce_gs1_checkdigit === '1' ? 'checked' : '' }} class="mt-0.5 rounded border-[#d1d1d1] text-[#0f6cbd]" />
+            <div>
+              <div class="text-xs font-semibold text-[#242424] dark:text-white">GS1 Check-Digit doğrulamasını zorunlu tut</div>
+              <div class="text-[11px] text-[#616161] dark:text-[#a6a6a6]">Hatalı EAN-13, EAN-8, UPC-A ve GTIN-14 girişini engeller</div>
+            </div>
+          </label>
+          <label class="flex items-start gap-2.5 p-3 rounded-md bg-[#f8f9fa] dark:bg-[#1f1f1f] border border-black/[0.05] dark:border-white/[0.07] cursor-pointer">
+            <input type="checkbox" name="enforce_unique_barcode" value="1" {{ params.enforce_unique_barcode === '1' ? 'checked' : '' }} class="mt-0.5 rounded border-[#d1d1d1] text-[#0f6cbd]" />
+            <div>
+              <div class="text-xs font-semibold text-[#242424] dark:text-white">Benzersiz barkod politikası</div>
+              <div class="text-[11px] text-[#616161] dark:text-[#a6a6a6]">Aynı barkodun farklı ürünlere bağlanmasını engeller</div>
+            </div>
+          </label>
+          <label class="flex items-start gap-2.5 p-3 rounded-md bg-[#f8f9fa] dark:bg-[#1f1f1f] border border-black/[0.05] dark:border-white/[0.07] cursor-pointer">
+            <input type="checkbox" name="auto_generate_barcode" value="1" {{ params.auto_generate_barcode === '1' ? 'checked' : '' }} class="mt-0.5 rounded border-[#d1d1d1] text-[#0f6cbd]" />
+            <div>
+              <div class="text-xs font-semibold text-[#242424] dark:text-white">Otomatik dahili barkod önerisi</div>
+              <div class="text-[11px] text-[#616161] dark:text-[#a6a6a6]">Yeni fiziksel ürünlerde önek bazlı barkod oluşturur</div>
+            </div>
+          </label>
         </div>
       </div>
 
-      <div class="pt-2">
-        <label class="inline-flex items-center gap-2 text-xs font-medium text-[#242424] dark:text-white cursor-pointer">
-          <input type="checkbox" name="require_approval_for_active" value="1" {{ config.requireApprovalForActive ? 'checked' : '' }} class="rounded border-[#d1d1d1] text-[#0f6cbd]" />
-          <span>Ürünleri "Aktif" duruma almadan önce PLM onay aşamasını zorunlu kıl</span>
+      {{-- TAB 2: VARIANTS & TEMPLATES --}}
+      <div x-show="tab === 'variants'" style="display: none;" class="atlas-card rounded-lg p-6 space-y-5">
+        <div class="border-b border-black/[0.06] dark:border-white/[0.08] pb-3">
+          <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Varyant Matrisi & Şablon Kuralları</h2>
+          <p class="text-xs text-[#616161] dark:text-[#a6a6a6] mt-0.5">Kombinasyon patlamasını önleyen güvenlik sınırları ve varsayılan ürün türü.</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Varsayılan Ürün Türü</label>
+            <select name="default_product_type" class="atlas-input">
+              @each(pt in productTypes)
+                <option value="{{ pt.code }}" {{ params.default_product_type === pt.code ? 'selected' : '' }}>{{ pt.label }}</option>
+              @end
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Maks. Varyant Kombinasyon Limiti</label>
+            <input type="number" min="10" max="2000" name="max_variant_combinations" value="{{ params.max_variant_combinations }}" class="atlas-input tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Varyant SKU Şablonu</label>
+            <input type="text" name="variant_sku_pattern" value="{{ params.variant_sku_pattern }}" class="atlas-input font-mono" />
+          </div>
+        </div>
+        <label class="flex items-start gap-2.5 p-3 rounded-md bg-[#f8f9fa] dark:bg-[#1f1f1f] border border-black/[0.05] dark:border-white/[0.07] cursor-pointer">
+          <input type="checkbox" name="allow_variant_price_override" value="1" {{ params.allow_variant_price_override === '1' ? 'checked' : '' }} class="mt-0.5 rounded border-[#d1d1d1] text-[#0f6cbd]" />
+          <div>
+            <div class="text-xs font-semibold text-[#242424] dark:text-white">Varyant bazında fiyat farkına (+/-) izin ver</div>
+            <div class="text-[11px] text-[#616161] dark:text-[#a6a6a6]">Her varyantın ana ürün fiyatına ek maliyet/fiyat tanımlayabilmesini sağlar</div>
+          </div>
         </label>
+      </div>
+
+      {{-- TAB 3: COMMERCIAL & COSTING --}}
+      <div x-show="tab === 'commercial'" style="display: none;" class="atlas-card rounded-lg p-6 space-y-5">
+        <div class="border-b border-black/[0.06] dark:border-white/[0.08] pb-3">
+          <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Ticari Varsayılanlar & Maliyetleme (SAP FI/CO)</h2>
+          <p class="text-xs text-[#616161] dark:text-[#a6a6a6] mt-0.5">Yeni ürünlerde uygulanacak vergi, maliyet değerleme ve minimum kâr marjı uyarı eşiği.</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Varsayılan KDV (%)</label>
+            <input type="number" min="0" max="100" name="default_tax_rate" value="{{ params.default_tax_rate }}" class="atlas-input tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Maliyetleme Yöntemi</label>
+            <select name="default_costing_method" class="atlas-input">
+              <option value="avco" {{ params.default_costing_method === 'avco' ? 'selected' : '' }}>Ağırlıklı Ortalama (AVCO)</option>
+              <option value="fifo" {{ params.default_costing_method === 'fifo' ? 'selected' : '' }}>FIFO</option>
+              <option value="standard" {{ params.default_costing_method === 'standard' ? 'selected' : '' }}>Standart Maliyet</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Minimum Marj Uyarı Eşiği (%)</label>
+            <input type="number" min="0" max="100" name="min_margin_alert_pct" value="{{ params.min_margin_alert_pct }}" class="atlas-input tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Varsayılan Garanti (Ay)</label>
+            <input type="number" min="0" name="default_warranty_months" value="{{ params.default_warranty_months }}" class="atlas-input tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Varsayılan Menşei Ülke</label>
+            <input type="text" name="default_country_of_origin" value="{{ params.default_country_of_origin }}" class="atlas-input" />
+          </div>
+        </div>
+      </div>
+
+      {{-- TAB 4: PLM GOVERNANCE & DATA QUALITY GATES --}}
+      <div x-show="tab === 'governance'" style="display: none;" class="atlas-card rounded-lg p-6 space-y-5">
+        <div class="border-b border-black/[0.06] dark:border-white/[0.08] pb-3">
+          <h2 class="text-sm font-semibold text-[#242424] dark:text-white">PLM Onay Akışı & Veri Kalitesi Kapıları (Oracle Product Hub)</h2>
+          <p class="text-xs text-[#616161] dark:text-[#a6a6a6] mt-0.5">Ürünlerin "Aktif" duruma geçmeden önce sağlaması gereken onay ve kalite eşikleri.</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Yeni Ürün Başlangıç Aşaması</label>
+            <select name="default_lifecycle_stage" class="atlas-input">
+              @each(lc in lifecycleDefinitions)
+                <option value="{{ lc.code }}" {{ params.default_lifecycle_stage === lc.code ? 'selected' : '' }}>{{ lc.label }}</option>
+              @end
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Aktifleştirme İçin Min. Kalite Skoru (%)</label>
+            <input type="number" min="0" max="100" name="min_quality_score_for_active" value="{{ params.min_quality_score_for_active }}" class="atlas-input tabular-nums" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <label class="flex items-start gap-2.5 p-3 rounded-md bg-[#f8f9fa] dark:bg-[#1f1f1f] border border-black/[0.05] dark:border-white/[0.07] cursor-pointer">
+            <input type="checkbox" name="require_approval_for_active" value="1" {{ params.require_approval_for_active === '1' ? 'checked' : '' }} class="mt-0.5 rounded border-[#d1d1d1] text-[#0f6cbd]" />
+            <div>
+              <div class="text-xs font-semibold text-[#242424] dark:text-white">Aktifleştirme öncesi PLM onayı zorunlu</div>
+              <div class="text-[11px] text-[#616161] dark:text-[#a6a6a6]">Taslak ürünler doğrudan Aktif yapılamaz; önce Onay Bekliyor aşamasından geçer</div>
+            </div>
+          </label>
+          <label class="flex items-start gap-2.5 p-3 rounded-md bg-[#f8f9fa] dark:bg-[#1f1f1f] border border-black/[0.05] dark:border-white/[0.07] cursor-pointer">
+            <input type="checkbox" name="require_category" value="1" {{ params.require_category === '1' ? 'checked' : '' }} class="mt-0.5 rounded border-[#d1d1d1] text-[#0f6cbd]" />
+            <div>
+              <div class="text-xs font-semibold text-[#242424] dark:text-white">Kategori seçimini zorunlu kıl</div>
+              <div class="text-[11px] text-[#616161] dark:text-[#a6a6a6]">Kategorisiz ana veri oluşturulmasını denetler</div>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      {{-- TAB 5: INVENTORY & TRACEABILITY --}}
+      <div x-show="tab === 'inventory'" style="display: none;" class="atlas-card rounded-lg p-6 space-y-5">
+        <div class="border-b border-black/[0.06] dark:border-white/[0.08] pb-3">
+          <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Stok, Ölçü Birimi & İzlenebilirlik Varsayılanları</h2>
+          <p class="text-xs text-[#616161] dark:text-[#a6a6a6] mt-0.5">Yeni ürün kartlarında varsayılan lot/seri takibi, tedarik süresi ve raf ömrü uyarısı.</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Varsayılan Ölçü Birimi</label>
+            <input type="text" name="default_uom" value="{{ params.default_uom }}" class="atlas-input" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Varsayılan İzleme Yöntemi</label>
+            <select name="default_tracking_type" class="atlas-input">
+              <option value="none" {{ params.default_tracking_type === 'none' ? 'selected' : '' }}>Takipsiz</option>
+              <option value="lot" {{ params.default_tracking_type === 'lot' ? 'selected' : '' }}>Lot / Parti Bazlı</option>
+              <option value="serial" {{ params.default_tracking_type === 'serial' ? 'selected' : '' }}>Benzersiz Seri No</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Varsayılan Tedarik Süresi (Gün)</label>
+            <input type="number" min="0" name="default_lead_time_days" value="{{ params.default_lead_time_days }}" class="atlas-input tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">SKT Uyarı Eşiği (Gün)</label>
+            <input type="number" min="0" name="default_shelf_life_alert_days" value="{{ params.default_shelf_life_alert_days }}" class="atlas-input tabular-nums" />
+          </div>
+        </div>
       </div>
     </div>
   </form>
