@@ -1,8 +1,11 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import ProductTemplate from '../models/product_template.ts'
 import ProductRelation from '../models/product_relation.ts'
+import ProductRevision from '../models/product_revision.ts'
+import ProductSupplierInfo from '../models/product_supplier_info.ts'
 import productGovernanceService from '../services/product_governance_service.ts'
 import { parsePagination, paginateQuery } from '../../../app/core/utils/pagination.ts'
+import { sendCsvExport } from '../../../app/core/utils/export.ts'
 import { isProductLifecycleStage, isProductRelationType } from '../constants.ts'
 
 export default class ProductPimController {
@@ -12,6 +15,124 @@ export default class ProductPimController {
   async dashboard({ view }: HttpContext) {
     const analytics = await productGovernanceService.getDashboardAnalytics()
     return view.render('product::dashboard', { analytics })
+  }
+
+  /**
+   * GET /product/revisions — Global Engineering Revisions Hub (ECM)
+   */
+  async revisionsHub({ view, request, response }: HttpContext) {
+    const statusFilter = String(request.input('status', 'all') || 'all').trim()
+
+    let query = ProductRevision.query().preload('product').orderBy('id', 'desc')
+    if (statusFilter !== 'all' && ['draft', 'approved', 'superseded'].includes(statusFilter)) {
+      query = query.where('status', statusFilter)
+    }
+
+    if (request.input('export') === 'csv') {
+      const rows = await query
+      return sendCsvExport(
+        response,
+        'urun-revizyonlari',
+        [
+          { header: 'Revizyon Kodu', value: (r) => r.revisionCode },
+          { header: 'Ürün', value: (r) => (r.product ? r.product.name : `#${r.productId}`) },
+          { header: 'SKU', value: (r) => (r.product ? r.product.internalRef || '' : '') },
+          { header: 'Özet', value: (r) => r.summary },
+          { header: 'Değişiklik Nedeni', value: (r) => r.changeReason || '' },
+          { header: 'Durum', value: (r) => r.status },
+          { header: 'Yürürlük Tarihi', value: (r) => r.effectiveFrom || '' },
+          { header: 'Oluşturan', value: (r) => r.createdByName || '' },
+          { header: 'Onaylayan', value: (r) => r.approvedByName || '' },
+        ],
+        rows
+      )
+    }
+
+    const [paginated, allRevisions] = await Promise.all([
+      paginateQuery(query, parsePagination(request)),
+      ProductRevision.query(),
+    ])
+
+    const stats = {
+      total: allRevisions.length,
+      draft: allRevisions.filter((r) => r.status === 'draft').length,
+      approved: allRevisions.filter((r) => r.status === 'approved').length,
+      superseded: allRevisions.filter((r) => r.status === 'superseded').length,
+    }
+
+    return view.render('product::revisions_hub', {
+      revisions: paginated.data,
+      pagination: paginated.meta,
+      stats,
+      statusFilter,
+    })
+  }
+
+  /**
+   * GET /product/suppliers — Global Vendor / Supplier Purchasing Info Catalog (SAP MM Style)
+   */
+  async suppliersCatalog({ view, request, response }: HttpContext) {
+    const preferredOnly = request.input('preferred') === '1'
+
+    let query = ProductSupplierInfo.query()
+      .preload('product', (pq) => pq.preload('category'))
+      .preload('supplier')
+      .orderBy('is_preferred', 'desc')
+      .orderBy('id', 'desc')
+
+    if (preferredOnly) {
+      query = query.where('is_preferred', true)
+    }
+
+    if (request.input('export') === 'csv') {
+      const rows = await query
+      return sendCsvExport(
+        response,
+        'tedarikci-kataloglari',
+        [
+          { header: 'Ürün', value: (s) => (s.product ? s.product.name : `#${s.productId}`) },
+          { header: 'İç SKU', value: (s) => (s.product ? s.product.internalRef || '' : '') },
+          {
+            header: 'Tedarikçi',
+            value: (s) => s.supplierName || (s.supplier ? s.supplier.name : ''),
+          },
+          { header: 'Tedarikçi Kodu', value: (s) => s.supplierProductCode || '' },
+          { header: 'Alış Fiyatı', value: (s) => Number(s.price || 0) },
+          { header: 'Para Birimi', value: (s) => s.currencyCode || 'TRY' },
+          { header: 'Min. Sipariş (MOQ)', value: (s) => Number(s.minQty || 1) },
+          { header: 'Termin (Gün)', value: (s) => Number(s.leadTimeDays || 0) },
+          { header: 'Birincil', value: (s) => (s.isPreferred ? 'Evet' : 'Hayır') },
+        ],
+        rows
+      )
+    }
+
+    const [paginated, allInfos] = await Promise.all([
+      paginateQuery(query, parsePagination(request)),
+      ProductSupplierInfo.query(),
+    ])
+
+    const uniqueSuppliers = new Set(allInfos.map((i) => i.supplierId)).size
+    const avgLeadTime =
+      allInfos.length > 0
+        ? Math.round(
+            allInfos.reduce((sum, i) => sum + Number(i.leadTimeDays || 0), 0) / allInfos.length
+          )
+        : 0
+
+    const stats = {
+      total: allInfos.length,
+      preferred: allInfos.filter((i) => i.isPreferred).length,
+      uniqueSuppliers,
+      avgLeadTime,
+    }
+
+    return view.render('product::suppliers_catalog', {
+      supplierInfos: paginated.data,
+      pagination: paginated.meta,
+      stats,
+      preferredOnly,
+    })
   }
 
   /**

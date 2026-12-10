@@ -1,0 +1,105 @@
+/* ============================================================================
+   Atlas ERP — Enterprise Product Hub (Dynamics 365 SCM / SAP S/4HANA / IFS)
+   Self-contained module stylesheet served via /addon-assets/product/product.css
+   ============================================================================ */
+
+/* ── 1. PLM Business Process Flow (BPF) Stage Chevron Bar ─────────────────── */
+.prod-bpf-bar {
+  display: flex;
+  align-items: stretch;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  overflow-x: auto;
+}
+
+.dark .prod-bpf-bar {
+  background: #242424;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.prod-bpf-step {
+  flex: 1 1 0;
+  min-width: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #6b7280;
+  background: transparent;
+  border: 0;
+  border-right: 1px solid #e5e7eb;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.prod-bpf-step:last-child {
+  border-right: 0;
+}
+
+.prod-bpf-step.is-clickable {
+  cursor: pointer;
+}
+
+.prod-bpf-step.is-clickable:hover {
+  background: #f3f4f6;
+  color: #1f2937;
+}
+
+.prod-bpf-step.is-active {
+  background: #0f6cbd;
+  color: #ffffff;
+}
+
+.prod-bpf-step.is-active-success {
+  background: #107c10;
+  color: #ffffff;
+}
+
+.prod-bpf-step.is-active-danger {
+  background: #c50f1f;
+  color: #ffffff;
+}
+
+.dark .prod-bpf-step {
+  color: #a6a6a6;
+  border-right-color: rgba(255, 255, 255, 0.08);
+}
+
+.dark .prod-bpf-step.is-clickable:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #f5f5f5;
+}
+
+/* ── 2. Product Gallery Cards ─────────────────────────────────────────────── */
+.prod-gallery-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  overflow: hidden;
+  transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+
+.prod-gallery-card:hover {
+  border-color: rgba(15, 108, 189, 0.45);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+  transform: translateY(-1px);
+}
+
+.dark .prod-gallery-card {
+  background: #242424;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* ── 3. Data Quality Meter ────────────────────────────────────────────────── */
+.prod-quality-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+}

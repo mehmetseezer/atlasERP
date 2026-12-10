@@ -70,6 +70,17 @@ export type ScannedRoutes = {
     'product.categories.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.categories.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.categories.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'product.dashboard': { paramsTuple?: []; params?: {} }
+    'product.revisions.hub': { paramsTuple?: []; params?: {} }
+    'product.suppliers.catalog': { paramsTuple?: []; params?: {} }
+    'product.api.search': { paramsTuple?: []; params?: {} }
+    'product.api.quality': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'product.lifecycle.transition': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'product.revisions.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'product.revisions.approve': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'revId': ParamValue} }
+    'product.relations.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'product.relations.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'relId': ParamValue} }
+    'product.channels.save': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.uoms.index': { paramsTuple?: []; params?: {} }
     'product.uoms.store': { paramsTuple?: []; params?: {} }
     'product.suppliers.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -418,6 +429,11 @@ export type ScannedRoutes = {
     'product.categories.create': { paramsTuple?: []; params?: {} }
     'product.categories.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.categories.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'product.dashboard': { paramsTuple?: []; params?: {} }
+    'product.revisions.hub': { paramsTuple?: []; params?: {} }
+    'product.suppliers.catalog': { paramsTuple?: []; params?: {} }
+    'product.api.search': { paramsTuple?: []; params?: {} }
+    'product.api.quality': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.uoms.index': { paramsTuple?: []; params?: {} }
     'product.index': { paramsTuple?: []; params?: {} }
     'product.create': { paramsTuple?: []; params?: {} }
@@ -586,6 +602,11 @@ export type ScannedRoutes = {
     'product.categories.create': { paramsTuple?: []; params?: {} }
     'product.categories.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.categories.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'product.dashboard': { paramsTuple?: []; params?: {} }
+    'product.revisions.hub': { paramsTuple?: []; params?: {} }
+    'product.suppliers.catalog': { paramsTuple?: []; params?: {} }
+    'product.api.search': { paramsTuple?: []; params?: {} }
+    'product.api.quality': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.uoms.index': { paramsTuple?: []; params?: {} }
     'product.index': { paramsTuple?: []; params?: {} }
     'product.create': { paramsTuple?: []; params?: {} }
@@ -754,6 +775,12 @@ export type ScannedRoutes = {
     'product.categories.store': { paramsTuple?: []; params?: {} }
     'product.categories.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.categories.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'product.lifecycle.transition': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'product.revisions.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'product.revisions.approve': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'revId': ParamValue} }
+    'product.relations.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'product.relations.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'relId': ParamValue} }
+    'product.channels.save': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.uoms.store': { paramsTuple?: []; params?: {} }
     'product.suppliers.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.suppliers.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'infoId': ParamValue} }

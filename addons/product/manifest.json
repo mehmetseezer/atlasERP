@@ -1,18 +1,19 @@
 {
-  "name": "Ürün Kataloğu",
+  "name": "Ürün Yönetimi (PIM)",
   "slug": "product",
-  "version": "1.0.0",
-  "description": "Ürün şablonları, hiyerarşik kategoriler, barkodlar ve fiyat listeleri yönetimi.",
+  "version": "2.0.0",
+  "description": "Dynamics 365 SCM & SAP S/4HANA esinli kurumsal ürün ana verisi, PLM yaşam döngüsü, ECM revizyonlar, varyant matrisi, çoklu UoM, tedarikçi katalogları ve veri kalitesi yönetişimi.",
   "author": "Atlas Framework",
-  "icon": "ti ti-box-seam",
-  "color": "#185abd",
-  "category": "Ürün & Katalog",
+  "icon": "ti ti-box",
+  "color": "#0f6cbd",
+  "category": "Katalog & PIM",
   "sequence": 10,
   "active": true,
   "installable": true,
   "application": true,
   "depends": {
-    "base": "^1.0.0"
+    "base": "^1.0.0",
+    "contacts": "^1.0.0"
   },
   "routes": [
     "routes.ts"
@@ -26,5 +27,13 @@
   "permissions": [
     "permissions.json"
   ],
+  "assets": {
+    "styles": [
+      "product.css"
+    ],
+    "scripts": [
+      "product.js"
+    ]
+  },
   "quickCreateRoute": "/product/create"
 }

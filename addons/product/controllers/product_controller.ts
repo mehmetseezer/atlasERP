@@ -14,6 +14,7 @@ import Uom from '../models/uom.ts'
 import Contact from '../../contacts/models/contact.ts'
 import productGovernanceService from '../services/product_governance_service.ts'
 import { ProductLifecycleEngine } from '../domain/product_lifecycle_engine.ts'
+import { ProductDataQualityEngine } from '../domain/product_data_quality_engine.ts'
 import stockService from '../../stock/services/stock_service.ts'
 import productVariantService from '../services/product_variant_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
@@ -29,6 +30,7 @@ import {
   PRODUCT_CHANNELS,
   isProductType,
   isProductStatus,
+  isProductLifecycleStage,
   isProductTrackingType,
 } from '../constants.ts'
 
@@ -62,14 +64,18 @@ export default class ProductController {
   }
 
   /**
-   * 📋 Ürün Listesi & Odoo Tarzı Akıllı Filtreler
+   * 📋 Enterprise Ürün Kataloğu — Tablo, Galeri ve Yaşam Döngüsü Kanban Görünümleri
    */
   async index({ view, request, response }: HttpContext) {
     const searchQuery = (request.input('q') || '').trim()
     const roleFilter = request.input('role', 'all') // 'all' | 'sold' | 'purchased'
     const rawType = request.input('type', 'all')
-    const typeFilter = isProductType(rawType) ? rawType : rawType === 'all' ? 'all' : 'all'
+    const typeFilter = isProductType(rawType) ? rawType : 'all'
+    const rawLifecycle = request.input('lifecycle', 'all')
+    const lifecycleFilter = isProductLifecycleStage(rawLifecycle) ? rawLifecycle : 'all'
     const categoryFilter = request.input('category', '')
+    const rawView = String(request.input('view', 'table') || 'table')
+    const viewMode = ['table', 'grid', 'board'].includes(rawView) ? rawView : 'table'
 
     let query = ProductTemplate.query().preload('category').preload('uom').orderBy('id', 'desc')
 
@@ -79,6 +85,7 @@ export default class ProductController {
           .whereILike('name', `%${searchQuery}%`)
           .orWhereILike('internal_ref', `%${searchQuery}%`)
           .orWhereILike('barcode', `%${searchQuery}%`)
+          .orWhereILike('brand', `%${searchQuery}%`)
       })
     }
 
@@ -90,6 +97,10 @@ export default class ProductController {
 
     if (typeFilter !== 'all') {
       query = query.where('type', typeFilter)
+    }
+
+    if (lifecycleFilter !== 'all') {
+      query = query.where('lifecycle_stage', lifecycleFilter)
     }
 
     if (categoryFilter && !Number.isNaN(Number(categoryFilter))) {
@@ -111,6 +122,7 @@ export default class ProductController {
           { header: 'Kategori', value: (p) => (p.category ? p.category.name : 'Kategorisiz') },
           { header: 'Birim', value: (p) => (p.uom ? p.uom.name : 'Adet') },
           { header: 'Tür', value: (p) => p.type || 'storable' },
+          { header: 'Yaşam Döngüsü', value: (p) => p.lifecycleStage || 'active' },
           { header: 'Satış Fiyatı', value: (p) => Number(p.price) || 0 },
           { header: 'Maliyet', value: (p) => Number(p.cost) || 0 },
           { header: 'KDV (%)', value: (p) => Number(p.taxRate ?? 20) },
@@ -125,12 +137,26 @@ export default class ProductController {
       )
     }
 
-    const [paginated, allForStats, stockMap, categories] = await Promise.all([
-      paginateQuery(query, parsePagination(request)),
-      ProductTemplate.query(),
-      stockService.getStockOnHandMap(),
-      ProductCategory.query().orderBy('name', 'asc'),
-    ])
+    const perPageDefault = viewMode === 'board' ? 60 : viewMode === 'grid' ? 24 : 20
+    const [paginated, allForStats, stockMap, categories, uoms, barcodeRows, supplierRows] =
+      await Promise.all([
+        paginateQuery(query, parsePagination(request, perPageDefault)),
+        ProductTemplate.query(),
+        stockService.getStockOnHandMap(),
+        ProductCategory.query().orderBy('name', 'asc'),
+        Uom.query().orderBy('id', 'asc'),
+        db.from('product_barcodes').select('product_id').count('* as total').groupBy('product_id'),
+        db
+          .from('product_supplier_infos')
+          .select('product_id')
+          .count('* as total')
+          .groupBy('product_id'),
+      ])
+
+    const barcodeCountMap = new Map<number, number>()
+    for (const r of barcodeRows) barcodeCountMap.set(Number(r.product_id), Number(r.total || 0))
+    const supplierCountMap = new Map<number, number>()
+    for (const r of supplierRows) supplierCountMap.set(Number(r.product_id), Number(r.total || 0))
 
     const catalogStats = {
       total: allForStats.length,
@@ -142,39 +168,87 @@ export default class ProductController {
           Number(p.minStockQty || 0) > 0 &&
           (stockMap.get(p.id) || 0) <= Number(p.minStockQty)
       ).length,
+      inReview: allForStats.filter((p) => (p.lifecycleStage || 'active') === 'in_review').length,
     }
 
-    const products = paginated.data.map((p) => ({
-      id: p.id,
-      name: p.name,
-      brand: p.brand,
-      category: p.category ? p.category.name : 'Kategorisiz',
-      uomName: p.uom ? p.uom.name : 'Adet',
-      price: Number(p.price) || 0,
-      cost: Number(p.cost) || 0,
-      taxRate: Number(p.taxRate ?? 20),
-      marginPercent: p.marginPercent,
-      internalRef: p.internalRef,
-      barcode: p.barcode,
-      hsCode: p.hsCode,
-      stock: p.type === 'service' ? null : stockMap.get(p.id) || 0,
-      minStockQty: Number(p.minStockQty || 0),
-      status: p.status,
-      lifecycleStage: p.lifecycleStage || 'active',
-      lifecycleMeta: p.lifecycleMeta,
-      canBeSold: Boolean(p.canBeSold),
-      canBePurchased: Boolean(p.canBePurchased),
-      type: p.type || 'storable',
-    }))
+    const products = paginated.data.map((p) => {
+      const quality = ProductDataQualityEngine.evaluate({
+        name: p.name,
+        internalRef: p.internalRef,
+        categoryId: p.categoryId,
+        uomId: p.uomId,
+        brand: p.brand,
+        description: p.description,
+        price: Number(p.price || 0),
+        cost: Number(p.cost || 0),
+        taxRate: Number(p.taxRate ?? 20),
+        type: p.type,
+        canBeSold: Boolean(p.canBeSold),
+        canBePurchased: Boolean(p.canBePurchased),
+        barcode: p.barcode,
+        gtin: p.gtin,
+        hsCode: p.hsCode,
+        weightKg: p.weightKg ? Number(p.weightKg) : null,
+        barcodesCount: barcodeCountMap.get(p.id) || 0,
+        suppliersCount: supplierCountMap.get(p.id) || 0,
+      })
+
+      const typeDef =
+        PRODUCT_TYPE_DEFINITIONS[(isProductType(p.type) ? p.type : 'storable') as ProductType] ||
+        PRODUCT_TYPE_DEFINITIONS.storable
+
+      return {
+        id: p.id,
+        name: p.name,
+        brand: p.brand,
+        category: p.category ? p.category.name : 'Kategorisiz',
+        uomName: p.uom ? p.uom.name : 'Adet',
+        price: Number(p.price) || 0,
+        cost: Number(p.cost) || 0,
+        taxRate: Number(p.taxRate ?? 20),
+        marginPercent: p.marginPercent,
+        internalRef: p.internalRef,
+        barcode: p.barcode,
+        hsCode: p.hsCode,
+        stock: p.type === 'service' ? null : stockMap.get(p.id) || 0,
+        minStockQty: Number(p.minStockQty || 0),
+        status: p.status,
+        lifecycleStage: p.lifecycleStage || 'active',
+        lifecycleMeta: p.lifecycleMeta,
+        canBeSold: Boolean(p.canBeSold),
+        canBePurchased: Boolean(p.canBePurchased),
+        type: p.type || 'storable',
+        typeLabel: typeDef.label,
+        typeIcon: typeDef.icon,
+        qualityScore: quality.overallScore,
+        qualityGrade: quality.grade,
+        suppliersCount: supplierCountMap.get(p.id) || 0,
+      }
+    })
+
+    const lifecycleColumns = Object.values(PRODUCT_LIFECYCLE_DEFINITIONS).map((stageDef) => {
+      const items = products.filter((p) => p.lifecycleStage === stageDef.code)
+      return {
+        ...stageDef,
+        items,
+        count: items.length,
+      }
+    })
 
     return view.render('product::list', {
       products,
       catalogStats,
       pagination: paginated.meta,
       categories,
+      uoms,
+      productTypes: Object.values(PRODUCT_TYPE_DEFINITIONS),
+      lifecycleDefinitions: Object.values(PRODUCT_LIFECYCLE_DEFINITIONS),
+      lifecycleColumns,
+      viewMode,
       searchQuery,
       roleFilter,
       typeFilter,
+      lifecycleFilter,
       categoryFilter,
     })
   }
@@ -218,6 +292,7 @@ export default class ProductController {
       qualityReport: null,
       duplicates: [],
       allowedTransitions: [],
+      lifecycleDefinitions: Object.values(PRODUCT_LIFECYCLE_DEFINITIONS),
       allProducts: [],
       productTypes: Object.values(PRODUCT_TYPE_DEFINITIONS),
       relationTypes: Object.values(PRODUCT_RELATION_TYPES),
@@ -494,6 +569,7 @@ export default class ProductController {
       qualityReport,
       duplicates,
       allowedTransitions,
+      lifecycleDefinitions: Object.values(PRODUCT_LIFECYCLE_DEFINITIONS),
       productTypes: Object.values(PRODUCT_TYPE_DEFINITIONS),
       relationTypes: Object.values(PRODUCT_RELATION_TYPES),
       channelDefinitions: Object.values(PRODUCT_CHANNELS),

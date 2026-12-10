@@ -116,10 +116,18 @@ export default function () {
     .where('id', router.matchers.number())
     .use(middleware.permission('product.create'))
 
-  // 📊 Enterprise Product Hub Governance Dashboard & Versioned REST API
+  // 📊 Enterprise Product Hub Governance Dashboard, Global Hubs & Versioned REST API
   router
     .get('/dashboard', [ProductPimController, 'dashboard'])
     .as('product.dashboard')
+    .use(middleware.permission('product.view'))
+  router
+    .get('/revisions', [ProductPimController, 'revisionsHub'])
+    .as('product.revisions.hub')
+    .use(middleware.permission('product.view'))
+  router
+    .get('/suppliers', [ProductPimController, 'suppliersCatalog'])
+    .as('product.suppliers.catalog')
     .use(middleware.permission('product.view'))
   router
     .get('/api/v1/search', [ProductPimController, 'apiSearch'])

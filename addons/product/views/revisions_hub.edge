@@ -1,0 +1,134 @@
+@layout('atlas::components/layout')
+<div class="space-y-5">
+  @component('atlas::components/page_header', {
+    title: 'Mühendislik Revizyonları (ECM)',
+    subtitle: 'Tüm ürün kataloğundaki teknik revizyon geçmişi, onay bekleyen değişiklik talepleri ve yürürlükteki sürümler.',
+    breadcrumb: 'Ürün Yönetimi (PIM) / Revizyonlar (ECM)'
+  })
+    @slot('actions')
+      <a href="/product" class="atlas-btn atlas-btn-secondary">
+        <i class="ti ti-package text-sm"></i>
+        <span>Ürün Kataloğu</span>
+      </a>
+    @endslot
+  @end
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+    @!component('atlas::components/stat_card', {
+      title: 'Toplam Revizyon',
+      value: stats.total,
+      icon: 'ti ti-git-commit',
+      color: 'blue',
+      subtitle: 'Tüm kayıtlı mühendislik sürümleri'
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Onay Bekleyen (Taslak)',
+      value: stats.draft,
+      icon: 'ti ti-clock',
+      color: 'amber',
+      subtitle: 'Yürürlüğe alınmayı bekleyenler'
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Yürürlükte (Onaylı)',
+      value: stats.approved,
+      icon: 'ti ti-circle-check',
+      color: 'emerald',
+      subtitle: 'Aktif üretim/satış revizyonları'
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Arşiv / Eski Sürüm',
+      value: stats.superseded,
+      icon: 'ti ti-archive',
+      color: 'slate',
+      subtitle: 'Yerini yeni sürüme bırakanlar'
+    })
+  </div>
+
+  <div class="atlas-card rounded-lg px-4 py-3 flex items-center gap-2 flex-wrap">
+    <a href="/product/revisions?status=all" class="px-3 py-1.5 rounded text-xs font-medium {{ statusFilter === 'all' ? 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/25 text-[#0f6cbd] dark:text-[#479ef5]' : 'text-[#616161] dark:text-[#a6a6a6] hover:bg-[#f5f5f5] dark:hover:bg-[#292929]' }}">
+      Tümü ({{ stats.total }})
+    </a>
+    <a href="/product/revisions?status=draft" class="px-3 py-1.5 rounded text-xs font-medium {{ statusFilter === 'draft' ? 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/25 text-[#0f6cbd] dark:text-[#479ef5]' : 'text-[#616161] dark:text-[#a6a6a6] hover:bg-[#f5f5f5] dark:hover:bg-[#292929]' }}">
+      Taslak ({{ stats.draft }})
+    </a>
+    <a href="/product/revisions?status=approved" class="px-3 py-1.5 rounded text-xs font-medium {{ statusFilter === 'approved' ? 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/25 text-[#0f6cbd] dark:text-[#479ef5]' : 'text-[#616161] dark:text-[#a6a6a6] hover:bg-[#f5f5f5] dark:hover:bg-[#292929]' }}">
+      Yürürlükte ({{ stats.approved }})
+    </a>
+    <a href="/product/revisions?status=superseded" class="px-3 py-1.5 rounded text-xs font-medium {{ statusFilter === 'superseded' ? 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/25 text-[#0f6cbd] dark:text-[#479ef5]' : 'text-[#616161] dark:text-[#a6a6a6] hover:bg-[#f5f5f5] dark:hover:bg-[#292929]' }}">
+      Eski Sürüm ({{ stats.superseded }})
+    </a>
+  </div>
+
+  @component('atlas::components/table', {
+    headers: [
+      { label: 'Revizyon Kodu', key: 'code' },
+      { label: 'Ürün & SKU', key: 'product' },
+      { label: 'Değişiklik Özeti', key: 'summary' },
+      { label: 'Durum', key: 'status' },
+      { label: 'Sorumlu / Onay', key: 'actor' },
+      { label: 'İşlem', key: 'actions', align: 'right', filterable: false }
+    ],
+    pagination: pagination,
+    exportable: true,
+    columnFilters: true
+  })
+    @each(rev in revisions)
+      <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#292929] transition-colors">
+        <td class="px-4 py-3 font-mono font-semibold text-xs text-[#242424] dark:text-white">
+          {{ rev.revisionCode }}
+        </td>
+        <td class="px-4 py-3">
+          @if(rev.product)
+            <a href="/product/{{ rev.product.id }}" class="font-semibold text-[13px] text-[#0f6cbd] dark:text-[#479ef5] hover:underline block">
+              {{ rev.product.name }}
+            </a>
+            @if(rev.product.internalRef)
+              <span class="text-[11px] font-mono text-[#616161] dark:text-[#a6a6a6]">{{ rev.product.internalRef }}</span>
+            @end
+          @else
+            <span class="text-xs text-[#616161]">#{{ rev.productId }}</span>
+          @end
+        </td>
+        <td class="px-4 py-3">
+          <div class="text-xs font-medium text-[#242424] dark:text-white">{{ rev.summary }}</div>
+          @if(rev.changeReason)
+            <div class="text-[11px] text-[#616161] dark:text-[#a6a6a6] mt-0.5">{{ rev.changeReason }}</div>
+          @end
+        </td>
+        <td class="px-4 py-3">
+          @!component('atlas::components/badge', {
+            label: rev.status === 'approved' ? 'Yürürlükte' : (rev.status === 'draft' ? 'Taslak' : 'Eski Sürüm'),
+            variant: rev.status === 'approved' ? 'success' : (rev.status === 'draft' ? 'warning' : 'neutral')
+          })
+        </td>
+        <td class="px-4 py-3 text-xs text-[#616161] dark:text-[#a6a6a6]">
+          <div>{{ rev.createdByName || 'Sistem' }}</div>
+          @if(rev.approvedByName)
+            <div class="text-[11px] text-emerald-600 dark:text-emerald-400">Onay: {{ rev.approvedByName }}</div>
+          @end
+        </td>
+        <td class="px-4 py-3 text-right">
+          @if(rev.status === 'draft')
+            <form method="POST" action="/product/{{ rev.productId }}/revisions/{{ rev.id }}/approve" class="inline">
+              {{ csrfField() }}
+              <button type="submit" class="atlas-btn atlas-btn-primary text-xs py-1 px-2.5">
+                Onayla
+              </button>
+            </form>
+          @else
+            <a href="/product/{{ rev.productId }}" class="atlas-btn atlas-btn-secondary text-xs py-1 px-2.5">
+              Ürüne Git
+            </a>
+          @end
+        </td>
+      </tr>
+    @else
+      <tr>
+        <td colspan="6" class="px-6 py-12 text-center text-xs text-[#616161] dark:text-[#a6a6a6]">
+          Kayıtlı mühendislik revizyonu bulunamadı. Herhangi bir ürünün 360° kartından yeni revizyon açabilirsiniz.
+        </td>
+      </tr>
+    @end
+  @end
+</div>
+@end

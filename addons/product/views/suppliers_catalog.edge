@@ -1,0 +1,118 @@
+@layout('atlas::components/layout')
+<div class="space-y-5">
+  @component('atlas::components/page_header', {
+    title: 'Tedarikçi Katalogları',
+    subtitle: 'SAP MM uyumlu merkezi tedarikçi alış fiyatları, minimum sipariş miktarları (MOQ) ve termin süreleri.',
+    breadcrumb: 'Ürün Yönetimi (PIM) / Tedarikçi Katalogları'
+  })
+    @slot('actions')
+      <a href="/product" class="atlas-btn atlas-btn-secondary">
+        <i class="ti ti-package text-sm"></i>
+        <span>Ürün Kataloğu</span>
+      </a>
+    @endslot
+  @end
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+    @!component('atlas::components/stat_card', {
+      title: 'Toplam Fiyat Kaydı',
+      value: stats.total,
+      icon: 'ti ti-file-invoice',
+      color: 'blue',
+      subtitle: 'Aktif tedarikçi bilgi kayıtları'
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Birincil Tedarikçi',
+      value: stats.preferred,
+      icon: 'ti ti-award',
+      color: 'emerald',
+      subtitle: 'Öncelikli satın alma kaynağı'
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Kayıtlı Tedarikçi',
+      value: stats.uniqueSuppliers,
+      icon: 'ti ti-building-factory',
+      color: 'indigo',
+      subtitle: 'Farklı tedarikçi firma sayısı'
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Ort. Termin Süresi',
+      value: stats.avgLeadTime + ' gün',
+      icon: 'ti ti-truck-delivery',
+      color: 'amber',
+      subtitle: 'Katalog genelinde teslim süresi'
+    })
+  </div>
+
+  <div class="atlas-card rounded-lg px-4 py-3 flex items-center gap-2">
+    <a href="/product/suppliers" class="px-3 py-1.5 rounded text-xs font-medium {{ !preferredOnly ? 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/25 text-[#0f6cbd] dark:text-[#479ef5]' : 'text-[#616161] dark:text-[#a6a6a6] hover:bg-[#f5f5f5] dark:hover:bg-[#292929]' }}">
+      Tüm Kayıtlar ({{ stats.total }})
+    </a>
+    <a href="/product/suppliers?preferred=1" class="px-3 py-1.5 rounded text-xs font-medium {{ preferredOnly ? 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/25 text-[#0f6cbd] dark:text-[#479ef5]' : 'text-[#616161] dark:text-[#a6a6a6] hover:bg-[#f5f5f5] dark:hover:bg-[#292929]' }}">
+      Sadece Birincil Tedarikçiler ({{ stats.preferred }})
+    </a>
+  </div>
+
+  @component('atlas::components/table', {
+    headers: [
+      { label: 'Ürün & İç SKU', key: 'product' },
+      { label: 'Tedarikçi Firma', key: 'supplier' },
+      { label: 'Tedarikçi Kodu', key: 'code' },
+      { label: 'Alış Fiyatı', key: 'price', align: 'right' },
+      { label: 'MOQ / Termin', key: 'moq', align: 'right' },
+      { label: 'Öncelik', key: 'preferred', align: 'center' },
+      { label: 'İşlem', key: 'actions', align: 'right', filterable: false }
+    ],
+    pagination: pagination,
+    exportable: true,
+    columnFilters: true
+  })
+    @each(s in supplierInfos)
+      <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#292929] transition-colors">
+        <td class="px-4 py-3">
+          @if(s.product)
+            <a href="/product/{{ s.product.id }}" class="font-semibold text-[13px] text-[#0f6cbd] dark:text-[#479ef5] hover:underline block">
+              {{ s.product.name }}
+            </a>
+            @if(s.product.internalRef)
+              <span class="text-[11px] font-mono text-[#616161] dark:text-[#a6a6a6]">{{ s.product.internalRef }}</span>
+            @end
+          @else
+            <span class="text-xs text-[#616161]">#{{ s.productId }}</span>
+          @end
+        </td>
+        <td class="px-4 py-3 font-medium text-xs text-[#242424] dark:text-white">
+          {{ s.supplierName || (s.supplier ? s.supplier.name : '-') }}
+        </td>
+        <td class="px-4 py-3 font-mono text-xs text-[#616161] dark:text-[#a6a6a6]">
+          {{ s.supplierProductCode || '-' }}
+        </td>
+        <td class="px-4 py-3 text-right font-semibold text-[13px] text-[#242424] dark:text-white tabular-nums">
+          {{ Number(s.price || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }} {{ s.currencyCode || 'TRY' }}
+        </td>
+        <td class="px-4 py-3 text-right text-xs text-[#616161] dark:text-[#a6a6a6] tabular-nums">
+          {{ s.minQty || 1 }} adet · {{ s.leadTimeDays || 0 }} gün
+        </td>
+        <td class="px-4 py-3 text-center">
+          @if(s.isPreferred)
+            @!component('atlas::components/badge', { label: 'Birincil', variant: 'success' })
+          @else
+            @!component('atlas::components/badge', { label: 'Alternatif', variant: 'neutral' })
+          @end
+        </td>
+        <td class="px-4 py-3 text-right">
+          <a href="/product/{{ s.productId }}" class="atlas-btn atlas-btn-secondary text-xs py-1 px-2.5">
+            Ürüne Git
+          </a>
+        </td>
+      </tr>
+    @else
+      <tr>
+        <td colspan="7" class="px-6 py-12 text-center text-xs text-[#616161] dark:text-[#a6a6a6]">
+          Henüz tedarikçi fiyat kaydı bulunmuyor. Ürün 360° kartından tedarikçi ekleyebilirsiniz.
+        </td>
+      </tr>
+    @end
+  @end
+</div>
+@end
