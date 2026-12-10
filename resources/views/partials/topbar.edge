@@ -258,6 +258,29 @@
       </div>
     @end
 
+    {{-- Pin Current Page to Workspace Tabs (Dynamics 365 Multisession) --}}
+    <button
+      type="button"
+      x-on:click="$store.workspaceTabs && $store.workspaceTabs.togglePinCurrent()"
+      class="hidden sm:inline-flex relative w-9 h-9 rounded items-center justify-center transition-colors cursor-pointer"
+      :class="$store.workspaceTabs && $store.workspaceTabs.isPinned() ? 'bg-[#ebf3fc] text-[#0f6cbd]' : 'text-[#424242] hover:text-[#242424] hover:bg-[#f5f5f5] active:bg-[#e0e0e0]'"
+      :title="$store.workspaceTabs && $store.workspaceTabs.isPinned() ? 'Sekmeden çıkar (Alt+T)' : 'Bu sayfayı çalışma sekmesine sabitle (Alt+T)'"
+      aria-label="Sayfayı çalışma sekmesine sabitle"
+    >
+      <i
+        class="ti text-[18px]"
+        :class="$store.workspaceTabs && $store.workspaceTabs.isPinned() ? 'ti-pinned-filled' : 'ti-pinned'"
+        aria-hidden="true"
+      ></i>
+      <span
+        x-show="$store.workspaceTabs && $store.workspaceTabs.tabs.length > 0"
+        x-cloak
+        x-text="$store.workspaceTabs.tabs.length"
+        class="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#0f6cbd] text-white text-[10px] font-bold flex items-center justify-center leading-none"
+        style="display: none;"
+      ></span>
+    </button>
+
     {{-- Generic Plugin Topbar Action Slot (zero core coupling) --}}
     <div id="atlas-topbar-plugin-slot" class="flex items-center gap-1"></div>
 

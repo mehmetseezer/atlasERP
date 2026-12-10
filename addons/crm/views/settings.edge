@@ -1,114 +1,117 @@
-@layout('atlas::components/layout')
-  @component('atlas::components/page_header', {
-    title: 'CRM & Satış Hunisi Ayarları',
-    subtitle:
-      'Fırsat kazanma olasılıkları, otomatik kişi senkronizasyonu ve satış dönüşüm kuralları',
-    breadcrumbs: [{ label: 'CRM', url: '/crm' }, { label: 'Ayarlar' }],
+@atlas.layout()
+  @atlas.page_header({
+    title: 'CRM Ayarları',
+    subtitle: 'Dinamik satış hunisi aşamaları, kayıp nedenleri ve kota yapılandırması',
+    breadcrumb: 'CRM / Ayarlar'
   })
     @slot('actions')
-      @!component('atlas::components/button', {
-        text: 'Ayarları Kaydet',
-        type: 'submit',
-        form: 'crm-settings-form',
-        variant: 'primary',
-        size: 'sm',
-        icon: 'ti ti-check',
-      })
+      <a
+        href="/crm"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#242424] text-xs font-semibold text-[#424242] dark:text-[#d6d6d6]"
+      >
+        <i class="ti ti-arrow-left text-sm" aria-hidden="true"></i>
+        <span>Satış Hunisi</span>
+      </a>
     @end
   @end
 
-  <div class="space-y-6 pb-12" x-data="{ currentTab: '{{ currentTab || 'pipeline' }}' }">
-    {{-- ── 1. Ayar Sekmeleri (URL Tab Parametresi ile Uyumlu) ───────────────────── --}}
-    <div class="border-b border-[#e1dfdd] pb-3">
-      @!component('atlas::components/tabs', {
-        tabs: [
-          {
-            id: 'pipeline',
-            label: 'Huni & Başarı Olasılıkları',
-            icon: 'ti ti-target-arrow',
-            href: '/crm/settings?tab=pipeline',
-            active: (currentTab || 'pipeline') === 'pipeline',
-          },
-          {
-            id: 'leads',
-            label: 'Aday & Satış Senkronizasyonu',
-            icon: 'ti ti-user-check',
-            href: '/crm/settings?tab=leads',
-            active: (currentTab || 'pipeline') === 'leads',
-          },
-        ],
-        variant: 'pill',
-      })
-    </div>
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+    {{-- 1. Dynamic Sales Stages --}}
+    <section class="bg-white dark:bg-[#242424] border border-black/[0.08] dark:border-white/[0.08] rounded-lg overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08]">
+        <h2 class="text-sm font-semibold text-[#242424] dark:text-[#f5f5f5]">Satış Hunisi Aşamaları</h2>
+        <p class="text-xs text-[#616161] dark:text-[#a6a6a6]">Kanban ve Gantt görünümlerinde kullanılan veritabanı tabanlı aşamalar</p>
+      </div>
 
-    <form id="crm-settings-form" method="POST" action="/crm/settings" class="space-y-6">
-      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
-      <input type="hidden" name="tab" :value="currentTab" />
-      {{-- ── TAB 1: HUNİ & BAŞARI OLASILIKLARI ────────────────────────────────── --}}
-      <div x-show="currentTab === 'pipeline'" class="space-y-6">
-        @component('atlas::components/card', {
-          title: 'Fırsat Değerleme ve Skorlama Parametreleri',
-          subtitle: 'Yeni oluşturulan müşteri adayları için başlangıç olasılıkları',
-        })
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 text-xs">
-            <div>
-              @!component('atlas::components/input', {
-                label: 'Yeni Aday Başlangıç Başarı Olasılığı (%)',
-                name: 'default_probability',
-                id: 'default_probability',
-                type: 'number',
-                value: config?.defaultProbability || 10,
-                min: 0,
-                max: 100,
-                hint: 'Aday ilk açıldığında tahmini ciro hesaplamasında kullanılan yüzde',
-              })
+      <div class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+        @each(s in stages)
+          <div class="px-5 py-3 flex items-center justify-between gap-3 text-xs">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: {{ s.dotHex }};"></span>
+              <span class="font-semibold text-[#242424] dark:text-[#f5f5f5] truncate">{{ s.name }}</span>
+              <span class="text-[#707070] dark:text-[#999999] tabular-nums">Sıra {{ s.sequence }} · %{{ s.defaultProbability }}</span>
             </div>
-
-            <div class="sm:col-span-2 pt-2 border-t border-[#edebe9]">
-              @!component('atlas::components/checkbox', {
-                card: true,
-                name: 'lost_reason_required',
-                id: 'lost_reason_required',
-                checked: config?.lostReasonRequired !== false,
-                icon: 'ti ti-mood-sad',
-                label: 'Kayıp Durumunda Neden Seçimini Zorunlu Kıl',
-                description:
-                  'Fırsat "Kaybedildi" olarak işaretlendiğinde (Fiyat yüksek, rakip firma, bütçe yok vb.) neden girişi zorunlu olur.',
-              })
-            </div>
+            @if(!s.isWon && !s.isLost && s.slug !== 'new')
+              <form method="POST" action="/crm/settings/stages/{{ s.id }}/delete">
+                {{ csrfField() }}
+                <button type="submit" class="text-[#c50f1f] hover:underline font-medium cursor-pointer">Kaldır</button>
+              </form>
+            @else
+              <span class="text-[11px] text-[#8a8a8a]">Çekirdek</span>
+            @end
           </div>
         @end
       </div>
-      {{-- ── TAB 2: ADAY & SATIŞ SENKRONİZASYONU ──────────────────────────────── --}}
-      <div x-show="currentTab === 'leads'" class="space-y-6">
-        @component('atlas::components/card', {
-          title: 'Kazanılan Fırsatların Dönüşüm Kuralları',
-          subtitle: 'Fırsat kazanıldığında diğer kurumsal modüllere otomatik aktarım',
-        })
-          <div class="space-y-4 text-xs">
-            @!component('atlas::components/checkbox', {
-              card: true,
-              name: 'auto_create_contact',
-              id: 'auto_create_contact',
-              checked: config?.autoCreateContact !== false,
-              icon: 'ti ti-address-book',
-              label: 'Otomatik Müşteri (Cari) Kartı Oluştur',
-              description:
-                'Fırsat "Kazanıldı" aşamasına geçtiğinde ilgili firma veya şahıs Kişiler/Rehber modülüne otomatik Müşteri olarak kaydedilir.',
-            })
-            @!component('atlas::components/checkbox', {
-              card: true,
-              name: 'auto_create_sales_order',
-              id: 'auto_create_sales_order',
-              checked: config?.autoCreateSalesOrder !== false,
-              icon: 'ti ti-shopping-cart',
-              label: 'Otomatik Satış Siparişi Taslağı Aç',
-              description:
-                'Kazanılan fırsat tutarı ile Satış modülünde onay bekleyen taslak bir Satış Siparişi (SO) üretilir.',
-            })
+
+      <form method="POST" action="/crm/settings/stages" class="p-4 bg-[#fafafa] dark:bg-[#1f1f1f] border-t border-black/[0.06] dark:border-white/[0.08] grid grid-cols-12 gap-2">
+        {{ csrfField() }}
+        <input
+          type="text"
+          name="name"
+          required
+          placeholder="Yeni aşama adı (Örn: Demo Sunumu)"
+          class="col-span-5 h-8 px-2.5 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#242424] text-xs"
+        />
+        <input
+          type="number"
+          name="sequence"
+          value="25"
+          placeholder="Sıra"
+          class="col-span-2 h-8 px-2 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#242424] text-xs"
+        />
+        <input
+          type="number"
+          name="default_probability"
+          value="50"
+          min="0"
+          max="100"
+          placeholder="%"
+          class="col-span-2 h-8 px-2 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#242424] text-xs"
+        />
+        <button
+          type="submit"
+          class="col-span-3 h-8 rounded bg-[#0f6cbd] hover:bg-[#115ea3] text-white text-xs font-semibold cursor-pointer"
+        >
+          + Ekle
+        </button>
+      </form>
+    </section>
+
+    {{-- 2. Structured Lost Reasons --}}
+    <section class="bg-white dark:bg-[#242424] border border-black/[0.08] dark:border-white/[0.08] rounded-lg overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08]">
+        <h2 class="text-sm font-semibold text-[#242424] dark:text-[#f5f5f5]">Standart Kayıp Nedenleri</h2>
+        <p class="text-xs text-[#616161] dark:text-[#a6a6a6]">Fırsat kaybedildiğinde seçilen yapısal analiz kategorileri</p>
+      </div>
+
+      <div class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+        @each(r in lostReasons)
+          <div class="px-5 py-3 flex items-center justify-between gap-3 text-xs">
+            <span class="font-medium text-[#242424] dark:text-[#f5f5f5]">{{ r.name }}</span>
+            <form method="POST" action="/crm/settings/lost-reasons/{{ r.id }}/delete">
+              {{ csrfField() }}
+              <button type="submit" class="text-[#c50f1f] hover:underline font-medium cursor-pointer">Kaldır</button>
+            </form>
           </div>
         @end
       </div>
-    </form>
+
+      <form method="POST" action="/crm/settings/lost-reasons" class="p-4 bg-[#fafafa] dark:bg-[#1f1f1f] border-t border-black/[0.06] dark:border-white/[0.08] flex gap-2">
+        {{ csrfField() }}
+        <input
+          type="text"
+          name="name"
+          required
+          placeholder="Yeni kayıp nedeni ekle..."
+          class="flex-1 h-8 px-2.5 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#242424] text-xs"
+        />
+        <button
+          type="submit"
+          class="px-4 h-8 rounded bg-[#0f6cbd] hover:bg-[#115ea3] text-white text-xs font-semibold cursor-pointer"
+        >
+          + Ekle
+        </button>
+      </form>
+    </section>
   </div>
 @end

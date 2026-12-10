@@ -1,11 +1,13 @@
 import router from '@adonisjs/core/services/router'
 import { middleware } from '#start/kernel'
 
-const CrmLeadController = () => import('./controllers/crm_lead_controller.ts')
+const CrmPipelineController = () => import('./controllers/crm_pipeline_controller.ts')
+const CrmOpportunityController = () => import('./controllers/crm_opportunity_controller.ts')
+const CrmAnalyticsController = () => import('./controllers/crm_analytics_controller.ts')
 const CrmSettingsController = () => import('./controllers/crm_settings_controller.ts')
 
 export default function crmRoutes() {
-  // ⚙️ CRM Ayarları
+  // ⚙️ CRM Ayarları, Dinamik Aşamalar & Kayıp Nedenleri
   router
     .get('/settings', [CrmSettingsController, 'index'])
     .as('crm.settings')
@@ -14,80 +16,114 @@ export default function crmRoutes() {
     .post('/settings', [CrmSettingsController, 'update'])
     .as('crm.settings.update')
     .use(middleware.permission('crm.lead.convert'))
-
-  // 📊 Kanban Satış Hunisi (Ana Görünüm)
   router
-    .get('/', [CrmLeadController, 'pipeline'])
+    .post('/settings/stages', [CrmSettingsController, 'storeStage'])
+    .as('crm.settings.stages.store')
+    .use(middleware.permission('crm.lead.convert'))
+  router
+    .post('/settings/stages/:id/delete', [CrmSettingsController, 'destroyStage'])
+    .as('crm.settings.stages.destroy')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('crm.lead.convert'))
+  router
+    .post('/settings/lost-reasons', [CrmSettingsController, 'storeLostReason'])
+    .as('crm.settings.lost_reasons.store')
+    .use(middleware.permission('crm.lead.convert'))
+  router
+    .post('/settings/lost-reasons/:id/delete', [CrmSettingsController, 'destroyLostReason'])
+    .as('crm.settings.lost_reasons.destroy')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('crm.lead.convert'))
+
+  // 📊 Görünümler: Kanban, Gantt/Zaman Çizelgesi, Liste, Analitik
+  router
+    .get('/', [CrmPipelineController, 'pipeline'])
     .as('crm.pipeline')
     .use(middleware.permission('crm.lead.view'))
-
-  // 📋 Liste Görünümü (DataGrid)
   router
-    .get('/list', [CrmLeadController, 'index'])
+    .get('/gantt', [CrmPipelineController, 'gantt'])
+    .as('crm.gantt')
+    .use(middleware.permission('crm.lead.view'))
+  router
+    .get('/list', [CrmPipelineController, 'list'])
     .as('crm.index')
     .use(middleware.permission('crm.lead.view'))
-
-  // 📈 Satış Tahmini & Analitik
   router
-    .get('/forecast', [CrmLeadController, 'forecast'])
+    .get('/forecast', [CrmAnalyticsController, 'forecast'])
     .as('crm.forecast')
     .use(middleware.permission('crm.lead.view'))
 
   // ➕ Yeni Fırsat
   router
-    .get('/create', [CrmLeadController, 'create'])
+    .get('/create', [CrmOpportunityController, 'create'])
     .as('crm.create')
     .use(middleware.permission('crm.lead.create'))
   router
-    .post('/', [CrmLeadController, 'store'])
+    .post('/', [CrmOpportunityController, 'store'])
     .as('crm.store')
     .use(middleware.permission('crm.lead.create'))
 
-  // 🔍 Fırsat Detayı, Düzenleme, Aşama, Aktiviteler & Dönüştürme
+  // 🔍 Fırsat 360° Detayı, Aşama, Gantt Takvim, Kalemler, Aktiviteler & Dönüşüm
   router
-    .get('/:id', [CrmLeadController, 'show'])
+    .get('/:id', [CrmOpportunityController, 'show'])
     .as('crm.show')
     .where('id', router.matchers.number())
     .use(middleware.permission('crm.lead.view'))
   router
-    .post('/:id', [CrmLeadController, 'update'])
+    .post('/:id', [CrmOpportunityController, 'update'])
     .as('crm.update')
     .where('id', router.matchers.number())
     .use(middleware.permission('crm.lead.create'))
   router
-    .post('/:id/stage', [CrmLeadController, 'updateStage'])
+    .post('/:id/stage', [CrmPipelineController, 'updateStage'])
     .as('crm.stage')
     .where('id', router.matchers.number())
     .use(middleware.permission('crm.lead.create'))
   router
-    .post('/:id/auto-assign', [CrmLeadController, 'autoAssign'])
+    .post('/:id/schedule', [CrmPipelineController, 'updateSchedule'])
+    .as('crm.schedule')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('crm.lead.create'))
+  router
+    .post('/:id/lines', [CrmOpportunityController, 'storeLine'])
+    .as('crm.lines.store')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('crm.lead.create'))
+  router
+    .post('/:id/lines/:lineId/delete', [CrmOpportunityController, 'destroyLine'])
+    .as('crm.lines.destroy')
+    .where('id', router.matchers.number())
+    .where('lineId', router.matchers.number())
+    .use(middleware.permission('crm.lead.create'))
+  router
+    .post('/:id/auto-assign', [CrmOpportunityController, 'autoAssign'])
     .as('crm.auto_assign')
     .where('id', router.matchers.number())
     .use(middleware.permission('crm.lead.create'))
   router
-    .post('/:id/activities', [CrmLeadController, 'storeActivity'])
+    .post('/:id/activities', [CrmOpportunityController, 'storeActivity'])
     .as('crm.activities.store')
     .where('id', router.matchers.number())
     .use(middleware.permission('crm.lead.create'))
   router
-    .post('/:id/activities/:activityId/toggle', [CrmLeadController, 'toggleActivity'])
+    .post('/:id/activities/:activityId/toggle', [CrmOpportunityController, 'toggleActivity'])
     .as('crm.activities.toggle')
     .where('id', router.matchers.number())
     .where('activityId', router.matchers.number())
     .use(middleware.permission('crm.lead.create'))
   router
-    .post('/:id/activities/:activityId/delete', [CrmLeadController, 'destroyActivity'])
+    .post('/:id/activities/:activityId/delete', [CrmOpportunityController, 'destroyActivity'])
     .as('crm.activities.destroy')
     .where('id', router.matchers.number())
     .where('activityId', router.matchers.number())
     .use(middleware.permission('crm.lead.create'))
   router
-    .post('/:id/convert', [CrmLeadController, 'convertToSales'])
+    .post('/:id/convert', [CrmOpportunityController, 'convertToSales'])
     .as('crm.convert')
     .where('id', router.matchers.number())
     .use(middleware.permission('crm.lead.convert'))
   router
-    .post('/:id/delete', [CrmLeadController, 'destroy'])
+    .post('/:id/delete', [CrmOpportunityController, 'destroy'])
     .as('crm.destroy')
     .where('id', router.matchers.number())
     .use(middleware.permission('crm.lead.convert'))

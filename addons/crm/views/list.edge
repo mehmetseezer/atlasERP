@@ -1,142 +1,89 @@
-@layout('atlas::components/layout')
-
-@component('atlas::components/page_header', {
-  title: 'Fırsatlar Listesi',
-  subtitle: 'Tüm satış fırsatları, ağırlıklı gelir tahminleri, kaynak kanalları ve temsilci dağılımı',
-  breadcrumbs: [{ label: 'CRM', url: '/crm' }, { label: 'Fırsatlar Listesi' }],
-})
-  @slot('actions')
-    @!component('atlas::components/button', {
-      text: 'Yeni Fırsat',
-      href: '/crm/create',
-      icon: 'ti ti-plus',
-      variant: 'primary',
-      size: 'sm',
-    })
-    @!component('atlas::components/button', {
-      text: 'Kanban Huni',
-      href: '/crm',
-      icon: 'ti ti-layout-kanban',
-      variant: 'outline',
-      size: 'sm',
-    })
-    @!component('atlas::components/button', {
-      text: 'Analitik',
-      href: '/crm/forecast',
-      icon: 'ti ti-chart-bar',
-      variant: 'outline',
-      size: 'sm',
-    })
-  @end
-@end
-
-<div class="space-y-5 pb-12">
-  {{-- ── 1. Aşama Sekmeleri ─────────────────────────────────────────────────── --}}
-  @!component('atlas::components/tabs', {
-    tabs: [
-      { id: 'all', label: 'Tümü', icon: 'ti ti-list', href: '/crm/list', active: !stageFilter || stageFilter === 'all' },
-      { id: 'new', label: 'Yeni Talep', icon: 'ti ti-sparkles', href: '/crm/list?stage=new', active: stageFilter === 'new' },
-      { id: 'qualified', label: 'Nitelikli Aday', icon: 'ti ti-user-check', href: '/crm/list?stage=qualified', active: stageFilter === 'qualified' },
-      { id: 'proposition', label: 'Teklif Aşaması', icon: 'ti ti-file-text', href: '/crm/list?stage=proposition', active: stageFilter === 'proposition' },
-      { id: 'won', label: 'Kazanıldı', icon: 'ti ti-trophy', href: '/crm/list?stage=won', active: stageFilter === 'won' },
-      { id: 'lost', label: 'Kaybedildi', icon: 'ti ti-circle-x', href: '/crm/list?stage=lost', active: stageFilter === 'lost' },
-    ],
-    variant: 'pill',
+@atlas.layout()
+  @atlas.page_header({
+    title: 'Fırsatlar Listesi',
+    subtitle: 'Tüm satış fırsatlarının filtrelenebilir ve sıralanabilir kurumsal tablo görünümü',
+    breadcrumb: 'CRM / Fırsatlar Listesi'
   })
+    @slot('actions')
+      @include('crm::partials/view_switcher')
+    @end
+  @end
 
-  {{-- ── 2. Fluent 2 DataGrid (Otomatik Sütun Filtreleme & Sıralama) ────────── --}}
-  @if(leads && leads.length)
-    @component('atlas::components/data_table')
-      @slot('toolbar')
-        <div class="flex items-center gap-4 text-xs text-[#616161]">
-          <span>Toplam <strong class="text-[#242424]">{{ leads.length }}</strong> fırsat</span>
-          <span class="hidden sm:inline">·</span>
-          <span class="hidden sm:inline font-mono">
-            Ağırlıklı tahmin: <strong class="text-[#0f6cbd]">₺{{ stats.weightedForecast.toLocaleString('tr-TR') }}</strong>
-          </span>
-        </div>
-        <div class="flex items-center gap-2 ml-auto">
-          <a
-            href="/crm/list"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold bg-white border border-[#d1d1d1] text-[#242424] hover:bg-[#f5f5f5] transition-colors"
-          >
-            <i class="ti ti-refresh text-xs"></i>
-            Yenile
-          </a>
-        </div>
-      @end
+  {{-- Stage Filter Pills --}}
+  <div class="flex flex-wrap items-center gap-1.5 mb-4">
+    <a
+      href="/crm/list"
+      class="px-3 py-1.5 rounded-md text-xs font-semibold border transition-colors {{ stageFilter === 'all' ? 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/20 border-[#0f6cbd]/30 text-[#0f6cbd] dark:text-[#62abf5]' : 'bg-white dark:bg-[#242424] border-black/[0.08] dark:border-white/[0.08] text-[#616161] dark:text-[#a6a6a6]' }}"
+    >
+      Tümü ({{ leads.length }})
+    </a>
+    @each(s in stages)
+      <a
+        href="/crm/list?stage={{ s.slug }}"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border transition-colors {{ stageFilter === s.slug ? 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/20 border-[#0f6cbd]/30 text-[#0f6cbd] dark:text-[#62abf5]' : 'bg-white dark:bg-[#242424] border-black/[0.08] dark:border-white/[0.08] text-[#616161] dark:text-[#a6a6a6]' }}"
+      >
+        <span class="w-2 h-2 rounded-full" style="background-color: {{ s.dotHex }};"></span>
+        <span>{{ s.name }}</span>
+      </a>
+    @end
+  </div>
 
-      @slot('header')
-        <th class="py-3 px-4 text-xs font-semibold text-[#616161]">Fırsat başlığı</th>
-        <th class="py-3 px-4 text-xs font-semibold text-[#616161]">Müşteri / Cari</th>
-        <th class="py-3 px-4 text-xs font-semibold text-[#616161]">Kaynak</th>
-        <th class="py-3 px-4 text-xs font-semibold text-[#616161]">Aşama</th>
-        <th class="py-3 px-4 text-right text-xs font-semibold text-[#616161]">Beklenen gelir</th>
-        <th class="py-3 px-4 text-right text-xs font-semibold text-[#616161]">Ağırlıklı</th>
-        <th class="py-3 px-4 text-xs font-semibold text-[#616161]">Sorumlu</th>
-        <th class="py-3 px-4 text-xs font-semibold text-[#616161]">Kapanış</th>
-        <th class="py-3 px-4 text-right text-xs font-semibold text-[#616161]" data-no-filter>İşlem</th>
-      @end
-
+  @atlas.table({ id: 'crm-leads-table' })
+    @slot('head')
+      <tr>
+        <th class="px-4 py-3 text-left">Kod & Fırsat</th>
+        <th class="px-4 py-3 text-left">Müşteri</th>
+        <th class="px-4 py-3 text-left">Aşama</th>
+        <th class="px-4 py-3 text-right">Beklenen Gelir</th>
+        <th class="px-4 py-3 text-right">Olasılık</th>
+        <th class="px-4 py-3 text-left">Kapanış</th>
+        <th class="px-4 py-3 text-left">Sorumlu</th>
+        <th class="px-4 py-3 text-right">İşlem</th>
+      </tr>
+    @end
+    @slot('body')
       @each(lead in leads)
-        <tr class="hover:bg-[#fafafa] transition-colors">
-          <td class="py-3 px-4">
-            <a href="/crm/{{ lead.id }}" class="font-semibold text-[#242424] hover:text-[#0f6cbd] transition-colors block">
+        <tr class="hover:bg-[#fafafa] dark:hover:bg-white/[0.03] transition-colors">
+          <td class="px-4 py-3">
+            <a href="/crm/{{ lead.id }}" class="font-semibold text-[#242424] dark:text-[#f5f5f5] hover:text-[#0f6cbd]">
               {{ lead.name }}
             </a>
-            @if(lead.priority >= 2)
-              <span class="text-[10px] text-amber-500 font-bold">{{ lead.priorityMeta.display }}</span>
-            @end
+            <div class="text-[11px] font-mono text-[#707070] dark:text-[#999999]">{{ lead.displayCode }}</div>
           </td>
-          <td class="py-3 px-4 text-xs text-[#424242]">
-            {{ lead.contact ? lead.contact.name : lead.partnerName || '—' }}
+          <td class="px-4 py-3 text-xs text-[#424242] dark:text-[#d6d6d6]">
+            {{ lead.partnerName || lead.contact?.name || '—' }}
           </td>
-          <td class="py-3 px-4 text-xs text-[#616161]">
-            {{ lead.sourceMeta.label }}
+          <td class="px-4 py-3">
+            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-[#f5f5f5] dark:bg-white/[0.08] text-[#242424] dark:text-[#f5f5f5]">
+              <span
+                class="w-2 h-2 rounded-full"
+                style="background-color: {{ lead.stageRecord ? lead.stageRecord.dotHex : '#0f6cbd' }};"
+              ></span>
+              <span>{{ lead.stageRecord ? lead.stageRecord.name : lead.stageMeta.label }}</span>
+            </span>
           </td>
-          <td class="py-3 px-4">
-            @!component('atlas::components/badge', {
-              text: lead.stageMeta.label,
-              variant: lead.stage === 'won' ? 'success' : lead.stage === 'lost' ? 'danger' : lead.stage === 'proposition' ? 'warning' : 'info',
-              size: 'xs',
-              dot: true,
-            })
+          <td class="px-4 py-3 text-right font-semibold tabular-nums text-[#242424] dark:text-[#f5f5f5]">
+            {{ new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 }).format(lead.expectedRevenue || 0) }}
           </td>
-          <td class="py-3 px-4 text-right font-mono font-semibold text-xs text-[#242424] tabular-nums">
-            ₺{{ Number(lead.expectedRevenue).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
+          <td class="px-4 py-3 text-right tabular-nums text-xs text-[#424242] dark:text-[#d6d6d6]">
+            %{{ lead.probability }}
           </td>
-          <td class="py-3 px-4 text-right font-mono text-xs text-[#0f6cbd] tabular-nums">
-            ₺{{ lead.weightedRevenue.toLocaleString('tr-TR', { minimumFractionDigits: 0 }) }}
+          <td class="px-4 py-3 text-xs {{ lead.isOverdueClosing ? 'text-[#c50f1f] font-semibold' : 'text-[#616161] dark:text-[#a6a6a6]' }}">
+            {{ lead.formattedClosingDate || '—' }}
           </td>
-          <td class="py-3 px-4 text-xs text-[#616161]">
-            {{ lead.assignedTo || '—' }}
+          <td class="px-4 py-3 text-xs text-[#424242] dark:text-[#d6d6d6]">
+            {{ lead.assignedTo || 'Atanmamış' }}
           </td>
-          <td class="py-3 px-4 text-xs font-mono {{ lead.isOverdueClosing ? 'text-[#c50f1f] font-semibold' : 'text-[#616161]' }}">
-            {{ lead.closingDate || '—' }}
-          </td>
-          <td class="py-3 px-4 text-right">
+          <td class="px-4 py-3 text-right">
             <a
               href="/crm/{{ lead.id }}"
-              class="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-semibold bg-[#ebf3fc] text-[#0f6cbd] hover:bg-[#cfe4fa] transition-colors"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] text-xs font-medium text-[#242424] dark:text-[#f5f5f5] hover:border-[#0f6cbd] hover:text-[#0f6cbd]"
             >
-              <span>Aç</span>
-              <i class="ti ti-arrow-right text-xs"></i>
+              Detay
             </a>
           </td>
         </tr>
       @end
     @end
-  @else
-    @component('atlas::components/card')
-      @!component('atlas::components/empty_state', {
-        icon: 'ti ti-target-arrow',
-        title: 'Kayıtlı fırsat bulunamadı',
-        description: 'Bu filtreye uygun bir satış fırsatı henüz oluşturulmamış.',
-        actionText: 'Yeni Fırsat Oluştur',
-        actionHref: '/crm/create',
-      })
-    @end
   @end
-</div>
-
 @end

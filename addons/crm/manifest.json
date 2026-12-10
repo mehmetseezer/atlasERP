@@ -1,11 +1,11 @@
 {
   "name": "CRM & Satış Hunisi",
   "slug": "crm",
-  "version": "1.0.0",
-  "description": "Müşteri adayları (Leads), fırsat yönetimi, Kanban satış hunisi ve tek tıkla sipariş dönüşümü.",
+  "version": "2.0.0",
+  "description": "Dynamics 365 esinli kurumsal CRM: dinamik satış aşamaları, Kanban, Gantt zaman çizelgesi, ürün kalemleri, aktivite takibi ve tek tıkla sipariş dönüşümü.",
   "author": "Atlas Framework",
   "icon": "ti ti-target-arrow",
-  "color": "#5b5fc7",
+  "color": "#0f6cbd",
   "category": "Satış",
   "sequence": 15,
   "active": true,
@@ -29,5 +29,13 @@
   "permissions": [
     "permissions.json"
   ],
+  "assets": {
+    "styles": [
+      "crm.css"
+    ],
+    "scripts": [
+      "crm.js"
+    ]
+  },
   "quickCreateRoute": "/crm/create"
 }

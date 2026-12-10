@@ -3,10 +3,12 @@ import Alpine from 'alpinejs'
 import Sortable from 'sortablejs'
 import { initFluentConfirmDialog } from './modules/confirm_dialog.js'
 import { initFluentRecordForms } from './modules/record_form.js'
+import { initWorkspaceTabs } from './modules/workspace_tabs.js'
 
 window.Alpine = Alpine
 window.Sortable = Sortable
 initFluentConfirmDialog()
+initWorkspaceTabs(Alpine)
 
 // ─── CSRF Token Helper ───────────────────────────────────────────────────────
 function getCsrfToken() {
@@ -1289,6 +1291,9 @@ document.addEventListener('turbo:load', () => {
       Alpine.store('ui').isCollapsed = isCollapsed
       Alpine.store('ui').noMotion = noMotion
       Alpine.store('ui').recordVisit(window.location.pathname, document.title)
+    }
+    if (Alpine.store('workspaceTabs')) {
+      Alpine.store('workspaceTabs').syncCurrent()
     }
   } catch (_) {}
 })

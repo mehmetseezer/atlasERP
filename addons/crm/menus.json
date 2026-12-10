@@ -14,6 +14,13 @@
         "sequence": 10
       },
       {
+        "id": "crm_gantt",
+        "name": "Zaman Çizelgesi (Gantt)",
+        "icon": "ti ti-timeline-event",
+        "route": "/crm/gantt",
+        "sequence": 15
+      },
+      {
         "id": "crm_list",
         "name": "Fırsatlar Listesi",
         "icon": "ti ti-list",

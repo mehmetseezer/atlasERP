@@ -1,0 +1,602 @@
+@atlas.layout()
+  @atlas.page_header({
+    title: lead ? lead.name : 'Yeni Satış Fırsatı',
+    subtitle: lead ? (lead.displayCode + ' · ' + (lead.partnerName || lead.contact?.name || 'Müşteri belirtilmedi')) : 'Yeni kurumsal satış fırsatı oluşturun ve huniye ekleyin',
+    breadcrumb: lead ? ('CRM / Fırsatlar / ' + lead.displayCode) : 'CRM / Yeni Fırsat'
+  })
+    @slot('actions')
+      <a
+        href="/crm"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#242424] text-xs font-semibold text-[#424242] dark:text-[#d6d6d6] hover:bg-[#f5f5f5] dark:hover:bg-white/[0.06]"
+      >
+        <i class="ti ti-arrow-left text-sm" aria-hidden="true"></i>
+        <span>Satış Hunisi</span>
+      </a>
+
+      @if(lead)
+        @if(lead.salesOrderId)
+          <a
+            href="/sales/{{ lead.salesOrderId }}"
+            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#107c10] hover:bg-[#0e6b0e] text-white text-xs font-semibold"
+          >
+            <i class="ti ti-shopping-cart-check text-sm" aria-hidden="true"></i>
+            <span>Siparişi Görüntüle ({{ lead.salesOrder?.name || '#' + lead.salesOrderId }})</span>
+          </a>
+        @else
+          <form method="POST" action="/crm/{{ lead.id }}/convert" class="inline">
+            {{ csrfField() }}
+            <button
+              type="submit"
+              data-confirm="Bu fırsat Satış Siparişine dönüştürülecek ve aşaması 'Kazanıldı' olarak güncellenecek. Devam edilsin mi?"
+              data-confirm-title="Satış Siparişine Dönüştür"
+              data-confirm-ok="Dönüştür"
+              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#0f6cbd] hover:bg-[#115ea3] text-white text-xs font-semibold cursor-pointer"
+            >
+              <i class="ti ti-transform text-sm" aria-hidden="true"></i>
+              <span>Satış Siparişine Dönüştür</span>
+            </button>
+          </form>
+        @end
+
+        <form method="POST" action="/crm/{{ lead.id }}/delete" class="inline">
+          {{ csrfField() }}
+          <button
+            type="submit"
+            data-confirm="Bu fırsat kalıcı olarak silinecek. Emin misiniz?"
+            data-confirm-title="Fırsatı Sil"
+            data-confirm-ok="Sil"
+            data-confirm-danger="true"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#f1bbbc] dark:border-[#c50f1f]/40 bg-white dark:bg-[#242424] text-xs font-semibold text-[#c50f1f] hover:bg-[#fde7e9] dark:hover:bg-[#c50f1f]/15 cursor-pointer"
+          >
+            <i class="ti ti-trash text-sm" aria-hidden="true"></i>
+            <span>Sil</span>
+          </button>
+        </form>
+      @end
+    @end
+  @end
+
+  {{-- 1. Dynamics 365 Business Process Flow (BPF) Stage Bar --}}
+  @if(lead)
+    @let(activeSeq = lead.stageRecord ? lead.stageRecord.sequence : 10)
+    <div class="crm-bpf-bar mb-5" role="navigation" aria-label="Fırsat süreç aşamaları">
+      @each(s in stages)
+        @let(isCurrent = lead.stage === s.slug)
+        @let(isPassed = !isCurrent && !s.isLost && s.sequence < activeSeq && lead.stage !== 'lost')
+        <form method="POST" action="/crm/{{ lead.id }}/stage" class="flex-1 flex">
+          {{ csrfField() }}
+          <input type="hidden" name="stage" value="{{ s.slug }}" />
+          <button
+            type="submit"
+            class="crm-bpf-step {{ isCurrent ? (s.isWon ? 'is-active-won' : (s.isLost ? 'is-active-lost' : 'is-active')) : (isPassed ? 'is-passed' : '') }}"
+          >
+            @if(isPassed)
+              <i class="ti ti-circle-check-filled text-sm" aria-hidden="true"></i>
+            @else
+              <span
+                class="w-2 h-2 rounded-full shrink-0"
+                style="background-color: {{ isCurrent ? '#ffffff' : s.dotHex }};"
+              ></span>
+            @end
+            <span>{{ s.name }}</span>
+            <span class="text-[10.5px] opacity-80">(%{{ s.defaultProbability }})</span>
+          </button>
+        </form>
+      @end
+    </div>
+  @end
+
+  {{-- 2. Main Dynamics 365 2-Column Layout (8 + 4) --}}
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    {{-- LEFT 8 COLUMNS: Opportunity Core Form + Line Items --}}
+    <div class="lg:col-span-8 space-y-5">
+      <form
+        method="POST"
+        action="{{ lead ? '/crm/' + lead.id : '/crm' }}"
+        data-fluent-record-form="{{ lead ? 'true' : 'false' }}"
+        class="bg-white dark:bg-[#242424] border border-black/[0.08] dark:border-white/[0.08] rounded-lg overflow-hidden"
+      >
+        {{ csrfField() }}
+        <div class="px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-[#242424] dark:text-[#f5f5f5]">
+              Fırsat Bilgileri
+            </h2>
+            <p class="text-xs text-[#616161] dark:text-[#a6a6a6]">
+              Müşteri, tahmini gelir, kapanış takvimi ve kaynak ayrıntıları
+            </p>
+          </div>
+          @if(!lead)
+            <button
+              type="submit"
+              class="px-4 py-1.5 rounded-md bg-[#0f6cbd] hover:bg-[#115ea3] text-white text-xs font-semibold cursor-pointer"
+            >
+              Fırsatı Oluştur
+            </button>
+          @end
+        </div>
+
+        <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label for="crm-name" class="block text-xs font-semibold text-[#424242] dark:text-[#d6d6d6] mb-1">
+              Fırsat başlığı <span class="text-[#c50f1f]">*</span>
+            </label>
+            <input
+              id="crm-name"
+              type="text"
+              name="name"
+              required
+              value="{{ lead ? lead.name : '' }}"
+              placeholder="Örn: 50 Adet SCADA Lisansı & PLC Otomasyon Paketi"
+              class="w-full h-9 px-3 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-sm text-[#242424] dark:text-[#f5f5f5] outline-none focus:border-[#0f6cbd]"
+            />
+          </div>
+
+          <div>
+            <label for="crm-contact" class="block text-xs font-semibold text-[#424242] dark:text-[#d6d6d6] mb-1">
+              Kayıtlı müşteri / cari
+            </label>
+            <select
+              id="crm-contact"
+              name="contact_id"
+              class="w-full h-9 px-3 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-sm text-[#242424] dark:text-[#f5f5f5] outline-none focus:border-[#0f6cbd]"
+            >
+              <option value="">— Cari seçin (opsiyonel) —</option>
+              @each(c in contacts)
+                <option value="{{ c.id }}" {{ lead && lead.contactId === c.id ? 'selected' : '' }}>
+                  {{ c.name }}
+                </option>
+              @end
+            </select>
+          </div>
+
+          <div>
+            <label for="crm-partner" class="block text-xs font-semibold text-[#424242] dark:text-[#d6d6d6] mb-1">
+              Firma / aday adı
+            </label>
+            <input
+              id="crm-partner"
+              type="text"
+              name="partner_name"
+              value="{{ lead ? (lead.partnerName || '') : '' }}"
+              placeholder="Örn: Oyak Renault Otomobil Fabrikaları"
+              class="w-full h-9 px-3 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-sm text-[#242424] dark:text-[#f5f5f5] outline-none focus:border-[#0f6cbd]"
+            />
+          </div>
+
+          <div>
+            <label for="crm-revenue" class="block text-xs font-semibold text-[#424242] dark:text-[#d6d6d6] mb-1">
+              Beklenen gelir (₺)
+            </label>
+            <input
+              id="crm-revenue"
+              type="number"
+              step="0.01"
+              min="0"
+              name="expected_revenue"
+              value="{{ lead ? lead.expectedRevenue : 0 }}"
+              class="w-full h-9 px-3 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-sm text-[#242424] dark:text-[#f5f5f5] outline-none focus:border-[#0f6cbd] tabular-nums"
+            />
+          </div>
+
+          <div>
+            <label for="crm-prob" class="block text-xs font-semibold text-[#424242] dark:text-[#d6d6d6] mb-1">
+              Kazanma olasılığı (%)
+            </label>
+            <input
+              id="crm-prob"
+              type="number"
+              min="0"
+              max="100"
+              name="probability"
+              value="{{ lead ? lead.probability : 20 }}"
+              class="w-full h-9 px-3 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-sm text-[#242424] dark:text-[#f5f5f5] outline-none focus:border-[#0f6cbd] tabular-nums"
+            />
+          </div>
+
+          <div>
+            <label for="crm-stage" class="block text-xs font-semibold text-[#424242] dark:text-[#d6d6d6] mb-1">
+              Satış aşaması
+            </label>
+            <select
+              id="crm-stage"
+              name="stage"
+              class="w-full h-9 px-3 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-sm text-[#242424] dark:text-[#f5f5f5] outline-none focus:border-[#0f6cbd]"
+            >
+              @each(s in stages)
+                <option value="{{ s.slug }}" {{ (lead ? lead.stage : defaultStageSlug) === s.slug ? 'selected' : '' }}>
+                  {{ s.name }} (%{{ s.defaultProbability }})
+                </option>
+              @end
+            </select>
+          </div>
+
+          <div>
+            <label for="crm-owner" class="block text-xs font-semibold text-[#424242] dark:text-[#d6d6d6] mb-1">
+              Satış sorumlusu
+            </label>
+            <select
+              id="crm-owner"
+              name="user_id"
+              class="w-full h-9 px-3 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-sm text-[#242424] dark:text-[#f5f5f5] outline-none focus:border-[#0f6cbd]"
+            >
+              <option value="">— Sorumlu seçin —</option>
+              @each(u in users)
+                <option value="{{ u.id }}" {{ lead && lead.userId === u.id ? 'selected' : '' }}>
+                  {{ u.fullName || u.email }}
+                </option>
+              @end
+            </select>
+          </div>
+
+          <div>
+            <label for="crm-start" class="block text-xs font-semibold text-[#424242] dark:text-[#d6d6d6] mb-1">
+              Başlangıç tarihi (Gantt)
+            </label>
+            <input
+              id="crm-start"
+              type="date"
+              name="start_date"
+              value="{{ lead ? (lead.startDate || defaultStartDate) : defaultStartDate }}"
+              class="w-full h-9 px-3 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-sm text-[#242424] dark:text-[#f5f5f5] outline-none focus:border-[#0f6cbd]"
+            />
+          </div>
+
+          <div>
+            <label for="crm-close" class="block text-xs font-semibold text-[#424242] dark:text-[#d6d6d6] mb-1">
+              Hedef kapanış tarihi (Gantt)
+            </label>
+            <input
+              id="crm-close"
+              type="date"
+              name="closing_date"
+              value="{{ lead ? (lead.closingDate || '') : defaultClosingDate }}"
+              class="w-full h-9 px-3 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-sm text-[#242424] dark:text-[#f5f5f5] outline-none focus:border-[#0f6cbd]"
+            />
+          </div>
+
+          <div>
+            <label for="crm-priority" class="block text-xs font-semibold text-[#424242] dark:text-[#d6d6d6] mb-1">
+              Öncelik
+            </label>
+            <select
+              id="crm-priority"
+              name="priority"
+              class="w-full h-9 px-3 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-sm text-[#242424] dark:text-[#f5f5f5] outline-none focus:border-[#0f6cbd]"
+            >
+              @each(p in priorities)
+                <option value="{{ p.value }}" {{ (lead ? Number(lead.priority) : 1) === p.value ? 'selected' : '' }}>
+                  {{ p.label }}
+                </option>
+              @end
+            </select>
+          </div>
+
+          <div>
+            <label for="crm-source" class="block text-xs font-semibold text-[#424242] dark:text-[#d6d6d6] mb-1">
+              Müşteri kaynağı
+            </label>
+            <select
+              id="crm-source"
+              name="source"
+              class="w-full h-9 px-3 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-sm text-[#242424] dark:text-[#f5f5f5] outline-none focus:border-[#0f6cbd]"
+            >
+              @each(src in sources)
+                <option value="{{ src.code }}" {{ (lead ? (lead.source || 'direct') : 'direct') === src.code ? 'selected' : '' }}>
+                  {{ src.label }}
+                </option>
+              @end
+            </select>
+          </div>
+
+          <div>
+            <label for="crm-email" class="block text-xs font-semibold text-[#424242] dark:text-[#d6d6d6] mb-1">
+              E-posta
+            </label>
+            <input
+              id="crm-email"
+              type="email"
+              name="email"
+              value="{{ lead ? (lead.email || '') : '' }}"
+              placeholder="yetkili@firma.com"
+              class="w-full h-9 px-3 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-sm text-[#242424] dark:text-[#f5f5f5] outline-none focus:border-[#0f6cbd]"
+            />
+          </div>
+
+          <div>
+            <label for="crm-phone" class="block text-xs font-semibold text-[#424242] dark:text-[#d6d6d6] mb-1">
+              Telefon
+            </label>
+            <input
+              id="crm-phone"
+              type="text"
+              name="phone"
+              value="{{ lead ? (lead.phone || '') : '' }}"
+              placeholder="+90 5xx xxx xx xx"
+              class="w-full h-9 px-3 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-sm text-[#242424] dark:text-[#f5f5f5] outline-none focus:border-[#0f6cbd]"
+            />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label for="crm-notes" class="block text-xs font-semibold text-[#424242] dark:text-[#d6d6d6] mb-1">
+              Fırsat özeti ve teknik kapsam notları
+            </label>
+            <textarea
+              id="crm-notes"
+              name="notes"
+              rows="3"
+              placeholder="Müşteri ihtiyaçları, teknik beklentiler, karar vericiler..."
+              class="w-full px-3 py-2 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-sm text-[#242424] dark:text-[#f5f5f5] outline-none focus:border-[#0f6cbd]"
+            >{{ lead ? (lead.notes || '') : '' }}</textarea>
+          </div>
+        </div>
+      </form>
+
+      {{-- Product / Service Opportunity Line Items (auto-transferred to Sales Order) --}}
+      @if(lead)
+        <section class="bg-white dark:bg-[#242424] border border-black/[0.08] dark:border-white/[0.08] rounded-lg overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-semibold text-[#242424] dark:text-[#f5f5f5]">
+                Fırsat Ürün & Hizmet Kalemleri
+              </h2>
+              <p class="text-xs text-[#616161] dark:text-[#a6a6a6]">
+                Satış Siparişine dönüştürüldüğünde bu kalemler otomatik olarak sipariş satırlarına aktarılır
+              </p>
+            </div>
+            <span class="text-xs font-semibold text-[#0f6cbd] dark:text-[#62abf5] tabular-nums">
+              {{ lead.lines ? lead.lines.length : 0 }} kalem
+            </span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-black/[0.06] dark:border-white/[0.08] bg-[#fafafa] dark:bg-[#1f1f1f] text-[11.5px] font-semibold text-[#616161] dark:text-[#a6a6a6]">
+                  <th class="py-2.5 px-4">Ürün / Açıklama</th>
+                  <th class="py-2.5 px-3 text-right">Miktar</th>
+                  <th class="py-2.5 px-3 text-right">Birim Fiyat</th>
+                  <th class="py-2.5 px-3 text-right">İskonto</th>
+                  <th class="py-2.5 px-4 text-right">Tutar</th>
+                  <th class="py-2.5 px-3 w-10"></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06] text-xs">
+                @if(lead.lines && lead.lines.length > 0)
+                  @each(line in lead.lines)
+                    <tr>
+                      <td class="py-2.5 px-4 font-medium text-[#242424] dark:text-[#f5f5f5]">
+                        {{ line.description }}
+                      </td>
+                      <td class="py-2.5 px-3 text-right tabular-nums text-[#424242] dark:text-[#d6d6d6]">
+                        {{ line.quantity }}
+                      </td>
+                      <td class="py-2.5 px-3 text-right tabular-nums text-[#424242] dark:text-[#d6d6d6]">
+                        {{ new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(line.unitPrice || 0) }}
+                      </td>
+                      <td class="py-2.5 px-3 text-right tabular-nums text-[#616161] dark:text-[#a6a6a6]">
+                        %{{ line.discountRate || 0 }}
+                      </td>
+                      <td class="py-2.5 px-4 text-right font-semibold tabular-nums text-[#242424] dark:text-[#f5f5f5]">
+                        {{ new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(line.subtotal || 0) }}
+                      </td>
+                      <td class="py-2.5 px-3 text-right">
+                        <form method="POST" action="/crm/{{ lead.id }}/lines/{{ line.id }}/delete">
+                          {{ csrfField() }}
+                          <button
+                            type="submit"
+                            class="text-[#8a8a8a] hover:text-[#c50f1f] cursor-pointer"
+                            title="Kalemi sil"
+                            aria-label="Kalemi sil"
+                          >
+                            <i class="ti ti-x text-sm" aria-hidden="true"></i>
+                          </button>
+                        </form>
+                      </td>
+                    </tr>
+                  @end
+                @else
+                  <tr>
+                    <td colspan="6" class="py-6 px-4 text-center text-xs text-[#707070] dark:text-[#999999]">
+                      Henüz ürün/hizmet kalemi eklenmemiş. Aşağıdan ekleyerek fırsat tutarını otomatik hesaplayabilirsiniz.
+                    </td>
+                  </tr>
+                @end
+              </tbody>
+            </table>
+          </div>
+
+          {{-- Add Line Form --}}
+          <form
+            method="POST"
+            action="/crm/{{ lead.id }}/lines"
+            class="p-4 bg-[#fafafa] dark:bg-[#1f1f1f] border-t border-black/[0.06] dark:border-white/[0.08] grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end"
+          >
+            {{ csrfField() }}
+            <div class="sm:col-span-4">
+              <label class="block text-[11px] font-semibold text-[#616161] dark:text-[#a6a6a6] mb-1">Ürün seçin</label>
+              <select
+                name="product_id"
+                class="w-full h-8 px-2.5 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#242424] text-xs text-[#242424] dark:text-[#f5f5f5]"
+              >
+                <option value="">— Serbest kalem —</option>
+                @each(prod in products)
+                  <option value="{{ prod.id }}">{{ prod.name }} ({{ prod.price }} ₺)</option>
+                @end
+              </select>
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-[11px] font-semibold text-[#616161] dark:text-[#a6a6a6] mb-1">Açıklama</label>
+              <input
+                type="text"
+                name="description"
+                placeholder="Kalem açıklaması"
+                class="w-full h-8 px-2.5 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#242424] text-xs text-[#242424] dark:text-[#f5f5f5]"
+              />
+            </div>
+            <div class="sm:col-span-1">
+              <label class="block text-[11px] font-semibold text-[#616161] dark:text-[#a6a6a6] mb-1">Adet</label>
+              <input
+                type="number"
+                name="quantity"
+                step="1"
+                min="1"
+                value="1"
+                class="w-full h-8 px-2 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#242424] text-xs text-[#242424] dark:text-[#f5f5f5]"
+              />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-semibold text-[#616161] dark:text-[#a6a6a6] mb-1">Birim Fiyat (₺)</label>
+              <input
+                type="number"
+                name="unit_price"
+                step="0.01"
+                min="0"
+                placeholder="Oto"
+                class="w-full h-8 px-2 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#242424] text-xs text-[#242424] dark:text-[#f5f5f5]"
+              />
+            </div>
+            <div class="sm:col-span-2">
+              <button
+                type="submit"
+                class="w-full h-8 rounded bg-[#0f6cbd] hover:bg-[#115ea3] text-white text-xs font-semibold cursor-pointer"
+              >
+                + Kalem Ekle
+              </button>
+            </div>
+          </form>
+        </section>
+      @end
+    </div>
+
+    {{-- RIGHT 4 COLUMNS: Financial Summary + Auto-Assign + Activity Timeline --}}
+    <div class="lg:col-span-4 space-y-5">
+      @if(lead)
+        {{-- Summary Card --}}
+        <section class="bg-white dark:bg-[#242424] border border-black/[0.08] dark:border-white/[0.08] rounded-lg p-5 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-[#616161] dark:text-[#a6a6a6]">Ağırlıklı gelir tahmini</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#ebf3fc] dark:bg-[#0f6cbd]/20 text-[#0f6cbd] dark:text-[#62abf5]">
+              %{{ lead.probability }} olasılık
+            </span>
+          </div>
+          <div class="text-2xl font-semibold text-[#242424] dark:text-[#f5f5f5] tabular-nums">
+            {{ new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 }).format(lead.weightedRevenue || 0) }}
+          </div>
+          <div class="h-1.5 w-full rounded-full bg-[#e6e6e6] dark:bg-[#383838] overflow-hidden">
+            <div class="h-full rounded-full bg-[#0f6cbd]" style="width: {{ lead.probability }}%;"></div>
+          </div>
+
+          <div class="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between text-xs">
+            <span class="text-[#616161] dark:text-[#a6a6a6]">Sorumlu: <strong class="text-[#242424] dark:text-[#f5f5f5]">{{ lead.assignedTo || 'Atanmamış' }}</strong></span>
+            <form method="POST" action="/crm/{{ lead.id }}/auto-assign">
+              {{ csrfField() }}
+              <button
+                type="submit"
+                class="text-[#0f6cbd] dark:text-[#62abf5] hover:underline font-semibold cursor-pointer"
+                title="En düşük iş yüküne sahip satış temsilcisini otomatik ata"
+              >
+                Otomatik ata
+              </button>
+            </form>
+          </div>
+        </section>
+
+        {{-- Dynamics 365 Activity Timeline --}}
+        <section class="bg-white dark:bg-[#242424] border border-black/[0.08] dark:border-white/[0.08] rounded-lg overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-[#242424] dark:text-[#f5f5f5]">Aktivite Zaman Çizelgesi</h2>
+            <span class="text-xs text-[#616161] dark:text-[#a6a6a6]">{{ activities.length }} kayıt</span>
+          </div>
+
+          <form method="POST" action="/crm/{{ lead.id }}/activities" class="p-4 bg-[#fafafa] dark:bg-[#1f1f1f] border-b border-black/[0.06] dark:border-white/[0.08] space-y-2.5">
+            {{ csrfField() }}
+            <div class="grid grid-cols-2 gap-2">
+              <select
+                name="type"
+                class="h-8 px-2.5 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#242424] text-xs text-[#242424] dark:text-[#f5f5f5]"
+              >
+                @each(at in activityTypes)
+                  <option value="{{ at.code }}">{{ at.label }}</option>
+                @end
+              </select>
+              <input
+                type="date"
+                name="due_date"
+                class="h-8 px-2.5 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#242424] text-xs text-[#242424] dark:text-[#f5f5f5]"
+              />
+            </div>
+            <input
+              type="text"
+              name="title"
+              required
+              placeholder="Örn: Teknik demo sunumu planla..."
+              class="w-full h-8 px-2.5 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#242424] text-xs text-[#242424] dark:text-[#f5f5f5]"
+            />
+            <button
+              type="submit"
+              class="w-full h-8 rounded bg-[#0f6cbd] hover:bg-[#115ea3] text-white text-xs font-semibold cursor-pointer"
+            >
+              + Aktivite Ekle
+            </button>
+          </form>
+
+          <div class="divide-y divide-black/[0.05] dark:divide-white/[0.06] max-h-[380px] overflow-y-auto">
+            @if(activities.length > 0)
+              @each(act in activities)
+                <div class="p-3.5 flex items-start gap-2.5">
+                  <form method="POST" action="/crm/{{ lead.id }}/activities/{{ act.id }}/toggle">
+                    {{ csrfField() }}
+                    <button
+                      type="submit"
+                      class="mt-0.5 text-base cursor-pointer {{ act.isCompleted ? 'text-[#107c10]' : 'text-[#8a8a8a] hover:text-[#0f6cbd]' }}"
+                      title="{{ act.isCompleted ? 'Tekrar aç' : 'Tamamlandı işaretle' }}"
+                    >
+                      <i class="ti {{ act.isCompleted ? 'ti-circle-check-filled' : 'ti-circle' }}" aria-hidden="true"></i>
+                    </button>
+                  </form>
+                  <div class="min-w-0 flex-1">
+                    <div class="text-xs font-semibold {{ act.isCompleted ? 'line-through text-[#8a8a8a]' : 'text-[#242424] dark:text-[#f5f5f5]' }}">
+                      {{ act.title }}
+                    </div>
+                    <div class="text-[11px] text-[#707070] dark:text-[#999999] mt-0.5 flex items-center gap-2">
+                      <span>{{ act.typeMeta.label }}</span>
+                      @if(act.dueDate)
+                        <span>·</span>
+                        <span>{{ act.dueDate }}</span>
+                      @end
+                    </div>
+                  </div>
+                  <form method="POST" action="/crm/{{ lead.id }}/activities/{{ act.id }}/delete">
+                    {{ csrfField() }}
+                    <button
+                      type="submit"
+                      class="text-[#8a8a8a] hover:text-[#c50f1f] cursor-pointer"
+                      aria-label="Aktiviteyi sil"
+                    >
+                      <i class="ti ti-x text-xs" aria-hidden="true"></i>
+                    </button>
+                  </form>
+                </div>
+              @end
+            @else
+              <div class="p-6 text-center text-xs text-[#707070] dark:text-[#999999]">
+                Henüz kayıtlı aktivite yok.
+              </div>
+            @end
+          </div>
+        </section>
+      @else
+        <section class="bg-white dark:bg-[#242424] border border-black/[0.08] dark:border-white/[0.08] rounded-lg p-5 space-y-2 text-xs text-[#616161] dark:text-[#a6a6a6]">
+          <div class="font-semibold text-[#242424] dark:text-[#f5f5f5] flex items-center gap-1.5">
+            <i class="ti ti-info-circle text-[#0f6cbd]" aria-hidden="true"></i>
+            <span>Kurumsal CRM İpucu</span>
+          </div>
+          <p>
+            Fırsatı oluşturduktan sonra ürün/hizmet kalemlerini ekleyebilir, aktiviteleri zaman çizelgesinden takip edebilir ve tek tıkla Satış Siparişine dönüştürebilirsiniz.
+          </p>
+        </section>
+      @end
+    </div>
+  </div>
+@end

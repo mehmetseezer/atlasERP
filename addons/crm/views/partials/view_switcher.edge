@@ -1,0 +1,53 @@
+{{-- Fluent 2 / Dynamics 365 CRM View Switcher + Primary Action --}}
+<div class="flex flex-wrap items-center gap-2">
+  <div
+    role="tablist"
+    aria-label="CRM görünüm seçici"
+    class="inline-flex items-center p-0.5 rounded-md bg-[#f0f0f0] dark:bg-[#292929] border border-black/[0.06] dark:border-white/[0.08]"
+  >
+    <a
+      href="/crm"
+      role="tab"
+      aria-selected="{{ activeView === 'kanban' ? 'true' : 'false' }}"
+      class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-semibold transition-colors {{ activeView === 'kanban' ? 'bg-white dark:bg-[#1f1f1f] text-[#0f6cbd] dark:text-[#62abf5] shadow-xs' : 'text-[#616161] dark:text-[#b3b3b3] hover:text-[#242424] dark:hover:text-white' }}"
+    >
+      <i class="ti ti-layout-kanban text-sm" aria-hidden="true"></i>
+      <span>Kanban</span>
+    </a>
+    <a
+      href="/crm/gantt"
+      role="tab"
+      aria-selected="{{ activeView === 'gantt' ? 'true' : 'false' }}"
+      class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-semibold transition-colors {{ activeView === 'gantt' ? 'bg-white dark:bg-[#1f1f1f] text-[#0f6cbd] dark:text-[#62abf5] shadow-xs' : 'text-[#616161] dark:text-[#b3b3b3] hover:text-[#242424] dark:hover:text-white' }}"
+    >
+      <i class="ti ti-timeline-event text-sm" aria-hidden="true"></i>
+      <span>Gantt</span>
+    </a>
+    <a
+      href="/crm/list"
+      role="tab"
+      aria-selected="{{ activeView === 'list' ? 'true' : 'false' }}"
+      class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-semibold transition-colors {{ activeView === 'list' ? 'bg-white dark:bg-[#1f1f1f] text-[#0f6cbd] dark:text-[#62abf5] shadow-xs' : 'text-[#616161] dark:text-[#b3b3b3] hover:text-[#242424] dark:hover:text-white' }}"
+    >
+      <i class="ti ti-list text-sm" aria-hidden="true"></i>
+      <span>Liste</span>
+    </a>
+    <a
+      href="/crm/forecast"
+      role="tab"
+      aria-selected="{{ activeView === 'forecast' ? 'true' : 'false' }}"
+      class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-semibold transition-colors {{ activeView === 'forecast' ? 'bg-white dark:bg-[#1f1f1f] text-[#0f6cbd] dark:text-[#62abf5] shadow-xs' : 'text-[#616161] dark:text-[#b3b3b3] hover:text-[#242424] dark:hover:text-white' }}"
+    >
+      <i class="ti ti-chart-bar text-sm" aria-hidden="true"></i>
+      <span>Analitik</span>
+    </a>
+  </div>
+
+  <a
+    href="/crm/create"
+    class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#0f6cbd] hover:bg-[#115ea3] text-white text-xs font-semibold shadow-xs transition-colors"
+  >
+    <i class="ti ti-plus text-sm" aria-hidden="true"></i>
+    <span>Yeni Fırsat</span>
+  </a>
+</div>

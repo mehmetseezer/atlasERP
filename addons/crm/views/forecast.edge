@@ -1,187 +1,140 @@
-@layout('atlas::components/layout')
-
-@component('atlas::components/page_header', {
-  title: 'Satış Tahmini & CRM Analitik',
-  subtitle: 'Aylık kota gerçekleşme oranı, aşama bazlı ağırlıklı gelir dağılımı ve kaynak performansı',
-  breadcrumbs: [{ label: 'CRM', url: '/crm' }, { label: 'Satış Tahmini & Analitik' }],
-})
-  @slot('actions')
-    @!component('atlas::components/button', {
-      text: 'Satış Hunisi',
-      href: '/crm',
-      icon: 'ti ti-layout-kanban',
-      variant: 'outline',
-      size: 'sm',
-    })
-    @!component('atlas::components/button', {
-      text: 'Yeni Fırsat',
-      href: '/crm/create',
-      icon: 'ti ti-plus',
-      variant: 'primary',
-      size: 'sm',
-    })
+@atlas.layout()
+  @atlas.page_header({
+    title: 'Satış Tahmini & Analitik',
+    subtitle: 'Kota gerçekleşme, aşama bazlı ağırlıklı gelir hunisi, kaynak dönüşümü ve kayıp analizi',
+    breadcrumb: 'CRM / Satış Tahmini & Analitik'
+  })
+    @slot('actions')
+      @include('crm::partials/view_switcher')
+    @end
   @end
-@end
 
-<div class="space-y-5 pb-12">
-  {{-- ── 1. Kota & Tahmin Özet Kartı ────────────────────────────────────────── --}}
-  <div class="atlas-card p-5 space-y-4">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+  {{-- 1. Monthly Quota Achievement Card --}}
+  <section class="bg-white dark:bg-[#242424] border border-black/[0.08] dark:border-white/[0.08] rounded-lg p-5 mb-5">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
       <div>
-        <span class="text-xs font-medium text-[#616161]">Aylık satış kotası gerçekleşme durumu</span>
-        <div class="flex items-baseline gap-3 mt-1">
-          <span class="text-2xl font-semibold font-mono text-[#0f6cbd] tabular-nums">
-            ₺{{ forecast.weightedForecast.toLocaleString('tr-TR', { minimumFractionDigits: 0 }) }}
-          </span>
-          <span class="text-xs text-[#616161] font-mono">
-            / ₺{{ forecast.monthlyQuota.toLocaleString('tr-TR') }} hedef
-          </span>
+        <h2 class="text-sm font-semibold text-[#242424] dark:text-[#f5f5f5]">Aylık Satış Kotası Gerçekleşmesi</h2>
+        <p class="text-xs text-[#616161] dark:text-[#a6a6a6]">
+          Kazanılan ciro + ağırlıklı açık huni projeksiyonu
+        </p>
+      </div>
+      <div class="text-right tabular-nums">
+        <span class="text-2xl font-semibold text-[#0f6cbd] dark:text-[#62abf5]">%{{ forecast.quotaAchievementPct }}</span>
+        <div class="text-xs text-[#616161] dark:text-[#a6a6a6]">
+          Hedef: {{ new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 }).format(forecast.monthlyQuota || 0) }}
         </div>
       </div>
-      <div class="flex items-center gap-3">
-        @!component('atlas::components/badge', {
-          text: '%' + forecast.quotaRealizationRate + ' Kota Oranı',
-          variant: forecast.quotaRealizationRate >= 80 ? 'success' : forecast.quotaRealizationRate >= 40 ? 'info' : 'warning',
-          size: 'md',
-          dot: true,
-        })
-      </div>
     </div>
-
-    @let(clampedQuota = Math.min(100, Math.max(0, forecast.quotaRealizationRate)))
-    <div class="w-full h-2.5 rounded-full bg-[#f0f0f0] overflow-hidden">
+    <div class="h-2.5 w-full rounded-full bg-[#e6e6e6] dark:bg-[#383838] overflow-hidden">
       <div
         class="h-full rounded-full bg-[#0f6cbd] transition-all"
-        style="width: {{ clampedQuota }}%;"
+        style="width: {{ Math.min(100, forecast.quotaAchievementPct) }}%;"
       ></div>
     </div>
-
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2 border-t border-black/[0.06] text-xs">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4 pt-4 border-t border-black/[0.06] dark:border-white/[0.08] text-xs">
       <div>
-        <span class="text-[#616161] block">Toplam nominal huni</span>
-        <span class="font-mono font-bold text-[#242424] text-sm">
-          ₺{{ forecast.nominalRevenue.toLocaleString('tr-TR', { minimumFractionDigits: 0 }) }}
-        </span>
+        <span class="text-[#616161] dark:text-[#a6a6a6]">Kazanılan ciro</span>
+        <div class="text-base font-semibold text-[#107c10] dark:text-[#54b054] tabular-nums mt-0.5">
+          {{ new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 }).format(forecast.wonRevenue || 0) }}
+        </div>
       </div>
       <div>
-        <span class="text-[#616161] block">Kazanılan ciro</span>
-        <span class="font-mono font-bold text-[#107c10] text-sm">
-          ₺{{ stats.totalWonRevenue.toLocaleString('tr-TR', { minimumFractionDigits: 0 }) }}
-        </span>
+        <span class="text-[#616161] dark:text-[#a6a6a6]">Ağırlıklı açık tahmin</span>
+        <div class="text-base font-semibold text-[#0f6cbd] dark:text-[#62abf5] tabular-nums mt-0.5">
+          {{ new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 }).format(forecast.weightedForecast || 0) }}
+        </div>
       </div>
       <div>
-        <span class="text-[#616161] block">Kazanma oranı</span>
-        <span class="font-mono font-bold text-[#242424] text-sm">%{{ stats.winRate }}</span>
-      </div>
-      <div>
-        <span class="text-[#616161] block">Geciken takip</span>
-        <span class="font-mono font-bold text-sm {{ stats.overdueActivitiesCount > 0 ? 'text-[#c50f1f]' : 'text-[#107c10]' }}">
-          {{ stats.overdueActivitiesCount }} görev
-        </span>
+        <span class="text-[#616161] dark:text-[#a6a6a6]">Ham açık huni toplamı</span>
+        <div class="text-base font-semibold text-[#242424] dark:text-[#f5f5f5] tabular-nums mt-0.5">
+          {{ new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 }).format(forecast.rawPipeline || 0) }}
+        </div>
       </div>
     </div>
-  </div>
+  </section>
 
-  {{-- ── 2. Aşama Dağılımı & Kaynak Kanalı Analizi ──────────────────────────── --}}
-  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-    <div class="lg:col-span-7 atlas-card p-5 space-y-4">
-      <div class="flex items-center gap-2 pb-3 border-b border-black/[0.06]">
-        <i class="ti ti-chart-bar text-base text-[#0f6cbd]"></i>
-        <h3 class="text-sm font-semibold text-[#242424]">Aşama bazlı ağırlıklı gelir dağılımı</h3>
-      </div>
-
+  {{-- 2. Stage Funnel + Lost Reason Analytics --}}
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
+    <section class="bg-white dark:bg-[#242424] border border-black/[0.08] dark:border-white/[0.08] rounded-lg p-5">
+      <h2 class="text-sm font-semibold text-[#242424] dark:text-[#f5f5f5] mb-4">Aşama Bazlı Huni Dağılımı</h2>
       <div class="space-y-3.5">
-        @each(st in enrichedStages)
-          <div class="space-y-1.5">
-            <div class="flex items-center justify-between text-xs">
-              <div class="flex items-center gap-2">
-                <i class="{{ st.icon }} text-sm" style="color: {{ st.accentHex }};"></i>
-                <span class="font-semibold text-[#242424]">{{ st.label }}</span>
-                <span class="text-[11px] font-mono text-[#707070]">({{ st.count }} fırsat)</span>
-              </div>
-              <div class="font-mono text-right">
-                <span class="font-semibold text-[#242424]">₺{{ st.revenue.toLocaleString('tr-TR') }}</span>
-                <span class="text-[11px] text-[#0f6cbd] ml-1.5">→ ₺{{ st.weighted.toLocaleString('tr-TR') }}</span>
-              </div>
+        @each(row in forecast.byStage)
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="inline-flex items-center gap-2 font-semibold text-[#242424] dark:text-[#f5f5f5]">
+                <span class="w-2.5 h-2.5 rounded-full" style="background-color: {{ row.dotHex }};"></span>
+                <span>{{ row.label }} ({{ row.count }})</span>
+              </span>
+              <span class="tabular-nums text-[#424242] dark:text-[#d6d6d6]">
+                <strong>{{ new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 }).format(row.weighted || 0) }}</strong>
+                <span class="text-[#707070] dark:text-[#999999]"> / {{ new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 }).format(row.raw || 0) }}</span>
+              </span>
             </div>
-            <div class="w-full h-2 rounded-full bg-[#f0f0f0] overflow-hidden">
-              <div
-                class="h-full rounded-full"
-                style="width: {{ st.sharePct }}%; background-color: {{ st.accentHex }};"
-              ></div>
+            <div class="h-2 w-full rounded-full bg-[#f0f0f0] dark:bg-[#383838] overflow-hidden">
+              @let(barPct = forecast.rawPipeline + forecast.wonRevenue > 0 ? Math.round((row.raw / (forecast.rawPipeline + forecast.wonRevenue)) * 100) : 0)
+              <div class="h-full rounded-full" style="width: {{ barPct }}%; background-color: {{ row.dotHex }};"></div>
             </div>
           </div>
         @end
       </div>
-    </div>
+    </section>
 
-    <div class="lg:col-span-5 atlas-card p-5 space-y-4">
-      <div class="flex items-center gap-2 pb-3 border-b border-black/[0.06]">
-        <i class="ti ti-broadcast text-base text-[#0f6cbd]"></i>
-        <h3 class="text-sm font-semibold text-[#242424]">Kaynak kanalı performansı</h3>
-      </div>
-
-      @if(sourceBreakdown && sourceBreakdown.length)
-        <div class="divide-y divide-black/[0.05]">
-          @each(src in sourceBreakdown)
-            <div class="py-2.5 flex items-center justify-between gap-2 text-xs">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <span class="w-7 h-7 rounded bg-[#f5f5f5] text-[#0f6cbd] flex items-center justify-center shrink-0">
-                  <i class="{{ src.icon }} text-sm"></i>
+    <section class="bg-white dark:bg-[#242424] border border-black/[0.08] dark:border-white/[0.08] rounded-lg p-5">
+      <h2 class="text-sm font-semibold text-[#242424] dark:text-[#f5f5f5] mb-4">Kayıp Nedenleri Analizi</h2>
+      @if(lostReasons && lostReasons.length > 0)
+        <div class="space-y-3.5">
+          @each(lr in lostReasons)
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="font-medium text-[#242424] dark:text-[#f5f5f5]">{{ lr.reason }} ({{ lr.count }})</span>
+                <span class="tabular-nums text-[#c50f1f] font-semibold">
+                  %{{ lr.sharePct }} · {{ new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 }).format(lr.lostRevenue || 0) }}
                 </span>
-                <div class="min-w-0">
-                  <div class="font-semibold text-[#242424] truncate">{{ src.label }}</div>
-                  <div class="text-[11px] text-[#616161]">{{ src.count }} fırsat · {{ src.wonCount }} kazanıldı</div>
-                </div>
               </div>
-              <span class="font-mono font-semibold text-[#242424] shrink-0">
-                ₺{{ src.revenue.toLocaleString('tr-TR') }}
-              </span>
+              <div class="h-2 w-full rounded-full bg-[#f0f0f0] dark:bg-[#383838] overflow-hidden">
+                <div class="h-full rounded-full bg-[#c50f1f]" style="width: {{ lr.sharePct }}%;"></div>
+              </div>
             </div>
           @end
         </div>
       @else
-        <div class="py-6 text-center text-xs text-[#616161]">Henüz kaynak verisi oluşmadı.</div>
+        <div class="py-10 text-center text-xs text-[#707070] dark:text-[#999999]">
+          Henüz kaybedilen fırsat kaydı bulunmuyor.
+        </div>
       @end
-    </div>
+    </section>
   </div>
 
-  {{-- ── 3. Açık Takip Aktiviteleri ─────────────────────────────────────────── --}}
-  <div class="atlas-card p-5 space-y-4">
-    <div class="flex items-center justify-between pb-3 border-b border-black/[0.06]">
-      <div class="flex items-center gap-2">
-        <i class="ti ti-calendar-check text-base text-[#0f6cbd]"></i>
-        <h3 class="text-sm font-semibold text-[#242424]">Yaklaşan ve açık CRM aktiviteleri</h3>
-      </div>
+  {{-- 3. Lead Source Performance Table --}}
+  <section class="bg-white dark:bg-[#242424] border border-black/[0.08] dark:border-white/[0.08] rounded-lg overflow-hidden">
+    <div class="px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08]">
+      <h2 class="text-sm font-semibold text-[#242424] dark:text-[#f5f5f5]">Kaynak Bazlı Dönüşüm Performansı</h2>
     </div>
-
-    @if(upcomingActivities && upcomingActivities.length)
-      <div class="divide-y divide-black/[0.05]">
-        @each(act in upcomingActivities)
-          <div class="py-2.5 flex items-center justify-between gap-3 text-xs">
-            <div class="flex items-center gap-2.5 min-w-0">
-              @!component('atlas::components/badge', {
-                text: act.typeMeta.label,
-                variant: act.typeMeta.badgeVariant,
-                size: 'xs',
-              })
-              <span class="font-semibold text-[#242424] truncate">{{ act.title }}</span>
-              @if(act.lead)
-                <a href="/crm/{{ act.lead.id }}" class="text-[#0f6cbd] hover:underline truncate">
-                  · {{ act.lead.name }}
-                </a>
-              @end
-            </div>
-            <span class="font-mono shrink-0 {{ act.isOverdue ? 'text-[#c50f1f] font-semibold' : 'text-[#616161]' }}">
-              {{ act.dueDate || 'Tarih yok' }}
-            </span>
-          </div>
-        @end
-      </div>
-    @else
-      <div class="py-6 text-center text-xs text-[#616161]">Açık takip görevi bulunmuyor.</div>
-    @end
-  </div>
-</div>
-
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse text-xs">
+        <thead>
+          <tr class="border-b border-black/[0.06] dark:border-white/[0.08] bg-[#fafafa] dark:bg-[#1f1f1f] text-[#616161] dark:text-[#a6a6a6]">
+            <th class="py-2.5 px-5 font-semibold">Kaynak</th>
+            <th class="py-2.5 px-4 font-semibold text-right">Fırsat</th>
+            <th class="py-2.5 px-4 font-semibold text-right">Kazanılan</th>
+            <th class="py-2.5 px-4 font-semibold text-right">Kazanma Oranı</th>
+            <th class="py-2.5 px-5 font-semibold text-right">Toplam Hacim</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+          @each(src in sources)
+            <tr>
+              <td class="py-3 px-5 font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ src.label }}</td>
+              <td class="py-3 px-4 text-right tabular-nums">{{ src.count }}</td>
+              <td class="py-3 px-4 text-right tabular-nums text-[#107c10] font-semibold">{{ src.wonCount }}</td>
+              <td class="py-3 px-4 text-right tabular-nums">%{{ src.winRate }}</td>
+              <td class="py-3 px-5 text-right tabular-nums font-semibold">
+                {{ new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 }).format(src.revenue || 0) }}
+              </td>
+            </tr>
+          @end
+        </tbody>
+      </table>
+    </div>
+  </section>
 @end

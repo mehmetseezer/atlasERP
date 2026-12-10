@@ -1,0 +1,309 @@
+/* ============================================================================
+   Atlas ERP — CRM v2 (Microsoft Dynamics 365 Sales / Fluent 2)
+   Self-contained module stylesheet served via /addon-assets/crm/crm.css
+   ============================================================================ */
+
+/* ── 1. Fluent 2 Kanban Board ─────────────────────────────────────────────── */
+.crm-kanban-board {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 16px;
+  align-items: flex-start;
+  min-height: calc(100vh - 300px);
+}
+
+.crm-kanban-col {
+  flex: 1 0 272px;
+  max-width: 320px;
+  background: #f5f5f5;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 285px);
+}
+
+.dark .crm-kanban-col {
+  background: #1f1f1f;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.crm-kanban-col-header {
+  padding: 12px 12px 10px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  flex-shrink: 0;
+}
+
+.dark .crm-kanban-col-header {
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+.crm-kanban-list {
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  min-height: 110px;
+  flex: 1;
+}
+
+.crm-kanban-card {
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 6px;
+  padding: 11px 12px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  transition: border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+  cursor: grab;
+}
+
+.crm-kanban-card:hover {
+  border-color: rgba(15, 108, 189, 0.45);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.crm-kanban-card:active {
+  cursor: grabbing;
+}
+
+.dark .crm-kanban-card {
+  background: #292929;
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+}
+
+.dark .crm-kanban-card:hover {
+  border-color: rgba(98, 171, 245, 0.55);
+}
+
+.crm-kanban-ghost {
+  opacity: 0.4;
+  border: 1.5px dashed #0f6cbd !important;
+  background: #ebf3fc !important;
+}
+
+.dark .crm-kanban-ghost {
+  background: rgba(15, 108, 189, 0.16) !important;
+}
+
+/* ── 2. Dynamics 365 Business Process Flow (BPF) Stage Chevron Bar ────────── */
+.crm-bpf-bar {
+  display: flex;
+  align-items: stretch;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 8px;
+  overflow-x: auto;
+}
+
+.dark .crm-bpf-bar {
+  background: #242424;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.crm-bpf-step {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 132px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #616161;
+  background: transparent;
+  border: 0;
+  border-right: 1px solid rgba(0, 0, 0, 0.06);
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.crm-bpf-step:last-child {
+  border-right: 0;
+}
+
+.crm-bpf-step:hover {
+  background: #f5f5f5;
+  color: #242424;
+}
+
+.crm-bpf-step.is-passed {
+  color: #0f6cbd;
+  background: #f3f9fd;
+}
+
+.crm-bpf-step.is-active {
+  color: #ffffff;
+  background: #0f6cbd;
+}
+
+.crm-bpf-step.is-active-won {
+  color: #ffffff;
+  background: #107c10;
+}
+
+.crm-bpf-step.is-active-lost {
+  color: #ffffff;
+  background: #c50f1f;
+}
+
+.dark .crm-bpf-step {
+  color: #a6a6a6;
+  border-right-color: rgba(255, 255, 255, 0.08);
+}
+
+.dark .crm-bpf-step:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: #f5f5f5;
+}
+
+.dark .crm-bpf-step.is-passed {
+  color: #62abf5;
+  background: rgba(15, 108, 189, 0.14);
+}
+
+/* ── 3. Fluent 2 CRM Gantt / Opportunity Timeline ─────────────────────────── */
+.crm-gantt-shell {
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.dark .crm-gantt-shell {
+  background: #242424;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.crm-gantt-scroll {
+  overflow-x: auto;
+  position: relative;
+}
+
+.crm-gantt-grid {
+  min-width: 960px;
+}
+
+.crm-gantt-row {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.dark .crm-gantt-row {
+  border-bottom-color: rgba(255, 255, 255, 0.07);
+}
+
+.crm-gantt-row:last-child {
+  border-bottom: 0;
+}
+
+.crm-gantt-left {
+  position: sticky;
+  left: 0;
+  z-index: 15;
+  background: #ffffff;
+  border-right: 1px solid rgba(0, 0, 0, 0.08);
+  padding: 9px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dark .crm-gantt-left {
+  background: #242424;
+  border-right-color: rgba(255, 255, 255, 0.08);
+}
+
+.crm-gantt-group-row .crm-gantt-left,
+.crm-gantt-group-row .crm-gantt-track {
+  background: #f5f5f5;
+  font-weight: 600;
+}
+
+.dark .crm-gantt-group-row .crm-gantt-left,
+.dark .crm-gantt-group-row .crm-gantt-track {
+  background: #1b1b1b;
+}
+
+.crm-gantt-track {
+  position: relative;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+}
+
+.crm-gantt-cols-bg {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  pointer-events: none;
+}
+
+.crm-gantt-col-cell {
+  border-right: 1px solid rgba(0, 0, 0, 0.045);
+}
+
+.dark .crm-gantt-col-cell {
+  border-right-color: rgba(255, 255, 255, 0.05);
+}
+
+.crm-gantt-col-cell.is-weekend {
+  background: rgba(0, 0, 0, 0.02);
+}
+
+.dark .crm-gantt-col-cell.is-weekend {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.crm-gantt-col-cell.is-today {
+  background: rgba(15, 108, 189, 0.06);
+}
+
+.crm-gantt-today-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #0f6cbd;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.crm-gantt-bar {
+  position: absolute;
+  height: 28px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 9px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #ffffff;
+  text-decoration: none;
+  overflow: hidden;
+  white-space: nowrap;
+  z-index: 12;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.crm-gantt-bar:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+}
+
+.crm-gantt-bar-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.18);
+  pointer-events: none;
+}
