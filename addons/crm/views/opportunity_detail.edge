@@ -1,5 +1,5 @@
-@atlas.layout()
-  @atlas.page_header({
+@layout('atlas::components/layout')
+  @component('atlas::components/page_header', {
     title: lead ? lead.name : 'Yeni Satış Fırsatı',
     subtitle: lead ? (lead.displayCode + ' · ' + (lead.partnerName || lead.contact?.name || 'Müşteri belirtilmedi')) : 'Yeni kurumsal satış fırsatı oluşturun ve huniye ekleyin',
     breadcrumb: lead ? ('CRM / Fırsatlar / ' + lead.displayCode) : 'CRM / Yeni Fırsat'

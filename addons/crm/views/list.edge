@@ -1,5 +1,5 @@
-@atlas.layout()
-  @atlas.page_header({
+@layout('atlas::components/layout')
+  @component('atlas::components/page_header', {
     title: 'Fırsatlar Listesi',
     subtitle: 'Tüm satış fırsatlarının filtrelenebilir ve sıralanabilir kurumsal tablo görünümü',
     breadcrumb: 'CRM / Fırsatlar Listesi'
@@ -28,7 +28,7 @@
     @end
   </div>
 
-  @atlas.table({ id: 'crm-leads-table' })
+  @component('atlas::components/table', { id: 'crm-leads-table' })
     @slot('head')
       <tr>
         <th class="px-4 py-3 text-left">Kod & Fırsat</th>
