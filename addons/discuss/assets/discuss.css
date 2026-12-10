@@ -270,17 +270,37 @@ html.dark .discuss-conv-action-btn:hover {
 .discuss-msg-row {
   position: relative;
 }
+.discuss-msg-row > div[style*='min-width:0'] {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.discuss-msg-row.is-mine > div[style*='min-width:0'] {
+  align-items: flex-end;
+}
+.discuss-bubble {
+  width: fit-content;
+  max-width: 100%;
+}
 .discuss-msg-hover-bar {
+  position: absolute;
+  top: -12px;
+  left: 0;
+  z-index: 10;
   display: none;
   align-items: center;
   gap: 2px;
-  margin-top: 3px;
   background-color: #ffffff;
   border: 1px solid #e1dfdd;
   border-radius: 9999px;
   padding: 2px 5px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  width: fit-content;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  white-space: nowrap;
+}
+.discuss-msg-row.is-mine .discuss-msg-hover-bar {
+  left: auto;
+  right: 0;
 }
 .discuss-msg-row:hover .discuss-msg-hover-bar {
   display: inline-flex;
