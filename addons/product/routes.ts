@@ -18,7 +18,7 @@ export default function () {
     .as('product.settings.update')
     .use(middleware.permission('product.price.edit'))
 
-  // 🏷️ Fiyat Listeleri
+  // 🏷️ Fiyat Listeleri (Full CRUD: List, Create, Edit/Toggle, Delete + Rules Create/Delete)
   router
     .get('/pricelists', [ProductSettingsController, 'pricelists'])
     .as('product.pricelists.index')
@@ -28,8 +28,21 @@ export default function () {
     .as('product.settings.pricelists.store')
     .use(middleware.permission('product.price.edit'))
   router
+    .post('/settings/pricelists/:id', [ProductSettingsController, 'updatePricelist'])
+    .as('product.settings.pricelists.update')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('product.price.edit'))
+  router
     .post('/settings/pricelists/items', [ProductSettingsController, 'storePricelistItem'])
     .as('product.settings.pricelists.items.store')
+    .use(middleware.permission('product.price.edit'))
+  router
+    .post('/settings/pricelists/items/:itemId/delete', [
+      ProductSettingsController,
+      'deletePricelistItem',
+    ])
+    .as('product.settings.pricelists.items.delete')
+    .where('itemId', router.matchers.number())
     .use(middleware.permission('product.price.edit'))
   router
     .post('/settings/pricelists/:id/delete', [ProductSettingsController, 'deletePricelist'])
@@ -37,7 +50,7 @@ export default function () {
     .where('id', router.matchers.number())
     .use(middleware.permission('product.price.edit'))
 
-  // 🎨 Nitelikler & Özellikler (Attributes)
+  // 🎨 Nitelikler & Özellikler (Full CRUD: Attribute Create/Edit/Delete + Value Create/Edit/Delete)
   router
     .get('/attributes', [ProductSettingsController, 'attributes'])
     .as('product.attributes.index')
@@ -47,8 +60,26 @@ export default function () {
     .as('product.settings.attributes.store')
     .use(middleware.permission('product.variant.manage'))
   router
+    .post('/settings/attributes/:id', [ProductSettingsController, 'updateAttribute'])
+    .as('product.settings.attributes.update')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('product.variant.manage'))
+  router
     .post('/settings/attributes/values', [ProductSettingsController, 'storeAttributeValue'])
     .as('product.settings.attributes.values.store')
+    .use(middleware.permission('product.variant.manage'))
+  router
+    .post('/settings/attributes/values/:valId', [ProductSettingsController, 'updateAttributeValue'])
+    .as('product.settings.attributes.values.update')
+    .where('valId', router.matchers.number())
+    .use(middleware.permission('product.variant.manage'))
+  router
+    .post('/settings/attributes/values/:valId/delete', [
+      ProductSettingsController,
+      'deleteAttributeValue',
+    ])
+    .as('product.settings.attributes.values.delete')
+    .where('valId', router.matchers.number())
     .use(middleware.permission('product.variant.manage'))
   router
     .post('/settings/attributes/:id/delete', [ProductSettingsController, 'deleteAttribute'])
@@ -173,7 +204,7 @@ export default function () {
     .where('id', router.matchers.number())
     .use(middleware.permission('product.create'))
 
-  // 📏 Ölçü Birimleri (UoM) & Dönüşüm Oranları
+  // 📏 Ölçü Birimleri (UoM) & Kategoriler (Full CRUD)
   router
     .get('/uoms', [ProductEnterpriseController, 'uoms'])
     .as('product.uoms.index')
@@ -181,6 +212,20 @@ export default function () {
   router
     .post('/uoms', [ProductEnterpriseController, 'storeUom'])
     .as('product.uoms.store')
+    .use(middleware.permission('product.create'))
+  router
+    .post('/uoms/categories', [ProductEnterpriseController, 'storeUomCategory'])
+    .as('product.uoms.categories.store')
+    .use(middleware.permission('product.create'))
+  router
+    .post('/uoms/:id', [ProductEnterpriseController, 'updateUom'])
+    .as('product.uoms.update')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('product.create'))
+  router
+    .post('/uoms/:id/delete', [ProductEnterpriseController, 'destroyUom'])
+    .as('product.uoms.destroy')
+    .where('id', router.matchers.number())
     .use(middleware.permission('product.create'))
 
   // 🏭 Tedarikçi Fiyat Listeleri & Çoklu Barkod (SAP MM / Odoo Master)

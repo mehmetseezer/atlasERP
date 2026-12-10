@@ -46,11 +46,91 @@ export default class ProductEnterpriseController {
       categoryId,
       uomType,
       factor,
-      rounding: 0.01,
+      rounding: Math.max(0.0001, Number(request.input('rounding')) || 0.01),
       active: true,
     })
 
     session.flash('success', `"${name}" ölçü birimi eklendi.`)
+    return response.redirect('/product/uoms')
+  }
+
+  /**
+   * POST /product/uoms/categories — Yeni Ölçü Birimi Kategorisi Ekle
+   */
+  async storeUomCategory({ request, response, session }: HttpContext) {
+    const name = String(request.input('name', '')).trim()
+    if (!name) {
+      session.flash('error', 'Birim kategorisi adı zorunludur.')
+      return response.redirect('/product/uoms')
+    }
+
+    await UomCategory.create({ name })
+    session.flash('success', `"${name}" birim kategorisi oluşturuldu.`)
+    return response.redirect('/product/uoms')
+  }
+
+  /**
+   * POST /product/uoms/:id — Ölçü Birimini Güncelle / Aktif-Pasif Değiştir
+   */
+  async updateUom({ params, request, response, session }: HttpContext) {
+    const uom = await Uom.find(Number(params.id))
+    if (!uom) {
+      session.flash('error', 'Ölçü birimi bulunamadı.')
+      return response.redirect('/product/uoms')
+    }
+
+    if (request.input('toggle_active') === '1') {
+      uom.active = !uom.active
+      await uom.save()
+      session.flash('success', `"${uom.name}" ${uom.active ? 'aktif' : 'pasif'} duruma alındı.`)
+      return response.redirect('/product/uoms')
+    }
+
+    const name = String(request.input('name', '')).trim()
+    if (name) uom.name = name
+    const uomTypeRaw = String(request.input('uom_type', uom.uomType)).trim()
+    if (uomTypeRaw === 'reference' || uomTypeRaw === 'bigger' || uomTypeRaw === 'smaller') {
+      uom.uomType = uomTypeRaw
+    }
+    if (request.input('ratio') !== undefined) {
+      uom.factor = Math.max(0.0001, Number(request.input('ratio')) || 1)
+    }
+    if (request.input('rounding') !== undefined) {
+      uom.rounding = Math.max(0.0001, Number(request.input('rounding')) || 0.01)
+    }
+    await uom.save()
+
+    session.flash('success', `"${uom.name}" ölçü birimi güncellendi.`)
+    return response.redirect('/product/uoms')
+  }
+
+  /**
+   * POST /product/uoms/:id/delete — Ölçü Birimini Sil (Ürün Kullanım Kontrollü)
+   */
+  async destroyUom({ params, response, session }: HttpContext) {
+    const uom = await Uom.find(Number(params.id))
+    if (!uom) {
+      session.flash('error', 'Ölçü birimi bulunamadı.')
+      return response.redirect('/product/uoms')
+    }
+
+    const usedCount = await ProductTemplate.query()
+      .where('uom_id', uom.id)
+      .orWhere('purchase_uom_id', uom.id)
+      .count('* as total')
+    const count = Number(usedCount[0]?.$extras?.total || 0)
+
+    if (count > 0) {
+      session.flash(
+        'error',
+        `"${uom.name}" birimi ${count} üründe kullanılmaktadır. Silmek yerine pasife alabilirsiniz.`
+      )
+      return response.redirect('/product/uoms')
+    }
+
+    const name = uom.name
+    await uom.delete()
+    session.flash('info', `"${name}" ölçü birimi silindi.`)
     return response.redirect('/product/uoms')
   }
 

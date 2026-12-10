@@ -1,205 +1,79 @@
 @layout('atlas::components/layout')
+<div class="space-y-5 max-w-4xl">
   @component('atlas::components/page_header', {
-    title: 'Ürün & Katalog Ayarları',
-    subtitle:
-      'Otomatik barkod formatları, ölçü birimi standartları ve envanter parametreleri',
-    breadcrumbs: [{ label: 'Ürünler', url: '/product' }, { label: 'Ayarlar' }],
+    title: 'Ürün Yönetimi Ayarları',
+    subtitle: 'Kodlama kuralları, barkod standartları, varsayılan ticari değerler ve PLM yönetişim politikaları.',
+    breadcrumb: 'Ürün Yönetimi (PIM) / Modül Ayarları'
   })
     @slot('actions')
-      @!component('atlas::components/button', {
-        text: 'Parametreleri Kaydet',
-        type: 'submit',
-        form: 'product-settings-form',
-        variant: 'primary',
-        size: 'sm',
-        icon: 'ti ti-check',
-      })
-    @end
+      <button type="submit" form="product-settings-form" class="atlas-btn atlas-btn-primary">
+        <i class="ti ti-device-floppy text-sm"></i>
+        <span>Ayarları Kaydet</span>
+      </button>
+    @endslot
   @end
 
-  <div class="space-y-6 pb-12" x-data="{ currentTab: '{{ currentTab || 'barcode' }}' }">
-    {{-- ── 1. Ayar Sekmeleri (URL Tab Parametresi ile Uyumlu) ───────────────────── --}}
-    <div class="border-b border-[#e1dfdd] pb-3">
-      @!component('atlas::components/tabs', {
-        tabs: [
-          {
-            id: 'barcode',
-            label: 'Barkod & Kodlama',
-            icon: 'ti ti-barcode',
-            href: '/product/settings?tab=barcode',
-            active: (currentTab || 'barcode') === 'barcode',
-          },
-          {
-            id: 'uom',
-            label: 'Ölçü Birimleri (UoM)',
-            icon: 'ti ti-scale',
-            href: '/product/settings?tab=uom',
-            active: (currentTab || 'barcode') === 'uom',
-          },
-          {
-            id: 'general',
-            label: 'Genel Parametreler',
-            icon: 'ti ti-adjustments',
-            href: '/product/settings?tab=general',
-            active: (currentTab || 'barcode') === 'general',
-          },
-        ],
-        variant: 'pill',
-      })
+  <form id="product-settings-form" method="POST" action="/product/settings" class="space-y-5">
+    {{ csrfField() }}
+    <input type="hidden" name="tab" value="{{ currentTab || 'barcode' }}" />
+
+    <div class="atlas-card rounded-lg p-5 space-y-4">
+      <h2 class="text-sm font-semibold text-[#242424] dark:text-white border-b border-black/[0.06] dark:border-white/[0.08] pb-3">
+        SKU & Barkod Kodlama Standartları
+      </h2>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">SKU Öneki</label>
+          <input type="text" name="sku_prefix" value="{{ config.skuPrefix }}" class="atlas-input w-full font-mono" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">EAN-13 Barkod Öneki</label>
+          <input type="text" name="barcode_prefix" value="{{ config.barcodePrefix }}" class="atlas-input w-full font-mono" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Varsayılan Ölçü Birimi</label>
+          <input type="text" name="default_uom" value="{{ config.defaultUnitOfMeasure }}" class="atlas-input w-full" />
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-6 pt-2">
+        <label class="inline-flex items-center gap-2 text-xs font-medium text-[#242424] dark:text-white cursor-pointer">
+          <input type="checkbox" name="auto_generate_barcode" value="1" {{ config.autoGenerateBarcode ? 'checked' : '' }} class="rounded border-[#d1d1d1] text-[#0f6cbd]" />
+          <span>Yeni ürünlerde otomatik barkod üret</span>
+        </label>
+        <label class="inline-flex items-center gap-2 text-xs font-medium text-[#242424] dark:text-white cursor-pointer">
+          <input type="checkbox" name="enforce_unique_barcode" value="1" {{ config.enforceUniqueBarcode ? 'checked' : '' }} class="rounded border-[#d1d1d1] text-[#0f6cbd]" />
+          <span>Barkod benzersizliğini zorunlu tut (GS1)</span>
+        </label>
+      </div>
     </div>
 
-    <form id="product-settings-form" method="POST" action="/product/settings" class="space-y-6">
-      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
-      <input type="hidden" name="tab" :value="currentTab" />
-      {{-- ── TAB 1: BARKOD & KODLAMA AYARLARI ──────────────────────────────────── --}}
-      <div x-show="currentTab === 'barcode'" class="space-y-6">
-        @component('atlas::components/card', {
-          title: 'Barkod ve Kodlama Parametreleri',
-          subtitle:
-            'Yeni ürünler ve varyantlar için otomatik barkod üretim standartları',
-        })
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <div>
-              @!component('atlas::components/input', {
-                label: 'EAN-13 Barkod Öneki',
-                name: 'barcode_prefix',
-                id: 'barcode_prefix',
-                value: config?.barcodePrefix || '290',
-                hint: 'Dahili barkod üretimi için başlangıç 3 haneli kod',
-                required: true,
-              })
-            </div>
-
-            <div>
-              @!component('atlas::components/select', {
-                label: 'Varsayılan Ölçü Birimi',
-                name: 'default_uom',
-                id: 'default_uom',
-                value: config?.defaultUnitOfMeasure || 'Adet',
-                options: [
-                  { value: 'Adet', label: 'Adet (Unit)' },
-                  { value: 'Kg', label: 'Kilogram (Kg)' },
-                  { value: 'Metre', label: 'Metre (m)' },
-                  { value: 'Litre', label: 'Litre (L)' },
-                  { value: 'Paket', label: 'Paket (Box)' },
-                ],
-              })
-            </div>
-
-            <div class="sm:col-span-2 pt-2 border-t border-[#edebe9]">
-              @!component('atlas::components/checkbox', {
-                card: true,
-                name: 'auto_generate_barcode',
-                id: 'auto_generate_barcode',
-                checked: config?.autoGenerateBarcode !== false,
-                icon: 'ti ti-barcode',
-                label: 'Yeni Ürünlerde Otomatik Barkod Üret',
-                description:
-                  'Barkod alanı boş bırakıldığında sistem otomatik benzersiz EAN-13 kodu atar.',
-              })
-            </div>
-          </div>
-        @end
+    <div class="atlas-card rounded-lg p-5 space-y-4">
+      <h2 class="text-sm font-semibold text-[#242424] dark:text-white border-b border-black/[0.06] dark:border-white/[0.08] pb-3">
+        Ticari Varsayılanlar & PLM Yönetişimi
+      </h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Varsayılan KDV Oranı (%)</label>
+          <input type="number" min="0" max="100" name="default_tax_rate" value="{{ config.defaultTaxRate }}" class="atlas-input w-full tabular-nums" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Varsayılan Maliyetleme Yöntemi</label>
+          <select name="default_costing_method" class="atlas-input w-full">
+            <option value="avco" {{ config.defaultCostingMethod === 'avco' ? 'selected' : '' }}>Ağırlıklı Ortalama (AVCO)</option>
+            <option value="fifo" {{ config.defaultCostingMethod === 'fifo' ? 'selected' : '' }}>FIFO</option>
+            <option value="standard" {{ config.defaultCostingMethod === 'standard' ? 'selected' : '' }}>Standart Maliyet</option>
+          </select>
+        </div>
       </div>
-      {{-- ── TAB 2: ÖLÇÜ BİRİMLERİ & STANDARTLAR (UOM) ─────────────────────────── --}}
-      <div x-show="currentTab === 'uom'" class="space-y-6">
-        @component('atlas::components/card', {
-          title: 'Ölçü Birimleri Standartları (UoM)',
-          subtitle:
-            'Sistemde stok, satış ve satın alma sipariş satırlarında geçerli birimler',
-        })
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div class="p-4 rounded-md border border-[#e1dfdd] bg-[#faf9f8] space-y-1">
-              <div class="flex items-center justify-between">
-                <span class="font-bold text-xs text-[#323130]">Adet (Unit)</span>
-                <span
-                  class="text-[10px] font-mono px-1.5 py-0.5 rounded font-bold bg-[#ebf3fc] text-blue-800 border border-[#b4d6fa]"
-                >
-                  Varsayılan
-                </span>
-              </div>
-              <p class="text-[11px] text-[#616161]">Bireysel parça ve ambalajsız ürün adetleri</p>
-            </div>
 
-            <div class="p-4 rounded-md border border-[#e1dfdd] bg-[#faf9f8] space-y-1">
-              <div class="flex items-center justify-between">
-                <span class="font-bold text-xs text-[#323130]">Kilogram (Kg)</span>
-                <span class="text-[10px] font-mono text-[#707070]">Ağırlık</span>
-              </div>
-              <p class="text-[11px] text-[#616161]">Hammadde ve tartılı malzeme takibi</p>
-            </div>
-
-            <div class="p-4 rounded-md border border-[#e1dfdd] bg-[#faf9f8] space-y-1">
-              <div class="flex items-center justify-between">
-                <span class="font-bold text-xs text-[#323130]">Metre (m)</span>
-                <span class="text-[10px] font-mono text-[#707070]">Uzunluk</span>
-              </div>
-              <p class="text-[11px] text-[#616161]">Kablo, kumaş ve profil imalatı</p>
-            </div>
-
-            <div class="p-4 rounded-md border border-[#e1dfdd] bg-[#faf9f8] space-y-1">
-              <div class="flex items-center justify-between">
-                <span class="font-bold text-xs text-[#323130]">Litre (L)</span>
-                <span class="text-[10px] font-mono text-[#707070]">Hacim</span>
-              </div>
-              <p class="text-[11px] text-[#616161]">Sıvı ve kimyasal solüsyonlar</p>
-            </div>
-
-            <div class="p-4 rounded-md border border-[#e1dfdd] bg-[#faf9f8] space-y-1">
-              <div class="flex items-center justify-between">
-                <span class="font-bold text-xs text-[#323130]">Paket / Koli</span>
-                <span class="text-[10px] font-mono text-[#707070]">Ambalaj</span>
-              </div>
-              <p class="text-[11px] text-[#616161]">Toplu sevkiyat kutuları</p>
-            </div>
-
-            <div class="p-4 rounded-md border border-[#e1dfdd] bg-[#faf9f8] space-y-1">
-              <div class="flex items-center justify-between">
-                <span class="font-bold text-xs text-[#323130]">Saat (h)</span>
-                <span class="text-[10px] font-mono text-[#707070]">Hizmet</span>
-              </div>
-              <p class="text-[11px] text-[#616161]">Danışmanlık ve işçilik hizmetleri</p>
-            </div>
-          </div>
-        @end
+      <div class="pt-2">
+        <label class="inline-flex items-center gap-2 text-xs font-medium text-[#242424] dark:text-white cursor-pointer">
+          <input type="checkbox" name="require_approval_for_active" value="1" {{ config.requireApprovalForActive ? 'checked' : '' }} class="rounded border-[#d1d1d1] text-[#0f6cbd]" />
+          <span>Ürünleri "Aktif" duruma almadan önce PLM onay aşamasını zorunlu kıl</span>
+        </label>
       </div>
-      {{-- ── TAB 3: GENEL PARAMETRELER ─────────────────────────────────────────── --}}
-      <div x-show="currentTab === 'general'" class="space-y-6">
-        @component('atlas::components/card', {
-          title: 'Katalog & Fiyatlandırma Politikaları',
-          subtitle: 'Ürün kartları ve fiyat hesaplama genel parametreleri',
-        })
-          <div class="space-y-4">
-            <div class="p-4 rounded-md border border-[#e1dfdd] bg-[#faf9f8] space-y-2">
-              <h4 class="text-xs font-bold text-[#323130] flex items-center gap-2">
-                <i class="ti ti-currency-lira text-[#0f6cbd]"></i>
-                Fiyatlandırma Kuralı
-              </h4>
-              <p class="text-xs text-[#616161]">
-                Varyantlı ürünlerde ekstra fiyat farkı (+₺) ana ürün kartındaki satış fiyatına eklenerek hesaplanır.
-              </p>
-            </div>
-
-            <div class="p-4 rounded-md border border-[#e1dfdd] bg-[#faf9f8] space-y-2">
-              <h4 class="text-xs font-bold text-[#323130] flex items-center gap-2">
-                <i class="ti ti-tags text-purple-600"></i>
-                Kategori Ağacı Hiyerarşisi
-              </h4>
-              <p class="text-xs text-[#616161]">
-                Kategorilerinizi yönetmek veya yeni alt kategori eklemek için doğrudan sol menüdeki
-                <strong>"Kategoriler"</strong>
-                sayfasını kullanabilirsiniz.
-              </p>
-              <a
-                href="/product/categories"
-                class="text-xs font-bold text-[#0f6cbd] hover:underline inline-flex items-center gap-1"
-              >
-                Kategori Yönetimine Git ➔
-              </a>
-            </div>
-          </div>
-        @end
-      </div>
-    </form>
-  </div>
+    </div>
+  </form>
+</div>
 @end

@@ -52,11 +52,16 @@ export type ScannedRoutes = {
     'product.settings.update': { paramsTuple?: []; params?: {} }
     'product.pricelists.index': { paramsTuple?: []; params?: {} }
     'product.settings.pricelists.store': { paramsTuple?: []; params?: {} }
+    'product.settings.pricelists.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.settings.pricelists.items.store': { paramsTuple?: []; params?: {} }
+    'product.settings.pricelists.items.delete': { paramsTuple: [ParamValue]; params: {'itemId': ParamValue} }
     'product.settings.pricelists.delete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.attributes.index': { paramsTuple?: []; params?: {} }
     'product.settings.attributes.store': { paramsTuple?: []; params?: {} }
+    'product.settings.attributes.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.settings.attributes.values.store': { paramsTuple?: []; params?: {} }
+    'product.settings.attributes.values.update': { paramsTuple: [ParamValue]; params: {'valId': ParamValue} }
+    'product.settings.attributes.values.delete': { paramsTuple: [ParamValue]; params: {'valId': ParamValue} }
     'product.settings.attributes.delete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.variants.index': { paramsTuple?: []; params?: {} }
     'product.variants.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -83,6 +88,9 @@ export type ScannedRoutes = {
     'product.channels.save': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.uoms.index': { paramsTuple?: []; params?: {} }
     'product.uoms.store': { paramsTuple?: []; params?: {} }
+    'product.uoms.categories.store': { paramsTuple?: []; params?: {} }
+    'product.uoms.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'product.uoms.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.suppliers.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.suppliers.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'infoId': ParamValue} }
     'product.barcodes.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -763,10 +771,15 @@ export type ScannedRoutes = {
     'contacts.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.settings.update': { paramsTuple?: []; params?: {} }
     'product.settings.pricelists.store': { paramsTuple?: []; params?: {} }
+    'product.settings.pricelists.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.settings.pricelists.items.store': { paramsTuple?: []; params?: {} }
+    'product.settings.pricelists.items.delete': { paramsTuple: [ParamValue]; params: {'itemId': ParamValue} }
     'product.settings.pricelists.delete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.settings.attributes.store': { paramsTuple?: []; params?: {} }
+    'product.settings.attributes.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.settings.attributes.values.store': { paramsTuple?: []; params?: {} }
+    'product.settings.attributes.values.update': { paramsTuple: [ParamValue]; params: {'valId': ParamValue} }
+    'product.settings.attributes.values.delete': { paramsTuple: [ParamValue]; params: {'valId': ParamValue} }
     'product.settings.attributes.delete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.variants.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.variants.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -782,6 +795,9 @@ export type ScannedRoutes = {
     'product.relations.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'relId': ParamValue} }
     'product.channels.save': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.uoms.store': { paramsTuple?: []; params?: {} }
+    'product.uoms.categories.store': { paramsTuple?: []; params?: {} }
+    'product.uoms.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'product.uoms.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.suppliers.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product.suppliers.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'infoId': ParamValue} }
     'product.barcodes.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

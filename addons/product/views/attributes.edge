@@ -1,234 +1,268 @@
 @layout('atlas::components/layout')
-  <div class="space-y-6 pb-12">
-    @component('atlas::components/page_header', {
-      title: 'Nitelikler & Değerler',
-      subtitle:
-        'Ürün varyantları için global renk, beden, kapasite ve teknik seçenek kütüphanesi',
-      breadcrumbs: [{ label: 'Ürünler', url: '/product' }, { label: 'Nitelikler' }],
+<div
+  x-data="{
+    createAttrOpen: false,
+    editAttrOpen: false,
+    editAttr: { id: null, name: '', sequence: 10 },
+    addValueOpen: false,
+    addValueAttr: { id: null, name: '' },
+    editValOpen: false,
+    editVal: { id: null, name: '', colorCode: '', sequence: 10 },
+    openEditAttr(id, name, seq) {
+      this.editAttr = { id, name, sequence: seq };
+      this.editAttrOpen = true;
+    },
+    openAddValue(id, name) {
+      this.addValueAttr = { id, name };
+      this.addValueOpen = true;
+    },
+    openEditVal(id, name, colorCode, seq) {
+      this.editVal = { id, name, colorCode: colorCode || '', sequence: seq };
+      this.editValOpen = true;
+    }
+  }"
+  class="space-y-5"
+>
+  @component('atlas::components/page_header', {
+    title: 'Nitelikler & Değerler',
+    subtitle: 'Varyant matrisi ve teknik ürün özellikleri için merkezi boyut ve seçenek kütüphanesi.',
+    breadcrumb: 'Ürün Yönetimi (PIM) / Nitelikler & Değerler'
+  })
+    @slot('actions')
+      <button type="button" x-on:click="createAttrOpen = true" class="atlas-btn atlas-btn-primary">
+        <i class="ti ti-plus text-sm"></i>
+        <span>Yeni Nitelik Ekle</span>
+      </button>
+    @endslot
+  @end
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    @!component('atlas::components/stat_card', {
+      title: 'Tanımlı Nitelik Grubu',
+      value: stats.totalAttributes,
+      icon: 'ti ti-palette',
+      color: 'blue',
+      subtitle: 'Renk, beden, voltaj, malzeme vb. boyutlar'
     })
-      @slot('actions')
-        <div x-data="{ showAddAttrPopover: false }" class="relative">
-          <button
-            type="button"
-            @click="showAddAttrPopover = !showAddAttrPopover"
-            class="atlas-btn atlas-btn-primary text-xs flex items-center gap-1.5 cursor-pointer shadow-2xs"
-            :class="showAddAttrPopover ? 'ring-2 ring-blue-600/30' : ''"
-          >
-            <i class="ti ti-plus"></i>
-            <span>Yeni Nitelik Ekle</span>
-            <i
-              class="ti ti-chevron-down text-[10px] transition-transform"
-              :class="showAddAttrPopover ? 'rotate-180' : ''"
-            ></i>
-          </button>
-          {{-- 📌 Topbar Stili Yüzen Popover Form Kartı --}}
-          @component('atlas::components/popover', {
-            id: 'showAddAttrPopover',
-            title: 'Yeni Ürün Niteliği Tanımla',
-            subtitle: 'Varyant üretiminde kullanılacak temel seçenek grubu ekleyin',
-            icon: 'ti ti-palette',
-            align: 'right',
-          })
-            <form
-              id="newAttrForm"
-              method="POST"
-              action="/product/settings/attributes"
-              class="space-y-3 text-xs"
-            >
-              <input type="hidden" name="_csrf" value="" />
+    @!component('atlas::components/stat_card', {
+      title: 'Toplam Seçenek / Değer',
+      value: stats.totalValues,
+      icon: 'ti ti-tags',
+      color: 'emerald',
+      subtitle: 'Varyant kombinasyonlarında kullanılabilir'
+    })
+  </div>
 
-              <div>
-                <label class="block font-semibold text-[#323130] mb-1">Nitelik Adı *</label>
-                <input
-                  type="text"
-                  name="name"
-                  required
-                  placeholder="Örn: Renk, Beden, Malzeme, Voltaj"
-                  class="w-full px-3 py-2 rounded-md bg-white border border-[#e1dfdd] focus:outline-none focus:ring-2 focus:ring-blue-600/20 text-[#323130]"
-                />
+  @if(attributes.length > 0)
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      @each(attr in attributes)
+        <div class="atlas-card rounded-lg p-5 space-y-4">
+          <div class="flex items-start justify-between gap-3 border-b border-black/[0.06] dark:border-white/[0.08] pb-3.5">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-md bg-[#ebf3fc] dark:bg-[#0f6cbd]/20 text-[#0f6cbd] dark:text-[#479ef5] border border-[#b4d6fa]/70 dark:border-[#0f6cbd]/30 flex items-center justify-center shrink-0">
+                <i class="ti ti-palette text-base"></i>
               </div>
+              <div class="min-w-0">
+                <h3 class="text-sm font-semibold text-[#242424] dark:text-white truncate">{{ attr.name }}</h3>
+                <p class="text-[11px] text-[#616161] dark:text-[#a6a6a6]">
+                  {{ attr.values ? attr.values.length : 0 }} seçenek · Sıra #{{ attr.sequence }}
+                </p>
+              </div>
+            </div>
 
-              <div>
-                <label class="block font-semibold text-[#323130] mb-1">Sıralama (Sequence)</label>
-                <input
-                  type="number"
-                  name="sequence"
-                  value="10"
-                  class="w-full px-3 py-2 rounded-md bg-white border border-[#e1dfdd] focus:outline-none font-mono text-[#323130]"
-                />
-              </div>
-            </form>
-            @slot('footer')
+            <div class="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
-                @click="showAddAttrPopover = false"
-                class="atlas-btn atlas-btn-ghost text-xs cursor-pointer"
+                x-on:click="openAddValue({{ attr.id }}, {{ JSON.stringify(attr.name) }})"
+                class="atlas-btn atlas-btn-secondary text-xs py-1 px-2.5"
               >
-                İptal
+                <i class="ti ti-plus text-xs"></i>
+                <span>Değer Ekle</span>
               </button>
               <button
-                type="submit"
-                form="newAttrForm"
-                class="atlas-btn atlas-btn-primary text-xs cursor-pointer"
+                type="button"
+                x-on:click="openEditAttr({{ attr.id }}, {{ JSON.stringify(attr.name) }}, {{ attr.sequence || 10 }})"
+                class="atlas-btn atlas-btn-secondary text-xs py-1 px-2"
+                title="Niteliği Düzenle"
               >
-                Niteliği Kaydet
+                <i class="ti ti-edit text-xs"></i>
               </button>
-            @end
-          @end
-        </div>
-      @end
-    @end
-    {{-- ── 2. Tanımlı Nitelikler Listesi ───────────────────────────────────────── --}}
-    @if(attributes && attributes.length)
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-        @each(attr in attributes)
-          <div class="bg-white border border-[#e1dfdd] rounded-md p-5 shadow-2xs space-y-4">
-            <div class="flex items-center justify-between border-b border-[#edebe9] pb-3">
-              <div class="flex items-center gap-3">
-                <div
-                  class="w-9 h-9 rounded-md bg-[#ebf3fc] border border-[#b4d6fa] text-[#0f6cbd] flex items-center justify-center text-base shadow-2xs"
+              <form
+                method="POST"
+                action="/product/settings/attributes/{{ attr.id }}/delete"
+                onsubmit="return confirm('Bu niteliği ve bağlı tüm seçeneklerini silmek istediğinize emin misiniz?')"
+                class="inline"
+              >
+                {{ csrfField() }}
+                <input type="hidden" name="cascade" value="1" />
+                <button
+                  type="submit"
+                  class="atlas-btn atlas-btn-secondary text-xs py-1 px-2 text-rose-600 dark:text-rose-400 hover:border-rose-300"
+                  title="Niteliği Sil"
                 >
-                  <i class="ti ti-palette"></i>
-                </div>
-                <div>
-                  <h4 class="text-xs sm:text-sm font-bold text-[#242424] font-sans">
-                    {{ attr.name }}
-                  </h4>
-                  <p class="text-[11px] text-[#616161]">
-                    {{ attr.values ? attr.values.length : 0 }}
-                    adet tanımlı seçenek
-                  </p>
-                </div>
-              </div>
+                  <i class="ti ti-trash text-xs"></i>
+                </button>
+              </form>
+            </div>
+          </div>
 
-              <div class="flex items-center gap-2">
-                {{-- Değer Ekleme Popover'ı --}}
-                <div x-data="{ showAddValPopover: false }" class="relative">
-                  <button
-                    type="button"
-                    @click="showAddValPopover = !showAddValPopover"
-                    class="px-2.5 py-1.5 bg-[#ebf3fc] hover:bg-blue-100 border border-[#b4d6fa] text-blue-800 font-bold text-xs rounded-md transition-all flex items-center gap-1 cursor-pointer shadow-2xs"
-                  >
-                    <i class="ti ti-plus text-xs"></i>
-                    Değer Ekle
-                  </button>
-                  @component('atlas::components/popover', {
-                    id: 'showAddValPopover',
-                    title: attr.name + ' - Yeni Değer Seçeneği',
-                    subtitle: 'Örn: Kırmızı, Mavi, XL, 24V',
-                    icon: 'ti ti-plus',
-                    align: 'right',
-                  })
-                    <form
-                      id="valForm_{{ attr.id }}"
-                      method="POST"
-                      action="/product/settings/attributes/values"
-                      class="space-y-3 text-xs text-left"
-                    >
-                      <input type="hidden" name="_csrf" value="" />
-                      <input type="hidden" name="attribute_id" value="{{ attr.id }}" />
-
-                      <div>
-                        <label class="block font-semibold text-[#323130] mb-1">
-                          Değer / Seçenek Adı *
-                        </label>
-                        <input
-                          type="text"
-                          name="name"
-                          required
-                          placeholder="Örn: Kırmızı, Siyah, XL, Paslanmaz Çelik"
-                          class="w-full px-3 py-2 rounded-md bg-white border border-[#e1dfdd] focus:outline-none text-[#323130]"
-                        />
-                      </div>
-
-                      <div>
-                        <label class="block font-semibold text-[#323130] mb-1">
-                          Renk Kodu (Opsiyonel)
-                        </label>
-                        <div class="flex items-center gap-2">
-                          <input
-                            type="color"
-                            name="color_code"
-                            value="#3b82f6"
-                            class="w-10 h-8 rounded cursor-pointer bg-transparent border border-[#e1dfdd] p-0.5"
-                          />
-                          <span class="text-[11px] text-[#707070]">
-                            Görsel seçim rozetleri için kullanılır
-                          </span>
-                        </div>
-                      </div>
-                    </form>
-                    @slot('footer')
-                      <button
-                        type="button"
-                        @click="showAddValPopover = false"
-                        class="atlas-btn atlas-btn-ghost text-xs cursor-pointer"
-                      >
-                        İptal
-                      </button>
-                      <button
-                        type="submit"
-                        form="valForm_{{ attr.id }}"
-                        class="atlas-btn atlas-btn-primary text-xs cursor-pointer"
-                      >
-                        Değeri Ekle
-                      </button>
-                    @end
-                  @end
-                </div>
-
+          <div class="flex flex-wrap gap-2">
+            @each(val in attr.values)
+              <div class="inline-flex items-center gap-2 pl-2.5 pr-1.5 py-1.5 rounded-md border border-[#e1dfdd] dark:border-[#3d3d3d] bg-[#fafafa] dark:bg-[#1f1f1f] text-xs text-[#242424] dark:text-[#f0f0f0]">
+                @if(val.colorCode)
+                  <span class="w-3 h-3 rounded-full border border-black/20 shrink-0" style="background-color: {{ val.colorCode }}"></span>
+                @end
+                <span class="font-medium">{{ val.name }}</span>
+                <button
+                  type="button"
+                  x-on:click="openEditVal({{ val.id }}, {{ JSON.stringify(val.name) }}, {{ JSON.stringify(val.colorCode || '') }}, {{ val.sequence || 10 }})"
+                  class="w-5 h-5 rounded hover:bg-black/[0.06] dark:hover:bg-white/[0.1] text-[#616161] dark:text-[#a6a6a6] hover:text-[#0f6cbd] flex items-center justify-center transition-colors cursor-pointer"
+                  title="Değeri Düzenle"
+                >
+                  <i class="ti ti-pencil text-[11px]"></i>
+                </button>
                 <form
                   method="POST"
-                  action="/product/settings/attributes/{{ attr.id }}/delete"
+                  action="/product/settings/attributes/values/{{ val.id }}/delete"
+                  onsubmit="return confirm('Bu seçeneği silmek istediğinize emin misiniz?')"
                   class="inline"
-                  data-confirm="Bu niteliği ve tüm varyant değerlerini silmek istediğinize emin misiniz?"
                 >
-                  <input type="hidden" name="_csrf" value="" />
+                  {{ csrfField() }}
                   <button
                     type="submit"
-                    class="p-1.5 rounded text-[#707070] hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                    title="Niteliği Sil"
+                    class="w-5 h-5 rounded hover:bg-rose-50 dark:hover:bg-rose-950/50 text-[#616161] dark:text-[#a6a6a6] hover:text-rose-600 dark:hover:text-rose-400 flex items-center justify-center transition-colors cursor-pointer"
+                    title="Değeri Sil"
                   >
-                    <i class="ti ti-trash text-xs"></i>
+                    <i class="ti ti-x text-[11px]"></i>
                   </button>
                 </form>
               </div>
-            </div>
-            {{-- Değer Rozetleri --}}
-            <div class="flex flex-wrap gap-2 pt-1 min-h-[42px]">
-              @if(attr.values && attr.values.length)
-                @each(val in attr.values)
-                  <div
-                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#faf9f8] border border-[#e1dfdd] text-xs font-medium text-[#323130] shadow-2xs hover:border-[#d1d1d1] transition-colors"
-                  >
-                    @if(val.colorCode)
-                      <span
-                        class="w-3 h-3 rounded-full border border-[#d1d1d1] shadow-2xs shrink-0"
-                        style="background-color: {{ val.colorCode }};"
-                      ></span>
-                    @end
-
-                    <span>{{ val.name }}</span>
-                  </div>
-                @end
-              @else
-                <span class="text-xs text-[#707070] italic py-1">
-                  Henüz eklenmiş bir değer seçeneği yok. "Değer Ekle" butonuna basarak ilk seçeneği ekleyin.
-                </span>
-              @end
-            </div>
+            @else
+              <p class="text-xs text-[#616161] dark:text-[#a6a6a6] italic">Henüz seçenek eklenmemiş. "Değer Ekle" ile seçenek tanımlayın.</p>
+            @end
           </div>
-        @end
-      </div>
-    @else
-      @component('atlas::components/card')
-        @!component('atlas::components/empty_state', {
-          icon: 'ti ti-palette-off',
-          title: 'Nitelik Tanımlanmamış',
-          description:
-            'Ürünlerinize renk, beden veya teknik varyantlar eklemek için ilk niteliği tanımlayın.',
-        })
+        </div>
       @end
-    @end
-  </div>
+    </div>
+  @else
+    <div class="atlas-card rounded-lg p-12 text-center text-[#616161] dark:text-[#a6a6a6]">
+      <i class="ti ti-palette-off text-3xl opacity-60 mb-2 block"></i>
+      <p class="text-sm font-medium text-[#242424] dark:text-white">Henüz ürün niteliği tanımlanmamış</p>
+      <p class="text-xs mt-1">Renk, Beden, Voltaj veya Malzeme gibi varyant boyutları ekleyerek başlayın.</p>
+    </div>
+  @end
+
+  {{-- Drawer 1: Yeni Nitelik --}}
+  @component('atlas::components/drawer', {
+    id: 'createAttrOpen',
+    title: 'Yeni Nitelik Grubu',
+    subtitle: 'Varyant üretiminde kullanılacak yeni bir boyut tanımlayın.',
+    icon: 'ti ti-palette'
+  })
+    <form method="POST" action="/product/settings/attributes" class="space-y-4">
+      {{ csrfField() }}
+      <div>
+        <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Nitelik Adı *</label>
+        <input type="text" name="name" required placeholder="Örn: Renk, Beden, Çalışma Voltajı" class="atlas-input w-full" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Sıralama</label>
+        <input type="number" name="sequence" value="10" class="atlas-input w-full tabular-nums" />
+      </div>
+      <div class="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex justify-end gap-2">
+        <button type="button" x-on:click="createAttrOpen = false" class="atlas-btn atlas-btn-secondary">İptal</button>
+        <button type="submit" class="atlas-btn atlas-btn-primary">Niteliği Kaydet</button>
+      </div>
+    </form>
+  @end
+
+  {{-- Drawer 2: Nitelik Düzenle --}}
+  @component('atlas::components/drawer', {
+    id: 'editAttrOpen',
+    title: 'Niteliği Düzenle',
+    subtitle: 'Nitelik adını ve görüntülenme sırasını güncelleyin.',
+    icon: 'ti ti-edit'
+  })
+    <form method="POST" x-bind:action="'/product/settings/attributes/' + editAttr.id" class="space-y-4">
+      {{ csrfField() }}
+      <div>
+        <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Nitelik Adı *</label>
+        <input type="text" name="name" required x-model="editAttr.name" class="atlas-input w-full" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Sıralama</label>
+        <input type="number" name="sequence" x-model="editAttr.sequence" class="atlas-input w-full tabular-nums" />
+      </div>
+      <div class="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex justify-end gap-2">
+        <button type="button" x-on:click="editAttrOpen = false" class="atlas-btn atlas-btn-secondary">İptal</button>
+        <button type="submit" class="atlas-btn atlas-btn-primary">Güncelle</button>
+      </div>
+    </form>
+  @end
+
+  {{-- Drawer 3: Niteliğe Değer Ekle --}}
+  @component('atlas::components/drawer', {
+    id: 'addValueOpen',
+    title: 'Nitelik Değeri Ekle',
+    subtitle: 'Seçili nitelik grubuna yeni bir seçenek ekleyin.',
+    icon: 'ti ti-plus'
+  })
+    <form method="POST" action="/product/settings/attributes/values" class="space-y-4">
+      {{ csrfField() }}
+      <input type="hidden" name="attribute_id" x-bind:value="addValueAttr.id" />
+      <div class="p-3 rounded-md bg-[#f5f5f5] dark:bg-[#1f1f1f] text-xs">
+        <span class="text-[#616161] dark:text-[#a6a6a6]">Nitelik Grubu:</span>
+        <strong class="ml-1 text-[#242424] dark:text-white" x-text="addValueAttr.name"></strong>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Seçenek / Değer Adı *</label>
+        <input type="text" name="name" required placeholder="Örn: Antrasit Gri, XL, 24V DC" class="atlas-input w-full" />
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Renk Kodu (Opsiyonel)</label>
+          <input type="text" name="color_code" placeholder="#0f6cbd" class="atlas-input w-full font-mono" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Sıralama</label>
+          <input type="number" name="sequence" value="10" class="atlas-input w-full tabular-nums" />
+        </div>
+      </div>
+      <div class="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex justify-end gap-2">
+        <button type="button" x-on:click="addValueOpen = false" class="atlas-btn atlas-btn-secondary">İptal</button>
+        <button type="submit" class="atlas-btn atlas-btn-primary">Değeri Kaydet</button>
+      </div>
+    </form>
+  @end
+
+  {{-- Drawer 4: Değer Düzenle --}}
+  @component('atlas::components/drawer', {
+    id: 'editValOpen',
+    title: 'Seçeneği Düzenle',
+    subtitle: 'Nitelik değerinin adını veya renk kodunu güncelleyin.',
+    icon: 'ti ti-pencil'
+  })
+    <form method="POST" x-bind:action="'/product/settings/attributes/values/' + editVal.id" class="space-y-4">
+      {{ csrfField() }}
+      <div>
+        <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Seçenek Adı *</label>
+        <input type="text" name="name" required x-model="editVal.name" class="atlas-input w-full" />
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Renk Kodu</label>
+          <input type="text" name="color_code" x-model="editVal.colorCode" placeholder="#0f6cbd" class="atlas-input w-full font-mono" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Sıralama</label>
+          <input type="number" name="sequence" x-model="editVal.sequence" class="atlas-input w-full tabular-nums" />
+        </div>
+      </div>
+      <div class="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex justify-end gap-2">
+        <button type="button" x-on:click="editValOpen = false" class="atlas-btn atlas-btn-secondary">İptal</button>
+        <button type="submit" class="atlas-btn atlas-btn-primary">Güncelle</button>
+      </div>
+    </form>
+  @end
+</div>
 @end

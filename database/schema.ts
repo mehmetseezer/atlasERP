@@ -2449,6 +2449,23 @@ export class ProductRevisionSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class ProductSettingSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'key', 'updatedAt', 'updatedBy', 'value'] as const
+  $columns = ProductSettingSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare key: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare updatedBy: string | null
+  @column()
+  declare value: string | null
+}
+
 export class ProductSupplierInfoSchema extends BaseModel {
   static $columns = ['createdAt', 'currencyCode', 'id', 'isPreferred', 'leadTimeDays', 'minQty', 'price', 'productId', 'supplierId', 'supplierName', 'supplierProductCode', 'updatedAt'] as const
   $columns = ProductSupplierInfoSchema.$columns

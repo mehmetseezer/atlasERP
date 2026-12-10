@@ -36,9 +36,9 @@ import {
 
 export default class ProductController {
   /**
-   * 🎨 Ürün Varyantları Listesi (Odoo Modeli)
+   * 🎨 Ürün Varyantları Listesi (Odoo / Dynamics 365 Modeli)
    */
-  async variants({ view, request }: HttpContext) {
+  async variants({ view, request, response }: HttpContext) {
     const searchQuery = (request.input('q') || '').trim()
 
     let query = ProductVariant.query()
@@ -52,6 +52,25 @@ export default class ProductController {
           .orWhereILike('sku', `%${searchQuery}%`)
           .orWhereILike('barcode', `%${searchQuery}%`)
       })
+    }
+
+    if (request.input('export') === 'csv') {
+      const rows = await query
+      return sendCsvExport(
+        response,
+        'urun-varyantlari',
+        [
+          { header: 'ID', value: (v) => v.id },
+          { header: 'Varyant', value: (v) => v.combinationName || '' },
+          { header: 'Ana Ürün', value: (v) => (v.product ? v.product.name : '') },
+          { header: 'SKU', value: (v) => v.sku || '' },
+          { header: 'Barkod', value: (v) => v.barcode || '' },
+          { header: 'Fiyat Farkı', value: (v) => Number(v.priceExtra || 0) },
+          { header: 'Stok', value: (v) => Number(v.onHand || 0) },
+          { header: 'Durum', value: (v) => (v.isActive !== false ? 'Aktif' : 'Pasif') },
+        ],
+        rows
+      )
     }
 
     const paginated = await paginateQuery(query, parsePagination(request))

@@ -1,168 +1,240 @@
 @layout('atlas::components/layout')
-  <div x-data="{ createUomDrawerOpen: false }">
-    @component('atlas::components/page_header', {
-      title: 'Ölçü Birimleri (UoM)',
-      subtitle: 'Adet, koli, palet, ağırlık ve hacim birimleri ile satın alma/satış dönüşüm oranlarını yönetin.',
-      breadcrumb: 'Ürünler / Ölçü Birimleri (UoM)'
-    })
-      @slot('actions')
-        <button
-          type="button"
-          x-on:click="createUomDrawerOpen = true"
-          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#0f6cbd] hover:bg-[#115ea3] text-white text-xs font-semibold shadow-xs cursor-pointer"
-        >
-          <i class="ti ti-plus text-sm" aria-hidden="true"></i>
+<div
+  x-data="{
+    createUomOpen: false,
+    createCatOpen: false,
+    editUomOpen: false,
+    editUom: { id: null, name: '', uomType: 'bigger', factor: 1, rounding: 0.01 },
+    openEditUom(id, name, uomType, factor, rounding) {
+      this.editUom = { id, name, uomType, factor, rounding };
+      this.editUomOpen = true;
+    }
+  }"
+  class="space-y-5"
+>
+  @component('atlas::components/page_header', {
+    title: 'Ölçü Birimleri (UoM)',
+    subtitle: 'Adet, koli, palet, ağırlık ve hacim birimleri ile satın alma/satış dönüşüm katsayılarını yönetin.',
+    breadcrumb: 'Ürün Yönetimi (PIM) / Ölçü Birimleri (UoM)'
+  })
+    @slot('actions')
+      <div class="flex items-center gap-2">
+        <button type="button" x-on:click="createCatOpen = true" class="atlas-btn atlas-btn-secondary">
+          <i class="ti ti-folder-plus text-sm"></i>
+          <span>Yeni Kategori</span>
+        </button>
+        <button type="button" x-on:click="createUomOpen = true" class="atlas-btn atlas-btn-primary">
+          <i class="ti ti-plus text-sm"></i>
           <span>Yeni Birim Ekle</span>
         </button>
-      @end
-    @end
+      </div>
+    @endslot
+  @end
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
-      @!component('atlas::components/stat_card', {
-        title: 'Birim kategorisi',
-        value: categories.length,
-        icon: 'ti ti-category',
-        trendLabel: 'Adet, Ağırlık, Uzunluk, Hacim, Zaman',
-      })
-      @!component('atlas::components/stat_card', {
-        title: 'Tanımlı ölçü birimi',
-        value: totalUoms,
-        icon: 'ti ti-ruler-measure',
-        trendType: 'up',
-        trendLabel: 'Çoklu birim dönüşümleri aktif',
-      })
-    </div>
-
-    <div class="space-y-5">
-      @each(cat in categories)
-        @component('atlas::components/table', {
-          headers: [
-            { label: 'Birim Adı' },
-            { label: 'Tür' },
-            { label: 'Dönüşüm Oranı', align: 'right' },
-            { label: 'Yuvarlama', align: 'right' },
-            { label: 'Durum', align: 'center' },
-          ],
-          columnFilters: false,
-        })
-          @slot('toolbar')
-            <div class="flex items-center justify-between w-full">
-              <div class="flex items-center gap-2">
-                <i class="ti ti-ruler-measure text-[#0f6cbd]" aria-hidden="true"></i>
-                <h2 class="text-sm font-semibold text-[#1f2937] dark:text-[#f5f5f5]">{{ cat.name }}</h2>
-              </div>
-              <span class="text-xs text-[#6b7280]">{{ cat.uoms ? cat.uoms.length : 0 }} birim</span>
-            </div>
-          @end
-
-          @if(cat.uoms && cat.uoms.length > 0)
-            @each(u in cat.uoms)
-              <tr class="hover:bg-[#f8fafc] dark:hover:bg-white/[0.02]">
-                <td class="py-3 px-4 font-semibold text-[#1f2937] dark:text-[#f5f5f5]">{{ u.name }}</td>
-                <td class="py-3 px-4 text-xs text-[#6b7280]">
-                  @if(u.uomType === 'reference')
-                    Referans Birim (1:1)
-                  @elseif(u.uomType === 'bigger')
-                    Referanstan Büyük (Çarpan)
-                  @else
-                    Referanstan Küçük (Bölen)
-                  @end
-                </td>
-                <td class="py-3 px-4 text-right font-mono text-xs text-[#1f2937] dark:text-[#f5f5f5]">
-                  {{ Number(u.factor || 1) }}x
-                </td>
-                <td class="py-3 px-4 text-right font-mono text-xs text-[#6b7280]">
-                  {{ u.rounding ?? 0.01 }}
-                </td>
-                <td class="py-3 px-4 text-center">
-                  @!component('atlas::components/badge', {
-                    text: u.active !== false ? 'Aktif' : 'Pasif',
-                    variant: u.active !== false ? 'success' : 'neutral',
-                    size: 'xs',
-                    dot: true,
-                  })
-                </td>
-              </tr>
-            @end
-          @else
-            <tr>
-              <td colspan="5" class="py-6 px-4 text-center text-xs text-[#6b7280]">
-                Bu kategoride henüz birim tanımlanmamış.
-              </td>
-            </tr>
-          @end
-        @end
-      @end
-    </div>
-
-    @component('atlas::components/drawer', {
-      id: 'createUomDrawerOpen',
-      title: 'Yeni Ölçü Birimi Ekle',
-      subtitle: 'Koli, palet veya özel paketleme birimleri için dönüşüm oranı tanımlayın.',
-      icon: 'ti ti-ruler-measure',
-      width: 'sm:max-w-md',
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    @!component('atlas::components/stat_card', {
+      title: 'Birim Kategorisi',
+      value: categories.length,
+      icon: 'ti ti-category',
+      color: 'blue',
+      subtitle: 'Adet, Ağırlık, Uzunluk, Hacim, Zaman'
     })
-      <form id="product-create-uom-form" method="POST" action="/product/uoms" class="space-y-4">
-        {{ csrfField() }}
-        <div>
-          <label class="block text-xs font-semibold text-[#374151] mb-1">Birim adı *</label>
-          <input
-            type="text"
-            name="name"
-            required
-            placeholder="Örn: Koli (12 Adet) veya Palet (48 Koli)"
-            class="w-full h-9 px-3 rounded border border-[#d1d5db] bg-white text-sm"
-          />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-[#374151] mb-1">Kategori *</label>
-          <select name="category_id" required class="w-full h-9 px-2.5 rounded border border-[#d1d5db] bg-white text-sm">
-            @each(cat in categories)
-              <option value="{{ cat.id }}">{{ cat.name }}</option>
-            @end
-          </select>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-[#374151] mb-1">Tür</label>
-            <select name="uom_type" class="w-full h-9 px-2.5 rounded border border-[#d1d5db] bg-white text-sm">
-              <option value="bigger">Referanstan Büyük</option>
-              <option value="smaller">Referanstan Küçük</option>
-              <option value="reference">Referans Birim</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-[#374151] mb-1">Oran</label>
-            <input
-              type="number"
-              name="ratio"
-              step="0.01"
-              min="0.01"
-              value="12"
-              class="w-full h-9 px-3 rounded border border-[#d1d5db] bg-white text-sm"
-            />
-          </div>
-        </div>
-      </form>
+    @!component('atlas::components/stat_card', {
+      title: 'Tanımlı Ölçü Birimi',
+      value: totalUoms,
+      icon: 'ti ti-ruler-measure',
+      color: 'emerald',
+      subtitle: 'Çoklu birim dönüşümleri aktif'
+    })
+  </div>
 
-      @slot('footer')
-        <div class="flex items-center justify-end gap-2">
-          <button
-            type="button"
-            x-on:click="createUomDrawerOpen = false"
-            class="px-3.5 py-1.5 rounded border border-[#d1d5db] text-xs font-semibold text-[#374151] hover:bg-[#f3f4f6] cursor-pointer"
-          >
-            Vazgeç
-          </button>
-          <button
-            type="submit"
-            form="product-create-uom-form"
-            class="px-4 py-1.5 rounded bg-[#0f6cbd] hover:bg-[#115ea3] text-white text-xs font-semibold cursor-pointer"
-          >
-            Birimi Kaydet
-          </button>
+  <div class="space-y-4">
+    @each(cat in categories)
+      <div class="atlas-card rounded-lg overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08] bg-[#fafafa] dark:bg-[#1f1f1f] flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <i class="ti ti-ruler-measure text-[#0f6cbd] dark:text-[#479ef5]"></i>
+            <h2 class="text-sm font-semibold text-[#242424] dark:text-white">{{ cat.name }}</h2>
+          </div>
+          <span class="text-xs text-[#616161] dark:text-[#a6a6a6]">{{ cat.uoms ? cat.uoms.length : 0 }} birim</span>
         </div>
-      @end
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-black/[0.06] dark:border-white/[0.08] text-[#616161] dark:text-[#a6a6a6]">
+                <th class="py-2.5 px-5 font-semibold">Birim Adı</th>
+                <th class="py-2.5 px-4 font-semibold">Tür</th>
+                <th class="py-2.5 px-4 font-semibold text-right">Dönüşüm Oranı</th>
+                <th class="py-2.5 px-4 font-semibold text-right">Yuvarlama</th>
+                <th class="py-2.5 px-4 font-semibold text-center">Durum</th>
+                <th class="py-2.5 px-5 font-semibold text-right">İşlemler</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+              @each(u in cat.uoms)
+                <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#292929]">
+                  <td class="py-3 px-5 font-semibold text-[#242424] dark:text-white">{{ u.name }}</td>
+                  <td class="py-3 px-4 text-[#616161] dark:text-[#a6a6a6]">
+                    @if(u.uomType === 'reference')
+                      Referans Birim (1:1)
+                    @elseif(u.uomType === 'bigger')
+                      Referanstan Büyük (Çarpan)
+                    @else
+                      Referanstan Küçük (Bölen)
+                    @end
+                  </td>
+                  <td class="py-3 px-4 text-right font-mono tabular-nums text-[#242424] dark:text-white">{{ Number(u.factor || 1) }}x</td>
+                  <td class="py-3 px-4 text-right font-mono tabular-nums text-[#616161] dark:text-[#a6a6a6]">{{ u.rounding ?? 0.01 }}</td>
+                  <td class="py-3 px-4 text-center">
+                    @!component('atlas::components/badge', {
+                      label: u.active !== false ? 'Aktif' : 'Pasif',
+                      variant: u.active !== false ? 'success' : 'neutral'
+                    })
+                  </td>
+                  <td class="py-3 px-5 text-right">
+                    <div class="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        x-on:click="openEditUom({{ u.id }}, {{ JSON.stringify(u.name) }}, {{ JSON.stringify(u.uomType || 'bigger') }}, {{ Number(u.factor || 1) }}, {{ Number(u.rounding ?? 0.01) }})"
+                        class="atlas-btn atlas-btn-secondary text-[11px] py-1 px-2"
+                        title="Düzenle"
+                      >
+                        <i class="ti ti-edit text-xs"></i>
+                      </button>
+                      <form method="POST" action="/product/uoms/{{ u.id }}" class="inline">
+                        {{ csrfField() }}
+                        <input type="hidden" name="toggle_active" value="1" />
+                        <button type="submit" class="atlas-btn atlas-btn-secondary text-[11px] py-1 px-2">
+                          {{ u.active !== false ? 'Pasifleştir' : 'Aktifleştir' }}
+                        </button>
+                      </form>
+                      <form
+                        method="POST"
+                        action="/product/uoms/{{ u.id }}/delete"
+                        onsubmit="return confirm('Bu ölçü birimini silmek istediğinize emin misiniz?')"
+                        class="inline"
+                      >
+                        {{ csrfField() }}
+                        <button type="submit" class="atlas-btn atlas-btn-secondary text-[11px] py-1 px-2 text-rose-600 dark:text-rose-400" title="Sil">
+                          <i class="ti ti-trash text-xs"></i>
+                        </button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              @else
+                <tr>
+                  <td colspan="6" class="py-6 px-5 text-center text-[#616161] dark:text-[#a6a6a6]">
+                    Bu kategoride henüz birim tanımlanmamış.
+                  </td>
+                </tr>
+              @end
+            </tbody>
+          </table>
+        </div>
+      </div>
     @end
   </div>
+
+  {{-- Drawer 1: Yeni Birim --}}
+  @component('atlas::components/drawer', {
+    id: 'createUomOpen',
+    title: 'Yeni Ölçü Birimi Ekle',
+    subtitle: 'Koli, palet veya özel paketleme birimleri için dönüşüm oranı tanımlayın.',
+    icon: 'ti ti-ruler-measure'
+  })
+    <form method="POST" action="/product/uoms" class="space-y-4">
+      {{ csrfField() }}
+      <div>
+        <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Birim Adı *</label>
+        <input type="text" name="name" required placeholder="Örn: Koli (24 Adet)" class="atlas-input w-full" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Birim Kategorisi *</label>
+        <select name="category_id" required class="atlas-input w-full">
+          @each(cat in categories)
+            <option value="{{ cat.id }}">{{ cat.name }}</option>
+          @end
+        </select>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Birim Türü</label>
+          <select name="uom_type" class="atlas-input w-full">
+            <option value="bigger">Referanstan Büyük</option>
+            <option value="reference">Referans Birim (1:1)</option>
+            <option value="smaller">Referanstan Küçük</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Dönüşüm Katsayısı</label>
+          <input type="number" step="0.0001" min="0.0001" name="ratio" value="12" class="atlas-input w-full tabular-nums" />
+        </div>
+      </div>
+      <div class="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex justify-end gap-2">
+        <button type="button" x-on:click="createUomOpen = false" class="atlas-btn atlas-btn-secondary">İptal</button>
+        <button type="submit" class="atlas-btn atlas-btn-primary">Birimi Kaydet</button>
+      </div>
+    </form>
+  @end
+
+  {{-- Drawer 2: Yeni Birim Kategorisi --}}
+  @component('atlas::components/drawer', {
+    id: 'createCatOpen',
+    title: 'Yeni Birim Kategorisi',
+    subtitle: 'Örn: Enerji, Alan, Basınç veya Özel Paketleme.',
+    icon: 'ti ti-folder-plus'
+  })
+    <form method="POST" action="/product/uoms/categories" class="space-y-4">
+      {{ csrfField() }}
+      <div>
+        <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Kategori Adı *</label>
+        <input type="text" name="name" required placeholder="Örn: Alan (m²)" class="atlas-input w-full" />
+      </div>
+      <div class="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex justify-end gap-2">
+        <button type="button" x-on:click="createCatOpen = false" class="atlas-btn atlas-btn-secondary">İptal</button>
+        <button type="submit" class="atlas-btn atlas-btn-primary">Kategoriyi Kaydet</button>
+      </div>
+    </form>
+  @end
+
+  {{-- Drawer 3: Birim Düzenle --}}
+  @component('atlas::components/drawer', {
+    id: 'editUomOpen',
+    title: 'Ölçü Birimini Düzenle',
+    subtitle: 'Birim adını, dönüşüm oranını ve yuvarlama hassasiyetini güncelleyin.',
+    icon: 'ti ti-edit'
+  })
+    <form method="POST" x-bind:action="'/product/uoms/' + editUom.id" class="space-y-4">
+      {{ csrfField() }}
+      <div>
+        <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Birim Adı *</label>
+        <input type="text" name="name" required x-model="editUom.name" class="atlas-input w-full" />
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Birim Türü</label>
+          <select name="uom_type" x-model="editUom.uomType" class="atlas-input w-full">
+            <option value="bigger">Referanstan Büyük</option>
+            <option value="reference">Referans Birim (1:1)</option>
+            <option value="smaller">Referanstan Küçük</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Dönüşüm Katsayısı</label>
+          <input type="number" step="0.0001" min="0.0001" name="ratio" x-model="editUom.factor" class="atlas-input w-full tabular-nums" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Yuvarlama Hassasiyeti</label>
+        <input type="number" step="0.0001" min="0.0001" name="rounding" x-model="editUom.rounding" class="atlas-input w-full tabular-nums" />
+      </div>
+      <div class="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex justify-end gap-2">
+        <button type="button" x-on:click="editUomOpen = false" class="atlas-btn atlas-btn-secondary">İptal</button>
+        <button type="submit" class="atlas-btn atlas-btn-primary">Güncelle</button>
+      </div>
+    </form>
+  @end
+</div>
 @end
