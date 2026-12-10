@@ -9,154 +9,196 @@
     @end
   @end
 
-  {{-- 1. Fluent 2 Gantt Command Bar --}}
-  <div class="bg-white dark:bg-[#242424] border border-black/[0.08] dark:border-white/[0.08] rounded-lg px-4 py-3 mb-4 flex flex-wrap items-center justify-between gap-3">
-    {{-- Left: Time Navigation & Range Label --}}
-    <div class="flex items-center gap-2">
-      <div class="inline-flex items-center rounded-md border border-[#d1d1d1] dark:border-[#3d3d3d] overflow-hidden">
-        <a
-          href="/crm/gantt?scale={{ filters.scale }}&groupBy={{ filters.groupBy }}&stage={{ filters.stage }}&owner={{ filters.owner }}&offset={{ filters.offset - 1 }}"
-          class="h-8 w-8 flex items-center justify-center text-[#424242] dark:text-[#d6d6d6] hover:bg-[#f5f5f5] dark:hover:bg-white/[0.08]"
-          title="Önceki dönem"
-          aria-label="Önceki dönem"
-        >
-          <i class="ti ti-chevron-left text-sm" aria-hidden="true"></i>
-        </a>
-        <a
-          href="/crm/gantt?scale={{ filters.scale }}&groupBy={{ filters.groupBy }}&stage={{ filters.stage }}&owner={{ filters.owner }}&offset=0"
-          class="h-8 px-3 flex items-center text-xs font-semibold text-[#242424] dark:text-[#f5f5f5] border-x border-[#d1d1d1] dark:border-[#3d3d3d] hover:bg-[#f5f5f5] dark:hover:bg-white/[0.08]"
-        >
-          Bugün
-        </a>
-        <a
-          href="/crm/gantt?scale={{ filters.scale }}&groupBy={{ filters.groupBy }}&stage={{ filters.stage }}&owner={{ filters.owner }}&offset={{ filters.offset + 1 }}"
-          class="h-8 w-8 flex items-center justify-center text-[#424242] dark:text-[#d6d6d6] hover:bg-[#f5f5f5] dark:hover:bg-white/[0.08]"
-          title="Sonraki dönem"
-          aria-label="Sonraki dönem"
-        >
-          <i class="ti ti-chevron-right text-sm" aria-hidden="true"></i>
-        </a>
-      </div>
-
-      <span class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5] ml-1">
-        {{ gantt.rangeLabel }}
-      </span>
-    </div>
-
-    {{-- Right: Scale + Group By + Filters --}}
-    <form method="GET" action="/crm/gantt" class="flex flex-wrap items-center gap-2">
-      <input type="hidden" name="offset" value="{{ filters.offset }}" />
-
-      {{-- Scale Segmented Control --}}
-      <div class="inline-flex items-center p-0.5 rounded-md bg-[#f0f0f0] dark:bg-[#1b1b1b] border border-black/[0.06] dark:border-white/[0.08]">
-        <a
-          href="/crm/gantt?scale=week&groupBy={{ filters.groupBy }}&stage={{ filters.stage }}&owner={{ filters.owner }}&offset=0"
-          class="px-2.5 py-1 rounded text-xs font-semibold {{ gantt.scale === 'week' ? 'bg-white dark:bg-[#292929] text-[#0f6cbd] dark:text-[#62abf5] shadow-xs' : 'text-[#616161] dark:text-[#a6a6a6]' }}"
-        >
-          Hafta
-        </a>
-        <a
-          href="/crm/gantt?scale=month&groupBy={{ filters.groupBy }}&stage={{ filters.stage }}&owner={{ filters.owner }}&offset=0"
-          class="px-2.5 py-1 rounded text-xs font-semibold {{ gantt.scale === 'month' ? 'bg-white dark:bg-[#292929] text-[#0f6cbd] dark:text-[#62abf5] shadow-xs' : 'text-[#616161] dark:text-[#a6a6a6]' }}"
-        >
-          Ay
-        </a>
-        <a
-          href="/crm/gantt?scale=quarter&groupBy={{ filters.groupBy }}&stage={{ filters.stage }}&owner={{ filters.owner }}&offset=0"
-          class="px-2.5 py-1 rounded text-xs font-semibold {{ gantt.scale === 'quarter' ? 'bg-white dark:bg-[#292929] text-[#0f6cbd] dark:text-[#62abf5] shadow-xs' : 'text-[#616161] dark:text-[#a6a6a6]' }}"
-        >
-          Çeyrek
-        </a>
-      </div>
-
-      <input type="hidden" name="scale" value="{{ gantt.scale }}" />
-
-      <select
-        name="groupBy"
-        onchange="this.form.submit()"
-        aria-label="Gruplama"
-        class="h-8 px-2.5 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-[#fafafa] dark:bg-[#1f1f1f] text-xs text-[#242424] dark:text-[#f5f5f5]"
-      >
-        <option value="stage" {{ gantt.groupBy === 'stage' ? 'selected' : '' }}>Grupla: Aşama</option>
-        <option value="owner" {{ gantt.groupBy === 'owner' ? 'selected' : '' }}>Grupla: Sorumlu</option>
-      </select>
-
-      <select
-        name="stage"
-        onchange="this.form.submit()"
-        aria-label="Aşama filtresi"
-        class="h-8 px-2.5 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-[#fafafa] dark:bg-[#1f1f1f] text-xs text-[#242424] dark:text-[#f5f5f5]"
-      >
-        <option value="all">Tüm aşamalar</option>
-        @each(s in stages)
-          <option value="{{ s.slug }}" {{ filters.stage === s.slug ? 'selected' : '' }}>{{ s.name }}</option>
-        @end
-      </select>
-
-      <select
-        name="owner"
-        onchange="this.form.submit()"
-        aria-label="Sorumlu filtresi"
-        class="h-8 px-2.5 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-[#fafafa] dark:bg-[#1f1f1f] text-xs text-[#242424] dark:text-[#f5f5f5]"
-      >
-        <option value="all">Tüm sorumlular</option>
-        @each(o in owners)
-          <option value="{{ o }}" {{ filters.owner === o ? 'selected' : '' }}>{{ o }}</option>
-        @end
-      </select>
-    </form>
-  </div>
-
-  {{-- 2. Fluent 2 Gantt Timeline Matrix --}}
-  <div class="crm-gantt-shell">
-    <div class="crm-gantt-scroll">
-      <div class="crm-gantt-grid">
-        {{-- Sticky Timeline Header --}}
-        <div class="crm-gantt-row bg-[#fafafa] dark:bg-[#1b1b1b]">
-          <div class="crm-gantt-left bg-[#fafafa] dark:bg-[#1b1b1b]">
-            <span class="text-xs font-semibold text-[#424242] dark:text-[#d6d6d6]">
-              Fırsat / Müşteri ({{ gantt.totalItems }})
-            </span>
-            @if(gantt.overdueCount > 0)
-              <span class="px-1.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-[#fde7e9] text-[#c50f1f]">
-                {{ gantt.overdueCount }} geciken
-              </span>
-            @end
-          </div>
-          <div
-            class="grid"
-            style="grid-template-columns: repeat({{ gantt.columns.length }}, minmax(0, 1fr));"
+  {{-- Built-in Fluent 2 Gantt Timeline Container (Toolbar + Matrix + Legend + Pagination + Excel/CSV Export) --}}
+  @component('atlas::components/gantt_timeline', {
+    id: 'crm-gantt-timeline',
+    pagination,
+    exportable: true,
+  })
+    @slot('toolbar')
+      {{-- Left: Time Navigation & Range Label --}}
+      <div class="flex items-center gap-2">
+        <div class="inline-flex items-center rounded-md border border-[#d1d5db] dark:border-[#3d3d3d] bg-white dark:bg-[#242424] overflow-hidden">
+          <a
+            href="/crm/gantt?scale={{ filters.scale }}&groupBy={{ filters.groupBy }}&stage={{ filters.stage }}&owner={{ filters.owner }}&offset={{ filters.offset - 1 }}"
+            class="h-8 w-8 flex items-center justify-center text-[#374151] dark:text-[#d6d6d6] hover:bg-[#f3f4f6] dark:hover:bg-white/[0.08]"
+            title="Önceki dönem"
+            aria-label="Önceki dönem"
           >
-            @each(col in gantt.columns)
-              <div
-                class="px-1.5 py-2 text-center border-r border-black/[0.05] dark:border-white/[0.06] {{ col.isToday ? 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/20 text-[#0f6cbd] dark:text-[#62abf5]' : 'text-[#616161] dark:text-[#a6a6a6]' }}"
-              >
-                <div class="text-xs font-semibold leading-tight">{{ col.label }}</div>
-                <div class="text-[10px] opacity-80 truncate">{{ col.subLabel }}</div>
-              </div>
-            @end
-          </div>
+            <i class="ti ti-chevron-left text-sm" aria-hidden="true"></i>
+          </a>
+          <a
+            href="/crm/gantt?scale={{ filters.scale }}&groupBy={{ filters.groupBy }}&stage={{ filters.stage }}&owner={{ filters.owner }}&offset=0"
+            class="h-8 px-3 flex items-center text-xs font-semibold text-[#1f2937] dark:text-[#f5f5f5] border-x border-[#d1d5db] dark:border-[#3d3d3d] hover:bg-[#f3f4f6] dark:hover:bg-white/[0.08]"
+          >
+            Bugün
+          </a>
+          <a
+            href="/crm/gantt?scale={{ filters.scale }}&groupBy={{ filters.groupBy }}&stage={{ filters.stage }}&owner={{ filters.owner }}&offset={{ filters.offset + 1 }}"
+            class="h-8 w-8 flex items-center justify-center text-[#374151] dark:text-[#d6d6d6] hover:bg-[#f3f4f6] dark:hover:bg-white/[0.08]"
+            title="Sonraki dönem"
+            aria-label="Sonraki dönem"
+          >
+            <i class="ti ti-chevron-right text-sm" aria-hidden="true"></i>
+          </a>
         </div>
 
-        {{-- Grouped Rows --}}
-        @each(grp in gantt.groups)
-          @if(grp.items.length > 0)
-            {{-- Group Header Row --}}
-            <div class="crm-gantt-row crm-gantt-group-row">
+        <span class="text-xs font-semibold text-[#1f2937] dark:text-[#f5f5f5] ml-1">
+          {{ gantt.rangeLabel }}
+        </span>
+      </div>
+
+      {{-- Right: Scale + Group By + Filters --}}
+      <form method="GET" action="/crm/gantt" class="flex flex-wrap items-center gap-2">
+        <input type="hidden" name="offset" value="{{ filters.offset }}" />
+
+        <div class="inline-flex items-center p-0.5 rounded-md bg-[#e5e7eb]/70 dark:bg-[#1b1b1b] border border-black/[0.06] dark:border-white/[0.08]">
+          <a
+            href="/crm/gantt?scale=week&groupBy={{ filters.groupBy }}&stage={{ filters.stage }}&owner={{ filters.owner }}&offset=0"
+            class="px-2.5 py-1 rounded text-xs font-semibold {{ gantt.scale === 'week' ? 'bg-white dark:bg-[#292929] text-[#0f6cbd] dark:text-[#62abf5] shadow-xs' : 'text-[#6b7280] dark:text-[#a6a6a6]' }}"
+          >
+            Hafta
+          </a>
+          <a
+            href="/crm/gantt?scale=month&groupBy={{ filters.groupBy }}&stage={{ filters.stage }}&owner={{ filters.owner }}&offset=0"
+            class="px-2.5 py-1 rounded text-xs font-semibold {{ gantt.scale === 'month' ? 'bg-white dark:bg-[#292929] text-[#0f6cbd] dark:text-[#62abf5] shadow-xs' : 'text-[#6b7280] dark:text-[#a6a6a6]' }}"
+          >
+            Ay
+          </a>
+          <a
+            href="/crm/gantt?scale=quarter&groupBy={{ filters.groupBy }}&stage={{ filters.stage }}&owner={{ filters.owner }}&offset=0"
+            class="px-2.5 py-1 rounded text-xs font-semibold {{ gantt.scale === 'quarter' ? 'bg-white dark:bg-[#292929] text-[#0f6cbd] dark:text-[#62abf5] shadow-xs' : 'text-[#6b7280] dark:text-[#a6a6a6]' }}"
+          >
+            Çeyrek
+          </a>
+        </div>
+
+        <input type="hidden" name="scale" value="{{ gantt.scale }}" />
+
+        <select
+          name="groupBy"
+          onchange="this.form.submit()"
+          aria-label="Gruplama"
+          class="h-8 px-2.5 rounded border border-[#d1d5db] dark:border-[#3d3d3d] bg-white dark:bg-[#242424] text-xs text-[#1f2937] dark:text-[#f5f5f5]"
+        >
+          <option value="stage" {{ gantt.groupBy === 'stage' ? 'selected' : '' }}>Grupla: Aşama</option>
+          <option value="owner" {{ gantt.groupBy === 'owner' ? 'selected' : '' }}>Grupla: Sorumlu</option>
+        </select>
+
+        <select
+          name="stage"
+          onchange="this.form.submit()"
+          aria-label="Aşama filtresi"
+          class="h-8 px-2.5 rounded border border-[#d1d5db] dark:border-[#3d3d3d] bg-white dark:bg-[#242424] text-xs text-[#1f2937] dark:text-[#f5f5f5]"
+        >
+          <option value="all">Tüm aşamalar</option>
+          @each(s in stages)
+            <option value="{{ s.slug }}" {{ filters.stage === s.slug ? 'selected' : '' }}>{{ s.name }}</option>
+          @end
+        </select>
+
+        <select
+          name="owner"
+          onchange="this.form.submit()"
+          aria-label="Sorumlu filtresi"
+          class="h-8 px-2.5 rounded border border-[#d1d5db] dark:border-[#3d3d3d] bg-white dark:bg-[#242424] text-xs text-[#1f2937] dark:text-[#f5f5f5]"
+        >
+          <option value="all">Tüm sorumlular</option>
+          @each(o in owners)
+            <option value="{{ o }}" {{ filters.owner === o ? 'selected' : '' }}>{{ o }}</option>
+          @end
+        </select>
+      </form>
+    @end
+
+    <div class="crm-gantt-grid">
+      {{-- Sticky Timeline Header --}}
+      <div class="crm-gantt-row bg-[#f8fafc] dark:bg-[#1b1b1b]">
+        <div class="crm-gantt-left bg-[#f8fafc] dark:bg-[#1b1b1b]">
+          <span class="text-xs font-semibold text-[#374151] dark:text-[#d6d6d6]">
+            Fırsat / Müşteri ({{ gantt.totalItems }})
+          </span>
+          @if(gantt.overdueCount > 0)
+            <span class="px-1.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-[#fde7e9] text-[#c50f1f]">
+              {{ gantt.overdueCount }} geciken
+            </span>
+          @end
+        </div>
+        <div
+          class="grid"
+          style="grid-template-columns: repeat({{ gantt.columns.length }}, minmax(0, 1fr));"
+        >
+          @each(col in gantt.columns)
+            <div
+              class="px-1.5 py-2 text-center border-r border-black/[0.05] dark:border-white/[0.06] {{ col.isToday ? 'bg-[#dbeafe] dark:bg-[#0f6cbd]/20 text-[#0f6cbd] dark:text-[#62abf5]' : 'text-[#6b7280] dark:text-[#a6a6a6]' }}"
+            >
+              <div class="text-xs font-semibold leading-tight">{{ col.label }}</div>
+              <div class="text-[10px] opacity-80 truncate">{{ col.subLabel }}</div>
+            </div>
+          @end
+        </div>
+      </div>
+
+      {{-- Grouped Rows --}}
+      @each(grp in gantt.groups)
+        @if(grp.items.length > 0)
+          <div class="crm-gantt-row crm-gantt-group-row">
+            <div class="crm-gantt-left">
+              <div class="flex items-center gap-2 min-w-0">
+                <span
+                  class="w-2.5 h-2.5 rounded-full shrink-0"
+                  style="background-color: {{ grp.dotHex }};"
+                ></span>
+                <span class="text-xs text-[#1f2937] dark:text-[#f5f5f5] truncate">{{ grp.label }}</span>
+                <span class="text-[11px] font-normal text-[#6b7280] dark:text-[#a6a6a6]">({{ grp.count }})</span>
+              </div>
+              <span class="text-[11.5px] font-semibold text-[#1f2937] dark:text-[#e0e0e0] tabular-nums shrink-0">
+                {{ new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 }).format(grp.totalRevenue || 0) }}
+              </span>
+            </div>
+            <div class="crm-gantt-track" style="min-height: 36px;">
+              <div
+                class="crm-gantt-cols-bg"
+                style="grid-template-columns: repeat({{ gantt.columns.length }}, minmax(0, 1fr));"
+              >
+                @each(col in gantt.columns)
+                  <div class="crm-gantt-col-cell {{ col.isWeekend ? 'is-weekend' : '' }} {{ col.isToday ? 'is-today' : '' }}"></div>
+                @end
+              </div>
+              @if(gantt.todayPercent !== null)
+                <div class="crm-gantt-today-line" style="left: {{ gantt.todayPercent }}%;"></div>
+              @end
+            </div>
+          </div>
+
+          @each(item in grp.items)
+            <div class="crm-gantt-row hover:bg-[#f8fafc] dark:hover:bg-white/[0.02]">
               <div class="crm-gantt-left">
-                <div class="flex items-center gap-2 min-w-0">
-                  <span
-                    class="w-2.5 h-2.5 rounded-full shrink-0"
-                    style="background-color: {{ grp.dotHex }};"
-                  ></span>
-                  <span class="text-xs text-[#242424] dark:text-[#f5f5f5] truncate">{{ grp.label }}</span>
-                  <span class="text-[11px] font-normal text-[#616161] dark:text-[#a6a6a6]">({{ grp.count }})</span>
+                <div class="min-w-0 flex-1">
+                  <a
+                    href="/crm/{{ item.id }}"
+                    class="block text-xs font-semibold text-[#1f2937] dark:text-[#f5f5f5] hover:text-[#0f6cbd] dark:hover:text-[#62abf5] truncate"
+                    title="{{ item.name }} ({{ item.code }})"
+                  >
+                    {{ item.name }}
+                  </a>
+                  <div class="text-[11px] text-[#6b7280] dark:text-[#999999] truncate flex items-center gap-1.5 mt-0.5">
+                    <span class="truncate">{{ item.partnerName }}</span>
+                    <span>·</span>
+                    <span class="shrink-0 {{ item.isOverdue ? 'text-[#c50f1f] font-semibold' : '' }}">
+                      {{ item.formattedEnd }}
+                    </span>
+                  </div>
                 </div>
-                <span class="text-[11.5px] font-semibold text-[#242424] dark:text-[#e0e0e0] tabular-nums shrink-0">
-                  {{ new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 }).format(grp.totalRevenue || 0) }}
+                <span
+                  class="w-6 h-6 rounded-full bg-[#dbeafe] dark:bg-[#0f6cbd]/25 text-[#0f6cbd] dark:text-[#62abf5] text-[10px] font-semibold flex items-center justify-center shrink-0"
+                  title="{{ item.assignedTo }}"
+                >
+                  {{ item.ownerInitials }}
                 </span>
               </div>
-              <div class="crm-gantt-track" style="min-height: 36px;">
+
+              <div class="crm-gantt-track">
                 <div
                   class="crm-gantt-cols-bg"
                   style="grid-template-columns: repeat({{ gantt.columns.length }}, minmax(0, 1fr));"
@@ -165,90 +207,45 @@
                     <div class="crm-gantt-col-cell {{ col.isWeekend ? 'is-weekend' : '' }} {{ col.isToday ? 'is-today' : '' }}"></div>
                   @end
                 </div>
+
                 @if(gantt.todayPercent !== null)
                   <div class="crm-gantt-today-line" style="left: {{ gantt.todayPercent }}%;"></div>
                 @end
+
+                @if(item.visible)
+                  <a
+                    href="/crm/{{ item.id }}"
+                    class="crm-gantt-bar"
+                    style="left: {{ item.leftPercent }}%; width: {{ item.widthPercent }}%; background-color: {{ item.isOverdue ? '#c50f1f' : item.stageDotHex }};"
+                    title="{{ item.name }} — {{ item.formattedStart }} → {{ item.formattedEnd }} · Olasılık %{{ item.probability }}"
+                  >
+                    <span class="crm-gantt-bar-fill" style="width: {{ item.probability }}%;"></span>
+                    <span class="relative z-10 truncate">
+                      {{ new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 }).format(item.expectedRevenue || 0) }}
+                    </span>
+                    <span class="relative z-10 ml-1.5 text-[10px] opacity-90 shrink-0">
+                      %{{ item.probability }}
+                    </span>
+                  </a>
+                @else
+                  <span class="relative z-10 ml-3 text-[11px] italic text-[#8a8a8a]">
+                    Bu dönem aralığı dışında ({{ item.formattedStart }} – {{ item.formattedEnd }})
+                  </span>
+                @end
               </div>
             </div>
-
-            {{-- Opportunity Bar Rows --}}
-            @each(item in grp.items)
-              <div class="crm-gantt-row hover:bg-[#fafafa] dark:hover:bg-white/[0.02]">
-                <div class="crm-gantt-left">
-                  <div class="min-w-0 flex-1">
-                    <a
-                      href="/crm/{{ item.id }}"
-                      class="block text-xs font-semibold text-[#242424] dark:text-[#f5f5f5] hover:text-[#0f6cbd] dark:hover:text-[#62abf5] truncate"
-                      title="{{ item.name }} ({{ item.code }})"
-                    >
-                      {{ item.name }}
-                    </a>
-                    <div class="text-[11px] text-[#707070] dark:text-[#999999] truncate flex items-center gap-1.5 mt-0.5">
-                      <span class="truncate">{{ item.partnerName }}</span>
-                      <span>·</span>
-                      <span class="shrink-0 {{ item.isOverdue ? 'text-[#c50f1f] font-semibold' : '' }}">
-                        {{ item.formattedEnd }}
-                      </span>
-                    </div>
-                  </div>
-                  <span
-                    class="w-6 h-6 rounded-full bg-[#ebf3fc] dark:bg-[#0f6cbd]/25 text-[#0f6cbd] dark:text-[#62abf5] text-[10px] font-semibold flex items-center justify-center shrink-0"
-                    title="{{ item.assignedTo }}"
-                  >
-                    {{ item.ownerInitials }}
-                  </span>
-                </div>
-
-                <div class="crm-gantt-track">
-                  <div
-                    class="crm-gantt-cols-bg"
-                    style="grid-template-columns: repeat({{ gantt.columns.length }}, minmax(0, 1fr));"
-                  >
-                    @each(col in gantt.columns)
-                      <div class="crm-gantt-col-cell {{ col.isWeekend ? 'is-weekend' : '' }} {{ col.isToday ? 'is-today' : '' }}"></div>
-                    @end
-                  </div>
-
-                  @if(gantt.todayPercent !== null)
-                    <div class="crm-gantt-today-line" style="left: {{ gantt.todayPercent }}%;"></div>
-                  @end
-
-                  @if(item.visible)
-                    <a
-                      href="/crm/{{ item.id }}"
-                      class="crm-gantt-bar"
-                      style="left: {{ item.leftPercent }}%; width: {{ item.widthPercent }}%; background-color: {{ item.isOverdue ? '#c50f1f' : item.stageDotHex }};"
-                      title="{{ item.name }} — {{ item.formattedStart }} → {{ item.formattedEnd }} · Olasılık %{{ item.probability }}"
-                    >
-                      <span class="crm-gantt-bar-fill" style="width: {{ item.probability }}%;"></span>
-                      <span class="relative z-10 truncate">
-                        {{ new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 }).format(item.expectedRevenue || 0) }}
-                      </span>
-                      <span class="relative z-10 ml-1.5 text-[10px] opacity-90 shrink-0">
-                        %{{ item.probability }}
-                      </span>
-                    </a>
-                  @else
-                    <span class="relative z-10 ml-3 text-[11px] italic text-[#8a8a8a]">
-                      Bu dönem aralığı dışında ({{ item.formattedStart }} – {{ item.formattedEnd }})
-                    </span>
-                  @end
-                </div>
-              </div>
-            @end
           @end
         @end
+      @end
 
-        @if(gantt.totalItems === 0)
-          <div class="p-10 text-center text-sm text-[#616161] dark:text-[#a6a6a6]">
-            Seçili filtrelere uygun fırsat bulunamadı.
-          </div>
-        @end
-      </div>
+      @if(gantt.totalItems === 0)
+        <div class="p-10 text-center text-sm text-[#6b7280] dark:text-[#a6a6a6]">
+          Seçili filtrelere uygun fırsat bulunamadı.
+        </div>
+      @end
     </div>
 
-    {{-- Clean Legend Footer --}}
-    <div class="px-4 py-2.5 bg-[#fafafa] dark:bg-[#1b1b1b] border-t border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3 text-[11px] text-[#616161] dark:text-[#a6a6a6]">
+    @slot('legend')
       <div class="flex flex-wrap items-center gap-4">
         @each(s in stages)
           <span class="inline-flex items-center gap-1.5">
@@ -262,6 +259,6 @@
         </span>
       </div>
       <span>Çubuk içi doluluk oranı olasılık yüzdesini gösterir.</span>
-    </div>
-  </div>
+    @end
+  @end
 @end

@@ -1,0 +1,33 @@
+{{-- Official Microsoft Fluent 2 Built-in Kanban Board Container (Toolbar + Columns + Pagination + Excel/CSV Export) --}}
+@let(id = $props.get('id') || 'atlas-kanban-board')
+@let(pagination = $props.get('pagination'))
+@let(exportable = Boolean($props.get('exportable')))
+@let(customClass = $props.get('class') || '')
+
+<div class="atlas-card rounded-lg overflow-hidden {{ customClass }}">
+  @if($slots.toolbar)
+    <div class="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08] bg-[#fafafa] dark:bg-[#1f1f1f] flex items-center justify-between gap-3 flex-wrap">
+      {{{ await $slots.toolbar() }}}
+    </div>
+  @end
+
+  <div class="p-3 sm:p-4 bg-[#f8fafc] dark:bg-[#1a1a1a]">
+    <div id="{{ id }}" class="crm-kanban-board">
+      {{{ await $slots.main() }}}
+    </div>
+  </div>
+
+  @if($slots.legend)
+    <div class="px-4 py-2.5 bg-[#fafafa] dark:bg-[#1b1b1b] border-t border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3 text-[11px] text-[#6b7280] dark:text-[#a6a6a6]">
+      {{{ await $slots.legend() }}}
+    </div>
+  @end
+
+  @if(pagination)
+    @!component('atlas::components/pagination', { pagination, exportable })
+  @elseif($slots.footer)
+    <div class="px-5 py-3 bg-[#fafafa] dark:bg-[#1b1b1b] border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between text-xs text-[#616161]">
+      {{{ await $slots.footer() }}}
+    </div>
+  @end
+</div>

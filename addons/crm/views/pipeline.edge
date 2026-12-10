@@ -76,78 +76,79 @@
     </div>
   </div>
 
-  {{-- 2. Compact Dynamics 365 Filter Toolbar --}}
-  <form
-    method="GET"
-    action="/crm"
-    class="bg-white dark:bg-[#242424] border border-black/[0.08] dark:border-white/[0.08] rounded-lg px-3.5 py-2.5 mb-4 flex flex-wrap items-center gap-2.5"
-  >
-    <span class="text-xs font-semibold text-[#616161] dark:text-[#a6a6a6] inline-flex items-center gap-1.5 mr-1">
-      <i class="ti ti-filter text-sm" aria-hidden="true"></i>
-      <span>Filtrele</span>
-    </span>
+  {{-- 2. Built-in Fluent 2 Kanban Board (Toolbar + Columns + Pagination + Excel/CSV Export) --}}
+  @component('atlas::components/kanban_board', {
+    id: 'crm-kanban-board',
+    pagination,
+    exportable: true,
+  })
+    @slot('toolbar')
+      <form method="GET" action="/crm" class="flex flex-wrap items-center gap-2.5 w-full">
+        <span class="text-xs font-semibold text-[#6b7280] dark:text-[#a6a6a6] inline-flex items-center gap-1.5 mr-1">
+          <i class="ti ti-filter text-sm" aria-hidden="true"></i>
+          <span>Filtrele</span>
+        </span>
 
-    <select
-      name="owner"
-      onchange="this.form.submit()"
-      aria-label="Sorumlu kişi"
-      class="h-8 px-2.5 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-[#fafafa] dark:bg-[#1f1f1f] text-xs text-[#242424] dark:text-[#f5f5f5] outline-none focus:border-[#0f6cbd]"
-    >
-      <option value="all">Tüm sorumlular</option>
-      @each(owner in owners)
-        <option value="{{ owner }}" {{ filters.owner === owner ? 'selected' : '' }}>{{ owner }}</option>
-      @end
-    </select>
+        <select
+          name="owner"
+          onchange="this.form.submit()"
+          aria-label="Sorumlu kişi"
+          class="h-8 px-2.5 rounded border border-[#d1d5db] dark:border-[#3d3d3d] bg-white dark:bg-[#242424] text-xs text-[#1f2937] dark:text-[#f5f5f5] outline-none focus:border-[#0f6cbd]"
+        >
+          <option value="all">Tüm sorumlular</option>
+          @each(owner in owners)
+            <option value="{{ owner }}" {{ filters.owner === owner ? 'selected' : '' }}>{{ owner }}</option>
+          @end
+        </select>
 
-    <select
-      name="priority"
-      onchange="this.form.submit()"
-      aria-label="Öncelik"
-      class="h-8 px-2.5 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-[#fafafa] dark:bg-[#1f1f1f] text-xs text-[#242424] dark:text-[#f5f5f5] outline-none focus:border-[#0f6cbd]"
-    >
-      <option value="all">Tüm öncelikler</option>
-      @each(p in priorities)
-        <option value="{{ p.value }}" {{ filters.priority === String(p.value) ? 'selected' : '' }}>{{ p.label }}</option>
-      @end
-    </select>
+        <select
+          name="priority"
+          onchange="this.form.submit()"
+          aria-label="Öncelik"
+          class="h-8 px-2.5 rounded border border-[#d1d5db] dark:border-[#3d3d3d] bg-white dark:bg-[#242424] text-xs text-[#1f2937] dark:text-[#f5f5f5] outline-none focus:border-[#0f6cbd]"
+        >
+          <option value="all">Tüm öncelikler</option>
+          @each(p in priorities)
+            <option value="{{ p.value }}" {{ filters.priority === String(p.value) ? 'selected' : '' }}>{{ p.label }}</option>
+          @end
+        </select>
 
-    <select
-      name="source"
-      onchange="this.form.submit()"
-      aria-label="Kaynak"
-      class="h-8 px-2.5 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-[#fafafa] dark:bg-[#1f1f1f] text-xs text-[#242424] dark:text-[#f5f5f5] outline-none focus:border-[#0f6cbd]"
-    >
-      <option value="all">Tüm kaynaklar</option>
-      @each(s in sources)
-        <option value="{{ s.code }}" {{ filters.source === s.code ? 'selected' : '' }}>{{ s.label }}</option>
-      @end
-    </select>
+        <select
+          name="source"
+          onchange="this.form.submit()"
+          aria-label="Kaynak"
+          class="h-8 px-2.5 rounded border border-[#d1d5db] dark:border-[#3d3d3d] bg-white dark:bg-[#242424] text-xs text-[#1f2937] dark:text-[#f5f5f5] outline-none focus:border-[#0f6cbd]"
+        >
+          <option value="all">Tüm kaynaklar</option>
+          @each(s in sources)
+            <option value="{{ s.code }}" {{ filters.source === s.code ? 'selected' : '' }}>{{ s.label }}</option>
+          @end
+        </select>
 
-    <label class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-[#fafafa] dark:bg-[#1f1f1f] text-xs text-[#424242] dark:text-[#d6d6d6] cursor-pointer">
-      <input
-        type="checkbox"
-        name="overdue"
-        value="1"
-        onchange="this.form.submit()"
-        class="rounded border-[#8a8a8a] text-[#0f6cbd] focus:ring-[#0f6cbd]"
-        {{ filters.overdue ? 'checked' : '' }}
-      />
-      <span>Sadece gecikenler</span>
-    </label>
+        <label class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded border border-[#d1d5db] dark:border-[#3d3d3d] bg-white dark:bg-[#242424] text-xs text-[#374151] dark:text-[#d6d6d6] cursor-pointer">
+          <input
+            type="checkbox"
+            name="overdue"
+            value="1"
+            onchange="this.form.submit()"
+            class="rounded border-[#8a8a8a] text-[#0f6cbd] focus:ring-[#0f6cbd]"
+            {{ filters.overdue ? 'checked' : '' }}
+          />
+          <span>Sadece gecikenler</span>
+        </label>
 
-    @if(filters.owner !== 'all' || filters.priority !== 'all' || filters.source !== 'all' || filters.overdue)
-      <a
-        href="/crm"
-        class="ml-auto text-xs font-medium text-[#0f6cbd] dark:text-[#62abf5] hover:underline inline-flex items-center gap-1"
-      >
-        <i class="ti ti-x text-xs" aria-hidden="true"></i>
-        <span>Filtreleri temizle</span>
-      </a>
+        @if(filters.owner !== 'all' || filters.priority !== 'all' || filters.source !== 'all' || filters.overdue)
+          <a
+            href="/crm"
+            class="ml-auto text-xs font-medium text-[#0f6cbd] dark:text-[#62abf5] hover:underline inline-flex items-center gap-1"
+          >
+            <i class="ti ti-x text-xs" aria-hidden="true"></i>
+            <span>Filtreleri temizle</span>
+          </a>
+        @end
+      </form>
     @end
-  </form>
 
-  {{-- 3. Calm Fluent 2 Kanban Columns --}}
-  <div id="crm-kanban-board" class="crm-kanban-board">
     @each(col in columns)
       <section class="crm-kanban-col" data-crm-col="{{ col.stage.slug }}">
         <header class="crm-kanban-col-header">
@@ -279,7 +280,7 @@
         </div>
       </section>
     @end
-  </div>
+  @end
 
   {{-- 4. Fluent 2 Lost Reason Modal (triggered when dropping a card into "Kaybedildi") --}}
   <div

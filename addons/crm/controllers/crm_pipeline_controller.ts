@@ -4,18 +4,54 @@ import CrmLead from '../models/crm_lead.ts'
 import crmService from '../services/crm_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import { roundMoney } from '../../../app/utils/money.ts'
+import {
+  parsePagination,
+  paginateQuery,
+  type PaginationMeta,
+} from '../../../app/core/utils/pagination.ts'
+import { sendCsvExport, type ExportColumn } from '../../../app/core/utils/export.ts'
 import { CRM_LEAD_SOURCES, CRM_PRIORITY_LEVELS } from '../constants.ts'
+
+const OPPORTUNITY_CSV_COLUMNS: ExportColumn<CrmLead>[] = [
+  { header: 'Kod', value: (l) => l.displayCode },
+  { header: 'Fırsat Adı', value: (l) => l.name },
+  { header: 'Müşteri', value: (l) => l.partnerName || l.contact?.name || '' },
+  { header: 'Aşama', value: (l) => l.stageRecord?.name || l.stageMeta.label },
+  { header: 'Beklenen Gelir (TRY)', value: (l) => Number(l.expectedRevenue) || 0 },
+  { header: 'Olasılık (%)', value: (l) => Number(l.probability) || 0 },
+  { header: 'Ağırlıklı Gelir (TRY)', value: (l) => l.weightedRevenue },
+  { header: 'Başlangıç Tarihi', value: (l) => l.startDate || '' },
+  { header: 'Hedef Kapanış', value: (l) => l.closingDate || '' },
+  { header: 'Sorumlu', value: (l) => l.assignedTo || 'Atanmamış' },
+  { header: 'Kaynak', value: (l) => l.sourceMeta.label },
+  { header: 'Aşamada Bekleme (Gün)', value: (l) => l.daysInStage },
+]
+
+function buildArrayPaginationMeta(total: number, page: number, perPage: number): PaginationMeta {
+  const lastPage = Math.max(1, Math.ceil(total / perPage))
+  const safePage = Math.min(Math.max(1, page), lastPage)
+  return {
+    total,
+    perPage,
+    currentPage: safePage,
+    lastPage,
+    firstPage: 1,
+    hasNextPage: safePage < lastPage,
+    hasPrevPage: safePage > 1,
+  }
+}
 
 export default class CrmPipelineController {
   /**
-   * GET /crm — Microsoft Dynamics 365 Sales tarzı Kanban Satış Hunisi
+   * GET /crm — Microsoft Dynamics 365 Sales tarzı Kanban Satış Hunisi (Pagination + Excel/CSV Export)
    */
-  async pipeline({ request, view }: HttpContext) {
+  async pipeline({ request, response, view }: HttpContext) {
     const ownerFilter = String(request.input('owner', 'all') || 'all').trim()
     const priorityFilter = String(request.input('priority', 'all') || 'all').trim()
     const sourceFilter = String(request.input('source', 'all') || 'all').trim()
     const teamFilter = String(request.input('team', 'all') || 'all').trim()
     const onlyOverdue = request.input('overdue') === '1'
+    const { page, perPage } = parsePagination(request, 25)
 
     const [stats, stages, lostReasons, allLeads] = await Promise.all([
       crmService.calculatePipelineKPIs(),
@@ -47,8 +83,16 @@ export default class CrmPipelineController {
       return true
     })
 
+    if (request.input('export') === 'csv') {
+      return sendCsvExport(response, 'crm_satis_hunisi', OPPORTUNITY_CSV_COLUMNS, filteredLeads)
+    }
+
+    const pagination = buildArrayPaginationMeta(filteredLeads.length, page, perPage)
+    const offset = (pagination.currentPage - 1) * pagination.perPage
+    const pagedLeads = filteredLeads.slice(offset, offset + pagination.perPage)
+
     const columns = stages.map((stage) => {
-      const stageLeads = filteredLeads.filter((l) => l.stage === stage.slug)
+      const stageLeads = pagedLeads.filter((l) => l.stage === stage.slug)
       const totalRevenue = roundMoney(
         stageLeads.reduce((sum, l) => sum + (Number(l.expectedRevenue) || 0), 0)
       )
@@ -64,6 +108,7 @@ export default class CrmPipelineController {
 
     return view.render('crm::pipeline', {
       columns,
+      pagination,
       stats,
       stages,
       lostReasons,
@@ -81,21 +126,69 @@ export default class CrmPipelineController {
   }
 
   /**
-   * GET /crm/gantt — Sıfırdan Fluent 2 CRM Fırsat Zaman Çizelgesi / Gantt Görünümü
+   * GET /crm/gantt — Built-in Fluent 2 CRM Fırsat Zaman Çizelgesi / Gantt (Pagination + Excel/CSV Export)
    */
-  async gantt({ request, view }: HttpContext) {
+  async gantt({ request, response, view }: HttpContext) {
     const scale = String(request.input('scale', 'month') || 'month')
     const groupBy = String(request.input('groupBy', 'stage') || 'stage')
     const stageSlug = String(request.input('stage', 'all') || 'all')
     const owner = String(request.input('owner', 'all') || 'all')
     const offset = Number.parseInt(String(request.input('offset', '0')), 10) || 0
+    const { page, perPage } = parsePagination(request, 25)
 
     const [stats, stages, ganttData, ownerRows] = await Promise.all([
       crmService.calculatePipelineKPIs(),
       crmService.getActiveStages(),
       crmService.buildGanttTimeline({ scale, groupBy, stageSlug, owner, offset }),
-      CrmLead.query().select('assigned_to').whereNotNull('assigned_to').groupBy('assigned_to'),
+      CrmLead.query()
+        .where('record_type', 'opportunity')
+        .select('assigned_to')
+        .whereNotNull('assigned_to')
+        .groupBy('assigned_to'),
     ])
+
+    if (request.input('export') === 'csv') {
+      const flatItems = ganttData.groups.flatMap((g) => g.items)
+      return sendCsvExport(
+        response,
+        'crm_gantt_zaman_cizelgesi',
+        [
+          { header: 'Kod', value: (i) => i.code },
+          { header: 'Fırsat Adı', value: (i) => i.name },
+          { header: 'Müşteri', value: (i) => i.partnerName },
+          { header: 'Aşama', value: (i) => i.stageName },
+          { header: 'Sorumlu', value: (i) => i.assignedTo },
+          { header: 'Beklenen Gelir (TRY)', value: (i) => i.expectedRevenue },
+          { header: 'Olasılık (%)', value: (i) => i.probability },
+          { header: 'Başlangıç', value: (i) => i.startDate },
+          { header: 'Hedef Kapanış', value: (i) => i.endDate },
+          { header: 'Gecikti mi?', value: (i) => i.isOverdue },
+        ],
+        flatItems
+      )
+    }
+
+    const pagination = buildArrayPaginationMeta(ganttData.totalItems, page, perPage)
+    const startIdx = (pagination.currentPage - 1) * pagination.perPage
+    const endIdx = startIdx + pagination.perPage
+
+    // Apply page window across grouped Gantt rows
+    let cursor = 0
+    const pagedGroups = ganttData.groups
+      .map((grp) => {
+        const nextItems = grp.items.filter(() => {
+          const inWindow = cursor >= startIdx && cursor < endIdx
+          cursor += 1
+          return inWindow
+        })
+        return {
+          ...grp,
+          items: nextItems,
+          count: nextItems.length,
+          totalRevenue: roundMoney(nextItems.reduce((sum, i) => sum + i.expectedRevenue, 0)),
+        }
+      })
+      .filter((grp) => grp.items.length > 0)
 
     const owners = ownerRows
       .map((r) => r.assignedTo)
@@ -105,7 +198,11 @@ export default class CrmPipelineController {
     return view.render('crm::gantt', {
       stats,
       stages,
-      gantt: ganttData,
+      gantt: {
+        ...ganttData,
+        groups: pagedGroups,
+      },
+      pagination,
       owners,
       filters: { scale, groupBy, stage: stageSlug, owner, offset },
       activeView: 'gantt',
@@ -113,12 +210,11 @@ export default class CrmPipelineController {
   }
 
   /**
-   * GET /crm/list — Fluent 2 DataGrid Fırsatlar Listesi
+   * GET /crm/list — Built-in Fluent 2 DataGrid Fırsatlar Listesi (Pagination + Excel/CSV Export)
    */
-  async list({ request, view }: HttpContext) {
+  async list({ request, response, view }: HttpContext) {
     const stageFilter = String(request.input('stage', 'all') || 'all').trim()
-    const page = Math.max(1, Number(request.input('page', 1)) || 1)
-    const limit = Math.min(100, Math.max(10, Number(request.input('limit', 25)) || 25))
+    const paginationOpts = parsePagination(request, 25)
 
     let query = CrmLead.query()
       .where('record_type', 'opportunity')
@@ -133,15 +229,20 @@ export default class CrmPipelineController {
       query = query.where('stage', stageFilter)
     }
 
-    const [leadsPaginator, stats, stages] = await Promise.all([
-      query.paginate(page, limit),
+    if (request.input('export') === 'csv') {
+      const exportRows = await query
+      return sendCsvExport(response, 'crm_firsatlar_listesi', OPPORTUNITY_CSV_COLUMNS, exportRows)
+    }
+
+    const [paginated, stats, stages] = await Promise.all([
+      paginateQuery(query, paginationOpts),
       crmService.calculatePipelineKPIs(),
       crmService.getActiveStages(),
     ])
 
     return view.render('crm::list', {
-      leads: leadsPaginator.all(),
-      pagination: leadsPaginator.getMeta(),
+      leads: paginated.data,
+      pagination: paginated.meta,
       stats,
       stages,
       stageFilter,

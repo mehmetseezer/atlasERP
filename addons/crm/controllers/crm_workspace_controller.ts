@@ -6,6 +6,8 @@ import User from '#models/user'
 import crmService from '../services/crm_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import { roundMoney } from '../../../app/utils/money.ts'
+import { parsePagination, paginateQuery } from '../../../app/core/utils/pagination.ts'
+import { sendCsvExport } from '../../../app/core/utils/export.ts'
 import { CRM_LEAD_SOURCES, CRM_ACTIVITY_TYPES, isCrmLeadSource } from '../constants.ts'
 
 function slugifyCode(name: string): string {
@@ -26,10 +28,9 @@ export default class CrmWorkspaceController {
   /**
    * GET /crm/leads — Odoo CRM Aday Müşteriler (Pre-Qualification Leads Inbox)
    */
-  async leads({ request, view }: HttpContext) {
+  async leads({ request, response, view }: HttpContext) {
     const sourceFilter = String(request.input('source', 'all') || 'all').trim()
-    const page = Math.max(1, Number(request.input('page', 1)) || 1)
-    const limit = Math.min(100, Math.max(10, Number(request.input('limit', 25)) || 25))
+    const paginationOpts = parsePagination(request, 25)
 
     let query = CrmLead.query()
       .where('record_type', 'lead')
@@ -41,8 +42,27 @@ export default class CrmWorkspaceController {
       query = query.where('source', sourceFilter)
     }
 
-    const [leadsPaginator, allRawLeads, teams, users] = await Promise.all([
-      query.paginate(page, limit),
+    if (request.input('export') === 'csv') {
+      const exportRows = await query
+      return sendCsvExport(
+        response,
+        'crm_aday_musteriler',
+        [
+          { header: 'Kod', value: (l) => l.displayCode },
+          { header: 'Aday Başlığı', value: (l) => l.name },
+          { header: 'Firma / Kişi', value: (l) => l.partnerName || '' },
+          { header: 'E-posta', value: (l) => l.email || '' },
+          { header: 'Telefon', value: (l) => l.phone || '' },
+          { header: 'Kaynak', value: (l) => l.sourceMeta.label },
+          { header: 'Aday Skoru', value: (l) => l.leadScore },
+          { header: 'Tahmini Bütçe (TRY)', value: (l) => Number(l.expectedRevenue) || 0 },
+        ],
+        exportRows
+      )
+    }
+
+    const [paginated, allRawLeads, teams, users] = await Promise.all([
+      paginateQuery(query, paginationOpts),
       CrmLead.query().where('record_type', 'lead'),
       CrmTeam.query().where('is_active', true).orderBy('id', 'asc'),
       User.query().orderBy('full_name', 'asc'),
@@ -54,8 +74,8 @@ export default class CrmWorkspaceController {
     )
 
     return view.render('crm::leads_inbox', {
-      leads: leadsPaginator.all(),
-      pagination: leadsPaginator.getMeta(),
+      leads: paginated.data,
+      pagination: paginated.meta,
       teams,
       users,
       sources: Object.values(CRM_LEAD_SOURCES),
