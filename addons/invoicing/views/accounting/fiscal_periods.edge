@@ -1,0 +1,101 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Mali Dönemler & Kapanış',
+  badge: String(fiscalYear),
+  badgeVariant: 'info',
+  breadcrumbs: [
+    { label: 'Faturalama & Muhasebe', url: '/invoicing' },
+    { label: 'Mali Dönemler' },
+  ],
+})
+  @slot('actions')
+    <div class="flex items-center gap-1.5">
+      @each(yr in availableYears)
+        <a
+          href="/invoicing/fiscal-periods?year={{ yr }}"
+          class="atlas-btn atlas-btn-sm {{ Number(yr) === Number(fiscalYear) ? 'atlas-btn-primary' : 'atlas-btn-secondary' }}"
+        >
+          {{ yr }}
+        </a>
+      @end
+    </div>
+  @end
+@end
+
+<div class="w-full space-y-4 pb-12">
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    @!component('atlas::components/stat_card', {
+      title: 'Açık Dönemler',
+      value: summary.openCount,
+      icon: 'ti ti-lock-open',
+      trendType: 'up',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'İnceleme / Beklemede',
+      value: summary.onHoldCount,
+      icon: 'ti ti-clock-pause',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Kapatılmış Dönemler',
+      value: summary.closedCount,
+      icon: 'ti ti-lock',
+    })
+  </div>
+
+  @component('atlas::components/table', {
+    headers: [
+      { label: 'Dönem', key: 'period' },
+      { label: 'Başlangıç', key: 'start' },
+      { label: 'Bitiş', key: 'end' },
+      { label: 'Durum', key: 'status', filterable: false },
+      { label: 'Kilitleyen', key: 'actor' },
+      { label: 'Dönem Kontrolü', key: 'action', align: 'right', filterable: false },
+    ],
+    columnFilters: false,
+  })
+    @each(p in periods)
+      <tr class="hover:bg-[#f5f5f5] dark:hover:bg-white/[0.03] text-[13px]">
+        <td class="px-4 py-3 font-semibold text-[#242424] dark:text-white">{{ p.name }}</td>
+        <td class="px-4 py-3 font-mono text-xs text-[#616161]">{{ p.startDate }}</td>
+        <td class="px-4 py-3 font-mono text-xs text-[#616161]">{{ p.endDate }}</td>
+        <td class="px-4 py-3">
+          @if(p.status === 'closed')
+            @!component('atlas::components/badge', { text: 'Kapalı', variant: 'danger', dot: true })
+          @elseif(p.status === 'on_hold')
+            @!component('atlas::components/badge', { text: 'Beklemede', variant: 'warning', dot: true })
+          @else
+            @!component('atlas::components/badge', { text: 'Açık', variant: 'success', dot: true })
+          @end
+        </td>
+        <td class="px-4 py-3 text-xs text-[#616161]">{{ p.lockedBy || '—' }}</td>
+        <td class="px-4 py-3 text-right">
+          <div class="inline-flex items-center gap-1.5">
+            @if(p.status !== 'open')
+              <form method="POST" action="/invoicing/fiscal-periods/{{ p.id }}/status" class="inline">
+                <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+                <input type="hidden" name="status" value="open" />
+                <button type="submit" class="atlas-btn atlas-btn-secondary atlas-btn-sm">Yeniden Aç</button>
+              </form>
+            @end
+            @if(p.status !== 'on_hold')
+              <form method="POST" action="/invoicing/fiscal-periods/{{ p.id }}/status" class="inline">
+                <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+                <input type="hidden" name="status" value="on_hold" />
+                <button type="submit" class="atlas-btn atlas-btn-secondary atlas-btn-sm">Beklemeye Al</button>
+              </form>
+            @end
+            @if(p.status !== 'closed')
+              <form method="POST" action="/invoicing/fiscal-periods/{{ p.id }}/status" class="inline" onsubmit="return confirm('Bu mali dönemi kapatmak istediğinize emin misiniz?')">
+                <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+                <input type="hidden" name="status" value="closed" />
+                <button type="submit" class="atlas-btn atlas-btn-primary atlas-btn-sm">Dönemi Kapat</button>
+              </form>
+            @end
+          </div>
+        </td>
+      </tr>
+    @end
+  @end
+</div>
+@end

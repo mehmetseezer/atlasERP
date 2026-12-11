@@ -1,42 +1,48 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import audit from '../../../app/core/audit/audit_service.ts'
 import currencyService from '../../base/services/currency_service.ts'
-import { DEFAULT_INVOICING_CONFIG } from '../constants.ts'
+import FinanceEnterpriseService from '../services/finance_enterprise_service.ts'
 
 export default class InvoicingSettingsController {
-  /**
-   * Faturalama & Muhasebe Ayarları (URL tab parametresi: ?tab=taxes, ?tab=terms, ?tab=fiscal)
-   */
-  async index({ view, request }: HttpContext) {
-    const baseCurrency = await currencyService.getBaseCurrency()
+  private service = new FinanceEnterpriseService()
 
-    const settings = {
-      ...DEFAULT_INVOICING_CONFIG,
-      currency: baseCurrency.code,
-      currencySymbol: baseCurrency.symbol,
-    }
+  async index(ctx: HttpContext) {
+    const { view, request } = ctx
+    const companyId = Number((ctx as any).activeCompany?.id || 1)
+    const [baseCurrency, settings] = await Promise.all([
+      currencyService.getBaseCurrency(),
+      this.service.getOrCreateSettings(companyId),
+    ])
 
-    const currentTab = request.input('tab', 'taxes')
+    const currentTab = String(request.input('tab') || 'taxes')
 
-    return view.render('invoicing::settings', { settings, currentTab })
+    return view.render('invoicing::settings', {
+      settings,
+      baseCurrency,
+      currentTab,
+    })
   }
 
-  async update({ request, response, session }: HttpContext) {
-    const taxRate =
-      Number(request.input('default_tax_rate')) || DEFAULT_INVOICING_CONFIG.defaultTaxRate
-    const paymentTerms =
-      Number(request.input('payment_terms_days')) || DEFAULT_INVOICING_CONFIG.paymentTermsDays
-    const tab = request.input('tab') || 'taxes'
+  async update(ctx: HttpContext) {
+    const { request, response, session } = ctx
+    const companyId = Number((ctx as any).activeCompany?.id || 1)
+    const tab = String(request.input('tab') || 'taxes')
+
+    const updated = await this.service.updateSettings(companyId, {
+      ...request.all(),
+      tab,
+    })
 
     await audit.log({
       module: 'invoicing',
       action: 'Ayar Güncellendi',
-      summary: 'Faturalama ve Finans Parametreleri güncellendi.',
-      details: `Varsayılan KDV: %${taxRate}, Vade: ${paymentTerms} gün`,
-      entityType: 'settings',
+      summary: 'Faturalama ve Muhasebe parametreleri kalıcı olarak kaydedildi.',
+      details: `Varsayılan KDV: %${updated.defaultTaxRate}, Vade: ${updated.paymentTermsDays} gün, Kilit Tarihi: ${updated.lockDate || 'Yok'}`,
+      entityType: 'invoicing_settings',
+      entityId: updated.id,
     })
 
-    session.flash('success', 'Faturalama ayarları başarıyla kaydedildi.')
+    session.flash('success', 'Muhasebe ve faturalama ayarları veritabanına kaydedildi.')
     return response.redirect(`/invoicing/settings?tab=${tab}`)
   }
 }

@@ -30,6 +30,37 @@ export class AccountAccountSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class AccountFiscalPeriodSchema extends BaseModel {
+  static $columns = ['companyId', 'createdAt', 'endDate', 'fiscalYear', 'id', 'lockedAt', 'lockedBy', 'name', 'notes', 'periodNumber', 'startDate', 'status', 'updatedAt'] as const
+  $columns = AccountFiscalPeriodSchema.$columns
+  @column()
+  declare companyId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare endDate: string
+  @column()
+  declare fiscalYear: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column.dateTime()
+  declare lockedAt: DateTime | null
+  @column()
+  declare lockedBy: string | null
+  @column()
+  declare name: string
+  @column()
+  declare notes: string | null
+  @column()
+  declare periodNumber: number
+  @column()
+  declare startDate: string
+  @column()
+  declare status: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class AccountJournalEntrySchema extends BaseModel {
   static $columns = ['companyId', 'createdAt', 'date', 'id', 'journalType', 'name', 'notes', 'ref', 'status', 'updatedAt'] as const
   $columns = AccountJournalEntrySchema.$columns
@@ -2107,6 +2138,37 @@ export class InvoiceSchema extends BaseModel {
   declare updatedAt: DateTime | null
   @column()
   declare uuid: string | null
+}
+
+export class InvoicingSettingSchema extends BaseModel {
+  static $columns = ['autoPostJournal', 'bankReconcileTolerance', 'billPrefix', 'companyId', 'createdAt', 'defaultTaxRate', 'einvoiceScenario', 'enforceFiscalLock', 'id', 'invoicePrefix', 'lockDate', 'paymentTermsDays', 'updatedAt'] as const
+  $columns = InvoicingSettingSchema.$columns
+  @column()
+  declare autoPostJournal: boolean
+  @column()
+  declare bankReconcileTolerance: number
+  @column()
+  declare billPrefix: string
+  @column()
+  declare companyId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare defaultTaxRate: number
+  @column()
+  declare einvoiceScenario: string
+  @column()
+  declare enforceFiscalLock: boolean
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare invoicePrefix: string
+  @column()
+  declare lockDate: string | null
+  @column()
+  declare paymentTermsDays: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
 }
 
 export class MailLogSchema extends BaseModel {

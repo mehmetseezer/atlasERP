@@ -1,0 +1,122 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'KDV & Vergi Özeti',
+  breadcrumbs: [
+    { label: 'Faturalama & Muhasebe', url: '/invoicing' },
+    { label: 'KDV & Vergi Özeti' },
+  ],
+})
+  @slot('actions')
+    <form method="GET" action="/invoicing/reports/tax-return" class="flex items-center gap-2 flex-wrap">
+      <input type="date" name="start_date" value="{{ startDate }}" class="atlas-input w-auto h-8 text-xs font-mono" />
+      <span class="text-xs text-[#616161]">—</span>
+      <input type="date" name="end_date" value="{{ endDate }}" class="atlas-input w-auto h-8 text-xs font-mono" />
+      <button type="submit" class="atlas-btn atlas-btn-primary atlas-btn-sm">
+        <i class="ti ti-filter text-xs"></i> Dönemi Getir
+      </button>
+    </form>
+  @end
+@end
+
+<div class="w-full space-y-4 pb-12">
+  {{-- KDV Beyanname KPI Summary --}}
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    @!component('atlas::components/stat_card', {
+      title: 'Hesaplanan KDV (Satış)',
+      value: '₺' + Number(summary.outputVatTotal || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
+      icon: 'ti ti-arrow-up-right',
+      trend: summary.invoiceCount + ' Fatura',
+      trendType: 'neutral',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'İndirilecek KDV (Alış)',
+      value: '₺' + Number(summary.inputVatTotal || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
+      icon: 'ti ti-arrow-down-left',
+      trend: summary.billCount + ' Fatura',
+      trendType: 'neutral',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Ödenecek Net KDV',
+      value: '₺' + Number(summary.netVatPayable || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
+      icon: 'ti ti-building-bank',
+      trendType: summary.netVatPayable > 0 ? 'down' : 'neutral',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Sonraki Döneme Devreden',
+      value: '₺' + Number(summary.netVatCarryforward || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
+      icon: 'ti ti-arrow-forward-up',
+      trendType: summary.netVatCarryforward > 0 ? 'up' : 'neutral',
+    })
+  </div>
+
+  {{-- Rate-by-Rate Tax Breakdown --}}
+  @component('atlas::components/table', {
+    headers: [
+      { label: 'KDV Oranı', key: 'rate' },
+      { label: 'Satış Matrahı', key: 'sbase', align: 'right' },
+      { label: 'Hesaplanan KDV', key: 'stax', align: 'right' },
+      { label: 'Alış Matrahı', key: 'pbase', align: 'right' },
+      { label: 'İndirilecek KDV', key: 'ptax', align: 'right' },
+      { label: 'Net KDV Farkı', key: 'net', align: 'right' },
+    ],
+    columnFilters: false,
+    exportable: true,
+  })
+    @slot('toolbar')
+      <h3 class="text-sm font-semibold text-[#242424] dark:text-white">Oran Bazlı KDV Matrah Dağılımı</h3>
+      <span class="text-xs font-mono text-[#616161]">{{ startDate }} → {{ endDate }}</span>
+    @endslot
+
+    @each(b in summary.rateBuckets)
+      <tr class="hover:bg-[#f5f5f5] dark:hover:bg-white/[0.03] text-[13px]">
+        <td class="px-4 py-3 font-semibold text-[#242424] dark:text-white">{{ b.rateLabel }}</td>
+        <td class="px-4 py-3 text-right font-mono">₺{{ Number(b.salesBase || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+        <td class="px-4 py-3 text-right font-mono font-semibold text-[#0f6cbd]">₺{{ Number(b.salesTax || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+        <td class="px-4 py-3 text-right font-mono">₺{{ Number(b.purchaseBase || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+        <td class="px-4 py-3 text-right font-mono font-semibold text-[#107c10]">₺{{ Number(b.purchaseTax || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+        <td class="px-4 py-3 text-right font-mono font-bold {{ b.netTax > 0 ? 'text-[#c50f1f]' : 'text-[#107c10]' }}">
+          ₺{{ Number(b.netTax || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
+        </td>
+      </tr>
+    @end
+  @end
+
+  {{-- Underlying Posted Invoices --}}
+  @component('atlas::components/table', {
+    headers: [
+      { label: 'Belge No', key: 'ref' },
+      { label: 'Tür', key: 'type', filterable: false },
+      { label: 'Cari', key: 'partner' },
+      { label: 'Tarih', key: 'date' },
+      { label: 'Matrah', key: 'base', align: 'right' },
+      { label: 'KDV', key: 'tax', align: 'right' },
+      { label: 'Toplam', key: 'total', align: 'right' },
+    ],
+    exportable: true,
+  })
+    @each(d in docs)
+      <tr class="hover:bg-[#f5f5f5] dark:hover:bg-white/[0.03] text-[13px]">
+        <td class="px-4 py-2.5 font-mono font-semibold">
+          <a href="/invoicing/{{ d.id }}" class="text-[#0f6cbd] hover:underline">{{ d.ref }}</a>
+        </td>
+        <td class="px-4 py-2.5">
+          @!component('atlas::components/badge', {
+            text: d.type === 'out_invoice' ? 'Satış' : 'Alış',
+            variant: d.type === 'out_invoice' ? 'info' : 'warning',
+          })
+        </td>
+        <td class="px-4 py-2.5">{{ d.partnerName }}</td>
+        <td class="px-4 py-2.5 font-mono text-xs text-[#616161]">{{ d.invoiceDate }}</td>
+        <td class="px-4 py-2.5 text-right font-mono">₺{{ Number(d.untaxedAmount || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+        <td class="px-4 py-2.5 text-right font-mono font-semibold">₺{{ Number(d.taxAmount || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+        <td class="px-4 py-2.5 text-right font-mono font-bold">₺{{ Number(d.totalAmount || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+      </tr>
+    @else
+      <tr>
+        <td colspan="7" class="p-8 text-center text-xs text-[#616161]">Seçili tarih aralığında onaylı fatura bulunamadı.</td>
+      </tr>
+    @end
+  @end
+</div>
+@end

@@ -1,0 +1,125 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: side === 'payable' ? 'Borç Yaşlandırma Raporu' : 'Alacak Yaşlandırma Raporu',
+  breadcrumbs: [
+    { label: 'Faturalama & Muhasebe', url: '/invoicing' },
+    { label: 'Yaşlandırma Raporu' },
+  ],
+})
+  @slot('actions')
+    @!component('atlas::components/button', {
+      text: side === 'payable' ? 'Tedarikçi Faturaları' : 'Müşteri Faturaları',
+      href: side === 'payable' ? '/invoicing/bills' : '/invoicing/invoices',
+      icon: 'ti ti-file-invoice',
+      variant: 'outline',
+      size: 'sm',
+    })
+  @end
+@end
+
+<div class="w-full space-y-4 pb-12">
+  @!component('atlas::components/tabs', {
+    tabs: [
+      { id: 'receivable', label: 'Alacak Yaşlandırma', icon: 'ti ti-arrow-down-left', href: '/invoicing/reports/aging?side=receivable', active: side === 'receivable' },
+      { id: 'payable', label: 'Borç Yaşlandırma', icon: 'ti ti-arrow-up-right', href: '/invoicing/reports/aging?side=payable', active: side === 'payable' },
+    ],
+  })
+
+  {{-- KPI Summary --}}
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    @!component('atlas::components/stat_card', {
+      title: 'Toplam Açık Bakiye',
+      value: '₺' + Number(aging.totalResidual || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
+      icon: 'ti ti-currency-lira',
+      trend: aging.openInvoices.length + ' Açık Belge',
+      trendType: 'neutral',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Vadesi Gelmemiş',
+      value: '₺' + Number(aging.notDueTotal || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
+      icon: 'ti ti-calendar-check',
+      trendType: 'up',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Vadesi Geçmiş Toplam',
+      value: '₺' + Number(aging.overdueTotal || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
+      icon: 'ti ti-alert-triangle',
+      trend: '%' + aging.overdueSharePct,
+      trendType: aging.overdueTotal > 0 ? 'down' : 'up',
+    })
+    @!component('atlas::components/stat_card', {
+      title: '90+ Gün Kritik Risk',
+      value: '₺' + Number(aging.days90PlusTotal || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
+      icon: 'ti ti-flame',
+      trendType: aging.days90PlusTotal > 0 ? 'down' : 'neutral',
+    })
+  </div>
+
+  {{-- Aging Bucket Distribution --}}
+  <div class="atlas-card p-5 grid grid-cols-1 md:grid-cols-4 gap-5">
+    @let(denom = aging.totalResidual || 1)
+    @!component('atlas::components/progress_bar', {
+      label: 'Vadesi Gelmemiş',
+      value: Math.round((aging.notDueTotal / denom) * 100),
+      showValue: true,
+      thickness: 'large',
+      color: 'success',
+    })
+    @!component('atlas::components/progress_bar', {
+      label: '1–30 Gün Gecikmiş',
+      value: Math.round((aging.days1to30Total / denom) * 100),
+      showValue: true,
+      thickness: 'large',
+      color: 'brand',
+    })
+    @!component('atlas::components/progress_bar', {
+      label: '31–90 Gün Gecikmiş',
+      value: Math.round(((aging.days31to60Total + aging.days61to90Total) / denom) * 100),
+      showValue: true,
+      thickness: 'large',
+      color: 'warning',
+    })
+    @!component('atlas::components/progress_bar', {
+      label: '90+ Gün Gecikmiş',
+      value: Math.round((aging.days90PlusTotal / denom) * 100),
+      showValue: true,
+      thickness: 'large',
+      color: 'error',
+    })
+  </div>
+
+  {{-- Partner-Level Aging Matrix --}}
+  @component('atlas::components/table', {
+    headers: [
+      { label: 'İş Ortağı / Cari', key: 'partner' },
+      { label: 'Vadesi Gelmemiş', key: 'notdue', align: 'right' },
+      { label: '1–30 Gün', key: 'd30', align: 'right' },
+      { label: '31–60 Gün', key: 'd60', align: 'right' },
+      { label: '61–90 Gün', key: 'd90', align: 'right' },
+      { label: '90+ Gün', key: 'd90p', align: 'right' },
+      { label: 'Toplam Açık', key: 'total', align: 'right' },
+    ],
+    exportable: true,
+  })
+    @each(row in aging.partnerRows)
+      <tr class="hover:bg-[#f5f5f5] dark:hover:bg-white/[0.03] text-[13px]">
+        <td class="px-4 py-3">
+          <a href="/contacts/{{ row.contactId }}" class="font-semibold text-[#242424] dark:text-white hover:text-[#0f6cbd]">{{ row.partnerName }}</a>
+          <div class="text-[11px] text-[#616161]">{{ row.invoiceCount }} açık fatura</div>
+        </td>
+        <td class="px-4 py-3 text-right font-mono text-[#107c10]">₺{{ Number(row.notDue || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+        <td class="px-4 py-3 text-right font-mono">₺{{ Number(row.days1to30 || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+        <td class="px-4 py-3 text-right font-mono text-[#8a5a00]">₺{{ Number(row.days31to60 || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+        <td class="px-4 py-3 text-right font-mono text-[#d83b01]">₺{{ Number(row.days61to90 || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+        <td class="px-4 py-3 text-right font-mono font-bold text-[#c50f1f]">₺{{ Number(row.days90Plus || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+        <td class="px-4 py-3 text-right font-mono font-bold text-[#242424] dark:text-white">₺{{ Number(row.totalResidual || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+      </tr>
+    @else
+      <tr>
+        <td colspan="7" class="p-8 text-center text-xs text-[#616161]">Açık bakiye bulunan fatura kaydı yok.</td>
+      </tr>
+    @end
+  @end
+</div>
+@end

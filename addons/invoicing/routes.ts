@@ -6,6 +6,7 @@ const InvoicingSettingsController = () => import('./controllers/invoicing_settin
 const AccountingController = () => import('./controllers/accounting_controller.ts')
 const BankStatementController = () => import('./controllers/bank_statement_controller.ts')
 const DmsController = () => import('./controllers/dms_controller.ts')
+const FinanceEnterpriseController = () => import('./controllers/finance_enterprise_controller.ts')
 
 export default function invoicingRoutes() {
   // ⚙️ Ayarlar (Parametreli /:id rotalarından önce tanımlanmalıdır)
@@ -110,6 +111,25 @@ export default function invoicingRoutes() {
   router
     .get('/reports/income-statement', [AccountingController, 'incomeStatement'])
     .as('accounting.reports.income_statement')
+    .use(middleware.permission('invoicing.accounting.journals'))
+
+  // Enterprise Finance Workspaces: AR/AP Aging, KDV Tax Return & Fiscal Periods
+  router
+    .get('/reports/aging', [FinanceEnterpriseController, 'aging'])
+    .as('accounting.reports.aging')
+    .use(middleware.permission('invoicing.invoice.view'))
+  router
+    .get('/reports/tax-return', [FinanceEnterpriseController, 'taxReturn'])
+    .as('accounting.reports.tax_return')
+    .use(middleware.permission('invoicing.accounting.journals'))
+  router
+    .get('/fiscal-periods', [FinanceEnterpriseController, 'fiscalPeriods'])
+    .as('accounting.fiscal_periods')
+    .use(middleware.permission('invoicing.accounting.journals'))
+  router
+    .post('/fiscal-periods/:id/status', [FinanceEnterpriseController, 'updateFiscalPeriodStatus'])
+    .as('accounting.fiscal_periods.status')
+    .where('id', router.matchers.number())
     .use(middleware.permission('invoicing.accounting.journals'))
 
   // 🏦 Banka Ekstreleri & Otomatik Mutabakat (Bank Reconciliation)

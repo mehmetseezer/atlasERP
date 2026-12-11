@@ -1,166 +1,107 @@
 @layout('atlas::components/layout')
-  @component('atlas::components/page_header', {
-    title: 'Faturalama & Finans Ayarları',
-    subtitle: 'Varsayılan KDV oranları, ödeme koşulları ve kurumsal finansal kurallar',
-    breadcrumbs: [{ label: 'Faturalama', url: '/invoicing' }, { label: 'Ayarlar' }],
+
+@component('atlas::components/page_header', {
+  title: 'Muhasebe & Faturalama Ayarları',
+  breadcrumbs: [
+    { label: 'Faturalama & Muhasebe', url: '/invoicing' },
+    { label: 'Muhasebe Ayarları' },
+  ],
+})
+@end
+
+<div class="w-full space-y-4 pb-12">
+  @!component('atlas::components/tabs', {
+    tabs: [
+      { id: 'taxes', label: 'Vergi & e-Fatura', icon: 'ti ti-receipt-tax', href: '/invoicing/settings?tab=taxes', active: currentTab === 'taxes' },
+      { id: 'terms', label: 'Vade, Seri & Mutabakat', icon: 'ti ti-calendar-dollar', href: '/invoicing/settings?tab=terms', active: currentTab === 'terms' },
+      { id: 'fiscal', label: 'Dönem Kilidi & Güvenlik', icon: 'ti ti-calendar-lock', href: '/invoicing/settings?tab=fiscal', active: currentTab === 'fiscal' },
+    ],
   })
-    @slot('actions')
-      @!component('atlas::components/button', {
-        text: 'Ayarları Kaydet',
-        type: 'submit',
-        form: 'invoicing-settings-form',
-        variant: 'primary',
-        size: 'sm',
-        icon: 'ti ti-device-floppy',
-      })
+
+  <form method="POST" action="/invoicing/settings" class="atlas-card p-5 sm:p-6 space-y-5">
+    <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+    <input type="hidden" name="tab" value="{{ currentTab }}" />
+
+    @if(currentTab === 'taxes')
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-[#424242] dark:text-[#d6d6d6] mb-1">Varsayılan KDV Oranı (%)</label>
+            <select name="default_tax_rate" class="atlas-input">
+              <option value="20" {{ Number(settings.defaultTaxRate) === 20 ? 'selected' : '' }}>%20 Genel Oran</option>
+              <option value="10" {{ Number(settings.defaultTaxRate) === 10 ? 'selected' : '' }}>%10 İndirimli Oran</option>
+              <option value="1" {{ Number(settings.defaultTaxRate) === 1 ? 'selected' : '' }}>%1 Temel Gıda / Özel</option>
+              <option value="0" {{ Number(settings.defaultTaxRate) === 0 ? 'selected' : '' }}>%0 İstisna / İhracat</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#424242] dark:text-[#d6d6d6] mb-1">Varsayılan e-Fatura Senaryosu</label>
+            <select name="einvoice_scenario" class="atlas-input">
+              <option value="TICARIFATURA" {{ settings.einvoiceScenario === 'TICARIFATURA' ? 'selected' : '' }}>Ticari Fatura</option>
+              <option value="TEMELFATURA" {{ settings.einvoiceScenario === 'TEMELFATURA' ? 'selected' : '' }}>Temel Fatura</option>
+              <option value="EARSIVFATURA" {{ settings.einvoiceScenario === 'EARSIVFATURA' ? 'selected' : '' }}>e-Arşiv Fatura</option>
+            </select>
+          </div>
+        </div>
+        <div class="space-y-4">
+          @!component('atlas::components/switch', {
+            name: 'auto_post_journal',
+            checked: settings.autoPostJournal,
+            label: 'Fatura Onayında Otomatik Yevmiye Oluştur',
+            description: 'Onaylanan her müşteri ve tedarikçi faturası için çift taraflı muhasebe fişi otomatik işlenir.',
+          })
+          @if(baseCurrency)
+            @!component('atlas::components/alert', {
+              variant: 'info',
+              layout: 'singleline',
+              message: 'Şirket ana defter para birimi: ' + baseCurrency.code + ' (' + baseCurrency.symbol + ')',
+            })
+          @end
+        </div>
+      </div>
+    @elseif(currentTab === 'terms')
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-[#424242] dark:text-[#d6d6d6] mb-1">Varsayılan Fatura Vadesi (Gün)</label>
+            <input type="number" min="0" max="365" name="payment_terms_days" value="{{ settings.paymentTermsDays }}" class="atlas-input font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#424242] dark:text-[#d6d6d6] mb-1">Banka Mutabakat Kuruş Toleransı (₺)</label>
+            <input type="number" step="0.01" min="0" name="bank_reconcile_tolerance" value="{{ settings.bankReconcileTolerance }}" class="atlas-input font-mono" />
+          </div>
+        </div>
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-[#424242] dark:text-[#d6d6d6] mb-1">Müşteri Faturası Seri Ön Eki</label>
+            <input type="text" name="invoice_prefix" value="{{ settings.invoicePrefix }}" class="atlas-input font-mono uppercase" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#424242] dark:text-[#d6d6d6] mb-1">Tedarikçi Faturası Seri Ön Eki</label>
+            <input type="text" name="bill_prefix" value="{{ settings.billPrefix }}" class="atlas-input font-mono uppercase" />
+          </div>
+        </div>
+      </div>
+    @else
+      <div class="max-w-lg space-y-4">
+        @!component('atlas::components/switch', {
+          name: 'enforce_fiscal_lock',
+          checked: settings.enforceFiscalLock,
+          label: 'Kapalı Mali Dönem Kilidini Zorunlu Kıl',
+          description: 'Kapatılmış dönemlere veya kilit tarihinden öncesine geriye dönük yevmiye/fatura işlenmesini engeller.',
+        })
+        <div>
+          <label class="block text-xs font-semibold text-[#424242] dark:text-[#d6d6d6] mb-1">Genel Muhasebe Kilit Tarihi</label>
+          <input type="date" name="lock_date" value="{{ settings.lockDate || '' }}" class="atlas-input font-mono" />
+        </div>
+      </div>
     @end
-  @end
 
-  <div class="space-y-6 pb-12" x-data="{ currentTab: '{{ currentTab || 'taxes' }}' }">
-    {{-- ── 1. Ayar Sekmeleri (URL Tab Parametresi ile Uyumlu) ───────────────────── --}}
-    <div class="border-b border-[#e1dfdd] pb-3">
-      @!component('atlas::components/tabs', {
-        tabs: [
-          {
-            id: 'taxes',
-            label: 'Vergi & KDV Oranları',
-            icon: 'ti ti-percentage',
-            href: '/invoicing/settings?tab=taxes',
-            active: (currentTab || 'taxes') === 'taxes',
-          },
-          {
-            id: 'terms',
-            label: 'Vade & Ödeme Koşulları',
-            icon: 'ti ti-calendar',
-            href: '/invoicing/settings?tab=terms',
-            active: (currentTab || 'taxes') === 'terms',
-          },
-          {
-            id: 'fiscal',
-            label: 'Mali Dönem & Defter Kilidi',
-            icon: 'ti ti-lock',
-            href: '/invoicing/settings?tab=fiscal',
-            active: (currentTab || 'taxes') === 'fiscal',
-          },
-        ],
-        variant: 'pill',
-      })
+    <div class="flex justify-end pt-4 border-t border-[#e0e0e0] dark:border-white/[0.08]">
+      <button type="submit" class="atlas-btn atlas-btn-primary">
+        <i class="ti ti-device-floppy text-sm"></i> Ayarları Kaydet
+      </button>
     </div>
-
-    <form id="invoicing-settings-form" method="POST" action="/invoicing/settings" class="space-y-6">
-      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
-      <input type="hidden" name="tab" :value="currentTab" />
-      {{-- ── TAB 1: VERGİ & KDV ORANLARI ──────────────────────────────────────── --}}
-      <div x-show="currentTab === 'taxes'" class="space-y-6">
-        @component('atlas::components/card', {
-          title: 'Vergi ve KDV Yapılandırması',
-          subtitle:
-            'Faturalarda otomatik uygulanacak varsayılan KDV oranı ve tevkifat kuralları',
-        })
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 text-xs">
-            <div>
-              <label class="block font-bold text-[#323130] mb-1.5">
-                Varsayılan Satış KDV Oranı (%)
-              </label>
-              <select
-                name="default_tax_rate"
-                class="w-full px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs text-[#242424] focus:outline-none cursor-pointer"
-              >
-                <option value="20" {{ settings.defaultTaxRate == 20 ? 'selected' : '' }}>
-                  %20 (Genel Standart)
-                </option>
-                <option value="10" {{ settings.defaultTaxRate == 10 ? 'selected' : '' }}>
-                  %10 (İndirimli Oran / Gıda)
-                </option>
-                <option value="1" {{ settings.defaultTaxRate == 1 ? 'selected' : '' }}>
-                  %1 (Temel İhtiyaç / Tarım)
-                </option>
-                <option value="0" {{ settings.defaultTaxRate == 0 ? 'selected' : '' }}>
-                  %0 (İstisna / İhracat Muafiyeti)
-                </option>
-              </select>
-            </div>
-
-            <div>
-              <label class="block font-bold text-[#323130] mb-1.5">KDV Tevkifatı Uygulaması</label>
-              <select
-                name="withholding_rate"
-                class="w-full px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs text-[#242424] focus:outline-none cursor-pointer"
-              >
-                <option value="0" selected>Tevkifat Yok (Standart)</option>
-                <option value="5_10">5/10 Tevkifat (Yapım İşleri)</option>
-                <option value="7_10">7/10 Tevkifat (Güvenlik / Temizlik)</option>
-                <option value="9_10">9/10 Tevkifat (Danışmanlık / Denetim)</option>
-              </select>
-            </div>
-          </div>
-        @end
-      </div>
-      {{-- ── TAB 2: VADE & ÖDEME KOŞULLARI ────────────────────────────────────── --}}
-      <div x-show="currentTab === 'terms'" class="space-y-6">
-        @component('atlas::components/card', {
-          title: 'Ödeme Vade Süreleri ve Tahsilat Politikaları',
-          subtitle: 'Faturaların varsayılan vadesi ve gecikme faizi parametreleri',
-        })
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 text-xs">
-            <div>
-              @!component('atlas::components/input', {
-                label: 'Varsayılan Vade Süresi (Gün)',
-                name: 'payment_terms_days',
-                id: 'payment_terms_days',
-                type: 'number',
-                value: settings.paymentTermsDays || 14,
-                hint: 'Fatura düzenlendikten sonra vadenin otomatik hesaplanacağı gün sayısı',
-              })
-            </div>
-
-            <div>
-              @!component('atlas::components/checkbox', {
-                card: true,
-                name: 'auto_post_invoices',
-                id: 'auto_post_invoices',
-                checked: settings.autoPostInvoices !== false,
-                icon: 'ti ti-file-check',
-                label: 'Onaylanan Faturaları Otomatik Yevmiyeye İşle',
-                description:
-                  'Müşteri veya tedarikçi faturası onaylandığında yevmiye kaydı (account.move) beklemeden oluşturulur.',
-              })
-            </div>
-          </div>
-        @end
-      </div>
-      {{-- ── TAB 3: MALİ DÖNEM & DEFTER KİLİDİ ─────────────────────────────────── --}}
-      <div x-show="currentTab === 'fiscal'" class="space-y-6">
-        @component('atlas::components/card', {
-          title: 'Dönem Kilitleme (Lock Date) ve Mali Takvim',
-          subtitle:
-            'Geçmiş dönem kayıtlarının değiştirilmesini engelleyen muhasebe kilidi',
-        })
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 text-xs">
-            <div>
-              @!component('atlas::components/input', {
-                label: 'Defter Kapanış Kilidi (Lock Date)',
-                name: 'lock_date',
-                id: 'lock_date',
-                type: 'date',
-                value: settings.lockDate || '2025-12-31',
-                hint: 'Bu tarihten önceki yevmiye ve fatura kayıtları kilitlenir, değiştirilemez',
-              })
-            </div>
-
-            <div>
-              @!component('atlas::components/input', {
-                label: 'Mali Yıl Başlangıcı',
-                name: 'fiscal_year_start',
-                id: 'fiscal_year_start',
-                value: '1 Ocak (01-01)',
-                readonly: true,
-                hint: 'Standart takvim yılı dönemi uygulanır',
-              })
-            </div>
-          </div>
-        @end
-      </div>
-    </form>
-  </div>
+  </form>
+</div>
 @end

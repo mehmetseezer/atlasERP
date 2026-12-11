@@ -284,6 +284,10 @@ export type ScannedRoutes = {
     'accounting.reports.trial_balance': { paramsTuple?: []; params?: {} }
     'accounting.reports.balance_sheet': { paramsTuple?: []; params?: {} }
     'accounting.reports.income_statement': { paramsTuple?: []; params?: {} }
+    'accounting.reports.aging': { paramsTuple?: []; params?: {} }
+    'accounting.reports.tax_return': { paramsTuple?: []; params?: {} }
+    'accounting.fiscal_periods': { paramsTuple?: []; params?: {} }
+    'accounting.fiscal_periods.status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'accounting.bank_statements.index': { paramsTuple?: []; params?: {} }
     'accounting.bank_statements.store': { paramsTuple?: []; params?: {} }
     'accounting.bank_statements.reconcile': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -593,6 +597,9 @@ export type ScannedRoutes = {
     'accounting.reports.trial_balance': { paramsTuple?: []; params?: {} }
     'accounting.reports.balance_sheet': { paramsTuple?: []; params?: {} }
     'accounting.reports.income_statement': { paramsTuple?: []; params?: {} }
+    'accounting.reports.aging': { paramsTuple?: []; params?: {} }
+    'accounting.reports.tax_return': { paramsTuple?: []; params?: {} }
+    'accounting.fiscal_periods': { paramsTuple?: []; params?: {} }
     'accounting.bank_statements.index': { paramsTuple?: []; params?: {} }
     'accounting.bank_statements.reconcile': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -788,6 +795,9 @@ export type ScannedRoutes = {
     'accounting.reports.trial_balance': { paramsTuple?: []; params?: {} }
     'accounting.reports.balance_sheet': { paramsTuple?: []; params?: {} }
     'accounting.reports.income_statement': { paramsTuple?: []; params?: {} }
+    'accounting.reports.aging': { paramsTuple?: []; params?: {} }
+    'accounting.reports.tax_return': { paramsTuple?: []; params?: {} }
+    'accounting.fiscal_periods': { paramsTuple?: []; params?: {} }
     'accounting.bank_statements.index': { paramsTuple?: []; params?: {} }
     'accounting.bank_statements.reconcile': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoicing.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -1035,6 +1045,7 @@ export type ScannedRoutes = {
     'invoicing.store': { paramsTuple?: []; params?: {} }
     'accounting.chart.store': { paramsTuple?: []; params?: {} }
     'accounting.journals.store': { paramsTuple?: []; params?: {} }
+    'accounting.fiscal_periods.status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'accounting.bank_statements.store': { paramsTuple?: []; params?: {} }
     'accounting.bank_statements.process_line': { paramsTuple: [ParamValue]; params: {'lineId': ParamValue} }
     'invoicing.from_sales': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

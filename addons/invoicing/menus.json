@@ -44,7 +44,7 @@
       },
       {
         "id": "accounting_section",
-        "name": "Muhasebe",
+        "name": "Muhasebe & Dönem",
         "icon": "ti ti-scale",
         "route": "/invoicing/bank-statements",
         "children": [
@@ -68,15 +68,36 @@
             "icon": "ti ti-book",
             "route": "/invoicing/chart-of-accounts",
             "sequence": 20
+          },
+          {
+            "id": "accounting_fiscal_periods",
+            "name": "Mali Dönemler & Kapanış",
+            "icon": "ti ti-calendar-lock",
+            "route": "/invoicing/fiscal-periods",
+            "sequence": 30
           }
         ]
       },
       {
         "id": "accounting_reports_section",
-        "name": "Raporlama",
+        "name": "Mali Raporlar",
         "icon": "ti ti-chart-arrows-vertical",
-        "route": "/invoicing/reports/trial-balance",
+        "route": "/invoicing/reports/aging",
         "children": [
+          {
+            "id": "accounting_aging",
+            "name": "Yaşlandırma Raporu",
+            "icon": "ti ti-clock-dollar",
+            "route": "/invoicing/reports/aging",
+            "sequence": 5
+          },
+          {
+            "id": "accounting_tax_return",
+            "name": "KDV & Vergi Özeti",
+            "icon": "ti ti-receipt-tax",
+            "route": "/invoicing/reports/tax-return",
+            "sequence": 8
+          },
           {
             "id": "accounting_trial_balance",
             "name": "Mizan",
