@@ -1,11 +1,11 @@
 @layout('atlas::components/layout')
 
 @component('atlas::components/page_header', {
-  title: 'Satın Alma Talepleri (PR)',
+  title: 'Satın Alma Talepleri',
   subtitle: 'Departman içi satın alma ihtiyaçlarını toplayın, onaylayın ve tek tıkla Satın Alma Siparişine (PO) dönüştürün',
   breadcrumbs: [
     { label: 'Satın Alma', url: '/purchase/overview' },
-    { label: 'Satın Alma Talepleri (PR)' },
+    { label: 'Satın Alma Talepleri' },
   ],
 })
   @slot('actions')
@@ -165,7 +165,7 @@
     </form>
   @end
 
-  @component('atlas::components/modal', { id: 'convert-pr-modal', title: 'Talebi Satın Alma Siparişine (PO) Dönüştür', size: 'sm' })
+  @component('atlas::components/modal', { id: 'convert-pr-modal', title: 'Talebi Satın Alma Siparişine Dönüştür', size: 'sm' })
     <form method="POST" x-bind:action="'/purchase/requisitions/' + convertPrId + '/convert'" class="space-y-4">
       <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
       <p class="text-xs text-[#616161]"><strong x-text="convertPrRef"></strong> talebi için tedarikçi seçin; taslak PO otomatik oluşturulacaktır.</p>

@@ -330,11 +330,277 @@ export class CompanySchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class ContactActivitySchema extends BaseModel {
+  static $columns = ['activityType', 'contactId', 'createdAt', 'description', 'id', 'metadataJson', 'subject', 'userId'] as const
+  $columns = ContactActivitySchema.$columns
+  @column()
+  declare activityType: string
+  @column()
+  declare contactId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare description: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare metadataJson: string | null
+  @column()
+  declare subject: string
+  @column()
+  declare userId: number | null
+}
+
+export class ContactAddressSchema extends BaseModel {
+  static $columns = ['addressLine1', 'addressLine2', 'addressType', 'city', 'contactId', 'country', 'createdAt', 'deliveryNotes', 'district', 'email', 'id', 'isPrimary', 'label', 'phone', 'postalCode', 'updatedAt'] as const
+  $columns = ContactAddressSchema.$columns
+  @column()
+  declare addressLine1: string
+  @column()
+  declare addressLine2: string | null
+  @column()
+  declare addressType: string
+  @column()
+  declare city: string | null
+  @column()
+  declare contactId: number
+  @column()
+  declare country: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare deliveryNotes: string | null
+  @column()
+  declare district: string | null
+  @column()
+  declare email: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isPrimary: boolean
+  @column()
+  declare label: string
+  @column()
+  declare phone: string | null
+  @column()
+  declare postalCode: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class ContactBankAccountSchema extends BaseModel {
+  static $columns = ['accountHolder', 'bankName', 'branchCode', 'branchName', 'contactId', 'createdAt', 'currencyCode', 'iban', 'id', 'isDefault', 'isVerified', 'notes', 'swiftBic', 'updatedAt'] as const
+  $columns = ContactBankAccountSchema.$columns
+  @column()
+  declare accountHolder: string | null
+  @column()
+  declare bankName: string
+  @column()
+  declare branchCode: string | null
+  @column()
+  declare branchName: string | null
+  @column()
+  declare contactId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare currencyCode: string
+  @column()
+  declare iban: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isDefault: boolean
+  @column()
+  declare isVerified: boolean
+  @column()
+  declare notes: string | null
+  @column()
+  declare swiftBic: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class ContactCompanyViewSchema extends BaseModel {
+  static $columns = ['apAccountCode', 'arAccountCode', 'blockReason', 'companyId', 'contactId', 'createdAt', 'creditLimitOverride', 'id', 'isBlocked', 'paymentTermOverrideId', 'updatedAt'] as const
+  $columns = ContactCompanyViewSchema.$columns
+  @column()
+  declare apAccountCode: string | null
+  @column()
+  declare arAccountCode: string | null
+  @column()
+  declare blockReason: string | null
+  @column()
+  declare companyId: number
+  @column()
+  declare contactId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare creditLimitOverride: number | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isBlocked: boolean
+  @column()
+  declare paymentTermOverrideId: number | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class ContactDocumentSchema extends BaseModel {
+  static $columns = ['contactId', 'createdAt', 'documentNumber', 'documentType', 'expiryDate', 'fileUrl', 'id', 'issueDate', 'notes', 'title', 'updatedAt', 'uploadedBy', 'verificationStatus'] as const
+  $columns = ContactDocumentSchema.$columns
+  @column()
+  declare contactId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare documentNumber: string | null
+  @column()
+  declare documentType: string
+  @column.date()
+  declare expiryDate: DateTime | null
+  @column()
+  declare fileUrl: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column.date()
+  declare issueDate: DateTime | null
+  @column()
+  declare notes: string | null
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare uploadedBy: number | null
+  @column()
+  declare verificationStatus: string
+}
+
+export class ContactPaymentTermSchema extends BaseModel {
+  static $columns = ['code', 'createdAt', 'days', 'description', 'earlyDiscountDays', 'earlyDiscountPercent', 'id', 'isActive', 'isDefault', 'name', 'updatedAt'] as const
+  $columns = ContactPaymentTermSchema.$columns
+  @column()
+  declare code: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare days: number
+  @column()
+  declare description: string | null
+  @column()
+  declare earlyDiscountDays: number
+  @column()
+  declare earlyDiscountPercent: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isActive: boolean
+  @column()
+  declare isDefault: boolean
+  @column()
+  declare name: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class ContactRelationshipSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'isPrimary', 'notes', 'relationshipType', 'roleTitle', 'sourceContactId', 'targetContactId', 'updatedAt'] as const
+  $columns = ContactRelationshipSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isPrimary: boolean
+  @column()
+  declare notes: string | null
+  @column()
+  declare relationshipType: string
+  @column()
+  declare roleTitle: string | null
+  @column()
+  declare sourceContactId: number
+  @column()
+  declare targetContactId: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class ContactRoleSchema extends BaseModel {
+  static $columns = ['contactId', 'createdAt', 'id', 'isActive', 'notes', 'roleCode', 'updatedAt', 'validFrom', 'validTo'] as const
+  $columns = ContactRoleSchema.$columns
+  @column()
+  declare contactId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isActive: boolean
+  @column()
+  declare notes: string | null
+  @column()
+  declare roleCode: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column.date()
+  declare validFrom: DateTime | null
+  @column.date()
+  declare validTo: DateTime | null
+}
+
+export class ContactSegmentSchema extends BaseModel {
+  static $columns = ['code', 'color', 'createdAt', 'defaultCreditLimit', 'defaultPaymentTermId', 'description', 'id', 'isActive', 'name', 'partnerScope', 'updatedAt'] as const
+  $columns = ContactSegmentSchema.$columns
+  @column()
+  declare code: string
+  @column()
+  declare color: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare defaultCreditLimit: number
+  @column()
+  declare defaultPaymentTermId: number | null
+  @column()
+  declare description: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isActive: boolean
+  @column()
+  declare name: string
+  @column()
+  declare partnerScope: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class ContactSettingSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'key', 'updatedAt', 'value'] as const
+  $columns = ContactSettingSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare key: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare value: string | null
+}
+
 export class ContactSchema extends BaseModel {
-  static $columns = ['address', 'city', 'company', 'companyId', 'createdAt', 'creditLimit', 'email', 'id', 'isCustomer', 'isSupplier', 'name', 'notes', 'phone', 'tags', 'taxId', 'type', 'updatedAt', 'useCreditLimit', 'website'] as const
+  static $columns = ['address', 'bpCode', 'city', 'company', 'companyId', 'createdAt', 'createdBy', 'creditLimit', 'currencyCode', 'dataQualityGrade', 'dataQualityScore', 'department', 'eDispatchRegistered', 'eInvoiceAlias', 'eInvoiceRegistered', 'email', 'holdReason', 'id', 'industry', 'isCustomer', 'isSupplier', 'jobTitle', 'kepAddress', 'language', 'legalName', 'lifecycleStatus', 'mersisNo', 'mobile', 'name', 'notes', 'ownerUserId', 'parentId', 'partnerCategory', 'paymentTermId', 'phone', 'riskLevel', 'riskScore', 'segmentId', 'tags', 'taxId', 'taxOffice', 'tradeName', 'tradeRegistryNo', 'type', 'updatedAt', 'updatedBy', 'useCreditLimit', 'website'] as const
   $columns = ContactSchema.$columns
   @column()
   declare address: string | null
+  @column()
+  declare bpCode: string | null
   @column()
   declare city: string | null
   @column()
@@ -344,29 +610,85 @@ export class ContactSchema extends BaseModel {
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
+  declare createdBy: number | null
+  @column()
   declare creditLimit: number | null
   @column()
+  declare currencyCode: string
+  @column()
+  declare dataQualityGrade: string
+  @column()
+  declare dataQualityScore: number
+  @column()
+  declare department: string | null
+  @column()
+  declare eDispatchRegistered: boolean
+  @column()
+  declare eInvoiceAlias: string | null
+  @column()
+  declare eInvoiceRegistered: boolean
+  @column()
   declare email: string | null
+  @column()
+  declare holdReason: string | null
   @column({ isPrimary: true })
   declare id: number
+  @column()
+  declare industry: string | null
   @column()
   declare isCustomer: boolean | null
   @column()
   declare isSupplier: boolean | null
   @column()
+  declare jobTitle: string | null
+  @column()
+  declare kepAddress: string | null
+  @column()
+  declare language: string
+  @column()
+  declare legalName: string | null
+  @column()
+  declare lifecycleStatus: string
+  @column()
+  declare mersisNo: string | null
+  @column()
+  declare mobile: string | null
+  @column()
   declare name: string
   @column()
   declare notes: string | null
   @column()
+  declare ownerUserId: number | null
+  @column()
+  declare parentId: number | null
+  @column()
+  declare partnerCategory: string
+  @column()
+  declare paymentTermId: number | null
+  @column()
   declare phone: string | null
+  @column()
+  declare riskLevel: string
+  @column()
+  declare riskScore: number
+  @column()
+  declare segmentId: number | null
   @column()
   declare tags: string | null
   @column()
   declare taxId: string | null
   @column()
+  declare taxOffice: string | null
+  @column()
+  declare tradeName: string | null
+  @column()
+  declare tradeRegistryNo: string | null
+  @column()
   declare type: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+  @column()
+  declare updatedBy: number | null
   @column()
   declare useCreditLimit: boolean | null
   @column()
@@ -2823,6 +3145,43 @@ export class ProjectSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class PurchaseAgreementSchema extends BaseModel {
+  static $columns = ['agreementType', 'companyId', 'consumedAmount', 'createdAt', 'currencyCode', 'endDate', 'id', 'notes', 'paymentTerms', 'ref', 'startDate', 'status', 'supplierId', 'targetAmount', 'title', 'updatedAt'] as const
+  $columns = PurchaseAgreementSchema.$columns
+  @column()
+  declare agreementType: string
+  @column()
+  declare companyId: number | null
+  @column()
+  declare consumedAmount: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare currencyCode: string
+  @column.date()
+  declare endDate: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare notes: string | null
+  @column()
+  declare paymentTerms: string | null
+  @column()
+  declare ref: string
+  @column.date()
+  declare startDate: DateTime
+  @column()
+  declare status: string
+  @column()
+  declare supplierId: number
+  @column()
+  declare targetAmount: number
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class PurchaseOrderLineSchema extends BaseModel {
   static $columns = ['createdAt', 'id', 'productId', 'productName', 'purchaseOrderId', 'qty', 'qtyBilled', 'qtyReceived', 'subtotal', 'unitPrice', 'updatedAt'] as const
   $columns = PurchaseOrderLineSchema.$columns
@@ -2851,8 +3210,10 @@ export class PurchaseOrderLineSchema extends BaseModel {
 }
 
 export class PurchaseOrderSchema extends BaseModel {
-  static $columns = ['amountTotalCurrency', 'companyId', 'createdAt', 'currencyId', 'currencyRate', 'id', 'matchingStatus', 'notes', 'orderDate', 'ref', 'status', 'supplierId', 'totalAmount', 'updatedAt'] as const
+  static $columns = ['agreementId', 'amountTotalCurrency', 'companyId', 'createdAt', 'currencyId', 'currencyRate', 'expectedDate', 'id', 'incoterms', 'matchingStatus', 'notes', 'orderDate', 'paymentTerm', 'ref', 'requisitionId', 'status', 'supplierId', 'threeWayMatchStatus', 'totalAmount', 'updatedAt'] as const
   $columns = PurchaseOrderSchema.$columns
+  @column()
+  declare agreementId: number | null
   @column()
   declare amountTotalCurrency: number | null
   @column()
@@ -2863,8 +3224,12 @@ export class PurchaseOrderSchema extends BaseModel {
   declare currencyId: number | null
   @column()
   declare currencyRate: number | null
+  @column.date()
+  declare expectedDate: DateTime | null
   @column({ isPrimary: true })
   declare id: number
+  @column()
+  declare incoterms: string | null
   @column()
   declare matchingStatus: string | null
   @column()
@@ -2872,15 +3237,152 @@ export class PurchaseOrderSchema extends BaseModel {
   @column()
   declare orderDate: string
   @column()
+  declare paymentTerm: string | null
+  @column()
   declare ref: string
+  @column()
+  declare requisitionId: number | null
   @column()
   declare status: string | null
   @column()
   declare supplierId: number
   @column()
+  declare threeWayMatchStatus: string
+  @column()
   declare totalAmount: number | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+}
+
+export class PurchaseRequisitionLineSchema extends BaseModel {
+  static $columns = ['createdAt', 'estimatedUnitPrice', 'id', 'notes', 'productId', 'productName', 'qty', 'requisitionId', 'subtotal', 'updatedAt'] as const
+  $columns = PurchaseRequisitionLineSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare estimatedUnitPrice: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare notes: string | null
+  @column()
+  declare productId: number | null
+  @column()
+  declare productName: string
+  @column()
+  declare qty: number
+  @column()
+  declare requisitionId: number
+  @column()
+  declare subtotal: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class PurchaseRequisitionSchema extends BaseModel {
+  static $columns = ['companyId', 'convertedPoId', 'createdAt', 'department', 'estimatedTotal', 'id', 'neededByDate', 'notes', 'priority', 'ref', 'requesterName', 'status', 'title', 'updatedAt'] as const
+  $columns = PurchaseRequisitionSchema.$columns
+  @column()
+  declare companyId: number | null
+  @column()
+  declare convertedPoId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare department: string | null
+  @column()
+  declare estimatedTotal: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column.date()
+  declare neededByDate: DateTime | null
+  @column()
+  declare notes: string | null
+  @column()
+  declare priority: string
+  @column()
+  declare ref: string
+  @column()
+  declare requesterName: string | null
+  @column()
+  declare status: string
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class PurchaseRfqBidSchema extends BaseModel {
+  static $columns = ['createdAt', 'currencyCode', 'id', 'isWinner', 'leadTimeDays', 'notes', 'paymentTerms', 'qualityScore', 'rfqId', 'supplierId', 'totalPrice', 'updatedAt'] as const
+  $columns = PurchaseRfqBidSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare currencyCode: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isWinner: boolean
+  @column()
+  declare leadTimeDays: number
+  @column()
+  declare notes: string | null
+  @column()
+  declare paymentTerms: string | null
+  @column()
+  declare qualityScore: number
+  @column()
+  declare rfqId: number
+  @column()
+  declare supplierId: number
+  @column()
+  declare totalPrice: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class PurchaseRfqSchema extends BaseModel {
+  static $columns = ['awardedPoId', 'awardedVendorId', 'companyId', 'createdAt', 'deadlineDate', 'id', 'notes', 'ref', 'requisitionId', 'status', 'title', 'updatedAt'] as const
+  $columns = PurchaseRfqSchema.$columns
+  @column()
+  declare awardedPoId: number | null
+  @column()
+  declare awardedVendorId: number | null
+  @column()
+  declare companyId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.date()
+  declare deadlineDate: DateTime | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare notes: string | null
+  @column()
+  declare ref: string
+  @column()
+  declare requisitionId: number | null
+  @column()
+  declare status: string
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class PurchaseSettingSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'key', 'updatedAt', 'value'] as const
+  $columns = PurchaseSettingSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare key: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare value: string | null
 }
 
 export class QualityAlertSchema extends BaseModel {
@@ -3391,6 +3893,21 @@ export class SalesOrderSchema extends BaseModel {
   declare validityDate: DateTime | null
   @column()
   declare version: number
+}
+
+export class SalesSettingSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'key', 'updatedAt', 'value'] as const
+  $columns = SalesSettingSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare key: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare value: string | null
 }
 
 export class SequenceSchema extends BaseModel {

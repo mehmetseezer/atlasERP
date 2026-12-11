@@ -1,7 +1,7 @@
 @layout('atlas::components/layout')
 
 @component('atlas::components/page_header', {
-  title: 'Satış Genel Bakış (Order-to-Cash)',
+  title: 'Satış Genel Bakış',
   subtitle: 'SAP SD & Dynamics 365 Sales standardında onaylı ciro, teklif hunisi, MRR/ARR abonelik geliri ve sipariş özeti',
   breadcrumbs: [
     { label: 'Satış', url: '/sales' },
@@ -40,12 +40,12 @@
     @!component('atlas::components/stat_card', {
       title: 'Açık Teklif Tutarı',
       value: '₺' + Number(kpis.quotationPipeline || 0).toLocaleString('tr-TR'),
-      trendLabel: kpis.openQuotationsCount + ' açık teklif (Quotation)',
+      trendLabel: kpis.openQuotationsCount + ' açık teklif',
       icon: 'ti ti-file-dollar',
       href: '/sales/quotations',
     })
     @!component('atlas::components/stat_card', {
-      title: 'Aylık Tekrarlayan Gelir (MRR)',
+      title: 'Aylık Tekrarlayan Gelir',
       value: '₺' + Number(kpis.totalMrr || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
       trendLabel: kpis.activeSubsCount + ' aktif abonelik',
       icon: 'ti ti-repeat',

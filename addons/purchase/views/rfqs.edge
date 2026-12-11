@@ -1,16 +1,16 @@
 @layout('atlas::components/layout')
 
 @component('atlas::components/page_header', {
-  title: 'Teklif Karşılaştırma Matrisi (RFQ)',
+  title: 'Teklif Karşılaştırma Matrisi',
   subtitle: 'Birden fazla tedarikçiden teklif toplayın, ağırlıklı skorla (Fiyat %50 · Termin %25 · Kalite %25) karşılaştırın ve tek tıkla PO oluşturun',
   breadcrumbs: [
     { label: 'Satın Alma', url: '/purchase/overview' },
-    { label: 'Teklif Karşılaştırma (RFQ)' },
+    { label: 'Teklif Karşılaştırma' },
   ],
 })
   @slot('actions')
     <button type="button" x-on:click="$dispatch('open-modal', 'new-rfq-modal')" class="atlas-btn atlas-btn-primary atlas-btn-sm">
-      <i class="ti ti-plus text-sm"></i> Yeni Teklif Talebi (RFQ)
+      <i class="ti ti-plus text-sm"></i> Yeni Teklif Talebi
     </button>
   @end
 @end
@@ -112,13 +112,13 @@
     <div class="atlas-card">
       @!component('atlas::components/empty_state', {
         icon: 'ti ti-arrows-diff',
-        title: 'Teklif talebi (RFQ) bulunmuyor',
+        title: 'Teklif talebi bulunmuyor',
         description: 'Birden fazla tedarikçiden teklif toplayıp fiyat, termin ve kalite puanına göre en uygun tedarikçiyi seçin.',
       })
     </div>
   @end
 
-  @component('atlas::components/modal', { id: 'new-rfq-modal', title: 'Yeni Çoklu Tedarikçi Teklif Talebi (RFQ)', size: 'md' })
+  @component('atlas::components/modal', { id: 'new-rfq-modal', title: 'Yeni Çoklu Tedarikçi Teklif Talebi', size: 'md' })
     <form method="POST" action="/purchase/rfqs" class="space-y-3">
       <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
       <div>

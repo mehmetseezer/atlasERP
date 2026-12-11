@@ -11,14 +11,14 @@
   @slot('actions')
     <div class="flex items-center gap-2">
       @!component('atlas::components/button', {
-        text: 'Yeni Talep (PR)',
+        text: 'Yeni Talep',
         href: '/purchase/requisitions',
         icon: 'ti ti-clipboard-list',
         variant: 'outline',
         size: 'sm',
       })
       @!component('atlas::components/button', {
-        text: 'Yeni Sipariş (PO)',
+        text: 'Yeni Sipariş',
         href: '/purchase/create',
         icon: 'ti ti-plus',
         variant: 'primary',
@@ -40,12 +40,12 @@
     @!component('atlas::components/stat_card', {
       title: 'Açık Satın Alma Talebi',
       value: kpis.openPrCount,
-      trendLabel: 'İç departman talepleri (PR)',
+      trendLabel: 'İç departman talepleri',
       icon: 'ti ti-clipboard-list',
       href: '/purchase/requisitions',
     })
     @!component('atlas::components/stat_card', {
-      title: 'Aktif Teklif Toplama (RFQ)',
+      title: 'Aktif Teklif Toplama',
       value: kpis.openRfqCount,
       trendLabel: kpis.activeAgreementCount + ' aktif çerçeve sözleşme',
       icon: 'ti ti-arrows-diff',

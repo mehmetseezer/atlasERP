@@ -584,7 +584,7 @@
     <div x-show="activeTab === 'suppliers'" style="display: none;" class="atlas-card rounded-lg p-5 space-y-4">
       <div class="flex items-center justify-between flex-wrap gap-2">
         <div>
-          <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Tedarikçi Bilgi Kayıtları (SAP MM)</h2>
+          <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Tedarikçi Bilgi Kayıtları</h2>
           <p class="text-xs text-[#616161] dark:text-[#a6a6a6] mt-0.5">Kayıtlı tedarikçiler arasında anlık arama yaparak alış fiyatı, MOQ ve termin süresi tanımlayın.</p>
         </div>
         <a href="/contacts/create" class="text-xs font-medium text-[#0f6cbd] dark:text-[#479ef5] hover:underline">+ Yeni Tedarikçi Kartı</a>
@@ -639,7 +639,7 @@
 
     {{-- TAB 7: BARCODES --}}
     <div x-show="activeTab === 'barcodes'" style="display: none;" class="atlas-card rounded-lg p-5 space-y-4">
-      <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Çoklu Barkod & Ambalaj Hiyerarşisi (GS1)</h2>
+      <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Çoklu Barkod & Ambalaj Hiyerarşisi</h2>
       <form method="POST" action="/product/{{ product.id }}/barcodes" class="grid grid-cols-1 sm:grid-cols-5 gap-2.5 p-3.5 rounded-lg bg-[#f8f9fa] dark:bg-[#1f1f1f] border border-black/[0.06] dark:border-white/[0.08]">
         {{ csrfField() }}
         <input type="text" name="barcode" required placeholder="Barkod" class="atlas-input font-mono sm:col-span-2 text-xs" />
@@ -739,7 +739,7 @@
     {{-- TAB 9: ECM REVISIONS, CHANNELS & DATA QUALITY --}}
     <div x-show="activeTab === 'governance'" style="display: none;" class="space-y-5">
       <div class="atlas-card rounded-lg p-5 space-y-4">
-        <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Mühendislik Revizyonları (ECM)</h2>
+        <h2 class="text-sm font-semibold text-[#242424] dark:text-white">Mühendislik Revizyonları</h2>
         <form method="POST" action="/product/{{ product.id }}/revisions" class="grid grid-cols-1 sm:grid-cols-5 gap-2.5 p-3.5 rounded-lg bg-[#f8f9fa] dark:bg-[#1f1f1f] border border-black/[0.06] dark:border-white/[0.08]">
           {{ csrfField() }}
           <input type="text" name="revision_code" placeholder="Revizyon (Örn: REV-2)" class="atlas-input font-mono text-xs" />

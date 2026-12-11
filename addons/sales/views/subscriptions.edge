@@ -1,7 +1,7 @@
 @layout('atlas::components/layout')
 
 @component('atlas::components/page_header', {
-  title: 'Abonelikler & Tekrarlayan Gelir (MRR/ARR)',
+  title: 'Abonelikler & Tekrarlayan Gelir',
   subtitle: 'Aylık ve yıllık bakım, lisans ve SaaS sözleşmelerinin otomatik dönem ve MRR/ARR gelir takibi',
   breadcrumbs: [
     { label: 'Satış', url: '/sales/overview' },
@@ -18,7 +18,7 @@
 <div class="w-full space-y-5 pb-10">
   <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
     @!component('atlas::components/stat_card', { title: 'Aktif Abonelik', value: kpis.activeCount, icon: 'ti ti-repeat', trendType: 'up' })
-    @!component('atlas::components/stat_card', { title: 'Aylık Gelir (MRR)', value: '₺' + Math.round(kpis.mrr).toLocaleString('tr-TR'), icon: 'ti ti-currency-lira', trendType: 'up' })
+    @!component('atlas::components/stat_card', { title: 'Aylık Gelir', value: '₺' + Math.round(kpis.mrr).toLocaleString('tr-TR'), icon: 'ti ti-currency-lira', trendType: 'up' })
     @!component('atlas::components/stat_card', { title: 'Yıllık Gelir (ARR)', value: '₺' + Math.round(kpis.arr).toLocaleString('tr-TR'), icon: 'ti ti-trending-up' })
     @!component('atlas::components/stat_card', { title: 'Duraklatılan', value: kpis.pausedCount, icon: 'ti ti-player-pause' })
   </div>

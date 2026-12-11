@@ -1,13 +1,13 @@
 @layout('atlas::components/layout')
 
 @component('atlas::components/page_header', {
-  title: isNew ? 'Yeni Satın Alma Talebi (PR)' : (requisition.ref + ' — ' + requisition.title),
+  title: isNew ? 'Yeni Satın Alma Talebi' : (requisition.ref + ' — ' + requisition.title),
   subtitle: isNew
     ? 'SAP MM / Dynamics 365 Object Page — Departman ihtiyacını çoklu ürün kalemleriyle talep edin'
     : ((requisition.department || 'Genel Departman') + ' · Talep Eden: ' + (requisition.requesterName || '—')),
   breadcrumbs: [
     { label: 'Satın Alma', url: '/purchase/overview' },
-    { label: 'Satın Alma Talepleri (PR)', url: '/purchase/requisitions' },
+    { label: 'Satın Alma Talepleri', url: '/purchase/requisitions' },
     { label: isNew ? 'Yeni Talep' : requisition.ref },
   ],
 })
@@ -184,7 +184,7 @@
       <form method="POST" action="/purchase/requisitions/{{ requisition.id }}/convert" class="atlas-card p-4 flex flex-col sm:flex-row sm:items-end gap-3">
         <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
         <div class="flex-1">
-          <label class="block text-xs font-semibold text-[#242424] mb-1">Bu onaylı talebi Satın Alma Siparişine (PO) dönüştürmek için tedarikçi seçin</label>
+          <label class="block text-xs font-semibold text-[#242424] mb-1">Bu onaylı talebi Satın Alma Siparişine dönüştürmek için tedarikçi seçin</label>
           @!component('atlas::components/select', {
             name: 'supplier_id',
             searchable: true,
@@ -194,7 +194,7 @@
           })
         </div>
         <button type="submit" class="atlas-btn atlas-btn-primary">
-          <i class="ti ti-file-invoice text-sm"></i> Satın Alma Siparişi (PO) Oluştur
+          <i class="ti ti-file-invoice text-sm"></i> Satın Alma Siparişi Oluştur
         </button>
       </form>
     @end

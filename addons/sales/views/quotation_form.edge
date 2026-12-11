@@ -1,7 +1,7 @@
 @layout('atlas::components/layout')
 
 @component('atlas::components/page_header', {
-  title: isNew ? 'Yeni Satış Teklifi (Quotation)' : quotation.name,
+  title: isNew ? 'Yeni Satış Teklifi' : quotation.name,
   subtitle: isNew
     ? 'SAP SD / Dynamics 365 Object Page — Müşteri, çoklu ürün kalemi, iskonto ve KDV ile teklif oluşturun'
     : ((quotation.partner ? quotation.partner.name : 'Müşteri') + ' · Versiyon v' + (quotation.version || 1)),
@@ -32,7 +32,7 @@
         <form method="POST" action="/sales/quotations/{{ quotation.id }}/convert" onsubmit="return confirm('Teklifi onaylayıp Satış Siparişi oluşturmak istediğinize emin misiniz?')" class="inline">
           <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
           <button type="submit" class="atlas-btn atlas-btn-primary atlas-btn-sm">
-            <i class="ti ti-check text-sm"></i> Siparişe Dönüştür (SO)
+            <i class="ti ti-check text-sm"></i> Siparişe Dönüştür
           </button>
         </form>
       @elseif(!isNew && quotation.salesOrderId)

@@ -565,9 +565,74 @@ export default class ProductConfigController {
 
   // ── 6. UNITS OF MEASURE (/product/uoms) ───────────────────────────────────
   async uoms({ view }: HttpContext) {
-    const categories = await UomCategory.query()
+    let categories = await UomCategory.query()
       .preload('uoms', (q) => q.orderBy('id', 'asc'))
       .orderBy('id', 'asc')
+
+    if (categories.length === 0) {
+      const defaults: Array<{
+        name: string
+        uoms: Array<{ name: string; uomType: 'reference' | 'bigger' | 'smaller'; factor: number }>
+      }> = [
+        {
+          name: 'Adet & Ambalaj',
+          uoms: [
+            { name: 'Adet', uomType: 'reference', factor: 1 },
+            { name: 'Kutu (12 Adet)', uomType: 'bigger', factor: 12 },
+            { name: 'Koli (24 Adet)', uomType: 'bigger', factor: 24 },
+          ],
+        },
+        {
+          name: 'Ağırlık',
+          uoms: [
+            { name: 'Kilogram (kg)', uomType: 'reference', factor: 1 },
+            { name: 'Gram (g)', uomType: 'smaller', factor: 1000 },
+            { name: 'Ton', uomType: 'bigger', factor: 1000 },
+          ],
+        },
+        {
+          name: 'Uzunluk',
+          uoms: [
+            { name: 'Metre (m)', uomType: 'reference', factor: 1 },
+            { name: 'Santimetre (cm)', uomType: 'smaller', factor: 100 },
+            { name: 'Milimetre (mm)', uomType: 'smaller', factor: 1000 },
+          ],
+        },
+        {
+          name: 'Hacim',
+          uoms: [
+            { name: 'Litre (L)', uomType: 'reference', factor: 1 },
+            { name: 'Mililitre (mL)', uomType: 'smaller', factor: 1000 },
+          ],
+        },
+        {
+          name: 'Zaman & Hizmet',
+          uoms: [
+            { name: 'Saat', uomType: 'reference', factor: 1 },
+            { name: 'Gün', uomType: 'bigger', factor: 8 },
+          ],
+        },
+      ]
+
+      for (const catDef of defaults) {
+        const cat = await UomCategory.create({ name: catDef.name })
+        for (const u of catDef.uoms) {
+          await Uom.create({
+            name: u.name,
+            categoryId: cat.id,
+            uomType: u.uomType,
+            factor: u.factor,
+            rounding: 0.01,
+            active: true,
+          })
+        }
+      }
+
+      categories = await UomCategory.query()
+        .preload('uoms', (q) => q.orderBy('id', 'asc'))
+        .orderBy('id', 'asc')
+    }
+
     const totalUoms = categories.reduce((sum, c) => sum + (c.uoms ? c.uoms.length : 0), 0)
     return view.render('product::uoms', { categories, totalUoms })
   }
