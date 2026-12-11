@@ -1,238 +1,217 @@
 @layout('atlas::components/layout')
-  <div class="space-y-6">
-    @component('atlas::components/page_header', {
-      title: '⚠️ Kalite Uyarıları & DÖF (Corrective Actions / CAPA)',
-      subtitle:
-        'Kusurlu partiler, tolerans aşımları ve tedarikçi sapmaları için kök neden ve düzeltici faaliyet kanbanı',
+  @component('atlas::components/page_header', {
+    title: 'Uygunsuzluk & DÖF Yönetimi',
+    breadcrumbs: [{ label: 'Kalite', url: '/quality' }, { label: 'Uygunsuzluk & DÖF' }],
+  })
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text: 'Yeni Uygunsuzluk Aç',
+        variant: 'danger',
+        size: 'sm',
+        icon: 'ti ti-plus',
+        attributes: { '@click': "$dispatch('open-modal', 'quality-new-alert-modal')" },
+      })
+      @!component('atlas::components/button', {
+        text: 'Karantina Konsolu',
+        href: '/quality/quarantine',
+        variant: 'secondary',
+        size: 'sm',
+        icon: 'ti ti-lock',
+      })
+    @end
+  @end
+
+  <div class="space-y-4 pb-12">
+    @let(totalAlerts = kanban.new.length + kanban.in_progress.length + kanban.root_cause.length + kanban.action_taken.length + kanban.solved.length)
+
+    {{-- Built-in Fluent UI v9 Kanban Board --}}
+    @component('atlas::components/kanban_board', {
+      id: 'quality-alerts-kanban',
     })
-      @slot('actions')
-        <div x-data="{ showNewAlertPopover: false }" class="relative">
-          <button
-            type="button"
-            @click="showNewAlertPopover = !showNewAlertPopover"
-            class="atlas-btn atlas-btn-danger text-xs flex items-center gap-1.5 cursor-pointer shadow-2xs"
-            :class="showNewAlertPopover ? 'ring-2 ring-rose-500/30' : ''"
-          >
-            <i class="ti ti-plus"></i>
-            <span>Yeni Kalite Uyarısı Aç</span>
-            <i
-              class="ti ti-chevron-down text-[10px] transition-transform"
-              :class="showNewAlertPopover ? 'rotate-180' : ''"
-            ></i>
-          </button>
-          {{-- 📌 Topbar Stili Yüzen Popover Form Kartı --}}
-          @component('atlas::components/popover', {
-            id: 'showNewAlertPopover',
-            title: 'Yeni Kalite Uyarısı & DÖF',
-            subtitle: 'Uygunsuzluk, kök neden analizi ve önleyici faaliyet kaydı açın',
-            icon: 'ti ti-alert-triangle',
-            width: 'w-[440px]',
-            align: 'right',
+      @slot('toolbar')
+        <div class="flex items-center gap-3 text-xs text-[#616161] dark:text-[#adadad]">
+          <span class="font-semibold text-[#242424] dark:text-[#f5f5f5]">Toplam {{ totalAlerts }} kayıt</span>
+          <span class="text-[#d1d1d1] dark:text-[#3d3d3d]">|</span>
+          <span>Açık: <strong class="text-[#c50f1f] dark:text-[#dc626d]">{{ totalAlerts - kanban.solved.length }}</strong></span>
+          <span>Çözülen: <strong class="text-[#107c10] dark:text-[#54b054]">{{ kanban.solved.length }}</strong></span>
+        </div>
+        <div class="flex items-center gap-2">
+          @!component('atlas::components/button', {
+            text: 'Kalite Analitiği',
+            href: '/quality/analytics',
+            variant: 'secondary',
+            size: 'xs',
+            icon: 'ti ti-gauge',
           })
-            <form
-              id="newAlertForm"
-              method="POST"
-              action="/quality/alerts"
-              class="space-y-3 text-xs"
-            >
-              <input type="hidden" name="_csrf" value="" />
-
-              <div>
-                <label class="block font-semibold text-[#323130] mb-1">Uyarı Başlığı *</label>
-                <input
-                  type="text"
-                  name="title"
-                  required
-                  placeholder="Örn: Hammadde yüzey çatlağı / Boyutsal tolerans aşımı"
-                  class="w-full px-3 py-2 rounded-md bg-white border border-[#e1dfdd] focus:outline-none focus:ring-2 focus:ring-rose-500/20 text-[#323130]"
-                />
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div>
-                  <label class="block font-semibold text-[#323130] mb-1">İlgili Ürün</label>
-                  <select
-                    name="product_id"
-                    class="w-full px-2.5 py-2 rounded-md bg-white border border-[#e1dfdd] focus:outline-none text-[#323130]"
-                  >
-                    <option value="">-- Ürün Seçiniz --</option>
-                    @each(prod in products)
-                      <option value="{{ prod.id }}">
-                        {{ prod.name }}
-                        ({{ prod.internalRef || '#' + prod.id }})
-                      </option>
-                    @end
-                  </select>
-                </div>
-
-                <div>
-                  <label class="block font-semibold text-[#323130] mb-1">Kök Neden Tipi</label>
-                  <select
-                    name="root_cause_type"
-                    class="w-full px-2.5 py-2 rounded-md bg-white border border-[#e1dfdd] focus:outline-none text-[#323130]"
-                  >
-                    <option value="supplier">Tedarikçi Hatası</option>
-                    <option value="machine">Makine / Ekipman</option>
-                    <option value="operator">Operatör Hatası</option>
-                    <option value="design">Tasarım Hatası</option>
-                    <option value="material">Hammadde Kusuru</option>
-                    <option value="process">Proses / Yöntem</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label class="block font-semibold text-[#323130] mb-1">Kök Neden Açıklaması</label>
-                <textarea
-                  name="root_cause"
-                  rows="2"
-                  placeholder="Hatanın tespit edilen kök nedeni..."
-                  class="w-full px-3 py-2 rounded-md bg-white border border-[#e1dfdd] focus:outline-none focus:ring-2 focus:ring-rose-500/20 text-[#323130] resize-none"
-                ></textarea>
-              </div>
-
-              <div>
-                <label class="block font-semibold text-[#323130] mb-1">
-                  DÖF / Önleyici Faaliyet Planı
-                </label>
-                <textarea
-                  name="action_plan"
-                  rows="2"
-                  placeholder="Tekrarını önlemek için alınacak tedbirler..."
-                  class="w-full px-3 py-2 rounded-md bg-white border border-[#e1dfdd] focus:outline-none focus:ring-2 focus:ring-rose-500/20 text-[#323130] resize-none"
-                ></textarea>
-              </div>
-            </form>
-            @slot('footer')
-              <button
-                type="button"
-                @click="showNewAlertPopover = false"
-                class="atlas-btn atlas-btn-ghost text-xs cursor-pointer"
-              >
-                İptal
-              </button>
-              <button
-                type="submit"
-                form="newAlertForm"
-                class="atlas-btn atlas-btn-danger text-xs cursor-pointer"
-              >
-                Uyarıyı Kaydet
-              </button>
-            @end
-          @end
         </div>
       @end
+
+      <div class="grid grid-cols-1 md:grid-cols-5 gap-3 w-full">
+        {{-- 1. Yeni Bildirim --}}
+        <div class="rounded-md bg-white dark:bg-[#242424] border border-[#e0e0e0] dark:border-[#333333] p-2.5 flex flex-col min-h-[460px]">
+          <div class="flex items-center justify-between pb-2 mb-2.5 border-b border-[#e0e0e0] dark:border-[#333333]">
+            <span class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5] flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-[#616161]"></span>
+              Yeni Bildirim
+            </span>
+            @!component('atlas::components/badge', { text: String(kanban.new.length), color: 'neutral' })
+          </div>
+          <div class="space-y-2 flex-1">
+            @each(alert in kanban.new)
+              @!component('quality::components/alert_card', { alert, csrfToken })
+            @end
+          </div>
+        </div>
+
+        {{-- 2. İncelemede --}}
+        <div class="rounded-md bg-white dark:bg-[#242424] border border-[#e0e0e0] dark:border-[#333333] p-2.5 flex flex-col min-h-[460px]">
+          <div class="flex items-center justify-between pb-2 mb-2.5 border-b border-[#e0e0e0] dark:border-[#333333]">
+            <span class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5] flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-[#0f6cbd]"></span>
+              İncelemede
+            </span>
+            @!component('atlas::components/badge', { text: String(kanban.in_progress.length), color: 'blue' })
+          </div>
+          <div class="space-y-2 flex-1">
+            @each(alert in kanban.in_progress)
+              @!component('quality::components/alert_card', { alert, csrfToken })
+            @end
+          </div>
+        </div>
+
+        {{-- 3. Kök Neden --}}
+        <div class="rounded-md bg-white dark:bg-[#242424] border border-[#e0e0e0] dark:border-[#333333] p-2.5 flex flex-col min-h-[460px]">
+          <div class="flex items-center justify-between pb-2 mb-2.5 border-b border-[#e0e0e0] dark:border-[#333333]">
+            <span class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5] flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-[#d83b01]"></span>
+              Kök Neden
+            </span>
+            @!component('atlas::components/badge', { text: String(kanban.root_cause.length), color: 'amber' })
+          </div>
+          <div class="space-y-2 flex-1">
+            @each(alert in kanban.root_cause)
+              @!component('quality::components/alert_card', { alert, csrfToken })
+            @end
+          </div>
+        </div>
+
+        {{-- 4. Önlem Alındı --}}
+        <div class="rounded-md bg-white dark:bg-[#242424] border border-[#e0e0e0] dark:border-[#333333] p-2.5 flex flex-col min-h-[460px]">
+          <div class="flex items-center justify-between pb-2 mb-2.5 border-b border-[#e0e0e0] dark:border-[#333333]">
+            <span class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5] flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-[#8764b8]"></span>
+              Önlem Alındı
+            </span>
+            @!component('atlas::components/badge', { text: String(kanban.action_taken.length), color: 'purple' })
+          </div>
+          <div class="space-y-2 flex-1">
+            @each(alert in kanban.action_taken)
+              @!component('quality::components/alert_card', { alert, csrfToken })
+            @end
+          </div>
+        </div>
+
+        {{-- 5. Çözüldü / Kapandı --}}
+        <div class="rounded-md bg-white dark:bg-[#242424] border border-[#e0e0e0] dark:border-[#333333] p-2.5 flex flex-col min-h-[460px]">
+          <div class="flex items-center justify-between pb-2 mb-2.5 border-b border-[#e0e0e0] dark:border-[#333333]">
+            <span class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5] flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-[#107c10]"></span>
+              Çözüldü / Kapandı
+            </span>
+            @!component('atlas::components/badge', { text: String(kanban.solved.length), color: 'emerald' })
+          </div>
+          <div class="space-y-2 flex-1">
+            @each(alert in kanban.solved)
+              @!component('quality::components/alert_card', { alert, csrfToken })
+            @end
+          </div>
+        </div>
+      </div>
     @end
-    <!--📌 Kanban Sütunları-->
-    <div class="grid grid-cols-1 md:grid-cols-5 gap-3.5">
-      <!--1. YENİ (New)-->
-      <div
-        class="bg-[#f3f2f1]/70 p-3 rounded-md border border-[#e1dfdd] flex flex-col min-h-[500px]"
-      >
-        <div class="flex items-center justify-between pb-2.5 border-b border-[#e1dfdd] mb-3">
-          <span class="text-xs font-bold text-[#323130] flex items-center gap-1.5 font-sans">
-            <span class="w-2 h-2 rounded-full bg-slate-400"></span>
-            Yeni Bildirim
-          </span>
-          <span
-            class="text-[10px] font-mono font-bold bg-white text-[#616161] px-2 py-0.5 rounded-full border border-[#e1dfdd]"
-          >
-            {{ kanban.new.length }}
-          </span>
-        </div>
-
-        <div class="space-y-2.5 flex-1">
-          @each(alert in kanban.new)
-            @!component('quality::components/alert_card', { alert })
-          @end
-        </div>
-      </div>
-      <!--2. İNCELEMEDE (In Progress)-->
-      <div class="bg-sky-50/50 p-3 rounded-md border border-sky-100 flex flex-col min-h-[500px]">
-        <div class="flex items-center justify-between pb-2.5 border-b border-sky-200/60 mb-3">
-          <span class="text-xs font-bold text-sky-800 flex items-center gap-1.5 font-sans">
-            <span class="w-2 h-2 rounded-full bg-sky-500"></span>
-            İncelemede
-          </span>
-          <span
-            class="text-[10px] font-mono font-bold bg-white text-sky-700 px-2 py-0.5 rounded-full border border-sky-200"
-          >
-            {{ kanban.in_progress.length }}
-          </span>
-        </div>
-
-        <div class="space-y-2.5 flex-1">
-          @each(alert in kanban.in_progress)
-            @!component('quality::components/alert_card', { alert })
-          @end
-        </div>
-      </div>
-      <!--3. KÖK NEDEN ANALİZİ (Root Cause)-->
-      <div
-        class="bg-amber-50/50 p-3 rounded-md border border-amber-100 flex flex-col min-h-[500px]"
-      >
-        <div class="flex items-center justify-between pb-2.5 border-b border-amber-200/60 mb-3">
-          <span class="text-xs font-bold text-amber-800 flex items-center gap-1.5 font-sans">
-            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-            Kök Neden
-          </span>
-          <span
-            class="text-[10px] font-mono font-bold bg-white text-amber-700 px-2 py-0.5 rounded-full border border-amber-200"
-          >
-            {{ kanban.root_cause.length }}
-          </span>
-        </div>
-
-        <div class="space-y-2.5 flex-1">
-          @each(alert in kanban.root_cause)
-            @!component('quality::components/alert_card', { alert })
-          @end
-        </div>
-      </div>
-      <!--4. ÖNLEM ALINDI (Action Taken)-->
-      <div
-        class="bg-purple-50/50 p-3 rounded-md border border-purple-100 flex flex-col min-h-[500px]"
-      >
-        <div class="flex items-center justify-between pb-2.5 border-b border-purple-200/60 mb-3">
-          <span class="text-xs font-bold text-purple-800 flex items-center gap-1.5 font-sans">
-            <span class="w-2 h-2 rounded-full bg-purple-500"></span>
-            Önlem Alındı
-          </span>
-          <span
-            class="text-[10px] font-mono font-bold bg-white text-purple-700 px-2 py-0.5 rounded-full border border-purple-200"
-          >
-            {{ kanban.action_taken.length }}
-          </span>
-        </div>
-
-        <div class="space-y-2.5 flex-1">
-          @each(alert in kanban.action_taken)
-            @!component('quality::components/alert_card', { alert })
-          @end
-        </div>
-      </div>
-      <!--5. ÇÖZÜLDÜ (Solved)-->
-      <div
-        class="bg-emerald-50/50 p-3 rounded-md border border-emerald-100 flex flex-col min-h-[500px]"
-      >
-        <div class="flex items-center justify-between pb-2.5 border-b border-emerald-200/60 mb-3">
-          <span class="text-xs font-bold text-emerald-800 flex items-center gap-1.5 font-sans">
-            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-            Çözüldü / Kapandı
-          </span>
-          <span
-            class="text-[10px] font-mono font-bold bg-white text-emerald-700 px-2 py-0.5 rounded-full border border-emerald-200"
-          >
-            {{ kanban.solved.length }}
-          </span>
-        </div>
-
-        <div class="space-y-2.5 flex-1">
-          @each(alert in kanban.solved)
-            @!component('quality::components/alert_card', { alert })
-          @end
-        </div>
-      </div>
-    </div>
   </div>
+
+  {{-- Built-in Fluent UI v9 Modal for New Alert --}}
+  @component('atlas::components/modal', {
+    id: 'quality-new-alert-modal',
+    title: 'Yeni Uygunsuzluk & DÖF Kaydı',
+    size: 'md',
+  })
+    <form method="POST" action="/quality/alerts" class="space-y-4">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+
+      @!component('atlas::components/input', {
+        label: 'Uyarı Başlığı',
+        name: 'title',
+        placeholder: 'Hammadde yüzey çatlağı / boyutsal tolerans aşımı',
+        required: true,
+      })
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">İlgili Ürün</label>
+          <select
+            name="product_id"
+            class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5] focus:outline-none focus:border-[#0f6cbd]"
+          >
+            <option value="">Ürün Seçiniz</option>
+            @each(prod in products)
+              <option value="{{ prod.id }}">{{ prod.name }} {{ prod.internalRef ? '(' + prod.internalRef + ')' : '' }}</option>
+            @end
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Kök Neden Tipi</label>
+          <select
+            name="root_cause_type"
+            class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5] focus:outline-none focus:border-[#0f6cbd]"
+          >
+            <option value="supplier">Tedarikçi Hatası</option>
+            <option value="machine">Makine / Ekipman</option>
+            <option value="operator">Operatör Hatası</option>
+            <option value="design">Tasarım Hatası</option>
+            <option value="material">Hammadde Kusuru</option>
+            <option value="process">Proses / Yöntem</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Kök Neden Açıklaması</label>
+        <textarea
+          name="root_cause"
+          rows="2"
+          placeholder="Hatanın tespit edilen kök nedeni..."
+          class="w-full px-3 py-2 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5] focus:outline-none focus:border-[#0f6cbd] resize-none"
+        ></textarea>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Önleyici Faaliyet Planı</label>
+        <textarea
+          name="action_plan"
+          rows="2"
+          placeholder="Tekrarını önlemek için alınacak tedbirler..."
+          class="w-full px-3 py-2 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5] focus:outline-none focus:border-[#0f6cbd] resize-none"
+        ></textarea>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-3 border-t border-[#e0e0e0] dark:border-[#2e2e2e]">
+        @!component('atlas::components/button', {
+          text: 'Vazgeç',
+          type: 'button',
+          variant: 'secondary',
+          size: 'sm',
+          attributes: { '@click': "$dispatch('close-modal', 'quality-new-alert-modal')" },
+        })
+        @!component('atlas::components/button', {
+          text: 'Uyarıyı Kaydet',
+          type: 'submit',
+          variant: 'danger',
+          size: 'sm',
+          icon: 'ti ti-check',
+        })
+      </div>
+    </form>
+  @end
 @end
