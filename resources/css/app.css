@@ -80,31 +80,36 @@
     --curveDecelerateMid: cubic-bezier(0.1, 0.9, 0.2, 1);
     --curveEasyEase: cubic-bezier(0.33, 0, 0.67, 1);
 
-    /* ── 5. COLOR & MATERIAL — Distinct 3-Layer Fluent 2 Surface Stepping ─ */
-    --colorNeutralBackground1: #ffffff;          /* Layer 2: Topbar, Page Header, Data Cards */
-    --colorNeutralBackground1Hover: #f3f4f6;
-    --colorNeutralBackground1Pressed: #e5e7eb;
-    --colorNeutralBackground1Selected: #e5e7eb;
-    --colorNeutralBackground2: #f8f9fb;          /* Layer 1: Airy Main Content Canvas */
-    --colorNeutralBackground3: #e9edf2;          /* Layer 0: Distinct Slate-Neutral Sidebar */
-    --d365-input-bg: #f3f4f6;
-    --d365-input-bg-hover: #e9ecf0;
-    --d365-card-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 0 1px rgba(15, 23, 42, 0.05);
+    /* ── 5. COLOR & MATERIAL — Official Fluent UI v9 webLightTheme Tokens ─ */
+    --colorNeutralBackground1: #ffffff;          /* Floating Cards, Grids, Active Sitemap Row */
+    --colorNeutralBackground1Hover: #f5f5f5;
+    --colorNeutralBackground1Pressed: #e0e0e0;
+    --colorNeutralBackground1Selected: #ebebeb;
+    --colorNeutralBackground2: #fafafa;          /* Main Workspace Canvas */
+    --colorNeutralBackground3: #f5f5f5;          /* Sitemap Navigation Pane & Filled Inputs */
+    --d365-topbar-bg: #002050;                   /* Official Dynamics 365 App Header Navy */
+    --d365-input-bg: #f5f5f5;
+    --d365-input-bg-hover: #ebebeb;
+    --shadow2: 0 1px 2px rgba(0, 0, 0, 0.14), 0 0 2px rgba(0, 0, 0, 0.12);
+    --shadow4: 0 2px 4px rgba(0, 0, 0, 0.14), 0 0 2px rgba(0, 0, 0, 0.12);
+    --shadow8: 0 4px 8px rgba(0, 0, 0, 0.14), 0 0 2px rgba(0, 0, 0, 0.12);
+    --shadow16: 0 8px 16px rgba(0, 0, 0, 0.14), 0 0 2px rgba(0, 0, 0, 0.12);
+    --d365-card-shadow: var(--shadow4);
 
     --materialMica: linear-gradient(180deg, #edf2f7 0%, #f1f5f9 100%);
     --materialAcrylicBg: rgba(255, 255, 255, 0.88);
     --materialSmoke: rgba(0, 0, 0, 0.4);
 
-    --colorNeutralForeground1: #1f2937;
-    --colorNeutralForeground2: #374151;
-    --colorNeutralForeground3: #6b7280;
-    --colorNeutralForeground4: #71717a;
+    --colorNeutralForeground1: #242424;
+    --colorNeutralForeground2: #424242;
+    --colorNeutralForeground3: #616161;
+    --colorNeutralForeground4: #707070;
 
     --colorNeutralStroke1: #d1d1d1;
-    --colorNeutralStroke2: #ebebeb;
-    --colorNeutralStrokeSubtle: rgba(0, 0, 0, 0.06);
-    --colorNeutralStrokeAccessible: #6b7280;
-    --colorStrokeFocus2: #1f2937;
+    --colorNeutralStroke2: #e0e0e0;
+    --colorNeutralStrokeSubtle: rgba(0, 0, 0, 0.08);
+    --colorNeutralStrokeAccessible: #616161;
+    --colorStrokeFocus2: #000000;
 
     --colorBrandBackground: #0f6cbd;
     --colorBrandBackgroundHover: #115ea3;
@@ -141,12 +146,12 @@
     --brand-primary-subtle: var(--colorBrandBackground2);
     --brand-primary-border: var(--colorBrandStroke2);
 
-    /* ── 6. ELEVATION — Official Fluent 2 Feather-Light Shadow Ramp ─────── */
-    --shadow-2xs: 0 1px 2px rgba(0, 0, 0, 0.03);
-    --shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.04), 0 0 2px rgba(0, 0, 0, 0.04);
-    --shadow-sm: 0 4px 10px rgba(0, 0, 0, 0.06), 0 0 2px rgba(0, 0, 0, 0.04);
-    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.12), 0 0 2px rgba(0, 0, 0, 0.05);
-    --shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.16), 0 0 4px rgba(0, 0, 0, 0.06);
+    /* ── 6. ELEVATION — Official Fluent UI v9 Dual-Layer Shadow Ramp ────── */
+    --shadow-2xs: var(--shadow2);
+    --shadow-xs: var(--shadow4);
+    --shadow-sm: var(--shadow8);
+    --shadow-md: var(--shadow16);
+    --shadow-lg: 0 14px 28px rgba(0, 0, 0, 0.24), 0 0 8px rgba(0, 0, 0, 0.2);
 
     --hero-mica:
       radial-gradient(at 92% 16%, rgba(91, 95, 199, 0.11) 0px, transparent 48%),
@@ -424,30 +429,58 @@ a:focus-visible {
   background-color: var(--colorBrandStroke1);
 }
 
-/* ── Fluent 2 Mica Sidebar Active Pill (Pure White Elevated Pill + 3px Bar) ─ */
+/* ── Dynamics 365 Edge-to-Edge Active Sitemap Row (#FFFFFF + 3px Brand Bar) ─ */
 aside#app-sidebar .sidebar-item-link {
-  border-radius: 6px;
+  border-radius: 0;
 }
 .fluent-nav-active {
   background-color: #ffffff;
-  color: #0f6cbd !important;
+  color: #242424 !important;
   font-weight: 600;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 0 1px rgba(15, 23, 42, 0.05);
 }
 .fluent-nav-active::before {
   content: '';
   position: absolute;
   left: 0;
-  top: 7px;
-  bottom: 7px;
+  top: 6px;
+  bottom: 6px;
   width: 3px;
-  border-radius: 999px;
+  border-radius: 0 2px 2px 0;
   background-color: var(--colorBrandStroke1);
 }
 html.dark .fluent-nav-active {
   background-color: #292929 !important;
-  color: #62abf5 !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  color: #ffffff !important;
+}
+
+/* ── Dynamics 365 Dark Navy App Header (#002050) & Plugin Slot ────────────── */
+header.fluent-topbar {
+  background-color: var(--d365-topbar-bg) !important;
+  color: #ffffff;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+header.fluent-topbar .discuss-topbar-btn {
+  width: 36px;
+  height: 36px;
+  color: rgba(255, 255, 255, 0.9) !important;
+  background-color: transparent !important;
+}
+header.fluent-topbar .discuss-topbar-btn:hover {
+  background-color: rgba(255, 255, 255, 0.12) !important;
+  color: #ffffff !important;
+}
+header.fluent-topbar .discuss-topbar-btn.is-active {
+  background-color: rgba(255, 255, 255, 0.2) !important;
+  color: #ffffff !important;
+}
+header.fluent-topbar .atlas-logo-primary {
+  fill: #62abf5 !important;
+}
+header.fluent-topbar .atlas-logo-accent {
+  fill: #ffffff !important;
+}
+header.fluent-topbar .atlas-logo-deep {
+  fill: #2886de !important;
 }
 
 /* ── Light Mode Global Harmonization (Brand Primary & Clean Tables/Forms) ─── */
@@ -988,25 +1021,22 @@ html.dark textarea::placeholder {
   color: #8a8a8a !important;
 }
 
-/* ── Fluent 2 Floating Solid Card Geometry (borderRadiusLarge = 8px) ──────── */
+/* ── Dynamics 365 Floating Elevated Card (Fluent v9 borderRadiusMedium 4px + shadow4) ─ */
 .atlas-card {
   background-color: var(--colorNeutralBackground1);
-  border: var(--strokeWidthThin) solid var(--colorNeutralStrokeSubtle);
-  border-radius: var(--borderRadiusLarge) !important;
-  box-shadow: var(--shadow-xs);
+  border: none;
+  border-radius: var(--borderRadiusMedium) !important;
+  box-shadow: var(--shadow4);
   transition:
-    border-color var(--durationFast) var(--curveDecelerateMid),
     box-shadow var(--durationFast) var(--curveDecelerateMid),
     transform var(--durationFast) var(--curveDecelerateMid);
 }
 .atlas-card-hover:hover {
-  border-color: var(--colorBrandStroke2);
-  box-shadow: var(--shadow-sm);
-  transform: translateY(-1px);
+  box-shadow: var(--shadow8);
 }
 html.dark .atlas-card {
   background-color: var(--colorNeutralBackground1) !important;
-  border-color: var(--colorNeutralStrokeSubtle) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
   box-shadow: var(--shadow-xs) !important;
 }
 

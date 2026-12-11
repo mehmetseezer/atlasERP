@@ -1,0 +1,78 @@
+{{--
+  Atlas ERP — Official Microsoft Dynamics 365 Business Process Flow (BPF) Stage Bar
+  Props: stages ([{ id, label, href?, completed?, active? }]), activeId, class
+--}}
+@let(stages = $props.get('stages') || [])
+@let(activeId = $props.get('activeId'))
+@let(customClass = $props.get('class') || '')
+@let(activeIndex = stages.findIndex((s) => s.active || (activeId !== undefined && String(s.id) === String(activeId))))
+
+@if(stages.length)
+  <nav
+    aria-label="İş süreci aşamaları"
+    class="atlas-card px-3 py-2 mb-4 overflow-x-auto no-scrollbar {{ customClass }}"
+  >
+    <ol class="flex items-center gap-1 min-w-max">
+      @each((stage, idx) in stages)
+        @let(isActive = idx === activeIndex)
+        @let(isDone = stage.completed || (activeIndex > -1 && idx < activeIndex))
+        <li class="flex items-center">
+          @if(idx > 0)
+            <i class="ti ti-chevron-right text-xs text-[#a19f9d] mx-1 shrink-0" aria-hidden="true"></i>
+          @end
+
+          @if(stage.href)
+            <a
+              href="{{ stage.href }}"
+              @if(isActive)
+                aria-current="step"
+              @end
+              class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium transition-colors {{
+                isActive
+                  ? 'bg-[#0f6cbd] text-white font-semibold'
+                  : isDone
+                    ? 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/20 text-[#0f6cbd] dark:text-[#62abf5] hover:bg-[#cfe4fa]'
+                    : 'bg-[#f5f5f5] dark:bg-[#2c2c2c] text-[#616161] dark:text-[#adadad] hover:bg-[#ebebeb]'
+              }}"
+            >
+              <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] shrink-0 {{
+                isActive ? 'bg-white/20 text-white' : isDone ? 'bg-[#0f6cbd] text-white' : 'bg-[#d1d1d1] dark:bg-[#4a4a4a] text-[#424242] dark:text-[#e5e5e5]'
+              }}">
+                @if(isDone)
+                  <i class="ti ti-check text-[10px]" aria-hidden="true"></i>
+                @else
+                  {{ idx + 1 }}
+                @end
+              </span>
+              <span>{{ stage.label }}</span>
+            </a>
+          @else
+            <span
+              @if(isActive)
+                aria-current="step"
+              @end
+              class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium {{
+                isActive
+                  ? 'bg-[#0f6cbd] text-white font-semibold'
+                  : isDone
+                    ? 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/20 text-[#0f6cbd] dark:text-[#62abf5]'
+                    : 'bg-[#f5f5f5] dark:bg-[#2c2c2c] text-[#616161] dark:text-[#adadad]'
+              }}"
+            >
+              <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] shrink-0 {{
+                isActive ? 'bg-white/20 text-white' : isDone ? 'bg-[#0f6cbd] text-white' : 'bg-[#d1d1d1] dark:bg-[#4a4a4a] text-[#424242] dark:text-[#e5e5e5]'
+              }}">
+                @if(isDone)
+                  <i class="ti ti-check text-[10px]" aria-hidden="true"></i>
+                @else
+                  {{ idx + 1 }}
+                @end
+              </span>
+              <span>{{ stage.label }}</span>
+            </span>
+          @end
+        </li>
+      @end
+    </ol>
+  </nav>
+@end

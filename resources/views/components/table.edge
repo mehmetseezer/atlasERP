@@ -22,13 +22,13 @@
     <table x-ref="tableEl" class="w-full text-left border-collapse font-sans">
       @if($slots.header)
         <thead>
-          <tr class="bg-[#f8fafc] dark:bg-[#222222] border-b border-[#e2e8f0] dark:border-white/[0.08] select-none text-[12px] font-semibold text-[#475569] dark:text-[#adadad]">
+          <tr class="bg-white dark:bg-[#242424] border-b border-[#e0e0e0] dark:border-white/[0.1] select-none text-[12px] font-semibold text-[#616161] dark:text-[#adadad]">
             {{{ await $slots.header() }}}
           </tr>
         </thead>
       @elseif(headers.length)
         <thead>
-          <tr class="bg-[#f8fafc] dark:bg-[#222222] border-b border-[#e2e8f0] dark:border-white/[0.08] select-none text-[12px] font-semibold text-[#475569] dark:text-[#adadad]">
+          <tr class="bg-white dark:bg-[#242424] border-b border-[#e0e0e0] dark:border-white/[0.1] select-none text-[12px] font-semibold text-[#616161] dark:text-[#adadad]">
             @each(h in headers)
               <th
                 @if(h.filterable === false)
