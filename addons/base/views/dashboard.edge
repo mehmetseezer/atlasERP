@@ -1,127 +1,242 @@
 @layout('atlas::components/layout')
-  {{-- ── 1. Official Fluent 2 Mica Hero Banner (borderRadiusXLarge = 12px) ────── --}}
-  <div class="fluent-hero-mica p-6 sm:p-7 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
+@let(firstName = auth && auth.user && auth.user.fullName ? auth.user.fullName.split(' ')[0] : 'Yönetici')
+@let(appList = (activeAddons || [])
+  .filter((a) => a.manifest && a.manifest.application)
+  .map((a) => ({
+    name: a.manifest.name,
+    slug: a.manifest.slug,
+    route: '/' + (a.manifest.routePrefix !== undefined ? a.manifest.routePrefix : a.manifest.slug),
+    icon: a.manifest.icon || 'ti ti-box',
+    color: a.manifest.color || '#0f6cbd',
+    category: ['sales', 'crm', 'contacts', 'pos', 'portal'].includes(a.manifest.slug)
+      ? 'commercial'
+      : ['product', 'purchase', 'stock', 'mrp', 'quality'].includes(a.manifest.slug)
+        ? 'operations'
+        : 'management',
+  })))
+
+<div class="space-y-5 pb-10">
+  {{-- ── 1. Executive Greeting & Quick Actions Bar ──────────────────────────── --}}
+  <section class="atlas-card p-5 sm:p-6 border-l-4 border-l-[#0f6cbd] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
     <div class="min-w-0">
-      <div class="text-xs font-semibold text-[#0f6cbd] mb-1">Atlas ERP · Microsoft Fluent 2</div>
-      <h1 class="text-[24px] sm:text-[28px] leading-[36px] font-semibold text-[#242424]">
-        Hoş geldin{{ auth && auth.user && auth.user.fullName ? ', ' + auth.user.fullName.split(' ')[0] : '' }}
-      </h1>
-      <p class="text-sm leading-5 text-[#616161] mt-1 max-w-2xl">
-        {{ activeAddons.length }} aktif modül sorunsuz çalışıyor. Tüm iş süreçlerinize tek merkezden hızlıca ulaşabilirsiniz.
-      </p>
-    </div>
-    <div class="flex items-center gap-2.5 flex-wrap shrink-0">
-      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#dff6dd] text-[#107c10]">
-        <i class="ti ti-circle-check text-sm"></i>
-        <span>Sistem güncel</span>
-      </span>
-      @if(canManageSystem)
-        @!component('atlas::components/button', {
-          text: 'Modülleri keşfet',
-          href: '/apps',
-          icon: 'ti ti-apps',
-          variant: 'primary',
-          size: 'sm',
-        })
-      @end
-    </div>
-  </div>
-
-  {{-- ── 2. Fluent 2 Floating KPI Stat Tiles (12-Col Grid: 3+3+3+3) ───────────── --}}
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-7">
-    @!component('atlas::components/stat_card', {
-      title: 'Aktif modül',
-      value: activeAddons.length,
-      icon: 'ti ti-packages',
-      trend: 'Çalışıyor',
-      trendType: 'up',
-      trendLabel: 'Sistemde çalışan eklentiler',
-    })
-    @!component('atlas::components/stat_card', {
-      title: 'Toplam modül',
-      value: allAddons.length,
-      icon: 'ti ti-circle-check',
-      trend: '%100',
-      trendType: 'neutral',
-      trendLabel: 'Keşfedilen eklenti sayısı',
-    })
-    @!component('atlas::components/stat_card', {
-      title: 'Navigasyon menüsü',
-      value: sidebarMenus.length,
-      icon: 'ti ti-layout-sidebar',
-      trend: 'Menü grubu',
-      trendType: 'neutral',
-      trendLabel: 'Yetkili çalışma alanları',
-    })
-    @!component('atlas::components/stat_card', {
-      title: 'AdonisJS çekirdek',
-      value: 'v7.0',
-      icon: 'ti ti-bolt',
-      trend: 'TypeScript',
-      trendType: 'up',
-      trendLabel: 'Edge.js v6 ve Fluent 2',
-    })
-  </div>
-
-  {{-- ── 3. Official M365 Product Color App Hub (12-Col Grid: 4+4+4) ─────────── --}}
-  <div class="mb-8">
-    <div class="flex items-end justify-between mb-4">
-      <div>
-        <h2 class="text-[16px] leading-[22px] font-semibold text-[#242424] font-sans">
-          Uygulamalar ve modüller
-        </h2>
-        <p class="text-xs leading-4 text-[#616161] mt-0.5">
-          Her modül resmi Microsoft 365 ürün renk kimliğiyle ayrışır
-        </p>
-      </div>
-      @if(canManageSystem)
-        @!component('atlas::components/button', {
-          text: 'Tümünü gör →',
-          href: '/apps',
-          variant: 'subtle',
-          size: 'xs',
-        })
-      @end
-    </div>
-
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-      @each(addon in activeAddons)
-        @if(addon.manifest.application)
-          @let(modColor = addon.manifest.color || '#0f6cbd')
-          <a
-            href="/{{
-              addon.manifest.routePrefix !== undefined
-                ? addon.manifest.routePrefix
-                : addon.manifest.slug
-            }}"
-            class="atlas-card atlas-card-hover rounded-lg p-5 flex items-start gap-4 group relative"
-          >
-            <div
-              class="w-10 h-10 rounded-lg flex items-center justify-center text-xl shrink-0 transition-transform duration-150 group-hover:scale-105"
-              style="background-color: {{ modColor }}18; color: {{ modColor }};"
-            >
-              @if(addon.manifest.icon && addon.manifest.icon.startsWith('ti '))
-                <i class="{{ addon.manifest.icon }}"></i>
-              @else
-                <i class="ti ti-box"></i>
-              @end
-            </div>
-            <div class="flex-1 min-w-0">
-              <div class="flex items-center justify-between gap-2">
-                <h3 class="text-[14px] leading-5 font-semibold text-[#242424] group-hover:text-[#0f6cbd] transition-colors truncate font-sans">
-                  {{ addon.manifest.name }}
-                </h3>
-                <span class="text-[11px] font-mono font-semibold text-[#616161] bg-[#f5f5f5] px-2 py-0.5 rounded-full shrink-0">
-                  v{{ addon.manifest.version }}
-                </span>
-              </div>
-              <p class="text-xs leading-4 text-[#616161] mt-1 line-clamp-2">
-                {{ addon.manifest.description || 'Açıklama yok' }}
-              </p>
-            </div>
-          </a>
+      <div class="flex items-center gap-2 text-xs text-[#616161] dark:text-[#adadad] mb-1">
+        <span>{{ todayFormatted || '' }}</span>
+        @if(activeCompany && activeCompany.name)
+          <span>·</span>
+          <span class="font-medium text-[#0f6cbd] dark:text-[#62abf5]">{{ activeCompany.name }}</span>
         @end
-      @end
+      </div>
+      <h1 class="text-[22px] sm:text-[24px] leading-[30px] font-semibold text-[#1f2937] dark:text-white tracking-[-0.014em]">
+        {{ greeting || 'Hoş geldin' }}, {{ firstName }}
+      </h1>
     </div>
+
+    <div class="flex items-center gap-2 flex-wrap shrink-0">
+      <a href="/sales/quotations/create" class="atlas-btn atlas-btn-primary atlas-btn-sm">
+        <i class="ti ti-plus text-sm"></i> Yeni Teklif
+      </a>
+      <a href="/purchase/requisitions/create" class="atlas-btn atlas-btn-secondary atlas-btn-sm">
+        <i class="ti ti-shopping-cart-plus text-sm"></i> Satın Alma Talebi
+      </a>
+      <a href="/product/create" class="atlas-btn atlas-btn-secondary atlas-btn-sm">
+        <i class="ti ti-package text-sm"></i> Yeni Ürün
+      </a>
+      <a href="/contacts/create" class="atlas-btn atlas-btn-secondary atlas-btn-sm">
+        <i class="ti ti-user-plus text-sm"></i> Yeni Cari
+      </a>
+    </div>
+  </section>
+
+  {{-- ── 2. Real Live ERP KPI Summary ───────────────────────────────────────── --}}
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    @!component('atlas::components/stat_card', {
+      title: 'İş Ortakları & Cari',
+      value: kpis ? kpis.contactsCount : 0,
+      icon: 'ti ti-address-book',
+      href: '/contacts',
+      trendLabel: 'Aktif müşteri ve tedarikçi',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Ürün Kataloğu',
+      value: kpis ? kpis.productsCount : 0,
+      icon: 'ti ti-package',
+      href: '/product',
+      trendLabel: 'Tanımlı ürün ve hizmet',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Satış Siparişleri',
+      value: '₺' + Number(kpis ? kpis.salesVolume : 0).toLocaleString('tr-TR', { maximumFractionDigits: 0 }),
+      icon: 'ti ti-trending-up',
+      href: '/sales',
+      trend: (kpis ? kpis.salesCount : 0) + ' Sipariş',
+      trendType: 'up',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Satın Alma Hacmi',
+      value: '₺' + Number(kpis ? kpis.purchaseVolume : 0).toLocaleString('tr-TR', { maximumFractionDigits: 0 }),
+      icon: 'ti ti-truck-delivery',
+      href: '/purchase',
+      trend: (kpis ? kpis.purchaseCount : 0) + ' Sipariş',
+      trendType: 'neutral',
+    })
   </div>
+
+  {{-- ── 3. Functional Two-Column Hub: Resume Work & Operations + App Directory ── --}}
+  <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+    {{-- Left 7 Cols: Quick Resume (Pinned / Recent) + Recent Live Operations --}}
+    <div class="xl:col-span-7 space-y-5">
+      {{-- Quick Resume from Pinned & Recent --}}
+      <section class="atlas-card p-5" x-data>
+        <div class="flex items-center justify-between pb-3 mb-3.5 border-b border-[#f0f0f0] dark:border-white/[0.08]">
+          <h2 class="text-[14.5px] font-semibold text-[#1f2937] dark:text-white flex items-center gap-2">
+            <i class="ti ti-clock-play text-[#0f6cbd] text-base" aria-hidden="true"></i>
+            <span>Kaldığın Yerden Devam Et</span>
+          </h2>
+          <span class="text-[11px] text-[#6b7280]" x-text="($store.ui.favorites.length + $store.ui.recents.length) + ' kısayol'"></span>
+        </div>
+
+        <template x-if="$store.ui.favorites.length === 0 && $store.ui.recents.length === 0">
+          <div class="py-5 text-center text-xs text-[#6b7280]">
+            Ziyaret ettiğin veya sabitlediğin sayfalar burada hızlı erişim için listelenir.
+          </div>
+        </template>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" x-show="$store.ui.favorites.length > 0 || $store.ui.recents.length > 0">
+          <template x-for="fav in $store.ui.favorites.slice(0, 4)" :key="'f_' + fav.route">
+            <a
+              :href="fav.route"
+              class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg bg-[#f8f9fb] dark:bg-[#242424] hover:bg-[#ebf3fc] dark:hover:bg-[#0f6cbd]/20 border border-[#e5e7eb] dark:border-white/[0.06] transition-colors group"
+            >
+              <i class="ti ti-pin text-xs text-[#0f6cbd] shrink-0" aria-hidden="true"></i>
+              <div class="min-w-0 flex-1">
+                <div class="text-[13px] font-medium text-[#1f2937] dark:text-white group-hover:text-[#0f6cbd] truncate" x-text="fav.name"></div>
+                <div class="text-[11px] text-[#6b7280] truncate" x-text="fav.module || 'Sabitlenen'"></div>
+              </div>
+              <i class="ti ti-arrow-up-right text-xs text-[#9ca3af] group-hover:text-[#0f6cbd]" aria-hidden="true"></i>
+            </a>
+          </template>
+          <template x-for="rec in $store.ui.recents.slice(0, 4)" :key="'r_' + rec.route">
+            <a
+              :href="rec.route"
+              class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg bg-[#f8f9fb] dark:bg-[#242424] hover:bg-[#f0f2f5] dark:hover:bg-[#2e2e2e] border border-[#e5e7eb] dark:border-white/[0.06] transition-colors group"
+            >
+              <i class="text-sm text-[#6b7280] shrink-0" :class="rec.icon || 'ti ti-clock'" aria-hidden="true"></i>
+              <div class="min-w-0 flex-1">
+                <div class="text-[13px] font-medium text-[#1f2937] dark:text-white truncate" x-text="rec.name"></div>
+                <div class="text-[11px] text-[#6b7280] truncate" x-text="rec.module || 'Son ziyaret'"></div>
+              </div>
+              <i class="ti ti-chevron-right text-xs text-[#9ca3af] group-hover:text-[#0f6cbd]" aria-hidden="true"></i>
+            </a>
+          </template>
+        </div>
+      </section>
+
+      {{-- Recent Live Orders & Operations --}}
+      <section class="atlas-card overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-[#f0f0f0] dark:border-white/[0.08] flex items-center justify-between">
+          <h2 class="text-[14.5px] font-semibold text-[#1f2937] dark:text-white flex items-center gap-2">
+            <i class="ti ti-activity text-[#0f6cbd] text-base" aria-hidden="true"></i>
+            <span>Son Sipariş Hareketleri</span>
+          </h2>
+          <div class="flex items-center gap-3 text-xs">
+            <a href="/sales" class="text-[#0f6cbd] hover:underline font-medium">Satışlar</a>
+            <a href="/purchase" class="text-[#0f6cbd] hover:underline font-medium">Satın Alma</a>
+          </div>
+        </div>
+
+        @if(recentOps && recentOps.length)
+          <div class="divide-y divide-[#f0f0f0] dark:divide-white/[0.06]">
+            @each(op in recentOps)
+              <a
+                href="{{ op.href }}"
+                class="px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#f8fafc] dark:hover:bg-white/[0.03] transition-colors"
+              >
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="w-8 h-8 rounded-lg flex items-center justify-center text-sm shrink-0 {{ op.type === 'sale' ? 'bg-[#dff6dd] text-[#107c10]' : 'bg-[#ebf3fc] text-[#0f6cbd]' }}">
+                    <i class="ti {{ op.type === 'sale' ? 'ti-arrow-up-right' : 'ti-arrow-down-left' }}"></i>
+                  </span>
+                  <div class="min-w-0">
+                    <div class="text-[13px] font-semibold text-[#1f2937] dark:text-white truncate">{{ op.ref }}</div>
+                    <div class="text-[11px] text-[#6b7280]">{{ op.type === 'sale' ? 'Satış Siparişi' : 'Satın Alma Siparişi' }} · {{ op.date }}</div>
+                  </div>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-[13px] font-semibold font-mono text-[#1f2937] dark:text-white">
+                    ₺{{ Number(op.amount || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
+                  </div>
+                  <div class="text-[11px] text-[#6b7280] capitalize">{{ op.status === 'sale' || op.status === 'purchase' ? 'Onaylandı' : op.status }}</div>
+                </div>
+              </a>
+            @end
+          </div>
+        @else
+          <div class="p-8 text-center text-xs text-[#6b7280]">
+            Henüz sipariş hareketi bulunmuyor.
+          </div>
+        @end
+      </section>
+    </div>
+
+    {{-- Right 5 Cols: Filterable Compact App Directory --}}
+    <section
+      class="xl:col-span-5 atlas-card p-5"
+      x-data="{
+        q: '',
+        cat: 'all',
+        apps: {{ JSON.stringify(appList) }},
+        get visible() {
+          const term = this.q.trim().toLocaleLowerCase('tr');
+          return this.apps.filter((a) => {
+            if (this.cat !== 'all' && a.category !== this.cat) return false;
+            if (term && !a.name.toLocaleLowerCase('tr').includes(term)) return false;
+            return true;
+          });
+        }
+      }"
+    >
+      <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[#f0f0f0] dark:border-white/[0.08]">
+        <h2 class="text-[14.5px] font-semibold text-[#1f2937] dark:text-white">Uygulamalar</h2>
+        @if(canManageSystem)
+          <a href="/apps" class="text-xs font-medium text-[#0f6cbd] hover:underline">Modülleri yönet</a>
+        @end
+      </div>
+
+      {{-- Compact Search + Category Filter Pills --}}
+      <div class="space-y-2.5 mb-3.5">
+        <div class="relative flex items-center">
+          <i class="ti ti-search absolute left-2.5 text-xs text-[#6b7280] pointer-events-none"></i>
+          <input
+            type="text"
+            x-model="q"
+            placeholder="Modül filtrele..."
+            class="atlas-input pl-8 py-1.5 text-xs min-h-0"
+          />
+        </div>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" @click="cat = 'all'" class="px-2.5 py-1 rounded-full text-[11.5px] font-medium transition-colors cursor-pointer" :class="cat === 'all' ? 'bg-[#0f6cbd] text-white' : 'bg-[#f3f4f6] dark:bg-[#2c2c2c] text-[#4b5563] dark:text-[#d6d6d6] hover:bg-[#e5e7eb]'">Tümü</button>
+          <button type="button" @click="cat = 'commercial'" class="px-2.5 py-1 rounded-full text-[11.5px] font-medium transition-colors cursor-pointer" :class="cat === 'commercial' ? 'bg-[#0f6cbd] text-white' : 'bg-[#f3f4f6] dark:bg-[#2c2c2c] text-[#4b5563] dark:text-[#d6d6d6] hover:bg-[#e5e7eb]'">Ticari</button>
+          <button type="button" @click="cat = 'operations'" class="px-2.5 py-1 rounded-full text-[11.5px] font-medium transition-colors cursor-pointer" :class="cat === 'operations' ? 'bg-[#0f6cbd] text-white' : 'bg-[#f3f4f6] dark:bg-[#2c2c2c] text-[#4b5563] dark:text-[#d6d6d6] hover:bg-[#e5e7eb]'">Operasyon</button>
+          <button type="button" @click="cat = 'management'" class="px-2.5 py-1 rounded-full text-[11.5px] font-medium transition-colors cursor-pointer" :class="cat === 'management' ? 'bg-[#0f6cbd] text-white' : 'bg-[#f3f4f6] dark:bg-[#2c2c2c] text-[#4b5563] dark:text-[#d6d6d6] hover:bg-[#e5e7eb]'">Yönetim</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <template x-for="app in visible" :key="app.slug">
+          <a
+            :href="app.route"
+            class="flex items-center gap-2.5 p-2.5 rounded-lg border border-[#e5e7eb] dark:border-white/[0.06] bg-[#fafbfc] dark:bg-[#242424] hover:bg-white dark:hover:bg-[#2e2e2e] hover:border-[#0f6cbd]/40 transition-colors group"
+          >
+            <span
+              class="w-8 h-8 rounded-lg flex items-center justify-center text-base shrink-0"
+              :style="'background-color:' + app.color + '18; color:' + app.color"
+            >
+              <i :class="app.icon" aria-hidden="true"></i>
+            </span>
+            <span class="text-[12.5px] font-medium text-[#1f2937] dark:text-white group-hover:text-[#0f6cbd] truncate" x-text="app.name"></span>
+          </a>
+        </template>
+      </div>
+    </section>
+  </div>
+</div>
 @end
