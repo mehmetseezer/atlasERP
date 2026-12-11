@@ -19,18 +19,11 @@
 
 @layer base {
   :root {
-    /* ── 1. TYPOGRAPHY (Senior Fluent 2 / Dynamics 365 Type Ramp) ───────── */
+    /* ── 1. TYPOGRAPHY (Official Fluent 2 Web Font Stack) ───────────────── */
     --font-sans:
-      'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', -apple-system, BlinkMacSystemFont,
-      'Inter', Roboto, 'Helvetica Neue', system-ui, sans-serif;
-    --font-display:
-      'Segoe UI Variable Display', 'Segoe UI Variable', 'Segoe UI', -apple-system, BlinkMacSystemFont,
-      'Inter', system-ui, sans-serif;
-    --font-mono: 'Cascadia Mono', 'JetBrains Mono', 'Consolas', 'SF Mono', monospace;
-    --font-size-caption: 12px;
-    --font-size-body: 13.5px;
-    --font-size-subtitle: 15px;
-    --font-size-title: 20px;
+      'Segoe UI Variable', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue',
+      system-ui, sans-serif;
+    --font-mono: 'Cascadia Mono', 'Consolas', 'SF Mono', 'Courier New', monospace;
 
     /* ── 2. LAYOUT — Official Global 4px Spacing Ramp ───────────────────── */
     --sizeNone: 0px;
@@ -224,25 +217,15 @@
       linear-gradient(135deg, #292929 0%, #222732 100%);
   }
 
-  /* Senior Fluent 2 / Dynamics 365 Typography Baseline */
+  /* Official Fluent 2 Web Body 1: 14px / 20px */
   body {
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    text-rendering: optimizeLegibility;
-    font-optical-sizing: auto;
     color: var(--colorNeutralForeground1);
     background-color: var(--colorNeutralBackground2);
-    font-size: var(--font-size-body);
+    font-size: 14px;
     line-height: 20px;
-    letter-spacing: -0.003em;
-  }
-
-  h1,
-  h2,
-  h3 {
-    font-family: var(--font-display);
-    letter-spacing: -0.012em;
   }
 
   .tabular-nums {
