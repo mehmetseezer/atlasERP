@@ -14,9 +14,9 @@
 @if(card)
   <label
     for="{{ id }}"
-    class="relative flex items-start p-3.5 rounded-md border border-[#e1dfdd] bg-white hover:bg-[#faf9f8] hover:border-[#c8c6c4] transition-colors duration-100 cursor-pointer group {{ disabled ? 'opacity-50 cursor-not-allowed pointer-events-none' : '' }} {{ customClass }}"
+    class="relative flex items-start p-3.5 rounded-md border border-[#e1dfdd] dark:border-white/[0.1] bg-white dark:bg-[#242424] hover:bg-[#faf9f8] dark:hover:bg-[#2e2e2e] hover:border-[#c8c6c4] transition-colors duration-100 cursor-pointer group {{ disabled ? 'opacity-50 cursor-not-allowed pointer-events-none' : '' }} {{ customClass }}"
     x-data="{ isChecked: {{ checked ? 'true' : 'false' }} }"
-    :class="isChecked ? 'bg-[#ebf3fc]/50 border-[#0f6cbd]' : ''"
+    :class="isChecked ? 'bg-[#ebf3fc]/50 dark:bg-[#0f6cbd]/15 border-[#0f6cbd]' : ''"
   >
     <div class="flex items-center h-5">
       <input
@@ -55,8 +55,8 @@
     <div class="ml-3 text-xs flex-1 min-w-0">
       <div class="flex items-center justify-between gap-2">
         <span
-          class="font-semibold text-[#242424] flex items-center gap-1.5 transition-colors"
-          :class="isChecked ? 'text-[#0f6cbd]' : ''"
+          class="font-semibold text-[#242424] dark:text-white flex items-center gap-1.5 transition-colors"
+          :class="isChecked ? 'text-[#0f6cbd] dark:text-[#62abf5]' : ''"
         >
           @if(icon)
             <i

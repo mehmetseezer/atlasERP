@@ -1,49 +1,61 @@
-{{-- Microsoft Fluent 2 MessageBar --}}
-@let(variant = $props.get('variant') || 'info')
+{{--
+  Atlas ERP — Official Microsoft Fluent UI v9 MessageBar Component
+  Spec: https://storybooks.fluentui.dev/react/?path=/docs/components-messagebar--docs
+  Props: variant/intent ('info'|'success'|'warning'|'danger'|'error'), title, message, icon, dismissible, layout ('multiline'|'singleline')
+  Slots: main, actions
+--}}
+@let(rawVariant = $props.get('variant') || $props.get('intent') || 'info')
+@let(variant = rawVariant === 'error' ? 'danger' : rawVariant)
 @let(title = $props.get('title'))
+@let(layout = $props.get('layout') || 'multiline')
 @let(slotContent = await $slots.main())
 @let(message = slotContent ? slotContent.trim() : $props.get('message') || '')
 @let(variantStyles =
   {
-    info: 'bg-[#ebf3fc] border-[#b4d6fa] text-[#242424]',
-    success: 'bg-[#dff6dd] border-[#9fd89f] text-[#242424]',
-    warning: 'bg-[#fff4ce] border-[#f2d06b] text-[#242424]',
-    danger: 'bg-[#fde7e9] border-[#f1bbbc] text-[#242424]',
-  }[variant] || 'bg-[#ebf3fc] border-[#b4d6fa] text-[#242424]')
+    info: 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/18 border-[#b4d6fa] dark:border-[#479ef5]/35 text-[#242424] dark:text-[#f0f0f0]',
+    success: 'bg-[#dff6dd] dark:bg-[#107c10]/20 border-[#9fd89f] dark:border-[#54b054]/35 text-[#242424] dark:text-[#f0f0f0]',
+    warning: 'bg-[#fff4ce] dark:bg-[#8a5a00]/25 border-[#f2d06b] dark:border-[#f7b955]/40 text-[#242424] dark:text-[#f0f0f0]',
+    danger: 'bg-[#fde7e9] dark:bg-[#c50f1f]/22 border-[#f1bbbc] dark:border-[#dc626d]/40 text-[#242424] dark:text-[#f0f0f0]',
+  }[variant] || 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/18 border-[#b4d6fa] dark:border-[#479ef5]/35 text-[#242424] dark:text-[#f0f0f0]')
 @let(iconDefault =
   {
-    info: 'ti ti-info-circle text-[#0f6cbd]',
-    success: 'ti ti-circle-check text-[#107c10]',
-    warning: 'ti ti-alert-triangle text-[#8a5a00]',
-    danger: 'ti ti-alert-circle text-[#c50f1f]',
-  }[variant] || 'ti ti-info-circle text-[#0f6cbd]')
+    info: 'ti ti-info-circle text-[#0f6cbd] dark:text-[#62abf5]',
+    success: 'ti ti-circle-check text-[#107c10] dark:text-[#6ccb5f]',
+    warning: 'ti ti-alert-triangle text-[#8a5a00] dark:text-[#f7b955]',
+    danger: 'ti ti-alert-circle text-[#c50f1f] dark:text-[#ff99a4]',
+  }[variant] || 'ti ti-info-circle text-[#0f6cbd] dark:text-[#62abf5]')
 @let(icon = $props.get('icon') || iconDefault)
 
-<div
-  x-data="{ show: true }"
-  x-show="show"
-  x-transition:leave="transition ease-in duration-120"
-  x-transition:leave-start="opacity-100"
-  x-transition:leave-end="opacity-0"
-  class="flex items-start gap-3 px-4 py-3 rounded border mb-4 text-[13px] leading-relaxed {{ variantStyles }}"
-  role="alert"
->
-  <div class="shrink-0 text-base mt-0.5"><i class="{{ icon }}"></i></div>
-  <div class="flex-1 min-w-0">
-    @if(title)
-      <h4 class="font-semibold text-[#242424] mb-0.5 text-[13px]">{{ title }}</h4>
-    @end
-
-    <div class="font-normal text-[#323130]">{{{ message }}}</div>
-  </div>
-  @if($props.get('dismissible'))
-    <button
-      type="button"
-      @click="show = false"
-      class="text-[#616161] hover:text-[#242424] hover:bg-black/5 transition-colors p-1 rounded cursor-pointer shrink-0"
-      aria-label="Kapat"
+<div x-data="{ show: true }">
+  <template x-if="show">
+    <div
+      class="flex {{ layout === 'singleline' ? 'items-center' : 'items-start' }} gap-3 px-3.5 py-2.5 rounded-md border mb-4 text-[13px] leading-relaxed {{ variantStyles }}"
+      role="{{ variant === 'danger' || variant === 'warning' ? 'alert' : 'status' }}"
     >
-      <i class="ti ti-x text-xs"></i>
-    </button>
-  @end
+      <div class="shrink-0 text-base {{ layout === 'singleline' ? '' : 'mt-0.5' }}"><i class="{{ icon }}" aria-hidden="true"></i></div>
+      <div class="flex-1 min-w-0 {{ layout === 'singleline' ? 'flex items-center gap-2 flex-wrap' : '' }}">
+        @if(title)
+          <h4 class="font-semibold text-[#242424] dark:text-white {{ layout === 'singleline' ? '' : 'mb-0.5' }} text-[13px]">{{ title }}</h4>
+        @end
+        @if(message)
+          <div class="font-normal text-[#323130] dark:text-[#d6d6d6]">{{{ message }}}</div>
+        @end
+      </div>
+      @if($slots.actions)
+        <div class="flex items-center gap-1.5 shrink-0">
+          {{{ await $slots.actions() }}}
+        </div>
+      @end
+      @if($props.get('dismissible'))
+        <button
+          type="button"
+          @click="show = false"
+          class="text-[#616161] dark:text-[#adadad] hover:text-[#242424] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors p-1 rounded cursor-pointer shrink-0"
+          aria-label="Kapat"
+        >
+          <i class="ti ti-x text-xs" aria-hidden="true"></i>
+        </button>
+      @end
+    </div>
+  </template>
 </div>

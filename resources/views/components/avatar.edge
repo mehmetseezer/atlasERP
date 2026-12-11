@@ -1,14 +1,63 @@
-@let(nameInitials = $props.get('initials'))
-@let(classes = [])
-@if($props.get('src'))
-  <img {{ $props.except(['initials', 'name']).merge({ class: classes }).toAttrs() }} />
-@elseif(nameInitials)
-  <span {{
-    $props
-      .except(['initials', 'name', 'src'])
-      .merge({ class: classes })
-      .toAttrs()
-  }}>
-    {{ nameInitials.toUpperCase() }}
-  </span>
-@end
+{{--
+  Atlas ERP — Official Microsoft Fluent UI v9 Avatar Component
+  Spec: https://storybooks.fluentui.dev/react/?path=/docs/components-avatar--docs
+  Props: src, name, initials, size (20|24|28|32|36|40|48|56, default 32), shape ('circular'|'square'),
+         color ('brand'|'neutral'|'colorful'), presence ('available'|'busy'|'away'|'offline'|'dnd'), class
+--}}
+@let(src = $props.get('src'))
+@let(name = $props.get('name') || '')
+@let(rawInitials = $props.get('initials') || '')
+@let(computedInitials = rawInitials
+  ? rawInitials.substring(0, 2).toUpperCase()
+  : (name
+      ? name.trim().split(/\s+/).map((w) => w.charAt(0)).slice(0, 2).join('').toUpperCase()
+      : ''))
+@let(size = Number($props.get('size') || 32))
+@let(shape = $props.get('shape') || 'circular')
+@let(color = $props.get('color') || 'brand')
+@let(presence = $props.get('presence'))
+@let(customClass = $props.get('class') || '')
+@let(sizeClass = {
+  20: 'w-5 h-5 text-[9px]',
+  24: 'w-6 h-6 text-[10px]',
+  28: 'w-7 h-7 text-[11px]',
+  32: 'w-8 h-8 text-xs',
+  36: 'w-9 h-9 text-[13px]',
+  40: 'w-10 h-10 text-sm',
+  48: 'w-12 h-12 text-base',
+  56: 'w-14 h-14 text-lg',
+}[size] || 'w-8 h-8 text-xs')
+@let(shapeClass = shape === 'square' ? 'rounded-md' : 'rounded-full')
+@let(colorClass = color === 'neutral'
+  ? 'bg-[#e6e6e6] dark:bg-[#383838] text-[#424242] dark:text-[#e5e5e5]'
+  : 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/25 text-[#0f6cbd] dark:text-[#62abf5]')
+@let(presenceColor = {
+  available: 'bg-[#13a10e]',
+  busy: 'bg-[#c50f1f]',
+  away: 'bg-[#eaa300]',
+  dnd: 'bg-[#c50f1f]',
+  offline: 'bg-[#8a8886]',
+}[presence] || '')
+
+<span
+  class="relative inline-flex items-center justify-center shrink-0 select-none font-semibold {{ sizeClass }} {{ shapeClass }} {{ src ? '' : colorClass }} {{ customClass }}"
+  @if(name)
+    title="{{ name }}"
+    aria-label="{{ name }}"
+  @end
+>
+  @if(src)
+    <img src="{{ src }}" alt="{{ name || 'Avatar' }}" class="w-full h-full object-cover {{ shapeClass }}" />
+  @elseif(computedInitials)
+    <span>{{ computedInitials }}</span>
+  @else
+    <i class="ti ti-user text-[60%] opacity-80" aria-hidden="true"></i>
+  @end
+
+  @if(presence && presenceColor)
+    <span
+      class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-white dark:ring-[#242424] {{ presenceColor }}"
+      aria-label="Durum: {{ presence }}"
+    ></span>
+  @end
+</span>

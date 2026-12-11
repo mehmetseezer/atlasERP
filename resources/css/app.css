@@ -1460,6 +1460,19 @@ html.dark .d365-cmd-btn:hover:not(:disabled) {
   color: #ffffff;
 }
 
+/* ── Fluent UI v9 Indeterminate ProgressBar Animation ─────────────────────── */
+@keyframes fluentProgressIndeterminate {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(360%);
+  }
+}
+.fluent-progress-indeterminate {
+  animation: fluentProgressIndeterminate 1.8s var(--curveEasyEase) infinite;
+}
+
 /* ── Dynamics 365 Command Action Group ────────────────────────────────────── */
 .dynamics-command-group {
   display: inline-flex;

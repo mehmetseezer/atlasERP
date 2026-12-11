@@ -1,0 +1,46 @@
+{{--
+  Atlas ERP — Official Microsoft Fluent UI v9 Tag Component
+  Spec: https://storybooks.fluentui.dev/react/?path=/docs/components-tag--docs
+  Props: text, icon, appearance ('filled'|'outline'|'brand'), size ('extra-small'|'small'|'medium'),
+         shape ('rounded'|'circular'), dismissible (boolean), class
+--}}
+@let(slotContent = await $slots.main())
+@let(content = slotContent ? slotContent.trim() : ($props.get('text') || $props.get('label') || ''))
+@let(icon = $props.get('icon'))
+@let(appearance = $props.get('appearance') || 'filled')
+@let(size = $props.get('size') || 'medium')
+@let(shape = $props.get('shape') || 'rounded')
+@let(dismissible = Boolean($props.get('dismissible')))
+@let(customClass = $props.get('class') || '')
+@let(sizeClasses = {
+  'extra-small': 'h-5 px-1.5 text-[11px] gap-1',
+  small: 'h-6 px-2 text-xs gap-1.5',
+  medium: 'h-7 px-2.5 text-[12.5px] gap-1.5',
+}[size] || 'h-7 px-2.5 text-[12.5px] gap-1.5')
+@let(shapeClass = shape === 'circular' ? 'rounded-full' : 'rounded')
+@let(appearanceClasses = {
+  filled: 'bg-[#f0f0f0] dark:bg-[#333333] text-[#242424] dark:text-[#f5f5f5] border border-transparent hover:bg-[#e5e5e5] dark:hover:bg-[#3d3d3d]',
+  outline: 'bg-transparent text-[#242424] dark:text-[#f5f5f5] border border-[#d1d1d1] dark:border-[#525252] hover:bg-[#f5f5f5] dark:hover:bg-[#2e2e2e]',
+  brand: 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/25 text-[#0f6cbd] dark:text-[#62abf5] border border-[#b4d6fa] dark:border-[#479ef5]/40',
+}[appearance] || 'bg-[#f0f0f0] dark:bg-[#333333] text-[#242424] dark:text-[#f5f5f5] border border-transparent')
+
+<span
+  x-data="{ visible: true }"
+  x-show="visible"
+  class="inline-flex items-center font-medium select-none transition-colors whitespace-nowrap {{ sizeClasses }} {{ shapeClass }} {{ appearanceClasses }} {{ customClass }}"
+>
+  @if(icon)
+    <i class="{{ icon }} text-[13px] shrink-0 opacity-85" aria-hidden="true"></i>
+  @end
+  <span class="truncate">{{{ content }}}</span>
+  @if(dismissible)
+    <button
+      type="button"
+      @click="visible = false; $dispatch('tag-dismissed')"
+      class="inline-flex items-center justify-center w-4 h-4 -mr-0.5 rounded-full hover:bg-black/10 dark:hover:bg-white/15 transition-colors cursor-pointer shrink-0"
+      aria-label="Etiketi kaldır"
+    >
+      <i class="ti ti-x text-[11px]" aria-hidden="true"></i>
+    </button>
+  @end
+</span>

@@ -1,0 +1,37 @@
+{{--
+  Atlas ERP — Official Microsoft Fluent UI v9 Divider Component
+  Spec: https://storybooks.fluentui.dev/react/?path=/docs/components-divider--docs
+  Props: appearance ('default'|'subtle'|'brand'|'strong'), alignContent ('start'|'center'|'end'),
+         vertical (boolean), label, class
+--}}
+@let(appearance = $props.get('appearance') || 'default')
+@let(alignContent = $props.get('alignContent') || 'center')
+@let(vertical = Boolean($props.get('vertical')))
+@let(slotContent = await $slots.main())
+@let(label = slotContent ? slotContent.trim() : ($props.get('label') || ''))
+@let(customClass = $props.get('class') || '')
+@let(lineClass = {
+  default: 'border-[#e0e0e0] dark:border-white/[0.11]',
+  subtle: 'border-[#f0f0f0] dark:border-white/[0.06]',
+  brand: 'border-[#0f6cbd] dark:border-[#479ef5]',
+  strong: 'border-[#bdbdbd] dark:border-white/[0.22]',
+}[appearance] || 'border-[#e0e0e0] dark:border-white/[0.11]')
+@let(textClass = appearance === 'brand'
+  ? 'text-[#0f6cbd] dark:text-[#62abf5]'
+  : 'text-[#616161] dark:text-[#adadad]')
+
+@if(vertical)
+  <div role="separator" aria-orientation="vertical" class="inline-block self-stretch border-l {{ lineClass }} mx-1.5 {{ customClass }}"></div>
+@elseif(label)
+  <div role="separator" class="flex items-center gap-3 w-full my-3 {{ customClass }}">
+    @if(alignContent !== 'start')
+      <span class="flex-1 border-t {{ lineClass }}"></span>
+    @end
+    <span class="text-xs font-medium shrink-0 {{ textClass }}">{{{ label }}}</span>
+    @if(alignContent !== 'end')
+      <span class="flex-1 border-t {{ lineClass }}"></span>
+    @end
+  </div>
+@else
+  <hr role="separator" class="w-full border-0 border-t my-3 {{ lineClass }} {{ customClass }}" />
+@end

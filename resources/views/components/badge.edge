@@ -1,12 +1,15 @@
-{{-- Microsoft Fluent 2 Tag / Status Badge --}}
+{{-- Microsoft Fluent UI v9 Tag / Status Badge (supports appearance & shape) --}}
 @let(variant = $props.get('variant') || 'neutral')
+@let(appearance = $props.get('appearance') || 'tint')
+@let(shape = $props.get('shape') || 'circular')
 @let(size = $props.get('size') || 'sm')
 @let(dot = $props.get('dot') || false)
 @let(icon = $props.get('icon'))
 @let(slotContent = await $slots.main())
 @let(content = slotContent ? slotContent.trim() : ($props.get('text') || $props.get('label') || ''))
+@let(shapeClass = shape === 'square' ? 'rounded-none' : (shape === 'rounded' ? 'rounded' : 'rounded-full'))
 @let(baseStyles =
-  'inline-flex items-center gap-1.5 font-semibold rounded-full select-none font-sans whitespace-nowrap')
+  `inline-flex items-center gap-1.5 font-semibold select-none font-sans whitespace-nowrap ${shapeClass}`)
 @let(sizeStyles =
   {
     xs: 'text-[10px] px-1.5 py-0.5',
@@ -60,11 +63,25 @@
     violet: 'bg-[#744da9]',
   }[variant] || 'bg-[#707070]')
 
+@let(appearanceOverride = appearance === 'filled'
+  ? ({
+      brand: 'bg-[#0f6cbd] text-white border border-[#0f6cbd]',
+      blue: 'bg-[#0f6cbd] text-white border border-[#0f6cbd]',
+      info: 'bg-[#0f6cbd] text-white border border-[#0f6cbd]',
+      success: 'bg-[#107c10] text-white border border-[#107c10]',
+      emerald: 'bg-[#107c10] text-white border border-[#107c10]',
+      warning: 'bg-[#d83b01] text-white border border-[#d83b01]',
+      amber: 'bg-[#d83b01] text-white border border-[#d83b01]',
+      danger: 'bg-[#c50f1f] text-white border border-[#c50f1f]',
+      rose: 'bg-[#c50f1f] text-white border border-[#c50f1f]',
+    }[variant] || 'bg-[#242424] text-white border border-[#242424]')
+  : (appearance === 'ghost' ? 'bg-transparent border-transparent' : ''))
+
 <span {{
   $props
-    .except(['variant', 'size', 'dot', 'icon', 'text', 'label', 'class'])
+    .except(['variant', 'appearance', 'shape', 'size', 'dot', 'icon', 'text', 'label', 'class'])
     .merge({
-      class: `${baseStyles} ${sizeStyles} ${variantStyles} ${$props.get('class') || ''}`,
+      class: `${baseStyles} ${sizeStyles} ${appearanceOverride || variantStyles} ${$props.get('class') || ''}`,
     })
     .toAttrs()
 }}>

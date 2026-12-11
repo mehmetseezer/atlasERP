@@ -1,0 +1,33 @@
+{{--
+  Atlas ERP — Official Microsoft Fluent UI v9 Spinner Component
+  Spec: https://storybooks.fluentui.dev/react/?path=/docs/components-spinner--docs
+  Props: size ('tiny'|'extra-small'|'small'|'medium'|'large'), label, labelPosition ('after'|'below'),
+         appearance ('primary'|'inverted'), class
+--}}
+@let(size = $props.get('size') || 'medium')
+@let(label = $props.get('label') || '')
+@let(labelPosition = $props.get('labelPosition') || 'after')
+@let(appearance = $props.get('appearance') || 'primary')
+@let(customClass = $props.get('class') || '')
+@let(dimClass = {
+  tiny: 'w-4 h-4 border-2',
+  'extra-small': 'w-5 h-5 border-2',
+  small: 'w-6 h-6 border-2',
+  medium: 'w-8 h-8 border-[2.5px]',
+  large: 'w-10 h-10 border-[3px]',
+}[size] || 'w-8 h-8 border-[2.5px]')
+@let(ringClass = appearance === 'inverted'
+  ? 'border-white/25 border-t-white'
+  : 'border-[#cfe4fa] dark:border-[#0f6cbd]/30 border-t-[#0f6cbd] dark:border-t-[#479ef5]')
+@let(textClass = appearance === 'inverted' ? 'text-white' : 'text-[#424242] dark:text-[#d6d6d6]')
+
+<div
+  role="progressbar"
+  aria-label="{{ label || 'Yükleniyor' }}"
+  class="inline-flex items-center justify-center gap-2 {{ labelPosition === 'below' ? 'flex-col' : 'flex-row' }} {{ customClass }}"
+>
+  <span class="inline-block rounded-full animate-spin shrink-0 {{ dimClass }} {{ ringClass }}" aria-hidden="true"></span>
+  @if(label)
+    <span class="text-xs font-medium {{ textClass }}">{{ label }}</span>
+  @end
+</div>
