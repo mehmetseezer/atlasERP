@@ -22,7 +22,7 @@
 <aside
   x-data
   id="app-sidebar"
-  class="hidden lg:flex flex-col bg-[#f0f0f0] dark:bg-[#181818] border-r border-[#e0e0e0] dark:border-white/[0.08] select-none z-20 shrink-0 h-full w-[220px] transition-[width] duration-150 ease-out"
+  class="hidden lg:flex flex-col bg-white dark:bg-[#202020] border-r border-[#e5e7eb] dark:border-white/[0.08] select-none z-20 shrink-0 h-full w-[220px] transition-[width] duration-150 ease-out"
   role="navigation"
   aria-label="Ana Menü"
 >
@@ -378,9 +378,9 @@
     @end
   </div>
 
-  {{-- 3. Bottom Fixed Dynamics 365 Area Switcher ([Initial] Module Name ↕) --}}
+  {{-- 3. Bottom Fixed Module Switcher ([Initial] Module Name ↕) --}}
   <div
-    class="relative shrink-0 border-t border-[#e0e0e0] dark:border-white/[0.08] p-1.5"
+    class="relative shrink-0 border-t border-[#e5e7eb] dark:border-white/[0.08] p-1.5"
     x-data="{ switcherOpen: false }"
     @click.outside="switcherOpen = false"
     @keydown.escape.window="switcherOpen = false"
@@ -388,13 +388,13 @@
     <button
       type="button"
       @click="switcherOpen = !switcherOpen"
-      class="d365-switcher-btn w-full h-9 px-2 rounded flex items-center justify-between gap-2 text-[13.5px] font-medium text-[#242424] dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.07] transition-colors cursor-pointer"
+      class="d365-switcher-btn w-full h-9 px-2 rounded flex items-center justify-between gap-2 text-[13.5px] font-medium text-[#242424] dark:text-white hover:bg-[#f3f4f6] dark:hover:bg-white/[0.07] transition-colors cursor-pointer"
       title="Modül değiştir ({{ activeModule ? activeModule.name : 'Genel Bakış' }})"
       aria-haspopup="menu"
       :aria-expanded="switcherOpen"
     >
       <span class="flex items-center gap-2.5 min-w-0">
-        <span class="w-6 h-6 rounded-[3px] bg-[#00675b] text-white text-xs font-bold flex items-center justify-center shrink-0">
+        <span class="w-6 h-6 rounded bg-[#0f6cbd] text-white text-xs font-bold flex items-center justify-center shrink-0">
           {{ activeModuleInitial }}
         </span>
         <span class="d365-switcher-label truncate">{{ activeModule ? activeModule.name : 'Genel Bakış' }}</span>
@@ -445,7 +445,7 @@
                 : 'text-[#374151] dark:text-[#d6d6d6] hover:bg-[#f5f5f5] dark:hover:bg-[#333333]'
             }}"
           >
-            <span class="w-5 h-5 rounded-[3px] text-[10px] font-bold flex items-center justify-center shrink-0 {{ isModActive ? 'bg-[#00675b] text-white' : 'bg-[#e5e7eb] dark:bg-[#333333] text-[#424242] dark:text-[#d6d6d6]' }}">
+            <span class="w-5 h-5 rounded text-[10px] font-bold flex items-center justify-center shrink-0 {{ isModActive ? 'bg-[#0f6cbd] text-white' : 'bg-[#e5e7eb] dark:bg-[#333333] text-[#424242] dark:text-[#d6d6d6]' }}">
               @if(mod.icon && mod.icon.startsWith('ti '))
                 <i class="{{ mod.icon }} text-xs" aria-hidden="true"></i>
               @else
@@ -472,15 +472,15 @@
     @click="$store.ui.isMobileOpen = false"
   ></div>
 
-  <div class="relative flex-1 flex flex-col max-w-xs w-full bg-[#f0f0f0] dark:bg-[#181818] shadow-2xl z-10 overflow-hidden">
-    <div class="h-[48px] px-4 bg-[#001c40] text-white flex items-center justify-between shrink-0">
+  <div class="relative flex-1 flex flex-col max-w-xs w-full bg-white dark:bg-[#202020] shadow-2xl z-10 overflow-hidden">
+    <div class="h-[48px] px-4 bg-white dark:bg-[#202020] text-[#242424] dark:text-white border-b border-[#e5e7eb] dark:border-white/[0.08] flex items-center justify-between shrink-0">
       <span class="text-sm font-semibold truncate">
         {{ activeModule ? activeModule.name : 'Atlas ERP' }}
       </span>
       <button
         type="button"
         @click="$store.ui.isMobileOpen = false"
-        class="w-9 h-9 rounded text-white/80 hover:text-white hover:bg-white/12 flex items-center justify-center cursor-pointer"
+        class="w-9 h-9 rounded text-[#616161] hover:text-[#242424] hover:bg-[#f3f4f6] flex items-center justify-center cursor-pointer"
         aria-label="Kapat"
       >
         <i class="ti ti-x text-base"></i>

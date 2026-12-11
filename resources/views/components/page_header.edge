@@ -1,7 +1,5 @@
 {{--
-  Atlas ERP — Microsoft Dynamics 365 Smart Top Command Bar + Clean Page Header
-  - Automatically promotes interactive action buttons/links to a crisp 44px Floating Command Bar at the top
-  - Non-interactive decorative pills (e.g. status counters) stay inline with the header to prevent empty bars
+  Atlas ERP — Balanced Fluent 2 Page Header (Title + Breadcrumb Left, Actions Right)
 --}}
 @let(title = $props.get('title'))
 @let(statusText = $props.get('statusText'))
@@ -18,75 +16,65 @@
           .map((seg) => ({ label: seg.trim(), url: null }))
           .filter((seg) => seg.label.length > 0)
       : []))
-@let(actionsHtml = $slots.actions ? (await $slots.actions()).trim() : '')
-@let(hasInteractiveActions = Boolean(backUrl || /<(button|a|form|input|select)\b/i.test(actionsHtml)))
 
-{{-- 1. Floating 44px Dynamics 365 Top Command Bar (only when interactive actions or backUrl exist) --}}
-@if(hasInteractiveActions)
-  <div class="d365-command-bar mb-3.5" role="toolbar" aria-label="Sayfa komut çubuğu">
-    <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+<div
+  class="fluent-command-header -mx-4 sm:-mx-5 lg:-mx-6 -mt-3.5 px-4 sm:px-5 lg:px-6 py-3.5 sm:py-4 mb-5 bg-white dark:bg-[#242424] border-b border-[#e5e7eb] dark:border-white/[0.08]"
+>
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5 min-w-0">
       @if(backUrl)
         <a
           href="{{ backUrl }}"
-          class="d365-cmd-btn !px-2 text-[#424242] dark:text-[#d6d6d6]"
+          class="w-8 h-8 rounded flex items-center justify-center text-[#424242] dark:text-[#d6d6d6] hover:bg-[#f3f4f6] dark:hover:bg-[#333333] transition-colors shrink-0"
           title="Geri dön"
           aria-label="Geri dön"
         >
-          <i class="ti ti-arrow-left text-[16px]" aria-hidden="true"></i>
+          <i class="ti ti-arrow-left text-[17px]" aria-hidden="true"></i>
         </a>
-        <span class="dynamics-command-divider" aria-hidden="true"></span>
       @end
-      @if(actionsHtml)
-        <div class="dynamics-command-group">
-          {{{ actionsHtml }}}
-        </div>
-      @end
-    </div>
-  </div>
-@end
 
-{{-- 2. Clean Page Title & Breadcrumb Header --}}
-<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 mb-4 border-b border-[#e6e6e6] dark:border-white/[0.08]">
-  <div class="min-w-0">
-    <div class="flex items-center gap-2 flex-wrap">
-      <h1 class="text-[20px] leading-[26px] font-semibold text-[#242424] dark:text-white tracking-[-0.012em] truncate">
-        {{ title }}
-      </h1>
-      @if(statusText)
-        <span class="text-[13px] font-normal text-[#616161] dark:text-[#adadad]">- {{ statusText }}</span>
-      @end
-      @if(badge)
-        @!component('atlas::components/badge', {
-          text: badge,
-          variant: badgeVariant,
-          size: 'sm',
-        })
-      @end
-    </div>
-
-    @if(parsedCrumbs && parsedCrumbs.length)
-      <nav class="flex items-center gap-1.5 text-[12px] leading-4 text-[#616161] dark:text-[#adadad] mt-1" aria-label="Sayfa yolu">
-        @each((crumb, index) in parsedCrumbs)
-          @if(index > 0)
-            <span class="text-[#a19f9d]" aria-hidden="true">·</span>
-          @end
-          @if(crumb.url && index < parsedCrumbs.length - 1)
-            <a href="{{ crumb.url }}" class="hover:text-[#0f6cbd] dark:hover:text-[#62abf5] hover:underline transition-colors">
-              {{ crumb.label }}
-            </a>
-          @elseif(index < parsedCrumbs.length - 1)
-            <span>{{ crumb.label }}</span>
-          @else
-            <span class="text-[#424242] dark:text-[#d6d6d6] font-medium truncate max-w-[280px]" aria-current="page">{{ crumb.label }}</span>
-          @end
+      <div class="min-w-0">
+        @if(parsedCrumbs && parsedCrumbs.length)
+          <nav class="flex items-center gap-1.5 text-xs leading-4 text-[#6b7280] dark:text-[#a6a6a6] mb-1" aria-label="Sayfa yolu">
+            @each((crumb, index) in parsedCrumbs)
+              @if(index > 0)
+                <i class="ti ti-chevron-right text-[10px] text-[#9ca3af] dark:text-[#6e6e6e]" aria-hidden="true"></i>
+              @end
+              @if(crumb.url && index < parsedCrumbs.length - 1)
+                <a href="{{ crumb.url }}" class="hover:text-[#0f6cbd] dark:hover:text-[#479ef5] hover:underline transition-colors">
+                  {{ crumb.label }}
+                </a>
+              @elseif(index < parsedCrumbs.length - 1)
+                <span>{{ crumb.label }}</span>
+              @else
+                <span class="text-[#374151] dark:text-[#e5e5e5] font-medium truncate max-w-[280px]" aria-current="page">{{ crumb.label }}</span>
+              @end
+            @end
+          </nav>
         @end
-      </nav>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-[20px] leading-[26px] font-semibold text-[#1f2937] dark:text-white tracking-[-0.012em] truncate">
+            {{ title }}
+          </h1>
+          @if(statusText)
+            <span class="text-[13px] font-normal text-[#6b7280] dark:text-[#a6a6a6]">- {{ statusText }}</span>
+          @end
+          @if(badge)
+            @!component('atlas::components/badge', {
+              text: badge,
+              variant: badgeVariant,
+              size: 'sm',
+            })
+          @end
+        </div>
+      </div>
+    </div>
+
+    @if($slots.actions)
+      <div class="dynamics-command-group w-full sm:w-auto justify-start sm:justify-end shrink-0">
+        {{{ await $slots.actions() }}}
+      </div>
     @end
   </div>
-
-  @if(actionsHtml && !hasInteractiveActions)
-    <div class="shrink-0">
-      {{{ actionsHtml }}}
-    </div>
-  @end
 </div>
