@@ -45,9 +45,10 @@
     --size560: 56px;
 
     /* ── 2b. SHELL DIMENSIONS, ICON SIZES & COMPONENT HEIGHTS ───────────── */
-    --shellHeaderHeight: 52px;
-    --shellRailWidth: 64px;
-    --shellSidebarWidth: 228px;
+    --shellHeaderHeight: 48px;
+    --shellRailWidth: 48px;
+    --shellSidebarWidth: 220px;
+    --shellSidebarCollapsedWidth: 48px;
     --iconSizeSmall: 14px;
     --iconSizeMedium: 16px;
     --iconSizeLarge: 20px;
@@ -79,13 +80,16 @@
     --curveDecelerateMid: cubic-bezier(0.1, 0.9, 0.2, 1);
     --curveEasyEase: cubic-bezier(0.33, 0, 0.67, 1);
 
-    /* ── 5. COLOR & MATERIAL — Official Neutral, Brand, Semantic Tokens ─── */
-    --colorNeutralBackground1: #ffffff;
+    /* ── 5. COLOR & MATERIAL — Distinct 3-Layer Fluent 2 Surface Stepping ─ */
+    --colorNeutralBackground1: #ffffff;          /* Layer 2: Topbar, Page Header, Data Cards */
     --colorNeutralBackground1Hover: #f3f4f6;
     --colorNeutralBackground1Pressed: #e5e7eb;
     --colorNeutralBackground1Selected: #e5e7eb;
-    --colorNeutralBackground2: #f3f4f6;
-    --colorNeutralBackground3: #eaecef;
+    --colorNeutralBackground2: #f8f9fb;          /* Layer 1: Airy Main Content Canvas */
+    --colorNeutralBackground3: #e9edf2;          /* Layer 0: Distinct Slate-Neutral Sidebar */
+    --d365-input-bg: #f3f4f6;
+    --d365-input-bg-hover: #e9ecf0;
+    --d365-card-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 0 1px rgba(15, 23, 42, 0.05);
 
     --materialMica: linear-gradient(180deg, #edf2f7 0%, #f1f5f9 100%);
     --materialAcrylicBg: rgba(255, 255, 255, 0.88);
@@ -96,9 +100,9 @@
     --colorNeutralForeground3: #6b7280;
     --colorNeutralForeground4: #71717a;
 
-    --colorNeutralStroke1: #d1d5db;
-    --colorNeutralStroke2: #e5e7eb;
-    --colorNeutralStrokeSubtle: rgba(15, 23, 42, 0.08);
+    --colorNeutralStroke1: #d1d1d1;
+    --colorNeutralStroke2: #ebebeb;
+    --colorNeutralStrokeSubtle: rgba(0, 0, 0, 0.06);
     --colorNeutralStrokeAccessible: #6b7280;
     --colorStrokeFocus2: #1f2937;
 
@@ -137,10 +141,10 @@
     --brand-primary-subtle: var(--colorBrandBackground2);
     --brand-primary-border: var(--colorBrandStroke2);
 
-    /* ── 6. ELEVATION — Feather-Light Fluent 2 Shadow Ramp ──────────────── */
-    --shadow-2xs: 0 1px 2px rgba(0, 0, 0, 0.04);
-    --shadow-xs: 0 2px 4px rgba(0, 0, 0, 0.05), 0 0 2px rgba(0, 0, 0, 0.04);
-    --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.08), 0 0 2px rgba(0, 0, 0, 0.04);
+    /* ── 6. ELEVATION — Official Fluent 2 Feather-Light Shadow Ramp ─────── */
+    --shadow-2xs: 0 1px 2px rgba(0, 0, 0, 0.03);
+    --shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.04), 0 0 2px rgba(0, 0, 0, 0.04);
+    --shadow-sm: 0 4px 10px rgba(0, 0, 0, 0.06), 0 0 2px rgba(0, 0, 0, 0.04);
     --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.12), 0 0 2px rgba(0, 0, 0, 0.05);
     --shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.16), 0 0 4px rgba(0, 0, 0, 0.06);
 
@@ -163,6 +167,10 @@
     --colorNeutralBackground1Pressed: #1f1f1f;   /* Pressed state (grey[12]) */
     --colorNeutralBackground1Selected: #333333;  /* Selected / Nested tile (grey[20]) */
     --colorNeutralBackgroundElevated: #2e2e2e;   /* Floating Popovers, Menus, Dialogs */
+    --d365-topbar-bg: #0b192c;
+    --d365-input-bg: #2c2c2c;
+    --d365-input-bg-hover: #353535;
+    --d365-card-shadow: 0 2px 6px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.04);
 
     --materialMica: linear-gradient(180deg, #171b22 0%, #141414 100%);
     --materialAcrylicBg: rgba(46, 46, 46, 0.88);
@@ -416,11 +424,15 @@ a:focus-visible {
   background-color: var(--colorBrandStroke1);
 }
 
-/* ── White Sub-Sidebar Active Pill Indicator (3px Vertical Bar) ───────────── */
+/* ── Fluent 2 Mica Sidebar Active Pill (Pure White Elevated Pill + 3px Bar) ─ */
+aside#app-sidebar .sidebar-item-link {
+  border-radius: 6px;
+}
 .fluent-nav-active {
-  background-color: var(--colorBrandBackground2);
-  color: var(--colorBrandForeground1) !important;
+  background-color: #ffffff;
+  color: #0f6cbd !important;
   font-weight: 600;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 0 1px rgba(15, 23, 42, 0.05);
 }
 .fluent-nav-active::before {
   content: '';
@@ -431,6 +443,11 @@ a:focus-visible {
   width: 3px;
   border-radius: 999px;
   background-color: var(--colorBrandStroke1);
+}
+html.dark .fluent-nav-active {
+  background-color: #292929 !important;
+  color: #62abf5 !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
 /* ── Light Mode Global Harmonization (Brand Primary & Clean Tables/Forms) ─── */
@@ -1012,14 +1029,28 @@ html.dark .atlas-card {
   background: var(--colorBrandBackground);
 }
 
-/* ── Zero-FOUC Sub-Sidebar Collapse Rule ──────────────────────────────────── */
+/* ── Zero-FOUC Dynamics 365 Unified Sitemap Collapse (220px -> 48px Icon Rail) */
 html.sidebar-collapsed aside#app-sidebar {
-  width: 0 !important;
-  min-width: 0 !important;
-  border-right-width: 0 !important;
-  overflow: hidden !important;
-  opacity: 0;
-  pointer-events: none;
+  width: 48px !important;
+  min-width: 48px !important;
+}
+html.sidebar-collapsed aside#app-sidebar .d365-nav-label,
+html.sidebar-collapsed aside#app-sidebar .d365-nav-group-header,
+html.sidebar-collapsed aside#app-sidebar .d365-nav-chevron,
+html.sidebar-collapsed aside#app-sidebar .d365-nav-extra,
+html.sidebar-collapsed aside#app-sidebar .d365-nav-sublist,
+html.sidebar-collapsed aside#app-sidebar .d365-switcher-label {
+  display: none !important;
+}
+html.sidebar-collapsed aside#app-sidebar .sidebar-item-link {
+  justify-content: center;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+html.sidebar-collapsed aside#app-sidebar .d365-switcher-btn {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
 }
 
 /* ── Fluent 2 Ultra-Slim Scrollbars ───────────────────────────────────────── */
@@ -1307,48 +1338,126 @@ html.dark .atlas-btn-danger:hover {
   display: block;
   width: 100%;
   min-height: 34px;
-  padding: 0.42rem 0.65rem;
-  font-size: 13px;
-  line-height: 1.35;
+  padding: 0.42rem 0.7rem;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.4;
   color: #242424;
-  background-color: #ffffff;
-  border: 1px solid #d1d1d1;
-  border-bottom: 1.5px solid #8a8886;
+  background-color: var(--d365-input-bg);
+  border: 1px solid transparent;
+  border-bottom: 1px solid transparent;
   border-radius: var(--borderRadiusMedium, 4px);
   transition:
     border-color 120ms ease,
     box-shadow 120ms ease,
     background-color 120ms ease;
 }
-.atlas-input:hover:not(:disabled):not(:focus) {
-  border-color: #b3b0ad;
-  border-bottom-color: #605e5c;
+.atlas-input::placeholder {
+  color: #8a8886;
+}
+.atlas-input:hover:not(:disabled):not(:focus):not([readonly]) {
+  background-color: var(--d365-input-bg-hover);
 }
 .atlas-input:focus {
   outline: none;
-  border-color: #d1d1d1;
-  border-bottom-color: #0f6cbd;
-  box-shadow: 0 1px 0 0 #0f6cbd;
+  background-color: #ffffff;
+  border-color: #e0e0e0;
+  border-bottom: 2px solid #0f6cbd;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
+/* Clean Dynamics 365 Read-Only / Disabled State (zero ugly harsh borders or faded opacity) */
 fieldset:disabled .atlas-input,
-.atlas-input:disabled {
-  background-color: #f8f9fa;
-  color: #242424;
-  border-color: #ebeef2;
-  border-bottom-color: #e5e7eb;
-  cursor: default;
-  opacity: 1;
+.atlas-input:disabled,
+.atlas-input[readonly],
+fieldset:disabled input:not([type='checkbox']):not([type='radio']):not([type='hidden']),
+fieldset:disabled select,
+fieldset:disabled textarea {
+  background-color: #f5f5f5 !important;
+  color: #242424 !important;
+  border-color: transparent !important;
+  border-bottom-color: transparent !important;
+  box-shadow: none !important;
+  cursor: default !important;
+  opacity: 1 !important;
+  -webkit-text-fill-color: #242424;
+}
+html.dark .atlas-input {
+  background-color: var(--d365-input-bg) !important;
+  color: #f5f5f5 !important;
+  border-color: transparent !important;
+}
+html.dark .atlas-input:hover:not(:disabled):not(:focus):not([readonly]) {
+  background-color: var(--d365-input-bg-hover) !important;
+}
+html.dark .atlas-input:focus {
+  background-color: #1f1f1f !important;
+  border-color: #424242 !important;
+  border-bottom: 2px solid #479ef5 !important;
 }
 html.dark fieldset:disabled .atlas-input,
-html.dark .atlas-input:disabled {
-  background-color: #1b1b1b !important;
+html.dark .atlas-input:disabled,
+html.dark .atlas-input[readonly],
+html.dark fieldset:disabled input:not([type='checkbox']):not([type='radio']):not([type='hidden']),
+html.dark fieldset:disabled select,
+html.dark fieldset:disabled textarea {
+  background-color: #242424 !important;
   color: #e5e5e5 !important;
-  border-color: #2f2f2f !important;
-  border-bottom-color: #3a3a3a !important;
+  border-color: transparent !important;
+  border-bottom-color: transparent !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+  -webkit-text-fill-color: #e5e5e5;
 }
 textarea.atlas-input {
   min-height: 76px;
   resize: vertical;
+}
+
+/* ── Dynamics 365 Floating Command Bar & Card Primitives ──────────────────── */
+.d365-command-bar {
+  min-height: 44px;
+  padding: 5px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  background-color: var(--colorNeutralBackground1);
+  border: 1px solid #e6e6e6;
+  border-radius: 6px;
+  box-shadow: var(--d365-card-shadow);
+}
+html.dark .d365-command-bar {
+  background-color: var(--colorNeutralBackground1);
+  border-color: rgba(255, 255, 255, 0.09);
+}
+
+.d365-cmd-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #242424;
+  background-color: transparent;
+  border: 1px solid transparent;
+  transition: background-color 120ms ease, color 120ms ease;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.d365-cmd-btn:hover:not(:disabled) {
+  background-color: #f3f3f3;
+  color: #111827;
+}
+html.dark .d365-cmd-btn {
+  color: #e5e5e5;
+}
+html.dark .d365-cmd-btn:hover:not(:disabled) {
+  background-color: #333333;
+  color: #ffffff;
 }
 
 /* ── Dynamics 365 Command Action Group ────────────────────────────────────── */

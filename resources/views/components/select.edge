@@ -99,12 +99,21 @@
       x-ref="trigger"
       type="button"
       x-on:click="toggle()"
-      class="atlas-input flex items-center justify-between gap-2 text-left cursor-pointer {{ sizeClasses }}"
+      class="atlas-input flex items-center justify-between gap-2 text-left cursor-pointer min-h-[34px] py-1 px-2.5"
     >
-      <span class="truncate" x-bind:class="selectedLabel ? 'text-[#242424] dark:text-white' : 'text-[#707070] dark:text-[#8a8a8a]'" x-text="selectedLabel || {{ JSON.stringify(placeholder) }}"></span>
+      <div class="min-w-0 flex items-center gap-1.5 flex-1">
+        <template x-if="selectedLabel">
+          <span class="inline-flex items-center gap-1.5 max-w-full px-2 py-0.5 rounded bg-[#ebf3fc] dark:bg-[#0f6cbd]/25 text-[#0f6cbd] dark:text-[#62abf5] text-[12.5px] font-medium">
+            <span class="truncate" x-text="selectedLabel"></span>
+            <i x-on:click.stop="selectedValue = ''" class="ti ti-x text-[11px] hover:text-[#c50f1f] shrink-0" title="Temizle"></i>
+          </span>
+        </template>
+        <template x-if="!selectedLabel">
+          <span class="truncate text-[13px] text-[#8a8886]" x-text="{{ JSON.stringify(placeholder || '---') }}"></span>
+        </template>
+      </div>
       <span class="flex items-center gap-1 shrink-0 text-[#616161] dark:text-[#a6a6a6]">
-        <i x-show="selectedValue" style="display: none;" x-on:click.stop="selectedValue = ''" class="ti ti-x text-xs hover:text-[#c50f1f]" title="Temizle"></i>
-        <i class="ti ti-chevron-down text-xs transition-transform duration-150" x-bind:class="open ? 'rotate-180' : ''"></i>
+        <i class="ti ti-search text-[14px]" aria-hidden="true"></i>
       </span>
     </button>
 
@@ -182,13 +191,13 @@
         name="{{ name }}"
         {{ required ? 'required' : '' }}
         {{ disabled ? 'disabled' : '' }}
-        class="w-full bg-white dark:bg-[#1f1f1f] border rounded font-sans text-[#242424] dark:text-white transition-colors outline-none appearance-none pr-9 cursor-pointer {{ icon ? 'pl-9' : 'pl-3' }} {{ sizeClasses }} {{
+        class="w-full bg-[#f5f5f5] dark:bg-[#2c2c2c] hover:bg-[#ebebeb] dark:hover:bg-[#353535] focus:bg-white dark:focus:bg-[#1f1f1f] border rounded font-sans text-[#242424] dark:text-white transition-colors outline-none appearance-none pr-9 cursor-pointer {{ icon ? 'pl-9' : 'pl-2.5' }} {{ sizeClasses }} {{
           error
             ? 'border-[#c50f1f] border-b-2'
-            : 'border-[#d1d1d1] dark:border-[#4a4a4a] border-b-[#8a8886] hover:border-[#8a8886]'
+            : 'border-transparent focus:border-[#e0e0e0] dark:focus:border-[#424242] focus:border-b-2 focus:border-b-[#0f6cbd]'
         }} {{
           disabled
-            ? 'bg-[#f3f2f1] opacity-60 cursor-not-allowed pointer-events-none'
+            ? '!bg-[#f5f5f5] dark:!bg-[#242424] !border-transparent !text-[#242424] dark:!text-[#e5e5e5] cursor-default pointer-events-none'
             : ''
         }}"
       >

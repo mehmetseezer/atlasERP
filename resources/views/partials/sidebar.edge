@@ -1,30 +1,217 @@
 {{--
-  Atlas ERP — Official Microsoft Fluent 2 Clean White Sub-Navigation Sidebar
-  - Solid Background 1 (#FFFFFF) with subtle 1px divider
-  - Sentence Case group headings (no ALL CAPS per Fluent 2 Typography Spec)
-  - Object Alignment: centered 20px icon slots + left-aligned Body 1 (14px/20px) labels
-  - Active item: Brand subtle fill (#EBF3FC) + 3px left Brand indicator (.fluent-nav-active)
+  Atlas ERP — Official Microsoft Dynamics 365 Modern Sitemap (220px -> 48px Icon Rail)
+  - Cool Neutral Surface (#F0F0F0) with crisp right border (#E0E0E0)
+  - Full-bleed edge-to-edge white active row + 3px left #0F6CBD indicator bar
+  - Top: ≡ Toggle + Home + Recent ⌄ + Pinned ⌄
+  - Middle: Active module groups with bold headings
+  - Bottom: Fixed Area Switcher ([Initial] Module Name ↕)
 --}}
 @let(currentPath = request.url())
 @let(currentFullUrl = request.url(true))
 @let(activeModule = resolveActiveModule(sidebarMenus, currentPath, activeAddons))
+@let(appModules = (sidebarMenus || []).filter(
+  (m) =>
+    m.route &&
+    m.route !== '/' &&
+    m.id !== 'base_dashboard' &&
+    m.id !== 'base_apps' &&
+    m.id !== 'base_settings',
+))
+@let(activeModuleInitial = activeModule && activeModule.name ? activeModule.name.trim().charAt(0).toUpperCase() : 'A')
 
 <aside
   x-data
   id="app-sidebar"
-  class="hidden lg:flex flex-col bg-white border-r border-black/[0.06] select-none z-20 shrink-0 h-full w-[228px] transition-all duration-150 ease-out overflow-hidden"
+  class="hidden lg:flex flex-col bg-[#e9edf2] dark:bg-[#17191e] border-r border-[#d5dce4] dark:border-white/[0.08] select-none z-20 shrink-0 h-full w-[220px] transition-[width] duration-150 ease-out"
   role="navigation"
-  aria-label="Alt Menü"
+  aria-label="Ana Menü"
 >
-  {{-- Compact Context Header (Clean Microsoft 365 Module Heading — No standalone pin clutter) --}}
-  <header class="h-12 flex items-center justify-between gap-1.5 bg-white shrink-0 px-3.5 border-b border-black/[0.04]">
-    <span class="text-sm font-semibold text-[#1f2937] truncate flex-1">
-      {{ activeModule ? activeModule.name : 'Genel bakış' }}
-    </span>
-  </header>
+  {{-- Top Hamburger Toggle (≡) --}}
+  <div class="h-10 px-1.5 flex items-center shrink-0">
+    <button
+      type="button"
+      x-on:click="$store.ui.toggleSidebar()"
+      class="w-9 h-8 rounded flex items-center justify-center text-[#424242] dark:text-[#d6d6d6] hover:text-[#111827] hover:bg-black/[0.06] dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
+      :title="$store.ui.isCollapsed ? 'Menüyü genişlet' : 'Menüyü daralt'"
+      aria-label="Menüyü daralt veya genişlet"
+      aria-controls="app-sidebar"
+      :aria-expanded="!$store.ui.isCollapsed"
+    >
+      <i class="ti ti-menu-2 text-[17px]" aria-hidden="true"></i>
+    </button>
+  </div>
 
-  {{-- Navigation Body (Whitespace-grouped, no noisy lines) --}}
-  <div class="flex-1 px-2.5 pb-4 space-y-1 overflow-y-auto">
+  {{-- Scrollable Mica Sitemap Body --}}
+  <div class="flex-1 px-2 pb-3 overflow-y-auto space-y-0.5">
+    {{-- 1. Universal Dynamics 365 Top Block: Home / Recent / Pinned --}}
+    <div class="pb-1">
+      <a
+        href="/"
+        @if(currentPath === '/')
+          aria-current="page"
+        @end
+        title="Ana Sayfa"
+        class="sidebar-item-link relative flex items-center gap-3 px-3.5 py-2 text-[13.5px] leading-5 transition-colors {{
+          currentPath === '/'
+            ? 'fluent-nav-active'
+            : 'text-[#323130] dark:text-[#d6d6d6] hover:bg-black/[0.04] dark:hover:bg-white/[0.05]'
+        }}"
+      >
+        <span class="w-4 text-center shrink-0 {{ currentPath === '/' ? 'text-[#0f6cbd] dark:text-[#62abf5]' : 'text-[#616161] dark:text-[#adadad]' }}">
+          <i class="ti ti-home text-[16px]" aria-hidden="true"></i>
+        </span>
+        <span class="d365-nav-label truncate">Ana Sayfa</span>
+      </a>
+
+      {{-- Recent --}}
+      <div
+        x-data="{
+          open: localStorage.getItem('atlas_recents_open') === 'true',
+          toggle() {
+            this.open = !this.open;
+            try { localStorage.setItem('atlas_recents_open', this.open ? 'true' : 'false'); } catch (_) {}
+          }
+        }"
+      >
+        <button
+          type="button"
+          x-on:click="if ($store.ui.isCollapsed) { $store.ui.toggleSidebar(); open = true; } else { toggle(); }"
+          :aria-expanded="open"
+          title="Son Kullanılanlar"
+          class="sidebar-item-link w-full flex items-center justify-between gap-2 px-3.5 py-2 text-[13.5px] leading-5 text-[#323130] dark:text-[#d6d6d6] hover:bg-black/[0.04] dark:hover:bg-white/[0.05] transition-colors cursor-pointer"
+        >
+          <span class="flex items-center gap-3 min-w-0">
+            <span class="w-4 text-center shrink-0 text-[#616161] dark:text-[#adadad]">
+              <i class="ti ti-clock text-[16px]" aria-hidden="true"></i>
+            </span>
+            <span class="d365-nav-label truncate">Son Kullanılanlar</span>
+          </span>
+          <i
+            class="d365-nav-chevron ti ti-chevron-down text-xs text-[#616161] transition-transform duration-150 shrink-0"
+            :class="open ? 'rotate-180' : ''"
+            aria-hidden="true"
+          ></i>
+        </button>
+
+        <div x-show="open" x-cloak class="d365-nav-sublist py-0.5 space-y-0.5" style="display: none;">
+          <template x-if="$store.ui.recents.length === 0">
+            <p class="px-9 py-1.5 text-[11.5px] text-[#707070] dark:text-[#8a8a8a]">Henüz kayıt yok.</p>
+          </template>
+          <template x-for="rec in $store.ui.recents.slice(0, 6)" :key="rec.route">
+            <div class="group relative flex items-center">
+              <a
+                :href="rec.route"
+                class="relative flex-1 min-w-0 flex items-center gap-2.5 pl-8 pr-11 py-1.5 text-[12.5px] transition-colors"
+                :class="$store.ui.currentPath === rec.route
+                  ? 'fluent-nav-active'
+                  : 'text-[#424242] dark:text-[#c8c8c8] hover:bg-black/[0.04] dark:hover:bg-white/[0.05]'"
+                :title="rec.module ? (rec.name + ' · ' + rec.module) : rec.name"
+              >
+                <i class="text-[13px] w-4 text-center shrink-0 opacity-75" :class="rec.icon ? rec.icon : 'ti ti-clock'" aria-hidden="true"></i>
+                <span class="truncate" x-text="rec.name"></span>
+              </a>
+              <div class="absolute right-1.5 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                <button
+                  type="button"
+                  x-on:click.stop="$store.ui.toggleFavorite(rec.route, rec.name, rec.icon, rec.module)"
+                  class="w-5 h-5 rounded flex items-center justify-center hover:bg-black/[0.07] cursor-pointer"
+                  :class="$store.ui.isFavorite(rec.route) ? 'text-[#0f6cbd]' : 'text-[#6b7280] hover:text-[#0f6cbd]'"
+                  title="Sabitle"
+                >
+                  <i class="ti ti-pin text-[11px]" aria-hidden="true"></i>
+                </button>
+                <button
+                  type="button"
+                  x-on:click.stop="$store.ui.removeRecent(rec.route)"
+                  class="w-5 h-5 rounded flex items-center justify-center text-[#6b7280] hover:text-[#c50f1f] hover:bg-black/[0.07] cursor-pointer"
+                  title="Kaldır"
+                >
+                  <i class="ti ti-x text-[11px]" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+          </template>
+          <template x-if="$store.ui.recents.length > 0">
+            <button
+              type="button"
+              x-on:click="$store.ui.clearRecents()"
+              class="w-full text-left pl-8 pr-3 py-1 text-[11px] text-[#707070] hover:text-[#242424] dark:hover:text-white cursor-pointer"
+            >
+              Geçmişi temizle
+            </button>
+          </template>
+        </div>
+      </div>
+
+      {{-- Pinned --}}
+      <div
+        x-data="{
+          open: localStorage.getItem('atlas_pinned_open') === 'true',
+          toggle() {
+            this.open = !this.open;
+            try { localStorage.setItem('atlas_pinned_open', this.open ? 'true' : 'false'); } catch (_) {}
+          }
+        }"
+      >
+        <button
+          type="button"
+          x-on:click="if ($store.ui.isCollapsed) { $store.ui.toggleSidebar(); open = true; } else { toggle(); }"
+          :aria-expanded="open"
+          title="Sabitlenenler"
+          class="sidebar-item-link w-full flex items-center justify-between gap-2 px-3.5 py-2 text-[13.5px] leading-5 text-[#323130] dark:text-[#d6d6d6] hover:bg-black/[0.04] dark:hover:bg-white/[0.05] transition-colors cursor-pointer"
+        >
+          <span class="flex items-center gap-3 min-w-0">
+            <span class="w-4 text-center shrink-0 text-[#616161] dark:text-[#adadad]">
+              <i class="ti ti-pin text-[16px]" aria-hidden="true"></i>
+            </span>
+            <span class="d365-nav-label truncate">Sabitlenenler</span>
+          </span>
+          <span class="d365-nav-chevron flex items-center gap-1 shrink-0">
+            <span
+              x-show="$store.ui.favorites.length > 0"
+              x-text="$store.ui.favorites.length"
+              class="text-[10.5px] text-[#707070] font-medium"
+            ></span>
+            <i
+              class="ti ti-chevron-down text-xs text-[#616161] transition-transform duration-150"
+              :class="open ? 'rotate-180' : ''"
+              aria-hidden="true"
+            ></i>
+          </span>
+        </button>
+
+        <div x-show="open" x-cloak class="d365-nav-sublist py-0.5 space-y-0.5" style="display: none;">
+          <template x-if="$store.ui.favorites.length === 0">
+            <p class="px-9 py-1.5 text-[11.5px] text-[#707070] dark:text-[#8a8a8a]">Sabitlenmiş sayfa yok.</p>
+          </template>
+          <template x-for="fav in $store.ui.favorites" :key="fav.route">
+            <div class="group relative flex items-center">
+              <a
+                :href="fav.route"
+                class="relative flex-1 min-w-0 flex items-center gap-2.5 pl-8 pr-8 py-1.5 text-[12.5px] transition-colors"
+                :class="$store.ui.currentPath === fav.route
+                  ? 'fluent-nav-active'
+                  : 'text-[#424242] dark:text-[#c8c8c8] hover:bg-black/[0.04] dark:hover:bg-white/[0.05]'"
+                :title="fav.module ? (fav.name + ' · ' + fav.module) : fav.name"
+              >
+                <i class="text-[13px] w-4 text-center shrink-0 opacity-80" :class="fav.icon ? fav.icon : 'ti ti-pin'" aria-hidden="true"></i>
+                <span class="truncate" x-text="fav.name"></span>
+              </a>
+              <button
+                type="button"
+                x-on:click.stop="$store.ui.removeFavorite(fav.route)"
+                class="absolute right-1.5 w-5 h-5 rounded flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 text-[#6b7280] hover:text-[#c50f1f] hover:bg-black/[0.06] transition-opacity cursor-pointer"
+                title="Sabitlemeyi kaldır"
+              >
+                <i class="ti ti-pinned-off text-[12px]" aria-hidden="true"></i>
+              </button>
+            </div>
+          </template>
+        </div>
+      </div>
+    </div>
+
+    {{-- 2. Active Module Sitemap Groups --}}
     @if(activeModule && activeModule.children && activeModule.children.length)
       @let(hasTopSiblingQueryMatch = activeModule.children.some((s) => s.route && s.route.includes('?') && currentFullUrl === s.route))
       @each(sub in activeModule.children)
@@ -39,73 +226,46 @@
           <div class="group relative flex items-center">
             <a
               href="{{ sub.route }}"
+              title="{{ sub.name }}"
               @if(isExactActive)
                 aria-current="page"
               @end
-              class="sidebar-item-link relative flex-1 min-w-0 flex items-center gap-2.5 pl-2.5 pr-8 py-2 rounded text-[13.5px] leading-5 transition-colors cursor-pointer {{
+              class="sidebar-item-link relative flex-1 min-w-0 flex items-center gap-3 pl-3.5 pr-8 py-2 text-[13.5px] leading-5 transition-colors cursor-pointer {{
                 isExactActive
                   ? 'fluent-nav-active'
-                  : 'text-[#374151] hover:text-[#1f2937] hover:bg-[#f3f4f6] font-normal'
+                  : 'text-[#323130] dark:text-[#d6d6d6] hover:bg-black/[0.04] dark:hover:bg-white/[0.05] font-normal'
               }}"
             >
-              <span class="w-5 text-center shrink-0 {{ isExactActive ? 'text-[#0f6cbd]' : 'text-[#6b7280]' }}">
+              <span class="w-4 text-center shrink-0 {{ isExactActive ? 'text-[#0f6cbd] dark:text-[#62abf5]' : 'text-[#616161] dark:text-[#adadad]' }}">
                 @if(sub.icon && sub.icon.startsWith('ti '))
                   <i class="{{ sub.icon }} text-[16px]"></i>
                 @else
                   <i class="ti ti-point text-xs"></i>
                 @end
               </span>
-              <span class="truncate">{{ sub.name }}</span>
+              <span class="d365-nav-label truncate">{{ sub.name }}</span>
             </a>
             @if(sub.route)
               <button
                 type="button"
                 x-on:click.stop="$store.ui.toggleFavorite('{{ sub.route }}', '{{ sub.name }}', '{{ sub.icon || '' }}', '{{ activeModule ? activeModule.name : '' }}')"
-                class="absolute right-1.5 w-6 h-6 rounded flex items-center justify-center transition-all cursor-pointer focus:opacity-100"
+                class="d365-nav-extra absolute right-1.5 w-6 h-6 rounded flex items-center justify-center transition-opacity cursor-pointer focus:opacity-100"
                 :class="$store.ui.isFavorite('{{ sub.route }}')
-                  ? 'opacity-100 text-[#d97706] hover:bg-black/[0.06] fluent-star-pop'
-                  : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 text-[#6b7280] hover:text-[#d97706] hover:bg-black/[0.06]'"
-                :title="$store.ui.isFavorite('{{ sub.route }}') ? 'Sık kullanılanlardan çıkar' : 'Sık kullanılanlara ekle'"
-                :aria-label="$store.ui.isFavorite('{{ sub.route }}') ? '{{ sub.name }} sık kullanılanlardan çıkar' : '{{ sub.name }} sık kullanılanlara ekle'"
-                :aria-pressed="$store.ui.isFavorite('{{ sub.route }}')"
+                  ? 'opacity-100 text-[#0f6cbd] hover:bg-black/[0.06]'
+                  : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 text-[#6b7280] hover:text-[#0f6cbd] hover:bg-black/[0.06]'"
+                :title="$store.ui.isFavorite('{{ sub.route }}') ? 'Sabitlenenlerden çıkar' : 'Sabitlenenlere ekle'"
               >
-                <template x-if="$store.ui.isFavorite('{{ sub.route }}')">
-                  <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M12 2.5l2.93 5.94 6.56.95-4.74 4.62 1.12 6.53L12 17.45l-5.87 3.09 1.12-6.53L2.51 9.39l6.56-.95L12 2.5z" />
-                  </svg>
-                </template>
-                <template x-if="!$store.ui.isFavorite('{{ sub.route }}')">
-                  <i class="ti ti-star text-[13px]" aria-hidden="true"></i>
-                </template>
+                <i class="ti text-[13px]" :class="$store.ui.isFavorite('{{ sub.route }}') ? 'ti-pinned' : 'ti-pin'" aria-hidden="true"></i>
               </button>
             @end
           </div>
         @else
-          @let(hasActiveChild = sub.children.some((ni) =>
-            ni.route
-              ? ni.route.includes('?')
-                ? currentFullUrl === ni.route
-                : currentPath === ni.route.split('?')[0]
-              : false
-          ))
-          <div
-            class="pt-3 first:pt-1"
-            x-data="{ open: {{ hasActiveChild || activeModule.children.length <= 3 ? 'true' : 'false' }} }"
-          >
-            <button
-              type="button"
-              @click="open = !open"
-              :aria-expanded="open"
-              class="w-full px-2.5 py-1.5 rounded text-xs font-semibold text-[#616161] hover:text-[#242424] hover:bg-[#f5f5f5] flex items-center justify-between gap-1.5 transition-colors cursor-pointer"
-            >
-              <span class="truncate">{{ sub.name }}</span>
-              <i
-                class="ti ti-chevron-down text-xs text-[#616161] transition-transform duration-150 shrink-0"
-                :class="open ? 'rotate-0' : '-rotate-90'"
-              ></i>
-            </button>
+          <div class="pt-4 first:pt-2">
+            <div class="d365-nav-group-header px-3.5 pb-1.5 text-[13px] font-semibold text-[#242424] dark:text-[#f0f0f0] truncate">
+              {{ sub.name }}
+            </div>
 
-            <div x-show="open" class="space-y-0.5 mt-1">
+            <div>
               @let(hasNestedSiblingQueryMatch = sub.children.some((s) => s.route && s.route.includes('?') && currentFullUrl === s.route))
               @each(nestedItem in sub.children)
                 @let(nestedPath = (nestedItem.route || '').split('?')[0])
@@ -118,44 +278,36 @@
                 <div class="group relative flex items-center">
                   <a
                     href="{{ nestedItem.route }}"
+                    title="{{ nestedItem.name }}"
                     @if(isNestedExactActive)
                       aria-current="page"
                     @end
-                    class="sidebar-item-link relative flex-1 min-w-0 flex items-center gap-2.5 pl-2.5 pr-8 py-2 rounded text-[13.5px] leading-5 transition-colors cursor-pointer {{
+                    class="sidebar-item-link relative flex-1 min-w-0 flex items-center gap-3 pl-3.5 pr-8 py-2 text-[13.5px] leading-5 transition-colors cursor-pointer {{
                       isNestedExactActive
                         ? 'fluent-nav-active'
-                        : 'text-[#374151] hover:text-[#1f2937] hover:bg-[#f3f4f6] font-normal'
+                        : 'text-[#323130] dark:text-[#d6d6d6] hover:bg-black/[0.04] dark:hover:bg-white/[0.05] font-normal'
                     }}"
                   >
-                    <span class="w-5 text-center shrink-0 {{ isNestedExactActive ? 'text-[#0f6cbd]' : 'text-[#6b7280]' }}">
+                    <span class="w-4 text-center shrink-0 {{ isNestedExactActive ? 'text-[#0f6cbd] dark:text-[#62abf5]' : 'text-[#616161] dark:text-[#adadad]' }}">
                       @if(nestedItem.icon && nestedItem.icon.startsWith('ti '))
                         <i class="{{ nestedItem.icon }} text-[16px]"></i>
                       @else
                         <i class="ti ti-point text-xs"></i>
                       @end
                     </span>
-                    <span class="truncate">{{ nestedItem.name }}</span>
+                    <span class="d365-nav-label truncate">{{ nestedItem.name }}</span>
                   </a>
                   @if(nestedItem.route)
                     <button
                       type="button"
                       x-on:click.stop="$store.ui.toggleFavorite('{{ nestedItem.route }}', '{{ nestedItem.name }}', '{{ nestedItem.icon || '' }}', '{{ activeModule ? activeModule.name : '' }}')"
-                      class="absolute right-1.5 w-6 h-6 rounded flex items-center justify-center transition-all cursor-pointer focus:opacity-100"
+                      class="d365-nav-extra absolute right-1.5 w-6 h-6 rounded flex items-center justify-center transition-opacity cursor-pointer focus:opacity-100"
                       :class="$store.ui.isFavorite('{{ nestedItem.route }}')
-                        ? 'opacity-100 text-[#d97706] hover:bg-black/[0.06] fluent-star-pop'
-                        : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 text-[#6b7280] hover:text-[#d97706] hover:bg-black/[0.06]'"
-                      :title="$store.ui.isFavorite('{{ nestedItem.route }}') ? 'Sık kullanılanlardan çıkar' : 'Sık kullanılanlara ekle'"
-                      :aria-label="$store.ui.isFavorite('{{ nestedItem.route }}') ? '{{ nestedItem.name }} sık kullanılanlardan çıkar' : '{{ nestedItem.name }} sık kullanılanlara ekle'"
-                      :aria-pressed="$store.ui.isFavorite('{{ nestedItem.route }}')"
+                        ? 'opacity-100 text-[#0f6cbd] hover:bg-black/[0.06]'
+                        : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 text-[#6b7280] hover:text-[#0f6cbd] hover:bg-black/[0.06]'"
+                      :title="$store.ui.isFavorite('{{ nestedItem.route }}') ? 'Sabitlenenlerden çıkar' : 'Sabitlenenlere ekle'"
                     >
-                      <template x-if="$store.ui.isFavorite('{{ nestedItem.route }}')">
-                        <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                          <path d="M12 2.5l2.93 5.94 6.56.95-4.74 4.62 1.12 6.53L12 17.45l-5.87 3.09 1.12-6.53L2.51 9.39l6.56-.95L12 2.5z" />
-                        </svg>
-                      </template>
-                      <template x-if="!$store.ui.isFavorite('{{ nestedItem.route }}')">
-                        <i class="ti ti-star text-[13px]" aria-hidden="true"></i>
-                      </template>
+                      <i class="ti text-[13px]" :class="$store.ui.isFavorite('{{ nestedItem.route }}') ? 'ti-pinned' : 'ti-pin'" aria-hidden="true"></i>
                     </button>
                   @end
                 </div>
@@ -165,215 +317,144 @@
         @end
       @end
     @else
-      {{-- Focused Overview Navigation (No duplicate 15-module list; Rail & Dashboard already handle module switching) --}}
-      <div class="pt-1 space-y-0.5">
-        <div class="px-2.5 py-1.5 text-xs font-semibold text-[#616161]">Çalışma alanım</div>
-        <a
-          href="/"
-          @if(currentPath === '/')
-            aria-current="page"
-          @end
-          class="sidebar-item-link relative flex items-center gap-2.5 px-2.5 py-2 rounded text-[13.5px] leading-5 transition-colors {{
-            currentPath === '/'
-              ? 'fluent-nav-active'
-              : 'text-[#424242] hover:text-[#242424] hover:bg-[#f5f5f5]'
-          }}"
-        >
-          <span class="w-5 text-center shrink-0 {{ currentPath === '/' ? 'text-[#0f6cbd]' : 'text-[#616161]' }}" aria-hidden="true">
-            <i class="ti ti-layout-dashboard text-[16px]"></i>
-          </span>
-          <span class="truncate">Kontrol paneli</span>
-        </a>
-
+      <div class="pt-3">
+        <div class="d365-nav-group-header px-3.5 pb-1.5 text-[13px] font-semibold text-[#242424] dark:text-[#f0f0f0]">Çalışma Alanım</div>
         <a
           href="/hr/me"
+          title="Self-servis portalım"
           @if(currentPath === '/hr/me')
             aria-current="page"
           @end
-          class="sidebar-item-link relative flex items-center gap-2.5 px-2.5 py-2 rounded text-[13.5px] leading-5 transition-colors {{
+          class="sidebar-item-link relative flex items-center gap-3 px-3.5 py-2 text-[13.5px] leading-5 transition-colors {{
             currentPath === '/hr/me'
               ? 'fluent-nav-active'
-              : 'text-[#424242] hover:text-[#242424] hover:bg-[#f5f5f5]'
+              : 'text-[#323130] dark:text-[#d6d6d6] hover:bg-black/[0.04] dark:hover:bg-white/[0.05]'
           }}"
         >
-          <span class="w-5 text-center shrink-0 {{ currentPath === '/hr/me' ? 'text-[#0f6cbd]' : 'text-[#616161]' }}" aria-hidden="true">
-            <i class="ti ti-user-circle text-[16px]"></i>
+          <span class="w-4 text-center shrink-0 text-[#616161] dark:text-[#adadad]">
+            <i class="ti ti-user-circle text-[16px]" aria-hidden="true"></i>
           </span>
-          <span class="truncate">Self-servis portalım</span>
+          <span class="d365-nav-label truncate">Self-servis portalım</span>
         </a>
 
         @if(canManageSystem)
-          <div class="px-2.5 pt-4 pb-1.5 text-xs font-semibold text-[#616161]">Yönetim</div>
+          <div class="d365-nav-group-header px-3.5 pt-4 pb-1.5 text-[13px] font-semibold text-[#242424] dark:text-[#f0f0f0]">Yönetim</div>
           <a
             href="/apps"
+            title="Uygulama mağazası"
             @if(currentPath === '/apps')
               aria-current="page"
             @end
-            class="sidebar-item-link relative flex items-center gap-2.5 px-2.5 py-2 rounded text-[13.5px] leading-5 transition-colors {{
+            class="sidebar-item-link relative flex items-center gap-3 px-3.5 py-2 text-[13.5px] leading-5 transition-colors {{
               currentPath === '/apps'
                 ? 'fluent-nav-active'
-                : 'text-[#424242] hover:text-[#242424] hover:bg-[#f5f5f5]'
+                : 'text-[#323130] dark:text-[#d6d6d6] hover:bg-black/[0.04] dark:hover:bg-white/[0.05]'
             }}"
           >
-            <span class="w-5 text-center shrink-0 {{ currentPath === '/apps' ? 'text-[#0f6cbd]' : 'text-[#616161]' }}" aria-hidden="true">
-              <i class="ti ti-apps text-[16px]"></i>
+            <span class="w-4 text-center shrink-0 text-[#616161] dark:text-[#adadad]">
+              <i class="ti ti-apps text-[16px]" aria-hidden="true"></i>
             </span>
-            <span class="truncate">Uygulama mağazası</span>
+            <span class="d365-nav-label truncate">Uygulama mağazası</span>
           </a>
           <a
             href="/settings"
+            title="Sistem ayarları"
             @if(currentPath.startsWith('/settings'))
               aria-current="page"
             @end
-            class="sidebar-item-link relative flex items-center gap-2.5 px-2.5 py-2 rounded text-[13.5px] leading-5 transition-colors {{
+            class="sidebar-item-link relative flex items-center gap-3 px-3.5 py-2 text-[13.5px] leading-5 transition-colors {{
               currentPath.startsWith('/settings')
                 ? 'fluent-nav-active'
-                : 'text-[#424242] hover:text-[#242424] hover:bg-[#f5f5f5]'
+                : 'text-[#323130] dark:text-[#d6d6d6] hover:bg-black/[0.04] dark:hover:bg-white/[0.05]'
             }}"
           >
-            <span class="w-5 text-center shrink-0 {{ currentPath.startsWith('/settings') ? 'text-[#0f6cbd]' : 'text-[#616161]' }}" aria-hidden="true">
-              <i class="ti ti-settings text-[16px]"></i>
+            <span class="w-4 text-center shrink-0 text-[#616161] dark:text-[#adadad]">
+              <i class="ti ti-settings text-[16px]" aria-hidden="true"></i>
             </span>
-            <span class="truncate">Sistem ayarları</span>
+            <span class="d365-nav-label truncate">Sistem ayarları</span>
           </a>
         @end
       </div>
     @end
+  </div>
 
-    {{-- Microsoft 365 Sık Kullanılanlar (Favorites — Independent of Recent, User-Scoped) --}}
-    <template x-if="$store.ui.favorites.length > 0">
-      <div class="pt-4 mt-2 border-t border-black/[0.06]">
-        <div class="px-2.5 pb-1.5 flex items-center justify-between text-xs font-semibold text-[#6b7280]">
-          <span>Sık kullanılanlar</span>
-          <span class="text-[10.5px] font-medium opacity-75" x-text="$store.ui.favorites.length"></span>
-        </div>
-        <div class="space-y-0.5">
-          <template x-for="fav in $store.ui.favorites" :key="fav.route">
-            <div class="group relative flex items-center fluent-list-enter">
-              <a
-                :href="fav.route"
-                class="sidebar-item-link relative flex-1 min-w-0 flex items-center gap-2.5 pl-2.5 pr-7 py-1.5 rounded text-[13px] transition-colors"
-                :class="$store.ui.currentPath === fav.route
-                  ? 'fluent-nav-active'
-                  : 'text-[#374151] hover:text-[#1f2937] hover:bg-[#f3f4f6]'"
-                :title="fav.module ? (fav.name + ' · ' + fav.module) : fav.name"
-              >
-                <i
-                  class="text-[14px] w-5 text-center shrink-0"
-                  :class="fav.icon ? fav.icon : 'ti ti-star text-[#d97706]'"
-                  aria-hidden="true"
-                ></i>
-                <span class="truncate" x-text="fav.name"></span>
-              </a>
-              <button
-                type="button"
-                x-on:click.stop="$store.ui.removeFavorite(fav.route)"
-                class="absolute right-1 w-6 h-6 rounded flex items-center justify-center opacity-80 group-hover:opacity-100 focus:opacity-100 text-[#d97706] hover:bg-black/[0.06] transition-opacity cursor-pointer"
-                title="Sık kullanılanlardan çıkar"
-                :aria-label="fav.name + ' sık kullanılanlardan çıkar'"
-              >
-                <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M12 2.5l2.93 5.94 6.56.95-4.74 4.62 1.12 6.53L12 17.45l-5.87 3.09 1.12-6.53L2.51 9.39l6.56-.95L12 2.5z" />
-                </svg>
-              </button>
-            </div>
-          </template>
-        </div>
-      </div>
-    </template>
-
-    {{-- Microsoft 365 Son Ziyaret Edilenler (Recent — Independent of Favorites, User-Scoped) --}}
-    <div
-      class="pt-4 mt-2 border-t border-black/[0.06]"
-      x-data="{
-        recentsOpen: localStorage.getItem('atlas_recents_open') !== 'false',
-        toggleRecents() {
-          this.recentsOpen = !this.recentsOpen;
-          try { localStorage.setItem('atlas_recents_open', this.recentsOpen ? 'true' : 'false'); } catch (_) {}
-        }
-      }"
+  {{-- 3. Bottom Fixed Module Switcher ([Initial] Module Name ↕) --}}
+  <div
+    class="relative shrink-0 border-t border-[#e5e7eb] dark:border-white/[0.08] p-1.5"
+    x-data="{ switcherOpen: false }"
+    @click.outside="switcherOpen = false"
+    @keydown.escape.window="switcherOpen = false"
+  >
+    <button
+      type="button"
+      @click="switcherOpen = !switcherOpen"
+      class="d365-switcher-btn w-full h-9 px-2 rounded flex items-center justify-between gap-2 text-[13.5px] font-medium text-[#242424] dark:text-white hover:bg-[#f3f4f6] dark:hover:bg-white/[0.07] transition-colors cursor-pointer"
+      title="Modül değiştir ({{ activeModule ? activeModule.name : 'Genel Bakış' }})"
+      aria-haspopup="menu"
+      :aria-expanded="switcherOpen"
     >
-      <div class="flex items-center justify-between gap-1 px-1 pb-1">
-        <button
-          type="button"
-          x-on:click="toggleRecents()"
-          :aria-expanded="recentsOpen"
-          class="flex-1 flex items-center justify-between gap-1.5 px-1.5 py-1 rounded text-xs font-semibold text-[#6b7280] hover:text-[#1f2937] hover:bg-[#f3f4f6] transition-colors cursor-pointer"
-        >
-          <span class="truncate">Son ziyaret edilenler</span>
-          <i
-            class="ti ti-chevron-down text-xs text-[#6b7280] transition-transform duration-150 shrink-0"
-            :class="recentsOpen ? 'rotate-180' : ''"
-            aria-hidden="true"
-          ></i>
-        </button>
-        <button
-          type="button"
-          x-show="recentsOpen && $store.ui.recents.length > 0"
-          x-on:click="$store.ui.clearRecents()"
-          class="px-1.5 py-1 rounded text-[11px] text-[#6b7280] hover:text-[#1f2937] hover:bg-[#f3f4f6] transition-colors cursor-pointer shrink-0"
-          title="Son ziyaret geçmişini temizle"
-          aria-label="Son ziyaret geçmişini temizle"
-        >
-          Temizle
-        </button>
+      <span class="flex items-center gap-2.5 min-w-0">
+        <span class="w-6 h-6 rounded bg-[#0f6cbd] text-white text-xs font-bold flex items-center justify-center shrink-0">
+          {{ activeModuleInitial }}
+        </span>
+        <span class="d365-switcher-label truncate">{{ activeModule ? activeModule.name : 'Genel Bakış' }}</span>
+      </span>
+      <i class="d365-switcher-label ti ti-selector text-sm text-[#616161] dark:text-[#adadad] shrink-0" aria-hidden="true"></i>
+    </button>
+
+    {{-- Upward Area Switcher Flyout --}}
+    <div
+      x-show="switcherOpen"
+      x-cloak
+      role="menu"
+      x-transition:enter="transition ease-out duration-150"
+      x-transition:enter-start="opacity-0 translate-y-1 scale-98"
+      x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+      class="fluent-acrylic absolute left-2 bottom-12 w-[216px] rounded-xl p-1.5 z-50 text-[#242424] dark:text-white"
+      style="display: none;"
+    >
+      <div class="px-2.5 py-1.5 text-[11px] font-semibold text-[#616161] dark:text-[#adadad] border-b border-black/[0.06] dark:border-white/[0.08] mb-1">
+        Modül Değiştir
       </div>
+      <div class="max-h-[340px] overflow-y-auto space-y-0.5">
+        <a
+          href="/"
+          role="menuitem"
+          @click="switcherOpen = false"
+          class="flex items-center gap-2.5 px-2.5 py-2 rounded text-[13px] transition-colors {{
+            currentPath === '/'
+              ? 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/20 text-[#0f6cbd] dark:text-[#62abf5] font-semibold'
+              : 'text-[#374151] dark:text-[#d6d6d6] hover:bg-[#f5f5f5] dark:hover:bg-[#333333]'
+          }}"
+        >
+          <span class="w-5 h-5 rounded-[3px] bg-[#e5e7eb] dark:bg-[#333333] text-[#424242] dark:text-[#d6d6d6] text-[10px] font-bold flex items-center justify-center shrink-0">
+            <i class="ti ti-home text-xs" aria-hidden="true"></i>
+          </span>
+          <span class="truncate">Ana Sayfa</span>
+        </a>
 
-      <div x-show="recentsOpen" x-transition class="space-y-0.5 mt-0.5">
-        <template x-if="$store.ui.recents.length === 0">
-          <div class="px-2.5 py-2.5 rounded text-[11.5px] text-[#6b7280] bg-[#f8fafc] dark:bg-white/[0.03] border border-dashed border-black/[0.08] dark:border-white/[0.08]">
-            Henüz ziyaret edilen sayfa yok.
-          </div>
-        </template>
-
-        <template x-for="rec in $store.ui.recents" :key="rec.route">
-          <div class="group relative flex items-center fluent-list-enter">
-            <a
-              :href="rec.route"
-              class="sidebar-item-link relative flex-1 min-w-0 flex items-center gap-2 pl-2.5 pr-12 py-1.5 rounded text-[12.5px] transition-colors"
-              :class="$store.ui.currentPath === rec.route
-                ? 'fluent-nav-active'
-                : 'text-[#6b7280] hover:text-[#1f2937] hover:bg-[#f3f4f6]'"
-              :title="rec.module ? (rec.name + ' · ' + rec.module) : rec.name"
-            >
-              <i
-                class="text-[13.5px] w-5 text-center shrink-0 opacity-80"
-                :class="rec.icon ? rec.icon : 'ti ti-clock'"
-                aria-hidden="true"
-              ></i>
-              <span class="truncate" x-text="rec.name"></span>
-            </a>
-
-            <div class="absolute right-1 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-within:opacity-100 transition-opacity">
-              <button
-                type="button"
-                x-on:click.stop="$store.ui.toggleFavorite(rec.route, rec.name, rec.icon, rec.module)"
-                class="w-5 h-5 rounded flex items-center justify-center hover:bg-black/[0.07] cursor-pointer"
-                :class="$store.ui.isFavorite(rec.route) ? 'text-[#d97706]' : 'text-[#6b7280] hover:text-[#d97706]'"
-                :title="$store.ui.isFavorite(rec.route) ? 'Sık kullanılanlardan çıkar' : 'Sık kullanılanlara ekle'"
-                :aria-label="rec.name + ' sık kullanılanlara ekle veya çıkar'"
-              >
-                <template x-if="$store.ui.isFavorite(rec.route)">
-                  <svg class="w-3 h-3 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M12 2.5l2.93 5.94 6.56.95-4.74 4.62 1.12 6.53L12 17.45l-5.87 3.09 1.12-6.53L2.51 9.39l6.56-.95L12 2.5z" />
-                  </svg>
-                </template>
-                <template x-if="!$store.ui.isFavorite(rec.route)">
-                  <i class="ti ti-star text-[11px]" aria-hidden="true"></i>
-                </template>
-              </button>
-              <button
-                type="button"
-                x-on:click.stop="$store.ui.removeRecent(rec.route)"
-                class="w-5 h-5 rounded flex items-center justify-center text-[#6b7280] hover:text-[#c50f1f] hover:bg-black/[0.07] cursor-pointer"
-                title="Son ziyaretlerden kaldır"
-                :aria-label="rec.name + ' son ziyaretlerden kaldır'"
-              >
-                <i class="ti ti-x text-[11px]" aria-hidden="true"></i>
-              </button>
-            </div>
-          </div>
-        </template>
+        @each(mod in appModules)
+          @let(isModActive = activeModule && activeModule.id === mod.id)
+          <a
+            href="{{ mod.route }}"
+            role="menuitem"
+            @click="switcherOpen = false"
+            class="flex items-center gap-2.5 px-2.5 py-2 rounded text-[13px] transition-colors {{
+              isModActive
+                ? 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/20 text-[#0f6cbd] dark:text-[#62abf5] font-semibold'
+                : 'text-[#374151] dark:text-[#d6d6d6] hover:bg-[#f5f5f5] dark:hover:bg-[#333333]'
+            }}"
+          >
+            <span class="w-5 h-5 rounded text-[10px] font-bold flex items-center justify-center shrink-0 {{ isModActive ? 'bg-[#0f6cbd] text-white' : 'bg-[#e5e7eb] dark:bg-[#333333] text-[#424242] dark:text-[#d6d6d6]' }}">
+              @if(mod.icon && mod.icon.startsWith('ti '))
+                <i class="{{ mod.icon }} text-xs" aria-hidden="true"></i>
+              @else
+                {{ mod.name.trim().charAt(0).toUpperCase() }}
+              @end
+            </span>
+            <span class="truncate">{{ mod.name }}</span>
+          </a>
+        @end
       </div>
     </div>
   </div>
@@ -391,38 +472,30 @@
     @click="$store.ui.isMobileOpen = false"
   ></div>
 
-  <div class="relative flex-1 flex flex-col max-w-xs w-full bg-white shadow-2xl z-10 overflow-hidden">
-    <div class="h-[52px] px-4 border-b border-black/[0.06] flex items-center justify-between shrink-0">
-      <span class="text-sm font-semibold text-[#242424] truncate">
+  <div class="relative flex-1 flex flex-col max-w-xs w-full bg-white dark:bg-[#202020] shadow-2xl z-10 overflow-hidden">
+    <div class="h-[48px] px-4 bg-white dark:bg-[#202020] text-[#242424] dark:text-white border-b border-[#e5e7eb] dark:border-white/[0.08] flex items-center justify-between shrink-0">
+      <span class="text-sm font-semibold truncate">
         {{ activeModule ? activeModule.name : 'Atlas ERP' }}
       </span>
       <button
         type="button"
         @click="$store.ui.isMobileOpen = false"
-        class="w-9 h-9 rounded text-[#616161] hover:text-[#242424] hover:bg-[#f5f5f5] flex items-center justify-center cursor-pointer"
+        class="w-9 h-9 rounded text-[#616161] hover:text-[#242424] hover:bg-[#f3f4f6] flex items-center justify-center cursor-pointer"
         aria-label="Kapat"
       >
         <i class="ti ti-x text-base"></i>
       </button>
     </div>
 
-    <div class="px-3 py-2.5 border-b border-black/[0.06] bg-[#fafafa] overflow-x-auto flex items-center gap-1.5 no-scrollbar">
-      @each(chip in
-        sidebarMenus.filter(
-          (m) =>
-            m.route &&
-            m.route !== '/' &&
-            m.id !== 'base_dashboard' &&
-            m.id !== 'base_apps' &&
-            m.id !== 'base_settings',
-        ))
+    <div class="px-3 py-2.5 border-b border-[#e0e0e0] bg-white dark:bg-[#242424] overflow-x-auto flex items-center gap-1.5 no-scrollbar">
+      @each(chip in appModules)
         <a
           href="{{ chip.route }}"
           @click="$store.ui.isMobileOpen = false"
           class="px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-colors {{
             activeModule && activeModule.id === chip.id
               ? 'bg-[#0f6cbd] text-white'
-              : 'bg-white border border-[#e0e0e0] text-[#424242]'
+              : 'bg-[#f5f5f5] dark:bg-[#2e2e2e] border border-[#e0e0e0] dark:border-white/10 text-[#424242] dark:text-[#d6d6d6]'
           }}"
         >
           {{ chip.name }}
@@ -430,7 +503,7 @@
       @end
     </div>
 
-    <div class="flex-1 overflow-y-auto p-3 space-y-1">
+    <div class="flex-1 overflow-y-auto py-2">
       @if(activeModule && activeModule.children && activeModule.children.length)
         @each(sub in activeModule.children)
           @if(!sub.children || sub.children.length === 0)
@@ -444,8 +517,8 @@
             <a
               href="{{ sub.route }}"
               @click="$store.ui.isMobileOpen = false"
-              class="relative flex items-center gap-2.5 px-3 py-2.5 rounded text-sm transition-colors {{
-                isExactActive ? 'fluent-nav-active' : 'text-[#424242] hover:bg-[#f5f5f5]'
+              class="relative flex items-center gap-3 px-4 py-2.5 text-sm transition-colors {{
+                isExactActive ? 'fluent-nav-active' : 'text-[#323130] dark:text-[#d6d6d6] hover:bg-black/[0.04]'
               }}"
             >
               @if(sub.icon && sub.icon.startsWith('ti '))
@@ -455,8 +528,8 @@
             </a>
           @else
             <div class="pt-3">
-              <div class="px-3 py-1 text-xs font-semibold text-[#616161]">{{ sub.name }}</div>
-              <div class="space-y-0.5 mt-1">
+              <div class="px-4 py-1 text-xs font-semibold text-[#242424] dark:text-[#e5e5e5]">{{ sub.name }}</div>
+              <div class="mt-0.5">
                 @each(nestedItem in sub.children)
                   @let(nestedPath = (nestedItem.route || '').split('?')[0])
                   @let(isNestedExactActive = nestedItem.route
@@ -468,8 +541,8 @@
                   <a
                     href="{{ nestedItem.route }}"
                     @click="$store.ui.isMobileOpen = false"
-                    class="relative flex items-center gap-2.5 px-3 py-2.5 rounded text-sm transition-colors {{
-                      isNestedExactActive ? 'fluent-nav-active' : 'text-[#424242] hover:bg-[#f5f5f5]'
+                    class="relative flex items-center gap-3 px-4 py-2.5 text-sm transition-colors {{
+                      isNestedExactActive ? 'fluent-nav-active' : 'text-[#323130] dark:text-[#d6d6d6] hover:bg-black/[0.04]'
                     }}"
                   >
                     @if(nestedItem.icon && nestedItem.icon.startsWith('ti '))
@@ -483,16 +556,16 @@
           @end
         @end
       @else
-        <a href="/" @click="$store.ui.isMobileOpen = false" class="relative flex items-center gap-2.5 px-3 py-2.5 rounded text-sm {{ currentPath === '/' ? 'fluent-nav-active' : 'text-[#424242]' }}">
-          <i class="ti ti-layout-dashboard text-base"></i>
-          <span>Kontrol paneli</span>
+        <a href="/" @click="$store.ui.isMobileOpen = false" class="relative flex items-center gap-3 px-4 py-2.5 text-sm {{ currentPath === '/' ? 'fluent-nav-active' : 'text-[#323130]' }}">
+          <i class="ti ti-home text-base"></i>
+          <span>Ana Sayfa</span>
         </a>
         @if(canManageSystem)
-          <a href="/apps" @click="$store.ui.isMobileOpen = false" class="relative flex items-center gap-2.5 px-3 py-2.5 rounded text-sm {{ currentPath === '/apps' ? 'fluent-nav-active' : 'text-[#424242]' }}">
+          <a href="/apps" @click="$store.ui.isMobileOpen = false" class="relative flex items-center gap-3 px-4 py-2.5 text-sm {{ currentPath === '/apps' ? 'fluent-nav-active' : 'text-[#323130]' }}">
             <i class="ti ti-apps text-base"></i>
             <span>Uygulama mağazası</span>
           </a>
-          <a href="/settings" @click="$store.ui.isMobileOpen = false" class="relative flex items-center gap-2.5 px-3 py-2.5 rounded text-sm {{ currentPath === '/settings' ? 'fluent-nav-active' : 'text-[#424242]' }}">
+          <a href="/settings" @click="$store.ui.isMobileOpen = false" class="relative flex items-center gap-3 px-4 py-2.5 text-sm {{ currentPath === '/settings' ? 'fluent-nav-active' : 'text-[#323130]' }}">
             <i class="ti ti-settings text-base"></i>
             <span>Sistem ayarları</span>
           </a>
