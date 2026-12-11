@@ -3544,6 +3544,39 @@ export class QualityAlertSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class QualityCalibrationSchema extends BaseModel {
+  static $columns = ['calibratedBy', 'calibrationIntervalDays', 'certificateNo', 'createdAt', 'equipmentCode', 'equipmentName', 'id', 'lastCalibratedOn', 'location', 'nextDueOn', 'notes', 'serialNumber', 'status', 'updatedAt'] as const
+  $columns = QualityCalibrationSchema.$columns
+  @column()
+  declare calibratedBy: string | null
+  @column()
+  declare calibrationIntervalDays: number
+  @column()
+  declare certificateNo: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare equipmentCode: string
+  @column()
+  declare equipmentName: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare lastCalibratedOn: string
+  @column()
+  declare location: string | null
+  @column()
+  declare nextDueOn: string
+  @column()
+  declare notes: string | null
+  @column()
+  declare serialNumber: string | null
+  @column()
+  declare status: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class QualityCheckSchema extends BaseModel {
   static $columns = ['actualMeasure', 'actualValue', 'code', 'createdAt', 'failureReason', 'id', 'inspectorName', 'lotId', 'moId', 'normUnit', 'normValue', 'notes', 'operationType', 'pointId', 'productId', 'status', 'team', 'testType', 'title', 'toleranceMax', 'toleranceMin', 'updatedAt', 'workcenterId'] as const
   $columns = QualityCheckSchema.$columns
@@ -3630,6 +3663,70 @@ export class QualityPointSchema extends BaseModel {
   declare toleranceMax: number | null
   @column()
   declare toleranceMin: number | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class QualityQuarantineSchema extends BaseModel {
+  static $columns = ['checkId', 'code', 'createdAt', 'id', 'lotNumber', 'notes', 'productId', 'quantity', 'reason', 'sourceType', 'status', 'updatedAt', 'usageDecisionAt', 'usageDecisionBy'] as const
+  $columns = QualityQuarantineSchema.$columns
+  @column()
+  declare checkId: number | null
+  @column()
+  declare code: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare lotNumber: string | null
+  @column()
+  declare notes: string | null
+  @column()
+  declare productId: number
+  @column()
+  declare quantity: number
+  @column()
+  declare reason: string
+  @column()
+  declare sourceType: string
+  @column()
+  declare status: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column.dateTime()
+  declare usageDecisionAt: DateTime | null
+  @column()
+  declare usageDecisionBy: string | null
+}
+
+export class QualitySettingSchema extends BaseModel {
+  static $columns = ['alertPrefix', 'autoNcrOnFail', 'autoQuarantineOnFail', 'blockMrpOnOpenNcr', 'calibrationAlertDays', 'checkPrefix', 'companyId', 'createdAt', 'defaultAqlLevel', 'id', 'quarantinePrefix', 'targetFpyPct', 'updatedAt'] as const
+  $columns = QualitySettingSchema.$columns
+  @column()
+  declare alertPrefix: string
+  @column()
+  declare autoNcrOnFail: boolean
+  @column()
+  declare autoQuarantineOnFail: boolean
+  @column()
+  declare blockMrpOnOpenNcr: boolean
+  @column()
+  declare calibrationAlertDays: number
+  @column()
+  declare checkPrefix: string
+  @column()
+  declare companyId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare defaultAqlLevel: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare quarantinePrefix: string
+  @column()
+  declare targetFpyPct: number
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }

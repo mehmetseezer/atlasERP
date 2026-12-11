@@ -2,9 +2,10 @@ import router from '@adonisjs/core/services/router'
 import { middleware } from '#start/kernel'
 
 const QualityController = () => import('./controllers/quality_controller.ts')
+const QualityEnterpriseController = () => import('./controllers/quality_enterprise_controller.ts')
 
 export default function qualityRoutes() {
-  // 📊 Kalite Gösterge Paneli (Dashboard & Overview)
+  // 📊 Kalite Gösterge Paneli
   router
     .get('/', [QualityController, 'overview'])
     .as('quality.overview')
@@ -14,7 +15,53 @@ export default function qualityRoutes() {
     .as('quality.overview.index')
     .use(middleware.permission('quality.overview.view'))
 
-  // 🎯 Kalite Kontrol Noktaları / Kuralları (Quality Points)
+  // 🛡️ Karantina & Kullanım Kararı (Usage Decision)
+  router
+    .get('/quarantine', [QualityEnterpriseController, 'quarantine'])
+    .as('quality.quarantine.index')
+    .use(middleware.permission('quality.check.view'))
+  router
+    .post('/quarantine', [QualityEnterpriseController, 'storeQuarantine'])
+    .as('quality.quarantine.store')
+    .use(middleware.permission('quality.check.validate'))
+  router
+    .post('/quarantine/:id/decision', [QualityEnterpriseController, 'usageDecision'])
+    .as('quality.quarantine.decision')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('quality.check.validate'))
+
+  // 📏 Cihaz Kalibrasyon Yönetimi
+  router
+    .get('/calibrations', [QualityEnterpriseController, 'calibrations'])
+    .as('quality.calibrations.index')
+    .use(middleware.permission('quality.point.manage'))
+  router
+    .post('/calibrations', [QualityEnterpriseController, 'storeCalibration'])
+    .as('quality.calibrations.store')
+    .use(middleware.permission('quality.point.manage'))
+  router
+    .post('/calibrations/:id/renew', [QualityEnterpriseController, 'renewCalibration'])
+    .as('quality.calibrations.renew')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('quality.point.manage'))
+
+  // 📈 Kalite, SPC & Tedarikçi Skorlama Analitiği
+  router
+    .get('/analytics', [QualityEnterpriseController, 'analytics'])
+    .as('quality.analytics')
+    .use(middleware.permission('quality.overview.view'))
+
+  // ⚙️ Kalite Ayarları
+  router
+    .get('/settings', [QualityEnterpriseController, 'settings'])
+    .as('quality.settings')
+    .use(middleware.permission('quality.point.manage'))
+  router
+    .post('/settings', [QualityEnterpriseController, 'updateSettings'])
+    .as('quality.settings.update')
+    .use(middleware.permission('quality.point.manage'))
+
+  // 🎯 Kalite Kontrol Noktaları
   router
     .get('/points', [QualityController, 'points'])
     .as('quality.points.index')
@@ -29,7 +76,7 @@ export default function qualityRoutes() {
     .where('id', router.matchers.number())
     .use(middleware.permission('quality.point.manage'))
 
-  // 🔬 Kalite Muayeneleri & Test Listesi (Quality Checks)
+  // 🔬 Kalite Muayeneleri
   router
     .get('/checks', [QualityController, 'checks'])
     .as('quality.checks.index')
@@ -49,7 +96,7 @@ export default function qualityRoutes() {
     .where('id', router.matchers.number())
     .use(middleware.permission('quality.check.validate'))
 
-  // ⚠️ Kalite Uyarıları & DÖF (Kanban Board)
+  // ⚠️ Uygunsuzluk & DÖF
   router
     .get('/alerts', [QualityController, 'alerts'])
     .as('quality.alerts.index')
@@ -64,7 +111,7 @@ export default function qualityRoutes() {
     .where('id', router.matchers.number())
     .use(middleware.permission('quality.alert.manage'))
 
-  // 👥 Kalite Ekipleri (Teams)
+  // 👥 Kalite Ekipleri
   router
     .get('/teams', [QualityController, 'teams'])
     .as('quality.teams.index')

@@ -1,0 +1,193 @@
+@layout('atlas::components/layout')
+  @component('atlas::components/page_header', {
+    title: 'Cihaz Kalibrasyonu',
+    breadcrumbs: [{ label: 'Kalite', url: '/quality' }, { label: 'Cihaz Kalibrasyonu' }],
+  })
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text: 'Yeni Cihaz Ekle',
+        variant: 'primary',
+        size: 'sm',
+        icon: 'ti ti-plus',
+        attributes: { '@click': "$dispatch('open-modal', 'quality-calibration-modal')" },
+      })
+    @end
+  @end
+
+  <div class="space-y-4 pb-12">
+    {{-- KPI Strip --}}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      @!component('atlas::components/stat_card', {
+        title: 'Toplam Ölçüm Cihazı',
+        value: counts.all,
+        icon: 'ti ti-ruler-measure',
+        color: 'blue',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Geçerli Kalibrasyon',
+        value: counts.valid,
+        icon: 'ti ti-circle-check',
+        color: 'emerald',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Süresi Yaklaşan',
+        value: counts.due_soon,
+        icon: 'ti ti-clock',
+        color: counts.due_soon > 0 ? 'amber' : 'emerald',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Süresi Dolmuş',
+        value: counts.overdue,
+        icon: 'ti ti-alert-triangle',
+        color: counts.overdue > 0 ? 'rose' : 'emerald',
+      })
+    </div>
+
+    {{-- Status Tabs --}}
+    <div class="border-b border-[#e1dfdd] dark:border-[#2e2e2e]">
+      @!component('atlas::components/tabs', {
+        tabs: [
+          { id: 'all', label: 'Tümü', badge: counts.all, href: '/quality/calibrations', active: activeStatus === 'all' },
+          { id: 'valid', label: 'Geçerli', badge: counts.valid, href: '/quality/calibrations?status=valid', active: activeStatus === 'valid' },
+          { id: 'due_soon', label: 'Yaklaşıyor', badge: counts.due_soon, href: '/quality/calibrations?status=due_soon', active: activeStatus === 'due_soon' },
+          { id: 'overdue', label: 'Süresi Dolmuş', badge: counts.overdue, href: '/quality/calibrations?status=overdue', active: activeStatus === 'overdue' },
+        ],
+        variant: 'underline',
+      })
+    </div>
+
+    {{-- Calibration Registry Table --}}
+    @component('atlas::components/table', {
+      id: 'quality-calibrations-table',
+      exportable: true,
+      exportFilename: 'cihaz-kalibrasyon-listesi',
+      headers: [
+        { label: 'Cihaz Kodu', key: 'code' },
+        { label: 'Cihaz Adı & Seri No', key: 'name' },
+        { label: 'Lokasyon', key: 'location' },
+        { label: 'Son Kalibrasyon', key: 'last' },
+        { label: 'Sonraki Tarih', key: 'next' },
+        { label: 'Sertifika', key: 'cert' },
+        { label: 'Durum', key: 'status', align: 'center' },
+        { label: 'İşlem', key: 'actions', align: 'right', sortable: false },
+      ],
+      emptyTitle: 'Kayıtlı ölçüm cihazı bulunamadı',
+      emptyDescription: 'ISO 9001 uyumu için kumpas, mikrometre, terazi gibi ölçüm cihazlarını ekleyin.',
+      emptyIcon: 'ti ti-ruler-measure',
+    })
+      @each(dev in devices)
+        <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424] transition-colors">
+          <td class="px-4 py-2.5 font-mono text-xs font-semibold text-[#242424] dark:text-[#f5f5f5] whitespace-nowrap">
+            {{ dev.equipmentCode }}
+          </td>
+          <td class="px-4 py-2.5">
+            <div class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ dev.equipmentName }}</div>
+            @if(dev.serialNumber)
+              <div class="font-mono text-[11px] text-[#616161] dark:text-[#adadad]">SN: {{ dev.serialNumber }}</div>
+            @end
+          </td>
+          <td class="px-4 py-2.5 text-xs text-[#424242] dark:text-[#d6d6d6]">{{ dev.location || '—' }}</td>
+          <td class="px-4 py-2.5 font-mono text-xs text-[#424242] dark:text-[#d6d6d6] whitespace-nowrap">{{ dev.lastCalibratedOn }}</td>
+          <td class="px-4 py-2.5 font-mono text-xs font-semibold whitespace-nowrap {{ dev.status === 'overdue' ? 'text-[#c50f1f] dark:text-[#dc626d]' : 'text-[#242424] dark:text-[#e5e5e5]' }}">
+            {{ dev.nextDueOn }}
+          </td>
+          <td class="px-4 py-2.5 font-mono text-xs text-[#616161] dark:text-[#adadad]">{{ dev.certificateNo || '—' }}</td>
+          <td class="px-4 py-2.5 text-center whitespace-nowrap">
+            @!component('atlas::components/badge', {
+              text: dev.statusMeta.label,
+              color: dev.statusMeta.badgeColor,
+              dot: true,
+            })
+          </td>
+          <td class="px-4 py-2.5 text-right whitespace-nowrap">
+            <form method="POST" action="/quality/calibrations/{{ dev.id }}/renew" class="inline">
+              <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+              @!component('atlas::components/button', {
+                text: 'Yenile',
+                type: 'submit',
+                variant: 'secondary',
+                size: 'xs',
+                icon: 'ti ti-refresh',
+              })
+            </form>
+          </td>
+        </tr>
+      @end
+    @end
+  </div>
+
+  {{-- Register Device Modal --}}
+  @component('atlas::components/modal', {
+    id: 'quality-calibration-modal',
+    title: 'Yeni Ölçüm Cihazı Kaydı',
+    size: 'md',
+  })
+    <form method="POST" action="/quality/calibrations" class="space-y-4">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        @!component('atlas::components/input', {
+          label: 'Cihaz Kodu',
+          name: 'equipment_code',
+          placeholder: 'CAL-KMP-01',
+          required: true,
+        })
+        @!component('atlas::components/input', {
+          label: 'Cihaz Adı',
+          name: 'equipment_name',
+          placeholder: 'Dijital Kumpas 150mm',
+          required: true,
+        })
+        @!component('atlas::components/input', {
+          label: 'Seri Numarası',
+          name: 'serial_number',
+          placeholder: 'MIT-2026-8812',
+        })
+        @!component('atlas::components/input', {
+          label: 'Lokasyon / Hat',
+          name: 'location',
+          placeholder: 'Giriş Kalite Lab',
+        })
+        @!component('atlas::components/input', {
+          label: 'Son Kalibrasyon Tarihi',
+          name: 'last_calibrated_on',
+          type: 'date',
+          required: true,
+        })
+        @!component('atlas::components/input', {
+          label: 'Periyot (Gün)',
+          name: 'calibration_interval_days',
+          type: 'number',
+          value: 365,
+          required: true,
+        })
+        @!component('atlas::components/input', {
+          label: 'Sertifika No',
+          name: 'certificate_no',
+          placeholder: 'TSE-2026-00412',
+        })
+        @!component('atlas::components/input', {
+          label: 'Kalibrasyon Kuruluşu',
+          name: 'calibrated_by',
+          placeholder: 'Akredite Lab',
+        })
+      </div>
+
+      <div class="flex justify-end gap-2 pt-3 border-t border-[#e0e0e0] dark:border-[#2e2e2e]">
+        @!component('atlas::components/button', {
+          text: 'Vazgeç',
+          type: 'button',
+          variant: 'secondary',
+          size: 'sm',
+          attributes: { '@click': "$dispatch('close-modal', 'quality-calibration-modal')" },
+        })
+        @!component('atlas::components/button', {
+          text: 'Cihazı Kaydet',
+          type: 'submit',
+          variant: 'primary',
+          size: 'sm',
+          icon: 'ti ti-check',
+        })
+      </div>
+    </form>
+  @end
+@end

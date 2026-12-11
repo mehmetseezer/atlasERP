@@ -1,0 +1,185 @@
+@layout('atlas::components/layout')
+  @component('atlas::components/page_header', {
+    title: 'Kalite & SPC Analitiği',
+    breadcrumbs: [{ label: 'Kalite', url: '/quality' }, { label: 'Analitik' }],
+  })
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text: 'Karantina Konsolu',
+        href: '/quality/quarantine',
+        variant: 'secondary',
+        size: 'sm',
+        icon: 'ti ti-lock',
+      })
+      @!component('atlas::components/button', {
+        text: 'Uygunsuzluk & DÖF',
+        href: '/quality/alerts',
+        variant: 'primary',
+        size: 'sm',
+        icon: 'ti ti-alert-triangle',
+      })
+    @end
+  @end
+
+  <div class="space-y-5 pb-12">
+    {{-- KPI Strip --}}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      @!component('atlas::components/stat_card', {
+        title: 'Genel İlk Geçiş Verimi',
+        value: '%' + stageMetrics.summary.overallFpyPct,
+        icon: 'ti ti-gauge',
+        color: stageMetrics.summary.overallFpyPct >= stageMetrics.summary.targetFpyPct ? 'emerald' : 'amber',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Hata Oranı (PPM)',
+        value: Number(stageMetrics.summary.overallPpm || 0).toLocaleString('tr-TR'),
+        icon: 'ti ti-chart-dots',
+        color: stageMetrics.summary.overallPpm > 10000 ? 'rose' : 'blue',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Tamamlanan Muayene',
+        value: stageMetrics.summary.totalCompleted,
+        icon: 'ti ti-shield-check',
+        color: 'indigo',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Açık DÖF / NCR',
+        value: openAlerts,
+        icon: 'ti ti-alert-triangle',
+        color: openAlerts > 0 ? 'rose' : 'emerald',
+      })
+    </div>
+
+    {{-- Section 1: Stage FPY Breakdown (IQC / IPQC / OQC) --}}
+    @component('atlas::components/card', {
+      title: 'Aşama Bazlı İlk Geçiş Verimi',
+      subtitle: 'Hedef FPY: %' + stageMetrics.summary.targetFpyPct + ' · Giriş, proses ve sevkiyat muayene performansı',
+    })
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        @each(st in stageMetrics.stages)
+          <div class="p-4 rounded border border-[#e0e0e0] dark:border-[#2e2e2e] bg-[#fafafa] dark:bg-[#1a1a1a] space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ st.label }}</span>
+              <span class="font-mono text-xs font-bold text-[#0f6cbd] dark:text-[#479ef5]">%{{ st.fpyPct }}</span>
+            </div>
+            @!component('atlas::components/progress_bar', {
+              value: st.fpyPct,
+              color: st.fpyPct >= stageMetrics.summary.targetFpyPct ? 'success' : (st.fpyPct >= 90 ? 'warning' : 'error'),
+              thickness: 'large',
+            })
+            <div class="grid grid-cols-3 gap-2 pt-1 text-[11px] border-t border-[#e0e0e0] dark:border-[#2e2e2e]">
+              <div><span class="text-[#616161] dark:text-[#adadad] block">Geçti</span><strong class="text-[#107c10] dark:text-[#54b054]">{{ st.passed }}</strong></div>
+              <div><span class="text-[#616161] dark:text-[#adadad] block">Red</span><strong class="text-[#c50f1f] dark:text-[#dc626d]">{{ st.failed }}</strong></div>
+              <div><span class="text-[#616161] dark:text-[#adadad] block">PPM</span><strong class="font-mono text-[#242424] dark:text-[#e5e5e5]">{{ st.ppm.toLocaleString('tr-TR') }}</strong></div>
+            </div>
+          </div>
+        @end
+      </div>
+    @end
+
+    {{-- Section 2: SPC Process Capability (Cp / Cpk) --}}
+    @component('atlas::components/card', {
+      title: 'İstatistiksel Proses Yeterliliği',
+      subtitle: 'Sayısal ölçüm kayıtlarından hesaplanan ortalama, standart sapma, Cp ve Cpk değerleri',
+    })
+      @component('atlas::components/table', {
+        id: 'quality-spc-table',
+        exportable: true,
+        exportFilename: 'kalite-spc-yeterlilik',
+        headers: [
+          { label: 'Ürün', key: 'product' },
+          { label: 'Numune', key: 'n', align: 'right' },
+          { label: 'Tolerans Bandı', key: 'tol', align: 'right' },
+          { label: 'Ortalama / Std Sapma', key: 'stats', align: 'right' },
+          { label: 'Cp / Cpk', key: 'cpk', align: 'right' },
+          { label: 'Yeterlilik', key: 'status', align: 'center' },
+        ],
+        emptyTitle: 'Sayısal ölçüm verisi bulunamadı',
+        emptyDescription: 'SPC yeterlilik hesabı için alt/üst toleranslı ölçüm muayeneleri gereklidir.',
+        emptyIcon: 'ti ti-chart-dots',
+      })
+        @each(row in spcRows)
+          <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424] transition-colors">
+            <td class="px-4 py-2.5 text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ row.productName }}</td>
+            <td class="px-4 py-2.5 text-right font-mono text-xs text-[#242424] dark:text-[#e5e5e5]">{{ row.sampleCount }}</td>
+            <td class="px-4 py-2.5 text-right font-mono text-xs text-[#616161] dark:text-[#adadad]">{{ row.lsl }} – {{ row.usl }} {{ row.unit }}</td>
+            <td class="px-4 py-2.5 text-right font-mono text-xs text-[#242424] dark:text-[#e5e5e5]">{{ row.mean }} / σ {{ row.stdDev }}</td>
+            <td class="px-4 py-2.5 text-right font-mono text-xs font-bold text-[#242424] dark:text-[#f5f5f5]">{{ row.cp }} / {{ row.cpk }}</td>
+            <td class="px-4 py-2.5 text-center whitespace-nowrap">
+              @if(row.status === 'capable')
+                @!component('atlas::components/badge', { text: 'Yeterli (≥1.33)', color: 'emerald', dot: true })
+              @elseif(row.status === 'marginal')
+                @!component('atlas::components/badge', { text: 'Sınırda', color: 'amber', dot: true })
+              @else
+                @!component('atlas::components/badge', { text: 'Yetersiz (<1.00)', color: 'rose', dot: true })
+              @end
+            </td>
+          </tr>
+        @end
+      @end
+    @end
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      {{-- Section 3: Supplier Quality Scorecard --}}
+      @component('atlas::components/card', {
+        title: 'Tedarikçi Kalite Karnesi',
+        subtitle: 'Uygunsuzluk ve acil DÖF kayıtlarına göre tedarikçi kalite puanlaması',
+      })
+        @component('atlas::components/table', {
+          id: 'quality-supplier-score-table',
+          exportable: true,
+          exportFilename: 'tedarikci-kalite-karnesi',
+          headers: [
+            { label: 'Tedarikçi / Cari', key: 'partner' },
+            { label: 'Toplam / Açık', key: 'alerts', align: 'right' },
+            { label: 'Skor', key: 'score', align: 'right' },
+            { label: 'Sınıf', key: 'grade', align: 'center' },
+          ],
+          emptyTitle: 'Tedarikçi kalite kaydı yok',
+          emptyDescription: 'Cari bağlantılı uygunsuzluk kaydı oluştuğunda skorlar burada listelenir.',
+          emptyIcon: 'ti ti-award',
+        })
+          @each(s in supplierScorecards)
+            <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424] transition-colors">
+              <td class="px-4 py-2.5 text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ s.partnerName }}</td>
+              <td class="px-4 py-2.5 text-right font-mono text-xs text-[#424242] dark:text-[#d6d6d6]">{{ s.totalAlerts }} / {{ s.openAlerts }}</td>
+              <td class="px-4 py-2.5 text-right font-mono text-xs font-bold text-[#242424] dark:text-[#f5f5f5]">{{ s.score }} / 100</td>
+              <td class="px-4 py-2.5 text-center">
+                @!component('atlas::components/badge', {
+                  text: s.grade + ' Sınıfı',
+                  color: s.grade === 'A' ? 'emerald' : (s.grade === 'B' ? 'blue' : (s.grade === 'C' ? 'amber' : 'rose')),
+                })
+              </td>
+            </tr>
+          @end
+        @end
+      @end
+
+      {{-- Section 4: 6M Root-Cause Pareto --}}
+      @component('atlas::components/card', {
+        title: 'Kök Neden Pareto Dağılımı',
+        subtitle: 'Uygunsuzlukların 6M kategori bazlı yüzdesel dağılımı',
+      })
+        @if(paretoRows.length === 0)
+          <div class="py-8 text-center text-xs text-[#616161] dark:text-[#adadad]">
+            Henüz kök neden kaydı girilmiş bir uygunsuzluk bulunmuyor.
+          </div>
+        @else
+          <div class="space-y-3">
+            @each(p in paretoRows)
+              <div>
+                @!component('atlas::components/progress_bar', {
+                  label: p.label + ' (' + p.count + ' kayıt · Kümülatif %' + p.cumulativePct + ')',
+                  value: p.sharePct,
+                  color: p.sharePct >= 40 ? 'error' : (p.sharePct >= 20 ? 'warning' : 'brand'),
+                  showValue: true,
+                  thickness: 'large',
+                })
+              </div>
+            @end
+          </div>
+        @end
+      @end
+    </div>
+  </div>
+@end

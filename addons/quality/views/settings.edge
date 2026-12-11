@@ -1,0 +1,132 @@
+@layout('atlas::components/layout')
+  @component('atlas::components/page_header', {
+    title: 'Kalite Ayarları',
+    breadcrumbs: [{ label: 'Kalite', url: '/quality' }, { label: 'Ayarlar' }],
+  })
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text: 'Ayarları Kaydet',
+        type: 'submit',
+        form: 'quality-settings-form',
+        variant: 'primary',
+        size: 'sm',
+        icon: 'ti ti-check',
+      })
+    @end
+  @end
+
+  <div class="space-y-5 pb-12" x-data="{ currentTab: '{{ currentTab || 'general' }}' }">
+    <div class="border-b border-[#e1dfdd] dark:border-[#2e2e2e]">
+      @!component('atlas::components/tabs', {
+        tabs: [
+          {
+            id: 'general',
+            label: 'Muayene & AQL Standartları',
+            icon: 'ti ti-shield-check',
+            href: '/quality/settings?tab=general',
+            active: (currentTab || 'general') === 'general',
+          },
+          {
+            id: 'automation',
+            label: 'Karantina & Kalibrasyon Kuralları',
+            icon: 'ti ti-adjustments-alt',
+            href: '/quality/settings?tab=automation',
+            active: (currentTab || 'general') === 'automation',
+          },
+        ],
+        variant: 'underline',
+      })
+    </div>
+
+    <form id="quality-settings-form" method="POST" action="/quality/settings" class="space-y-5">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+      <input type="hidden" name="tab" :value="currentTab" />
+
+      {{-- TAB 1: GENERAL & AQL --}}
+      <div x-show="currentTab === 'general'" class="space-y-4">
+        @component('atlas::components/card', {
+          title: 'Belge Serileri ve Örnekleme Standardı',
+          subtitle: 'ISO 2859-1 AQL örnekleme seviyesi ve hedef ilk geçiş verimi',
+        })
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            @!component('atlas::components/input', {
+              label: 'Muayene Seri Öneki',
+              name: 'check_prefix',
+              value: config?.checkPrefix || 'QC-',
+              required: true,
+            })
+            @!component('atlas::components/input', {
+              label: 'Uygunsuzluk / DÖF Öneki',
+              name: 'alert_prefix',
+              value: config?.alertPrefix || 'QA-',
+              required: true,
+            })
+            @!component('atlas::components/input', {
+              label: 'Karantina Seri Öneki',
+              name: 'quarantine_prefix',
+              value: config?.quarantinePrefix || 'QRN-',
+              required: true,
+            })
+            <div>
+              <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Varsayılan AQL Seviyesi</label>
+              <select
+                name="default_aql_level"
+                class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5] focus:outline-none focus:border-[#0f6cbd]"
+              >
+                <option value="0.65" {{ config?.defaultAqlLevel === '0.65' ? 'selected' : '' }}>AQL 0.65 — Kritik / Medikal</option>
+                <option value="1.0" {{ config?.defaultAqlLevel === '1.0' ? 'selected' : '' }}>AQL 1.0 — Yüksek Hassasiyet</option>
+                <option value="1.5" {{ config?.defaultAqlLevel === '1.5' ? 'selected' : '' }}>AQL 1.5 — Standart Endüstriyel</option>
+                <option value="2.5" {{ config?.defaultAqlLevel === '2.5' ? 'selected' : '' }}>AQL 2.5 — Genel Ticari</option>
+                <option value="4.0" {{ config?.defaultAqlLevel === '4.0' ? 'selected' : '' }}>AQL 4.0 — Düşük Risk</option>
+              </select>
+            </div>
+            @!component('atlas::components/input', {
+              label: 'Hedef İlk Geçiş Verimi (%)',
+              name: 'target_fpy_pct',
+              type: 'number',
+              value: config?.targetFpyPct || 98,
+            })
+            @!component('atlas::components/input', {
+              label: 'Kalibrasyon Uyarı Süresi (Gün)',
+              name: 'calibration_alert_days',
+              type: 'number',
+              value: config?.calibrationAlertDays || 30,
+            })
+          </div>
+        @end
+      </div>
+
+      {{-- TAB 2: AUTOMATION --}}
+      <div x-show="currentTab === 'automation'" class="space-y-4">
+        @component('atlas::components/card', {
+          title: 'Otomatik Kalite Kapısı ve Karantina Politikaları',
+          subtitle: 'Reddedilen muayenelerde sistemin otomatik aksiyon kuralları',
+        })
+          <div class="space-y-4">
+            @!component('atlas::components/switch', {
+              name: 'auto_quarantine_on_fail',
+              id: 'auto_quarantine_on_fail',
+              checked: config?.autoQuarantineOnFail !== false,
+              label: 'Muayene Reddinde Otomatik Karantina',
+              description: 'Başarısız sonuçlanan giriş veya üretim muayenelerinde ürünü otomatik karantina kaydına alır.',
+            })
+            @!component('atlas::components/switch', {
+              name: 'auto_ncr_on_fail',
+              id: 'auto_ncr_on_fail',
+              checked: config?.autoNcrOnFail !== false,
+              label: 'Muayene Reddinde Otomatik Uygunsuzluk (DÖF)',
+              description: 'Reddedilen kalite kontrolleri için otomatik uygunsuzluk uyarısı oluşturur.',
+            })
+            @!component('atlas::components/switch', {
+              name: 'block_mrp_on_open_ncr',
+              id: 'block_mrp_on_open_ncr',
+              checked: Boolean(config?.blockMrpOnOpenNcr),
+              label: 'Açık Kritik DÖF Varken Üretim Kapanışını Engelle',
+              description: 'İlgili üretim emrinde çözülmemiş kalite uyarısı varsa mamul stok girişini bloke eder.',
+            })
+          </div>
+        @end
+      </div>
+    </form>
+  </div>
+@end

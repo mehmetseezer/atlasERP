@@ -8,7 +8,7 @@
     "children": [
       {
         "id": "quality_ops_section",
-        "name": "Operasyonlar",
+        "name": "Denetim & Karantina",
         "icon": "ti ti-checklist",
         "route": "/quality",
         "children": [
@@ -27,18 +27,47 @@
             "sequence": 20
           },
           {
+            "id": "quality_quarantine",
+            "name": "Karantina & Kullanım Kararı",
+            "icon": "ti ti-lock",
+            "route": "/quality/quarantine",
+            "sequence": 30
+          },
+          {
             "id": "quality_alerts",
-            "name": "Kalite Uyarıları (DÖF)",
+            "name": "Uygunsuzluk & DÖF",
             "icon": "ti ti-alert-triangle",
             "route": "/quality/alerts",
-            "sequence": 30
+            "sequence": 40
           }
         ]
       },
       {
-        "id": "quality_mgmt_section",
-        "name": "Kontrol Yönetimi",
-        "icon": "ti ti-adjustments-alt",
+        "id": "quality_analytics_section",
+        "name": "Analitik & Uyumluluk",
+        "icon": "ti ti-chart-bar",
+        "route": "/quality/analytics",
+        "children": [
+          {
+            "id": "quality_analytics",
+            "name": "Kalite & SPC Analitiği",
+            "icon": "ti ti-gauge",
+            "route": "/quality/analytics",
+            "sequence": 10
+          },
+          {
+            "id": "quality_calibrations",
+            "name": "Cihaz Kalibrasyonu",
+            "icon": "ti ti-ruler-measure",
+            "route": "/quality/calibrations",
+            "sequence": 20
+          }
+        ]
+      },
+      {
+        "id": "quality_config_section",
+        "name": "Yapılandırma",
+        "icon": "ti ti-settings",
         "route": "/quality/points",
         "children": [
           {
@@ -47,21 +76,20 @@
             "icon": "ti ti-target-arrow",
             "route": "/quality/points",
             "sequence": 10
-          }
-        ]
-      },
-      {
-        "id": "quality_config_section",
-        "name": "Yapılandırma",
-        "icon": "ti ti-settings",
-        "route": "/quality/teams",
-        "children": [
+          },
           {
             "id": "quality_teams",
             "name": "Kalite Ekipleri",
             "icon": "ti ti-users-group",
             "route": "/quality/teams",
-            "sequence": 10
+            "sequence": 20
+          },
+          {
+            "id": "quality_settings",
+            "name": "Kalite Ayarları",
+            "icon": "ti ti-settings",
+            "route": "/quality/settings",
+            "sequence": 30
           }
         ]
       }
