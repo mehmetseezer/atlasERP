@@ -60,12 +60,32 @@ function resolveIconForRoute(route) {
   if (route === '/') return 'ti ti-home'
   if (route.startsWith('/crm')) return 'ti ti-target-arrow'
   if (route.startsWith('/sales')) return 'ti ti-shopping-cart'
+  if (route.startsWith('/purchase')) return 'ti ti-truck-delivery'
   if (route.startsWith('/contacts')) return 'ti ti-address-book'
   if (route.startsWith('/product')) return 'ti ti-box'
+  if (route.startsWith('/discuss')) return 'ti ti-messages'
   if (route.startsWith('/invoicing')) return 'ti ti-receipt-2'
   if (route.startsWith('/stock')) return 'ti ti-building-warehouse'
   if (route.startsWith('/project')) return 'ti ti-subtask'
+  if (route.startsWith('/hr')) return 'ti ti-users-group'
+  if (route.startsWith('/mrp')) return 'ti ti-building-factory'
+  if (route.startsWith('/quality')) return 'ti ti-rosette-discount-check'
+  if (route.startsWith('/helpdesk')) return 'ti ti-headset'
   return 'ti ti-file-description'
+}
+
+/**
+ * Resolves the specific, human-readable title for the active page.
+ * For record detail pages (e.g. /product/12, /contacts/5, /purchase/3), reads the
+ * actual page_header <h1> title instead of the generic module title ("Ürünler").
+ */
+function resolveCurrentPageTitle(route) {
+  const h1 = document.querySelector('#main-content h1')
+  const headingText = h1 ? String(h1.textContent || '').replace(/\s+/g, ' ').trim() : ''
+  if (headingText && headingText.length >= 2) {
+    return headingText
+  }
+  return cleanPageTitle(document.title, route)
 }
 
 function navigateTurbo(route) {
@@ -82,7 +102,7 @@ export function initWorkspaceTabs(Alpine) {
     tabs: readStoredTabs(),
     scopeKey: getScopedStorageKey(),
     currentRoute: window.location.pathname,
-    currentTitle: cleanPageTitle(document.title, window.location.pathname),
+    currentTitle: resolveCurrentPageTitle(window.location.pathname),
 
     syncCurrent() {
       const nextScope = getScopedStorageKey()
@@ -91,7 +111,7 @@ export function initWorkspaceTabs(Alpine) {
         this.tabs = readStoredTabs()
       }
       const route = window.location.pathname
-      const title = cleanPageTitle(document.title, route)
+      const title = resolveCurrentPageTitle(route)
       this.currentRoute = route
       this.currentTitle = title
 
@@ -121,7 +141,7 @@ export function initWorkspaceTabs(Alpine) {
       if (!route || route === '/login' || route === '/signup') return
       if (this.isPinned(route)) return
 
-      const title = cleanPageTitle(document.title, route)
+      const title = resolveCurrentPageTitle(route)
       const icon = resolveIconForRoute(route)
       const next = [...this.tabs, { route, title, icon }].slice(-MAX_TABS)
       this.tabs = next

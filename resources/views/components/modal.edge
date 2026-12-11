@@ -1,5 +1,12 @@
-{{-- Official Microsoft Fluent 2 / Dynamics 365 Centered Dialog Modal --}}
+{{--
+  Official Microsoft Fluent 2 / Dynamics 365 Centered Dialog Modal
+  Supports BOTH:
+  1. Event-driven kebab-case IDs: `$dispatch('open-modal', 'my-modal-id')` / `$dispatch('close-modal', 'my-modal-id')`
+  2. Parent Alpine boolean scope IDs: `id: 'createListOpen'` (`createListOpen = true` OR `$dispatch('open-modal', 'createListOpen')`)
+--}}
 @let(id = $props.get('id') || 'openModal')
+@let(isIdentifier = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(id))
+@let(stateExpr = isIdentifier ? id : '_modalOpen')
 @let(title = $props.get('title') || '')
 @let(subtitle = $props.get('subtitle') || '')
 @let(icon = $props.get('icon'))
@@ -15,7 +22,12 @@
   }[size] || 'max-w-lg')
 
 <div
-  x-show="{{ id }}"
+  @if(!isIdentifier)
+    x-data="{ _modalOpen: false }"
+  @end
+  x-show="{{ stateExpr }}"
+  x-on:open-modal.window="if ($event.detail === '{{ id }}') {{ stateExpr }} = true"
+  x-on:close-modal.window="if ($event.detail === '{{ id }}') {{ stateExpr }} = false"
   x-transition:enter="transition ease-out duration-150"
   x-transition:enter-start="opacity-0"
   x-transition:enter-end="opacity-100"
@@ -26,16 +38,16 @@
   role="dialog"
   aria-modal="true"
   style="display: none;"
-  x-on:keydown.escape.window="{{ id }} = false"
+  x-on:keydown.escape.window="{{ stateExpr }} = false"
 >
   <div
     class="fluent-smoke fixed inset-0 transition-opacity"
-    x-on:click="{{ id }} = false"
+    x-on:click="{{ stateExpr }} = false"
     aria-hidden="true"
   ></div>
 
   <div
-    x-show="{{ id }}"
+    x-show="{{ stateExpr }}"
     x-transition:enter="transition ease-out duration-150"
     x-transition:enter-start="opacity-0 scale-95 translate-y-1"
     x-transition:enter-end="opacity-100 scale-100 translate-y-0"
@@ -66,7 +78,7 @@
 
         <button
           type="button"
-          x-on:click="{{ id }} = false"
+          x-on:click="{{ stateExpr }} = false"
           class="w-8 h-8 rounded text-[#616161] dark:text-[#a6a6a6] hover:text-[#242424] dark:hover:text-white hover:bg-[#f3f2f1] dark:hover:bg-[#383838] flex items-center justify-center transition-colors cursor-pointer shrink-0"
           aria-label="Kapat"
         >

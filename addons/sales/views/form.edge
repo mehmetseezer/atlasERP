@@ -343,36 +343,15 @@
         </div>
         {{-- Sekmeli Not Defteri (Atlas Notebook - Tabs) --}}
         <div class="pt-4">
-          {{-- Sekme Başlıkları --}}
-          <div class="flex items-center gap-2 border-b border-[#e1dfdd]">
-            <button
-              type="button"
-              @click="activeTab = 'lines'"
-              class="px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer select-none flex items-center gap-1.5"
-              :class="activeTab === 'lines' ? 'border-slate-900 text-[#242424]' : 'border-transparent text-[#616161] hover:text-[#323130]'"
-            >
-              <i class="ti ti-list text-sm"></i>
-              Sipariş Kalemleri ({{ order.lines.length }})
-            </button>
-            <button
-              type="button"
-              @click="activeTab = 'shipping'"
-              class="px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer select-none flex items-center gap-1.5"
-              :class="activeTab === 'shipping' ? 'border-slate-900 text-[#242424]' : 'border-transparent text-[#616161] hover:text-[#323130]'"
-            >
-              <i class="ti ti-truck text-sm"></i>
-              Sevkiyat & Muhasebe Detayı
-            </button>
-            <button
-              type="button"
-              @click="activeTab = 'terms'"
-              class="px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer select-none flex items-center gap-1.5"
-              :class="activeTab === 'terms' ? 'border-slate-900 text-[#242424]' : 'border-transparent text-[#616161] hover:text-[#323130]'"
-            >
-              <i class="ti ti-notes text-sm"></i>
-              Şartlar & Müşteri Notu
-            </button>
-          </div>
+          {{-- Official Built-in Fluent 2 Pivot Tabs --}}
+          @!component('atlas::components/tabs', {
+            model: 'activeTab',
+            tabs: [
+              { id: 'lines', label: 'Sipariş Kalemleri', icon: 'ti ti-list', count: order.lines.length },
+              { id: 'shipping', label: 'Sevkiyat & Muhasebe Detayı', icon: 'ti ti-truck' },
+              { id: 'terms', label: 'Şartlar & Müşteri Notu', icon: 'ti ti-notes' },
+            ],
+          })
           {{-- Sekme 1: Sipariş Kalemleri (Atlas 3-Way Quantity Tablosu) --}}
           <div x-show="activeTab === 'lines'" class="pt-4 space-y-6">
             <div class="overflow-x-auto rounded-md border border-[#e1dfdd]">
