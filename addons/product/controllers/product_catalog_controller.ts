@@ -42,6 +42,12 @@ import {
   isProductTrackingType,
 } from '../domain/constants.ts'
 
+function cleanOptStr(val: unknown): string | null {
+  if (val === null || val === undefined) return null
+  const s = String(val).trim()
+  return !s || s.toLowerCase() === 'null' || s.toLowerCase() === 'undefined' ? null : s
+}
+
 export default class ProductCatalogController {
   /**
    * GET /product — Enterprise Product Catalog (Table · Gallery · PLM Kanban)
@@ -316,7 +322,7 @@ export default class ProductCatalogController {
       ? request.input('tracking_type')
       : 'none'
 
-    let internalRef = String(request.input('internal_ref', '')).trim() || null
+    let internalRef = cleanOptStr(request.input('internal_ref'))
     if (!internalRef && params.sku_auto_generate === '1') {
       const countRes = await db.from('product_templates').count('* as total')
       const seq = Number(countRes[0]?.total || 0) + 1
@@ -330,8 +336,8 @@ export default class ProductCatalogController {
       price: Math.max(0, Number(request.input('price')) || 0),
       cost: Math.max(0, Number(request.input('cost')) || 0),
       internalRef,
-      barcode: String(request.input('barcode', '')).trim() || null,
-      description: String(request.input('description', '')).trim() || null,
+      barcode: cleanOptStr(request.input('barcode')),
+      description: cleanOptStr(request.input('description')),
       status,
       canBeSold:
         request.input('can_be_sold') === '1' ||
@@ -557,9 +563,9 @@ export default class ProductCatalogController {
     product.categoryId = Number(request.input('category_id')) || null
     product.price = Math.max(0, Number(request.input('price')) || 0)
     product.cost = Math.max(0, Number(request.input('cost')) || 0)
-    product.internalRef = String(request.input('internal_ref', '')).trim() || null
-    product.barcode = String(request.input('barcode', '')).trim() || null
-    product.description = String(request.input('description', '')).trim() || null
+    product.internalRef = cleanOptStr(request.input('internal_ref'))
+    product.barcode = cleanOptStr(request.input('barcode'))
+    product.description = cleanOptStr(request.input('description'))
     product.status = isProductStatus(request.input('status'))
       ? request.input('status')
       : product.status
@@ -578,14 +584,13 @@ export default class ProductCatalogController {
     product.removalDays = Math.max(0, Number(request.input('removal_days')) || 0)
     product.uomId = Number(request.input('uom_id')) || null
     product.purchaseUomId = Number(request.input('purchase_uom_id')) || null
-    product.brand = String(request.input('brand', '')).trim() || null
-    product.manufacturerPartNo = String(request.input('manufacturer_part_no', '')).trim() || null
-    product.gtin = String(request.input('gtin', '')).trim() || null
-    product.hsCode = String(request.input('hs_code', '')).trim() || null
-    product.countryOfOrigin =
-      String(request.input('country_of_origin', 'Türkiye')).trim() || 'Türkiye'
+    product.brand = cleanOptStr(request.input('brand'))
+    product.manufacturerPartNo = cleanOptStr(request.input('manufacturer_part_no'))
+    product.gtin = cleanOptStr(request.input('gtin'))
+    product.hsCode = cleanOptStr(request.input('hs_code'))
+    product.countryOfOrigin = cleanOptStr(request.input('country_of_origin')) || 'Türkiye'
     product.taxRate = Math.min(100, Math.max(0, Number(request.input('tax_rate', 20)) || 0))
-    product.costingMethod = String(request.input('costing_method', 'avco')).trim() || 'avco'
+    product.costingMethod = cleanOptStr(request.input('costing_method')) || 'avco'
     product.weightKg = request.input('weight_kg') ? Number(request.input('weight_kg')) : null
     product.volumeM3 = request.input('volume_m3') ? Number(request.input('volume_m3')) : null
     product.leadTimeDays = Math.max(0, Number(request.input('lead_time_days')) || 0)

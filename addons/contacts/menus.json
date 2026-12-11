@@ -52,7 +52,7 @@
           },
           {
             "id": "contacts_documents",
-            "name": "Belgeler & KYC",
+            "name": "Belgeler & Uyum",
             "icon": "ti ti-file-certificate",
             "route": "/contacts/documents",
             "sequence": 23

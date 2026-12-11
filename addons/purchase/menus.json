@@ -29,7 +29,7 @@
           },
           {
             "id": "purchase_requisitions",
-            "name": "Satın Alma Talepleri (PR)",
+            "name": "Satın Alma Talepleri",
             "icon": "ti ti-clipboard-list",
             "route": "/purchase/requisitions",
             "sequence": 13
@@ -45,7 +45,7 @@
         "children": [
           {
             "id": "purchase_rfqs",
-            "name": "Teklif Karşılaştırma (RFQ)",
+            "name": "Teklif Karşılaştırma",
             "icon": "ti ti-arrows-diff",
             "route": "/purchase/rfqs",
             "sequence": 21

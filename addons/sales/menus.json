@@ -29,7 +29,7 @@
           },
           {
             "id": "sales_quotations",
-            "name": "Teklifler (Quotations)",
+            "name": "Teklifler",
             "icon": "ti ti-file-dollar",
             "route": "/sales/quotations",
             "sequence": 13
@@ -45,7 +45,7 @@
         "children": [
           {
             "id": "sales_subscriptions",
-            "name": "Abonelikler (MRR/ARR)",
+            "name": "Abonelikler",
             "icon": "ti ti-repeat",
             "route": "/sales/subscriptions",
             "sequence": 21

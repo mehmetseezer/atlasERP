@@ -1,32 +1,51 @@
-@if(flashMessages && (flashMessages.has('error') || flashMessages.has('success') || flashMessages.has('info') || flashMessages.has('warning')))
-  <div class="relative z-30 mb-8 sm:mb-9 lg:mb-10 space-y-2">
-    @if(flashMessages.has('error'))
-      @!component('atlas::components/alert', {
-        variant: 'danger',
-        message: flashMessages.get('error'),
-        dismissible: true,
-      })
-    @end
-    @if(flashMessages.has('warning'))
-      @!component('atlas::components/alert', {
-        variant: 'warning',
-        message: flashMessages.get('warning'),
-        dismissible: true,
-      })
-    @end
-    @if(flashMessages.has('success'))
-      @!component('atlas::components/alert', {
-        variant: 'success',
-        message: flashMessages.get('success'),
-        dismissible: true,
-      })
-    @end
-    @if(flashMessages.has('info'))
-      @!component('atlas::components/alert', {
-        variant: 'info',
-        message: flashMessages.get('info'),
-        dismissible: true,
-      })
-    @end
-  </div>
+{{--
+  SAP Fiori MessageToast / Microsoft Fluent 2 Flash Feedback
+  - Success / Info / Warning: Dispatched cleanly to the floating Toast stack (zero page shift, zero leftover top gap)
+  - Error: Inline dismissible MessageBar that completely unmounts on close (zero leftover margin)
+--}}
+@if(flashMessages)
+  @if(flashMessages.has('success') || flashMessages.has('info') || flashMessages.has('warning'))
+    <script>
+      (function () {
+        const dispatchToasts = () => {
+          const store = window.Alpine && window.Alpine.store && window.Alpine.store('toasts')
+          if (!store) return
+          @if(flashMessages.has('success'))
+            store.add({ type: 'success', title: 'Başarılı', message: {{{ JSON.stringify(String(flashMessages.get('success'))) }}} })
+          @end
+          @if(flashMessages.has('warning'))
+            store.add({ type: 'warning', title: 'Uyarı', message: {{{ JSON.stringify(String(flashMessages.get('warning'))) }}} })
+          @end
+          @if(flashMessages.has('info'))
+            store.add({ type: 'info', title: 'Bilgi', message: {{{ JSON.stringify(String(flashMessages.get('info'))) }}} })
+          @end
+        }
+        if (window.Alpine && window.Alpine.store && window.Alpine.store('toasts')) {
+          dispatchToasts()
+        } else {
+          document.addEventListener('alpine:init', () => setTimeout(dispatchToasts, 0), { once: true })
+        }
+      })()
+    </script>
+  @end
+
+  @if(flashMessages.has('error'))
+    <div x-data="{ open: true }" x-show="open" class="relative z-30 mb-5">
+      <div
+        class="flex items-start gap-3 px-4 py-3 rounded-lg border bg-[#fde7e9] dark:bg-[#3b1518] border-[#f1bbbc] dark:border-[#7a272e] text-[#242424] dark:text-[#f5f5f5] text-[13px] leading-relaxed"
+        role="alert"
+      >
+        <i class="ti ti-alert-circle text-[#c50f1f] dark:text-[#f87171] text-base mt-0.5 shrink-0"></i>
+        <div class="flex-1 min-w-0">{{ flashMessages.get('error') }}</div>
+        <button
+          type="button"
+          x-on:click="open = false"
+          class="text-[#616161] hover:text-[#242424] dark:hover:text-white p-1 rounded cursor-pointer shrink-0"
+          aria-label="Kapat"
+        >
+          <i class="ti ti-x text-xs"></i>
+        </button>
+      </div>
+    </div>
+  @end
 @end
