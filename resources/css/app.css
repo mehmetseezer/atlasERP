@@ -87,7 +87,7 @@
     --colorNeutralBackground1Selected: #ebebeb;
     --colorNeutralBackground2: #fafafa;          /* Main Workspace Canvas */
     --colorNeutralBackground3: #f5f5f5;          /* Sitemap Navigation Pane & Filled Inputs */
-    --d365-topbar-bg: #002050;                   /* Official Dynamics 365 App Header Navy */
+    --d365-topbar-bg: #185086;                   /* Soft Corporate Fluent Blue App Header */
     --d365-input-bg: #f5f5f5;
     --d365-input-bg-hover: #ebebeb;
     --shadow2: 0 1px 2px rgba(0, 0, 0, 0.14), 0 0 2px rgba(0, 0, 0, 0.12);
@@ -172,7 +172,7 @@
     --colorNeutralBackground1Pressed: #1f1f1f;   /* Pressed state (grey[12]) */
     --colorNeutralBackground1Selected: #333333;  /* Selected / Nested tile (grey[20]) */
     --colorNeutralBackgroundElevated: #2e2e2e;   /* Floating Popovers, Menus, Dialogs */
-    --d365-topbar-bg: #0b192c;
+    --d365-topbar-bg: #16263a;
     --d365-input-bg: #2c2c2c;
     --d365-input-bg-hover: #353535;
     --d365-card-shadow: 0 2px 6px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.04);
@@ -628,10 +628,16 @@ html.dark main {
 }
 
 /* Shell Landmarks (Stepped Elevation: Rail #141414 < Canvas #1F1F1F < Header/Sidebar/Cards #292929) */
-html.dark header.fluent-topbar,
+html.dark header.fluent-topbar {
+  background-color: var(--d365-topbar-bg) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
 html.dark aside#app-sidebar,
 html.dark aside#app-sidebar header,
-html.dark aside#app-sidebar footer,
+html.dark aside#app-sidebar footer {
+  background-color: #181818 !important;
+  border-color: var(--colorNeutralStrokeSubtle) !important;
+}
 html.dark .fluent-command-header,
 html.dark .fluent-card-header {
   background-color: var(--colorNeutralBackground1) !important;
@@ -684,6 +690,15 @@ html.dark .bg-slate-50\/60,
 html.dark .bg-slate-50\/50,
 html.dark .bg-slate-50\/40,
 html.dark .bg-\[\#f8fafc\],
+html.dark .bg-\[\#f8f9fb\],
+html.dark .bg-\[\#f7f8fa\],
+html.dark .bg-\[\#fafbfc\],
+html.dark .bg-\[\#f9fafb\],
+html.dark .bg-\[\#f3f4f6\],
+html.dark .bg-\[\#f0f2f5\],
+html.dark .bg-\[\#f0f0f0\],
+html.dark .bg-\[\#e9edf2\],
+html.dark .bg-\[\#edf0f5\],
 html.dark .bg-slate-100,
 html.dark .bg-slate-100\/90,
 html.dark .bg-slate-100\/80 {
@@ -706,6 +721,11 @@ html.dark .hover\:bg-white\/60:hover,
 html.dark .hover\:bg-\[\#fafafa\]:hover,
 html.dark .hover\:bg-\[\#faf9f8\]:hover,
 html.dark .hover\:bg-\[\#f5f5f5\]:hover,
+html.dark .hover\:bg-\[\#f9fafb\]:hover,
+html.dark .hover\:bg-\[\#f8fafc\]:hover,
+html.dark .hover\:bg-\[\#f3f4f6\]:hover,
+html.dark .hover\:bg-\[\#f0f2f5\]:hover,
+html.dark .hover\:bg-\[\#f0f0f0\]:hover,
 html.dark .hover\:bg-\[\#f3f2f1\]:hover,
 html.dark .hover\:bg-\[\#edebe9\]:hover,
 html.dark .hover\:bg-\[\#e1dfdd\]:hover,
@@ -762,7 +782,15 @@ html.dark .hover\:bg-\[\#115ea3\]:hover {
 /* Crisp Dark Borders & Hairline Dividers (Including border-black/[0.06]!) */
 html.dark .border-black\/\[0\.06\],
 html.dark .border-black\/\[0\.05\],
+html.dark .border-black\/\[0\.07\],
+html.dark .border-black\/\[0\.08\],
 html.dark .border-\[\#e0e0e0\],
+html.dark .border-\[\#e5e7eb\],
+html.dark .border-\[\#e6e6e6\],
+html.dark .border-\[\#f0f0f0\],
+html.dark .border-\[\#d1d5db\],
+html.dark .border-\[\#d5dce4\],
+html.dark .border-\[\#d9dfe7\],
 html.dark .border-\[\#e1dfdd\],
 html.dark .border-\[\#edebe9\],
 html.dark .border-\[\#edebe9\]\/80,
@@ -783,6 +811,8 @@ html.dark .border-slate-300 {
 }
 html.dark .divide-black\/\[0\.05\] > :not(:last-child),
 html.dark .divide-black\/\[0\.06\] > :not(:last-child),
+html.dark .divide-\[\#f0f0f0\] > :not(:last-child),
+html.dark .divide-\[\#e5e7eb\] > :not(:last-child),
 html.dark .divide-\[\#edebe9\] > :not(:last-child),
 html.dark .divide-\[\#e1dfdd\] > :not(:last-child),
 html.dark .divide-slate-100 > :not(:last-child),
@@ -791,6 +821,8 @@ html.dark .divide-slate-200 > :not(:last-child) {
 }
 
 /* Dark Typography Hierarchy (WCAG AA >= 4.5:1) */
+html.dark .text-\[\#111827\],
+html.dark .text-\[\#1f2937\],
 html.dark .text-\[\#1b1a19\],
 html.dark .text-\[\#242424\],
 html.dark .text-\[\#323130\],
@@ -799,7 +831,10 @@ html.dark .text-slate-900,
 html.dark .text-slate-800 {
   color: var(--colorNeutralForeground1) !important;
 }
+html.dark .text-\[\#374151\],
 html.dark .text-\[\#424242\],
+html.dark .text-\[\#475569\],
+html.dark .text-\[\#4b5563\],
 html.dark .text-\[\#525866\],
 html.dark .text-\[\#605e5c\],
 html.dark .text-\[\#616161\],
@@ -807,8 +842,11 @@ html.dark .text-slate-700,
 html.dark .text-slate-600 {
   color: var(--colorNeutralForeground2) !important;
 }
+html.dark .text-\[\#6b7280\],
+html.dark .text-\[\#64748b\],
 html.dark .text-\[\#6e7787\],
 html.dark .text-\[\#707070\],
+html.dark .text-\[\#9ca3af\],
 html.dark .text-\[\#a19f9d\],
 html.dark .text-slate-500,
 html.dark .text-slate-400 {
