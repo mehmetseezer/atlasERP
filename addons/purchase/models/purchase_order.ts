@@ -49,6 +49,24 @@ export default class PurchaseOrder extends BaseModel {
   @column()
   declare notes: string | null
 
+  @column({ columnName: 'expected_date' })
+  declare expectedDate: string | null
+
+  @column({ columnName: 'payment_term' })
+  declare paymentTerm: string | null
+
+  @column()
+  declare incoterms: string | null
+
+  @column({ columnName: 'requisition_id' })
+  declare requisitionId: number | null
+
+  @column({ columnName: 'agreement_id' })
+  declare agreementId: number | null
+
+  @column({ columnName: 'three_way_match_status' })
+  declare threeWayMatchStatus: 'pending' | 'matched' | 'variance'
+
   @hasMany(() => PurchaseOrderLine, { foreignKey: 'purchaseOrderId' })
   declare lines: HasMany<typeof PurchaseOrderLine>
 

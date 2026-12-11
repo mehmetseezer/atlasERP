@@ -35,6 +35,12 @@ export default class PurchaseOrderLine extends BaseModel {
   @column()
   declare subtotal: number
 
+  @column({ columnName: 'qty_received' })
+  declare qtyReceived: number
+
+  @column({ columnName: 'qty_billed' })
+  declare qtyBilled: number
+
   @column.dateTime({ autoCreate: true, consume: (v) => safeDateTime(v) })
   declare createdAt: DateTime
 

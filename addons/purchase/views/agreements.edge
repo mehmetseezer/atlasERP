@@ -1,0 +1,119 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Çerçeve Alım Sözleşmeleri (Blanket Agreements)',
+  subtitle: 'SAP Outline Agreements / Dynamics 365 Purchase Agreements standardında uzun vadeli tedarikçi taahhüt ve kota takibi',
+  breadcrumbs: [
+    { label: 'Satın Alma', url: '/purchase/overview' },
+    { label: 'Çerçeve Sözleşmeler' },
+  ],
+})
+  @slot('actions')
+    <button type="button" x-on:click="$dispatch('open-modal', 'new-agreement-modal')" class="atlas-btn atlas-btn-primary atlas-btn-sm">
+      <i class="ti ti-plus text-sm"></i> Yeni Çerçeve Sözleşme
+    </button>
+  @end
+@end
+
+<div class="w-full space-y-5 pb-10">
+  @!component('atlas::components/tabs', {
+    active: statusFilter,
+    tabs: [
+      { id: 'all', label: 'Tüm Sözleşmeler', icon: 'ti ti-file-certificate', count: counts.all, href: '/purchase/agreements?status=all' },
+      { id: 'active', label: 'Aktif', icon: 'ti ti-circle-check', count: counts.active, href: '/purchase/agreements?status=active' },
+      { id: 'expired', label: 'Süresi Dolmuş', icon: 'ti ti-clock-off', count: counts.expired, href: '/purchase/agreements?status=expired' },
+    ],
+  })
+
+  @component('atlas::components/table', {
+    headers: [
+      { label: 'Sözleşme No & Başlık', key: 'title' },
+      { label: 'Tedarikçi', key: 'supplier' },
+      { label: 'Geçerlilik Dönemi', key: 'period' },
+      { label: 'Hedef / Kullanım', key: 'target', align: 'right' },
+      { label: 'Durum', key: 'status' },
+      { label: 'İşlem', key: 'actions', align: 'right', filterable: false },
+    ],
+    pagination: { page: 1, perPage: 25, total: agreements.length, lastPage: 1, from: agreements.length ? 1 : 0, to: agreements.length },
+    exportable: true,
+    columnFilters: true,
+  })
+    @each(agr in agreements)
+      @let(pct = Number(agr.targetAmount) > 0 ? Math.min(100, Math.round((Number(agr.consumedAmount || 0) / Number(agr.targetAmount)) * 100)) : 0)
+      <tr class="hover:bg-[#f9fafb] text-xs">
+        <td class="px-4 py-3">
+          <div class="font-semibold text-[#242424]">{{ agr.title }}</div>
+          <div class="text-[11px] font-mono text-[#616161]">{{ agr.ref }} · {{ agr.paymentTerms || 'Net 30' }}</div>
+        </td>
+        <td class="px-4 py-3 font-medium">{{ agr.supplier ? agr.supplier.name : '—' }}</td>
+        <td class="px-4 py-3 font-mono text-[#616161]">{{ agr.startDate }} → {{ agr.endDate }}</td>
+        <td class="px-4 py-3 text-right">
+          <div class="font-mono font-semibold">₺{{ Number(agr.targetAmount || 0).toLocaleString('tr-TR') }}</div>
+          <div class="text-[11px] text-[#616161]">Kullanım: %{{ pct }}</div>
+        </td>
+        <td class="px-4 py-3">
+          @!component('atlas::components/badge', {
+            text: agr.status === 'active' ? 'Aktif' : (agr.status === 'expired' ? 'Süresi Doldu' : 'Taslak'),
+            variant: agr.status === 'active' ? 'success' : (agr.status === 'expired' ? 'danger' : 'neutral')
+          })
+        </td>
+        <td class="px-4 py-3 text-right">
+          <form method="POST" action="/purchase/agreements/{{ agr.id }}/delete" onsubmit="return confirm('Bu sözleşmeyi silmek istediğinize emin misiniz?')" class="inline">
+            <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+            <button type="submit" class="text-[#c50f1f] hover:underline cursor-pointer"><i class="ti ti-trash text-sm"></i></button>
+          </form>
+        </td>
+      </tr>
+    @else
+      <tr>
+        <td colspan="6">
+          @!component('atlas::components/empty_state', {
+            icon: 'ti ti-file-certificate',
+            title: 'Çerçeve sözleşme bulunmuyor',
+            description: 'Tedarikçilerle yıllık fiyat garantili ve taahhütlü çerçeve sözleşmeleri buradan yönetin.',
+          })
+        </td>
+      </tr>
+    @end
+  @end
+
+  @component('atlas::components/modal', { id: 'new-agreement-modal', title: 'Yeni Çerçeve Sözleşme Oluştur', size: 'md' })
+    <form method="POST" action="/purchase/agreements" class="space-y-3">
+      <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+      <div>
+        <label class="block text-xs font-semibold mb-1">Sözleşme Başlığı *</label>
+        <input type="text" name="title" required placeholder="Örn: 2026 Yıllık Hammadde Tedarik Çerçeve Sözleşmesi" class="atlas-input" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold mb-1">Tedarikçi *</label>
+        @!component('atlas::components/select', {
+          name: 'supplier_id',
+          searchable: true,
+          required: true,
+          placeholder: 'Tedarikçi ara ve seç...',
+          options: suppliers.map((s) => ({ value: String(s.id), label: s.name })),
+        })
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs font-semibold mb-1">Başlangıç</label>
+          <input type="date" name="start_date" class="atlas-input" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Bitiş</label>
+          <input type="date" name="end_date" class="atlas-input" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Hedef Tutar (₺)</label>
+          <input type="number" step="0.01" name="target_amount" value="250000" class="atlas-input font-mono" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" x-on:click="$dispatch('close-modal', 'new-agreement-modal')" class="atlas-btn atlas-btn-secondary">Vazgeç</button>
+        <button type="submit" class="atlas-btn atlas-btn-primary">Sözleşmeyi Kaydet</button>
+      </div>
+    </form>
+  @end
+</div>
+
+@end

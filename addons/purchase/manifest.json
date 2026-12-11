@@ -1,10 +1,10 @@
 {
   "name": "Satın Alma",
   "slug": "purchase",
-  "version": "1.0.0",
-  "description": "Tedarikçi siparişleri, mal kabul süreçleri ve hammadde alım yönetimi.",
+  "version": "1.5.0",
+  "description": "SAP MM & Dynamics 365 standardında Satın Alma Talepleri (PR), Çoklu Tedarikçi RFQ Karşılaştırma, Çerçeve Sözleşmeler, Sipariş ve 3'lü Eşleştirme yönetimi.",
   "author": "Atlas Framework",
-  "icon": "ti ti-shopping-cart",
+  "icon": "ti ti-truck-delivery",
   "color": "#c43e1c",
   "category": "Satın Alma & Tedarik",
   "sequence": 18,

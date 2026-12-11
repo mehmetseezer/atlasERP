@@ -1,0 +1,68 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: '3\'lü Eşleştirme Kontrol Merkezi (3-Way Matching)',
+  subtitle: 'SAP MM / Dynamics 365 standardında Satın Alma Siparişi (PO) · Mal Kabul (GRN) · Tedarikçi Faturası tutarlılık denetimi (±%' + tolerance + ' tolerans)',
+  breadcrumbs: [
+    { label: 'Satın Alma', url: '/purchase/overview' },
+    { label: '3\'lü Eşleştirme' },
+  ],
+})
+@end
+
+<div class="w-full space-y-5 pb-10">
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    @!component('atlas::components/stat_card', { title: 'Denetlenen PO', value: kpis.total, icon: 'ti ti-file-invoice' })
+    @!component('atlas::components/stat_card', { title: 'Tam Eşleşen', value: kpis.matched, icon: 'ti ti-circle-check', trendType: 'up' })
+    @!component('atlas::components/stat_card', { title: 'Mal Kabul / Fatura Bekleyen', value: kpis.pending, icon: 'ti ti-clock' })
+    @!component('atlas::components/stat_card', { title: 'Sapma (Variance)', value: kpis.variance, icon: 'ti ti-alert-triangle', trendType: kpis.variance > 0 ? 'down' : 'neutral' })
+  </div>
+
+  @component('atlas::components/table', {
+    headers: [
+      { label: 'Sipariş No', key: 'ref' },
+      { label: 'Tedarikçi', key: 'supplier' },
+      { label: 'Sipariş Tutarı', key: 'ordered', align: 'right' },
+      { label: 'Mal Kabul %', key: 'received', align: 'right' },
+      { label: 'Fatura %', key: 'billed', align: 'right' },
+      { label: 'Eşleştirme Durumu', key: 'status' },
+      { label: 'İşlem', key: 'actions', align: 'right', filterable: false },
+    ],
+    pagination: { page: 1, perPage: 25, total: rows.length, lastPage: 1, from: rows.length ? 1 : 0, to: rows.length },
+    exportable: true,
+    columnFilters: true,
+  })
+    @each(r in rows)
+      <tr class="hover:bg-[#f9fafb] text-xs">
+        <td class="px-4 py-3 font-mono font-semibold">
+          <a href="/purchase/{{ r.id }}" class="text-[#0f6cbd] hover:underline">{{ r.ref }}</a>
+        </td>
+        <td class="px-4 py-3 font-medium">{{ r.supplierName }}</td>
+        <td class="px-4 py-3 text-right font-mono">₺{{ Number(r.totalAmount).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+        <td class="px-4 py-3 text-right font-mono font-semibold">%{{ r.match.qtyReceivedPercent }}</td>
+        <td class="px-4 py-3 text-right font-mono font-semibold">%{{ r.match.qtyBilledPercent }}</td>
+        <td class="px-4 py-3">
+          @!component('atlas::components/badge', {
+            text: r.match.status === 'matched' ? 'Tam Eşleşti' : (r.match.status === 'variance' ? 'Sapma Var' : 'Bekliyor'),
+            variant: r.match.status === 'matched' ? 'success' : (r.match.status === 'variance' ? 'danger' : 'warning')
+          })
+        </td>
+        <td class="px-4 py-3 text-right">
+          <a href="/purchase/{{ r.id }}" class="atlas-btn atlas-btn-secondary atlas-btn-sm">İncele</a>
+        </td>
+      </tr>
+    @else
+      <tr>
+        <td colspan="7">
+          @!component('atlas::components/empty_state', {
+            icon: 'ti ti-checks',
+            title: 'Onaylı sipariş bulunmuyor',
+            description: 'Satın alma siparişleri onaylandığında 3\'lü eşleştirme kontrolü burada otomatik listelenir.',
+          })
+        </td>
+      </tr>
+    @end
+  @end
+</div>
+
+@end

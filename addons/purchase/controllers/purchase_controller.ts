@@ -11,11 +11,7 @@ import audit from '../../../app/core/audit/audit_service.ts'
 import { roundMoney } from '../../../app/utils/money.ts'
 import Currency from '../../base/models/currency.ts'
 import currencyService from '../../base/services/currency_service.ts'
-import {
-  DEFAULT_PURCHASE_CONFIG,
-  isPurchaseOrderStatus,
-  getPurchaseOrderStatusMeta,
-} from '../constants.ts'
+import { isPurchaseOrderStatus, getPurchaseOrderStatusMeta } from '../constants.ts'
 import { parsePagination, paginateQuery } from '../../../app/core/utils/pagination.ts'
 import { sendCsvExport } from '../../../app/core/utils/export.ts'
 
@@ -545,35 +541,55 @@ export default class PurchaseController {
   }
 
   /**
-   * ⚙️ Modül Ayarları (URL Tab Parametresi Desteği: ?tab=orders, ?tab=reception)
+   * ⚙️ Modül Ayarları (Kalıcı PurchaseSetting deposu — 4 Sekmeli SAP/Dynamics Ayar Merkezi)
    */
   async settings({ view, request }: HttpContext) {
-    const config = {
-      orderPrefix: DEFAULT_PURCHASE_CONFIG.orderPrefix,
-      defaultPaymentTerm: DEFAULT_PURCHASE_CONFIG.defaultPaymentTerm,
-      autoReceipt: DEFAULT_PURCHASE_CONFIG.autoReceipt,
-      approvalLimit: DEFAULT_PURCHASE_CONFIG.approvalLimit,
-      threeWayMatching: DEFAULT_PURCHASE_CONFIG.threeWayMatching,
-    }
+    const { default: purchaseEnterpriseService } =
+      await import('../services/purchase_enterprise_service.ts')
+    const config = await purchaseEnterpriseService.getSettings()
     const currentTab = request.input('tab', 'orders')
     return view.render('purchase::settings', { config, currentTab })
   }
 
   /**
-   * 💾 Modül Ayarlarını Kaydet + Audit Log
+   * 💾 Modül Ayarlarını Kalıcı Olarak Kaydet + Audit Log
    */
   async updateSettings({ request, response, session }: HttpContext) {
+    const { default: purchaseEnterpriseService } =
+      await import('../services/purchase_enterprise_service.ts')
     const tab = request.input('tab') || 'orders'
+    const boolVal = (k: string) => request.input(k) === 'on' || request.input(k) === '1'
+
+    if (tab === 'orders') {
+      await purchaseEnterpriseService.saveSettings({
+        orderPrefix: String(request.input('order_prefix') || 'PO').toUpperCase(),
+        prPrefix: String(request.input('pr_prefix') || 'PR').toUpperCase(),
+        rfqPrefix: String(request.input('rfq_prefix') || 'RFQ').toUpperCase(),
+        agreementPrefix: String(request.input('agreement_prefix') || 'AGR').toUpperCase(),
+        defaultPaymentTerm: String(request.input('default_payment_term') || '30_days'),
+        defaultIncoterms: String(request.input('default_incoterms') || 'DAP').toUpperCase(),
+      })
+    } else if (tab === 'approvals') {
+      await purchaseEnterpriseService.saveSettings({
+        approvalLimit: Number(request.input('approval_limit') || 50000),
+      })
+    } else if (tab === 'matching') {
+      await purchaseEnterpriseService.saveSettings({
+        autoReceipt: boolVal('auto_receipt'),
+        threeWayMatching: boolVal('three_way_matching'),
+        matchingTolerancePercent: Number(request.input('matching_tolerance_percent') || 2),
+      })
+    }
 
     await audit.log({
       module: 'purchase',
       action: 'Ayar Değişikliği',
-      summary: 'Satın Alma parametreleri güncellendi.',
+      summary: `Satın Alma parametreleri güncellendi (${tab}).`,
       entityType: 'settings',
       details: JSON.stringify(request.all()),
     })
 
-    session.flash('success', 'Satın Alma ayarları başarıyla kaydedildi.')
+    session.flash('success', 'Satın Alma parametreleri kalıcı olarak kaydedildi.')
     return response.redirect(`/purchase/settings?tab=${tab}`)
   }
 

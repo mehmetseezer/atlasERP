@@ -1,0 +1,144 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Satın Alma Genel Bakış',
+  subtitle: 'SAP MM & Dynamics 365 Procure-to-Pay harcama özeti, açık talepler, RFQ teklifleri ve 3\'lü eşleştirme durumu',
+  breadcrumbs: [
+    { label: 'Satın Alma', url: '/purchase' },
+    { label: 'Genel Bakış' },
+  ],
+})
+  @slot('actions')
+    <div class="flex items-center gap-2">
+      @!component('atlas::components/button', {
+        text: 'Yeni Talep (PR)',
+        href: '/purchase/requisitions',
+        icon: 'ti ti-clipboard-list',
+        variant: 'outline',
+        size: 'sm',
+      })
+      @!component('atlas::components/button', {
+        text: 'Yeni Sipariş (PO)',
+        href: '/purchase/create',
+        icon: 'ti ti-plus',
+        variant: 'primary',
+        size: 'sm',
+      })
+    </div>
+  @end
+@end
+
+<div class="w-full space-y-6 pb-10">
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    @!component('atlas::components/stat_card', {
+      title: 'Toplam Onaylı Harcama',
+      value: '₺' + Number(stats.totalSpend || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
+      trendLabel: stats.confirmedOrders + ' onaylı · ' + stats.draftOrders + ' taslak PO',
+      icon: 'ti ti-currency-lira',
+      trendType: 'up',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Açık Satın Alma Talebi',
+      value: kpis.openPrCount,
+      trendLabel: 'İç departman talepleri (PR)',
+      icon: 'ti ti-clipboard-list',
+      href: '/purchase/requisitions',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Aktif Teklif Toplama (RFQ)',
+      value: kpis.openRfqCount,
+      trendLabel: kpis.activeAgreementCount + ' aktif çerçeve sözleşme',
+      icon: 'ti ti-arrows-diff',
+      href: '/purchase/rfqs',
+    })
+    @!component('atlas::components/stat_card', {
+      title: '3\'lü Eşleştirme Sapması',
+      value: kpis.varianceCount,
+      trendLabel: 'Sipariş–İrsaliye–Fatura kontrolü',
+      icon: 'ti ti-checks',
+      trendType: kpis.varianceCount > 0 ? 'down' : 'up',
+      href: '/purchase/matching',
+    })
+  </div>
+
+  @if(kpis.varianceCount > 0)
+    @!component('atlas::components/alert', {
+      variant: 'warning',
+      title: kpis.varianceCount + ' siparişte 3\'lü eşleştirme sapması tespit edildi',
+      message: 'Teslim alınan miktar ile faturalanan miktar arasında fark bulunan siparişleri 3\'lü Eşleştirme ekranından inceleyebilirsiniz.',
+    })
+  @end
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+    <div class="lg:col-span-2">
+      @component('atlas::components/table', {
+        headers: [
+          { label: 'Sipariş No', key: 'ref' },
+          { label: 'Tedarikçi', key: 'supplier' },
+          { label: 'Tarih', key: 'date' },
+          { label: 'Tutar', key: 'amount', align: 'right' },
+          { label: 'Durum', key: 'status' },
+        ],
+        columnFilters: false,
+      })
+        @slot('toolbar')
+          <h3 class="text-sm font-semibold text-[#242424] dark:text-white">Son Satın Alma Siparişleri</h3>
+          <a href="/purchase" class="text-xs font-semibold text-[#0f6cbd] hover:underline">Tüm Siparişler →</a>
+        @endslot
+
+        @each(po in recentOrders)
+          <tr class="hover:bg-[#f9fafb] text-xs">
+            <td class="px-4 py-3 font-mono font-semibold">
+              <a href="/purchase/{{ po.id }}" class="text-[#0f6cbd] hover:underline">{{ po.ref }}</a>
+            </td>
+            <td class="px-4 py-3 font-medium">{{ po.supplier ? po.supplier.name : '—' }}</td>
+            <td class="px-4 py-3 font-mono text-[#616161]">{{ po.orderDate }}</td>
+            <td class="px-4 py-3 text-right font-mono font-semibold">{{ po.formattedTotal }}</td>
+            <td class="px-4 py-3">
+              @!component('atlas::components/badge', {
+                text: po.statusMeta.label,
+                variant: po.status === 'confirmed' ? 'success' : (po.status === 'cancelled' ? 'danger' : (po.status === 'to_approve' ? 'warning' : 'neutral'))
+              })
+            </td>
+          </tr>
+        @else
+          <tr><td colspan="5" class="p-6 text-center text-xs text-[#616161]">Henüz satın alma siparişi yok.</td></tr>
+        @end
+      @end
+    </div>
+
+    <div class="atlas-card p-5 space-y-4">
+      <div class="flex items-center justify-between pb-2.5 border-b border-black/[0.06]">
+        <h3 class="text-sm font-semibold text-[#242424]">Aktif Çerçeve Sözleşmeler</h3>
+        <a href="/purchase/agreements" class="text-xs text-[#0f6cbd] hover:underline">Tümü</a>
+      </div>
+      @each(agr in activeAgreements)
+        @let(pct = Number(agr.targetAmount) > 0 ? Math.min(100, Math.round((Number(agr.consumedAmount || 0) / Number(agr.targetAmount)) * 100)) : 0)
+        <div class="p-3 rounded-lg bg-[#fafafa] border border-black/[0.05] space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold text-[#242424] truncate">{{ agr.title }}</span>
+            <span class="font-mono text-[10px] text-[#616161]">{{ agr.ref }}</span>
+          </div>
+          <div class="text-[11px] text-[#616161]">{{ agr.supplier ? agr.supplier.name : '—' }} · Bitiş: {{ agr.endDate }}</div>
+          <div class="w-full h-1.5 rounded-full bg-[#e5e7eb] overflow-hidden">
+            <div class="h-full bg-[#0f6cbd]" style="width: {{ pct }}%"></div>
+          </div>
+          <div class="flex justify-between text-[10px] font-mono text-[#616161]">
+            <span>Kullanılan: %{{ pct }}</span>
+            <span>Hedef: ₺{{ Number(agr.targetAmount || 0).toLocaleString('tr-TR') }}</span>
+          </div>
+        </div>
+      @else
+        @!component('atlas::components/empty_state', {
+          icon: 'ti ti-file-certificate',
+          title: 'Aktif sözleşme yok',
+          description: 'Tedarikçilerle yıllık çerçeve alım sözleşmesi tanımlayabilirsiniz.',
+          actionText: 'Sözleşme Ekle',
+          actionHref: '/purchase/agreements',
+        })
+      @end
+    </div>
+  </div>
+</div>
+
+@end

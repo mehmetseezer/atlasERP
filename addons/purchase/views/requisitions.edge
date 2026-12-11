@@ -1,0 +1,186 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Satın Alma Talepleri (PR)',
+  subtitle: 'Departman içi satın alma ihtiyaçlarını toplayın, onaylayın ve tek tıkla Satın Alma Siparişine (PO) dönüştürün',
+  breadcrumbs: [
+    { label: 'Satın Alma', url: '/purchase/overview' },
+    { label: 'Satın Alma Talepleri (PR)' },
+  ],
+})
+  @slot('actions')
+    <button type="button" x-on:click="$dispatch('open-modal', 'new-pr-modal')" class="atlas-btn atlas-btn-primary atlas-btn-sm">
+      <i class="ti ti-plus text-sm"></i> Yeni Satın Alma Talebi
+    </button>
+  @end
+@end
+
+<div
+  class="w-full space-y-5 pb-10"
+  x-data="{
+    convertPrId: null,
+    convertPrRef: '',
+    openConvert(id, ref) {
+      this.convertPrId = id;
+      this.convertPrRef = ref;
+      this.$dispatch('open-modal', 'convert-pr-modal');
+    }
+  }"
+>
+  @!component('atlas::components/tabs', {
+    active: statusFilter,
+    tabs: [
+      { id: 'all', label: 'Tüm Talepler', icon: 'ti ti-clipboard-list', count: counts.all, href: '/purchase/requisitions?status=all' },
+      { id: 'submitted', label: 'Onay Bekliyor', icon: 'ti ti-clock', count: counts.submitted, href: '/purchase/requisitions?status=submitted' },
+      { id: 'approved', label: 'Onaylandı', icon: 'ti ti-circle-check', count: counts.approved, href: '/purchase/requisitions?status=approved' },
+      { id: 'converted', label: 'PO Oluşturuldu', icon: 'ti ti-file-invoice', count: counts.converted, href: '/purchase/requisitions?status=converted' },
+    ],
+  })
+
+  @component('atlas::components/table', {
+    headers: [
+      { label: 'Talep No & Başlık', key: 'title' },
+      { label: 'Departman & Talep Eden', key: 'dept' },
+      { label: 'İhtiyaç Tarihi', key: 'date' },
+      { label: 'Öncelik', key: 'priority' },
+      { label: 'Tahmini Bütçe', key: 'total', align: 'right' },
+      { label: 'Durum', key: 'status' },
+      { label: 'İşlem', key: 'actions', align: 'right', filterable: false },
+    ],
+    pagination: { page: 1, perPage: 25, total: requisitions.length, lastPage: 1, from: requisitions.length ? 1 : 0, to: requisitions.length },
+    exportable: true,
+    columnFilters: true,
+  })
+    @each(pr in requisitions)
+      <tr class="hover:bg-[#f9fafb] text-xs">
+        <td class="px-4 py-3">
+          <div class="font-semibold text-[#242424]">{{ pr.title }}</div>
+          <div class="text-[11px] font-mono text-[#616161]">{{ pr.ref }} · {{ pr.lines ? pr.lines.length : 0 }} kalem</div>
+        </td>
+        <td class="px-4 py-3 text-[#424242]">
+          <div>{{ pr.department || 'Genel' }}</div>
+          <div class="text-[11px] text-[#616161]">{{ pr.requesterName || '—' }}</div>
+        </td>
+        <td class="px-4 py-3 font-mono text-[#616161]">{{ pr.neededByDate || '—' }}</td>
+        <td class="px-4 py-3">
+          @!component('atlas::components/badge', {
+            text: pr.priority === 'urgent' ? 'Acil' : (pr.priority === 'high' ? 'Yüksek' : (pr.priority === 'low' ? 'Düşük' : 'Normal')),
+            variant: pr.priority === 'urgent' ? 'danger' : (pr.priority === 'high' ? 'warning' : 'neutral')
+          })
+        </td>
+        <td class="px-4 py-3 text-right font-mono font-semibold">₺{{ Number(pr.estimatedTotal || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+        <td class="px-4 py-3">
+          @!component('atlas::components/badge', {
+            text: pr.status === 'converted' ? 'PO Oluşturuldu' : (pr.status === 'approved' ? 'Onaylandı' : (pr.status === 'rejected' ? 'Reddedildi' : 'Onay Bekliyor')),
+            variant: pr.status === 'converted' ? 'info' : (pr.status === 'approved' ? 'success' : (pr.status === 'rejected' ? 'danger' : 'warning'))
+          })
+        </td>
+        <td class="px-4 py-3 text-right">
+          <div class="inline-flex items-center gap-1.5">
+            @if(pr.status === 'submitted' || pr.status === 'draft')
+              <form method="POST" action="/purchase/requisitions/{{ pr.id }}/approve" class="inline">
+                <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+                <button type="submit" class="atlas-btn atlas-btn-secondary atlas-btn-sm">Onayla</button>
+              </form>
+            @end
+            @if(pr.status === 'approved')
+              <button type="button" x-on:click="openConvert({{ pr.id }}, {{ JSON.stringify(pr.ref) }})" class="atlas-btn atlas-btn-primary atlas-btn-sm">
+                → PO'ya Dönüştür
+              </button>
+            @end
+            @if(pr.convertedPoId)
+              <a href="/purchase/{{ pr.convertedPoId }}" class="atlas-btn atlas-btn-secondary atlas-btn-sm">Siparişi Aç</a>
+            @end
+            <form method="POST" action="/purchase/requisitions/{{ pr.id }}/delete" onsubmit="return confirm('Bu talebi silmek istediğinize emin misiniz?')" class="inline">
+              <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+              <button type="submit" class="text-[#c50f1f] hover:underline cursor-pointer px-1"><i class="ti ti-trash text-sm"></i></button>
+            </form>
+          </div>
+        </td>
+      </tr>
+    @else
+      <tr>
+        <td colspan="7">
+          @!component('atlas::components/empty_state', {
+            icon: 'ti ti-clipboard-list',
+            title: 'Satın alma talebi bulunmuyor',
+            description: 'Departman ihtiyaçlarını PR olarak açıp onay sürecinden geçirerek doğrudan Satın Alma Siparişine dönüştürebilirsiniz.',
+          })
+        </td>
+      </tr>
+    @end
+  @end
+
+  @component('atlas::components/modal', { id: 'new-pr-modal', title: 'Yeni Satın Alma Talebi (PR)', size: 'md' })
+    <form method="POST" action="/purchase/requisitions" class="space-y-3">
+      <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-semibold mb-1">Talep Başlığı *</label>
+          <input type="text" name="title" required placeholder="Örn: Üretim Hattı 24V Röle Tedariki" class="atlas-input" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Departman</label>
+          <input type="text" name="department" placeholder="Örn: Üretim / Bakım" class="atlas-input" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Öncelik</label>
+          <select name="priority" class="atlas-input">
+            <option value="normal">Normal</option>
+            <option value="high">Yüksek</option>
+            <option value="urgent">Acil</option>
+            <option value="low">Düşük</option>
+          </select>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-semibold mb-1">Ürün Seçin (Katalog)</label>
+          @!component('atlas::components/select', {
+            name: 'product_id',
+            searchable: true,
+            placeholder: 'Ürün ara ve seç...',
+            options: products.map((p) => ({ value: String(p.id), label: p.name + (p.internalRef ? ' (' + p.internalRef + ')' : '') })),
+          })
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Miktar</label>
+          <input type="number" min="1" step="1" name="qty" value="10" class="atlas-input font-mono" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">İhtiyaç Tarihi</label>
+          <input type="date" name="needed_by_date" class="atlas-input" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-semibold mb-1">Açıklama / Gerekçe</label>
+          <textarea name="notes" rows="2" class="atlas-input"></textarea>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" x-on:click="$dispatch('close-modal', 'new-pr-modal')" class="atlas-btn atlas-btn-secondary">Vazgeç</button>
+        <button type="submit" class="atlas-btn atlas-btn-primary">Talebi Gönder</button>
+      </div>
+    </form>
+  @end
+
+  @component('atlas::components/modal', { id: 'convert-pr-modal', title: 'Talebi Satın Alma Siparişine (PO) Dönüştür', size: 'sm' })
+    <form method="POST" x-bind:action="'/purchase/requisitions/' + convertPrId + '/convert'" class="space-y-4">
+      <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+      <p class="text-xs text-[#616161]"><strong x-text="convertPrRef"></strong> talebi için tedarikçi seçin; taslak PO otomatik oluşturulacaktır.</p>
+      <div>
+        <label class="block text-xs font-semibold mb-1">Tedarikçi *</label>
+        @!component('atlas::components/select', {
+          name: 'supplier_id',
+          searchable: true,
+          required: true,
+          placeholder: 'Tedarikçi ara ve seç...',
+          options: suppliers.map((s) => ({ value: String(s.id), label: s.name })),
+        })
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" x-on:click="$dispatch('close-modal', 'convert-pr-modal')" class="atlas-btn atlas-btn-secondary">Vazgeç</button>
+        <button type="submit" class="atlas-btn atlas-btn-primary">PO Oluştur</button>
+      </div>
+    </form>
+  @end
+</div>
+
+@end

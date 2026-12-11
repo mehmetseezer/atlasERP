@@ -4,57 +4,81 @@
     "name": "Satın Alma",
     "icon": "ti ti-truck-delivery",
     "route": "/purchase",
-    "sequence": 16,
+    "sequence": 18,
     "children": [
       {
-        "id": "purchase_orders_section",
-        "name": "Siparişler",
-        "icon": "ti ti-file-text",
+        "id": "purchase_workspace",
+        "name": "Çalışma Alanı",
+        "icon": "ti ti-shopping-cart",
         "route": "/purchase",
+        "sequence": 10,
         "children": [
+          {
+            "id": "purchase_overview",
+            "name": "Genel Bakış",
+            "icon": "ti ti-dashboard",
+            "route": "/purchase/overview",
+            "sequence": 11
+          },
           {
             "id": "purchase_orders",
             "name": "Satın Alma Siparişleri",
-            "icon": "ti ti-file-text",
+            "icon": "ti ti-file-invoice",
             "route": "/purchase",
-            "sequence": 10
+            "sequence": 12
           },
           {
-            "id": "purchase_vendors",
-            "name": "Tedarikçiler & Kişiler",
-            "icon": "ti ti-building",
-            "route": "/contacts",
-            "sequence": 20
+            "id": "purchase_requisitions",
+            "name": "Satın Alma Talepleri (PR)",
+            "icon": "ti ti-clipboard-list",
+            "route": "/purchase/requisitions",
+            "sequence": 13
           }
         ]
       },
       {
-        "id": "purchase_products_section",
-        "name": "Ürünler & Malzemeler",
-        "icon": "ti ti-box",
-        "route": "/product",
+        "id": "purchase_sourcing",
+        "name": "Tedarik & Sözleşme",
+        "icon": "ti ti-scale",
+        "route": "/purchase/rfqs",
+        "sequence": 20,
         "children": [
           {
-            "id": "purchase_products",
-            "name": "Ürünler",
-            "icon": "ti ti-box",
-            "route": "/product",
-            "sequence": 10
+            "id": "purchase_rfqs",
+            "name": "Teklif Karşılaştırma (RFQ)",
+            "icon": "ti ti-arrows-diff",
+            "route": "/purchase/rfqs",
+            "sequence": 21
+          },
+          {
+            "id": "purchase_agreements",
+            "name": "Çerçeve Sözleşmeler",
+            "icon": "ti ti-file-certificate",
+            "route": "/purchase/agreements",
+            "sequence": 22
+          },
+          {
+            "id": "purchase_matching",
+            "name": "3'lü Eşleştirme",
+            "icon": "ti ti-checks",
+            "route": "/purchase/matching",
+            "sequence": 23
           }
         ]
       },
       {
-        "id": "purchase_config_section",
+        "id": "purchase_config",
         "name": "Yapılandırma",
         "icon": "ti ti-settings",
         "route": "/purchase/settings",
+        "sequence": 30,
         "children": [
           {
             "id": "purchase_settings",
-            "name": "Satın Alma Ayarları",
+            "name": "Modül Ayarları",
             "icon": "ti ti-settings",
             "route": "/purchase/settings",
-            "sequence": 10
+            "sequence": 31
           }
         ]
       }
