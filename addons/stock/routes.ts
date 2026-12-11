@@ -4,6 +4,7 @@ import { middleware } from '#start/kernel'
 const StockController = () => import('./controllers/stock_controller.ts')
 const StockLocationController = () => import('./controllers/stock_location_controller.ts')
 const StockSettingsController = () => import('./controllers/stock_settings_controller.ts')
+const StockEnterpriseController = () => import('./controllers/stock_enterprise_controller.ts')
 
 export default function () {
   // ── Stock Settings ──────────────────────────────────────────────────────────
@@ -19,6 +20,29 @@ export default function () {
   router
     .get('/', [StockController, 'index'])
     .as('stock.index')
+    .use(middleware.permission('stock.inventory.view'))
+
+  // Enterprise WMS Workspaces: On-Hand Quants, Scrap & Valuation/ABC
+  router
+    .get('/quants', [StockEnterpriseController, 'quants'])
+    .as('stock.quants')
+    .use(middleware.permission('stock.inventory.view'))
+  router
+    .get('/scraps', [StockEnterpriseController, 'scraps'])
+    .as('stock.scraps')
+    .use(middleware.permission('stock.inventory.view'))
+  router
+    .post('/scraps', [StockEnterpriseController, 'storeScrap'])
+    .as('stock.scraps.store')
+    .use(middleware.permission('stock.move.create'))
+  router
+    .post('/scraps/:id/validate', [StockEnterpriseController, 'validateScrap'])
+    .as('stock.scraps.validate')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('stock.move.create'))
+  router
+    .get('/valuation', [StockEnterpriseController, 'valuation'])
+    .as('stock.valuation')
     .use(middleware.permission('stock.inventory.view'))
   router
     .get('/movements', [StockController, 'movements'])

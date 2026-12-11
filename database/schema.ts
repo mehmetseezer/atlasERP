@@ -4225,6 +4225,80 @@ export class StockReservationSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class StockScrapSchema extends BaseModel {
+  static $columns = ['companyId', 'createdAt', 'id', 'locationId', 'lotId', 'notes', 'productId', 'qty', 'reasonCode', 'ref', 'scrapLocationId', 'status', 'totalLoss', 'unitCost', 'updatedAt', 'validatedAt', 'validatedBy'] as const
+  $columns = StockScrapSchema.$columns
+  @column()
+  declare companyId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare locationId: number | null
+  @column()
+  declare lotId: number | null
+  @column()
+  declare notes: string | null
+  @column()
+  declare productId: number
+  @column()
+  declare qty: number
+  @column()
+  declare reasonCode: string
+  @column()
+  declare ref: string
+  @column()
+  declare scrapLocationId: number | null
+  @column()
+  declare status: string
+  @column()
+  declare totalLoss: number
+  @column()
+  declare unitCost: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column.dateTime()
+  declare validatedAt: DateTime | null
+  @column()
+  declare validatedBy: string | null
+}
+
+export class StockSettingSchema extends BaseModel {
+  static $columns = ['alertDaysBeforeExpiry', 'allowNegativeStock', 'autoConfirmMovements', 'autoReserveOnSale', 'companyId', 'createdAt', 'cycleCountTolerancePct', 'defaultLocation', 'id', 'inboundSteps', 'outboundSteps', 'trackExpiration', 'trackLots', 'updatedAt', 'valuationMethod'] as const
+  $columns = StockSettingSchema.$columns
+  @column()
+  declare alertDaysBeforeExpiry: number
+  @column()
+  declare allowNegativeStock: boolean
+  @column()
+  declare autoConfirmMovements: boolean
+  @column()
+  declare autoReserveOnSale: boolean
+  @column()
+  declare companyId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare cycleCountTolerancePct: number
+  @column()
+  declare defaultLocation: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare inboundSteps: number
+  @column()
+  declare outboundSteps: number
+  @column()
+  declare trackExpiration: boolean
+  @column()
+  declare trackLots: boolean
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare valuationMethod: string
+}
+
 export class StockTransferSchema extends BaseModel {
   static $columns = ['backorderId', 'batchId', 'createdAt', 'destLocationId', 'doneDate', 'id', 'lotId', 'lotName', 'nextTransferId', 'notes', 'parentTransferId', 'productId', 'quantity', 'reference', 'scheduledDate', 'sourceLocationId', 'status', 'stepType', 'updatedAt'] as const
   $columns = StockTransferSchema.$columns
@@ -4266,6 +4340,35 @@ export class StockTransferSchema extends BaseModel {
   declare stepType: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+}
+
+export class StockValuationLayerSchema extends BaseModel {
+  static $columns = ['companyId', 'createdAt', 'description', 'id', 'method', 'productId', 'qty', 'remainingQty', 'stockMoveId', 'unitCost', 'updatedAt', 'value'] as const
+  $columns = StockValuationLayerSchema.$columns
+  @column()
+  declare companyId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare description: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare method: string
+  @column()
+  declare productId: number
+  @column()
+  declare qty: number
+  @column()
+  declare remainingQty: number
+  @column()
+  declare stockMoveId: number | null
+  @column()
+  declare unitCost: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare value: number
 }
 
 export class StockWarehouseSchema extends BaseModel {

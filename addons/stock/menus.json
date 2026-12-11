@@ -1,7 +1,7 @@
 [
   {
     "id": "stock_root",
-    "name": "Stok & Envanter",
+    "name": "Stok & Depo",
     "icon": "ti ti-building-warehouse",
     "route": "/stock",
     "sequence": 20,
@@ -20,22 +20,22 @@
             "sequence": 10
           },
           {
-            "id": "stock_transfers",
-            "name": "Dahili Transferler",
-            "icon": "ti ti-truck",
-            "route": "/stock/transfers",
+            "id": "stock_quants",
+            "name": "Anlık Stok & Rezervasyon",
+            "icon": "ti ti-packages",
+            "route": "/stock/quants",
             "sequence": 20
           },
           {
-            "id": "stock_adjustments",
-            "name": "Fiziksel Envanter & Sayım",
-            "icon": "ti ti-checklist",
-            "route": "/stock/adjustments",
+            "id": "stock_transfers",
+            "name": "Transferler & Sevkiyat",
+            "icon": "ti ti-truck",
+            "route": "/stock/transfers",
             "sequence": 30
           },
           {
             "id": "stock_movements",
-            "name": "Stok Hareketleri",
+            "name": "Stok Hareket Defteri",
             "icon": "ti ti-arrows-exchange",
             "route": "/stock/movements",
             "sequence": 40
@@ -43,60 +43,67 @@
         ]
       },
       {
-        "id": "stock_products_section",
-        "name": "Ürünler & Takip",
-        "icon": "ti ti-box",
-        "route": "/stock/lots",
+        "id": "stock_control_section",
+        "name": "Kontrol & Planlama",
+        "icon": "ti ti-checklist",
+        "route": "/stock/adjustments",
         "children": [
           {
-            "id": "stock_products",
-            "name": "Ürünler & Malzemeler",
-            "icon": "ti ti-box",
-            "route": "/product",
+            "id": "stock_adjustments",
+            "name": "Döngüsel Sayım",
+            "icon": "ti ti-checklist",
+            "route": "/stock/adjustments",
             "sequence": 10
           },
           {
-            "id": "stock_variants",
-            "name": "Ürün Varyantları",
-            "icon": "ti ti-versions",
-            "route": "/product/variants",
-            "sequence": 20
-          },
-          {
             "id": "stock_lots",
-            "name": "Lot / Seri Numaraları",
+            "name": "Lot, Seri & SKT",
             "icon": "ti ti-barcode",
             "route": "/stock/lots",
-            "sequence": 30
+            "sequence": 20
           },
           {
             "id": "stock_orderpoints",
             "name": "İkmal Kuralları",
             "icon": "ti ti-refresh-dot",
             "route": "/stock/orderpoints",
+            "sequence": 30
+          },
+          {
+            "id": "stock_scraps",
+            "name": "Hurda & Fire",
+            "icon": "ti ti-trash-x",
+            "route": "/stock/scraps",
             "sequence": 40
           }
         ]
       },
       {
         "id": "stock_config_section",
-        "name": "Yapılandırma",
+        "name": "Analitik & Yapılandırma",
         "icon": "ti ti-settings",
-        "route": "/stock/settings",
+        "route": "/stock/valuation",
         "children": [
+          {
+            "id": "stock_valuation",
+            "name": "Değerleme & ABC Analizi",
+            "icon": "ti ti-report-money",
+            "route": "/stock/valuation",
+            "sequence": 10
+          },
           {
             "id": "stock_locations",
             "name": "Depolar & Konumlar",
             "icon": "ti ti-map-pin",
             "route": "/stock/locations",
-            "sequence": 10
+            "sequence": 20
           },
           {
             "id": "stock_settings",
-            "name": "Stok Ayarları",
+            "name": "Modül Ayarları",
             "icon": "ti ti-settings",
             "route": "/stock/settings",
-            "sequence": 20
+            "sequence": 30
           }
         ]
       }

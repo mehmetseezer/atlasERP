@@ -1,0 +1,138 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Stok Değerleme & ABC Analizi',
+  badge: methodLabels[settings.valuationMethod] || settings.valuationMethod,
+  badgeVariant: 'info',
+  breadcrumbs: [
+    { label: 'Stok & Depo', url: '/stock' },
+    { label: 'Değerleme & ABC Analizi' },
+  ],
+})
+  @slot('actions')
+    @!component('atlas::components/button', {
+      text: 'Değerleme Ayarları',
+      href: '/stock/settings?tab=operations',
+      icon: 'ti ti-settings',
+      variant: 'outline',
+      size: 'sm',
+    })
+  @end
+@end
+
+<div class="w-full space-y-4 pb-12">
+  {{-- Valuation KPIs --}}
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    @!component('atlas::components/stat_card', {
+      title: 'Toplam Maliyet Değeri',
+      value: '₺' + Number(valuation.totalInventoryValue || 0).toLocaleString('tr-TR', { maximumFractionDigits: 0 }),
+      icon: 'ti ti-report-money',
+      trend: valuation.totalUnitsOnHand + ' Birim',
+      trendType: 'up',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Potansiyel Satış Değeri',
+      value: '₺' + Number(valuation.totalPotentialRevenue || 0).toLocaleString('tr-TR', { maximumFractionDigits: 0 }),
+      icon: 'ti ti-trending-up',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'A Sınıfı Kritik Değer',
+      value: '₺' + Number(valuation.classAValue || 0).toLocaleString('tr-TR', { maximumFractionDigits: 0 }),
+      icon: 'ti ti-award',
+      trend: valuation.classACount + ' Ürün',
+      trendType: 'up',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Hareketsiz Stok (90+ Gün)',
+      value: '₺' + Number(valuation.deadStockValue || 0).toLocaleString('tr-TR', { maximumFractionDigits: 0 }),
+      icon: 'ti ti-hourglass-off',
+      trend: valuation.deadStockCount + ' Ürün',
+      trendType: valuation.deadStockCount > 0 ? 'down' : 'neutral',
+    })
+  </div>
+
+  {{-- ABC Value Distribution Progress Bars (Fluent UI v9 ProgressBar) --}}
+  <div class="atlas-card p-5 grid grid-cols-1 md:grid-cols-3 gap-6">
+    @let(totVal = valuation.totalInventoryValue || 1)
+    @!component('atlas::components/progress_bar', {
+      label: 'A Sınıfı — Yüksek Değer (' + valuation.classACount + ' ürün)',
+      value: Math.round((valuation.classAValue / totVal) * 100),
+      showValue: true,
+      thickness: 'large',
+      color: 'brand',
+    })
+    @!component('atlas::components/progress_bar', {
+      label: 'B Sınıfı — Orta Değer (' + valuation.classBCount + ' ürün)',
+      value: Math.round((valuation.classBValue / totVal) * 100),
+      showValue: true,
+      thickness: 'large',
+      color: 'success',
+    })
+    @!component('atlas::components/progress_bar', {
+      label: 'C Sınıfı — Düşük Değer (' + valuation.classCCount + ' ürün)',
+      value: Math.round((valuation.classCValue / totVal) * 100),
+      showValue: true,
+      thickness: 'large',
+      color: 'warning',
+    })
+  </div>
+
+  {{-- ABC Tabs --}}
+  @!component('atlas::components/tabs', {
+    tabs: [
+      { id: 'all', label: 'Tüm Ürünler', count: valuation.items.length, href: '/stock/valuation?abc=all', active: activeAbc === 'all' },
+      { id: 'A', label: 'A Sınıfı', count: valuation.classACount, href: '/stock/valuation?abc=A', active: activeAbc === 'A' },
+      { id: 'B', label: 'B Sınıfı', count: valuation.classBCount, href: '/stock/valuation?abc=B', active: activeAbc === 'B' },
+      { id: 'C', label: 'C Sınıfı', count: valuation.classCCount, href: '/stock/valuation?abc=C', active: activeAbc === 'C' },
+      { id: 'dead', label: 'Hareketsiz Stok', count: valuation.deadStockCount, href: '/stock/valuation?abc=dead', active: activeAbc === 'dead' },
+    ],
+  })
+
+  {{-- Valuation Table --}}
+  @component('atlas::components/table', {
+    headers: [
+      { label: 'Ürün & SKU', key: 'name' },
+      { label: 'ABC', key: 'abc', filterable: false },
+      { label: 'Eldeki', key: 'qty', align: 'right' },
+      { label: 'Birim Maliyet', key: 'cost', align: 'right' },
+      { label: 'Toplam Değer', key: 'value', align: 'right' },
+      { label: 'Değer Payı', key: 'share', align: 'right' },
+      { label: 'Durum', key: 'dead', filterable: false },
+    ],
+    exportable: true,
+  })
+    @each(item in filteredItems)
+      <tr class="hover:bg-[#f5f5f5] dark:hover:bg-white/[0.03] text-[13px]">
+        <td class="px-4 py-3">
+          <a href="/product/{{ item.productId }}" class="font-semibold text-[#242424] dark:text-white hover:text-[#0f6cbd]">{{ item.productName }}</a>
+          <div class="text-[11px] font-mono text-[#616161]">{{ item.sku }} · {{ item.categoryName }}</div>
+        </td>
+        <td class="px-4 py-3">
+          @!component('atlas::components/badge', {
+            text: item.abcClass,
+            variant: item.abcClass === 'A' ? 'info' : (item.abcClass === 'B' ? 'success' : 'neutral'),
+            appearance: item.abcClass === 'A' ? 'filled' : 'tint',
+          })
+        </td>
+        <td class="px-4 py-3 text-right font-mono">{{ item.onHandQty }}</td>
+        <td class="px-4 py-3 text-right font-mono">₺{{ Number(item.unitCost || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+        <td class="px-4 py-3 text-right font-mono font-semibold">₺{{ Number(item.totalCostValue || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+        <td class="px-4 py-3 text-right font-mono text-xs text-[#616161]">%{{ item.valueSharePct }}</td>
+        <td class="px-4 py-3">
+          @if(item.isDeadStock)
+            @!component('atlas::components/badge', { text: 'Hareketsiz', variant: 'danger', dot: true })
+          @elseif(item.isLowStock)
+            @!component('atlas::components/badge', { text: 'Kritik', variant: 'warning', dot: true })
+          @else
+            @!component('atlas::components/badge', { text: 'Normal', variant: 'success', dot: true })
+          @end
+        </td>
+      </tr>
+    @else
+      <tr>
+        <td colspan="7" class="p-8 text-center text-xs text-[#616161]">Kayıt bulunamadı.</td>
+      </tr>
+    @end
+  @end
+</div>
+@end

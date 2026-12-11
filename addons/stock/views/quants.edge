@@ -1,0 +1,140 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Anlık Stok & Rezervasyon',
+  breadcrumbs: [
+    { label: 'Stok & Depo', url: '/stock' },
+    { label: 'Anlık Stok & Rezervasyon' },
+  ],
+})
+  @slot('actions')
+    <div class="flex items-center gap-2">
+      @!component('atlas::components/button', {
+        text: 'Döngüsel Sayım',
+        href: '/stock/adjustments',
+        icon: 'ti ti-checklist',
+        variant: 'outline',
+        size: 'sm',
+      })
+      @!component('atlas::components/button', {
+        text: 'Yeni Transfer',
+        href: '/stock/transfers',
+        icon: 'ti ti-truck',
+        variant: 'primary',
+        size: 'sm',
+      })
+    </div>
+  @end
+@end
+
+<div class="w-full space-y-4 pb-12">
+  {{-- KPI Summary --}}
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    @!component('atlas::components/stat_card', {
+      title: 'Eldeki Toplam Miktar',
+      value: Number(summary.totalOnHand || 0).toLocaleString('tr-TR'),
+      icon: 'ti ti-packages',
+      trend: summary.totalSkus + ' Kalem',
+      trendType: 'neutral',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Kullanılabilir Stok',
+      value: Number(summary.totalAvailable || 0).toLocaleString('tr-TR'),
+      icon: 'ti ti-circle-check',
+      trendType: 'up',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Rezerve Miktar',
+      value: Number(summary.totalReserved || 0).toLocaleString('tr-TR'),
+      icon: 'ti ti-lock',
+      trend: summary.reservedCount + ' Kayıt',
+      trendType: 'neutral',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Toplam Stok Değeri',
+      value: '₺' + Number(summary.totalValue || 0).toLocaleString('tr-TR', { maximumFractionDigits: 0 }),
+      icon: 'ti ti-currency-lira',
+      trend: summary.lowOrOutCount > 0 ? summary.lowOrOutCount + ' Kritik' : 'Sağlıklı',
+      trendType: summary.lowOrOutCount > 0 ? 'down' : 'up',
+    })
+  </div>
+
+  {{-- System View Tabs + Location Filter --}}
+  <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+    <div class="flex-1 min-w-0">
+      @!component('atlas::components/tabs', {
+        tabs: [
+          { id: 'all', label: 'Tüm Stoklar', icon: 'ti ti-packages', count: summary.totalSkus, href: '/stock/quants?tab=all', active: activeTab === 'all' },
+          { id: 'available', label: 'Kullanılabilir', icon: 'ti ti-check', href: '/stock/quants?tab=available', active: activeTab === 'available' },
+          { id: 'reserved', label: 'Rezerveli', icon: 'ti ti-lock', count: summary.reservedCount, href: '/stock/quants?tab=reserved', active: activeTab === 'reserved' },
+          { id: 'low', label: 'Kritik & Tükenen', icon: 'ti ti-alert-triangle', count: summary.lowOrOutCount, href: '/stock/quants?tab=low', active: activeTab === 'low' },
+        ],
+      })
+    </div>
+
+    <form method="GET" action="/stock/quants" class="flex items-center gap-2 shrink-0">
+      <input type="hidden" name="tab" value="{{ activeTab }}" />
+      <select name="location_id" onchange="this.form.submit()" class="atlas-input w-auto h-9 text-xs">
+        <option value="">Tüm Depo ve Konumlar</option>
+        @each(loc in locations)
+          <option value="{{ loc.id }}" {{ String(selectedLocationId) === String(loc.id) ? 'selected' : '' }}>
+            {{ loc.completeName || loc.name }}
+          </option>
+        @end
+      </select>
+    </form>
+  </div>
+
+  {{-- On-Hand Quants Grid --}}
+  @component('atlas::components/table', {
+    headers: [
+      { label: 'Ürün & SKU', key: 'product' },
+      { label: 'Konum / Raf', key: 'location' },
+      { label: 'Lot / Seri', key: 'lot' },
+      { label: 'Eldeki', key: 'onhand', align: 'right' },
+      { label: 'Rezerve', key: 'reserved', align: 'right' },
+      { label: 'Kullanılabilir', key: 'available', align: 'right' },
+      { label: 'Stok Değeri', key: 'value', align: 'right' },
+      { label: 'Durum', key: 'status', filterable: false },
+    ],
+    exportable: true,
+  })
+    @each(r in rows)
+      <tr class="hover:bg-[#f5f5f5] dark:hover:bg-white/[0.03] text-[13px]">
+        <td class="px-4 py-3">
+          <a href="/product/{{ r.productId }}" class="font-semibold text-[#242424] dark:text-white hover:text-[#0f6cbd] transition-colors">
+            {{ r.productName }}
+          </a>
+          <div class="text-[11px] font-mono text-[#616161]">{{ r.sku }} · {{ r.categoryName }}</div>
+        </td>
+        <td class="px-4 py-3 text-xs text-[#424242] dark:text-[#d6d6d6]">
+          <span class="inline-flex items-center gap-1.5">
+            <i class="ti ti-map-pin text-[#0f6cbd] text-xs"></i>
+            {{ r.locationName }}
+          </span>
+        </td>
+        <td class="px-4 py-3 font-mono text-xs text-[#616161]">{{ r.lotName || '—' }}</td>
+        <td class="px-4 py-3 text-right font-mono font-semibold text-[#242424] dark:text-white">{{ r.onHand }}</td>
+        <td class="px-4 py-3 text-right font-mono text-[#8a5a00]">{{ r.reserved }}</td>
+        <td class="px-4 py-3 text-right font-mono font-bold text-[#107c10]">{{ r.available }}</td>
+        <td class="px-4 py-3 text-right font-mono font-semibold">₺{{ Number(r.totalValue || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+        <td class="px-4 py-3">
+          @if(r.status === 'out')
+            @!component('atlas::components/badge', { text: 'Tükendi', variant: 'danger', dot: true })
+          @elseif(r.status === 'low')
+            @!component('atlas::components/badge', { text: 'Kritik', variant: 'warning', dot: true })
+          @elseif(r.status === 'reserved')
+            @!component('atlas::components/badge', { text: 'Rezerveli', variant: 'info', dot: true })
+          @else
+            @!component('atlas::components/badge', { text: 'Stokta', variant: 'success', dot: true })
+          @end
+        </td>
+      </tr>
+    @else
+      <tr>
+        <td colspan="8" class="p-8 text-center text-xs text-[#616161]">Seçili filtreye uygun stok kaydı bulunamadı.</td>
+      </tr>
+    @end
+  @end
+</div>
+@end

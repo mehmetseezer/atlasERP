@@ -177,6 +177,11 @@ export type ScannedRoutes = {
     'stock.settings.index': { paramsTuple?: []; params?: {} }
     'stock.settings.update': { paramsTuple?: []; params?: {} }
     'stock.index': { paramsTuple?: []; params?: {} }
+    'stock.quants': { paramsTuple?: []; params?: {} }
+    'stock.scraps': { paramsTuple?: []; params?: {} }
+    'stock.scraps.store': { paramsTuple?: []; params?: {} }
+    'stock.scraps.validate': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'stock.valuation': { paramsTuple?: []; params?: {} }
     'stock.movements': { paramsTuple?: []; params?: {} }
     'stock.movements.create': { paramsTuple?: []; params?: {} }
     'stock.movements.store': { paramsTuple?: []; params?: {} }
@@ -540,6 +545,9 @@ export type ScannedRoutes = {
     'purchase.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.settings.index': { paramsTuple?: []; params?: {} }
     'stock.index': { paramsTuple?: []; params?: {} }
+    'stock.quants': { paramsTuple?: []; params?: {} }
+    'stock.scraps': { paramsTuple?: []; params?: {} }
+    'stock.valuation': { paramsTuple?: []; params?: {} }
     'stock.movements': { paramsTuple?: []; params?: {} }
     'stock.movements.create': { paramsTuple?: []; params?: {} }
     'stock.transfers': { paramsTuple?: []; params?: {} }
@@ -732,6 +740,9 @@ export type ScannedRoutes = {
     'purchase.print': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.settings.index': { paramsTuple?: []; params?: {} }
     'stock.index': { paramsTuple?: []; params?: {} }
+    'stock.quants': { paramsTuple?: []; params?: {} }
+    'stock.scraps': { paramsTuple?: []; params?: {} }
+    'stock.valuation': { paramsTuple?: []; params?: {} }
     'stock.movements': { paramsTuple?: []; params?: {} }
     'stock.movements.create': { paramsTuple?: []; params?: {} }
     'stock.transfers': { paramsTuple?: []; params?: {} }
@@ -965,6 +976,8 @@ export type ScannedRoutes = {
     'purchase.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'purchase.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.settings.update': { paramsTuple?: []; params?: {} }
+    'stock.scraps.store': { paramsTuple?: []; params?: {} }
+    'stock.scraps.validate': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'stock.movements.store': { paramsTuple?: []; params?: {} }
     'stock.transfers.store': { paramsTuple?: []; params?: {} }
     'stock.transfers.validate': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

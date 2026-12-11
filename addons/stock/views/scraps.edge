@@ -1,0 +1,174 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Hurda & Fire Yönetimi',
+  breadcrumbs: [
+    { label: 'Stok & Depo', url: '/stock' },
+    { label: 'Hurda & Fire' },
+  ],
+})
+  @slot('actions')
+    <button
+      type="button"
+      x-data
+      x-on:click="$dispatch('open-modal', 'new-scrap-modal')"
+      class="atlas-btn atlas-btn-primary atlas-btn-sm"
+    >
+      <i class="ti ti-plus text-sm"></i> Yeni Hurda Kaydı
+    </button>
+  @end
+@end
+
+<div class="w-full space-y-4 pb-12">
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    @!component('atlas::components/stat_card', {
+      title: 'Toplam Hurda Kaydı',
+      value: summary.totalCount,
+      icon: 'ti ti-trash-x',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Onay Bekleyen Taslak',
+      value: summary.draftCount,
+      icon: 'ti ti-clock',
+      trendType: summary.draftCount > 0 ? 'down' : 'neutral',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Onaylanan Çıkışlar',
+      value: summary.validatedCount,
+      icon: 'ti ti-circle-check',
+      trendType: 'up',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Toplam Maliyet Kaybı',
+      value: '₺' + Number(summary.totalLoss || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
+      icon: 'ti ti-currency-lira',
+      trendType: summary.totalLoss > 0 ? 'down' : 'neutral',
+    })
+  </div>
+
+  @!component('atlas::components/tabs', {
+    tabs: [
+      { id: 'all', label: 'Tümü', count: summary.totalCount, href: '/stock/scraps?status=all', active: activeStatus === 'all' },
+      { id: 'draft', label: 'Taslak', count: summary.draftCount, href: '/stock/scraps?status=draft', active: activeStatus === 'draft' },
+      { id: 'validated', label: 'Onaylandı', count: summary.validatedCount, href: '/stock/scraps?status=validated', active: activeStatus === 'validated' },
+    ],
+  })
+
+  @component('atlas::components/table', {
+    headers: [
+      { label: 'Referans', key: 'ref' },
+      { label: 'Ürün', key: 'product' },
+      { label: 'Konum', key: 'location' },
+      { label: 'Neden', key: 'reason' },
+      { label: 'Miktar', key: 'qty', align: 'right' },
+      { label: 'Kayıp Tutarı', key: 'loss', align: 'right' },
+      { label: 'Durum', key: 'status', filterable: false },
+      { label: 'İşlem', key: 'action', align: 'right', filterable: false },
+    ],
+    exportable: true,
+  })
+    @each(s in scraps)
+      <tr class="hover:bg-[#f5f5f5] dark:hover:bg-white/[0.03] text-[13px]">
+        <td class="px-4 py-3 font-mono font-semibold text-[#242424] dark:text-white">{{ s.ref }}</td>
+        <td class="px-4 py-3">
+          <div class="font-medium text-[#242424] dark:text-white">{{ s.product ? s.product.name : 'Ürün #' + s.productId }}</div>
+          @if(s.notes)
+            <div class="text-[11px] text-[#616161] truncate max-w-xs">{{ s.notes }}</div>
+          @end
+        </td>
+        <td class="px-4 py-3 text-xs text-[#616161]">{{ s.location ? (s.location.completeName || s.location.name) : 'Ana Depo' }}</td>
+        <td class="px-4 py-3 text-xs">{{ reasonLabels[s.reasonCode] || s.reasonCode }}</td>
+        <td class="px-4 py-3 text-right font-mono font-semibold">{{ s.qty }}</td>
+        <td class="px-4 py-3 text-right font-mono font-semibold text-[#c50f1f]">₺{{ Number(s.totalLoss || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+        <td class="px-4 py-3">
+          @if(s.status === 'validated')
+            @!component('atlas::components/badge', { text: 'Onaylandı', variant: 'success', dot: true })
+          @else
+            @!component('atlas::components/badge', { text: 'Taslak', variant: 'warning', dot: true })
+          @end
+        </td>
+        <td class="px-4 py-3 text-right">
+          @if(s.status === 'draft')
+            <form method="POST" action="/stock/scraps/{{ s.id }}/validate" class="inline" onsubmit="return confirm('Hurda kaydını onaylayıp stoktan düşmek istediğinize emin misiniz?')">
+              <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+              <button type="submit" class="atlas-btn atlas-btn-primary atlas-btn-sm">
+                <i class="ti ti-check text-xs"></i> Onayla & Düş
+              </button>
+            </form>
+          @else
+            <span class="text-[11px] text-[#616161]">{{ s.validatedBy || 'Onaylı' }}</span>
+          @end
+        </td>
+      </tr>
+    @else
+      <tr>
+        <td colspan="8" class="p-8 text-center text-xs text-[#616161]">Henüz hurda veya fire kaydı bulunmuyor.</td>
+      </tr>
+    @end
+  @end
+</div>
+
+{{-- Centered Fluent UI v9 Modal for New Scrap Record --}}
+@component('atlas::components/modal', { id: 'new-scrap-modal', title: 'Yeni Hurda / Fire Kaydı', icon: 'ti ti-trash-x', size: 'md' })
+  <form method="POST" action="/stock/scraps" class="space-y-4">
+    <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+
+    <div>
+      <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Ürün *</label>
+      @!component('atlas::components/select', {
+        name: 'product_id',
+        searchable: true,
+        required: true,
+        placeholder: 'Ürün ara ve seç...',
+        options: products.map((p) => ({ value: String(p.id), label: p.name + (p.internalRef ? ' · ' + p.internalRef : '') })),
+      })
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Miktar *</label>
+        <input type="number" step="0.01" min="0.01" name="qty" value="1" required class="atlas-input font-mono" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Hurda Nedeni *</label>
+        <select name="reason_code" class="atlas-input">
+          @each((label, code) in reasonLabels)
+            <option value="{{ code }}">{{ label }}</option>
+          @end
+        </select>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Kaynak Konum</label>
+        <select name="location_id" class="atlas-input">
+          <option value="">Ana Depo</option>
+          @each(loc in locations)
+            <option value="{{ loc.id }}">{{ loc.completeName || loc.name }}</option>
+          @end
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Lot / Seri</label>
+        <select name="lot_id" class="atlas-input">
+          <option value="">Belirtilmedi</option>
+          @each(lot in lots)
+            <option value="{{ lot.id }}">{{ lot.name }}</option>
+          @end
+        </select>
+      </div>
+    </div>
+
+    <div>
+      <label class="block text-xs font-semibold text-[#242424] dark:text-white mb-1">Açıklama</label>
+      <textarea name="notes" rows="2" placeholder="Hasar veya fire detayı..." class="atlas-input"></textarea>
+    </div>
+
+    <div class="flex justify-end gap-2 pt-2 border-t border-[#e0e0e0] dark:border-white/[0.08]">
+      <button type="button" x-on:click="open = false" class="atlas-btn atlas-btn-secondary">Vazgeç</button>
+      <button type="submit" class="atlas-btn atlas-btn-primary">Taslak Olarak Kaydet</button>
+    </div>
+  </form>
+@end
+@end
