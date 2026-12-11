@@ -11,24 +11,17 @@
 @end
 
 <div class="w-full space-y-5 pb-12">
-  {{-- 5-Tab Dynamics 365 Settings Navigation --}}
-  <div class="border-b border-[#e5e7eb] flex items-center gap-1 overflow-x-auto">
-    <a href="/contacts/settings?tab=numbering" class="px-4 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap {{ currentTab === 'numbering' ? 'border-[#0f6cbd] text-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#242424]' }}">
-      <i class="ti ti-hash mr-1"></i> Kodlama & Varsayılanlar
-    </a>
-    <a href="/contacts/settings?tab=tax" class="px-4 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap {{ currentTab === 'tax' ? 'border-[#0f6cbd] text-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#242424]' }}">
-      <i class="ti ti-receipt-tax mr-1"></i> Vergi & IBAN Doğrulama
-    </a>
-    <a href="/contacts/settings?tab=risk" class="px-4 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap {{ currentTab === 'risk' ? 'border-[#0f6cbd] text-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#242424]' }}">
-      <i class="ti ti-shield-lock mr-1"></i> Kredi & Onay Politikası
-    </a>
-    <a href="/contacts/settings?tab=quality" class="px-4 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap {{ currentTab === 'quality' ? 'border-[#0f6cbd] text-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#242424]' }}">
-      <i class="ti ti-rosette-discount-check mr-1"></i> Veri Kalitesi & KYC
-    </a>
-    <a href="/contacts/settings?tab=tags" class="px-4 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap {{ currentTab === 'tags' ? 'border-[#0f6cbd] text-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#242424]' }}">
-      <i class="ti ti-tags mr-1"></i> Etiketler
-    </a>
-  </div>
+  {{-- Official Built-in Fluent 2 Pivot Tabs (5-Tab Settings) --}}
+  @!component('atlas::components/tabs', {
+    active: currentTab,
+    tabs: [
+      { id: 'numbering', label: 'Kodlama & Varsayılanlar', icon: 'ti ti-hash', href: '/contacts/settings?tab=numbering' },
+      { id: 'tax', label: 'Vergi & IBAN Doğrulama', icon: 'ti ti-receipt-tax', href: '/contacts/settings?tab=tax' },
+      { id: 'risk', label: 'Kredi & Onay Politikası', icon: 'ti ti-shield-lock', href: '/contacts/settings?tab=risk' },
+      { id: 'quality', label: 'Veri Kalitesi & KYC', icon: 'ti ti-rosette-discount-check', href: '/contacts/settings?tab=quality' },
+      { id: 'tags', label: 'Etiketler', icon: 'ti ti-tags', href: '/contacts/settings?tab=tags' },
+    ],
+  })
 
   <form method="POST" action="/contacts/settings" class="atlas-card p-6 space-y-5">
     <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />

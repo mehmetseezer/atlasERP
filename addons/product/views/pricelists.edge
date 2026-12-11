@@ -102,7 +102,13 @@
       @end
     </div>
   @else
-    <div class="atlas-card rounded-lg p-12 text-center text-xs text-[#616161]">Fiyat listesi bulunmuyor.</div>
+    <div class="atlas-card rounded-lg">
+      @!component('atlas::components/empty_state', {
+        icon: 'ti ti-tag',
+        title: 'Fiyat listesi bulunmuyor',
+        description: 'Bayi, toptan veya müşteri gruplarına özel fiyat listesi ekleyerek dinamik iskonto kuralları tanımlayabilirsiniz.',
+      })
+    </div>
   @end
 
   @component('atlas::components/modal', { id: 'createListOpen', title: 'Yeni Fiyat Listesi', icon: 'ti ti-tag', size: 'md' })

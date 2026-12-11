@@ -63,25 +63,27 @@
     })
   </div>
 
-  {{-- ── Horizontal Fluent Filter Bar ────────────────────────────────────── --}}
-  <form method="GET" action="/contacts" class="atlas-card p-3.5 flex flex-wrap items-center justify-between gap-3">
-    <input type="hidden" name="view" value="{{ viewMode }}" />
-    <div class="flex flex-wrap items-center gap-1.5">
-      <a href="/contacts?view={{ viewMode }}" class="px-3 py-1.5 rounded text-xs font-medium transition-colors {{ !roleFilter && !categoryFilter ? 'bg-[#ebf3fc] text-[#0f6cbd] font-semibold' : 'text-[#424242] hover:bg-[#f3f4f6]' }}">
-        Tümü ({{ summary.total }})
-      </a>
-      <a href="/contacts?role=customer&view={{ viewMode }}" class="px-3 py-1.5 rounded text-xs font-medium transition-colors {{ roleFilter === 'customer' ? 'bg-[#ebf3fc] text-[#0f6cbd] font-semibold' : 'text-[#424242] hover:bg-[#f3f4f6]' }}">
-        Müşteriler ({{ summary.customers }})
-      </a>
-      <a href="/contacts?role=supplier&view={{ viewMode }}" class="px-3 py-1.5 rounded text-xs font-medium transition-colors {{ roleFilter === 'supplier' ? 'bg-[#ebf3fc] text-[#0f6cbd] font-semibold' : 'text-[#424242] hover:bg-[#f3f4f6]' }}">
-        Tedarikçiler ({{ summary.suppliers }})
-      </a>
-      <a href="/contacts?category=person&view={{ viewMode }}" class="px-3 py-1.5 rounded text-xs font-medium transition-colors {{ categoryFilter === 'person' ? 'bg-[#ebf3fc] text-[#0f6cbd] font-semibold' : 'text-[#424242] hover:bg-[#f3f4f6]' }}">
-        Yetkili Kişiler
-      </a>
+  {{-- ── SAP Fiori IconTabBar / Dynamics 365 System View Tabs + Inline Filters ─ --}}
+  <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
+    <div class="flex-1 min-w-0">
+      @!component('atlas::components/tabs', {
+        tabs: [
+          { id: 'all', label: 'Tüm İş Ortakları', icon: 'ti ti-users', count: summary.total, href: '/contacts?view=' + viewMode, active: !roleFilter && !categoryFilter },
+          { id: 'customer', label: 'Müşteriler', icon: 'ti ti-shopping-cart', count: summary.customers, href: '/contacts?role=customer&view=' + viewMode, active: roleFilter === 'customer' },
+          { id: 'supplier', label: 'Tedarikçiler', icon: 'ti ti-truck-delivery', count: summary.suppliers, href: '/contacts?role=supplier&view=' + viewMode, active: roleFilter === 'supplier' },
+          { id: 'person', label: 'Yetkili Kişiler', icon: 'ti ti-id-badge-2', href: '/contacts?category=person&view=' + viewMode, active: categoryFilter === 'person' },
+        ],
+      })
     </div>
 
-    <div class="flex flex-wrap items-center gap-2">
+    <form method="GET" action="/contacts" class="flex flex-wrap items-center gap-2 pb-1">
+      <input type="hidden" name="view" value="{{ viewMode }}" />
+      @if(roleFilter)
+        <input type="hidden" name="role" value="{{ roleFilter }}" />
+      @end
+      @if(categoryFilter)
+        <input type="hidden" name="category" value="{{ categoryFilter }}" />
+      @end
       <select name="segment_id" onchange="this.form.submit()" class="atlas-input w-auto h-8 text-xs">
         <option value="">Tüm Segmentler</option>
         @each(seg in segments)
@@ -97,8 +99,8 @@
       @if(segmentFilter || statusFilter || roleFilter || categoryFilter || searchQuery)
         <a href="/contacts" class="text-xs text-[#0f6cbd] hover:underline px-2">Sıfırla</a>
       @end
-    </div>
-  </form>
+    </form>
+  </div>
 
   {{-- ── Directory Content (Built-in Data Table OR Card Gallery) ─────────── --}}
   @if(viewMode === 'gallery')
@@ -143,8 +145,14 @@
           </div>
         </div>
       @else
-        <div class="col-span-full atlas-card p-10 text-center text-xs text-[#616161]">
-          Filtrelerinize uygun iş ortağı bulunamadı.
+        <div class="col-span-full atlas-card">
+          @!component('atlas::components/empty_state', {
+            icon: 'ti ti-users',
+            title: 'İş ortağı bulunamadı',
+            description: 'Seçili filtrelere uygun müşteri, tedarikçi veya yetkili kişi kaydı bulunmuyor.',
+            actionText: 'Yeni İş Ortağı Oluştur',
+            actionHref: '/contacts/create',
+          })
         </div>
       @end
     </div>

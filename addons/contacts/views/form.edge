@@ -109,10 +109,11 @@
       </div>
 
       @if(contact.holdReason)
-        <div class="px-3 py-2 rounded bg-[#fde7e9] border border-[#f1bbbc] text-xs text-[#a4262c] flex items-center gap-2">
-          <i class="ti ti-alert-triangle text-sm shrink-0"></i>
-          <span><strong>Durum Gerekçesi:</strong> {{ contact.holdReason }}</span>
-        </div>
+        @!component('atlas::components/alert', {
+          variant: 'danger',
+          title: 'Durum Gerekçesi',
+          message: contact.holdReason,
+        })
       @end
 
       {{-- 4 Compact 360° KPI Metrics --}}
@@ -140,36 +141,21 @@
       </div>
     </div>
 
-    {{-- ── 9-Tab Navigation Bar ────────────────────────────────────────────── --}}
-    <div class="border-b border-[#e5e7eb] flex items-center gap-1 overflow-x-auto">
-      <button type="button" x-on:click="tab = 'general'" class="px-3.5 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap cursor-pointer transition-colors" :class="tab === 'general' ? 'border-[#0f6cbd] text-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#242424]'">
-        <i class="ti ti-id mr-1"></i> Genel & Kimlik
-      </button>
-      <button type="button" x-on:click="tab = 'addresses'" class="px-3.5 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap cursor-pointer transition-colors" :class="tab === 'addresses' ? 'border-[#0f6cbd] text-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#242424]'">
-        <i class="ti ti-map-pin mr-1"></i> Adresler ({{ addresses.length }})
-      </button>
-      <button type="button" x-on:click="tab = 'relationships'" class="px-3.5 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap cursor-pointer transition-colors" :class="tab === 'relationships' ? 'border-[#0f6cbd] text-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#242424]'">
-        <i class="ti ti-hierarchy-2 mr-1"></i> Yetkililer & İlişkiler ({{ relationships.length + childContacts.length }})
-      </button>
-      <button type="button" x-on:click="tab = 'bank'" class="px-3.5 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap cursor-pointer transition-colors" :class="tab === 'bank' ? 'border-[#0f6cbd] text-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#242424]'">
-        <i class="ti ti-building-bank mr-1"></i> Banka & IBAN ({{ bankAccounts.length }})
-      </button>
-      <button type="button" x-on:click="tab = 'finance'" class="px-3.5 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap cursor-pointer transition-colors" :class="tab === 'finance' ? 'border-[#0f6cbd] text-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#242424]'">
-        <i class="ti ti-credit-card mr-1"></i> Finans & Kredi
-      </button>
-      <button type="button" x-on:click="tab = 'companies'" class="px-3.5 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap cursor-pointer transition-colors" :class="tab === 'companies' ? 'border-[#0f6cbd] text-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#242424]'">
-        <i class="ti ti-building-skyscraper mr-1"></i> Şirket Görünümleri ({{ companyViews.length }})
-      </button>
-      <button type="button" x-on:click="tab = 'documents'" class="px-3.5 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap cursor-pointer transition-colors" :class="tab === 'documents' ? 'border-[#0f6cbd] text-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#242424]'">
-        <i class="ti ti-file-certificate mr-1"></i> Belgeler & KYC ({{ documents.length }})
-      </button>
-      <button type="button" x-on:click="tab = 'ledger'" class="px-3.5 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap cursor-pointer transition-colors" :class="tab === 'ledger' ? 'border-[#0f6cbd] text-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#242424]'">
-        <i class="ti ti-file-spreadsheet mr-1"></i> Cari Ekstre ({{ ledger.ledgerItems.length }})
-      </button>
-      <button type="button" x-on:click="tab = 'activities'" class="px-3.5 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap cursor-pointer transition-colors" :class="tab === 'activities' ? 'border-[#0f6cbd] text-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#242424]'">
-        <i class="ti ti-history mr-1"></i> Aktiviteler ({{ activities.length }})
-      </button>
-    </div>
+    {{-- ── Official Built-in Fluent 2 Pivot Tabs (9-Tab 360° Partner Card) ─── --}}
+    @!component('atlas::components/tabs', {
+      model: 'tab',
+      tabs: [
+        { id: 'general', label: 'Genel & Kimlik', icon: 'ti ti-id' },
+        { id: 'addresses', label: 'Adresler', icon: 'ti ti-map-pin', count: addresses.length },
+        { id: 'relationships', label: 'Yetkililer & İlişkiler', icon: 'ti ti-hierarchy-2', count: relationships.length + childContacts.length },
+        { id: 'bank', label: 'Banka & IBAN', icon: 'ti ti-building-bank', count: bankAccounts.length },
+        { id: 'finance', label: 'Finans & Kredi', icon: 'ti ti-credit-card' },
+        { id: 'companies', label: 'Şirket Görünümleri', icon: 'ti ti-building-skyscraper', count: companyViews.length },
+        { id: 'documents', label: 'Belgeler & KYC', icon: 'ti ti-file-certificate', count: documents.length },
+        { id: 'ledger', label: 'Cari Ekstre', icon: 'ti ti-file-spreadsheet', count: ledger.ledgerItems.length },
+        { id: 'activities', label: 'Aktiviteler', icon: 'ti ti-history', count: activities.length },
+      ],
+    })
   @end
 
   {{-- ════════════════════════════════════════════════════════════════════════

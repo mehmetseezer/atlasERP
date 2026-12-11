@@ -12,20 +12,20 @@
 
 <div class="w-full space-y-4 pb-10">
   @if(pairs.length === 0)
-    <div class="atlas-card p-12 text-center space-y-2">
-      <div class="w-12 h-12 rounded-full bg-[#dff6dd] text-[#107c10] flex items-center justify-center mx-auto">
-        <i class="ti ti-circle-check text-2xl"></i>
-      </div>
-      <h3 class="text-sm font-semibold text-[#242424]">Mükerrer Kayıt Tespit Edilmedi</h3>
-      <p class="text-xs text-[#616161] max-w-md mx-auto">
-        Tüm aktif iş ortakları VKN/TCKN, e-posta, telefon ve benzer unvan kurallarına göre tarandı. Ana veriniz temiz görünüyor.
-      </p>
+    <div class="atlas-card">
+      @!component('atlas::components/empty_state', {
+        icon: 'ti ti-circle-check',
+        title: 'Mükerrer Kayıt Tespit Edilmedi',
+        description: 'Tüm aktif iş ortakları VKN/TCKN, e-posta, telefon ve benzer unvan kurallarına göre tarandı. Ana veriniz temiz görünüyor.',
+      })
     </div>
   @else
-    <div class="atlas-card p-4 bg-[#fff4ce]/40 border-[#f7d87c] text-xs text-[#6b4400] flex items-center gap-2">
-      <i class="ti ti-git-merge text-base shrink-0"></i>
-      <span><strong>{{ pairs.length }} potansiyel mükerrer çift</strong> bulundu. Birleştirme işlemi tüm adres, IBAN, belge ve aktiviteleri ana (master) karta aktarır ve kopya kaydı arşivler.</span>
-    </div>
+    @!component('atlas::components/alert', {
+      variant: 'warning',
+      icon: 'ti ti-git-merge',
+      title: pairs.length + ' potansiyel mükerrer çift tespit edildi',
+      message: 'Birleştirme işlemi tüm adres, IBAN, belge ve aktiviteleri ana (master) karta aktarır ve kopya kaydı arşivler.',
+    })
 
     <div class="space-y-3">
       @each(pair in pairs)

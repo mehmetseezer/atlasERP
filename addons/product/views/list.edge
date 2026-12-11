@@ -77,30 +77,38 @@
     })
   </div>
 
-  {{-- Horizontal Filter Strip --}}
-  <div class="atlas-card rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-    <div class="flex items-center gap-1.5 flex-wrap">
-      <a
-        href="/product?view={{ viewMode }}&role=all&type={{ typeFilter }}&lifecycle={{ lifecycleFilter }}&category={{ categoryFilter }}"
-        class="px-3 py-1.5 rounded text-xs font-medium transition-colors {{ roleFilter === 'all' ? 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/25 text-[#0f6cbd] dark:text-[#77b7f7] border border-[#b4d6fa] dark:border-[#0f6cbd]/40' : 'text-[#616161] dark:text-[#a6a6a6] hover:bg-[#f5f5f5] dark:hover:bg-[#292929]' }}"
-      >
-        Tümü ({{ catalogStats.total }})
-      </a>
-      <a
-        href="/product?view={{ viewMode }}&role=sold&type={{ typeFilter }}&lifecycle={{ lifecycleFilter }}&category={{ categoryFilter }}"
-        class="px-3 py-1.5 rounded text-xs font-medium transition-colors {{ roleFilter === 'sold' ? 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/25 text-[#0f6cbd] dark:text-[#77b7f7] border border-[#b4d6fa] dark:border-[#0f6cbd]/40' : 'text-[#616161] dark:text-[#a6a6a6] hover:bg-[#f5f5f5] dark:hover:bg-[#292929]' }}"
-      >
-        Satılabilir
-      </a>
-      <a
-        href="/product?view={{ viewMode }}&role=purchased&type={{ typeFilter }}&lifecycle={{ lifecycleFilter }}&category={{ categoryFilter }}"
-        class="px-3 py-1.5 rounded text-xs font-medium transition-colors {{ roleFilter === 'purchased' ? 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/25 text-[#0f6cbd] dark:text-[#77b7f7] border border-[#b4d6fa] dark:border-[#0f6cbd]/40' : 'text-[#616161] dark:text-[#a6a6a6] hover:bg-[#f5f5f5] dark:hover:bg-[#292929]' }}"
-      >
-        Satın Alınabilir
-      </a>
+  {{-- Official SAP Fiori IconTabBar / Dynamics 365 System View Tabs + Inline Filters --}}
+  <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
+    <div class="flex-1 min-w-0">
+      @!component('atlas::components/tabs', {
+        tabs: [
+          {
+            id: 'all',
+            label: 'Tüm Ürünler',
+            icon: 'ti ti-package',
+            count: catalogStats.total,
+            href: '/product?view=' + viewMode + '&role=all&type=' + typeFilter + '&lifecycle=' + lifecycleFilter + '&category=' + categoryFilter,
+            active: roleFilter === 'all',
+          },
+          {
+            id: 'sold',
+            label: 'Satılabilir',
+            icon: 'ti ti-shopping-cart',
+            href: '/product?view=' + viewMode + '&role=sold&type=' + typeFilter + '&lifecycle=' + lifecycleFilter + '&category=' + categoryFilter,
+            active: roleFilter === 'sold',
+          },
+          {
+            id: 'purchased',
+            label: 'Satın Alınabilir',
+            icon: 'ti ti-truck-delivery',
+            href: '/product?view=' + viewMode + '&role=purchased&type=' + typeFilter + '&lifecycle=' + lifecycleFilter + '&category=' + categoryFilter,
+            active: roleFilter === 'purchased',
+          },
+        ],
+      })
     </div>
 
-    <form method="GET" action="/product" class="flex items-center gap-2 flex-wrap">
+    <form method="GET" action="/product" class="flex items-center gap-2 flex-wrap pb-1">
       <input type="hidden" name="view" value="{{ viewMode }}" />
       <input type="hidden" name="role" value="{{ roleFilter }}" />
 

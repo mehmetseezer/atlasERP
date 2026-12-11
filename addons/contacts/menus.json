@@ -26,27 +26,6 @@
             "icon": "ti ti-users",
             "route": "/contacts",
             "sequence": 12
-          },
-          {
-            "id": "contacts_customers",
-            "name": "Müşteriler",
-            "icon": "ti ti-shopping-cart",
-            "route": "/contacts?role=customer",
-            "sequence": 13
-          },
-          {
-            "id": "contacts_suppliers",
-            "name": "Tedarikçiler",
-            "icon": "ti ti-truck-delivery",
-            "route": "/contacts?role=supplier",
-            "sequence": 14
-          },
-          {
-            "id": "contacts_persons",
-            "name": "Yetkili Kişiler",
-            "icon": "ti ti-id-badge-2",
-            "route": "/contacts?category=person",
-            "sequence": 15
           }
         ]
       },

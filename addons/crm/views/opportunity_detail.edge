@@ -349,62 +349,58 @@
             </span>
           </div>
 
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="border-b border-black/[0.06] dark:border-white/[0.08] bg-[#fafafa] dark:bg-[#1f1f1f] text-[11.5px] font-semibold text-[#616161] dark:text-[#a6a6a6]">
-                  <th class="py-2.5 px-4">Ürün / Açıklama</th>
-                  <th class="py-2.5 px-3 text-right">Miktar</th>
-                  <th class="py-2.5 px-3 text-right">Birim Fiyat</th>
-                  <th class="py-2.5 px-3 text-right">İskonto</th>
-                  <th class="py-2.5 px-4 text-right">Tutar</th>
-                  <th class="py-2.5 px-3 w-10"></th>
+          @component('atlas::components/table', {
+            headers: [
+              { label: 'Ürün / Açıklama', key: 'desc' },
+              { label: 'Miktar', key: 'qty', align: 'right' },
+              { label: 'Birim Fiyat', key: 'price', align: 'right' },
+              { label: 'İskonto', key: 'discount', align: 'right' },
+              { label: 'Tutar', key: 'subtotal', align: 'right' },
+              { label: '', key: 'actions', align: 'right', filterable: false },
+            ],
+            columnFilters: false,
+          })
+            @if(lead.lines && lead.lines.length > 0)
+              @each(line in lead.lines)
+                <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#292929] text-xs">
+                  <td class="py-2.5 px-4 font-medium text-[#242424] dark:text-[#f5f5f5]">
+                    {{ line.description }}
+                  </td>
+                  <td class="py-2.5 px-3 text-right tabular-nums text-[#424242] dark:text-[#d6d6d6]">
+                    {{ line.quantity }}
+                  </td>
+                  <td class="py-2.5 px-3 text-right tabular-nums text-[#424242] dark:text-[#d6d6d6]">
+                    {{ new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(line.unitPrice || 0) }}
+                  </td>
+                  <td class="py-2.5 px-3 text-right tabular-nums text-[#616161] dark:text-[#a6a6a6]">
+                    %{{ line.discountRate || 0 }}
+                  </td>
+                  <td class="py-2.5 px-4 text-right font-semibold tabular-nums text-[#242424] dark:text-[#f5f5f5]">
+                    {{ new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(line.subtotal || 0) }}
+                  </td>
+                  <td class="py-2.5 px-3 text-right">
+                    <form method="POST" action="/crm/{{ lead.id }}/lines/{{ line.id }}/delete">
+                      {{ csrfField() }}
+                      <button
+                        type="submit"
+                        class="text-[#8a8a8a] hover:text-[#c50f1f] cursor-pointer"
+                        title="Kalemi sil"
+                        aria-label="Kalemi sil"
+                      >
+                        <i class="ti ti-x text-sm" aria-hidden="true"></i>
+                      </button>
+                    </form>
+                  </td>
                 </tr>
-              </thead>
-              <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06] text-xs">
-                @if(lead.lines && lead.lines.length > 0)
-                  @each(line in lead.lines)
-                    <tr>
-                      <td class="py-2.5 px-4 font-medium text-[#242424] dark:text-[#f5f5f5]">
-                        {{ line.description }}
-                      </td>
-                      <td class="py-2.5 px-3 text-right tabular-nums text-[#424242] dark:text-[#d6d6d6]">
-                        {{ line.quantity }}
-                      </td>
-                      <td class="py-2.5 px-3 text-right tabular-nums text-[#424242] dark:text-[#d6d6d6]">
-                        {{ new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(line.unitPrice || 0) }}
-                      </td>
-                      <td class="py-2.5 px-3 text-right tabular-nums text-[#616161] dark:text-[#a6a6a6]">
-                        %{{ line.discountRate || 0 }}
-                      </td>
-                      <td class="py-2.5 px-4 text-right font-semibold tabular-nums text-[#242424] dark:text-[#f5f5f5]">
-                        {{ new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(line.subtotal || 0) }}
-                      </td>
-                      <td class="py-2.5 px-3 text-right">
-                        <form method="POST" action="/crm/{{ lead.id }}/lines/{{ line.id }}/delete">
-                          {{ csrfField() }}
-                          <button
-                            type="submit"
-                            class="text-[#8a8a8a] hover:text-[#c50f1f] cursor-pointer"
-                            title="Kalemi sil"
-                            aria-label="Kalemi sil"
-                          >
-                            <i class="ti ti-x text-sm" aria-hidden="true"></i>
-                          </button>
-                        </form>
-                      </td>
-                    </tr>
-                  @end
-                @else
-                  <tr>
-                    <td colspan="6" class="py-6 px-4 text-center text-xs text-[#707070] dark:text-[#999999]">
-                      Henüz ürün/hizmet kalemi eklenmemiş. Aşağıdan ekleyerek fırsat tutarını otomatik hesaplayabilirsiniz.
-                    </td>
-                  </tr>
-                @end
-              </tbody>
-            </table>
-          </div>
+              @end
+            @else
+              <tr>
+                <td colspan="6" class="py-6 px-4 text-center text-xs text-[#707070] dark:text-[#999999]">
+                  Henüz ürün/hizmet kalemi eklenmemiş. Aşağıdan ekleyerek fırsat tutarını otomatik hesaplayabilirsiniz.
+                </td>
+              </tr>
+            @end
+          @end
 
           {{-- Add Line Form --}}
           <form
