@@ -83,11 +83,11 @@
     </div>
   </div>
 @else
-  {{-- Fluent 2 Signature Underline Pivot Tabs / SAP Fiori IconTabBar --}}
-  <div class="max-w-full overflow-x-auto no-scrollbar touch-pan-x pb-0.5">
+  {{-- Fluent 2 Signature Underline Pivot Tabs on Clean White Surface --}}
+  <div class="max-w-full overflow-x-auto no-scrollbar touch-pan-x bg-white dark:bg-[#242424] rounded-lg border border-[#e5e7eb] dark:border-white/[0.08] px-3.5 pt-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
     <div
       role="tablist"
-      class="flex items-center gap-5 border-b border-[#e1dfdd] dark:border-white/[0.08] font-sans min-w-max {{ customClass }}"
+      class="flex items-center gap-5 font-sans min-w-max {{ customClass }}"
     >
       @each((tab, index) in tabs)
         @let(isTabActive =
