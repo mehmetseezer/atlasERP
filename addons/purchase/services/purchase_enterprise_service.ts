@@ -94,6 +94,12 @@ class PurchaseEnterpriseService {
     productName?: string
     qty?: number
     estimatedUnitPrice?: number
+    lines?: Array<{
+      productId?: number | null
+      productName: string
+      qty: number
+      estimatedUnitPrice: number
+    }>
   }): Promise<PurchaseRequisition> {
     const settings = await this.getSettings()
     const ref = await generateSequence(PurchaseRequisition, {
@@ -102,9 +108,17 @@ class PurchaseEnterpriseService {
       padding: 4,
     })
 
-    const qty = Math.max(1, Number(data.qty || 1))
-    const unitPrice = Math.max(0, Number(data.estimatedUnitPrice || 0))
-    const subtotal = roundMoney(qty * unitPrice)
+    const multiLines = (data.lines || []).filter((l) => l.productName && Number(l.qty) > 0)
+    let estimatedTotal = 0
+    if (multiLines.length > 0) {
+      estimatedTotal = roundMoney(
+        multiLines.reduce((s, l) => s + Number(l.qty) * Number(l.estimatedUnitPrice || 0), 0)
+      )
+    } else {
+      const qty = Math.max(1, Number(data.qty || 1))
+      const unitPrice = Math.max(0, Number(data.estimatedUnitPrice || 0))
+      estimatedTotal = roundMoney(qty * unitPrice)
+    }
 
     const pr = await PurchaseRequisition.create({
       ref,
@@ -114,18 +128,33 @@ class PurchaseEnterpriseService {
       neededByDate: data.neededByDate || null,
       priority: data.priority || 'normal',
       status: 'submitted',
-      estimatedTotal: subtotal,
+      estimatedTotal,
       notes: data.notes?.trim() || null,
     })
 
-    if (data.productName && data.productName.trim()) {
+    if (multiLines.length > 0) {
+      for (const l of multiLines) {
+        const q = Math.max(1, Number(l.qty))
+        const up = Math.max(0, Number(l.estimatedUnitPrice || 0))
+        await PurchaseRequisitionLine.create({
+          requisitionId: pr.id,
+          productId: l.productId || null,
+          productName: l.productName.trim(),
+          qty: q,
+          estimatedUnitPrice: up,
+          subtotal: roundMoney(q * up),
+        })
+      }
+    } else if (data.productName && data.productName.trim()) {
+      const qty = Math.max(1, Number(data.qty || 1))
+      const unitPrice = Math.max(0, Number(data.estimatedUnitPrice || 0))
       await PurchaseRequisitionLine.create({
         requisitionId: pr.id,
         productId: data.productId || null,
         productName: data.productName.trim(),
         qty,
         estimatedUnitPrice: unitPrice,
-        subtotal,
+        subtotal: roundMoney(qty * unitPrice),
       })
     }
 

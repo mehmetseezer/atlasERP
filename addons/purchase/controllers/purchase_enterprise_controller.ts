@@ -94,24 +94,67 @@ export default class PurchaseEnterpriseController {
     })
   }
 
+  async createRequisition({ view }: HttpContext) {
+    const products = await ProductTemplate.query()
+      .where('can_be_purchased', true)
+      .orderBy('name', 'asc')
+      .limit(250)
+    return view.render('purchase::requisition_form', {
+      isNew: true,
+      requisition: null,
+      products,
+      suppliers: [],
+    })
+  }
+
+  async showRequisition({ view, params, response, session }: HttpContext) {
+    const [requisition, suppliers] = await Promise.all([
+      PurchaseRequisition.query().where('id', params.id).preload('lines').first(),
+      Contact.query().where('is_supplier', true).orderBy('name', 'asc'),
+    ])
+    if (!requisition) {
+      session.flash('error', 'Satın alma talebi bulunamadı.')
+      return response.redirect('/purchase/requisitions')
+    }
+    return view.render('purchase::requisition_form', {
+      isNew: false,
+      requisition,
+      products: [],
+      suppliers,
+    })
+  }
+
   async storeRequisition({ request, response, session, auth }: HttpContext) {
     const title = String(request.input('title') || '').trim()
     if (!title) {
       session.flash('error', 'Talep başlığı zorunludur.')
-      return response.redirect('/purchase/requisitions')
+      return response.redirect().back()
     }
 
-    const productId = request.input('product_id') ? Number(request.input('product_id')) : null
-    let productName = String(request.input('product_name') || '').trim()
-    let unitPrice = Number(request.input('estimated_unit_price') || 0)
+    const toArr = (v: unknown) => (Array.isArray(v) ? v : v !== undefined && v !== null ? [v] : [])
+    const pids = toArr(request.input('product_id'))
+    const pnames = toArr(request.input('product_name'))
+    const qtys = toArr(request.input('qty'))
+    const prices = toArr(request.input('estimated_unit_price'))
 
-    if (productId) {
-      const prod = await ProductTemplate.find(productId)
-      if (prod) {
-        if (!productName) productName = prod.name
-        if (!unitPrice) unitPrice = Number(prod.cost || prod.price || 0)
-      }
-    }
+    const prodIds = pids.map(Number).filter((n) => n > 0)
+    const prods = prodIds.length > 0 ? await ProductTemplate.query().whereIn('id', prodIds) : []
+    const prodMap = new Map(prods.map((p) => [p.id, p]))
+
+    const lines = qtys
+      .map((q, idx) => {
+        const pid = Number(pids[idx] || 0) || null
+        const prod = pid ? prodMap.get(pid) : null
+        const name = String(pnames[idx] || '').trim() || prod?.name || ''
+        const price = Number(prices[idx] || 0) || Number(prod?.cost || prod?.price || 0)
+        return {
+          productId: pid,
+          productName: name,
+          qty: Number(q || 1),
+          estimatedUnitPrice: price,
+        }
+      })
+      .filter((l) => l.productName && l.qty > 0)
 
     const pr = await purchaseEnterpriseService.createRequisition({
       title,
@@ -120,10 +163,10 @@ export default class PurchaseEnterpriseController {
       neededByDate: request.input('needed_by_date'),
       priority: request.input('priority') || 'normal',
       notes: request.input('notes'),
-      productId,
-      productName: productName || title,
-      qty: Number(request.input('qty') || 1),
-      estimatedUnitPrice: unitPrice,
+      lines:
+        lines.length > 0
+          ? lines
+          : [{ productId: null, productName: title, qty: 1, estimatedUnitPrice: 0 }],
     })
 
     await audit.log({
@@ -135,7 +178,7 @@ export default class PurchaseEnterpriseController {
     })
 
     session.flash('success', `${pr.ref} satın alma talebi oluşturuldu.`)
-    return response.redirect('/purchase/requisitions')
+    return response.redirect(`/purchase/requisitions/${pr.id}`)
   }
 
   async approveRequisition({ params, response, session }: HttpContext) {

@@ -1,0 +1,249 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: isNew ? 'Yeni Satış Teklifi (Quotation)' : quotation.name,
+  subtitle: isNew
+    ? 'SAP SD / Dynamics 365 Object Page — Müşteri, çoklu ürün kalemi, iskonto ve KDV ile teklif oluşturun'
+    : ((quotation.partner ? quotation.partner.name : 'Müşteri') + ' · Versiyon v' + (quotation.version || 1)),
+  breadcrumbs: [
+    { label: 'Satış', url: '/sales/overview' },
+    { label: 'Teklifler', url: '/sales/quotations' },
+    { label: isNew ? 'Yeni Teklif' : quotation.name },
+  ],
+})
+  @slot('actions')
+    <div class="flex items-center gap-2">
+      @!component('atlas::components/button', {
+        text: 'Tekliflere Dön',
+        href: '/sales/quotations',
+        icon: 'ti ti-arrow-left',
+        variant: 'outline',
+        size: 'sm',
+      })
+      @if(!isNew && quotation.state === 'draft')
+        <form method="POST" action="/sales/quotations/{{ quotation.id }}/send" class="inline">
+          <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+          <button type="submit" class="atlas-btn atlas-btn-secondary atlas-btn-sm">
+            <i class="ti ti-send text-sm"></i> Müşteriye Gönder
+          </button>
+        </form>
+      @end
+      @if(!isNew && (quotation.state === 'draft' || quotation.state === 'sent'))
+        <form method="POST" action="/sales/quotations/{{ quotation.id }}/convert" onsubmit="return confirm('Teklifi onaylayıp Satış Siparişi oluşturmak istediğinize emin misiniz?')" class="inline">
+          <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+          <button type="submit" class="atlas-btn atlas-btn-primary atlas-btn-sm">
+            <i class="ti ti-check text-sm"></i> Siparişe Dönüştür (SO)
+          </button>
+        </form>
+      @elseif(!isNew && quotation.salesOrderId)
+        @!component('atlas::components/button', {
+          text: 'Oluşan Siparişi Aç',
+          href: '/sales/' + quotation.salesOrderId,
+          icon: 'ti ti-file-invoice',
+          variant: 'primary',
+          size: 'sm',
+        })
+      @end
+    </div>
+  @end
+@end
+
+@if(isNew)
+  <div
+    class="w-full space-y-5 pb-12"
+    x-data="{
+      products: {{ JSON.stringify(products.map((p) => ({ id: p.id, name: p.name, code: p.internalRef || '', price: Number(p.price || 0) }))) }},
+      lines: [{ productId: '', quantity: 1, unitPrice: 0, discountValue: 0, taxRate: 20 }],
+      addLine() {
+        this.lines.push({ productId: '', quantity: 1, unitPrice: 0, discountValue: 0, taxRate: 20 });
+      },
+      removeLine(idx) {
+        if (this.lines.length > 1) this.lines.splice(idx, 1);
+      },
+      onProductChange(line) {
+        const found = this.products.find((p) => String(p.id) === String(line.productId));
+        if (found) line.unitPrice = found.price;
+      },
+      lineSubtotal(l) {
+        return Math.max(0, Number(l.quantity || 0) * Number(l.unitPrice || 0) * (1 - Number(l.discountValue || 0) / 100));
+      },
+      get totalUntaxed() {
+        return this.lines.reduce((s, l) => s + this.lineSubtotal(l), 0);
+      },
+      get totalTax() {
+        return this.lines.reduce((s, l) => s + (this.lineSubtotal(l) * Number(l.taxRate || 0)) / 100, 0);
+      },
+      get grandTotal() {
+        return this.totalUntaxed + this.totalTax;
+      }
+    }"
+  >
+    <form method="POST" action="/sales/quotations" class="space-y-5">
+      <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+
+      {{-- Header Metadata Card --}}
+      <div class="atlas-card p-5 space-y-4">
+        <h3 class="text-sm font-semibold text-[#242424] dark:text-white pb-2.5 border-b border-black/[0.06] dark:border-white/[0.08]">Teklif Üst Bilgileri</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="md:col-span-2">
+            <label class="block text-xs font-semibold text-[#616161] mb-1">Müşteri *</label>
+            @!component('atlas::components/select', {
+              name: 'contact_id',
+              searchable: true,
+              required: true,
+              placeholder: 'Müşteri ara ve seç...',
+              options: customers.map((c) => ({ value: String(c.id), label: c.name + (c.city ? ' (' + c.city + ')' : '') })),
+            })
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#616161] mb-1">Geçerlilik Süresi (Gün)</label>
+            <input type="number" min="1" name="validity_days" value="{{ defaultValidityDays || 15 }}" class="atlas-input font-mono" />
+          </div>
+        </div>
+      </div>
+
+      {{-- Editable Multi-Line Product Subgrid --}}
+      <div class="atlas-card overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08] bg-[#fafafa] dark:bg-[#1f1f1f] flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-semibold text-[#242424] dark:text-white">Teklif Kalemleri</h3>
+            <p class="text-[11px] text-[#616161]">Ürün seçtiğinizde katalog satış fiyatı otomatik getirilir.</p>
+          </div>
+          <button type="button" x-on:click="addLine()" class="atlas-btn atlas-btn-secondary atlas-btn-sm">
+            <i class="ti ti-plus text-sm"></i> Kalem Ekle
+          </button>
+        </div>
+
+        <div class="p-4 space-y-2.5">
+          <template x-for="(line, idx) in lines" :key="idx">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center p-3 rounded-lg bg-[#fafafa] dark:bg-[#1f1f1f] border border-black/[0.06] dark:border-white/[0.08]">
+              <div class="md:col-span-4">
+                <label class="block text-[10px] font-semibold text-[#616161] mb-1">Ürün *</label>
+                <select name="product_id[]" x-model="line.productId" x-on:change="onProductChange(line)" required class="atlas-input text-xs">
+                  <option value="">Ürün seçin...</option>
+                  <template x-for="p in products" :key="p.id">
+                    <option :value="p.id" x-text="p.name + (p.code ? ' (' + p.code + ')' : '')"></option>
+                  </template>
+                </select>
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-[10px] font-semibold text-[#616161] mb-1">Miktar</label>
+                <input type="number" step="0.01" min="0.01" name="quantity[]" x-model="line.quantity" required class="atlas-input font-mono text-xs" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-[10px] font-semibold text-[#616161] mb-1">Birim Fiyat (₺)</label>
+                <input type="number" step="0.01" min="0" name="unit_price[]" x-model="line.unitPrice" required class="atlas-input font-mono text-xs" />
+              </div>
+              <div class="md:col-span-1">
+                <label class="block text-[10px] font-semibold text-[#616161] mb-1">İsk. %</label>
+                <input type="number" step="0.5" min="0" max="100" name="discount_value[]" x-model="line.discountValue" class="atlas-input font-mono text-xs" />
+              </div>
+              <div class="md:col-span-1">
+                <label class="block text-[10px] font-semibold text-[#616161] mb-1">KDV %</label>
+                <input type="number" min="0" max="100" name="tax_rate[]" x-model="line.taxRate" class="atlas-input font-mono text-xs" />
+              </div>
+              <div class="md:col-span-2 flex items-end justify-between gap-2 pt-4 md:pt-0">
+                <div class="text-right flex-1">
+                  <div class="text-[10px] text-[#616161]">Ara Toplam</div>
+                  <div class="text-xs font-mono font-bold text-[#242424] dark:text-white" x-text="'₺' + lineSubtotal(line).toLocaleString('tr-TR', { minimumFractionDigits: 2 })"></div>
+                </div>
+                <button type="button" x-on:click="removeLine(idx)" class="text-[#c50f1f] hover:bg-rose-50 p-1.5 rounded cursor-pointer" title="Satırı Sil">
+                  <i class="ti ti-trash text-sm"></i>
+                </button>
+              </div>
+            </div>
+          </template>
+        </div>
+
+        {{-- Live Financial Totals Footer --}}
+        <div class="px-5 py-4 bg-[#fafafa] dark:bg-[#1f1f1f] border-t border-black/[0.06] dark:border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1 max-w-2xl">
+            <input type="text" name="notes" placeholder="Teklif notu..." class="atlas-input text-xs" />
+            <input type="text" name="terms_and_conditions" placeholder="Teslimat ve ödeme şartları..." class="atlas-input text-xs" />
+          </div>
+          <div class="text-right space-y-1 shrink-0 min-w-[210px]">
+            <div class="flex justify-between text-xs text-[#616161]">
+              <span>Ara Toplam:</span>
+              <span class="font-mono" x-text="'₺' + totalUntaxed.toLocaleString('tr-TR', { minimumFractionDigits: 2 })"></span>
+            </div>
+            <div class="flex justify-between text-xs text-[#616161]">
+              <span>KDV Toplamı:</span>
+              <span class="font-mono" x-text="'₺' + totalTax.toLocaleString('tr-TR', { minimumFractionDigits: 2 })"></span>
+            </div>
+            <div class="flex justify-between text-sm font-bold text-[#0f6cbd] pt-1 border-t border-black/[0.08]">
+              <span>Genel Toplam:</span>
+              <span class="font-mono" x-text="'₺' + grandTotal.toLocaleString('tr-TR', { minimumFractionDigits: 2 })"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2">
+        <a href="/sales/quotations" class="atlas-btn atlas-btn-secondary">Vazgeç</a>
+        <button type="submit" class="atlas-btn atlas-btn-primary">
+          <i class="ti ti-device-floppy text-sm"></i> Teklifi Kaydet
+        </button>
+      </div>
+    </form>
+  </div>
+@else
+  {{-- Read / Detail SAP Fiori Object Page --}}
+  <div class="w-full space-y-5 pb-12">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      @!component('atlas::components/stat_card', {
+        title: 'Ara Toplam (KDV Hariç)',
+        value: '₺' + Number(quotation.amountUntaxed || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
+        icon: 'ti ti-calculator',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'KDV Tutarı',
+        value: '₺' + Number(quotation.amountTax || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
+        icon: 'ti ti-receipt-tax',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Genel Toplam',
+        value: '₺' + Number(quotation.amountTotal || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
+        icon: 'ti ti-currency-lira',
+        trendType: 'up',
+      })
+    </div>
+
+    @component('atlas::components/table', {
+      headers: [
+        { label: 'Ürün Kodu & Adı', key: 'name' },
+        { label: 'Miktar', key: 'qty', align: 'right' },
+        { label: 'Birim Fiyat', key: 'price', align: 'right' },
+        { label: 'İskonto', key: 'disc', align: 'right' },
+        { label: 'KDV', key: 'tax', align: 'right' },
+        { label: 'Satır Toplamı', key: 'total', align: 'right' },
+      ],
+      columnFilters: false,
+    })
+      @slot('toolbar')
+        <h3 class="text-sm font-semibold text-[#242424] dark:text-white">Teklif Kalemleri ({{ quotation.lines ? quotation.lines.length : 0 }})</h3>
+        @!component('atlas::components/badge', {
+          text: quotation.state === 'accepted' ? 'Siparişe Dönüştü' : (quotation.state === 'sent' ? 'Gönderildi' : 'Taslak'),
+          variant: quotation.state === 'accepted' ? 'success' : (quotation.state === 'sent' ? 'info' : 'neutral')
+        })
+      @endslot
+
+      @each(l in quotation.lines)
+        <tr class="hover:bg-[#f9fafb] text-xs">
+          <td class="px-4 py-3">
+            <div class="font-semibold text-[#242424]">{{ l.name }}</div>
+            <div class="text-[11px] font-mono text-[#616161]">{{ l.productCode }}</div>
+          </td>
+          <td class="px-4 py-3 text-right font-mono">{{ l.quantity }} {{ l.uomName || 'Adet' }}</td>
+          <td class="px-4 py-3 text-right font-mono">₺{{ Number(l.unitPrice || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+          <td class="px-4 py-3 text-right font-mono">%{{ l.discountValue || 0 }}</td>
+          <td class="px-4 py-3 text-right font-mono">%{{ l.taxRate || 0 }}</td>
+          <td class="px-4 py-3 text-right font-mono font-bold">₺{{ Number(l.priceTotal || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+        </tr>
+      @else
+        <tr><td colspan="6" class="p-6 text-center text-xs text-[#616161]">Bu teklifte kalem detayı bulunmuyor (toplu tutar teklifi).</td></tr>
+      @end
+    @end
+  </div>
+@end
+
+@end

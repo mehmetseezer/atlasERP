@@ -1,5 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import Contact from '../../contacts/models/contact.ts'
+import ProductTemplate from '../../product/models/product_template.ts'
 import SalesOrder from '../models/sales_order.ts'
 import Quotation from '../models/quotation.ts'
 import SaleSubscription from '../models/sale_subscription.ts'
@@ -73,29 +74,91 @@ export default class SalesEnterpriseController {
     })
   }
 
-  async storeQuotation({ request, response, session }: HttpContext) {
-    const contactId = Number(request.input('contact_id'))
-    const amountUntaxed = Number(request.input('amount_untaxed') || 0)
-    if (!contactId || amountUntaxed <= 0) {
-      session.flash('error', 'Geçerli bir müşteri ve teklif tutarı girin.')
+  async createQuotation({ view }: HttpContext) {
+    const [customers, products, settings] = await Promise.all([
+      Contact.query().where('is_customer', true).orderBy('name', 'asc'),
+      ProductTemplate.query().where('can_be_sold', true).orderBy('name', 'asc').limit(250),
+      salesEnterpriseService.getSettings(),
+    ])
+    return view.render('sales::quotation_form', {
+      isNew: true,
+      quotation: null,
+      customers,
+      products,
+      defaultValidityDays: settings.defaultValidityDays,
+    })
+  }
+
+  async showQuotation({ view, params, response, session }: HttpContext) {
+    const quotation = await Quotation.query()
+      .where('id', params.id)
+      .preload('partner')
+      .preload('lines', (q) => q.orderBy('sequence', 'asc'))
+      .first()
+
+    if (!quotation) {
+      session.flash('error', 'Satış teklifi bulunamadı.')
       return response.redirect('/sales/quotations')
     }
+
+    return view.render('sales::quotation_form', {
+      isNew: false,
+      quotation,
+      customers: [],
+      products: [],
+      defaultValidityDays: 15,
+    })
+  }
+
+  async storeQuotation({ request, response, session }: HttpContext) {
+    const contactId = Number(request.input('contact_id'))
+    const rawProductIds = request.input('product_id')
+    const rawQtys = request.input('quantity')
+    const rawPrices = request.input('unit_price')
+    const rawDiscounts = request.input('discount_value')
+    const rawTaxes = request.input('tax_rate')
+
+    const toArr = (v: unknown) => (Array.isArray(v) ? v : v !== undefined && v !== null ? [v] : [])
+    const pids = toArr(rawProductIds)
+    const qtys = toArr(rawQtys)
+    const prices = toArr(rawPrices)
+    const discs = toArr(rawDiscounts)
+    const taxes = toArr(rawTaxes)
+
+    const lines = pids
+      .map((pid, idx) => ({
+        productId: Number(pid),
+        quantity: Number(qtys[idx] || 1),
+        unitPrice: Number(prices[idx] || 0),
+        discountValue: Number(discs[idx] || 0),
+        taxRate: Number(taxes[idx] ?? 20),
+      }))
+      .filter((l) => l.productId > 0 && l.quantity > 0)
+
+    const amountUntaxed = Number(request.input('amount_untaxed') || 0)
+    if (!contactId || (lines.length === 0 && amountUntaxed <= 0)) {
+      session.flash('error', 'Lütfen müşteri seçin ve en az bir geçerli ürün kalemi ekleyin.')
+      return response.redirect().back()
+    }
+
     const q = await salesEnterpriseService.createQuickQuotation({
       contactId,
       amountUntaxed,
-      taxRate: Number(request.input('tax_rate') ?? 20),
+      taxRate: Number(request.input('tax_rate_single') ?? 20),
       validityDays: Number(request.input('validity_days') || 15),
       notes: request.input('notes'),
+      termsAndConditions: request.input('terms_and_conditions'),
+      lines,
     })
     await audit.log({
       module: 'sales',
       action: 'Satış Teklifi Oluşturuldu',
-      summary: `${q.name} teklifi kaydedildi.`,
+      summary: `${q.name} teklifi kaydedildi (${lines.length} kalem).`,
       entityType: 'quotation',
       entityId: q.id,
     })
     session.flash('success', `${q.name} satış teklifi oluşturuldu.`)
-    return response.redirect('/sales/quotations')
+    return response.redirect(`/sales/quotations/${q.id}`)
   }
 
   async sendQuotation({ params, response, session }: HttpContext) {

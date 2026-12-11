@@ -2,6 +2,8 @@ import { DateTime } from 'luxon'
 import SalesSetting from '../models/sales_setting.ts'
 import SalesOrder from '../models/sales_order.ts'
 import Quotation from '../models/quotation.ts'
+import QuotationLine from '../models/quotation_line.ts'
+import ProductTemplate from '../../product/models/product_template.ts'
 import SaleSubscription from '../models/sale_subscription.ts'
 import Company from '../../base/models/company.ts'
 import Currency from '../../base/models/currency.ts'
@@ -80,10 +82,18 @@ class SalesEnterpriseService {
 
   async createQuickQuotation(data: {
     contactId: number
-    amountUntaxed: number
+    amountUntaxed?: number
     taxRate?: number
     validityDays?: number
     notes?: string | null
+    termsAndConditions?: string | null
+    lines?: Array<{
+      productId: number
+      quantity: number
+      unitPrice: number
+      discountValue?: number
+      taxRate?: number
+    }>
   }): Promise<Quotation> {
     const contact = await Contact.findOrFail(data.contactId)
     const { partner } = await partnerSyncService.syncContactToPartner(contact)
@@ -98,25 +108,97 @@ class SalesEnterpriseService {
       column: 'name',
     })
 
-    const untaxed = roundMoney(Math.max(0, Number(data.amountUntaxed || 0)))
-    const taxRate = Number(data.taxRate ?? 20)
-    const tax = roundMoney((untaxed * taxRate) / 100)
-    const total = roundMoney(untaxed + tax)
     const days = Number(data.validityDays || settings.defaultValidityDays || 15)
+    const inputLines = (data.lines || []).filter(
+      (l) => Number(l.productId) > 0 && Number(l.quantity) > 0
+    )
 
-    return Quotation.create({
+    let totalUntaxed = 0
+    let totalTax = 0
+    const preparedLines: Array<{
+      productId: number
+      productCode: string
+      name: string
+      quantity: number
+      unitPrice: number
+      discountValue: number
+      taxRate: number
+      priceSubtotal: number
+      priceTax: number
+      priceTotal: number
+    }> = []
+
+    if (inputLines.length > 0) {
+      const prodIds = inputLines.map((l) => Number(l.productId))
+      const prods = await ProductTemplate.query().whereIn('id', prodIds)
+      const prodMap = new Map(prods.map((p) => [p.id, p]))
+
+      for (const l of inputLines) {
+        const prod = prodMap.get(Number(l.productId))
+        if (!prod) continue
+        const qty = Math.max(0.01, Number(l.quantity))
+        const unitPrice = Math.max(0, Number(l.unitPrice ?? prod.price ?? 0))
+        const discount = Math.max(0, Math.min(100, Number(l.discountValue || 0)))
+        const taxRate = Math.max(0, Number(l.taxRate ?? 20))
+        const subtotal = roundMoney(qty * unitPrice * (1 - discount / 100))
+        const tax = roundMoney((subtotal * taxRate) / 100)
+        totalUntaxed += subtotal
+        totalTax += tax
+        preparedLines.push({
+          productId: prod.id,
+          productCode: prod.internalRef || `PRD-${prod.id}`,
+          name: prod.name,
+          quantity: qty,
+          unitPrice,
+          discountValue: discount,
+          taxRate,
+          priceSubtotal: subtotal,
+          priceTax: tax,
+          priceTotal: roundMoney(subtotal + tax),
+        })
+      }
+    } else {
+      const untaxed = roundMoney(Math.max(0, Number(data.amountUntaxed || 0)))
+      const taxRate = Number(data.taxRate ?? 20)
+      totalUntaxed = untaxed
+      totalTax = roundMoney((untaxed * taxRate) / 100)
+    }
+
+    const quotation = await Quotation.create({
       name,
       companyId: company?.id || 1,
       partnerId: partner.id,
       state: 'draft',
       validityDate: DateTime.now().plus({ days }),
       currencyId: currency?.id || 1,
-      amountUntaxed: untaxed,
-      amountTax: tax,
-      amountTotal: total,
+      amountUntaxed: roundMoney(totalUntaxed),
+      amountTax: roundMoney(totalTax),
+      amountTotal: roundMoney(totalUntaxed + totalTax),
       version: 1,
       notes: data.notes?.trim() || null,
+      termsAndConditions: data.termsAndConditions?.trim() || null,
     })
+
+    for (const [i, pl] of preparedLines.entries()) {
+      await QuotationLine.create({
+        quotationId: quotation.id,
+        sequence: (i + 1) * 10,
+        productId: pl.productId,
+        productCode: pl.productCode,
+        name: pl.name,
+        quantity: pl.quantity,
+        uomName: 'Adet',
+        unitPrice: pl.unitPrice,
+        discountType: 'percentage',
+        discountValue: pl.discountValue,
+        taxRate: pl.taxRate,
+        priceSubtotal: pl.priceSubtotal,
+        priceTax: pl.priceTax,
+        priceTotal: pl.priceTotal,
+      })
+    }
+
+    return quotation
   }
 
   async convertQuotationToSalesOrder(quotationId: number): Promise<SalesOrder> {

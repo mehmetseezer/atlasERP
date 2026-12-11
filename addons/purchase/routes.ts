@@ -16,9 +16,18 @@ export default function () {
     .as('purchase.requisitions.index')
     .use(middleware.permission('purchase.order.view'))
   router
+    .get('/requisitions/create', [PurchaseEnterpriseController, 'createRequisition'])
+    .as('purchase.requisitions.create')
+    .use(middleware.permission('purchase.order.create'))
+  router
     .post('/requisitions', [PurchaseEnterpriseController, 'storeRequisition'])
     .as('purchase.requisitions.store')
     .use(middleware.permission('purchase.order.create'))
+  router
+    .get('/requisitions/:id', [PurchaseEnterpriseController, 'showRequisition'])
+    .as('purchase.requisitions.show')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('purchase.order.view'))
   router
     .post('/requisitions/:id/approve', [PurchaseEnterpriseController, 'approveRequisition'])
     .where('id', router.matchers.number())

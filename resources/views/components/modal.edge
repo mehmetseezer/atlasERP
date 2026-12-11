@@ -1,8 +1,8 @@
 {{--
-  Official Microsoft Fluent 2 / Dynamics 365 Centered Dialog Modal
+  Official Microsoft Fluent 2 / SAP Fiori Dialog Modal (Creation Dialog)
   Supports BOTH:
   1. Event-driven kebab-case IDs: `$dispatch('open-modal', 'my-modal-id')` / `$dispatch('close-modal', 'my-modal-id')`
-  2. Parent Alpine boolean scope IDs: `id: 'createListOpen'` (`createListOpen = true` OR `$dispatch('open-modal', 'createListOpen')`)
+  2. Parent Alpine boolean scope IDs: `id: 'createListOpen'`
 --}}
 @let(id = $props.get('id') || 'openModal')
 @let(isIdentifier = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(id))
@@ -15,11 +15,11 @@
 @let(sizeClasses =
   {
     sm: 'max-w-md',
-    md: 'max-w-lg',
+    md: 'max-w-xl',
     lg: 'max-w-2xl',
     xl: 'max-w-4xl',
     full: 'max-w-5xl',
-  }[size] || 'max-w-lg')
+  }[size] || 'max-w-xl')
 
 <div
   @if(!isIdentifier)
@@ -28,10 +28,10 @@
   x-show="{{ stateExpr }}"
   x-on:open-modal.window="if ($event.detail === '{{ id }}') {{ stateExpr }} = true"
   x-on:close-modal.window="if ($event.detail === '{{ id }}') {{ stateExpr }} = false"
-  x-transition:enter="transition ease-out duration-150"
+  x-transition:enter="transition ease-out duration-180"
   x-transition:enter-start="opacity-0"
   x-transition:enter-end="opacity-100"
-  x-transition:leave="transition ease-in duration-100"
+  x-transition:leave="transition ease-in duration-120"
   x-transition:leave-start="opacity-100"
   x-transition:leave-end="opacity-0"
   class="fixed inset-0 z-50 overflow-y-auto p-4 sm:p-6 flex items-center justify-center select-none"
@@ -40,37 +40,39 @@
   style="display: none;"
   x-on:keydown.escape.window="{{ stateExpr }} = false"
 >
+  {{-- Refined Fluent 2 Smoke Overlay with subtle depth blur --}}
   <div
-    class="fluent-smoke fixed inset-0 transition-opacity"
+    class="fixed inset-0 bg-[#0f172a]/35 dark:bg-black/60 backdrop-blur-[2px] transition-opacity"
     x-on:click="{{ stateExpr }} = false"
     aria-hidden="true"
   ></div>
 
+  {{-- Elevated SAP Fiori / Fluent 2 Surface --}}
   <div
     x-show="{{ stateExpr }}"
-    x-transition:enter="transition ease-out duration-150"
-    x-transition:enter-start="opacity-0 scale-95 translate-y-1"
+    x-transition:enter="transition ease-out duration-180"
+    x-transition:enter-start="opacity-0 scale-[0.97] translate-y-2"
     x-transition:enter-end="opacity-100 scale-100 translate-y-0"
-    x-transition:leave="transition ease-in duration-100"
+    x-transition:leave="transition ease-in duration-120"
     x-transition:leave-start="opacity-100 scale-100 translate-y-0"
-    x-transition:leave-end="opacity-0 scale-95 translate-y-1"
-    class="relative w-full {{ sizeClasses }} max-h-[90vh] flex flex-col bg-white dark:bg-[#292929] border border-[#e1dfdd] dark:border-[#3d3d3d] rounded-lg shadow-2xl overflow-hidden z-10 select-text {{ customClass }}"
+    x-transition:leave-end="opacity-0 scale-[0.97] translate-y-1"
+    class="relative w-full {{ sizeClasses }} max-h-[88vh] flex flex-col bg-white dark:bg-[#242424] border border-black/[0.08] dark:border-white/[0.1] rounded-xl shadow-[0_24px_48px_-12px_rgba(15,23,42,0.22),0_4px_12px_rgba(15,23,42,0.08)] overflow-hidden z-10 select-text {{ customClass }}"
   >
     @if(title || $slots.header)
-      <div class="px-5 py-4 border-b border-[#edebe9] dark:border-[#383838] flex items-center justify-between gap-3 bg-white dark:bg-[#292929] shrink-0">
+      <div class="px-6 py-4 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3 bg-[#fafafa]/80 dark:bg-[#1f1f1f] shrink-0">
         @if($slots.header)
           {{{ await $slots.header() }}}
         @else
           <div class="flex items-center gap-3 min-w-0">
             @if(icon)
-              <div class="w-8 h-8 rounded-md bg-[#ebf3fc] dark:bg-[#0f6cbd]/20 text-[#0f6cbd] dark:text-[#479ef5] border border-[#b4d6fa] dark:border-[#0f6cbd]/40 flex items-center justify-center text-base shrink-0">
-                <i class="{{ icon }}"></i>
+              <div class="w-9 h-9 rounded-lg bg-[#ebf3fc] dark:bg-[#0f6cbd]/20 text-[#0f6cbd] dark:text-[#479ef5] border border-[#b4d6fa]/70 dark:border-[#0f6cbd]/40 flex items-center justify-center text-base shrink-0">
+                <i class="{{ icon }}" aria-hidden="true"></i>
               </div>
             @end
             <div class="min-w-0">
-              <h3 class="text-[15px] font-semibold text-[#242424] dark:text-white font-sans truncate">{{ title }}</h3>
+              <h3 class="text-[15px] font-semibold text-[#1f2937] dark:text-white font-sans leading-snug truncate">{{ title }}</h3>
               @if(subtitle)
-                <p class="text-xs text-[#616161] dark:text-[#a6a6a6] mt-0.5 truncate">{{ subtitle }}</p>
+                <p class="text-xs text-[#616161] dark:text-[#a6a6a6] mt-0.5 leading-relaxed line-clamp-2">{{ subtitle }}</p>
               @end
             </div>
           </div>
@@ -79,18 +81,18 @@
         <button
           type="button"
           x-on:click="{{ stateExpr }} = false"
-          class="w-8 h-8 rounded text-[#616161] dark:text-[#a6a6a6] hover:text-[#242424] dark:hover:text-white hover:bg-[#f3f2f1] dark:hover:bg-[#383838] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+          class="w-8 h-8 rounded-lg text-[#616161] dark:text-[#a6a6a6] hover:text-[#1f2937] dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center justify-center transition-colors cursor-pointer shrink-0"
           aria-label="Kapat"
         >
-          <i class="ti ti-x text-sm"></i>
+          <i class="ti ti-x text-base" aria-hidden="true"></i>
         </button>
       </div>
     @end
 
-    <div class="p-5 overflow-y-auto flex-1">{{{ await $slots.main() }}}</div>
+    <div class="px-6 py-5 overflow-y-auto flex-1">{{{ await $slots.main() }}}</div>
 
     @if($slots.footer)
-      <div class="px-5 py-3.5 bg-[#faf9f8] dark:bg-[#222222] border-t border-[#edebe9] dark:border-[#383838] flex items-center justify-end gap-2 shrink-0">
+      <div class="px-6 py-3.5 bg-[#fafafa] dark:bg-[#1f1f1f] border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-end gap-2 shrink-0">
         {{{ await $slots.footer() }}}
       </div>
     @end

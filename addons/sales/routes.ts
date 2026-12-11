@@ -17,9 +17,18 @@ export default function () {
     .as('sales.quotations.index')
     .use(middleware.permission(['sales.order.read', 'sales.order.view']))
   router
+    .get('/quotations/create', [SalesEnterpriseController, 'createQuotation'])
+    .as('sales.quotations.create')
+    .use(middleware.permission('sales.order.create'))
+  router
     .post('/quotations', [SalesEnterpriseController, 'storeQuotation'])
     .as('sales.quotations.store')
     .use(middleware.permission('sales.order.create'))
+  router
+    .get('/quotations/:id', [SalesEnterpriseController, 'showQuotation'])
+    .as('sales.quotations.show')
+    .where('id', router.matchers.number())
+    .use(middleware.permission(['sales.order.read', 'sales.order.view']))
   router
     .post('/quotations/:id/send', [SalesEnterpriseController, 'sendQuotation'])
     .where('id', router.matchers.number())

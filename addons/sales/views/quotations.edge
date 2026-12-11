@@ -9,9 +9,13 @@
   ],
 })
   @slot('actions')
-    <button type="button" x-on:click="$dispatch('open-modal', 'new-quotation-modal')" class="atlas-btn atlas-btn-primary atlas-btn-sm">
-      <i class="ti ti-plus text-sm"></i> Yeni Satış Teklifi
-    </button>
+    @!component('atlas::components/button', {
+      text: 'Yeni Satış Teklifi',
+      href: '/sales/quotations/create',
+      icon: 'ti ti-plus',
+      variant: 'primary',
+      size: 'sm',
+    })
   @end
 @end
 
@@ -41,7 +45,10 @@
   })
     @each(q in quotations)
       <tr class="hover:bg-[#f9fafb] text-xs">
-        <td class="px-4 py-3 font-mono font-semibold text-[#242424]">{{ q.name }} <span class="text-[10px] text-[#616161]">v{{ q.version || 1 }}</span></td>
+        <td class="px-4 py-3 font-mono font-semibold text-[#242424]">
+          <a href="/sales/quotations/{{ q.id }}" class="text-[#0f6cbd] hover:underline">{{ q.name }}</a>
+          <span class="text-[10px] text-[#616161] ml-1">v{{ q.version || 1 }}</span>
+        </td>
         <td class="px-4 py-3 font-medium">{{ q.partner ? q.partner.name : '—' }}</td>
         <td class="px-4 py-3 text-right font-mono text-[#616161]">
           ₺{{ Number(q.amountUntaxed || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }} + ₺{{ Number(q.amountTax || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
