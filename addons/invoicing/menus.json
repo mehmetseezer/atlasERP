@@ -72,7 +72,7 @@
           {
             "id": "accounting_fiscal_periods",
             "name": "Mali Dönemler & Kapanış",
-            "icon": "ti ti-calendar-lock",
+            "icon": "ti ti-calendar-time",
             "route": "/invoicing/fiscal-periods",
             "sequence": 30
           }
