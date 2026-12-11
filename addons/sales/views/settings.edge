@@ -1,186 +1,78 @@
 @layout('atlas::components/layout')
-  @component('atlas::components/page_header', {
-    title: 'Satış & Sipariş Ayarları',
-    subtitle:
-      'Sipariş seri numaraları, vade koşulları, teklif geçerlilikleri ve faturalama politikası',
-    breadcrumbs: [{ label: 'Satış', url: '/sales' }, { label: 'Ayarlar' }],
+
+@component('atlas::components/page_header', {
+  title: 'Satış Modülü Ayarları',
+  subtitle: 'SAP SD & Dynamics 365 Sales standardında numara serileri, iskonto & kredi limiti ve sevkiyat otomasyon politikaları',
+  breadcrumbs: [
+    { label: 'Satış', url: '/sales/overview' },
+    { label: 'Modül Ayarları' },
+  ],
+})
+@end
+
+<div class="w-full space-y-5 pb-12">
+  @!component('atlas::components/tabs', {
+    active: currentTab,
+    tabs: [
+      { id: 'numbering', label: 'Numaralandırma & Varsayılanlar', icon: 'ti ti-hash', href: '/sales/settings?tab=numbering' },
+      { id: 'pricing', label: 'İskonto & Kredi Limiti', icon: 'ti ti-percentage', href: '/sales/settings?tab=pricing' },
+      { id: 'automation', label: 'Stok & Sevkiyat Otomasyonu', icon: 'ti ti-truck-delivery', href: '/sales/settings?tab=automation' },
+    ],
   })
-    @slot('actions')
-      @!component('atlas::components/button', {
-        text: 'Ayarları Kaydet',
-        type: 'submit',
-        form: 'sales-settings-form',
-        variant: 'primary',
-        size: 'sm',
-        icon: 'ti ti-check',
-      })
+
+  <form method="POST" action="/sales/settings" class="atlas-card p-6 space-y-5">
+    <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+    <input type="hidden" name="tab" value="{{ currentTab }}" />
+
+    @if(currentTab === 'numbering')
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div>
+          <label class="block text-xs font-semibold mb-1">Sipariş (SO) Öneki</label>
+          <input type="text" name="order_prefix" value="{{ config.orderPrefix }}" class="atlas-input font-mono uppercase" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Teklif (QT) Öneki</label>
+          <input type="text" name="quotation_prefix" value="{{ config.quotationPrefix }}" class="atlas-input font-mono uppercase" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Abonelik (SUB) Öneki</label>
+          <input type="text" name="subscription_prefix" value="{{ config.subscriptionPrefix }}" class="atlas-input font-mono uppercase" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Varsayılan Teklif Geçerliliği (Gün)</label>
+          <input type="number" min="1" name="default_validity_days" value="{{ config.defaultValidityDays }}" class="atlas-input font-mono" />
+        </div>
+      </div>
+    @elseif(currentTab === 'pricing')
+      <div class="space-y-4">
+        <div class="max-w-xs">
+          <label class="block text-xs font-semibold mb-1">Maksimum Yetkisiz İskonto Oranı (%)</label>
+          <input type="number" min="0" max="100" name="max_discount_percent" value="{{ config.maxDiscountPercent }}" class="atlas-input font-mono" />
+        </div>
+        <label class="flex items-center gap-2.5 text-xs font-medium text-[#242424]">
+          <input type="checkbox" name="enforce_credit_limit" value="1" {{ config.enforceCreditLimit ? 'checked' : '' }} class="rounded border-[#d1d5db] text-[#0f6cbd]" />
+          Sipariş onayında müşteri kredi limiti kontrolünü zorunlu tut
+        </label>
+      </div>
+    @else
+      <div class="space-y-3">
+        <label class="flex items-center gap-2.5 text-xs font-medium text-[#242424]">
+          <input type="checkbox" name="auto_reserve_stock" value="1" {{ config.autoReserveStock ? 'checked' : '' }} class="rounded border-[#d1d5db] text-[#0f6cbd]" />
+          Sipariş onaylandığında stok rezervasyonunu otomatik oluştur
+        </label>
+        <label class="flex items-center gap-2.5 text-xs font-medium text-[#242424]">
+          <input type="checkbox" name="auto_create_delivery" value="1" {{ config.autoCreateDelivery ? 'checked' : '' }} class="rounded border-[#d1d5db] text-[#0f6cbd]" />
+          Sipariş onaylandığında depoda otomatik sevkiyat fişi (picking) aç
+        </label>
+      </div>
     @end
-  @end
 
-  <div class="space-y-6 pb-12" x-data="{ currentTab: '{{ currentTab || 'orders' }}' }">
-    {{-- ── 1. Ayar Sekmeleri (URL Tab Parametresi ile Uyumlu) ───────────────────── --}}
-    <div class="border-b border-[#e1dfdd] pb-3">
-      @!component('atlas::components/tabs', {
-        tabs: [
-          {
-            id: 'orders',
-            label: 'Sipariş & Onay Kuralları',
-            icon: 'ti ti-shopping-cart',
-            href: '/sales/settings?tab=orders',
-            active: (currentTab || 'orders') === 'orders',
-          },
-          {
-            id: 'quotations',
-            label: 'Teklif & Şablonlar',
-            icon: 'ti ti-file-text',
-            href: '/sales/settings?tab=quotations',
-            active: (currentTab || 'orders') === 'quotations',
-          },
-          {
-            id: 'invoicing',
-            label: 'Faturalama Politikası',
-            icon: 'ti ti-receipt-2',
-            href: '/sales/settings?tab=invoicing',
-            active: (currentTab || 'orders') === 'invoicing',
-          },
-        ],
-        variant: 'pill',
-      })
+    <div class="pt-4 border-t border-black/[0.06] flex justify-end">
+      <button type="submit" class="atlas-btn atlas-btn-primary">
+        <i class="ti ti-device-floppy text-sm"></i> Parametreleri Kaydet
+      </button>
     </div>
+  </form>
+</div>
 
-    <form id="sales-settings-form" method="POST" action="/sales/settings" class="space-y-6">
-      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
-      <input type="hidden" name="tab" :value="currentTab" />
-      {{-- ── TAB 1: SİPARİŞ & ONAY KURALLARI ──────────────────────────────────── --}}
-      <div x-show="currentTab === 'orders'" class="space-y-6">
-        @component('atlas::components/card', {
-          title: 'Sipariş Numaralama ve Vade Standartları',
-          subtitle:
-            'Sipariş oluşturma ve onay süreçlerini kontrol eden operasyonel kurallar',
-        })
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 text-xs">
-            <div>
-              @!component('atlas::components/input', {
-                label: 'Sipariş Seri Numarası Öneki',
-                name: 'order_prefix',
-                id: 'order_prefix',
-                value: config.orderPrefix || 'SO-',
-                hint: 'Her yıl için SO-2026-XXXX formatında otomatik üretilir',
-                required: true,
-              })
-            </div>
-
-            <div>
-              @!component('atlas::components/input', {
-                label: 'Varsayılan Ödeme Vadesi (Gün)',
-                name: 'default_payment_terms',
-                id: 'default_payment_terms',
-                type: 'number',
-                value: config.defaultPaymentTerms || 30,
-                hint: 'Müşteri faturasının ödenmesi gereken standart gün',
-              })
-            </div>
-
-            <div class="sm:col-span-2 pt-3 border-t border-[#edebe9]">
-              @!component('atlas::components/checkbox', {
-                card: true,
-                name: 'auto_stock',
-                id: 'auto_stock',
-                checked: config.autoConfirmStockMove !== false,
-                icon: 'ti ti-building-warehouse',
-                label: 'Sipariş Onayında Stoğu Otomatik Rezerve Et / Düş',
-                description:
-                  'Satış siparişi onaylandığında stok modülünde ilgili ürünlerin depo rezervasyonu ve çıkış hareketi otomatik oluşturulur.',
-              })
-            </div>
-          </div>
-        @end
-      </div>
-      {{-- ── TAB 2: TEKLİF & ŞABLONLAR ─────────────────────────────────────────── --}}
-      <div x-show="currentTab === 'quotations'" class="space-y-6">
-        @component('atlas::components/card', {
-          title: 'Fiyat Teklifi (Quotation) Parametreleri',
-          subtitle:
-            'Müşteriye iletilen tekliflerin geçerlilik süreleri ve standart şartları',
-        })
-          <div class="space-y-4 text-xs">
-            <div class="max-w-xs">
-              @!component('atlas::components/input', {
-                label: 'Standart Teklif Geçerlilik Süresi (Gün)',
-                name: 'quotation_expiry_days',
-                id: 'quotation_expiry_days',
-                type: 'number',
-                value: config.quotationExpiryDays || 14,
-                hint: 'Teklif hazırlandıktan sonra müşteri onayı için tanınan süre',
-              })
-            </div>
-
-            <div>
-              <label class="block font-bold text-[#323130] mb-1.5">
-                Teklif Formu Standart Dipnot Şablonu
-              </label>
-              <textarea
-                name="quotation_template_notes"
-                rows="3"
-                class="w-full px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs text-[#242424] focus:outline-none focus:border-[#0f6cbd] placeholder:text-[#707070]"
-                placeholder="Teklif çıktılarının alt kısmında yer alacak standart teslimat, kur garantisi veya sözleşme şartları..."
-              >{{ config.quotationTemplateNotes || '' }}</textarea>
-              <span class="text-[11px] text-[#707070] mt-1 block">
-                Tüm yeni teklif taslaklarında otomatik olarak doldurulur.
-              </span>
-            </div>
-          </div>
-        @end
-      </div>
-      {{-- ── TAB 3: FATURALAMA POLİTİKASI ──────────────────────────────────────── --}}
-      <div x-show="currentTab === 'invoicing'" class="space-y-6">
-        @component('atlas::components/card', {
-          title: 'Siparişten Fatura Üretme Politikası (Atlas Standardı)',
-          subtitle:
-            'Müşteriye kesilecek faturanın hangi aşamada tetikleneceğini belirleyin',
-        })
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-            <label
-              class="p-4 rounded-md border border-[#e1dfdd] bg-white hover:border-blue-300 cursor-pointer transition-colors shadow-2xs flex items-start gap-3"
-            >
-              <input
-                type="radio"
-                name="invoicing_policy"
-                value="ordered"
-                {{ (config.invoicingPolicy || 'ordered') === 'ordered' ? 'checked' : '' }}
-                class="mt-0.5 text-[#0f6cbd] focus:ring-blue-600"
-              />
-              <div>
-                <span class="font-bold text-[#242424] block">
-                  Sipariş Edilen Miktarlar (Ordered Quantities)
-                </span>
-                <span class="text-[11px] text-[#616161] mt-0.5 block leading-relaxed">
-                  Sipariş onaylandığı anda sipariş satırındaki toplam adetler üzerinden fatura taslağı oluşturulabilir. Hizmet ve ön ödemeli teslimatlar için standarttır.
-                </span>
-              </div>
-            </label>
-            <label
-              class="p-4 rounded-md border border-[#e1dfdd] bg-white hover:border-blue-300 cursor-pointer transition-colors shadow-2xs flex items-start gap-3"
-            >
-              <input
-                type="radio"
-                name="invoicing_policy"
-                value="delivered"
-                {{ config.invoicingPolicy === 'delivered' ? 'checked' : '' }}
-                class="mt-0.5 text-[#0f6cbd] focus:ring-blue-600"
-              />
-              <div>
-                <span class="font-bold text-[#242424] block">
-                  Teslim Edilen Miktarlar (Delivered Quantities)
-                </span>
-                <span class="text-[11px] text-[#616161] mt-0.5 block leading-relaxed">
-                  Yalnızca depodan sevk irsaliyesi kesilmiş ve fiilen müşteriye teslim edilmiş miktarlar faturalandırılabilir. Kısmi sevkiyatlar için önerilir.
-                </span>
-              </div>
-            </label>
-          </div>
-        @end
-      </div>
-    </form>
-  </div>
 @end

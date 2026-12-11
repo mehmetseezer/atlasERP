@@ -1,0 +1,70 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Sevkiyat & Faturalama Takibi (Fulfillment)',
+  subtitle: 'Onaylı satış siparişlerinin depo sevkiyat oranı ve faturalama tamamlanma durumu',
+  breadcrumbs: [
+    { label: 'Satış', url: '/sales/overview' },
+    { label: 'Sevkiyat & Faturalama' },
+  ],
+})
+@end
+
+<div class="w-full space-y-5 pb-10">
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    @!component('atlas::components/stat_card', { title: 'Onaylı Sipariş', value: kpis.total, icon: 'ti ti-file-invoice' })
+    @!component('atlas::components/stat_card', { title: 'Tamamlanan (Sevk+Fatura)', value: kpis.completed, icon: 'ti ti-circle-check', trendType: 'up' })
+    @!component('atlas::components/stat_card', { title: 'Sevkiyat Bekleyen', value: kpis.pendingDelivery, icon: 'ti ti-truck-delivery' })
+    @!component('atlas::components/stat_card', { title: 'Faturalama Bekleyen', value: kpis.pendingInvoice, icon: 'ti ti-receipt' })
+  </div>
+
+  @component('atlas::components/table', {
+    headers: [
+      { label: 'Sipariş No', key: 'ref' },
+      { label: 'Müşteri', key: 'customer' },
+      { label: 'Sipariş Tarihi', key: 'date' },
+      { label: 'Tutar', key: 'amount', align: 'right' },
+      { label: 'Sevkiyat %', key: 'delivery', align: 'right' },
+      { label: 'Faturalama %', key: 'invoice', align: 'right' },
+      { label: 'Durum', key: 'status' },
+      { label: 'İşlem', key: 'actions', align: 'right', filterable: false },
+    ],
+    pagination: { page: 1, perPage: 25, total: rows.length, lastPage: 1, from: rows.length ? 1 : 0, to: rows.length },
+    exportable: true,
+    columnFilters: true,
+  })
+    @each(r in rows)
+      <tr class="hover:bg-[#f9fafb] text-xs">
+        <td class="px-4 py-3 font-mono font-semibold">
+          <a href="/sales/{{ r.id }}" class="text-[#0f6cbd] hover:underline">{{ r.ref }}</a>
+        </td>
+        <td class="px-4 py-3 font-medium">{{ r.customerName }}</td>
+        <td class="px-4 py-3 font-mono text-[#616161]">{{ r.orderDate }}</td>
+        <td class="px-4 py-3 text-right font-mono">₺{{ Number(r.totalAmount).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+        <td class="px-4 py-3 text-right font-mono font-semibold">%{{ r.deliveryPct }}</td>
+        <td class="px-4 py-3 text-right font-mono font-semibold">%{{ r.invoicePct }}</td>
+        <td class="px-4 py-3">
+          @!component('atlas::components/badge', {
+            text: r.isComplete ? 'Tamamlandı' : 'Devam Ediyor',
+            variant: r.isComplete ? 'success' : 'warning'
+          })
+        </td>
+        <td class="px-4 py-3 text-right">
+          <a href="/sales/{{ r.id }}" class="atlas-btn atlas-btn-secondary atlas-btn-sm">Siparişi Aç</a>
+        </td>
+      </tr>
+    @else
+      <tr>
+        <td colspan="8">
+          @!component('atlas::components/empty_state', {
+            icon: 'ti ti-package-export',
+            title: 'Sevkiyat bekleyen sipariş yok',
+            description: 'Satış siparişleri onaylandığında sevkiyat ve faturalama yüzdeleri burada izlenir.',
+          })
+        </td>
+      </tr>
+    @end
+  @end
+</div>
+
+@end

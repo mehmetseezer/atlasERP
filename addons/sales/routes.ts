@@ -3,9 +3,58 @@ import { middleware } from '#start/kernel'
 
 const SalesOrderController = () => import('./controllers/sales_order_controller.ts')
 const SalesSettingsController = () => import('./controllers/sales_settings_controller.ts')
+const SalesEnterpriseController = () => import('./controllers/sales_enterprise_controller.ts')
 
 export default function () {
-  // ── Sales Configuration (MUST be before /:id) ──────────────────────────────
+  // ── 1. Named Enterprise Hubs & Configuration (MUST be before /:id) ─────────
+  router
+    .get('/overview', [SalesEnterpriseController, 'overview'])
+    .as('sales.overview')
+    .use(middleware.permission(['sales.order.read', 'sales.order.view']))
+
+  router
+    .get('/quotations', [SalesEnterpriseController, 'quotations'])
+    .as('sales.quotations.index')
+    .use(middleware.permission(['sales.order.read', 'sales.order.view']))
+  router
+    .post('/quotations', [SalesEnterpriseController, 'storeQuotation'])
+    .as('sales.quotations.store')
+    .use(middleware.permission('sales.order.create'))
+  router
+    .post('/quotations/:id/send', [SalesEnterpriseController, 'sendQuotation'])
+    .where('id', router.matchers.number())
+    .use(middleware.permission('sales.order.create'))
+  router
+    .post('/quotations/:id/convert', [SalesEnterpriseController, 'convertQuotation'])
+    .where('id', router.matchers.number())
+    .use(middleware.permission('sales.order.confirm'))
+  router
+    .post('/quotations/:id/delete', [SalesEnterpriseController, 'destroyQuotation'])
+    .where('id', router.matchers.number())
+    .use(middleware.permission('sales.order.cancel'))
+
+  router
+    .get('/subscriptions', [SalesEnterpriseController, 'subscriptions'])
+    .as('sales.subscriptions.index')
+    .use(middleware.permission(['sales.order.read', 'sales.order.view']))
+  router
+    .post('/subscriptions', [SalesEnterpriseController, 'storeSubscription'])
+    .as('sales.subscriptions.store')
+    .use(middleware.permission('sales.order.create'))
+  router
+    .post('/subscriptions/:id/toggle', [SalesEnterpriseController, 'toggleSubscription'])
+    .where('id', router.matchers.number())
+    .use(middleware.permission('sales.order.confirm'))
+  router
+    .post('/subscriptions/:id/delete', [SalesEnterpriseController, 'destroySubscription'])
+    .where('id', router.matchers.number())
+    .use(middleware.permission('sales.order.cancel'))
+
+  router
+    .get('/fulfillment', [SalesEnterpriseController, 'fulfillment'])
+    .as('sales.fulfillment')
+    .use(middleware.permission(['sales.order.read', 'sales.order.view']))
+
   router
     .get('/settings', [SalesSettingsController, 'index'])
     .as('sales.settings.index')
@@ -15,7 +64,7 @@ export default function () {
     .as('sales.settings.update')
     .use(middleware.permission('sales.order.confirm'))
 
-  // ── Sales Orders CRUD ──────────────────────────────────────────────────────
+  // ── 2. Core Sales Orders CRUD ──────────────────────────────────────────────
   router
     .get('/', [SalesOrderController, 'index'])
     .as('sales.index')

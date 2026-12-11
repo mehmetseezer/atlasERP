@@ -1,44 +1,47 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import audit from '../../../app/core/audit/audit_service.ts'
-import { DEFAULT_SALES_CONFIG } from '../constants.ts'
+import salesEnterpriseService from '../services/sales_enterprise_service.ts'
 
 export default class SalesSettingsController {
-  /**
-   * Satış modülü konfigürasyon sayfası
-   * URL tab parametresi desteği: ?tab=orders, ?tab=quotations, ?tab=invoicing
-   */
   async index({ view, request }: HttpContext) {
-    const config = {
-      orderPrefix: DEFAULT_SALES_CONFIG.orderPrefix,
-      defaultPaymentTerms: DEFAULT_SALES_CONFIG.defaultPaymentTerms,
-      quotationExpiryDays: DEFAULT_SALES_CONFIG.quotationExpiryDays,
-      autoConfirmStockMove: DEFAULT_SALES_CONFIG.autoConfirmStockMove,
-      defaultTaxRate: DEFAULT_SALES_CONFIG.defaultTaxRate,
-      invoicingPolicy: DEFAULT_SALES_CONFIG.invoicingPolicy,
-      quotationTemplateNotes: DEFAULT_SALES_CONFIG.quotationTemplateNotes,
-    }
-
-    const currentTab = request.input('tab', 'orders')
-
+    const config = await salesEnterpriseService.getSettings()
+    const currentTab = request.input('tab', 'numbering')
     return view.render('sales::settings', { config, currentTab })
   }
 
-  /**
-   * Satış ayarlarını güncelle
-   */
   async update({ request, response, session }: HttpContext) {
-    const prefix = request.input('order_prefix', DEFAULT_SALES_CONFIG.orderPrefix).trim()
-    const tab = request.input('tab') || 'orders'
+    const tab = request.input('tab', 'numbering')
+    const boolVal = (k: string) => request.input(k) === 'on' || request.input(k) === '1'
+
+    if (tab === 'numbering') {
+      await salesEnterpriseService.saveSettings({
+        orderPrefix: String(request.input('order_prefix') || 'SO').toUpperCase(),
+        quotationPrefix: String(request.input('quotation_prefix') || 'QT').toUpperCase(),
+        subscriptionPrefix: String(request.input('subscription_prefix') || 'SUB').toUpperCase(),
+        defaultValidityDays: Number(request.input('default_validity_days') || 15),
+        defaultPaymentTerm: String(request.input('default_payment_term') || '30_days'),
+      })
+    } else if (tab === 'pricing') {
+      await salesEnterpriseService.saveSettings({
+        maxDiscountPercent: Number(request.input('max_discount_percent') || 20),
+        enforceCreditLimit: boolVal('enforce_credit_limit'),
+      })
+    } else if (tab === 'automation') {
+      await salesEnterpriseService.saveSettings({
+        autoReserveStock: boolVal('auto_reserve_stock'),
+        autoCreateDelivery: boolVal('auto_create_delivery'),
+      })
+    }
 
     await audit.log({
-      action: 'Ayar Değişikliği',
       module: 'sales',
+      action: 'Ayar Değişikliği',
       entityType: 'settings',
-      summary: `Satış & Sipariş Ayarları Güncellendi (Önek: ${prefix})`,
+      summary: `Satış parametreleri güncellendi (${tab}).`,
       details: JSON.stringify(request.all()),
     })
 
-    session.flash('success', `Satış ve sipariş ayarları (${prefix}) başarıyla güncellendi.`)
+    session.flash('success', 'Satış modülü parametreleri kalıcı olarak kaydedildi.')
     return response.redirect(`/sales/settings?tab=${tab}`)
   }
 }

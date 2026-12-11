@@ -1,0 +1,130 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Abonelikler & Tekrarlayan Gelir (MRR/ARR)',
+  subtitle: 'Aylık ve yıllık bakım, lisans ve SaaS sözleşmelerinin otomatik dönem ve MRR/ARR gelir takibi',
+  breadcrumbs: [
+    { label: 'Satış', url: '/sales/overview' },
+    { label: 'Abonelikler' },
+  ],
+})
+  @slot('actions')
+    <button type="button" x-on:click="$dispatch('open-modal', 'new-sub-modal')" class="atlas-btn atlas-btn-primary atlas-btn-sm">
+      <i class="ti ti-plus text-sm"></i> Yeni Abonelik
+    </button>
+  @end
+@end
+
+<div class="w-full space-y-5 pb-10">
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    @!component('atlas::components/stat_card', { title: 'Aktif Abonelik', value: kpis.activeCount, icon: 'ti ti-repeat', trendType: 'up' })
+    @!component('atlas::components/stat_card', { title: 'Aylık Gelir (MRR)', value: '₺' + Math.round(kpis.mrr).toLocaleString('tr-TR'), icon: 'ti ti-currency-lira', trendType: 'up' })
+    @!component('atlas::components/stat_card', { title: 'Yıllık Gelir (ARR)', value: '₺' + Math.round(kpis.arr).toLocaleString('tr-TR'), icon: 'ti ti-trending-up' })
+    @!component('atlas::components/stat_card', { title: 'Duraklatılan', value: kpis.pausedCount, icon: 'ti ti-player-pause' })
+  </div>
+
+  @!component('atlas::components/tabs', {
+    active: statusFilter,
+    tabs: [
+      { id: 'all', label: 'Tümü', icon: 'ti ti-repeat', count: counts.all, href: '/sales/subscriptions?status=all' },
+      { id: 'active', label: 'Aktif', icon: 'ti ti-circle-check', count: counts.active, href: '/sales/subscriptions?status=active' },
+      { id: 'paused', label: 'Duraklatıldı', icon: 'ti ti-player-pause', count: counts.paused, href: '/sales/subscriptions?status=paused' },
+      { id: 'closed', label: 'Kapatıldı', icon: 'ti ti-ban', count: counts.closed, href: '/sales/subscriptions?status=closed' },
+    ],
+  })
+
+  @component('atlas::components/table', {
+    headers: [
+      { label: 'Kod & Plan', key: 'plan' },
+      { label: 'Müşteri', key: 'customer' },
+      { label: 'Periyot', key: 'interval' },
+      { label: 'Tutar', key: 'amount', align: 'right' },
+      { label: 'MRR Katkısı', key: 'mrr', align: 'right' },
+      { label: 'Durum', key: 'status' },
+      { label: 'İşlem', key: 'actions', align: 'right', filterable: false },
+    ],
+    pagination: { page: 1, perPage: 25, total: subscriptions.length, lastPage: 1, from: subscriptions.length ? 1 : 0, to: subscriptions.length },
+    exportable: true,
+    columnFilters: true,
+  })
+    @each(sub in subscriptions)
+      <tr class="hover:bg-[#f9fafb] text-xs">
+        <td class="px-4 py-3">
+          <div class="font-semibold text-[#242424]">{{ sub.planName }}</div>
+          <div class="text-[11px] font-mono text-[#616161]">{{ sub.code }}</div>
+        </td>
+        <td class="px-4 py-3 font-medium">{{ sub.customer ? sub.customer.name : '—' }}</td>
+        <td class="px-4 py-3">{{ sub.recurringInterval === 'year' ? 'Yıllık' : 'Aylık' }}</td>
+        <td class="px-4 py-3 text-right font-mono font-semibold">₺{{ Number(sub.recurringAmount || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+        <td class="px-4 py-3 text-right font-mono text-[#0f6cbd] font-semibold">₺{{ Math.round(sub.mrr).toLocaleString('tr-TR') }}</td>
+        <td class="px-4 py-3">
+          @!component('atlas::components/badge', {
+            text: sub.status === 'active' ? 'Aktif' : (sub.status === 'paused' ? 'Duraklatıldı' : 'Kapalı'),
+            variant: sub.status === 'active' ? 'success' : (sub.status === 'paused' ? 'warning' : 'neutral')
+          })
+        </td>
+        <td class="px-4 py-3 text-right">
+          <div class="inline-flex items-center gap-1.5">
+            <form method="POST" action="/sales/subscriptions/{{ sub.id }}/toggle" class="inline">
+              <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+              <button type="submit" class="atlas-btn atlas-btn-secondary atlas-btn-sm">{{ sub.status === 'active' ? 'Duraklat' : 'Aktif Et' }}</button>
+            </form>
+            <form method="POST" action="/sales/subscriptions/{{ sub.id }}/delete" onsubmit="return confirm('Bu aboneliği silmek istediğinize emin misiniz?')" class="inline">
+              <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+              <button type="submit" class="text-[#c50f1f] hover:underline cursor-pointer px-1"><i class="ti ti-trash text-sm"></i></button>
+            </form>
+          </div>
+        </td>
+      </tr>
+    @else
+      <tr>
+        <td colspan="7">
+          @!component('atlas::components/empty_state', {
+            icon: 'ti ti-repeat',
+            title: 'Abonelik kaydı bulunmuyor',
+            description: 'Tekrarlayan bakım, destek veya yazılım lisans sözleşmelerinizi abonelik olarak tanımlayıp MRR/ARR takibi yapın.',
+          })
+        </td>
+      </tr>
+    @end
+  @end
+
+  @component('atlas::components/modal', { id: 'new-sub-modal', title: 'Yeni Abonelik Sözleşmesi', size: 'md' })
+    <form method="POST" action="/sales/subscriptions" class="space-y-3">
+      <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+      <div>
+        <label class="block text-xs font-semibold mb-1">Müşteri *</label>
+        @!component('atlas::components/select', {
+          name: 'customer_id',
+          searchable: true,
+          required: true,
+          placeholder: 'Müşteri ara ve seç...',
+          options: customers.map((c) => ({ value: String(c.id), label: c.name })),
+        })
+      </div>
+      <div>
+        <label class="block text-xs font-semibold mb-1">Plan / Sözleşme Adı *</label>
+        <input type="text" name="plan_name" required placeholder="Örn: Atlas Enterprise Yıllık Bakım & SLA" class="atlas-input" />
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold mb-1">Faturalama Periyodu</label>
+          <select name="recurring_interval" class="atlas-input">
+            <option value="month">Aylık</option>
+            <option value="year">Yıllık</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Dönemlik Tutar (₺) *</label>
+          <input type="number" step="0.01" min="1" name="recurring_amount" required class="atlas-input font-mono" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" x-on:click="$dispatch('close-modal', 'new-sub-modal')" class="atlas-btn atlas-btn-secondary">Vazgeç</button>
+        <button type="submit" class="atlas-btn atlas-btn-primary">Aboneliği Başlat</button>
+      </div>
+    </form>
+  @end
+</div>
+
+@end

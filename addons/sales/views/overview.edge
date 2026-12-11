@@ -1,0 +1,132 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Satış Genel Bakış (Order-to-Cash)',
+  subtitle: 'SAP SD & Dynamics 365 Sales standardında onaylı ciro, teklif hunisi, MRR/ARR abonelik geliri ve sipariş özeti',
+  breadcrumbs: [
+    { label: 'Satış', url: '/sales' },
+    { label: 'Genel Bakış' },
+  ],
+})
+  @slot('actions')
+    <div class="flex items-center gap-2">
+      @!component('atlas::components/button', {
+        text: 'Teklifler',
+        href: '/sales/quotations',
+        icon: 'ti ti-file-dollar',
+        variant: 'outline',
+        size: 'sm',
+      })
+      @!component('atlas::components/button', {
+        text: 'Yeni Satış Siparişi',
+        href: '/sales/create',
+        icon: 'ti ti-plus',
+        variant: 'primary',
+        size: 'sm',
+      })
+    </div>
+  @end
+@end
+
+<div class="w-full space-y-6 pb-10">
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    @!component('atlas::components/stat_card', {
+      title: 'Toplam Onaylı Satış',
+      value: '₺' + Number(kpis.totalRevenue || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
+      trendLabel: kpis.confirmedCount + ' onaylı · ' + kpis.draftCount + ' taslak sipariş',
+      icon: 'ti ti-currency-lira',
+      trendType: 'up',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Açık Teklif Tutarı',
+      value: '₺' + Number(kpis.quotationPipeline || 0).toLocaleString('tr-TR'),
+      trendLabel: kpis.openQuotationsCount + ' açık teklif (Quotation)',
+      icon: 'ti ti-file-dollar',
+      href: '/sales/quotations',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Aylık Tekrarlayan Gelir (MRR)',
+      value: '₺' + Number(kpis.totalMrr || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
+      trendLabel: kpis.activeSubsCount + ' aktif abonelik',
+      icon: 'ti ti-repeat',
+      trendType: 'up',
+      href: '/sales/subscriptions',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Yıllık Tekrarlayan Gelir (ARR)',
+      value: '₺' + Number(kpis.totalArr || 0).toLocaleString('tr-TR'),
+      trendLabel: '12 aylık öngörülen abonelik geliri',
+      icon: 'ti ti-trending-up',
+      href: '/sales/subscriptions',
+    })
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+    <div class="lg:col-span-2">
+      @component('atlas::components/table', {
+        headers: [
+          { label: 'Sipariş No', key: 'ref' },
+          { label: 'Müşteri', key: 'customer' },
+          { label: 'Tarih', key: 'date' },
+          { label: 'Tutar', key: 'amount', align: 'right' },
+          { label: 'Durum', key: 'status' },
+        ],
+        columnFilters: false,
+      })
+        @slot('toolbar')
+          <h3 class="text-sm font-semibold text-[#242424] dark:text-white">Son Satış Siparişleri</h3>
+          <a href="/sales" class="text-xs font-semibold text-[#0f6cbd] hover:underline">Tüm Siparişler →</a>
+        @endslot
+
+        @each(o in recentOrders)
+          <tr class="hover:bg-[#f9fafb] text-xs">
+            <td class="px-4 py-3 font-mono font-semibold">
+              <a href="/sales/{{ o.id }}" class="text-[#0f6cbd] hover:underline">{{ o.ref }}</a>
+            </td>
+            <td class="px-4 py-3 font-medium">{{ o.customer ? o.customer.name : '—' }}</td>
+            <td class="px-4 py-3 font-mono text-[#616161]">{{ o.orderDate }}</td>
+            <td class="px-4 py-3 text-right font-mono font-semibold">₺{{ Number(o.totalAmount || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+            <td class="px-4 py-3">
+              @!component('atlas::components/badge', {
+                text: o.status === 'confirmed' ? 'Onaylandı' : (o.status === 'done' ? 'Tamamlandı' : (o.status === 'cancelled' ? 'İptal' : 'Taslak')),
+                variant: o.status === 'confirmed' || o.status === 'done' ? 'success' : (o.status === 'cancelled' ? 'danger' : 'neutral')
+              })
+            </td>
+          </tr>
+        @else
+          <tr><td colspan="5" class="p-6 text-center text-xs text-[#616161]">Henüz satış siparişi yok.</td></tr>
+        @end
+      @end
+    </div>
+
+    <div class="atlas-card p-5 space-y-4">
+      <div class="flex items-center justify-between pb-2.5 border-b border-black/[0.06]">
+        <h3 class="text-sm font-semibold text-[#242424]">Aktif Abonelikler</h3>
+        <a href="/sales/subscriptions" class="text-xs text-[#0f6cbd] hover:underline">Tümü</a>
+      </div>
+      @each(sub in activeSubs)
+        <div class="p-3 rounded-lg bg-[#fafafa] border border-black/[0.05] space-y-1">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold text-[#242424] truncate">{{ sub.planName }}</span>
+            <span class="font-mono text-[10px] text-[#616161]">{{ sub.code }}</span>
+          </div>
+          <div class="text-[11px] text-[#616161]">{{ sub.customer ? sub.customer.name : '—' }}</div>
+          <div class="flex justify-between text-[11px] font-mono font-semibold text-[#0f6cbd] pt-1">
+            <span>₺{{ Number(sub.recurringAmount || 0).toLocaleString('tr-TR') }} / {{ sub.recurringInterval === 'year' ? 'yıl' : 'ay' }}</span>
+            <span>MRR: ₺{{ Math.round(sub.mrr).toLocaleString('tr-TR') }}</span>
+          </div>
+        </div>
+      @else
+        @!component('atlas::components/empty_state', {
+          icon: 'ti ti-repeat',
+          title: 'Aktif abonelik yok',
+          description: 'Aylık veya yıllık bakım, lisans ve SaaS aboneliklerini buradan takip edebilirsiniz.',
+          actionText: 'Abonelik Ekle',
+          actionHref: '/sales/subscriptions',
+        })
+      @end
+    </div>
+  </div>
+</div>
+
+@end

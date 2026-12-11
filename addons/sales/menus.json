@@ -7,46 +7,55 @@
     "sequence": 15,
     "children": [
       {
-        "id": "sales_orders_section",
-        "name": "Siparişler",
+        "id": "sales_workspace",
+        "name": "Çalışma Alanı",
         "icon": "ti ti-file-text",
         "route": "/sales",
+        "sequence": 10,
         "children": [
+          {
+            "id": "sales_overview",
+            "name": "Genel Bakış",
+            "icon": "ti ti-dashboard",
+            "route": "/sales/overview",
+            "sequence": 11
+          },
           {
             "id": "sales_orders_all",
             "name": "Satış Siparişleri",
-            "icon": "ti ti-file-text",
+            "icon": "ti ti-file-invoice",
             "route": "/sales",
-            "sequence": 10
+            "sequence": 12
           },
           {
-            "id": "sales_customers",
-            "name": "Müşteriler & Kişiler",
-            "icon": "ti ti-users",
-            "route": "/contacts",
-            "sequence": 20
+            "id": "sales_quotations",
+            "name": "Teklifler (Quotations)",
+            "icon": "ti ti-file-dollar",
+            "route": "/sales/quotations",
+            "sequence": 13
           }
         ]
       },
       {
-        "id": "sales_products_section",
-        "name": "Ürünler & Hizmetler",
-        "icon": "ti ti-box",
-        "route": "/product",
+        "id": "sales_revenue",
+        "name": "Gelir & Teslimat",
+        "icon": "ti ti-truck-delivery",
+        "route": "/sales/subscriptions",
+        "sequence": 20,
         "children": [
           {
-            "id": "sales_products",
-            "name": "Ürünler",
-            "icon": "ti ti-box",
-            "route": "/product",
-            "sequence": 10
+            "id": "sales_subscriptions",
+            "name": "Abonelikler (MRR/ARR)",
+            "icon": "ti ti-repeat",
+            "route": "/sales/subscriptions",
+            "sequence": 21
           },
           {
-            "id": "sales_variants",
-            "name": "Ürün Varyantları",
-            "icon": "ti ti-versions",
-            "route": "/product/variants",
-            "sequence": 20
+            "id": "sales_fulfillment",
+            "name": "Sevkiyat & Faturalama",
+            "icon": "ti ti-package-export",
+            "route": "/sales/fulfillment",
+            "sequence": 22
           }
         ]
       },
@@ -55,13 +64,14 @@
         "name": "Yapılandırma",
         "icon": "ti ti-settings",
         "route": "/sales/settings",
+        "sequence": 30,
         "children": [
           {
             "id": "sales_settings",
-            "name": "Satış Ayarları",
+            "name": "Modül Ayarları",
             "icon": "ti ti-settings",
             "route": "/sales/settings",
-            "sequence": 10
+            "sequence": 31
           }
         ]
       }
