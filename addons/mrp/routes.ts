@@ -6,6 +6,7 @@ const BomController = () => import('./controllers/bom_controller.ts')
 const WorkcenterController = () => import('./controllers/workcenter_controller.ts')
 const MaintenanceController = () => import('./controllers/maintenance_controller.ts')
 const MrpSettingsController = () => import('./controllers/mrp_settings_controller.ts')
+const MrpEnterpriseController = () => import('./controllers/mrp_enterprise_controller.ts')
 
 export default function mrpRoutes() {
   // ⚙️ MRP Ayarları
@@ -24,7 +25,34 @@ export default function mrpRoutes() {
     .as('mrp.overview')
     .use(middleware.permission(['mrp.order.create', 'mrp.bom.manage', 'mrp.order.produce']))
 
-  // 📜 Ürün Reçeteleri (BoM)
+  // 🎛️ Saha Kontrolü (MES Operatör Ekranı)
+  router
+    .get('/shop-floor', [MrpEnterpriseController, 'shopFloor'])
+    .as('mrp.shop_floor')
+    .use(middleware.permission(['mrp.order.produce', 'mrp.order.create']))
+  router
+    .post('/shop-floor/:id/:action', [MrpEnterpriseController, 'transitionOperation'])
+    .as('mrp.shop_floor.transition')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('mrp.order.produce'))
+
+  // 📅 Malzeme İhtiyaç & Kapasite Planlama
+  router
+    .get('/planning', [MrpEnterpriseController, 'planning'])
+    .as('mrp.planning')
+    .use(middleware.permission(['mrp.bom.manage', 'mrp.order.create']))
+
+  // 📈 OEE, Duruş & Maliyet Analitiği
+  router
+    .get('/analytics', [MrpEnterpriseController, 'analytics'])
+    .as('mrp.analytics')
+    .use(middleware.permission(['mrp.bom.manage', 'mrp.order.create', 'mrp.order.produce']))
+  router
+    .post('/analytics/downtime', [MrpEnterpriseController, 'storeDowntime'])
+    .as('mrp.analytics.downtime')
+    .use(middleware.permission('mrp.order.produce'))
+
+  // 📜 Ürün Reçeteleri
   router
     .get('/boms', [BomController, 'index'])
     .as('mrp.boms.index')
@@ -43,7 +71,7 @@ export default function mrpRoutes() {
     .where('id', router.matchers.number())
     .use(middleware.permission('mrp.bom.manage'))
 
-  // 🏭 İş Merkezleri & İstasyonlar (Workcenters)
+  // 🏭 İş Merkezleri & İstasyonlar
   router
     .get('/workcenters', [WorkcenterController, 'index'])
     .as('mrp.workcenters.index')
@@ -58,7 +86,7 @@ export default function mrpRoutes() {
     .where('id', router.matchers.number())
     .use(middleware.permission('mrp.bom.manage'))
 
-  // 🛠️ Makine & Ekipman Bakım Yönetimi (Maintenance)
+  // 🛠️ Makine & Ekipman Bakım Yönetimi
   router
     .get('/maintenance', [MaintenanceController, 'index'])
     .as('mrp.maintenance.index')
@@ -78,7 +106,7 @@ export default function mrpRoutes() {
     .where('id', router.matchers.number())
     .use(middleware.permission('mrp.bom.manage'))
 
-  // 🏭 Üretim Emirleri (MO)
+  // 🏭 Üretim Emirleri
   router
     .get('/orders', [ManufacturingOrderController, 'index'])
     .as('mrp.orders.index')

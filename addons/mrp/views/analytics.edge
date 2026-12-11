@@ -1,0 +1,321 @@
+@layout('atlas::components/layout')
+  @component('atlas::components/page_header', {
+    title: 'Verimlilik & Maliyet Analitiği',
+    breadcrumbs: [{ label: 'Üretim', url: '/mrp' }, { label: 'Analitik' }],
+  })
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text: 'Duruş Kaydı Ekle',
+        variant: 'primary',
+        size: 'sm',
+        icon: 'ti ti-clock-pause',
+        attributes: {
+          '@click': "$dispatch('open-modal', 'mrp-downtime-modal')",
+        },
+      })
+      @!component('atlas::components/button', {
+        text: 'Saha Kontrolü',
+        href: '/mrp/shop-floor',
+        variant: 'secondary',
+        size: 'sm',
+        icon: 'ti ti-player-play',
+      })
+    @end
+  @end
+
+  <div class="space-y-5 pb-12">
+    {{-- Plant OEE Summary KPIs --}}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      @!component('atlas::components/stat_card', {
+        title: 'Fabrika OEE Ortalaması',
+        value: '%' + oee.summary.plantOeePct,
+        icon: 'ti ti-gauge',
+        color: oee.summary.plantOeePct >= oee.summary.targetOeePct ? 'emerald' : 'amber',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Kullanılabilirlik / Performans',
+        value: '%' + oee.summary.avgAvailabilityPct + ' / %' + oee.summary.avgPerformancePct,
+        icon: 'ti ti-activity',
+        color: 'blue',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Toplam Duruş Süresi',
+        value: oee.summary.totalDowntimeMinutes + ' dk',
+        icon: 'ti ti-clock-pause',
+        color: oee.summary.totalDowntimeMinutes > 0 ? 'rose' : 'emerald',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Toplam Maliyet Sapması',
+        value: '₺' + Number(costVariances.summary.totalVariance || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+        icon: 'ti ti-currency-lira',
+        color: costVariances.summary.totalVariance > 0 ? 'rose' : 'emerald',
+      })
+    </div>
+
+    {{-- Section 1: Work Center OEE Breakdown --}}
+    @component('atlas::components/card', {
+      title: 'İş Merkezi Verimlilik Dağılımı',
+      subtitle: 'Hedef OEE: %' + oee.summary.targetOeePct + ' · Kullanılabilirlik x Performans x Kalite',
+    })
+      @if(oee.rows.length === 0)
+        <div class="py-8 text-center text-xs text-[#616161] dark:text-[#adadad]">
+          Analiz edilecek aktif iş merkezi bulunmuyor.
+        </div>
+      @else
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          @each(wc in oee.rows)
+            <div class="p-4 rounded border border-[#e0e0e0] dark:border-[#2e2e2e] bg-[#fafafa] dark:bg-[#1a1a1a] space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <span class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ wc.name }}</span>
+                  <span class="ml-1.5 font-mono text-[11px] text-[#616161] dark:text-[#adadad]">{{ wc.code }}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-sm font-bold text-[#242424] dark:text-[#f5f5f5]">%{{ wc.oeePct }}</span>
+                  @if(wc.status === 'excellent')
+                    @!component('atlas::components/badge', { text: 'Hedef Üstü', color: 'emerald' })
+                  @elseif(wc.status === 'target')
+                    @!component('atlas::components/badge', { text: 'Hedefte', color: 'blue' })
+                  @elseif(wc.status === 'warning')
+                    @!component('atlas::components/badge', { text: 'İzlenmeli', color: 'amber' })
+                  @else
+                    @!component('atlas::components/badge', { text: 'Kritik', color: 'rose' })
+                  @end
+                </div>
+              </div>
+
+              <div class="space-y-2">
+                @!component('atlas::components/progress_bar', {
+                  label: 'Kullanılabilirlik',
+                  value: wc.availabilityPct,
+                  color: wc.availabilityPct >= 85 ? 'success' : 'warning',
+                  showValue: true,
+                })
+                @!component('atlas::components/progress_bar', {
+                  label: 'Performans',
+                  value: wc.performancePct,
+                  color: wc.performancePct >= 85 ? 'brand' : 'warning',
+                  showValue: true,
+                })
+                @!component('atlas::components/progress_bar', {
+                  label: 'Kalite',
+                  value: wc.qualityPct,
+                  color: wc.qualityPct >= 95 ? 'success' : 'error',
+                  showValue: true,
+                })
+              </div>
+
+              <div class="flex items-center justify-between text-[11px] text-[#616161] dark:text-[#adadad] pt-1 border-t border-[#e0e0e0] dark:border-[#2e2e2e]">
+                <span>Tamamlanan: <strong class="text-[#242424] dark:text-[#e5e5e5]">{{ wc.completedOps }}</strong></span>
+                <span>Toplam Duruş: <strong class="text-[#242424] dark:text-[#e5e5e5]">{{ wc.downtimeMinutes }} dk</strong></span>
+              </div>
+            </div>
+          @end
+        </div>
+      @end
+    @end
+
+    {{-- Section 2: Planned vs Actual MO Cost Variance --}}
+    @component('atlas::components/card', {
+      title: 'Üretim Emri Maliyet Sapma Analizi',
+      subtitle: 'Planlanan ve gerçekleşen hammadde ile iş merkezi işçilik maliyet karşılaştırması',
+    })
+      @component('atlas::components/table', {
+        id: 'mrp-cost-variance-table',
+        exportable: true,
+        exportFilename: 'mrp-maliyet-sapma-analizi',
+        headers: [
+          { label: 'Emir No', key: 'ref' },
+          { label: 'Mamul', key: 'product' },
+          { label: 'Planlanan', key: 'planned', align: 'right' },
+          { label: 'Gerçekleşen', key: 'actual', align: 'right' },
+          { label: 'Sapma', key: 'variance', align: 'right' },
+          { label: 'Durum', key: 'flag', align: 'center' },
+        ],
+        emptyTitle: 'Maliyet kaydı bulunamadı',
+        emptyDescription: 'Henüz analiz edilecek üretim emri oluşturulmamış.',
+        emptyIcon: 'ti ti-chart-bar',
+      })
+        @each(row in costVariances.rows)
+          <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424] transition-colors">
+            <td class="px-4 py-2.5 whitespace-nowrap">
+              <a href="/mrp/orders/{{ row.id }}" class="font-mono text-xs font-semibold text-[#0f6cbd] dark:text-[#479ef5] hover:underline">
+                {{ row.ref }}
+              </a>
+              <div class="text-[11px] text-[#616161] dark:text-[#adadad]">{{ row.orderDate }}</div>
+            </td>
+            <td class="px-4 py-2.5">
+              <div class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ row.productName }}</div>
+              <div class="text-[11px] text-[#616161] dark:text-[#adadad]">{{ row.productQty }} adet</div>
+            </td>
+            <td class="px-4 py-2.5 text-right font-mono text-xs tabular-nums text-[#242424] dark:text-[#e5e5e5]">
+              ₺{{ row.totalPlannedCost.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
+            </td>
+            <td class="px-4 py-2.5 text-right font-mono text-xs tabular-nums text-[#242424] dark:text-[#e5e5e5]">
+              ₺{{ row.totalActualCost.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
+            </td>
+            <td class="px-4 py-2.5 text-right font-mono text-xs tabular-nums font-semibold {{ row.varianceAmount > 0 ? 'text-[#c50f1f] dark:text-[#dc626d]' : 'text-[#107c10] dark:text-[#54b054]' }}">
+              {{ row.varianceAmount > 0 ? '+' : '' }}₺{{ row.varianceAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
+              <span class="text-[10px] font-normal">(%{{ row.variancePct }})</span>
+            </td>
+            <td class="px-4 py-2.5 text-center whitespace-nowrap">
+              @if(row.statusFlag === 'over')
+                @!component('atlas::components/badge', { text: 'Bütçe Aşımı', color: 'rose', dot: true })
+              @elseif(row.statusFlag === 'under')
+                @!component('atlas::components/badge', { text: 'Tasarruf', color: 'emerald', dot: true })
+              @else
+                @!component('atlas::components/badge', { text: 'Hedefte', color: 'blue', dot: true })
+              @end
+            </td>
+          </tr>
+        @end
+      @end
+    @end
+
+    {{-- Section 3: Recent Downtime Logs --}}
+    @component('atlas::components/card', {
+      title: 'Son Duruş Kayıtları',
+      subtitle: 'İş merkezlerinde kaydedilen plansız arıza, kalıp değişimi ve bakım duruşları',
+    })
+      @component('atlas::components/table', {
+        id: 'mrp-downtime-table',
+        exportable: true,
+        exportFilename: 'mrp-durus-kayitlari',
+        headers: [
+          { label: 'Tarih', key: 'date' },
+          { label: 'İş Merkezi', key: 'workcenter' },
+          { label: 'Kategori', key: 'category' },
+          { label: 'Neden', key: 'reason' },
+          { label: 'Süre', key: 'duration', align: 'right' },
+          { label: 'Kaydeden', key: 'user' },
+        ],
+        emptyTitle: 'Kayıtlı duruş yok',
+        emptyDescription: 'İş merkezlerinde kaydedilmiş bir duruş veya arıza bulunmuyor.',
+        emptyIcon: 'ti ti-circle-check',
+      })
+        @each(log in downtimeLogs)
+          @let(catMeta = downtimeCategoryLabels[log.category] || { label: log.category, color: 'neutral' })
+          <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424] transition-colors">
+            <td class="px-4 py-2.5 font-mono text-xs text-[#242424] dark:text-[#e5e5e5] whitespace-nowrap">{{ log.occurredOn }}</td>
+            <td class="px-4 py-2.5 text-xs font-medium text-[#242424] dark:text-[#f5f5f5]">
+              {{ log.workcenter?.name || '#' + log.workcenterId }}
+            </td>
+            <td class="px-4 py-2.5 whitespace-nowrap">
+              @!component('atlas::components/badge', { text: catMeta.label, color: catMeta.color, dot: true })
+            </td>
+            <td class="px-4 py-2.5 text-xs text-[#424242] dark:text-[#d6d6d6]">
+              <div>{{ downtimeReasonLabels[log.reasonCode] || log.reasonCode }}</div>
+              @if(log.notes)
+                <div class="text-[11px] text-[#616161] dark:text-[#adadad]">{{ log.notes }}</div>
+              @end
+            </td>
+            <td class="px-4 py-2.5 text-right font-mono text-xs font-semibold text-[#c50f1f] dark:text-[#dc626d] whitespace-nowrap">
+              {{ Number(log.durationMinutes) }} dk
+            </td>
+            <td class="px-4 py-2.5 text-xs text-[#616161] dark:text-[#adadad] whitespace-nowrap">
+              {{ log.recordedBy || 'Sistem' }}
+            </td>
+          </tr>
+        @end
+      @end
+    @end
+  </div>
+
+  {{-- Downtime Entry Modal --}}
+  @component('atlas::components/modal', {
+    id: 'mrp-downtime-modal',
+    title: 'İş Merkezi Duruş Kaydı',
+    size: 'md',
+  })
+    <form id="mrp-downtime-form" method="POST" action="/mrp/analytics/downtime" class="space-y-4">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">İş Merkezi</label>
+          <select
+            name="workcenter_id"
+            required
+            class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5] focus:outline-none focus:border-[#0f6cbd]"
+          >
+            @each(wc in workcenters)
+              <option value="{{ wc.id }}">{{ wc.code }} — {{ wc.name }}</option>
+            @end
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Duruş Kategorisi</label>
+          <select
+            name="category"
+            class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5] focus:outline-none focus:border-[#0f6cbd]"
+          >
+            <option value="unplanned">Plansız Arıza</option>
+            <option value="changeover">Kalıp / Setup Değişimi</option>
+            <option value="material_wait">Malzeme Bekleme</option>
+            <option value="planned">Planlı Bakım</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Duruş Nedeni</label>
+          <select
+            name="reason_code"
+            class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5] focus:outline-none focus:border-[#0f6cbd]"
+          >
+            <option value="breakdown">Mekanik / Elektrik Arızası</option>
+            <option value="tooling">Takım / Kalıp Değişimi</option>
+            <option value="material_shortage">Hammadde Tedarik Gecikmesi</option>
+            <option value="operator_absent">Operatör / Vardiya Bekleme</option>
+            <option value="quality_hold">Kalite Kontrol Durdurması</option>
+            <option value="preventive_pm">Periyodik Bakım</option>
+            <option value="other">Diğer Duruş</option>
+          </select>
+        </div>
+
+        <div>
+          @!component('atlas::components/input', {
+            label: 'Süre (Dakika)',
+            name: 'duration_minutes',
+            type: 'number',
+            value: 30,
+            required: true,
+          })
+        </div>
+
+        <div>
+          @!component('atlas::components/input', {
+            label: 'Tarih',
+            name: 'occurred_on',
+            type: 'date',
+          })
+        </div>
+
+        <div class="sm:col-span-2">
+          @!component('atlas::components/input', {
+            label: 'Not / Açıklama',
+            name: 'notes',
+            placeholder: 'Duruşa yol açan detay veya müdahale notu',
+          })
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-3 border-t border-[#e0e0e0] dark:border-[#2e2e2e]">
+        @!component('atlas::components/button', {
+          text: 'Vazgeç',
+          type: 'button',
+          variant: 'secondary',
+          size: 'sm',
+          attributes: { '@click': "$dispatch('close-modal', 'mrp-downtime-modal')" },
+        })
+        @!component('atlas::components/button', {
+          text: 'Duruşu Kaydet',
+          type: 'submit',
+          variant: 'primary',
+          size: 'sm',
+          icon: 'ti ti-check',
+        })
+      </div>
+    </form>
+  @end
+@end

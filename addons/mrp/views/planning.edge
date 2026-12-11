@@ -1,0 +1,177 @@
+@layout('atlas::components/layout')
+  @component('atlas::components/page_header', {
+    title: 'Malzeme & Kapasite Planlama',
+    breadcrumbs: [{ label: 'Üretim', url: '/mrp' }, { label: 'Planlama' }],
+  })
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text: 'Yeni Üretim Emri',
+        href: '/mrp/orders/create',
+        variant: 'primary',
+        size: 'sm',
+        icon: 'ti ti-plus',
+      })
+      @!component('atlas::components/button', {
+        text: 'Satın Alma Talebi',
+        href: '/purchase/requisitions',
+        variant: 'secondary',
+        size: 'sm',
+        icon: 'ti ti-shopping-cart',
+      })
+    @end
+  @end
+
+  <div class="space-y-5 pb-12">
+    {{-- KPI Summary Strip --}}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      @!component('atlas::components/stat_card', {
+        title: 'Açık Üretim Emri',
+        value: openOrderCount,
+        icon: 'ti ti-building-factory-2',
+        color: 'blue',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Eksik Bileşen Kalemi',
+        value: shortages.summary.shortageCount,
+        icon: 'ti ti-alert-triangle',
+        color: shortages.summary.shortageCount > 0 ? 'rose' : 'emerald',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Tahmini Eksik Tutarı',
+        value: '₺' + Number(shortages.summary.totalShortageValue || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+        icon: 'ti ti-currency-lira',
+        color: 'amber',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Ortalama Hat Doluluğu',
+        value: '%' + capacity.summary.avgUtilizationPct,
+        icon: 'ti ti-cpu',
+        color: capacity.summary.overloadedCount > 0 ? 'rose' : 'indigo',
+      })
+    </div>
+
+    {{-- Section 1: BOM Net Shortage Explosion --}}
+    @component('atlas::components/card', {
+      title: 'Net Malzeme İhtiyaç Analizi',
+      subtitle: 'Açık üretim emirlerinin canlı depo stoklarına göre net eksikleri',
+    })
+      @component('atlas::components/table', {
+        id: 'mrp-shortage-table',
+        exportable: true,
+        exportFilename: 'mrp-malzeme-ihtiyac-analizi',
+        headers: [
+          { label: 'Bileşen / SKU', key: 'product' },
+          { label: 'İlgili Emirler', key: 'orders' },
+          { label: 'Kalan İhtiyaç', key: 'demand', align: 'right' },
+          { label: 'Depo Stoku', key: 'stock', align: 'right' },
+          { label: 'Net Eksik', key: 'shortage', align: 'right' },
+          { label: 'Karşılama', key: 'coverage' },
+          { label: 'Durum', key: 'status', align: 'center' },
+        ],
+        emptyTitle: 'Açık malzeme ihtiyacı yok',
+        emptyDescription: 'Aktif üretim emirleri için bekleyen bileşen talebi bulunmuyor.',
+        emptyIcon: 'ti ti-check',
+      })
+        @each(row in shortages.rows)
+          <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424] transition-colors">
+            <td class="px-4 py-2.5">
+              <div class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ row.productName }}</div>
+              <div class="font-mono text-[11px] text-[#616161] dark:text-[#adadad]">{{ row.sku }}</div>
+            </td>
+            <td class="px-4 py-2.5">
+              <div class="flex flex-wrap gap-1">
+                @each(ref in row.moRefs)
+                  <span class="px-1.5 py-0.5 text-[10px] font-mono rounded bg-[#f0f0f0] dark:bg-[#292929] text-[#424242] dark:text-[#d6d6d6]">{{ ref }}</span>
+                @end
+                @if(row.moCount > 4)
+                  <span class="text-[10px] text-[#616161]">+{{ row.moCount - 4 }}</span>
+                @end
+              </div>
+            </td>
+            <td class="px-4 py-2.5 text-right font-mono text-xs tabular-nums text-[#242424] dark:text-[#e5e5e5]">
+              {{ row.remainingDemand }}
+            </td>
+            <td class="px-4 py-2.5 text-right font-mono text-xs tabular-nums text-[#242424] dark:text-[#e5e5e5]">
+              {{ row.onHandQty }}
+            </td>
+            <td class="px-4 py-2.5 text-right font-mono text-xs tabular-nums font-bold {{ row.netShortage > 0 ? 'text-[#c50f1f] dark:text-[#dc626d]' : 'text-[#107c10] dark:text-[#54b054]' }}">
+              {{ row.netShortage > 0 ? '-' + row.netShortage : '0' }}
+            </td>
+            <td class="px-4 py-2.5 w-40">
+              @!component('atlas::components/progress_bar', {
+                value: row.coveragePct,
+                color: row.status === 'shortage' ? 'error' : (row.status === 'low' ? 'warning' : 'success'),
+                showValue: true,
+                thickness: 'large',
+              })
+            </td>
+            <td class="px-4 py-2.5 text-center whitespace-nowrap">
+              @if(row.status === 'shortage')
+                @!component('atlas::components/badge', { text: 'Eksik Var', color: 'rose', dot: true })
+              @elseif(row.status === 'low')
+                @!component('atlas::components/badge', { text: 'Sınırda', color: 'amber', dot: true })
+              @else
+                @!component('atlas::components/badge', { text: 'Yeterli', color: 'emerald', dot: true })
+              @end
+            </td>
+          </tr>
+        @end
+      @end
+    @end
+
+    {{-- Section 2: Finite Capacity Planning per Work Center --}}
+    @component('atlas::components/card', {
+      title: 'İş Merkezi Kapasite Yükü',
+      subtitle: settings.planningHorizonDays + ' günlük planlama ufku · Günde ' + settings.shiftsPerDay + ' vardiya x ' + settings.shiftHours + ' saat',
+    })
+      @if(capacity.rows.length === 0)
+        <div class="py-8 text-center text-xs text-[#616161] dark:text-[#adadad]">
+          Aktif iş merkezi tanımı bulunmuyor.
+        </div>
+      @else
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          @each(wc in capacity.rows)
+            <div class="p-4 rounded border border-[#e0e0e0] dark:border-[#2e2e2e] bg-[#fafafa] dark:bg-[#1a1a1a] space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ wc.name }}</div>
+                  <div class="font-mono text-[11px] text-[#616161] dark:text-[#adadad]">{{ wc.code }} · Efektif: {{ wc.effectiveCapacity }}x</div>
+                </div>
+                @if(wc.status === 'overloaded')
+                  @!component('atlas::components/badge', { text: 'Aşırı Yük', color: 'rose', dot: true })
+                @elseif(wc.status === 'high')
+                  @!component('atlas::components/badge', { text: 'Yoğun', color: 'amber', dot: true })
+                @else
+                  @!component('atlas::components/badge', { text: 'Dengeli', color: 'emerald', dot: true })
+                @end
+              </div>
+
+              @!component('atlas::components/progress_bar', {
+                label: 'Kapasite Kullanımı',
+                value: Math.min(100, wc.utilizationPct),
+                color: wc.status === 'overloaded' ? 'error' : (wc.status === 'high' ? 'warning' : 'brand'),
+                showValue: true,
+                thickness: 'large',
+              })
+
+              <div class="grid grid-cols-3 gap-2 pt-1 text-[11px] border-t border-[#e0e0e0] dark:border-[#2e2e2e]">
+                <div>
+                  <span class="text-[#616161] dark:text-[#adadad] block">Planlı</span>
+                  <span class="font-mono font-semibold text-[#242424] dark:text-[#e5e5e5]">{{ (wc.scheduledMinutes / 60).toFixed(1) }} sa</span>
+                </div>
+                <div>
+                  <span class="text-[#616161] dark:text-[#adadad] block">Boş</span>
+                  <span class="font-mono font-semibold text-[#242424] dark:text-[#e5e5e5]">{{ (wc.freeMinutes / 60).toFixed(1) }} sa</span>
+                </div>
+                <div>
+                  <span class="text-[#616161] dark:text-[#adadad] block">Kuyruk</span>
+                  <span class="font-mono font-semibold text-[#242424] dark:text-[#e5e5e5]">{{ wc.activeOperationCount + wc.pendingOperationCount }} iş</span>
+                </div>
+              </div>
+            </div>
+          @end
+        </div>
+      @end
+    @end
+  </div>
+@end

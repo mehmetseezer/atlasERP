@@ -8,7 +8,7 @@
     "children": [
       {
         "id": "mrp_ops_section",
-        "name": "Operasyonlar",
+        "name": "Üretim & Saha",
         "icon": "ti ti-building-factory-2",
         "route": "/mrp",
         "children": [
@@ -27,56 +27,69 @@
             "sequence": 20
           },
           {
+            "id": "mrp_shop_floor",
+            "name": "Saha Kontrolü",
+            "icon": "ti ti-player-play",
+            "route": "/mrp/shop-floor",
+            "sequence": 30
+          },
+          {
             "id": "mrp_maintenance",
             "name": "Bakım Talepleri",
             "icon": "ti ti-tool",
             "route": "/mrp/maintenance",
-            "sequence": 30
+            "sequence": 40
           }
         ]
       },
-
+      {
+        "id": "mrp_planning_section",
+        "name": "Planlama & Analitik",
+        "icon": "ti ti-chart-bar",
+        "route": "/mrp/planning",
+        "children": [
+          {
+            "id": "mrp_planning",
+            "name": "Malzeme & Kapasite Planlama",
+            "icon": "ti ti-calendar-time",
+            "route": "/mrp/planning",
+            "sequence": 10
+          },
+          {
+            "id": "mrp_analytics",
+            "name": "Verimlilik & Maliyet Analitiği",
+            "icon": "ti ti-gauge",
+            "route": "/mrp/analytics",
+            "sequence": 20
+          }
+        ]
+      },
       {
         "id": "mrp_master_section",
-        "name": "Ana Veriler",
+        "name": "Ana Veriler & Yapılandırma",
         "icon": "ti ti-clipboard-list",
         "route": "/mrp/boms",
         "children": [
           {
             "id": "mrp_boms",
-            "name": "Ürün Reçeteleri (BoM)",
+            "name": "Ürün Reçeteleri",
             "icon": "ti ti-clipboard-list",
             "route": "/mrp/boms",
             "sequence": 10
           },
           {
             "id": "mrp_workcenters",
-            "name": "İş Merkezleri & İstasyonlar",
+            "name": "İş Merkezleri",
             "icon": "ti ti-cpu",
             "route": "/mrp/workcenters",
             "sequence": 20
           },
           {
-            "id": "mrp_products",
-            "name": "Ürünler",
-            "icon": "ti ti-box",
-            "route": "/product",
-            "sequence": 30
-          }
-        ]
-      },
-      {
-        "id": "mrp_config_section",
-        "name": "Yapılandırma",
-        "icon": "ti ti-settings",
-        "route": "/mrp/settings",
-        "children": [
-          {
             "id": "mrp_settings",
             "name": "Üretim Ayarları",
             "icon": "ti ti-settings",
             "route": "/mrp/settings",
-            "sequence": 10
+            "sequence": 30
           }
         ]
       }

@@ -2341,6 +2341,68 @@ export class ManufacturingOrderSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class MrpDowntimeLogSchema extends BaseModel {
+  static $columns = ['category', 'createdAt', 'durationMinutes', 'id', 'moOperationId', 'notes', 'occurredOn', 'reasonCode', 'recordedBy', 'updatedAt', 'workcenterId'] as const
+  $columns = MrpDowntimeLogSchema.$columns
+  @column()
+  declare category: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare durationMinutes: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare moOperationId: number | null
+  @column()
+  declare notes: string | null
+  @column()
+  declare occurredOn: string
+  @column()
+  declare reasonCode: string
+  @column()
+  declare recordedBy: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare workcenterId: number
+}
+
+export class MrpSettingSchema extends BaseModel {
+  static $columns = ['allowNegativeConsumption', 'autoConsume', 'autoReserveMaterials', 'bomPrefix', 'companyId', 'createdAt', 'defaultScrapAllowancePct', 'enforceQualityGate', 'id', 'orderPrefix', 'planningHorizonDays', 'shiftHours', 'shiftsPerDay', 'standardOeeTarget', 'updatedAt'] as const
+  $columns = MrpSettingSchema.$columns
+  @column()
+  declare allowNegativeConsumption: boolean
+  @column()
+  declare autoConsume: boolean
+  @column()
+  declare autoReserveMaterials: boolean
+  @column()
+  declare bomPrefix: string
+  @column()
+  declare companyId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare defaultScrapAllowancePct: number
+  @column()
+  declare enforceQualityGate: boolean
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare orderPrefix: string
+  @column()
+  declare planningHorizonDays: number
+  @column()
+  declare shiftHours: number
+  @column()
+  declare shiftsPerDay: number
+  @column()
+  declare standardOeeTarget: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class MrpWorkcenterSchema extends BaseModel {
   static $columns = ['capacity', 'code', 'costPerHour', 'createdAt', 'id', 'isActive', 'name', 'notes', 'timeEfficiency', 'updatedAt'] as const
   $columns = MrpWorkcenterSchema.$columns

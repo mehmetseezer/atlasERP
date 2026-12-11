@@ -1,0 +1,235 @@
+@layout('atlas::components/layout')
+  @component('atlas::components/page_header', {
+    title: 'Saha Kontrolü',
+    breadcrumbs: [{ label: 'Üretim', url: '/mrp' }, { label: 'Saha Kontrolü' }],
+  })
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text: 'Üretim Emirleri',
+        href: '/mrp/orders',
+        variant: 'secondary',
+        size: 'sm',
+        icon: 'ti ti-building-factory-2',
+      })
+      @!component('atlas::components/button', {
+        text: 'Verimlilik Analitiği',
+        href: '/mrp/analytics',
+        variant: 'primary',
+        size: 'sm',
+        icon: 'ti ti-gauge',
+      })
+    @end
+  @end
+
+  <div class="space-y-4 pb-12">
+    {{-- KPI Summary Strip --}}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      @!component('atlas::components/stat_card', {
+        title: 'Aktif İşlenen',
+        value: counts.in_progress,
+        icon: 'ti ti-player-play',
+        color: 'amber',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Kuyrukta Bekleyen',
+        value: counts.pending,
+        icon: 'ti ti-clock',
+        color: 'blue',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Arıza / Engelli',
+        value: counts.blocked,
+        icon: 'ti ti-alert-triangle',
+        color: 'rose',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Tamamlanan',
+        value: counts.done,
+        icon: 'ti ti-circle-check',
+        color: 'emerald',
+      })
+    </div>
+
+    {{-- Status Tabs + Work Center Filter --}}
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#e1dfdd] dark:border-[#2e2e2e] pb-2">
+      @!component('atlas::components/tabs', {
+        tabs: [
+          {
+            id: 'all',
+            label: 'Tümü',
+            badge: counts.all,
+            icon: 'ti ti-list',
+            href: selectedWorkcenterId ? '/mrp/shop-floor?workcenter_id=' + selectedWorkcenterId : '/mrp/shop-floor',
+            active: activeStatus === 'all',
+          },
+          {
+            id: 'in_progress',
+            label: 'İşleniyor',
+            badge: counts.in_progress,
+            icon: 'ti ti-player-play',
+            href: '/mrp/shop-floor?status=in_progress' + (selectedWorkcenterId ? '&workcenter_id=' + selectedWorkcenterId : ''),
+            active: activeStatus === 'in_progress',
+          },
+          {
+            id: 'pending',
+            label: 'Beklemede',
+            badge: counts.pending,
+            icon: 'ti ti-clock',
+            href: '/mrp/shop-floor?status=pending' + (selectedWorkcenterId ? '&workcenter_id=' + selectedWorkcenterId : ''),
+            active: activeStatus === 'pending',
+          },
+          {
+            id: 'blocked',
+            label: 'Engelli',
+            badge: counts.blocked,
+            icon: 'ti ti-alert-triangle',
+            href: '/mrp/shop-floor?status=blocked' + (selectedWorkcenterId ? '&workcenter_id=' + selectedWorkcenterId : ''),
+            active: activeStatus === 'blocked',
+          },
+          {
+            id: 'done',
+            label: 'Tamamlandı',
+            badge: counts.done,
+            icon: 'ti ti-circle-check',
+            href: '/mrp/shop-floor?status=done' + (selectedWorkcenterId ? '&workcenter_id=' + selectedWorkcenterId : ''),
+            active: activeStatus === 'done',
+          },
+        ],
+        variant: 'underline',
+      })
+
+      <form method="GET" action="/mrp/shop-floor" class="flex items-center gap-2 shrink-0">
+        @if(activeStatus && activeStatus !== 'all')
+          <input type="hidden" name="status" value="{{ activeStatus }}" />
+        @end
+        <select
+          name="workcenter_id"
+          onchange="this.form.submit()"
+          class="h-8 px-2.5 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5] focus:outline-none focus:border-[#0f6cbd]"
+        >
+          <option value="">Tüm İş Merkezleri</option>
+          @each(wc in workcenters)
+            <option value="{{ wc.id }}" {{ selectedWorkcenterId === wc.id ? 'selected' : '' }}>
+              {{ wc.code }} — {{ wc.name }}
+            </option>
+          @end
+        </select>
+      </form>
+    </div>
+
+    {{-- Operations Table --}}
+    @component('atlas::components/table', {
+      id: 'mrp-shop-floor-table',
+      exportable: true,
+      exportFilename: 'saha-operasyonlari',
+      headers: [
+        { label: 'Üretim Emri', key: 'ref' },
+        { label: 'Operasyon & Ürün', key: 'name' },
+        { label: 'İş Merkezi', key: 'workcenter' },
+        { label: 'Plan / Gerçekleşen', key: 'duration', align: 'right' },
+        { label: 'Durum', key: 'status', align: 'center' },
+        { label: 'Saha İşlemi', key: 'actions', align: 'right', sortable: false },
+      ],
+      emptyTitle: 'Saha operasyonu bulunamadı',
+      emptyDescription: 'Seçili filtre için atanmış iş merkezi operasyonu yok.',
+      emptyIcon: 'ti ti-building-factory-2',
+    })
+      @each(op in operations)
+        <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424] transition-colors">
+          <td class="px-4 py-2.5 whitespace-nowrap">
+            @if(op.order)
+              <a href="/mrp/orders/{{ op.order.id }}" class="font-mono text-xs font-semibold text-[#0f6cbd] dark:text-[#479ef5] hover:underline">
+                {{ op.order.ref }}
+              </a>
+              <div class="text-[11px] text-[#616161] dark:text-[#adadad]">
+                {{ op.order.productQty }} adet
+              </div>
+            @else
+              <span class="text-xs text-[#616161]">#{{ op.moId }}</span>
+            @end
+          </td>
+          <td class="px-4 py-2.5">
+            <div class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">
+              {{ op.sequence }}. {{ op.name }}
+            </div>
+            <div class="text-[11px] text-[#616161] dark:text-[#adadad]">
+              {{ op.order?.product?.name || 'Mamul' }}
+            </div>
+          </td>
+          <td class="px-4 py-2.5 whitespace-nowrap">
+            @if(op.workcenter)
+              <span class="text-xs font-medium text-[#242424] dark:text-[#e5e5e5]">{{ op.workcenter.name }}</span>
+              <span class="ml-1 font-mono text-[10px] text-[#616161] dark:text-[#adadad]">{{ op.workcenter.code }}</span>
+            @else
+              <span class="text-xs text-[#616161]">—</span>
+            @end
+          </td>
+          <td class="px-4 py-2.5 text-right whitespace-nowrap font-mono text-xs tabular-nums">
+            <span class="text-[#242424] dark:text-[#e5e5e5] font-semibold">{{ Number(op.actualDuration || 0) }} dk</span>
+            <span class="text-[#616161] dark:text-[#adadad]">/ {{ Number(op.plannedDuration || 0) }} dk</span>
+          </td>
+          <td class="px-4 py-2.5 text-center whitespace-nowrap">
+            @!component('atlas::components/badge', {
+              text: op.statusMeta.label,
+              color: op.statusMeta.badgeColor,
+              dot: true,
+            })
+          </td>
+          <td class="px-4 py-2.5 text-right whitespace-nowrap">
+            <div class="inline-flex items-center justify-end gap-1.5">
+              @if(op.status === 'pending' || op.status === 'blocked')
+                <form method="POST" action="/mrp/shop-floor/{{ op.id }}/start" class="inline">
+                  <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                  @!component('atlas::components/button', {
+                    text: 'Başlat',
+                    type: 'submit',
+                    variant: 'primary',
+                    size: 'xs',
+                    icon: 'ti ti-player-play',
+                  })
+                </form>
+              @end
+              @if(op.status === 'in_progress')
+                <form method="POST" action="/mrp/shop-floor/{{ op.id }}/pause" class="inline">
+                  <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                  @!component('atlas::components/button', {
+                    text: 'Duraklat',
+                    type: 'submit',
+                    variant: 'secondary',
+                    size: 'xs',
+                    icon: 'ti ti-player-pause',
+                  })
+                </form>
+                <form method="POST" action="/mrp/shop-floor/{{ op.id }}/block" class="inline">
+                  <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                  @!component('atlas::components/button', {
+                    text: 'Arıza',
+                    type: 'submit',
+                    variant: 'danger',
+                    size: 'xs',
+                    icon: 'ti ti-alert-triangle',
+                  })
+                </form>
+                <form method="POST" action="/mrp/shop-floor/{{ op.id }}/complete" class="inline">
+                  <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                  @!component('atlas::components/button', {
+                    text: 'Tamamla',
+                    type: 'submit',
+                    variant: 'success',
+                    size: 'xs',
+                    icon: 'ti ti-check',
+                  })
+                </form>
+              @end
+              @if(op.status === 'done')
+                <span class="text-[11px] text-[#107c10] dark:text-[#54b054] font-medium inline-flex items-center gap-1">
+                  <i class="ti ti-circle-check"></i> Kapalı
+                </span>
+              @end
+            </div>
+          </td>
+        </tr>
+      @end
+    @end
+  </div>
+@end

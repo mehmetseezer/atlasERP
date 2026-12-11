@@ -1,7 +1,6 @@
 @layout('atlas::components/layout')
   @component('atlas::components/page_header', {
-    title: 'Üretim & MRP Ayarları',
-    subtitle: 'Üretim emirleri, otomatik hammadde tüketimi ve iş merkezi parametreleri',
+    title: 'Üretim Ayarları',
     breadcrumbs: [{ label: 'Üretim', url: '/mrp' }, { label: 'Ayarlar' }],
   })
     @slot('actions')
@@ -16,9 +15,8 @@
     @end
   @end
 
-  <div class="space-y-6 pb-12" x-data="{ currentTab: '{{ currentTab || 'orders' }}' }">
-    {{-- ── 1. Ayar Sekmeleri (URL Tab Parametresi ile Uyumlu) ───────────────────── --}}
-    <div class="border-b border-[#e1dfdd] pb-3">
+  <div class="space-y-5 pb-12" x-data="{ currentTab: '{{ currentTab || 'orders' }}' }">
+    <div class="border-b border-[#e1dfdd] dark:border-[#2e2e2e]">
       @!component('atlas::components/tabs', {
         tabs: [
           {
@@ -30,101 +28,139 @@
           },
           {
             id: 'workcenters',
-            label: 'İş Merkezleri & Kapasite',
+            label: 'Kapasite & Vardiya',
             icon: 'ti ti-cpu',
             href: '/mrp/settings?tab=workcenters',
             active: (currentTab || 'orders') === 'workcenters',
           },
+          {
+            id: 'quality',
+            label: 'Kalite & Fire Kuralları',
+            icon: 'ti ti-shield-check',
+            href: '/mrp/settings?tab=quality',
+            active: (currentTab || 'orders') === 'quality',
+          },
         ],
-        variant: 'pill',
+        variant: 'underline',
       })
     </div>
 
-    <form id="mrp-settings-form" method="POST" action="/mrp/settings" class="space-y-6">
+    <form id="mrp-settings-form" method="POST" action="/mrp/settings" class="space-y-5">
       <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
       <input type="hidden" name="tab" :value="currentTab" />
-      {{-- ── TAB 1: ÜRETİM EMİRLERİ & TÜKETİM ─────────────────────────────────── --}}
-      <div x-show="currentTab === 'orders'" class="space-y-6">
-        @component('atlas::components/card', {
-          title: 'Üretim Emri Seri ve Tüketim Kuralları',
-          subtitle: 'İmalat başlangıç ve bitişlerinde malzeme rezervasyon kuralları',
-        })
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 text-xs">
-            <div>
-              @!component('atlas::components/input', {
-                label: 'Üretim Emri Öneki',
-                name: 'order_prefix',
-                id: 'order_prefix',
-                value: config?.orderPrefix || 'MO-',
-                hint: 'Her yıl için MO-2026-XXXX formatında otomatik üretilir',
-                required: true,
-              })
-            </div>
 
-            <div class="sm:col-span-2 pt-2 border-t border-[#edebe9]">
-              @!component('atlas::components/checkbox', {
-                card: true,
-                name: 'auto_consume',
-                id: 'auto_consume',
-                checked: config?.autoConsume !== false,
-                icon: 'ti ti-circles-relation',
-                label: 'Reçeteden Otomatik Hammadde Düşüşü (Backflushing)',
-                description:
-                  'Üretim emri tamamlandı durumuna alındığında, BoM reçetesindeki bileşenler depodan otomatik olarak sarfiyat olarak düşülür.',
-              })
-            </div>
+      {{-- TAB 1: ORDERS & CONSUMPTION --}}
+      <div x-show="currentTab === 'orders'" class="space-y-4">
+        @component('atlas::components/card', {
+          title: 'Seri Numaralandırma ve Malzeme Tüketimi',
+          subtitle: 'Üretim emri numaralandırma ve depo entegrasyon kuralları',
+        })
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            @!component('atlas::components/input', {
+              label: 'Üretim Emri Öneki',
+              name: 'order_prefix',
+              id: 'order_prefix',
+              value: config?.orderPrefix || 'MO-',
+              required: true,
+            })
+            @!component('atlas::components/input', {
+              label: 'Ürün Reçetesi Öneki',
+              name: 'bom_prefix',
+              id: 'bom_prefix',
+              value: config?.bomPrefix || 'BOM-',
+              required: true,
+            })
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-[#e0e0e0] dark:border-[#2e2e2e] space-y-4">
+            @!component('atlas::components/switch', {
+              name: 'auto_consume',
+              id: 'auto_consume',
+              checked: config?.autoConsume !== false,
+              label: 'Otomatik Hammadde Sarfiyatı',
+              description: 'Üretim emri tamamlandığında reçete bileşenleri depodan otomatik düşülür.',
+            })
+            @!component('atlas::components/switch', {
+              name: 'auto_reserve_materials',
+              id: 'auto_reserve_materials',
+              checked: config?.autoReserveMaterials !== false,
+              label: 'Onayda Hammadde Rezervasyonu',
+              description: 'Üretim emri onaylandığında bileşen stokları bu emir için rezerve edilir.',
+            })
+            @!component('atlas::components/switch', {
+              name: 'allow_negative_consumption',
+              id: 'allow_negative_consumption',
+              checked: Boolean(config?.allowNegativeConsumption),
+              label: 'Negatif Stokla Üretime İzin Ver',
+              description: 'Depoda yeterli bileşen bulunmasa bile üretimin tamamlanmasına izin verir.',
+            })
           </div>
         @end
       </div>
-      {{-- ── TAB 2: İŞ MERKEZLERİ & KAPASİTE ──────────────────────────────────── --}}
-      <div x-show="currentTab === 'workcenters'" class="space-y-6">
+
+      {{-- TAB 2: WORK CENTERS & CAPACITY --}}
+      <div x-show="currentTab === 'workcenters'" class="space-y-4">
         @component('atlas::components/card', {
-          title: 'İstasyon ve Ekipman Verimlilik Standartları (OEE)',
-          subtitle: 'Fabrika vardiya planlaması ve kapasite kullanım hedefleri',
+          title: 'Vardiya, Ufuk ve OEE Hedefleri',
+          subtitle: 'Kapasite planlama ve iş merkezi verimlilik hesaplama parametreleri',
         })
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 text-xs">
-            <div>
-              @!component('atlas::components/input', {
-                label: 'Hedef OEE Verimlilik Oranı (%)',
-                name: 'standard_oee_target',
-                id: 'standard_oee_target',
-                type: 'number',
-                value: config?.standardOeeTarget || 85,
-                hint: 'Kullanılabilirlik x Performans x Kalite standart fabrika hedefi',
-              })
-            </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            @!component('atlas::components/input', {
+              label: 'Hedef OEE Oranı (%)',
+              name: 'standard_oee_target',
+              id: 'standard_oee_target',
+              type: 'number',
+              value: config?.standardOeeTarget || 85,
+            })
+            @!component('atlas::components/input', {
+              label: 'Planlama Ufku (Gün)',
+              name: 'planning_horizon_days',
+              id: 'planning_horizon_days',
+              type: 'number',
+              value: config?.planningHorizonDays || 14,
+            })
+            @!component('atlas::components/input', {
+              label: 'Vardiya Süresi (Saat)',
+              name: 'shift_hours',
+              id: 'shift_hours',
+              type: 'number',
+              value: config?.shiftHours || 8,
+            })
+            @!component('atlas::components/input', {
+              label: 'Günlük Vardiya Sayısı',
+              name: 'shifts_per_day',
+              id: 'shifts_per_day',
+              type: 'number',
+              value: config?.shiftsPerDay || 2,
+            })
+          </div>
+        @end
+      </div>
 
-            <div>
-              @!component('atlas::components/input', {
-                label: 'Standart Günlük Vardiya Süresi (Saat)',
-                name: 'shift_hours',
-                id: 'shift_hours',
-                type: 'number',
-                value: config?.shiftHours || 9,
-                hint: 'Kapasite ve adam/saat çizelgelerinde baz alınan süre',
-              })
-            </div>
+      {{-- TAB 3: QUALITY & SCRAP --}}
+      <div x-show="currentTab === 'quality'" class="space-y-4">
+        @component('atlas::components/card', {
+          title: 'Kalite Kapısı ve Fire Toleransı',
+          subtitle: 'Üretim kapanışı öncesi kalite kontrol zorunluluğu ve standart fire marjı',
+        })
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            @!component('atlas::components/input', {
+              label: 'Varsayılan Fire Toleransı (%)',
+              name: 'default_scrap_allowance_pct',
+              id: 'default_scrap_allowance_pct',
+              type: 'number',
+              value: config?.defaultScrapAllowancePct ?? 2,
+            })
+          </div>
 
-            <div class="sm:col-span-2 pt-3 border-t border-[#edebe9]">
-              <div
-                class="p-3 bg-[#faf9f8] border border-[#e1dfdd] rounded-md flex items-center justify-between"
-              >
-                <div>
-                  <span class="font-bold text-[#323130] block">
-                    İş Merkezleri & İstasyon Yönetimi
-                  </span>
-                  <span class="text-[#616161] text-[11px]">
-                    Tezgahlar, hatlar ve saatlik maliyetleri yönetmek için müstakil sayfayı kullanın.
-                  </span>
-                </div>
-                <a
-                  href="/mrp/workcenters"
-                  class="font-bold text-[#0f6cbd] hover:underline inline-flex items-center gap-1"
-                >
-                  İş Merkezlerine Git ➔
-                </a>
-              </div>
-            </div>
+          <div class="mt-5 pt-4 border-t border-[#e0e0e0] dark:border-[#2e2e2e]">
+            @!component('atlas::components/switch', {
+              name: 'enforce_quality_gate',
+              id: 'enforce_quality_gate',
+              checked: Boolean(config?.enforceQualityGate),
+              label: 'Üretim Kapanışında Kalite Onayı Zorunlu',
+              description: 'Kalite kontrol testi geçilmeden mamulün depoya girişini engeller.',
+            })
           </div>
         @end
       </div>
