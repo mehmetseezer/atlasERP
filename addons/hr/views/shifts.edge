@@ -1,23 +1,86 @@
 @layout('atlas::components/layout')
-  @component('atlas::components/page_header', {
-    title: 'Vardiya & Çalışma Planlama',
-    subtitle: 'Vardiya şablonları (gündüz, gece, hibrit, uzaktan) ve ekip çizelgeleme',
-    breadcrumbs: [{ label: 'İnsan Kaynakları', url: '/hr' }, { label: 'Vardiyalar' }],
-  })
-  @end
+  <div class="space-y-5 pb-12">
+    @component('atlas::components/page_header', {
+      title: 'Vardiya Planlama',
+      breadcrumbs: [{ label: 'İnsan Kaynakları', url: '/hr' }, { label: 'Vardiyalar' }],
+    })
+      @slot('actions')
+        @!component('atlas::components/button', {
+          text: 'Vardiya Şablonu',
+          variant: 'secondary',
+          size: 'sm',
+          icon: 'ti ti-plus',
+          attributes: { '@click': "$dispatch('open-modal', 'hr-new-shift-modal')" },
+        })
+        @!component('atlas::components/button', {
+          text: 'Çalışana Vardiya Ata',
+          variant: 'primary',
+          size: 'sm',
+          icon: 'ti ti-calendar-check',
+          attributes: { '@click': "$dispatch('open-modal', 'hr-assign-shift-modal')" },
+        })
+      @end
+    @end
 
-  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-    @component('atlas::components/card', { title: 'Yeni Vardiya Şablonu Oluştur' })
-      <form method="POST" action="/hr/shifts" class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-        <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
-        @!component('atlas::components/input', { label: 'Vardiya Adı', name: 'name', placeholder: 'Standart Ofis (09:00-18:00)', required: true })
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      @component('atlas::components/card', { title: 'Tanımlı Vardiya Şablonları' })
+        @if(shifts.length)
+          <div class="divide-y divide-[#e0e0e0] dark:divide-[#2e2e2e] text-xs">
+            @each(s in shifts)
+              <div class="py-2.5 flex items-center justify-between gap-2">
+                <div>
+                  <span class="font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ s.name }}</span>
+                  <span class="block text-[11px] font-mono text-[#616161] dark:text-[#adadad]">{{ s.code }} · {{ s.startTime }}–{{ s.endTime }} ({{ s.breakMinutes }} dk mola)</span>
+                </div>
+                @!component('atlas::components/badge', { text: s.shiftType, color: 'blue' })
+              </div>
+            @end
+          </div>
+        @else
+          <p class="text-xs text-[#616161] dark:text-[#adadad] text-center py-6">Henüz vardiya şablonu oluşturulmadı.</p>
+        @end
+      @end
+
+      <div class="lg:col-span-2">
+        @component('atlas::components/table', {
+          id: 'hr-shifts-assignments-table',
+          exportable: true,
+          exportFilename: 'ik-vardiya-cizelgesi',
+          headers: [
+            { label: 'Çalışan' },
+            { label: 'Vardiya' },
+            { label: 'Saat' },
+            { label: 'Tarih Aralığı' },
+          ],
+          emptyTitle: 'Henüz vardiya ataması yapılmadı',
+          emptyDescription: 'Çalışanlara vardiya atamak için "Çalışana Vardiya Ata" butonunu kullanın.',
+          emptyIcon: 'ti ti-calendar-bolt',
+        })
+          @each(a in assignments)
+            <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424] transition-colors">
+              <td class="py-3 px-4 text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ a.employee ? a.employee.name : '-' }}</td>
+              <td class="py-3 px-4 text-xs text-[#424242] dark:text-[#d6d6d6]">{{ a.shift ? a.shift.name : '-' }}</td>
+              <td class="py-3 px-4 font-mono text-xs text-[#616161] dark:text-[#adadad]">{{ a.shift ? a.shift.startTime + '–' + a.shift.endTime : '-' }}</td>
+              <td class="py-3 px-4 font-mono text-xs text-[#616161] dark:text-[#adadad]">{{ a.startDate }} → {{ a.endDate || 'Sürekli' }}</td>
+            </tr>
+          @end
+        @end
+      </div>
+    </div>
+  </div>
+
+  @component('atlas::components/modal', { id: 'hr-new-shift-modal', title: 'Yeni Vardiya Şablonu', size: 'md' })
+    <form method="POST" action="/hr/shifts" class="space-y-4">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        @!component('atlas::components/input', { label: 'Vardiya Adı', name: 'name', placeholder: 'Standart Ofis', required: true })
         @!component('atlas::components/input', { label: 'Kod', name: 'code', placeholder: 'SHF-DAY', required: true })
         @!component('atlas::components/input', { label: 'Başlangıç Saati', name: 'start_time', type: 'time', value: '09:00' })
         @!component('atlas::components/input', { label: 'Bitiş Saati', name: 'end_time', type: 'time', value: '18:00' })
         @!component('atlas::components/input', { label: 'Mola (Dakika)', name: 'break_minutes', type: 'number', value: 60 })
         <div>
-          <label class="block font-bold text-[#323130] mb-1.5">Tür</label>
-          <select name="shift_type" class="w-full px-3 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs">
+          <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Tür</label>
+          <select name="shift_type" class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5]">
             <option value="day">Gündüz</option>
             <option value="night">Gece</option>
             <option value="hybrid">Hibrit</option>
@@ -25,90 +88,43 @@
             <option value="flexible">Esnek</option>
           </select>
         </div>
-        <div class="sm:col-span-2 flex justify-end">
-          @!component('atlas::components/button', { text: 'Şablonu Kaydet', type: 'submit', variant: 'primary', size: 'sm', icon: 'ti ti-plus' })
-        </div>
-      </form>
-    @end
+      </div>
+      <div class="flex justify-end gap-2 pt-3 border-t border-[#e0e0e0] dark:border-[#2e2e2e]">
+        @!component('atlas::components/button', { text: 'Vazgeç', type: 'button', variant: 'secondary', size: 'sm', attributes: { '@click': "$dispatch('close-modal', 'hr-new-shift-modal')" } })
+        @!component('atlas::components/button', { text: 'Şablonu Kaydet', type: 'submit', variant: 'primary', size: 'sm', icon: 'ti ti-check' })
+      </div>
+    </form>
+  @end
 
-    @component('atlas::components/card', { title: 'Çalışana Vardiya Ata' })
-      <form method="POST" action="/hr/shifts/assign" class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-        <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+  @component('atlas::components/modal', { id: 'hr-assign-shift-modal', title: 'Çalışana Vardiya Ata', size: 'md' })
+    <form method="POST" action="/hr/shifts/assign" class="space-y-4">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label class="block font-bold text-[#323130] mb-1.5">Çalışan</label>
-          <select name="employee_id" required class="w-full px-3 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs">
-            <option value="">-- Çalışan Seçin --</option>
+          <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Çalışan</label>
+          <select name="employee_id" required class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5]">
+            <option value="">Seçiniz</option>
             @each(emp in employees)
               <option value="{{ emp.id }}">{{ emp.name }}</option>
             @end
           </select>
         </div>
         <div>
-          <label class="block font-bold text-[#323130] mb-1.5">Vardiya Şablonu</label>
-          <select name="shift_id" required class="w-full px-3 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs">
-            <option value="">-- Vardiya Seçin --</option>
+          <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Vardiya Şablonu</label>
+          <select name="shift_id" required class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5]">
+            <option value="">Seçiniz</option>
             @each(s in shifts)
               <option value="{{ s.id }}">{{ s.name }} ({{ s.startTime }}–{{ s.endTime }})</option>
             @end
           </select>
         </div>
-        @!component('atlas::components/datepicker', { label: 'Başlangıç Tarihi', name: 'start_date', value: new Date().toISOString().split('T')[0] })
-        @!component('atlas::components/datepicker', { label: 'Bitiş Tarihi (Opsiyonel)', name: 'end_date' })
-        <div class="sm:col-span-2 flex justify-end">
-          @!component('atlas::components/button', { text: 'Vardiya Ata', type: 'submit', variant: 'primary', size: 'sm', icon: 'ti ti-calendar-check' })
-        </div>
-      </form>
-    @end
-  </div>
-
-  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 pb-12">
-    @component('atlas::components/card', { title: 'Tanımlı Vardiya Şablonları' })
-      @if(shifts.length)
-        <div class="divide-y divide-[#edebe9] text-xs">
-          @each(s in shifts)
-            <div class="py-2.5 flex items-center justify-between">
-              <div>
-                <span class="font-bold text-[#242424]">{{ s.name }}</span>
-                <span class="block text-[11px] font-mono text-[#707070]">{{ s.code }} · {{ s.startTime }}–{{ s.endTime }} ({{ s.breakMinutes }}dk mola)</span>
-              </div>
-              @!component('atlas::components/badge', { text: s.shiftType, variant: 'azure', size: 'xs' })
-            </div>
-          @end
-        </div>
-      @else
-        <p class="text-xs text-[#707070] text-center py-6">Henüz vardiya şablonu oluşturulmadı.</p>
-      @end
-    @end
-
-    <div class="lg:col-span-2">
-      @component('atlas::components/card', { title: 'Aktif Ekip Vardiya Çizelgesi' })
-        @if(assignments.length)
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead class="text-[11px] uppercase text-[#707070] border-b border-[#edebe9]">
-                <tr>
-                  <th class="py-2 px-3">Çalışan</th>
-                  <th class="py-2 px-3">Vardiya</th>
-                  <th class="py-2 px-3">Saat</th>
-                  <th class="py-2 px-3">Tarih Aralığı</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-[#edebe9]">
-                @each(a in assignments)
-                  <tr>
-                    <td class="py-2.5 px-3 font-bold text-[#242424]">{{ a.employee ? a.employee.name : '-' }}</td>
-                    <td class="py-2.5 px-3">{{ a.shift ? a.shift.name : '-' }}</td>
-                    <td class="py-2.5 px-3 font-mono text-[#616161]">{{ a.shift ? a.shift.startTime + '–' + a.shift.endTime : '-' }}</td>
-                    <td class="py-2.5 px-3 font-mono text-[#616161]">{{ a.startDate }} → {{ a.endDate || 'Sürekli' }}</td>
-                  </tr>
-                @end
-              </tbody>
-            </table>
-          </div>
-        @else
-          <p class="text-xs text-[#707070] text-center py-6">Henüz vardiya ataması yapılmadı.</p>
-        @end
-      @end
-    </div>
-  </div>
+        @!component('atlas::components/input', { label: 'Başlangıç Tarihi', name: 'start_date', type: 'date', value: new Date().toISOString().split('T')[0] })
+        @!component('atlas::components/input', { label: 'Bitiş Tarihi', name: 'end_date', type: 'date' })
+      </div>
+      <div class="flex justify-end gap-2 pt-3 border-t border-[#e0e0e0] dark:border-[#2e2e2e]">
+        @!component('atlas::components/button', { text: 'Vazgeç', type: 'button', variant: 'secondary', size: 'sm', attributes: { '@click': "$dispatch('close-modal', 'hr-assign-shift-modal')" } })
+        @!component('atlas::components/button', { text: 'Vardiya Ata', type: 'submit', variant: 'primary', size: 'sm', icon: 'ti ti-calendar-check' })
+      </div>
+    </form>
+  @end
 @end

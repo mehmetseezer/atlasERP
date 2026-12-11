@@ -1,14 +1,13 @@
 @layout('atlas::components/layout')
   @component('atlas::components/page_header', {
     title: 'İK Analitik & Yönetici Kokpiti',
-    subtitle: 'Headcount, turnover, departman maaş dağılımı, deneme süresi ve belge geçerlilik uyarıları',
     breadcrumbs: [{ label: 'İnsan Kaynakları', url: '/hr' }, { label: 'İK Analitik' }],
   })
     @slot('actions')
       @!component('atlas::components/button', {
-        text: 'Banka Ödeme Listesi (CSV)',
+        text: 'Banka Ödeme Listesi',
         href: '/hr/payroll/bank-export',
-        variant: 'outline',
+        variant: 'secondary',
         size: 'sm',
         icon: 'ti ti-download',
       })
@@ -22,145 +21,124 @@
     @end
   @end
 
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-    @!component('atlas::components/stat_card', {
-      title: 'Aktif Çalışan (Headcount)',
-      value: metrics.activeHeadcount,
-      icon: 'ti ti-users-group',
-      trend: 'Toplam: ' + metrics.totalHeadcount,
-      trendType: 'up',
-      trendLabel: 'İzinde: ' + metrics.onLeaveCount + ' · Ayrılan: ' + metrics.terminatedCount,
-    })
-    @!component('atlas::components/stat_card', {
-      title: 'Turnover Oranı',
-      value: '%' + metrics.turnoverRate,
-      icon: 'ti ti-chart-pie',
-      trend: 'Ort. Kıdem: ' + metrics.averageTenureYears + ' yıl',
-      trendType: metrics.turnoverRate > 15 ? 'down' : 'up',
-      trendLabel: 'İş gücü devir hızı',
-    })
-    @!component('atlas::components/stat_card', {
-      title: 'Aylık Brüt Bordro Yükü',
-      value: Number(metrics.monthlyGrossPayroll).toLocaleString('tr-TR') + ' ₺',
-      icon: 'ti ti-currency-lira',
-      trend: metrics.pendingAdvancesCount + ' Bekleyen Avans',
-      trendType: 'neutral',
-      trendLabel: 'Aktif çalışan brüt toplamı',
-    })
-    @!component('atlas::components/stat_card', {
-      title: 'İşe Alım & İK Talepleri',
-      value: metrics.openPositionsCount + ' Açık İlan',
-      icon: 'ti ti-briefcase',
-      trend: metrics.activeApplicantsCount + ' Aktif Aday',
-      trendType: 'up',
-      trendLabel: metrics.openRequestsCount + ' açık İK belge talebi',
-    })
-  </div>
-
-  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 pb-12">
-    <div class="lg:col-span-2">
-      @component('atlas::components/card', {
-        title: 'Departman Bazlı Kafa Sayısı & Brüt Maliyet Dağılımı',
-        subtitle: 'Aktif kadro payı, kişi başı ortalama ücret ve toplam brüt yük',
+  <div class="space-y-5 pb-12">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      @!component('atlas::components/stat_card', {
+        title: 'Aktif Çalışan',
+        value: metrics.activeHeadcount,
+        icon: 'ti ti-users-group',
+        color: 'blue',
       })
-        @if(metrics.departmentBreakdown.length)
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead class="text-[11px] uppercase text-[#707070] border-b border-[#edebe9]">
-                <tr>
-                  <th class="py-2.5 px-3">Departman</th>
-                  <th class="py-2.5 px-3 w-44">Kadro Payı</th>
-                  <th class="py-2.5 px-3 text-right">Personel</th>
-                  <th class="py-2.5 px-3 text-right">Ort. Brüt</th>
-                  <th class="py-2.5 px-3 text-right">Aylık Toplam</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-[#edebe9]">
-                @each(d in metrics.departmentBreakdown)
-                  @let(sharePct = metrics.activeHeadcount > 0 ? Math.round((d.count / metrics.activeHeadcount) * 100) : 0)
-                  @let(avgSalary = d.count > 0 ? Math.round(d.totalSalary / d.count) : 0)
-                  <tr class="hover:bg-[#faf9f8] transition-colors">
-                    <td class="py-3 px-3 font-semibold text-[#242424]">{{ d.name }}</td>
-                    <td class="py-3 px-3">
-                      <div class="flex items-center gap-2">
-                        <div class="flex-1 h-1.5 bg-[#f3f2f1] rounded-full overflow-hidden">
-                          <div class="h-full bg-[#0f6cbd] rounded-full" style="width: {{ sharePct }}%"></div>
-                        </div>
-                        <span class="text-[11px] font-mono text-[#616161] w-8 text-right tabular-nums">%{{ sharePct }}</span>
-                      </div>
-                    </td>
-                    <td class="py-3 px-3 text-right font-mono tabular-nums text-[#323130]">{{ d.count }}</td>
-                    <td class="py-3 px-3 text-right font-mono tabular-nums text-[#616161]">{{ avgSalary.toLocaleString('tr-TR') }} ₺</td>
-                    <td class="py-3 px-3 text-right font-mono font-bold tabular-nums text-[#242424]">{{ Number(d.totalSalary).toLocaleString('tr-TR') }} ₺</td>
-                  </tr>
-                @end
-              </tbody>
-            </table>
-          </div>
-        @else
-          <div class="py-8 text-center text-xs text-[#707070]">
-            <i class="ti ti-building-community text-2xl mb-2 block opacity-40"></i>
-            Departman verisi bulunmuyor.
-          </div>
-        @end
-      @end
+      @!component('atlas::components/stat_card', {
+        title: 'İş Gücü Devir Hızı',
+        value: '%' + metrics.turnoverRate,
+        icon: 'ti ti-chart-pie',
+        color: metrics.turnoverRate > 15 ? 'rose' : 'emerald',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Aylık Brüt Bordro Yükü',
+        value: Number(metrics.monthlyGrossPayroll).toLocaleString('tr-TR') + ' ₺',
+        icon: 'ti ti-currency-lira',
+        color: 'amber',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Açık Pozisyonlar',
+        value: metrics.openPositionsCount,
+        icon: 'ti ti-briefcase',
+        color: 'indigo',
+      })
     </div>
 
-    <div class="space-y-6">
-      @component('atlas::components/card', {
-        title: 'Süresi Dolacak Özlük Belgeleri (30 Gün)',
-      })
-        @if(metrics.expiringDocuments.length)
-          <div class="divide-y divide-[#edebe9] text-xs">
-            @each(doc in metrics.expiringDocuments)
-              <div class="py-2.5 flex items-center justify-between">
-                <div>
-                  <span class="font-bold text-[#242424]">{{ doc.title }}</span>
-                  <span class="block text-[11px] text-[#707070]">{{ doc.employeeName }}</span>
-                </div>
-                @!component('atlas::components/badge', { text: doc.expiryDate, variant: 'rose', size: 'xs' })
-              </div>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <div class="lg:col-span-2">
+        @component('atlas::components/card', {
+          title: 'Departman Bazlı Kadro & Brüt Maliyet Dağılımı',
+          subtitle: 'Aktif kadro payı, kişi başı ortalama ücret ve toplam brüt yük',
+        })
+          @component('atlas::components/table', {
+            id: 'hr-analytics-departments-table',
+            exportable: true,
+            exportFilename: 'ik-departman-maliyet-dagilimi',
+            headers: [
+              { label: 'Departman' },
+              { label: 'Kadro Payı' },
+              { label: 'Personel', align: 'right' },
+              { label: 'Ort. Brüt', align: 'right' },
+              { label: 'Aylık Toplam', align: 'right' },
+            ],
+            emptyTitle: 'Departman verisi bulunmuyor',
+            emptyDescription: 'Aktif çalışanlar departmanlara atandığında dağılım burada listelenir.',
+            emptyIcon: 'ti ti-building-community',
+          })
+            @each(d in metrics.departmentBreakdown)
+              @let(sharePct = metrics.activeHeadcount > 0 ? Math.round((d.count / metrics.activeHeadcount) * 100) : 0)
+              @let(avgSalary = d.count > 0 ? Math.round(d.totalSalary / d.count) : 0)
+              <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424] transition-colors">
+                <td class="py-3 px-4 text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ d.name }}</td>
+                <td class="py-3 px-4 w-44">
+                  @!component('atlas::components/progress_bar', {
+                    value: sharePct,
+                    color: 'brand',
+                    showValue: true,
+                    thickness: 'large',
+                  })
+                </td>
+                <td class="py-3 px-4 text-right font-mono text-xs tabular-nums text-[#242424] dark:text-[#e5e5e5]">{{ d.count }}</td>
+                <td class="py-3 px-4 text-right font-mono text-xs tabular-nums text-[#616161] dark:text-[#adadad]">{{ avgSalary.toLocaleString('tr-TR') }} ₺</td>
+                <td class="py-3 px-4 text-right font-mono text-xs font-bold tabular-nums text-[#242424] dark:text-[#f5f5f5]">{{ Number(d.totalSalary).toLocaleString('tr-TR') }} ₺</td>
+              </tr>
             @end
-          </div>
-        @else
-          <div class="py-6 text-center space-y-2">
-            <div class="w-9 h-9 rounded bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
-              <i class="ti ti-shield-check text-lg"></i>
-            </div>
-            <p class="text-xs font-semibold text-[#323130]">Tüm özlük belgeleri güncel</p>
-            <p class="text-[11px] text-[#707070]">Önümüzdeki 30 günde süresi dolacak belge yok.</p>
-            <a href="/hr" class="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0f6cbd] hover:underline pt-1">
-              Çalışan Profillerine Git <i class="ti ti-arrow-right text-xs"></i>
-            </a>
-          </div>
+          @end
         @end
-      @end
+      </div>
 
-      @component('atlas::components/card', {
-        title: 'Yaklaşan Deneme Süresi Bitişleri',
-      })
-        @if(metrics.upcomingProbations.length)
-          <div class="divide-y divide-[#edebe9] text-xs">
-            @each(p in metrics.upcomingProbations)
-              <div class="py-2.5 flex items-center justify-between">
-                <div>
-                  <span class="font-bold text-[#242424]">{{ p.employeeName }}</span>
-                  <span class="block text-[11px] text-[#707070]">{{ p.title }}</span>
+      <div class="space-y-5">
+        @component('atlas::components/card', {
+          title: 'Süresi Dolacak Özlük Belgeleri',
+          subtitle: 'Önümüzdeki 30 gün içinde yenilenmesi gereken belgeler',
+        })
+          @if(metrics.expiringDocuments.length)
+            <div class="divide-y divide-[#e0e0e0] dark:divide-[#2e2e2e] text-xs">
+              @each(doc in metrics.expiringDocuments)
+                <div class="py-2.5 flex items-center justify-between gap-2">
+                  <div>
+                    <span class="font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ doc.title }}</span>
+                    <span class="block text-[11px] text-[#616161] dark:text-[#adadad]">{{ doc.employeeName }}</span>
+                  </div>
+                  @!component('atlas::components/badge', { text: doc.expiryDate, color: 'rose' })
                 </div>
-                @!component('atlas::components/badge', { text: p.probationEndDate, variant: 'amber', size: 'xs' })
-              </div>
-            @end
-          </div>
-        @else
-          <div class="py-6 text-center space-y-2">
-            <div class="w-9 h-9 rounded bg-[#f3f2f1] text-[#616161] flex items-center justify-center mx-auto">
-              <i class="ti ti-calendar-check text-lg"></i>
+              @end
             </div>
-            <p class="text-xs font-semibold text-[#323130]">Yaklaşan deneme bitişi yok</p>
-            <p class="text-[11px] text-[#707070]">Önümüzdeki 30 günde biten sözleşme deneme süresi bulunmuyor.</p>
-          </div>
+          @else
+            <div class="py-6 text-center text-xs text-[#616161] dark:text-[#adadad]">
+              Önümüzdeki 30 günde süresi dolacak özlük belgesi bulunmuyor.
+            </div>
+          @end
         @end
-      @end
+
+        @component('atlas::components/card', {
+          title: 'Yaklaşan Deneme Süresi Bitişleri',
+          subtitle: 'Önümüzdeki 30 günde değerlendirilmesi gereken çalışanlar',
+        })
+          @if(metrics.upcomingProbations.length)
+            <div class="divide-y divide-[#e0e0e0] dark:divide-[#2e2e2e] text-xs">
+              @each(p in metrics.upcomingProbations)
+                <div class="py-2.5 flex items-center justify-between gap-2">
+                  <div>
+                    <span class="font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ p.employeeName }}</span>
+                    <span class="block text-[11px] text-[#616161] dark:text-[#adadad]">{{ p.title }}</span>
+                  </div>
+                  @!component('atlas::components/badge', { text: p.probationEndDate, color: 'amber' })
+                </div>
+              @end
+            </div>
+          @else
+            <div class="py-6 text-center text-xs text-[#616161] dark:text-[#adadad]">
+              Önümüzdeki 30 günde biten sözleşme deneme süresi bulunmuyor.
+            </div>
+          @end
+        @end
+      </div>
     </div>
   </div>
 @end

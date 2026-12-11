@@ -229,7 +229,7 @@ test.group('Route Map, RBAC & Global UI/UX Integrity', (group) => {
     assert.equal(res.status, 200)
 
     const html = await res.text()
-    assert.include(html, '<title>Çalışanlar (360°) · İnsan Kaynakları — Atlas ERP</title>')
+    assert.include(html, '<title>Çalışanlar · İnsan Kaynakları — Atlas ERP</title>')
 
     const match = html.match(
       /<script id="atlas-menus" type="application\/json">([\s\S]*?)<\/script>/

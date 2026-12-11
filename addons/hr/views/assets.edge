@@ -1,120 +1,127 @@
 @layout('atlas::components/layout')
-  <div class="space-y-6 pb-12">
+  <div class="space-y-4 pb-12">
     @component('atlas::components/page_header', {
       title: 'Zimmet Yönetimi',
-      subtitle: 'Personele teslim edilen bilgisayar, telefon, araç ve giriş kartlarının zimmet & iade takibi',
       breadcrumbs: [{ label: 'İnsan Kaynakları', url: '/hr' }, { label: 'Zimmet Yönetimi' }],
     })
       @slot('actions')
-        <div x-data="{ showAssign: false }" class="relative">
-          <button
-            type="button"
-            @click="showAssign = !showAssign"
-            class="atlas-btn atlas-btn-primary text-xs flex items-center gap-1.5 cursor-pointer"
-          >
-            <i class="ti ti-device-laptop text-sm"></i>
-            <span>Yeni Zimmet Ata</span>
-          </button>
-
-          @component('atlas::components/popover', {
-            id: 'showAssign',
-            title: 'Personele Zimmet Ata',
-            subtitle: 'Ekipman ve seri numarası ile zimmet kaydı açın',
-            icon: 'ti ti-devices-pc',
-            align: 'right',
-          })
-            <form method="POST" action="/hr/assets" class="space-y-3 text-xs text-left">
-              {{ csrfField() }}
-              <div>
-                <label class="block font-bold text-[#323130] mb-1">Personel *</label>
-                <select name="employee_id" required class="w-full px-3 py-2 bg-white border border-[#e1dfdd] rounded-md text-xs">
-                  @each(emp in employees)
-                    <option value="{{ emp.id }}">{{ emp.name }}</option>
-                  @end
-                </select>
-              </div>
-              <div>
-                <label class="block font-bold text-[#323130] mb-1">Ekipman Adı *</label>
-                <input type="text" name="name" required placeholder="Örn: MacBook Pro 14 M4" class="w-full px-3 py-2 bg-white border border-[#e1dfdd] rounded-md text-xs" />
-              </div>
-              <div class="grid grid-cols-2 gap-2">
-                <div>
-                  <label class="block font-bold text-[#323130] mb-1">Kategori</label>
-                  <select name="category" class="w-full px-2.5 py-2 bg-white border border-[#e1dfdd] rounded-md text-xs">
-                    <option value="laptop">Bilgisayar / Laptop</option>
-                    <option value="phone">Telefon</option>
-                    <option value="vehicle">Şirket Aracı</option>
-                    <option value="access_card">Giriş Kartı</option>
-                    <option value="other">Diğer</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block font-bold text-[#323130] mb-1">Seri No</label>
-                  <input type="text" name="serial_number" placeholder="SN-..." class="w-full px-2.5 py-2 bg-white border border-[#e1dfdd] rounded-md text-xs font-mono" />
-                </div>
-              </div>
-              <div class="flex justify-end gap-2 pt-2 border-t border-[#edebe9]">
-                <button type="button" @click="showAssign = false" class="atlas-btn atlas-btn-ghost text-xs cursor-pointer">İptal</button>
-                <button type="submit" class="atlas-btn atlas-btn-primary text-xs cursor-pointer">Zimmetle</button>
-              </div>
-            </form>
-          @end
-        </div>
-      @end
-    @end
-
-    @if(assets && assets.length)
-      @component('atlas::components/table', {
-        pagination,
-        exportable: true,
-        headers: [
-          { label: 'Zimmet Kodu' },
-          { label: 'Personel' },
-          { label: 'Ekipman' },
-          { label: 'Seri No' },
-          { label: 'Teslim Tarihi' },
-          { label: 'Durum' },
-          { label: 'İşlem', align: 'right' },
-        ],
-      })
-        @each(asset in assets)
-          <tr class="hover:bg-[#faf9f8] transition-colors">
-            <td class="py-3.5 px-5 font-mono font-bold text-[#242424]">{{ asset.code }}</td>
-            <td class="py-3.5 px-5 font-bold text-[#323130]">{{ asset.employee ? asset.employee.name : '-' }}</td>
-            <td class="py-3.5 px-5 text-[#323130]">{{ asset.name }}</td>
-            <td class="py-3.5 px-5 font-mono text-xs text-[#616161]">{{ asset.serialNumber || '—' }}</td>
-            <td class="py-3.5 px-5 font-mono text-xs text-[#616161]">{{ asset.assignedDate }}</td>
-            <td class="py-3.5 px-5">
-              @!component('atlas::components/badge', {
-                text: asset.status === 'returned' ? 'İade Edildi' : asset.status === 'assigned' ? 'Zimmetli' : asset.status,
-                variant: asset.status === 'returned' ? 'emerald' : 'amber',
-                size: 'xs',
-                dot: true,
-              })
-            </td>
-            <td class="py-3.5 px-5 text-right">
-              @if(asset.status === 'assigned')
-                <form method="POST" action="/hr/assets/{{ asset.id }}/return" class="inline">
-                  {{ csrfField() }}
-                  <button type="submit" class="px-2.5 py-1 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white border border-emerald-200 text-xs font-bold transition-colors cursor-pointer">
-                    İade Al
-                  </button>
-                </form>
-              @else
-                <span class="text-xs font-mono text-[#707070]">{{ asset.returnedDate || '—' }}</span>
-              @end
-            </td>
-          </tr>
-        @end
-      @end
-    @else
-      @component('atlas::components/card')
-        @!component('atlas::components/empty_state', {
-          icon: 'ti ti-devices-off',
-          title: 'Zimmet Kaydı Bulunamadı',
-          description: 'Henüz personele atanmış ekipman zimmeti bulunmuyor.',
+        @!component('atlas::components/button', {
+          text: 'Yeni Zimmet Ata',
+          variant: 'primary',
+          size: 'sm',
+          icon: 'ti ti-device-laptop',
+          attributes: { '@click': "$dispatch('open-modal', 'hr-new-asset-modal')" },
         })
       @end
     @end
+
+    @component('atlas::components/table', {
+      id: 'hr-assets-table',
+      pagination,
+      exportable: true,
+      exportFilename: 'ik-zimmet-listesi',
+      headers: [
+        { label: 'Zimmet Kodu' },
+        { label: 'Personel' },
+        { label: 'Ekipman' },
+        { label: 'Seri No' },
+        { label: 'Teslim Tarihi' },
+        { label: 'Durum' },
+        { label: 'İşlem', align: 'right', sortable: false },
+      ],
+      emptyTitle: 'Zimmet Kaydı Bulunamadı',
+      emptyDescription: 'Henüz personele atanmış ekipman zimmeti bulunmuyor.',
+      emptyIcon: 'ti ti-devices-off',
+    })
+      @each(asset in assets)
+        <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424] transition-colors">
+          <td class="py-3 px-4 font-mono text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ asset.code }}</td>
+          <td class="py-3 px-4 text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ asset.employee ? asset.employee.name : '-' }}</td>
+          <td class="py-3 px-4 text-xs text-[#424242] dark:text-[#d6d6d6]">{{ asset.name }}</td>
+          <td class="py-3 px-4 font-mono text-xs text-[#616161] dark:text-[#adadad]">{{ asset.serialNumber || '—' }}</td>
+          <td class="py-3 px-4 font-mono text-xs text-[#616161] dark:text-[#adadad]">{{ asset.assignedDate }}</td>
+          <td class="py-3 px-4">
+            @!component('atlas::components/badge', {
+              text: asset.status === 'returned' ? 'İade Edildi' : asset.status === 'assigned' ? 'Zimmetli' : asset.status,
+              color: asset.status === 'returned' ? 'emerald' : 'amber',
+              dot: true,
+            })
+          </td>
+          <td class="py-3 px-4 text-right whitespace-nowrap">
+            @if(asset.status === 'assigned')
+              <form method="POST" action="/hr/assets/{{ asset.id }}/return" class="inline">
+                {{ csrfField() }}
+                @!component('atlas::components/button', {
+                  text: 'İade Al',
+                  type: 'submit',
+                  variant: 'success',
+                  size: 'xs',
+                  icon: 'ti ti-arrow-back-up',
+                })
+              </form>
+            @else
+              <span class="text-xs font-mono text-[#616161] dark:text-[#adadad]">{{ asset.returnedDate || '—' }}</span>
+            @end
+          </td>
+        </tr>
+      @end
+    @end
   </div>
+
+  @component('atlas::components/modal', {
+    id: 'hr-new-asset-modal',
+    title: 'Personele Zimmet Ata',
+    size: 'md',
+  })
+    <form method="POST" action="/hr/assets" class="space-y-4">
+      {{ csrfField() }}
+      <div>
+        <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Personel</label>
+        <select name="employee_id" required class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5] focus:outline-none focus:border-[#0f6cbd]">
+          @each(emp in employees)
+            <option value="{{ emp.id }}">{{ emp.name }}</option>
+          @end
+        </select>
+      </div>
+      @!component('atlas::components/input', {
+        label: 'Ekipman Adı',
+        name: 'name',
+        placeholder: 'MacBook Pro 14 M4',
+        required: true,
+      })
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Kategori</label>
+          <select name="category" class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5] focus:outline-none focus:border-[#0f6cbd]">
+            <option value="laptop">Bilgisayar / Laptop</option>
+            <option value="phone">Telefon</option>
+            <option value="vehicle">Şirket Aracı</option>
+            <option value="access_card">Giriş Kartı</option>
+            <option value="other">Diğer</option>
+          </select>
+        </div>
+        @!component('atlas::components/input', {
+          label: 'Seri No',
+          name: 'serial_number',
+          placeholder: 'SN-...',
+        })
+      </div>
+      <div class="flex justify-end gap-2 pt-3 border-t border-[#e0e0e0] dark:border-[#2e2e2e]">
+        @!component('atlas::components/button', {
+          text: 'Vazgeç',
+          type: 'button',
+          variant: 'secondary',
+          size: 'sm',
+          attributes: { '@click': "$dispatch('close-modal', 'hr-new-asset-modal')" },
+        })
+        @!component('atlas::components/button', {
+          text: 'Zimmetle',
+          type: 'submit',
+          variant: 'primary',
+          size: 'sm',
+          icon: 'ti ti-check',
+        })
+      </div>
+    </form>
+  @end
 @end
