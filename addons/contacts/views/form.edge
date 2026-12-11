@@ -466,42 +466,38 @@
         </div>
       @end
 
-      <div class="atlas-card overflow-hidden">
-        <table class="w-full text-left border-collapse">
-          <thead class="bg-[#f9fafb] border-b border-black/[0.06] text-[11px] font-semibold text-[#616161]">
-            <tr>
-              <th class="px-4 py-2.5">İlişkili Kişi / Firma</th>
-              <th class="px-4 py-2.5">İlişki Türü</th>
-              <th class="px-4 py-2.5">Ünvan / Rol</th>
-              <th class="px-4 py-2.5 text-right">İşlem</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-black/[0.05] text-xs">
-            @each(rel in relationships)
-              @let(rm = relationshipTypeDefs[rel.relationshipType] || relationshipTypeDefs.contact_person)
-              <tr>
-                <td class="px-4 py-3 font-semibold">
-                  @if(rel.targetContact)
-                    <a href="/contacts/{{ rel.targetContact.id }}" class="text-[#0f6cbd] hover:underline">{{ rel.targetContact.name }}</a>
-                  @else
-                    —
-                  @end
-                </td>
-                <td class="px-4 py-3">{{ rm.label }}</td>
-                <td class="px-4 py-3 text-[#616161]">{{ rel.roleTitle || '—' }}</td>
-                <td class="px-4 py-3 text-right">
-                  <form method="POST" action="/contacts/{{ contact.id }}/relationships/{{ rel.id }}/delete" onsubmit="return confirm('Bu ilişkiyi kaldırmak istediğinize emin misiniz?')" class="inline">
-                    <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
-                    <button type="submit" class="text-[#c50f1f] hover:underline cursor-pointer text-xs">Kaldır</button>
-                  </form>
-                </td>
-              </tr>
-            @else
-              <tr><td colspan="4" class="px-4 py-8 text-center text-[#616161]">Henüz tanımlı ilişki kaydı yok.</td></tr>
-            @end
-          </tbody>
-        </table>
-      </div>
+      @component('atlas::components/table', {
+        headers: [
+          { label: 'İlişkili Kişi / Firma', key: 'target' },
+          { label: 'İlişki Türü', key: 'type' },
+          { label: 'Ünvan / Rol', key: 'role' },
+          { label: 'İşlem', key: 'actions', align: 'right', filterable: false },
+        ],
+        columnFilters: true,
+      })
+        @each(rel in relationships)
+          @let(rm = relationshipTypeDefs[rel.relationshipType] || relationshipTypeDefs.contact_person)
+          <tr class="hover:bg-[#f9fafb]">
+            <td class="px-4 py-3 font-semibold text-xs">
+              @if(rel.targetContact)
+                <a href="/contacts/{{ rel.targetContact.id }}" class="text-[#0f6cbd] hover:underline">{{ rel.targetContact.name }}</a>
+              @else
+                —
+              @end
+            </td>
+            <td class="px-4 py-3 text-xs">{{ rm.label }}</td>
+            <td class="px-4 py-3 text-xs text-[#616161]">{{ rel.roleTitle || '—' }}</td>
+            <td class="px-4 py-3 text-right">
+              <form method="POST" action="/contacts/{{ contact.id }}/relationships/{{ rel.id }}/delete" onsubmit="return confirm('Bu ilişkiyi kaldırmak istediğinize emin misiniz?')" class="inline">
+                <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+                <button type="submit" class="text-[#c50f1f] hover:underline cursor-pointer text-xs">Kaldır</button>
+              </form>
+            </td>
+          </tr>
+        @else
+          <tr><td colspan="4" class="px-4 py-8 text-center text-xs text-[#616161]">Henüz tanımlı ilişki kaydı yok.</td></tr>
+        @end
+      @end
     </div>
 
     {{-- ════════════════════════════════════════════════════════════════════════
@@ -518,54 +514,50 @@
         </button>
       </div>
 
-      <div class="atlas-card overflow-hidden">
-        <table class="w-full text-left border-collapse">
-          <thead class="bg-[#f9fafb] border-b border-black/[0.06] text-[11px] font-semibold text-[#616161]">
-            <tr>
-              <th class="px-4 py-2.5">Banka & Şube</th>
-              <th class="px-4 py-2.5">IBAN / SWIFT</th>
-              <th class="px-4 py-2.5">Para Birimi</th>
-              <th class="px-4 py-2.5">Durum</th>
-              <th class="px-4 py-2.5 text-right">İşlem</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-black/[0.05] text-xs">
-            @each(b in bankAccounts)
-              <tr>
-                <td class="px-4 py-3">
-                  <div class="font-semibold text-[#242424]">{{ b.bankName }}</div>
-                  <div class="text-[11px] text-[#616161]">{{ b.branchName || '' }} {{ b.accountHolder ? '· ' + b.accountHolder : '' }}</div>
-                </td>
-                <td class="px-4 py-3 font-mono text-[#242424]">
-                  <div>{{ b.iban }}</div>
-                  @if(b.swiftBic)
-                    <div class="text-[11px] text-[#616161]">SWIFT: {{ b.swiftBic }}</div>
-                  @end
-                </td>
-                <td class="px-4 py-3 font-mono font-semibold">{{ b.currencyCode }}</td>
-                <td class="px-4 py-3">
-                  <div class="flex items-center gap-1">
-                    @if(b.isDefault)
-                      @!component('atlas::components/badge', { text: 'Varsayılan', variant: 'info' })
-                    @end
-                    @if(b.isVerified)
-                      @!component('atlas::components/badge', { text: 'Doğrulandı', variant: 'success' })
-                    @end
-                  </div>
-                </td>
-                <td class="px-4 py-3 text-right">
-                  <form method="POST" action="/contacts/{{ contact.id }}/bank-accounts/{{ b.id }}/delete" onsubmit="return confirm('Bu banka hesabını silmek istediğinize emin misiniz?')" class="inline">
-                    <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
-                    <button type="submit" class="text-[#c50f1f] hover:underline cursor-pointer">Sil</button>
-                  </form>
-                </td>
-              </tr>
-            @else
-              <tr><td colspan="5" class="px-4 py-8 text-center text-[#616161]">Henüz kayıtlı banka / IBAN hesabı yok.</td></tr>
-            @end
-          </tbody>
-        </table>
-      </div>
+      @component('atlas::components/table', {
+        headers: [
+          { label: 'Banka & Şube', key: 'bank' },
+          { label: 'IBAN / SWIFT', key: 'iban' },
+          { label: 'Para Birimi', key: 'currency' },
+          { label: 'Durum', key: 'status' },
+          { label: 'İşlem', key: 'actions', align: 'right', filterable: false },
+        ],
+        columnFilters: true,
+      })
+        @each(b in bankAccounts)
+          <tr class="hover:bg-[#f9fafb]">
+            <td class="px-4 py-3 text-xs">
+              <div class="font-semibold text-[#242424]">{{ b.bankName }}</div>
+              <div class="text-[11px] text-[#616161]">{{ b.branchName || '' }} {{ b.accountHolder ? '· ' + b.accountHolder : '' }}</div>
+            </td>
+            <td class="px-4 py-3 text-xs font-mono text-[#242424]">
+              <div>{{ b.iban }}</div>
+              @if(b.swiftBic)
+                <div class="text-[11px] text-[#616161]">SWIFT: {{ b.swiftBic }}</div>
+              @end
+            </td>
+            <td class="px-4 py-3 text-xs font-mono font-semibold">{{ b.currencyCode }}</td>
+            <td class="px-4 py-3">
+              <div class="flex items-center gap-1">
+                @if(b.isDefault)
+                  @!component('atlas::components/badge', { text: 'Varsayılan', variant: 'info' })
+                @end
+                @if(b.isVerified)
+                  @!component('atlas::components/badge', { text: 'Doğrulandı', variant: 'success' })
+                @end
+              </div>
+            </td>
+            <td class="px-4 py-3 text-right text-xs">
+              <form method="POST" action="/contacts/{{ contact.id }}/bank-accounts/{{ b.id }}/delete" onsubmit="return confirm('Bu banka hesabını silmek istediğinize emin misiniz?')" class="inline">
+                <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+                <button type="submit" class="text-[#c50f1f] hover:underline cursor-pointer">Sil</button>
+              </form>
+            </td>
+          </tr>
+        @else
+          <tr><td colspan="5" class="px-4 py-8 text-center text-xs text-[#616161]">Henüz kayıtlı banka / IBAN hesabı yok.</td></tr>
+        @end
+      @end
     </div>
 
     {{-- ════════════════════════════════════════════════════════════════════════
@@ -641,39 +633,35 @@
         </button>
       </div>
 
-      <div class="atlas-card overflow-hidden">
-        <table class="w-full text-left border-collapse">
-          <thead class="bg-[#f9fafb] border-b border-black/[0.06] text-[11px] font-semibold text-[#616161]">
-            <tr>
-              <th class="px-4 py-2.5">Şirket</th>
-              <th class="px-4 py-2.5">Alıcı (120) / Satıcı (320) Hesap</th>
-              <th class="px-4 py-2.5">Özel Vade & Limit</th>
-              <th class="px-4 py-2.5">Durum</th>
-              <th class="px-4 py-2.5 text-right">İşlem</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-black/[0.05] text-xs">
-            @each(cv in companyViews)
-              <tr>
-                <td class="px-4 py-3 font-semibold text-[#242424]">{{ cv.companyName }}</td>
-                <td class="px-4 py-3 font-mono">{{ cv.arAccountCode || '120.01' }} / {{ cv.apAccountCode || '320.01' }}</td>
-                <td class="px-4 py-3">{{ cv.paymentTermName || 'Genel' }} · {{ cv.creditLimitOverride !== null ? '₺' + Number(cv.creditLimitOverride).toLocaleString('tr-TR') : 'Genel Limit' }}</td>
-                <td class="px-4 py-3">
-                  @!component('atlas::components/badge', { text: cv.isBlocked ? 'Bloke' : 'Aktif', variant: cv.isBlocked ? 'danger' : 'success' })
-                </td>
-                <td class="px-4 py-3 text-right">
-                  <form method="POST" action="/contacts/{{ contact.id }}/company-views/{{ cv.id }}/delete" class="inline">
-                    <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
-                    <button type="submit" class="text-[#c50f1f] hover:underline cursor-pointer">Kaldır</button>
-                  </form>
-                </td>
-              </tr>
-            @else
-              <tr><td colspan="5" class="px-4 py-8 text-center text-[#616161]">Henüz şirket bazlı özel görünüm tanımlanmadı.</td></tr>
-            @end
-          </tbody>
-        </table>
-      </div>
+      @component('atlas::components/table', {
+        headers: [
+          { label: 'Şirket', key: 'company' },
+          { label: 'Alıcı (120) / Satıcı (320) Hesap', key: 'accounts' },
+          { label: 'Özel Vade & Limit', key: 'terms' },
+          { label: 'Durum', key: 'status' },
+          { label: 'İşlem', key: 'actions', align: 'right', filterable: false },
+        ],
+        columnFilters: true,
+      })
+        @each(cv in companyViews)
+          <tr class="hover:bg-[#f9fafb]">
+            <td class="px-4 py-3 text-xs font-semibold text-[#242424]">{{ cv.companyName }}</td>
+            <td class="px-4 py-3 text-xs font-mono">{{ cv.arAccountCode || '120.01' }} / {{ cv.apAccountCode || '320.01' }}</td>
+            <td class="px-4 py-3 text-xs">{{ cv.paymentTermName || 'Genel' }} · {{ cv.creditLimitOverride !== null ? '₺' + Number(cv.creditLimitOverride).toLocaleString('tr-TR') : 'Genel Limit' }}</td>
+            <td class="px-4 py-3">
+              @!component('atlas::components/badge', { text: cv.isBlocked ? 'Bloke' : 'Aktif', variant: cv.isBlocked ? 'danger' : 'success' })
+            </td>
+            <td class="px-4 py-3 text-right text-xs">
+              <form method="POST" action="/contacts/{{ contact.id }}/company-views/{{ cv.id }}/delete" class="inline">
+                <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+                <button type="submit" class="text-[#c50f1f] hover:underline cursor-pointer">Kaldır</button>
+              </form>
+            </td>
+          </tr>
+        @else
+          <tr><td colspan="5" class="px-4 py-8 text-center text-xs text-[#616161]">Henüz şirket bazlı özel görünüm tanımlanmadı.</td></tr>
+        @end
+      @end
     </div>
 
     {{-- ════════════════════════════════════════════════════════════════════════
@@ -690,53 +678,49 @@
         </button>
       </div>
 
-      <div class="atlas-card overflow-hidden">
-        <table class="w-full text-left border-collapse">
-          <thead class="bg-[#f9fafb] border-b border-black/[0.06] text-[11px] font-semibold text-[#616161]">
-            <tr>
-              <th class="px-4 py-2.5">Belge & Tür</th>
-              <th class="px-4 py-2.5">Belge No</th>
-              <th class="px-4 py-2.5">Geçerlilik Tarihi</th>
-              <th class="px-4 py-2.5">Doğrulama</th>
-              <th class="px-4 py-2.5 text-right">İşlem</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-black/[0.05] text-xs">
-            @each(doc in documents)
-              @let(dm = documentTypeDefs[doc.documentType] || documentTypeDefs.other)
-              <tr>
-                <td class="px-4 py-3">
-                  <div class="font-semibold text-[#242424]">{{ doc.title }}</div>
-                  <div class="text-[11px] text-[#616161]">{{ dm.label }}</div>
-                </td>
-                <td class="px-4 py-3 font-mono">{{ doc.documentNumber || '—' }}</td>
-                <td class="px-4 py-3 font-mono">{{ doc.expiryDate || 'Süresiz' }}</td>
-                <td class="px-4 py-3">
-                  @!component('atlas::components/badge', {
-                    text: doc.verificationStatus === 'verified' ? 'Doğrulandı' : (doc.verificationStatus === 'rejected' ? 'Reddedildi' : 'Bekliyor'),
-                    variant: doc.verificationStatus === 'verified' ? 'success' : (doc.verificationStatus === 'rejected' ? 'danger' : 'warning')
-                  })
-                </td>
-                <td class="px-4 py-3 text-right space-x-2">
-                  @if(doc.verificationStatus !== 'verified')
-                    <form method="POST" action="/contacts/{{ contact.id }}/documents/{{ doc.id }}/verify" class="inline">
-                      <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
-                      <input type="hidden" name="status" value="verified" />
-                      <button type="submit" class="text-[#107c10] font-semibold hover:underline cursor-pointer">Onayla</button>
-                    </form>
-                  @end
-                  <form method="POST" action="/contacts/{{ contact.id }}/documents/{{ doc.id }}/delete" onsubmit="return confirm('Bu belge kaydını silmek istediğinize emin misiniz?')" class="inline">
-                    <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
-                    <button type="submit" class="text-[#c50f1f] hover:underline cursor-pointer">Sil</button>
-                  </form>
-                </td>
-              </tr>
-            @else
-              <tr><td colspan="5" class="px-4 py-8 text-center text-[#616161]">Henüz KYC / uyum belgesi eklenmemiş.</td></tr>
-            @end
-          </tbody>
-        </table>
-      </div>
+      @component('atlas::components/table', {
+        headers: [
+          { label: 'Belge & Tür', key: 'doc' },
+          { label: 'Belge No', key: 'no' },
+          { label: 'Geçerlilik Tarihi', key: 'expiry' },
+          { label: 'Doğrulama', key: 'status' },
+          { label: 'İşlem', key: 'actions', align: 'right', filterable: false },
+        ],
+        columnFilters: true,
+      })
+        @each(doc in documents)
+          @let(dm = documentTypeDefs[doc.documentType] || documentTypeDefs.other)
+          <tr class="hover:bg-[#f9fafb]">
+            <td class="px-4 py-3 text-xs">
+              <div class="font-semibold text-[#242424]">{{ doc.title }}</div>
+              <div class="text-[11px] text-[#616161]">{{ dm.label }}</div>
+            </td>
+            <td class="px-4 py-3 text-xs font-mono">{{ doc.documentNumber || '—' }}</td>
+            <td class="px-4 py-3 text-xs font-mono">{{ doc.expiryDate || 'Süresiz' }}</td>
+            <td class="px-4 py-3">
+              @!component('atlas::components/badge', {
+                text: doc.verificationStatus === 'verified' ? 'Doğrulandı' : (doc.verificationStatus === 'rejected' ? 'Reddedildi' : 'Bekliyor'),
+                variant: doc.verificationStatus === 'verified' ? 'success' : (doc.verificationStatus === 'rejected' ? 'danger' : 'warning')
+              })
+            </td>
+            <td class="px-4 py-3 text-right text-xs space-x-2">
+              @if(doc.verificationStatus !== 'verified')
+                <form method="POST" action="/contacts/{{ contact.id }}/documents/{{ doc.id }}/verify" class="inline">
+                  <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+                  <input type="hidden" name="status" value="verified" />
+                  <button type="submit" class="text-[#107c10] font-semibold hover:underline cursor-pointer">Onayla</button>
+                </form>
+              @end
+              <form method="POST" action="/contacts/{{ contact.id }}/documents/{{ doc.id }}/delete" onsubmit="return confirm('Bu belge kaydını silmek istediğinize emin misiniz?')" class="inline">
+                <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+                <button type="submit" class="text-[#c50f1f] hover:underline cursor-pointer">Sil</button>
+              </form>
+            </td>
+          </tr>
+        @else
+          <tr><td colspan="5" class="px-4 py-8 text-center text-xs text-[#616161]">Henüz KYC / uyum belgesi eklenmemiş.</td></tr>
+        @end
+      @end
     </div>
 
     {{-- ════════════════════════════════════════════════════════════════════════
@@ -753,34 +737,30 @@
         </a>
       </div>
 
-      <div class="atlas-card overflow-hidden">
-        <table class="w-full text-left border-collapse">
-          <thead class="bg-[#f9fafb] border-b border-black/[0.06] text-[11px] font-semibold text-[#616161]">
-            <tr>
-              <th class="px-4 py-2.5">Tarih</th>
-              <th class="px-4 py-2.5">Belge No</th>
-              <th class="px-4 py-2.5">Açıklama</th>
-              <th class="px-4 py-2.5 text-right">Borç</th>
-              <th class="px-4 py-2.5 text-right">Alacak</th>
-              <th class="px-4 py-2.5 text-right">Bakiye</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-black/[0.05] text-xs font-mono">
-            @each(row in ledger.ledgerItems)
-              <tr>
-                <td class="px-4 py-2.5">{{ row.date }}</td>
-                <td class="px-4 py-2.5 font-semibold">{{ row.ref }}</td>
-                <td class="px-4 py-2.5 font-sans">{{ row.description }}</td>
-                <td class="px-4 py-2.5 text-right">{{ row.debit > 0 ? '₺' + row.debit.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) : '—' }}</td>
-                <td class="px-4 py-2.5 text-right">{{ row.credit > 0 ? '₺' + row.credit.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) : '—' }}</td>
-                <td class="px-4 py-2.5 text-right font-semibold">₺{{ row.balance.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
-              </tr>
-            @else
-              <tr><td colspan="6" class="px-4 py-8 text-center font-sans text-[#616161]">Bu cariye ait fatura veya ödeme hareketi henüz bulunmuyor.</td></tr>
-            @end
-          </tbody>
-        </table>
-      </div>
+      @component('atlas::components/table', {
+        headers: [
+          { label: 'Tarih', key: 'date' },
+          { label: 'Belge No', key: 'ref' },
+          { label: 'Açıklama', key: 'description' },
+          { label: 'Borç', key: 'debit', align: 'right' },
+          { label: 'Alacak', key: 'credit', align: 'right' },
+          { label: 'Bakiye', key: 'balance', align: 'right' },
+        ],
+        columnFilters: true,
+      })
+        @each(row in ledger.ledgerItems)
+          <tr class="hover:bg-[#f9fafb] text-xs font-mono">
+            <td class="px-4 py-2.5">{{ row.date }}</td>
+            <td class="px-4 py-2.5 font-semibold">{{ row.ref }}</td>
+            <td class="px-4 py-2.5 font-sans">{{ row.description }}</td>
+            <td class="px-4 py-2.5 text-right">{{ row.debit > 0 ? '₺' + row.debit.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) : '—' }}</td>
+            <td class="px-4 py-2.5 text-right">{{ row.credit > 0 ? '₺' + row.credit.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) : '—' }}</td>
+            <td class="px-4 py-2.5 text-right font-semibold">₺{{ row.balance.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+          </tr>
+        @else
+          <tr><td colspan="6" class="px-4 py-8 text-center font-sans text-xs text-[#616161]">Bu cariye ait fatura veya ödeme hareketi henüz bulunmuyor.</td></tr>
+        @end
+      @end
     </div>
 
     {{-- ════════════════════════════════════════════════════════════════════════

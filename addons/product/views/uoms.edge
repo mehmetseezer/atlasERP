@@ -36,57 +36,52 @@
 
   <div class="space-y-4">
     @each(cat in categories)
-      <div class="atlas-card rounded-lg overflow-hidden">
-        <div class="px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08] bg-[#fafafa] dark:bg-[#1f1f1f] flex items-center justify-between">
+      @component('atlas::components/table', {
+        headers: [
+          { label: 'Birim', key: 'name' },
+          { label: 'Tür', key: 'type' },
+          { label: 'Oran', key: 'ratio', align: 'right' },
+          { label: 'Yuvarlama', key: 'rounding', align: 'right' },
+          { label: 'Durum', key: 'status', align: 'center' },
+          { label: 'İşlem', key: 'actions', align: 'right', filterable: false },
+        ],
+        columnFilters: true,
+      })
+        @slot('toolbar')
           <h2 class="text-sm font-semibold text-[#242424] dark:text-white">{{ cat.name }}</h2>
           <span class="text-xs text-[#616161] dark:text-[#a6a6a6]">{{ cat.uoms ? cat.uoms.length : 0 }} birim</span>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="border-b border-black/[0.06] dark:border-white/[0.08] text-[#616161] dark:text-[#a6a6a6]">
-                <th class="py-2.5 px-5 font-semibold">Birim</th>
-                <th class="py-2.5 px-4 font-semibold">Tür</th>
-                <th class="py-2.5 px-4 font-semibold text-right">Oran</th>
-                <th class="py-2.5 px-4 font-semibold text-right">Yuvarlama</th>
-                <th class="py-2.5 px-4 font-semibold text-center">Durum</th>
-                <th class="py-2.5 px-5 font-semibold text-right">İşlem</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
-              @each(u in cat.uoms)
-                <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#292929]">
-                  <td class="py-3 px-5 font-semibold text-[#242424] dark:text-white">{{ u.name }}</td>
-                  <td class="py-3 px-4 text-[#616161] dark:text-[#a6a6a6]">
-                    {{ u.uomType === 'reference' ? 'Referans (1:1)' : (u.uomType === 'bigger' ? 'Büyük (Çarpan)' : 'Küçük (Bölen)') }}
-                  </td>
-                  <td class="py-3 px-4 text-right font-mono tabular-nums">{{ Number(u.factor || 1) }}x</td>
-                  <td class="py-3 px-4 text-right font-mono tabular-nums">{{ u.rounding ?? 0.01 }}</td>
-                  <td class="py-3 px-4 text-center">
-                    @!component('atlas::components/badge', { text: u.active !== false ? 'Aktif' : 'Pasif', variant: u.active !== false ? 'success' : 'neutral' })
-                  </td>
-                  <td class="py-3 px-5 text-right">
-                    <div class="inline-flex items-center gap-1.5">
-                      <button type="button" x-on:click="openEditUom({{ u.id }}, {{ JSON.stringify(u.name) }}, {{ JSON.stringify(u.uomType || 'bigger') }}, {{ Number(u.factor || 1) }}, {{ Number(u.rounding ?? 0.01) }})" class="atlas-btn atlas-btn-secondary text-[11px] py-1 px-2"><i class="ti ti-edit text-xs"></i></button>
-                      <form method="POST" action="/product/uoms/{{ u.id }}" class="inline">
-                        {{ csrfField() }}
-                        <input type="hidden" name="toggle_active" value="1" />
-                        <button type="submit" class="atlas-btn atlas-btn-secondary text-[11px] py-1 px-2">{{ u.active !== false ? 'Pasif' : 'Aktif' }}</button>
-                      </form>
-                      <form method="POST" action="/product/uoms/{{ u.id }}/delete" onsubmit="return confirm('Silmek istediğinize emin misiniz?')" class="inline">
-                        {{ csrfField() }}
-                        <button type="submit" class="atlas-btn atlas-btn-danger text-[11px] py-1 px-2"><i class="ti ti-trash text-xs"></i></button>
-                      </form>
-                    </div>
-                  </td>
-                </tr>
-              @else
-                <tr><td colspan="6" class="py-6 text-center text-[#616161]">Birim yok.</td></tr>
-              @end
-            </tbody>
-          </table>
-        </div>
-      </div>
+        @endslot
+
+        @each(u in cat.uoms)
+          <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#292929] text-xs">
+            <td class="py-3 px-4 font-semibold text-[#242424] dark:text-white">{{ u.name }}</td>
+            <td class="py-3 px-4 text-[#616161] dark:text-[#a6a6a6]">
+              {{ u.uomType === 'reference' ? 'Referans (1:1)' : (u.uomType === 'bigger' ? 'Büyük (Çarpan)' : 'Küçük (Bölen)') }}
+            </td>
+            <td class="py-3 px-4 text-right font-mono tabular-nums">{{ Number(u.factor || 1) }}x</td>
+            <td class="py-3 px-4 text-right font-mono tabular-nums">{{ u.rounding ?? 0.01 }}</td>
+            <td class="py-3 px-4 text-center">
+              @!component('atlas::components/badge', { text: u.active !== false ? 'Aktif' : 'Pasif', variant: u.active !== false ? 'success' : 'neutral' })
+            </td>
+            <td class="py-3 px-4 text-right">
+              <div class="inline-flex items-center gap-1.5">
+                <button type="button" x-on:click="openEditUom({{ u.id }}, {{ JSON.stringify(u.name) }}, {{ JSON.stringify(u.uomType || 'bigger') }}, {{ Number(u.factor || 1) }}, {{ Number(u.rounding ?? 0.01) }})" class="atlas-btn atlas-btn-secondary text-[11px] py-1 px-2"><i class="ti ti-edit text-xs"></i></button>
+                <form method="POST" action="/product/uoms/{{ u.id }}" class="inline">
+                  {{ csrfField() }}
+                  <input type="hidden" name="toggle_active" value="1" />
+                  <button type="submit" class="atlas-btn atlas-btn-secondary text-[11px] py-1 px-2">{{ u.active !== false ? 'Pasif' : 'Aktif' }}</button>
+                </form>
+                <form method="POST" action="/product/uoms/{{ u.id }}/delete" onsubmit="return confirm('Silmek istediğinize emin misiniz?')" class="inline">
+                  {{ csrfField() }}
+                  <button type="submit" class="atlas-btn atlas-btn-danger text-[11px] py-1 px-2"><i class="ti ti-trash text-xs"></i></button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        @else
+          <tr><td colspan="6" class="py-6 text-center text-xs text-[#616161]">Birim yok.</td></tr>
+        @end
+      @end
     @end
   </div>
 

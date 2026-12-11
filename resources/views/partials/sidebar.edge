@@ -26,13 +26,14 @@
   {{-- Navigation Body (Whitespace-grouped, no noisy lines) --}}
   <div class="flex-1 px-2.5 pb-4 space-y-1 overflow-y-auto">
     @if(activeModule && activeModule.children && activeModule.children.length)
+      @let(hasTopSiblingQueryMatch = activeModule.children.some((s) => s.route && s.route.includes('?') && currentFullUrl === s.route))
       @each(sub in activeModule.children)
         @if(!sub.children || sub.children.length === 0)
           @let(subPath = (sub.route || '').split('?')[0])
           @let(isExactActive = sub.route
             ? sub.route.includes('?')
               ? currentFullUrl === sub.route
-              : currentPath === subPath
+              : currentPath === subPath && !hasTopSiblingQueryMatch
             : false)
 
           <div class="group relative flex items-center">
@@ -105,12 +106,13 @@
             </button>
 
             <div x-show="open" class="space-y-0.5 mt-1">
+              @let(hasNestedSiblingQueryMatch = sub.children.some((s) => s.route && s.route.includes('?') && currentFullUrl === s.route))
               @each(nestedItem in sub.children)
                 @let(nestedPath = (nestedItem.route || '').split('?')[0])
                 @let(isNestedExactActive = nestedItem.route
                   ? nestedItem.route.includes('?')
                     ? currentFullUrl === nestedItem.route
-                    : currentPath === nestedPath
+                    : currentPath === nestedPath && !hasNestedSiblingQueryMatch
                   : false)
 
                 <div class="group relative flex items-center">

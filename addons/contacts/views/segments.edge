@@ -16,17 +16,18 @@
 @end
 
 <div class="w-full space-y-5 pb-10">
-  @component('atlas::components/data_table', {
-    id: 'contacts-segments-table',
-    exportFilename: 'atlas-cari-segmentler',
-    columns: [
-      { label: 'Kod & Segment Adı', key: 'name', filterable: true },
-      { label: 'Kapsam', key: 'scope', filterable: true },
-      { label: 'Varsayılan Vade', key: 'term', filterable: true },
-      { label: 'Varsayılan Kredi Limiti', key: 'limit', align: 'right', filterable: false },
-      { label: 'Kayıtlı Cari', key: 'count', align: 'right', filterable: false },
+  @component('atlas::components/table', {
+    headers: [
+      { label: 'Kod & Segment Adı', key: 'name' },
+      { label: 'Kapsam', key: 'scope' },
+      { label: 'Varsayılan Vade', key: 'term' },
+      { label: 'Varsayılan Kredi Limiti', key: 'limit', align: 'right' },
+      { label: 'Kayıtlı Cari', key: 'count', align: 'right' },
       { label: 'İşlem', key: 'actions', align: 'right', filterable: false },
     ],
+    pagination: { page: 1, perPage: 25, total: segments.length, lastPage: 1, from: segments.length ? 1 : 0, to: segments.length },
+    exportable: true,
+    columnFilters: true,
   })
     @each(s in segments)
       <tr class="hover:bg-[#f9fafb]">

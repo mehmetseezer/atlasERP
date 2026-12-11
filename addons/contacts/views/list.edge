@@ -149,18 +149,19 @@
       @end
     </div>
   @else
-    @component('atlas::components/data_table', {
-      id: 'contacts-directory-table',
-      exportFilename: 'atlas-is-ortaklari',
-      columns: [
-        { label: 'İş Ortağı & BP Kodu', key: 'name', filterable: true },
-        { label: 'Roller & Segment', key: 'segment', filterable: true },
-        { label: 'İletişim & Şehir', key: 'contact', filterable: true },
-        { label: 'VKN / Vade & Limit', key: 'fiscal', filterable: true },
-        { label: 'Veri Kalitesi', key: 'quality', filterable: false },
-        { label: 'Durum', key: 'status', filterable: true },
+    @component('atlas::components/table', {
+      headers: [
+        { label: 'İş Ortağı & BP Kodu', key: 'name' },
+        { label: 'Roller & Segment', key: 'segment' },
+        { label: 'İletişim & Şehir', key: 'contact' },
+        { label: 'VKN / Vade & Limit', key: 'fiscal' },
+        { label: 'Veri Kalitesi', key: 'quality' },
+        { label: 'Durum', key: 'status' },
         { label: 'İşlem', key: 'actions', align: 'right', filterable: false },
       ],
+      pagination: pagination,
+      exportable: true,
+      columnFilters: true,
     })
       @each(c in contacts)
         @let(lc = lifecycleDefs[c.lifecycleStatus] || lifecycleDefs.active)

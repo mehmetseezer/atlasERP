@@ -35,8 +35,17 @@
   @if(pricelists.length > 0)
     <div class="space-y-4">
       @each(pl in pricelists)
-        <div class="atlas-card rounded-lg overflow-hidden">
-          <div class="px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
+        @component('atlas::components/table', {
+          headers: [
+            { label: 'Kapsam', key: 'scope' },
+            { label: 'Min. Miktar', key: 'minQty', align: 'right' },
+            { label: 'Yöntem', key: 'method' },
+            { label: 'Değer', key: 'value', align: 'right' },
+            { label: 'İşlem', key: 'actions', align: 'right', filterable: false },
+          ],
+          columnFilters: true,
+        })
+          @slot('toolbar')
             <div class="flex items-center gap-2.5 flex-wrap">
               <h3 class="text-sm font-semibold text-[#242424] dark:text-white">{{ pl.name }}</h3>
               @if(pl.code)
@@ -59,52 +68,37 @@
                 <button type="submit" class="atlas-btn atlas-btn-danger text-xs py-1 px-2"><i class="ti ti-trash text-xs"></i></button>
               </form>
             </div>
-          </div>
+          @endslot
 
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="border-b border-black/[0.06] dark:border-white/[0.08] bg-[#fafafa] dark:bg-[#1f1f1f] text-[#616161] dark:text-[#a6a6a6]">
-                  <th class="py-2.5 px-5 font-semibold">Kapsam</th>
-                  <th class="py-2.5 px-4 font-semibold text-right">Min. Miktar</th>
-                  <th class="py-2.5 px-4 font-semibold">Yöntem</th>
-                  <th class="py-2.5 px-4 font-semibold text-right">Değer</th>
-                  <th class="py-2.5 px-5 font-semibold text-right">İşlem</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
-                @each(item in pl.items)
-                  <tr>
-                    <td class="py-2.5 px-5 font-medium">
-                      @if(item.product)
-                        <a href="/product/{{ item.product.id }}" class="text-[#0f6cbd] dark:text-[#479ef5] hover:underline">{{ item.product.name }}</a>
-                      @else
-                        Tüm Katalog
-                      @end
-                    </td>
-                    <td class="py-2.5 px-4 text-right tabular-nums">{{ item.minQuantity }}</td>
-                    <td class="py-2.5 px-4">{{ item.computePrice === 'fixed' ? 'Sabit Fiyat' : 'Yüzde İskonto' }}</td>
-                    <td class="py-2.5 px-4 text-right font-semibold tabular-nums">
-                      @if(item.computePrice === 'fixed')
-                        {{ Number(item.fixedPrice || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }} {{ pl.currency }}
-                      @else
-                        %{{ Number(item.percentDiscount || 0) }} indirim
-                      @end
-                    </td>
-                    <td class="py-2.5 px-5 text-right">
-                      <form method="POST" action="/product/settings/pricelists/items/{{ item.id }}/delete" class="inline">
-                        {{ csrfField() }}
-                        <button type="submit" class="text-rose-600 dark:text-rose-400 hover:underline cursor-pointer">Sil</button>
-                      </form>
-                    </td>
-                  </tr>
+          @each(item in pl.items)
+            <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#292929] text-xs">
+              <td class="py-2.5 px-4 font-medium">
+                @if(item.product)
+                  <a href="/product/{{ item.product.id }}" class="text-[#0f6cbd] dark:text-[#479ef5] hover:underline">{{ item.product.name }}</a>
                 @else
-                  <tr><td colspan="5" class="py-5 px-5 text-center text-[#616161] dark:text-[#a6a6a6]">Henüz kural eklenmemiş.</td></tr>
+                  Tüm Katalog
                 @end
-              </tbody>
-            </table>
-          </div>
-        </div>
+              </td>
+              <td class="py-2.5 px-4 text-right tabular-nums">{{ item.minQuantity }}</td>
+              <td class="py-2.5 px-4">{{ item.computePrice === 'fixed' ? 'Sabit Fiyat' : 'Yüzde İskonto' }}</td>
+              <td class="py-2.5 px-4 text-right font-semibold tabular-nums">
+                @if(item.computePrice === 'fixed')
+                  {{ Number(item.fixedPrice || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }} {{ pl.currency }}
+                @else
+                  %{{ Number(item.percentDiscount || 0) }} indirim
+                @end
+              </td>
+              <td class="py-2.5 px-4 text-right">
+                <form method="POST" action="/product/settings/pricelists/items/{{ item.id }}/delete" class="inline">
+                  {{ csrfField() }}
+                  <button type="submit" class="text-rose-600 dark:text-rose-400 hover:underline cursor-pointer">Sil</button>
+                </form>
+              </td>
+            </tr>
+          @else
+            <tr><td colspan="5" class="py-5 px-4 text-center text-xs text-[#616161] dark:text-[#a6a6a6]">Henüz kural eklenmemiş.</td></tr>
+          @end
+        @end
       @end
     </div>
   @else

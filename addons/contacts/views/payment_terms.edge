@@ -16,17 +16,18 @@
 @end
 
 <div class="w-full space-y-5 pb-10">
-  @component('atlas::components/data_table', {
-    id: 'contacts-payment-terms-table',
-    exportFilename: 'atlas-odeme-vadeleri',
-    columns: [
-      { label: 'Kod & Vade Adı', key: 'name', filterable: true },
-      { label: 'Vade Günü', key: 'days', align: 'right', filterable: false },
-      { label: 'Erken Ödeme İskontosu', key: 'discount', filterable: false },
-      { label: 'Bağlı Cari', key: 'count', align: 'right', filterable: false },
-      { label: 'Varsayılan', key: 'default', filterable: false },
+  @component('atlas::components/table', {
+    headers: [
+      { label: 'Kod & Vade Adı', key: 'name' },
+      { label: 'Vade Günü', key: 'days', align: 'right' },
+      { label: 'Erken Ödeme İskontosu', key: 'discount' },
+      { label: 'Bağlı Cari', key: 'count', align: 'right' },
+      { label: 'Varsayılan', key: 'default' },
       { label: 'İşlem', key: 'actions', align: 'right', filterable: false },
     ],
+    pagination: { page: 1, perPage: 25, total: terms.length, lastPage: 1, from: terms.length ? 1 : 0, to: terms.length },
+    exportable: true,
+    columnFilters: true,
   })
     @each(t in terms)
       <tr class="hover:bg-[#f9fafb]">

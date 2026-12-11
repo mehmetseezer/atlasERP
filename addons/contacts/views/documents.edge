@@ -18,17 +18,18 @@
     @!component('atlas::components/stat_card', { title: 'Süresi Dolmuş', value: kpis.expired, icon: 'ti ti-alert-circle', trendType: kpis.expired > 0 ? 'down' : 'neutral' })
   </div>
 
-  @component('atlas::components/data_table', {
-    id: 'contacts-kyc-table',
-    exportFilename: 'atlas-kyc-belgeleri',
-    columns: [
-      { label: 'İş Ortağı', key: 'partner', filterable: true },
-      { label: 'Belge & Tür', key: 'doc', filterable: true },
-      { label: 'Belge No', key: 'no', filterable: true },
-      { label: 'Geçerlilik Bitiş', key: 'expiry', filterable: true },
-      { label: 'Durum', key: 'status', filterable: true },
+  @component('atlas::components/table', {
+    headers: [
+      { label: 'İş Ortağı', key: 'partner' },
+      { label: 'Belge & Tür', key: 'doc' },
+      { label: 'Belge No', key: 'no' },
+      { label: 'Geçerlilik Bitiş', key: 'expiry' },
+      { label: 'Durum', key: 'status' },
       { label: 'İşlem', key: 'actions', align: 'right', filterable: false },
     ],
+    pagination: { page: 1, perPage: 25, total: documents.length, lastPage: 1, from: documents.length ? 1 : 0, to: documents.length },
+    exportable: true,
+    columnFilters: true,
   })
     @each(doc in documents)
       @let(dm = documentTypeDefs[doc.documentType] || documentTypeDefs.other)
