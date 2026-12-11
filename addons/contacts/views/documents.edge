@@ -1,0 +1,72 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Belgeler & KYC Uyum Merkezi',
+  subtitle: 'Vergi levhası, imza sirküleri, sözleşmeler ve KVKK belgelerinin geçerlilik ve doğrulama takibi',
+  breadcrumbs: [
+    { label: 'Kişiler', url: '/contacts/overview' },
+    { label: 'Belgeler & KYC' },
+  ],
+})
+@end
+
+<div class="w-full space-y-5 pb-10">
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    @!component('atlas::components/stat_card', { title: 'Toplam Belge', value: kpis.total, icon: 'ti ti-files' })
+    @!component('atlas::components/stat_card', { title: 'Doğrulanmış', value: kpis.verified, icon: 'ti ti-circle-check', trendType: 'up' })
+    @!component('atlas::components/stat_card', { title: 'Onay Bekleyen', value: kpis.pending, icon: 'ti ti-clock' })
+    @!component('atlas::components/stat_card', { title: 'Süresi Dolmuş', value: kpis.expired, icon: 'ti ti-alert-circle', trendType: kpis.expired > 0 ? 'down' : 'neutral' })
+  </div>
+
+  @component('atlas::components/data_table', {
+    id: 'contacts-kyc-table',
+    exportFilename: 'atlas-kyc-belgeleri',
+    columns: [
+      { label: 'İş Ortağı', key: 'partner', filterable: true },
+      { label: 'Belge & Tür', key: 'doc', filterable: true },
+      { label: 'Belge No', key: 'no', filterable: true },
+      { label: 'Geçerlilik Bitiş', key: 'expiry', filterable: true },
+      { label: 'Durum', key: 'status', filterable: true },
+      { label: 'İşlem', key: 'actions', align: 'right', filterable: false },
+    ],
+  })
+    @each(doc in documents)
+      @let(dm = documentTypeDefs[doc.documentType] || documentTypeDefs.other)
+      <tr class="hover:bg-[#f9fafb]">
+        <td class="px-4 py-3 text-xs font-semibold">
+          @if(doc.contact)
+            <a href="/contacts/{{ doc.contact.id }}?tab=documents" class="text-[#0f6cbd] hover:underline">{{ doc.contact.name }}</a>
+          @else
+            —
+          @end
+        </td>
+        <td class="px-4 py-3 text-xs">
+          <div class="font-semibold text-[#242424]">{{ doc.title }}</div>
+          <div class="text-[11px] text-[#616161]">{{ dm.label }}</div>
+        </td>
+        <td class="px-4 py-3 text-xs font-mono">{{ doc.documentNumber || '—' }}</td>
+        <td class="px-4 py-3 text-xs font-mono {{ doc.expiryDate && doc.expiryDate < todayIso ? 'text-[#c50f1f] font-semibold' : '' }}">
+          {{ doc.expiryDate || 'Süresiz' }}
+        </td>
+        <td class="px-4 py-3">
+          @!component('atlas::components/badge', {
+            text: doc.verificationStatus === 'verified' ? 'Doğrulandı' : (doc.verificationStatus === 'rejected' ? 'Reddedildi' : 'Bekliyor'),
+            variant: doc.verificationStatus === 'verified' ? 'success' : (doc.verificationStatus === 'rejected' ? 'danger' : 'warning')
+          })
+        </td>
+        <td class="px-4 py-3 text-right">
+          @if(doc.contact && doc.verificationStatus !== 'verified')
+            <form method="POST" action="/contacts/{{ doc.contact.id }}/documents/{{ doc.id }}/verify" class="inline">
+              <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+              <input type="hidden" name="status" value="verified" />
+              <input type="hidden" name="redirect_to" value="/contacts/documents" />
+              <button type="submit" class="atlas-btn atlas-btn-secondary atlas-btn-sm">Doğrula</button>
+            </form>
+          @end
+        </td>
+      </tr>
+    @end
+  @end
+</div>
+
+@end

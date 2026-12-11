@@ -1,0 +1,112 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Cari Grupları & Segmentler',
+  subtitle: 'Müşteri ve tedarikçi segmentleri, varsayılan ödeme vadeleri ve kredi limiti politikaları',
+  breadcrumbs: [
+    { label: 'Kişiler', url: '/contacts/overview' },
+    { label: 'Gruplar & Segmentler' },
+  ],
+})
+  @slot('actions')
+    <button type="button" x-on:click="$dispatch('open-modal', 'new-segment-modal')" class="atlas-btn atlas-btn-primary atlas-btn-sm">
+      <i class="ti ti-plus text-sm"></i> Yeni Segment
+    </button>
+  @end
+@end
+
+<div class="w-full space-y-5 pb-10">
+  @component('atlas::components/data_table', {
+    id: 'contacts-segments-table',
+    exportFilename: 'atlas-cari-segmentler',
+    columns: [
+      { label: 'Kod & Segment Adı', key: 'name', filterable: true },
+      { label: 'Kapsam', key: 'scope', filterable: true },
+      { label: 'Varsayılan Vade', key: 'term', filterable: true },
+      { label: 'Varsayılan Kredi Limiti', key: 'limit', align: 'right', filterable: false },
+      { label: 'Kayıtlı Cari', key: 'count', align: 'right', filterable: false },
+      { label: 'İşlem', key: 'actions', align: 'right', filterable: false },
+    ],
+  })
+    @each(s in segments)
+      <tr class="hover:bg-[#f9fafb]">
+        <td class="px-4 py-3 text-xs">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: {{ s.color || '#0f6cbd' }}"></span>
+            <span class="font-semibold text-[#242424]">{{ s.name }}</span>
+            <span class="font-mono text-[10px] bg-[#f3f4f6] px-1.5 py-0.5 rounded text-[#616161]">{{ s.code }}</span>
+          </div>
+          @if(s.description)
+            <div class="text-[11px] text-[#616161] mt-0.5">{{ s.description }}</div>
+          @end
+        </td>
+        <td class="px-4 py-3 text-xs">
+          @!component('atlas::components/badge', {
+            text: s.partnerScope === 'customer' ? 'Müşteri' : (s.partnerScope === 'supplier' ? 'Tedarikçi' : 'Tümü'),
+            variant: s.partnerScope === 'customer' ? 'success' : (s.partnerScope === 'supplier' ? 'info' : 'neutral')
+          })
+        </td>
+        <td class="px-4 py-3 text-xs text-[#424242]">{{ s.defaultPaymentTermName }}</td>
+        <td class="px-4 py-3 text-right text-xs font-mono">₺{{ Number(s.defaultCreditLimit || 0).toLocaleString('tr-TR') }}</td>
+        <td class="px-4 py-3 text-right text-xs font-semibold">{{ s.partnerCount }}</td>
+        <td class="px-4 py-3 text-right">
+          <form method="POST" action="/contacts/segments/{{ s.id }}/delete" onsubmit="return confirm('Bu segmenti silmek istediğinize emin misiniz?')" class="inline">
+            <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+            <button type="submit" class="text-[#c50f1f] hover:underline cursor-pointer text-xs">Sil</button>
+          </form>
+        </td>
+      </tr>
+    @end
+  @end
+</div>
+
+@component('atlas::components/modal', { id: 'new-segment-modal', title: 'Yeni Cari Segmenti Oluştur', size: 'md' })
+  <form method="POST" action="/contacts/segments" class="space-y-3">
+    <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <label class="block text-xs font-semibold mb-1">Segment Kodu *</label>
+        <input type="text" name="code" required placeholder="Örn: EXPORT" class="atlas-input font-mono uppercase" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold mb-1">Segment Adı *</label>
+        <input type="text" name="name" required placeholder="Örn: Yurt Dışı İhracat" class="atlas-input" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold mb-1">Kapsam</label>
+        <select name="partner_scope" class="atlas-input">
+          <option value="all">Tümü</option>
+          <option value="customer">Sadece Müşteriler</option>
+          <option value="supplier">Sadece Tedarikçiler</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold mb-1">Varsayılan Vade</label>
+        <select name="default_payment_term_id" class="atlas-input">
+          <option value="">Seçiniz...</option>
+          @each(pt in paymentTerms)
+            <option value="{{ pt.id }}">{{ pt.name }}</option>
+          @end
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold mb-1">Varsayılan Kredi Limiti (₺)</label>
+        <input type="number" step="0.01" name="default_credit_limit" value="0" class="atlas-input font-mono" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold mb-1">Renk</label>
+        <input type="color" name="color" value="#0f6cbd" class="atlas-input h-9 p-1" />
+      </div>
+      <div class="sm:col-span-2">
+        <label class="block text-xs font-semibold mb-1">Açıklama</label>
+        <input type="text" name="description" class="atlas-input" />
+      </div>
+    </div>
+    <div class="flex justify-end gap-2 pt-2">
+      <button type="button" x-on:click="$dispatch('close-modal', 'new-segment-modal')" class="atlas-btn atlas-btn-secondary">Vazgeç</button>
+      <button type="submit" class="atlas-btn atlas-btn-primary">Segmenti Kaydet</button>
+    </div>
+  </form>
+@end
+
+@end

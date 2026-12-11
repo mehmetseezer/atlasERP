@@ -1,0 +1,105 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Ödeme Vadeleri (Payment Terms)',
+  subtitle: 'Fatura, satış ve satın alma süreçlerinde kullanılan merkezi ticari ödeme koşulları',
+  breadcrumbs: [
+    { label: 'Kişiler', url: '/contacts/overview' },
+    { label: 'Ödeme Vadeleri' },
+  ],
+})
+  @slot('actions')
+    <button type="button" x-on:click="$dispatch('open-modal', 'new-pt-modal')" class="atlas-btn atlas-btn-primary atlas-btn-sm">
+      <i class="ti ti-plus text-sm"></i> Yeni Vade Tanımı
+    </button>
+  @end
+@end
+
+<div class="w-full space-y-5 pb-10">
+  @component('atlas::components/data_table', {
+    id: 'contacts-payment-terms-table',
+    exportFilename: 'atlas-odeme-vadeleri',
+    columns: [
+      { label: 'Kod & Vade Adı', key: 'name', filterable: true },
+      { label: 'Vade Günü', key: 'days', align: 'right', filterable: false },
+      { label: 'Erken Ödeme İskontosu', key: 'discount', filterable: false },
+      { label: 'Bağlı Cari', key: 'count', align: 'right', filterable: false },
+      { label: 'Varsayılan', key: 'default', filterable: false },
+      { label: 'İşlem', key: 'actions', align: 'right', filterable: false },
+    ],
+  })
+    @each(t in terms)
+      <tr class="hover:bg-[#f9fafb]">
+        <td class="px-4 py-3 text-xs">
+          <div class="flex items-center gap-2">
+            <span class="font-semibold text-[#242424]">{{ t.name }}</span>
+            <span class="font-mono text-[10px] bg-[#f3f4f6] px-1.5 py-0.5 rounded text-[#616161]">{{ t.code }}</span>
+          </div>
+          @if(t.description)
+            <div class="text-[11px] text-[#616161] mt-0.5">{{ t.description }}</div>
+          @end
+        </td>
+        <td class="px-4 py-3 text-right text-xs font-mono font-semibold">{{ t.days }} gün</td>
+        <td class="px-4 py-3 text-xs text-[#616161]">
+          {{ Number(t.earlyDiscountPercent) > 0 ? '%' + t.earlyDiscountPercent + ' (' + t.earlyDiscountDays + ' gün içinde)' : '—' }}
+        </td>
+        <td class="px-4 py-3 text-right text-xs font-semibold">{{ t.partnerCount }}</td>
+        <td class="px-4 py-3">
+          @if(t.isDefault)
+            @!component('atlas::components/badge', { text: 'Varsayılan', variant: 'info' })
+          @end
+        </td>
+        <td class="px-4 py-3 text-right">
+          <form method="POST" action="/contacts/payment-terms/{{ t.id }}/delete" onsubmit="return confirm('Bu ödeme vadesini silmek istediğinize emin misiniz?')" class="inline">
+            <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+            <button type="submit" class="text-[#c50f1f] hover:underline cursor-pointer text-xs">Sil</button>
+          </form>
+        </td>
+      </tr>
+    @end
+  @end
+</div>
+
+@component('atlas::components/modal', { id: 'new-pt-modal', title: 'Yeni Ödeme Vadesi Ekle', size: 'md' })
+  <form method="POST" action="/contacts/payment-terms" class="space-y-3">
+    <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <label class="block text-xs font-semibold mb-1">Vade Kodu *</label>
+        <input type="text" name="code" required placeholder="Örn: NET45" class="atlas-input font-mono uppercase" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold mb-1">Vade Adı *</label>
+        <input type="text" name="name" required placeholder="Örn: Net 45 Gün" class="atlas-input" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold mb-1">Vade Süresi (Gün)</label>
+        <input type="number" name="days" value="30" class="atlas-input font-mono" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold mb-1">Erken Ödeme İskontosu (%)</label>
+        <input type="number" step="0.1" name="early_discount_percent" value="0" class="atlas-input font-mono" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold mb-1">İskonto Gün Sınırı</label>
+        <input type="number" name="early_discount_days" value="0" class="atlas-input font-mono" />
+      </div>
+      <div class="flex items-end pb-2">
+        <label class="inline-flex items-center gap-2 text-xs">
+          <input type="checkbox" name="is_default" value="1" class="rounded border-[#d1d5db] text-[#0f6cbd]" />
+          Varsayılan vade yap
+        </label>
+      </div>
+      <div class="sm:col-span-2">
+        <label class="block text-xs font-semibold mb-1">Açıklama</label>
+        <input type="text" name="description" class="atlas-input" />
+      </div>
+    </div>
+    <div class="flex justify-end gap-2 pt-2">
+      <button type="button" x-on:click="$dispatch('close-modal', 'new-pt-modal')" class="atlas-btn atlas-btn-secondary">Vazgeç</button>
+      <button type="submit" class="atlas-btn atlas-btn-primary">Vadeyi Kaydet</button>
+    </div>
+  </form>
+@end
+
+@end

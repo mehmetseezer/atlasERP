@@ -1,26 +1,26 @@
 [
   {
     "key": "contacts.view",
-    "name": "Cari Kartları Görüntüleme",
-    "category": "Cari & İletişim",
-    "description": "Müşteri ve tedarikçi kartlarını ve iletişim bilgilerini görüntüleyebilir."
+    "name": "İş Ortaklarını Görüntüleme",
+    "category": "İş Ortakları & Cari",
+    "description": "Müşteri, tedarikçi, yetkili kişi kartlarını, adres, banka ve ekstre bilgilerini görüntüleyebilir."
   },
   {
     "key": "contacts.create",
-    "name": "Yeni Cari Kart Açma",
-    "category": "Cari & İletişim",
-    "description": "Yeni müşteri veya tedarikçi kartı oluşturabilir."
+    "name": "Yeni İş Ortağı Oluşturma",
+    "category": "İş Ortakları & Cari",
+    "description": "Yeni müşteri, tedarikçi veya yetkili kişi kartı oluşturabilir."
   },
   {
     "key": "contacts.edit",
-    "name": "Cari Kart Düzenleme",
-    "category": "Cari & İletişim",
-    "description": "Cari kart detaylarını, adres ve vergi bilgilerini güncelleyebilir."
+    "name": "İş Ortağı & Yönetişim Düzenleme",
+    "category": "İş Ortakları & Cari",
+    "description": "Cari detayları, adres, IBAN, yaşam döngüsü, kredi limiti, KYC belgeleri ve birleştirme işlemlerini yönetebilir."
   },
   {
     "key": "contacts.delete",
-    "name": "Cari Kart Silme",
-    "category": "Cari & İletişim",
-    "description": "Hareket görmemiş cari kartları sistemden silebilir."
+    "name": "İş Ortağı Silme",
+    "category": "İş Ortakları & Cari",
+    "description": "İlişkili hareketi olmayan iş ortağı, segment veya vade kayıtlarını silebilir."
   }
 ]

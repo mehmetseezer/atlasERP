@@ -7,18 +7,108 @@
     "sequence": 5,
     "children": [
       {
-        "id": "contacts_all",
-        "name": "Kişiler & Firmalar",
-        "icon": "ti ti-users",
+        "id": "contacts_workspace",
+        "name": "Çalışma Alanı",
+        "icon": "ti ti-address-book",
         "route": "/contacts",
-        "sequence": 10
+        "sequence": 10,
+        "children": [
+          {
+            "id": "contacts_overview",
+            "name": "Genel Bakış",
+            "icon": "ti ti-dashboard",
+            "route": "/contacts/overview",
+            "sequence": 11
+          },
+          {
+            "id": "contacts_all",
+            "name": "İş Ortakları",
+            "icon": "ti ti-users",
+            "route": "/contacts",
+            "sequence": 12
+          },
+          {
+            "id": "contacts_customers",
+            "name": "Müşteriler",
+            "icon": "ti ti-shopping-cart",
+            "route": "/contacts?role=customer",
+            "sequence": 13
+          },
+          {
+            "id": "contacts_suppliers",
+            "name": "Tedarikçiler",
+            "icon": "ti ti-truck-delivery",
+            "route": "/contacts?role=supplier",
+            "sequence": 14
+          },
+          {
+            "id": "contacts_persons",
+            "name": "Yetkili Kişiler",
+            "icon": "ti ti-id-badge-2",
+            "route": "/contacts?category=person",
+            "sequence": 15
+          }
+        ]
       },
       {
-        "id": "contacts_settings",
-        "name": "Rehber Ayarları",
+        "id": "contacts_governance",
+        "name": "Risk & Uyum",
+        "icon": "ti ti-shield-check",
+        "route": "/contacts/risk",
+        "sequence": 20,
+        "children": [
+          {
+            "id": "contacts_risk",
+            "name": "Kredi & Risk",
+            "icon": "ti ti-credit-card",
+            "route": "/contacts/risk",
+            "sequence": 21
+          },
+          {
+            "id": "contacts_duplicates",
+            "name": "Mükerrer Kayıtlar",
+            "icon": "ti ti-git-merge",
+            "route": "/contacts/duplicates",
+            "sequence": 22
+          },
+          {
+            "id": "contacts_documents",
+            "name": "Belgeler & KYC",
+            "icon": "ti ti-file-certificate",
+            "route": "/contacts/documents",
+            "sequence": 23
+          }
+        ]
+      },
+      {
+        "id": "contacts_config",
+        "name": "Yapılandırma",
         "icon": "ti ti-settings",
         "route": "/contacts/settings",
-        "sequence": 20
+        "sequence": 30,
+        "children": [
+          {
+            "id": "contacts_segments",
+            "name": "Gruplar & Segmentler",
+            "icon": "ti ti-category-2",
+            "route": "/contacts/segments",
+            "sequence": 31
+          },
+          {
+            "id": "contacts_payment_terms",
+            "name": "Ödeme Vadeleri",
+            "icon": "ti ti-calendar-dollar",
+            "route": "/contacts/payment-terms",
+            "sequence": 32
+          },
+          {
+            "id": "contacts_settings",
+            "name": "Modül Ayarları",
+            "icon": "ti ti-settings",
+            "route": "/contacts/settings",
+            "sequence": 33
+          }
+        ]
       }
     ]
   }

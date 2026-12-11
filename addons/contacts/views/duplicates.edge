@@ -1,0 +1,71 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'Mükerrer Kayıtlar & Birleştirme (Deduplication)',
+  subtitle: 'Dynamics 365 / Oracle EDQ kurallarıyla VKN, e-posta, telefon ve unvan bazlı mükerrer carileri tespit edip tek tıkla birleştirin',
+  breadcrumbs: [
+    { label: 'Kişiler', url: '/contacts/overview' },
+    { label: 'Mükerrer Kayıtlar' },
+  ],
+})
+@end
+
+<div class="w-full space-y-4 pb-10">
+  @if(pairs.length === 0)
+    <div class="atlas-card p-12 text-center space-y-2">
+      <div class="w-12 h-12 rounded-full bg-[#dff6dd] text-[#107c10] flex items-center justify-center mx-auto">
+        <i class="ti ti-circle-check text-2xl"></i>
+      </div>
+      <h3 class="text-sm font-semibold text-[#242424]">Mükerrer Kayıt Tespit Edilmedi</h3>
+      <p class="text-xs text-[#616161] max-w-md mx-auto">
+        Tüm aktif iş ortakları VKN/TCKN, e-posta, telefon ve benzer unvan kurallarına göre tarandı. Ana veriniz temiz görünüyor.
+      </p>
+    </div>
+  @else
+    <div class="atlas-card p-4 bg-[#fff4ce]/40 border-[#f7d87c] text-xs text-[#6b4400] flex items-center gap-2">
+      <i class="ti ti-git-merge text-base shrink-0"></i>
+      <span><strong>{{ pairs.length }} potansiyel mükerrer çift</strong> bulundu. Birleştirme işlemi tüm adres, IBAN, belge ve aktiviteleri ana (master) karta aktarır ve kopya kaydı arşivler.</span>
+    </div>
+
+    <div class="space-y-3">
+      @each(pair in pairs)
+        <div class="atlas-card p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
+            <div class="p-3 rounded-lg bg-[#ebf3fc]/50 border border-[#0f6cbd]/20">
+              <div class="text-[10px] font-semibold uppercase text-[#0f6cbd] mb-1">Ana Kayıt (Master)</div>
+              <a href="/contacts/{{ pair.primary.id }}" class="text-xs font-bold text-[#242424] hover:text-[#0f6cbd]">{{ pair.primary.name }}</a>
+              <div class="text-[11px] font-mono text-[#616161] mt-0.5">{{ pair.primary.bpCode || 'BP-' + pair.primary.id }} {{ pair.primary.taxId ? '· ' + pair.primary.taxId : '' }}</div>
+              <div class="text-[11px] text-[#616161]">{{ pair.primary.email || '—' }} · {{ pair.primary.phone || '—' }}</div>
+            </div>
+
+            <div class="p-3 rounded-lg bg-[#fafafa] border border-black/[0.08]">
+              <div class="text-[10px] font-semibold uppercase text-[#616161] mb-1">Kopya Aday (Arşivlenecek)</div>
+              <a href="/contacts/{{ pair.duplicate.id }}" class="text-xs font-bold text-[#242424] hover:text-[#0f6cbd]">{{ pair.duplicate.name }}</a>
+              <div class="text-[11px] font-mono text-[#616161] mt-0.5">{{ pair.duplicate.bpCode || 'BP-' + pair.duplicate.id }} {{ pair.duplicate.taxId ? '· ' + pair.duplicate.taxId : '' }}</div>
+              <div class="text-[11px] text-[#616161]">{{ pair.duplicate.email || '—' }} · {{ pair.duplicate.phone || '—' }}</div>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end gap-2 shrink-0">
+            <div class="flex flex-wrap gap-1">
+              @!component('atlas::components/badge', { text: '%' + pair.confidence + ' Eşleşme', variant: pair.confidence >= 65 ? 'danger' : 'warning' })
+              @each(r in pair.matchReasons)
+                @!component('atlas::components/badge', { text: r, variant: 'neutral' })
+              @end
+            </div>
+            <form method="POST" action="/contacts/duplicates/merge" onsubmit="return confirm('Kopya kaydın tüm verileri ana kayda aktarılıp kopya kayıt arşivlenecektir. Onaylıyor musunuz?')">
+              <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+              <input type="hidden" name="master_id" value="{{ pair.primary.id }}" />
+              <input type="hidden" name="duplicate_id" value="{{ pair.duplicate.id }}" />
+              <button type="submit" class="atlas-btn atlas-btn-primary atlas-btn-sm">
+                <i class="ti ti-git-merge text-sm"></i> Ana Kayıtta Birleştir
+              </button>
+            </form>
+          </div>
+        </div>
+      @end
+    </div>
+  @end
+</div>
+
+@end

@@ -1,125 +1,126 @@
 @layout('atlas::components/layout')
-  @component('atlas::components/page_header', {
-    title: 'Rehber & Cari Ayarları',
-    subtitle: 'Cari türleri, etiketleme sistemi ve doğrulama kuralları',
-    breadcrumbs: [{ label: 'Kişiler', url: '/contacts' }, { label: 'Ayarlar' }],
-  })
-    @slot('actions')
-      @!component('atlas::components/button', {
-        text: 'Ayarları Kaydet',
-        type: 'submit',
-        form: 'contact-settings-form',
-        variant: 'primary',
-        size: 'sm',
-        icon: 'ti ti-check',
-      })
-    @end
-  @end
 
-  <div class="space-y-6 pb-12" x-data="{ currentTab: '{{ currentTab || 'general' }}' }">
-    {{-- ── 1. Ayar Sekmeleri (URL Tab Parametresi ile Uyumlu) ───────────────────── --}}
-    <div class="border-b border-[#e1dfdd] pb-3">
-      @!component('atlas::components/tabs', {
-        tabs: [
-          {
-            id: 'general',
-            label: 'Cari Standartları & Doğrulama',
-            icon: 'ti ti-id',
-            href: '/contacts/settings?tab=general',
-            active: (currentTab || 'general') === 'general',
-          },
-          {
-            id: 'tags',
-            label: 'Etiketler & Sınıflandırma',
-            icon: 'ti ti-tags',
-            href: '/contacts/settings?tab=tags',
-            active: (currentTab || 'general') === 'tags',
-          },
-        ],
-        variant: 'pill',
-      })
-    </div>
+@component('atlas::components/page_header', {
+  title: 'İş Ortakları & Cari Ayarları',
+  subtitle: 'SAP Business Partner & Dynamics 365 standardında kodlama, VKN/IBAN doğrulama, kredi riski ve veri kalitesi politikaları',
+  breadcrumbs: [
+    { label: 'Kişiler', url: '/contacts/overview' },
+    { label: 'Modül Ayarları' },
+  ],
+})
+@end
 
-    <form id="contact-settings-form" method="POST" action="/contacts/settings" class="space-y-6">
-      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
-      <input type="hidden" name="tab" :value="currentTab" />
-      {{-- ── TAB 1: CARİ STANDARTLARI & DOĞRULAMA ──────────────────────────────── --}}
-      <div x-show="currentTab === 'general'" class="space-y-6">
-        @component('atlas::components/card', {
-          title: 'Müşteri ve Tedarikçi Kart Standartları',
-          subtitle: 'Cari açılışında zorunlu alanlar ve tüzel kişi kontrolleri',
-        })
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 text-xs">
-            <div>
-              <label for="default_type" class="block font-bold text-[#323130] mb-1.5">
-                Varsayılan Cari Kart Türü
-              </label>
-              <select
-                id="default_type"
-                name="default_type"
-                class="w-full px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-xs text-[#242424] focus:outline-none focus:border-[#0f6cbd] cursor-pointer"
-              >
-                <option value="company" selected>Kurumsal (Şirket / Tüzel Kişi)</option>
-                <option value="individual">Bireysel (Şahıs / Son Tüketici)</option>
-              </select>
-            </div>
-
-            <div class="sm:col-span-2 pt-2 border-t border-[#edebe9]">
-              @!component('atlas::components/checkbox', {
-                card: true,
-                name: 'tax_rule',
-                id: 'tax_rule',
-                checked: config?.requireTaxIdForCompany !== false,
-                icon: 'ti ti-file-certificate',
-                label: 'Kurumsal Şirketlerde Vergi Kimlik Numarası (VKN) Zorunlu',
-                description:
-                  'Tüzel kişi carilerde e-fatura ve resmi muhasebe entegrasyonu için 10 haneli VKN girişi zorunlu tutulur.',
-              })
-            </div>
-          </div>
-        @end
-      </div>
-      {{-- ── TAB 2: ETİKETLER & SINIFLANDIRMA ──────────────────────────────────── --}}
-      <div x-show="currentTab === 'tags'" class="space-y-6">
-        @component('atlas::components/card', {
-          title: 'Rehber Etiketleme ve Gruplama',
-          subtitle:
-            'Müşteri ve tedarikçileri segmentlere ayırmak için global etiket havuzu',
-        })
-          <div class="space-y-4 text-xs">
-            <div>
-              @!component('atlas::components/input', {
-                label: 'Tanımlı Cari Etiketleri',
-                name: 'available_tags',
-                id: 'available_tags',
-                value:
-                  config.availableTags ||
-                  'Müşteri, Tedarikçi, VIP, Bayi, Stratejik Ortak',
-                hint: 'Virgülle ayırarak yeni etiketler tanımlayabilirsiniz',
-              })
-            </div>
-
-            <div class="pt-2 border-t border-[#edebe9]">
-              <div
-                class="p-3 bg-[#faf9f8] border border-[#e1dfdd] rounded-md flex items-center justify-between"
-              >
-                <div>
-                  <span class="font-bold text-[#323130] block">Kişiler ve Firmalar Listesi</span>
-                  <span class="text-[#616161] text-[11px]">
-                    Tüm müşteri, tedarikçi ve kontak havuzunu yönetmek için ana sayfaya dönün.
-                  </span>
-                </div>
-                <a
-                  href="/contacts"
-                  class="font-bold text-[#0f6cbd] hover:underline inline-flex items-center gap-1"
-                >
-                  Kişileri Görüntüle ➔
-                </a>
-              </div>
-            </div>
-          </div>
-        @end
-      </div>
-    </form>
+<div class="w-full space-y-5 pb-12">
+  {{-- 5-Tab Dynamics 365 Settings Navigation --}}
+  <div class="border-b border-[#e5e7eb] flex items-center gap-1 overflow-x-auto">
+    <a href="/contacts/settings?tab=numbering" class="px-4 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap {{ currentTab === 'numbering' ? 'border-[#0f6cbd] text-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#242424]' }}">
+      <i class="ti ti-hash mr-1"></i> Kodlama & Varsayılanlar
+    </a>
+    <a href="/contacts/settings?tab=tax" class="px-4 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap {{ currentTab === 'tax' ? 'border-[#0f6cbd] text-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#242424]' }}">
+      <i class="ti ti-receipt-tax mr-1"></i> Vergi & IBAN Doğrulama
+    </a>
+    <a href="/contacts/settings?tab=risk" class="px-4 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap {{ currentTab === 'risk' ? 'border-[#0f6cbd] text-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#242424]' }}">
+      <i class="ti ti-shield-lock mr-1"></i> Kredi & Onay Politikası
+    </a>
+    <a href="/contacts/settings?tab=quality" class="px-4 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap {{ currentTab === 'quality' ? 'border-[#0f6cbd] text-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#242424]' }}">
+      <i class="ti ti-rosette-discount-check mr-1"></i> Veri Kalitesi & KYC
+    </a>
+    <a href="/contacts/settings?tab=tags" class="px-4 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap {{ currentTab === 'tags' ? 'border-[#0f6cbd] text-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#242424]' }}">
+      <i class="ti ti-tags mr-1"></i> Etiketler
+    </a>
   </div>
+
+  <form method="POST" action="/contacts/settings" class="atlas-card p-6 space-y-5">
+    <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+    <input type="hidden" name="tab" value="{{ currentTab }}" />
+
+    @if(currentTab === 'numbering')
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-xs font-semibold text-[#242424] mb-1">BP Kodu Öneki</label>
+          <input type="text" name="bp_code_prefix" value="{{ config.bpCodePrefix }}" class="atlas-input font-mono uppercase" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#242424] mb-1">Varsayılan Kategori</label>
+          <select name="default_partner_category" class="atlas-input">
+            <option value="organization" {{ config.defaultPartnerCategory === 'organization' ? 'selected' : '' }}>Kuruluş / Şirket</option>
+            <option value="person" {{ config.defaultPartnerCategory === 'person' ? 'selected' : '' }}>Gerçek Kişi</option>
+            <option value="group" {{ config.defaultPartnerCategory === 'group' ? 'selected' : '' }}>Holding / Grup</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#242424] mb-1">Varsayılan Para Birimi</label>
+          <select name="default_currency" class="atlas-input">
+            <option value="TRY" {{ config.defaultCurrency === 'TRY' ? 'selected' : '' }}>TRY</option>
+            <option value="USD" {{ config.defaultCurrency === 'USD' ? 'selected' : '' }}>USD</option>
+            <option value="EUR" {{ config.defaultCurrency === 'EUR' ? 'selected' : '' }}>EUR</option>
+          </select>
+        </div>
+      </div>
+      <label class="inline-flex items-center gap-2 text-xs font-medium text-[#242424]">
+        <input type="checkbox" name="auto_generate_bp_code" value="1" {{ config.autoGenerateBpCode ? 'checked' : '' }} class="rounded border-[#d1d5db] text-[#0f6cbd]" />
+        Yeni iş ortakları için otomatik sıralı BP kodu üret (örn. BP-000101)
+      </label>
+    @elseif(currentTab === 'tax')
+      <div class="space-y-3">
+        <label class="flex items-center gap-2.5 text-xs font-medium text-[#242424]">
+          <input type="checkbox" name="require_tax_id_for_company" value="1" {{ config.requireTaxIdForCompany ? 'checked' : '' }} class="rounded border-[#d1d5db] text-[#0f6cbd]" />
+          Kurumsal şirket kayıtlarında VKN/TCKN alanını zorunlu tut
+        </label>
+        <label class="flex items-center gap-2.5 text-xs font-medium text-[#242424]">
+          <input type="checkbox" name="validate_tax_check_digit" value="1" {{ config.validateTaxCheckDigit ? 'checked' : '' }} class="rounded border-[#d1d5db] text-[#0f6cbd]" />
+          TR 10 haneli VKN ve 11 haneli TCKN resmi kontrol basamağı doğrulamasını uygula
+        </label>
+        <label class="flex items-center gap-2.5 text-xs font-medium text-[#242424]">
+          <input type="checkbox" name="validate_iban_check_digit" value="1" {{ config.validateIbanCheckDigit ? 'checked' : '' }} class="rounded border-[#d1d5db] text-[#0f6cbd]" />
+          Banka hesaplarında ISO 13616 Mod-97 IBAN doğrulamasını zorunlu tut
+        </label>
+      </div>
+    @elseif(currentTab === 'risk')
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-semibold text-[#242424] mb-1">Yeni Cariler İçin Varsayılan Kredi Limiti (₺)</label>
+          <input type="number" step="0.01" name="default_credit_limit" value="{{ config.defaultCreditLimit }}" class="atlas-input font-mono" />
+        </div>
+      </div>
+      <div class="space-y-3">
+        <label class="flex items-center gap-2.5 text-xs font-medium text-[#242424]">
+          <input type="checkbox" name="auto_hold_on_credit_exceed" value="1" {{ config.autoHoldOnCreditExceed ? 'checked' : '' }} class="rounded border-[#d1d5db] text-[#0f6cbd]" />
+          Kredi limiti aşıldığında cariyi otomatik "Kredi Blokesi (On Hold)" durumuna al
+        </label>
+        <label class="flex items-center gap-2.5 text-xs font-medium text-[#242424]">
+          <input type="checkbox" name="require_approval_for_activation" value="1" {{ config.requireApprovalForActivation ? 'checked' : '' }} class="rounded border-[#d1d5db] text-[#0f6cbd]" />
+          Yeni açılan carileri "Onay Bekliyor" aşamasında başlat (Holding Yönetişim Modu)
+        </label>
+      </div>
+    @elseif(currentTab === 'quality')
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-semibold text-[#242424] mb-1">Aktif Statü İçin Minimum Veri Kalitesi Skoru (%)</label>
+          <input type="number" min="0" max="100" name="min_quality_score_for_active" value="{{ config.minQualityScoreForActive }}" class="atlas-input font-mono" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#242424] mb-1">KYC Belge Bitiş Uyarı Süresi (Gün)</label>
+          <input type="number" min="1" max="180" name="kyc_expiry_warning_days" value="{{ config.kycExpiryWarningDays }}" class="atlas-input font-mono" />
+        </div>
+      </div>
+      <label class="flex items-center gap-2.5 text-xs font-medium text-[#242424]">
+        <input type="checkbox" name="duplicate_check_on_create" value="1" {{ config.duplicateCheckOnCreate ? 'checked' : '' }} class="rounded border-[#d1d5db] text-[#0f6cbd]" />
+        Yeni kayıt sırasında VKN/e-posta mükerrer kontrolünü aktif tut
+      </label>
+    @else
+      <div>
+        <label class="block text-xs font-semibold text-[#242424] mb-1">Önerilen Cari Etiketleri (virgülle ayırın)</label>
+        <input type="text" name="available_tags" value="{{ config.availableTags }}" class="atlas-input" />
+      </div>
+    @end
+
+    <div class="pt-4 border-t border-black/[0.06] flex justify-end">
+      <button type="submit" class="atlas-btn atlas-btn-primary">
+        <i class="ti ti-device-floppy text-sm"></i> Ayarları Kaydet
+      </button>
+    </div>
+  </form>
+</div>
+
 @end

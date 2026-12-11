@@ -1,0 +1,170 @@
+@layout('atlas::components/layout')
+
+@component('atlas::components/page_header', {
+  title: 'İş Ortakları Genel Bakış',
+  subtitle: 'SAP Business Partner & Dynamics 365 standardında cari ana veri sağlığı, kredi riski ve uyum özeti',
+  breadcrumbs: [
+    { label: 'Kişiler', url: '/contacts' },
+    { label: 'Genel Bakış' },
+  ],
+})
+  @slot('actions')
+    <div class="flex items-center gap-2">
+      @!component('atlas::components/button', {
+        text: 'İş Ortakları Listesi',
+        href: '/contacts',
+        icon: 'ti ti-users',
+        variant: 'outline',
+        size: 'sm',
+      })
+      @!component('atlas::components/button', {
+        text: 'Yeni İş Ortağı',
+        href: '/contacts/create',
+        icon: 'ti ti-plus',
+        variant: 'primary',
+        size: 'sm',
+      })
+    </div>
+  @end
+@end
+
+<div class="w-full space-y-6 pb-10">
+  {{-- ── KPI Grid ────────────────────────────────────────────────────────── --}}
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    @!component('atlas::components/stat_card', {
+      title: 'Toplam İş Ortağı',
+      value: kpis.total,
+      trendLabel: kpis.customersCount + ' müşteri · ' + kpis.suppliersCount + ' tedarikçi',
+      icon: 'ti ti-address-book',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Ortalama Veri Kalitesi',
+      value: '%' + kpis.avgQuality,
+      trendLabel: 'A: ' + gradeCounts.A + ' · B: ' + gradeCounts.B + ' · C: ' + gradeCounts.C + ' · D: ' + gradeCounts.D,
+      icon: 'ti ti-rosette-discount-check',
+      trendType: 'up',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Bloke / Kredi Takibi',
+      value: kpis.onHoldOrBlocked,
+      trendLabel: kpis.pendingApproval + ' onay bekleyen kayıt',
+      icon: 'ti ti-shield-exclamation',
+      trendType: kpis.onHoldOrBlocked > 0 ? 'down' : 'neutral',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Mükerrer Aday & KYC',
+      value: kpis.duplicatesCount,
+      trendLabel: kpis.expiringDocs + ' süresi dolmuş belge',
+      icon: 'ti ti-git-merge',
+    })
+  </div>
+
+  {{-- ── Quick Governance Shortcuts ──────────────────────────────────────── --}}
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+    <a href="/contacts/risk" class="atlas-card p-4 flex items-center gap-3 hover:border-[#0f6cbd]/50 transition-colors">
+      <div class="w-9 h-9 rounded-lg bg-[#fff4ce] text-[#8a5100] flex items-center justify-center shrink-0">
+        <i class="ti ti-credit-card text-lg"></i>
+      </div>
+      <div class="min-w-0">
+        <div class="text-xs font-semibold text-[#242424]">Kredi & Risk Merkezi</div>
+        <div class="text-[11px] text-[#616161] truncate">Limit, bloke ve risk dereceleri</div>
+      </div>
+    </a>
+    <a href="/contacts/duplicates" class="atlas-card p-4 flex items-center gap-3 hover:border-[#0f6cbd]/50 transition-colors">
+      <div class="w-9 h-9 rounded-lg bg-[#ebf3fc] text-[#0f6cbd] flex items-center justify-center shrink-0">
+        <i class="ti ti-git-merge text-lg"></i>
+      </div>
+      <div class="min-w-0">
+        <div class="text-xs font-semibold text-[#242424]">Mükerrer Kayıtlar ({{ kpis.duplicatesCount }})</div>
+        <div class="text-[11px] text-[#616161] truncate">VKN/E-posta eşleştir & birleştir</div>
+      </div>
+    </a>
+    <a href="/contacts/documents" class="atlas-card p-4 flex items-center gap-3 hover:border-[#0f6cbd]/50 transition-colors">
+      <div class="w-9 h-9 rounded-lg bg-[#dff6dd] text-[#107c10] flex items-center justify-center shrink-0">
+        <i class="ti ti-file-certificate text-lg"></i>
+      </div>
+      <div class="min-w-0">
+        <div class="text-xs font-semibold text-[#242424]">Belgeler & KYC Uyum</div>
+        <div class="text-[11px] text-[#616161] truncate">Vergi levhası, imza sirküleri</div>
+      </div>
+    </a>
+    <a href="/contacts/segments" class="atlas-card p-4 flex items-center gap-3 hover:border-[#0f6cbd]/50 transition-colors">
+      <div class="w-9 h-9 rounded-lg bg-[#f3e8ff] text-[#6b21a8] flex items-center justify-center shrink-0">
+        <i class="ti ti-category-2 text-lg"></i>
+      </div>
+      <div class="min-w-0">
+        <div class="text-xs font-semibold text-[#242424]">Segmentler ({{ segmentsCount }}) & Vadeler ({{ paymentTermsCount }})</div>
+        <div class="text-[11px] text-[#616161] truncate">Ticari politika ve vade şablonları</div>
+      </div>
+    </a>
+  </div>
+
+  {{-- ── Main 2-Column Executive Workspace ───────────────────────────────── --}}
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+    {{-- Recent Business Partners --}}
+    <div class="lg:col-span-2 atlas-card overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-black/[0.06] flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-semibold text-[#242424]">Son Güncellenen İş Ortakları</h3>
+          <p class="text-[11px] text-[#616161]">360° kartlara doğrudan erişim</p>
+        </div>
+        <a href="/contacts" class="text-xs font-semibold text-[#0f6cbd] hover:underline">Tümünü Gör →</a>
+      </div>
+      <div class="divide-y divide-black/[0.05]">
+        @each(c in recentContacts)
+          @let(lc = lifecycleDefs[c.lifecycleStatus || 'active'] || lifecycleDefs.active)
+          <a href="/contacts/{{ c.id }}" class="px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#f9fafb] transition-colors">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-lg bg-[#ebf3fc] text-[#0f6cbd] text-xs font-bold flex items-center justify-center shrink-0">
+                {{ c.name.substring(0, 2).toUpperCase() }}
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-semibold text-[#242424] truncate">{{ c.name }}</span>
+                  <span class="text-[10px] font-mono text-[#616161] bg-[#f3f4f6] px-1.5 py-0.5 rounded">{{ c.bpCode || 'BP-' + c.id }}</span>
+                </div>
+                <div class="text-[11px] text-[#616161] truncate">
+                  {{ c.segment ? c.segment.name + ' · ' : '' }}{{ c.city || 'Şehir belirtilmedi' }} {{ c.taxId ? '· VKN: ' + c.taxId : '' }}
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-[11px] font-mono font-semibold text-[#424242]">{{ c.dataQualityGrade || 'C' }} %{{ c.dataQualityScore || 50 }}</span>
+              @!component('atlas::components/badge', { text: lc.label, variant: lc.variant })
+            </div>
+          </a>
+        @else
+          <div class="p-8 text-center text-xs text-[#616161]">Henüz iş ortağı kaydı bulunmuyor.</div>
+        @end
+      </div>
+    </div>
+
+    {{-- Activity & Governance Timeline --}}
+    <div class="atlas-card overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-black/[0.06]">
+        <h3 class="text-sm font-semibold text-[#242424]">Son Yönetişim & Etkileşimler</h3>
+        <p class="text-[11px] text-[#616161]">Yaşam döngüsü, kredi, KYC ve birleştirme günlüğü</p>
+      </div>
+      <div class="p-4 space-y-3 max-h-[420px] overflow-y-auto">
+        @each(act in recentActivities)
+          <div class="flex items-start gap-2.5 text-xs">
+            <span class="w-2 h-2 rounded-full bg-[#0f6cbd] mt-1.5 shrink-0"></span>
+            <div class="min-w-0 flex-1">
+              <div class="font-semibold text-[#242424]">{{ act.subject }}</div>
+              @if(act.contact)
+                <a href="/contacts/{{ act.contact.id }}" class="text-[11px] text-[#0f6cbd] hover:underline">{{ act.contact.name }}</a>
+              @end
+              @if(act.description)
+                <p class="text-[11px] text-[#616161] mt-0.5 line-clamp-2">{{ act.description }}</p>
+              @end
+            </div>
+          </div>
+        @else
+          <div class="py-8 text-center text-xs text-[#616161]">Henüz aktivite kaydı yok.</div>
+        @end
+      </div>
+    </div>
+  </div>
+</div>
+
+@end

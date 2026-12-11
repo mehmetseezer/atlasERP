@@ -1,257 +1,1047 @@
 @layout('atlas::components/layout')
-  @component('atlas::components/page_header', {
-    title: contact && contact.id ? 'Kişi Düzenle: ' + contact.name : 'Yeni Kişi Ekle',
-    subtitle: 'Kişi, müşteri veya tedarikçi iletişim detaylarını yapılandırın',
-    breadcrumbs: [
-      { label: 'Rehber', url: '/contacts' },
-      { label: contact && contact.id ? 'Düzenle' : 'Yeni Kayıt' },
-    ],
-  })
-    @slot('actions')
-      @if(contact && contact.id)
-        <a
-          href="/contacts/{{ contact.id }}/statement"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100 transition-colors shadow-2xs cursor-pointer"
-        >
-          <i class="ti ti-file-text text-sm"></i>
-          <span>Cari Hesap Ekstresi</span>
-        </a>
 
-        <form
-          action="/contacts/{{ contact.id }}/delete"
-          method="POST"
-          data-confirm="Bu kişiyi silmek istediğinize emin misiniz?"
-        >
-          <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
-          @!component('atlas::components/button', {
-            text: 'Sil',
-            type: 'submit',
-            variant: 'danger',
-            size: 'sm',
-            icon: 'ti ti-trash',
-          })
-        </form>
-      @end
+@let(currentLc = lifecycleDefs[contact.lifecycleStatus || 'active'] || lifecycleDefs.active)
+
+@component('atlas::components/page_header', {
+  title: isNew ? 'Yeni İş Ortağı Kartı' : contact.name,
+  subtitle: isNew
+    ? 'SAP Business Partner & Dynamics 365 standardında yeni müşteri, tedarikçi veya yetkili kişi oluşturun'
+    : (contact.bpCode + ' · 360° İş Ortağı Ana Verisi, Adres, IBAN, Risk ve KYC Yönetimi'),
+  breadcrumbs: [
+    { label: 'Kişiler', url: '/contacts/overview' },
+    { label: 'İş Ortakları', url: '/contacts' },
+    { label: isNew ? 'Yeni Kayıt' : contact.name },
+  ],
+})
+  @slot('actions')
+    <div class="flex items-center gap-2 flex-wrap">
       @!component('atlas::components/button', {
-        text: 'Vazgeç',
+        text: 'Rehbere Dön',
         href: '/contacts',
+        icon: 'ti ti-arrow-left',
         variant: 'outline',
         size: 'sm',
       })
-      @!component('atlas::components/button', {
-        text: 'Kaydet',
-        type: 'submit',
-        form: 'contact-form',
-        variant: 'primary',
-        size: 'sm',
-        icon: 'ti ti-check',
-      })
-    @end
+      @if(!isNew)
+        @!component('atlas::components/button', {
+          text: 'Cari Ekstre',
+          href: '/contacts/' + contact.id + '/statement',
+          icon: 'ti ti-file-spreadsheet',
+          variant: 'outline',
+          size: 'sm',
+        })
+        <button
+          type="button"
+          x-on:click="$dispatch('toggle-bp-edit')"
+          class="atlas-btn atlas-btn-primary atlas-btn-sm"
+        >
+          <i class="ti ti-edit text-sm"></i> Düzenle
+        </button>
+        <form method="POST" action="/contacts/{{ contact.id }}/delete" onsubmit="return confirm('Bu iş ortağı kartını silmek istediğinize emin misiniz?')" class="inline">
+          <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+          <button type="submit" class="atlas-btn atlas-btn-danger atlas-btn-sm" title="Kartı Sil">
+            <i class="ti ti-trash text-sm"></i>
+          </button>
+        </form>
+      @end
+    </div>
+  @end
+@end
+
+<div
+  class="w-full space-y-5 pb-12"
+  x-data="{
+    tab: '{{ activeTab || 'general' }}',
+    editMode: {{ isNew ? 'true' : 'false' }},
+    lifecycleModalOpen: false,
+    targetLifecycle: '',
+    needsReason: false,
+    openLifecycle(status, requiresReason) {
+      if (!requiresReason) {
+        this.$refs.quickLcInput.value = status;
+        this.$refs.quickLcForm.submit();
+        return;
+      }
+      this.targetLifecycle = status;
+      this.needsReason = true;
+      this.$dispatch('open-modal', 'bp-lifecycle-modal');
+    }
+  }"
+  x-on:toggle-bp-edit.window="editMode = !editMode; tab = 'general'"
+>
+  @if(!isNew)
+    {{-- ── Dynamics 365 Business Process Flow (Lifecycle Bar) + Data Quality ─ --}}
+    <div class="atlas-card p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5">
+          @each((meta, key) in lifecycleDefs)
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium border {{ contact.lifecycleStatus === key ? 'bg-[#0f6cbd] text-white border-[#0f6cbd] shadow-xs' : 'bg-[#fafafa] text-[#616161] border-black/[0.08]' }}">
+              <i class="{{ meta.icon }} text-sm"></i>
+              {{ meta.label }}
+            </span>
+          @end
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold {{ quality.grade === 'A' ? 'bg-[#dff6dd] text-[#107c10]' : (quality.grade === 'B' ? 'bg-[#ebf3fc] text-[#0f6cbd]' : 'bg-[#fff4ce] text-[#8a5100]') }}" title="{{ quality.missingItems.length ? 'Eksikler: ' + quality.missingItems.join(', ') : 'Tüm ana veri alanları tam' }}">
+            <i class="ti ti-rosette-discount-check text-sm"></i>
+            Kalite {{ quality.grade }} · %{{ quality.score }}
+          </span>
+
+          <form x-ref="quickLcForm" method="POST" action="/contacts/{{ contact.id }}/lifecycle" class="hidden">
+            <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+            <input type="hidden" name="target_status" x-ref="quickLcInput" />
+          </form>
+
+          @each(nextKey in allowedNextStates)
+            @let(nextMeta = lifecycleDefs[nextKey])
+            @if(nextMeta)
+              <button
+                type="button"
+                x-on:click="openLifecycle('{{ nextKey }}', {{ (nextKey === 'on_hold' || nextKey === 'blocked') ? 'true' : 'false' }})"
+                class="atlas-btn atlas-btn-secondary atlas-btn-sm"
+              >
+                → {{ nextMeta.label }}
+              </button>
+            @end
+          @end
+        </div>
+      </div>
+
+      @if(contact.holdReason)
+        <div class="px-3 py-2 rounded bg-[#fde7e9] border border-[#f1bbbc] text-xs text-[#a4262c] flex items-center gap-2">
+          <i class="ti ti-alert-triangle text-sm shrink-0"></i>
+          <span><strong>Durum Gerekçesi:</strong> {{ contact.holdReason }}</span>
+        </div>
+      @end
+
+      {{-- 4 Compact 360° KPI Metrics --}}
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-black/[0.06]">
+        <div class="p-3 rounded-lg bg-[#fafafa] border border-black/[0.05] flex items-center justify-between">
+          <span class="text-xs text-[#616161]">Cari Bakiye</span>
+          <span class="text-sm font-bold font-mono {{ ledger.balance > 0 ? 'text-[#0f6cbd]' : 'text-[#242424]' }}">
+            ₺{{ Number(ledger.balance || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
+          </span>
+        </div>
+        <div class="p-3 rounded-lg bg-[#fafafa] border border-black/[0.05] flex items-center justify-between">
+          <span class="text-xs text-[#616161]">Kredi Limiti</span>
+          <span class="text-sm font-bold font-mono text-[#242424]">
+            ₺{{ Number(contact.creditLimit || 0).toLocaleString('tr-TR') }}
+          </span>
+        </div>
+        <div class="p-3 rounded-lg bg-[#fafafa] border border-black/[0.05] flex items-center justify-between">
+          <span class="text-xs text-[#616161]">Adres / IBAN</span>
+          <span class="text-sm font-bold text-[#242424]">{{ addresses.length }} / {{ bankAccounts.length }}</span>
+        </div>
+        <div class="p-3 rounded-lg bg-[#fafafa] border border-black/[0.05] flex items-center justify-between">
+          <span class="text-xs text-[#616161]">KYC Belge / Açık Fatura</span>
+          <span class="text-sm font-bold text-[#242424]">{{ documents.length }} / {{ ledger.openInvoicesCount }}</span>
+        </div>
+      </div>
+    </div>
+
+    {{-- ── 9-Tab Navigation Bar ────────────────────────────────────────────── --}}
+    <div class="border-b border-[#e5e7eb] flex items-center gap-1 overflow-x-auto">
+      <button type="button" x-on:click="tab = 'general'" class="px-3.5 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap cursor-pointer transition-colors" :class="tab === 'general' ? 'border-[#0f6cbd] text-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#242424]'">
+        <i class="ti ti-id mr-1"></i> Genel & Kimlik
+      </button>
+      <button type="button" x-on:click="tab = 'addresses'" class="px-3.5 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap cursor-pointer transition-colors" :class="tab === 'addresses' ? 'border-[#0f6cbd] text-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#242424]'">
+        <i class="ti ti-map-pin mr-1"></i> Adresler ({{ addresses.length }})
+      </button>
+      <button type="button" x-on:click="tab = 'relationships'" class="px-3.5 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap cursor-pointer transition-colors" :class="tab === 'relationships' ? 'border-[#0f6cbd] text-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#242424]'">
+        <i class="ti ti-hierarchy-2 mr-1"></i> Yetkililer & İlişkiler ({{ relationships.length + childContacts.length }})
+      </button>
+      <button type="button" x-on:click="tab = 'bank'" class="px-3.5 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap cursor-pointer transition-colors" :class="tab === 'bank' ? 'border-[#0f6cbd] text-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#242424]'">
+        <i class="ti ti-building-bank mr-1"></i> Banka & IBAN ({{ bankAccounts.length }})
+      </button>
+      <button type="button" x-on:click="tab = 'finance'" class="px-3.5 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap cursor-pointer transition-colors" :class="tab === 'finance' ? 'border-[#0f6cbd] text-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#242424]'">
+        <i class="ti ti-credit-card mr-1"></i> Finans & Kredi
+      </button>
+      <button type="button" x-on:click="tab = 'companies'" class="px-3.5 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap cursor-pointer transition-colors" :class="tab === 'companies' ? 'border-[#0f6cbd] text-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#242424]'">
+        <i class="ti ti-building-skyscraper mr-1"></i> Şirket Görünümleri ({{ companyViews.length }})
+      </button>
+      <button type="button" x-on:click="tab = 'documents'" class="px-3.5 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap cursor-pointer transition-colors" :class="tab === 'documents' ? 'border-[#0f6cbd] text-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#242424]'">
+        <i class="ti ti-file-certificate mr-1"></i> Belgeler & KYC ({{ documents.length }})
+      </button>
+      <button type="button" x-on:click="tab = 'ledger'" class="px-3.5 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap cursor-pointer transition-colors" :class="tab === 'ledger' ? 'border-[#0f6cbd] text-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#242424]'">
+        <i class="ti ti-file-spreadsheet mr-1"></i> Cari Ekstre ({{ ledger.ledgerItems.length }})
+      </button>
+      <button type="button" x-on:click="tab = 'activities'" class="px-3.5 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap cursor-pointer transition-colors" :class="tab === 'activities' ? 'border-[#0f6cbd] text-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#242424]'">
+        <i class="ti ti-history mr-1"></i> Aktiviteler ({{ activities.length }})
+      </button>
+    </div>
   @end
 
-  <div class="max-w-4xl space-y-6 pb-12">
-    <form
-      id="contact-form"
-      method="POST"
-      action="/contacts{{ contact && contact.id ? '/' + contact.id : '' }}"
-      @if(contact && contact.id)
-        data-fluent-record-form="true"
-      @end
-      class="space-y-6"
-    >
-      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
-      {{-- ── 0. Atlas Style Partner Roles (Müşteri & Tedarikçi Rolleri) ──────────── --}}
-      @component('atlas::components/card', {
-        title: 'Cari Rolleri & Tanımları',
-        subtitle:
-          'Bu kaydın sistemdeki kullanım alanlarını belirleyin (İkisi birden seçilebilir)',
-      })
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          @!component('atlas::components/checkbox', {
-            card: true,
-            name: 'is_customer',
-            value: '1',
-            checked: contact ? !!contact.isCustomer : false,
-            icon: 'ti ti-user-check',
-            label: 'Müşteri (Customer)',
-            description:
-              'Satış Modülünde sipariş ve teklif oluştururken müşteri olarak seçilebilir.',
-          })
-          @!component('atlas::components/checkbox', {
-            card: true,
-            name: 'is_supplier',
-            value: '1',
-            checked: contact ? !!contact.isSupplier : false,
-            icon: 'ti ti-truck',
-            label: 'Tedarikçi (Vendor / Supplier)',
-            description:
-              'Satın Alma Modülünde sipariş ve mal kabul oluştururken tedarikçi olarak seçilebilir.',
-          })
+  {{-- ════════════════════════════════════════════════════════════════════════
+       TAB 1: GENERAL & IDENTITY + TAX / E-INVOICE + BP ROLES
+  ════════════════════════════════════════════════════════════════════════ --}}
+  <div x-show="tab === 'general'" class="space-y-5">
+    <form method="POST" action="{{ isNew ? '/contacts' : '/contacts/' + contact.id }}" class="space-y-5">
+      <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+      <input type="hidden" name="open_card" value="1" />
+      <input type="hidden" name="return_tab" value="general" />
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        {{-- Left 2 Cols: Core Business Partner Identity --}}
+        <div class="lg:col-span-2 atlas-card p-5 space-y-4">
+          <div class="flex items-center justify-between pb-3 border-b border-black/[0.06]">
+            <h3 class="text-sm font-semibold text-[#242424]">Temel İş Ortağı Kimliği (SAP BP Master)</h3>
+            <div class="flex items-center gap-4">
+              <label class="inline-flex items-center gap-1.5 text-xs font-medium text-[#242424]">
+                <input type="checkbox" name="is_customer" value="1" {{ contact.isCustomer ? 'checked' : '' }} :disabled="!editMode" class="rounded border-[#d1d5db] text-[#0f6cbd]" />
+                Müşteri
+              </label>
+              <label class="inline-flex items-center gap-1.5 text-xs font-medium text-[#242424]">
+                <input type="checkbox" name="is_supplier" value="1" {{ contact.isSupplier ? 'checked' : '' }} :disabled="!editMode" class="rounded border-[#d1d5db] text-[#0f6cbd]" />
+                Tedarikçi
+              </label>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-[#616161] mb-1">İş Ortağı Adı / Kısa Unvan *</label>
+              <input type="text" name="name" required value="{{ contact.name || '' }}" :readonly="!editMode" class="atlas-input" :class="!editMode ? 'bg-[#fafafa] border-transparent' : ''" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#616161] mb-1">BP Kodu</label>
+              <input type="text" name="bp_code" value="{{ contact.bpCode || '' }}" placeholder="Otomatik üretilir" :readonly="!editMode" class="atlas-input font-mono" :class="!editMode ? 'bg-[#fafafa] border-transparent' : ''" />
+            </div>
+
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-[#616161] mb-1">Resmi Ticari Unvan</label>
+              <input type="text" name="legal_name" value="{{ contact.legalName || '' }}" placeholder="Örn: Atlas Endüstriyel Otomasyon San. ve Tic. A.Ş." :readonly="!editMode" class="atlas-input" :class="!editMode ? 'bg-[#fafafa] border-transparent' : ''" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#616161] mb-1">Kategori</label>
+              <select name="partner_category" :disabled="!editMode" class="atlas-input">
+                @each((meta, key) in categoryDefs)
+                  <option value="{{ key }}" {{ (contact.partnerCategory || 'organization') === key ? 'selected' : '' }}>{{ meta.label }}</option>
+                @end
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-[#616161] mb-1">Kayıt Türü</label>
+              <select name="type" :disabled="!editMode" class="atlas-input">
+                <option value="company" {{ contact.type === 'company' ? 'selected' : '' }}>Şirket / Kurumsal</option>
+                <option value="individual" {{ contact.type === 'individual' ? 'selected' : '' }}>Şahıs / Bireysel</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#616161] mb-1">Üst Firma / Holding</label>
+              <select name="parent_id" :disabled="!editMode" class="atlas-input">
+                <option value="">Bağımsız Kayıt</option>
+                @each(p in parentOrganizations)
+                  <option value="{{ p.id }}" {{ String(contact.parentId || '') === String(p.id) ? 'selected' : '' }}>{{ p.name }}</option>
+                @end
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#616161] mb-1">Cari Segmenti</label>
+              <select name="segment_id" :disabled="!editMode" class="atlas-input">
+                <option value="">Seçiniz...</option>
+                @each(seg in segments)
+                  <option value="{{ seg.id }}" {{ String(contact.segmentId || '') === String(seg.id) ? 'selected' : '' }}>{{ seg.name }}</option>
+                @end
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-[#616161] mb-1">E-posta</label>
+              <input type="email" name="email" value="{{ contact.email || '' }}" :readonly="!editMode" class="atlas-input" :class="!editMode ? 'bg-[#fafafa] border-transparent' : ''" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#616161] mb-1">Telefon</label>
+              <input type="text" name="phone" value="{{ contact.phone || '' }}" :readonly="!editMode" class="atlas-input" :class="!editMode ? 'bg-[#fafafa] border-transparent' : ''" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#616161] mb-1">Mobil / Cep</label>
+              <input type="text" name="mobile" value="{{ contact.mobile || '' }}" :readonly="!editMode" class="atlas-input" :class="!editMode ? 'bg-[#fafafa] border-transparent' : ''" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-[#616161] mb-1">Şehir</label>
+              <input type="text" name="city" value="{{ contact.city || '' }}" :readonly="!editMode" class="atlas-input" :class="!editMode ? 'bg-[#fafafa] border-transparent' : ''" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#616161] mb-1">Sektör</label>
+              <input type="text" name="industry" value="{{ contact.industry || '' }}" placeholder="Örn: Otomotiv, Enerji" :readonly="!editMode" class="atlas-input" :class="!editMode ? 'bg-[#fafafa] border-transparent' : ''" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#616161] mb-1">Web Sitesi</label>
+              <input type="text" name="website" value="{{ contact.website || '' }}" placeholder="https://..." :readonly="!editMode" class="atlas-input" :class="!editMode ? 'bg-[#fafafa] border-transparent' : ''" />
+            </div>
+
+            <div class="sm:col-span-3">
+              <label class="block text-xs font-semibold text-[#616161] mb-1">Ana Adres Özeti</label>
+              <input type="text" name="address" value="{{ contact.address || '' }}" :readonly="!editMode" class="atlas-input" :class="!editMode ? 'bg-[#fafafa] border-transparent' : ''" />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-xs font-semibold text-[#616161] mb-1">Notlar & Özel Talimatlar</label>
+              <textarea name="notes" rows="2" :readonly="!editMode" class="atlas-input" :class="!editMode ? 'bg-[#fafafa] border-transparent' : ''">{{ contact.notes || '' }}</textarea>
+            </div>
+          </div>
         </div>
-      @end
-      {{-- ── 1. General Information Card ────────────────────────────────────────── --}}
-      @component('atlas::components/card', {
-        title: 'Genel Bilgiler',
-        subtitle: 'Temel kimlik ve şirket bilgileri',
-      })
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          @component('atlas::components/form_group', {
-            label: 'Ad Soyad / Yetkili',
-            id: 'name',
-            required: true,
-            hint: 'Tam isim',
-          })
-            <input
-              type="text"
-              id="name"
-              name="name"
-              class="px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-sm text-[#242424] focus:outline-none focus:border-[#0f6cbd] focus:ring-2 focus:ring-slate-900/5 transition-all"
-              placeholder="Örn: Ahmet Yılmaz"
-              value="{{ contact?.name || '' }}"
-              required
-            />
+
+        {{-- Right Col: Tax & E-Transformation + Quality Checklist --}}
+        <div class="space-y-5">
+          <div class="atlas-card p-5 space-y-3.5">
+            <h3 class="text-sm font-semibold text-[#242424] pb-2.5 border-b border-black/[0.06]">Vergi & e-Dönüşüm Kimliği</h3>
+            <div>
+              <label class="block text-xs font-semibold text-[#616161] mb-1">VKN / TCKN</label>
+              <input type="text" name="tax_id" value="{{ contact.taxId || '' }}" placeholder="10 haneli VKN veya 11 haneli TCKN" :readonly="!editMode" class="atlas-input font-mono" :class="!editMode ? 'bg-[#fafafa] border-transparent' : ''" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#616161] mb-1">Vergi Dairesi</label>
+              <input type="text" name="tax_office" value="{{ contact.taxOffice || '' }}" placeholder="Örn: Büyük Mükellefler V.D." :readonly="!editMode" class="atlas-input" :class="!editMode ? 'bg-[#fafafa] border-transparent' : ''" />
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-semibold text-[#616161] mb-1">MERSİS No</label>
+                <input type="text" name="mersis_no" value="{{ contact.mersisNo || '' }}" :readonly="!editMode" class="atlas-input font-mono" :class="!editMode ? 'bg-[#fafafa] border-transparent' : ''" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#616161] mb-1">Ticaret Sicil No</label>
+                <input type="text" name="trade_registry_no" value="{{ contact.tradeRegistryNo || '' }}" :readonly="!editMode" class="atlas-input font-mono" :class="!editMode ? 'bg-[#fafafa] border-transparent' : ''" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#616161] mb-1">e-Fatura Etiketi (PK/GB)</label>
+              <input type="text" name="e_invoice_alias" value="{{ contact.eInvoiceAlias || '' }}" placeholder="urn:mail:defaultpk@..." :readonly="!editMode" class="atlas-input font-mono text-xs" :class="!editMode ? 'bg-[#fafafa] border-transparent' : ''" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#616161] mb-1">KEP Adresi</label>
+              <input type="text" name="kep_address" value="{{ contact.kepAddress || '' }}" placeholder="firma@hs01.kep.tr" :readonly="!editMode" class="atlas-input text-xs" :class="!editMode ? 'bg-[#fafafa] border-transparent' : ''" />
+            </div>
+            <div class="flex items-center gap-4 pt-1">
+              <label class="inline-flex items-center gap-1.5 text-xs text-[#242424]">
+                <input type="checkbox" name="e_invoice_registered" value="1" {{ contact.eInvoiceRegistered ? 'checked' : '' }} :disabled="!editMode" class="rounded border-[#d1d5db] text-[#0f6cbd]" />
+                e-Fatura Mükellefi
+              </label>
+              <label class="inline-flex items-center gap-1.5 text-xs text-[#242424]">
+                <input type="checkbox" name="e_dispatch_registered" value="1" {{ contact.eDispatchRegistered ? 'checked' : '' }} :disabled="!editMode" class="rounded border-[#d1d5db] text-[#0f6cbd]" />
+                e-İrsaliye
+              </label>
+            </div>
+          </div>
+
+          @if(!isNew && quality.missingItems.length > 0)
+            <div class="atlas-card p-4 space-y-2">
+              <div class="text-xs font-semibold text-[#242424] flex items-center gap-1.5">
+                <i class="ti ti-sparkles text-[#0f6cbd]"></i>
+                <span>Veri Kalitesini Artırmak İçin Eksikler</span>
+              </div>
+              <ul class="text-[11px] text-[#616161] space-y-1 list-disc list-inside">
+                @each(miss in quality.missingItems)
+                  <li>{{ miss }}</li>
+                @end
+              </ul>
+            </div>
           @end
-          @component('atlas::components/form_group', {
-            label: 'Şirket / Kurum Ünvanı',
-            id: 'company',
-            hint: 'İsteğe bağlı',
-          })
-            <input
-              type="text"
-              id="company"
-              name="company"
-              class="px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-sm text-[#242424] focus:outline-none focus:border-[#0f6cbd] focus:ring-2 focus:ring-slate-900/5 transition-all"
-              placeholder="Örn: Atlas Teknoloji A.Ş."
-              value="{{ contact?.company || '' }}"
-            />
-          @end
-          @component('atlas::components/form_group', {
-            label: 'Kayıt Türü',
-            id: 'type',
-          })
-            <select
-              id="type"
-              name="type"
-              class="px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-sm text-[#242424] focus:outline-none focus:border-[#0f6cbd] focus:ring-2 focus:ring-slate-900/5 transition-all cursor-pointer"
-            >
-              <option value="individual" {{ contact?.type === 'individual' ? 'selected' : '' }}>
-                Bireysel / Şahıs
-              </option>
-              <option value="company" {{ contact?.type === 'company' ? 'selected' : '' }}>
-                Kurumsal / Şirket
-              </option>
+        </div>
+      </div>
+
+      <div x-show="editMode" class="flex items-center justify-end gap-2">
+        @if(!isNew)
+          <button type="button" x-on:click="editMode = false" class="atlas-btn atlas-btn-secondary">Vazgeç</button>
+        @end
+        <button type="submit" class="atlas-btn atlas-btn-primary">
+          <i class="ti ti-device-floppy text-sm"></i> {{ isNew ? 'İş Ortağını Oluştur' : 'Değişiklikleri Kaydet' }}
+        </button>
+      </div>
+    </form>
+
+    {{-- SAP BP Roles Card --}}
+    @if(!isNew)
+      <div class="atlas-card p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-semibold text-[#242424]">İş Ortağı Rolleri (SAP BP Roles)</h3>
+            <p class="text-[11px] text-[#616161]">Tek bir iş ortağı aynı anda Müşteri, Tedarikçi, Bayi veya Nakliyeci rollerini taşıyabilir.</p>
+          </div>
+          <form method="POST" action="/contacts/{{ contact.id }}/roles" class="flex items-center gap-2">
+            <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+            <select name="role_code" class="atlas-input w-auto h-8 text-xs">
+              @each((meta, key) in roleDefs)
+                <option value="{{ key }}">{{ meta.label }}</option>
+              @end
             </select>
-          @end
-          @component('atlas::components/form_group', {
-            label: 'Etiketler (Virgülle ayırın)',
-            id: 'tags',
-            hint: 'Örn: VIP, Özel İskonto',
-          })
-            <input
-              type="text"
-              id="tags"
-              name="tags"
-              class="px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-sm text-[#242424] focus:outline-none focus:border-[#0f6cbd] focus:ring-2 focus:ring-slate-900/5 transition-all"
-              placeholder="VIP, Distribütör..."
-              value="{{ contact?.tags ? contact.tags.join(', ') : '' }}"
-            />
-          @end
-          @component('atlas::components/form_group', {
-            label: 'E-posta Adresi',
-            id: 'email',
-            hint: 'Fatura & bildirimler için',
-          })
-            <input
-              type="email"
-              id="email"
-              name="email"
-              class="px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-sm text-[#242424] focus:outline-none focus:border-[#0f6cbd] focus:ring-2 focus:ring-slate-900/5 transition-all"
-              placeholder="ornek@sirket.com"
-              value="{{ contact?.email || '' }}"
-            />
-          @end
-          @component('atlas::components/form_group', {
-            label: 'Telefon Numarası',
-            id: 'phone',
-            hint: 'İletişim hattı',
-          })
-            <input
-              type="tel"
-              id="phone"
-              name="phone"
-              class="px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-sm text-[#242424] focus:outline-none focus:border-[#0f6cbd] focus:ring-2 focus:ring-slate-900/5 transition-all"
-              placeholder="+90 5xx xxx xxxx"
-              value="{{ contact?.phone || '' }}"
-            />
+            <button type="submit" class="atlas-btn atlas-btn-secondary atlas-btn-sm">+ Rol Ekle</button>
+          </form>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          @each(r in roles)
+            @let(rm = roleDefs[r.roleCode] || { label: r.roleCode, icon: 'ti ti-tag' })
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ebf3fc] text-[#0f6cbd] text-xs font-medium">
+              <i class="{{ rm.icon }} text-sm"></i>
+              {{ rm.label }}
+              <form method="POST" action="/contacts/{{ contact.id }}/roles/{{ r.id }}/delete" class="inline">
+                <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+                <button type="submit" class="hover:text-[#c50f1f] cursor-pointer ml-1" title="Rolü Kaldır">×</button>
+              </form>
+            </span>
+          @else
+            <span class="text-xs text-[#616161]">Henüz özel rol atanmamış.</span>
           @end
         </div>
-      @end
-      {{-- ── 2. Address & Billing Card ────────────────────────────────────────── --}}
-      @component('atlas::components/card', {
-        title: 'Adres ve Vergi Bilgileri',
-        subtitle: 'Fatura ve teslimat lokasyon detayları',
-      })
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          <div class="sm:col-span-2">
-            @component('atlas::components/form_group', {
-              label: 'Açık Adres',
-              id: 'address',
-            })
-              <input
-                type="text"
-                id="address"
-                name="address"
-                class="px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-sm text-[#242424] focus:outline-none focus:border-[#0f6cbd] focus:ring-2 focus:ring-slate-900/5 transition-all"
-                placeholder="Mahalle, Cadde, No..."
-                value="{{ contact?.address || '' }}"
-              />
+      </div>
+    @end
+  </div>
+
+  @if(!isNew)
+    {{-- ════════════════════════════════════════════════════════════════════════
+         TAB 2: GLOBAL ADDRESS BOOK (MULTI-ADDRESS)
+    ════════════════════════════════════════════════════════════════════════ --}}
+    <div x-show="tab === 'addresses'" x-cloak class="space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-semibold text-[#242424]">Kayıtlı Adresler (Global Address Book)</h3>
+          <p class="text-xs text-[#616161]">Merkez, fatura, sevkiyat, depo ve şube adreslerini ayrı ayrı yönetin.</p>
+        </div>
+        <button type="button" x-on:click="$dispatch('open-modal', 'add-address-modal')" class="atlas-btn atlas-btn-primary atlas-btn-sm">
+          <i class="ti ti-plus text-sm"></i> Yeni Adres Ekle
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        @each(addr in addresses)
+          @let(am = addressTypeDefs[addr.addressType] || addressTypeDefs.other)
+          <div class="atlas-card p-4 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <i class="{{ am.icon }} text-base text-[#0f6cbd]"></i>
+                <div>
+                  <div class="text-xs font-semibold text-[#242424]">{{ addr.label }}</div>
+                  <div class="text-[11px] text-[#616161]">{{ am.label }}</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                @if(addr.isPrimary)
+                  @!component('atlas::components/badge', { text: 'Birincil', variant: 'info' })
+                @end
+                <form method="POST" action="/contacts/{{ contact.id }}/addresses/{{ addr.id }}/delete" onsubmit="return confirm('Bu adresi silmek istediğinize emin misiniz?')">
+                  <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+                  <button type="submit" class="text-[#616161] hover:text-[#c50f1f] cursor-pointer"><i class="ti ti-trash text-sm"></i></button>
+                </form>
+              </div>
+            </div>
+            <p class="text-xs text-[#424242] leading-relaxed">
+              {{ addr.addressLine1 }} {{ addr.addressLine2 ? ' ' + addr.addressLine2 : '' }}
+            </p>
+            <div class="text-[11px] text-[#616161]">
+              {{ addr.district ? addr.district + ' / ' : '' }}{{ addr.city || '' }} {{ addr.postalCode || '' }} · {{ addr.country }}
+            </div>
+          </div>
+        @else
+          <div class="col-span-full atlas-card p-8 text-center text-xs text-[#616161]">Henüz kayıtlı adres bulunmuyor.</div>
+        @end
+      </div>
+    </div>
+
+    {{-- ════════════════════════════════════════════════════════════════════════
+         TAB 3: CONTACTS & HIERARCHY RELATIONSHIPS
+    ════════════════════════════════════════════════════════════════════════ --}}
+    <div x-show="tab === 'relationships'" x-cloak class="space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-semibold text-[#242424]">Yetkili Kişiler & Kurumsal Hiyerarşi</h3>
+          <p class="text-xs text-[#616161]">Firma altı yetkili kişiler, bağlı iştirakler, bayiler ve mali müşavir ilişkileri.</p>
+        </div>
+        <button type="button" x-on:click="$dispatch('open-modal', 'add-relationship-modal')" class="atlas-btn atlas-btn-primary atlas-btn-sm">
+          <i class="ti ti-plus text-sm"></i> İlişki Bağla
+        </button>
+      </div>
+
+      @if(childContacts.length > 0)
+        <div class="atlas-card p-4 space-y-2">
+          <div class="text-xs font-semibold text-[#242424]">Doğrudan Bağlı Alt Kayıtlar / Şubeler ({{ childContacts.length }})</div>
+          <div class="flex flex-wrap gap-2">
+            @each(ch in childContacts)
+              <a href="/contacts/{{ ch.id }}" class="px-3 py-1.5 rounded bg-[#f3f4f6] hover:bg-[#ebf3fc] text-xs font-medium text-[#242424] hover:text-[#0f6cbd]">
+                {{ ch.name }} {{ ch.jobTitle ? '· ' + ch.jobTitle : '' }}
+              </a>
             @end
           </div>
-          @component('atlas::components/form_group', {
-            label: 'Şehir / Bölge',
-            id: 'city',
-          })
-            <input
-              type="text"
-              id="city"
-              name="city"
-              class="px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-sm text-[#242424] focus:outline-none focus:border-[#0f6cbd] focus:ring-2 focus:ring-slate-900/5 transition-all"
-              placeholder="İstanbul, Ankara..."
-              value="{{ contact?.city || '' }}"
-            />
-          @end
-          @component('atlas::components/form_group', {
-            label: 'Vergi No / TCKN',
-            id: 'tax_id',
-          })
-            <input
-              type="text"
-              id="tax_id"
-              name="tax_id"
-              class="px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-sm text-[#242424] focus:outline-none focus:border-[#0f6cbd] focus:ring-2 focus:ring-slate-900/5 transition-all"
-              placeholder="Vergi kimlik numarası"
-              value="{{ contact?.taxId || '' }}"
-            />
-          @end
         </div>
       @end
-      {{-- ── 3. Internal Notes ────────────────────────────────────────────────── --}}
-      @component('atlas::components/card', {
-        title: 'Dahili Notlar',
-        subtitle: 'Sadece yetkili kullanıcıların görebileceği özel notlar',
-      })
-        @component('atlas::components/form_group', {
-          id: 'notes',
-        })
-          <textarea
-            id="notes"
-            name="notes"
-            rows="3"
-            class="px-3.5 py-2.5 bg-white border border-[#d1d1d1] rounded-md text-sm text-[#242424] focus:outline-none focus:border-[#0f6cbd] focus:ring-2 focus:ring-slate-900/5 transition-all resize-y"
-            placeholder="Müşteri veya tedarikçi hakkında dahili hatırlatmalar..."
-          >{{ contact?.notes || '' }}</textarea>
+
+      <div class="atlas-card overflow-hidden">
+        <table class="w-full text-left border-collapse">
+          <thead class="bg-[#f9fafb] border-b border-black/[0.06] text-[11px] font-semibold text-[#616161]">
+            <tr>
+              <th class="px-4 py-2.5">İlişkili Kişi / Firma</th>
+              <th class="px-4 py-2.5">İlişki Türü</th>
+              <th class="px-4 py-2.5">Ünvan / Rol</th>
+              <th class="px-4 py-2.5 text-right">İşlem</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-black/[0.05] text-xs">
+            @each(rel in relationships)
+              @let(rm = relationshipTypeDefs[rel.relationshipType] || relationshipTypeDefs.contact_person)
+              <tr>
+                <td class="px-4 py-3 font-semibold">
+                  @if(rel.targetContact)
+                    <a href="/contacts/{{ rel.targetContact.id }}" class="text-[#0f6cbd] hover:underline">{{ rel.targetContact.name }}</a>
+                  @else
+                    —
+                  @end
+                </td>
+                <td class="px-4 py-3">{{ rm.label }}</td>
+                <td class="px-4 py-3 text-[#616161]">{{ rel.roleTitle || '—' }}</td>
+                <td class="px-4 py-3 text-right">
+                  <form method="POST" action="/contacts/{{ contact.id }}/relationships/{{ rel.id }}/delete" onsubmit="return confirm('Bu ilişkiyi kaldırmak istediğinize emin misiniz?')" class="inline">
+                    <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+                    <button type="submit" class="text-[#c50f1f] hover:underline cursor-pointer text-xs">Kaldır</button>
+                  </form>
+                </td>
+              </tr>
+            @else
+              <tr><td colspan="4" class="px-4 py-8 text-center text-[#616161]">Henüz tanımlı ilişki kaydı yok.</td></tr>
+            @end
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {{-- ════════════════════════════════════════════════════════════════════════
+         TAB 4: BANK ACCOUNTS & IBAN (ISO 13616 MOD-97)
+    ════════════════════════════════════════════════════════════════════════ --}}
+    <div x-show="tab === 'bank'" x-cloak class="space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-semibold text-[#242424]">Banka Hesapları & IBAN (SAP BUT0BK)</h3>
+          <p class="text-xs text-[#616161]">ISO 13616 Mod-97 doğrulamalı kurumsal banka ve SWIFT hesapları.</p>
+        </div>
+        <button type="button" x-on:click="$dispatch('open-modal', 'add-bank-modal')" class="atlas-btn atlas-btn-primary atlas-btn-sm">
+          <i class="ti ti-plus text-sm"></i> Banka / IBAN Ekle
+        </button>
+      </div>
+
+      <div class="atlas-card overflow-hidden">
+        <table class="w-full text-left border-collapse">
+          <thead class="bg-[#f9fafb] border-b border-black/[0.06] text-[11px] font-semibold text-[#616161]">
+            <tr>
+              <th class="px-4 py-2.5">Banka & Şube</th>
+              <th class="px-4 py-2.5">IBAN / SWIFT</th>
+              <th class="px-4 py-2.5">Para Birimi</th>
+              <th class="px-4 py-2.5">Durum</th>
+              <th class="px-4 py-2.5 text-right">İşlem</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-black/[0.05] text-xs">
+            @each(b in bankAccounts)
+              <tr>
+                <td class="px-4 py-3">
+                  <div class="font-semibold text-[#242424]">{{ b.bankName }}</div>
+                  <div class="text-[11px] text-[#616161]">{{ b.branchName || '' }} {{ b.accountHolder ? '· ' + b.accountHolder : '' }}</div>
+                </td>
+                <td class="px-4 py-3 font-mono text-[#242424]">
+                  <div>{{ b.iban }}</div>
+                  @if(b.swiftBic)
+                    <div class="text-[11px] text-[#616161]">SWIFT: {{ b.swiftBic }}</div>
+                  @end
+                </td>
+                <td class="px-4 py-3 font-mono font-semibold">{{ b.currencyCode }}</td>
+                <td class="px-4 py-3">
+                  <div class="flex items-center gap-1">
+                    @if(b.isDefault)
+                      @!component('atlas::components/badge', { text: 'Varsayılan', variant: 'info' })
+                    @end
+                    @if(b.isVerified)
+                      @!component('atlas::components/badge', { text: 'Doğrulandı', variant: 'success' })
+                    @end
+                  </div>
+                </td>
+                <td class="px-4 py-3 text-right">
+                  <form method="POST" action="/contacts/{{ contact.id }}/bank-accounts/{{ b.id }}/delete" onsubmit="return confirm('Bu banka hesabını silmek istediğinize emin misiniz?')" class="inline">
+                    <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+                    <button type="submit" class="text-[#c50f1f] hover:underline cursor-pointer">Sil</button>
+                  </form>
+                </td>
+              </tr>
+            @else
+              <tr><td colspan="5" class="px-4 py-8 text-center text-[#616161]">Henüz kayıtlı banka / IBAN hesabı yok.</td></tr>
+            @end
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {{-- ════════════════════════════════════════════════════════════════════════
+         TAB 5: FINANCE, CREDIT LIMIT & PAYMENT TERMS
+    ════════════════════════════════════════════════════════════════════════ --}}
+    <div x-show="tab === 'finance'" x-cloak>
+      <form method="POST" action="/contacts/{{ contact.id }}" class="atlas-card p-5 space-y-4">
+        <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+        <input type="hidden" name="name" value="{{ contact.name }}" />
+        <input type="hidden" name="is_customer" value="{{ contact.isCustomer ? '1' : '0' }}" />
+        <input type="hidden" name="is_supplier" value="{{ contact.isSupplier ? '1' : '0' }}" />
+        <input type="hidden" name="return_tab" value="finance" />
+
+        <div class="pb-3 border-b border-black/[0.06]">
+          <h3 class="text-sm font-semibold text-[#242424]">Ticari Koşullar, Ödeme Vadesi & Kredi Riski</h3>
+          <p class="text-xs text-[#616161]">Satış ve satın alma siparişlerinde otomatik uygulanacak varsayılan ticari parametreler.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-[#616161] mb-1">Varsayılan Ödeme Vadesi</label>
+            <select name="payment_term_id" class="atlas-input">
+              <option value="">Seçiniz...</option>
+              @each(pt in paymentTerms)
+                <option value="{{ pt.id }}" {{ String(contact.paymentTermId || '') === String(pt.id) ? 'selected' : '' }}>{{ pt.name }} ({{ pt.days }} gün)</option>
+              @end
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#616161] mb-1">Para Birimi</label>
+            <select name="currency_code" class="atlas-input">
+              <option value="TRY" {{ contact.currencyCode === 'TRY' ? 'selected' : '' }}>TRY — Türk Lirası</option>
+              <option value="USD" {{ contact.currencyCode === 'USD' ? 'selected' : '' }}>USD — ABD Doları</option>
+              <option value="EUR" {{ contact.currencyCode === 'EUR' ? 'selected' : '' }}>EUR — Euro</option>
+              <option value="GBP" {{ contact.currencyCode === 'GBP' ? 'selected' : '' }}>GBP — Sterlin</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#616161] mb-1">Kredi Limiti (₺)</label>
+            <input type="number" step="0.01" name="credit_limit" value="{{ contact.creditLimit || 0 }}" class="atlas-input font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#616161] mb-1">Risk Seviyesi</label>
+            <select name="risk_level" class="atlas-input">
+              @each((meta, key) in riskDefs)
+                <option value="{{ key }}" {{ (contact.riskLevel || 'low') === key ? 'selected' : '' }}>{{ meta.label }}</option>
+              @end
+            </select>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-3 border-t border-black/[0.06]">
+          <label class="inline-flex items-center gap-2 text-xs font-medium text-[#242424] cursor-pointer">
+            <input type="checkbox" name="use_credit_limit" value="1" {{ contact.useCreditLimit ? 'checked' : '' }} class="rounded border-[#d1d5db] text-[#0f6cbd]" />
+            Sipariş onaylarında kredi limiti kontrolünü aktif et
+          </label>
+          <button type="submit" class="atlas-btn atlas-btn-primary atlas-btn-sm">Finans Ayarlarını Kaydet</button>
+        </div>
+      </form>
+    </div>
+
+    {{-- ════════════════════════════════════════════════════════════════════════
+         TAB 6: MULTI-COMPANY VIEWS (SAP KNB1 / LFB1)
+    ════════════════════════════════════════════════════════════════════════ --}}
+    <div x-show="tab === 'companies'" x-cloak class="space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-semibold text-[#242424]">Şirket Kodu Görünümleri (SAP Company Code Views)</h3>
+          <p class="text-xs text-[#616161]">Holding bünyesindeki her şirket için ayrı muhasebe mutabakat hesabı (120/320) ve kredi limiti tanımlayın.</p>
+        </div>
+        <button type="button" x-on:click="$dispatch('open-modal', 'add-company-view-modal')" class="atlas-btn atlas-btn-primary atlas-btn-sm">
+          <i class="ti ti-plus text-sm"></i> Şirket Görünümü Ekle
+        </button>
+      </div>
+
+      <div class="atlas-card overflow-hidden">
+        <table class="w-full text-left border-collapse">
+          <thead class="bg-[#f9fafb] border-b border-black/[0.06] text-[11px] font-semibold text-[#616161]">
+            <tr>
+              <th class="px-4 py-2.5">Şirket</th>
+              <th class="px-4 py-2.5">Alıcı (120) / Satıcı (320) Hesap</th>
+              <th class="px-4 py-2.5">Özel Vade & Limit</th>
+              <th class="px-4 py-2.5">Durum</th>
+              <th class="px-4 py-2.5 text-right">İşlem</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-black/[0.05] text-xs">
+            @each(cv in companyViews)
+              <tr>
+                <td class="px-4 py-3 font-semibold text-[#242424]">{{ cv.companyName }}</td>
+                <td class="px-4 py-3 font-mono">{{ cv.arAccountCode || '120.01' }} / {{ cv.apAccountCode || '320.01' }}</td>
+                <td class="px-4 py-3">{{ cv.paymentTermName || 'Genel' }} · {{ cv.creditLimitOverride !== null ? '₺' + Number(cv.creditLimitOverride).toLocaleString('tr-TR') : 'Genel Limit' }}</td>
+                <td class="px-4 py-3">
+                  @!component('atlas::components/badge', { text: cv.isBlocked ? 'Bloke' : 'Aktif', variant: cv.isBlocked ? 'danger' : 'success' })
+                </td>
+                <td class="px-4 py-3 text-right">
+                  <form method="POST" action="/contacts/{{ contact.id }}/company-views/{{ cv.id }}/delete" class="inline">
+                    <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+                    <button type="submit" class="text-[#c50f1f] hover:underline cursor-pointer">Kaldır</button>
+                  </form>
+                </td>
+              </tr>
+            @else
+              <tr><td colspan="5" class="px-4 py-8 text-center text-[#616161]">Henüz şirket bazlı özel görünüm tanımlanmadı.</td></tr>
+            @end
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {{-- ════════════════════════════════════════════════════════════════════════
+         TAB 7: KYC & COMPLIANCE DOCUMENTS
+    ════════════════════════════════════════════════════════════════════════ --}}
+    <div x-show="tab === 'documents'" x-cloak class="space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-semibold text-[#242424]">KYC, Sözleşme & Uyum Belgeleri</h3>
+          <p class="text-xs text-[#616161]">Vergi levhası, imza sirküleri, ticaret sicil gazetesi ve KVKK onaylarını takip edin.</p>
+        </div>
+        <button type="button" x-on:click="$dispatch('open-modal', 'add-doc-modal')" class="atlas-btn atlas-btn-primary atlas-btn-sm">
+          <i class="ti ti-plus text-sm"></i> Belge Kaydet
+        </button>
+      </div>
+
+      <div class="atlas-card overflow-hidden">
+        <table class="w-full text-left border-collapse">
+          <thead class="bg-[#f9fafb] border-b border-black/[0.06] text-[11px] font-semibold text-[#616161]">
+            <tr>
+              <th class="px-4 py-2.5">Belge & Tür</th>
+              <th class="px-4 py-2.5">Belge No</th>
+              <th class="px-4 py-2.5">Geçerlilik Tarihi</th>
+              <th class="px-4 py-2.5">Doğrulama</th>
+              <th class="px-4 py-2.5 text-right">İşlem</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-black/[0.05] text-xs">
+            @each(doc in documents)
+              @let(dm = documentTypeDefs[doc.documentType] || documentTypeDefs.other)
+              <tr>
+                <td class="px-4 py-3">
+                  <div class="font-semibold text-[#242424]">{{ doc.title }}</div>
+                  <div class="text-[11px] text-[#616161]">{{ dm.label }}</div>
+                </td>
+                <td class="px-4 py-3 font-mono">{{ doc.documentNumber || '—' }}</td>
+                <td class="px-4 py-3 font-mono">{{ doc.expiryDate || 'Süresiz' }}</td>
+                <td class="px-4 py-3">
+                  @!component('atlas::components/badge', {
+                    text: doc.verificationStatus === 'verified' ? 'Doğrulandı' : (doc.verificationStatus === 'rejected' ? 'Reddedildi' : 'Bekliyor'),
+                    variant: doc.verificationStatus === 'verified' ? 'success' : (doc.verificationStatus === 'rejected' ? 'danger' : 'warning')
+                  })
+                </td>
+                <td class="px-4 py-3 text-right space-x-2">
+                  @if(doc.verificationStatus !== 'verified')
+                    <form method="POST" action="/contacts/{{ contact.id }}/documents/{{ doc.id }}/verify" class="inline">
+                      <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+                      <input type="hidden" name="status" value="verified" />
+                      <button type="submit" class="text-[#107c10] font-semibold hover:underline cursor-pointer">Onayla</button>
+                    </form>
+                  @end
+                  <form method="POST" action="/contacts/{{ contact.id }}/documents/{{ doc.id }}/delete" onsubmit="return confirm('Bu belge kaydını silmek istediğinize emin misiniz?')" class="inline">
+                    <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+                    <button type="submit" class="text-[#c50f1f] hover:underline cursor-pointer">Sil</button>
+                  </form>
+                </td>
+              </tr>
+            @else
+              <tr><td colspan="5" class="px-4 py-8 text-center text-[#616161]">Henüz KYC / uyum belgesi eklenmemiş.</td></tr>
+            @end
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {{-- ════════════════════════════════════════════════════════════════════════
+         TAB 8: PARTNER LEDGER PREVIEW
+    ════════════════════════════════════════════════════════════════════════ --}}
+    <div x-show="tab === 'ledger'" x-cloak class="space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-semibold text-[#242424]">Cari Hesap Hareketleri</h3>
+          <p class="text-xs text-[#616161]">Toplam Borç: ₺{{ Number(ledger.totalDebit || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }} · Toplam Alacak: ₺{{ Number(ledger.totalCredit || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</p>
+        </div>
+        <a href="/contacts/{{ contact.id }}/statement/print" target="_blank" class="atlas-btn atlas-btn-secondary atlas-btn-sm">
+          <i class="ti ti-printer text-sm"></i> Resmi Ekstre Yazdır
+        </a>
+      </div>
+
+      <div class="atlas-card overflow-hidden">
+        <table class="w-full text-left border-collapse">
+          <thead class="bg-[#f9fafb] border-b border-black/[0.06] text-[11px] font-semibold text-[#616161]">
+            <tr>
+              <th class="px-4 py-2.5">Tarih</th>
+              <th class="px-4 py-2.5">Belge No</th>
+              <th class="px-4 py-2.5">Açıklama</th>
+              <th class="px-4 py-2.5 text-right">Borç</th>
+              <th class="px-4 py-2.5 text-right">Alacak</th>
+              <th class="px-4 py-2.5 text-right">Bakiye</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-black/[0.05] text-xs font-mono">
+            @each(row in ledger.ledgerItems)
+              <tr>
+                <td class="px-4 py-2.5">{{ row.date }}</td>
+                <td class="px-4 py-2.5 font-semibold">{{ row.ref }}</td>
+                <td class="px-4 py-2.5 font-sans">{{ row.description }}</td>
+                <td class="px-4 py-2.5 text-right">{{ row.debit > 0 ? '₺' + row.debit.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) : '—' }}</td>
+                <td class="px-4 py-2.5 text-right">{{ row.credit > 0 ? '₺' + row.credit.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) : '—' }}</td>
+                <td class="px-4 py-2.5 text-right font-semibold">₺{{ row.balance.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+              </tr>
+            @else
+              <tr><td colspan="6" class="px-4 py-8 text-center font-sans text-[#616161]">Bu cariye ait fatura veya ödeme hareketi henüz bulunmuyor.</td></tr>
+            @end
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {{-- ════════════════════════════════════════════════════════════════════════
+         TAB 9: 360° ACTIVITIES & TIMELINE
+    ════════════════════════════════════════════════════════════════════════ --}}
+    <div x-show="tab === 'activities'" x-cloak class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <form method="POST" action="/contacts/{{ contact.id }}/activities" class="atlas-card p-5 space-y-3 h-fit">
+        <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+        <h3 class="text-sm font-semibold text-[#242424]">Yeni Etkileşim / Not Ekle</h3>
+        <div>
+          <label class="block text-xs font-semibold text-[#616161] mb-1">Tür</label>
+          <select name="activity_type" class="atlas-input">
+            <option value="note">Genel Not</option>
+            <option value="call">Telefon Görüşmesi</option>
+            <option value="meeting">Toplantı</option>
+            <option value="email">E-posta Yazışması</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#616161] mb-1">Başlık *</label>
+          <input type="text" name="subject" required placeholder="Örn: Yıllık vade revizyon görüşmesi" class="atlas-input" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#616161] mb-1">Detay</label>
+          <textarea name="description" rows="3" class="atlas-input"></textarea>
+        </div>
+        <button type="submit" class="atlas-btn atlas-btn-primary w-full">Zaman Çizelgesine Ekle</button>
+      </form>
+
+      <div class="lg:col-span-2 atlas-card p-5 space-y-3">
+        <h3 class="text-sm font-semibold text-[#242424] pb-2 border-b border-black/[0.06]">360° Etkileşim & Denetim Geçmişi</h3>
+        @each(act in activities)
+          <div class="p-3 rounded-lg bg-[#fafafa] border border-black/[0.05] space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-[#242424]">{{ act.subject }}</span>
+              <span class="text-[11px] font-mono text-[#616161]">{{ act.activityType }}</span>
+            </div>
+            @if(act.description)
+              <p class="text-xs text-[#616161]">{{ act.description }}</p>
+            @end
+          </div>
+        @else
+          <div class="py-8 text-center text-xs text-[#616161]">Henüz kayıtlı aktivite yok.</div>
         @end
-      @end
-    </form>
-  </div>
+      </div>
+    </div>
+
+    {{-- ════════════════════════════════════════════════════════════════════════
+         CENTERED FLUENT 2 MODALS (ZERO SIDE DRAWERS)
+    ════════════════════════════════════════════════════════════════════════ --}}
+    @component('atlas::components/modal', { id: 'bp-lifecycle-modal', title: 'Durum Geçişi Gerekçesi', size: 'sm' })
+      <form method="POST" action="/contacts/{{ contact.id }}/lifecycle" class="space-y-4">
+        <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+        <input type="hidden" name="target_status" x-bind:value="targetLifecycle" />
+        <div>
+          <label class="block text-xs font-semibold text-[#242424] mb-1">Bloke / Kredi Takibi Gerekçesi *</label>
+          <textarea name="reason" required rows="3" placeholder="Örn: 60 günü aşan gecikmiş fatura bakiyesi nedeniyle kredi blokesi." class="atlas-input"></textarea>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" x-on:click="$dispatch('close-modal', 'bp-lifecycle-modal')" class="atlas-btn atlas-btn-secondary">Vazgeç</button>
+          <button type="submit" class="atlas-btn atlas-btn-primary">Onayla & Uygula</button>
+        </div>
+      </form>
+    @end
+
+    @component('atlas::components/modal', { id: 'add-address-modal', title: 'Yeni Adres Ekle', size: 'md' })
+      <form method="POST" action="/contacts/{{ contact.id }}/addresses" class="space-y-3">
+        <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Adres Başlığı *</label>
+            <input type="text" name="label" required placeholder="Örn: Gebze Lojistik Deposu" class="atlas-input" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Adres Türü</label>
+            <select name="address_type" class="atlas-input">
+              @each((meta, key) in addressTypeDefs)
+                <option value="{{ key }}">{{ meta.label }}</option>
+              @end
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">İl</label>
+            <input type="text" name="city" placeholder="İstanbul" class="atlas-input" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">İlçe</label>
+            <input type="text" name="district" placeholder="Tuzla" class="atlas-input" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold mb-1">Açık Adres *</label>
+            <textarea name="address_line_1" required rows="2" class="atlas-input"></textarea>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="inline-flex items-center gap-2 text-xs">
+              <input type="checkbox" name="is_primary" value="1" class="rounded border-[#d1d5db] text-[#0f6cbd]" />
+              Birincil adres olarak ayarla
+            </label>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" x-on:click="$dispatch('close-modal', 'add-address-modal')" class="atlas-btn atlas-btn-secondary">Vazgeç</button>
+          <button type="submit" class="atlas-btn atlas-btn-primary">Adresi Kaydet</button>
+        </div>
+      </form>
+    @end
+
+    @component('atlas::components/modal', { id: 'add-bank-modal', title: 'Banka / IBAN Hesabı Ekle', size: 'md' })
+      <form method="POST" action="/contacts/{{ contact.id }}/bank-accounts" class="space-y-3">
+        <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Banka Adı *</label>
+            <input type="text" name="bank_name" required placeholder="Örn: Garanti BBVA" class="atlas-input" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Şube Adı</label>
+            <input type="text" name="branch_name" placeholder="Levent Kurumsal" class="atlas-input" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold mb-1">IBAN * (ISO 13616 Mod-97 Doğrulamalı)</label>
+            <input type="text" name="iban" required placeholder="TR33 0006 1005 1978 6457 8413 26" class="atlas-input font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Para Birimi</label>
+            <select name="currency_code" class="atlas-input">
+              <option value="TRY">TRY</option>
+              <option value="USD">USD</option>
+              <option value="EUR">EUR</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">SWIFT / BIC</label>
+            <input type="text" name="swift_bic" placeholder="TGBATRISXXX" class="atlas-input font-mono" />
+          </div>
+          <div class="sm:col-span-2 flex items-center gap-4">
+            <label class="inline-flex items-center gap-2 text-xs">
+              <input type="checkbox" name="is_default" value="1" class="rounded border-[#d1d5db] text-[#0f6cbd]" /> Varsayılan
+            </label>
+            <label class="inline-flex items-center gap-2 text-xs">
+              <input type="checkbox" name="is_verified" value="1" class="rounded border-[#d1d5db] text-[#0f6cbd]" /> Doğrulanmış Hesap
+            </label>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" x-on:click="$dispatch('close-modal', 'add-bank-modal')" class="atlas-btn atlas-btn-secondary">Vazgeç</button>
+          <button type="submit" class="atlas-btn atlas-btn-primary">IBAN Kaydet</button>
+        </div>
+      </form>
+    @end
+
+    @component('atlas::components/modal', { id: 'add-relationship-modal', title: 'İlişkili Kişi / Kurum Bağla', size: 'md' })
+      <form method="POST" action="/contacts/{{ contact.id }}/relationships" class="space-y-3">
+        <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+        <div>
+          <label class="block text-xs font-semibold mb-1">İlişkili İş Ortağı *</label>
+          @!component('atlas::components/select', {
+            name: 'target_contact_id',
+            searchable: true,
+            placeholder: 'Kişi veya firma ara...',
+            options: allContacts.map((x) => ({ value: String(x.id), label: x.name + (x.city ? ' (' + x.city + ')' : '') })),
+          })
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">İlişki Türü</label>
+            <select name="relationship_type" class="atlas-input">
+              @each((meta, key) in relationshipTypeDefs)
+                <option value="{{ key }}">{{ meta.label }}</option>
+              @end
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Görevi / Ünvanı</label>
+            <input type="text" name="role_title" placeholder="Örn: Satın Alma Müdürü" class="atlas-input" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" x-on:click="$dispatch('close-modal', 'add-relationship-modal')" class="atlas-btn atlas-btn-secondary">Vazgeç</button>
+          <button type="submit" class="atlas-btn atlas-btn-primary">İlişkiyi Kaydet</button>
+        </div>
+      </form>
+    @end
+
+    @component('atlas::components/modal', { id: 'add-company-view-modal', title: 'Şirket Görünümü Ekle (SAP Company Code)', size: 'md' })
+      <form method="POST" action="/contacts/{{ contact.id }}/company-views" class="space-y-3">
+        <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold mb-1">Şirket *</label>
+            <select name="company_id" required class="atlas-input">
+              @each(co in companies)
+                <option value="{{ co.id }}">{{ co.name }}</option>
+              @end
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Alıcı Mutabakat Hesabı (120)</label>
+            <input type="text" name="ar_account_code" placeholder="120.01.001" class="atlas-input font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Satıcı Mutabakat Hesabı (320)</label>
+            <input type="text" name="ap_account_code" placeholder="320.01.001" class="atlas-input font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Özel Kredi Limiti (₺)</label>
+            <input type="number" step="0.01" name="credit_limit_override" class="atlas-input font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Özel Ödeme Vadesi</label>
+            <select name="payment_term_override_id" class="atlas-input">
+              <option value="">Genel Vade Kullan</option>
+              @each(pt in paymentTerms)
+                <option value="{{ pt.id }}">{{ pt.name }}</option>
+              @end
+            </select>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" x-on:click="$dispatch('close-modal', 'add-company-view-modal')" class="atlas-btn atlas-btn-secondary">Vazgeç</button>
+          <button type="submit" class="atlas-btn atlas-btn-primary">Görünümü Kaydet</button>
+        </div>
+      </form>
+    @end
+
+    @component('atlas::components/modal', { id: 'add-doc-modal', title: 'KYC / Uyum Belgesi Kaydet', size: 'md' })
+      <form method="POST" action="/contacts/{{ contact.id }}/documents" class="space-y-3">
+        <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Belge Türü</label>
+            <select name="document_type" class="atlas-input">
+              @each((meta, key) in documentTypeDefs)
+                <option value="{{ key }}">{{ meta.label }}</option>
+              @end
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Belge No</label>
+            <input type="text" name="document_number" placeholder="Örn: 2026-VL-001" class="atlas-input font-mono" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold mb-1">Belge Başlığı *</label>
+            <input type="text" name="title" required placeholder="Örn: 2026 Güncel Vergi Levhası" class="atlas-input" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Düzenleme Tarihi</label>
+            <input type="date" name="issue_date" class="atlas-input" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Geçerlilik Bitiş Tarihi</label>
+            <input type="date" name="expiry_date" class="atlas-input" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" x-on:click="$dispatch('close-modal', 'add-doc-modal')" class="atlas-btn atlas-btn-secondary">Vazgeç</button>
+          <button type="submit" class="atlas-btn atlas-btn-primary">Belgeyi Kaydet</button>
+        </div>
+      </form>
+    @end
+  @end
+</div>
+
 @end
