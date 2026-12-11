@@ -58,11 +58,11 @@
       {{ step ? `step="${step}"` : '' }}
       {{ min !== undefined && min !== '' ? `min="${min}"` : '' }}
       {{ max !== undefined && max !== '' ? `max="${max}"` : '' }}
-      class="w-full bg-white border rounded font-sans text-[#242424] placeholder:text-[#707070] transition-colors outline-none {{ icon ? 'pl-9' : 'pl-3' }} {{ suffix ? 'pr-10' : 'pr-3' }} {{ sizeClasses }} {{
+      class="w-full bg-[#f5f5f5] dark:bg-[#2c2c2c] hover:bg-[#ebebeb] dark:hover:bg-[#353535] focus:bg-white dark:focus:bg-[#1f1f1f] border rounded font-sans text-[#242424] dark:text-white placeholder:text-[#8a8886] transition-colors outline-none {{ icon ? 'pl-9' : 'pl-2.5' }} {{ suffix ? 'pr-10' : 'pr-2.5' }} {{ sizeClasses }} {{
         error
           ? 'border-[#c50f1f] border-b-2'
-          : 'border-[#d1d1d1] border-b-[#8a8886] hover:border-[#8a8886]'
-      }} {{ disabled ? 'bg-[#f3f2f1] opacity-60 cursor-not-allowed' : '' }}"
+          : 'border-transparent focus:border-[#e0e0e0] dark:focus:border-[#424242] focus:border-b-2 focus:border-b-[#0f6cbd]'
+      }} {{ disabled ? '!bg-[#f5f5f5] dark:!bg-[#242424] !border-transparent !text-[#242424] dark:!text-[#e5e5e5] cursor-default' : '' }}"
     />
     @if(suffix)
       <div class="absolute right-3 text-[#616161] pointer-events-none font-mono text-xs font-semibold">

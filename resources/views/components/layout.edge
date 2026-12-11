@@ -41,12 +41,11 @@
     {{-- WCAG 2.1 AA Skip-to-Content Navigation --}}
     <a href="#main-content" class="skip-link">Ana içeriğe atla</a>
 
-    {{-- Official Microsoft Fluent 2 App Shell: 52px Solid White Topbar + 64px Mica Activity Rail + Clean White Sub-Sidebar + #FAFAFA Canvas --}}
+    {{-- Atlas ERP — Official Dynamics 365 Shell: 48px Dark Navy Topbar + 220px/48px #F0F0F0 Sitemap + #FAFAFA Canvas --}}
     <div class="flex flex-col h-screen w-screen overflow-hidden">
       @include('partials/topbar')
 
       <div class="flex-1 flex min-h-0 overflow-hidden">
-        @include('partials/icon_rail')
         @include('partials/sidebar')
 
         <div class="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
@@ -54,7 +53,7 @@
           <main
             id="main-content"
             tabindex="-1"
-            class="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 lg:pt-7 pb-24 sm:pb-10 bg-[var(--colorNeutralBackground2)] page-enter min-w-0 focus:outline-none"
+            class="flex-1 overflow-y-auto px-4 sm:px-5 lg:px-6 pt-3.5 pb-20 sm:pb-8 bg-[var(--colorNeutralBackground2)] page-enter min-w-0 focus:outline-none"
           >
             @include('partials/flash_alerts')
             {{{ await $slots.main() }}}
