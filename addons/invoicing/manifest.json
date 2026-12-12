@@ -2,7 +2,7 @@
   "name": "Faturalama & Muhasebe",
   "slug": "invoicing",
   "version": "1.0.0",
-  "description": "Müşteri ve tedarikçi faturaları, ödeme takibi, KDV ve cari hesap hareketleri.",
+  "description": "Müşteri ve tedarikçi faturaları, hesap planı, yevmiye kayıtları, çoklu vade takibi, banka mutabakatı ve finansal raporlar.",
   "author": "Atlas Framework",
   "icon": "svg:invoicing",
   "color": "#107c10",

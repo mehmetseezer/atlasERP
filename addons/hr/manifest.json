@@ -1,8 +1,8 @@
 {
-  "name": "İnsan Kaynakları (HR)",
+  "name": "İnsan Kaynakları",
   "slug": "hr",
   "version": "1.0.0",
-  "description": "Çalışan kartları, organizasyon şeması, departmanlar ve izin yönetim süreçleri.",
+  "description": "Personel özlük kartları, organizasyon şeması, departman yapısı, izin onayları, masraf takibi ve bordro süreçleri.",
   "author": "Atlas Framework",
   "icon": "svg:hr",
   "color": "#742774",

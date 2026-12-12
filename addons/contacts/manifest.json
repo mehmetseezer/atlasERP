@@ -1,8 +1,8 @@
 {
-  "name": "Rehber & Cari",
+  "name": "İş Ortakları & Cari",
   "slug": "contacts",
   "version": "1.5.0",
-  "description": "SAP Business Partner & Dynamics 365 standardında 360° müşteri, tedarikçi, çoklu adres, IBAN, kredi riski, KYC ve mükerrer kayıt yönetimi.",
+  "description": "Müşteri ve tedarikçi 360° kartları, çoklu adres ve banka hesapları, kredi risk limiti, KYC belgeleri ve mükerrer kayıt yönetimi.",
   "author": "Atlas Framework",
   "icon": "svg:contacts",
   "color": "#0078d4",

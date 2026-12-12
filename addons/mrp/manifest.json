@@ -2,7 +2,7 @@
   "name": "Üretim & MRP",
   "slug": "mrp",
   "version": "1.0.0",
-  "description": "Ürün ağacı reçeteleri (BoM), üretim emirleri, hammadde sarfiyatı ve mamul üretimi.",
+  "description": "Ürün ağaçları, iş merkezleri, üretim emirleri, hammadde sarfiyatı, OEE verimlilik analizi ve malzeme ihtiyaç planlaması.",
   "author": "Atlas Framework",
   "icon": "svg:mrp",
   "color": "#3955a3",

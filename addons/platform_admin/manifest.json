@@ -2,7 +2,7 @@
   "name": "Platform Yönetimi",
   "slug": "platform_admin",
   "version": "1.0.0",
-  "description": "SaaS kiracı (tenant), abonelik planı, askıya alma ve sistem geneli yönetim paneli.",
+  "description": "Çok kiracılı SaaS yönetimi, abonelik ve lisans planları, şirket yetkilendirme ve sistem geneli operasyon denetimi.",
   "author": "Atlas Framework",
   "icon": "svg:platform_admin",
   "color": "#242424",

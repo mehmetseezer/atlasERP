@@ -2,7 +2,7 @@
   "name": "Stok & Depo",
   "slug": "stock",
   "version": "1.0.0",
-  "description": "Depolar arası transferler, anlık stok hareketleri ve envanter değerlemesi.",
+  "description": "Çoklu depo ve lokasyon yönetimi, lot ve seri takibi, iki adımlı sevkiyat rotaları, stok sayımı ve envanter değerlemesi.",
   "author": "Atlas Framework",
   "icon": "svg:stock",
   "color": "#008272",

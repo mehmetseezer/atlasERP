@@ -2,7 +2,7 @@
   "name": "CRM & Satış Hunisi",
   "slug": "crm",
   "version": "2.0.0",
-  "description": "Dynamics 365 esinli kurumsal CRM: dinamik satış aşamaları, Kanban, Gantt zaman çizelgesi, ürün kalemleri, aktivite takibi ve tek tıkla sipariş dönüşümü.",
+  "description": "Aday müşteri takibi, sürükle-bırak fırsat hunisi, Gantt kapanış planı, aktivite yönetimi ve tek tıkla teklif dönüşümü.",
   "author": "Atlas Framework",
   "icon": "svg:crm",
   "color": "#0f6cbd",

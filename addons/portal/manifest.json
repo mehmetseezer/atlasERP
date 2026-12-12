@@ -2,7 +2,7 @@
   "name": "B2B Müşteri Portalı",
   "slug": "portal",
   "version": "1.0.0",
-  "description": "Müşteriler için online teklif onaylama, fatura takibi ve destek portalı",
+  "description": "Müşterilerin teklifleri online imzalayabildiği, sipariş ve faturalarını izleyebildiği, destek talebi açabildiği self-servis portal.",
   "author": "Atlas",
   "icon": "svg:portal",
   "color": "#bc1948",

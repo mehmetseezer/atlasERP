@@ -1,8 +1,8 @@
 {
-  "name": "Kalite Kontrol (Quality)",
+  "name": "Kalite Kontrol",
   "slug": "quality",
   "version": "1.0.0",
-  "description": "Satın alma mal kabul, üretim ve sevkiyat kalite denetimleri, ölçüm testleri ve kalite uyarıları (DÖF).",
+  "description": "Mal kabul, üretim ve sevkiyat kalite muayeneleri, karantina yönetimi, kalibrasyon takibi ve düzeltici önleyici faaliyetler.",
   "author": "Atlas Framework",
   "icon": "svg:quality",
   "color": "#007878",

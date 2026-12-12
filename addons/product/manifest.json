@@ -2,7 +2,7 @@
   "name": "Ürünler",
   "slug": "product",
   "version": "1.3.0",
-  "description": "SAP S/4HANA, Dynamics 365 SCM ve Oracle Product Hub standartlarında kurumsal Ürün Ana Verisi (PIM), Yaşam Döngüsü (PLM), Şirket Dağıtımı, Şablonlar ve Varyant Yönetimi.",
+  "description": "Merkezi ürün ana verisi, çoklu varyant ve öznitelikler, yaşam döngüsü yönetimi, fiyat listeleri ve ölçü birimi çevrimleri.",
   "author": "Atlas ERP Core Team",
   "icon": "svg:product",
   "color": "#0f6cbd",

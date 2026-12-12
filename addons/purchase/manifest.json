@@ -2,7 +2,7 @@
   "name": "Satın Alma",
   "slug": "purchase",
   "version": "1.5.0",
-  "description": "SAP MM & Dynamics 365 standardında Satın Alma Talepleri (PR), Çoklu Tedarikçi RFQ Karşılaştırma, Çerçeve Sözleşmeler, Sipariş ve 3'lü Eşleştirme yönetimi.",
+  "description": "Satın alma talepleri, çoklu tedarikçi teklif karşılaştırma, çerçeve sözleşmeler, sipariş takibi ve üçlü fatura eşleştirme.",
   "author": "Atlas Framework",
   "icon": "svg:purchase",
   "color": "#c43e1c",

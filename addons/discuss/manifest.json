@@ -2,7 +2,7 @@
   "name": "Mesajlaşma",
   "slug": "discuss",
   "version": "1.0.0",
-  "description": "Şirket içi kanallar, birebir sohbetler (DM), okunmamış takibi ve her sayfadan erişilebilen sağ alt yüzer mesajlaşma penceresi.",
+  "description": "Ekip kanalları, birebir sohbetler, okunmamış filtreleme, arşivleme, dosya paylaşımı ve uygulama içi anlık iletişim.",
   "author": "Atlas Framework",
   "icon": "svg:discuss",
   "color": "#4f52b2",

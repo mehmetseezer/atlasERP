@@ -1,8 +1,8 @@
 {
-  "name": "Helpdesk & Destek Masası",
+  "name": "Müşteri Hizmetleri",
   "slug": "helpdesk",
   "version": "1.0.0",
-  "description": "Müşteri destek biletleri, SLA süre takibi ve çözüm aşamaları yönetimi",
+  "description": "Vaka ve bilet yönetimi, üç panelli temsilci çalışma alanı, akıllı yönlendirme, iş saati bazlı SLA/OLA takibi ve destek sözleşmeleri.",
   "author": "Atlas Framework",
   "icon": "svg:helpdesk",
   "color": "#0078d4",

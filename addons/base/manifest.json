@@ -2,7 +2,7 @@
   "name": "Çekirdek Sistem",
   "slug": "base",
   "version": "1.0.0",
-  "description": "Atlas ERP çekirdek altyapı motoru, ana kontrol paneli ve modül yönetim merkezi.",
+  "description": "Çoklu şirket yönetimi, rol tabanlı yetkilendirme, denetim kayıtları, zamanlanmış görevler ve merkezi modül altyapısı.",
   "author": "Atlas Framework",
   "icon": "svg:base",
   "color": "#0f6cbd",

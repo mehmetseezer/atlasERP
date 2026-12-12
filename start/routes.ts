@@ -42,7 +42,7 @@ router
       const wildcard = Array.isArray(params['*'])
         ? params['*'].join('/')
         : String(params['*'] || '')
-      if (!slug || !wildcard || !addonManager.isAddonActive(slug)) {
+      if (!slug || !wildcard) {
         return response.notFound()
       }
 
@@ -56,6 +56,10 @@ router
       }
 
       const ext = path.extname(resolvedFile).toLowerCase()
+      const isImageAsset = ['.svg', '.png', '.webp', '.jpg', '.jpeg', '.gif', '.ico'].includes(ext)
+      if (!isImageAsset && !addonManager.isAddonActive(slug)) {
+        return response.notFound()
+      }
       const mimeMap: Record<string, string> = {
         '.css': 'text/css; charset=utf-8',
         '.js': 'application/javascript; charset=utf-8',

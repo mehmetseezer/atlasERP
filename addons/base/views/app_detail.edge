@@ -119,13 +119,13 @@
       <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
         <div class="flex items-start gap-5">
           <div
-            class="w-16 h-16 sm:w-20 sm:h-20 rounded-md bg-[#0f6cbd] text-white flex items-center justify-center text-3xl sm:text-4xl shadow-md border border-slate-800 shrink-0"
+            class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-[#f5f6f8] dark:bg-[#1f1f1f] border border-[#e1dfdd] dark:border-white/[0.1] flex items-center justify-center shadow-xs shrink-0"
           >
-            @if(addon.manifest.icon && addon.manifest.icon.startsWith('ti '))
-              <i class="{{ addon.manifest.icon }}"></i>
-            @else
-              <i class="ti ti-box"></i>
-            @end
+            @!component('atlas::components/icon', {
+              icon: addon.manifest.icon,
+              size: '2xl',
+              label: addon.manifest.name,
+            })
           </div>
 
           <div class="space-y-1.5">
