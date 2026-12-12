@@ -21,7 +21,7 @@
     @end
   @end
 
-  <div class="space-y-4 pb-12">
+  <div class="space-y-4 pb-12" x-data="{ viewMode: 'list' }">
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
       @!component('atlas::components/stat_card', { title: 'Toplam Proje', value: stats.total, icon: 'ti ti-folder', color: 'blue' })
       @!component('atlas::components/stat_card', { title: 'Aktif Projeler', value: stats.inProgress, icon: 'ti ti-player-play', color: 'amber' })
@@ -29,7 +29,7 @@
       @!component('atlas::components/stat_card', { title: 'Toplam Bütçe', value: '₺' + Number(stats.totalBudget || 0).toLocaleString('tr-TR'), icon: 'ti ti-currency-lira', color: 'indigo' })
     </div>
 
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#e1dfdd] dark:border-[#2e2e2e] pb-2">
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-[#e1dfdd] dark:border-[#2e2e2e] pb-2">
       @!component('atlas::components/tabs', {
         tabs: [
           { id: 'all', label: 'Tümü', href: '/project/projects', active: statusFilter === 'all' },
@@ -41,63 +41,167 @@
         variant: 'underline',
       })
 
-      <form method="GET" action="/project/projects" class="flex items-center gap-2 shrink-0">
-        @if(statusFilter && statusFilter !== 'all')
-          <input type="hidden" name="status" value="{{ statusFilter }}" />
-        @end
-        <input type="text" name="q" value="{{ searchQuery || '' }}" placeholder="Proje adı veya kod ara..." class="h-8 px-2.5 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5] w-48" />
-        @!component('atlas::components/button', { text: 'Ara', type: 'submit', variant: 'secondary', size: 'xs', icon: 'ti ti-search' })
-      </form>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        {{-- Dynamics 365 View Switcher: Liste · Pano · Gantt --}}
+        <div class="inline-flex items-center rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] p-0.5">
+          <button type="button" @click="viewMode = 'list'" :class="viewMode === 'list' ? 'bg-[#0f6cbd] text-white' : 'text-[#616161] dark:text-[#adadad] hover:text-[#242424]'" class="px-2.5 py-1 text-xs font-medium rounded-sm transition-colors inline-flex items-center gap-1 cursor-pointer">
+            <i class="ti ti-table"></i> Liste
+          </button>
+          <button type="button" @click="viewMode = 'kanban'" :class="viewMode === 'kanban' ? 'bg-[#0f6cbd] text-white' : 'text-[#616161] dark:text-[#adadad] hover:text-[#242424]'" class="px-2.5 py-1 text-xs font-medium rounded-sm transition-colors inline-flex items-center gap-1 cursor-pointer">
+            <i class="ti ti-layout-kanban"></i> Pano
+          </button>
+          <button type="button" @click="viewMode = 'gantt'" :class="viewMode === 'gantt' ? 'bg-[#0f6cbd] text-white' : 'text-[#616161] dark:text-[#adadad] hover:text-[#242424]'" class="px-2.5 py-1 text-xs font-medium rounded-sm transition-colors inline-flex items-center gap-1 cursor-pointer">
+            <i class="ti ti-timeline"></i> Gantt
+          </button>
+        </div>
+
+        <form method="GET" action="/project/projects" class="flex items-center gap-1.5">
+          @if(statusFilter && statusFilter !== 'all')
+            <input type="hidden" name="status" value="{{ statusFilter }}" />
+          @end
+          <input type="text" name="q" value="{{ searchQuery || '' }}" placeholder="Proje adı veya kod ara..." class="h-8 px-2.5 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5] w-44" />
+          @!component('atlas::components/button', { text: 'Ara', type: 'submit', variant: 'secondary', size: 'xs', icon: 'ti ti-search' })
+        </form>
+      </div>
     </div>
 
-    @component('atlas::components/table', {
-      id: 'd365-projects-master-table',
-      exportable: true,
-      exportFilename: 'd365-projeler',
-      headers: [
-        { label: 'Proje & Kod' },
-        { label: 'Müşteri & Yönetici' },
-        { label: 'Takvim' },
-        { label: 'Bütçe', align: 'right' },
-        { label: 'WBS İlerleme' },
-        { label: 'Durum', align: 'center' },
-        { label: 'Çalışma Alanı', align: 'right', sortable: false },
-      ],
-      emptyTitle: 'Proje bulunamadı',
-      emptyDescription: 'Yeni bir proje oluşturarak WBS, kaynak atama, zaman girişi ve faturalama akışını başlatın.',
-      emptyIcon: 'ti ti-folder-off',
-    })
-      @each(p in projects)
-        <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424] transition-colors">
-          <td class="py-3 px-4">
-            <a href="/project/{{ p.id }}" class="text-xs font-semibold text-[#0f6cbd] dark:text-[#479ef5] hover:underline block">{{ p.name }}</a>
-            <span class="font-mono text-[11px] text-[#616161] dark:text-[#adadad]">{{ p.code }}</span>
-          </td>
-          <td class="py-3 px-4">
-            <div class="text-xs font-medium text-[#242424] dark:text-[#e5e5e5]">{{ p.customer ? p.customer.name : 'İç Proje' }}</div>
-            <div class="text-[11px] text-[#616161] dark:text-[#adadad]">{{ p.manager ? p.manager.name : 'Atanmamış' }}</div>
-          </td>
-          <td class="py-3 px-4 font-mono text-xs text-[#616161] dark:text-[#adadad] whitespace-nowrap">{{ p.startDate || '—' }} → {{ p.deadline || '—' }}</td>
-          <td class="py-3 px-4 text-right font-mono text-xs font-semibold tabular-nums text-[#242424] dark:text-[#f5f5f5] whitespace-nowrap">₺{{ Number(p.budget || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
-          <td class="py-3 px-4 w-44">
-            @!component('atlas::components/progress_bar', { label: p.doneTasks + ' / ' + p.totalTasks + ' görev', value: p.progressPercent, color: p.progressPercent === 100 ? 'success' : 'brand', showValue: true })
-          </td>
-          <td class="py-3 px-4 text-center whitespace-nowrap">
-            @if(p.status === 'completed')
-              @!component('atlas::components/badge', { text: 'Tamamlandı', color: 'emerald', dot: true })
-            @elseif(p.status === 'in_progress')
-              @!component('atlas::components/badge', { text: 'Devam Ediyor', color: 'blue', dot: true })
-            @elseif(p.status === 'on_hold')
-              @!component('atlas::components/badge', { text: 'Beklemede', color: 'amber', dot: true })
-            @else
-              @!component('atlas::components/badge', { text: 'Planlandı', color: 'neutral', dot: true })
-            @end
-          </td>
-          <td class="py-3 px-4 text-right whitespace-nowrap">
-            @!component('atlas::components/button', { text: 'Proje Merkezi', href: '/project/' + p.id, variant: 'secondary', size: 'xs', icon: 'ti ti-arrow-right' })
-          </td>
-        </tr>
+    {{-- VIEW 1: LISTE (TABLE) --}}
+    <div x-show="viewMode === 'list'">
+      @component('atlas::components/table', {
+        id: 'd365-projects-master-table',
+        exportable: true,
+        exportFilename: 'd365-projeler',
+        headers: [
+          { label: 'Proje & Kod' },
+          { label: 'Müşteri & Yönetici' },
+          { label: 'Takvim' },
+          { label: 'Bütçe', align: 'right' },
+          { label: 'WBS İlerleme' },
+          { label: 'Durum', align: 'center' },
+          { label: 'Çalışma Alanı', align: 'right', sortable: false },
+        ],
+        emptyTitle: 'Proje bulunamadı',
+        emptyDescription: 'Yeni bir proje oluşturarak WBS, kaynak atama, zaman girişi ve faturalama akışını başlatın.',
+        emptyIcon: 'ti ti-folder-off',
+      })
+        @each(p in projects)
+          <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424] transition-colors">
+            <td class="py-3 px-4">
+              <a href="/project/{{ p.id }}" class="text-xs font-semibold text-[#0f6cbd] dark:text-[#479ef5] hover:underline block">{{ p.name }}</a>
+              <span class="font-mono text-[11px] text-[#616161] dark:text-[#adadad]">{{ p.code }}</span>
+            </td>
+            <td class="py-3 px-4">
+              <div class="text-xs font-medium text-[#242424] dark:text-[#e5e5e5]">{{ p.customer ? p.customer.name : 'İç Proje' }}</div>
+              <div class="text-[11px] text-[#616161] dark:text-[#adadad]">{{ p.manager ? p.manager.name : 'Atanmamış' }}</div>
+            </td>
+            <td class="py-3 px-4 font-mono text-xs text-[#616161] dark:text-[#adadad] whitespace-nowrap">{{ p.startDate || '—' }} → {{ p.deadline || '—' }}</td>
+            <td class="py-3 px-4 text-right font-mono text-xs font-semibold tabular-nums text-[#242424] dark:text-[#f5f5f5] whitespace-nowrap">₺{{ Number(p.budget || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+            <td class="py-3 px-4 w-44">
+              @!component('atlas::components/progress_bar', { label: p.doneTasks + ' / ' + p.totalTasks + ' görev', value: p.progressPercent, color: p.progressPercent === 100 ? 'success' : 'brand', showValue: true })
+            </td>
+            <td class="py-3 px-4 text-center whitespace-nowrap">
+              @if(p.status === 'completed')
+                @!component('atlas::components/badge', { text: 'Tamamlandı', color: 'emerald', dot: true })
+              @elseif(p.status === 'in_progress')
+                @!component('atlas::components/badge', { text: 'Devam Ediyor', color: 'blue', dot: true })
+              @elseif(p.status === 'on_hold')
+                @!component('atlas::components/badge', { text: 'Beklemede', color: 'amber', dot: true })
+              @else
+                @!component('atlas::components/badge', { text: 'Planlandı', color: 'neutral', dot: true })
+              @end
+            </td>
+            <td class="py-3 px-4 text-right whitespace-nowrap">
+              @!component('atlas::components/button', { text: 'Proje Merkezi', href: '/project/' + p.id, variant: 'secondary', size: 'xs', icon: 'ti ti-arrow-right' })
+            </td>
+          </tr>
+        @end
       @end
-    @end
+    </div>
+
+    {{-- VIEW 2: PANO (KANBAN) --}}
+    <div x-show="viewMode === 'kanban'" x-cloak>
+      @component('atlas::components/kanban_board', { id: 'd365-projects-kanban' })
+        @each(col in [
+          { id: 'planned', title: 'Planlandı', dot: 'bg-[#616161]' },
+          { id: 'in_progress', title: 'Devam Ediyor', dot: 'bg-[#0f6cbd]' },
+          { id: 'on_hold', title: 'Beklemede', dot: 'bg-[#d97706]' },
+          { id: 'completed', title: 'Tamamlandı', dot: 'bg-[#107c10]' }
+        ])
+          @let(colItems = projects.filter((p) => p.status === col.id))
+          <div class="w-72 shrink-0 rounded-lg border border-[#e1dfdd] dark:border-[#2e2e2e] bg-[#fafafa] dark:bg-[#1b1b1b] flex flex-col">
+            <div class="px-3.5 py-2.5 border-b border-[#e1dfdd] dark:border-[#2e2e2e] flex items-center justify-between">
+              <div class="flex items-center gap-2 text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">
+                <span class="w-2 h-2 rounded-full {{ col.dot }}"></span>
+                {{ col.title }}
+              </div>
+              <span class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-white dark:bg-[#292929] border border-[#e1dfdd] dark:border-[#3d3d3d]">{{ colItems.length }}</span>
+            </div>
+            <div class="p-2.5 space-y-2.5 min-h-[260px]">
+              @each(p in colItems)
+                <a href="/project/{{ p.id }}" class="block p-3 rounded-md bg-white dark:bg-[#242424] border border-[#e1dfdd] dark:border-[#333] hover:border-[#0f6cbd] transition-colors space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-mono text-[10px] text-[#616161] dark:text-[#adadad]">{{ p.code }}</span>
+                    <span class="font-mono text-[11px] font-semibold text-[#242424] dark:text-[#f5f5f5]">₺{{ Number(p.budget || 0).toLocaleString('tr-TR') }}</span>
+                  </div>
+                  <div class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5] leading-snug">{{ p.name }}</div>
+                  <div class="text-[11px] text-[#616161] dark:text-[#adadad]">{{ p.customer ? p.customer.name : 'İç Proje' }}</div>
+                  @!component('atlas::components/progress_bar', { value: p.progressPercent, color: p.progressPercent === 100 ? 'success' : 'brand', showValue: true })
+                </a>
+              @else
+                <div class="text-center py-8 text-xs text-[#8a8886]">Bu aşamada proje yok</div>
+              @end
+            </div>
+          </div>
+        @end
+      @end
+    </div>
+
+    {{-- VIEW 3: PORTFÖY GANTT ZAMAN ÇİZELGESİ --}}
+    <div x-show="viewMode === 'gantt'" x-cloak>
+      @component('atlas::components/gantt_timeline', { id: 'd365-projects-gantt' })
+        @slot('toolbar')
+          <div class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5] flex items-center gap-2">
+            <i class="ti ti-timeline text-[#0f6cbd]"></i>
+            Portföy Zaman Çizelgesi ({{ ganttMinLabel }} → {{ ganttMaxLabel }})
+          </div>
+          <div class="text-[11px] text-[#616161] dark:text-[#adadad]">{{ ganttProjects.length }} proje takvim üzerinde ölçeklendi</div>
+        @end
+
+        @if(ganttProjects.length === 0)
+          <div class="py-12 text-center text-xs text-[#616161] dark:text-[#adadad]">Zaman çizelgesinde görüntülenecek proje bulunmuyor.</div>
+        @else
+          <div class="divide-y divide-[#edebe9] dark:divide-[#2e2e2e]">
+            @each(gp in ganttProjects)
+              <div class="grid grid-cols-12 items-center px-4 py-3 hover:bg-[#fafafa] dark:hover:bg-[#1f1f1f] transition-colors gap-3">
+                <div class="col-span-12 md:col-span-4 min-w-0">
+                  <a href="/project/{{ gp.id }}" class="text-xs font-semibold text-[#0f6cbd] dark:text-[#479ef5] hover:underline truncate block">{{ gp.code }} — {{ gp.name }}</a>
+                  <div class="text-[11px] text-[#616161] dark:text-[#adadad] truncate">{{ gp.customer ? gp.customer.name : 'İç Proje' }} · {{ gp.startDate || '—' }} → {{ gp.deadline || '—' }}</div>
+                </div>
+                <div class="col-span-12 md:col-span-8">
+                  <div class="relative h-7 rounded bg-[#f3f2f1] dark:bg-[#1a1a1a] border border-[#e1dfdd] dark:border-[#333] overflow-hidden">
+                    <div
+                      class="absolute top-1 bottom-1 rounded px-2 flex items-center justify-between text-[10px] font-semibold text-white whitespace-nowrap overflow-hidden {{ gp.status === 'completed' ? 'bg-[#107c10]' : (gp.status === 'on_hold' ? 'bg-[#d97706]' : 'bg-[#0f6cbd]') }}"
+                      style="left: {{ gp.ganttLeftPct }}%; width: {{ gp.ganttWidthPct }}%;"
+                      title="{{ gp.name }} (%{{ gp.progressPercent }})"
+                    >
+                      <span class="truncate">%{{ gp.progressPercent }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            @end
+          </div>
+        @end
+
+        @slot('legend')
+          <div class="flex items-center gap-4">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#0f6cbd]"></span> Planlı / Aktif</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#d97706]"></span> Beklemede</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#107c10]"></span> Tamamlandı</span>
+          </div>
+          <span>Detaylı CPM & Bağımlılık için Proje Merkezine veya WBS Motoruna geçin</span>
+        @end
+      @end
+    </div>
   </div>
 @end

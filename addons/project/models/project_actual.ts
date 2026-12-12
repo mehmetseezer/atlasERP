@@ -7,8 +7,9 @@ import ProjectContract from './project_contract.ts'
 import HrEmployee from '../../hr/models/hr_employee.ts'
 
 export type ActualTransactionType = 'cost' | 'unbilled_sales' | 'billed_sales'
-export type ActualTransactionClass = 'time' | 'expense' | 'milestone' | 'fee'
+export type ActualTransactionClass = 'time' | 'expense' | 'milestone' | 'fee' | 'material'
 export type ActualBillingStatus = 'ready_to_invoice' | 'invoiced' | 'not_chargeable'
+export type ActualBillingType = 'chargeable' | 'non_chargeable' | 'complimentary'
 
 export default class ProjectActual extends BaseModel {
   static table = 'project_actuals'
@@ -49,6 +50,12 @@ export default class ProjectActual extends BaseModel {
   @column({ columnName: 'billing_status' })
   declare billingStatus: ActualBillingStatus
 
+  @column({ columnName: 'billing_type' })
+  declare billingType: ActualBillingType
+
+  @column({ columnName: 'proforma_invoice_id' })
+  declare proformaInvoiceId: number | null
+
   @column({ columnName: 'invoice_id' })
   declare invoiceId: number | null
 
@@ -86,6 +93,7 @@ export default class ProjectActual extends BaseModel {
       expense: 'Masraf',
       milestone: 'Kilometre Taşı',
       fee: 'Hizmet Bedeli',
+      material: 'Malzeme',
     }
     return map[this.transactionClass] || this.transactionClass
   }

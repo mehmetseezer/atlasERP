@@ -1,0 +1,125 @@
+@layout('atlas::components/layout')
+  @component('atlas::components/page_header', {
+    title: 'Kaynak Talepleri',
+    breadcrumbs: [{ label: 'Proje Operasyonları', url: '/project' }, { label: 'Kaynak Talepleri' }],
+  })
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text: 'Zamanlama Panosu',
+        href: '/project/resources',
+        variant: 'secondary',
+        size: 'sm',
+        icon: 'ti ti-calendar-stats',
+      })
+      @!component('atlas::components/button', {
+        text: 'Yeni Kaynak Talebi',
+        variant: 'primary',
+        size: 'sm',
+        icon: 'ti ti-plus',
+        attributes: { '@click': "$dispatch('open-modal', 'new-resource-request-modal')" },
+      })
+    @end
+  @end
+
+  <div class="space-y-4 pb-12">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      @!component('atlas::components/stat_card', { title: 'Toplam Talep', value: stats.total, icon: 'ti ti-user-search', color: 'blue' })
+      @!component('atlas::components/stat_card', { title: 'Açık Talepler', value: stats.open, icon: 'ti ti-hourglass', color: 'amber' })
+      @!component('atlas::components/stat_card', { title: 'Karşılanan', value: stats.fulfilled, icon: 'ti ti-user-check', color: 'emerald' })
+      @!component('atlas::components/stat_card', { title: 'Toplam Talep Saati', value: stats.requestedHours + ' sa', icon: 'ti ti-clock', color: 'indigo' })
+    </div>
+
+    @component('atlas::components/table', {
+      id: 'd365-resource-requests-table',
+      exportable: true,
+      exportFilename: 'proje-kaynak-talepleri',
+      headers: [
+        { label: 'Talep Kodu & Rol' },
+        { label: 'Proje' },
+        { label: 'Tarih & Efor' },
+        { label: 'Öncelik', align: 'center' },
+        { label: 'Durum', align: 'center' },
+        { label: 'Atama / Karşılama', align: 'right', sortable: false },
+      ],
+      emptyTitle: 'Henüz kaynak talebi bulunmuyor',
+      emptyDescription: 'Proje yöneticileri rol ve yetkinlik bazlı kaynak talebi açabilir, kaynak yöneticisi uygun çalışanı tek tıkla atayabilir.',
+      emptyIcon: 'ti ti-user-search',
+    })
+      @each(r in requests)
+        <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424] transition-colors">
+          <td class="py-2.5 px-4">
+            <div class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ r.roleName }}</div>
+            <div class="font-mono text-[11px] text-[#616161] dark:text-[#adadad]">{{ r.code }}{{ r.requiredSkills ? ' · ' + r.requiredSkills : '' }}</div>
+          </td>
+          <td class="py-2.5 px-4 text-xs">{{ r.project ? r.project.code + ' — ' + r.project.name : '—' }}</td>
+          <td class="py-2.5 px-4 font-mono text-xs text-[#616161] dark:text-[#adadad] whitespace-nowrap">{{ r.startDate }} → {{ r.endDate }} · <strong>{{ r.requestedHours }} sa</strong></td>
+          <td class="py-2.5 px-4 text-center whitespace-nowrap">
+            @if(r.priority === 'critical')
+              @!component('atlas::components/badge', { text: 'Kritik', color: 'rose' })
+            @elseif(r.priority === 'high')
+              @!component('atlas::components/badge', { text: 'Yüksek', color: 'amber' })
+            @else
+              @!component('atlas::components/badge', { text: 'Normal', color: 'neutral' })
+            @end
+          </td>
+          <td class="py-2.5 px-4 text-center whitespace-nowrap">
+            @if(r.status === 'fulfilled')
+              @!component('atlas::components/badge', { text: 'Karşılandı', color: 'emerald', dot: true })
+            @else
+              @!component('atlas::components/badge', { text: 'Atama Bekliyor', color: 'blue', dot: true })
+            @end
+          </td>
+          <td class="py-2.5 px-4 text-right whitespace-nowrap">
+            @if(r.status === 'fulfilled')
+              <span class="text-xs font-medium text-[#107c10] dark:text-[#54b054]">{{ r.assignedEmployee ? r.assignedEmployee.name : 'Atandı' }}</span>
+            @else
+              <form method="POST" action="/project/resource-requests/{{ r.id }}/fulfill" class="inline-flex items-center gap-1.5">
+                <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                <select name="employee_id" required class="h-7 px-2 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f]">
+                  @each(e in employees)
+                    <option value="{{ e.id }}">{{ e.name }}</option>
+                  @end
+                </select>
+                @!component('atlas::components/button', { text: 'Ata', type: 'submit', variant: 'primary', size: 'xs', icon: 'ti ti-check' })
+              </form>
+            @end
+          </td>
+        </tr>
+      @end
+    @end
+  </div>
+
+  @component('atlas::components/modal', { id: 'new-resource-request-modal', title: 'Yeni Kaynak Talebi Oluştur', size: 'lg' })
+    <form method="POST" action="/project/resource-requests" class="space-y-4">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Proje</label>
+          <select name="project_id" required class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f]">
+            @each(p in projects)
+              <option value="{{ p.id }}">{{ p.code }} — {{ p.name }}</option>
+            @end
+          </select>
+        </div>
+        @!component('atlas::components/input', { label: 'Talep Edilen Rol', name: 'role_name', required: true, placeholder: 'Örn. Kıdemli ERP Danışmanı' })
+        @!component('atlas::components/input', { label: 'Gerekli Yetkinlikler', name: 'required_skills', placeholder: 'Örn. TypeScript, SQL, Finans' })
+        @!component('atlas::components/input', { label: 'Talep Edilen Saat', name: 'requested_hours', type: 'number', value: '40', required: true })
+        @!component('atlas::components/input', { label: 'Başlangıç Tarihi', name: 'start_date', type: 'date', value: new Date().toISOString().split('T')[0], required: true })
+        @!component('atlas::components/input', { label: 'Bitiş Tarihi', name: 'end_date', type: 'date', value: new Date().toISOString().split('T')[0], required: true })
+        <div>
+          <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Öncelik</label>
+          <select name="priority" class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f]">
+            <option value="normal">Normal</option>
+            <option value="high">Yüksek</option>
+            <option value="critical">Kritik</option>
+          </select>
+        </div>
+      </div>
+      @!component('atlas::components/input', { label: 'Notlar', name: 'notes' })
+      <div class="flex justify-end gap-2 pt-3 border-t border-[#e1dfdd] dark:border-[#2e2e2e]">
+        @!component('atlas::components/button', { text: 'İptal', variant: 'secondary', size: 'sm', attributes: { '@click': "$dispatch('close-modal', 'new-resource-request-modal')" } })
+        @!component('atlas::components/button', { text: 'Talebi Gönder', type: 'submit', variant: 'primary', size: 'sm', icon: 'ti ti-send' })
+      </div>
+    </form>
+  @end
+@end

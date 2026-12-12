@@ -122,11 +122,17 @@ const UI_ROUTES: readonly string[] = [
   '/project/create',
   '/project/time-entries',
   '/project/expenses',
+  '/project/materials',
   '/project/approvals',
   '/project/resources',
+  '/project/resource-requests',
+  '/project/subcontracts',
   '/project/risks',
+  '/project/quotes',
   '/project/contracts',
   '/project/actuals',
+  '/project/billing-backlog',
+  '/project/invoices',
   '/project/settings',
 
   // Purchase

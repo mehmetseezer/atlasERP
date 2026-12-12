@@ -34,6 +34,13 @@
             "sequence": 30
           },
           {
+            "id": "menu-project-materials",
+            "name": "Malzeme Kullanımı",
+            "route": "/project/materials",
+            "icon": "ti ti-package",
+            "sequence": 35
+          },
+          {
             "id": "menu-project-approvals",
             "name": "Proje Onayları",
             "route": "/project/approvals",
@@ -44,7 +51,7 @@
       },
       {
         "id": "project_delivery_section",
-        "name": "Portföy & Planlama",
+        "name": "Projeler & Planlama",
         "icon": "ti ti-folder",
         "route": "/project/projects",
         "children": [
@@ -70,10 +77,10 @@
             "sequence": 20
           },
           {
-            "id": "menu-project-resources",
-            "name": "Kaynak Planlama",
-            "route": "/project/resources",
-            "icon": "ti ti-users",
+            "id": "menu-project-subcontracts",
+            "name": "Taşeron Sözleşmeleri",
+            "route": "/project/subcontracts",
+            "icon": "ti ti-building-factory",
             "sequence": 25
           },
           {
@@ -86,31 +93,67 @@
         ]
       },
       {
-        "id": "project_sales_billing_section",
-        "name": "Finans & Analitik",
-        "icon": "ti ti-file-invoice",
-        "route": "/project/contracts",
+        "id": "project_resources_section",
+        "name": "Kaynaklar",
+        "icon": "ti ti-users",
+        "route": "/project/resources",
         "children": [
+          {
+            "id": "menu-project-resources",
+            "name": "Zamanlama Panosu",
+            "route": "/project/resources",
+            "icon": "ti ti-calendar-stats",
+            "sequence": 10
+          },
+          {
+            "id": "menu-project-resource-requests",
+            "name": "Kaynak Talepleri",
+            "route": "/project/resource-requests",
+            "icon": "ti ti-user-search",
+            "sequence": 20
+          }
+        ]
+      },
+      {
+        "id": "project_sales_billing_section",
+        "name": "Satış & Faturalama",
+        "icon": "ti ti-file-invoice",
+        "route": "/project/quotes",
+        "children": [
+          {
+            "id": "menu-project-quotes",
+            "name": "Proje Teklifleri",
+            "route": "/project/quotes",
+            "icon": "ti ti-file-spreadsheet",
+            "sequence": 10
+          },
           {
             "id": "menu-project-contracts",
             "name": "Proje Sözleşmeleri",
             "route": "/project/contracts",
             "icon": "ti ti-file-description",
-            "sequence": 10
+            "sequence": 20
           },
           {
-            "id": "menu-project-actuals",
-            "name": "Gerçekleşenler & Fatura",
-            "route": "/project/actuals",
+            "id": "menu-project-billing-backlog",
+            "name": "Faturalama Kuyruğu",
+            "route": "/project/billing-backlog",
             "icon": "ti ti-currency-lira",
-            "sequence": 20
+            "sequence": 30
+          },
+          {
+            "id": "menu-project-invoices",
+            "name": "Proforma Faturalar",
+            "route": "/project/invoices",
+            "icon": "ti ti-file-invoice",
+            "sequence": 40
           },
           {
             "id": "menu-project-analytics",
             "name": "S-Eğrisi & Analitik",
             "route": "/project/analytics",
             "icon": "ti ti-chart-line",
-            "sequence": 30
+            "sequence": 50
           }
         ]
       },

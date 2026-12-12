@@ -1,0 +1,127 @@
+@layout('atlas::components/layout')
+  @component('atlas::components/page_header', {
+    title: 'Taşeron Sözleşmeleri',
+    breadcrumbs: [{ label: 'Proje Operasyonları', url: '/project' }, { label: 'Taşeronlar' }],
+  })
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text: 'Yeni Taşeron Sözleşmesi',
+        variant: 'primary',
+        size: 'sm',
+        icon: 'ti ti-plus',
+        attributes: { '@click': "$dispatch('open-modal', 'new-subcontract-modal')" },
+      })
+    @end
+  @end
+
+  <div class="space-y-4 pb-12">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      @!component('atlas::components/stat_card', { title: 'Toplam Taşeron', value: stats.total, icon: 'ti ti-building-factory', color: 'blue' })
+      @!component('atlas::components/stat_card', { title: 'Aktif Sözleşme', value: stats.active, icon: 'ti ti-player-play', color: 'emerald' })
+      @!component('atlas::components/stat_card', { title: 'Sözleşme Hacmi', value: '₺' + Number(stats.totalValue || 0).toLocaleString('tr-TR'), icon: 'ti ti-file-dollar', color: 'indigo' })
+      @!component('atlas::components/stat_card', { title: 'Gerçekleşen Hak Ediş', value: '₺' + Number(stats.spentTotal || 0).toLocaleString('tr-TR'), icon: 'ti ti-cash', color: 'amber' })
+    </div>
+
+    @component('atlas::components/table', {
+      id: 'd365-subcontracts-table',
+      exportable: true,
+      exportFilename: 'proje-taseron-sozlesmeleri',
+      headers: [
+        { label: 'Kod & Sözleşme' },
+        { label: 'Proje & Tedarikçi' },
+        { label: 'Model' },
+        { label: 'Sözleşme Tutarı', align: 'right' },
+        { label: 'Tarih Aralığı' },
+        { label: 'Durum', align: 'center' },
+        { label: 'İşlem', align: 'right', sortable: false },
+      ],
+      emptyTitle: 'Taşeron sözleşmesi bulunmuyor',
+      emptyDescription: 'Projelerinizde dış kaynak, montaj veya danışmanlık hizmeti aldığınız alt yüklenicileri buradan yönetin.',
+      emptyIcon: 'ti ti-file-off',
+    })
+      @each(s in subcontracts)
+        <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424] transition-colors">
+          <td class="py-2.5 px-4">
+            <div class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ s.title }}</div>
+            <div class="font-mono text-[11px] text-[#616161] dark:text-[#adadad]">{{ s.code }}</div>
+          </td>
+          <td class="py-2.5 px-4">
+            <div class="text-xs font-medium text-[#242424] dark:text-[#e5e5e5]">{{ s.project ? s.project.code + ' — ' + s.project.name : '—' }}</div>
+            <div class="text-[11px] text-[#616161] dark:text-[#adadad]">{{ s.vendor ? s.vendor.name : 'Tedarikçi Belirtilmedi' }}</div>
+          </td>
+          <td class="py-2.5 px-4 text-xs">
+            @if(s.contractType === 'fixed_price')
+              Sabit Fiyat
+            @elseif(s.contractType === 'work_based')
+              İş Paketi Bazlı
+            @else
+              Zaman & Malzeme
+            @end
+          </td>
+          <td class="py-2.5 px-4 text-right font-mono text-xs font-semibold tabular-nums">₺{{ Number(s.contractValue || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+          <td class="py-2.5 px-4 font-mono text-xs text-[#616161] dark:text-[#adadad] whitespace-nowrap">{{ s.startDate || '—' }} → {{ s.endDate || '—' }}</td>
+          <td class="py-2.5 px-4 text-center whitespace-nowrap">
+            @if(s.status === 'completed')
+              @!component('atlas::components/badge', { text: 'Tamamlandı', color: 'emerald', dot: true })
+            @elseif(s.status === 'on_hold')
+              @!component('atlas::components/badge', { text: 'Beklemede', color: 'amber', dot: true })
+            @else
+              @!component('atlas::components/badge', { text: 'Aktif', color: 'blue', dot: true })
+            @end
+          </td>
+          <td class="py-2.5 px-4 text-right whitespace-nowrap">
+            @if(s.status !== 'completed')
+              <form method="POST" action="/project/subcontracts/{{ s.id }}/status" class="inline">
+                <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                <input type="hidden" name="status" value="completed" />
+                @!component('atlas::components/button', { text: 'Tamamla', type: 'submit', variant: 'secondary', size: 'xs', icon: 'ti ti-check' })
+              </form>
+            @end
+          </td>
+        </tr>
+      @end
+    @end
+  </div>
+
+  @component('atlas::components/modal', { id: 'new-subcontract-modal', title: 'Yeni Taşeron Sözleşmesi', size: 'lg' })
+    <form method="POST" action="/project/subcontracts" class="space-y-4">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        @!component('atlas::components/input', { label: 'Sözleşme Başlığı', name: 'title', required: true, placeholder: 'Örn. Saha Elektrik Montaj Alt Yüklenici' })
+        <div>
+          <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Proje</label>
+          <select name="project_id" required class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f]">
+            @each(p in projects)
+              <option value="{{ p.id }}">{{ p.code }} — {{ p.name }}</option>
+            @end
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Tedarikçi / Alt Yüklenici</label>
+          <select name="vendor_id" class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f]">
+            <option value="">Seçiniz</option>
+            @each(v in vendors)
+              <option value="{{ v.id }}">{{ v.name }}</option>
+            @end
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Sözleşme Modeli</label>
+          <select name="contract_type" class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f]">
+            <option value="time_and_material">Zaman & Malzeme</option>
+            <option value="fixed_price">Sabit Fiyat</option>
+            <option value="work_based">İş Paketi Bazlı</option>
+          </select>
+        </div>
+        @!component('atlas::components/input', { label: 'Sözleşme Tutarı (₺)', name: 'contract_value', type: 'number', value: '0', required: true })
+        @!component('atlas::components/input', { label: 'Başlangıç Tarihi', name: 'start_date', type: 'date' })
+        @!component('atlas::components/input', { label: 'Bitiş Tarihi', name: 'end_date', type: 'date' })
+      </div>
+      @!component('atlas::components/input', { label: 'Notlar', name: 'notes' })
+      <div class="flex justify-end gap-2 pt-3 border-t border-[#e1dfdd] dark:border-[#2e2e2e]">
+        @!component('atlas::components/button', { text: 'İptal', variant: 'secondary', size: 'sm', attributes: { '@click': "$dispatch('close-modal', 'new-subcontract-modal')" } })
+        @!component('atlas::components/button', { text: 'Sözleşmeyi Oluştur', type: 'submit', variant: 'primary', size: 'sm', icon: 'ti ti-check' })
+      </div>
+    </form>
+  @end
+@end

@@ -1,6 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import audit from '../../../app/core/audit/audit_service.ts'
 import projectEnterpriseService from '../services/project_enterprise_service.ts'
+import projectD365ParityService from '../services/project_d365_parity_service.ts'
 
 export default class ProjectSettingsController {
   /**
@@ -8,11 +9,15 @@ export default class ProjectSettingsController {
    */
   async index({ view, request, session }: HttpContext) {
     const companyId = Number(session.get('active_company_id') || 1)
-    const settings = await projectEnterpriseService.getOrCreateSettings(companyId)
+    const [settings, priceRoles] = await Promise.all([
+      projectEnterpriseService.getOrCreateSettings(companyId),
+      projectD365ParityService.listPriceRoles(companyId),
+    ])
     const currentTab = request.input('tab', 'general')
 
     return view.render('project::settings', {
       settings,
+      priceRoles,
       currentTab,
     })
   }

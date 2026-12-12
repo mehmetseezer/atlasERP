@@ -40,6 +40,13 @@
             href: '/project/settings?tab=workflow',
             active: (currentTab || 'general') === 'workflow',
           },
+          {
+            id: 'pricing',
+            label: 'Rol Fiyat Listeleri & Kategoriler',
+            icon: 'ti ti-currency-lira',
+            href: '/project/settings?tab=pricing',
+            active: (currentTab || 'general') === 'pricing',
+          },
         ],
         variant: 'underline',
       })
@@ -152,5 +159,82 @@
         @end
       </div>
     </form>
+
+    {{-- TAB 4: DYNAMICS 365 PRICE LISTS & TRANSACTION CATEGORIES --}}
+    <div x-show="currentTab === 'pricing'" x-cloak class="space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-semibold text-[#242424] dark:text-[#f5f5f5]">Rol Bazlı Maliyet & Satış Fiyat Listesi</h3>
+          <p class="text-xs text-[#616161] dark:text-[#adadad]">Kaynak rolleri, masraf ve malzeme kategorileri için saatlik/birim maliyet ve satış tarifeleri</p>
+        </div>
+        @!component('atlas::components/button', {
+          text: 'Yeni Tarife Ekle',
+          variant: 'primary',
+          size: 'sm',
+          icon: 'ti ti-plus',
+          attributes: { '@click': "$dispatch('open-modal', 'new-price-role-modal')" },
+        })
+      </div>
+
+      @component('atlas::components/table', {
+        id: 'd365-project-price-roles-table',
+        headers: [
+          { label: 'Rol / Kategori Adı' },
+          { label: 'Tür', align: 'center' },
+          { label: 'Maliyet Tarifesi', align: 'right' },
+          { label: 'Satış Tarifesi', align: 'right' },
+          { label: 'İşlem', align: 'right', sortable: false },
+        ],
+        emptyTitle: 'Henüz fiyat listesi kalemi yok',
+        emptyDescription: 'Örn. Kıdemli Danışman, Yazılım Mimarı veya Konaklama Masrafı gibi roller için maliyet/satış tarifesi tanımlayın.',
+        emptyIcon: 'ti ti-currency-lira',
+      })
+        @each(pr in priceRoles)
+          <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424]">
+            <td class="py-2.5 px-4 text-xs font-semibold">{{ pr.roleName }}</td>
+            <td class="py-2.5 px-4 text-center">
+              @if(pr.category === 'expense')
+                @!component('atlas::components/badge', { text: 'Masraf Kategorisi', color: 'amber' })
+              @elseif(pr.category === 'material')
+                @!component('atlas::components/badge', { text: 'Malzeme', color: 'purple' })
+              @else
+                @!component('atlas::components/badge', { text: 'Kaynak Rolü', color: 'blue' })
+              @end
+            </td>
+            <td class="py-2.5 px-4 text-right font-mono text-xs">₺{{ Number(pr.costRate || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+            <td class="py-2.5 px-4 text-right font-mono text-xs font-semibold text-[#0f6cbd]">₺{{ Number(pr.salesRate || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+            <td class="py-2.5 px-4 text-right">
+              <form method="POST" action="/project/settings/price-roles/{{ pr.id }}/delete" class="inline">
+                <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                @!component('atlas::components/button', { text: 'Sil', type: 'submit', variant: 'secondary', size: 'xs', icon: 'ti ti-trash' })
+              </form>
+            </td>
+          </tr>
+        @end
+      @end
+    </div>
   </div>
+
+  @component('atlas::components/modal', { id: 'new-price-role-modal', title: 'Yeni Rol / Kategori Fiyat Tarifesi', size: 'md' })
+    <form method="POST" action="/project/settings/price-roles" class="space-y-4">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        @!component('atlas::components/input', { label: 'Rol veya Kategori Adı', name: 'role_name', required: true, placeholder: 'Örn. Kıdemli ERP Mimarı' })
+        <div>
+          <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Tür</label>
+          <select name="category" class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f]">
+            <option value="role">Kaynak Rolü</option>
+            <option value="expense">Masraf Kategorisi</option>
+            <option value="material">Malzeme Kategorisi</option>
+          </select>
+        </div>
+        @!component('atlas::components/input', { label: 'Saatlik / Birim Maliyet (₺)', name: 'cost_rate', type: 'number', value: '850', required: true })
+        @!component('atlas::components/input', { label: 'Saatlik / Birim Satış (₺)', name: 'sales_rate', type: 'number', value: '1500', required: true })
+      </div>
+      <div class="flex justify-end gap-2 pt-3 border-t border-[#e1dfdd] dark:border-[#2e2e2e]">
+        @!component('atlas::components/button', { text: 'İptal', variant: 'secondary', size: 'sm', attributes: { '@click': "$dispatch('close-modal', 'new-price-role-modal')" } })
+        @!component('atlas::components/button', { text: 'Tarifeyi Ekle', type: 'submit', variant: 'primary', size: 'sm', icon: 'ti ti-check' })
+      </div>
+    </form>
+  @end
 @end

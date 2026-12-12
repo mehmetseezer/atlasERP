@@ -2,7 +2,8 @@
   @component('atlas::components/page_header', {
     title: project.name,
     breadcrumbs: [
-      { label: 'Projeler', url: '/project' },
+      { label: 'Proje Operasyonları', url: '/project' },
+      { label: 'Projeler', url: '/project/projects' },
       { label: project.code },
     ],
   })
@@ -22,11 +23,11 @@
         attributes: { '@click': "$dispatch('open-modal', 'project-hub-timesheet-modal')" },
       })
       @!component('atlas::components/button', {
-        text: 'Projeler',
-        href: '/project/projects',
+        text: 'WBS / CPM Motoru',
+        href: '/project/planning?project_id=' + project.id,
         variant: 'secondary',
         size: 'sm',
-        icon: 'ti ti-arrow-left',
+        icon: 'ti ti-timeline',
       })
       @!component('atlas::components/button', {
         text: 'Düzenle',
@@ -38,7 +39,7 @@
     @end
   @end
 
-  <div class="space-y-4 pb-12" x-data="{ activeTab: 'tasks' }">
+  <div class="space-y-4 pb-12" x-data="{ activeTab: 'summary', taskView: 'grid' }">
     {{-- Official Dynamics 365 Business Process Flow (BPF) Bar --}}
     @!component('atlas::components/bpf_bar', {
       activeId: project.status,
@@ -78,248 +79,382 @@
       })
     </div>
 
-    {{-- 360° Pivot Tabs --}}
+    {{-- Dynamics 365 Project Form 7-Tab Pivot Bar --}}
     <div class="border-b border-[#e1dfdd] dark:border-[#2e2e2e] flex items-center gap-1 overflow-x-auto">
+      <button type="button" @click="activeTab = 'summary'" :class="activeTab === 'summary' ? 'border-[#0f6cbd] text-[#0f6cbd] font-semibold' : 'border-transparent text-[#616161] dark:text-[#adadad] hover:text-[#242424]'" class="px-3.5 py-2.5 text-xs border-b-2 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer">
+        <i class="ti ti-info-circle"></i> Özet
+      </button>
       <button type="button" @click="activeTab = 'tasks'" :class="activeTab === 'tasks' ? 'border-[#0f6cbd] text-[#0f6cbd] font-semibold' : 'border-transparent text-[#616161] dark:text-[#adadad] hover:text-[#242424]'" class="px-3.5 py-2.5 text-xs border-b-2 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer">
-        <i class="ti ti-checklist"></i> Görevler & WBS <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#f0f0f0] dark:bg-[#292929]">{{ totalTasks }}</span>
+        <i class="ti ti-checklist"></i> Görevler & Gantt <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#f0f0f0] dark:bg-[#292929]">{{ totalTasks }}</span>
       </button>
-      <button type="button" @click="activeTab = 'milestones'" :class="activeTab === 'milestones' ? 'border-[#0f6cbd] text-[#0f6cbd] font-semibold' : 'border-transparent text-[#616161] dark:text-[#adadad] hover:text-[#242424]'" class="px-3.5 py-2.5 text-xs border-b-2 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer">
-        <i class="ti ti-flag"></i> Kilometre Taşları <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#f0f0f0] dark:bg-[#292929]">{{ milestones.length }}</span>
+      <button type="button" @click="activeTab = 'team'" :class="activeTab === 'team' ? 'border-[#0f6cbd] text-[#0f6cbd] font-semibold' : 'border-transparent text-[#616161] dark:text-[#adadad] hover:text-[#242424]'" class="px-3.5 py-2.5 text-xs border-b-2 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer">
+        <i class="ti ti-users"></i> Ekip & Kaynaklar <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#f0f0f0] dark:bg-[#292929]">{{ bookings.length }}</span>
       </button>
-      <button type="button" @click="activeTab = 'risks'" :class="activeTab === 'risks' ? 'border-[#0f6cbd] text-[#0f6cbd] font-semibold' : 'border-transparent text-[#616161] dark:text-[#adadad] hover:text-[#242424]'" class="px-3.5 py-2.5 text-xs border-b-2 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer">
-        <i class="ti ti-alert-triangle"></i> Risk & RAID <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#f0f0f0] dark:bg-[#292929]">{{ risks.length }}</span>
-      </button>
-      <button type="button" @click="activeTab = 'timesheets'" :class="activeTab === 'timesheets' ? 'border-[#0f6cbd] text-[#0f6cbd] font-semibold' : 'border-transparent text-[#616161] dark:text-[#adadad] hover:text-[#242424]'" class="px-3.5 py-2.5 text-xs border-b-2 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer">
-        <i class="ti ti-clock-hour-4"></i> Zaman Çizelgesi <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#f0f0f0] dark:bg-[#292929]">{{ project.timesheets.length }}</span>
+      <button type="button" @click="activeTab = 'estimates'" :class="activeTab === 'estimates' ? 'border-[#0f6cbd] text-[#0f6cbd] font-semibold' : 'border-transparent text-[#616161] dark:text-[#adadad] hover:text-[#242424]'" class="px-3.5 py-2.5 text-xs border-b-2 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer">
+        <i class="ti ti-calculator"></i> Tahminler
       </button>
       <button type="button" @click="activeTab = 'finance'" :class="activeTab === 'finance' ? 'border-[#0f6cbd] text-[#0f6cbd] font-semibold' : 'border-transparent text-[#616161] dark:text-[#adadad] hover:text-[#242424]'" class="px-3.5 py-2.5 text-xs border-b-2 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer">
-        <i class="ti ti-chart-bar"></i> Finans & EVM
+        <i class="ti ti-chart-bar"></i> Takip & EVM
+      </button>
+      <button type="button" @click="activeTab = 'sales'" :class="activeTab === 'sales' ? 'border-[#0f6cbd] text-[#0f6cbd] font-semibold' : 'border-transparent text-[#616161] dark:text-[#adadad] hover:text-[#242424]'" class="px-3.5 py-2.5 text-xs border-b-2 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer">
+        <i class="ti ti-file-description"></i> Satış & Sözleşmeler <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#f0f0f0] dark:bg-[#292929]">{{ contracts.length + quotes.length }}</span>
+      </button>
+      <button type="button" @click="activeTab = 'raid'" :class="activeTab === 'raid' ? 'border-[#0f6cbd] text-[#0f6cbd] font-semibold' : 'border-transparent text-[#616161] dark:text-[#adadad] hover:text-[#242424]'" class="px-3.5 py-2.5 text-xs border-b-2 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer">
+        <i class="ti ti-alert-triangle"></i> Risk, Zaman & Malzeme <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#f0f0f0] dark:bg-[#292929]">{{ risks.length + materials.length }}</span>
       </button>
     </div>
 
-    {{-- TAB 1: WBS & TASKS --}}
-    <div x-show="activeTab === 'tasks'" class="space-y-3">
-      @component('atlas::components/table', {
-        id: 'project-hub-tasks-table',
-        exportable: true,
-        exportFilename: project.code + '-gorevler',
-        headers: [
-          { label: 'Görev' },
-          { label: 'Sorumlu' },
-          { label: 'Termin' },
-          { label: 'Efor (Saat)', align: 'right' },
-          { label: 'Aşama', align: 'center' },
-          { label: 'İşlem', align: 'right', sortable: false },
-        ],
-        emptyTitle: 'Bu projede henüz görev yok',
-        emptyDescription: 'Üstteki "Görev Ekle" butonuyla WBS iş kırılımını oluşturabilirsiniz.',
-        emptyIcon: 'ti ti-checklist',
-      })
-        @each(t in project.tasks)
-          <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424] transition-colors">
-            <td class="py-2.5 px-4">
-              <div class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ t.title }}</div>
-              @if(t.description)
-                <div class="text-[11px] text-[#616161] dark:text-[#adadad] truncate max-w-md">{{ t.description }}</div>
+    {{-- TAB 1: SUMMARY & LIFECYCLE --}}
+    <div x-show="activeTab === 'summary'" class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="lg:col-span-2 space-y-4">
+        @component('atlas::components/card', { title: 'Genel Proje Bilgileri', subtitle: 'Proje kimliği, sorumlu ve zaman çizelgesi özeti' })
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <div>
+              <div class="text-[#616161] dark:text-[#adadad] mb-0.5">Proje Kodu</div>
+              <div class="font-mono font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ project.code }}</div>
+            </div>
+            <div>
+              <div class="text-[#616161] dark:text-[#adadad] mb-0.5">Müşteri</div>
+              <div class="font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ project.customer ? project.customer.name : 'İç Proje' }}</div>
+            </div>
+            <div>
+              <div class="text-[#616161] dark:text-[#adadad] mb-0.5">Proje Yöneticisi</div>
+              <div class="font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ project.manager ? project.manager.name : 'Atanmamış' }}</div>
+            </div>
+            <div>
+              <div class="text-[#616161] dark:text-[#adadad] mb-0.5">Başlangıç / Bitiş</div>
+              <div class="font-mono font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ project.startDate || '—' }} → {{ project.deadline || '—' }}</div>
+            </div>
+            <div class="sm:col-span-2">
+              <div class="text-[#616161] dark:text-[#adadad] mb-0.5">Kapsam Açıklaması</div>
+              <div class="text-[#242424] dark:text-[#e5e5e5]">{{ project.description || 'Açıklama girilmemiş.' }}</div>
+            </div>
+          </div>
+        @end
+
+        @component('atlas::components/card', { title: 'Yaşam Döngüsü Yönetimi', subtitle: 'Onaylı geçiş kurallarına göre proje aşamasını ilerletin' })
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="text-xs">
+              <span class="text-[#616161] dark:text-[#adadad]">Mevcut Aşama:</span>
+              <span class="ml-1.5 font-mono font-semibold text-[#0f6cbd] dark:text-[#479ef5] uppercase">{{ project.lifecycleStage || 'draft' }}</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              @each(tr in allowedTransitions)
+                <form method="POST" action="/project/{{ project.id }}/lifecycle" class="inline">
+                  <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                  <input type="hidden" name="target_stage" value="{{ tr.stage }}" />
+                  @!component('atlas::components/button', { text: tr.label, type: 'submit', variant: 'secondary', size: 'xs', icon: 'ti ti-arrow-right' })
+                </form>
+              @else
+                <span class="text-xs text-[#616161]">Bu aşamadan ileri geçiş tanımlı değil.</span>
               @end
+            </div>
+          </div>
+        @end
+      </div>
+
+      <div class="space-y-4">
+        @component('atlas::components/card', { title: 'Finansal Özet', subtitle: 'Tahmini vs Gerçekleşen performans' })
+          <div class="space-y-3 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-[#616161] dark:text-[#adadad]">Onaylı Bütçe</span>
+              <span class="font-mono font-semibold">₺{{ Number(project.budget || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-[#616161] dark:text-[#adadad]">Tahmini Satış Geliri</span>
+              <span class="font-mono font-semibold text-[#0f6cbd]">₺{{ Number(estimatesSummary.totalSales || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-[#616161] dark:text-[#adadad]">Beklenen Brüt Marj</span>
+              <span class="font-mono font-semibold text-[#107c10]">%{{ estimatesSummary.marginPct }}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-[#616161] dark:text-[#adadad]">Taşeron Sözleşmeleri</span>
+              <span class="font-mono font-semibold">{{ subcontracts.length }} adet</span>
+            </div>
+          </div>
+        @end
+      </div>
+    </div>
+
+    {{-- TAB 2: TASKS (DYNAMICS 365 GRID · BOARD · GANTT SUB-VIEW SWITCHER) --}}
+    <div x-show="activeTab === 'tasks'" x-cloak class="space-y-3">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div class="inline-flex items-center rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] p-0.5">
+          <button type="button" @click="taskView = 'grid'" :class="taskView === 'grid' ? 'bg-[#0f6cbd] text-white' : 'text-[#616161] dark:text-[#adadad]'" class="px-2.5 py-1 text-xs font-medium rounded-sm inline-flex items-center gap-1 cursor-pointer">
+            <i class="ti ti-table"></i> Grid
+          </button>
+          <button type="button" @click="taskView = 'board'" :class="taskView === 'board' ? 'bg-[#0f6cbd] text-white' : 'text-[#616161] dark:text-[#adadad]'" class="px-2.5 py-1 text-xs font-medium rounded-sm inline-flex items-center gap-1 cursor-pointer">
+            <i class="ti ti-layout-kanban"></i> Pano
+          </button>
+          <button type="button" @click="taskView = 'gantt'" :class="taskView === 'gantt' ? 'bg-[#0f6cbd] text-white' : 'text-[#616161] dark:text-[#adadad]'" class="px-2.5 py-1 text-xs font-medium rounded-sm inline-flex items-center gap-1 cursor-pointer">
+            <i class="ti ti-timeline"></i> Gantt
+          </button>
+        </div>
+        @!component('atlas::components/button', { text: 'Görev Ekle', variant: 'primary', size: 'xs', icon: 'ti ti-plus', attributes: { '@click': "$dispatch('open-modal', 'project-hub-task-modal')" } })
+      </div>
+
+      {{-- Sub-view A: Grid --}}
+      <div x-show="taskView === 'grid'">
+        @component('atlas::components/table', {
+          id: 'project-hub-tasks-table',
+          exportable: true,
+          exportFilename: project.code + '-gorevler',
+          headers: [
+            { label: 'Görev' },
+            { label: 'Sorumlu' },
+            { label: 'Termin' },
+            { label: 'Efor (Saat)', align: 'right' },
+            { label: 'Aşama', align: 'center' },
+            { label: 'İşlem', align: 'right', sortable: false },
+          ],
+          emptyTitle: 'Bu projede henüz görev yok',
+          emptyDescription: 'Üstteki "Görev Ekle" butonuyla WBS iş kırılımını oluşturabilirsiniz.',
+          emptyIcon: 'ti ti-checklist',
+        })
+          @each(t in project.tasks)
+            <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424] transition-colors">
+              <td class="py-2.5 px-4">
+                <div class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ t.title }}</div>
+                <div class="text-[11px] text-[#616161] dark:text-[#adadad]">{{ t.wbsCode || '#' + t.id }}</div>
+              </td>
+              <td class="py-2.5 px-4 text-xs">{{ t.assignee ? t.assignee.name : 'Atanmamış' }}</td>
+              <td class="py-2.5 px-4 font-mono text-xs text-[#616161] dark:text-[#adadad]">{{ t.deadline || '—' }}</td>
+              <td class="py-2.5 px-4 text-right font-mono text-xs tabular-nums">{{ Number(t.spentHours || 0) }} / {{ Number(t.estimatedHours || 0) }} sa</td>
+              <td class="py-2.5 px-4 text-center">
+                @if(t.stage === 'done')
+                  @!component('atlas::components/badge', { text: 'Tamamlandı', color: 'emerald', dot: true })
+                @elseif(t.stage === 'in_progress')
+                  @!component('atlas::components/badge', { text: 'Devam Ediyor', color: 'blue', dot: true })
+                @elseif(t.stage === 'review')
+                  @!component('atlas::components/badge', { text: 'İncelemede', color: 'amber', dot: true })
+                @else
+                  @!component('atlas::components/badge', { text: 'Yapılacak', color: 'neutral', dot: true })
+                @end
+              </td>
+              <td class="py-2.5 px-4 text-right whitespace-nowrap">
+                <form method="POST" action="/project/tasks/{{ t.id }}/stage" class="inline-flex items-center gap-1">
+                  <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                  <select name="stage" onchange="this.form.submit()" class="h-7 px-2 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f]">
+                    <option value="todo" {{ t.stage === 'todo' ? 'selected' : '' }}>Yapılacak</option>
+                    <option value="in_progress" {{ t.stage === 'in_progress' ? 'selected' : '' }}>Devam Ediyor</option>
+                    <option value="review" {{ t.stage === 'review' ? 'selected' : '' }}>İncelemede</option>
+                    <option value="done" {{ t.stage === 'done' ? 'selected' : '' }}>Tamamlandı</option>
+                  </select>
+                </form>
+              </td>
+            </tr>
+          @end
+        @end
+      </div>
+
+      {{-- Sub-view B: Kanban Board --}}
+      <div x-show="taskView === 'board'" x-cloak>
+        @component('atlas::components/kanban_board', { id: 'project-hub-tasks-kanban' })
+          @each(col in [
+            { id: 'todo', title: 'Yapılacak', dot: 'bg-[#616161]' },
+            { id: 'in_progress', title: 'Devam Ediyor', dot: 'bg-[#0f6cbd]' },
+            { id: 'review', title: 'İncelemede', dot: 'bg-[#d97706]' },
+            { id: 'done', title: 'Tamamlandı', dot: 'bg-[#107c10]' }
+          ])
+            @let(items = project.tasks.filter((t) => (t.stage || 'todo') === col.id))
+            <div class="w-68 shrink-0 rounded-lg border border-[#e1dfdd] dark:border-[#2e2e2e] bg-[#fafafa] dark:bg-[#1b1b1b]">
+              <div class="px-3 py-2 border-b border-[#e1dfdd] dark:border-[#2e2e2e] flex items-center justify-between text-xs font-semibold">
+                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full {{ col.dot }}"></span>{{ col.title }}</span>
+                <span class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-white dark:bg-[#292929]">{{ items.length }}</span>
+              </div>
+              <div class="p-2 space-y-2 min-h-[200px]">
+                @each(t in items)
+                  <div class="p-2.5 rounded bg-white dark:bg-[#242424] border border-[#e1dfdd] dark:border-[#333] space-y-1.5">
+                    <div class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ t.title }}</div>
+                    <div class="flex items-center justify-between text-[11px] text-[#616161] dark:text-[#adadad]">
+                      <span>{{ t.assignee ? t.assignee.name : 'Atanmamış' }}</span>
+                      <span class="font-mono">{{ Number(t.estimatedHours || 0) }} sa</span>
+                    </div>
+                  </div>
+                @else
+                  <div class="py-6 text-center text-[11px] text-[#8a8886]">Görev yok</div>
+                @end
+              </div>
+            </div>
+          @end
+        @end
+      </div>
+
+      {{-- Sub-view C: Gantt Timeline --}}
+      <div x-show="taskView === 'gantt'" x-cloak>
+        @component('atlas::components/gantt_timeline', { id: 'project-hub-tasks-gantt' })
+          @slot('toolbar')
+            <div class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ project.code }} — Görev Zaman Çizelgesi</div>
+            <a href="/project/planning?project_id={{ project.id }}" class="text-xs text-[#0f6cbd] hover:underline">CPM & Bağımlılık Motorunu Aç →</a>
+          @end
+          @if(taskGanttRows.length === 0)
+            <div class="py-10 text-center text-xs text-[#616161]">Henüz görev eklenmemiş.</div>
+          @else
+            <div class="divide-y divide-[#edebe9] dark:divide-[#2e2e2e]">
+              @each(row in taskGanttRows)
+                <div class="grid grid-cols-12 items-center px-4 py-2.5 gap-3">
+                  <div class="col-span-12 md:col-span-4 min-w-0">
+                    <div class="text-xs font-medium text-[#242424] dark:text-[#f5f5f5] truncate">{{ row.title }}</div>
+                    <div class="text-[11px] text-[#616161] dark:text-[#adadad]">{{ row.assignee }} · {{ row.startDate }} → {{ row.dueDate }}</div>
+                  </div>
+                  <div class="col-span-12 md:col-span-8">
+                    <div class="relative h-6 rounded bg-[#f3f2f1] dark:bg-[#1a1a1a] border border-[#e1dfdd] dark:border-[#333] overflow-hidden">
+                      <div class="absolute top-0.5 bottom-0.5 rounded px-2 flex items-center text-[10px] font-semibold text-white {{ row.stage === 'done' ? 'bg-[#107c10]' : 'bg-[#0f6cbd]' }}" style="left: {{ row.leftPct }}%; width: {{ row.widthPct }}%;">
+                        <span class="truncate">{{ row.estimatedHours }} sa</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              @end
+            </div>
+          @end
+        @end
+      </div>
+    </div>
+
+    {{-- TAB 3: TEAM & RESOURCE REQUESTS --}}
+    <div x-show="activeTab === 'team'" x-cloak class="space-y-4">
+      @component('atlas::components/table', {
+        id: 'project-hub-team-table',
+        headers: [
+          { label: 'Ekip Üyesi' },
+          { label: 'Rol' },
+          { label: 'Rezervasyon Tipi', align: 'center' },
+          { label: 'Tarih Aralığı' },
+          { label: 'Planlanan Efor', align: 'right' },
+        ],
+        emptyTitle: 'Projeye henüz ekip üyesi rezerve edilmedi',
+        emptyDescription: 'Kaynak Planlama veya Kaynak Talepleri üzerinden projeye ekip üyesi atayabilirsiniz.',
+        emptyIcon: 'ti ti-users',
+      })
+        @each(b in bookings)
+          <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424]">
+            <td class="py-2.5 px-4 text-xs font-semibold">{{ b.employee ? b.employee.name : '—' }}</td>
+            <td class="py-2.5 px-4 text-xs">{{ b.roleName || 'Danışman' }}</td>
+            <td class="py-2.5 px-4 text-center">
+              @!component('atlas::components/badge', { text: b.bookingType === 'hard' ? 'Kesin Rezervasyon' : 'Ön Rezervasyon', color: b.bookingType === 'hard' ? 'emerald' : 'amber' })
             </td>
-            <td class="py-2.5 px-4 text-xs text-[#424242] dark:text-[#d6d6d6]">{{ t.assignee ? t.assignee.name : 'Atanmamış' }}</td>
-            <td class="py-2.5 px-4 font-mono text-xs text-[#616161] dark:text-[#adadad] whitespace-nowrap">{{ t.deadline || '—' }}</td>
-            <td class="py-2.5 px-4 text-right font-mono text-xs tabular-nums text-[#242424] dark:text-[#e5e5e5]">
-              {{ Number(t.spentHours || 0).toFixed(1) }} / {{ Number(t.estimatedHours || 0).toFixed(1) }}
-            </td>
-            <td class="py-2.5 px-4 text-center whitespace-nowrap">
-              <form method="POST" action="/project/tasks/{{ t.id }}/stage" class="inline">
-                <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
-                <select name="stage" onchange="this.form.submit()" class="h-7 px-2 text-[11px] rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5] cursor-pointer">
-                  <option value="todo" {{ t.stage === 'todo' ? 'selected' : '' }}>Yapılacak</option>
-                  <option value="in_progress" {{ t.stage === 'in_progress' ? 'selected' : '' }}>Devam Ediyor</option>
-                  <option value="review" {{ t.stage === 'review' ? 'selected' : '' }}>İncelemede</option>
-                  <option value="done" {{ t.stage === 'done' ? 'selected' : '' }}>Tamamlandı</option>
-                </select>
-              </form>
-            </td>
-            <td class="py-2.5 px-4 text-right whitespace-nowrap">
-              <form method="POST" action="/project/tasks/{{ t.id }}/delete" class="inline" data-confirm="Görevi silmek istiyor musunuz?">
-                <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
-                @!component('atlas::components/button', { type: 'submit', variant: 'danger', size: 'xs', icon: 'ti ti-trash' })
-              </form>
+            <td class="py-2.5 px-4 font-mono text-xs text-[#616161]">{{ b.startDate }} → {{ b.endDate }}</td>
+            <td class="py-2.5 px-4 text-right font-mono text-xs font-semibold">{{ Number(b.allocatedHours || 0) }} sa</td>
+          </tr>
+        @end
+      @end
+    </div>
+
+    {{-- TAB 4: ESTIMATES (COST vs SALES) --}}
+    <div x-show="activeTab === 'estimates'" x-cloak class="space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        @!component('atlas::components/stat_card', { title: 'Tahmini İşçilik Maliyeti', value: '₺' + Number(estimatesSummary.laborCost || 0).toLocaleString('tr-TR'), icon: 'ti ti-users', color: 'blue' })
+        @!component('atlas::components/stat_card', { title: 'Tahmini Malzeme Maliyeti', value: '₺' + Number(estimatesSummary.materialCost || 0).toLocaleString('tr-TR'), icon: 'ti ti-package', color: 'amber' })
+        @!component('atlas::components/stat_card', { title: 'Toplam Satış Tahmini', value: '₺' + Number(estimatesSummary.totalSales || 0).toLocaleString('tr-TR'), icon: 'ti ti-currency-lira', color: 'indigo' })
+        @!component('atlas::components/stat_card', { title: 'Tahmini Brüt Kâr Marjı', value: '%' + estimatesSummary.marginPct, icon: 'ti ti-percentage', color: 'emerald' })
+      </div>
+    </div>
+
+    {{-- TAB 5: TRACKING & EVM --}}
+    <div x-show="activeTab === 'finance'" x-cloak class="space-y-4">
+      @component('atlas::components/table', {
+        id: 'project-hub-actuals-table',
+        exportable: true,
+        exportFilename: project.code + '-gerceklesenler',
+        headers: [
+          { label: 'Tarih' },
+          { label: 'Sınıf' },
+          { label: 'Açıklama' },
+          { label: 'Tutar', align: 'right' },
+          { label: 'Durum', align: 'center' },
+        ],
+        emptyTitle: 'Bu projede henüz finansal gerçekleşme yok',
+        emptyDescription: 'Onaylı zaman, masraf ve malzeme kayıtları burada listelenir.',
+        emptyIcon: 'ti ti-receipt-off',
+      })
+        @each(a in actuals)
+          <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424]">
+            <td class="py-2.5 px-4 font-mono text-xs">{{ a.transactionDate }}</td>
+            <td class="py-2.5 px-4 text-xs">{{ a.classLabel }}</td>
+            <td class="py-2.5 px-4 text-xs">{{ a.description || a.code }}</td>
+            <td class="py-2.5 px-4 text-right font-mono text-xs font-semibold">₺{{ Number(a.amount || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+            <td class="py-2.5 px-4 text-center">
+              @!component('atlas::components/badge', { text: a.transactionTypeMeta.label, color: a.transactionTypeMeta.badgeColor })
             </td>
           </tr>
         @end
       @end
     </div>
 
-    {{-- TAB 2: MILESTONES --}}
-    <div x-show="activeTab === 'milestones'" x-cloak class="space-y-3">
+    {{-- TAB 6: SALES, CONTRACTS & MILESTONES --}}
+    <div x-show="activeTab === 'sales'" x-cloak class="space-y-4">
       <div class="flex justify-end">
-        @!component('atlas::components/button', { text: 'Yeni Kilometre Taşı', variant: 'primary', size: 'xs', icon: 'ti ti-flag', attributes: { '@click': "$dispatch('open-modal', 'project-hub-milestone-modal')" } })
+        @!component('atlas::components/button', { text: 'Kilometre Taşı Ekle', variant: 'primary', size: 'xs', icon: 'ti ti-flag-plus', attributes: { '@click': "$dispatch('open-modal', 'project-hub-milestone-modal')" } })
       </div>
       @component('atlas::components/table', {
         id: 'project-hub-milestones-table',
-        exportable: true,
-        exportFilename: project.code + '-kilometre-taslari',
         headers: [
-          { label: 'Kod' },
-          { label: 'Teslimat Başlığı' },
+          { label: 'Kilometre Taşı' },
           { label: 'Hedef Tarih' },
           { label: 'Hak Ediş Tutarı', align: 'right' },
           { label: 'Durum', align: 'center' },
         ],
-        emptyTitle: 'Bu projede kilometre taşı yok',
-        emptyDescription: 'Teslimat fazları ve hak ediş tutarlarını yukarıdaki butondan ekleyebilirsiniz.',
+        emptyTitle: 'Kilometre taşı tanımlanmamış',
+        emptyDescription: 'Sabit fiyatlı hak ediş veya teslimat kilometre taşlarını ekleyin.',
         emptyIcon: 'ti ti-flag',
       })
-        @each(ms in milestones)
-          <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424] transition-colors">
-            <td class="py-2.5 px-4 font-mono text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ ms.code }}</td>
-            <td class="py-2.5 px-4 text-xs font-medium text-[#242424] dark:text-[#e5e5e5]">{{ ms.title }}</td>
-            <td class="py-2.5 px-4 font-mono text-xs text-[#616161] dark:text-[#adadad]">{{ ms.dueDate }}</td>
-            <td class="py-2.5 px-4 text-right font-mono text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">₺{{ Number(ms.billingAmount || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+        @each(m in milestones)
+          <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424]">
+            <td class="py-2.5 px-4 text-xs font-semibold">{{ m.title }}</td>
+            <td class="py-2.5 px-4 font-mono text-xs">{{ m.dueDate }}</td>
+            <td class="py-2.5 px-4 text-right font-mono text-xs font-semibold">₺{{ Number(m.billingAmount || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
             <td class="py-2.5 px-4 text-center">
-              @!component('atlas::components/badge', { text: ms.statusMeta.label, color: ms.statusMeta.badgeColor, dot: true })
+              @!component('atlas::components/badge', { text: m.status === 'billed' ? 'Faturalandı' : (m.status === 'achieved' ? 'Tamamlandı' : 'Bekliyor'), color: m.status === 'billed' ? 'emerald' : 'blue' })
             </td>
           </tr>
         @end
       @end
     </div>
 
-    {{-- TAB 3: RAID RISKS --}}
-    <div x-show="activeTab === 'risks'" x-cloak class="space-y-3">
-      <div class="flex justify-end">
-        @!component('atlas::components/button', { text: 'Yeni Risk / Değişiklik', variant: 'primary', size: 'xs', icon: 'ti ti-alert-triangle', attributes: { '@click': "$dispatch('open-modal', 'project-hub-risk-modal')" } })
+    {{-- TAB 7: RISKS, TIMESHEETS & MATERIALS --}}
+    <div x-show="activeTab === 'raid'" x-cloak class="space-y-4">
+      <div class="flex justify-end gap-2">
+        @!component('atlas::components/button', { text: 'Risk / RAID Ekle', variant: 'secondary', size: 'xs', icon: 'ti ti-alert-triangle', attributes: { '@click': "$dispatch('open-modal', 'project-hub-risk-modal')" } })
       </div>
       @component('atlas::components/table', {
         id: 'project-hub-risks-table',
-        exportable: true,
-        exportFilename: project.code + '-raid-kaydi',
         headers: [
-          { label: 'Kod & Tür' },
-          { label: 'Başlık & Önlem' },
-          { label: 'Sorumlu' },
-          { label: 'Skor', align: 'center' },
+          { label: 'Risk / Sorun' },
+          { label: 'Olasılık × Etki', align: 'center' },
           { label: 'Mali Etki', align: 'right' },
           { label: 'Durum', align: 'center' },
         ],
-        emptyTitle: 'Bu projede açık risk veya sorun yok',
-        emptyDescription: 'Proje risklerini ve kapsam değişiklik taleplerini buradan takip edin.',
+        emptyTitle: 'Açık risk veya değişiklik kaydı yok',
+        emptyDescription: 'Proje risklerini, sorunlarını ve kapsam değişikliklerini kaydedin.',
         emptyIcon: 'ti ti-shield-check',
       })
         @each(r in risks)
-          <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424] transition-colors">
-            <td class="py-2.5 px-4 font-mono text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ r.code }}</td>
-            <td class="py-2.5 px-4">
-              <div class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ r.title }}</div>
-              @if(r.mitigationPlan)
-                <div class="text-[11px] text-[#616161] dark:text-[#adadad]">{{ r.mitigationPlan }}</div>
-              @end
-            </td>
-            <td class="py-2.5 px-4 text-xs text-[#424242] dark:text-[#d6d6d6]">{{ r.owner ? r.owner.name : 'Atanmamış' }}</td>
+          <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424]">
+            <td class="py-2.5 px-4 text-xs font-semibold">{{ r.title }}</td>
+            <td class="py-2.5 px-4 text-center font-mono text-xs">{{ r.probability }} × {{ r.impact }}</td>
+            <td class="py-2.5 px-4 text-right font-mono text-xs">₺{{ Number(r.financialImpact || 0).toLocaleString('tr-TR') }}</td>
             <td class="py-2.5 px-4 text-center">
-              @!component('atlas::components/badge', { text: r.severityMeta.label, color: r.severityMeta.badgeColor })
-            </td>
-            <td class="py-2.5 px-4 text-right font-mono text-xs text-[#242424] dark:text-[#e5e5e5]">₺{{ Number(r.financialImpact || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
-            <td class="py-2.5 px-4 text-center">
-              @!component('atlas::components/badge', { text: r.statusMeta.label, color: r.statusMeta.badgeColor, dot: true })
+              @!component('atlas::components/badge', { text: r.status === 'closed' ? 'Kapalı' : 'Açık', color: r.status === 'closed' ? 'emerald' : 'amber' })
             </td>
           </tr>
         @end
-      @end
-    </div>
-
-    {{-- TAB 4: TIMESHEETS --}}
-    <div x-show="activeTab === 'timesheets'" x-cloak class="space-y-3">
-      @component('atlas::components/table', {
-        id: 'project-hub-timesheets-table',
-        exportable: true,
-        exportFilename: project.code + '-zaman-cizelgesi',
-        headers: [
-          { label: 'Tarih' },
-          { label: 'Personel' },
-          { label: 'Görev & Açıklama' },
-          { label: 'Süre (Saat)', align: 'right' },
-          { label: 'İşlem', align: 'right', sortable: false },
-        ],
-        emptyTitle: 'Bu projede efor kaydı yok',
-        emptyDescription: 'Üstteki "Efor Gir" butonuyla çalışma saatlerini kaydedebilirsiniz.',
-        emptyIcon: 'ti ti-clock-off',
-      })
-        @each(ts in project.timesheets)
-          <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424] transition-colors">
-            <td class="py-2.5 px-4 font-mono text-xs text-[#616161] dark:text-[#adadad]">{{ ts.date }}</td>
-            <td class="py-2.5 px-4 text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ ts.employee ? ts.employee.name : '—' }}</td>
-            <td class="py-2.5 px-4 text-xs text-[#424242] dark:text-[#d6d6d6]">
-              <div>{{ ts.task ? ts.task.title : 'Genel Proje Eforu' }}</div>
-              @if(ts.description)
-                <div class="text-[11px] text-[#616161] dark:text-[#adadad]">{{ ts.description }}</div>
-              @end
-            </td>
-            <td class="py-2.5 px-4 text-right font-mono text-xs font-bold text-[#0f6cbd] dark:text-[#479ef5]">{{ Number(ts.hours).toFixed(2) }} sa</td>
-            <td class="py-2.5 px-4 text-right">
-              <form method="POST" action="/project/time-entries/{{ ts.id }}/delete" class="inline" data-confirm="Efor kaydını silmek istiyor musunuz?">
-                <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
-                <input type="hidden" name="return_url" value="/project/{{ project.id }}" />
-                @!component('atlas::components/button', { type: 'submit', variant: 'danger', size: 'xs', icon: 'ti ti-trash' })
-              </form>
-            </td>
-          </tr>
-        @end
-      @end
-    </div>
-
-    {{-- TAB 5: FINANCE & EVM --}}
-    <div x-show="activeTab === 'finance'" x-cloak class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-      @component('atlas::components/card', { title: 'Kazanılmış Değer (EVM) Göstergeleri', subtitle: 'Onaylı bütçe ve gerçekleşen efor maliyetine göre canlı finansal sağlık' })
-        <div class="space-y-4">
-          @!component('atlas::components/progress_bar', {
-            label: 'Bütçe Yakım Oranı (AC / Bütçe)',
-            value: Math.min(100, evm ? evm.budgetBurnPct : 0),
-            color: evm && evm.budgetBurnPct > 100 ? 'error' : (evm && evm.budgetBurnPct >= 85 ? 'warning' : 'brand'),
-            showValue: true,
-            thickness: 'large',
-          })
-          @!component('atlas::components/progress_bar', {
-            label: 'Fiziksel Tamamlanma (WBS)',
-            value: progressPercent,
-            color: 'success',
-            showValue: true,
-            thickness: 'large',
-          })
-          <div class="grid grid-cols-2 gap-3 pt-2 border-t border-[#e0e0e0] dark:border-[#2e2e2e] text-xs">
-            <div><span class="text-[#616161] dark:text-[#adadad] block">Planlanan Değer (PV)</span><strong class="font-mono text-[#242424] dark:text-[#f5f5f5]">₺{{ Number(evm ? evm.plannedValue : 0).toLocaleString('tr-TR') }}</strong></div>
-            <div><span class="text-[#616161] dark:text-[#adadad] block">Kazanılmış Değer (EV)</span><strong class="font-mono text-[#107c10] dark:text-[#54b054]">₺{{ Number(evm ? evm.earnedValue : 0).toLocaleString('tr-TR') }}</strong></div>
-            <div><span class="text-[#616161] dark:text-[#adadad] block">Gerçekleşen Maliyet (AC)</span><strong class="font-mono text-[#242424] dark:text-[#f5f5f5]">₺{{ Number(evm ? evm.actualCost : 0).toLocaleString('tr-TR') }}</strong></div>
-            <div><span class="text-[#616161] dark:text-[#adadad] block">Tahmini Bitiş Maliyeti (EAC)</span><strong class="font-mono text-[#d83b01] dark:text-[#f7b955]">₺{{ Number(evm ? evm.eac : 0).toLocaleString('tr-TR') }}</strong></div>
-          </div>
-        </div>
-      @end
-
-      @component('atlas::components/card', { title: 'Proje Künyesi', subtitle: 'Sözleşme, müşteri ve yönetici bilgileri' })
-        <dl class="grid grid-cols-2 gap-3 text-xs">
-          <div><dt class="text-[#616161] dark:text-[#adadad]">Müşteri / Cari</dt><dd class="font-semibold text-[#242424] dark:text-[#f5f5f5] mt-0.5">{{ project.customer ? project.customer.name : 'İç Proje' }}</dd></div>
-          <div><dt class="text-[#616161] dark:text-[#adadad]">Proje Yöneticisi</dt><dd class="font-semibold text-[#242424] dark:text-[#f5f5f5] mt-0.5">{{ project.manager ? project.manager.name : 'Atanmamış' }}</dd></div>
-          <div><dt class="text-[#616161] dark:text-[#adadad]">Başlangıç</dt><dd class="font-mono text-[#242424] dark:text-[#e5e5e5] mt-0.5">{{ project.startDate || '—' }}</dd></div>
-          <div><dt class="text-[#616161] dark:text-[#adadad]">Hedef Bitiş</dt><dd class="font-mono text-[#242424] dark:text-[#e5e5e5] mt-0.5">{{ project.deadline || '—' }}</dd></div>
-          <div class="col-span-2 pt-2 border-t border-[#e0e0e0] dark:border-[#2e2e2e]">
-            <dt class="text-[#616161] dark:text-[#adadad]">Açıklama</dt>
-            <dd class="text-[#424242] dark:text-[#d6d6d6] mt-1">{{ project.description || 'Açıklama girilmemiş.' }}</dd>
-          </div>
-        </dl>
       @end
     </div>
   </div>
 
-  {{-- Modal 1: New Task --}}
-  @component('atlas::components/modal', { id: 'project-hub-task-modal', title: 'Yeni Görev Ekle', size: 'md' })
+  {{-- Full-Page Form 1: New Task --}}
+  @component('atlas::components/modal', { id: 'project-hub-task-modal', title: 'Yeni WBS Görevi', size: 'md' })
     <form method="POST" action="/project/tasks" class="space-y-4">
       <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
       <input type="hidden" name="project_id" value="{{ project.id }}" />
       <input type="hidden" name="return_url" value="/project/{{ project.id }}" />
-      @!component('atlas::components/input', { label: 'Görev Başlığı', name: 'title', required: true })
+      @!component('atlas::components/input', { label: 'Görev Başlığı', name: 'title', required: true, placeholder: 'Örn. Veritabanı Şema Tasarımı' })
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Sorumlu</label>
-          <select name="assigned_to" class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5]">
+          <select name="assigned_to" class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f]">
             <option value="">Atanmamış</option>
             @each(emp in employees)
               <option value="{{ emp.id }}">{{ emp.name }}</option>
@@ -330,7 +465,7 @@
         @!component('atlas::components/input', { label: 'Son Tarih', name: 'deadline', type: 'date' })
         <div>
           <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Öncelik</label>
-          <select name="priority" class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5]">
+          <select name="priority" class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f]">
             <option value="1">Düşük</option>
             <option value="2" selected>Normal</option>
             <option value="3">Yüksek</option>
@@ -345,7 +480,7 @@
     </form>
   @end
 
-  {{-- Modal 2: New Timesheet --}}
+  {{-- Full-Page Form 2: New Timesheet --}}
   @component('atlas::components/modal', { id: 'project-hub-timesheet-modal', title: 'Çalışma Saati / Efor Kaydı', size: 'md' })
     <form method="POST" action="/project/time-entries" class="space-y-4">
       <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
@@ -354,7 +489,7 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Personel</label>
-          <select name="employee_id" class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5]">
+          <select name="employee_id" class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f]">
             <option value="">Seçiniz</option>
             @each(emp in employees)
               <option value="{{ emp.id }}">{{ emp.name }}</option>
@@ -363,7 +498,7 @@
         </div>
         <div>
           <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Görev</label>
-          <select name="task_id" class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5]">
+          <select name="task_id" class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f]">
             <option value="">Genel Proje Eforu</option>
             @each(t in project.tasks)
               <option value="{{ t.id }}">{{ t.title }}</option>
@@ -381,7 +516,7 @@
     </form>
   @end
 
-  {{-- Modal 3: New Milestone --}}
+  {{-- Full-Page Form 3: New Milestone --}}
   @component('atlas::components/modal', { id: 'project-hub-milestone-modal', title: 'Yeni Kilometre Taşı', size: 'md' })
     <form method="POST" action="/project/milestones" class="space-y-4">
       <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
@@ -399,7 +534,7 @@
     </form>
   @end
 
-  {{-- Modal 4: New Risk --}}
+  {{-- Full-Page Form 4: New Risk --}}
   @component('atlas::components/modal', { id: 'project-hub-risk-modal', title: 'Yeni Risk / RAID Kaydı', size: 'md' })
     <form method="POST" action="/project/risks" class="space-y-4">
       <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
@@ -407,7 +542,7 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Tür</label>
-          <select name="entry_type" class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5]">
+          <select name="entry_type" class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f]">
             <option value="risk">Risk</option>
             <option value="issue">Sorun</option>
             <option value="change_request">Değişiklik Talebi</option>
@@ -416,7 +551,7 @@
         </div>
         <div>
           <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Sorumlu</label>
-          <select name="owner_id" class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5]">
+          <select name="owner_id" class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f]">
             <option value="">Atanmamış</option>
             @each(emp in employees)
               <option value="{{ emp.id }}">{{ emp.name }}</option>
