@@ -371,7 +371,11 @@ export default class ProjectOperationsController {
 
   async updateWbsTaskStage({ params, request, response, session }: HttpContext) {
     const id = Number(params.id)
-    await projectOperationsService.updateWbsTaskStage(id, String(request.input('stage', 'todo')))
+    const stage = String(request.input('stage', 'todo'))
+    await projectOperationsService.updateWbsTaskStage(id, stage)
+    if (request.accepts(['json', 'html']) === 'json') {
+      return response.ok({ ok: true, id, stage })
+    }
     session.flash('success', 'Görev aşaması güncellendi.')
     return response.redirect().back()
   }

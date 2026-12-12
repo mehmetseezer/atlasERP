@@ -1,8 +1,17 @@
-{{-- Official Microsoft Fluent 2 Built-in Kanban Board Container (Toolbar + Full-Width Columns + Pagination + Excel/CSV Export) --}}
+{{--
+  Atlas ERP — Official Microsoft Fluent 2 Universal Drag & Drop Kanban Board Engine
+  - Supports BOTH data-driven Drag & Drop mode (`columns`, `moveUrlTemplate`, `moveField`)
+    AND legacy slot mode (`$slots.main()`).
+  - Powered by SortableJS (`window.initAtlasKanbanDnd`) with live column count/total updates,
+    CSRF-protected persistence, full Dark Mode, pagination & Excel/CSV export.
+--}}
 @let(id = $props.get('id') || 'atlas-kanban-board')
 @let(pagination = $props.get('pagination'))
 @let(exportable = Boolean($props.get('exportable')))
 @let(exportFilename = $props.get('exportFilename') || 'kanban-panosu')
+@let(columns = $props.get('columns'))
+@let(moveUrlTemplate = $props.get('moveUrlTemplate') || '')
+@let(moveField = $props.get('moveField') || 'status')
 @let(customClass = $props.get('class') || '')
 
 <div class="atlas-card rounded-lg overflow-hidden {{ customClass }}">
@@ -13,8 +22,141 @@
   @end
 
   <div class="p-3 sm:p-4 bg-[#f8fafc] dark:bg-[#1a1a1a]">
-    <div id="{{ id }}" class="crm-kanban-board flex items-stretch gap-3 overflow-x-auto pb-1">
-      {{{ await $slots.main() }}}
+    <div
+      id="{{ id }}"
+      class="crm-kanban-board flex items-stretch gap-3 overflow-x-auto pb-1"
+      @if(columns && moveUrlTemplate)
+        x-data
+        x-init="$nextTick(() => window.initAtlasKanbanDnd && window.initAtlasKanbanDnd($el, '{{ moveUrlTemplate }}', '{{ moveField }}'))"
+      @end
+    >
+      @if(columns)
+        @each(col in columns)
+          @let(colItems = col.items || [])
+          <section class="crm-kanban-col atlas-kanban-col flex-1 min-w-[260px] flex flex-col rounded-lg border border-black/[0.07] dark:border-white/[0.08] bg-[#f3f4f6]/70 dark:bg-[#1f1f1f]">
+            <header class="px-3.5 py-3 border-b border-black/[0.06] dark:border-white/[0.08]">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span
+                    class="w-2.5 h-2.5 rounded-full shrink-0"
+                    style="background-color: {{ col.dotHex || '#0f6cbd' }};"
+                    aria-hidden="true"
+                  ></span>
+                  <h2 class="text-[13px] font-semibold text-[#242424] dark:text-[#f5f5f5] truncate">
+                    {{ col.title }}
+                  </h2>
+                  <span
+                    data-col-count
+                    class="px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-black/[0.06] dark:bg-white/[0.1] text-[#424242] dark:text-[#d6d6d6] tabular-nums"
+                  >
+                    {{ colItems.length }}
+                  </span>
+                </div>
+                @if(col.addHref)
+                  <a
+                    href="{{ col.addHref }}"
+                    class="w-6 h-6 rounded flex items-center justify-center text-[#616161] dark:text-[#adadad] hover:text-[#0f6cbd] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors"
+                    title="{{ col.title }} aşamasına yeni kayıt ekle"
+                    aria-label="{{ col.title }} aşamasına yeni kayıt ekle"
+                  >
+                    <i class="ti ti-plus text-sm" aria-hidden="true"></i>
+                  </a>
+                @end
+              </div>
+              @if(col.totalLabel || col.metaLabel)
+                <div class="mt-1.5 flex items-center justify-between text-[11.5px] text-[#616161] dark:text-[#a6a6a6] tabular-nums">
+                  <span class="font-semibold text-[#242424] dark:text-[#e0e0e0]" data-col-total data-currency="{{ col.isCurrency ? 'true' : 'false' }}">
+                    {{ col.totalLabel || '' }}
+                  </span>
+                  <span>{{ col.metaLabel || '' }}</span>
+                </div>
+              @end
+            </header>
+
+            <div
+              class="crm-kanban-list flex-1 p-2.5 space-y-2.5 min-h-[260px]"
+              data-stage-value="{{ col.id }}"
+              data-stage-name="{{ col.title }}"
+            >
+              @each(item in colItems)
+                <article
+                  class="crm-kanban-card p-3 rounded-lg bg-white dark:bg-[#242424] border border-black/[0.08] dark:border-white/[0.08] hover:border-[#0f6cbd] dark:hover:border-[#479ef5] shadow-2xs transition-colors {{ moveUrlTemplate ? 'cursor-grab active:cursor-grabbing' : '' }}"
+                  data-item-id="{{ item.id }}"
+                  data-amount="{{ item.amount || 0 }}"
+                >
+                  <div class="flex items-start justify-between gap-2">
+                    <span class="text-[10.5px] font-mono text-[#707070] dark:text-[#999999]">
+                      {{ item.code || '#' + item.id }}
+                    </span>
+                    @if(item.badgeText)
+                      <span class="inline-flex items-center gap-0.5 text-[11px] font-semibold {{ item.badgeColor === 'danger' ? 'text-[#c50f1f] dark:text-[#ff99a4]' : (item.badgeColor === 'warning' ? 'text-[#d47500] dark:text-[#f7b955]' : 'text-[#0f6cbd] dark:text-[#62abf5]') }}">
+                        @if(item.badgeIcon)
+                          <i class="{{ item.badgeIcon }} text-xs" aria-hidden="true"></i>
+                        @end
+                        <span>{{ item.badgeText }}</span>
+                      </span>
+                    @end
+                  </div>
+
+                  @if(item.href)
+                    <a
+                      href="{{ item.href }}"
+                      class="block mt-1 text-[13.5px] font-semibold text-[#242424] dark:text-[#f5f5f5] hover:text-[#0f6cbd] dark:hover:text-[#62abf5] leading-snug line-clamp-2"
+                    >
+                      {{ item.title }}
+                    </a>
+                  @else
+                    <div class="mt-1 text-[13.5px] font-semibold text-[#242424] dark:text-[#f5f5f5] leading-snug line-clamp-2">
+                      {{ item.title }}
+                    </div>
+                  @end
+
+                  @if(item.subtitle)
+                    <div class="mt-1 text-xs text-[#616161] dark:text-[#a6a6a6] truncate flex items-center gap-1">
+                      <i class="{{ item.subtitleIcon || 'ti ti-building' }} text-[13px] opacity-75 shrink-0" aria-hidden="true"></i>
+                      <span class="truncate">{{ item.subtitle }}</span>
+                    </div>
+                  @end
+
+                  @if(item.amountLabel || item.progressPercent !== undefined)
+                    <div class="mt-3 pt-2.5 border-t border-black/[0.06] dark:border-white/[0.07] flex items-center justify-between gap-2">
+                      <span class="text-[13px] font-semibold text-[#242424] dark:text-[#f5f5f5] tabular-nums">
+                        {{ item.amountLabel || '' }}
+                      </span>
+                      @if(item.progressPercent !== undefined)
+                        <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-[#f0f0f0] dark:bg-white/[0.08] text-[#424242] dark:text-[#d6d6d6] tabular-nums">
+                          %{{ item.progressPercent }}
+                        </span>
+                      @end
+                    </div>
+                  @end
+
+                  <div class="mt-2 flex items-center justify-between gap-2 text-[11px] text-[#707070] dark:text-[#999999]">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      <span
+                        class="w-5 h-5 rounded-full bg-[#ebf3fc] dark:bg-[#0f6cbd]/25 text-[#0f6cbd] dark:text-[#62abf5] text-[10px] font-semibold flex items-center justify-center shrink-0"
+                        title="{{ item.ownerName || 'Atanmamış' }}"
+                      >
+                        {{ item.initials || '?' }}
+                      </span>
+                      <span class="truncate {{ item.isOverdue ? 'text-[#c50f1f] dark:text-[#ff6b70] font-semibold' : '' }}">
+                        {{ item.dateLabel || 'Tarih yok' }}
+                      </span>
+                    </div>
+                    @if(item.footerMeta)
+                      <span class="px-1.5 py-0.5 rounded bg-[#ebf3fc] dark:bg-[#0f6cbd]/20 text-[#0f6cbd] dark:text-[#62abf5] font-medium shrink-0">
+                        {{ item.footerMeta }}
+                      </span>
+                    @end
+                  </div>
+                </article>
+              @end
+            </div>
+          </section>
+        @end
+      @else
+        {{{ await $slots.main() }}}
+      @end
     </div>
   </div>
 
@@ -28,7 +170,7 @@
     @!component('atlas::components/pagination', { pagination, exportable })
   @elseif(exportable)
     <div class="px-5 py-3 bg-[#faf9f8] dark:bg-[#1f1f1f] border-t border-[#edebe9] dark:border-white/[0.08] flex items-center justify-between text-xs text-[#616161] dark:text-[#adadad]">
-      <span>Pano görünümü aktif</span>
+      <span>{{ moveUrlTemplate ? 'Kartları sütunlar arasında sürükleyip bırakarak aşamayı anında güncelleyebilirsiniz.' : 'Pano görünümü aktif' }}</span>
       <button
         type="button"
         onclick="window.atlasExportKanbanCsv && window.atlasExportKanbanCsv('{{ id }}', '{{ exportFilename }}')"

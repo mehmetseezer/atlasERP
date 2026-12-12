@@ -265,6 +265,11 @@ export default function registerProjectRoutes() {
     .as('project.lifecycle')
     .where('id', router.matchers.number())
     .use(middleware.permission('project.create'))
+  router
+    .post('/:id/status', [ProjectController, 'updateStatus'])
+    .as('project.status')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('project.create'))
 
   // ── 6. Proje Parametreleri ───────────────────────────────────────────────────
   router

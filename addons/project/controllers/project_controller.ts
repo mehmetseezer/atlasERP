@@ -147,9 +147,58 @@ export default class ProjectController {
       }
     )
 
+    const fmtTry = (v: number) =>
+      new Intl.NumberFormat('tr-TR', {
+        style: 'currency',
+        currency: 'TRY',
+        maximumFractionDigits: 0,
+      }).format(v || 0)
+    const initialsOf = (name?: string | null) => {
+      if (!name) return '?'
+      const parts = name.trim().split(/\s+/).filter(Boolean)
+      return parts.length === 1
+        ? parts[0].slice(0, 2).toUpperCase()
+        : (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+    }
+    const kanbanColumns = (['planned', 'in_progress', 'on_hold', 'completed'] as const).map(
+      (stKey) => {
+        const meta = statusMeta[stKey]
+        const colProjects = (decoratedProjects as any[]).filter(
+          (p) => (p.status || 'planned') === stKey
+        )
+        const total = colProjects.reduce((s, p) => s + Number(p.budget || 0), 0)
+        return {
+          id: stKey,
+          title: meta.label,
+          dotHex: meta.hex,
+          addHref: `/project/create`,
+          totalLabel: fmtTry(total),
+          isCurrency: true,
+          metaLabel: `${colProjects.length} proje`,
+          items: colProjects.map((p) => ({
+            id: p.id,
+            code: p.code,
+            title: p.name,
+            href: `/project/${p.id}`,
+            subtitle: p.customer ? p.customer.name : 'İç Proje',
+            subtitleIcon: 'ti ti-building',
+            amount: Number(p.budget || 0),
+            amountLabel: fmtTry(Number(p.budget || 0)),
+            progressPercent: p.progressPercent,
+            ownerName: p.manager ? p.manager.name : 'Atanmamış',
+            initials: initialsOf(p.manager?.name),
+            dateLabel: p.deadline || 'Tarih yok',
+            isOverdue: Boolean(p.deadline && p.deadline < todayStr && p.status !== 'completed'),
+            footerMeta: `${p.doneTasks}/${p.totalTasks} görev`,
+          })),
+        }
+      }
+    )
+
     return view.render('project::projects', {
       projects: decoratedProjects,
       portfolioGantt,
+      kanbanColumns,
       stats,
       statusFilter: statusFilter || 'all',
       priorityFilter: priorityFilter || 'all',
@@ -449,6 +498,41 @@ export default class ProjectController {
       new Date().toISOString().split('T')[0]
     )
 
+    const taskInitials = (name?: string | null) => {
+      if (!name) return '?'
+      const parts = name.trim().split(/\s+/).filter(Boolean)
+      return parts.length === 1
+        ? parts[0].slice(0, 2).toUpperCase()
+        : (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+    }
+    const taskKanbanColumns = (['todo', 'in_progress', 'review', 'done'] as const).map((stKey) => {
+      const meta = stageMeta[stKey]
+      const colTasks = project.tasks.filter((t) => (t.stage || 'todo') === stKey)
+      const totalHours = colTasks.reduce((s, t) => s + Number(t.estimatedHours || 0), 0)
+      return {
+        id: stKey,
+        title: meta.label,
+        dotHex: meta.hex,
+        totalLabel: `${totalHours} saat`,
+        isCurrency: false,
+        metaLabel: `${colTasks.length} görev`,
+        items: colTasks.map((t) => ({
+          id: t.id,
+          code: t.wbsCode || `#${t.id}`,
+          title: t.title,
+          subtitle: t.roleName || 'WBS Görevi',
+          subtitleIcon: 'ti ti-checklist',
+          amount: Number(t.estimatedHours || 0),
+          amountLabel: `${Number(t.spentHours || 0)} / ${Number(t.estimatedHours || 0)} sa`,
+          progressPercent: t.stage === 'done' ? 100 : Number(t.progress || 0),
+          ownerName: t.assignee ? t.assignee.name : 'Atanmamış',
+          initials: taskInitials(t.assignee?.name),
+          dateLabel: t.deadline || 'Tarih yok',
+          isOverdue: Boolean(t.deadline && t.deadline < todayIsoShow && t.stage !== 'done'),
+        })),
+      }
+    })
+
     return view.render('project::show', {
       project,
       totalTasks,
@@ -468,10 +552,40 @@ export default class ProjectController {
       resourceRequests,
       allowedTransitions,
       taskGantt,
+      taskKanbanColumns,
       estimatesSummary,
       evm: evmResult.rows[0],
       settings,
     })
+  }
+
+  /**
+   * Kanban Drag & Drop hızlı proje durum güncellemesi
+   */
+  async updateStatus({ params, request, response, session }: HttpContext) {
+    const project = await Project.findOrFail(Number(params.id))
+    const nextStatus = String(request.input('status', '')).trim()
+    if (!isProjectStatus(nextStatus)) {
+      if (request.accepts(['json', 'html']) === 'json') {
+        return response.badRequest({ ok: false, error: 'Geçersiz proje durumu.' })
+      }
+      session.flash('error', 'Geçersiz proje durumu.')
+      return response.redirect().back()
+    }
+    project.status = nextStatus
+    await project.save()
+    await audit.log({
+      action: 'Durum Değişikliği',
+      module: 'project',
+      entityType: 'project',
+      entityId: project.id,
+      summary: `Proje Kanban üzerinden taşındı: ${project.code} → ${nextStatus}`,
+    })
+    if (request.accepts(['json', 'html']) === 'json') {
+      return response.ok({ ok: true, id: project.id, status: project.status })
+    }
+    session.flash('success', 'Proje durumu güncellendi.')
+    return response.redirect().back()
   }
 
   /**
