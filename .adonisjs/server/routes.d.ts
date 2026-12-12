@@ -502,6 +502,9 @@ export type ScannedRoutes = {
     'project.tasks.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.tasks.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.lifecycle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.comments.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.comments.destroy': { paramsTuple: [ParamValue]; params: {'commentId': ParamValue} }
     'project.settings': { paramsTuple?: []; params?: {} }
     'project.settings.update': { paramsTuple?: []; params?: {} }
     'project.settings.price_roles.store': { paramsTuple?: []; params?: {} }
@@ -1275,6 +1278,9 @@ export type ScannedRoutes = {
     'project.tasks.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.tasks.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.lifecycle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.comments.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.comments.destroy': { paramsTuple: [ParamValue]; params: {'commentId': ParamValue} }
     'project.settings.update': { paramsTuple?: []; params?: {} }
     'project.settings.price_roles.store': { paramsTuple?: []; params?: {} }
     'project.settings.price_roles.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

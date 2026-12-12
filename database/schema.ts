@@ -981,6 +981,147 @@ export class CrmTeamSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class CsmCaseProfileSchema extends BaseModel {
+  static $columns = ['billableMinutes', 'bpfStage', 'caseType', 'companyId', 'createdAt', 'escalationLevel', 'id', 'isMajorCase', 'resolutionCode', 'rootCause', 'updatedAt', 'workItemId'] as const
+  $columns = CsmCaseProfileSchema.$columns
+  @column()
+  declare billableMinutes: number
+  @column()
+  declare bpfStage: string
+  @column()
+  declare caseType: string
+  @column()
+  declare companyId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare escalationLevel: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isMajorCase: boolean
+  @column()
+  declare resolutionCode: string | null
+  @column()
+  declare rootCause: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare workItemId: number
+}
+
+export class CsmCaseTaskSchema extends BaseModel {
+  static $columns = ['assignedTo', 'code', 'companyId', 'completedAt', 'createdAt', 'department', 'description', 'dueDate', 'id', 'priority', 'status', 'title', 'updatedAt', 'workItemId'] as const
+  $columns = CsmCaseTaskSchema.$columns
+  @column()
+  declare assignedTo: string | null
+  @column()
+  declare code: string
+  @column()
+  declare companyId: number
+  @column.dateTime()
+  declare completedAt: DateTime | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare department: string | null
+  @column()
+  declare description: string | null
+  @column()
+  declare dueDate: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare priority: string
+  @column()
+  declare status: string
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare workItemId: number
+}
+
+export class CsmFollowerSchema extends BaseModel {
+  static $columns = ['companyId', 'createdAt', 'followerEmail', 'followerName', 'followerType', 'id', 'updatedAt', 'workItemId'] as const
+  $columns = CsmFollowerSchema.$columns
+  @column()
+  declare companyId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare followerEmail: string | null
+  @column()
+  declare followerName: string
+  @column()
+  declare followerType: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare workItemId: number
+}
+
+export class CsmMessageSchema extends BaseModel {
+  static $columns = ['attachmentMime', 'attachmentName', 'attachmentPath', 'body', 'companyId', 'createdAt', 'id', 'recipientLabel', 'senderId', 'senderName', 'senderType', 'updatedAt', 'visibility', 'workItemId'] as const
+  $columns = CsmMessageSchema.$columns
+  @column()
+  declare attachmentMime: string | null
+  @column()
+  declare attachmentName: string | null
+  @column()
+  declare attachmentPath: string | null
+  @column()
+  declare body: string
+  @column()
+  declare companyId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare recipientLabel: string | null
+  @column()
+  declare senderId: number | null
+  @column()
+  declare senderName: string
+  @column()
+  declare senderType: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare visibility: string
+  @column()
+  declare workItemId: number
+}
+
+export class CsmTicketProfileSchema extends BaseModel {
+  static $columns = ['ccEmailsJson', 'companyId', 'createdAt', 'customFieldsJson', 'id', 'tagsJson', 'ticketType', 'updatedAt', 'viaChannel', 'workItemId'] as const
+  $columns = CsmTicketProfileSchema.$columns
+  @column()
+  declare ccEmailsJson: string
+  @column()
+  declare companyId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare customFieldsJson: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare tagsJson: string
+  @column()
+  declare ticketType: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare viaChannel: string
+  @column()
+  declare workItemId: number
+}
+
 export class DiscussChannelSchema extends BaseModel {
   static $columns = ['createdAt', 'createdBy', 'description', 'id', 'isPrivate', 'lastMessageAt', 'name', 'slug', 'type', 'updatedAt'] as const
   $columns = DiscussChannelSchema.$columns
@@ -1153,10 +1294,14 @@ export class HelpdeskStageSchema extends BaseModel {
 }
 
 export class HelpdeskTicketSchema extends BaseModel {
-  static $columns = ['assignedTo', 'closedAt', 'code', 'companyId', 'createdAt', 'customerEmail', 'customerId', 'customerName', 'customerPhone', 'description', 'escalatedAt', 'id', 'isEscalated', 'priority', 'resolutionNotes', 'resolveDeadline', 'resolvedAt', 'respondedAt', 'responseDeadline', 'slaId', 'stageId', 'title', 'updatedAt'] as const
+  static $columns = ['assignedTo', 'category', 'channel', 'closedAt', 'code', 'companyId', 'createdAt', 'customerEmail', 'customerId', 'customerName', 'customerPhone', 'description', 'escalatedAt', 'id', 'isEscalated', 'lifecycleStatus', 'mergedIntoId', 'parentId', 'priority', 'reopenCount', 'resolutionNotes', 'resolveDeadline', 'resolvedAt', 'respondedAt', 'responseDeadline', 'slaId', 'stageId', 'title', 'updatedAt', 'workItemType'] as const
   $columns = HelpdeskTicketSchema.$columns
   @column()
   declare assignedTo: string | null
+  @column()
+  declare category: string | null
+  @column()
+  declare channel: string
   @column.dateTime()
   declare closedAt: DateTime | null
   @column()
@@ -1182,7 +1327,15 @@ export class HelpdeskTicketSchema extends BaseModel {
   @column()
   declare isEscalated: boolean
   @column()
+  declare lifecycleStatus: string
+  @column()
+  declare mergedIntoId: number | null
+  @column()
+  declare parentId: number | null
+  @column()
   declare priority: string | null
+  @column()
+  declare reopenCount: number
   @column()
   declare resolutionNotes: string | null
   @column.dateTime()
@@ -1201,6 +1354,8 @@ export class HelpdeskTicketSchema extends BaseModel {
   declare title: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+  @column()
+  declare workItemType: string
 }
 
 export class HrAdvanceSchema extends BaseModel {

@@ -1,0 +1,384 @@
+@layout('atlas::components/layout')
+  @component('atlas::components/page_header', {
+    title: activeItem ? activeItem.code + ' — ' + activeItem.title : 'Temsilci Çalışma Alanı',
+    breadcrumbs: [
+      { label: 'Müşteri Hizmetleri', url: '/helpdesk' },
+      { label: activeItem ? activeItem.code : 'Workspace' },
+    ],
+  })
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text: 'Vaka & Bilet Merkezi',
+        href: '/helpdesk',
+        variant: 'secondary',
+        size: 'sm',
+        icon: 'ti ti-list',
+      })
+      @if(activeItem && activeItem.lifecycleStatus !== 'merged')
+        @!component('atlas::components/button', {
+          text: 'Birleştir',
+          variant: 'secondary',
+          size: 'sm',
+          icon: 'ti ti-git-merge',
+          attributes: { '@click': "$dispatch('open-modal', 'csm-merge-modal')" },
+        })
+      @end
+      @!component('atlas::components/button', {
+        text: 'Yeni Kayıt',
+        href: '/helpdesk/create',
+        variant: 'primary',
+        size: 'sm',
+        icon: 'ti ti-plus',
+      })
+    @end
+  @end
+
+  {{-- THREE-PANEL ENTERPRISE AGENT WORKSPACE (Left: Queue | Center: Timeline & Composer | Right: Context & Tasks) --}}
+  <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 pb-12 items-start">
+    {{-- ── LEFT PANEL: QUEUE, FILTERS & WORK ITEM NAVIGATION ───────────────── --}}
+    <aside class="xl:col-span-3 atlas-card rounded-lg overflow-hidden flex flex-col max-h-[82vh]">
+      <div class="p-3 border-b border-black/[0.06] dark:border-white/[0.08] space-y-2 bg-[#fafafa] dark:bg-[#1f1f1f]">
+        <div class="flex items-center justify-between text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">
+          <span>Aktif Kuyruk</span>
+          <span class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-black/[0.06] dark:bg-white/[0.1]">{{ queueItems.length }}</span>
+        </div>
+        <form method="GET" action="{{ activeItem ? '/helpdesk/' + activeItem.id : '/helpdesk/workspace' }}" class="flex gap-1.5">
+          <input type="text" name="q" value="{{ searchQuery || '' }}" placeholder="Kuyrukta ara..." class="flex-1 h-8 px-2.5 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#242424]" />
+          <button type="submit" class="h-8 px-2.5 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#292929] text-xs cursor-pointer" aria-label="Ara">
+            <i class="ti ti-search"></i>
+          </button>
+        </form>
+        <div class="flex items-center gap-1 text-[11px]">
+          <a href="/helpdesk/workspace" class="px-2 py-1 rounded {{ workItemType === 'all' ? 'bg-[#0f6cbd] text-white font-semibold' : 'text-[#616161] dark:text-[#adadad]' }}">Tümü</a>
+          <a href="/helpdesk/workspace?type=case" class="px-2 py-1 rounded {{ workItemType === 'case' ? 'bg-[#0f6cbd] text-white font-semibold' : 'text-[#616161] dark:text-[#adadad]' }}">Vakalar</a>
+          <a href="/helpdesk/workspace?type=ticket" class="px-2 py-1 rounded {{ workItemType === 'ticket' ? 'bg-[#0f6cbd] text-white font-semibold' : 'text-[#616161] dark:text-[#adadad]' }}">Biletler</a>
+        </div>
+      </div>
+
+      <div class="overflow-y-auto divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+        @each(qi in queueItems)
+          @let(isSelected = activeItem && activeItem.id === qi.id)
+          <a
+            href="/helpdesk/{{ qi.id }}"
+            class="block p-3 transition-colors {{ isSelected ? 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/20 border-l-2 border-l-[#0f6cbd]' : 'hover:bg-[#f5f5f5] dark:hover:bg-[#292929]' }}"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-[10.5px] font-semibold text-[#0f6cbd] dark:text-[#62abf5]">{{ qi.code }}</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded {{ qi.workItemType === 'case' ? 'bg-[#eef0fd] dark:bg-[#4f46e5]/20 text-[#4f46e5] dark:text-[#a5b4fc]' : 'bg-[#f0f0f0] dark:bg-white/[0.08] text-[#616161] dark:text-[#adadad]' }}">
+                {{ qi.workItemType === 'case' ? 'Vaka' : 'Bilet' }}
+              </span>
+            </div>
+            <div class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5] mt-1 line-clamp-1">{{ qi.title }}</div>
+            <div class="text-[11px] text-[#616161] dark:text-[#adadad] mt-0.5 flex items-center justify-between">
+              <span class="truncate">{{ qi.customer ? qi.customer.name : (qi.customerName || 'Anonim') }}</span>
+              <span class="shrink-0 font-mono text-[10px]">{{ qi.priorityMeta.label }}</span>
+            </div>
+          </a>
+        @else
+          <div class="p-6 text-center text-xs text-[#616161] dark:text-[#adadad]">Kuyrukta kayıt yok.</div>
+        @end
+      </div>
+    </aside>
+
+    {{-- ── CENTER PANEL: LIFECYCLE, TIMELINE & REPLY COMPOSER ──────────────── --}}
+    <main class="xl:col-span-6 space-y-4">
+      @if(!activeItem)
+        @component('atlas::components/card')
+          @!component('atlas::components/empty_state', {
+            icon: 'ti ti-layout-columns',
+            title: 'Görüntülenecek Kayıt Seçin',
+            description: 'Sol kuyruktan bir vaka/bilet seçin veya yeni destek kaydı oluşturun.',
+            actionText: 'Yeni Kayıt Oluştur',
+            actionUrl: '/helpdesk/create',
+          })
+        @end
+      @else
+        {{-- Dynamics 365 BPF Bar for Cases --}}
+        @if(activeItem.workItemType === 'case')
+          @!component('atlas::components/bpf_bar', {
+            activeId: activeItem.caseProfile ? activeItem.caseProfile.bpfStage : 'identify',
+            stages: [
+              { id: 'identify', label: 'Tanımlama & Kayıt' },
+              { id: 'research', label: 'Araştırma & Analiz' },
+              { id: 'resolve', label: 'Çözüm & Kapanış' },
+            ],
+          })
+        @end
+
+        {{-- Merged Banner --}}
+        @if(activeItem.lifecycleStatus === 'merged' && activeItem.mergedIntoId)
+          @!component('atlas::components/alert', {
+            variant: 'warning',
+            title: 'Birleştirilmiş Kayıt (Salt Okunur)',
+            message: 'Bu kayıt başka bir ana kayıt ile birleştirilmiştir. İşlemlere ana kayıt üzerinden devam edin.',
+          })
+        @end
+
+        {{-- Lifecycle Transition Bar --}}
+        @component('atlas::components/card', { flush: true })
+          <div class="px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-xs">
+              @let(curMeta = lifecycleMeta[activeItem.lifecycleStatus || 'new'] || { label: 'Yeni', badgeColor: 'blue' })
+              <span class="text-[#616161] dark:text-[#adadad]">Durum:</span>
+              @!component('atlas::components/badge', { text: curMeta.label, color: curMeta.badgeColor, dot: true })
+              @if(activeItem.reopenCount > 0)
+                @!component('atlas::components/badge', { text: 'Yeniden Açılma: ' + activeItem.reopenCount, color: 'amber' })
+              @end
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              @each(tr in allowedTransitions)
+                <form method="POST" action="/helpdesk/{{ activeItem.id }}/lifecycle" class="inline">
+                  <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                  <input type="hidden" name="target_status" value="{{ tr.status }}" />
+                  @!component('atlas::components/button', { text: tr.label, type: 'submit', variant: tr.status === 'resolved' ? 'primary' : 'secondary', size: 'xs' })
+                </form>
+              @end
+            </div>
+          </div>
+          @if(activeItem.description)
+            <div class="px-4 py-3 border-t border-black/[0.06] dark:border-white/[0.08] text-xs text-[#242424] dark:text-[#e5e5e5] bg-[#fafafa] dark:bg-[#1f1f1f] whitespace-pre-line">
+              {{ activeItem.description }}
+            </div>
+          @end
+        @end
+
+        {{-- Conversation Timeline --}}
+        @component('atlas::components/card', {
+          title: 'İletişim Zaman Çizelgesi',
+          subtitle: messages.length + ' mesaj · Müşteri yanıtları, iç notlar ve yan görüşmeler',
+        })
+          @if(messages.length === 0)
+            <div class="py-6 text-center text-xs text-[#616161] dark:text-[#adadad]">
+              Henüz yanıt veya iç not eklenmemiş. Aşağıdan ilk mesajı gönderebilirsiniz.
+            </div>
+          @else
+            <div class="space-y-3">
+              @each(msg in messages)
+                <div class="p-3.5 rounded-lg border {{ msg.visibility === 'internal' ? 'bg-[#fff4ce]/60 dark:bg-[#8a5a00]/20 border-[#f2d06b] dark:border-[#f7b955]/35' : (msg.visibility === 'side_conversation' ? 'bg-[#f3e8ff]/60 dark:bg-[#7c3aed]/20 border-[#d6c2ea] dark:border-[#c4b5fd]/35' : 'bg-[#fafafa] dark:bg-[#1f1f1f] border-black/[0.07] dark:border-white/[0.08]') }}">
+                  <div class="flex items-center justify-between gap-2 mb-1.5">
+                    <div class="flex items-center gap-2">
+                      <span class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ msg.senderName }}</span>
+                      @if(msg.visibility === 'internal')
+                        @!component('atlas::components/badge', { text: 'İç Not (Müşteriye Gizli)', color: 'amber' })
+                      @elseif(msg.visibility === 'side_conversation')
+                        @!component('atlas::components/badge', { text: 'Yan Görüşme' + (msg.recipientLabel ? ' · ' + msg.recipientLabel : ''), color: 'purple' })
+                      @else
+                        @!component('atlas::components/badge', { text: msg.senderType === 'customer' ? 'Müşteri' : 'Kamu Yanıtı', color: 'blue' })
+                      @end
+                    </div>
+                    <span class="font-mono text-[10.5px] text-[#707070] dark:text-[#999999]">
+                      {{ msg.createdAt ? msg.createdAt.toFormat('dd.MM.yyyy HH:mm') : '' }}
+                    </span>
+                  </div>
+                  <div class="text-xs text-[#242424] dark:text-[#e5e5e5] whitespace-pre-line leading-relaxed">{{ msg.body }}</div>
+                  @if(msg.attachmentName)
+                    <div class="mt-2 pt-2 border-t border-black/[0.06] dark:border-white/[0.08] text-[11px] flex items-center gap-1.5 text-[#0f6cbd] dark:text-[#62abf5]">
+                      <i class="ti ti-paperclip"></i>
+                      <span>{{ msg.attachmentName }}</span>
+                    </div>
+                  @end
+                </div>
+              @end
+            </div>
+          @end
+        @end
+
+        {{-- Reply Composer (Public Reply / Internal Note / Side Conversation) --}}
+        @if(activeItem.lifecycleStatus !== 'merged')
+          @component('atlas::components/card', { title: 'Yanıt & İş Birliği Oluşturucu' })
+            <form method="POST" action="/helpdesk/{{ activeItem.id }}/messages" enctype="multipart/form-data" class="space-y-3" x-data="{ vis: 'public' }">
+              <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+              <input type="hidden" name="visibility" :value="vis" />
+
+              <div class="inline-flex items-center rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-[#f5f5f5] dark:bg-[#1f1f1f] p-0.5">
+                <button type="button" @click="vis = 'public'" :class="vis === 'public' ? 'bg-[#0f6cbd] text-white' : 'text-[#616161] dark:text-[#adadad]'" class="px-3 py-1 text-xs font-medium rounded-sm cursor-pointer">
+                  Müşteri Yanıtı
+                </button>
+                <button type="button" @click="vis = 'internal'" :class="vis === 'internal' ? 'bg-[#d97706] text-white' : 'text-[#616161] dark:text-[#adadad]'" class="px-3 py-1 text-xs font-medium rounded-sm cursor-pointer">
+                  İç Not (Gizli)
+                </button>
+                <button type="button" @click="vis = 'side_conversation'" :class="vis === 'side_conversation' ? 'bg-[#7c3aed] text-white' : 'text-[#616161] dark:text-[#adadad]'" class="px-3 py-1 text-xs font-medium rounded-sm cursor-pointer">
+                  Yan Görüşme
+                </button>
+              </div>
+
+              <div x-show="vis === 'side_conversation'" x-cloak>
+                @!component('atlas::components/input', { label: 'Hedef Ekip / Kişi', name: 'recipient_label', placeholder: 'Örn. Üretim Ekibi, Finans, Tedarikçi' })
+              </div>
+
+              @!component('atlas::components/textarea', {
+                label: 'Mesaj İçeriği',
+                name: 'body',
+                rows: 4,
+                required: true,
+                placeholder: 'Yanıtınızı veya dahili inceleme notunuzu yazın...',
+              })
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <input type="file" name="attachment" class="text-xs text-[#616161] dark:text-[#adadad]" />
+                @!component('atlas::components/button', { text: 'Gönder', type: 'submit', variant: 'primary', size: 'sm', icon: 'ti ti-send' })
+              </div>
+            </form>
+          @end
+        @end
+      @end
+    </main>
+
+    {{-- ── RIGHT PANEL: CUSTOMER 360°, PROPERTIES, TASKS & FOLLOWERS ───────── --}}
+    <aside class="xl:col-span-3 space-y-4">
+      @if(activeItem)
+        {{-- Customer 360° Card --}}
+        @component('atlas::components/card', { title: 'Müşteri 360° & SLA' })
+          <div class="space-y-2 text-xs">
+            <div class="font-semibold text-[#242424] dark:text-[#f5f5f5]">
+              {{ activeItem.customer ? activeItem.customer.name : (activeItem.customerName || 'Anonim Müşteri') }}
+            </div>
+            @if(activeItem.customerEmail)
+              <div class="text-[#616161] dark:text-[#adadad] flex items-center gap-1.5"><i class="ti ti-mail"></i> {{ activeItem.customerEmail }}</div>
+            @end
+            @if(activeItem.customerPhone)
+              <div class="text-[#616161] dark:text-[#adadad] flex items-center gap-1.5"><i class="ti ti-phone"></i> {{ activeItem.customerPhone }}</div>
+            @end
+            <div class="pt-2 mt-2 border-t border-black/[0.06] dark:border-white/[0.08] space-y-1">
+              <div class="flex justify-between">
+                <span class="text-[#616161] dark:text-[#adadad]">İlk Yanıt Hedefi</span>
+                <span class="font-mono">{{ activeItem.responseDeadline ? activeItem.responseDeadline.toFormat('dd.MM HH:mm') : '—' }}</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-[#616161] dark:text-[#adadad]">Çözüm Hedefi</span>
+                <span class="font-mono">{{ activeItem.resolveDeadline ? activeItem.resolveDeadline.toFormat('dd.MM HH:mm') : '—' }}</span>
+              </div>
+            </div>
+          </div>
+        @end
+
+        {{-- Quick Properties --}}
+        @component('atlas::components/card', { title: 'Kayıt Özellikleri' })
+          <form method="POST" action="/helpdesk/{{ activeItem.id }}/properties" class="space-y-3">
+            <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+            <div>
+              <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Öncelik</label>
+              <select name="priority" class="w-full h-8 px-2.5 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f]">
+                <option value="low" {{ activeItem.priority === 'low' ? 'selected' : '' }}>Düşük</option>
+                <option value="medium" {{ activeItem.priority === 'medium' ? 'selected' : '' }}>Standart</option>
+                <option value="high" {{ activeItem.priority === 'high' ? 'selected' : '' }}>Yüksek</option>
+                <option value="urgent" {{ activeItem.priority === 'urgent' ? 'selected' : '' }}>Acil / Kritik</option>
+              </select>
+            </div>
+            @!component('atlas::components/input', { label: 'Atanan Temsilci', name: 'assigned_to', value: activeItem.assignedTo || '' })
+            @!component('atlas::components/input', { label: 'Kategori', name: 'category', value: activeItem.category || '', placeholder: 'Örn. Teknik, Fatura, Lojistik' })
+            @if(activeItem.workItemType === 'ticket')
+              @!component('atlas::components/input', { label: 'Etiketler (virgülle)', name: 'tags', value: activeItem.ticketProfile ? activeItem.ticketProfile.tags.join(', ') : '' })
+            @end
+            <div class="flex justify-end">
+              @!component('atlas::components/button', { text: 'Güncelle', type: 'submit', variant: 'secondary', size: 'xs', icon: 'ti ti-check' })
+            </div>
+          </form>
+        @end
+
+        {{-- Case Tasks (ServiceNow-grade Sub-Tasks) --}}
+        @component('atlas::components/card', { title: 'Vaka Alt Görevleri (' + activeItem.tasks.length + ')' })
+          <div class="space-y-2.5">
+            @each(task in activeItem.tasks)
+              <div class="p-2.5 rounded border border-black/[0.06] dark:border-white/[0.08] bg-[#fafafa] dark:bg-[#1f1f1f] space-y-1.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="text-xs font-semibold {{ task.status === 'completed' ? 'line-through text-[#707070]' : 'text-[#242424] dark:text-[#f5f5f5]' }}">{{ task.title }}</div>
+                  <form method="POST" action="/helpdesk/tasks/{{ task.id }}/status" class="shrink-0">
+                    <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                    <input type="hidden" name="status" value="{{ task.status === 'completed' ? 'open' : 'completed' }}" />
+                    <button type="submit" class="text-xs text-[#0f6cbd] hover:underline cursor-pointer">
+                      {{ task.status === 'completed' ? 'Geri Al' : 'Tamamla' }}
+                    </button>
+                  </form>
+                </div>
+                <div class="text-[10.5px] text-[#616161] dark:text-[#adadad] flex items-center justify-between">
+                  <span>{{ task.department || 'Genel' }} · {{ task.assignedTo || 'Atanmamış' }}</span>
+                  <span class="font-mono">{{ task.dueDate || '' }}</span>
+                </div>
+              </div>
+            @else
+              <div class="text-xs text-[#616161] dark:text-[#adadad]">Henüz alt görev yok.</div>
+            @end
+
+            @if(activeItem.lifecycleStatus !== 'merged')
+              <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
+                @!component('atlas::components/button', {
+                  text: 'Alt Görev Ekle',
+                  variant: 'secondary',
+                  size: 'xs',
+                  icon: 'ti ti-plus',
+                  attributes: { '@click': "$dispatch('open-modal', 'csm-task-modal')" },
+                })
+              </div>
+            @end
+          </div>
+        @end
+
+        {{-- Child Cases --}}
+        @if(activeItem.children && activeItem.children.length > 0)
+          @component('atlas::components/card', { title: 'Alt Vakalar (' + activeItem.children.length + ')' })
+            <div class="space-y-1.5 text-xs">
+              @each(ch in activeItem.children)
+                <a href="/helpdesk/{{ ch.id }}" class="block p-2 rounded border border-black/[0.06] dark:border-white/[0.08] hover:border-[#0f6cbd]">
+                  <div class="font-mono text-[10.5px] text-[#0f6cbd]">{{ ch.code }}</div>
+                  <div class="font-medium truncate">{{ ch.title }}</div>
+                </a>
+              @end
+            </div>
+          @end
+        @end
+      @end
+    </aside>
+  </div>
+
+  {{-- Full-Page Form: Add Case Task --}}
+  @if(activeItem)
+    @component('atlas::components/modal', { id: 'csm-task-modal', title: 'Yeni Vaka Alt Görevi', size: 'md' })
+      <form method="POST" action="/helpdesk/{{ activeItem.id }}/tasks" class="space-y-4">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+        @!component('atlas::components/input', { label: 'Görev Başlığı', name: 'title', required: true, placeholder: 'Örn. Saha ekibi cihaz kontrolü' })
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          @!component('atlas::components/input', { label: 'Departman', name: 'department', placeholder: 'Örn. Teknik Servis, Lojistik' })
+          @!component('atlas::components/input', { label: 'Atanan Kişi', name: 'assigned_to', placeholder: 'Personel adı' })
+          @!component('atlas::components/input', { label: 'Vade Tarihi', name: 'due_date', type: 'date' })
+          <div>
+            <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Öncelik</label>
+            <select name="priority" class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f]">
+              <option value="low">Düşük</option>
+              <option value="medium" selected>Standart</option>
+              <option value="high">Yüksek</option>
+              <option value="urgent">Acil</option>
+            </select>
+          </div>
+        </div>
+        @!component('atlas::components/textarea', { label: 'Açıklama', name: 'description', rows: 2 })
+        <div class="flex justify-end gap-2 pt-3 border-t border-[#e1dfdd] dark:border-[#2e2e2e]">
+          @!component('atlas::components/button', { text: 'Vazgeç', variant: 'secondary', size: 'sm', attributes: { '@click': "$dispatch('close-modal', 'csm-task-modal')" } })
+          @!component('atlas::components/button', { text: 'Görevi Ekle', type: 'submit', variant: 'primary', size: 'sm', icon: 'ti ti-check' })
+        </div>
+      </form>
+    @end
+
+    {{-- Full-Page Form: Merge Case / Ticket --}}
+    @component('atlas::components/modal', { id: 'csm-merge-modal', title: activeItem.code + ' Kaydını Birleştir', size: 'md' })
+      <form method="POST" action="/helpdesk/{{ activeItem.id }}/merge" class="space-y-4">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+        <p class="text-xs text-[#616161] dark:text-[#adadad]">
+          Bu kaydın tüm mesajları, alt görevleri ve bağlı alt vakaları seçeceğiniz hedef ana kayda atomik olarak aktarılacak ve bu kayıt "Birleştirildi" durumuna alınacaktır.
+        </p>
+        <div>
+          <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Hedef Ana Kayıt</label>
+          <select name="target_id" required class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f]">
+            @each(cand in mergeCandidates)
+              <option value="{{ cand.id }}">{{ cand.code }} — {{ cand.title }}</option>
+            @end
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-[#e1dfdd] dark:border-[#2e2e2e]">
+          @!component('atlas::components/button', { text: 'Vazgeç', variant: 'secondary', size: 'sm', attributes: { '@click': "$dispatch('close-modal', 'csm-merge-modal')" } })
+          @!component('atlas::components/button', { text: 'Birleştirmeyi Onayla', type: 'submit', variant: 'primary', size: 'sm', icon: 'ti ti-git-merge' })
+        </div>
+      </form>
+    @end
+  @end
+@end

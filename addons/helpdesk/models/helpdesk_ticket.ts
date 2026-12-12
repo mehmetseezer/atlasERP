@@ -1,15 +1,56 @@
 import { DateTime } from 'luxon'
-import { BaseModel, column, belongsTo } from '@adonisjs/lucid/orm'
-import type { BelongsTo } from '@adonisjs/lucid/types/relations'
+import { BaseModel, column, belongsTo, hasOne, hasMany } from '@adonisjs/lucid/orm'
+import type { BelongsTo, HasOne, HasMany } from '@adonisjs/lucid/types/relations'
 import { safeDateTime } from '../../../app/core/utils/date_helper.ts'
 import HelpdeskStage from './helpdesk_stage.ts'
 import HelpdeskSla from './helpdesk_sla.ts'
+import CsmCaseProfile from './csm_case_profile.ts'
+import CsmTicketProfile from './csm_ticket_profile.ts'
+import CsmCaseTask from './csm_case_task.ts'
+import CsmMessage from './csm_message.ts'
+import CsmFollower from './csm_follower.ts'
 import Contact from '../../contacts/models/contact.ts'
 import { type HelpdeskPriority, getHelpdeskPriorityMeta } from '../constants.ts'
+
+export type CsmWorkItemType = 'case' | 'ticket'
+export type CsmLifecycleStatus =
+  | 'new'
+  | 'open'
+  | 'in_progress'
+  | 'pending_customer'
+  | 'pending_internal'
+  | 'on_hold'
+  | 'resolved'
+  | 'closed'
+  | 'merged'
 
 export default class HelpdeskTicket extends BaseModel {
   @column({ isPrimary: true })
   declare id: number
+
+  @column({ columnName: 'company_id' })
+  declare companyId: number
+
+  @column({ columnName: 'work_item_type' })
+  declare workItemType: CsmWorkItemType
+
+  @column({ columnName: 'lifecycle_status' })
+  declare lifecycleStatus: CsmLifecycleStatus
+
+  @column()
+  declare channel: string
+
+  @column({ columnName: 'parent_id' })
+  declare parentId: number | null
+
+  @column({ columnName: 'merged_into_id' })
+  declare mergedIntoId: number | null
+
+  @column()
+  declare category: string | null
+
+  @column({ columnName: 'reopen_count' })
+  declare reopenCount: number
 
   @column()
   declare code: string
@@ -88,6 +129,27 @@ export default class HelpdeskTicket extends BaseModel {
     foreignKey: 'customerId',
   })
   declare customer: BelongsTo<typeof Contact>
+
+  @belongsTo(() => HelpdeskTicket, { foreignKey: 'parentId' })
+  declare parent: BelongsTo<typeof HelpdeskTicket>
+
+  @hasMany(() => HelpdeskTicket, { foreignKey: 'parentId' })
+  declare children: HasMany<typeof HelpdeskTicket>
+
+  @hasOne(() => CsmCaseProfile, { foreignKey: 'workItemId' })
+  declare caseProfile: HasOne<typeof CsmCaseProfile>
+
+  @hasOne(() => CsmTicketProfile, { foreignKey: 'workItemId' })
+  declare ticketProfile: HasOne<typeof CsmTicketProfile>
+
+  @hasMany(() => CsmCaseTask, { foreignKey: 'workItemId' })
+  declare tasks: HasMany<typeof CsmCaseTask>
+
+  @hasMany(() => CsmMessage, { foreignKey: 'workItemId' })
+  declare messages: HasMany<typeof CsmMessage>
+
+  @hasMany(() => CsmFollower, { foreignKey: 'workItemId' })
+  declare followers: HasMany<typeof CsmFollower>
 
   /**
    * 🏷️ Öncelik seviyesi meta verisi

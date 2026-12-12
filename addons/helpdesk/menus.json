@@ -1,31 +1,54 @@
 [
   {
     "id": "helpdesk_root",
-    "name": "Destek Masası",
+    "name": "Müşteri Hizmetleri",
     "icon": "ti ti-headset",
     "route": "/helpdesk",
     "sequence": 45,
     "children": [
       {
-        "id": "helpdesk_tickets",
-        "name": "Destek Talepleri",
+        "id": "helpdesk_workspace_section",
+        "name": "Çalışma Alanım",
         "icon": "ti ti-headset",
         "route": "/helpdesk",
-        "sequence": 10
+        "children": [
+          {
+            "id": "helpdesk_tickets",
+            "name": "Vaka & Bilet Merkezi",
+            "icon": "ti ti-list-details",
+            "route": "/helpdesk",
+            "sequence": 10
+          },
+          {
+            "id": "helpdesk_agent_workspace",
+            "name": "Temsilci Çalışma Alanı",
+            "icon": "ti ti-layout-columns",
+            "route": "/helpdesk/workspace",
+            "sequence": 20
+          }
+        ]
       },
       {
-        "id": "helpdesk_sla",
-        "name": "SLA Politikaları",
-        "icon": "ti ti-clock-bolt",
-        "route": "/helpdesk/sla",
-        "sequence": 20
-      },
-      {
-        "id": "helpdesk_settings",
-        "name": "Destek Ayarları",
+        "id": "helpdesk_config_section",
+        "name": "SLA & Yapılandırma",
         "icon": "ti ti-settings",
-        "route": "/helpdesk/settings",
-        "sequence": 30
+        "route": "/helpdesk/sla",
+        "children": [
+          {
+            "id": "helpdesk_sla",
+            "name": "SLA Politikaları",
+            "icon": "ti ti-clock-bolt",
+            "route": "/helpdesk/sla",
+            "sequence": 10
+          },
+          {
+            "id": "helpdesk_settings",
+            "name": "Destek Ayarları",
+            "icon": "ti ti-settings",
+            "route": "/helpdesk/settings",
+            "sequence": 20
+          }
+        ]
       }
     ]
   }

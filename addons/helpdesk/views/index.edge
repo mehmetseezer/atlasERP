@@ -1,220 +1,150 @@
 @layout('atlas::components/layout')
   @component('atlas::components/page_header', {
-    title: 'Destek Talepleri',
-    subtitle: 'Destek biletleri, servis talepleri ve çözüm süresi takibi',
-    breadcrumbs: [
-      { label: 'Destek Masası', url: '/helpdesk' },
-      { label: 'Destek Talepleri' },
-    ],
+    title: 'Vaka & Bilet Merkezi',
+    breadcrumbs: [{ label: 'Müşteri Hizmetleri', url: '/helpdesk' }, { label: 'Vaka & Bilet Merkezi' }],
   })
     @slot('actions')
       @!component('atlas::components/button', {
-        text: 'SLA Hedefleri',
-        href: '/helpdesk/sla',
-        icon: 'ti ti-clock-check',
-        variant: 'outline',
+        text: '3 Panelli Workspace',
+        href: '/helpdesk/workspace',
+        variant: 'secondary',
         size: 'sm',
+        icon: 'ti ti-layout-columns',
       })
       @!component('atlas::components/button', {
-        text: 'Yeni Destek Bileti Aç',
+        text: 'Yeni Vaka / Bilet',
         href: '/helpdesk/create',
-        icon: 'ti ti-plus',
         variant: 'primary',
         size: 'sm',
+        icon: 'ti ti-plus',
       })
     @end
   @end
 
-  <div class="space-y-6 pb-12">
-    {{-- ── 1. Üst İstatistik Kartları ────────────────────────────────────────── --}}
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      @!component('atlas::components/stat_card', {
-        title: 'Toplam Destek Talebi',
-        value: metrics.total + ' Talep',
-        icon: 'ti ti-ticket',
-        color: 'slate',
-        subtitle: 'Sistemdeki tüm kayıtlar',
-      })
-      @!component('atlas::components/stat_card', {
-        title: 'Açık / İşlemde Talepler',
-        value: metrics.open + ' Bilet',
-        icon: 'ti ti-clock',
-        color: 'sky',
-        subtitle: 'Çözüm bekleyen biletler',
-      })
-      @!component('atlas::components/stat_card', {
-        title: 'Acil & Kritik Öncelik',
-        value: metrics.urgent + ' Acil',
-        icon: 'ti ti-alert-triangle',
-        color: metrics.urgent > 0 ? 'rose' : 'emerald',
-        subtitle: '1 saat içinde yanıt gerekenler',
-      })
-      @!component('atlas::components/stat_card', {
-        title: 'Çözümlenen & Kapanan',
-        value: metrics.resolved + ' Çözüldü',
-        icon: 'ti ti-circle-check',
-        color: 'emerald',
-        subtitle: 'Başarıyla sonuçlananlar',
-      })
+  <div class="space-y-4 pb-12" x-data="{ viewMode: 'list' }">
+    {{-- 4 Live KPI Cards --}}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      @!component('atlas::components/stat_card', { title: 'Toplam Kayıt', value: metrics.total, icon: 'ti ti-headset', color: 'blue' })
+      @!component('atlas::components/stat_card', { title: 'Açık Kayıtlar', value: metrics.open, icon: 'ti ti-inbox', color: 'indigo' })
+      @!component('atlas::components/stat_card', { title: 'Acil / Kritik', value: metrics.urgent, icon: 'ti ti-flame', color: 'rose' })
+      @!component('atlas::components/stat_card', { title: 'Çözümlenen', value: metrics.resolved, icon: 'ti ti-circle-check', color: 'emerald' })
     </div>
-    {{-- ── 2. Arama ve Aşama Filtre Barı ──────────────────────────────────────── --}}
-    @let(helpdeskTabs = [
-      {
-        id: 'all',
-        label: 'Tümü',
-        icon: 'ti ti-ticket',
-        href: '/helpdesk',
-        active: !currentStage,
-      },
-    ])
-    @if(stages)
-      @each(stg in stages)
-        @eval(helpdeskTabs.push({
-          id: String(stg.id),
-          label: stg.name,
-          href: '/helpdesk?stage=' + stg.id,
-          active: currentStage == stg.id,
-        }))
-      @end
-    @end
 
-    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+    {{-- Tabs + View Switcher + Search --}}
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-[#e1dfdd] dark:border-[#2e2e2e] pb-2">
       @!component('atlas::components/tabs', {
-        tabs: helpdeskTabs,
-        variant: 'pill',
+        variant: 'underline',
+        tabs: [
+          { id: 'all', label: 'Tümü', icon: 'ti ti-list', href: '/helpdesk', active: workItemType === 'all' },
+          { id: 'case', label: 'Vakalar', icon: 'ti ti-briefcase', href: '/helpdesk?type=case', active: workItemType === 'case' },
+          { id: 'ticket', label: 'Biletler', icon: 'ti ti-ticket', href: '/helpdesk?type=ticket', active: workItemType === 'ticket' },
+        ],
+      })
+
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <div class="inline-flex items-center rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] p-0.5">
+          <button type="button" @click="viewMode = 'list'" :class="viewMode === 'list' ? 'bg-[#0f6cbd] text-white' : 'text-[#616161] dark:text-[#adadad]'" class="px-2.5 py-1 text-xs font-medium rounded-sm inline-flex items-center gap-1 cursor-pointer">
+            <i class="ti ti-table"></i> Liste
+          </button>
+          <button type="button" @click="viewMode = 'kanban'" :class="viewMode === 'kanban' ? 'bg-[#0f6cbd] text-white' : 'text-[#616161] dark:text-[#adadad]'" class="px-2.5 py-1 text-xs font-medium rounded-sm inline-flex items-center gap-1 cursor-pointer">
+            <i class="ti ti-layout-kanban"></i> Pano
+          </button>
+        </div>
+
+        <form method="GET" action="/helpdesk" class="flex items-center gap-1.5">
+          @if(workItemType !== 'all')
+            <input type="hidden" name="type" value="{{ workItemType }}" />
+          @end
+          <select name="priority" onchange="this.form.submit()" class="h-8 px-2 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f]">
+            <option value="">Tüm Öncelikler</option>
+            <option value="urgent" {{ currentPriority === 'urgent' ? 'selected' : '' }}>Acil / Kritik</option>
+            <option value="high" {{ currentPriority === 'high' ? 'selected' : '' }}>Yüksek</option>
+            <option value="medium" {{ currentPriority === 'medium' ? 'selected' : '' }}>Standart</option>
+            <option value="low" {{ currentPriority === 'low' ? 'selected' : '' }}>Düşük</option>
+          </select>
+          <input type="text" name="q" value="{{ searchQuery || '' }}" placeholder="Kod, konu veya müşteri ara..." class="h-8 px-2.5 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] w-48" />
+          @!component('atlas::components/button', { text: 'Ara', type: 'submit', variant: 'secondary', size: 'xs', icon: 'ti ti-search' })
+        </form>
+      </div>
+    </div>
+
+    {{-- VIEW 1: CORE FLUENT TABLE + PAGINATION --}}
+    <div x-show="viewMode === 'list'">
+      @component('atlas::components/table', {
+        id: 'csm-work-items-table',
+        pagination,
+        exportable: true,
+        exportFilename: 'csm-vaka-ve-biletler',
+        headers: [
+          { label: 'Kod & Tür' },
+          { label: 'Konu & Sorumlu' },
+          { label: 'Müşteri' },
+          { label: 'Öncelik', align: 'center' },
+          { label: 'Durum & Aşama', align: 'center' },
+          { label: 'SLA Hedefi', align: 'center' },
+          { label: 'Çalışma Alanı', align: 'right', sortable: false },
+        ],
+        emptyTitle: 'Destek kaydı bulunamadı',
+        emptyDescription: 'Yeni bir Vaka veya Bilet oluşturarak müşteri hizmetleri akışını başlatın.',
+        emptyIcon: 'ti ti-headset',
+      })
+        @each(t in tickets)
+          <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424] transition-colors">
+            <td class="py-3 px-4 whitespace-nowrap">
+              <a href="/helpdesk/{{ t.id }}" class="font-mono text-xs font-semibold text-[#0f6cbd] dark:text-[#479ef5] hover:underline block">{{ t.code }}</a>
+              @if(t.workItemType === 'case')
+                @!component('atlas::components/badge', { text: 'Vaka', color: 'indigo' })
+              @else
+                @!component('atlas::components/badge', { text: 'Bilet', color: 'neutral' })
+              @end
+            </td>
+            <td class="py-3 px-4 max-w-xs">
+              <a href="/helpdesk/{{ t.id }}" class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5] hover:text-[#0f6cbd] block truncate">{{ t.title }}</a>
+              <div class="text-[11px] text-[#616161] dark:text-[#adadad]">{{ t.assignedTo || 'Atanmamış' }} · {{ t.channel || 'web' }}</div>
+            </td>
+            <td class="py-3 px-4 text-xs">{{ t.customer ? t.customer.name : (t.customerName || 'Anonim') }}</td>
+            <td class="py-3 px-4 text-center whitespace-nowrap">
+              @if(t.priority === 'urgent')
+                @!component('atlas::components/badge', { text: 'Acil', color: 'rose', dot: true })
+              @elseif(t.priority === 'high')
+                @!component('atlas::components/badge', { text: 'Yüksek', color: 'amber', dot: true })
+              @elseif(t.priority === 'low')
+                @!component('atlas::components/badge', { text: 'Düşük', color: 'neutral' })
+              @else
+                @!component('atlas::components/badge', { text: 'Standart', color: 'blue' })
+              @end
+            </td>
+            <td class="py-3 px-4 text-center whitespace-nowrap">
+              @let(lMeta = lifecycleMeta[t.lifecycleStatus || 'new'] || { label: 'Yeni', badgeColor: 'blue' })
+              @!component('atlas::components/badge', { text: lMeta.label, color: lMeta.badgeColor, dot: true })
+            </td>
+            <td class="py-3 px-4 text-center font-mono text-[11px] whitespace-nowrap">
+              @if(t.isClosed)
+                <span class="text-[#107c10] dark:text-[#6ccb5f] font-semibold">Çözümlendi</span>
+              @elseif(t.resolveDeadline)
+                <span>{{ t.resolveDeadline.toFormat('dd.MM HH:mm') }}</span>
+              @else
+                <span>—</span>
+              @end
+            </td>
+            <td class="py-3 px-4 text-right whitespace-nowrap">
+              @!component('atlas::components/button', { text: 'Workspace', href: '/helpdesk/' + t.id, variant: 'secondary', size: 'xs', icon: 'ti ti-arrow-right' })
+            </td>
+          </tr>
+        @end
+      @end
+    </div>
+
+    {{-- VIEW 2: UNIVERSAL DRAG & DROP CORE KANBAN --}}
+    <div x-show="viewMode === 'kanban'" x-cloak>
+      @!component('atlas::components/kanban_board', {
+        id: 'csm-work-items-kanban',
+        columns: kanbanColumns,
+        moveUrlTemplate: '/helpdesk/:id/stage',
+        moveField: 'stage_id',
+        exportable: true,
+        exportFilename: 'csm-kanban-panosu',
       })
     </div>
-    {{-- ── 3. Biletler Tablosu (Core Table) ───────────────────────────────────── --}}
-    @component('atlas::components/table', {
-      id: 'helpdesk-tickets-table',
-      exportable: true,
-      exportFilename: 'destek-talepleri',
-      headers: [
-        { label: 'Bilet No' },
-        { label: 'Talep Başlığı & Detay' },
-        { label: 'Müşteri / Cari' },
-        { label: 'Öncelik', align: 'center' },
-        { label: 'Aşama', align: 'center' },
-        { label: 'SLA Durumu', align: 'center' },
-        { label: 'İşlem', align: 'right', sortable: false },
-      ],
-      emptyTitle: 'Destek Talebi Bulunamadı',
-      emptyDescription: 'Henüz sisteme kaydedilmiş aktif bir müşteri destek talebi bulunmuyor.',
-      emptyIcon: 'ti ti-headset',
-    })
-      @each(t in tickets)
-                <tr class="hover:bg-[#faf9f8] transition-colors group">
-                  {{-- Kod --}}
-                  <td class="py-3.5 px-5 font-mono font-bold text-[#323130]">
-                    <a href="/helpdesk/{{ t.id }}" class="hover:text-[#0f6cbd] transition-colors">
-                      {{ t.code }}
-                    </a>
-                  </td>
-                  {{-- Başlık --}}
-                  <td class="py-3.5 px-4 max-w-xs">
-                    <a
-                      href="/helpdesk/{{ t.id }}"
-                      class="font-bold text-[#242424] group-hover:text-[#0f6cbd] transition-colors block truncate"
-                    >
-                      {{ t.title }}
-                    </a>
-                    <span class="text-[11px] text-[#707070] block mt-0.5">
-                      Atanan:
-                      <span class="font-semibold text-[#616161]">
-                        {{ t.assignedTo || 'Atanmamış' }}
-                      </span>
-                    </span>
-                  </td>
-                  {{-- Müşteri --}}
-                  <td class="py-3.5 px-4 font-semibold text-[#323130]">
-                    <div class="flex items-center gap-2">
-                      <i class="ti ti-building text-[#707070] text-xs"></i>
-                      <span>
-                        {{
-                          t.customer
-                            ? t.customer.name
-                            : t.customerName || 'Anonim'
-                        }}
-                      </span>
-                    </div>
-                  </td>
-                  {{-- Öncelik --}}
-                  <td class="py-3.5 px-4 text-center">
-                    @if(t.priority === 'urgent')
-                      <span
-                        class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200"
-                      >
-                        <i class="ti ti-flame"></i>
-                        Acil / Kritik
-                      </span>
-                    @elseif(t.priority === 'high')
-                      <span
-                        class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200"
-                      >
-                        <i class="ti ti-arrow-up"></i>
-                        Yüksek
-                      </span>
-                    @elseif(t.priority === 'medium')
-                      <span
-                        class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200"
-                      >
-                        Standart
-                      </span>
-                    @else
-                      <span
-                        class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#f3f2f1] text-[#616161] border border-[#e1dfdd]"
-                      >
-                        Düşük
-                      </span>
-                    @end
-                  </td>
-                  {{-- Aşama --}}
-                  <td class="py-3.5 px-4 text-center">
-                    @if(t.stage?.isCloseStage)
-                      @!component('atlas::components/badge', {
-                        text: t.stage.name,
-                        variant: 'emerald',
-                        dot: true,
-                        size: 'xs',
-                      })
-                    @else
-                      @!component('atlas::components/badge', {
-                        text: t.stage ? t.stage.name : 'Açık',
-                        variant: 'sky',
-                        size: 'xs',
-                      })
-                    @end
-                  </td>
-                  {{-- SLA Durumu --}}
-                  <td class="py-3.5 px-4 text-center font-mono text-[11px]">
-                    @if(t.stage?.isCloseStage)
-                      <span
-                        class="text-emerald-600 font-semibold flex items-center justify-center gap-1"
-                      >
-                        <i class="ti ti-check text-xs"></i>
-                        Çözümlendi
-                      </span>
-                    @elseif(t.resolveDeadline)
-                      <span class="text-[#616161] font-semibold">
-                        Hedef:
-                        {{ t.resolveDeadline.toFormat('dd.MM HH:mm') }}
-                      </span>
-                    @else
-                      <span class="text-[#707070]">—</span>
-                    @end
-                  </td>
-                  {{-- İşlem --}}
-                  <td class="py-3.5 px-5 text-right whitespace-nowrap">
-                    @!component('atlas::components/button', {
-                      text: 'İncele',
-                      href: '/helpdesk/' + t.id,
-                      variant: 'secondary',
-                      size: 'xs',
-                      icon: 'ti ti-arrow-right',
-                    })
-                  </td>
-                </tr>
-              @end
-    @end
   </div>
 @end

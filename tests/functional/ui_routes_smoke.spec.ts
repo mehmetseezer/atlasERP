@@ -30,8 +30,9 @@ const UI_ROUTES: readonly string[] = [
   '/crm/create',
   '/crm/settings',
 
-  // Helpdesk
+  // Helpdesk (Enterprise CSM Phase 1)
   '/helpdesk',
+  '/helpdesk/workspace',
   '/helpdesk/create',
   '/helpdesk/sla',
   '/helpdesk/settings',

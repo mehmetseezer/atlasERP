@@ -1,15 +1,27 @@
 [
   {
     "key": "helpdesk.ticket.view",
-    "name": "Destek Biletlerini Görüntüleme",
+    "name": "Destek Biletlerini ve Vakaları Görüntüleme",
     "category": "Destek & Servis",
-    "description": "Açık ve kapalı müşteri destek taleplerini görüntüleyebilir."
+    "description": "Açık ve kapalı müşteri destek taleplerini ve vakalarını görüntüleyebilir."
   },
   {
     "key": "helpdesk.ticket.reply",
-    "name": "Bilet Yanıtlama & Çözümleme",
+    "name": "Bilet / Vaka Yanıtlama & Çözümleme",
     "category": "Destek & Servis",
-    "description": "Müşteri biletlerine yanıt yazabilir, durumunu ve aşamasını güncelleyebilir."
+    "description": "Müşteri biletlerine yanıt yazabilir, iç not ekleyebilir, durumunu ve aşamasını güncelleyebilir."
+  },
+  {
+    "key": "helpdesk.task.manage",
+    "name": "Vaka Alt Görevlerini Yönetme",
+    "category": "Destek & Servis",
+    "description": "Vakalar altında departmanlar arası alt görevler oluşturabilir ve tamamlayabilir."
+  },
+  {
+    "key": "helpdesk.case.merge",
+    "name": "Vaka / Bilet Birleştirme",
+    "category": "Destek & Servis",
+    "description": "Mükerrer veya ilişkili vakaları tek bir ana vaka altında birleştirebilir."
   },
   {
     "key": "helpdesk.sla.manage",
