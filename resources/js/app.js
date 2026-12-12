@@ -342,8 +342,17 @@ Alpine.store('toasts', {
   items: [],
   history: [],
   unreadCount: 0,
+  _lastKey: '',
+  _lastAt: 0,
   add({ type = 'info', title = '', message = '', duration = 4500 }) {
-    const id = Date.now() + Math.random().toString(36).substring(2, 9)
+    const key = `${type}|${title}|${message}`
+    const now = Date.now()
+    if (key === this._lastKey && now - this._lastAt < 2500) {
+      return
+    }
+    this._lastKey = key
+    this._lastAt = now
+    const id = now + Math.random().toString(36).substring(2, 9)
     const time = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
     const toast = { id, type, title, message, duration, time }
     this.items.push(toast)
