@@ -1,4 +1,5 @@
 import { DateTime } from 'luxon'
+import db from '@adonisjs/lucid/services/db'
 import HelpdeskTicket, { type CsmLifecycleStatus } from '../models/helpdesk_ticket.ts'
 import HelpdeskStage from '../models/helpdesk_stage.ts'
 import CsmCaseProfile, { type CsmBpfStage } from '../models/csm_case_profile.ts'
@@ -56,63 +57,116 @@ export class CaseLifecycleService {
       resolutionNotes?: string | null
     }
   ): Promise<HelpdeskTicket> {
-    const item = await HelpdeskTicket.query()
-      .where('id', workItemId)
-      .where('company_id', companyId)
-      .preload('caseProfile')
-      .firstOrFail()
-
-    const current = (item.lifecycleStatus || 'new') as CsmLifecycleStatus
-    if (current === 'merged') {
-      throw new Error('Birleştirilmiş bir kayıt üzerinde durum değişikliği yapılamaz.')
-    }
-    if (!CaseLifecycleService.canTransition(current, targetStatus)) {
-      const fromLbl = CSM_LIFECYCLE_META[current]?.label || current
-      const toLbl = CSM_LIFECYCLE_META[targetStatus]?.label || targetStatus
-      throw new Error(`"${fromLbl}" durumundan doğrudan "${toLbl}" durumuna geçilemez.`)
+    if (!CSM_LIFECYCLE_META[targetStatus]) {
+      throw new Error(`Geçersiz yaşam döngüsü durumu: "${String(targetStatus)}".`)
     }
 
-    // Reopening from resolved/closed increments reopenCount
-    if (
-      (current === 'resolved' || current === 'closed') &&
-      (targetStatus === 'open' || targetStatus === 'in_progress')
-    ) {
-      item.reopenCount = Number(item.reopenCount || 0) + 1
-      item.resolvedAt = null
-      item.closedAt = null
-    }
+    const { item, current } = await db.transaction(async (trx) => {
+      const record = await HelpdeskTicket.query({ client: trx })
+        .where('id', workItemId)
+        .where('company_id', companyId)
+        .preload('caseProfile')
+        .firstOrFail()
 
-    item.lifecycleStatus = targetStatus
-    if (targetStatus === 'resolved') {
-      item.resolvedAt = DateTime.now()
-      if (options?.resolutionNotes !== undefined) {
-        item.resolutionNotes = options.resolutionNotes
+      const cur = (record.lifecycleStatus || 'new') as CsmLifecycleStatus
+      if (cur === 'merged') {
+        throw new Error('Birleştirilmiş bir kayıt üzerinde durum değişikliği yapılamaz.')
       }
-      const closeStage = await HelpdeskStage.query()
-        .where('is_close_stage', true)
-        .orderBy('sequence', 'asc')
-        .first()
-      if (closeStage) item.stageId = closeStage.id
-    } else if (targetStatus === 'closed') {
-      item.closedAt = DateTime.now()
-      if (!item.resolvedAt) item.resolvedAt = DateTime.now()
-    }
+      if (!CaseLifecycleService.canTransition(cur, targetStatus)) {
+        const fromLbl = CSM_LIFECYCLE_META[cur]?.label || cur
+        const toLbl = CSM_LIFECYCLE_META[targetStatus]?.label || targetStatus
+        throw new Error(`"${fromLbl}" durumundan doğrudan "${toLbl}" durumuna geçilemez.`)
+      }
 
-    await item.save()
+      // Parent/Child lifecycle consistency: block closing a parent while open child cases exist
+      if (targetStatus === 'closed') {
+        const openChild = await HelpdeskTicket.query({ client: trx })
+          .where('parent_id', record.id)
+          .where('company_id', companyId)
+          .whereNotIn('lifecycle_status', ['resolved', 'closed', 'merged'])
+          .first()
+        if (openChild) {
+          throw new Error(`Açık alt vaka [${openChild.code}] tamamlanmadan ana vaka kapatılamaz.`)
+        }
+      }
 
-    // Sync Case Profile BPF stage & resolution fields if this is a Case
-    if (item.workItemType === 'case') {
-      const profile =
-        item.caseProfile ||
-        (await CsmCaseProfile.firstOrCreate(
-          { workItemId: item.id },
-          { companyId, workItemId: item.id, caseType: 'incident', bpfStage: 'identify' }
-        ))
-      profile.bpfStage = CSM_LIFECYCLE_META[targetStatus].bpf
-      if (options?.resolutionCode !== undefined) profile.resolutionCode = options.resolutionCode
-      if (options?.rootCause !== undefined) profile.rootCause = options.rootCause
-      await profile.save()
-    }
+      // Reopening from resolved/closed increments reopenCount
+      let reopenCount = Number(record.reopenCount || 0)
+      let resolvedAt = record.resolvedAt
+      let closedAt = record.closedAt
+      let stageId = record.stageId
+      let resolutionNotes = record.resolutionNotes
+
+      if (
+        (cur === 'resolved' || cur === 'closed') &&
+        (targetStatus === 'open' || targetStatus === 'in_progress')
+      ) {
+        reopenCount += 1
+        resolvedAt = null
+        closedAt = null
+      }
+
+      if (targetStatus === 'resolved') {
+        resolvedAt = DateTime.now()
+        if (options?.resolutionNotes !== undefined) {
+          resolutionNotes = options.resolutionNotes
+        }
+        const closeStage = await HelpdeskStage.query({ client: trx })
+          .where('is_close_stage', true)
+          .orderBy('sequence', 'asc')
+          .first()
+        if (closeStage) stageId = closeStage.id
+      } else if (targetStatus === 'closed') {
+        closedAt = DateTime.now()
+        if (!resolvedAt) resolvedAt = DateTime.now()
+      }
+
+      // Optimistic concurrency guard: ensure lifecycle_status has not changed concurrently
+      const updatedRes = await HelpdeskTicket.query({ client: trx })
+        .where('id', record.id)
+        .where('company_id', companyId)
+        .where('lifecycle_status', cur)
+        .update({
+          lifecycle_status: targetStatus,
+          reopen_count: reopenCount,
+          resolved_at: resolvedAt ? resolvedAt.toSQL() : null,
+          closed_at: closedAt ? closedAt.toSQL() : null,
+          stage_id: stageId,
+          resolution_notes: resolutionNotes,
+        })
+
+      const updatedCount = Array.isArray(updatedRes)
+        ? Number(updatedRes[0] || 0)
+        : Number(updatedRes || 0)
+      if (updatedCount === 0) {
+        throw new Error('Kayıt eşzamanlı bir işlem tarafından güncellendi, lütfen tekrar deneyin.')
+      }
+
+      record.lifecycleStatus = targetStatus
+      record.reopenCount = reopenCount
+      record.resolvedAt = resolvedAt
+      record.closedAt = closedAt
+      record.stageId = stageId
+      record.resolutionNotes = resolutionNotes
+
+      // Sync Case Profile BPF stage & resolution fields atomically inside the same transaction
+      if (record.workItemType === 'case') {
+        const profile =
+          record.caseProfile ||
+          (await CsmCaseProfile.firstOrCreate(
+            { workItemId: record.id },
+            { companyId, workItemId: record.id, caseType: 'incident', bpfStage: 'identify' },
+            { client: trx }
+          ))
+        profile.useTransaction(trx)
+        profile.bpfStage = CSM_LIFECYCLE_META[targetStatus].bpf
+        if (options?.resolutionCode !== undefined) profile.resolutionCode = options.resolutionCode
+        if (options?.rootCause !== undefined) profile.rootCause = options.rootCause
+        await profile.save()
+      }
+
+      return { item: record, current: cur }
+    })
 
     await audit.log({
       module: 'helpdesk',

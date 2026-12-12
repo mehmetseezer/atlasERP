@@ -33,16 +33,71 @@ export class ConversationService {
   }
 
   /**
-   * Customer-facing / Portal view: STRICTLY returns ONLY `visibility = 'public'` messages.
+   * Customer-facing / Portal view: STRICTLY returns ONLY `visibility = 'public'` messages
+   * for a ticket owned by the customer (when customerId is provided) within company scope.
    * Internal notes and side conversations are NEVER exposed to customers.
    */
-  async listCustomerVisibleMessages(workItemId: number, companyId: number): Promise<CsmMessage[]> {
+  async listCustomerVisibleMessages(
+    workItemId: number,
+    companyId: number,
+    customerId?: number
+  ): Promise<CsmMessage[]> {
+    if (customerId !== undefined) {
+      const ownedTicket = await HelpdeskTicket.query()
+        .where('id', workItemId)
+        .where('company_id', companyId)
+        .where('customer_id', customerId)
+        .first()
+      if (!ownedTicket) {
+        return []
+      }
+    }
+
     return CsmMessage.query()
       .where('work_item_id', workItemId)
       .where('company_id', companyId)
       .where('visibility', 'public')
       .orderBy('created_at', 'asc')
       .orderBy('id', 'asc')
+  }
+
+  /**
+   * Resolves a message attachment for an authorized agent within the active company.
+   */
+  async findAttachmentForAgent(messageId: number, companyId: number): Promise<CsmMessage | null> {
+    return CsmMessage.query()
+      .where('id', messageId)
+      .where('company_id', companyId)
+      .whereNotNull('attachment_path')
+      .first()
+  }
+
+  /**
+   * Resolves a message attachment for a portal customer.
+   * Attachments STRICTLY inherit message visibility: only `visibility = 'public'` messages
+   * belonging to a ticket owned by `customerId` within `companyId` are accessible.
+   */
+  async findAttachmentForCustomer(
+    messageId: number,
+    customerId: number,
+    companyId: number
+  ): Promise<CsmMessage | null> {
+    const msg = await CsmMessage.query()
+      .where('id', messageId)
+      .where('company_id', companyId)
+      .where('visibility', 'public')
+      .whereNotNull('attachment_path')
+      .first()
+
+    if (!msg) return null
+
+    const ownedTicket = await HelpdeskTicket.query()
+      .where('id', msg.workItemId)
+      .where('company_id', companyId)
+      .where('customer_id', customerId)
+      .first()
+
+    return ownedTicket ? msg : null
   }
 
   async postMessage(payload: PostMessagePayload): Promise<CsmMessage> {

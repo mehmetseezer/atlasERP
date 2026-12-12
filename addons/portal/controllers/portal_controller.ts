@@ -5,6 +5,7 @@ import Contact from '../../contacts/models/contact.ts'
 import SalesOrder from '../../sales/models/sales_order.ts'
 import Invoice from '../../invoicing/models/invoice.ts'
 import HelpdeskTicket from '../../helpdesk/models/helpdesk_ticket.ts'
+import CsmTicketProfile from '../../helpdesk/models/csm_ticket_profile.ts'
 import helpdeskService from '../../helpdesk/services/helpdesk_service.ts'
 import { isHelpdeskPriority } from '../../helpdesk/constants.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
@@ -84,6 +85,8 @@ export default class PortalController {
       Invoice.query().where('contact_id', customer.id).preload('lines').orderBy('id', 'desc'),
       HelpdeskTicket.query()
         .where('customer_id', customer.id)
+        .where((q) => q.whereNull('lifecycle_status').orWhereNot('lifecycle_status', 'merged'))
+        .if(customer.companyId, (q) => q.where('company_id', Number(customer.companyId)))
         .preload('stage')
         .orderBy('id', 'desc'),
     ])
@@ -274,6 +277,8 @@ export default class PortalController {
     const tickets = customer
       ? await HelpdeskTicket.query()
           .where('customer_id', customer.id)
+          .where((q) => q.whereNull('lifecycle_status').orWhereNot('lifecycle_status', 'merged'))
+          .if(customer.companyId, (q) => q.where('company_id', Number(customer.companyId)))
           .preload('stage')
           .orderBy('id', 'desc')
       : []
@@ -287,9 +292,15 @@ export default class PortalController {
   /**
    * ➕ Portalden Yeni Destek Talebi Aç
    */
-  async createTicket({ auth, request, response, session }: HttpContext) {
+  async createTicket(ctx: HttpContext) {
+    const { auth, request, response, session } = ctx
     const customer = await this.getActiveCustomer(auth, session)
     if (!customer) return response.redirect('/portal')
+
+    const user = (auth as { user?: { defaultCompanyId?: number | null } })?.user
+    const companyId = Number(
+      customer.companyId ?? ctx.activeCompanyId ?? user?.defaultCompanyId ?? 1
+    )
 
     const title = (request.input('title') || request.input('subject') || '').trim()
     const description = (request.input('description') || '').trim()
@@ -309,8 +320,13 @@ export default class PortalController {
 
     const ticket = await db.transaction(async (trx) => {
       const ticketRef = await helpdeskService.generateTicketCode(trx)
-      return await HelpdeskTicket.create(
+      const created = await HelpdeskTicket.create(
         {
+          companyId,
+          workItemType: 'ticket',
+          lifecycleStatus: 'new',
+          channel: 'portal',
+          reopenCount: 0,
           code: ticketRef,
           title,
           description: description || null,
@@ -326,6 +342,21 @@ export default class PortalController {
         },
         { client: trx }
       )
+
+      await CsmTicketProfile.create(
+        {
+          companyId,
+          workItemId: created.id,
+          ticketType: 'question',
+          tagsJson: '[]',
+          ccEmailsJson: '[]',
+          customFieldsJson: '{}',
+          viaChannel: 'portal',
+        },
+        { client: trx }
+      )
+
+      return created
     })
 
     await audit.log({

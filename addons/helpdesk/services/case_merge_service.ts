@@ -3,14 +3,15 @@ import db from '@adonisjs/lucid/services/db'
 import HelpdeskTicket from '../models/helpdesk_ticket.ts'
 import CsmMessage from '../models/csm_message.ts'
 import CsmCaseTask from '../models/csm_case_task.ts'
+import CsmFollower from '../models/csm_follower.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 
 export class CaseMergeService {
   /**
    * Atomically merges a source work item into a target master work item within the same company.
-   * - Prevents self-merge, cross-company merge, or merging an already merged item.
-   * - Moves all messages, tasks, and child cases to the target.
-   * - Marks source as lifecycleStatus = 'merged' + mergedIntoId = targetId.
+   * - Prevents self-merge, cross-company merge, repeated merge, concurrent double-merge, and indirect parent cycles.
+   * - Moves all messages (with attachments), tasks, followers (deduplicated), and child cases to the target.
+   * - Marks source as lifecycleStatus = 'merged' + mergedIntoId = targetId atomically.
    */
   async merge(
     sourceId: number,
@@ -22,6 +23,7 @@ export class CaseMergeService {
     target: HelpdeskTicket
     movedMessages: number
     movedTasks: number
+    movedFollowers: number
   }> {
     if (sourceId === targetId) {
       throw new Error('Bir kayıt kendi kendisiyle birleştirilemez.')
@@ -47,7 +49,46 @@ export class CaseMergeService {
         throw new Error('Birleştirilmiş bir kayıt hedef olarak seçilemez.')
       }
 
-      // Move messages and tasks to target
+      // Atomic guard against concurrent merge race conditions
+      const nowSql = DateTime.now().toSQL()
+      const claimedRes = await HelpdeskTicket.query({ client: trx })
+        .where('id', source.id)
+        .where('company_id', companyId)
+        .whereNot('lifecycle_status', 'merged')
+        .update({
+          lifecycle_status: 'merged',
+          merged_into_id: target.id,
+          closed_at: nowSql,
+        })
+
+      const claimedCount = Array.isArray(claimedRes)
+        ? Number(claimedRes[0] || 0)
+        : Number(claimedRes || 0)
+      if (claimedCount === 0) {
+        throw new Error('Kaynak kayıt eşzamanlı bir işlem tarafından zaten birleştirildi.')
+      }
+
+      // Prevent indirect circular parent-child relationship if target is a descendant of source
+      let cursorParentId = target.parentId
+      const visited = new Set<number>([target.id])
+      while (cursorParentId && !visited.has(cursorParentId)) {
+        if (cursorParentId === source.id) {
+          target.parentId =
+            source.parentId && source.parentId !== target.id ? source.parentId : null
+          target.useTransaction(trx)
+          await target.save()
+          break
+        }
+        visited.add(cursorParentId)
+        const ancestor = await HelpdeskTicket.query({ client: trx })
+          .where('id', cursorParentId)
+          .where('company_id', companyId)
+          .select('id', 'parent_id')
+          .first()
+        cursorParentId = ancestor?.parentId || null
+      }
+
+      // Move messages (preserving attachments) and tasks to target
       const movedMessagesRes = await CsmMessage.query({ client: trx })
         .where('work_item_id', source.id)
         .where('company_id', companyId)
@@ -58,7 +99,34 @@ export class CaseMergeService {
         .where('company_id', companyId)
         .update({ work_item_id: target.id })
 
-      // Re-parent any child cases of source to target (preventing cycles)
+      // Move followers with deduplication
+      const sourceFollowers = await CsmFollower.query({ client: trx })
+        .where('work_item_id', source.id)
+        .where('company_id', companyId)
+      const targetFollowers = await CsmFollower.query({ client: trx })
+        .where('work_item_id', target.id)
+        .where('company_id', companyId)
+
+      const existingKeys = new Set(
+        targetFollowers.map(
+          (f) => `${f.followerName.toLowerCase()}::${(f.followerEmail || '').toLowerCase()}`
+        )
+      )
+      let movedFollowers = 0
+      for (const sf of sourceFollowers) {
+        const key = `${sf.followerName.toLowerCase()}::${(sf.followerEmail || '').toLowerCase()}`
+        sf.useTransaction(trx)
+        if (existingKeys.has(key)) {
+          await sf.delete()
+        } else {
+          sf.workItemId = target.id
+          await sf.save()
+          existingKeys.add(key)
+          movedFollowers++
+        }
+      }
+
+      // Re-parent any child cases of source to target (preventing self-parent)
       await HelpdeskTicket.query({ client: trx })
         .where('parent_id', source.id)
         .where('company_id', companyId)
@@ -78,11 +146,9 @@ export class CaseMergeService {
         { client: trx }
       )
 
-      // Mark source as merged and closed
       source.lifecycleStatus = 'merged'
       source.mergedIntoId = target.id
       source.closedAt = DateTime.now()
-      await source.save()
 
       return {
         source,
@@ -93,6 +159,7 @@ export class CaseMergeService {
         movedTasks: Array.isArray(movedTasksRes)
           ? Number(movedTasksRes[0] || 0)
           : Number(movedTasksRes || 0),
+        movedFollowers,
       }
     })
 

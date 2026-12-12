@@ -1,7 +1,9 @@
 import { DateTime } from 'luxon'
+import db from '@adonisjs/lucid/services/db'
 import HelpdeskTicket from '../models/helpdesk_ticket.ts'
 import CsmCaseTask, { type CsmCaseTaskStatus } from '../models/csm_case_task.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
+import { generateSequence } from '../../../app/utils/sequence.ts'
 
 export class CaseTaskService {
   async listForWorkItem(workItemId: number, companyId: number): Promise<CsmCaseTask[]> {
@@ -23,28 +25,46 @@ export class CaseTaskService {
       dueDate?: string | null
     }
   ): Promise<CsmCaseTask> {
-    const workItem = await HelpdeskTicket.query()
-      .where('id', workItemId)
-      .where('company_id', companyId)
-      .firstOrFail()
-
     const title = payload.title.trim()
     if (!title) {
       throw new Error('Görev başlığı zorunludur.')
     }
 
-    const code = `TSK-${new Date().getFullYear()}-${Date.now().toString().slice(-4)}`
-    const task = await CsmCaseTask.create({
-      companyId,
-      workItemId: workItem.id,
-      code,
-      title,
-      description: payload.description?.trim() || null,
-      assignedTo: payload.assignedTo?.trim() || null,
-      department: payload.department?.trim() || null,
-      priority: payload.priority || 'medium',
-      status: 'open',
-      dueDate: payload.dueDate || null,
+    const { workItem, task } = await db.transaction(async (trx) => {
+      const parent = await HelpdeskTicket.query({ client: trx })
+        .where('id', workItemId)
+        .where('company_id', companyId)
+        .firstOrFail()
+
+      if (parent.lifecycleStatus === 'merged') {
+        throw new Error('Birleştirilmiş bir kayda yeni alt görev eklenemez.')
+      }
+
+      const code = await generateSequence(CsmCaseTask, {
+        prefix: 'TSK',
+        year: new Date().getFullYear(),
+        padding: 4,
+        column: 'code',
+        client: trx,
+      })
+
+      const created = await CsmCaseTask.create(
+        {
+          companyId,
+          workItemId: parent.id,
+          code,
+          title,
+          description: payload.description?.trim() || null,
+          assignedTo: payload.assignedTo?.trim() || null,
+          department: payload.department?.trim() || null,
+          priority: payload.priority || 'medium',
+          status: 'open',
+          dueDate: payload.dueDate || null,
+        },
+        { client: trx }
+      )
+
+      return { workItem: parent, task: created }
     })
 
     await audit.log({
@@ -68,6 +88,14 @@ export class CaseTaskService {
       .where('company_id', companyId)
       .firstOrFail()
 
+    const parent = await HelpdeskTicket.query()
+      .where('id', task.workItemId)
+      .where('company_id', companyId)
+      .first()
+    if (parent?.lifecycleStatus === 'merged') {
+      throw new Error('Birleştirilmiş bir kaydın alt görevleri güncellenemez.')
+    }
+
     task.status = status
     task.completedAt = status === 'completed' ? DateTime.now() : null
     await task.save()
@@ -79,6 +107,15 @@ export class CaseTaskService {
       .where('id', taskId)
       .where('company_id', companyId)
       .firstOrFail()
+
+    const parent = await HelpdeskTicket.query()
+      .where('id', task.workItemId)
+      .where('company_id', companyId)
+      .first()
+    if (parent?.lifecycleStatus === 'merged') {
+      throw new Error('Birleştirilmiş bir kaydın alt görevleri silinemez.')
+    }
+
     const workItemId = task.workItemId
     await task.delete()
     return workItemId

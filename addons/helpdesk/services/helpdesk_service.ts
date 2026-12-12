@@ -76,10 +76,15 @@ export class HelpdeskService {
   }
 
   /**
-   * 📊 İstatistik Özeti (Optimize Tekil SQL Agregasyonu)
+   * 📊 İstatistik Özeti (Optimize Tekil SQL Agregasyonu — Şirket İzoleli)
    */
-  async getMetrics(): Promise<HelpdeskMetrics> {
-    const result = await db.rawQuery(`
+  async getMetrics(companyId?: number): Promise<HelpdeskMetrics> {
+    const bindings: number[] = []
+    const companyClause = companyId ? 'AND t.company_id = ?' : ''
+    if (companyId) bindings.push(companyId)
+
+    const result = await db.rawQuery(
+      `
       SELECT
         COUNT(t.id) AS total,
         COUNT(CASE WHEN s.is_close_stage = 0 OR s.is_close_stage IS NULL THEN 1 END) AS open_count,
@@ -87,7 +92,11 @@ export class HelpdeskService {
         COUNT(CASE WHEN s.is_close_stage = 1 THEN 1 END) AS resolved_count
       FROM helpdesk_tickets t
       LEFT JOIN helpdesk_stages s ON t.stage_id = s.id
-    `)
+      WHERE (t.lifecycle_status IS NULL OR t.lifecycle_status != 'merged')
+        ${companyClause}
+    `,
+      bindings
+    )
 
     const row = Array.isArray(result) ? result[0] : result.rows?.[0]
 

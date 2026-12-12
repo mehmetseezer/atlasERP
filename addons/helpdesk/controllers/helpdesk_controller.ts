@@ -206,15 +206,31 @@ export default class HelpdeskController {
   }
 
   /**
-   * ✏️ Bilet Güncelle & Aşama / Çözüm Kaydet
+   * ✏️ Bilet Güncelle & Aşama / Çözüm Kaydet (Şirket İzoleli + Merged Korumalı)
    */
-  async update({ request, params, response, session }: HttpContext) {
+  async update(ctx: HttpContext) {
+    const { request, params, response, session } = ctx
+    const user = (ctx.auth as { user?: { defaultCompanyId?: number | null } })?.user
+    const companyId =
+      ctx.executionContext?.companyId ?? ctx.activeCompanyId ?? user?.defaultCompanyId ?? null
+
     const ticketId = Number(params.id)
-    const ticket = ticketId ? await HelpdeskTicket.find(ticketId) : null
+    const ticket =
+      ticketId && companyId
+        ? await HelpdeskTicket.query()
+            .where('id', ticketId)
+            .where('company_id', Number(companyId))
+            .first()
+        : null
 
     if (!ticket) {
-      session.flash('error', 'Destek bileti bulunamadı.')
+      session.flash('error', 'Destek bileti bulunamadı veya bu şirkete ait değil.')
       return response.redirect('/helpdesk')
+    }
+
+    if (ticket.lifecycleStatus === 'merged') {
+      session.flash('error', 'Birleştirilmiş bir kayıt üzerinde değişiklik yapılamaz.')
+      return response.redirect(`/helpdesk/${ticket.id}`)
     }
 
     const stageId = Number(request.input('stage_id')) || ticket.stageId

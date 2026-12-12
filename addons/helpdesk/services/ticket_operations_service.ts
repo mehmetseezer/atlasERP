@@ -50,6 +50,10 @@ export class TicketOperationsService {
       .where('company_id', companyId)
       .firstOrFail()
 
+    if (item.lifecycleStatus === 'merged') {
+      throw new Error('Birleştirilmiş bir kaydın özellikleri değiştirilemez.')
+    }
+
     if (payload.priority && isHelpdeskPriority(payload.priority)) {
       item.priority = payload.priority
     }
@@ -82,10 +86,15 @@ export class TicketOperationsService {
     companyId: number,
     payload: { name: string; email?: string | null; type?: 'agent' | 'customer' }
   ): Promise<CsmFollower> {
-    await HelpdeskTicket.query()
+    const item = await HelpdeskTicket.query()
       .where('id', workItemId)
       .where('company_id', companyId)
       .firstOrFail()
+
+    if (item.lifecycleStatus === 'merged') {
+      throw new Error('Birleştirilmiş bir kayda takipçi eklenemez.')
+    }
+
     return CsmFollower.create({
       companyId,
       workItemId,
@@ -100,6 +109,15 @@ export class TicketOperationsService {
       .where('id', followerId)
       .where('company_id', companyId)
       .firstOrFail()
+
+    const parent = await HelpdeskTicket.query()
+      .where('id', follower.workItemId)
+      .where('company_id', companyId)
+      .first()
+    if (parent?.lifecycleStatus === 'merged') {
+      throw new Error('Birleştirilmiş bir kaydın takipçileri değiştirilemez.')
+    }
+
     const workItemId = follower.workItemId
     await follower.delete()
     return workItemId

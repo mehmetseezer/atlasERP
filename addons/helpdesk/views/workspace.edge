@@ -105,13 +105,21 @@
           })
         @end
 
-        {{-- Merged Banner --}}
+        {{-- Merged Banner with Master Record Redirection --}}
         @if(activeItem.lifecycleStatus === 'merged' && activeItem.mergedIntoId)
-          @!component('atlas::components/alert', {
-            variant: 'warning',
-            title: 'Birleştirilmiş Kayıt (Salt Okunur)',
-            message: 'Bu kayıt başka bir ana kayıt ile birleştirilmiştir. İşlemlere ana kayıt üzerinden devam edin.',
-          })
+          <div class="rounded-lg border border-[#f2d06b] dark:border-[#f7b955]/40 bg-[#fff4ce]/70 dark:bg-[#8a5a00]/20 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div>
+              <div class="font-semibold text-[#6b4400] dark:text-[#fcd34d]">Birleştirilmiş Kayıt (Salt Okunur)</div>
+              <div class="text-[#785000] dark:text-[#fde68a] mt-0.5">Bu kayıt başka bir ana kayıt ile birleştirilmiştir. Tüm işlemler ana kayıt üzerinden yürütülür.</div>
+            </div>
+            @!component('atlas::components/button', {
+              text: 'Ana Kayda Git',
+              href: '/helpdesk/' + activeItem.mergedIntoId,
+              variant: 'primary',
+              size: 'xs',
+              icon: 'ti ti-arrow-right',
+            })
+          </div>
         @end
 
         {{-- Lifecycle Transition Bar --}}
@@ -172,9 +180,11 @@
                   </div>
                   <div class="text-xs text-[#242424] dark:text-[#e5e5e5] whitespace-pre-line leading-relaxed">{{ msg.body }}</div>
                   @if(msg.attachmentName)
-                    <div class="mt-2 pt-2 border-t border-black/[0.06] dark:border-white/[0.08] text-[11px] flex items-center gap-1.5 text-[#0f6cbd] dark:text-[#62abf5]">
-                      <i class="ti ti-paperclip"></i>
-                      <span>{{ msg.attachmentName }}</span>
+                    <div class="mt-2 pt-2 border-t border-black/[0.06] dark:border-white/[0.08] text-[11px] flex items-center gap-1.5">
+                      <a href="/helpdesk/messages/{{ msg.id }}/attachment" class="inline-flex items-center gap-1.5 text-[#0f6cbd] dark:text-[#62abf5] hover:underline">
+                        <i class="ti ti-paperclip"></i>
+                        <span>{{ msg.attachmentName }}</span>
+                      </a>
                     </div>
                   @end
                 </div>

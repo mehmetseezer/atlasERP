@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto'
+import { basename, resolve } from 'node:path'
 import type { HttpContext } from '@adonisjs/core/http'
 import app from '@adonisjs/core/services/app'
+import { AuthorizationDeniedError } from '../../../app/core/security/errors.ts'
 import HelpdeskStage from '../models/helpdesk_stage.ts'
 import HelpdeskSla from '../models/helpdesk_sla.ts'
 import HelpdeskTicket, {
@@ -8,6 +10,7 @@ import HelpdeskTicket, {
   type CsmWorkItemType,
 } from '../models/helpdesk_ticket.ts'
 import Contact from '../../contacts/models/contact.ts'
+import Company from '../../base/models/company.ts'
 import HrEmployee from '../../hr/models/hr_employee.ts'
 import helpdeskService from '../services/helpdesk_service.ts'
 import workItemService from '../services/work_item_service.ts'
@@ -26,8 +29,26 @@ import type { CsmCaseTaskStatus } from '../models/csm_case_task.ts'
 import type { CsmMessageVisibility } from '../models/csm_message.ts'
 
 export default class CsmWorkspaceController {
-  private getCompanyId(session: HttpContext['session']): number {
-    return Number(session.get('active_company_id') || 1)
+  private async resolveCompanyId(ctx: HttpContext): Promise<number> {
+    const user = (
+      ctx.auth as { user?: { defaultCompanyId?: number | null; isSuperuser?: boolean } }
+    )?.user
+    const companyId =
+      ctx.executionContext?.companyId ?? ctx.activeCompanyId ?? user?.defaultCompanyId ?? null
+
+    if (companyId && !Number.isNaN(Number(companyId)) && Number(companyId) > 0) {
+      return Number(companyId)
+    }
+
+    // Global superuser without a bound defaultCompanyId falls back to the first registered company
+    if (user?.isSuperuser) {
+      const firstCompany = await Company.query().orderBy('id', 'asc').select('id').first()
+      return firstCompany?.id ?? 1
+    }
+
+    throw new AuthorizationDeniedError(
+      'Aktif şirket bağlamı doğrulanamadı. İşlem güvenlik nedeniyle reddedildi.'
+    )
   }
 
   private getActor(auth: HttpContext['auth']): { id: number | null; name: string } {
@@ -41,8 +62,9 @@ export default class CsmWorkspaceController {
   /**
    * 1. Work Item Center (List + Drag & Drop Core Kanban)
    */
-  async index({ view, request, session }: HttpContext) {
-    const companyId = this.getCompanyId(session)
+  async index(ctx: HttpContext) {
+    const { view, request } = ctx
+    const companyId = await this.resolveCompanyId(ctx)
     const rawType = String(request.input('type', 'all'))
     const workItemType: CsmWorkItemType | 'all' =
       rawType === 'case' || rawType === 'ticket' ? rawType : 'all'
@@ -55,7 +77,7 @@ export default class CsmWorkspaceController {
 
     const [stages, metrics, paginated, customers, employees] = await Promise.all([
       HelpdeskStage.query().orderBy('sequence', 'asc'),
-      helpdeskService.getMetrics(),
+      helpdeskService.getMetrics(companyId),
       workItemService.list({
         companyId,
         workItemType,
@@ -65,7 +87,10 @@ export default class CsmWorkspaceController {
         page,
         perPage,
       }),
-      Contact.query().where('is_customer', true).orderBy('name', 'asc'),
+      Contact.query()
+        .where('is_customer', true)
+        .where((q) => q.where('company_id', companyId).orWhereNull('company_id'))
+        .orderBy('name', 'asc'),
       HrEmployee.query().where('status', 'active').orderBy('name', 'asc'),
     ])
 
@@ -92,8 +117,9 @@ export default class CsmWorkspaceController {
   /**
    * 2. Three-Panel Agent Workspace (/helpdesk/workspace & /helpdesk/:id)
    */
-  async workspace({ params, view, request, session, response }: HttpContext) {
-    const companyId = this.getCompanyId(session)
+  async workspace(ctx: HttpContext) {
+    const { params, view, request, session, response } = ctx
+    const companyId = await this.resolveCompanyId(ctx)
     const searchQuery = String(request.input('q', '')).trim()
     const rawType = String(request.input('type', 'all'))
     const workItemType: CsmWorkItemType | 'all' =
@@ -155,10 +181,14 @@ export default class CsmWorkspaceController {
   /**
    * 3. Create Form & Store Work Item (Case or Ticket)
    */
-  async create({ view, session }: HttpContext) {
-    const companyId = this.getCompanyId(session)
+  async create(ctx: HttpContext) {
+    const { view } = ctx
+    const companyId = await this.resolveCompanyId(ctx)
     const [customers, slas, stages, parentCases, employees] = await Promise.all([
-      Contact.query().where('is_customer', true).orderBy('name', 'asc'),
+      Contact.query()
+        .where('is_customer', true)
+        .where((q) => q.where('company_id', companyId).orWhereNull('company_id'))
+        .orderBy('name', 'asc'),
       HelpdeskSla.query().orderBy('id', 'asc'),
       HelpdeskStage.query().orderBy('sequence', 'asc'),
       HelpdeskTicket.query()
@@ -180,8 +210,9 @@ export default class CsmWorkspaceController {
     })
   }
 
-  async store({ request, response, session }: HttpContext) {
-    const companyId = this.getCompanyId(session)
+  async store(ctx: HttpContext) {
+    const { request, response, session } = ctx
+    const companyId = await this.resolveCompanyId(ctx)
     const rawTags = String(request.input('tags', ''))
     const tags = rawTags
       .split(',')
@@ -220,8 +251,9 @@ export default class CsmWorkspaceController {
   /**
    * 4. Kanban Drag & Drop Stage Move (JSON + Form)
    */
-  async moveStage({ params, request, response, session }: HttpContext) {
-    const companyId = this.getCompanyId(session)
+  async moveStage(ctx: HttpContext) {
+    const { params, request, response, session } = ctx
+    const companyId = await this.resolveCompanyId(ctx)
     const stageId = Number(request.input('stage_id') || request.input('stage'))
     try {
       const updated = await ticketOperationsService.moveStage(Number(params.id), companyId, stageId)
@@ -243,8 +275,9 @@ export default class CsmWorkspaceController {
   /**
    * 5. Case Lifecycle Transition
    */
-  async transitionLifecycle({ params, request, response, session }: HttpContext) {
-    const companyId = this.getCompanyId(session)
+  async transitionLifecycle(ctx: HttpContext) {
+    const { params, request, response, session } = ctx
+    const companyId = await this.resolveCompanyId(ctx)
     const targetStatus = String(request.input('target_status', '')) as CsmLifecycleStatus
     try {
       await caseLifecycleService.transition(Number(params.id), companyId, targetStatus, {
@@ -262,8 +295,9 @@ export default class CsmWorkspaceController {
   /**
    * 6. Post Message (Public Reply, Internal Note, Side Conversation + optional Attachment)
    */
-  async postMessage({ params, request, response, session, auth }: HttpContext) {
-    const companyId = this.getCompanyId(session)
+  async postMessage(ctx: HttpContext) {
+    const { params, request, response, session, auth } = ctx
+    const companyId = await this.resolveCompanyId(ctx)
     const actor = this.getActor(auth)
     const rawVis = String(request.input('visibility', 'public'))
     const visibility: CsmMessageVisibility =
@@ -311,10 +345,37 @@ export default class CsmWorkspaceController {
   }
 
   /**
+   * 6b. Authenticated, Company-Scoped Attachment Download
+   */
+  async downloadAttachment(ctx: HttpContext) {
+    const { params, response } = ctx
+    const companyId = await this.resolveCompanyId(ctx)
+    const messageId = Number(params.messageId)
+    if (!messageId) {
+      return response.notFound({ error: 'Ek bulunamadı.' })
+    }
+
+    const msg = await conversationService.findAttachmentForAgent(messageId, companyId)
+    if (!msg || !msg.attachmentPath) {
+      return response.notFound({ error: 'Ek bulunamadı veya erişim yetkiniz yok.' })
+    }
+
+    const safeFileName = basename(msg.attachmentPath)
+    const baseDir = resolve(app.makePath('storage/uploads/helpdesk'))
+    const fullPath = resolve(baseDir, safeFileName)
+    if (!fullPath.startsWith(baseDir)) {
+      return response.forbidden({ error: 'Geçersiz dosya yolu.' })
+    }
+
+    return response.attachment(fullPath, msg.attachmentName || safeFileName)
+  }
+
+  /**
    * 7. Case Tasks CRUD
    */
-  async storeTask({ params, request, response, session }: HttpContext) {
-    const companyId = this.getCompanyId(session)
+  async storeTask(ctx: HttpContext) {
+    const { params, request, response, session } = ctx
+    const companyId = await this.resolveCompanyId(ctx)
     try {
       await caseTaskService.create(Number(params.id), companyId, {
         title: String(request.input('title', '')),
@@ -331,8 +392,9 @@ export default class CsmWorkspaceController {
     return response.redirect(`/helpdesk/${params.id}`)
   }
 
-  async updateTaskStatus({ params, request, response, session }: HttpContext) {
-    const companyId = this.getCompanyId(session)
+  async updateTaskStatus(ctx: HttpContext) {
+    const { params, request, response, session } = ctx
+    const companyId = await this.resolveCompanyId(ctx)
     const status = String(request.input('status', 'completed')) as CsmCaseTaskStatus
     try {
       const task = await caseTaskService.updateStatus(Number(params.taskId), companyId, status)
@@ -344,18 +406,25 @@ export default class CsmWorkspaceController {
     }
   }
 
-  async destroyTask({ params, response, session }: HttpContext) {
-    const companyId = this.getCompanyId(session)
-    const workItemId = await caseTaskService.destroy(Number(params.taskId), companyId)
-    session.flash('success', 'Alt görev silindi.')
-    return response.redirect(`/helpdesk/${workItemId}`)
+  async destroyTask(ctx: HttpContext) {
+    const { params, response, session } = ctx
+    const companyId = await this.resolveCompanyId(ctx)
+    try {
+      const workItemId = await caseTaskService.destroy(Number(params.taskId), companyId)
+      session.flash('success', 'Alt görev silindi.')
+      return response.redirect(`/helpdesk/${workItemId}`)
+    } catch (err: unknown) {
+      session.flash('error', err instanceof Error ? err.message : 'Görev silinemedi.')
+      return response.redirect().back()
+    }
   }
 
   /**
    * 8. Case Merge (Atomic Transaction)
    */
-  async merge({ params, request, response, session, auth }: HttpContext) {
-    const companyId = this.getCompanyId(session)
+  async merge(ctx: HttpContext) {
+    const { params, request, response, session, auth } = ctx
+    const companyId = await this.resolveCompanyId(ctx)
     const actor = this.getActor(auth)
     const targetId = Number(request.input('target_id'))
     try {
@@ -374,41 +443,57 @@ export default class CsmWorkspaceController {
   /**
    * 9. Quick Properties & Followers
    */
-  async updateProperties({ params, request, response, session }: HttpContext) {
-    const companyId = this.getCompanyId(session)
-    await ticketOperationsService.updateQuickProperties(Number(params.id), companyId, {
-      priority: request.input('priority'),
-      assignedTo: request.input('assigned_to'),
-      category: request.input('category'),
-      tagsCsv: request.input('tags'),
-    })
-    session.flash('success', 'Kayıt özellikleri güncellendi.')
+  async updateProperties(ctx: HttpContext) {
+    const { params, request, response, session } = ctx
+    const companyId = await this.resolveCompanyId(ctx)
+    try {
+      await ticketOperationsService.updateQuickProperties(Number(params.id), companyId, {
+        priority: request.input('priority'),
+        assignedTo: request.input('assigned_to'),
+        category: request.input('category'),
+        tagsCsv: request.input('tags'),
+      })
+      session.flash('success', 'Kayıt özellikleri güncellendi.')
+    } catch (err: unknown) {
+      session.flash('error', err instanceof Error ? err.message : 'Özellikler güncellenemedi.')
+    }
     return response.redirect(`/helpdesk/${params.id}`)
   }
 
-  async addFollower({ params, request, response, session }: HttpContext) {
-    const companyId = this.getCompanyId(session)
+  async addFollower(ctx: HttpContext) {
+    const { params, request, response, session } = ctx
+    const companyId = await this.resolveCompanyId(ctx)
     const name = String(request.input('follower_name', '')).trim()
     if (!name) {
       session.flash('error', 'Takipçi adı zorunludur.')
       return response.redirect(`/helpdesk/${params.id}`)
     }
-    await ticketOperationsService.addFollower(Number(params.id), companyId, {
-      name,
-      email: request.input('follower_email'),
-      type: request.input('follower_type') === 'customer' ? 'customer' : 'agent',
-    })
-    session.flash('success', 'Takipçi eklendi.')
+    try {
+      await ticketOperationsService.addFollower(Number(params.id), companyId, {
+        name,
+        email: request.input('follower_email'),
+        type: request.input('follower_type') === 'customer' ? 'customer' : 'agent',
+      })
+      session.flash('success', 'Takipçi eklendi.')
+    } catch (err: unknown) {
+      session.flash('error', err instanceof Error ? err.message : 'Takipçi eklenemedi.')
+    }
     return response.redirect(`/helpdesk/${params.id}`)
   }
 
-  async removeFollower({ params, response, session }: HttpContext) {
-    const companyId = this.getCompanyId(session)
-    const workItemId = await ticketOperationsService.removeFollower(
-      Number(params.followerId),
-      companyId
-    )
-    session.flash('success', 'Takipçi kaldırıldı.')
-    return response.redirect(`/helpdesk/${workItemId}`)
+  async removeFollower(ctx: HttpContext) {
+    const { params, response, session } = ctx
+    const companyId = await this.resolveCompanyId(ctx)
+    try {
+      const workItemId = await ticketOperationsService.removeFollower(
+        Number(params.followerId),
+        companyId
+      )
+      session.flash('success', 'Takipçi kaldırıldı.')
+      return response.redirect(`/helpdesk/${workItemId}`)
+    } catch (err: unknown) {
+      session.flash('error', err instanceof Error ? err.message : 'Takipçi kaldırılamadı.')
+      return response.redirect().back()
+    }
   }
 }

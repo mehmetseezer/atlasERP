@@ -51,6 +51,11 @@ export default function () {
     .as('helpdesk.followers.destroy')
     .where('followerId', router.matchers.number())
     .use(middleware.permission('helpdesk.ticket.reply'))
+  router
+    .get('/messages/:messageId/attachment', [CsmWorkspaceController, 'downloadAttachment'])
+    .as('helpdesk.messages.attachment')
+    .where('messageId', router.matchers.number())
+    .use(middleware.permission('helpdesk.ticket.view'))
 
   // ── 3-Panel Agent Workspace & Work Item Operations (/:id) ───────────────────
   router
