@@ -270,6 +270,16 @@ export default function registerProjectRoutes() {
     .as('project.status')
     .where('id', router.matchers.number())
     .use(middleware.permission('project.create'))
+  router
+    .post('/:id/comments', [ProjectController, 'storeComment'])
+    .as('project.comments.store')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('project.view'))
+  router
+    .post('/comments/:commentId/delete', [ProjectController, 'destroyComment'])
+    .as('project.comments.destroy')
+    .where('commentId', router.matchers.number())
+    .use(middleware.permission('project.view'))
 
   // ── 6. Proje Parametreleri ───────────────────────────────────────────────────
   router

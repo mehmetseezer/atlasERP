@@ -10,6 +10,7 @@ import ProjectQuote from '../models/project_quote.ts'
 import ProjectMaterialUsage from '../models/project_material_usage.ts'
 import ProjectSubcontract from '../models/project_subcontract.ts'
 import ProjectResourceRequest from '../models/project_resource_request.ts'
+import ProjectComment from '../models/project_comment.ts'
 import projectEnterpriseService from '../services/project_enterprise_service.ts'
 import { ProjectAnalyticsEngine } from '../domain/project_analytics_engine.ts'
 import {
@@ -371,6 +372,7 @@ export default class ProjectController {
       materials,
       subcontracts,
       resourceRequests,
+      comments,
       settings,
     ] = await Promise.all([
       HrEmployee.query().where('status', 'active').orderBy('name', 'asc'),
@@ -401,6 +403,7 @@ export default class ProjectController {
         .where('project_id', projectId)
         .preload('assignedEmployee')
         .orderBy('id', 'desc'),
+      ProjectComment.query().where('project_id', projectId).orderBy('id', 'desc'),
       projectEnterpriseService.getOrCreateSettings(companyId),
     ])
 
@@ -550,6 +553,7 @@ export default class ProjectController {
       materials,
       subcontracts,
       resourceRequests,
+      comments,
       allowedTransitions,
       taskGantt,
       taskKanbanColumns,
@@ -586,6 +590,54 @@ export default class ProjectController {
     }
     session.flash('success', 'Proje durumu güncellendi.')
     return response.redirect().back()
+  }
+
+  /**
+   * Projeye yorum / ilerleme notu ekle
+   */
+  async storeComment({ params, request, response, session, auth }: HttpContext) {
+    const projectId = Number(params.id)
+    const body = String(request.input('body') || '').trim()
+    const category = String(request.input('category') || 'update').trim()
+    if (!body) {
+      session.flash('error', 'Yorum veya açıklama metni boş olamaz.')
+      return response.redirect(`/project/${projectId}?tab=comments`)
+    }
+
+    const companyId = Number(session.get('active_company_id') || 1)
+    const user = (auth as { user?: { id?: number; fullName?: string; email?: string } })?.user
+    const authorName = user?.fullName || user?.email || 'Proje Üyesi'
+
+    const comment = await ProjectComment.create({
+      companyId,
+      projectId,
+      authorId: user?.id || null,
+      authorName,
+      category: ['update', 'decision', 'blocker', 'note'].includes(category) ? category : 'update',
+      body,
+    })
+
+    await audit.log({
+      action: 'Yorum Eklendi',
+      module: 'project',
+      entityType: 'project_comment',
+      entityId: comment.id,
+      summary: `Proje #${projectId} için ${authorName} not paylaştı`,
+    })
+
+    session.flash('success', 'Proje notu yayınlandı.')
+    return response.redirect(`/project/${projectId}?tab=comments`)
+  }
+
+  /**
+   * Proje yorumunu sil
+   */
+  async destroyComment({ params, response, session }: HttpContext) {
+    const comment = await ProjectComment.findOrFail(Number(params.commentId))
+    const projectId = comment.projectId
+    await comment.delete()
+    session.flash('success', 'Yorum silindi.')
+    return response.redirect(`/project/${projectId}?tab=comments`)
   }
 
   /**

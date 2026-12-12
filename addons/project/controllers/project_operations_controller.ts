@@ -185,6 +185,10 @@ export default class ProjectOperationsController {
     })
 
     session.flash('success', 'Kaynak planlama ataması kaydedildi.')
+    const returnUrl = String(request.input('return_url') || '').trim()
+    if (returnUrl && returnUrl.startsWith('/project/')) {
+      return response.redirect(returnUrl)
+    }
     return response.redirect('/project/resources')
   }
 

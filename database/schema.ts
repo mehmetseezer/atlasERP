@@ -3236,6 +3236,29 @@ export class ProjectBaselineSchema extends BaseModel {
   declare snapshotJson: string | null
 }
 
+export class ProjectCommentSchema extends BaseModel {
+  static $columns = ['authorId', 'authorName', 'body', 'category', 'companyId', 'createdAt', 'id', 'projectId', 'updatedAt'] as const
+  $columns = ProjectCommentSchema.$columns
+  @column()
+  declare authorId: number | null
+  @column()
+  declare authorName: string
+  @column()
+  declare body: string
+  @column()
+  declare category: string
+  @column()
+  declare companyId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare projectId: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class ProjectContractSchema extends BaseModel {
   static $columns = ['billedAmount', 'billingMethod', 'code', 'contactId', 'contractValue', 'createdAt', 'endDate', 'id', 'notes', 'projectId', 'startDate', 'status', 'title', 'updatedAt'] as const
   $columns = ProjectContractSchema.$columns
