@@ -4,9 +4,10 @@ import { middleware } from '#start/kernel'
 const ProjectController = () => import('./controllers/project_controller.ts')
 const ProjectSettingsController = () => import('./controllers/project_settings_controller.ts')
 const ProjectOperationsController = () => import('./controllers/project_operations_controller.ts')
+const ProjectPlanningController = () => import('./controllers/project_planning_controller.ts')
 
 export default function registerProjectRoutes() {
-  // ── 1. Çalışma Alanım (My Work) ──────────────────────────────────────────────
+  // ── 1. Çalışma Alanım (Overview, Time, Expenses, Approvals) ──────────────────
   router
     .get('/', [ProjectOperationsController, 'dashboard'])
     .as('project.dashboard')
@@ -45,11 +46,47 @@ export default function registerProjectRoutes() {
     .where('id', router.matchers.number())
     .use(middleware.permission('project.create'))
 
-  // ── 2. Projeler & Teslimat (Projects & Resources) ────────────────────────────
+  // ── 2. Portföy, WBS/CPM Planlama & Kaynaklar ─────────────────────────────────
   router
     .get('/projects', [ProjectController, 'index'])
     .as('project.index')
     .use(middleware.permission('project.view'))
+
+  router
+    .get('/programs', [ProjectPlanningController, 'programs'])
+    .as('project.programs')
+    .use(middleware.permission('project.view'))
+  router
+    .post('/programs', [ProjectPlanningController, 'storeProgram'])
+    .as('project.programs.store')
+    .use(middleware.permission('project.create'))
+  router
+    .post('/templates', [ProjectPlanningController, 'storeTemplate'])
+    .as('project.templates.store')
+    .use(middleware.permission('project.create'))
+  router
+    .post('/templates/:id/instantiate', [ProjectPlanningController, 'instantiateTemplate'])
+    .as('project.templates.instantiate')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('project.create'))
+
+  router
+    .get('/planning', [ProjectPlanningController, 'planning'])
+    .as('project.planning')
+    .use(middleware.permission('project.view'))
+  router
+    .post('/planning/dependencies', [ProjectPlanningController, 'storeDependency'])
+    .as('project.planning.dependencies.store')
+    .use(middleware.permission('project.task.manage'))
+  router
+    .post('/planning/dependencies/:id/delete', [ProjectPlanningController, 'destroyDependency'])
+    .as('project.planning.dependencies.destroy')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('project.task.manage'))
+  router
+    .post('/planning/baselines', [ProjectPlanningController, 'storeBaseline'])
+    .as('project.planning.baselines.store')
+    .use(middleware.permission('project.create'))
 
   router
     .get('/create', [ProjectController, 'create'])
@@ -83,7 +120,7 @@ export default function registerProjectRoutes() {
     .where('id', router.matchers.number())
     .use(middleware.permission('project.task.manage'))
 
-  // ── 3. Sözleşme & Faturalama (Contracts & Actuals) ───────────────────────────
+  // ── 3. Sözleşme, Faturalama & Yönetici Analitiği ─────────────────────────────
   router
     .get('/contracts', [ProjectOperationsController, 'contracts'])
     .as('project.contracts')
@@ -111,7 +148,23 @@ export default function registerProjectRoutes() {
     .as('project.actuals.proforma')
     .use(middleware.permission('project.create'))
 
-  // ── 4. WBS Görev İşlemleri (360° Proje İçinden) ──────────────────────────────
+  router
+    .get('/analytics', [ProjectPlanningController, 'analytics'])
+    .as('project.analytics')
+    .use(middleware.permission('project.view'))
+
+  // ── 4. REST JSON API Endpoints ───────────────────────────────────────────────
+  router
+    .get('/api/projects/:id/wbs', [ProjectPlanningController, 'apiProjectWbs'])
+    .as('project.api.wbs')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('project.view'))
+  router
+    .get('/api/analytics', [ProjectPlanningController, 'apiPortfolioAnalytics'])
+    .as('project.api.analytics')
+    .use(middleware.permission('project.view'))
+
+  // ── 5. WBS Görev & Yaşam Döngüsü İşlemleri ───────────────────────────────────
   router
     .post('/tasks', [ProjectOperationsController, 'storeWbsTask'])
     .as('project.tasks.store')
@@ -126,8 +179,13 @@ export default function registerProjectRoutes() {
     .as('project.tasks.destroy')
     .where('id', router.matchers.number())
     .use(middleware.permission('project.task.manage'))
+  router
+    .post('/:id/lifecycle', [ProjectPlanningController, 'transitionLifecycle'])
+    .as('project.lifecycle')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('project.create'))
 
-  // ── 5. Proje Parametreleri ───────────────────────────────────────────────────
+  // ── 6. Proje Parametreleri ───────────────────────────────────────────────────
   router
     .get('/settings', [ProjectSettingsController, 'index'])
     .as('project.settings')
@@ -137,7 +195,7 @@ export default function registerProjectRoutes() {
     .as('project.settings.update')
     .use(middleware.permission('project.create'))
 
-  // ── 6. 360° Proje Çalışma Alanı (/:id) ───────────────────────────────────────
+  // ── 7. 360° Proje Çalışma Alanı (/:id) ───────────────────────────────────────
   router
     .get('/:id', [ProjectController, 'show'])
     .as('project.show')

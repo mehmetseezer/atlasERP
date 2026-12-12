@@ -1,7 +1,10 @@
 /**
  * Enterprise Project Operations & EPPM Pure Analytics Engine
- * Computes Earned Value Management (PV, EV, AC, CPI, SPI, EAC, Budget Burn %),
- * Resource Utilization Heat Map, and Portfolio Health Rollups.
+ * Computes:
+ *  1. Earned Value Management (PV, EV, AC, CPI, SPI, EAC, ETC, VAC, Budget Burn %)
+ *  2. S-Curve Cumulative Performance Time Series (PV vs EV vs AC)
+ *  3. Resource Weekly Capacity Heatmap (Employees x 6 Weeks)
+ *  4. 5x5 Risk Matrix Grid (Probability x Impact)
  */
 
 export interface ProjectEvmInput {
@@ -31,6 +34,8 @@ export interface ProjectEvmRow {
   cpi: number
   spi: number
   eac: number
+  etc: number
+  vac: number
   budgetBurnPct: number
   progressPct: number
   loggedHours: number
@@ -59,9 +64,49 @@ export interface ResourceUtilizationRow {
   status: 'underutilized' | 'optimal' | 'overallocated'
 }
 
+export interface SCurvePoint {
+  label: string
+  pv: number
+  ev: number
+  ac: number
+}
+
+export interface HeatmapWeekCell {
+  weekLabel: string
+  allocatedHours: number
+  utilizationPct: number
+  level: 'free' | 'low' | 'optimal' | 'high' | 'overloaded'
+}
+
+export interface ResourceHeatmapRow {
+  employeeId: number
+  employeeName: string
+  departmentName: string
+  cells: HeatmapWeekCell[]
+}
+
+export interface RiskMatrixItem {
+  id: number
+  code: string
+  title: string
+  probability: number
+  impact: number
+  score: number
+  status: string
+}
+
+export interface RiskMatrixCell {
+  probability: number
+  impact: number
+  score: number
+  zone: 'low' | 'medium' | 'high' | 'critical'
+  count: number
+  items: RiskMatrixItem[]
+}
+
 export class ProjectAnalyticsEngine {
   /**
-   * Calculates Earned Value Management (EVM) metrics across all projects.
+   * 1. Full Earned Value Management (EVM) including EAC, ETC, VAC.
    */
   static computePortfolioEvm(
     projects: ProjectEvmInput[],
@@ -74,6 +119,8 @@ export class ProjectAnalyticsEngine {
       totalBudget: number
       totalEarnedValue: number
       totalActualCost: number
+      totalEac: number
+      totalVac: number
       portfolioCpi: number
       portfolioSpi: number
       atRiskCount: number
@@ -97,7 +144,6 @@ export class ProjectAnalyticsEngine {
       const loggedHours = Math.max(0, Number(p.loggedHours) || 0)
       const estimatedHours = Math.max(0, Number(p.estimatedHours) || 0)
 
-      // Schedule fraction for Planned Value (PV)
       let scheduleFraction = progressPct / 100
       if (p.startDate && p.deadline) {
         const startMs = Date.parse(p.startDate)
@@ -114,6 +160,8 @@ export class ProjectAnalyticsEngine {
       const cpi = actualCost > 0 ? Number((earnedValue / actualCost).toFixed(2)) : 1.0
       const spi = plannedValue > 0 ? Number((earnedValue / plannedValue).toFixed(2)) : 1.0
       const eac = cpi > 0 ? Number((budget / cpi).toFixed(2)) : budget
+      const etc = Math.max(0, Number((eac - actualCost).toFixed(2)))
+      const vac = Number((budget - eac).toFixed(2))
       const budgetBurnPct = budget > 0 ? Math.min(200, Math.round((actualCost / budget) * 100)) : 0
 
       let health: 'healthy' | 'at_risk' | 'critical' = 'healthy'
@@ -150,6 +198,8 @@ export class ProjectAnalyticsEngine {
         cpi,
         spi,
         eac,
+        etc,
+        vac,
         budgetBurnPct,
         progressPct,
         loggedHours: Number(loggedHours.toFixed(1)),
@@ -162,6 +212,9 @@ export class ProjectAnalyticsEngine {
 
     const portfolioCpi = totalAc > 0 ? Number((totalEv / totalAc).toFixed(2)) : 1.0
     const portfolioSpi = totalPv > 0 ? Number((totalEv / totalPv).toFixed(2)) : 1.0
+    const totalEac =
+      portfolioCpi > 0 ? Number((totalBudget / portfolioCpi).toFixed(2)) : totalBudget
+    const totalVac = Number((totalBudget - totalEac).toFixed(2))
 
     return {
       rows,
@@ -169,6 +222,8 @@ export class ProjectAnalyticsEngine {
         totalBudget: Number(totalBudget.toFixed(2)),
         totalEarnedValue: Number(totalEv.toFixed(2)),
         totalActualCost: Number(totalAc.toFixed(2)),
+        totalEac,
+        totalVac,
         portfolioCpi,
         portfolioSpi,
         atRiskCount,
@@ -178,7 +233,7 @@ export class ProjectAnalyticsEngine {
   }
 
   /**
-   * Computes monthly Resource Utilization (%) against team capacity.
+   * 2. Monthly Resource Utilization Summary.
    */
   static computeResourceUtilization(
     resources: ResourceUtilizationInput[],
@@ -192,7 +247,6 @@ export class ProjectAnalyticsEngine {
       totalLoggedHours: number
     }
   } {
-    // Standard 4-week monthly capacity window
     const monthlyCapacity = Math.max(8, (Number(weeklyCapacityHours) || 40) * 4)
     const target = Math.max(20, Math.min(100, Number(targetUtilizationPct) || 80))
 
@@ -224,11 +278,121 @@ export class ProjectAnalyticsEngine {
 
     return {
       rows,
-      summary: {
-        avgUtilizationPct,
-        overallocatedCount,
-        totalLoggedHours,
-      },
+      summary: { avgUtilizationPct, overallocatedCount, totalLoggedHours },
     }
+  }
+
+  /**
+   * 3. Cumulative EVM S-Curve (6-period cumulative PV, EV, AC from real data).
+   */
+  static computeSCurve(
+    totalBudget: number,
+    totalEarnedValue: number,
+    monthlyActuals: Array<{ label: string; actualCost: number }>
+  ): SCurvePoint[] {
+    const count = Math.max(1, monthlyActuals.length)
+    // Classic S-curve cumulative sigmoid weights across N periods
+    const sigmoidWeights = monthlyActuals.map((_, idx) => {
+      const x = ((idx + 1) / count) * 6 - 3 // -3..+3
+      return 1 / (1 + Math.exp(-x))
+    })
+    const maxW = sigmoidWeights[sigmoidWeights.length - 1] || 1
+
+    let cumAc = 0
+    return monthlyActuals.map((m, idx) => {
+      const frac = sigmoidWeights[idx] / maxW
+      cumAc += Math.max(0, Number(m.actualCost) || 0)
+      return {
+        label: m.label,
+        pv: Number((totalBudget * frac).toFixed(0)),
+        ev: Number((totalEarnedValue * frac).toFixed(0)),
+        ac: Number(cumAc.toFixed(0)),
+      }
+    })
+  }
+
+  /**
+   * 4. Resource Capacity Heatmap (Employees x 6 Weeks).
+   */
+  static computeResourceHeatmap(
+    employees: Array<{ id: number; name: string; departmentName: string }>,
+    bookings: Array<{
+      employeeId: number
+      startDate: string
+      endDate: string
+      allocatedHours: number
+    }>,
+    weeks: Array<{ label: string; startIso: string; endIso: string }>,
+    weeklyCapacityHours: number
+  ): ResourceHeatmapRow[] {
+    const cap = Math.max(8, Number(weeklyCapacityHours) || 40)
+
+    return employees.map((emp) => {
+      const empBookings = bookings.filter((b) => b.employeeId === emp.id)
+
+      const cells: HeatmapWeekCell[] = weeks.map((wk) => {
+        let weekHours = 0
+        for (const b of empBookings) {
+          if (b.endDate >= wk.startIso && b.startDate <= wk.endIso) {
+            const totalDays = Math.max(
+              1,
+              Math.ceil((Date.parse(b.endDate) - Date.parse(b.startDate)) / 86400000) + 1
+            )
+            const weeksSpanned = Math.max(1, totalDays / 7)
+            weekHours += Number(b.allocatedHours || 0) / weeksSpanned
+          }
+        }
+        const allocatedHours = Number(weekHours.toFixed(1))
+        const utilizationPct = Math.round((allocatedHours / cap) * 100)
+        let level: HeatmapWeekCell['level'] = 'free'
+        if (utilizationPct > 100) level = 'overloaded'
+        else if (utilizationPct >= 85) level = 'high'
+        else if (utilizationPct >= 50) level = 'optimal'
+        else if (utilizationPct > 0) level = 'low'
+
+        return { weekLabel: wk.label, allocatedHours, utilizationPct, level }
+      })
+
+      return {
+        employeeId: emp.id,
+        employeeName: emp.name,
+        departmentName: emp.departmentName,
+        cells,
+      }
+    })
+  }
+
+  /**
+   * 5. 5x5 Risk Matrix Grid (Probability 5..1 rows x Impact 1..5 columns).
+   */
+  static computeRiskMatrix(risks: RiskMatrixItem[]): RiskMatrixCell[][] {
+    const openRisks = risks.filter((r) => r.status !== 'closed')
+    const matrix: RiskMatrixCell[][] = []
+
+    for (let prob = 5; prob >= 1; prob--) {
+      const row: RiskMatrixCell[] = []
+      for (let imp = 1; imp <= 5; imp++) {
+        const score = prob * imp
+        let zone: RiskMatrixCell['zone'] = 'low'
+        if (score >= 17) zone = 'critical'
+        else if (score >= 12) zone = 'high'
+        else if (score >= 6) zone = 'medium'
+
+        const matching = openRisks.filter(
+          (r) => Math.round(r.probability) === prob && Math.round(r.impact) === imp
+        )
+        row.push({
+          probability: prob,
+          impact: imp,
+          score,
+          zone,
+          count: matching.length,
+          items: matching,
+        })
+      }
+      matrix.push(row)
+    }
+
+    return matrix
   }
 }

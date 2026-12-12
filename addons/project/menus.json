@@ -44,7 +44,7 @@
       },
       {
         "id": "project_delivery_section",
-        "name": "Projeler & Kaynaklar",
+        "name": "Portföy & Planlama",
         "icon": "ti ti-folder",
         "route": "/project/projects",
         "children": [
@@ -56,11 +56,25 @@
             "sequence": 10
           },
           {
+            "id": "menu-project-programs",
+            "name": "Programlar & Şablonlar",
+            "route": "/project/programs",
+            "icon": "ti ti-folders",
+            "sequence": 15
+          },
+          {
+            "id": "menu-project-planning",
+            "name": "WBS, Gantt & Kritik Yol",
+            "route": "/project/planning",
+            "icon": "ti ti-timeline",
+            "sequence": 20
+          },
+          {
             "id": "menu-project-resources",
             "name": "Kaynak Planlama",
             "route": "/project/resources",
             "icon": "ti ti-users",
-            "sequence": 20
+            "sequence": 25
           },
           {
             "id": "menu-project-risks",
@@ -73,7 +87,7 @@
       },
       {
         "id": "project_sales_billing_section",
-        "name": "Sözleşme & Faturalama",
+        "name": "Finans & Analitik",
         "icon": "ti ti-file-invoice",
         "route": "/project/contracts",
         "children": [
@@ -90,6 +104,13 @@
             "route": "/project/actuals",
             "icon": "ti ti-currency-lira",
             "sequence": 20
+          },
+          {
+            "id": "menu-project-analytics",
+            "name": "S-Eğrisi & Analitik",
+            "route": "/project/analytics",
+            "icon": "ti ti-chart-line",
+            "sequence": 30
           }
         ]
       },

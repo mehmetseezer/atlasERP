@@ -1,0 +1,316 @@
+@layout('atlas::components/layout')
+  @component('atlas::components/page_header', {
+    title: 'WBS, Gantt & Kritik Yol Motoru',
+    breadcrumbs: [{ label: 'Proje Operasyonları', url: '/project' }, { label: 'WBS & Kritik Yol' }],
+  })
+    @slot('actions')
+      @if(activeProject)
+        @!component('atlas::components/button', {
+          text: 'Baseline Al',
+          variant: 'secondary',
+          size: 'sm',
+          icon: 'ti ti-camera',
+          attributes: { '@click': "$dispatch('open-modal', 'eppm-baseline-modal')" },
+        })
+        @!component('atlas::components/button', {
+          text: 'Bağımlılık Ekle',
+          variant: 'secondary',
+          size: 'sm',
+          icon: 'ti ti-git-branch',
+          attributes: { '@click': "$dispatch('open-modal', 'eppm-dependency-modal')" },
+        })
+        @!component('atlas::components/button', {
+          text: 'Yeni WBS Görevi',
+          variant: 'primary',
+          size: 'sm',
+          icon: 'ti ti-plus',
+          attributes: { '@click': "$dispatch('open-modal', 'eppm-wbs-task-modal')" },
+        })
+      @end
+    @end
+  @end
+
+  <div class="space-y-5 pb-12">
+    {{-- Project Switcher + CPM KPI Strip --}}
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-[#1f1f1f] p-3 rounded border border-[#e0e0e0] dark:border-[#2e2e2e]">
+      <form method="GET" action="/project/planning" class="flex items-center gap-2.5">
+        <label class="text-xs font-semibold text-[#242424] dark:text-[#e5e5e5]">Aktif Proje:</label>
+        <select name="project_id" onchange="this.form.submit()" class="h-8 px-2.5 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#141414] text-[#242424] dark:text-[#f5f5f5] min-w-[240px]">
+          @each(p in projects)
+            <option value="{{ p.id }}" {{ activeProject && activeProject.id === p.id ? 'selected' : '' }}>{{ p.code }} — {{ p.name }}</option>
+          @end
+        </select>
+      </form>
+      @if(activeProject)
+        <div class="flex items-center gap-3 text-xs text-[#616161] dark:text-[#adadad]">
+          <span>Toplam Süre: <strong class="font-mono text-[#242424] dark:text-[#f5f5f5]">{{ schedule.projectDurationDays }} gün</strong></span>
+          <span>·</span>
+          <span>Kritik Yol: <strong class="font-mono text-[#c50f1f] dark:text-[#dc626d]">{{ schedule.criticalPathIds.length }} görev</strong></span>
+          <span>·</span>
+          <span>Bağımlılık: <strong class="font-mono text-[#242424] dark:text-[#f5f5f5]">{{ dependencies.length }}</strong></span>
+          <span>·</span>
+          <span>Baseline: <strong class="font-mono text-[#242424] dark:text-[#f5f5f5]">{{ baselines.length }}</strong></span>
+        </div>
+      @end
+    </div>
+
+    @if(!activeProject)
+      @component('atlas::components/card')
+        @!component('atlas::components/empty_state', {
+          icon: 'ti ti-timeline',
+          title: 'Planlanacak Proje Bulunamadı',
+          description: 'WBS ve Kritik Yol planlaması için önce bir proje oluşturun veya şablondan başlatın.',
+          actionText: 'Yeni Proje Oluştur',
+          actionUrl: '/project/create',
+        })
+      @end
+    @else
+      {{-- Critical Path Network Flow Visualization (PERT / CPM Chain) --}}
+      @component('atlas::components/card', {
+        title: 'Kritik Yol Ağ Akışı (CPM Critical Path)',
+        subtitle: 'Sıfır bolluk (Total Float = 0 gün) süresine sahip kritik görev zinciri — bu görevlerdeki her gecikme proje bitişini doğrudan etkiler',
+      })
+        @let(criticalTasks = schedule.tasks.filter((t) => t.isCritical))
+        @if(criticalTasks.length === 0)
+          <div class="py-4 text-center text-xs text-[#616161] dark:text-[#adadad]">Henüz WBS görevi tanımlanmamış.</div>
+        @else
+          <div class="flex items-center gap-2 overflow-x-auto pb-2">
+            @each((ct, idx) in criticalTasks)
+              @if(idx > 0)
+                <i class="ti ti-arrow-right text-[#c50f1f] dark:text-[#dc626d] text-base shrink-0"></i>
+              @end
+              <div class="shrink-0 min-w-[180px] p-3 rounded border-2 border-[#c50f1f]/70 bg-[#fdf3f4] dark:bg-[#3b1518] space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-mono text-[10px] font-bold text-[#c50f1f] dark:text-[#f29aa2]">WBS {{ ct.wbsCode }}</span>
+                  <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#c50f1f] text-white font-semibold">ES:{{ ct.earlyStart }} → EF:{{ ct.earlyFinish }}</span>
+                </div>
+                <div class="text-xs font-semibold text-[#242424] dark:text-white truncate max-w-[190px]">{{ ct.title }}</div>
+                <div class="text-[10px] text-[#616161] dark:text-[#d6d6d6] flex items-center justify-between">
+                  <span>{{ ct.durationDays }} gün</span>
+                  <span>Float: 0g</span>
+                </div>
+              </div>
+            @end
+          </div>
+        @end
+      @end
+
+      {{-- Built-in Fluent UI v9 Gantt Engine + CPM Bars --}}
+      @component('atlas::components/gantt_timeline', {
+        id: 'eppm-cpm-gantt',
+      })
+        @slot('toolbar')
+          <div class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">
+            {{ activeProject.code }} — WBS & Kritik Yol Gantt Çizelgesi ({{ schedule.projectDurationDays }} Gün)
+          </div>
+          <div class="text-xs text-[#616161] dark:text-[#adadad]">
+            İleri/Geri Geçiş (Forward & Backward Pass) canlı hesaplanır
+          </div>
+        @end
+
+        @if(schedule.tasks.length === 0)
+          <div class="py-12 text-center text-xs text-[#616161] dark:text-[#adadad]">
+            Bu proje için henüz WBS görevi bulunmuyor. Sağ üstteki "Yeni WBS Görevi" butonuyla ekleyin.
+          </div>
+        @else
+          <div class="min-w-[920px]">
+            <div class="flex border-b border-[#e0e0e0] dark:border-[#333333] bg-[#fafafa] dark:bg-[#1f1f1f] text-[11px] font-semibold text-[#616161] dark:text-[#adadad]">
+              <div class="w-80 shrink-0 px-4 py-2.5 border-r border-[#e0e0e0] dark:border-[#333333]">WBS · Görev · Rol</div>
+              <div class="w-24 shrink-0 px-2 py-2.5 text-center border-r border-[#e0e0e0] dark:border-[#333333]">ES / EF</div>
+              <div class="w-20 shrink-0 px-2 py-2.5 text-center border-r border-[#e0e0e0] dark:border-[#333333]">Bolluk</div>
+              <div class="flex-1 px-4 py-2.5">Zaman Çizelgesi (0 → {{ schedule.projectDurationDays }} Gün)</div>
+            </div>
+
+            @each(t in schedule.tasks)
+              @let(totalDur = Math.max(1, schedule.projectDurationDays))
+              @let(leftPct = Math.min(96, Math.round((t.earlyStart / totalDur) * 100)))
+              @let(widthPct = Math.max(4, Math.min(100 - leftPct, Math.round((Math.max(1, t.durationDays) / totalDur) * 100))))
+              <div class="flex items-center border-b border-[#f0f0f0] dark:border-[#2c2c2c] hover:bg-[#f5f5f5] dark:hover:bg-[#2a2a2a] transition-colors">
+                <div class="w-80 shrink-0 px-4 py-2.5 border-r border-[#e0e0e0] dark:border-[#333333]" style="padding-left: {{ 16 + t.depth * 18 }}px">
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-mono text-[10px] font-bold text-[#0f6cbd] dark:text-[#479ef5]">{{ t.wbsCode }}</span>
+                    <span class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5] truncate">{{ t.title }}</span>
+                  </div>
+                  <div class="text-[10px] text-[#616161] dark:text-[#adadad] mt-0.5">
+                    {{ t.roleName }} · {{ t.assigneeName }} · {{ t.rolledUpHours }} sa
+                  </div>
+                </div>
+                <div class="w-24 shrink-0 px-2 py-2.5 text-center font-mono text-[11px] text-[#424242] dark:text-[#d6d6d6] border-r border-[#e0e0e0] dark:border-[#333333]">
+                  {{ t.earlyStart }}–{{ t.earlyFinish }}g
+                </div>
+                <div class="w-20 shrink-0 px-2 py-2.5 text-center border-r border-[#e0e0e0] dark:border-[#333333]">
+                  @if(t.isCritical)
+                    @!component('atlas::components/badge', { text: '0g', color: 'rose' })
+                  @else
+                    <span class="font-mono text-[11px] text-[#616161] dark:text-[#adadad]">+{{ t.totalFloat }}g</span>
+                  @end
+                </div>
+                <div class="flex-1 relative h-10 px-2">
+                  <div
+                    class="absolute top-2 h-6 rounded text-[10px] font-semibold text-white flex items-center px-2 truncate shadow-2xs {{ t.isCritical ? 'bg-[#c50f1f]' : (t.stage === 'done' ? 'bg-[#107c10]' : 'bg-[#0f6cbd]') }}"
+                    style="left: {{ leftPct }}%; width: {{ widthPct }}%"
+                  >
+                    <span class="truncate">{{ t.isMilestone ? '◆ ' : '' }}{{ t.title }} (%{{ t.rolledUpProgress }})</span>
+                  </div>
+                </div>
+              </div>
+            @end
+          </div>
+        @end
+
+        @slot('legend')
+          <div class="flex items-center gap-4">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#c50f1f]"></span> Kritik Yol (Float = 0)</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#0f6cbd]"></span> Planlı Görev</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#107c10]"></span> Tamamlandı</span>
+          </div>
+          <span class="font-mono">CPM Scheduling Engine</span>
+        @end
+      @end
+
+      {{-- Dependencies & Baselines Grid --}}
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        @component('atlas::components/card', { title: 'Görev Bağımlılıkları (FS / SS / FF / SF)', subtitle: 'Döngüsel bağımlılık kontrolü aktif' })
+          @component('atlas::components/table', {
+            id: 'eppm-dependencies-table',
+            headers: [
+              { label: 'Öncül Görev' },
+              { label: 'Tür / Lag', align: 'center' },
+              { label: 'Ardıl Görev' },
+              { label: 'Sil', align: 'right', sortable: false },
+            ],
+            emptyTitle: 'Henüz bağımlılık tanımlanmamış',
+            emptyDescription: 'Kritik yolu hesaplamak için görevler arası FS/SS/FF/SF bağımlılıkları ekleyin.',
+            emptyIcon: 'ti ti-git-branch',
+          })
+            @each(dep in dependencies)
+              <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424]">
+                <td class="py-2.5 px-3 text-xs font-medium text-[#242424] dark:text-[#f5f5f5]">{{ dep.predecessor ? dep.predecessor.title : '#' + dep.predecessorTaskId }}</td>
+                <td class="py-2.5 px-3 text-center whitespace-nowrap">
+                  @!component('atlas::components/badge', { text: dep.dependencyType + (dep.lagDays ? ' +' + dep.lagDays + 'g' : ''), color: 'blue' })
+                </td>
+                <td class="py-2.5 px-3 text-xs font-medium text-[#242424] dark:text-[#f5f5f5]">{{ dep.successor ? dep.successor.title : '#' + dep.successorTaskId }}</td>
+                <td class="py-2.5 px-3 text-right">
+                  <form method="POST" action="/project/planning/dependencies/{{ dep.id }}/delete" class="inline">
+                    <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                    @!component('atlas::components/button', { type: 'submit', variant: 'danger', size: 'xs', icon: 'ti ti-trash' })
+                  </form>
+                </td>
+              </tr>
+            @end
+          @end
+        @end
+
+        @component('atlas::components/card', { title: 'Proje Baseline Anlık Görüntüleri', subtitle: 'Onaylı bütçe ve takvim kıyaslama referansları' })
+          @component('atlas::components/table', {
+            id: 'eppm-baselines-table',
+            headers: [
+              { label: 'Baseline Adı' },
+              { label: 'Bütçe', align: 'right' },
+              { label: 'Plan Saat', align: 'right' },
+              { label: 'Hedef Bitiş' },
+            ],
+            emptyTitle: 'Henüz baseline alınmamış',
+            emptyDescription: 'Mevcut planı dondurmak için "Baseline Al" butonunu kullanın.',
+            emptyIcon: 'ti ti-camera',
+          })
+            @each(bl in baselines)
+              <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424]">
+                <td class="py-2.5 px-3 text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ bl.name }}</td>
+                <td class="py-2.5 px-3 text-right font-mono text-xs text-[#242424] dark:text-[#e5e5e5]">₺{{ Number(bl.plannedBudget).toLocaleString('tr-TR') }}</td>
+                <td class="py-2.5 px-3 text-right font-mono text-xs text-[#616161] dark:text-[#adadad]">{{ Number(bl.plannedHours).toFixed(1) }} sa</td>
+                <td class="py-2.5 px-3 font-mono text-xs text-[#616161] dark:text-[#adadad]">{{ bl.baselineEndDate || '—' }}</td>
+              </tr>
+            @end
+          @end
+        @end
+      </div>
+    @end
+  </div>
+
+  @if(activeProject)
+    {{-- Full-Page Form: New WBS Task --}}
+    @component('atlas::components/modal', { id: 'eppm-wbs-task-modal', title: 'Yeni WBS Görevi Ekle', subtitle: activeProject.code + ' — ' + activeProject.name })
+      <form method="POST" action="/project/tasks" class="space-y-4">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+        <input type="hidden" name="project_id" value="{{ activeProject.id }}" />
+        <input type="hidden" name="return_url" value="/project/planning?project_id={{ activeProject.id }}" />
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          @!component('atlas::components/input', { label: 'WBS Kodu', name: 'wbs_code', placeholder: '1.1', required: true })
+          <div class="sm:col-span-2">
+            @!component('atlas::components/input', { label: 'Görev Başlığı', name: 'title', placeholder: 'Veritabanı Mimari Tasarımı', required: true })
+          </div>
+          @!component('atlas::components/input', { label: 'Rol', name: 'role_name', value: 'Kıdemli Danışman' })
+          <div>
+            <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Sorumlu Personel</label>
+            <select name="assigned_to" class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5]">
+              <option value="">Atanmamış</option>
+              @each(emp in employees)
+                <option value="{{ emp.id }}">{{ emp.name }}</option>
+              @end
+            </select>
+          </div>
+          @!component('atlas::components/input', { label: 'Tahmini Efor (Saat)', name: 'estimated_hours', type: 'number', value: 16 })
+          @!component('atlas::components/input', { label: 'Hedef Bitiş', name: 'deadline', type: 'date' })
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-[#e0e0e0] dark:border-[#2e2e2e]">
+          @!component('atlas::components/button', { text: 'Vazgeç', type: 'button', variant: 'secondary', size: 'sm', attributes: { '@click': "$dispatch('close-modal', 'eppm-wbs-task-modal')" } })
+          @!component('atlas::components/button', { text: 'WBS Görevini Kaydet', type: 'submit', variant: 'primary', size: 'sm', icon: 'ti ti-check' })
+        </div>
+      </form>
+    @end
+
+    {{-- Full-Page Form: Add Dependency --}}
+    @component('atlas::components/modal', { id: 'eppm-dependency-modal', title: 'Görev Bağımlılığı Tanımla', subtitle: 'Döngüsel bağımlılıklar CPM motoru tarafından otomatik engellenir' })
+      <form method="POST" action="/project/planning/dependencies" class="space-y-4">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+        <input type="hidden" name="project_id" value="{{ activeProject.id }}" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Öncül Görev (Predecessor)</label>
+            <select name="predecessor_task_id" required class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5]">
+              @each(t in schedule.tasks)
+                <option value="{{ t.id }}">{{ t.wbsCode }} — {{ t.title }}</option>
+              @end
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Ardıl Görev (Successor)</label>
+            <select name="successor_task_id" required class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5]">
+              @each(t in schedule.tasks)
+                <option value="{{ t.id }}">{{ t.wbsCode }} — {{ t.title }}</option>
+              @end
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Bağımlılık Tipi</label>
+            <select name="dependency_type" class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5]">
+              <option value="FS">FS — Bitişten Başlangıca (Finish-to-Start)</option>
+              <option value="SS">SS — Başlangıçtan Başlangıca (Start-to-Start)</option>
+              <option value="FF">FF — Bitişten Bitişe (Finish-to-Finish)</option>
+              <option value="SF">SF — Başlangıçtan Bitişe (Start-to-Finish)</option>
+            </select>
+          </div>
+          @!component('atlas::components/input', { label: 'Gecikme / Lag (Gün)', name: 'lag_days', type: 'number', value: 0 })
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-[#e0e0e0] dark:border-[#2e2e2e]">
+          @!component('atlas::components/button', { text: 'Vazgeç', type: 'button', variant: 'secondary', size: 'sm', attributes: { '@click': "$dispatch('close-modal', 'eppm-dependency-modal')" } })
+          @!component('atlas::components/button', { text: 'Bağımlılığı Kaydet', type: 'submit', variant: 'primary', size: 'sm', icon: 'ti ti-git-branch' })
+        </div>
+      </form>
+    @end
+
+    {{-- Full-Page Form: Capture Baseline --}}
+    @component('atlas::components/modal', { id: 'eppm-baseline-modal', title: 'Proje Baseline Anlık Görüntüsü Al', subtitle: 'Mevcut bütçe ve görev saatlerini kıyaslama temeli olarak dondurun' })
+      <form method="POST" action="/project/planning/baselines" class="space-y-4">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+        <input type="hidden" name="project_id" value="{{ activeProject.id }}" />
+        @!component('atlas::components/input', { label: 'Baseline Adı', name: 'name', placeholder: 'Baseline v1.0 — Onaylı Kapsam', required: true })
+        <div class="flex justify-end gap-2 pt-3 border-t border-[#e0e0e0] dark:border-[#2e2e2e]">
+          @!component('atlas::components/button', { text: 'Vazgeç', type: 'button', variant: 'secondary', size: 'sm', attributes: { '@click': "$dispatch('close-modal', 'eppm-baseline-modal')" } })
+          @!component('atlas::components/button', { text: 'Baseline Kaydet', type: 'submit', variant: 'primary', size: 'sm', icon: 'ti ti-camera' })
+        </div>
+      </form>
+    @end
+  @end
+@end

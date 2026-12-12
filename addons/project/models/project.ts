@@ -29,6 +29,18 @@ export default class Project extends BaseModel {
   @column()
   declare status: ProjectStatus
 
+  @column({ columnName: 'program_id' })
+  declare programId: number | null
+
+  @column()
+  declare category: string
+
+  @column({ columnName: 'lifecycle_stage' })
+  declare lifecycleStage: string
+
+  @column({ columnName: 'company_id' })
+  declare companyId: number
+
   @column()
   declare priority: number // 1: Low, 2: Normal, 3: High, 4: Urgent
 
