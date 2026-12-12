@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "Depolar arası transferler, anlık stok hareketleri ve envanter değerlemesi.",
   "author": "Atlas Framework",
-  "icon": "ti ti-building-warehouse",
+  "icon": "svg:stock",
   "color": "#008272",
   "category": "Stok & Lojistik",
   "sequence": 20,

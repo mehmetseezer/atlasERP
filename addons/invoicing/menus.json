@@ -2,7 +2,7 @@
   {
     "id": "invoicing",
     "name": "Faturalama & Muhasebe",
-    "icon": "ti ti-file-dollar",
+    "icon": "svg:invoicing",
     "route": "/invoicing",
     "sequence": 25,
     "children": [

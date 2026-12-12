@@ -4,7 +4,7 @@
   "version": "1.3.0",
   "description": "SAP S/4HANA, Dynamics 365 SCM ve Oracle Product Hub standartlarında kurumsal Ürün Ana Verisi (PIM), Yaşam Döngüsü (PLM), Şirket Dağıtımı, Şablonlar ve Varyant Yönetimi.",
   "author": "Atlas ERP Core Team",
-  "icon": "ti ti-package",
+  "icon": "svg:product",
   "color": "#0f6cbd",
   "category": "Envanter",
   "sequence": 12,
@@ -15,13 +15,25 @@
     "base": "^1.0.0",
     "contacts": "^1.0.0"
   },
-  "routes": ["routes.ts"],
-  "menus": ["menus.json"],
-  "settings": ["settings.json"],
-  "permissions": ["permissions.json"],
+  "routes": [
+    "routes.ts"
+  ],
+  "menus": [
+    "menus.json"
+  ],
+  "settings": [
+    "settings.json"
+  ],
+  "permissions": [
+    "permissions.json"
+  ],
   "assets": {
-    "styles": ["product.css"],
-    "scripts": ["product.js"]
+    "styles": [
+      "product.css"
+    ],
+    "scripts": [
+      "product.js"
+    ]
   },
   "quickCreateRoute": "/product/create"
 }

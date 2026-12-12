@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "Ürün ağacı reçeteleri (BoM), üretim emirleri, hammadde sarfiyatı ve mamul üretimi.",
   "author": "Atlas Framework",
-  "icon": "ti ti-assembly",
+  "icon": "svg:mrp",
   "color": "#3955a3",
   "category": "Üretim",
   "sequence": 35,

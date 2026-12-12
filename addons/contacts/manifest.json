@@ -4,7 +4,7 @@
   "version": "1.5.0",
   "description": "SAP Business Partner & Dynamics 365 standardında 360° müşteri, tedarikçi, çoklu adres, IBAN, kredi riski, KYC ve mükerrer kayıt yönetimi.",
   "author": "Atlas Framework",
-  "icon": "ti ti-address-book",
+  "icon": "svg:contacts",
   "color": "#0078d4",
   "category": "Cari & Rehber",
   "sequence": 5,

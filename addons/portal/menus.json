@@ -2,7 +2,7 @@
   {
     "id": "portal_root",
     "name": "Müşteri Portalı",
-    "icon": "ti ti-user-check",
+    "icon": "svg:portal",
     "route": "/portal",
     "sequence": 95,
     "children": [

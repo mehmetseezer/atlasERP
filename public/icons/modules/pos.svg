@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <defs>
+    <linearGradient id="pos-bg" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E6A400"/>
+      <stop offset="100%" stop-color="#8F5E00"/>
+    </linearGradient>
+    <linearGradient id="pos-card" x1="22" y1="22" x2="39" y2="36" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFE699"/>
+      <stop offset="100%" stop-color="#FFC633"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="40" height="40" rx="11" fill="url(#pos-bg)"/>
+  <rect x="10" y="11" width="25" height="19" rx="3.5" fill="#FFFFFF"/>
+  <rect x="13" y="14" width="19" height="10" rx="1.8" fill="#B47E00" fill-opacity="0.22"/>
+  <path d="M19 30H26L28 35H17L19 30Z" fill="#FFFFFF" fill-opacity="0.88"/>
+  <rect x="23" y="24" width="16" height="11" rx="2.8" fill="url(#pos-card)"/>
+  <rect x="23" y="27.2" width="16" height="2.4" fill="#8F5E00" fill-opacity="0.65"/>
+</svg>

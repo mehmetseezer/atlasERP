@@ -2,7 +2,7 @@
   {
     "id": "mrp",
     "name": "Üretim",
-    "icon": "ti ti-assembly",
+    "icon": "svg:mrp",
     "route": "/mrp",
     "sequence": 35,
     "children": [

@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "Çalışan kartları, organizasyon şeması, departmanlar ve izin yönetim süreçleri.",
   "author": "Atlas Framework",
-  "icon": "ti ti-users-group",
+  "icon": "svg:hr",
   "color": "#742774",
   "category": "İnsan Kaynakları",
   "sequence": 60,

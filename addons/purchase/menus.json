@@ -2,7 +2,7 @@
   {
     "id": "purchase_root",
     "name": "Satın Alma",
-    "icon": "ti ti-truck-delivery",
+    "icon": "svg:purchase",
     "route": "/purchase",
     "sequence": 18,
     "children": [

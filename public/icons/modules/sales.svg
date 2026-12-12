@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <defs>
+    <linearGradient id="sales-bg" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF6B35"/>
+      <stop offset="100%" stop-color="#B82C00"/>
+    </linearGradient>
+    <linearGradient id="sales-bag" x1="12" y1="14" x2="36" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#FFE0D1"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="40" height="40" rx="11" fill="url(#sales-bg)"/>
+  <path d="M18 17V15C18 11.7 20.7 9 24 9C27.3 9 30 11.7 30 15V17" stroke="#FFE0D1" stroke-width="2.8" stroke-linecap="round"/>
+  <rect x="11.5" y="16.5" width="25" height="20.5" rx="4.5" fill="url(#sales-bag)"/>
+  <path d="M17.5 30L22 25.5L25.5 28.5L31.5 22.5" stroke="#D83B01" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M27.8 22.5H31.5V26.2" stroke="#D83B01" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

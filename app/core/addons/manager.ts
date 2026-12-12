@@ -30,6 +30,7 @@ import { AddonViewManager } from './views.ts'
 import { MenuAggregator } from './menu.ts'
 import { buildPaginationUrl, getPaginationPages } from '../utils/pagination.ts'
 import { buildExportUrl } from '../utils/export.ts'
+import { resolveIcon } from '../utils/icon_resolver.ts'
 import {
   resolveActiveModule,
   resolveModuleColor,
@@ -176,6 +177,7 @@ export class AddonManager {
     this.viewManager.shareGlobal('resolveQuickCreateRoute', resolveQuickCreateRoute)
     this.viewManager.shareGlobal('resolvePageTitle', resolvePageTitle)
     this.viewManager.shareGlobal('flattenMenusForSearch', flattenMenusForSearch)
+    this.viewManager.shareGlobal('resolveIcon', resolveIcon)
   }
 
   /**

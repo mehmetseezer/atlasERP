@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <defs>
+    <linearGradient id="mrp-bg" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5C7CFA"/>
+      <stop offset="100%" stop-color="#2A3E82"/>
+    </linearGradient>
+    <linearGradient id="mrp-gear" x1="24" y1="22" x2="39" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#BAC8FF"/>
+      <stop offset="100%" stop-color="#8FA8FF"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="40" height="40" rx="11" fill="url(#mrp-bg)"/>
+  <path d="M19.5 11.5L21 14.3C21.8 14.5 22.6 14.8 23.3 15.2L26.2 14L28.5 16.3L27.3 19.2C27.7 19.9 28 20.7 28.2 21.5L31 23V26.2L28.2 27.7C28 28.5 27.7 29.3 27.3 30L28.5 32.9L26.2 35.2L23.3 34C22.6 34.4 21.8 34.7 21 34.9L19.5 37.7H16.3L14.8 34.9C14 34.7 13.2 34.4 12.5 34L9.6 35.2L7.3 32.9L8.5 30C8.1 29.3 7.8 28.5 7.6 27.7L4.8 26.2V23L7.6 21.5C7.8 20.7 8.1 19.9 8.5 19.2L7.3 16.3L9.6 14L12.5 15.2C13.2 14.8 14 14.5 14.8 14.3L16.3 11.5H19.5Z" transform="translate(2.5,-0.5) scale(0.92)" fill="#FFFFFF"/>
+  <circle cx="19" cy="22.1" r="4.5" fill="#3955A3"/>
+  <circle cx="33" cy="31.5" r="6" fill="url(#mrp-gear)"/>
+  <circle cx="33" cy="31.5" r="2.4" fill="#2A3E82"/>
+</svg>

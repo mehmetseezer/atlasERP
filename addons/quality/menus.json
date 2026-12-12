@@ -2,7 +2,7 @@
   {
     "id": "quality",
     "name": "Kalite",
-    "icon": "ti ti-microscope",
+    "icon": "svg:quality",
     "route": "/quality",
     "sequence": 40,
     "children": [

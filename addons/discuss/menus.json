@@ -2,7 +2,7 @@
   {
     "id": "discuss",
     "name": "Mesajlaşma",
-    "icon": "ti ti-messages",
+    "icon": "svg:discuss",
     "route": "/discuss",
     "sequence": 14,
     "children": [

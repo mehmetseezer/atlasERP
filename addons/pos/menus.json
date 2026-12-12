@@ -2,7 +2,7 @@
   {
     "id": "pos_root",
     "name": "Satış Noktası",
-    "icon": "ti ti-device-desktop-analytics",
+    "icon": "svg:pos",
     "route": "/pos",
     "sequence": 25,
     "children": [

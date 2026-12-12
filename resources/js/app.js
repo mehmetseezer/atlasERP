@@ -7,6 +7,41 @@ import { initWorkspaceTabs } from './modules/workspace_tabs.js'
 
 window.Alpine = Alpine
 window.Sortable = Sortable
+window.AtlasIcon = {
+  resolve(icon, fallback = 'ti ti-apps') {
+    const raw = String(icon || '').trim()
+    if (!raw) return { kind: 'tabler', className: fallback }
+    if (raw.startsWith('svg:')) {
+      const slug = raw.slice(4).trim()
+      if (/^[a-z0-9_-]+$/i.test(slug)) {
+        return { kind: 'svg', src: `/icons/modules/${slug}.svg` }
+      }
+    }
+    if (raw.startsWith('img:')) {
+      const p = raw.slice(4).trim()
+      if ((p.startsWith('/') || p.startsWith('http://') || p.startsWith('https://')) && !p.includes('..')) {
+        return { kind: 'image', src: p }
+      }
+    }
+    if ((raw.startsWith('/') || raw.startsWith('http://') || raw.startsWith('https://')) && !raw.includes('..')) {
+      return { kind: raw.toLowerCase().endsWith('.svg') ? 'svg' : 'image', src: raw }
+    }
+    if (raw.startsWith('ti ')) {
+      return { kind: 'tabler', className: raw }
+    }
+    return { kind: 'tabler', className: fallback }
+  },
+  isAsset(icon) {
+    const r = this.resolve(icon)
+    return r.kind === 'svg' || r.kind === 'image'
+  },
+  assetSrc(icon) {
+    return this.resolve(icon).src || ''
+  },
+  tablerClass(icon, fallback = 'ti ti-apps') {
+    return this.resolve(icon, fallback).className || fallback
+  },
+}
 window.atlasExportGanttCsv = function (containerId, filename) {
   const root = document.getElementById(containerId)
   if (!root) return

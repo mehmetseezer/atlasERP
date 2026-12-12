@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "Satın alma mal kabul, üretim ve sevkiyat kalite denetimleri, ölçüm testleri ve kalite uyarıları (DÖF).",
   "author": "Atlas Framework",
-  "icon": "ti ti-microscope",
+  "icon": "svg:quality",
   "color": "#007878",
   "category": "Kalite & Operasyon",
   "sequence": 40,

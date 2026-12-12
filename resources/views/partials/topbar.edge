@@ -94,12 +94,12 @@
                   : 'text-[#374151] dark:text-[#d6d6d6] hover:bg-[#f3f4f6] dark:hover:bg-[#333333]'
               }}"
             >
-              <span class="w-8 h-8 rounded-lg flex items-center justify-center {{ isModActive ? 'bg-[#0f6cbd] text-white' : 'bg-[#f5f5f5] dark:bg-[#2e2e2e] text-[#424242] dark:text-[#d6d6d6]' }}">
-                @if(mod.icon && mod.icon.startsWith('ti '))
-                  <i class="{{ mod.icon }} text-[17px]" aria-hidden="true"></i>
-                @else
-                  <i class="ti ti-apps text-[17px]" aria-hidden="true"></i>
-                @end
+              <span class="w-9 h-9 rounded-lg flex items-center justify-center {{ isModActive ? 'ring-2 ring-[#0f6cbd]/40 bg-[#ebf3fc] dark:bg-[#0f6cbd]/20' : '' }}">
+                @!component('atlas::components/icon', {
+                  icon: mod.icon,
+                  size: 'lg',
+                  label: mod.name,
+                })
               </span>
               <span class="text-[11.5px] leading-tight truncate w-full">{{ mod.name }}</span>
             </a>
@@ -298,7 +298,11 @@
                   class="w-6 h-6 rounded flex items-center justify-center text-xs shrink-0"
                   style="background-color: {{ qc.color }}18; color: {{ qc.color }};"
                 >
-                  <i class="{{ qc.icon }}" aria-hidden="true"></i>
+                  @!component('atlas::components/icon', {
+                    icon: qc.icon,
+                    size: 'md',
+                    label: qc.name,
+                  })
                 </span>
                 <span class="truncate">{{ qc.name }}</span>
                 <i class="ti ti-plus text-xs ml-auto text-[#707070] group-hover:text-[#0f6cbd]" aria-hidden="true"></i>

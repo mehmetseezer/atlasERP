@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "SaaS kiracı (tenant), abonelik planı, askıya alma ve sistem geneli yönetim paneli.",
   "author": "Atlas Framework",
-  "icon": "ti ti-shield-lock",
+  "icon": "svg:platform_admin",
   "color": "#242424",
   "category": "Sistem",
   "sequence": 99,

@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "Perakende dokunmatik kasa terminali, barkodlu hızlı satış ve Z-raporu",
   "author": "Atlas",
-  "icon": "ti ti-device-desktop-analytics",
+  "icon": "svg:pos",
   "color": "#b47e00",
   "category": "Satış",
   "sequence": 16,

@@ -2,7 +2,7 @@
   {
     "id": "sales_root",
     "name": "Satış",
-    "icon": "ti ti-shopping-cart",
+    "icon": "svg:sales",
     "route": "/sales",
     "sequence": 15,
     "children": [

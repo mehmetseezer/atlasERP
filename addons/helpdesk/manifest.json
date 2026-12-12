@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "Müşteri destek biletleri, SLA süre takibi ve çözüm aşamaları yönetimi",
   "author": "Atlas Framework",
-  "icon": "ti ti-headset",
+  "icon": "svg:helpdesk",
   "color": "#0078d4",
   "category": "Müşteri İlişkileri & Servis",
   "sequence": 45,

@@ -2,7 +2,7 @@
   {
     "id": "hr",
     "name": "İnsan Kaynakları",
-    "icon": "ti ti-users-group",
+    "icon": "svg:hr",
     "route": "/hr",
     "sequence": 60,
     "children": [

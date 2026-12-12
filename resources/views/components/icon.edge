@@ -1,0 +1,46 @@
+{{--
+  Atlas Core Universal Icon Component (Hybrid SVG / PNG / WebP / Tabler)
+  Usage:
+    @!component('atlas::components/icon', { icon: mod.icon, size: 'lg', label: mod.name })
+--}}
+@let(iconInput = $props.get('icon') || '')
+@let(fallback = $props.get('fallback') || 'ti ti-apps')
+@let(size = $props.get('size') || 'md')
+@let(label = $props.get('label') || '')
+@let(extraClass = $props.get('class') || '')
+@let(resolved = resolveIcon(iconInput, { fallback, alt: label }))
+
+@let(boxSizeMap = {
+  xs: 'w-3.5 h-3.5',
+  sm: 'w-4 h-4',
+  md: 'w-5 h-5',
+  lg: 'w-7 h-7',
+  xl: 'w-9 h-9',
+  '2xl': 'w-11 h-11',
+})
+@let(fontSizeMap = {
+  xs: 'text-[13px]',
+  sm: 'text-[15px]',
+  md: 'text-[18px]',
+  lg: 'text-[22px]',
+  xl: 'text-[26px]',
+  '2xl': 'text-[30px]',
+})
+@let(imgSizeClass = boxSizeMap[size] || 'w-5 h-5')
+@let(tiSizeClass = fontSizeMap[size] || 'text-[18px]')
+
+@if(resolved.kind === 'svg' || resolved.kind === 'image')
+  <img
+    src="{{ resolved.src }}"
+    alt="{{ label }}"
+    loading="lazy"
+    decoding="async"
+    class="{{ imgSizeClass }} object-contain select-none shrink-0 {{ extraClass }}"
+    aria-hidden="{{ label ? 'false' : 'true' }}"
+  />
+@else
+  <i
+    class="{{ resolved.className || 'ti ti-apps' }} {{ tiSizeClass }} leading-none shrink-0 {{ extraClass }}"
+    aria-hidden="true"
+  ></i>
+@end

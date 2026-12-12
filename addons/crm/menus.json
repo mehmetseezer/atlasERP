@@ -2,7 +2,7 @@
   {
     "id": "crm",
     "name": "CRM",
-    "icon": "ti ti-target-arrow",
+    "icon": "svg:crm",
     "route": "/crm",
     "sequence": 12,
     "children": [

@@ -4,7 +4,7 @@
   "version": "1.5.0",
   "description": "SAP MM & Dynamics 365 standardında Satın Alma Talepleri (PR), Çoklu Tedarikçi RFQ Karşılaştırma, Çerçeve Sözleşmeler, Sipariş ve 3'lü Eşleştirme yönetimi.",
   "author": "Atlas Framework",
-  "icon": "ti ti-truck-delivery",
+  "icon": "svg:purchase",
   "color": "#c43e1c",
   "category": "Satın Alma & Tedarik",
   "sequence": 18,

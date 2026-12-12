@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "Atlas ERP çekirdek altyapı motoru, ana kontrol paneli ve modül yönetim merkezi.",
   "author": "Atlas Framework",
-  "icon": "ti ti-layout-grid",
+  "icon": "svg:base",
   "color": "#0f6cbd",
   "category": "Sistem",
   "sequence": 1,

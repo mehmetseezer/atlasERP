@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <defs>
+    <linearGradient id="prj-bg" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#33A867"/>
+      <stop offset="100%" stop-color="#175734"/>
+    </linearGradient>
+    <linearGradient id="prj-bar" x1="12" y1="12" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A6F4C5"/>
+      <stop offset="100%" stop-color="#6CE9A6"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="40" height="40" rx="11" fill="url(#prj-bg)"/>
+  <rect x="11" y="13" width="15" height="5.5" rx="2.75" fill="#FFFFFF"/>
+  <rect x="16" y="21.5" width="19" height="5.5" rx="2.75" fill="url(#prj-bar)"/>
+  <rect x="12" y="30" width="14" height="5.5" rx="2.75" fill="#FFFFFF" fill-opacity="0.88"/>
+  <path d="M33 29L36.5 32.5L33 36L29.5 32.5L33 29Z" fill="#FFD24C"/>
+</svg>

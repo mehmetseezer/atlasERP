@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <defs>
+    <linearGradient id="contacts-bg" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0099BC"/>
+      <stop offset="100%" stop-color="#005A9E"/>
+    </linearGradient>
+    <linearGradient id="contacts-card" x1="12" y1="10" x2="36" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#D6F1FF"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="40" height="40" rx="11" fill="url(#contacts-bg)"/>
+  <rect x="10" y="11" width="24" height="26" rx="5" fill="url(#contacts-card)"/>
+  <circle cx="22" cy="20" r="4.5" fill="#0078D4"/>
+  <path d="M14.5 31.5C14.5 28.2 17.8 26 22 26C26.2 26 29.5 28.2 29.5 31.5V32.5H14.5V31.5Z" fill="#0078D4" fill-opacity="0.85"/>
+  <rect x="31" y="15" width="7" height="18" rx="3" fill="#50E6FF"/>
+  <path d="M34.5 20V28M32.5 24H36.5" stroke="#005A9E" stroke-width="1.8" stroke-linecap="round"/>
+</svg>

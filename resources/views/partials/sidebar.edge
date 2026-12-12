@@ -394,9 +394,19 @@
       :aria-expanded="switcherOpen"
     >
       <span class="flex items-center gap-2.5 min-w-0">
-        <span class="w-6 h-6 rounded bg-[#0f6cbd] text-white text-xs font-bold flex items-center justify-center shrink-0">
-          {{ activeModuleInitial }}
-        </span>
+        @if(activeModule && activeModule.icon)
+          @!component('atlas::components/icon', {
+            icon: activeModule.icon,
+            size: 'md',
+            label: activeModule.name,
+          })
+        @else
+          @!component('atlas::components/icon', {
+            icon: 'svg:base',
+            size: 'md',
+            label: 'Genel Bakış',
+          })
+        @end
         <span class="d365-switcher-label truncate">{{ activeModule ? activeModule.name : 'Genel Bakış' }}</span>
       </span>
       <i class="d365-switcher-label ti ti-selector text-sm text-[#616161] dark:text-[#adadad] shrink-0" aria-hidden="true"></i>
@@ -445,12 +455,12 @@
                 : 'text-[#374151] dark:text-[#d6d6d6] hover:bg-[#f5f5f5] dark:hover:bg-[#333333]'
             }}"
           >
-            <span class="w-5 h-5 rounded text-[10px] font-bold flex items-center justify-center shrink-0 {{ isModActive ? 'bg-[#0f6cbd] text-white' : 'bg-[#e5e7eb] dark:bg-[#333333] text-[#424242] dark:text-[#d6d6d6]' }}">
-              @if(mod.icon && mod.icon.startsWith('ti '))
-                <i class="{{ mod.icon }} text-xs" aria-hidden="true"></i>
-              @else
-                {{ mod.name.trim().charAt(0).toUpperCase() }}
-              @end
+            <span class="w-5 h-5 flex items-center justify-center shrink-0">
+              @!component('atlas::components/icon', {
+                icon: mod.icon,
+                size: 'md',
+                label: mod.name,
+              })
             </span>
             <span class="truncate">{{ mod.name }}</span>
           </a>

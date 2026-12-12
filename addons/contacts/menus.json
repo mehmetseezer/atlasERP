@@ -2,7 +2,7 @@
   {
     "id": "contacts_root",
     "name": "Kişiler",
-    "icon": "ti ti-users",
+    "icon": "svg:contacts",
     "route": "/contacts",
     "sequence": 5,
     "children": [

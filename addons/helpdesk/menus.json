@@ -2,7 +2,7 @@
   {
     "id": "helpdesk_root",
     "name": "Müşteri Hizmetleri",
-    "icon": "ti ti-headset",
+    "icon": "svg:helpdesk",
     "route": "/helpdesk",
     "sequence": 45,
     "children": [

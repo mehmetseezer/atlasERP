@@ -2,7 +2,7 @@
   {
     "id": "product",
     "name": "Ürünler",
-    "icon": "ti ti-package",
+    "icon": "svg:product",
     "route": "/product",
     "sequence": 11,
     "children": [

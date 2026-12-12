@@ -162,12 +162,12 @@
           class="flex items-center justify-between p-2.5 rounded hover:bg-[#f3f2f1] transition-colors group cursor-pointer"
         >
           <div class="flex items-center gap-3 truncate">
-            <div class="w-8 h-8 rounded bg-[#f3f2f1] text-[#616161] flex items-center justify-center text-base shrink-0 group-hover:bg-[#0f6cbd] group-hover:text-white transition-colors">
-              <template x-if="item.icon && item.icon.startsWith('ti ')">
-                <i :class="item.icon"></i>
+            <div class="w-8 h-8 rounded bg-[#f3f2f1] dark:bg-[#2b2b2b] text-[#616161] dark:text-[#d6d6d6] flex items-center justify-center text-base shrink-0 transition-colors">
+              <template x-if="window.AtlasIcon && window.AtlasIcon.isAsset(item.icon)">
+                <img :src="window.AtlasIcon.assetSrc(item.icon)" :alt="item.name" class="w-6 h-6 object-contain" />
               </template>
-              <template x-if="!item.icon || !item.icon.startsWith('ti ')">
-                <i class="ti ti-layout-grid"></i>
+              <template x-if="!window.AtlasIcon || !window.AtlasIcon.isAsset(item.icon)">
+                <i :class="window.AtlasIcon ? window.AtlasIcon.tablerClass(item.icon, 'ti ti-layout-grid') : (item.icon || 'ti ti-layout-grid')"></i>
               </template>
             </div>
             <div class="truncate">

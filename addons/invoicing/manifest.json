@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "Müşteri ve tedarikçi faturaları, ödeme takibi, KDV ve cari hesap hareketleri.",
   "author": "Atlas Framework",
-  "icon": "ti ti-file-dollar",
+  "icon": "svg:invoicing",
   "color": "#107c10",
   "category": "Finans",
   "sequence": 25,

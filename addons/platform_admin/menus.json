@@ -2,7 +2,7 @@
   {
     "id": "platform_admin",
     "label": "Platform Yönetimi",
-    "icon": "ti ti-shield-lock",
+    "icon": "svg:platform_admin",
     "url": "/platform-admin",
     "sequence": 99
   }

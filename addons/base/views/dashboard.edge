@@ -225,12 +225,22 @@
             :href="app.route"
             class="flex items-center gap-2.5 p-2.5 rounded-lg border border-[#e5e7eb] dark:border-white/[0.06] bg-[#fafbfc] dark:bg-[#242424] hover:bg-white dark:hover:bg-[#2e2e2e] hover:border-[#0f6cbd]/40 transition-colors group"
           >
-            <span
-              class="w-8 h-8 rounded-lg flex items-center justify-center text-base shrink-0"
-              :style="'background-color:' + app.color + '18; color:' + app.color"
-            >
-              <i :class="app.icon" aria-hidden="true"></i>
-            </span>
+            <template x-if="window.AtlasIcon && window.AtlasIcon.isAsset(app.icon)">
+              <img
+                :src="window.AtlasIcon.assetSrc(app.icon)"
+                :alt="app.name"
+                loading="lazy"
+                class="w-8 h-8 object-contain shrink-0 select-none"
+              />
+            </template>
+            <template x-if="!window.AtlasIcon || !window.AtlasIcon.isAsset(app.icon)">
+              <span
+                class="w-8 h-8 rounded-lg flex items-center justify-center text-base shrink-0"
+                :style="'background-color:' + app.color + '18; color:' + app.color"
+              >
+                <i :class="app.icon || 'ti ti-apps'" aria-hidden="true"></i>
+              </span>
+            </template>
             <span class="text-[12.5px] font-medium text-[#1f2937] dark:text-white group-hover:text-[#0f6cbd] truncate" x-text="app.name"></span>
           </a>
         </template>

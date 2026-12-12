@@ -4,7 +4,7 @@
   "version": "1.5.0",
   "description": "SAP SD & Dynamics 365 Order-to-Cash standardında Teklifler, Satış Siparişleri, Abonelikler (MRR/ARR) ve Sevkiyat/Faturalama yönetimi.",
   "author": "Atlas Framework",
-  "icon": "ti ti-shopping-cart",
+  "icon": "svg:sales",
   "color": "#d83b01",
   "category": "Satış & Sipariş",
   "sequence": 15,

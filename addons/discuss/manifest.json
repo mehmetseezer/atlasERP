@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "Şirket içi kanallar, birebir sohbetler (DM), okunmamış takibi ve her sayfadan erişilebilen sağ alt yüzer mesajlaşma penceresi.",
   "author": "Atlas Framework",
-  "icon": "ti ti-messages",
+  "icon": "svg:discuss",
   "color": "#4f52b2",
   "category": "İletişim",
   "sequence": 14,

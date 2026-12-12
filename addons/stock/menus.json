@@ -2,7 +2,7 @@
   {
     "id": "stock_root",
     "name": "Stok & Depo",
-    "icon": "ti ti-building-warehouse",
+    "icon": "svg:stock",
     "route": "/stock",
     "sequence": 20,
     "children": [

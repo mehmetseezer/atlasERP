@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "Müşteri projeleri, kilometre taşları, Kanban görev panosu, ekip atamaları ve efor takibi.",
   "author": "Atlas Framework",
-  "icon": "ti ti-layout-kanban",
+  "icon": "svg:project",
   "color": "#217346",
   "category": "Hizmetler",
   "sequence": 35,

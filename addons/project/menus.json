@@ -2,7 +2,7 @@
   {
     "id": "menu-project",
     "name": "Proje Operasyonları",
-    "icon": "ti ti-briefcase",
+    "icon": "svg:project",
     "route": "/project",
     "sequence": 35,
     "children": [
