@@ -33,13 +33,34 @@ export function resolveIcon(
     return resolveFallback(fallback, alt)
   }
 
-  // 1. Built-in module SVG shorthand: `svg:helpdesk` -> `/icons/modules/helpdesk.svg`
+  // 1. Self-contained addon SVG shorthand: `svg:helpdesk` -> `/addon-assets/helpdesk/icon.svg`
   if (raw.startsWith('svg:')) {
     const slug = raw.slice(4).trim()
     if (SAFE_SLUG_REGEX.test(slug)) {
       return {
         kind: 'svg',
-        src: `/icons/modules/${slug}.svg`,
+        src: `/addon-assets/${slug}/icon.svg`,
+        alt,
+      }
+    }
+    return resolveFallback(fallback, alt)
+  }
+
+  // 1b. Self-contained addon custom asset: `addon:helpdesk/icon.png` -> `/addon-assets/helpdesk/icon.png`
+  if (raw.startsWith('addon:')) {
+    const rest = raw.slice(6).trim()
+    const [slug, ...fileParts] = rest.split('/')
+    const filePath = fileParts.join('/')
+    if (
+      slug &&
+      filePath &&
+      SAFE_SLUG_REGEX.test(slug) &&
+      SAFE_PATH_REGEX.test(`/${filePath}`) &&
+      !filePath.includes('..')
+    ) {
+      return {
+        kind: filePath.toLowerCase().endsWith('.svg') ? 'svg' : 'image',
+        src: `/addon-assets/${slug}/${filePath}`,
         alt,
       }
     }
@@ -88,7 +109,7 @@ function resolveFallback(fallback: string, alt: string): ResolvedIcon {
   if (fallback.startsWith('svg:')) {
     const slug = fallback.slice(4).trim()
     if (SAFE_SLUG_REGEX.test(slug)) {
-      return { kind: 'svg', src: `/icons/modules/${slug}.svg`, alt }
+      return { kind: 'svg', src: `/addon-assets/${slug}/icon.svg`, alt }
     }
   }
   if (fallback.startsWith('ti ')) {

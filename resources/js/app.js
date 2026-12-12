@@ -14,7 +14,15 @@ window.AtlasIcon = {
     if (raw.startsWith('svg:')) {
       const slug = raw.slice(4).trim()
       if (/^[a-z0-9_-]+$/i.test(slug)) {
-        return { kind: 'svg', src: `/icons/modules/${slug}.svg` }
+        return { kind: 'svg', src: `/addon-assets/${slug}/icon.svg` }
+      }
+    }
+    if (raw.startsWith('addon:')) {
+      const rest = raw.slice(6).trim()
+      const [slug, ...parts] = rest.split('/')
+      const file = parts.join('/')
+      if (slug && file && /^[a-z0-9_-]+$/i.test(slug) && !file.includes('..')) {
+        return { kind: file.toLowerCase().endsWith('.svg') ? 'svg' : 'image', src: `/addon-assets/${slug}/${file}` }
       }
     }
     if (raw.startsWith('img:')) {

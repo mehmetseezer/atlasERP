@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <defs>
+    <linearGradient id="acrm1" x1="6" y1="6" x2="42" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6CE5FF"/>
+      <stop offset="100%" stop-color="#2899F5"/>
+    </linearGradient>
+    <linearGradient id="acrm2" x1="12" y1="16" x2="36" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F6CBD"/>
+      <stop offset="100%" stop-color="#003D73"/>
+    </linearGradient>
+  </defs>
+  <path d="M6 10C6 7.8 7.8 6 10 6H38C40.2 6 42 7.8 42 10C42 11.4 41.2 12.7 40 13.4L26 22H22L8 13.4C6.8 12.7 6 11.4 6 10Z" fill="url(#acrm1)"/>
+  <path d="M12 18L36 18L29 29.5L19 29.5L12 18Z" fill="#2899F5" fill-opacity="0.82"/>
+  <path d="M19 27H29V37.5C29 39.2 27.9 40.7 26.3 41.3L22.7 42.6C20.8 43.3 19 41.9 19 39.9V27Z" fill="url(#acrm2)"/>
+</svg>

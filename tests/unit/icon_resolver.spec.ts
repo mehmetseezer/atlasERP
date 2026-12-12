@@ -8,8 +8,15 @@ test.group('Atlas Icon Engine — Hybrid Multi-Format Icon Resolver', () => {
     const svgMod = resolveIcon('svg:helpdesk', { alt: 'Helpdesk' })
     assert.deepEqual(svgMod, {
       kind: 'svg',
-      src: '/icons/modules/helpdesk.svg',
+      src: '/addon-assets/helpdesk/icon.svg',
       alt: 'Helpdesk',
+    })
+
+    const addonPng = resolveIcon('addon:custom_erp/logo.png', { alt: 'Custom Addon' })
+    assert.deepEqual(addonPng, {
+      kind: 'image',
+      src: '/addon-assets/custom_erp/logo.png',
+      alt: 'Custom Addon',
     })
 
     const pngImg = resolveIcon('img:/uploads/custom/erp.png', { alt: 'Custom' })

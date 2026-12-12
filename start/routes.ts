@@ -59,12 +59,19 @@ router
       const mimeMap: Record<string, string> = {
         '.css': 'text/css; charset=utf-8',
         '.js': 'application/javascript; charset=utf-8',
+        '.svg': 'image/svg+xml; charset=utf-8',
+        '.png': 'image/png',
+        '.webp': 'image/webp',
+        '.jpg': 'image/jpeg',
+        '.jpeg': 'image/jpeg',
+        '.gif': 'image/gif',
+        '.ico': 'image/x-icon',
       }
       const contentType = mimeMap[ext]
       if (!contentType) return response.notFound()
 
       try {
-        const content = await fs.readFile(resolvedFile, 'utf-8')
+        const content = await fs.readFile(resolvedFile)
         return response
           .header('Content-Type', contentType)
           .header('Cache-Control', 'public, max-age=300')
