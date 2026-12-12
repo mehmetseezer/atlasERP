@@ -120,7 +120,11 @@
 
     {{-- VIEW 2: PANO (KANBAN) --}}
     <div x-show="viewMode === 'kanban'" x-cloak>
-      @component('atlas::components/kanban_board', { id: 'd365-projects-kanban' })
+      @component('atlas::components/kanban_board', {
+        id: 'd365-projects-kanban',
+        exportable: true,
+        exportFilename: 'projeler-kanban',
+      })
         @each(col in [
           { id: 'planned', title: 'Planlandı', dot: 'bg-[#616161]' },
           { id: 'in_progress', title: 'Devam Ediyor', dot: 'bg-[#0f6cbd]' },
@@ -128,7 +132,7 @@
           { id: 'completed', title: 'Tamamlandı', dot: 'bg-[#107c10]' }
         ])
           @let(colItems = projects.filter((p) => p.status === col.id))
-          <div class="w-72 shrink-0 rounded-lg border border-[#e1dfdd] dark:border-[#2e2e2e] bg-[#fafafa] dark:bg-[#1b1b1b] flex flex-col">
+          <div class="atlas-kanban-col flex-1 min-w-[250px] rounded-lg border border-[#e1dfdd] dark:border-[#2e2e2e] bg-[#fafafa] dark:bg-[#1b1b1b] flex flex-col">
             <div class="px-3.5 py-2.5 border-b border-[#e1dfdd] dark:border-[#2e2e2e] flex items-center justify-between">
               <div class="flex items-center gap-2 text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">
                 <span class="w-2 h-2 rounded-full {{ col.dot }}"></span>

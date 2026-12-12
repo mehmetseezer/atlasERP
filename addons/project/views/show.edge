@@ -240,7 +240,11 @@
 
       {{-- Sub-view B: Kanban Board --}}
       <div x-show="taskView === 'board'" x-cloak>
-        @component('atlas::components/kanban_board', { id: 'project-hub-tasks-kanban' })
+        @component('atlas::components/kanban_board', {
+          id: 'project-hub-tasks-kanban',
+          exportable: true,
+          exportFilename: project.code + '-gorev-panosu',
+        })
           @each(col in [
             { id: 'todo', title: 'Yapılacak', dot: 'bg-[#616161]' },
             { id: 'in_progress', title: 'Devam Ediyor', dot: 'bg-[#0f6cbd]' },
@@ -248,7 +252,7 @@
             { id: 'done', title: 'Tamamlandı', dot: 'bg-[#107c10]' }
           ])
             @let(items = project.tasks.filter((t) => (t.stage || 'todo') === col.id))
-            <div class="w-68 shrink-0 rounded-lg border border-[#e1dfdd] dark:border-[#2e2e2e] bg-[#fafafa] dark:bg-[#1b1b1b]">
+            <div class="atlas-kanban-col flex-1 min-w-[240px] rounded-lg border border-[#e1dfdd] dark:border-[#2e2e2e] bg-[#fafafa] dark:bg-[#1b1b1b] flex flex-col">
               <div class="px-3 py-2 border-b border-[#e1dfdd] dark:border-[#2e2e2e] flex items-center justify-between text-xs font-semibold">
                 <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full {{ col.dot }}"></span>{{ col.title }}</span>
                 <span class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-white dark:bg-[#292929]">{{ items.length }}</span>

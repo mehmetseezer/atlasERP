@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@custom-variant dark (&:where(.dark, .dark *));
 @import '@tabler/icons-webfont/dist/tabler-icons.min.css';
 
 @theme {
@@ -707,6 +708,9 @@ html.dark .bg-slate-100\/80 {
 html.dark .bg-\[\#edebe9\],
 html.dark .bg-\[\#e1dfdd\],
 html.dark .bg-\[\#e0e0e0\],
+html.dark .bg-\[\#e5e7eb\],
+html.dark .bg-gray-100,
+html.dark .bg-gray-200,
 html.dark .bg-slate-200,
 html.dark .bg-slate-200\/80,
 html.dark .bg-slate-200\/60,
@@ -977,6 +981,7 @@ html.dark .text-rose-600 {
 }
 
 html.dark .bg-\[\#eff0fa\],
+html.dark .bg-\[\#eef0fd\],
 html.dark .bg-\[\#f5f5fc\],
 html.dark .bg-indigo-50,
 html.dark .bg-indigo-50\/40,
@@ -1004,6 +1009,7 @@ html.dark .text-indigo-600 {
 }
 
 html.dark .bg-\[\#f4ecfa\],
+html.dark .bg-\[\#f3e8ff\],
 html.dark .bg-purple-50,
 html.dark .bg-purple-50\/50,
 html.dark .bg-purple-50\/80,

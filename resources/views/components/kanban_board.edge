@@ -1,7 +1,8 @@
-{{-- Official Microsoft Fluent 2 Built-in Kanban Board Container (Toolbar + Columns + Pagination + Excel/CSV Export) --}}
+{{-- Official Microsoft Fluent 2 Built-in Kanban Board Container (Toolbar + Full-Width Columns + Pagination + Excel/CSV Export) --}}
 @let(id = $props.get('id') || 'atlas-kanban-board')
 @let(pagination = $props.get('pagination'))
 @let(exportable = Boolean($props.get('exportable')))
+@let(exportFilename = $props.get('exportFilename') || 'kanban-panosu')
 @let(customClass = $props.get('class') || '')
 
 <div class="atlas-card rounded-lg overflow-hidden {{ customClass }}">
@@ -12,7 +13,7 @@
   @end
 
   <div class="p-3 sm:p-4 bg-[#f8fafc] dark:bg-[#1a1a1a]">
-    <div id="{{ id }}" class="crm-kanban-board">
+    <div id="{{ id }}" class="crm-kanban-board flex items-stretch gap-3 overflow-x-auto pb-1">
       {{{ await $slots.main() }}}
     </div>
   </div>
@@ -25,8 +26,20 @@
 
   @if(pagination)
     @!component('atlas::components/pagination', { pagination, exportable })
+  @elseif(exportable)
+    <div class="px-5 py-3 bg-[#faf9f8] dark:bg-[#1f1f1f] border-t border-[#edebe9] dark:border-white/[0.08] flex items-center justify-between text-xs text-[#616161] dark:text-[#adadad]">
+      <span>Pano görünümü aktif</span>
+      <button
+        type="button"
+        onclick="window.atlasExportKanbanCsv && window.atlasExportKanbanCsv('{{ id }}', '{{ exportFilename }}')"
+        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#dff6dd] dark:bg-[#107c10]/25 text-[#107c10] dark:text-[#6ccb5f] hover:bg-[#107c10] hover:text-white border border-[#9fd89f] dark:border-[#54b054]/40 text-[11px] font-semibold transition-colors cursor-pointer"
+      >
+        <i class="ti ti-file-spreadsheet text-xs"></i>
+        <span>Excel / CSV İndir</span>
+      </button>
+    </div>
   @elseif($slots.footer)
-    <div class="px-5 py-3 bg-[#fafafa] dark:bg-[#1b1b1b] border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between text-xs text-[#616161]">
+    <div class="px-5 py-3 bg-[#fafafa] dark:bg-[#1b1b1b] border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between text-xs text-[#616161] dark:text-[#adadad]">
       {{{ await $slots.footer() }}}
     </div>
   @end
