@@ -12,6 +12,12 @@ import HelpdeskTicket, {
 import Contact from '../../contacts/models/contact.ts'
 import Company from '../../base/models/company.ts'
 import HrEmployee from '../../hr/models/hr_employee.ts'
+import CsmQueue from '../models/csm_queue.ts'
+import CsmAgentProfile from '../models/csm_agent_profile.ts'
+import CsmSlaInstance from '../models/csm_sla_instance.ts'
+import CsmOlaInstance from '../models/csm_ola_instance.ts'
+import CsmRoutingDecision from '../models/csm_routing_decision.ts'
+import entitlementService from '../services/entitlement_service.ts'
 import helpdeskService from '../services/helpdesk_service.ts'
 import workItemService from '../services/work_item_service.ts'
 import caseLifecycleService, {
@@ -125,7 +131,7 @@ export default class CsmWorkspaceController {
     const workItemType: CsmWorkItemType | 'all' =
       rawType === 'case' || rawType === 'ticket' ? rawType : 'all'
 
-    const [listResult, stages, employees] = await Promise.all([
+    const [listResult, stages, employees, queues, agents] = await Promise.all([
       workItemService.list({
         companyId,
         workItemType,
@@ -135,6 +141,22 @@ export default class CsmWorkspaceController {
       }),
       HelpdeskStage.query().orderBy('sequence', 'asc'),
       HrEmployee.query().where('status', 'active').orderBy('name', 'asc'),
+      CsmQueue.query()
+        .where('company_id', companyId)
+        .where('is_active', true)
+        .orderBy('name', 'asc'),
+      CsmAgentProfile.query()
+        .where('company_id', companyId)
+        .where('is_active', true)
+        .orderBy('display_name', 'asc'),
+      CsmQueue.query()
+        .where('company_id', companyId)
+        .where('is_active', true)
+        .orderBy('name', 'asc'),
+      CsmAgentProfile.query()
+        .where('company_id', companyId)
+        .where('is_active', true)
+        .orderBy('display_name', 'asc'),
     ])
 
     const queueItems = listResult.all()
@@ -144,11 +166,45 @@ export default class CsmWorkspaceController {
     let messages: Awaited<ReturnType<typeof conversationService.listAgentTimeline>> = []
     let allowedTransitions: { status: CsmLifecycleStatus; label: string }[] = []
     let mergeCandidates: HelpdeskTicket[] = []
+    let slaInstances: CsmSlaInstance[] = []
+    let olaInstances: CsmOlaInstance[] = []
+    let routingDecisions: CsmRoutingDecision[] = []
+    let entitlementValidation: Awaited<
+      ReturnType<typeof entitlementService.validateForCustomer>
+    > | null = null
 
     if (requestedId) {
       try {
         activeItem = await workItemService.findScopedOrFail(requestedId, companyId)
-        messages = await conversationService.listAgentTimeline(activeItem.id, companyId)
+        const [tl, slas, olas, decisions] = await Promise.all([
+          conversationService.listAgentTimeline(activeItem.id, companyId),
+          CsmSlaInstance.query()
+            .where('work_item_id', activeItem.id)
+            .where('company_id', companyId)
+            .orderBy('id', 'desc'),
+          CsmOlaInstance.query()
+            .where('work_item_id', activeItem.id)
+            .where('company_id', companyId)
+            .orderBy('id', 'desc'),
+          CsmRoutingDecision.query()
+            .where('work_item_id', activeItem.id)
+            .where('company_id', companyId)
+            .preload('selectedAgent')
+            .preload('queue')
+            .orderBy('id', 'desc')
+            .limit(5),
+        ])
+        messages = tl
+        slaInstances = slas
+        olaInstances = olas
+        routingDecisions = decisions
+        if (activeItem.customerId) {
+          entitlementValidation = await entitlementService.validateForCustomer(
+            activeItem.customerId,
+            companyId,
+            { channel: activeItem.channel }
+          )
+        }
         allowedTransitions = CaseLifecycleService.getAllowedNext(
           (activeItem.lifecycleStatus || 'new') as CsmLifecycleStatus
         )
@@ -169,6 +225,12 @@ export default class CsmWorkspaceController {
       messages,
       stages,
       employees,
+      queues,
+      agents,
+      slaInstances,
+      olaInstances,
+      routingDecisions,
+      entitlementValidation,
       allowedTransitions,
       mergeCandidates,
       workItemType,

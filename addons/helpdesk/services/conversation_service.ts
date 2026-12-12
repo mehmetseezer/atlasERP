@@ -4,6 +4,8 @@ import CsmMessage, {
   type CsmMessageSenderType,
   type CsmMessageVisibility,
 } from '../models/csm_message.ts'
+import slaEngineService from './sla_engine_service.ts'
+import csmEventService from './csm_event_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 
 export interface PostMessagePayload {
@@ -140,6 +142,13 @@ export class ConversationService {
         item.lifecycleStatus = 'in_progress'
       }
       await item.save()
+      await slaEngineService.completeMetric(item.id, payload.companyId, 'first_response')
+      await csmEventService.emit(
+        'work_item.first_response',
+        item.id,
+        { workItemId: item.id, code: item.code, messageId: msg.id },
+        { companyId: payload.companyId }
+      )
     }
 
     await audit.log({

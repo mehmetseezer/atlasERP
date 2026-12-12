@@ -33,6 +33,11 @@ const UI_ROUTES: readonly string[] = [
   // Helpdesk (Enterprise CSM Phase 1)
   '/helpdesk',
   '/helpdesk/workspace',
+  '/helpdesk/supervisor',
+  '/helpdesk/queues',
+  '/helpdesk/agents',
+  '/helpdesk/routing',
+  '/helpdesk/entitlements',
   '/helpdesk/create',
   '/helpdesk/sla',
   '/helpdesk/settings',

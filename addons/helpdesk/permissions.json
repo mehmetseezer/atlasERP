@@ -25,8 +25,38 @@
   },
   {
     "key": "helpdesk.sla.manage",
-    "name": "SLA Politikalarını Yönetme",
+    "name": "SLA, OLA ve Çalışma Takvimlerini Yönetme",
     "category": "Destek & Servis",
-    "description": "Destek yanıt ve çözüm süre eşiklerini (SLA) belirleyebilir."
+    "description": "Destek yanıt/çözüm SLA hedeflerini, iç OLA kurallarını ve çalışma takvimlerini yönetebilir."
+  },
+  {
+    "key": "helpdesk.supervisor.view",
+    "name": "Süpervizör Operasyon Kokpiti",
+    "category": "Destek & Servis",
+    "description": "Canlı kuyruk yüklerini, SLA/OLA risklerini, temsilci kapasitelerini ve yönlendirme kararlarını izleyebilir."
+  },
+  {
+    "key": "helpdesk.queue.manage",
+    "name": "Kuyruk ve Üyelik Yönetimi",
+    "category": "Destek & Servis",
+    "description": "Genel, özel, ekip ve departman kuyruklarını oluşturabilir, üyeleri yönetebilir ve transfer yapabilir."
+  },
+  {
+    "key": "helpdesk.agent.manage",
+    "name": "Temsilci Profilleri & Müsaitlik Yönetimi",
+    "category": "Destek & Servis",
+    "description": "Temsilci yetkinliklerini, kapasitelerini ve müsaitlik durumlarını yönetebilir."
+  },
+  {
+    "key": "helpdesk.routing.manage",
+    "name": "Unified Routing Kuralları & Manuel Atama",
+    "category": "Destek & Servis",
+    "description": "Otomatik yönlendirme kurallarını yapılandırabilir ve manuel atama/yeniden atama yapabilir."
+  },
+  {
+    "key": "helpdesk.entitlement.manage",
+    "name": "Hizmet Sözleşmeleri & Hak Ediş (Entitlement) Yönetimi",
+    "category": "Destek & Servis",
+    "description": "Müşteri destek sözleşmelerini, kotalarını ve hak ediş tüketimlerini yönetebilir."
   }
 ]

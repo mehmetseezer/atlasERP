@@ -258,8 +258,92 @@
                 <span class="text-[#616161] dark:text-[#adadad]">Çözüm Hedefi</span>
                 <span class="font-mono">{{ activeItem.resolveDeadline ? activeItem.resolveDeadline.toFormat('dd.MM HH:mm') : '—' }}</span>
               </div>
+              @let(slaList = slaInstances || [])
+              @if(slaList.length > 0)
+                <div class="pt-1.5 flex flex-wrap items-center gap-1">
+                  @each(si in slaList)
+                    @!component('atlas::components/badge', {
+                      text: si.metricType + ': ' + si.status,
+                      color: si.status === 'breached' ? 'red' : (si.status === 'warning' || si.status === 'paused' ? 'amber' : 'emerald'),
+                    })
+                  @end
+                </div>
+                <div class="pt-1.5 flex items-center gap-1.5">
+                  <form method="POST" action="/helpdesk/{{ activeItem.id }}/sla/pause" class="inline">
+                    <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                    <button type="submit" class="px-2 py-0.5 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] text-[11px] cursor-pointer">SLA Duraklat</button>
+                  </form>
+                  <form method="POST" action="/helpdesk/{{ activeItem.id }}/sla/resume" class="inline">
+                    <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                    <button type="submit" class="px-2 py-0.5 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] text-[11px] cursor-pointer">SLA Devam</button>
+                  </form>
+                </div>
+              @end
+              @if(entitlementValidation)
+                <div class="pt-2 mt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
+                  <div class="text-[11px] font-semibold {{ entitlementValidation.valid ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400' }}">
+                    {{ entitlementValidation.valid ? 'Aktif Hak Ediş' : 'Hak Ediş Uyarısı' }}
+                  </div>
+                  <div class="text-[11px] text-[#616161] dark:text-[#adadad]">{{ entitlementValidation.reason }}</div>
+                </div>
+              @end
             </div>
           </div>
+        @end
+
+        {{-- Phase 2 Queue Transfer, Unified Routing & Manual Assignment --}}
+        @if(activeItem.lifecycleStatus !== 'merged')
+          @component('atlas::components/card', { title: 'Kuyruk & Yönlendirme' })
+            <div class="space-y-3 text-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-[#616161] dark:text-[#adadad]">Mevcut Kuyruk</span>
+                <span class="font-semibold">{{ activeItem.queue ? activeItem.queue.name : 'Atanmamış' }}</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-[#616161] dark:text-[#adadad]">Temsilci</span>
+                <span class="font-semibold">{{ activeItem.assignedAgent ? activeItem.assignedAgent.displayName : (activeItem.assignedTo || 'Atanmamış') }}</span>
+              </div>
+
+              @let(qOpts = queues || [])
+              @if(qOpts.length > 0)
+                <form method="POST" action="/helpdesk/{{ activeItem.id }}/transfer-queue" class="flex gap-1.5">
+                  <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                  <select name="to_queue_id" class="flex-1 h-8 px-2 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f]">
+                    @each(q in qOpts)
+                      <option value="{{ q.id }}" {{ activeItem.queueId === q.id ? 'selected' : '' }}>{{ q.code }} — {{ q.name }}</option>
+                    @end
+                  </select>
+                  <button type="submit" class="h-8 px-2.5 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] text-xs cursor-pointer">Aktar</button>
+                </form>
+              @end
+
+              @let(aOpts = agents || [])
+              @if(aOpts.length > 0)
+                <form method="POST" action="/helpdesk/{{ activeItem.id }}/assign" class="flex gap-1.5">
+                  <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                  <select name="agent_profile_id" class="flex-1 h-8 px-2 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f]">
+                    @each(ag in aOpts)
+                      <option value="{{ ag.id }}" {{ activeItem.assignedAgentId === ag.id ? 'selected' : '' }}>{{ ag.displayName }} ({{ ag.presenceStatus }} · {{ ag.currentWorkload }}/{{ ag.maxCapacity }})</option>
+                    @end
+                  </select>
+                  <button type="submit" class="h-8 px-2.5 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] text-xs cursor-pointer">Ata</button>
+                </form>
+              @end
+
+              <form method="POST" action="/helpdesk/{{ activeItem.id }}/route">
+                <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                @!component('atlas::components/button', { text: 'Otomatik Yönlendir (Unified Routing)', type: 'submit', variant: 'secondary', size: 'xs', icon: 'ti ti-sparkles' })
+              </form>
+
+              @let(decHist = routingDecisions || [])
+              @if(decHist.length > 0)
+                <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.08] text-[11px] text-[#616161] dark:text-[#adadad]">
+                  <div class="font-semibold text-[#242424] dark:text-[#e5e5e5] mb-0.5">Son Karar Gerekçesi</div>
+                  <div>{{ decHist[0].explanationSummary }}</div>
+                </div>
+              @end
+            </div>
+          @end
         @end
 
         {{-- Quick Properties --}}

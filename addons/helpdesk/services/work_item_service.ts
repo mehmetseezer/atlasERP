@@ -8,6 +8,9 @@ import CsmCaseProfile, { type CsmCaseType } from '../models/csm_case_profile.ts'
 import CsmTicketProfile, { type CsmTicketType } from '../models/csm_ticket_profile.ts'
 import Contact from '../../contacts/models/contact.ts'
 import helpdeskService from './helpdesk_service.ts'
+import slaEngineService from './sla_engine_service.ts'
+import entitlementService from './entitlement_service.ts'
+import csmEventService from './csm_event_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 import { generateSequence } from '../../../app/utils/sequence.ts'
 import {
@@ -89,6 +92,9 @@ export class WorkItemService {
       .preload('stage')
       .preload('sla')
       .preload('customer')
+      .preload('queue')
+      .preload('assignedAgent')
+      .preload('entitlement')
       .preload('parent')
       .preload('children', (q) => q.preload('stage').orderBy('id', 'desc'))
       .preload('caseProfile')
@@ -202,6 +208,36 @@ export class WorkItemService {
 
       return item
     })
+
+    await csmEventService.emit(
+      'work_item.created',
+      workItem.id,
+      {
+        workItemId: workItem.id,
+        code: workItem.code,
+        workItemType: workItem.workItemType,
+        priority: workItem.priority,
+        channel: workItem.channel,
+        customerId: workItem.customerId,
+      },
+      { companyId: payload.companyId }
+    )
+
+    // Attach Phase 2 Business-Time SLA if a policy exists for this company
+    await slaEngineService.attachSlaToWorkItem(workItem.id, payload.companyId)
+
+    // Validate & link active Customer Entitlement if customer is set (non-blocking)
+    if (workItem.customerId) {
+      const validation = await entitlementService.validateForCustomer(
+        workItem.customerId,
+        payload.companyId,
+        { channel: workItem.channel }
+      )
+      if (validation.valid && validation.entitlement) {
+        workItem.entitlementId = validation.entitlement.id
+        await workItem.save()
+      }
+    }
 
     await audit.log({
       module: 'helpdesk',

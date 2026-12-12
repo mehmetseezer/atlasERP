@@ -1,0 +1,110 @@
+@layout('atlas::components/layout')
+  @component('atlas::components/page_header', {
+    title: 'Unified Routing & Karar Tanılama',
+    breadcrumbs: [
+      { label: 'Müşteri Hizmetleri', url: '/helpdesk' },
+      { label: 'Yönlendirme & Tanı' },
+    ],
+  })
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text: 'Yeni Yönlendirme Kuralı',
+        variant: 'primary',
+        size: 'sm',
+        icon: 'ti ti-plus',
+        attributes: { '@click': "$dispatch('open-modal', 'new-rule-modal')" },
+      })
+    @end
+  @end
+
+  <div class="space-y-5">
+    @component('atlas::components/card', { title: 'Aktif Yönlendirme Kuralları', flush: true })
+      @let(ruleList = rules || [])
+      @component('atlas::components/table', {
+        columns: [
+          { label: 'Sıra' },
+          { label: 'Kural Adı' },
+          { label: 'Hedef Kuyruk' },
+          { label: 'Strateji' },
+          { label: 'Koşullar' },
+        ],
+        emptyText: 'Henüz yönlendirme kuralı tanımlanmamış.',
+      })
+        @each(r in ruleList)
+          <tr class="hover:bg-[#fafafa] dark:hover:bg-[#292929]">
+            <td class="px-4 py-2.5 font-mono text-xs">#{{ r.priorityOrder }}</td>
+            <td class="px-4 py-2.5 text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ r.name }} (v{{ r.version }})</td>
+            <td class="px-4 py-2.5 text-xs">{{ r.targetQueue ? r.targetQueue.name : '#' + r.targetQueueId }}</td>
+            <td class="px-4 py-2.5 font-mono text-xs">{{ r.strategy }}</td>
+            <td class="px-4 py-2.5 text-xs text-[#616161] dark:text-[#adadad]">
+              {{ r.workItemType || 'Tümü' }} · {{ r.matchPriority || 'Tüm Öncelikler' }} · {{ r.matchCategory || 'Tüm Kategoriler' }}
+            </td>
+          </tr>
+        @end
+      @end
+    @end
+
+    @component('atlas::components/card', { title: 'Açıklanabilir Yönlendirme Karar Günlüğü', flush: true })
+      @let(decList = decisions || [])
+      @component('atlas::components/table', {
+        columns: [
+          { label: 'Kayıt' },
+          { label: 'Strateji' },
+          { label: 'Sonuç' },
+          { label: 'Seçilen Temsilci' },
+          { label: 'Karar Gerekçesi' },
+        ],
+        emptyText: 'Henüz yönlendirme kararı kaydedilmemiş.',
+      })
+        @each(d in decList)
+          <tr class="hover:bg-[#fafafa] dark:hover:bg-[#292929]">
+            <td class="px-4 py-2.5 font-mono text-xs">
+              <a href="/helpdesk/{{ d.workItemId }}" class="text-[#0f6cbd] dark:text-[#62abf5] hover:underline">#{{ d.workItemId }}</a>
+            </td>
+            <td class="px-4 py-2.5 font-mono text-xs">{{ d.strategyUsed }}</td>
+            <td class="px-4 py-2.5">
+              @!component('atlas::components/badge', { text: d.outcome, color: d.outcome === 'assigned' ? 'emerald' : 'amber' })
+            </td>
+            <td class="px-4 py-2.5 text-xs">{{ d.selectedAgent ? d.selectedAgent.displayName : '—' }}</td>
+            <td class="px-4 py-2.5 text-xs text-[#242424] dark:text-[#e5e5e5]">{{ d.explanationSummary }}</td>
+          </tr>
+        @end
+      @end
+    @end
+  </div>
+
+  @component('atlas::components/modal', { id: 'new-rule-modal', title: 'Yeni Yönlendirme Kuralı', size: 'md' })
+    <form method="POST" action="/helpdesk/routing/rules" class="space-y-3">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+      <div class="grid grid-cols-2 gap-3">
+        @!component('atlas::components/input', { label: 'Kural Adı', name: 'name', required: true, placeholder: 'Acil ERP Vakaları' })
+        @!component('atlas::components/input', { label: 'Öncelik Sırası', name: 'priority_order', type: 'number', value: '10' })
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-medium mb-1">Hedef Kuyruk</label>
+          <select name="target_queue_id" required class="w-full h-9 px-2.5 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#242424]">
+            @each(q in queues)
+              <option value="{{ q.id }}">{{ q.code }} — {{ q.name }}</option>
+            @end
+          </select>
+        </div>
+        @!component('atlas::components/select', {
+          label: 'Strateji',
+          name: 'strategy',
+          options: [
+            { value: 'weighted_score', label: 'Ağırlıklı Skor' },
+            { value: 'skill_based', label: 'Yetkinlik Bazlı' },
+            { value: 'least_workload', label: 'En Az İş Yükü' },
+            { value: 'round_robin', label: 'Round Robin' },
+            { value: 'longest_idle', label: 'En Uzun Boşta Kalan' },
+          ],
+        })
+      </div>
+      @!component('atlas::components/input', { label: 'Gerekli Yetkinlikler (Ad:MinSeviye)', name: 'required_skills_csv', placeholder: 'ERP:4, SQL:2' })
+      <div class="flex justify-end pt-2">
+        @!component('atlas::components/button', { text: 'Kuralı Kaydet', type: 'submit', variant: 'primary', size: 'sm' })
+      </div>
+    </form>
+  @end
+@end

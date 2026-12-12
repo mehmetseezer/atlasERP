@@ -981,6 +981,99 @@ export class CrmTeamSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class CsmAgentPresenceLogSchema extends BaseModel {
+  static $columns = ['agentProfileId', 'changedAt', 'changedBy', 'companyId', 'durationSeconds', 'fromStatus', 'id', 'toStatus'] as const
+  $columns = CsmAgentPresenceLogSchema.$columns
+  @column()
+  declare agentProfileId: number
+  @column.dateTime()
+  declare changedAt: DateTime
+  @column()
+  declare changedBy: string
+  @column()
+  declare companyId: number
+  @column()
+  declare durationSeconds: number
+  @column()
+  declare fromStatus: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare toStatus: string
+}
+
+export class CsmAgentProfileSchema extends BaseModel {
+  static $columns = ['categoriesJson', 'companyId', 'createdAt', 'currentWorkload', 'department', 'displayName', 'email', 'employeeId', 'id', 'isActive', 'isEligible', 'languagesJson', 'lastAssignedAt', 'maxCapacity', 'presenceChangedAt', 'presenceStatus', 'productsJson', 'skillsJson', 'team', 'updatedAt', 'userId'] as const
+  $columns = CsmAgentProfileSchema.$columns
+  @column()
+  declare categoriesJson: string
+  @column()
+  declare companyId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare currentWorkload: number
+  @column()
+  declare department: string | null
+  @column()
+  declare displayName: string
+  @column()
+  declare email: string | null
+  @column()
+  declare employeeId: number | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isActive: boolean
+  @column()
+  declare isEligible: boolean
+  @column()
+  declare languagesJson: string
+  @column.dateTime()
+  declare lastAssignedAt: DateTime | null
+  @column()
+  declare maxCapacity: number
+  @column.dateTime()
+  declare presenceChangedAt: DateTime | null
+  @column()
+  declare presenceStatus: string
+  @column()
+  declare productsJson: string
+  @column()
+  declare skillsJson: string
+  @column()
+  declare team: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare userId: number | null
+}
+
+export class CsmBusinessCalendarSchema extends BaseModel {
+  static $columns = ['companyId', 'createdAt', 'holidaysJson', 'id', 'isDefault', 'name', 'specialDaysJson', 'timezone', 'updatedAt', 'workingHoursJson'] as const
+  $columns = CsmBusinessCalendarSchema.$columns
+  @column()
+  declare companyId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare holidaysJson: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isDefault: boolean
+  @column()
+  declare name: string
+  @column()
+  declare specialDaysJson: string
+  @column()
+  declare timezone: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare workingHoursJson: string
+}
+
 export class CsmCaseProfileSchema extends BaseModel {
   static $columns = ['billableMinutes', 'bpfStage', 'caseType', 'companyId', 'createdAt', 'escalationLevel', 'id', 'isMajorCase', 'resolutionCode', 'rootCause', 'updatedAt', 'workItemId'] as const
   $columns = CsmCaseProfileSchema.$columns
@@ -1043,6 +1136,74 @@ export class CsmCaseTaskSchema extends BaseModel {
   declare workItemId: number
 }
 
+export class CsmEntitlementConsumptionSchema extends BaseModel {
+  static $columns = ['companyId', 'consumedAt', 'consumedBy', 'entitlementId', 'id', 'idempotencyKey', 'reason', 'unitsConsumed', 'workItemId'] as const
+  $columns = CsmEntitlementConsumptionSchema.$columns
+  @column()
+  declare companyId: number
+  @column.dateTime()
+  declare consumedAt: DateTime
+  @column()
+  declare consumedBy: string
+  @column()
+  declare entitlementId: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare idempotencyKey: string
+  @column()
+  declare reason: string
+  @column()
+  declare unitsConsumed: number
+  @column()
+  declare workItemId: number
+}
+
+export class CsmEntitlementSchema extends BaseModel {
+  static $columns = ['code', 'companyId', 'contractNumber', 'coveredAssetsJson', 'coveredProductsJson', 'createdAt', 'customerId', 'endDate', 'id', 'includedChannelsJson', 'missingPolicy', 'name', 'priorityEntitlement', 'quotaType', 'remainingQuota', 'startDate', 'status', 'supportLevel', 'totalQuota', 'updatedAt'] as const
+  $columns = CsmEntitlementSchema.$columns
+  @column()
+  declare code: string
+  @column()
+  declare companyId: number
+  @column()
+  declare contractNumber: string | null
+  @column()
+  declare coveredAssetsJson: string
+  @column()
+  declare coveredProductsJson: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare customerId: number
+  @column()
+  declare endDate: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare includedChannelsJson: string
+  @column()
+  declare missingPolicy: string
+  @column()
+  declare name: string
+  @column()
+  declare priorityEntitlement: string | null
+  @column()
+  declare quotaType: string
+  @column()
+  declare remainingQuota: number
+  @column()
+  declare startDate: string
+  @column()
+  declare status: string
+  @column()
+  declare supportLevel: string
+  @column()
+  declare totalQuota: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class CsmFollowerSchema extends BaseModel {
   static $columns = ['companyId', 'createdAt', 'followerEmail', 'followerName', 'followerType', 'id', 'updatedAt', 'workItemId'] as const
   $columns = CsmFollowerSchema.$columns
@@ -1095,6 +1256,303 @@ export class CsmMessageSchema extends BaseModel {
   declare visibility: string
   @column()
   declare workItemId: number
+}
+
+export class CsmOlaInstanceSchema extends BaseModel {
+  static $columns = ['breachedAt', 'companyId', 'completedAt', 'createdAt', 'department', 'escalatedTo', 'id', 'olaPolicyId', 'queueId', 'respondedAt', 'startedAt', 'status', 'targetResolutionAt', 'targetResponseAt', 'updatedAt', 'workItemId'] as const
+  $columns = CsmOlaInstanceSchema.$columns
+  @column.dateTime()
+  declare breachedAt: DateTime | null
+  @column()
+  declare companyId: number
+  @column.dateTime()
+  declare completedAt: DateTime | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare department: string
+  @column()
+  declare escalatedTo: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare olaPolicyId: number
+  @column()
+  declare queueId: number | null
+  @column.dateTime()
+  declare respondedAt: DateTime | null
+  @column.dateTime()
+  declare startedAt: DateTime
+  @column()
+  declare status: string
+  @column.dateTime()
+  declare targetResolutionAt: DateTime
+  @column.dateTime()
+  declare targetResponseAt: DateTime
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare workItemId: number
+}
+
+export class CsmOlaPolicySchema extends BaseModel {
+  static $columns = ['assignmentMinutes', 'calendarId', 'companyId', 'createdAt', 'department', 'escalationDepartment', 'id', 'isActive', 'name', 'queueId', 'resolutionMinutes', 'responseMinutes', 'updatedAt'] as const
+  $columns = CsmOlaPolicySchema.$columns
+  @column()
+  declare assignmentMinutes: number
+  @column()
+  declare calendarId: number
+  @column()
+  declare companyId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare department: string
+  @column()
+  declare escalationDepartment: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isActive: boolean
+  @column()
+  declare name: string
+  @column()
+  declare queueId: number | null
+  @column()
+  declare resolutionMinutes: number
+  @column()
+  declare responseMinutes: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class CsmQueueMemberSchema extends BaseModel {
+  static $columns = ['agentProfileId', 'companyId', 'createdAt', 'id', 'isActive', 'joinedAt', 'leftAt', 'queueId', 'role', 'updatedAt'] as const
+  $columns = CsmQueueMemberSchema.$columns
+  @column()
+  declare agentProfileId: number
+  @column()
+  declare companyId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isActive: boolean
+  @column.dateTime()
+  declare joinedAt: DateTime
+  @column.dateTime()
+  declare leftAt: DateTime | null
+  @column()
+  declare queueId: number
+  @column()
+  declare role: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class CsmQueueTransferSchema extends BaseModel {
+  static $columns = ['companyId', 'createdAt', 'fromQueueId', 'id', 'reason', 'toQueueId', 'transferredBy', 'workItemId'] as const
+  $columns = CsmQueueTransferSchema.$columns
+  @column()
+  declare companyId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare fromQueueId: number | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare reason: string | null
+  @column()
+  declare toQueueId: number
+  @column()
+  declare transferredBy: string
+  @column()
+  declare workItemId: number
+}
+
+export class CsmQueueSchema extends BaseModel {
+  static $columns = ['code', 'companyId', 'createdAt', 'defaultPriority', 'department', 'description', 'fallbackQueueId', 'id', 'isActive', 'maxCapacity', 'name', 'queueType', 'roundRobinCursor', 'routingStrategy', 'supportedTypesJson', 'updatedAt'] as const
+  $columns = CsmQueueSchema.$columns
+  @column()
+  declare code: string
+  @column()
+  declare companyId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare defaultPriority: string
+  @column()
+  declare department: string | null
+  @column()
+  declare description: string | null
+  @column()
+  declare fallbackQueueId: number | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isActive: boolean
+  @column()
+  declare maxCapacity: number
+  @column()
+  declare name: string
+  @column()
+  declare queueType: string
+  @column()
+  declare roundRobinCursor: number
+  @column()
+  declare routingStrategy: string
+  @column()
+  declare supportedTypesJson: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class CsmRoutingDecisionSchema extends BaseModel {
+  static $columns = ['candidatesJson', 'companyId', 'decidedAt', 'explanationSummary', 'id', 'idempotencyKey', 'outcome', 'queueId', 'routingRuleId', 'routingRuleVersion', 'selectedAgentId', 'strategyUsed', 'workItemId'] as const
+  $columns = CsmRoutingDecisionSchema.$columns
+  @column()
+  declare candidatesJson: string
+  @column()
+  declare companyId: number
+  @column.dateTime()
+  declare decidedAt: DateTime
+  @column()
+  declare explanationSummary: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare idempotencyKey: string
+  @column()
+  declare outcome: string
+  @column()
+  declare queueId: number | null
+  @column()
+  declare routingRuleId: number | null
+  @column()
+  declare routingRuleVersion: number | null
+  @column()
+  declare selectedAgentId: number | null
+  @column()
+  declare strategyUsed: string
+  @column()
+  declare workItemId: number
+}
+
+export class CsmRoutingRuleSchema extends BaseModel {
+  static $columns = ['companyId', 'createdAt', 'id', 'isActive', 'matchCategory', 'matchChannel', 'matchPriority', 'name', 'priorityOrder', 'requiredSkillsJson', 'strategy', 'targetQueueId', 'updatedAt', 'version', 'weightsJson', 'workItemType'] as const
+  $columns = CsmRoutingRuleSchema.$columns
+  @column()
+  declare companyId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isActive: boolean
+  @column()
+  declare matchCategory: string | null
+  @column()
+  declare matchChannel: string | null
+  @column()
+  declare matchPriority: string | null
+  @column()
+  declare name: string
+  @column()
+  declare priorityOrder: number
+  @column()
+  declare requiredSkillsJson: string
+  @column()
+  declare strategy: string
+  @column()
+  declare targetQueueId: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare version: number
+  @column()
+  declare weightsJson: string
+  @column()
+  declare workItemType: string | null
+}
+
+export class CsmSlaInstanceSchema extends BaseModel {
+  static $columns = ['breachedAt', 'calendarId', 'companyId', 'completedAt', 'createdAt', 'id', 'metricType', 'pauseReason', 'pausedAt', 'policyId', 'startedAt', 'status', 'targetAt', 'targetBusinessMinutes', 'totalPausedSeconds', 'updatedAt', 'warningAt', 'workItemId'] as const
+  $columns = CsmSlaInstanceSchema.$columns
+  @column.dateTime()
+  declare breachedAt: DateTime | null
+  @column()
+  declare calendarId: number
+  @column()
+  declare companyId: number
+  @column.dateTime()
+  declare completedAt: DateTime | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare metricType: string
+  @column()
+  declare pauseReason: string | null
+  @column.dateTime()
+  declare pausedAt: DateTime | null
+  @column()
+  declare policyId: number
+  @column.dateTime()
+  declare startedAt: DateTime
+  @column()
+  declare status: string
+  @column.dateTime()
+  declare targetAt: DateTime
+  @column()
+  declare targetBusinessMinutes: number
+  @column()
+  declare totalPausedSeconds: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column.dateTime()
+  declare warningAt: DateTime
+  @column()
+  declare workItemId: number
+}
+
+export class CsmSlaPolicySchema extends BaseModel {
+  static $columns = ['assignmentMinutes', 'calendarId', 'companyId', 'createdAt', 'customerId', 'escalationTarget', 'firstResponseMinutes', 'id', 'isActive', 'name', 'nextResponseMinutes', 'priority', 'resolutionMinutes', 'updatedAt', 'warningThresholdPct', 'workItemType'] as const
+  $columns = CsmSlaPolicySchema.$columns
+  @column()
+  declare assignmentMinutes: number
+  @column()
+  declare calendarId: number
+  @column()
+  declare companyId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare customerId: number | null
+  @column()
+  declare escalationTarget: string | null
+  @column()
+  declare firstResponseMinutes: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isActive: boolean
+  @column()
+  declare name: string
+  @column()
+  declare nextResponseMinutes: number
+  @column()
+  declare priority: string | null
+  @column()
+  declare resolutionMinutes: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare warningThresholdPct: number
+  @column()
+  declare workItemType: string | null
 }
 
 export class CsmTicketProfileSchema extends BaseModel {
@@ -1294,8 +1752,10 @@ export class HelpdeskStageSchema extends BaseModel {
 }
 
 export class HelpdeskTicketSchema extends BaseModel {
-  static $columns = ['assignedTo', 'category', 'channel', 'closedAt', 'code', 'companyId', 'createdAt', 'customerEmail', 'customerId', 'customerName', 'customerPhone', 'description', 'escalatedAt', 'id', 'isEscalated', 'lifecycleStatus', 'mergedIntoId', 'parentId', 'priority', 'reopenCount', 'resolutionNotes', 'resolveDeadline', 'resolvedAt', 'respondedAt', 'responseDeadline', 'slaId', 'stageId', 'title', 'updatedAt', 'workItemType'] as const
+  static $columns = ['assignedAgentId', 'assignedTo', 'category', 'channel', 'closedAt', 'code', 'companyId', 'createdAt', 'customerEmail', 'customerId', 'customerName', 'customerPhone', 'description', 'entitlementId', 'escalatedAt', 'id', 'isEscalated', 'lifecycleStatus', 'mergedIntoId', 'parentId', 'priority', 'queueId', 'reopenCount', 'resolutionNotes', 'resolveDeadline', 'resolvedAt', 'respondedAt', 'responseDeadline', 'routingStatus', 'slaId', 'stageId', 'title', 'updatedAt', 'workItemType'] as const
   $columns = HelpdeskTicketSchema.$columns
+  @column()
+  declare assignedAgentId: number | null
   @column()
   declare assignedTo: string | null
   @column()
@@ -1320,6 +1780,8 @@ export class HelpdeskTicketSchema extends BaseModel {
   declare customerPhone: string | null
   @column()
   declare description: string | null
+  @column()
+  declare entitlementId: number | null
   @column.dateTime()
   declare escalatedAt: DateTime | null
   @column({ isPrimary: true })
@@ -1335,6 +1797,8 @@ export class HelpdeskTicketSchema extends BaseModel {
   @column()
   declare priority: string | null
   @column()
+  declare queueId: number | null
+  @column()
   declare reopenCount: number
   @column()
   declare resolutionNotes: string | null
@@ -1346,6 +1810,8 @@ export class HelpdeskTicketSchema extends BaseModel {
   declare respondedAt: DateTime | null
   @column.dateTime()
   declare responseDeadline: DateTime | null
+  @column()
+  declare routingStatus: string
   @column()
   declare slaId: number | null
   @column()

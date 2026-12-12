@@ -1,0 +1,99 @@
+@layout('atlas::components/layout')
+  @component('atlas::components/page_header', {
+    title: 'Hizmet Sözleşmeleri & Hak Ediş (Entitlements)',
+    breadcrumbs: [
+      { label: 'Müşteri Hizmetleri', url: '/helpdesk' },
+      { label: 'Sözleşmeler & Hak Ediş' },
+    ],
+  })
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text: 'Yeni Sözleşme / Hak Ediş',
+        variant: 'primary',
+        size: 'sm',
+        icon: 'ti ti-plus',
+        attributes: { '@click': "$dispatch('open-modal', 'new-entitlement-modal')" },
+      })
+    @end
+  @end
+
+  @component('atlas::components/card', { flush: true })
+    @let(entList = entitlements || [])
+    @component('atlas::components/table', {
+      columns: [
+        { label: 'Kod & Sözleşme' },
+        { label: 'Müşteri' },
+        { label: 'Seviye & Dönem' },
+        { label: 'Kalan / Toplam Kota', align: 'right' },
+        { label: 'Durum' },
+      ],
+      emptyText: 'Henüz hizmet sözleşmesi tanımlanmamış.',
+    })
+      @each(e in entList)
+        <tr class="hover:bg-[#fafafa] dark:hover:bg-[#292929]">
+          <td class="px-4 py-3">
+            <div class="font-semibold text-xs text-[#242424] dark:text-[#f5f5f5]">{{ e.name }}</div>
+            <div class="font-mono text-[11px] text-[#707070] dark:text-[#999999]">{{ e.code }} {{ e.contractNumber ? '· ' + e.contractNumber : '' }}</div>
+          </td>
+          <td class="px-4 py-3 text-xs">{{ e.customer ? e.customer.name : '#' + e.customerId }}</td>
+          <td class="px-4 py-3 text-xs">
+            <span class="uppercase font-semibold">{{ e.supportLevel }}</span>
+            <span class="text-[#616161] dark:text-[#adadad] ml-1.5 font-mono text-[11px]">{{ e.startDate }} → {{ e.endDate }}</span>
+          </td>
+          <td class="px-4 py-3 text-right font-mono text-xs">
+            {{ e.quotaType === 'unlimited' ? 'Sınırsız' : e.remainingQuota + ' / ' + e.totalQuota + ' (' + e.quotaType + ')' }}
+          </td>
+          <td class="px-4 py-3">
+            @!component('atlas::components/badge', { text: e.status, color: e.status === 'active' ? 'emerald' : 'neutral', dot: true })
+          </td>
+        </tr>
+      @end
+    @end
+  @end
+
+  @component('atlas::components/modal', { id: 'new-entitlement-modal', title: 'Yeni Destek Sözleşmesi (Entitlement)', size: 'md' })
+    <form method="POST" action="/helpdesk/entitlements" class="space-y-3">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+      <div class="grid grid-cols-2 gap-3">
+        @!component('atlas::components/input', { label: 'Hak Ediş Kodu', name: 'code', required: true, placeholder: 'ENT-2026-001' })
+        @!component('atlas::components/input', { label: 'Sözleşme Adı', name: 'name', required: true, placeholder: 'Kurumsal 7/24 Destek Paketi' })
+      </div>
+      <div>
+        <label class="block text-xs font-medium mb-1">Müşteri</label>
+        <select name="customer_id" required class="w-full h-9 px-2.5 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#242424]">
+          @each(c in customers)
+            <option value="{{ c.id }}">{{ c.name }}</option>
+          @end
+        </select>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        @!component('atlas::components/input', { label: 'Başlangıç Tarihi', name: 'start_date', type: 'date', value: '2026-01-01', required: true })
+        @!component('atlas::components/input', { label: 'Bitiş Tarihi', name: 'end_date', type: 'date', value: '2026-12-31', required: true })
+      </div>
+      <div class="grid grid-cols-3 gap-3">
+        @!component('atlas::components/select', {
+          label: 'Destek Seviyesi',
+          name: 'support_level',
+          options: [
+            { value: 'standard', label: 'Standard' },
+            { value: 'premium', label: 'Premium' },
+            { value: 'enterprise', label: 'Enterprise' },
+          ],
+        })
+        @!component('atlas::components/select', {
+          label: 'Kota Türü',
+          name: 'quota_type',
+          options: [
+            { value: 'cases', label: 'Vaka Adedi' },
+            { value: 'hours', label: 'Destek Saati' },
+            { value: 'unlimited', label: 'Sınırsız' },
+          ],
+        })
+        @!component('atlas::components/input', { label: 'Toplam Kota', name: 'total_quota', type: 'number', value: '25' })
+      </div>
+      <div class="flex justify-end pt-2">
+        @!component('atlas::components/button', { text: 'Sözleşmeyi Kaydet', type: 'submit', variant: 'primary', size: 'sm' })
+      </div>
+    </form>
+  @end
+@end

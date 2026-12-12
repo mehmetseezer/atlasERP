@@ -3,6 +3,9 @@ import db from '@adonisjs/lucid/services/db'
 import HelpdeskTicket, { type CsmLifecycleStatus } from '../models/helpdesk_ticket.ts'
 import HelpdeskStage from '../models/helpdesk_stage.ts'
 import CsmCaseProfile, { type CsmBpfStage } from '../models/csm_case_profile.ts'
+import agentPresenceService from './agent_presence_service.ts'
+import slaEngineService from './sla_engine_service.ts'
+import csmEventService from './csm_event_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 
 export const CSM_LIFECYCLE_META: Record<
@@ -165,8 +168,48 @@ export class CaseLifecycleService {
         await profile.save()
       }
 
+      // Release agent capacity when resolved/closed
+      if (
+        (targetStatus === 'resolved' || targetStatus === 'closed') &&
+        record.assignedAgentId &&
+        cur !== 'resolved' &&
+        cur !== 'closed'
+      ) {
+        await agentPresenceService.releaseCapacity(record.assignedAgentId, companyId, trx)
+      }
+
+      await csmEventService.emit(
+        targetStatus === 'resolved'
+          ? 'work_item.resolved'
+          : (cur === 'resolved' || cur === 'closed') &&
+              (targetStatus === 'open' || targetStatus === 'in_progress')
+            ? 'work_item.reopened'
+            : 'work_item.status_changed',
+        record.id,
+        {
+          workItemId: record.id,
+          code: record.code,
+          fromStatus: cur,
+          toStatus: targetStatus,
+          reopenCount,
+        },
+        { companyId, trx }
+      )
+
       return { item: record, current: cur }
     })
+
+    // Sync Phase 2 Business-Time SLA Pause / Resume / Completion
+    if (targetStatus === 'pending_customer' || targetStatus === 'on_hold') {
+      await slaEngineService.pauseForWorkItem(item.id, companyId, `Durum: ${targetStatus}`)
+    } else if (
+      (current === 'pending_customer' || current === 'on_hold') &&
+      (targetStatus === 'in_progress' || targetStatus === 'open')
+    ) {
+      await slaEngineService.resumeForWorkItem(item.id, companyId)
+    } else if (targetStatus === 'resolved' || targetStatus === 'closed') {
+      await slaEngineService.completeMetric(item.id, companyId, 'resolution')
+    }
 
     await audit.log({
       module: 'helpdesk',

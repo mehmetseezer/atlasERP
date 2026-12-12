@@ -1,0 +1,135 @@
+@layout('atlas::components/layout')
+  @component('atlas::components/page_header', {
+    title: 'Süpervizör Operasyon Kokpiti',
+    breadcrumbs: [
+      { label: 'Müşteri Hizmetleri', url: '/helpdesk' },
+      { label: 'Süpervizör Kokpiti' },
+    ],
+  })
+    @slot('actions')
+      @!component('atlas::components/button', { text: 'Kuyruklar', href: '/helpdesk/queues', variant: 'secondary', size: 'sm', icon: 'ti ti-stack-2' })
+      @!component('atlas::components/button', { text: 'Temsilciler', href: '/helpdesk/agents', variant: 'secondary', size: 'sm', icon: 'ti ti-users-group' })
+      @!component('atlas::components/button', { text: 'Yönlendirme & Tanı', href: '/helpdesk/routing', variant: 'primary', size: 'sm', icon: 'ti ti-git-branch' })
+    @end
+  @end
+
+  {{-- KPI Row (100% Real DB Queries) --}}
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+    @!component('atlas::components/stat_card', {
+      title: 'Açık Vaka / Bilet',
+      value: snapshot.kpis.openWorkItems,
+      subtitle: snapshot.kpis.unassignedCount + ' atanmamış bekliyor',
+      icon: 'ti ti-inbox',
+      color: 'blue',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'SLA Risk & İhlal',
+      value: snapshot.kpis.slaBreachedCount,
+      subtitle: snapshot.kpis.slaAtRiskCount + ' uyarı · ' + snapshot.kpis.olaBreachedCount + ' OLA ihlali',
+      icon: 'ti ti-alert-triangle',
+      color: snapshot.kpis.slaBreachedCount > 0 ? 'red' : 'emerald',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Müsait Temsilci',
+      value: snapshot.kpis.availableAgentsCount + ' / ' + snapshot.kpis.totalAgentsCount,
+      subtitle: 'Anlık müsaitlik durumu',
+      icon: 'ti ti-user-check',
+      color: 'emerald',
+    })
+    @!component('atlas::components/stat_card', {
+      title: 'Kapasite Kullanımı',
+      value: '%' + snapshot.kpis.avgUtilizationPct,
+      subtitle: 'Ekip iş yükü dağılımı',
+      icon: 'ti ti-gauge',
+      color: 'amber',
+    })
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-5">
+    {{-- Queue Workload Table --}}
+    @component('atlas::components/card', { title: 'Kuyruk İş Yükü & Kapasite', flush: true })
+      @let(qwList = snapshot.queueWorkloads || [])
+      @component('atlas::components/table', {
+        columns: [
+          { label: 'Kuyruk' },
+          { label: 'Tür' },
+          { label: 'Aktif / Kapasite', align: 'right' },
+          { label: 'Atanmamış', align: 'right' },
+        ],
+        emptyText: 'Henüz tanımlı kuyruk bulunmuyor.',
+      })
+        @each(qw in qwList)
+          <tr class="hover:bg-[#fafafa] dark:hover:bg-[#292929]">
+            <td class="px-4 py-2.5">
+              <div class="font-semibold text-xs text-[#242424] dark:text-[#f5f5f5]">{{ qw.queue.name }}</div>
+              <div class="font-mono text-[11px] text-[#707070] dark:text-[#999999]">{{ qw.queue.code }} · {{ qw.memberCount }} üye</div>
+            </td>
+            <td class="px-4 py-2.5 text-xs">{{ qw.queue.queueType }}</td>
+            <td class="px-4 py-2.5 text-right font-mono text-xs">{{ qw.activeItems }} / {{ qw.queue.maxCapacity }} (%{{ qw.utilizationPct }})</td>
+            <td class="px-4 py-2.5 text-right font-mono text-xs">{{ qw.unassignedItems }}</td>
+          </tr>
+        @end
+      @end
+    @end
+
+    {{-- Agent Availability & Workload --}}
+    @component('atlas::components/card', { title: 'Temsilci Müsaitlik & Kapasite', flush: true })
+      @let(agentList = snapshot.agents || [])
+      @component('atlas::components/table', {
+        columns: [
+          { label: 'Temsilci' },
+          { label: 'Durum' },
+          { label: 'İş Yükü', align: 'right' },
+        ],
+        emptyText: 'Henüz temsilci profili tanımlanmamış.',
+      })
+        @each(ag in agentList)
+          <tr class="hover:bg-[#fafafa] dark:hover:bg-[#292929]">
+            <td class="px-4 py-2.5">
+              <div class="font-semibold text-xs text-[#242424] dark:text-[#f5f5f5]">{{ ag.displayName }}</div>
+              <div class="text-[11px] text-[#707070] dark:text-[#999999]">{{ ag.department || 'Genel' }}</div>
+            </td>
+            <td class="px-4 py-2.5">
+              @!component('atlas::components/badge', {
+                text: ag.presenceStatus,
+                color: ag.presenceStatus === 'available' ? 'emerald' : (ag.presenceStatus === 'busy' ? 'amber' : 'neutral'),
+                dot: true,
+              })
+            </td>
+            <td class="px-4 py-2.5 text-right font-mono text-xs">{{ ag.currentWorkload }} / {{ ag.maxCapacity }} (%{{ ag.utilizationPct }})</td>
+          </tr>
+        @end
+      @end
+    @end
+  </div>
+
+  {{-- Routing Decision Diagnostics --}}
+  @component('atlas::components/card', { title: 'Son Unified Routing Kararları (Açıklanabilir Tanı)', flush: true })
+    @let(decList = snapshot.recentDecisions || [])
+    @component('atlas::components/table', {
+      columns: [
+        { label: 'Kayıt' },
+        { label: 'Strateji' },
+        { label: 'Sonuç' },
+        { label: 'Açıklama' },
+      ],
+      emptyText: 'Henüz yönlendirme kararı kaydı oluşmadı.',
+    })
+      @each(dec in decList)
+        <tr class="hover:bg-[#fafafa] dark:hover:bg-[#292929]">
+          <td class="px-4 py-2.5 font-mono text-xs">
+            <a href="/helpdesk/{{ dec.workItemId }}" class="text-[#0f6cbd] dark:text-[#62abf5] hover:underline">#{{ dec.workItemId }}</a>
+          </td>
+          <td class="px-4 py-2.5 font-mono text-xs">{{ dec.strategyUsed }}</td>
+          <td class="px-4 py-2.5">
+            @!component('atlas::components/badge', {
+              text: dec.outcome,
+              color: dec.outcome === 'assigned' ? 'emerald' : (dec.outcome === 'fallback_queued' ? 'amber' : 'neutral'),
+            })
+          </td>
+          <td class="px-4 py-2.5 text-xs text-[#242424] dark:text-[#e5e5e5]">{{ dec.explanationSummary }}</td>
+        </tr>
+      @end
+    @end
+  @end
+@end

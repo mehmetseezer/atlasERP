@@ -1,0 +1,81 @@
+@layout('atlas::components/layout')
+  @component('atlas::components/page_header', {
+    title: 'Temsilci Profilleri & Müsaitlik',
+    breadcrumbs: [
+      { label: 'Müşteri Hizmetleri', url: '/helpdesk' },
+      { label: 'Temsilciler' },
+    ],
+  })
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text: 'Yeni Temsilci Profili',
+        variant: 'primary',
+        size: 'sm',
+        icon: 'ti ti-user-plus',
+        attributes: { '@click': "$dispatch('open-modal', 'new-agent-modal')" },
+      })
+    @end
+  @end
+
+  @component('atlas::components/card', { flush: true })
+    @let(agList = agents || [])
+    @component('atlas::components/table', {
+      columns: [
+        { label: 'Temsilci' },
+        { label: 'Departman / Ekip' },
+        { label: 'Yetkinlikler' },
+        { label: 'Kapasite', align: 'right' },
+        { label: 'Müsaitlik Durumu' },
+      ],
+      emptyText: 'Henüz temsilci profili eklenmemiş.',
+    })
+      @each(ag in agList)
+        <tr class="hover:bg-[#fafafa] dark:hover:bg-[#292929]">
+          <td class="px-4 py-3">
+            <div class="font-semibold text-xs text-[#242424] dark:text-[#f5f5f5]">{{ ag.displayName }}</div>
+            <div class="text-[11px] text-[#707070] dark:text-[#999999]">{{ ag.email || '—' }}</div>
+          </td>
+          <td class="px-4 py-3 text-xs">{{ ag.department || '—' }} / {{ ag.team || '—' }}</td>
+          <td class="px-4 py-3 text-xs">
+            @let(skList = ag.skills || [])
+            @each(sk in skList)
+              <span class="inline-block px-1.5 py-0.5 mr-1 rounded bg-black/[0.05] dark:bg-white/[0.08] font-mono text-[10.5px]">{{ sk.name }}:L{{ sk.level }}</span>
+            @end
+          </td>
+          <td class="px-4 py-3 text-right font-mono text-xs">{{ ag.currentWorkload }} / {{ ag.maxCapacity }} (%{{ ag.utilizationPct }})</td>
+          <td class="px-4 py-3">
+            <form method="POST" action="/helpdesk/agents/{{ ag.id }}/presence" class="inline-flex items-center gap-1.5">
+              <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+              <select name="presence_status" class="h-7 px-2 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#242424]">
+                <option value="available" {{ ag.presenceStatus === 'available' ? 'selected' : '' }}>Available</option>
+                <option value="busy" {{ ag.presenceStatus === 'busy' ? 'selected' : '' }}>Busy</option>
+                <option value="away" {{ ag.presenceStatus === 'away' ? 'selected' : '' }}>Away</option>
+                <option value="wrap_up" {{ ag.presenceStatus === 'wrap_up' ? 'selected' : '' }}>Wrap-up</option>
+                <option value="offline" {{ ag.presenceStatus === 'offline' ? 'selected' : '' }}>Offline</option>
+              </select>
+              <button type="submit" class="h-7 px-2.5 rounded border border-[#d1d1d1] dark:border-[#3d3d3d] text-xs cursor-pointer">Güncelle</button>
+            </form>
+          </td>
+        </tr>
+      @end
+    @end
+  @end
+
+  @component('atlas::components/modal', { id: 'new-agent-modal', title: 'Yeni Temsilci Profili', size: 'md' })
+    <form method="POST" action="/helpdesk/agents" class="space-y-3">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+      <div class="grid grid-cols-2 gap-3">
+        @!component('atlas::components/input', { label: 'Ad Soyad', name: 'display_name', required: true })
+        @!component('atlas::components/input', { label: 'E-posta', name: 'email', type: 'email' })
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        @!component('atlas::components/input', { label: 'Departman', name: 'department', placeholder: 'Teknik Destek' })
+        @!component('atlas::components/input', { label: 'Maks. Eşzamanlı Kapasite', name: 'max_capacity', type: 'number', value: '10' })
+      </div>
+      @!component('atlas::components/input', { label: 'Yetkinlikler (Ad:Seviye, virgülle)', name: 'skills_csv', placeholder: 'ERP:5, Fatura:4, SQL:3' })
+      <div class="flex justify-end pt-2">
+        @!component('atlas::components/button', { text: 'Profil Oluştur', type: 'submit', variant: 'primary', size: 'sm' })
+      </div>
+    </form>
+  @end
+@end

@@ -1,0 +1,109 @@
+@layout('atlas::components/layout')
+  @component('atlas::components/page_header', {
+    title: 'Kuyruk Yönetimi',
+    breadcrumbs: [
+      { label: 'Müşteri Hizmetleri', url: '/helpdesk' },
+      { label: 'Kuyruklar' },
+    ],
+  })
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text: 'Yeni Kuyruk',
+        variant: 'primary',
+        size: 'sm',
+        icon: 'ti ti-plus',
+        attributes: { '@click': "$dispatch('open-modal', 'new-queue-modal')" },
+      })
+    @end
+  @end
+
+  @component('atlas::components/card', { flush: true })
+    @let(qList = queues || [])
+    @component('atlas::components/table', {
+      columns: [
+        { label: 'Kod & Ad' },
+        { label: 'Tür & Departman' },
+        { label: 'Yönlendirme Stratejisi' },
+        { label: 'Kapasite', align: 'right' },
+        { label: 'Üyeler' },
+      ],
+      emptyText: 'Henüz kuyruk oluşturulmamış.',
+    })
+      @each(q in qList)
+        <tr class="hover:bg-[#fafafa] dark:hover:bg-[#292929]">
+          <td class="px-4 py-3">
+            <div class="font-semibold text-xs text-[#242424] dark:text-[#f5f5f5]">{{ q.name }}</div>
+            <div class="font-mono text-[11px] text-[#707070] dark:text-[#999999]">{{ q.code }}</div>
+          </td>
+          <td class="px-4 py-3 text-xs">
+            @!component('atlas::components/badge', { text: q.queueType, color: q.queueType === 'private' ? 'purple' : 'blue' })
+            <span class="ml-1.5 text-[#616161] dark:text-[#adadad]">{{ q.department || '—' }}</span>
+          </td>
+          <td class="px-4 py-3 font-mono text-xs">{{ q.routingStrategy }}</td>
+          <td class="px-4 py-3 text-right font-mono text-xs">{{ q.maxCapacity }}</td>
+          <td class="px-4 py-3 text-xs">
+            <div class="flex flex-wrap items-center gap-1.5">
+              @let(mList = q.members || [])
+              @each(m in mList)
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-black/[0.05] dark:bg-white/[0.08] text-[11px]">
+                  {{ m.agent ? m.agent.displayName : '#' + m.agentProfileId }}
+                </span>
+              @end
+              <form method="POST" action="/helpdesk/queues/{{ q.id }}/members" class="inline-flex items-center gap-1">
+                <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                <select name="agent_profile_id" class="h-7 px-2 text-[11px] rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#242424]">
+                  @each(ag in agents)
+                    <option value="{{ ag.id }}">{{ ag.displayName }}</option>
+                  @end
+                </select>
+                <button type="submit" class="h-7 px-2 rounded bg-[#0f6cbd] text-white text-[11px] cursor-pointer">+ Ekle</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+      @end
+    @end
+  @end
+
+  @component('atlas::components/modal', { id: 'new-queue-modal', title: 'Yeni Kuyruk Oluştur', size: 'md' })
+    <form method="POST" action="/helpdesk/queues" class="space-y-3">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+      <div class="grid grid-cols-2 gap-3">
+        @!component('atlas::components/input', { label: 'Kuyruk Kodu', name: 'code', required: true, placeholder: 'Q-TIER1' })
+        @!component('atlas::components/input', { label: 'Kuyruk Adı', name: 'name', required: true, placeholder: 'Tier-1 Teknik Destek' })
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        @!component('atlas::components/select', {
+          label: 'Kuyruk Türü',
+          name: 'queue_type',
+          options: [
+            { value: 'public', label: 'Genel (Public)' },
+            { value: 'private', label: 'Özel (Private)' },
+            { value: 'team', label: 'Ekip (Team)' },
+            { value: 'department', label: 'Departman' },
+            { value: 'business_unit', label: 'İş Birimi' },
+          ],
+        })
+        @!component('atlas::components/select', {
+          label: 'Yönlendirme Stratejisi',
+          name: 'routing_strategy',
+          options: [
+            { value: 'weighted_score', label: 'Ağırlıklı Skor (Weighted)' },
+            { value: 'least_workload', label: 'En Az İş Yükü' },
+            { value: 'round_robin', label: 'Sıralı (Round Robin)' },
+            { value: 'skill_based', label: 'Yetkinlik Bazlı' },
+            { value: 'longest_idle', label: 'En Uzun Boşta Kalan' },
+            { value: 'manual', label: 'Manuel Atama' },
+          ],
+        })
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        @!component('atlas::components/input', { label: 'Departman', name: 'department', placeholder: 'Teknik Destek' })
+        @!component('atlas::components/input', { label: 'Maks. Kapasite', name: 'max_capacity', type: 'number', value: '100' })
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        @!component('atlas::components/button', { text: 'Kuyruk Oluştur', type: 'submit', variant: 'primary', size: 'sm' })
+      </div>
+    </form>
+  @end
+@end

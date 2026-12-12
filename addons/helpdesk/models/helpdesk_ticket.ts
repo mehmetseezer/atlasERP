@@ -9,6 +9,9 @@ import CsmTicketProfile from './csm_ticket_profile.ts'
 import CsmCaseTask from './csm_case_task.ts'
 import CsmMessage from './csm_message.ts'
 import CsmFollower from './csm_follower.ts'
+import CsmQueue from './csm_queue.ts'
+import CsmAgentProfile from './csm_agent_profile.ts'
+import CsmEntitlement from './csm_entitlement.ts'
 import Contact from '../../contacts/models/contact.ts'
 import { type HelpdeskPriority, getHelpdeskPriorityMeta } from '../constants.ts'
 
@@ -51,6 +54,18 @@ export default class HelpdeskTicket extends BaseModel {
 
   @column({ columnName: 'reopen_count' })
   declare reopenCount: number
+
+  @column({ columnName: 'queue_id' })
+  declare queueId: number | null
+
+  @column({ columnName: 'assigned_agent_id' })
+  declare assignedAgentId: number | null
+
+  @column({ columnName: 'entitlement_id' })
+  declare entitlementId: number | null
+
+  @column({ columnName: 'routing_status' })
+  declare routingStatus: 'unrouted' | 'routed' | 'manual' | 'fallback'
 
   @column()
   declare code: string
@@ -150,6 +165,15 @@ export default class HelpdeskTicket extends BaseModel {
 
   @hasMany(() => CsmFollower, { foreignKey: 'workItemId' })
   declare followers: HasMany<typeof CsmFollower>
+
+  @belongsTo(() => CsmQueue, { foreignKey: 'queueId' })
+  declare queue: BelongsTo<typeof CsmQueue>
+
+  @belongsTo(() => CsmAgentProfile, { foreignKey: 'assignedAgentId' })
+  declare assignedAgent: BelongsTo<typeof CsmAgentProfile>
+
+  @belongsTo(() => CsmEntitlement, { foreignKey: 'entitlementId' })
+  declare entitlement: BelongsTo<typeof CsmEntitlement>
 
   /**
    * 🏷️ Öncelik seviyesi meta verisi

@@ -25,6 +25,49 @@
             "icon": "ti ti-layout-columns",
             "route": "/helpdesk/workspace",
             "sequence": 20
+          },
+          {
+            "id": "helpdesk_supervisor",
+            "name": "Süpervizör Kokpiti",
+            "icon": "ti ti-activity-heartbeat",
+            "route": "/helpdesk/supervisor",
+            "sequence": 30
+          }
+        ]
+      },
+      {
+        "id": "helpdesk_operations_section",
+        "name": "Operasyon & Yönlendirme",
+        "icon": "ti ti-route",
+        "route": "/helpdesk/queues",
+        "children": [
+          {
+            "id": "helpdesk_queues",
+            "name": "Kuyruklar",
+            "icon": "ti ti-stack-2",
+            "route": "/helpdesk/queues",
+            "sequence": 10
+          },
+          {
+            "id": "helpdesk_agents",
+            "name": "Temsilciler & Müsaitlik",
+            "icon": "ti ti-users-group",
+            "route": "/helpdesk/agents",
+            "sequence": 20
+          },
+          {
+            "id": "helpdesk_routing",
+            "name": "Yönlendirme & Tanı",
+            "icon": "ti ti-git-branch",
+            "route": "/helpdesk/routing",
+            "sequence": 30
+          },
+          {
+            "id": "helpdesk_entitlements",
+            "name": "Sözleşmeler & Hak Ediş",
+            "icon": "ti ti-certificate",
+            "route": "/helpdesk/entitlements",
+            "sequence": 40
           }
         ]
       },
