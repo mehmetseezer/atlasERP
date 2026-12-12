@@ -13,6 +13,8 @@
 @let(type = $props.get('type') || 'button')
 @let(loading = Boolean($props.get('loading')))
 @let(disabled = Boolean($props.get('disabled')) || loading)
+@let(extraAttrs = $props.get('attributes') || {})
+@let(needsAlpineScope = Boolean(extraAttrs['@click'] || extraAttrs['x-on:click'] || $props.get('@click') || $props.get('x-on:click')))
 @let(slotContent = await $slots.main())
 @let(content = slotContent ? slotContent.trim() : $props.get('text') || '')
 @let(shapeClass = shape === 'circular' ? 'rounded-full' : (shape === 'square' ? 'rounded-none' : 'rounded'))
@@ -61,9 +63,13 @@
 @if(href)
   <a
     href="{{ href }}"
+    @if(needsAlpineScope)
+      x-data
+    @end
     {{
       $props
-        .except(['variant', 'appearance', 'size', 'shape', 'href', 'icon', 'iconRight', 'text', 'loading', 'class'])
+        .except(['variant', 'appearance', 'size', 'shape', 'href', 'icon', 'iconRight', 'text', 'loading', 'class', 'attributes'])
+        .merge(extraAttrs)
         .merge({ class: mergedClass })
         .toAttrs()
     }}
@@ -85,6 +91,9 @@
     @if(loading)
       aria-busy="true"
     @end
+    @if(needsAlpineScope)
+      x-data
+    @end
     {{
       $props
         .except([
@@ -100,7 +109,9 @@
           'loading',
           'disabled',
           'class',
+          'attributes',
         ])
+        .merge(extraAttrs)
         .merge({ class: mergedClass, type: type })
         .mergeIf(disabled, { disabled: true })
         .toAttrs()
