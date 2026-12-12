@@ -1,6 +1,10 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import Project from '../models/project.ts'
+import ProjectMilestone from '../models/project_milestone.ts'
+import ProjectRisk from '../models/project_risk.ts'
+import projectEnterpriseService from '../services/project_enterprise_service.ts'
+import { ProjectAnalyticsEngine } from '../domain/project_analytics_engine.ts'
 import Contact from '../../contacts/models/contact.ts'
 import HrEmployee from '../../hr/models/hr_employee.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
@@ -240,7 +244,39 @@ export default class ProjectController {
       0
     )
 
-    const employees = await HrEmployee.query().where('status', 'active').orderBy('name', 'asc')
+    const companyId = Number(session.get('active_company_id') || 1)
+    const [employees, milestones, risks, settings] = await Promise.all([
+      HrEmployee.query().where('status', 'active').orderBy('name', 'asc'),
+      ProjectMilestone.query().where('project_id', projectId).orderBy('due_date', 'asc'),
+      ProjectRisk.query().where('project_id', projectId).preload('owner').orderBy('id', 'desc'),
+      projectEnterpriseService.getOrCreateSettings(companyId),
+    ])
+
+    const billedMilestonesAmount = milestones
+      .filter((m) => m.status === 'billed')
+      .reduce((s, m) => s + Number(m.billingAmount || 0), 0)
+
+    const evmResult = ProjectAnalyticsEngine.computePortfolioEvm(
+      [
+        {
+          id: project.id,
+          code: project.code,
+          name: project.name,
+          status: project.status,
+          budget: Number(project.budget || 0),
+          startDate: project.startDate,
+          deadline: project.deadline,
+          progressPct: progressPercent,
+          loggedHours: totalSpentHours,
+          estimatedHours: totalEstimatedHours,
+          openRiskCount: risks.filter((r) => r.status !== 'closed').length,
+          billedMilestonesAmount,
+        },
+      ],
+      Number(settings.defaultHourlyRate || 1250),
+      Number(settings.budgetWarningThresholdPct || 85),
+      new Date().toISOString().split('T')[0]
+    )
 
     return view.render('project::show', {
       project,
@@ -250,6 +286,10 @@ export default class ProjectController {
       totalSpentHours,
       totalEstimatedHours,
       employees,
+      milestones,
+      risks,
+      evm: evmResult.rows[0],
+      settings,
     })
   }
 
