@@ -22,11 +22,11 @@
         attributes: { '@click': "$dispatch('open-modal', 'project-hub-timesheet-modal')" },
       })
       @!component('atlas::components/button', {
-        text: 'Gantt',
-        href: '/project/gantt?project_id=' + project.id,
+        text: 'Projeler',
+        href: '/project/projects',
         variant: 'secondary',
         size: 'sm',
-        icon: 'ti ti-timeline',
+        icon: 'ti ti-arrow-left',
       })
       @!component('atlas::components/button', {
         text: 'Düzenle',
@@ -256,7 +256,7 @@
             </td>
             <td class="py-2.5 px-4 text-right font-mono text-xs font-bold text-[#0f6cbd] dark:text-[#479ef5]">{{ Number(ts.hours).toFixed(2) }} sa</td>
             <td class="py-2.5 px-4 text-right">
-              <form method="POST" action="/project/timesheets/{{ ts.id }}/delete" class="inline" data-confirm="Efor kaydını silmek istiyor musunuz?">
+              <form method="POST" action="/project/time-entries/{{ ts.id }}/delete" class="inline" data-confirm="Efor kaydını silmek istiyor musunuz?">
                 <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
                 <input type="hidden" name="return_url" value="/project/{{ project.id }}" />
                 @!component('atlas::components/button', { type: 'submit', variant: 'danger', size: 'xs', icon: 'ti ti-trash' })
@@ -347,7 +347,7 @@
 
   {{-- Modal 2: New Timesheet --}}
   @component('atlas::components/modal', { id: 'project-hub-timesheet-modal', title: 'Çalışma Saati / Efor Kaydı', size: 'md' })
-    <form method="POST" action="/project/timesheets" class="space-y-4">
+    <form method="POST" action="/project/time-entries" class="space-y-4">
       <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
       <input type="hidden" name="project_id" value="{{ project.id }}" />
       <input type="hidden" name="return_url" value="/project/{{ project.id }}" />

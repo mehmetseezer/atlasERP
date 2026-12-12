@@ -1,0 +1,152 @@
+@layout('atlas::components/layout')
+  @component('atlas::components/page_header', {
+    title: 'Proje Operasyonları Kokpiti',
+    breadcrumbs: [{ label: 'Proje Operasyonları' }],
+  })
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text: 'Proje Onayları (' + pendingApprovals + ')',
+        href: '/project/approvals',
+        variant: pendingApprovals > 0 ? 'primary' : 'secondary',
+        size: 'sm',
+        icon: 'ti ti-checks',
+      })
+      @!component('atlas::components/button', {
+        text: 'Yeni Proje',
+        href: '/project/create',
+        variant: 'secondary',
+        size: 'sm',
+        icon: 'ti ti-plus',
+      })
+    @end
+  @end
+
+  <div class="space-y-5 pb-12">
+    {{-- Executive D365 Project Operations KPI Strip --}}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      @!component('atlas::components/stat_card', {
+        title: 'Aktif Sözleşme Hacmi',
+        value: '₺' + Number(activeContractValue || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
+        icon: 'ti ti-file-description',
+        color: 'blue',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Faturalanacak Satışlar',
+        value: '₺' + Number(unbilledSalesTotal || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
+        icon: 'ti ti-currency-lira',
+        color: unbilledSalesTotal > 0 ? 'amber' : 'emerald',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Onay Bekleyen Kayıt',
+        value: pendingApprovals,
+        icon: 'ti ti-checks',
+        color: pendingApprovals > 0 ? 'rose' : 'emerald',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Portföy CPI / SPI',
+        value: evm.summary.portfolioCpi.toFixed(2) + ' / ' + evm.summary.portfolioSpi.toFixed(2),
+        icon: 'ti ti-gauge',
+        color: evm.summary.portfolioCpi >= 0.95 && evm.summary.portfolioSpi >= 0.9 ? 'emerald' : 'amber',
+      })
+    </div>
+
+    {{-- Portfolio EVM & Financial Control Grid --}}
+    @component('atlas::components/card', {
+      title: 'Aktif Proje Portföyü & Kazanılmış Değer',
+      subtitle: 'Onaylı bütçe, kazanılmış değer (EV), gerçekleşen maliyet (AC) ve takvim performansı',
+    })
+      @component('atlas::components/table', {
+        id: 'd365-dashboard-evm-table',
+        exportable: true,
+        exportFilename: 'proje-operasyonlari-portfoy',
+        headers: [
+          { label: 'Proje' },
+          { label: 'Bütçe', align: 'right' },
+          { label: 'EV / AC', align: 'right' },
+          { label: 'CPI / SPI', align: 'center' },
+          { label: 'Bütçe Yakımı' },
+          { label: 'İlerleme' },
+          { label: 'Sağlık', align: 'center' },
+        ],
+        emptyTitle: 'Henüz aktif proje bulunmuyor',
+        emptyDescription: 'Yeni bir proje oluşturarak WBS, kaynak planlama ve faturalama sürecini başlatın.',
+        emptyIcon: 'ti ti-briefcase',
+      })
+        @each(row in evm.rows)
+          <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424] transition-colors">
+            <td class="py-3 px-4">
+              <a href="/project/{{ row.id }}" class="text-xs font-semibold text-[#0f6cbd] dark:text-[#479ef5] hover:underline block">{{ row.name }}</a>
+              <span class="font-mono text-[11px] text-[#616161] dark:text-[#adadad]">{{ row.code }}</span>
+            </td>
+            <td class="py-3 px-4 text-right font-mono text-xs tabular-nums text-[#242424] dark:text-[#e5e5e5]">₺{{ row.budget.toLocaleString('tr-TR') }}</td>
+            <td class="py-3 px-4 text-right font-mono text-xs tabular-nums">
+              <div class="text-[#107c10] dark:text-[#54b054] font-semibold">₺{{ row.earnedValue.toLocaleString('tr-TR') }}</div>
+              <div class="text-[11px] text-[#616161] dark:text-[#adadad]">₺{{ row.actualCost.toLocaleString('tr-TR') }}</div>
+            </td>
+            <td class="py-3 px-4 text-center font-mono text-xs font-bold whitespace-nowrap">
+              <span class="{{ row.cpi < 0.9 ? 'text-[#c50f1f]' : 'text-[#107c10]' }}">{{ row.cpi.toFixed(2) }}</span> / <span class="{{ row.spi < 0.9 ? 'text-[#d83b01]' : 'text-[#0f6cbd]' }}">{{ row.spi.toFixed(2) }}</span>
+            </td>
+            <td class="py-3 px-4 w-36">
+              @!component('atlas::components/progress_bar', { value: Math.min(100, row.budgetBurnPct), color: row.budgetBurnPct > 100 ? 'error' : (row.budgetBurnPct >= 85 ? 'warning' : 'brand'), showValue: true })
+            </td>
+            <td class="py-3 px-4 w-36">
+              @!component('atlas::components/progress_bar', { value: row.progressPct, color: 'success', showValue: true })
+            </td>
+            <td class="py-3 px-4 text-center whitespace-nowrap">
+              @if(row.health === 'critical')
+                @!component('atlas::components/badge', { text: 'Kritik', color: 'rose', dot: true })
+              @elseif(row.health === 'at_risk')
+                @!component('atlas::components/badge', { text: 'Riskli', color: 'amber', dot: true })
+              @else
+                @!component('atlas::components/badge', { text: 'Sağlıklı', color: 'emerald', dot: true })
+              @end
+            </td>
+          </tr>
+        @end
+      @end
+    @end
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      {{-- Upcoming Milestones --}}
+      @component('atlas::components/card', { title: 'Yaklaşan Kilometre Taşları & Hak Edişler', subtitle: 'Sabit fiyatlı sözleşmelerde yaklaşan teslimat hedefleri' })
+        @if(upcomingMilestones.length === 0)
+          <div class="py-8 text-center text-xs text-[#616161] dark:text-[#adadad]">Yaklaşan kilometre taşı bulunmuyor.</div>
+        @else
+          <div class="divide-y divide-[#e0e0e0] dark:divide-[#2e2e2e] text-xs">
+            @each(ms in upcomingMilestones)
+              <div class="py-2.5 flex items-center justify-between gap-2">
+                <div>
+                  <div class="font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ ms.title }}</div>
+                  <div class="text-[11px] text-[#616161] dark:text-[#adadad]">{{ ms.project ? ms.project.name : '' }} · {{ ms.dueDate }}</div>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="font-mono font-semibold text-[#242424] dark:text-[#f5f5f5]">₺{{ Number(ms.billingAmount || 0).toLocaleString('tr-TR') }}</div>
+                  @!component('atlas::components/badge', { text: ms.statusMeta.label, color: ms.statusMeta.badgeColor })
+                </div>
+              </div>
+            @end
+          </div>
+        @end
+      @end
+
+      {{-- Resource Utilization Snapshot --}}
+      @component('atlas::components/card', { title: 'Kaynak Kullanım Özeti', subtitle: 'Son 30 gün ekip kapasite doluluk oranları' })
+        @if(utilization.rows.length === 0)
+          <div class="py-8 text-center text-xs text-[#616161] dark:text-[#adadad]">Son 30 günde kaydedilmiş efor bulunmuyor.</div>
+        @else
+          <div class="space-y-3">
+            @each(res in utilization.rows.slice(0, 6))
+              @!component('atlas::components/progress_bar', {
+                label: res.employeeName + ' (' + res.loggedHours + ' / ' + res.capacityHours + ' sa)',
+                value: Math.min(100, res.utilizationPct),
+                color: res.status === 'overallocated' ? 'error' : (res.status === 'optimal' ? 'success' : 'brand'),
+                showValue: true,
+                thickness: 'large',
+              })
+            @end
+          </div>
+        @end
+      @end
+    </div>
+  </div>
+@end

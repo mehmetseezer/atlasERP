@@ -113,12 +113,17 @@ const UI_ROUTES: readonly string[] = [
   '/product/categories/create',
   '/product/settings',
 
-  // Project
+  // Project (Dynamics 365 Project Operations)
   '/project',
+  '/project/projects',
   '/project/create',
-  '/project/tasks',
-  '/project/gantt',
-  '/project/timesheets',
+  '/project/time-entries',
+  '/project/expenses',
+  '/project/approvals',
+  '/project/resources',
+  '/project/risks',
+  '/project/contracts',
+  '/project/actuals',
   '/project/settings',
 
   // Purchase

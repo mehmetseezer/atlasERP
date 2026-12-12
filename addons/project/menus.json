@@ -1,70 +1,70 @@
 [
   {
     "id": "menu-project",
-    "name": "Projeler",
-    "icon": "ti ti-layout-kanban",
+    "name": "Proje Operasyonları",
+    "icon": "ti ti-briefcase",
     "route": "/project",
     "sequence": 35,
     "children": [
       {
-        "id": "project_planning_section",
-        "name": "Proje & Teslimat",
-        "icon": "ti ti-layout-kanban",
+        "id": "project_mywork_section",
+        "name": "Çalışma Alanım",
+        "icon": "ti ti-layout-dashboard",
         "route": "/project",
         "children": [
           {
-            "id": "menu-project-list",
-            "name": "Projeler",
+            "id": "menu-project-dashboard",
+            "name": "Proje Kokpiti",
             "route": "/project",
-            "icon": "ti ti-folder",
+            "icon": "ti ti-layout-dashboard",
             "sequence": 10
           },
           {
-            "id": "menu-project-tasks",
-            "name": "Görevler",
-            "route": "/project/tasks",
-            "icon": "ti ti-layout-kanban",
+            "id": "menu-project-time-entries",
+            "name": "Zaman Girişleri",
+            "route": "/project/time-entries",
+            "icon": "ti ti-clock-hour-4",
             "sequence": 20
           },
           {
-            "id": "menu-project-gantt",
-            "name": "Gantt Şeması",
-            "route": "/project/gantt",
-            "icon": "ti ti-timeline",
+            "id": "menu-project-expenses",
+            "name": "Proje Masrafları",
+            "route": "/project/expenses",
+            "icon": "ti ti-receipt-2",
             "sequence": 30
           },
           {
-            "id": "menu-project-timesheets",
-            "name": "Zaman Çizelgeleri",
-            "route": "/project/timesheets",
-            "icon": "ti ti-clock-hour-4",
+            "id": "menu-project-approvals",
+            "name": "Proje Onayları",
+            "route": "/project/approvals",
+            "icon": "ti ti-checks",
             "sequence": 40
           }
         ]
       },
       {
-        "id": "project_governance_section",
-        "name": "Yönetişim & Analitik",
-        "icon": "ti ti-chart-bar",
-        "route": "/project/analytics",
+        "id": "project_delivery_section",
+        "name": "Projeler & Kaynaklar",
+        "icon": "ti ti-folder",
+        "route": "/project/projects",
         "children": [
           {
-            "id": "menu-project-analytics",
-            "name": "Portföy & EVM Analitiği",
-            "route": "/project/analytics",
-            "icon": "ti ti-gauge",
+            "id": "menu-project-list",
+            "name": "Projeler",
+            "route": "/project/projects",
+            "icon": "ti ti-folder",
             "sequence": 10
           },
           {
-            "id": "menu-project-milestones",
-            "name": "Kilometre Taşları & Hak Ediş",
-            "route": "/project/milestones",
-            "icon": "ti ti-flag",
+            "id": "menu-project-resources",
+            "name": "Kaynak Planlama",
+            "route": "/project/resources",
+            "icon": "ti ti-users",
             "sequence": 20
           },
           {
             "id": "menu-project-risks",
-            "name": "Risk & Değişiklik Kaydı",
+            "name": "Risk & Değişiklik",
             "route": "/project/risks",
             "icon": "ti ti-alert-triangle",
             "sequence": 30
@@ -72,14 +72,36 @@
         ]
       },
       {
+        "id": "project_sales_billing_section",
+        "name": "Sözleşme & Faturalama",
+        "icon": "ti ti-file-invoice",
+        "route": "/project/contracts",
+        "children": [
+          {
+            "id": "menu-project-contracts",
+            "name": "Proje Sözleşmeleri",
+            "route": "/project/contracts",
+            "icon": "ti ti-file-description",
+            "sequence": 10
+          },
+          {
+            "id": "menu-project-actuals",
+            "name": "Gerçekleşenler & Fatura",
+            "route": "/project/actuals",
+            "icon": "ti ti-currency-lira",
+            "sequence": 20
+          }
+        ]
+      },
+      {
         "id": "project_config_section",
-        "name": "Yapılandırma",
+        "name": "Ayarlar",
         "icon": "ti ti-settings",
         "route": "/project/settings",
         "children": [
           {
             "id": "menu-project-settings",
-            "name": "Proje Ayarları",
+            "name": "Proje Parametreleri",
             "route": "/project/settings",
             "icon": "ti ti-settings",
             "sequence": 10

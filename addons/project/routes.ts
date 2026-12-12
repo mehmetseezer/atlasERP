@@ -2,66 +2,55 @@ import router from '@adonisjs/core/services/router'
 import { middleware } from '#start/kernel'
 
 const ProjectController = () => import('./controllers/project_controller.ts')
-const TaskController = () => import('./controllers/task_controller.ts')
-const TimesheetController = () => import('./controllers/timesheet_controller.ts')
 const ProjectSettingsController = () => import('./controllers/project_settings_controller.ts')
-const GanttController = () => import('./controllers/gantt_controller.ts')
-const ProjectEnterpriseController = () => import('./controllers/project_enterprise_controller.ts')
+const ProjectOperationsController = () => import('./controllers/project_operations_controller.ts')
 
 export default function registerProjectRoutes() {
-  // ⚙️ Proje Ayarları
+  // ── 1. Çalışma Alanım (My Work) ──────────────────────────────────────────────
   router
-    .get('/settings', [ProjectSettingsController, 'index'])
-    .as('project.settings')
-    .use(middleware.permission('project.view'))
-  router
-    .post('/settings', [ProjectSettingsController, 'update'])
-    .as('project.settings.update')
-    .use(middleware.permission('project.create'))
-
-  // 📊 Portföy, EVM (CPI/SPI) & Kaynak Kullanım Analitiği
-  router
-    .get('/analytics', [ProjectEnterpriseController, 'analytics'])
-    .as('project.analytics')
+    .get('/', [ProjectOperationsController, 'dashboard'])
+    .as('project.dashboard')
     .use(middleware.permission('project.view'))
 
-  // 🏁 Kilometre Taşları & Hak Ediş
   router
-    .get('/milestones', [ProjectEnterpriseController, 'milestones'])
-    .as('project.milestones')
+    .get('/time-entries', [ProjectOperationsController, 'timeEntries'])
+    .as('project.time_entries')
     .use(middleware.permission('project.view'))
   router
-    .post('/milestones', [ProjectEnterpriseController, 'storeMilestone'])
-    .as('project.milestones.store')
-    .use(middleware.permission('project.create'))
-  router
-    .post('/milestones/:id/status', [ProjectEnterpriseController, 'updateMilestoneStatus'])
-    .as('project.milestones.status')
-    .where('id', router.matchers.number())
-    .use(middleware.permission('project.create'))
-
-  // 🛡️ Risk, Sorun & Değişiklik Kaydı (RAID)
-  router
-    .get('/risks', [ProjectEnterpriseController, 'risks'])
-    .as('project.risks')
-    .use(middleware.permission('project.view'))
-  router
-    .post('/risks', [ProjectEnterpriseController, 'storeRisk'])
-    .as('project.risks.store')
+    .post('/time-entries', [ProjectOperationsController, 'storeTimeEntry'])
+    .as('project.time_entries.store')
     .use(middleware.permission('project.task.manage'))
   router
-    .post('/risks/:id/status', [ProjectEnterpriseController, 'updateRiskStatus'])
-    .as('project.risks.status')
+    .post('/time-entries/:id/delete', [ProjectOperationsController, 'destroyTimeEntry'])
+    .as('project.time_entries.destroy')
     .where('id', router.matchers.number())
     .use(middleware.permission('project.task.manage'))
 
-  // 📋 Projeler Listesi (Ana Görünüm)
   router
-    .get('/', [ProjectController, 'index'])
+    .get('/expenses', [ProjectOperationsController, 'expenses'])
+    .as('project.expenses')
+    .use(middleware.permission('project.view'))
+  router
+    .post('/expenses', [ProjectOperationsController, 'storeExpense'])
+    .as('project.expenses.store')
+    .use(middleware.permission('project.task.manage'))
+
+  router
+    .get('/approvals', [ProjectOperationsController, 'approvals'])
+    .as('project.approvals')
+    .use(middleware.permission('project.create'))
+  router
+    .post('/approvals/:kind/:id', [ProjectOperationsController, 'decideApproval'])
+    .as('project.approvals.decide')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('project.create'))
+
+  // ── 2. Projeler & Teslimat (Projects & Resources) ────────────────────────────
+  router
+    .get('/projects', [ProjectController, 'index'])
     .as('project.index')
     .use(middleware.permission('project.view'))
 
-  // ➕ Yeni Proje
   router
     .get('/create', [ProjectController, 'create'])
     .as('project.create')
@@ -71,57 +60,84 @@ export default function registerProjectRoutes() {
     .as('project.store')
     .use(middleware.permission('project.create'))
 
-  // 📊 Görevler & Kanban Panosu
   router
-    .get('/tasks', [TaskController, 'kanban'])
-    .as('project.tasks')
+    .get('/resources', [ProjectOperationsController, 'resources'])
+    .as('project.resources')
     .use(middleware.permission('project.view'))
   router
-    .post('/tasks', [TaskController, 'store'])
+    .post('/resources', [ProjectOperationsController, 'storeResourceBooking'])
+    .as('project.resources.store')
+    .use(middleware.permission('project.create'))
+
+  router
+    .get('/risks', [ProjectOperationsController, 'risks'])
+    .as('project.risks')
+    .use(middleware.permission('project.view'))
+  router
+    .post('/risks', [ProjectOperationsController, 'storeRisk'])
+    .as('project.risks.store')
+    .use(middleware.permission('project.task.manage'))
+  router
+    .post('/risks/:id/status', [ProjectOperationsController, 'updateRiskStatus'])
+    .as('project.risks.status')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('project.task.manage'))
+
+  // ── 3. Sözleşme & Faturalama (Contracts & Actuals) ───────────────────────────
+  router
+    .get('/contracts', [ProjectOperationsController, 'contracts'])
+    .as('project.contracts')
+    .use(middleware.permission('project.view'))
+  router
+    .post('/contracts', [ProjectOperationsController, 'storeContract'])
+    .as('project.contracts.store')
+    .use(middleware.permission('project.create'))
+  router
+    .post('/milestones', [ProjectOperationsController, 'storeMilestone'])
+    .as('project.milestones.store')
+    .use(middleware.permission('project.create'))
+  router
+    .post('/milestones/:id/status', [ProjectOperationsController, 'updateMilestoneStatus'])
+    .as('project.milestones.status')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('project.create'))
+
+  router
+    .get('/actuals', [ProjectOperationsController, 'actuals'])
+    .as('project.actuals')
+    .use(middleware.permission('project.view'))
+  router
+    .post('/actuals/proforma', [ProjectOperationsController, 'generateProforma'])
+    .as('project.actuals.proforma')
+    .use(middleware.permission('project.create'))
+
+  // ── 4. WBS Görev İşlemleri (360° Proje İçinden) ──────────────────────────────
+  router
+    .post('/tasks', [ProjectOperationsController, 'storeWbsTask'])
     .as('project.tasks.store')
     .use(middleware.permission('project.task.manage'))
   router
-    .post('/tasks/:id/stage', [TaskController, 'updateStage'])
+    .post('/tasks/:id/stage', [ProjectOperationsController, 'updateWbsTaskStage'])
     .as('project.tasks.stage')
     .where('id', router.matchers.number())
     .use(middleware.permission('project.task.manage'))
   router
-    .post('/tasks/:id/delete', [TaskController, 'destroy'])
+    .post('/tasks/:id/delete', [ProjectOperationsController, 'destroyWbsTask'])
     .as('project.tasks.destroy')
     .where('id', router.matchers.number())
     .use(middleware.permission('project.task.manage'))
 
-  // 📈 Gantt Şeması & Zaman Çizelgesi
+  // ── 5. Proje Parametreleri ───────────────────────────────────────────────────
   router
-    .get('/gantt', [GanttController, 'index'])
-    .as('project.gantt')
+    .get('/settings', [ProjectSettingsController, 'index'])
+    .as('project.settings')
     .use(middleware.permission('project.view'))
   router
-    .post('/tasks/:id/gantt', [GanttController, 'updateDates'])
-    .as('project.tasks.gantt')
-    .where('id', router.matchers.number())
-    .use(middleware.permission('project.task.manage'))
-
-  // ⏱️ Zaman Çizelgeleri
-  router
-    .get('/timesheets', [TimesheetController, 'index'])
-    .as('project.timesheets')
-    .use(middleware.permission('project.view'))
-  router
-    .post('/timesheets', [TimesheetController, 'store'])
-    .as('project.timesheets.store')
-    .use(middleware.permission('project.task.manage'))
-  router
-    .post('/timesheets/invoice', [TimesheetController, 'createInvoiceFromTimesheets'])
-    .as('project.timesheets.invoice')
+    .post('/settings', [ProjectSettingsController, 'update'])
+    .as('project.settings.update')
     .use(middleware.permission('project.create'))
-  router
-    .post('/timesheets/:id/delete', [TimesheetController, 'destroy'])
-    .as('project.timesheets.destroy')
-    .where('id', router.matchers.number())
-    .use(middleware.permission('project.task.manage'))
 
-  // 🔍 Proje Detay, Düzenleme & Silme
+  // ── 6. 360° Proje Çalışma Alanı (/:id) ───────────────────────────────────────
   router
     .get('/:id', [ProjectController, 'show'])
     .as('project.show')

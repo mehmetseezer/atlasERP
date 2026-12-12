@@ -30,6 +30,24 @@ export default class ProjectTimesheet extends BaseModel {
   @column()
   declare description: string | null
 
+  @column({ columnName: 'billing_type' })
+  declare billingType: 'chargeable' | 'non_chargeable'
+
+  @column({ columnName: 'approval_status' })
+  declare approvalStatus: 'draft' | 'submitted' | 'approved' | 'rejected' | 'invoiced'
+
+  @column({ columnName: 'cost_rate' })
+  declare costRate: number
+
+  @column({ columnName: 'bill_rate' })
+  declare billRate: number
+
+  @column({ columnName: 'approved_by' })
+  declare approvedBy: string | null
+
+  @column.dateTime({ columnName: 'approved_at', consume: (v) => safeDateTime(v) })
+  declare approvedAt: DateTime | null
+
   @column.dateTime({ autoCreate: true, consume: (v) => safeDateTime(v) })
   declare createdAt: DateTime
 

@@ -1,0 +1,142 @@
+@layout('atlas::components/layout')
+  @component('atlas::components/page_header', {
+    title: 'Zaman Girişleri',
+    breadcrumbs: [{ label: 'Proje Operasyonları', url: '/project' }, { label: 'Zaman Girişleri' }],
+  })
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text: 'Onay Kuyruğu',
+        href: '/project/approvals',
+        variant: 'secondary',
+        size: 'sm',
+        icon: 'ti ti-checks',
+      })
+      @!component('atlas::components/button', {
+        text: 'Yeni Zaman Girişi',
+        variant: 'primary',
+        size: 'sm',
+        icon: 'ti ti-clock-plus',
+        attributes: { '@click': "$dispatch('open-modal', 'd365-new-time-entry-modal')" },
+      })
+    @end
+  @end
+
+  <div class="space-y-4 pb-12">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      @!component('atlas::components/stat_card', { title: 'Toplam Saat', value: Number(totalHours || 0).toFixed(1) + ' sa', icon: 'ti ti-clock-hour-4', color: 'blue' })
+      @!component('atlas::components/stat_card', { title: 'Faturalanabilir Saat', value: Number(chargeableHours || 0).toFixed(1) + ' sa', icon: 'ti ti-currency-lira', color: 'emerald' })
+      @!component('atlas::components/stat_card', { title: 'Onay Bekleyen', value: counts.submitted, icon: 'ti ti-clock', color: counts.submitted > 0 ? 'amber' : 'emerald' })
+      @!component('atlas::components/stat_card', { title: 'Onaylanan / Faturalanan', value: counts.approved + counts.invoiced, icon: 'ti ti-circle-check', color: 'indigo' })
+    </div>
+
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#e1dfdd] dark:border-[#2e2e2e] pb-2">
+      @!component('atlas::components/tabs', {
+        tabs: [
+          { id: 'all', label: 'Tümü', badge: counts.all, href: '/project/time-entries', active: activeStatus === 'all' },
+          { id: 'submitted', label: 'Onay Bekliyor', badge: counts.submitted, href: '/project/time-entries?status=submitted', active: activeStatus === 'submitted' },
+          { id: 'approved', label: 'Onaylandı', badge: counts.approved, href: '/project/time-entries?status=approved', active: activeStatus === 'approved' },
+          { id: 'invoiced', label: 'Faturalandı', badge: counts.invoiced, href: '/project/time-entries?status=invoiced', active: activeStatus === 'invoiced' },
+          { id: 'rejected', label: 'Reddedildi', badge: counts.rejected, href: '/project/time-entries?status=rejected', active: activeStatus === 'rejected' },
+        ],
+        variant: 'underline',
+      })
+    </div>
+
+    @component('atlas::components/table', {
+      id: 'd365-time-entries-table',
+      exportable: true,
+      exportFilename: 'd365-zaman-girisleri',
+      headers: [
+        { label: 'Tarih' },
+        { label: 'Proje & WBS Görevi' },
+        { label: 'Personel' },
+        { label: 'Faturalama Türü', align: 'center' },
+        { label: 'Süre', align: 'right' },
+        { label: 'Onay Durumu', align: 'center' },
+        { label: 'İşlem', align: 'right', sortable: false },
+      ],
+      emptyTitle: 'Zaman girişi bulunamadı',
+      emptyDescription: 'Çalışma saatlerini kaydetmek ve yönetici onayına göndermek için "Yeni Zaman Girişi" butonunu kullanın.',
+      emptyIcon: 'ti ti-clock-off',
+    })
+      @each(t in entries)
+        @let(st = t.approvalStatus || 'submitted')
+        <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424] transition-colors">
+          <td class="py-3 px-4 font-mono text-xs text-[#616161] dark:text-[#adadad] whitespace-nowrap">{{ t.date }}</td>
+          <td class="py-3 px-4">
+            <a href="/project/{{ t.projectId }}" class="text-xs font-semibold text-[#0f6cbd] dark:text-[#479ef5] hover:underline">{{ t.project ? t.project.name : '#' + t.projectId }}</a>
+            <div class="text-[11px] text-[#616161] dark:text-[#adadad]">{{ t.task ? t.task.title : (t.description || 'Genel Proje') }}</div>
+          </td>
+          <td class="py-3 px-4 text-xs text-[#242424] dark:text-[#e5e5e5]">{{ t.employee ? t.employee.name : '—' }}</td>
+          <td class="py-3 px-4 text-center whitespace-nowrap">
+            @!component('atlas::components/badge', {
+              text: (t.billingType || 'chargeable') === 'chargeable' ? 'Faturalanabilir' : 'İç / Ücretsiz',
+              color: (t.billingType || 'chargeable') === 'chargeable' ? 'blue' : 'neutral',
+            })
+          </td>
+          <td class="py-3 px-4 text-right font-mono text-xs font-bold text-[#242424] dark:text-[#f5f5f5] whitespace-nowrap">{{ Number(t.hours).toFixed(2) }} sa</td>
+          <td class="py-3 px-4 text-center whitespace-nowrap">
+            @if(st === 'approved')
+              @!component('atlas::components/badge', { text: 'Onaylandı', color: 'emerald', dot: true })
+            @elseif(st === 'invoiced')
+              @!component('atlas::components/badge', { text: 'Faturalandı', color: 'blue', dot: true })
+            @elseif(st === 'rejected')
+              @!component('atlas::components/badge', { text: 'Reddedildi', color: 'rose', dot: true })
+            @else
+              @!component('atlas::components/badge', { text: 'Onay Bekliyor', color: 'amber', dot: true })
+            @end
+          </td>
+          <td class="py-3 px-4 text-right whitespace-nowrap">
+            @if(st === 'submitted' || st === 'rejected' || st === 'draft')
+              <form method="POST" action="/project/time-entries/{{ t.id }}/delete" class="inline" data-confirm="Zaman girişini silmek istiyor musunuz?">
+                <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                @!component('atlas::components/button', { type: 'submit', variant: 'danger', size: 'xs', icon: 'ti ti-trash' })
+              </form>
+            @else
+              <span class="text-[11px] text-[#616161] dark:text-[#adadad]">Kilitli</span>
+            @end
+          </td>
+        </tr>
+      @end
+    @end
+  </div>
+
+  @component('atlas::components/modal', { id: 'd365-new-time-entry-modal', title: 'Yeni Zaman Girişi (Onaya Gönder)', size: 'md' })
+    <form method="POST" action="/project/time-entries" class="space-y-4">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Proje</label>
+          <select name="project_id" required class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5]">
+            @each(p in projects)
+              <option value="{{ p.id }}">{{ p.code }} — {{ p.name }}</option>
+            @end
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Personel</label>
+          <select name="employee_id" class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5]">
+            <option value="">Seçiniz</option>
+            @each(emp in employees)
+              <option value="{{ emp.id }}">{{ emp.name }}</option>
+            @end
+          </select>
+        </div>
+        @!component('atlas::components/input', { label: 'Tarih', name: 'date', type: 'date', required: true })
+        @!component('atlas::components/input', { label: 'Süre (Saat)', name: 'hours', type: 'number', value: 4, required: true })
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Faturalama Türü</label>
+          <select name="billing_type" class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5]">
+            <option value="chargeable">Faturalanabilir (Chargeable)</option>
+            <option value="non_chargeable">İç Efor (Non-Chargeable)</option>
+          </select>
+        </div>
+      </div>
+      @!component('atlas::components/input', { label: 'Açıklama', name: 'description', placeholder: 'Tamamlanan danışmanlık veya geliştirme faaliyeti' })
+      <div class="flex justify-end gap-2 pt-3 border-t border-[#e0e0e0] dark:border-[#2e2e2e]">
+        @!component('atlas::components/button', { text: 'Vazgeç', type: 'button', variant: 'secondary', size: 'sm', attributes: { '@click': "$dispatch('close-modal', 'd365-new-time-entry-modal')" } })
+        @!component('atlas::components/button', { text: 'Onaya Gönder', type: 'submit', variant: 'primary', size: 'sm', icon: 'ti ti-send' })
+      </div>
+    </form>
+  @end
+@end

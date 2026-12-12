@@ -3172,6 +3172,107 @@ export class ProductVariantSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class ProjectActualSchema extends BaseModel {
+  static $columns = ['amount', 'billingStatus', 'code', 'contractId', 'createdAt', 'description', 'employeeId', 'id', 'invoiceId', 'projectId', 'quantity', 'transactionClass', 'transactionDate', 'transactionType', 'unitPrice', 'updatedAt'] as const
+  $columns = ProjectActualSchema.$columns
+  @column()
+  declare amount: number
+  @column()
+  declare billingStatus: string
+  @column()
+  declare code: string
+  @column()
+  declare contractId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare description: string | null
+  @column()
+  declare employeeId: number | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare invoiceId: number | null
+  @column()
+  declare projectId: number
+  @column()
+  declare quantity: number
+  @column()
+  declare transactionClass: string
+  @column()
+  declare transactionDate: string
+  @column()
+  declare transactionType: string
+  @column()
+  declare unitPrice: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class ProjectContractSchema extends BaseModel {
+  static $columns = ['billedAmount', 'billingMethod', 'code', 'contactId', 'contractValue', 'createdAt', 'endDate', 'id', 'notes', 'projectId', 'startDate', 'status', 'title', 'updatedAt'] as const
+  $columns = ProjectContractSchema.$columns
+  @column()
+  declare billedAmount: number
+  @column()
+  declare billingMethod: string
+  @column()
+  declare code: string
+  @column()
+  declare contactId: number | null
+  @column()
+  declare contractValue: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare endDate: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare notes: string | null
+  @column()
+  declare projectId: number
+  @column()
+  declare startDate: string | null
+  @column()
+  declare status: string
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class ProjectExpenseSchema extends BaseModel {
+  static $columns = ['amount', 'approvalStatus', 'approvedBy', 'category', 'code', 'createdAt', 'description', 'employeeId', 'expenseDate', 'id', 'isBillable', 'projectId', 'updatedAt'] as const
+  $columns = ProjectExpenseSchema.$columns
+  @column()
+  declare amount: number
+  @column()
+  declare approvalStatus: string
+  @column()
+  declare approvedBy: string | null
+  @column()
+  declare category: string
+  @column()
+  declare code: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare description: string
+  @column()
+  declare employeeId: number | null
+  @column()
+  declare expenseDate: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isBillable: boolean
+  @column()
+  declare projectId: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class ProjectMilestoneSchema extends BaseModel {
   static $columns = ['approvedBy', 'billingAmount', 'code', 'completedDate', 'createdAt', 'dueDate', 'id', 'isBillable', 'notes', 'projectId', 'status', 'title', 'updatedAt'] as const
   $columns = ProjectMilestoneSchema.$columns
@@ -3199,6 +3300,33 @@ export class ProjectMilestoneSchema extends BaseModel {
   declare status: string
   @column()
   declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class ProjectResourceBookingSchema extends BaseModel {
+  static $columns = ['allocatedHours', 'bookingType', 'createdAt', 'employeeId', 'endDate', 'id', 'projectId', 'roleName', 'startDate', 'status', 'updatedAt'] as const
+  $columns = ProjectResourceBookingSchema.$columns
+  @column()
+  declare allocatedHours: number
+  @column()
+  declare bookingType: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare employeeId: number
+  @column()
+  declare endDate: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare projectId: number
+  @column()
+  declare roleName: string
+  @column()
+  declare startDate: string
+  @column()
+  declare status: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }
@@ -3268,10 +3396,12 @@ export class ProjectSettingSchema extends BaseModel {
 }
 
 export class ProjectTaskSchema extends BaseModel {
-  static $columns = ['assignedTo', 'createdAt', 'deadline', 'dependsOnTaskId', 'description', 'estimatedHours', 'id', 'isCompleted', 'isMilestone', 'priority', 'progress', 'projectId', 'spentHours', 'stage', 'startDate', 'title', 'updatedAt'] as const
+  static $columns = ['assignedTo', 'billingType', 'createdAt', 'deadline', 'dependsOnTaskId', 'description', 'estimatedHours', 'id', 'isCompleted', 'isMilestone', 'parentTaskId', 'priority', 'progress', 'projectId', 'roleName', 'spentHours', 'stage', 'startDate', 'title', 'unitBillRate', 'unitCost', 'updatedAt', 'wbsCode'] as const
   $columns = ProjectTaskSchema.$columns
   @column()
   declare assignedTo: number | null
+  @column()
+  declare billingType: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
@@ -3289,11 +3419,15 @@ export class ProjectTaskSchema extends BaseModel {
   @column()
   declare isMilestone: boolean
   @column()
+  declare parentTaskId: number | null
+  @column()
   declare priority: number
   @column()
   declare progress: number | null
   @column()
   declare projectId: number
+  @column()
+  declare roleName: string | null
   @column()
   declare spentHours: number
   @column()
@@ -3302,13 +3436,31 @@ export class ProjectTaskSchema extends BaseModel {
   declare startDate: string | null
   @column()
   declare title: string
+  @column()
+  declare unitBillRate: number
+  @column()
+  declare unitCost: number
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+  @column()
+  declare wbsCode: string | null
 }
 
 export class ProjectTimesheetSchema extends BaseModel {
-  static $columns = ['createdAt', 'date', 'description', 'employeeId', 'hours', 'id', 'projectId', 'taskId', 'updatedAt'] as const
+  static $columns = ['approvalStatus', 'approvedAt', 'approvedBy', 'billRate', 'billingType', 'costRate', 'createdAt', 'date', 'description', 'employeeId', 'hours', 'id', 'projectId', 'taskId', 'updatedAt'] as const
   $columns = ProjectTimesheetSchema.$columns
+  @column()
+  declare approvalStatus: string
+  @column.dateTime()
+  declare approvedAt: DateTime | null
+  @column()
+  declare approvedBy: string | null
+  @column()
+  declare billRate: number
+  @column()
+  declare billingType: string
+  @column()
+  declare costRate: number
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()

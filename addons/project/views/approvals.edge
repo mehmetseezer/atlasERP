@@ -1,0 +1,117 @@
+@layout('atlas::components/layout')
+  @component('atlas::components/page_header', {
+    title: 'Proje Onayları',
+    breadcrumbs: [{ label: 'Proje Operasyonları', url: '/project' }, { label: 'Proje Onayları' }],
+  })
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text: 'Gerçekleşenler Defteri',
+        href: '/project/actuals',
+        variant: 'secondary',
+        size: 'sm',
+        icon: 'ti ti-currency-lira',
+      })
+    @end
+  @end
+
+  <div class="space-y-5 pb-12">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      @!component('atlas::components/stat_card', { title: 'Bekleyen Zaman Girişi', value: pendingTime.length, icon: 'ti ti-clock', color: pendingTime.length > 0 ? 'amber' : 'emerald' })
+      @!component('atlas::components/stat_card', { title: 'Bekleyen Toplam Saat', value: Number(pendingTimeHours || 0).toFixed(1) + ' sa', icon: 'ti ti-clock-hour-4', color: 'blue' })
+      @!component('atlas::components/stat_card', { title: 'Bekleyen Masraf', value: pendingExpenses.length, icon: 'ti ti-receipt-2', color: pendingExpenses.length > 0 ? 'amber' : 'emerald' })
+      @!component('atlas::components/stat_card', { title: 'Bekleyen Masraf Tutarı', value: '₺' + Number(pendingExpenseTotal || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }), icon: 'ti ti-currency-lira', color: 'indigo' })
+    </div>
+
+    {{-- Section 1: Pending Time Entries --}}
+    @component('atlas::components/card', {
+      title: 'Onay Bekleyen Zaman Girişleri',
+      subtitle: 'Onaylanan kayıtlar otomatik olarak Maliyet ve Faturalanacak Satış Gerçekleşenleri (Actuals) oluşturur',
+    })
+      @component('atlas::components/table', {
+        id: 'd365-approvals-time-table',
+        headers: [
+          { label: 'Tarih' },
+          { label: 'Proje & Görev' },
+          { label: 'Personel' },
+          { label: 'Süre', align: 'right' },
+          { label: 'Onay Kararı', align: 'right', sortable: false },
+        ],
+        emptyTitle: 'Onay bekleyen zaman girişi yok',
+        emptyDescription: 'Tüm ekip zaman girişleri incelendi.',
+        emptyIcon: 'ti ti-circle-check',
+      })
+        @each(t in pendingTime)
+          <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424] transition-colors">
+            <td class="py-3 px-4 font-mono text-xs text-[#616161] dark:text-[#adadad]">{{ t.date }}</td>
+            <td class="py-3 px-4">
+              <div class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ t.project ? t.project.name : '#' + t.projectId }}</div>
+              <div class="text-[11px] text-[#616161] dark:text-[#adadad]">{{ t.description || (t.task ? t.task.title : 'Genel Efor') }}</div>
+            </td>
+            <td class="py-3 px-4 text-xs text-[#242424] dark:text-[#e5e5e5]">{{ t.employee ? t.employee.name : '—' }}</td>
+            <td class="py-3 px-4 text-right font-mono text-xs font-bold text-[#0f6cbd] dark:text-[#479ef5]">{{ Number(t.hours).toFixed(2) }} sa</td>
+            <td class="py-3 px-4 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5">
+                <form method="POST" action="/project/approvals/time/{{ t.id }}" class="inline">
+                  <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                  <input type="hidden" name="decision" value="approve" />
+                  @!component('atlas::components/button', { text: 'Onayla', type: 'submit', variant: 'success', size: 'xs', icon: 'ti ti-check' })
+                </form>
+                <form method="POST" action="/project/approvals/time/{{ t.id }}" class="inline">
+                  <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                  <input type="hidden" name="decision" value="reject" />
+                  @!component('atlas::components/button', { text: 'Reddet', type: 'submit', variant: 'danger', size: 'xs', icon: 'ti ti-x' })
+                </form>
+              </div>
+            </td>
+          </tr>
+        @end
+      @end
+    @end
+
+    {{-- Section 2: Pending Expenses --}}
+    @component('atlas::components/card', {
+      title: 'Onay Bekleyen Proje Masrafları',
+      subtitle: 'Onaylanan masraflar Gerçekleşenler defterine işlenir ve faturalama kuyruğuna alınır',
+    })
+      @component('atlas::components/table', {
+        id: 'd365-approvals-expense-table',
+        headers: [
+          { label: 'Kod & Tarih' },
+          { label: 'Proje & Açıklama' },
+          { label: 'Personel' },
+          { label: 'Tutar', align: 'right' },
+          { label: 'Onay Kararı', align: 'right', sortable: false },
+        ],
+        emptyTitle: 'Onay bekleyen masraf kaydı yok',
+        emptyDescription: 'Tüm proje masrafları sonuçlandırıldı.',
+        emptyIcon: 'ti ti-circle-check',
+      })
+        @each(e in pendingExpenses)
+          <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424] transition-colors">
+            <td class="py-3 px-4 font-mono text-xs text-[#616161] dark:text-[#adadad]">{{ e.code }} · {{ e.expenseDate }}</td>
+            <td class="py-3 px-4">
+              <div class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ e.description }}</div>
+              <div class="text-[11px] text-[#616161] dark:text-[#adadad]">{{ e.project ? e.project.name : '#' + e.projectId }} · {{ e.categoryLabel }}</div>
+            </td>
+            <td class="py-3 px-4 text-xs text-[#242424] dark:text-[#e5e5e5]">{{ e.employee ? e.employee.name : '—' }}</td>
+            <td class="py-3 px-4 text-right font-mono text-xs font-bold text-[#242424] dark:text-[#f5f5f5]">₺{{ Number(e.amount).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+            <td class="py-3 px-4 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5">
+                <form method="POST" action="/project/approvals/expense/{{ e.id }}" class="inline">
+                  <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                  <input type="hidden" name="decision" value="approve" />
+                  @!component('atlas::components/button', { text: 'Onayla', type: 'submit', variant: 'success', size: 'xs', icon: 'ti ti-check' })
+                </form>
+                <form method="POST" action="/project/approvals/expense/{{ e.id }}" class="inline">
+                  <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                  <input type="hidden" name="decision" value="reject" />
+                  @!component('atlas::components/button', { text: 'Reddet', type: 'submit', variant: 'danger', size: 'xs', icon: 'ti ti-x' })
+                </form>
+              </div>
+            </td>
+          </tr>
+        @end
+      @end
+    @end
+  </div>
+@end

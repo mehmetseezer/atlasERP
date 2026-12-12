@@ -1,0 +1,186 @@
+@layout('atlas::components/layout')
+  @component('atlas::components/page_header', {
+    title: 'Proje Sözleşmeleri & Hak Edişler',
+    breadcrumbs: [{ label: 'Proje Operasyonları', url: '/project' }, { label: 'Sözleşmeler' }],
+  })
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text: 'Kilometre Taşı Ekle',
+        variant: 'secondary',
+        size: 'sm',
+        icon: 'ti ti-flag',
+        attributes: { '@click': "$dispatch('open-modal', 'd365-new-milestone-modal')" },
+      })
+      @!component('atlas::components/button', {
+        text: 'Yeni Sözleşme',
+        variant: 'primary',
+        size: 'sm',
+        icon: 'ti ti-file-plus',
+        attributes: { '@click': "$dispatch('open-modal', 'd365-new-contract-modal')" },
+      })
+    @end
+  @end
+
+  <div class="space-y-5 pb-12">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      @!component('atlas::components/stat_card', { title: 'Toplam Sözleşme Değeri', value: '₺' + Number(totalContractValue || 0).toLocaleString('tr-TR'), icon: 'ti ti-file-description', color: 'blue' })
+      @!component('atlas::components/stat_card', { title: 'Faturalanan Toplam', value: '₺' + Number(totalBilled || 0).toLocaleString('tr-TR'), icon: 'ti ti-circle-check', color: 'emerald' })
+      @!component('atlas::components/stat_card', { title: 'Hak Edişe Hazır', value: '₺' + Number(readyMilestonesTotal || 0).toLocaleString('tr-TR'), icon: 'ti ti-flag', color: 'amber' })
+      @!component('atlas::components/stat_card', { title: 'Aktif Sözleşme', value: contracts.length, icon: 'ti ti-briefcase', color: 'indigo' })
+    </div>
+
+    {{-- Section 1: Project Contracts --}}
+    @component('atlas::components/card', { title: 'Proje Sözleşmeleri', subtitle: 'Zaman & Malzeme (T&M) ve Sabit Fiyat sözleşme bedelleri ile faturalama gerçekleşmeleri' })
+      @component('atlas::components/table', {
+        id: 'd365-contracts-table',
+        exportable: true,
+        exportFilename: 'd365-proje-sozlesmeleri',
+        headers: [
+          { label: 'Sözleşme & Proje' },
+          { label: 'Müşteri' },
+          { label: 'Faturalama Modeli', align: 'center' },
+          { label: 'Sözleşme Bedeli', align: 'right' },
+          { label: 'Faturalanan', align: 'right' },
+          { label: 'Gerçekleşme' },
+        ],
+        emptyTitle: 'Proje sözleşmesi bulunamadı',
+        emptyDescription: 'Müşterilerle yapılan sabit fiyatlı veya zaman-malzeme sözleşmelerini buradan tanımlayın.',
+        emptyIcon: 'ti ti-file-description',
+      })
+        @each(c in contracts)
+          <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424] transition-colors">
+            <td class="py-3 px-4">
+              <div class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ c.title }}</div>
+              <div class="font-mono text-[11px] text-[#616161] dark:text-[#adadad]">{{ c.code }} · {{ c.project ? c.project.name : '' }}</div>
+            </td>
+            <td class="py-3 px-4 text-xs text-[#424242] dark:text-[#d6d6d6]">{{ c.customer ? c.customer.name : '—' }}</td>
+            <td class="py-3 px-4 text-center">
+              @!component('atlas::components/badge', { text: c.billingMethodLabel, color: c.billingMethod === 'fixed_price' ? 'purple' : 'blue' })
+            </td>
+            <td class="py-3 px-4 text-right font-mono text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">₺{{ Number(c.contractValue).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+            <td class="py-3 px-4 text-right font-mono text-xs text-[#107c10] dark:text-[#54b054]">₺{{ Number(c.billedAmount).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+            <td class="py-3 px-4 w-36">
+              @!component('atlas::components/progress_bar', { value: c.billedPct, color: 'success', showValue: true })
+            </td>
+          </tr>
+        @end
+      @end
+    @end
+
+    {{-- Section 2: Fixed-Price Milestones --}}
+    @component('atlas::components/card', { title: 'Sözleşme Kilometre Taşları & Hak Ediş Planı', subtitle: 'Sabit fiyatlı projelerde teslimat fazlarına bağlı hak ediş onayları' })
+      @component('atlas::components/table', {
+        id: 'd365-contract-milestones-table',
+        exportable: true,
+        exportFilename: 'd365-sozlesme-kilometre-taslari',
+        headers: [
+          { label: 'Kod' },
+          { label: 'Proje & Teslimat' },
+          { label: 'Hedef Tarih' },
+          { label: 'Hak Ediş Tutarı', align: 'right' },
+          { label: 'Durum', align: 'center' },
+          { label: 'İşlem', align: 'right', sortable: false },
+        ],
+        emptyTitle: 'Kilometre taşı tanımlanmamış',
+        emptyDescription: 'Sözleşmeye bağlı teslimat ve faturalama fazları ekleyebilirsiniz.',
+        emptyIcon: 'ti ti-flag',
+      })
+        @each(ms in milestones)
+          <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424] transition-colors">
+            <td class="py-3 px-4 font-mono text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ ms.code }}</td>
+            <td class="py-3 px-4">
+              <div class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ ms.title }}</div>
+              <div class="text-[11px] text-[#616161] dark:text-[#adadad]">{{ ms.project ? ms.project.name : '' }}</div>
+            </td>
+            <td class="py-3 px-4 font-mono text-xs text-[#616161] dark:text-[#adadad]">{{ ms.dueDate }}</td>
+            <td class="py-3 px-4 text-right font-mono text-xs font-bold text-[#242424] dark:text-[#f5f5f5]">₺{{ Number(ms.billingAmount).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</td>
+            <td class="py-3 px-4 text-center">
+              @!component('atlas::components/badge', { text: ms.statusMeta.label, color: ms.statusMeta.badgeColor, dot: true })
+            </td>
+            <td class="py-3 px-4 text-right whitespace-nowrap">
+              @if(ms.status !== 'billed')
+                <form method="POST" action="/project/milestones/{{ ms.id }}/status" class="inline">
+                  <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                  <input type="hidden" name="status" value="{{ ms.status === 'ready_to_bill' ? 'billed' : 'ready_to_bill' }}" />
+                  @!component('atlas::components/button', {
+                    text: ms.status === 'ready_to_bill' ? 'Faturalandı' : 'Hak Edişe Al',
+                    type: 'submit',
+                    variant: ms.status === 'ready_to_bill' ? 'success' : 'primary',
+                    size: 'xs',
+                  })
+                </form>
+              @else
+                <span class="text-[11px] text-[#107c10] font-medium">Tamamlandı</span>
+              @end
+            </td>
+          </tr>
+        @end
+      @end
+    @end
+  </div>
+
+  {{-- New Contract Modal --}}
+  @component('atlas::components/modal', { id: 'd365-new-contract-modal', title: 'Yeni Proje Sözleşmesi', size: 'md' })
+    <form method="POST" action="/project/contracts" class="space-y-4">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+      @!component('atlas::components/input', { label: 'Sözleşme Başlığı', name: 'title', placeholder: '2026 Kurumsal Danışmanlık Sözleşmesi', required: true })
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Proje</label>
+          <select name="project_id" required class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5]">
+            @each(p in projects)
+              <option value="{{ p.id }}">{{ p.code }} — {{ p.name }}</option>
+            @end
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Müşteri</label>
+          <select name="contact_id" class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5]">
+            <option value="">Seçiniz</option>
+            @each(c in contacts)
+              <option value="{{ c.id }}">{{ c.name }}</option>
+            @end
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Faturalama Modeli</label>
+          <select name="billing_method" class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5]">
+            <option value="time_and_material">Zaman & Malzeme (T&M)</option>
+            <option value="fixed_price">Sabit Fiyat</option>
+          </select>
+        </div>
+        @!component('atlas::components/input', { label: 'Sözleşme Bedeli (₺)', name: 'contract_value', type: 'number', value: 100000, required: true })
+      </div>
+      <div class="flex justify-end gap-2 pt-3 border-t border-[#e0e0e0] dark:border-[#2e2e2e]">
+        @!component('atlas::components/button', { text: 'Vazgeç', type: 'button', variant: 'secondary', size: 'sm', attributes: { '@click': "$dispatch('close-modal', 'd365-new-contract-modal')" } })
+        @!component('atlas::components/button', { text: 'Sözleşmeyi Kaydet', type: 'submit', variant: 'primary', size: 'sm', icon: 'ti ti-check' })
+      </div>
+    </form>
+  @end
+
+  {{-- New Milestone Modal --}}
+  @component('atlas::components/modal', { id: 'd365-new-milestone-modal', title: 'Yeni Kilometre Taşı', size: 'md' })
+    <form method="POST" action="/project/milestones" class="space-y-4">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+      <input type="hidden" name="return_url" value="/project/contracts" />
+      <div>
+        <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Proje</label>
+        <select name="project_id" required class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5]">
+          @each(p in projects)
+            <option value="{{ p.id }}">{{ p.code }} — {{ p.name }}</option>
+          @end
+        </select>
+      </div>
+      @!component('atlas::components/input', { label: 'Başlık', name: 'title', required: true })
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        @!component('atlas::components/input', { label: 'Hedef Tarih', name: 'due_date', type: 'date', required: true })
+        @!component('atlas::components/input', { label: 'Hak Ediş Tutarı (₺)', name: 'billing_amount', type: 'number', value: 25000 })
+      </div>
+      @!component('atlas::components/switch', { name: 'is_billable', id: 'ctr_ms_billable', checked: true, label: 'Faturalanabilir' })
+      <div class="flex justify-end gap-2 pt-3 border-t border-[#e0e0e0] dark:border-[#2e2e2e]">
+        @!component('atlas::components/button', { text: 'Vazgeç', type: 'button', variant: 'secondary', size: 'sm', attributes: { '@click': "$dispatch('close-modal', 'd365-new-milestone-modal')" } })
+        @!component('atlas::components/button', { text: 'Kaydet', type: 'submit', variant: 'primary', size: 'sm', icon: 'ti ti-check' })
+      </div>
+    </form>
+  @end
+@end

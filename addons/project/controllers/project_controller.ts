@@ -3,6 +3,9 @@ import db from '@adonisjs/lucid/services/db'
 import Project from '../models/project.ts'
 import ProjectMilestone from '../models/project_milestone.ts'
 import ProjectRisk from '../models/project_risk.ts'
+import ProjectResourceBooking from '../models/project_resource_booking.ts'
+import ProjectActual from '../models/project_actual.ts'
+import ProjectContract from '../models/project_contract.ts'
 import projectEnterpriseService from '../services/project_enterprise_service.ts'
 import { ProjectAnalyticsEngine } from '../domain/project_analytics_engine.ts'
 import Contact from '../../contacts/models/contact.ts'
@@ -82,7 +85,7 @@ export default class ProjectController {
       }
     })
 
-    return view.render('project::overview', {
+    return view.render('project::projects', {
       projects: decoratedProjects,
       stats,
       statusFilter: statusFilter || 'all',
@@ -245,12 +248,25 @@ export default class ProjectController {
     )
 
     const companyId = Number(session.get('active_company_id') || 1)
-    const [employees, milestones, risks, settings] = await Promise.all([
-      HrEmployee.query().where('status', 'active').orderBy('name', 'asc'),
-      ProjectMilestone.query().where('project_id', projectId).orderBy('due_date', 'asc'),
-      ProjectRisk.query().where('project_id', projectId).preload('owner').orderBy('id', 'desc'),
-      projectEnterpriseService.getOrCreateSettings(companyId),
-    ])
+    const [employees, milestones, risks, bookings, actuals, contracts, settings] =
+      await Promise.all([
+        HrEmployee.query().where('status', 'active').orderBy('name', 'asc'),
+        ProjectMilestone.query().where('project_id', projectId).orderBy('due_date', 'asc'),
+        ProjectRisk.query().where('project_id', projectId).preload('owner').orderBy('id', 'desc'),
+        ProjectResourceBooking.query()
+          .where('project_id', projectId)
+          .preload('employee')
+          .orderBy('start_date', 'asc'),
+        ProjectActual.query()
+          .where('project_id', projectId)
+          .preload('employee')
+          .orderBy('transaction_date', 'desc'),
+        ProjectContract.query()
+          .where('project_id', projectId)
+          .preload('customer')
+          .orderBy('id', 'desc'),
+        projectEnterpriseService.getOrCreateSettings(companyId),
+      ])
 
     const billedMilestonesAmount = milestones
       .filter((m) => m.status === 'billed')
@@ -288,6 +304,9 @@ export default class ProjectController {
       employees,
       milestones,
       risks,
+      bookings,
+      actuals,
+      contracts,
       evm: evmResult.rows[0],
       settings,
     })

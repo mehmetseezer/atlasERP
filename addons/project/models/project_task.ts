@@ -55,6 +55,24 @@ export default class ProjectTask extends BaseModel {
   @column({ columnName: 'is_completed' })
   declare isCompleted: boolean
 
+  @column({ columnName: 'parent_task_id' })
+  declare parentTaskId: number | null
+
+  @column({ columnName: 'wbs_code' })
+  declare wbsCode: string | null
+
+  @column({ columnName: 'role_name' })
+  declare roleName: string | null
+
+  @column({ columnName: 'billing_type' })
+  declare billingType: 'chargeable' | 'non_chargeable' | 'complimentary'
+
+  @column({ columnName: 'unit_cost' })
+  declare unitCost: number
+
+  @column({ columnName: 'unit_bill_rate' })
+  declare unitBillRate: number
+
   @column.dateTime({ autoCreate: true, consume: (v) => safeDateTime(v) })
   declare createdAt: DateTime
 
