@@ -1,8 +1,6 @@
 @layout('atlas::components/layout')
   @component('atlas::components/page_header', {
-    title: 'Proje & Görev Ayarları',
-    subtitle:
-      'Proje kodlama şablonu, varsayılan saatlik maliyet ve otomatik entegrasyonlar',
+    title: 'Proje Ayarları',
     breadcrumbs: [{ label: 'Projeler', url: '/project' }, { label: 'Ayarlar' }],
   })
     @slot('actions')
@@ -12,129 +10,144 @@
         form: 'project-settings-form',
         variant: 'primary',
         size: 'sm',
-        icon: 'ti ti-device-floppy',
+        icon: 'ti ti-check',
       })
     @end
   @end
 
-  <div class="space-y-6 pb-16" x-data="{ currentTab: '{{ currentTab || 'general' }}' }">
-    {{-- ── 1. Ayar Sekmeleri (URL Tab Parametresi ile Uyumlu) ───────────────────── --}}
-    <div class="border-b border-[#e1dfdd] pb-3">
+  <div class="space-y-5 pb-12" x-data="{ currentTab: '{{ currentTab || 'general' }}' }">
+    <div class="border-b border-[#e1dfdd] dark:border-[#2e2e2e]">
       @!component('atlas::components/tabs', {
         tabs: [
           {
             id: 'general',
-            label: 'Kodlama & Maliyet',
-            icon: 'ti ti-coin',
+            label: 'Genel & Faturalama',
+            icon: 'ti ti-briefcase',
             href: '/project/settings?tab=general',
             active: (currentTab || 'general') === 'general',
           },
           {
+            id: 'capacity',
+            label: 'EVM & Kaynak Kapasitesi',
+            icon: 'ti ti-gauge',
+            href: '/project/settings?tab=capacity',
+            active: (currentTab || 'general') === 'capacity',
+          },
+          {
             id: 'workflow',
-            label: 'İş Akışı & Otomasyonlar',
-            icon: 'ti ti-arrows-split-2',
+            label: 'Zaman & Otomasyon',
+            icon: 'ti ti-clock',
             href: '/project/settings?tab=workflow',
             active: (currentTab || 'general') === 'workflow',
           },
         ],
-        variant: 'pill',
+        variant: 'underline',
       })
     </div>
 
-    <form id="project-settings-form" method="POST" action="/project/settings" class="space-y-6">
+    <form id="project-settings-form" method="POST" action="/project/settings" class="space-y-5">
       <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
       <input type="hidden" name="tab" :value="currentTab" />
-      {{-- ── TAB 1: KODLAMA & MALİYET ────────────────────────────────────────── --}}
-      <div x-show="currentTab === 'general'" class="space-y-6">
+
+      {{-- TAB 1: GENERAL & BILLING --}}
+      <div x-show="currentTab === 'general'" class="space-y-4">
         @component('atlas::components/card', {
-          title: 'Kodlama ve Maliyet Standartları',
-          subtitle: 'Otomatik proje kodu üretimi ve adam/saat hesaplama değerleri',
+          title: 'Proje Kodlama ve Varsayılan Faturalama Modeli',
+          subtitle: 'Yeni projeler için varsayılan seri öneki, saatlik maliyet ve sözleşme tipi',
         })
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+            @!component('atlas::components/input', {
+              label: 'Proje Kodu Öneki',
+              name: 'project_code_prefix',
+              value: settings?.projectCodePrefix || 'PRJ-',
+              required: true,
+            })
+            @!component('atlas::components/input', {
+              label: 'Varsayılan Saatlik Ücret (₺)',
+              name: 'default_hourly_rate',
+              type: 'number',
+              value: settings?.defaultHourlyRate || 1250,
+              required: true,
+            })
             <div>
-              @!component('atlas::components/input', {
-                label: 'Proje Kodu Öneki (Prefix)',
-                name: 'projectCodePrefix',
-                id: 'projectCodePrefix',
-                value: settings.projectCodePrefix || 'PRJ',
-                hint: 'Örn: PRJ-2026-XXXX formatında otomatik üretilir',
-              })
-            </div>
-
-            <div>
-              @!component('atlas::components/input', {
-                label: 'Varsayılan Saatlik Maliyet (₺)',
-                name: 'defaultHourlyRate',
-                id: 'defaultHourlyRate',
-                type: 'number',
-                step: '0.01',
-                value: settings.defaultHourlyRate || 750,
-                hint: 'Adam/saat zaman çizelgelerinde baz alınan baz maliyet',
-              })
-            </div>
-
-            <div class="sm:col-span-2 pt-2 border-t border-[#edebe9]">
-              @!component('atlas::components/checkbox', {
-                card: true,
-                name: 'enableTimeTracking',
-                id: 'enableTimeTracking',
-                checked: settings.enableTimeTracking !== false,
-                icon: 'ti ti-clock-hour-4',
-                label: 'Zaman Çizelgesi (Timesheet) Takibi Aktif',
-                description:
-                  'Personel görev ve projelerde harcadığı saatleri kaydedebilir ve onay mekanizması işletilir.',
-              })
+              <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Varsayılan Faturalama Tipi</label>
+              <select
+                name="default_billing_type"
+                class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5] focus:outline-none focus:border-[#0f6cbd]"
+              >
+                <option value="time_and_material" {{ settings?.defaultBillingType === 'time_and_material' ? 'selected' : '' }}>Zaman & Malzeme (T&M)</option>
+                <option value="fixed_price" {{ settings?.defaultBillingType === 'fixed_price' ? 'selected' : '' }}>Sabit Fiyat / Hak Ediş</option>
+                <option value="non_billable" {{ settings?.defaultBillingType === 'non_billable' ? 'selected' : '' }}>İç Proje (Faturalanmaz)</option>
+              </select>
             </div>
           </div>
         @end
       </div>
-      {{-- ── TAB 2: İŞ AKIŞI & OTOMASYONLAR ──────────────────────────────────── --}}
-      <div x-show="currentTab === 'workflow'" class="space-y-6">
-        @component('atlas::components/card', {
-          title: 'Modüller Arası Tetikleyiciler ve SLA Uyarıları',
-          subtitle:
-            'Satış siparişlerinden otomatik proje üretimi ve geciken görev alarmları',
-        })
-          <div class="space-y-4 text-xs">
-            @!component('atlas::components/checkbox', {
-              card: true,
-              name: 'autoCreateFromSales',
-              id: 'autoCreateFromSales',
-              checked: settings.autoCreateFromSales !== false,
-              icon: 'ti ti-shopping-cart-check',
-              label: 'Satış Siparişinden Otomatik Proje Başlatma',
-              description:
-                'Hizmet kalemi içeren satış siparişi onaylandığında Proje modülünde ilgili müşteri adına otomatik proje kartı açılır.',
-            })
-            @!component('atlas::components/checkbox', {
-              card: true,
-              name: 'enableDeadlineAlerts',
-              id: 'enableDeadlineAlerts',
-              checked: settings.enableDeadlineAlerts !== false,
-              icon: 'ti ti-bell-ringing',
-              label: 'Geciken Görev & SLA Bildirimleri',
-              description:
-                'Bitiş tarihi yaklaşan veya geciken görevler için ilgili ekip üyelerine ve proje liderine bildirim gönderilir.',
-            })
 
-            <div class="pt-2 border-t border-[#edebe9]">
-              <div
-                class="p-3 bg-[#faf9f8] border border-[#e1dfdd] rounded-md flex items-center justify-between"
-              >
-                <div>
-                  <span class="font-bold text-[#323130] block">Zaman Çizelgeleri ve Raporlama</span>
-                  <span class="text-[#616161] text-[11px]">
-                    Personel adam/saat harcamalarını incelemek için müstakil sayfayı kullanın.
-                  </span>
-                </div>
-                <a
-                  href="/project/timesheets"
-                  class="font-bold text-[#0f6cbd] hover:underline inline-flex items-center gap-1"
-                >
-                  Zaman Çizelgelerine Git ➔
-                </a>
-              </div>
-            </div>
+      {{-- TAB 2: EVM & CAPACITY --}}
+      <div x-show="currentTab === 'capacity'" class="space-y-4">
+        @component('atlas::components/card', {
+          title: 'EVM Bütçe Eşiği ve Ekip Kapasite Standartları',
+          subtitle: 'Kaynak doluluk ısı haritası ve bütçe aşım uyarı parametreleri',
+        })
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+            @!component('atlas::components/input', {
+              label: 'Hedef Kaynak Doluluğu (%)',
+              name: 'target_utilization_pct',
+              type: 'number',
+              value: settings?.targetUtilizationPct || 80,
+            })
+            @!component('atlas::components/input', {
+              label: 'Haftalık Standart Kapasite (Saat)',
+              name: 'weekly_capacity_hours',
+              type: 'number',
+              value: settings?.weeklyCapacityHours || 40,
+            })
+            @!component('atlas::components/input', {
+              label: 'Bütçe Uyarı Eşiği (%)',
+              name: 'budget_warning_threshold_pct',
+              type: 'number',
+              value: settings?.budgetWarningThresholdPct || 85,
+            })
+          </div>
+        @end
+      </div>
+
+      {{-- TAB 3: WORKFLOW & AUTOMATION --}}
+      <div x-show="currentTab === 'workflow'" class="space-y-4">
+        @component('atlas::components/card', {
+          title: 'Zaman Çizelgesi ve Satış Entegrasyonu',
+          subtitle: 'Proje otomasyonları, onay mekanizması ve son tarih bildirimleri',
+        })
+          <div class="space-y-4">
+            @!component('atlas::components/switch', {
+              name: 'enable_time_tracking',
+              id: 'enable_time_tracking',
+              checked: settings?.enableTimeTracking !== false,
+              label: 'Zaman Çizelgesi Takibi Aktif',
+              description: 'Ekip üyelerinin görev bazlı çalışma saati girmesini etkinleştirir.',
+            })
+            @!component('atlas::components/switch', {
+              name: 'require_timesheet_approval',
+              id: 'require_timesheet_approval',
+              checked: Boolean(settings?.requireTimesheetApproval),
+              label: 'Faturalama Öncesi Yönetici Onayı Zorunlu',
+              description: 'Zaman çizelgesi kayıtlarının faturaya dönüşmeden önce onaylanmasını gerektirir.',
+            })
+            @!component('atlas::components/switch', {
+              name: 'auto_create_from_sales',
+              id: 'auto_create_from_sales',
+              checked: settings?.autoCreateFromSales !== false,
+              label: 'Satış Siparişinden Otomatik Proje Oluştur',
+              description: 'Hizmet bazlı satış siparişleri onaylandığında proje taslağı açar.',
+            })
+            @!component('atlas::components/switch', {
+              name: 'enable_deadline_alerts',
+              id: 'enable_deadline_alerts',
+              checked: settings?.enableDeadlineAlerts !== false,
+              label: 'Geciken Görev ve Kilometre Taşı Uyarıları',
+              description: 'Son tarihi yaklaşan teslimatlar için otomatik uyarı üretir.',
+            })
           </div>
         @end
       </div>

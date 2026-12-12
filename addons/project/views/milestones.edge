@@ -1,0 +1,152 @@
+@layout('atlas::components/layout')
+  @component('atlas::components/page_header', {
+    title: 'Kilometre Taşları & Hak Ediş',
+    breadcrumbs: [{ label: 'Projeler', url: '/project' }, { label: 'Kilometre Taşları' }],
+  })
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text: 'Yeni Kilometre Taşı',
+        variant: 'primary',
+        size: 'sm',
+        icon: 'ti ti-flag',
+        attributes: { '@click': "$dispatch('open-modal', 'project-new-milestone-modal')" },
+      })
+    @end
+  @end
+
+  <div class="space-y-4 pb-12">
+    {{-- KPI Strip --}}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      @!component('atlas::components/stat_card', {
+        title: 'Toplam Kilometre Taşı',
+        value: counts.all,
+        icon: 'ti ti-flag',
+        color: 'blue',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Hak Edişe Hazır',
+        value: counts.ready_to_bill,
+        icon: 'ti ti-clock',
+        color: counts.ready_to_bill > 0 ? 'amber' : 'emerald',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Faturalanacak Tutar',
+        value: '₺' + Number(readyToBillTotal || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
+        icon: 'ti ti-receipt-2',
+        color: 'amber',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Faturalanan Toplam',
+        value: '₺' + Number(billedTotal || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
+        icon: 'ti ti-circle-check',
+        color: 'emerald',
+      })
+    </div>
+
+    {{-- Status Tabs --}}
+    <div class="border-b border-[#e1dfdd] dark:border-[#2e2e2e]">
+      @!component('atlas::components/tabs', {
+        tabs: [
+          { id: 'all', label: 'Tümü', badge: counts.all, href: '/project/milestones', active: activeStatus === 'all' },
+          { id: 'planned', label: 'Planlandı', badge: counts.planned, href: '/project/milestones?status=planned', active: activeStatus === 'planned' },
+          { id: 'in_progress', label: 'Devam Ediyor', badge: counts.in_progress, href: '/project/milestones?status=in_progress', active: activeStatus === 'in_progress' },
+          { id: 'ready_to_bill', label: 'Hak Edişe Hazır', badge: counts.ready_to_bill, href: '/project/milestones?status=ready_to_bill', active: activeStatus === 'ready_to_bill' },
+          { id: 'billed', label: 'Faturalandı', badge: counts.billed, href: '/project/milestones?status=billed', active: activeStatus === 'billed' },
+        ],
+        variant: 'underline',
+      })
+    </div>
+
+    {{-- Milestones Table --}}
+    @component('atlas::components/table', {
+      id: 'project-milestones-table',
+      exportable: true,
+      exportFilename: 'proje-kilometre-taslari',
+      headers: [
+        { label: 'Kod' },
+        { label: 'Proje & Teslimat' },
+        { label: 'Hedef Tarih' },
+        { label: 'Hak Ediş Tutarı', align: 'right' },
+        { label: 'Durum', align: 'center' },
+        { label: 'Aksiyon', align: 'right', sortable: false },
+      ],
+      emptyTitle: 'Kilometre taşı bulunamadı',
+      emptyDescription: 'Sabit fiyatlı projelerde teslimat fazları ve hak ediş planı oluşturmak için yeni kayıt ekleyin.',
+      emptyIcon: 'ti ti-flag',
+    })
+      @each(ms in items)
+        <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424] transition-colors">
+          <td class="py-3 px-4 font-mono text-xs font-semibold text-[#242424] dark:text-[#f5f5f5] whitespace-nowrap">{{ ms.code }}</td>
+          <td class="py-3 px-4">
+            <div class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ ms.title }}</div>
+            <div class="text-[11px] text-[#616161] dark:text-[#adadad]">{{ ms.project ? ms.project.name : '#' + ms.projectId }}</div>
+          </td>
+          <td class="py-3 px-4 font-mono text-xs text-[#424242] dark:text-[#d6d6d6] whitespace-nowrap">{{ ms.dueDate }}</td>
+          <td class="py-3 px-4 text-right font-mono text-xs font-semibold tabular-nums text-[#242424] dark:text-[#f5f5f5]">
+            ₺{{ Number(ms.billingAmount || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
+          </td>
+          <td class="py-3 px-4 text-center whitespace-nowrap">
+            @!component('atlas::components/badge', { text: ms.statusMeta.label, color: ms.statusMeta.badgeColor, dot: true })
+          </td>
+          <td class="py-3 px-4 text-right whitespace-nowrap">
+            <div class="inline-flex items-center justify-end gap-1.5">
+              @if(ms.status === 'planned')
+                <form method="POST" action="/project/milestones/{{ ms.id }}/status" class="inline">
+                  <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                  <input type="hidden" name="status" value="in_progress" />
+                  @!component('atlas::components/button', { text: 'Başlat', type: 'submit', variant: 'secondary', size: 'xs' })
+                </form>
+              @end
+              @if(ms.status === 'planned' || ms.status === 'in_progress')
+                <form method="POST" action="/project/milestones/{{ ms.id }}/status" class="inline">
+                  <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                  <input type="hidden" name="status" value="ready_to_bill" />
+                  @!component('atlas::components/button', { text: 'Teslim Onayla', type: 'submit', variant: 'primary', size: 'xs' })
+                </form>
+              @end
+              @if(ms.status === 'ready_to_bill')
+                <form method="POST" action="/project/milestones/{{ ms.id }}/status" class="inline">
+                  <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+                  <input type="hidden" name="status" value="billed" />
+                  @!component('atlas::components/button', { text: 'Faturalandı İşaretle', type: 'submit', variant: 'success', size: 'xs', icon: 'ti ti-check' })
+                </form>
+              @end
+              @if(ms.status === 'billed')
+                <span class="text-[11px] text-[#107c10] dark:text-[#54b054] font-medium">{{ ms.approvedBy || 'Tamamlandı' }}</span>
+              @end
+            </div>
+          </td>
+        </tr>
+      @end
+    @end
+  </div>
+
+  @component('atlas::components/modal', {
+    id: 'project-new-milestone-modal',
+    title: 'Yeni Kilometre Taşı & Hak Ediş',
+    size: 'md',
+  })
+    <form method="POST" action="/project/milestones" class="space-y-4">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+      <div>
+        <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Proje</label>
+        <select name="project_id" required class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5]">
+          @each(p in projects)
+            <option value="{{ p.id }}">{{ p.code }} — {{ p.name }}</option>
+          @end
+        </select>
+      </div>
+      @!component('atlas::components/input', { label: 'Kilometre Taşı Başlığı', name: 'title', placeholder: 'Faz 1 Canlı Geçiş Onayı', required: true })
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        @!component('atlas::components/input', { label: 'Hedef Tarih', name: 'due_date', type: 'date', required: true })
+        @!component('atlas::components/input', { label: 'Hak Ediş Tutarı (₺)', name: 'billing_amount', type: 'number', value: 0 })
+      </div>
+      @!component('atlas::components/switch', { name: 'is_billable', id: 'ms_billable', checked: true, label: 'Faturalanabilir Hak Ediş' })
+      @!component('atlas::components/input', { label: 'Notlar', name: 'notes', placeholder: 'Kabul kriteri veya teslimat notu' })
+      <div class="flex justify-end gap-2 pt-3 border-t border-[#e0e0e0] dark:border-[#2e2e2e]">
+        @!component('atlas::components/button', { text: 'Vazgeç', type: 'button', variant: 'secondary', size: 'sm', attributes: { '@click': "$dispatch('close-modal', 'project-new-milestone-modal')" } })
+        @!component('atlas::components/button', { text: 'Kaydet', type: 'submit', variant: 'primary', size: 'sm', icon: 'ti ti-check' })
+      </div>
+    </form>
+  @end
+@end

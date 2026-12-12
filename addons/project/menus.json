@@ -8,7 +8,7 @@
     "children": [
       {
         "id": "project_planning_section",
-        "name": "Projeler & Planlama",
+        "name": "Proje & Teslimat",
         "icon": "ti ti-layout-kanban",
         "route": "/project",
         "children": [
@@ -39,6 +39,35 @@
             "route": "/project/timesheets",
             "icon": "ti ti-clock-hour-4",
             "sequence": 40
+          }
+        ]
+      },
+      {
+        "id": "project_governance_section",
+        "name": "Yönetişim & Analitik",
+        "icon": "ti ti-chart-bar",
+        "route": "/project/analytics",
+        "children": [
+          {
+            "id": "menu-project-analytics",
+            "name": "Portföy & EVM Analitiği",
+            "route": "/project/analytics",
+            "icon": "ti ti-gauge",
+            "sequence": 10
+          },
+          {
+            "id": "menu-project-milestones",
+            "name": "Kilometre Taşları & Hak Ediş",
+            "route": "/project/milestones",
+            "icon": "ti ti-flag",
+            "sequence": 20
+          },
+          {
+            "id": "menu-project-risks",
+            "name": "Risk & Değişiklik Kaydı",
+            "route": "/project/risks",
+            "icon": "ti ti-alert-triangle",
+            "sequence": 30
           }
         ]
       },

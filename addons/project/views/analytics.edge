@@ -1,0 +1,165 @@
+@layout('atlas::components/layout')
+  @component('atlas::components/page_header', {
+    title: 'Portföy & EVM Analitiği',
+    breadcrumbs: [{ label: 'Projeler', url: '/project' }, { label: 'Portföy & EVM' }],
+  })
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text: 'Kilometre Taşları',
+        href: '/project/milestones',
+        variant: 'secondary',
+        size: 'sm',
+        icon: 'ti ti-flag',
+      })
+      @!component('atlas::components/button', {
+        text: 'Risk & Değişiklik Kaydı',
+        href: '/project/risks',
+        variant: 'primary',
+        size: 'sm',
+        icon: 'ti ti-alert-triangle',
+      })
+    @end
+  @end
+
+  <div class="space-y-5 pb-12">
+    {{-- Portfolio EVM KPI Strip --}}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      @!component('atlas::components/stat_card', {
+        title: 'Toplam Portföy Bütçesi',
+        value: '₺' + Number(evm.summary.totalBudget || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
+        icon: 'ti ti-briefcase',
+        color: 'blue',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Portföy CPI / SPI',
+        value: evm.summary.portfolioCpi.toFixed(2) + ' / ' + evm.summary.portfolioSpi.toFixed(2),
+        icon: 'ti ti-gauge',
+        color: evm.summary.portfolioCpi >= 0.95 && evm.summary.portfolioSpi >= 0.9 ? 'emerald' : 'amber',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Ortalama Kaynak Doluluğu',
+        value: '%' + utilization.summary.avgUtilizationPct,
+        icon: 'ti ti-users',
+        color: utilization.summary.overallocatedCount > 0 ? 'rose' : 'indigo',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Açık Risk & Sorun',
+        value: openRiskCount,
+        icon: 'ti ti-alert-triangle',
+        color: openRiskCount > 0 ? 'rose' : 'emerald',
+      })
+    </div>
+
+    {{-- Section 1: Earned Value Management Table --}}
+    @component('atlas::components/card', {
+      title: 'Kazanılmış Değer & Bütçe Performansı',
+      subtitle: 'Saatlik birim maliyet: ₺' + Number(settings.defaultHourlyRate).toLocaleString('tr-TR') + ' · CPI ≥ 1.00 maliyet verimliliği, SPI ≥ 1.00 takvim uyumu gösterir',
+    })
+      @component('atlas::components/table', {
+        id: 'project-evm-table',
+        exportable: true,
+        exportFilename: 'proje-portfoy-evm-analizi',
+        headers: [
+          { label: 'Proje' },
+          { label: 'Bütçe', align: 'right' },
+          { label: 'Kazanılmış / Gerçekleşen', align: 'right' },
+          { label: 'CPI / SPI', align: 'center' },
+          { label: 'Bütçe Yakımı' },
+          { label: 'İlerleme' },
+          { label: 'Sağlık', align: 'center' },
+        ],
+        emptyTitle: 'Analiz edilecek proje bulunamadı',
+        emptyDescription: 'Proje oluşturduğunuzda kazanılmış değer ve bütçe analizleri burada hesaplanır.',
+        emptyIcon: 'ti ti-folder',
+      })
+        @each(row in evm.rows)
+          <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424] transition-colors">
+            <td class="py-3 px-4">
+              <a href="/project/{{ row.id }}" class="text-xs font-semibold text-[#0f6cbd] dark:text-[#479ef5] hover:underline">
+                {{ row.name }}
+              </a>
+              <div class="font-mono text-[11px] text-[#616161] dark:text-[#adadad]">
+                {{ row.code }} · {{ row.loggedHours }} / {{ row.estimatedHours }} sa
+              </div>
+            </td>
+            <td class="py-3 px-4 text-right font-mono text-xs tabular-nums text-[#242424] dark:text-[#e5e5e5]">
+              ₺{{ row.budget.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
+            </td>
+            <td class="py-3 px-4 text-right font-mono text-xs tabular-nums">
+              <div class="text-[#107c10] dark:text-[#54b054] font-semibold">EV: ₺{{ row.earnedValue.toLocaleString('tr-TR') }}</div>
+              <div class="text-[#616161] dark:text-[#adadad] text-[11px]">AC: ₺{{ row.actualCost.toLocaleString('tr-TR') }}</div>
+            </td>
+            <td class="py-3 px-4 text-center font-mono text-xs font-bold whitespace-nowrap">
+              <span class="{{ row.cpi < 0.9 ? 'text-[#c50f1f] dark:text-[#dc626d]' : 'text-[#107c10] dark:text-[#54b054]' }}">{{ row.cpi.toFixed(2) }}</span>
+              <span class="text-[#616161] mx-1">/</span>
+              <span class="{{ row.spi < 0.9 ? 'text-[#d83b01] dark:text-[#f7b955]' : 'text-[#0f6cbd] dark:text-[#479ef5]' }}">{{ row.spi.toFixed(2) }}</span>
+            </td>
+            <td class="py-3 px-4 w-36">
+              @!component('atlas::components/progress_bar', {
+                value: Math.min(100, row.budgetBurnPct),
+                color: row.budgetBurnPct > 100 ? 'error' : (row.budgetBurnPct >= settings.budgetWarningThresholdPct ? 'warning' : 'brand'),
+                showValue: true,
+              })
+            </td>
+            <td class="py-3 px-4 w-36">
+              @!component('atlas::components/progress_bar', {
+                value: row.progressPct,
+                color: 'success',
+                showValue: true,
+              })
+            </td>
+            <td class="py-3 px-4 text-center whitespace-nowrap">
+              @if(row.health === 'critical')
+                @!component('atlas::components/badge', { text: 'Kritik', color: 'rose', dot: true })
+              @elseif(row.health === 'at_risk')
+                @!component('atlas::components/badge', { text: 'Riskli', color: 'amber', dot: true })
+              @else
+                @!component('atlas::components/badge', { text: 'Sağlıklı', color: 'emerald', dot: true })
+              @end
+            </td>
+          </tr>
+        @end
+      @end
+    @end
+
+    {{-- Section 2: Resource Utilization Heat Map --}}
+    @component('atlas::components/card', {
+      title: 'Kaynak Kullanım & Kapasite Dağılımı',
+      subtitle: 'Son 30 gün zaman çizelgesi kayıtları · Haftalık kapasite: ' + settings.weeklyCapacityHours + ' saat · Hedef doluluk: %' + settings.targetUtilizationPct,
+    })
+      @if(utilization.rows.length === 0)
+        <div class="py-8 text-center text-xs text-[#616161] dark:text-[#adadad]">
+          Son 30 günde kaydedilmiş zaman çizelgesi verisi bulunmuyor.
+        </div>
+      @else
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          @each(res in utilization.rows)
+            <div class="p-4 rounded border border-[#e0e0e0] dark:border-[#2e2e2e] bg-[#fafafa] dark:bg-[#1a1a1a] space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ res.employeeName }}</div>
+                  <div class="text-[11px] text-[#616161] dark:text-[#adadad]">{{ res.departmentName }} · {{ res.projectCount }} proje</div>
+                </div>
+                @if(res.status === 'overallocated')
+                  @!component('atlas::components/badge', { text: 'Aşırı Yük', color: 'rose', dot: true })
+                @elseif(res.status === 'optimal')
+                  @!component('atlas::components/badge', { text: 'Dengeli', color: 'emerald', dot: true })
+                @else
+                  @!component('atlas::components/badge', { text: 'Boş Kapasite', color: 'blue', dot: true })
+                @end
+              </div>
+
+              @!component('atlas::components/progress_bar', {
+                label: res.loggedHours + ' / ' + res.capacityHours + ' saat',
+                value: Math.min(100, res.utilizationPct),
+                color: res.status === 'overallocated' ? 'error' : (res.status === 'optimal' ? 'success' : 'brand'),
+                showValue: true,
+                thickness: 'large',
+              })
+            </div>
+          @end
+        </div>
+      @end
+    @end
+  </div>
+@end

@@ -3172,6 +3172,101 @@ export class ProductVariantSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class ProjectMilestoneSchema extends BaseModel {
+  static $columns = ['approvedBy', 'billingAmount', 'code', 'completedDate', 'createdAt', 'dueDate', 'id', 'isBillable', 'notes', 'projectId', 'status', 'title', 'updatedAt'] as const
+  $columns = ProjectMilestoneSchema.$columns
+  @column()
+  declare approvedBy: string | null
+  @column()
+  declare billingAmount: number
+  @column()
+  declare code: string
+  @column()
+  declare completedDate: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare dueDate: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isBillable: boolean
+  @column()
+  declare notes: string | null
+  @column()
+  declare projectId: number
+  @column()
+  declare status: string
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class ProjectRiskSchema extends BaseModel {
+  static $columns = ['code', 'createdAt', 'entryType', 'financialImpact', 'id', 'impact', 'mitigationPlan', 'ownerId', 'probability', 'projectId', 'status', 'title', 'updatedAt'] as const
+  $columns = ProjectRiskSchema.$columns
+  @column()
+  declare code: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare entryType: string
+  @column()
+  declare financialImpact: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare impact: number
+  @column()
+  declare mitigationPlan: string | null
+  @column()
+  declare ownerId: number | null
+  @column()
+  declare probability: number
+  @column()
+  declare projectId: number
+  @column()
+  declare status: string
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class ProjectSettingSchema extends BaseModel {
+  static $columns = ['autoCreateFromSales', 'budgetWarningThresholdPct', 'companyId', 'createdAt', 'defaultBillingType', 'defaultHourlyRate', 'enableDeadlineAlerts', 'enableTimeTracking', 'id', 'projectCodePrefix', 'requireTimesheetApproval', 'targetUtilizationPct', 'updatedAt', 'weeklyCapacityHours'] as const
+  $columns = ProjectSettingSchema.$columns
+  @column()
+  declare autoCreateFromSales: boolean
+  @column()
+  declare budgetWarningThresholdPct: number
+  @column()
+  declare companyId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare defaultBillingType: string
+  @column()
+  declare defaultHourlyRate: number
+  @column()
+  declare enableDeadlineAlerts: boolean
+  @column()
+  declare enableTimeTracking: boolean
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare projectCodePrefix: string
+  @column()
+  declare requireTimesheetApproval: boolean
+  @column()
+  declare targetUtilizationPct: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare weeklyCapacityHours: number
+}
+
 export class ProjectTaskSchema extends BaseModel {
   static $columns = ['assignedTo', 'createdAt', 'deadline', 'dependsOnTaskId', 'description', 'estimatedHours', 'id', 'isCompleted', 'isMilestone', 'priority', 'progress', 'projectId', 'spentHours', 'stage', 'startDate', 'title', 'updatedAt'] as const
   $columns = ProjectTaskSchema.$columns

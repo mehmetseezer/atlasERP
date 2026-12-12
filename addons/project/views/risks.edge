@@ -1,0 +1,178 @@
+@layout('atlas::components/layout')
+  @component('atlas::components/page_header', {
+    title: 'Risk & Değişiklik Kaydı',
+    breadcrumbs: [{ label: 'Projeler', url: '/project' }, { label: 'Risk & Değişiklik' }],
+  })
+    @slot('actions')
+      @!component('atlas::components/button', {
+        text: 'Yeni Kayıt Ekle',
+        variant: 'primary',
+        size: 'sm',
+        icon: 'ti ti-plus',
+        attributes: { '@click': "$dispatch('open-modal', 'project-new-risk-modal')" },
+      })
+    @end
+  @end
+
+  <div class="space-y-4 pb-12">
+    {{-- KPI Strip --}}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      @!component('atlas::components/stat_card', {
+        title: 'Toplam RAID Kaydı',
+        value: counts.all,
+        icon: 'ti ti-shield',
+        color: 'blue',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Yüksek / Kritik Risk',
+        value: criticalCount,
+        icon: 'ti ti-alert-triangle',
+        color: criticalCount > 0 ? 'rose' : 'emerald',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Açık Mali Risk Maruziyeti',
+        value: '₺' + Number(openExposure || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }),
+        icon: 'ti ti-currency-lira',
+        color: 'amber',
+      })
+      @!component('atlas::components/stat_card', {
+        title: 'Değişiklik Talepleri',
+        value: counts.change_request,
+        icon: 'ti ti-git-branch',
+        color: 'indigo',
+      })
+    </div>
+
+    {{-- Type Tabs --}}
+    <div class="border-b border-[#e1dfdd] dark:border-[#2e2e2e]">
+      @!component('atlas::components/tabs', {
+        tabs: [
+          { id: 'all', label: 'Tümü', badge: counts.all, href: '/project/risks', active: activeType === 'all' },
+          { id: 'risk', label: 'Riskler', badge: counts.risk, href: '/project/risks?type=risk', active: activeType === 'risk' },
+          { id: 'issue', label: 'Sorunlar', badge: counts.issue, href: '/project/risks?type=issue', active: activeType === 'issue' },
+          { id: 'change_request', label: 'Değişiklik Talepleri', badge: counts.change_request, href: '/project/risks?type=change_request', active: activeType === 'change_request' },
+          { id: 'decision', label: 'Kararlar', badge: counts.decision, href: '/project/risks?type=decision', active: activeType === 'decision' },
+        ],
+        variant: 'underline',
+      })
+    </div>
+
+    {{-- RAID Table --}}
+    @component('atlas::components/table', {
+      id: 'project-risks-table',
+      exportable: true,
+      exportFilename: 'proje-raid-risk-kaydi',
+      headers: [
+        { label: 'Kod & Tür' },
+        { label: 'Proje & Başlık' },
+        { label: 'Sorumlu' },
+        { label: 'Skor (O x E)', align: 'center' },
+        { label: 'Mali Etki', align: 'right' },
+        { label: 'Durum', align: 'center' },
+        { label: 'Güncelle', align: 'right', sortable: false },
+      ],
+      emptyTitle: 'Risk veya değişiklik kaydı yok',
+      emptyDescription: 'Proje risklerini, açık sorunları ve kapsam değişiklik taleplerini buradan yönetin.',
+      emptyIcon: 'ti ti-shield-check',
+    })
+      @each(item in items)
+        <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424] transition-colors">
+          <td class="py-3 px-4 whitespace-nowrap">
+            <div class="font-mono text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ item.code }}</div>
+            <div class="mt-0.5">
+              @!component('atlas::components/badge', { text: item.typeMeta.label, color: item.typeMeta.badgeColor })
+            </div>
+          </td>
+          <td class="py-3 px-4">
+            <div class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ item.title }}</div>
+            <div class="text-[11px] text-[#616161] dark:text-[#adadad]">{{ item.project ? item.project.name : '#' + item.projectId }}</div>
+            @if(item.mitigationPlan)
+              <div class="text-[11px] text-[#424242] dark:text-[#d6d6d6] mt-0.5">Önlem: {{ item.mitigationPlan }}</div>
+            @end
+          </td>
+          <td class="py-3 px-4 text-xs text-[#424242] dark:text-[#d6d6d6] whitespace-nowrap">
+            {{ item.owner ? item.owner.name : 'Atanmamış' }}
+          </td>
+          <td class="py-3 px-4 text-center whitespace-nowrap">
+            @!component('atlas::components/badge', { text: item.severityMeta.label, color: item.severityMeta.badgeColor })
+          </td>
+          <td class="py-3 px-4 text-right font-mono text-xs tabular-nums text-[#242424] dark:text-[#e5e5e5] whitespace-nowrap">
+            ₺{{ Number(item.financialImpact || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}
+          </td>
+          <td class="py-3 px-4 text-center whitespace-nowrap">
+            @!component('atlas::components/badge', { text: item.statusMeta.label, color: item.statusMeta.badgeColor, dot: true })
+          </td>
+          <td class="py-3 px-4 text-right whitespace-nowrap">
+            <form method="POST" action="/project/risks/{{ item.id }}/status" class="inline">
+              <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+              <select
+                name="status"
+                onchange="this.form.submit()"
+                class="h-7 px-2 text-[11px] rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5] cursor-pointer"
+              >
+                <option value="open" {{ item.status === 'open' ? 'selected' : '' }}>Açık</option>
+                <option value="mitigating" {{ item.status === 'mitigating' ? 'selected' : '' }}>Önlemde</option>
+                <option value="escalated" {{ item.status === 'escalated' ? 'selected' : '' }}>Üst Yönetim</option>
+                <option value="closed" {{ item.status === 'closed' ? 'selected' : '' }}>Kapalı</option>
+              </select>
+            </form>
+          </td>
+        </tr>
+      @end
+    @end
+  </div>
+
+  @component('atlas::components/modal', {
+    id: 'project-new-risk-modal',
+    title: 'Yeni Risk / Sorun / Değişiklik Kaydı',
+    size: 'md',
+  })
+    <form method="POST" action="/project/risks" class="space-y-4">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Proje</label>
+          <select name="project_id" required class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5]">
+            @each(p in projects)
+              <option value="{{ p.id }}">{{ p.code }} — {{ p.name }}</option>
+            @end
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Kayıt Türü</label>
+          <select name="entry_type" class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5]">
+            <option value="risk">Risk</option>
+            <option value="issue">Sorun</option>
+            <option value="change_request">Değişiklik Talebi</option>
+            <option value="decision">Karar Kaydı</option>
+          </select>
+        </div>
+      </div>
+
+      @!component('atlas::components/input', { label: 'Başlık', name: 'title', placeholder: 'Tedarikçi API teslimatında gecikme riski', required: true })
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        @!component('atlas::components/input', { label: 'Olasılık (1–5)', name: 'probability', type: 'number', value: 3 })
+        @!component('atlas::components/input', { label: 'Etki (1–5)', name: 'impact', type: 'number', value: 3 })
+        @!component('atlas::components/input', { label: 'Mali Etki (₺)', name: 'financial_impact', type: 'number', value: 0 })
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-[#242424] dark:text-[#e5e5e5] mb-1">Sorumlu Personel</label>
+        <select name="owner_id" class="w-full h-9 px-3 text-xs rounded border border-[#d1d1d1] dark:border-[#3d3d3d] bg-white dark:bg-[#1f1f1f] text-[#242424] dark:text-[#e5e5e5]">
+          <option value="">Atanmamış</option>
+          @each(emp in employees)
+            <option value="{{ emp.id }}">{{ emp.name }}</option>
+          @end
+        </select>
+      </div>
+
+      @!component('atlas::components/input', { label: 'Önlem / Aksiyon Planı', name: 'mitigation_plan', placeholder: 'Alternatif entegrasyon planı hazırlandı' })
+
+      <div class="flex justify-end gap-2 pt-3 border-t border-[#e0e0e0] dark:border-[#2e2e2e]">
+        @!component('atlas::components/button', { text: 'Vazgeç', type: 'button', variant: 'secondary', size: 'sm', attributes: { '@click': "$dispatch('close-modal', 'project-new-risk-modal')" } })
+        @!component('atlas::components/button', { text: 'Kaydet', type: 'submit', variant: 'primary', size: 'sm', icon: 'ti ti-check' })
+      </div>
+    </form>
+  @end
+@end

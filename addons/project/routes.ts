@@ -6,6 +6,7 @@ const TaskController = () => import('./controllers/task_controller.ts')
 const TimesheetController = () => import('./controllers/timesheet_controller.ts')
 const ProjectSettingsController = () => import('./controllers/project_settings_controller.ts')
 const GanttController = () => import('./controllers/gantt_controller.ts')
+const ProjectEnterpriseController = () => import('./controllers/project_enterprise_controller.ts')
 
 export default function registerProjectRoutes() {
   // ⚙️ Proje Ayarları
@@ -17,6 +18,42 @@ export default function registerProjectRoutes() {
     .post('/settings', [ProjectSettingsController, 'update'])
     .as('project.settings.update')
     .use(middleware.permission('project.create'))
+
+  // 📊 Portföy, EVM (CPI/SPI) & Kaynak Kullanım Analitiği
+  router
+    .get('/analytics', [ProjectEnterpriseController, 'analytics'])
+    .as('project.analytics')
+    .use(middleware.permission('project.view'))
+
+  // 🏁 Kilometre Taşları & Hak Ediş
+  router
+    .get('/milestones', [ProjectEnterpriseController, 'milestones'])
+    .as('project.milestones')
+    .use(middleware.permission('project.view'))
+  router
+    .post('/milestones', [ProjectEnterpriseController, 'storeMilestone'])
+    .as('project.milestones.store')
+    .use(middleware.permission('project.create'))
+  router
+    .post('/milestones/:id/status', [ProjectEnterpriseController, 'updateMilestoneStatus'])
+    .as('project.milestones.status')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('project.create'))
+
+  // 🛡️ Risk, Sorun & Değişiklik Kaydı (RAID)
+  router
+    .get('/risks', [ProjectEnterpriseController, 'risks'])
+    .as('project.risks')
+    .use(middleware.permission('project.view'))
+  router
+    .post('/risks', [ProjectEnterpriseController, 'storeRisk'])
+    .as('project.risks.store')
+    .use(middleware.permission('project.task.manage'))
+  router
+    .post('/risks/:id/status', [ProjectEnterpriseController, 'updateRiskStatus'])
+    .as('project.risks.status')
+    .where('id', router.matchers.number())
+    .use(middleware.permission('project.task.manage'))
 
   // 📋 Projeler Listesi (Ana Görünüm)
   router
@@ -65,7 +102,7 @@ export default function registerProjectRoutes() {
     .where('id', router.matchers.number())
     .use(middleware.permission('project.task.manage'))
 
-  // ⏱️ Zaman Çizelgeleri (Timesheets)
+  // ⏱️ Zaman Çizelgeleri
   router
     .get('/timesheets', [TimesheetController, 'index'])
     .as('project.timesheets')
