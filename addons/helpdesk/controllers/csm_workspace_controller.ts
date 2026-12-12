@@ -3,6 +3,7 @@ import { basename, resolve } from 'node:path'
 import type { HttpContext } from '@adonisjs/core/http'
 import app from '@adonisjs/core/services/app'
 import { AuthorizationDeniedError } from '../../../app/core/security/errors.ts'
+import { authorization } from '../../../app/core/security/authorization_service.ts'
 import HelpdeskStage from '../models/helpdesk_stage.ts'
 import HelpdeskSla from '../models/helpdesk_sla.ts'
 import HelpdeskTicket, {
@@ -18,6 +19,7 @@ import CsmSlaInstance from '../models/csm_sla_instance.ts'
 import CsmOlaInstance from '../models/csm_ola_instance.ts'
 import CsmRoutingDecision from '../models/csm_routing_decision.ts'
 import entitlementService from '../services/entitlement_service.ts'
+import queueService from '../services/queue_service.ts'
 import helpdeskService from '../services/helpdesk_service.ts'
 import workItemService from '../services/work_item_service.ts'
 import caseLifecycleService, {
@@ -176,6 +178,20 @@ export default class CsmWorkspaceController {
     if (requestedId) {
       try {
         activeItem = await workItemService.findScopedOrFail(requestedId, companyId)
+
+        // Enforce server-side private queue authorization if the work item is in a private queue
+        if (activeItem.queueId) {
+          const user = (ctx.auth as { user?: { id?: number; isSuperuser?: boolean } })?.user
+          let isSupervisor = Boolean(user?.isSuperuser)
+          if (!isSupervisor && user) {
+            const perms = await authorization.getUserPermissions(user as never, companyId)
+            isSupervisor = perms.has('helpdesk.supervisor.view')
+          }
+          await queueService.assertQueueAccess(activeItem.queueId, companyId, {
+            userId: user?.id ?? null,
+            isSupervisor,
+          })
+        }
         const [tl, slas, olas, decisions] = await Promise.all([
           conversationService.listAgentTimeline(activeItem.id, companyId),
           CsmSlaInstance.query()

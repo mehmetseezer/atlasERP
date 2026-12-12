@@ -225,6 +225,15 @@ export default class CsmOperationsController {
       })
 
     try {
+      const targetQueueId = Number(request.input('target_queue_id'))
+      const ownedQueue = await CsmQueue.query()
+        .where('id', targetQueueId)
+        .where('company_id', companyId)
+        .first()
+      if (!ownedQueue) {
+        throw new AuthorizationDeniedError('Hedef kuyruk bulunamadı veya bu şirkete ait değil.')
+      }
+
       await CsmRoutingRule.create({
         companyId,
         name: String(request.input('name', '')).trim(),
@@ -236,7 +245,7 @@ export default class CsmOperationsController {
         matchPriority: request.input('match_priority') || null,
         matchChannel: request.input('match_channel') || null,
         requiredSkillsJson: JSON.stringify(requiredSkills),
-        targetQueueId: Number(request.input('target_queue_id')),
+        targetQueueId: ownedQueue.id,
         strategy: (request.input('strategy') || 'weighted_score') as CsmRoutingStrategy,
         weightsJson: JSON.stringify({ skill: 50, workload: 30, idle: 15, priority: 5 }),
       })
@@ -305,11 +314,27 @@ export default class CsmOperationsController {
   async storeSlaPolicy(ctx: HttpContext) {
     const companyId = await this.resolveCompanyId(ctx)
     const { request, response, session } = ctx
-    const cal = await businessCalendarService.ensureDefaultCalendar(companyId)
+    const requestedCalId = request.input('calendar_id')
+      ? Number(request.input('calendar_id'))
+      : null
+    let calendarId: number
+    if (requestedCalId) {
+      const ownedCal = await CsmBusinessCalendar.query()
+        .where('id', requestedCalId)
+        .where('company_id', companyId)
+        .first()
+      if (!ownedCal) {
+        throw new AuthorizationDeniedError('Seçilen takvim bu şirkete ait değil.')
+      }
+      calendarId = ownedCal.id
+    } else {
+      const cal = await businessCalendarService.ensureDefaultCalendar(companyId)
+      calendarId = cal.id
+    }
     await CsmSlaPolicy.create({
       companyId,
       name: String(request.input('name', 'Yeni SLA Politikası')).trim(),
-      calendarId: Number(request.input('calendar_id') || cal.id),
+      calendarId,
       workItemType: request.input('work_item_type') || null,
       priority: request.input('priority') || null,
       firstResponseMinutes: Number(request.input('first_response_minutes', 60)),
@@ -327,13 +352,39 @@ export default class CsmOperationsController {
   async storeOlaPolicy(ctx: HttpContext) {
     const companyId = await this.resolveCompanyId(ctx)
     const { request, response, session } = ctx
-    const cal = await businessCalendarService.ensureDefaultCalendar(companyId)
+    const requestedCalId = request.input('calendar_id')
+      ? Number(request.input('calendar_id'))
+      : null
+    let calendarId: number
+    if (requestedCalId) {
+      const ownedCal = await CsmBusinessCalendar.query()
+        .where('id', requestedCalId)
+        .where('company_id', companyId)
+        .first()
+      if (!ownedCal) {
+        throw new AuthorizationDeniedError('Seçilen takvim bu şirkete ait değil.')
+      }
+      calendarId = ownedCal.id
+    } else {
+      const cal = await businessCalendarService.ensureDefaultCalendar(companyId)
+      calendarId = cal.id
+    }
+    const requestedQueueId = request.input('queue_id') ? Number(request.input('queue_id')) : null
+    if (requestedQueueId) {
+      const ownedQ = await CsmQueue.query()
+        .where('id', requestedQueueId)
+        .where('company_id', companyId)
+        .first()
+      if (!ownedQ) {
+        throw new AuthorizationDeniedError('Seçilen kuyruk bu şirkete ait değil.')
+      }
+    }
     await CsmOlaPolicy.create({
       companyId,
       name: String(request.input('name', 'Yeni OLA Politikası')).trim(),
       department: String(request.input('department', 'Teknik Destek')).trim(),
-      queueId: request.input('queue_id') ? Number(request.input('queue_id')) : null,
-      calendarId: Number(request.input('calendar_id') || cal.id),
+      queueId: requestedQueueId,
+      calendarId,
       assignmentMinutes: Number(request.input('assignment_minutes', 30)),
       responseMinutes: Number(request.input('response_minutes', 60)),
       resolutionMinutes: Number(request.input('resolution_minutes', 240)),
@@ -362,11 +413,19 @@ export default class CsmOperationsController {
     const companyId = await this.resolveCompanyId(ctx)
     const { request, response, session } = ctx
     try {
+      const customerId = Number(request.input('customer_id'))
+      const ownedCustomer = await Contact.query()
+        .where('id', customerId)
+        .where((q) => q.where('company_id', companyId).orWhereNull('company_id'))
+        .first()
+      if (!ownedCustomer) {
+        throw new AuthorizationDeniedError('Seçilen müşteri kaydı bu şirkete ait değil.')
+      }
       await entitlementService.create({
         companyId,
         code: String(request.input('code', '')),
         name: String(request.input('name', '')),
-        customerId: Number(request.input('customer_id')),
+        customerId: ownedCustomer.id,
         contractNumber: request.input('contract_number'),
         startDate: String(request.input('start_date', '2026-01-01')),
         endDate: String(request.input('end_date', '2026-12-31')),

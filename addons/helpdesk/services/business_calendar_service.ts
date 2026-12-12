@@ -73,9 +73,12 @@ export class BusinessCalendarService {
 
       for (const interval of intervals) {
         const winStart = this.parseTimeOnDate(cursor, interval.start)
-        const winEnd = this.parseTimeOnDate(cursor, interval.end)
+        let winEnd = this.parseTimeOnDate(cursor, interval.end)
 
-        if (winEnd <= winStart) continue
+        // Support overnight intervals crossing midnight (e.g., 22:00 -> 06:00 next day)
+        if (winEnd <= winStart) {
+          winEnd = winEnd.plus({ days: 1 })
+        }
         if (cursor >= winEnd) continue
 
         const effectiveStart = cursor < winStart ? winStart : cursor

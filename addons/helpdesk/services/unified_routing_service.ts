@@ -440,7 +440,8 @@ export class UnifiedRoutingService {
     workItemId: number,
     agentProfileId: number,
     companyId: number,
-    actorName: string
+    actorName: string,
+    options?: { forceOverride?: boolean }
   ): Promise<HelpdeskTicket> {
     const { item, agent, previousAgentId } = await db.transaction(async (trx) => {
       const ticket = await HelpdeskTicket.query({ client: trx })
@@ -460,6 +461,12 @@ export class UnifiedRoutingService {
 
       if (!targetAgent) {
         throw new Error('Hedef temsilci bulunamadı veya bu şirkete ait değil.')
+      }
+
+      if (targetAgent.presenceStatus === 'offline' && !options?.forceOverride) {
+        throw new Error(
+          `Çevrimdışı (offline) durumdaki "${targetAgent.displayName}" temsilcisine süpervizör onayı olmadan atama yapılamaz.`
+        )
       }
 
       const prevAgentId = ticket.assignedAgentId

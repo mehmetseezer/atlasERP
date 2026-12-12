@@ -1,4 +1,5 @@
 import { DateTime } from 'luxon'
+import db from '@adonisjs/lucid/services/db'
 import CsmOlaPolicy from '../models/csm_ola_policy.ts'
 import CsmOlaInstance from '../models/csm_ola_instance.ts'
 import CsmBusinessCalendar from '../models/csm_business_calendar.ts'
@@ -86,37 +87,57 @@ export class OlaEngineService {
 
     const active = await query
     let breachedCount = 0
+    const nowSql = now.toSQL()
 
     for (const inst of active) {
       const responseBreached = !inst.respondedAt && now > inst.targetResponseAt
       const resolutionBreached = !inst.completedAt && now > inst.targetResolutionAt
 
       if (responseBreached || resolutionBreached) {
-        inst.status = 'breached'
-        inst.breachedAt = now
-        inst.escalatedTo = inst.policy?.escalationDepartment || 'Yönetim Eskalasyon'
-        await inst.save()
-        breachedCount++
+        const escalatedTo = inst.policy?.escalationDepartment || 'Yönetim Eskalasyon'
+        const claimed = await db.transaction(async (trx) => {
+          const updated = await db
+            .from('csm_ola_instances')
+            .useTransaction(trx)
+            .where('id', inst.id)
+            .where('company_id', inst.companyId)
+            .where('status', 'active')
+            .update({
+              status: 'breached',
+              breached_at: nowSql,
+              escalated_to: escalatedTo,
+            })
 
-        await csmEventService.emit(
-          'ola.breached',
-          inst.workItemId,
-          {
-            olaInstanceId: inst.id,
-            workItemId: inst.workItemId,
-            department: inst.department,
-            escalatedTo: inst.escalatedTo,
-          },
-          { companyId: inst.companyId }
-        )
+          if (Number(updated || 0) === 0) return false
 
-        await audit.log({
-          module: 'helpdesk',
-          action: 'OLA İhlali & Departman Eskalasyonu',
-          entityType: 'csm_ola_instance',
-          entityId: inst.id,
-          summary: `Departman "${inst.department}" OLA süresini aştı → ${inst.escalatedTo}.`,
+          await csmEventService.emit(
+            'ola.breached',
+            inst.workItemId,
+            {
+              olaInstanceId: inst.id,
+              workItemId: inst.workItemId,
+              department: inst.department,
+              escalatedTo,
+            },
+            {
+              companyId: inst.companyId,
+              trx,
+              eventId: `ola-breach-${inst.companyId}-${inst.id}`,
+            }
+          )
+          return true
         })
+
+        if (claimed) {
+          breachedCount++
+          await audit.log({
+            module: 'helpdesk',
+            action: 'OLA İhlali & Departman Eskalasyonu',
+            entityType: 'csm_ola_instance',
+            entityId: inst.id,
+            summary: `Departman "${inst.department}" OLA süresini aştı → ${escalatedTo}.`,
+          })
+        }
       }
     }
 

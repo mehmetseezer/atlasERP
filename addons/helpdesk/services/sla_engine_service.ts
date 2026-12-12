@@ -191,66 +191,109 @@ export class SlaEngineService {
   }
 
   /**
-   * Evaluates warning and breach thresholds across active SLA instances and emits domain events.
+   * Evaluates warning and breach thresholds across active SLA instances.
+   * Uses atomic conditional updates + transactional outbox with deterministic eventId
+   * so concurrent multi-instance schedulers NEVER emit duplicate warning/breach events.
    */
   async evaluateBreaches(
     companyId?: number,
     now: DateTime = DateTime.now()
-  ): Promise<{ warnings: number; breaches: number }> {
+  ): Promise<{ warnings: number; breaches: number; failed: number }> {
     let query = CsmSlaInstance.query().whereIn('status', ['active', 'warning'])
     if (companyId) query = query.where('company_id', companyId)
 
     const active = await query
     let warnings = 0
     let breaches = 0
+    let failed = 0
+    const nowSql = now.toSQL()
 
     for (const inst of active) {
-      if (now >= inst.targetAt) {
-        inst.status = 'breached'
-        inst.breachedAt = now
-        await inst.save()
-        breaches++
+      try {
+        if (now >= inst.targetAt) {
+          const claimed = await db.transaction(async (trx) => {
+            const updated = await db
+              .from('csm_sla_instances')
+              .useTransaction(trx)
+              .where('id', inst.id)
+              .where('company_id', inst.companyId)
+              .whereIn('status', ['active', 'warning'])
+              .update({
+                status: 'breached',
+                breached_at: nowSql,
+              })
 
-        await csmEventService.emit(
-          'sla.breached',
-          inst.workItemId,
-          {
-            slaInstanceId: inst.id,
-            workItemId: inst.workItemId,
-            metricType: inst.metricType,
-            targetAt: inst.targetAt.toISO(),
-          },
-          { companyId: inst.companyId }
-        )
+            if (Number(updated || 0) === 0) return false
 
-        await audit.log({
-          module: 'helpdesk',
-          action: 'SLA İhlali (Breach)',
-          entityType: 'csm_sla_instance',
-          entityId: inst.id,
-          summary: `WorkItem #${inst.workItemId} (${inst.metricType}) SLA hedefini aştı.`,
-        })
-      } else if (inst.status === 'active' && now >= inst.warningAt) {
-        inst.status = 'warning'
-        await inst.save()
-        warnings++
+            await csmEventService.emit(
+              'sla.breached',
+              inst.workItemId,
+              {
+                slaInstanceId: inst.id,
+                workItemId: inst.workItemId,
+                metricType: inst.metricType,
+                targetAt: inst.targetAt.toISO(),
+              },
+              {
+                companyId: inst.companyId,
+                trx,
+                eventId: `sla-breach-${inst.companyId}-${inst.id}`,
+              }
+            )
+            return true
+          })
 
-        await csmEventService.emit(
-          'sla.warning',
-          inst.workItemId,
-          {
-            slaInstanceId: inst.id,
-            workItemId: inst.workItemId,
-            metricType: inst.metricType,
-            warningAt: inst.warningAt.toISO(),
-            targetAt: inst.targetAt.toISO(),
-          },
-          { companyId: inst.companyId }
-        )
+          if (claimed) {
+            breaches++
+            await audit.log({
+              module: 'helpdesk',
+              action: 'SLA İhlali (Breach)',
+              entityType: 'csm_sla_instance',
+              entityId: inst.id,
+              summary: `WorkItem #${inst.workItemId} (${inst.metricType}) SLA hedefini aştı.`,
+            })
+          }
+        } else if (inst.status === 'active' && now >= inst.warningAt) {
+          const claimed = await db.transaction(async (trx) => {
+            const updated = await db
+              .from('csm_sla_instances')
+              .useTransaction(trx)
+              .where('id', inst.id)
+              .where('company_id', inst.companyId)
+              .where('status', 'active')
+              .update({ status: 'warning' })
+
+            if (Number(updated || 0) === 0) return false
+
+            await csmEventService.emit(
+              'sla.warning',
+              inst.workItemId,
+              {
+                slaInstanceId: inst.id,
+                workItemId: inst.workItemId,
+                metricType: inst.metricType,
+                warningAt: inst.warningAt.toISO(),
+                targetAt: inst.targetAt.toISO(),
+              },
+              {
+                companyId: inst.companyId,
+                trx,
+                eventId: `sla-warning-${inst.companyId}-${inst.id}`,
+              }
+            )
+            return true
+          })
+
+          if (claimed) {
+            warnings++
+          }
+        }
+      } catch {
+        failed++
       }
     }
 
-    return { warnings, breaches }
+    return { warnings, breaches, failed }
   }
 }
 

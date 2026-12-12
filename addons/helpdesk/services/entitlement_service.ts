@@ -6,6 +6,7 @@ import CsmEntitlement, {
   type CsmSupportLevel,
 } from '../models/csm_entitlement.ts'
 import CsmEntitlementConsumption from '../models/csm_entitlement_consumption.ts'
+import HelpdeskTicket from '../models/helpdesk_ticket.ts'
 import csmEventService from './csm_event_service.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
 
@@ -172,6 +173,12 @@ export class EntitlementService {
     }
 
     const result = await db.transaction(async (trx) => {
+      // Enforce company isolation on target work item
+      await HelpdeskTicket.query({ client: trx })
+        .where('id', workItemId)
+        .where('company_id', companyId)
+        .firstOrFail()
+
       const ent = await CsmEntitlement.query({ client: trx })
         .where('id', entitlementId)
         .where('company_id', companyId)
