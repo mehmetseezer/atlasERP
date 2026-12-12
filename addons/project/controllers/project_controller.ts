@@ -17,6 +17,7 @@ import {
   LIFECYCLE_STAGE_META,
   type ProjectLifecycleStage,
 } from '../domain/project_lifecycle_engine.ts'
+import { buildCoreGanttData } from '../../../app/core/utils/gantt_builder.ts'
 import Contact from '../../contacts/models/contact.ts'
 import HrEmployee from '../../hr/models/hr_employee.ts'
 import audit from '../../../app/core/audit/audit_service.ts'
@@ -94,40 +95,61 @@ export default class ProjectController {
       }
     })
 
-    // Portfolio Gantt Timeline Matrix (Dynamics 365 Multi-View: Liste · Pano · Gantt)
-    const todayIso = new Date().toISOString().split('T')[0]
-    const parseMs = (d: string | null | undefined, fallbackMs: number) => {
-      if (!d) return fallbackMs
-      const ms = Date.parse(d)
-      return Number.isNaN(ms) ? fallbackMs : ms
+    // Universal Core Gantt Data (CRM-grade calendar columns, Today line, grouped bars, Excel export)
+    const statusMeta: Record<string, { label: string; hex: string }> = {
+      planned: { label: 'Planlandı', hex: '#0f6cbd' },
+      in_progress: { label: 'Devam Ediyor', hex: '#4f46e5' },
+      on_hold: { label: 'Beklemede', hex: '#d97706' },
+      completed: { label: 'Tamamlandı', hex: '#107c10' },
     }
-    const nowMs = Date.parse(todayIso)
-    const rawBars = decoratedProjects.map((p: any) => {
-      const startMs = parseMs(p.startDate, nowMs)
-      const endMs = Math.max(startMs + 14 * 86400000, parseMs(p.deadline, startMs + 30 * 86400000))
-      return { ...p, startMs, endMs }
-    })
-    const minMs = rawBars.length > 0 ? Math.min(...rawBars.map((b) => b.startMs)) : nowMs
-    const maxMs =
-      rawBars.length > 0 ? Math.max(...rawBars.map((b) => b.endMs)) : nowMs + 60 * 86400000
-    const spanMs = Math.max(14 * 86400000, maxMs - minMs)
-    const ganttProjects = rawBars.map((b) => {
-      const leftPct = Math.max(0, Math.min(95, ((b.startMs - minMs) / spanMs) * 100))
-      const widthPct = Math.max(6, Math.min(100 - leftPct, ((b.endMs - b.startMs) / spanMs) * 100))
-      return {
-        ...b,
-        ganttLeftPct: Number(leftPct.toFixed(1)),
-        ganttWidthPct: Number(widthPct.toFixed(1)),
+    const todayStr = new Date().toISOString().split('T')[0]
+    const groupBudgets: Record<string, number> = {}
+    for (const p of decoratedProjects as any[]) {
+      const k = p.status || 'planned'
+      groupBudgets[k] = (groupBudgets[k] || 0) + Number(p.budget || 0)
+    }
+    const groupSummaries: Record<string, string> = {}
+    for (const [k, v] of Object.entries(groupBudgets)) {
+      groupSummaries[k] = new Intl.NumberFormat('tr-TR', {
+        style: 'currency',
+        currency: 'TRY',
+        maximumFractionDigits: 0,
+      }).format(v)
+    }
+    const portfolioGantt = buildCoreGanttData(
+      (decoratedProjects as any[]).map((p) => {
+        const st = statusMeta[p.status] || statusMeta.planned
+        const isOverdue = Boolean(p.deadline && p.deadline < todayStr && p.status !== 'completed')
+        return {
+          id: p.id,
+          title: `${p.code} — ${p.name}`,
+          subtitle: p.customer ? p.customer.name : 'İç Proje',
+          href: `/project/${p.id}`,
+          groupKey: p.status || 'planned',
+          groupLabel: st.label,
+          groupDotHex: st.hex,
+          startDate: p.startDate,
+          endDate: p.deadline,
+          progressPercent: p.progressPercent,
+          barLabel: new Intl.NumberFormat('tr-TR', {
+            style: 'currency',
+            currency: 'TRY',
+            maximumFractionDigits: 0,
+          }).format(Number(p.budget || 0)),
+          ownerName: p.manager ? p.manager.name : 'Atanmamış',
+          isOverdue,
+        }
+      }),
+      {
+        leftHeader: 'Proje / Müşteri',
+        emptyMessage: 'Zaman çizelgesinde görüntülenecek proje bulunamadı.',
+        groupSummaries,
       }
-    })
-    const ganttMinLabel = new Date(minMs).toISOString().split('T')[0]
-    const ganttMaxLabel = new Date(maxMs).toISOString().split('T')[0]
+    )
 
     return view.render('project::projects', {
       projects: decoratedProjects,
-      ganttProjects,
-      ganttMinLabel,
-      ganttMaxLabel,
+      portfolioGantt,
       stats,
       statusFilter: statusFilter || 'all',
       priorityFilter: priorityFilter || 'all',
@@ -341,36 +363,39 @@ export default class ProjectController {
       })
     )
 
-    // Task-level Gantt metrics for the 360° Tasks tab (Grid / Kanban / Gantt switcher)
-    const baseMs = Date.parse(project.startDate || new Date().toISOString().split('T')[0])
-    const taskRaw = project.tasks.map((t, idx) => {
-      const sMs = t.startDate ? Date.parse(t.startDate) : baseMs + idx * 5 * 86400000
-      const estDays = Math.max(3, Math.ceil(Number(t.estimatedHours || 24) / 8))
-      const eMs = t.deadline
-        ? Math.max(sMs + 2 * 86400000, Date.parse(t.deadline))
-        : sMs + estDays * 86400000
-      return { task: t, sMs, eMs }
-    })
-    const tMin = taskRaw.length > 0 ? Math.min(...taskRaw.map((r) => r.sMs)) : baseMs
-    const tMax =
-      taskRaw.length > 0 ? Math.max(...taskRaw.map((r) => r.eMs)) : baseMs + 30 * 86400000
-    const tSpan = Math.max(7 * 86400000, tMax - tMin)
-    const taskGanttRows = taskRaw.map((r) => {
-      const leftPct = Math.max(0, Math.min(92, ((r.sMs - tMin) / tSpan) * 100))
-      const widthPct = Math.max(8, Math.min(100 - leftPct, ((r.eMs - r.sMs) / tSpan) * 100))
-      return {
-        id: r.task.id,
-        title: r.task.title,
-        stage: r.task.stage,
-        assignee: r.task.assignee ? r.task.assignee.name : 'Atanmamış',
-        estimatedHours: Number(r.task.estimatedHours || 0),
-        spentHours: Number(r.task.spentHours || 0),
-        startDate: r.task.startDate || new Date(r.sMs).toISOString().split('T')[0],
-        dueDate: r.task.deadline || new Date(r.eMs).toISOString().split('T')[0],
-        leftPct: Number(leftPct.toFixed(1)),
-        widthPct: Number(widthPct.toFixed(1)),
+    // Universal Core Gantt Data for 360° Project Tasks tab (Grid · Board · Gantt)
+    const stageMeta: Record<string, { label: string; hex: string }> = {
+      todo: { label: 'Yapılacak', hex: '#0f6cbd' },
+      in_progress: { label: 'Devam Ediyor', hex: '#4f46e5' },
+      review: { label: 'İncelemede', hex: '#d97706' },
+      done: { label: 'Tamamlandı', hex: '#107c10' },
+    }
+    const todayIsoShow = new Date().toISOString().split('T')[0]
+    const taskGantt = buildCoreGanttData(
+      project.tasks.map((t) => {
+        const st = stageMeta[t.stage || 'todo'] || stageMeta.todo
+        const isOverdue = Boolean(t.deadline && t.deadline < todayIsoShow && t.stage !== 'done')
+        return {
+          id: t.id,
+          title: t.title,
+          subtitle: t.wbsCode ? `WBS ${t.wbsCode}` : `Görev #${t.id}`,
+          groupKey: t.stage || 'todo',
+          groupLabel: st.label,
+          groupDotHex: st.hex,
+          startDate: t.startDate || project.startDate,
+          endDate: t.deadline,
+          progressPercent:
+            t.stage === 'done' ? 100 : Number(t.progress || (t.stage === 'in_progress' ? 50 : 15)),
+          barLabel: `${Number(t.estimatedHours || 0)} sa`,
+          ownerName: t.assignee ? t.assignee.name : 'Atanmamış',
+          isOverdue,
+        }
+      }),
+      {
+        leftHeader: 'WBS Görevi / Sorumlu',
+        emptyMessage: 'Bu projede henüz görev bulunmuyor.',
       }
-    })
+    )
 
     const estimatedLaborCost =
       totalEstimatedHours * Number(settings.defaultHourlyRate || 1250) * 0.65
@@ -442,7 +467,7 @@ export default class ProjectController {
       subcontracts,
       resourceRequests,
       allowedTransitions,
-      taskGanttRows,
+      taskGantt,
       estimatesSummary,
       evm: evmResult.rows[0],
       settings,

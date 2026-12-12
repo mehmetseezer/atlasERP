@@ -65,42 +65,16 @@
         </div>
       @end
     @end
-    {{-- Sekmeler --}}
-    <div class="flex items-center gap-2 border-b border-[#e1dfdd]">
-      <button
-        type="button"
-        @click="activeTab = 'settings'"
-        class="px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer flex items-center gap-2"
-        :class="activeTab === 'settings' ? 'border-blue-700 text-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#323130]'"
-      >
-        <i class="ti ti-server-cog text-sm"></i>
-        <span>SMTP Sunucu Ayarları</span>
-      </button>
-      <button
-        type="button"
-        @click="activeTab = 'triggers'"
-        class="px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer flex items-center gap-2"
-        :class="activeTab === 'triggers' ? 'border-blue-700 text-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#323130]'"
-      >
-        <i class="ti ti-bell-ringing text-sm"></i>
-        <span>Otomatik Olay Tetikleyicileri</span>
-        <span class="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-[#f3f2f1] text-[#616161]">
-          {{ triggers.length }}
-        </span>
-      </button>
-      <button
-        type="button"
-        @click="activeTab = 'logs'"
-        class="px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer flex items-center gap-2"
-        :class="activeTab === 'logs' ? 'border-blue-700 text-[#0f6cbd]' : 'border-transparent text-[#616161] hover:text-[#323130]'"
-      >
-        <i class="ti ti-history text-sm"></i>
-        <span>Giden E-Posta Günlüğü (Logs)</span>
-        <span class="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-[#f3f2f1] text-[#616161]">
-          {{ logs.length }}
-        </span>
-      </button>
-    </div>
+    {{-- Sekmeler (Official Core Tabs Component) --}}
+    @!component('atlas::components/tabs', {
+      model: 'activeTab',
+      variant: 'underline',
+      tabs: [
+        { id: 'settings', label: 'SMTP Sunucu Ayarları', icon: 'ti ti-server-cog' },
+        { id: 'triggers', label: 'Otomatik Olay Tetikleyicileri', icon: 'ti ti-bell-ringing', count: triggers.length },
+        { id: 'logs', label: 'Giden E-Posta Günlüğü', icon: 'ti ti-history', count: logs.length },
+      ],
+    })
     {{-- 1. TAB: SMTP Sunucu Ayarları --}}
     <div x-show="activeTab === 'settings'" class="space-y-6">
       <form
@@ -279,30 +253,23 @@
             Son Giden E-Posta Kayıtları (Audit Log)
           </h3>
         </div>
-        @if(!logs || logs.length === 0)
-          <div class="p-12 text-center space-y-2">
-            <i class="ti ti-mail-opened text-2xl text-[#707070]"></i>
-            <p class="text-xs text-[#616161]">
-              Henüz sistemden gönderilmiş bir e-posta kaydı bulunmuyor.
-            </p>
-          </div>
-        @else
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr
-                  class="bg-[#faf9f8] border-b border-[#e1dfdd] text-[#616161] font-bold uppercase text-[10px] tracking-wider"
-                >
-                  <th class="py-3 px-4">Tarih</th>
-                  <th class="py-3 px-4">Alıcı</th>
-                  <th class="py-3 px-4">Konu</th>
-                  <th class="py-3 px-4 text-center">Olay Tipi</th>
-                  <th class="py-3 px-4 text-center">Durum</th>
-                  <th class="py-3 px-4 text-right">İçerik</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-[#edebe9] text-[#323130]">
-                @each(log in logs)
+        @component('atlas::components/table', {
+          id: 'mail-logs-table',
+          exportable: true,
+          exportFilename: 'giden-eposta-gunlugu',
+          headers: [
+            { label: 'Tarih' },
+            { label: 'Alıcı' },
+            { label: 'Konu' },
+            { label: 'Olay Tipi', align: 'center' },
+            { label: 'Durum', align: 'center' },
+            { label: 'İçerik', align: 'right', sortable: false },
+          ],
+          emptyTitle: 'Giden E-Posta Kaydı Bulunmuyor',
+          emptyDescription: 'Henüz sistemden gönderilmiş bir e-posta kaydı bulunmuyor.',
+          emptyIcon: 'ti ti-mail-opened',
+        })
+          @each(log in logs)
                   <tr class="hover:bg-[#faf9f8] transition-colors">
                     <td class="py-3 px-4 font-mono text-[#616161] text-[11px] whitespace-nowrap">
                       {{
@@ -369,9 +336,6 @@
                     </td>
                   </tr>
                 @end
-              </tbody>
-            </table>
-          </div>
         @end
       </div>
     </div>

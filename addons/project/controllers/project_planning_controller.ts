@@ -2,6 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import audit from '../../../app/core/audit/audit_service.ts'
 import projectPlanningService from '../services/project_planning_service.ts'
 import type { DependencyType } from '../models/project_task_dependency.ts'
+import { buildCoreGanttData } from '../../../app/core/utils/gantt_builder.ts'
 
 export default class ProjectPlanningController {
   /**
@@ -13,7 +14,50 @@ export default class ProjectPlanningController {
     const data = await projectPlanningService.getPlanningWorkspace(
       Number.isFinite(pid) && pid ? pid : null
     )
-    return view.render('project::planning', data)
+
+    const baseDate = data.activeProject?.startDate || new Date().toISOString().split('T')[0]
+    const baseMs = Date.parse(baseDate)
+    const dayMs = 86_400_000
+    const planningGantt = buildCoreGanttData(
+      (data.schedule?.tasks || []).map((t: any) => {
+        const sIso = new Date(baseMs + Number(t.earlyStart || 0) * dayMs)
+          .toISOString()
+          .split('T')[0]
+        const eIso = new Date(
+          baseMs + Math.max(Number(t.earlyStart || 0) + 1, Number(t.earlyFinish || 1)) * dayMs
+        )
+          .toISOString()
+          .split('T')[0]
+        const grpKey = t.isCritical ? 'critical' : t.stage === 'done' ? 'done' : 'planned'
+        return {
+          id: t.id,
+          title: `${t.wbsCode || '#'} · ${t.title}`,
+          subtitle: `ES:${t.earlyStart} → EF:${t.earlyFinish} · Bolluk: ${t.totalFloat}g`,
+          groupKey: grpKey,
+          groupLabel:
+            grpKey === 'critical'
+              ? 'Kritik Yol (Float = 0g)'
+              : grpKey === 'done'
+                ? 'Tamamlanan Görevler'
+                : 'Planlı Görevler',
+          groupDotHex:
+            grpKey === 'critical' ? '#c50f1f' : grpKey === 'done' ? '#107c10' : '#0f6cbd',
+          startDate: sIso,
+          endDate: eIso,
+          progressPercent: t.stage === 'done' ? 100 : Number(t.progress || 30),
+          barLabel: `${t.durationDays}g · Float ${t.totalFloat}g`,
+          barColor: t.isCritical ? '#c50f1f' : t.stage === 'done' ? '#107c10' : '#0f6cbd',
+          ownerName: t.assigneeName || 'Atanmamış',
+          isOverdue: false,
+        }
+      }),
+      {
+        leftHeader: 'WBS · Görev · CPM',
+        emptyMessage: 'Bu proje için henüz WBS görevi bulunmuyor.',
+      }
+    )
+
+    return view.render('project::planning', { ...data, planningGantt })
   }
 
   async storeDependency({ request, response, session }: HttpContext) {

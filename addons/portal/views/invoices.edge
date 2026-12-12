@@ -17,26 +17,25 @@
   @end
 
   <div class="space-y-6 pb-12">
-    @if(invoices && invoices.length)
-      @component('atlas::components/card', { flush: true })
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
-            <thead>
-              <tr
-                class="bg-[#faf9f8] border-b border-[#e1dfdd] text-[#616161] font-bold uppercase text-[11px] tracking-wider font-sans"
-              >
-                <th class="py-3 px-5 font-mono">Fatura No</th>
-                <th class="py-3 px-4">Fatura Tarihi</th>
-                <th class="py-3 px-4">Vade Tarihi</th>
-                <th class="py-3 px-4 text-right">Fatura Tutarı</th>
-                <th class="py-3 px-4 text-right">Ödenen Tutar</th>
-                <th class="py-3 px-4 text-right">Kalan Açık Bakiye</th>
-                <th class="py-3 px-4 text-center">Ödeme Durumu</th>
-                <th class="py-3 px-5 text-right">İşlem</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[#edebe9] font-sans">
-              @each(inv in invoices)
+    @component('atlas::components/table', {
+      id: 'portal-invoices-table',
+      exportable: true,
+      exportFilename: 'portal-faturalar',
+      headers: [
+        { label: 'Fatura No' },
+        { label: 'Fatura Tarihi' },
+        { label: 'Vade Tarihi' },
+        { label: 'Fatura Tutarı', align: 'right' },
+        { label: 'Ödenen Tutar', align: 'right' },
+        { label: 'Kalan Açık Bakiye', align: 'right' },
+        { label: 'Ödeme Durumu', align: 'center' },
+        { label: 'İşlem', align: 'right', sortable: false },
+      ],
+      emptyTitle: 'Kayıtlı Fatura Bulunamadı',
+      emptyDescription: 'Henüz adınıza düzenlenmiş bir fatura kaydı bulunmamaktadır.',
+      emptyIcon: 'ti ti-receipt-off',
+    })
+      @each(inv in invoices)
                 <tr class="hover:bg-[#faf9f8] transition-colors group">
                   <td class="py-3.5 px-5 font-mono font-bold text-[#242424]">
                     <div class="flex items-center gap-2">
@@ -118,18 +117,6 @@
                   </td>
                 </tr>
               @end
-            </tbody>
-          </table>
-        </div>
-      @end
-    @else
-      @component('atlas::components/card')
-        @!component('atlas::components/empty_state', {
-          icon: 'ti ti-receipt-off',
-          title: 'Kayıtlı Fatura Bulunamadı',
-          description: 'Henüz adınıza düzenlenmiş bir fatura kaydı bulunmamaktadır.',
-        })
-      @end
     @end
   </div>
 @end

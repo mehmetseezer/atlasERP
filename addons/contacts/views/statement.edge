@@ -102,37 +102,33 @@
         </div>
       </div>
     </div>
-    {{-- ── 2. Hesap Hareketleri Tablosu (Ledger Table) ────────────────────────── --}}
-    @if(ledgerItems && ledgerItems.length)
-      <div class="atlas-card rounded-md overflow-hidden border border-[#e1dfdd] shadow-2xs">
-        <div class="p-4 border-b border-[#edebe9] flex items-center justify-between bg-[#faf9f8]">
-          <h3 class="text-xs font-bold text-[#323130] font-sans">
-            Kronolojik Hesap Hareketleri ({{ ledgerItems.length }}
-            İşlem)
-          </h3>
-          <span class="text-xs font-medium text-[#616161]">
-            Açık Fatura Sayısı:
-            <b class="text-[#242424] font-mono">{{ openInvoicesCount }}</b>
-          </span>
-        </div>
-
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
-            <thead>
-              <tr
-                class="bg-[#faf9f8]/75 border-b border-[#e1dfdd] text-[#616161] font-bold uppercase text-[10px] tracking-wider font-sans"
-              >
-                <th class="py-3 px-4">İşlem Tarihi</th>
-                <th class="py-3 px-4">Evrak Türü</th>
-                <th class="py-3 px-4">Belge / Fiş No</th>
-                <th class="py-3 px-4">Açıklama</th>
-                <th class="py-3 px-4 text-right">Borç (₺)</th>
-                <th class="py-3 px-4 text-right">Alacak (₺)</th>
-                <th class="py-3 px-4 text-right font-bold">Yürüyen Bakiye (₺)</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[#edebe9] font-sans">
-              @each(item in ledgerItems)
+    {{-- ── 2. Hesap Hareketleri Tablosu (Core Table) ──────────────────────────── --}}
+    @component('atlas::components/table', {
+      id: 'contact-statement-ledger-table',
+      exportable: true,
+      exportFilename: 'cari-hesap-ekstresi',
+      headers: [
+        { label: 'İşlem Tarihi' },
+        { label: 'Evrak Türü' },
+        { label: 'Belge / Fiş No' },
+        { label: 'Açıklama' },
+        { label: 'Borç (₺)', align: 'right' },
+        { label: 'Alacak (₺)', align: 'right' },
+        { label: 'Yürüyen Bakiye (₺)', align: 'right' },
+      ],
+      emptyTitle: 'Hesap Hareketi Bulunamadı',
+      emptyDescription: 'Bu cari karta ait henüz herhangi bir fatura, tahsilat veya ödeme kaydı bulunmuyor.',
+      emptyIcon: 'ti ti-file-off',
+    })
+      @slot('toolbar')
+        <h3 class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">
+          Kronolojik Hesap Hareketleri ({{ ledgerItems ? ledgerItems.length : 0 }} İşlem)
+        </h3>
+        <span class="text-xs text-[#616161] dark:text-[#adadad]">
+          Açık Fatura Sayısı: <strong class="font-mono text-[#242424] dark:text-[#f5f5f5]">{{ openInvoicesCount }}</strong>
+        </span>
+      @end
+      @each(item in ledgerItems)
                 <tr class="hover:bg-[#faf9f8] transition-colors">
                   <td class="py-3.5 px-4 font-mono text-[#616161]">{{ item.date }}</td>
 
@@ -219,57 +215,13 @@
                   </td>
                 </tr>
               @end
-            </tbody>
-            <tfoot class="bg-[#faf9f8] border-t border-[#e1dfdd] font-mono font-bold text-xs">
-              <tr>
-                <td
-                  colspan="4"
-                  class="py-3.5 px-4 text-[#323130] font-sans"
-                >
-                  Genel Toplamlar & Kapanış Bakiyesi
-                </td>
-                <td class="py-3.5 px-4 text-right text-[#242424]">
-                  ₺{{
-                    Number(totalDebit).toLocaleString('tr-TR', {
-                      minimumFractionDigits: 2,
-                    })
-                  }}
-                </td>
-                <td class="py-3.5 px-4 text-right text-emerald-700">
-                  ₺{{
-                    Number(totalCredit).toLocaleString('tr-TR', {
-                      minimumFractionDigits: 2,
-                    })
-                  }}
-                </td>
-                <td
-                  class="py-3.5 px-4 text-right text-sm {{
-                    balance > 0
-                      ? 'text-amber-700'
-                      : balance < 0
-                        ? 'text-emerald-700'
-                        : 'text-[#242424]'
-                  }}"
-                >
-                  ₺{{
-                    Number(Math.abs(balance)).toLocaleString('tr-TR', {
-                      minimumFractionDigits: 2,
-                    })
-                  }}
-                </td>
-              </tr>
-            </tfoot>
-          </table>
+      @slot('footer')
+        <span class="font-semibold">Genel Toplamlar & Kapanış Bakiyesi</span>
+        <div class="flex items-center gap-6 font-mono font-semibold">
+          <span>Borç: ₺{{ Number(totalDebit).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+          <span class="text-[#107c10]">Alacak: ₺{{ Number(totalCredit).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
+          <span>Bakiye: ₺{{ Number(Math.abs(balance)).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) }}</span>
         </div>
-      </div>
-    @else
-      @component('atlas::components/card')
-        @!component('atlas::components/empty_state', {
-          icon: 'ti ti-file-off',
-          title: 'Hesap Hareketi Bulunamadı',
-          description:
-            'Bu cari karta ait henüz herhangi bir fatura, tahsilat veya ödeme kaydı bulunmuyor.',
-        })
       @end
     @end
   </div>

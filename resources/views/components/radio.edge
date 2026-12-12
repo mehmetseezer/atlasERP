@@ -14,7 +14,7 @@
 @if(card)
   <label
     for="{{ id }}"
-    class="relative flex items-start p-3.5 rounded-md border border-[#e1dfdd] bg-white hover:bg-[#faf9f8] hover:border-[#c8c6c4] transition-colors duration-100 cursor-pointer group {{ disabled ? 'opacity-50 cursor-not-allowed pointer-events-none' : '' }} {{ customClass }}"
+    class="relative flex items-start p-3.5 rounded-md border border-[#e1dfdd] dark:border-white/[0.08] bg-white dark:bg-[#242424] hover:bg-[#faf9f8] dark:hover:bg-[#2c2c2c] hover:border-[#c8c6c4] dark:hover:border-white/[0.15] transition-colors duration-100 cursor-pointer group {{ disabled ? 'opacity-50 cursor-not-allowed pointer-events-none' : '' }} {{ customClass }}"
   >
     <div class="flex items-center h-5">
       <input
@@ -38,7 +38,7 @@
 
     <div class="ml-3 text-xs flex-1 min-w-0">
       <div class="flex items-center justify-between gap-2">
-        <span class="font-semibold text-[#242424] flex items-center gap-1.5 group-hover:text-[#0f6cbd] transition-colors">
+        <span class="font-semibold text-[#242424] dark:text-[#f5f5f5] flex items-center gap-1.5 group-hover:text-[#0f6cbd] transition-colors">
           @if(icon)
             <i class="{{ icon }} text-[#616161] group-hover:text-[#0f6cbd]"></i>
           @end
@@ -84,7 +84,7 @@
     @if(label || description)
       <div class="text-xs">
         @if(label)
-          <span class="font-normal text-[#242424] block leading-tight">
+          <span class="font-normal text-[#242424] dark:text-[#f5f5f5] block leading-tight">
             {{{ label }}}
           </span>
         @end

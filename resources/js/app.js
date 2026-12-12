@@ -7,6 +7,31 @@ import { initWorkspaceTabs } from './modules/workspace_tabs.js'
 
 window.Alpine = Alpine
 window.Sortable = Sortable
+window.atlasExportGanttCsv = function (containerId, filename) {
+  const root = document.getElementById(containerId)
+  if (!root) return
+  const rows = [['Grup / Başlık', 'Alt Bilgi', 'İlerleme']]
+  root.querySelectorAll('.crm-gantt-row').forEach((row) => {
+    if (row.classList.contains('bg-[#f8fafc]')) return
+    const left = row.querySelector('.crm-gantt-left')
+    if (!left) return
+    const titleEl = left.querySelector('a, .font-semibold, .truncate')
+    const subEl = left.querySelector('.text-\\[11px\\]')
+    const barEl = row.querySelector('.crm-gantt-bar')
+    const title = titleEl ? titleEl.textContent.trim().replace(/\s+/g, ' ') : ''
+    const sub = subEl ? subEl.textContent.trim().replace(/\s+/g, ' ') : ''
+    const pct = barEl ? barEl.textContent.trim().replace(/\s+/g, ' ') : ''
+    if (title) rows.push([title, sub, pct])
+  })
+  const csv = '\uFEFF' + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\n')
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `${filename || 'zaman-cizelgesi'}.csv`
+  a.click()
+  URL.revokeObjectURL(url)
+}
 initFluentConfirmDialog()
 initWorkspaceTabs(Alpine)
 

@@ -99,25 +99,24 @@
         </div>
       </form>
     </div>
-    {{-- ── 2. Hesap Planı Tablosu ────────────────────────────────────────── --}}
-    @if(accounts && accounts.length)
-      @component('atlas::components/card', { flush: true })
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
-            <thead>
-              <tr
-                class="bg-[#faf9f8] border-b border-[#e1dfdd] text-[#616161] font-bold uppercase text-[11px] tracking-wider font-sans"
-              >
-                <th class="py-3 px-5 font-mono">Hesap Kodu</th>
-                <th class="py-3 px-4">Hesap Adı</th>
-                <th class="py-3 px-4">Hesap Türü</th>
-                <th class="py-3 px-4 text-right font-mono">Borç Toplamı</th>
-                <th class="py-3 px-4 text-right font-mono">Alacak Toplamı</th>
-                <th class="py-3 px-5 text-right font-mono">Bakiye</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[#edebe9]">
-              @each(acc in accounts)
+    {{-- ── 2. Hesap Planı Tablosu (Core Table) ─────────────────────────────── --}}
+    @component('atlas::components/table', {
+      id: 'invoicing-coa-table',
+      exportable: true,
+      exportFilename: 'tek-duzen-hesap-plani',
+      headers: [
+        { label: 'Hesap Kodu' },
+        { label: 'Hesap Adı' },
+        { label: 'Hesap Türü' },
+        { label: 'Borç Toplamı', align: 'right' },
+        { label: 'Alacak Toplamı', align: 'right' },
+        { label: 'Bakiye', align: 'right' },
+      ],
+      emptyTitle: 'Hesap Planı Kaydı Bulunamadı',
+      emptyDescription: 'Yeni muhasebe hesabı ekleyerek Tek Düzen Hesap Planını oluşturun.',
+      emptyIcon: 'ti ti-list-tree',
+    })
+      @each(acc in accounts)
                 <tr class="hover:bg-[#faf9f8] transition-colors group">
                   <td class="py-3.5 px-5 font-mono font-bold text-[#242424]">
                     <div class="flex items-center gap-2">
@@ -207,10 +206,6 @@
                   </td>
                 </tr>
               @end
-            </tbody>
-          </table>
-        </div>
-      @end
     @end
   </div>
 @end

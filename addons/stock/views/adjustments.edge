@@ -55,29 +55,24 @@
         </div>
       </div>
     </div>
-    {{-- ── 2. Sayım & Düzeltme Tablosu ─────────────────────────────────────────── --}}
-    @if(items && items.length)
-      <div
-        class="atlas-card rounded-md overflow-hidden border border-[#e1dfdd] shadow-2xs"
-        x-data="fluentDataGrid({ enabled: true })"
-      >
-        @include('partials/table_column_filter_ui')
-        <div class="overflow-x-auto">
-          <table x-ref="tableEl" class="w-full text-left text-xs">
-            <thead>
-              <tr
-                class="bg-[#faf9f8]/75 border-b border-[#e1dfdd] text-[#616161] font-bold uppercase text-[10px] tracking-wider font-sans"
-              >
-                <th class="py-3 px-4">Ürün Kodu & Adı</th>
-                <th class="py-3 px-4">Kategori</th>
-                <th class="py-3 px-4 text-right">Sistem Stoğu (Teorik)</th>
-                <th class="py-3 px-4 text-center" style="width: 220px;">Fiili Sayılan Miktar</th>
-                <th class="py-3 px-4 text-right">Fark (Δ)</th>
-                <th class="py-3 px-4 text-right">İşlem</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[#edebe9] font-sans">
-              @each(item in items)
+    {{-- ── 2. Sayım & Düzeltme Tablosu (Core Table) ───────────────────────────── --}}
+    @component('atlas::components/table', {
+      id: 'stock-adjustments-table',
+      exportable: true,
+      exportFilename: 'depo-sayim-duzeltmeleri',
+      headers: [
+        { label: 'Ürün Kodu & Adı' },
+        { label: 'Kategori' },
+        { label: 'Sistem Stoğu', align: 'right' },
+        { label: 'Fiili Sayılan Miktar', align: 'center', sortable: false },
+        { label: 'Fark', align: 'right' },
+        { label: 'İşlem', align: 'right', sortable: false },
+      ],
+      emptyTitle: 'Stoklanan Ürün Bulunamadı',
+      emptyDescription: 'Sistemde kayıtlı stok takipli ürün bulunamadı.',
+      emptyIcon: 'ti ti-packages-off',
+    })
+      @each(item in items)
                 <tr
                   x-data="{
                     systemStock: {{ item.currentStock }},
@@ -161,18 +156,6 @@
                   </td>
                 </tr>
               @end
-            </tbody>
-          </table>
-        </div>
-      </div>
-    @else
-      @component('atlas::components/card')
-        @!component('atlas::components/empty_state', {
-          icon: 'ti ti-packages-off',
-          title: 'Stoklanan Ürün Bulunamadı',
-          description: 'Sistemde kayıtlı stok takipli ürün bulunamadı.',
-        })
-      @end
     @end
   </div>
 @end

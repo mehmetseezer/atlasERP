@@ -17,24 +17,23 @@
   @end
 
   <div class="space-y-6 pb-12">
-    @if(orders && orders.length)
-      @component('atlas::components/card', { flush: true })
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
-            <thead>
-              <tr
-                class="bg-[#faf9f8] border-b border-[#e1dfdd] text-[#616161] font-bold uppercase text-[11px] tracking-wider font-sans"
-              >
-                <th class="py-3 px-5 font-mono">Sipariş No</th>
-                <th class="py-3 px-4">Tarih</th>
-                <th class="py-3 px-4">Kalem Sayısı</th>
-                <th class="py-3 px-4 text-right">Toplam Tutar</th>
-                <th class="py-3 px-4 text-center">Durum</th>
-                <th class="py-3 px-5 text-right">İşlem</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[#edebe9] font-sans">
-              @each(o in orders)
+    @component('atlas::components/table', {
+      id: 'portal-orders-table',
+      exportable: true,
+      exportFilename: 'portal-siparisler',
+      headers: [
+        { label: 'Sipariş No' },
+        { label: 'Tarih' },
+        { label: 'Kalem Sayısı' },
+        { label: 'Toplam Tutar', align: 'right' },
+        { label: 'Durum', align: 'center' },
+        { label: 'İşlem', align: 'right', sortable: false },
+      ],
+      emptyTitle: 'Kayıtlı Sipariş veya Teklif Bulunamadı',
+      emptyDescription: 'Henüz firmanıza tanımlanmış aktif bir teklif ya da sipariş bulunmamaktadır.',
+      emptyIcon: 'ti ti-file-off',
+    })
+      @each(o in orders)
                 <tr class="hover:bg-[#faf9f8] transition-colors group">
                   <td class="py-3.5 px-5 font-mono font-bold text-[#242424]">
                     <div class="flex items-center gap-2">
@@ -103,19 +102,6 @@
                   </td>
                 </tr>
               @end
-            </tbody>
-          </table>
-        </div>
-      @end
-    @else
-      @component('atlas::components/card')
-        @!component('atlas::components/empty_state', {
-          icon: 'ti ti-file-off',
-          title: 'Kayıtlı Sipariş veya Teklif Bulunamadı',
-          description:
-            'Henüz firmanıza tanımlanmış aktif bir teklif ya da sipariş bulunmamaktadır.',
-        })
-      @end
     @end
   </div>
 @end

@@ -1,4 +1,4 @@
-{{-- Microsoft Fluent 2 Pagination --}}
+{{-- Microsoft Fluent 2 Pagination (Full Dark Mode + Excel/CSV Export) --}}
 @let(meta = $props.get('pagination'))
 @let(exportable = Boolean($props.get('exportable')))
 @if(meta && meta.total > 0)
@@ -12,22 +12,22 @@
   @let(endItem = Math.min(currentPage * perPage, total))
   @let(pages = paginationPages(currentPage, lastPage))
 
-  <div class="px-5 py-3 bg-[#faf9f8] border-t border-[#edebe9] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#616161]">
+  <div class="px-5 py-3 bg-[#faf9f8] dark:bg-[#1f1f1f] border-t border-[#edebe9] dark:border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#616161] dark:text-[#adadad]">
     <div class="flex items-center gap-3 flex-wrap">
       <span>
         Toplam
-        <strong class="text-[#242424] font-mono">{{ total }}</strong>
+        <strong class="text-[#242424] dark:text-[#f5f5f5] font-mono">{{ total }}</strong>
         kayıttan
-        <strong class="text-[#242424] font-mono">{{ startItem }}–{{ endItem }}</strong>
+        <strong class="text-[#242424] dark:text-[#f5f5f5] font-mono">{{ startItem }}–{{ endItem }}</strong>
         arası gösteriliyor
       </span>
 
-      <div class="inline-flex items-center gap-1.5 text-[11px] text-[#616161]">
+      <div class="inline-flex items-center gap-1.5 text-[11px] text-[#616161] dark:text-[#adadad]">
         <span>Sayfa başı:</span>
         <select
           aria-label="Sayfa başına kayıt sayısı"
           onchange="window.location.href = this.value"
-          class="px-2 py-1 bg-white border border-[#d1d1d1] rounded text-xs font-mono font-semibold text-[#242424] focus:outline-none focus:border-[#0f6cbd] cursor-pointer"
+          class="px-2 py-1 bg-white dark:bg-[#292929] border border-[#d1d1d1] dark:border-[#3d3d3d] rounded text-xs font-mono font-semibold text-[#242424] dark:text-[#f5f5f5] focus:outline-none focus:border-[#0f6cbd] cursor-pointer"
         >
           @each(size in [15, 25, 50, 100])
             <option
@@ -44,7 +44,7 @@
         <a
           href="{{ exportUrl(baseUrl, qs, 'csv') }}"
           data-turbo="false"
-          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#dff6dd] text-[#107c10] hover:bg-[#107c10] hover:text-white border border-[#9fd89f] text-[11px] font-semibold transition-colors"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#dff6dd] dark:bg-[#107c10]/25 text-[#107c10] dark:text-[#6ccb5f] hover:bg-[#107c10] hover:text-white border border-[#9fd89f] dark:border-[#54b054]/40 text-[11px] font-semibold transition-colors"
           title="Mevcut filtrelere göre Excel / CSV indir"
         >
           <i class="ti ti-file-spreadsheet text-xs"></i>
@@ -58,13 +58,13 @@
         @if(meta.hasPrevPage)
           <a
             href="{{ paginationUrl(baseUrl, qs, currentPage - 1) }}"
-            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-white border border-[#d1d1d1] text-[#242424] hover:bg-[#f3f2f1] font-semibold transition-colors"
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-white dark:bg-[#292929] border border-[#d1d1d1] dark:border-[#3d3d3d] text-[#242424] dark:text-[#f5f5f5] hover:bg-[#f3f2f1] dark:hover:bg-[#333] font-semibold transition-colors"
           >
             <i class="ti ti-chevron-left text-xs"></i>
             <span class="hidden sm:inline">Önceki</span>
           </a>
         @else
-          <span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-[#f3f2f1] border border-[#e1dfdd] text-[#a19f9d] cursor-not-allowed font-semibold">
+          <span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-[#f3f2f1] dark:bg-[#1a1a1a] border border-[#e1dfdd] dark:border-white/[0.06] text-[#a19f9d] dark:text-[#666] cursor-not-allowed font-semibold">
             <i class="ti ti-chevron-left text-xs"></i>
             <span class="hidden sm:inline">Önceki</span>
           </span>
@@ -72,7 +72,7 @@
 
         @each(p in pages)
           @if(p === '...')
-            <span class="px-2 py-1 text-[#707070] select-none">…</span>
+            <span class="px-2 py-1 text-[#707070] dark:text-[#888] select-none">…</span>
           @elseif(p === currentPage)
             <span class="min-w-[30px] text-center px-2.5 py-1.5 rounded bg-[#0f6cbd] text-white font-mono font-semibold">
               {{ p }}
@@ -80,7 +80,7 @@
           @else
             <a
               href="{{ paginationUrl(baseUrl, qs, p) }}"
-              class="min-w-[30px] text-center px-2.5 py-1.5 rounded bg-white border border-[#d1d1d1] text-[#242424] hover:bg-[#f3f2f1] font-mono font-semibold transition-colors"
+              class="min-w-[30px] text-center px-2.5 py-1.5 rounded bg-white dark:bg-[#292929] border border-[#d1d1d1] dark:border-[#3d3d3d] text-[#242424] dark:text-[#f5f5f5] hover:bg-[#f3f2f1] dark:hover:bg-[#333] font-mono font-semibold transition-colors"
             >
               {{ p }}
             </a>
@@ -90,13 +90,13 @@
         @if(meta.hasNextPage)
           <a
             href="{{ paginationUrl(baseUrl, qs, currentPage + 1) }}"
-            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-white border border-[#d1d1d1] text-[#242424] hover:bg-[#f3f2f1] font-semibold transition-colors"
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-white dark:bg-[#292929] border border-[#d1d1d1] dark:border-[#3d3d3d] text-[#242424] dark:text-[#f5f5f5] hover:bg-[#f3f2f1] dark:hover:bg-[#333] font-semibold transition-colors"
           >
             <span class="hidden sm:inline">Sonraki</span>
             <i class="ti ti-chevron-right text-xs"></i>
           </a>
         @else
-          <span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-[#f3f2f1] border border-[#e1dfdd] text-[#a19f9d] cursor-not-allowed font-semibold">
+          <span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-[#f3f2f1] dark:bg-[#1a1a1a] border border-[#e1dfdd] dark:border-white/[0.06] text-[#a19f9d] dark:text-[#666] cursor-not-allowed font-semibold">
             <span class="hidden sm:inline">Sonraki</span>
             <i class="ti ti-chevron-right text-xs"></i>
           </span>

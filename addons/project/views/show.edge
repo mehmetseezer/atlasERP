@@ -79,30 +79,20 @@
       })
     </div>
 
-    {{-- Dynamics 365 Project Form 7-Tab Pivot Bar --}}
-    <div class="border-b border-[#e1dfdd] dark:border-[#2e2e2e] flex items-center gap-1 overflow-x-auto">
-      <button type="button" @click="activeTab = 'summary'" :class="activeTab === 'summary' ? 'border-[#0f6cbd] text-[#0f6cbd] font-semibold' : 'border-transparent text-[#616161] dark:text-[#adadad] hover:text-[#242424]'" class="px-3.5 py-2.5 text-xs border-b-2 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer">
-        <i class="ti ti-info-circle"></i> Özet
-      </button>
-      <button type="button" @click="activeTab = 'tasks'" :class="activeTab === 'tasks' ? 'border-[#0f6cbd] text-[#0f6cbd] font-semibold' : 'border-transparent text-[#616161] dark:text-[#adadad] hover:text-[#242424]'" class="px-3.5 py-2.5 text-xs border-b-2 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer">
-        <i class="ti ti-checklist"></i> Görevler & Gantt <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#f0f0f0] dark:bg-[#292929]">{{ totalTasks }}</span>
-      </button>
-      <button type="button" @click="activeTab = 'team'" :class="activeTab === 'team' ? 'border-[#0f6cbd] text-[#0f6cbd] font-semibold' : 'border-transparent text-[#616161] dark:text-[#adadad] hover:text-[#242424]'" class="px-3.5 py-2.5 text-xs border-b-2 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer">
-        <i class="ti ti-users"></i> Ekip & Kaynaklar <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#f0f0f0] dark:bg-[#292929]">{{ bookings.length }}</span>
-      </button>
-      <button type="button" @click="activeTab = 'estimates'" :class="activeTab === 'estimates' ? 'border-[#0f6cbd] text-[#0f6cbd] font-semibold' : 'border-transparent text-[#616161] dark:text-[#adadad] hover:text-[#242424]'" class="px-3.5 py-2.5 text-xs border-b-2 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer">
-        <i class="ti ti-calculator"></i> Tahminler
-      </button>
-      <button type="button" @click="activeTab = 'finance'" :class="activeTab === 'finance' ? 'border-[#0f6cbd] text-[#0f6cbd] font-semibold' : 'border-transparent text-[#616161] dark:text-[#adadad] hover:text-[#242424]'" class="px-3.5 py-2.5 text-xs border-b-2 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer">
-        <i class="ti ti-chart-bar"></i> Takip & EVM
-      </button>
-      <button type="button" @click="activeTab = 'sales'" :class="activeTab === 'sales' ? 'border-[#0f6cbd] text-[#0f6cbd] font-semibold' : 'border-transparent text-[#616161] dark:text-[#adadad] hover:text-[#242424]'" class="px-3.5 py-2.5 text-xs border-b-2 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer">
-        <i class="ti ti-file-description"></i> Satış & Sözleşmeler <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#f0f0f0] dark:bg-[#292929]">{{ contracts.length + quotes.length }}</span>
-      </button>
-      <button type="button" @click="activeTab = 'raid'" :class="activeTab === 'raid' ? 'border-[#0f6cbd] text-[#0f6cbd] font-semibold' : 'border-transparent text-[#616161] dark:text-[#adadad] hover:text-[#242424]'" class="px-3.5 py-2.5 text-xs border-b-2 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer">
-        <i class="ti ti-alert-triangle"></i> Risk, Zaman & Malzeme <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#f0f0f0] dark:bg-[#292929]">{{ risks.length + materials.length }}</span>
-      </button>
-    </div>
+    {{-- Dynamics 365 Project Form 7-Tab Pivot Bar (Official Core Tabs Component) --}}
+    @!component('atlas::components/tabs', {
+      model: 'activeTab',
+      variant: 'underline',
+      tabs: [
+        { id: 'summary', label: 'Özet', icon: 'ti ti-info-circle' },
+        { id: 'tasks', label: 'Görevler & Gantt', icon: 'ti ti-checklist', count: totalTasks },
+        { id: 'team', label: 'Ekip & Kaynaklar', icon: 'ti ti-users', count: bookings.length },
+        { id: 'estimates', label: 'Tahminler', icon: 'ti ti-calculator' },
+        { id: 'finance', label: 'Takip & EVM', icon: 'ti ti-chart-bar' },
+        { id: 'sales', label: 'Satış & Sözleşmeler', icon: 'ti ti-file-description', count: contracts.length + quotes.length },
+        { id: 'raid', label: 'Risk, Zaman & Malzeme', icon: 'ti ti-alert-triangle', count: risks.length + materials.length },
+      ],
+    })
 
     {{-- TAB 1: SUMMARY & LIFECYCLE --}}
     <div x-show="activeTab === 'summary'" class="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -281,33 +271,27 @@
         @end
       </div>
 
-      {{-- Sub-view C: Gantt Timeline --}}
+      {{-- Sub-view C: Gantt Timeline (Universal Core Gantt Engine) --}}
       <div x-show="taskView === 'gantt'" x-cloak>
-        @component('atlas::components/gantt_timeline', { id: 'project-hub-tasks-gantt' })
+        @component('atlas::components/gantt_timeline', {
+          id: 'project-hub-tasks-gantt',
+          data: taskGantt,
+          exportable: true,
+          exportFilename: project.code + '-gorev-gantt',
+        })
           @slot('toolbar')
-            <div class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ project.code }} — Görev Zaman Çizelgesi</div>
+            <div class="text-xs font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ project.code }} — Görev Zaman Çizelgesi ({{ taskGantt.rangeLabel }})</div>
             <a href="/project/planning?project_id={{ project.id }}" class="text-xs text-[#0f6cbd] hover:underline">CPM & Bağımlılık Motorunu Aç →</a>
           @end
-          @if(taskGanttRows.length === 0)
-            <div class="py-10 text-center text-xs text-[#616161]">Henüz görev eklenmemiş.</div>
-          @else
-            <div class="divide-y divide-[#edebe9] dark:divide-[#2e2e2e]">
-              @each(row in taskGanttRows)
-                <div class="grid grid-cols-12 items-center px-4 py-2.5 gap-3">
-                  <div class="col-span-12 md:col-span-4 min-w-0">
-                    <div class="text-xs font-medium text-[#242424] dark:text-[#f5f5f5] truncate">{{ row.title }}</div>
-                    <div class="text-[11px] text-[#616161] dark:text-[#adadad]">{{ row.assignee }} · {{ row.startDate }} → {{ row.dueDate }}</div>
-                  </div>
-                  <div class="col-span-12 md:col-span-8">
-                    <div class="relative h-6 rounded bg-[#f3f2f1] dark:bg-[#1a1a1a] border border-[#e1dfdd] dark:border-[#333] overflow-hidden">
-                      <div class="absolute top-0.5 bottom-0.5 rounded px-2 flex items-center text-[10px] font-semibold text-white {{ row.stage === 'done' ? 'bg-[#107c10]' : 'bg-[#0f6cbd]' }}" style="left: {{ row.leftPct }}%; width: {{ row.widthPct }}%;">
-                        <span class="truncate">{{ row.estimatedHours }} sa</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              @end
+          @slot('legend')
+            <div class="flex flex-wrap items-center gap-4">
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#0f6cbd]"></span> Yapılacak</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#4f46e5]"></span> Devam Ediyor</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#d97706]"></span> İncelemede</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#107c10]"></span> Tamamlandı</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#c50f1f]"></span> Geciken</span>
             </div>
+            <span>Çubuk içi doluluk oranı görev tamamlanma yüzdesini gösterir.</span>
           @end
         @end
       </div>

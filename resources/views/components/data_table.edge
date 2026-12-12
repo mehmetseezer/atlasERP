@@ -12,7 +12,7 @@
   x-data="fluentDataGrid({ enabled: {{ columnFilters ? 'true' : 'false' }} })"
 >
   @if($slots.toolbar)
-    <div class="px-4 py-3 border-b border-black/[0.06] bg-[#fafafa] flex items-center justify-between gap-3 flex-wrap">
+    <div class="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08] bg-[#fafafa] dark:bg-[#1f1f1f] flex items-center justify-between gap-3 flex-wrap">
       {{{ await $slots.toolbar() }}}
     </div>
   @end
@@ -52,7 +52,7 @@
         </thead>
       @end
 
-      <tbody class="divide-y divide-black/[0.05] text-[13.5px] text-[#242424]">
+      <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06] text-[13.5px] text-[#242424] dark:text-[#f0f0f0]">
         {{{ await $slots.main() }}}
       </tbody>
     </table>
@@ -61,7 +61,7 @@
   @if(pagination)
     @!component('atlas::components/pagination', { pagination, exportable })
   @elseif($slots.footer)
-    <div class="px-5 py-3 bg-[#fafafa] border-t border-black/[0.06] flex items-center justify-between text-xs text-[#616161]">
+    <div class="px-5 py-3 bg-[#fafafa] dark:bg-[#1f1f1f] border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between text-xs text-[#616161] dark:text-[#adadad]">
       {{{ await $slots.footer() }}}
     </div>
   @end

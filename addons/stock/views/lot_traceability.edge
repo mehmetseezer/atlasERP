@@ -187,54 +187,39 @@
     </div>
   </div>
 
-  {{-- ── 3. Lot Hareket Geçmişi ve Dahili Depo Transferleri ──────────────────── --}}
-  <div class="bg-white rounded-md border border-[#e1dfdd] shadow-2xs overflow-hidden">
-    <div class="p-4.5 border-b border-[#edebe9] bg-[#faf9f8]">
-      <h3 class="text-xs font-bold text-[#242424] flex items-center gap-2">
-        <i class="ti ti-arrows-exchange text-[#0f6cbd] text-sm"></i> Dahili Lokasyon Transferleri & Stok Hareketleri
-      </h3>
-    </div>
-
-    <div class="overflow-x-auto">
-      <table class="w-full text-left border-collapse">
-        <thead>
-          <tr class="border-b border-[#edebe9] text-[11px] font-bold text-[#707070] bg-[#faf9f8]/30">
-            <th class="py-3 px-4">Tarih</th>
-            <th class="py-3 px-4">Referans</th>
-            <th class="py-3 px-4">Kaynak Lokasyon</th>
-            <th class="py-3 px-4">Hedef Lokasyon</th>
-            <th class="py-3 px-4 text-right">Miktar</th>
-            <th class="py-3 px-4 text-center">Durum</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-[#edebe9] text-xs">
-          @if(moves && moves.length)
-            @each(m in moves)
-              <tr class="hover:bg-[#faf9f8] transition-colors">
-                <td class="py-3.5 px-4 font-mono text-[#616161]">{{ m.scheduledDate || m.createdAt }}</td>
-                <td class="py-3.5 px-4 font-mono font-bold text-[#242424]">{{ m.reference }}</td>
-                <td class="py-3.5 px-4 text-[#323130]">{{ m.sourceLocation?.name || 'Giriş / Tedarikçi' }}</td>
-                <td class="py-3.5 px-4 text-[#323130]">{{ m.destinationLocation?.name || 'Çıkış / Müşteri' }}</td>
-                <td class="py-3.5 px-4 text-right font-mono font-bold text-[#242424]">{{ m.quantity }}</td>
-                <td class="py-3.5 px-4 text-center">
-                  @if(m.status === 'done')
-                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700">Tamamlandı</span>
-                  @else
-                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700">Hazır / Bekliyor</span>
-                  @endif
-                </td>
-              </tr>
-            @end
+  {{-- ── 3. Lot Hareket Geçmişi ve Dahili Depo Transferleri (Core Table) ─────── --}}
+  @component('atlas::components/table', {
+    id: 'lot-traceability-moves-table',
+    exportable: true,
+    exportFilename: 'lot-hareket-gecmisi',
+    headers: [
+      { label: 'Tarih' },
+      { label: 'Referans' },
+      { label: 'Kaynak Lokasyon' },
+      { label: 'Hedef Lokasyon' },
+      { label: 'Miktar', align: 'right' },
+      { label: 'Durum', align: 'center' },
+    ],
+    emptyTitle: 'Kayıtlı Stok Hareketi Bulunmuyor',
+    emptyDescription: 'Bu lota ait henüz kayıtlı dahili stok hareketi bulunmuyor.',
+    emptyIcon: 'ti ti-arrows-exchange',
+  })
+    @each(m in moves)
+      <tr class="hover:bg-[#f5f5f5] dark:hover:bg-[#242424] transition-colors">
+        <td class="py-3 px-4 font-mono text-xs text-[#616161] dark:text-[#adadad]">{{ m.scheduledDate || m.createdAt }}</td>
+        <td class="py-3 px-4 font-mono text-xs font-semibold">{{ m.reference }}</td>
+        <td class="py-3 px-4 text-xs">{{ m.sourceLocation?.name || 'Giriş / Tedarikçi' }}</td>
+        <td class="py-3 px-4 text-xs">{{ m.destinationLocation?.name || 'Çıkış / Müşteri' }}</td>
+        <td class="py-3 px-4 text-right font-mono text-xs font-semibold">{{ m.quantity }}</td>
+        <td class="py-3 px-4 text-center">
+          @if(m.status === 'done')
+            @!component('atlas::components/badge', { text: 'Tamamlandı', color: 'emerald', dot: true })
           @else
-            <tr>
-              <td colspan="6" class="py-8 text-center text-xs text-[#707070]">
-                Bu lota ait henüz kayıtlı dahili stok hareketi bulunmuyor.
-              </td>
-            </tr>
-          @endif
-        </tbody>
-      </table>
-    </div>
-  </div>
+            @!component('atlas::components/badge', { text: 'Hazır / Bekliyor', color: 'amber', dot: true })
+          @end
+        </td>
+      </tr>
+    @end
+  @end
 
 </div>

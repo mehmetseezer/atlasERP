@@ -1,7 +1,7 @@
 @layout('atlas::components/layout')
   <div class="space-y-6">
     @component('atlas::components/page_header', {
-      title: '🔬 Kalite Muayeneleri & Test Listesi',
+      title: 'Kalite Muayeneleri & Test Listesi',
       subtitle:
         'Mal kabul, üretim ve sevkiyat aşamalarında gerçekleştirilen muayene ve tolerans testleri',
     })
@@ -43,7 +43,7 @@
                 action="/quality/checks"
                 class="space-y-3 text-xs"
               >
-                <input type="hidden" name="_csrf" value="" />
+                <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
 
                 <div>
                   <label class="block font-semibold text-[#323130] mb-1">Denetlenecek Ürün *</label>
@@ -209,28 +209,25 @@
         </div>
       </div>
     </div>
-    <!--📋 Muayene Tablosu-->
-    @if(checks && checks.length)
-      <div
-        class="atlas-card rounded-md bg-white border border-[#e1dfdd] shadow-2xs overflow-hidden"
-      >
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr
-                class="border-b border-[#edebe9] bg-[#faf9f8]/75 text-[#616161] text-[11px] font-bold"
-              >
-                <th class="py-3 px-4">Referans / Test</th>
-                <th class="py-3 px-4">Aşama & Ürün</th>
-                <th class="py-3 px-4">Test Tipi / Norm</th>
-                <th class="py-3 px-4">Ölçülen Değer</th>
-                <th class="py-3 px-4">Uzman / Ekip</th>
-                <th class="py-3 px-4">Durum</th>
-                <th class="py-3 px-4 text-right">Karar Ver</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[#edebe9] text-[#323130]">
-              @each(check in checks)
+    <!--📋 Muayene Tablosu (Core Table)-->
+    @component('atlas::components/table', {
+      id: 'quality-checks-table',
+      exportable: true,
+      exportFilename: 'kalite-muayeneleri',
+      headers: [
+        { label: 'Referans / Test' },
+        { label: 'Aşama & Ürün' },
+        { label: 'Test Tipi / Norm' },
+        { label: 'Ölçülen Değer' },
+        { label: 'Uzman / Ekip' },
+        { label: 'Durum' },
+        { label: 'Karar Ver', align: 'right', sortable: false },
+      ],
+      emptyTitle: 'Kalite Muayenesi Bulunamadı',
+      emptyDescription: 'Henüz sisteme kaydedilmiş bir kalite kontrol test noktası bulunmuyor.',
+      emptyIcon: 'ti ti-microscope-off',
+    })
+      @each(check in checks)
                 <tr class="hover:bg-[#faf9f8] transition-colors">
                   <td class="py-3.5 px-4">
                     <div class="font-bold text-[#323130] font-sans">{{ check.code }}</div>
@@ -355,7 +352,7 @@
                               action="/quality/checks/{{ check.id }}/pass"
                               class="space-y-2.5 text-xs text-left"
                             >
-                              <input type="hidden" name="_csrf" value="" />
+                              <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
                               <div>
                                 <label class="block font-semibold text-[#323130] mb-1">
                                   Ölçülen Değer
@@ -410,7 +407,7 @@
                               action="/quality/checks/{{ check.id }}/fail"
                               class="space-y-2 text-xs text-left"
                             >
-                              <input type="hidden" name="_csrf" value="" />
+                              <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
                               <div>
                                 <label class="block font-semibold text-[#323130] mb-0.5">
                                   Kusur Gerekçesi *
@@ -476,19 +473,6 @@
                   </td>
                 </tr>
               @end
-            </tbody>
-          </table>
-        </div>
-      </div>
-    @else
-      @component('atlas::components/card')
-        @!component('atlas::components/empty_state', {
-          icon: 'ti ti-microscope-off',
-          title: 'Kalite Muayenesi Bulunamadı',
-          description:
-            'Henüz sisteme kaydedilmiş bir kalite kontrol test noktası bulunmuyor.',
-        })
-      @end
     @end
   </div>
 @end

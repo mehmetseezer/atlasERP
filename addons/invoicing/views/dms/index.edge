@@ -156,37 +156,23 @@
           <span>Arşivdeki Belgeler & OCR Faturaları</span>
         </h3>
       </div>
-      @if(!documents || documents.length === 0)
-        <div class="p-12 text-center space-y-3">
-          <div
-            class="w-12 h-12 rounded-md bg-[#f3f2f1] text-[#707070] flex items-center justify-center mx-auto text-xl"
-          >
-            <i class="ti ti-file-search"></i>
-          </div>
-          <div class="space-y-1">
-            <h4 class="text-sm font-bold text-[#323130]">Henüz Yüklenmiş Bir Belge Yok</h4>
-            <p class="text-xs text-[#707070] max-w-sm mx-auto">
-              Tedarikçi faturalarınızı sisteme aktarıp otomatik ayrıştırmak için yukarıdaki butonu kullanın.
-            </p>
-          </div>
-        </div>
-      @else
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr
-                class="bg-[#faf9f8]/75 border-b border-[#e1dfdd] text-[#616161] font-bold uppercase text-[10px] tracking-wider"
-              >
-                <th class="py-3 px-4">Tarih</th>
-                <th class="py-3 px-4">Belge / Dosya Adı</th>
-                <th class="py-3 px-4">Kategori</th>
-                <th class="py-3 px-4">Ayrıştırılan Veri (OCR)</th>
-                <th class="py-3 px-4 text-center">Durum</th>
-                <th class="py-3 px-4 text-right">İşlemler</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[#edebe9] text-[#323130]">
-              @each(doc in documents)
+    @component('atlas::components/table', {
+      id: 'invoicing-dms-table',
+      exportable: true,
+      exportFilename: 'belge-arsivi-ocr',
+      headers: [
+        { label: 'Tarih' },
+        { label: 'Belge / Dosya Adı' },
+        { label: 'Kategori' },
+        { label: 'Ayrıştırılan Veri' },
+        { label: 'Durum', align: 'center' },
+        { label: 'İşlemler', align: 'right', sortable: false },
+      ],
+      emptyTitle: 'Henüz Yüklenmiş Bir Belge Yok',
+      emptyDescription: 'Tedarikçi faturalarınızı sisteme aktarıp otomatik ayrıştırmak için yukarıdaki butonu kullanın.',
+      emptyIcon: 'ti ti-file-search',
+    })
+      @each(doc in documents)
                 <tr class="hover:bg-[#faf9f8] transition-colors">
                   <td class="py-3.5 px-4 font-mono text-[#616161] text-[11px] whitespace-nowrap">
                     {{
@@ -314,10 +300,7 @@
                   </td>
                 </tr>
               @end
-            </tbody>
-          </table>
-        </div>
-      @end
+    @end
     </div>
   </div>
 @end

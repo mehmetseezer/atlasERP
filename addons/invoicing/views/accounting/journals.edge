@@ -58,29 +58,26 @@
         variant: 'pill',
       })
     </div>
-    {{-- ── 2. Yevmiye Fişleri Listesi Tablosu ──────────────────────────── --}}
-    @if(entries && entries.length)
-      @component('atlas::components/card', { flush: true })
-        <div x-data="fluentDataGrid({ enabled: true })">
-          @include('partials/table_column_filter_ui')
-          <div class="overflow-x-auto">
-            <table x-ref="tableEl" class="w-full text-left text-xs">
-            <thead>
-              <tr
-                class="bg-[#faf9f8] border-b border-[#e1dfdd] text-[#616161] font-bold uppercase text-[11px] tracking-wider font-sans"
-              >
-                <th class="py-3 px-5 font-mono">Fiş Numarası</th>
-                <th class="py-3 px-4">Tarih</th>
-                <th class="py-3 px-4">Fiş Türü</th>
-                <th class="py-3 px-4">Kaynak Ref</th>
-                <th class="py-3 px-4">Açıklama</th>
-                <th class="py-3 px-4 text-right font-mono">Borç Toplamı</th>
-                <th class="py-3 px-4 text-right font-mono">Alacak Toplamı</th>
-                <th class="py-3 px-5 text-right">Durum</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[#edebe9]">
-              @each(e in entries)
+    {{-- ── 2. Yevmiye Fişleri Listesi Tablosu (Core Table) ────────────────── --}}
+    @component('atlas::components/table', {
+      id: 'invoicing-journals-table',
+      exportable: true,
+      exportFilename: 'yevmiye-fisleri',
+      headers: [
+        { label: 'Fiş Numarası' },
+        { label: 'Tarih' },
+        { label: 'Fiş Türü' },
+        { label: 'Kaynak Ref' },
+        { label: 'Açıklama' },
+        { label: 'Borç Toplamı', align: 'right' },
+        { label: 'Alacak Toplamı', align: 'right' },
+        { label: 'Durum', align: 'right' },
+      ],
+      emptyTitle: 'Yevmiye Fişi Bulunamadı',
+      emptyDescription: 'Henüz sisteme kaydedilmiş yevmiye fişi bulunmuyor.',
+      emptyIcon: 'ti ti-notebook',
+    })
+      @each(e in entries)
                 <tr class="hover:bg-[#faf9f8] transition-colors group">
                   <td class="py-3.5 px-5 font-mono font-bold text-[#242424]">
                     <a
@@ -165,23 +162,6 @@
                   </td>
                 </tr>
               @end
-            </tbody>
-          </table>
-          </div>
-        </div>
-      @end
-    @else
-      @component('atlas::components/card')
-        @!component('atlas::components/empty_state', {
-          icon: 'ti ti-notebook',
-          title: 'Yevmiye Fişi Bulunamadı',
-          description: searchQuery
-            ? `"${searchQuery}" aramasıyla eşleşen fiş kaydı yok.`
-            : 'Henüz sisteme kaydedilmiş yevmiye fişi bulunmuyor.',
-          actionText: 'Yeni Yevmiye Fişi Oluştur',
-          actionHref: '/accounting/journals/create',
-        })
-      @end
     @end
   </div>
 @end

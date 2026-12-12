@@ -335,6 +335,11 @@ export type ScannedRoutes = {
     'mrp.settings': { paramsTuple?: []; params?: {} }
     'mrp.settings.update': { paramsTuple?: []; params?: {} }
     'mrp.overview': { paramsTuple?: []; params?: {} }
+    'mrp.shop_floor': { paramsTuple?: []; params?: {} }
+    'mrp.shop_floor.transition': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'action': ParamValue} }
+    'mrp.planning': { paramsTuple?: []; params?: {} }
+    'mrp.analytics': { paramsTuple?: []; params?: {} }
+    'mrp.analytics.downtime': { paramsTuple?: []; params?: {} }
     'mrp.boms.index': { paramsTuple?: []; params?: {} }
     'mrp.boms.create': { paramsTuple?: []; params?: {} }
     'mrp.boms.store': { paramsTuple?: []; params?: {} }
@@ -443,27 +448,79 @@ export type ScannedRoutes = {
     'hr.discipline.index': { paramsTuple?: []; params?: {} }
     'hr.discipline.store': { paramsTuple?: []; params?: {} }
     'hr.analytics': { paramsTuple?: []; params?: {} }
-    'project.settings': { paramsTuple?: []; params?: {} }
-    'project.settings.update': { paramsTuple?: []; params?: {} }
+    'project.dashboard': { paramsTuple?: []; params?: {} }
+    'project.time_entries': { paramsTuple?: []; params?: {} }
+    'project.time_entries.store': { paramsTuple?: []; params?: {} }
+    'project.time_entries.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.expenses': { paramsTuple?: []; params?: {} }
+    'project.expenses.store': { paramsTuple?: []; params?: {} }
+    'project.approvals': { paramsTuple?: []; params?: {} }
+    'project.approvals.decide': { paramsTuple: [ParamValue,ParamValue]; params: {'kind': ParamValue,'id': ParamValue} }
+    'project.materials': { paramsTuple?: []; params?: {} }
+    'project.materials.store': { paramsTuple?: []; params?: {} }
+    'project.materials.decide': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.subcontracts': { paramsTuple?: []; params?: {} }
+    'project.subcontracts.store': { paramsTuple?: []; params?: {} }
+    'project.subcontracts.status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.resource_requests': { paramsTuple?: []; params?: {} }
+    'project.resource_requests.store': { paramsTuple?: []; params?: {} }
+    'project.resource_requests.fulfill': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.quotes': { paramsTuple?: []; params?: {} }
+    'project.quotes.store': { paramsTuple?: []; params?: {} }
+    'project.quotes.decide': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.billing_backlog': { paramsTuple?: []; params?: {} }
+    'project.billing_backlog.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.invoices': { paramsTuple?: []; params?: {} }
+    'project.invoices.generate': { paramsTuple?: []; params?: {} }
+    'project.invoices.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.index': { paramsTuple?: []; params?: {} }
+    'project.programs': { paramsTuple?: []; params?: {} }
+    'project.programs.store': { paramsTuple?: []; params?: {} }
+    'project.templates.store': { paramsTuple?: []; params?: {} }
+    'project.templates.instantiate': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.planning': { paramsTuple?: []; params?: {} }
+    'project.planning.dependencies.store': { paramsTuple?: []; params?: {} }
+    'project.planning.dependencies.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.planning.baselines.store': { paramsTuple?: []; params?: {} }
     'project.create': { paramsTuple?: []; params?: {} }
     'project.store': { paramsTuple?: []; params?: {} }
-    'project.tasks': { paramsTuple?: []; params?: {} }
+    'project.resources': { paramsTuple?: []; params?: {} }
+    'project.resources.store': { paramsTuple?: []; params?: {} }
+    'project.risks': { paramsTuple?: []; params?: {} }
+    'project.risks.store': { paramsTuple?: []; params?: {} }
+    'project.risks.status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.contracts': { paramsTuple?: []; params?: {} }
+    'project.contracts.store': { paramsTuple?: []; params?: {} }
+    'project.milestones.store': { paramsTuple?: []; params?: {} }
+    'project.milestones.status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.actuals': { paramsTuple?: []; params?: {} }
+    'project.actuals.proforma': { paramsTuple?: []; params?: {} }
+    'project.analytics': { paramsTuple?: []; params?: {} }
+    'project.api.wbs': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.api.analytics': { paramsTuple?: []; params?: {} }
     'project.tasks.store': { paramsTuple?: []; params?: {} }
     'project.tasks.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.tasks.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'project.gantt': { paramsTuple?: []; params?: {} }
-    'project.tasks.gantt': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'project.timesheets': { paramsTuple?: []; params?: {} }
-    'project.timesheets.store': { paramsTuple?: []; params?: {} }
-    'project.timesheets.invoice': { paramsTuple?: []; params?: {} }
-    'project.timesheets.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.lifecycle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.settings': { paramsTuple?: []; params?: {} }
+    'project.settings.update': { paramsTuple?: []; params?: {} }
+    'project.settings.price_roles.store': { paramsTuple?: []; params?: {} }
+    'project.settings.price_roles.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'quality.overview': { paramsTuple?: []; params?: {} }
     'quality.overview.index': { paramsTuple?: []; params?: {} }
+    'quality.quarantine.index': { paramsTuple?: []; params?: {} }
+    'quality.quarantine.store': { paramsTuple?: []; params?: {} }
+    'quality.quarantine.decision': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'quality.calibrations.index': { paramsTuple?: []; params?: {} }
+    'quality.calibrations.store': { paramsTuple?: []; params?: {} }
+    'quality.calibrations.renew': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'quality.analytics': { paramsTuple?: []; params?: {} }
+    'quality.settings': { paramsTuple?: []; params?: {} }
+    'quality.settings.update': { paramsTuple?: []; params?: {} }
     'quality.points.index': { paramsTuple?: []; params?: {} }
     'quality.points.store': { paramsTuple?: []; params?: {} }
     'quality.points.delete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -626,6 +683,9 @@ export type ScannedRoutes = {
     'portal.tickets': { paramsTuple?: []; params?: {} }
     'mrp.settings': { paramsTuple?: []; params?: {} }
     'mrp.overview': { paramsTuple?: []; params?: {} }
+    'mrp.shop_floor': { paramsTuple?: []; params?: {} }
+    'mrp.planning': { paramsTuple?: []; params?: {} }
+    'mrp.analytics': { paramsTuple?: []; params?: {} }
     'mrp.boms.index': { paramsTuple?: []; params?: {} }
     'mrp.boms.create': { paramsTuple?: []; params?: {} }
     'mrp.workcenters.index': { paramsTuple?: []; params?: {} }
@@ -664,16 +724,36 @@ export type ScannedRoutes = {
     'hr.communications.index': { paramsTuple?: []; params?: {} }
     'hr.discipline.index': { paramsTuple?: []; params?: {} }
     'hr.analytics': { paramsTuple?: []; params?: {} }
-    'project.settings': { paramsTuple?: []; params?: {} }
+    'project.dashboard': { paramsTuple?: []; params?: {} }
+    'project.time_entries': { paramsTuple?: []; params?: {} }
+    'project.expenses': { paramsTuple?: []; params?: {} }
+    'project.approvals': { paramsTuple?: []; params?: {} }
+    'project.materials': { paramsTuple?: []; params?: {} }
+    'project.subcontracts': { paramsTuple?: []; params?: {} }
+    'project.resource_requests': { paramsTuple?: []; params?: {} }
+    'project.quotes': { paramsTuple?: []; params?: {} }
+    'project.billing_backlog': { paramsTuple?: []; params?: {} }
+    'project.invoices': { paramsTuple?: []; params?: {} }
     'project.index': { paramsTuple?: []; params?: {} }
+    'project.programs': { paramsTuple?: []; params?: {} }
+    'project.planning': { paramsTuple?: []; params?: {} }
     'project.create': { paramsTuple?: []; params?: {} }
-    'project.tasks': { paramsTuple?: []; params?: {} }
-    'project.gantt': { paramsTuple?: []; params?: {} }
-    'project.timesheets': { paramsTuple?: []; params?: {} }
+    'project.resources': { paramsTuple?: []; params?: {} }
+    'project.risks': { paramsTuple?: []; params?: {} }
+    'project.contracts': { paramsTuple?: []; params?: {} }
+    'project.actuals': { paramsTuple?: []; params?: {} }
+    'project.analytics': { paramsTuple?: []; params?: {} }
+    'project.api.wbs': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.api.analytics': { paramsTuple?: []; params?: {} }
+    'project.settings': { paramsTuple?: []; params?: {} }
     'project.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'quality.overview': { paramsTuple?: []; params?: {} }
     'quality.overview.index': { paramsTuple?: []; params?: {} }
+    'quality.quarantine.index': { paramsTuple?: []; params?: {} }
+    'quality.calibrations.index': { paramsTuple?: []; params?: {} }
+    'quality.analytics': { paramsTuple?: []; params?: {} }
+    'quality.settings': { paramsTuple?: []; params?: {} }
     'quality.points.index': { paramsTuple?: []; params?: {} }
     'quality.checks.index': { paramsTuple?: []; params?: {} }
     'quality.alerts.index': { paramsTuple?: []; params?: {} }
@@ -824,6 +904,9 @@ export type ScannedRoutes = {
     'portal.tickets': { paramsTuple?: []; params?: {} }
     'mrp.settings': { paramsTuple?: []; params?: {} }
     'mrp.overview': { paramsTuple?: []; params?: {} }
+    'mrp.shop_floor': { paramsTuple?: []; params?: {} }
+    'mrp.planning': { paramsTuple?: []; params?: {} }
+    'mrp.analytics': { paramsTuple?: []; params?: {} }
     'mrp.boms.index': { paramsTuple?: []; params?: {} }
     'mrp.boms.create': { paramsTuple?: []; params?: {} }
     'mrp.workcenters.index': { paramsTuple?: []; params?: {} }
@@ -862,16 +945,36 @@ export type ScannedRoutes = {
     'hr.communications.index': { paramsTuple?: []; params?: {} }
     'hr.discipline.index': { paramsTuple?: []; params?: {} }
     'hr.analytics': { paramsTuple?: []; params?: {} }
-    'project.settings': { paramsTuple?: []; params?: {} }
+    'project.dashboard': { paramsTuple?: []; params?: {} }
+    'project.time_entries': { paramsTuple?: []; params?: {} }
+    'project.expenses': { paramsTuple?: []; params?: {} }
+    'project.approvals': { paramsTuple?: []; params?: {} }
+    'project.materials': { paramsTuple?: []; params?: {} }
+    'project.subcontracts': { paramsTuple?: []; params?: {} }
+    'project.resource_requests': { paramsTuple?: []; params?: {} }
+    'project.quotes': { paramsTuple?: []; params?: {} }
+    'project.billing_backlog': { paramsTuple?: []; params?: {} }
+    'project.invoices': { paramsTuple?: []; params?: {} }
     'project.index': { paramsTuple?: []; params?: {} }
+    'project.programs': { paramsTuple?: []; params?: {} }
+    'project.planning': { paramsTuple?: []; params?: {} }
     'project.create': { paramsTuple?: []; params?: {} }
-    'project.tasks': { paramsTuple?: []; params?: {} }
-    'project.gantt': { paramsTuple?: []; params?: {} }
-    'project.timesheets': { paramsTuple?: []; params?: {} }
+    'project.resources': { paramsTuple?: []; params?: {} }
+    'project.risks': { paramsTuple?: []; params?: {} }
+    'project.contracts': { paramsTuple?: []; params?: {} }
+    'project.actuals': { paramsTuple?: []; params?: {} }
+    'project.analytics': { paramsTuple?: []; params?: {} }
+    'project.api.wbs': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.api.analytics': { paramsTuple?: []; params?: {} }
+    'project.settings': { paramsTuple?: []; params?: {} }
     'project.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'quality.overview': { paramsTuple?: []; params?: {} }
     'quality.overview.index': { paramsTuple?: []; params?: {} }
+    'quality.quarantine.index': { paramsTuple?: []; params?: {} }
+    'quality.calibrations.index': { paramsTuple?: []; params?: {} }
+    'quality.analytics': { paramsTuple?: []; params?: {} }
+    'quality.settings': { paramsTuple?: []; params?: {} }
     'quality.points.index': { paramsTuple?: []; params?: {} }
     'quality.checks.index': { paramsTuple?: []; params?: {} }
     'quality.alerts.index': { paramsTuple?: []; params?: {} }
@@ -1067,6 +1170,8 @@ export type ScannedRoutes = {
     'portal.signOrder': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'portal.createTicket': { paramsTuple?: []; params?: {} }
     'mrp.settings.update': { paramsTuple?: []; params?: {} }
+    'mrp.shop_floor.transition': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'action': ParamValue} }
+    'mrp.analytics.downtime': { paramsTuple?: []; params?: {} }
     'mrp.boms.store': { paramsTuple?: []; params?: {} }
     'mrp.boms.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'mrp.workcenters.store': { paramsTuple?: []; params?: {} }
@@ -1137,17 +1242,49 @@ export type ScannedRoutes = {
     'hr.requests.store': { paramsTuple?: []; params?: {} }
     'hr.requests.resolve': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'hr.discipline.store': { paramsTuple?: []; params?: {} }
-    'project.settings.update': { paramsTuple?: []; params?: {} }
+    'project.time_entries.store': { paramsTuple?: []; params?: {} }
+    'project.time_entries.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.expenses.store': { paramsTuple?: []; params?: {} }
+    'project.approvals.decide': { paramsTuple: [ParamValue,ParamValue]; params: {'kind': ParamValue,'id': ParamValue} }
+    'project.materials.store': { paramsTuple?: []; params?: {} }
+    'project.materials.decide': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.subcontracts.store': { paramsTuple?: []; params?: {} }
+    'project.subcontracts.status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.resource_requests.store': { paramsTuple?: []; params?: {} }
+    'project.resource_requests.fulfill': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.quotes.store': { paramsTuple?: []; params?: {} }
+    'project.quotes.decide': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.billing_backlog.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.invoices.generate': { paramsTuple?: []; params?: {} }
+    'project.invoices.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.programs.store': { paramsTuple?: []; params?: {} }
+    'project.templates.store': { paramsTuple?: []; params?: {} }
+    'project.templates.instantiate': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.planning.dependencies.store': { paramsTuple?: []; params?: {} }
+    'project.planning.dependencies.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.planning.baselines.store': { paramsTuple?: []; params?: {} }
     'project.store': { paramsTuple?: []; params?: {} }
+    'project.resources.store': { paramsTuple?: []; params?: {} }
+    'project.risks.store': { paramsTuple?: []; params?: {} }
+    'project.risks.status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.contracts.store': { paramsTuple?: []; params?: {} }
+    'project.milestones.store': { paramsTuple?: []; params?: {} }
+    'project.milestones.status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.actuals.proforma': { paramsTuple?: []; params?: {} }
     'project.tasks.store': { paramsTuple?: []; params?: {} }
     'project.tasks.stage': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.tasks.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'project.tasks.gantt': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'project.timesheets.store': { paramsTuple?: []; params?: {} }
-    'project.timesheets.invoice': { paramsTuple?: []; params?: {} }
-    'project.timesheets.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.lifecycle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'project.settings.update': { paramsTuple?: []; params?: {} }
+    'project.settings.price_roles.store': { paramsTuple?: []; params?: {} }
+    'project.settings.price_roles.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'project.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'quality.quarantine.store': { paramsTuple?: []; params?: {} }
+    'quality.quarantine.decision': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'quality.calibrations.store': { paramsTuple?: []; params?: {} }
+    'quality.calibrations.renew': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'quality.settings.update': { paramsTuple?: []; params?: {} }
     'quality.points.store': { paramsTuple?: []; params?: {} }
     'quality.points.delete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'quality.checks.store': { paramsTuple?: []; params?: {} }

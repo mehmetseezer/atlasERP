@@ -96,25 +96,24 @@
         </div>
       @end
     @end
-    {{-- ── 1. Biletler Tablosu ────────────────────────────────────────────────── --}}
-    @if(tickets && tickets.length)
-      @component('atlas::components/card', { flush: true })
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
-            <thead>
-              <tr
-                class="bg-[#faf9f8] border-b border-[#e1dfdd] text-[#616161] font-bold uppercase text-[11px] tracking-wider font-sans"
-              >
-                <th class="py-3 px-5 font-mono">Bilet No</th>
-                <th class="py-3 px-4">Konu</th>
-                <th class="py-3 px-4">Öncelik</th>
-                <th class="py-3 px-4">Açılış Tarihi</th>
-                <th class="py-3 px-4 text-center">Durum</th>
-                <th class="py-3 px-5 text-right">İşlem</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[#edebe9] font-sans">
-              @each(t in tickets)
+    {{-- ── 1. Biletler Tablosu (Core Table) ───────────────────────────────────── --}}
+    @component('atlas::components/table', {
+      id: 'portal-tickets-table',
+      exportable: true,
+      exportFilename: 'portal-destek-talepleri',
+      headers: [
+        { label: 'Bilet No' },
+        { label: 'Konu' },
+        { label: 'Öncelik' },
+        { label: 'Açılış Tarihi' },
+        { label: 'Durum', align: 'center' },
+        { label: 'İşlem', align: 'right', sortable: false },
+      ],
+      emptyTitle: 'Açık Destek Bileti Bulunamadı',
+      emptyDescription: 'Herhangi bir soru, teknik arıza veya yardım talebiniz için yukarıdaki butondan destek bileti açabilirsiniz.',
+      emptyIcon: 'ti ti-headset-off',
+    })
+      @each(t in tickets)
                 <tr class="hover:bg-[#faf9f8] transition-colors group">
                   <td class="py-3.5 px-5 font-mono font-bold text-[#242424]">
                     <div class="flex items-center gap-2">
@@ -195,19 +194,6 @@
                   </td>
                 </tr>
               @end
-            </tbody>
-          </table>
-        </div>
-      @end
-    @else
-      @component('atlas::components/card')
-        @!component('atlas::components/empty_state', {
-          icon: 'ti ti-headset-off',
-          title: 'Açık Destek Bileti Bulunamadı',
-          description:
-            'Herhangi bir soru, teknik arıza veya yardım talebiniz için yukarıdaki butondan destek bileti açabilirsiniz.',
-        })
-      @end
     @end
   </div>
 @end

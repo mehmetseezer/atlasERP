@@ -84,28 +84,25 @@
         variant: 'pill',
       })
     </div>
-    {{-- ── 3. Biletler Tablosu ────────────────────────────────────────────────── --}}
-    @if(tickets && tickets.length)
-      @component('atlas::components/card', { flush: true })
-        <div x-data="fluentDataGrid({ enabled: true })">
-          @include('partials/table_column_filter_ui')
-          <div class="overflow-x-auto">
-            <table x-ref="tableEl" class="w-full text-left text-xs">
-            <thead>
-              <tr
-                class="bg-[#faf9f8] border-b border-[#e1dfdd] text-[#616161] font-bold uppercase text-[11px] tracking-wider font-sans"
-              >
-                <th class="py-3 px-5 font-mono">Bilet No</th>
-                <th class="py-3 px-4">Talep Başlığı & Detay</th>
-                <th class="py-3 px-4">Müşteri / Cari</th>
-                <th class="py-3 px-4 text-center">Öncelik</th>
-                <th class="py-3 px-4 text-center">Aşama</th>
-                <th class="py-3 px-4 text-center">SLA Durumu</th>
-                <th class="py-3 px-5 text-right">İşlem</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[#edebe9]">
-              @each(t in tickets)
+    {{-- ── 3. Biletler Tablosu (Core Table) ───────────────────────────────────── --}}
+    @component('atlas::components/table', {
+      id: 'helpdesk-tickets-table',
+      exportable: true,
+      exportFilename: 'destek-talepleri',
+      headers: [
+        { label: 'Bilet No' },
+        { label: 'Talep Başlığı & Detay' },
+        { label: 'Müşteri / Cari' },
+        { label: 'Öncelik', align: 'center' },
+        { label: 'Aşama', align: 'center' },
+        { label: 'SLA Durumu', align: 'center' },
+        { label: 'İşlem', align: 'right', sortable: false },
+      ],
+      emptyTitle: 'Destek Talebi Bulunamadı',
+      emptyDescription: 'Henüz sisteme kaydedilmiş aktif bir müşteri destek talebi bulunmuyor.',
+      emptyIcon: 'ti ti-headset',
+    })
+      @each(t in tickets)
                 <tr class="hover:bg-[#faf9f8] transition-colors group">
                   {{-- Kod --}}
                   <td class="py-3.5 px-5 font-mono font-bold text-[#323130]">
@@ -218,23 +215,6 @@
                   </td>
                 </tr>
               @end
-            </tbody>
-          </table>
-          </div>
-        </div>
-      @end
-    @else
-      @component('atlas::components/card')
-        @!component('atlas::components/empty_state', {
-          icon: 'ti ti-headset',
-          title: 'Destek Talebi Bulunamadı',
-          description: searchQuery
-            ? `"${searchQuery}" kriterine uyan destek talebi bulunamadı.`
-            : 'Henüz sisteme kaydedilmiş aktif bir müşteri destek talebi bulunmuyor.',
-          actionText: 'Yeni Destek Bileti Aç',
-          actionHref: '/helpdesk/create',
-        })
-      @end
     @end
   </div>
 @end

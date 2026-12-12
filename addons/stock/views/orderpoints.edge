@@ -198,27 +198,26 @@
         </form>
       </div>
     </div>
-    {{-- ── 3. Kurallar Listesi Tablosu ────────────────────────────────────────── --}}
-    @if(orderpoints && orderpoints.length)
-      @component('atlas::components/card', { flush: true })
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
-            <thead>
-              <tr
-                class="bg-[#faf9f8] border-b border-[#e1dfdd] text-[#616161] font-bold uppercase text-[11px] tracking-wider font-sans"
-              >
-                <th class="py-3 px-5">Ürün & Rota</th>
-                <th class="py-3 px-4">Tedarikçi / Reçete</th>
-                <th class="py-3 px-3 text-center">Eldeki Net</th>
-                <th class="py-3 px-3 text-center">Beklenen (+/-)</th>
-                <th class="py-3 px-3 text-center">Tahmini Sanal Stok</th>
-                <th class="py-3 px-3 text-center">Min / Max Eşik</th>
-                <th class="py-3 px-4 text-center">İkmal Durumu</th>
-                <th class="py-3 px-5 text-right">İşlemler</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[#edebe9]">
-              @each(op in orderpoints)
+    {{-- ── 3. Kurallar Listesi Tablosu (Core Table) ───────────────────────────── --}}
+    @component('atlas::components/table', {
+      id: 'stock-orderpoints-table',
+      exportable: true,
+      exportFilename: 'otomatik-ikmal-kurallari',
+      headers: [
+        { label: 'Ürün & Rota' },
+        { label: 'Tedarikçi / Reçete' },
+        { label: 'Eldeki Net', align: 'center' },
+        { label: 'Beklenen', align: 'center' },
+        { label: 'Tahmini Sanal Stok', align: 'center' },
+        { label: 'Min / Max Eşik', align: 'center' },
+        { label: 'İkmal Durumu', align: 'center' },
+        { label: 'İşlemler', align: 'right', sortable: false },
+      ],
+      emptyTitle: 'İkmal Kuralı Bulunamadı',
+      emptyDescription: 'Stokta azalan hammaddeler ve ürünler için otomatik satın alma veya üretim talebi oluşturmak üzere yukarıdan kural ekleyin.',
+      emptyIcon: 'ti ti-refresh-dot',
+    })
+      @each(op in orderpoints)
                 <tr class="hover:bg-[#faf9f8] transition-colors group">
                   <td class="py-3.5 px-5 font-bold text-[#242424]">
                     <div class="flex items-center gap-2.5">
@@ -337,21 +336,6 @@
                   </td>
                 </tr>
               @end
-            </tbody>
-          </table>
-        </div>
-      @end
-    @else
-      @component('atlas::components/card')
-        @!component('atlas::components/empty_state', {
-          icon: 'ti ti-refresh-dot',
-          title: 'İkmal Kuralı Bulunamadı',
-          description:
-            'Stokta azalan hammaddeler ve ürünler için otomatik satın alma veya üretim talebi oluşturmak üzere yukarıdan kural ekleyin.',
-          actionText: 'Yeni Kural Tanımla',
-          actionHref: 'javascript:void(0)',
-        })
-      @end
     @end
   </div>
 @end

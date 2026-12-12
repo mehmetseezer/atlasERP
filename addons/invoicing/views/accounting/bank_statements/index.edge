@@ -187,48 +187,25 @@
         <p class="text-[11px] text-[#707070]">Yevmiye kaydı kesinleşen ekstreler</p>
       </div>
     </div>
-    {{-- Ekstreler Listesi Tablosu --}}
-    <div class="bg-white rounded-md border border-[#e1dfdd] shadow-2xs overflow-hidden">
-      <div class="p-4 border-b border-[#edebe9] flex items-center justify-between">
-        <h3
-          class="text-xs font-bold text-[#323130] flex items-center gap-2"
-        >
-          <i class="ti ti-list text-[#0f6cbd]"></i>
-          <span>Yüklü Banka Hesap Ekstreleri</span>
-        </h3>
-      </div>
-      @if(!statements || statements.length === 0)
-        <div class="p-12 text-center space-y-3">
-          <div
-            class="w-12 h-12 rounded-md bg-[#f3f2f1] text-[#707070] flex items-center justify-center mx-auto text-xl"
-          >
-            <i class="ti ti-file-analytics"></i>
-          </div>
-          <div class="space-y-1">
-            <h4 class="text-sm font-bold text-[#323130]">Henüz Yüklenmiş Bir Ekstre Yok</h4>
-            <p class="text-xs text-[#707070] max-w-sm mx-auto">
-              Banka hareketlerinizi içeri aktarmak için yukarıdaki "Yeni Ekstre / CSV Yükle" butonunu kullanın.
-            </p>
-          </div>
-        </div>
-      @else
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr
-                class="bg-[#faf9f8]/75 border-b border-[#e1dfdd] text-[#616161] font-bold uppercase text-[10px] tracking-wider"
-              >
-                <th class="py-3 px-4">Tarih</th>
-                <th class="py-3 px-4">Ekstre Referansı</th>
-                <th class="py-3 px-4">Banka Hesabı</th>
-                <th class="py-3 px-4 text-right">Açılış Bakiye</th>
-                <th class="py-3 px-4 text-right">Kapanış Bakiye</th>
-                <th class="py-3 px-4 text-center">Durum</th>
-                <th class="py-3 px-4 text-right">İşlem</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[#edebe9] text-[#323130]">
-              @each(st in statements)
+    {{-- Ekstreler Listesi Tablosu (Core Table) --}}
+    @component('atlas::components/table', {
+      id: 'invoicing-bank-statements-table',
+      exportable: true,
+      exportFilename: 'banka-hesap-ekstreleri',
+      headers: [
+        { label: 'Tarih' },
+        { label: 'Ekstre Referansı' },
+        { label: 'Banka Hesabı' },
+        { label: 'Açılış Bakiye', align: 'right' },
+        { label: 'Kapanış Bakiye', align: 'right' },
+        { label: 'Durum', align: 'center' },
+        { label: 'İşlem', align: 'right', sortable: false },
+      ],
+      emptyTitle: 'Henüz Yüklenmiş Bir Ekstre Yok',
+      emptyDescription: 'Banka hareketlerinizi içeri aktarmak için yukarıdaki Yeni Ekstre / CSV Yükle butonunu kullanın.',
+      emptyIcon: 'ti ti-file-analytics',
+    })
+      @each(st in statements)
                 @let(unreconciledCount = st.lines
                   ? st.lines.filter((l) => !l.isReconciled).length
                   : 0)
@@ -311,10 +288,6 @@
                   </td>
                 </tr>
               @end
-            </tbody>
-          </table>
-        </div>
-      @end
-    </div>
+    @end
   </div>
 @end

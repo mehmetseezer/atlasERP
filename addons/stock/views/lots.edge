@@ -225,28 +225,25 @@
         </div>
       </form>
     </div>
-    {{-- ── 4. Lot / Seri Numaraları Listesi Tablosu ──────────────────────────── --}}
-    @if(lots && lots.length)
-      @component('atlas::components/card', { flush: true })
-        <div x-data="fluentDataGrid({ enabled: true })">
-          @include('partials/table_column_filter_ui')
-          <div class="overflow-x-auto">
-            <table x-ref="tableEl" class="w-full text-left text-xs">
-            <thead>
-              <tr
-                class="bg-[#faf9f8] border-b border-[#e1dfdd] text-[#616161] font-bold uppercase text-[11px] tracking-wider font-sans"
-              >
-                <th class="py-3 px-5 font-mono">Lot / Seri Kodu</th>
-                <th class="py-3 px-4">Ürün Adı</th>
-                <th class="py-3 px-4 text-center">Parti Stok Miktarı</th>
-                <th class="py-3 px-4 text-center">Son Kullanma Tarihi (SKT)</th>
-                <th class="py-3 px-4">Açıklama</th>
-                <th class="py-3 px-4 text-center">SKT Durumu</th>
-                <th class="py-3 px-5 text-right">İşlemler</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[#edebe9]">
-              @each(l in lots)
+    {{-- ── 4. Lot / Seri Numaraları Listesi Tablosu (Core Table) ─────────────── --}}
+    @component('atlas::components/table', {
+      id: 'stock-lots-table',
+      exportable: true,
+      exportFilename: 'lot-seri-numaralari',
+      headers: [
+        { label: 'Lot / Seri Kodu' },
+        { label: 'Ürün Adı' },
+        { label: 'Parti Stok Miktarı', align: 'center' },
+        { label: 'Son Kullanma Tarihi', align: 'center' },
+        { label: 'Açıklama' },
+        { label: 'SKT Durumu', align: 'center' },
+        { label: 'İşlemler', align: 'right', sortable: false },
+      ],
+      emptyTitle: 'Lot / Seri Numarası Bulunamadı',
+      emptyDescription: 'Henüz tanımlanmış bir parti veya seri numarası bulunmuyor.',
+      emptyIcon: 'ti ti-barcode',
+    })
+      @each(l in lots)
                 <tr class="hover:bg-[#faf9f8] transition-colors group">
                   <td class="py-3.5 px-5 font-mono font-bold text-[#242424]">
                     <div class="flex items-center gap-2">
@@ -325,23 +322,6 @@
                   </td>
                 </tr>
               @end
-            </tbody>
-          </table>
-          </div>
-        </div>
-      @end
-    @else
-      @component('atlas::components/card')
-        @!component('atlas::components/empty_state', {
-          icon: 'ti ti-barcode',
-          title: 'Lot / Seri Numarası Bulunamadı',
-          description: searchQuery
-            ? `"${searchQuery}" aramasıyla eşleşen Lot bulunamadı.`
-            : 'Henüz tanımlanmış bir parti veya seri numarası bulunmuyor.',
-          actionText: 'Yeni Lot Tanımla',
-          actionHref: 'javascript:void(0)',
-        })
-      @end
     @end
   </div>
 @end

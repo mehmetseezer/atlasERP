@@ -1,17 +1,28 @@
-{{-- Official Microsoft Fluent 2 Floating KPI Tile (borderRadiusLarge = 8px, Semantic Icon + Text) --}}
+{{-- Official Microsoft Fluent 2 Floating KPI Tile (borderRadiusLarge = 8px, Semantic Icon + Text, Full Dark Mode) --}}
 @let(title = $props.get('title') || $props.get('label') || '')
 @let(value = $props.get('value'))
 @let(icon = $props.get('icon') || 'ti ti-chart-bar')
+@let(color = $props.get('color') || '')
 @let(trend = $props.get('trend'))
 @let(trendType = $props.get('trendType') || 'neutral')
 @let(trendLabel = $props.get('trendLabel'))
 @let(href = $props.get('href'))
+@let(colorMap = {
+  emerald: 'bg-[#dff6dd] dark:bg-[#107c10]/20 text-[#107c10] dark:text-[#6ccb5f]',
+  rose: 'bg-[#fde7e9] dark:bg-[#c50f1f]/20 text-[#c50f1f] dark:text-[#ff99a4]',
+  amber: 'bg-[#fff4ce] dark:bg-[#8a5a00]/25 text-[#8a5a00] dark:text-[#f7b955]',
+  indigo: 'bg-[#eef0fd] dark:bg-[#4f46e5]/20 text-[#4f46e5] dark:text-[#a5b4fc]',
+  purple: 'bg-[#f3e8ff] dark:bg-[#7c3aed]/20 text-[#7c3aed] dark:text-[#c4b5fd]',
+  blue: 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/20 text-[#0f6cbd] dark:text-[#479ef5]',
+})
 @let(iconTileClass =
-  trendType === 'up'
-    ? 'bg-[#dff6dd] text-[#107c10]'
-    : trendType === 'down'
-      ? 'bg-[#fde7e9] text-[#c50f1f]'
-      : 'bg-[#ebf3fc] text-[#0f6cbd]')
+  color && colorMap[color]
+    ? colorMap[color]
+    : trendType === 'up'
+      ? colorMap.emerald
+      : trendType === 'down'
+        ? colorMap.rose
+        : colorMap.blue)
 
 <div
   class="atlas-card atlas-card-hover rounded-lg p-5 flex items-center gap-4 group relative select-none"
@@ -26,17 +37,17 @@
 
   <div class="flex flex-col flex-1 min-w-0">
     <div class="flex items-center justify-between gap-2">
-      <span class="text-[20px] leading-[26px] font-semibold text-[#242424] font-sans tabular-nums truncate">
+      <span class="text-[20px] leading-[26px] font-semibold text-[#242424] dark:text-[#f5f5f5] font-sans tabular-nums truncate">
         {{ value }}
       </span>
       @if(trend)
         <span
           class="inline-flex items-center gap-1 text-[11px] leading-4 font-semibold px-2.5 py-0.5 rounded-full shrink-0 {{
             trendType === 'up'
-              ? 'text-[#107c10] bg-[#dff6dd]'
+              ? 'text-[#107c10] dark:text-[#6ccb5f] bg-[#dff6dd] dark:bg-[#107c10]/20'
               : trendType === 'down'
-                ? 'text-[#c50f1f] bg-[#fde7e9]'
-                : 'text-[#616161] bg-[#f5f5f5]'
+                ? 'text-[#c50f1f] dark:text-[#ff99a4] bg-[#fde7e9] dark:bg-[#c50f1f]/20'
+                : 'text-[#616161] dark:text-[#adadad] bg-[#f5f5f5] dark:bg-[#292929]'
           }}"
         >
           @if(trendType === 'up')
@@ -49,10 +60,10 @@
       @end
     </div>
     @if(title)
-      <span class="text-xs leading-4 font-semibold text-[#424242] mt-1 truncate">{{ title }}</span>
+      <span class="text-xs leading-4 font-semibold text-[#424242] dark:text-[#d6d6d6] mt-1 truncate">{{ title }}</span>
     @end
     @if(trendLabel)
-      <span class="text-xs leading-4 text-[#616161] mt-0.5 truncate">{{ trendLabel }}</span>
+      <span class="text-xs leading-4 text-[#616161] dark:text-[#adadad] mt-0.5 truncate">{{ trendLabel }}</span>
     @end
   </div>
 </div>
