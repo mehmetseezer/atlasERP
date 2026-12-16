@@ -2,6 +2,8 @@
  * Alpine.data('atlasLookup') — arama destekli seçim (ui::components/select, searchable: true).
  * Panel body'ye taşınır ve tetikleyicinin konumuna göre sabitlenir; ok tuşları, Enter ve Escape çalışır.
  */
+import { cssRect, cssViewport } from '../lib/zoom.js'
+
 export function registerLookup(Alpine) {
   Alpine.data('atlasLookup', (config = {}) => ({
     open: false,
@@ -31,9 +33,9 @@ export function registerLookup(Alpine) {
     reposition() {
       if (!this.open || !this.$refs.trigger) return
       const box = this.$refs.trigger.closest('.ax-input') || this.$refs.trigger
-      const r = box.getBoundingClientRect()
+      const r = cssRect(box)
       const height = 288
-      const openUp = window.innerHeight - r.bottom < height && r.top > height
+      const openUp = cssViewport().height - r.bottom < height && r.top > height
       const top = openUp ? Math.max(8, r.top - height - 4) : r.bottom + 4
       this.panelStyle = `position:fixed;top:${top}px;left:${r.left}px;width:${r.width}px;z-index:90;`
     },

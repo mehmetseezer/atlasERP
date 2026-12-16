@@ -3,6 +3,7 @@
  *
  * Extracted verbatim from the legacy resources/js/app.js.
  */
+import { cssRect } from '../lib/zoom.js'
 import { getCsrfToken } from '../lib/csrf.js'
 
 export function registerGanttTimeline(Alpine) {
@@ -354,7 +355,7 @@ export function registerGanttTimeline(Alpine) {
         const containerEl = this.$refs.ganttScrollContainer
         if (!containerEl) return
 
-        const containerRect = containerEl.getBoundingClientRect()
+        const containerRect = cssRect(containerEl)
 
         this.tasks.forEach((t) => {
           if (!t.dependsOnId) return
@@ -362,8 +363,8 @@ export function registerGanttTimeline(Alpine) {
           const toBar = document.getElementById(`gantt-bar-${t.id}`)
 
           if (fromBar && toBar) {
-            const fromRect = fromBar.getBoundingClientRect()
-            const toRect = toBar.getBoundingClientRect()
+            const fromRect = cssRect(fromBar)
+            const toRect = cssRect(toBar)
 
             // Relative coords inside container
             const scrollLeft = containerEl.scrollLeft

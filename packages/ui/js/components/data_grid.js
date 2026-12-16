@@ -3,6 +3,7 @@
  *
  * Extracted verbatim from the legacy resources/js/app.js.
  */
+import { cssRect, cssViewport } from '../lib/zoom.js'
 
 export function registerDataGrid(Alpine) {
   Alpine.data('fluentDataGrid', function (options = {}) {
@@ -265,15 +266,16 @@ export function registerDataGrid(Alpine) {
         }
         this.activeColIdx = colIdx
         this.optionSearch = ''
-        const rect = triggerEl.getBoundingClientRect()
+        const rect = cssRect(triggerEl)
+        const vp = cssViewport()
         const menuW = 272
         const menuH = 340
-        const spaceBelow = window.innerHeight - rect.bottom
+        const spaceBelow = vp.height - rect.bottom
         this.popTop =
           spaceBelow < menuH && rect.top > menuH
             ? Math.max(12, rect.top - menuH - 6)
-            : Math.max(12, Math.min(window.innerHeight - menuH - 12, rect.bottom + 6))
-        this.popLeft = Math.max(12, Math.min(rect.left, window.innerWidth - menuW - 12))
+            : Math.max(12, Math.min(vp.height - menuH - 12, rect.bottom + 6))
+        this.popLeft = Math.max(12, Math.min(rect.left, vp.width - menuW - 12))
         this.isMenuOpen = true
       },
 

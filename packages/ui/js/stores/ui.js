@@ -5,12 +5,14 @@
  */
 import { getAtlasUserScope, readScopedJson, writeScopedJson } from '../lib/storage_scope.js'
 import { resolveMenuMeta } from '../lib/menu_meta.js'
+import { applyDensity } from '../lib/zoom.js'
 
 export function registerUiStore(Alpine) {
   Alpine.store('ui', {
     isCollapsed: localStorage.getItem('atlas_sidebar_collapsed') === 'true',
     isDark: document.documentElement.classList.contains('dark'),
     noMotion: localStorage.getItem('atlas_no_motion') === 'true',
+    density: localStorage.getItem('atlas_density') || 'auto',
     isMobileOpen: false,
     isMobileSearchOpen: false,
     isAppDrawerOpen: false,
@@ -94,6 +96,13 @@ export function registerUiStore(Alpine) {
           localStorage.setItem('atlas_no_motion', 'false')
         } catch (_) {}
       }
+    },
+    setDensity(value) {
+      this.density = value
+      try {
+        localStorage.setItem('atlas_density', value)
+      } catch (_) {}
+      applyDensity(value)
     },
     toggleTheme() {
       this.isDark = !this.isDark

@@ -23,6 +23,10 @@
           if (localStorage.getItem('atlas_no_motion') === 'true') {
             document.documentElement.classList.add('no-motion');
           }
+          var density = localStorage.getItem('atlas_density') || 'auto';
+          var w = window.innerWidth;
+          var compact = w >= 1024 && (density === 'compact' || (density === 'auto' && w < 1700));
+          if (compact) document.documentElement.classList.add('density-compact');
         } catch (e) {}
       })();
     </script>

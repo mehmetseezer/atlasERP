@@ -2,6 +2,8 @@
  * Alpine.data('atlasDatePicker') — Türkçe takvim açılır paneli (ui::components/datepicker).
  * Değer ISO tarih (YYYY-MM-DD) olarak tutulur ve yerel saatle işlenir; UTC kayması olmaz.
  */
+import { cssRect, cssViewport } from '../lib/zoom.js'
+
 const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık']
 const DAYS = ['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pz']
 
@@ -65,11 +67,12 @@ export function registerDatePicker(Alpine) {
 
       reposition() {
         if (!this.open || !this.$refs.trigger) return
-        const r = this.$refs.trigger.getBoundingClientRect()
+        const r = cssRect(this.$refs.trigger)
+        const vp = cssViewport()
         const height = 340
-        const openUp = window.innerHeight - r.bottom < height && r.top > height
+        const openUp = vp.height - r.bottom < height && r.top > height
         const top = openUp ? Math.max(8, r.top - height - 4) : r.bottom + 4
-        const left = Math.min(r.left, window.innerWidth - 296)
+        const left = Math.min(r.left, vp.width - 296)
         this.panelStyle = `position:fixed;top:${top}px;left:${Math.max(8, left)}px;z-index:90;`
       },
 

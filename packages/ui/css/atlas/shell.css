@@ -1,9 +1,16 @@
 /* Atlas v4 — uygulama kabuğu: üst çubuk, modül seçici, kenar menü, çalışma sekmeleri, mobil. */
+
+/* Kompakt yoğunluk: arayüz %90 ölçekte (15–16" dizüstü). Konum hesaplayan bileşenler
+   js/lib/zoom.js ile düzeltilir; yükseklikler --ax-zoom ile bölünür. */
+html.density-compact {
+  zoom: 0.9;
+  --ax-zoom: 0.9;
+}
 .ax-app {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  height: 100dvh;
+  height: calc(100dvh / var(--ax-zoom, 1));
   overflow: hidden;
 }
 .ax-body {
