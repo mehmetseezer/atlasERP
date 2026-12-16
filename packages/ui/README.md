@@ -1,0 +1,80 @@
+# @atlas/ui
+
+Atlas ERP'nin hazır Edge partial kütüphanesi ve **component registry**'si
+(Mimari Kitapçığı v2.1, Bölüm 14 — Edge.js + Tailwind v4 + Turbo + Alpine.js + SortableJS).
+Bileşenler eski sistemin `resources/` klasöründen birebir taşındı; yalnızca disk
+referansları `atlas::` → `ui::` olarak değiştirildi.
+
+```
+packages/ui/
+├── registry.json        # blok tipi → Edge partial, ikon, kategori, prop şeması (Bölüm 14.4)
+├── views/
+│   ├── components/      # 37 Fluent 2 bileşeni + 14 form ilkeli (field/, input/, …)
+│   ├── partials/        # uygulama kabuğu: topbar, sidebar, workspace tabs, toast, onay, …
+│   └── kitchen_sink/    # registry'deki her kaydı render eden sayfa
+├── css/
+│   ├── app.css          # Fluent 2 token'ları + Tailwind v4 giriş dosyası
+│   └── components/boards.css  # kanban/gantt stilleri (eskiden CRM addon'undaydı)
+├── js/                  # tarayıcı girişi: index.js
+│   ├── lib/             # csrf, kullanıcı/şirket kapsamlı localStorage, menü meta
+│   ├── behaviors/       # window.AtlasIcon, CSV dışa aktarım, kanban DnD
+│   ├── stores/          # Alpine store'ları: ui, toasts, loading
+│   ├── components/      # Alpine.data: fluentDataGrid, topbarSearch, kanbanBoard, ganttTimeline
+│   ├── lifecycle/       # Turbo kancaları, çift gönderim koruması
+│   └── modules/         # confirm_dialog, record_form, workspace_tabs
+├── server/              # mountUi(edge): `ui` diskini bağlar + görünüm yardımcıları
+└── kitchen-sink/        # bağımsız render betiği, örnek veri, Vite yapılandırması
+```
+
+## Host uygulamada kullanım
+
+```js
+import edge from 'edge.js'
+import { mountUi } from '@atlas/ui/server'
+
+mountUi(edge) // ui diski + resolveIcon, paginationUrl, paginationPages, exportUrl
+```
+
+```edge
+@!component('ui::components/button', { text: 'Kaydet', icon: 'ti ti-device-floppy' })
+```
+
+Vite giriş noktaları: `packages/ui/css/app.css` ve `packages/ui/js/index.js`.
+Uygulama kabuğu (`ui::components/layout`) host'tan menü/oturum verisi bekler; liste
+`registry.json → components.layout.requiresContext` içinde.
+
+## Kitchen sink
+
+```sh
+cd packages/ui
+npm run kitchen-sink          # render + Vite dev sunucusu → /kitchen-sink/.out/index.html
+npm run kitchen-sink:build    # statik çıktı → kitchen-sink/dist/
+```
+
+`render.mjs`, registry'deki her anahtarın sayfada `data-registry-key` ile render
+edildiğini doğrular; eksik varsa hata ile çıkar.
+
+## Registry kayıt biçimi
+
+```json
+"button": {
+  "partial": "ui::components/button",
+  "file": "views/components/button.edge",
+  "label": "Button",
+  "icon": "ti ti-click",
+  "category": "actions",
+  "fluent": "Button",
+  "builder": true,
+  "slots": ["main"],
+  "props": { "variant": { "type": "enum", "values": ["primary", "secondary"], "default": "primary" } }
+}
+```
+
+`builder: true` olanlar modül-builder paletinde sürüklenebilir bloklardır. `aliases`
+PDF'teki blok adlarını eşler (`kpi-card` → `stat-card`, `form-field` → `form-group`, `section` → `card`).
+
+## Bilinen notlar
+
+- `alert/root` ilkeli `x-data="alert"` kullanıyor ama eski JS'te böyle bir Alpine bileşeni yok
+  (eski kodda da kullanılmıyordu). Kitchen sink'te `x-ignore` ile render ediliyor.
+- Eski uygulama `legacy-v1` etiketinde korunuyor; bu paket ondan bağımsız çalışır.

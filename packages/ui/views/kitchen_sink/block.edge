@@ -1,0 +1,18 @@
+{{-- Kitchen sink: one registry entry, with its metadata and rendered examples --}}
+@let(key = $props.get('key'))
+@let(entry = registry.components[key])
+<section id="ks-{{ key }}" data-registry-key="{{ key }}" class="atlas-card rounded-lg p-5 scroll-mt-4">
+  <header class="flex items-start justify-between gap-3 mb-4">
+    <div class="flex items-center gap-2 min-w-0">
+      <i class="{{ entry.icon }} text-lg text-[#0f6cbd] dark:text-[#479ef5]" aria-hidden="true"></i>
+      <h3 class="text-sm font-semibold text-[#242424] dark:text-[#f5f5f5]">{{ entry.label }}</h3>
+      @if(entry.fluent)
+        <span class="text-[11px] text-[#707070] dark:text-[#adadad]">Fluent: {{ entry.fluent }}</span>
+      @end
+    </div>
+    <code class="text-[11px] font-mono text-[#616161] dark:text-[#adadad] bg-[#f5f5f5] dark:bg-[#292929] px-1.5 py-0.5 rounded shrink-0">{{ entry.partial }}</code>
+  </header>
+  <div class="flex flex-wrap items-start gap-3 {{ $props.get('stack') ? 'flex-col items-stretch' : '' }}">
+    {{{ await $slots.main() }}}
+  </div>
+</section>

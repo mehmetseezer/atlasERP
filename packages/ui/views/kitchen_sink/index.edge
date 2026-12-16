@@ -1,0 +1,412 @@
+{{--
+  Atlas UI — Kitchen sink.
+  Renders every entry of packages/ui/registry.json with its real Edge partial
+  (PDF v2.1, Bölüm 14.4: "builder'da göründüğü gibi çalışır").
+  Each example block carries data-registry-key so the renderer can verify coverage.
+--}}
+@component('ui::kitchen_sink/layout')
+<div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-8" x-data="{ activeTab: 'general', openModal: false, demoDialog: false, isOpen: false }">
+  <header class="flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      @!component('ui::components/logo', { size: 32, showWordmark: true })
+      <div>
+        <h1 class="text-lg font-semibold">Kitchen sink</h1>
+        <p class="text-xs text-[#616161] dark:text-[#adadad]">{{ entryCount }} registry kaydı · {{ registry.description }}</p>
+      </div>
+    </div>
+    @!component('ui::components/button', { text: 'Koyu tema', icon: 'ti ti-moon', variant: 'secondary', attributes: { '@click': "document.documentElement.classList.toggle('dark'); localStorage.setItem('atlas_theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light')" } })
+  </header>
+
+  <nav class="atlas-card rounded-lg p-4 text-xs leading-6">
+    @each(cat in categoryOrder)
+      <div><strong class="font-semibold">{{ registry.categories[cat] }}:</strong>
+        @each(key in byCategory[cat])
+          <a href="#ks-{{ key }}" class="text-[#0f6cbd] dark:text-[#479ef5] hover:underline mr-2">{{ key }}</a>
+        @end
+      </div>
+    @end
+  </nav>
+
+  {{-- ─── Actions ─────────────────────────────────────────────── --}}
+  <h2 class="text-base font-semibold" id="cat-actions">{{ registry.categories.actions }}</h2>
+  @component('ui::kitchen_sink/block', { key: 'button' })
+    @!component('ui::components/button', { text: 'Primary' })
+    @!component('ui::components/button', { text: 'Secondary', variant: 'secondary' })
+    @!component('ui::components/button', { text: 'Outline', variant: 'outline', icon: 'ti ti-download' })
+    @!component('ui::components/button', { text: 'Subtle', variant: 'subtle' })
+    @!component('ui::components/button', { text: 'Transparent', variant: 'transparent' })
+    @!component('ui::components/button', { text: 'Danger', variant: 'danger', icon: 'ti ti-trash' })
+    @!component('ui::components/button', { text: 'Danger solid', variant: 'danger-solid' })
+    @!component('ui::components/button', { text: 'Yükleniyor', loading: true })
+    @!component('ui::components/button', { text: 'Pasif', disabled: true })
+    @!component('ui::components/button', { icon: 'ti ti-plus', shape: 'circular', size: 'sm' })
+    @!component('ui::components/button', { text: 'Bağlantı', href: '#ks-link', variant: 'ghost', iconRight: 'ti ti-arrow-right' })
+  @end
+  @component('ui::kitchen_sink/block', { key: 'link' })
+    @!component('ui::components/link', { href: '#ks-button', text: 'Butonlara git', class: 'text-[#0f6cbd] underline text-sm' })
+  @end
+
+  {{-- ─── Display ─────────────────────────────────────────────── --}}
+  <h2 class="text-base font-semibold" id="cat-display">{{ registry.categories.display }}</h2>
+  @component('ui::kitchen_sink/block', { key: 'badge' })
+    @each(v in ['neutral', 'info', 'success', 'warning', 'danger', 'indigo', 'purple', 'slate'])
+      @!component('ui::components/badge', { text: v, variant: v })
+    @end
+    @!component('ui::components/badge', { text: 'Filled', variant: 'success', appearance: 'filled' })
+    @!component('ui::components/badge', { text: 'Nokta', variant: 'info', dot: true })
+    @!component('ui::components/badge', { text: 'İkon', variant: 'warning', icon: 'ti ti-alert-triangle', size: 'md', shape: 'rounded' })
+  @end
+  @component('ui::kitchen_sink/block', { key: 'tag' })
+    @!component('ui::components/tag', { text: 'Filled' })
+    @!component('ui::components/tag', { text: 'Outline', appearance: 'outline', icon: 'ti ti-tag' })
+    @!component('ui::components/tag', { text: 'Brand', appearance: 'brand', shape: 'circular' })
+    @!component('ui::components/tag', { text: 'Kaldırılabilir', dismissible: true, size: 'small' })
+  @end
+  @component('ui::kitchen_sink/block', { key: 'avatar' })
+    @!component('ui::components/avatar', { name: 'Ayşe Yılmaz', size: 24 })
+    @!component('ui::components/avatar', { name: 'Mehmet Kaya', presence: 'available' })
+    @!component('ui::components/avatar', { name: 'Zeynep Demir', color: 'colorful', size: 40, presence: 'busy' })
+    @!component('ui::components/avatar', { name: 'Atlas Bot', shape: 'square', color: 'neutral', size: 48, presence: 'away' })
+  @end
+  @component('ui::kitchen_sink/block', { key: 'icon' })
+    @each(s in ['xs', 'sm', 'md', 'lg', 'xl', '2xl'])
+      @!component('ui::components/icon', { icon: 'ti ti-building-warehouse', size: s, label: s })
+    @end
+    @!component('ui::components/icon', { icon: 'geçersiz-değer', size: 'lg', label: 'Geçersiz → fallback' })
+  @end
+  @component('ui::kitchen_sink/block', { key: 'logo' })
+    @!component('ui::components/logo', { size: 24 })
+    @!component('ui::components/logo', { size: 40, showWordmark: true, wordmarkClass: 'text-xl' })
+  @end
+
+  {{-- ─── Layout ──────────────────────────────────────────────── --}}
+  <h2 class="text-base font-semibold" id="cat-layout">{{ registry.categories.layout }}</h2>
+  @component('ui::kitchen_sink/block', { key: 'card', stack: true })
+    @component('ui::components/card', { title: 'Müşteri bilgileri', subtitle: 'Temel alanlar', icon: 'ti ti-user' })
+      @slot('headerActions')
+        @!component('ui::components/button', { text: 'Düzenle', variant: 'subtle', size: 'sm', icon: 'ti ti-pencil' })
+      @end
+      <p class="text-sm">Kart gövdesi — sunucu tarafından render edilen içerik.</p>
+      @slot('footer')
+        <span class="text-xs text-[#616161]">Son güncelleme: bugün</span>
+      @end
+    @end
+  @end
+  @component('ui::kitchen_sink/block', { key: 'divider', stack: true })
+    @!component('ui::components/divider')
+    @!component('ui::components/divider', { label: 'Ortalanmış etiket' })
+    @!component('ui::components/divider', { label: 'Brand / start', appearance: 'brand', alignContent: 'start' })
+  @end
+  @component('ui::kitchen_sink/block', { key: 'accordion', stack: true })
+    @component('ui::components/accordion', { title: 'Açık bölüm', icon: 'ti ti-info-circle', open: true, badge: '3' })
+      <p class="text-sm">Akordeon içeriği.</p>
+    @end
+    @component('ui::components/accordion', { title: 'Kapalı bölüm' })
+      <p class="text-sm">Gizli içerik.</p>
+    @end
+  @end
+
+  {{-- ─── Navigation ──────────────────────────────────────────── --}}
+  <h2 class="text-base font-semibold" id="cat-navigation">{{ registry.categories.navigation }}</h2>
+  @component('ui::kitchen_sink/block', { key: 'page-header', stack: true })
+    @component('ui::components/page_header', { title: 'SO-0001 · Anadolu Gıda', breadcrumbs: fixtures.breadcrumbs, badge: 'Onaylandı', badgeVariant: 'success', backUrl: '#', statusText: 'Son kayıt 2 dk önce' })
+      @slot('actions')
+        @!component('ui::components/button', { text: 'Kaydet', icon: 'ti ti-device-floppy', size: 'sm' })
+      @end
+    @end
+  @end
+  @component('ui::kitchen_sink/block', { key: 'tabs', stack: true })
+    @!component('ui::components/tabs', { tabs: fixtures.tabs, model: 'activeTab' })
+    @!component('ui::components/tabs', { tabs: fixtures.tabs, variant: 'pill', active: 'lines' })
+    <p class="text-xs text-[#616161]">Aktif sekme: <span x-text="activeTab"></span></p>
+  @end
+  @component('ui::kitchen_sink/block', { key: 'bpf-bar', stack: true })
+    @!component('ui::components/bpf_bar', { stages: fixtures.stages, activeId: 'propose' })
+  @end
+  @component('ui::kitchen_sink/block', { key: 'pagination', stack: true })
+    @!component('ui::components/pagination', { pagination: fixtures.pagination, exportable: true })
+  @end
+
+  {{-- ─── Overlays ────────────────────────────────────────────── --}}
+  <h2 class="text-base font-semibold" id="cat-overlays">{{ registry.categories.overlays }}</h2>
+  @component('ui::kitchen_sink/block', { key: 'tooltip' })
+    @component('ui::components/tooltip', { content: 'Üstte ipucu' })
+      @!component('ui::components/button', { text: 'Üzerine gel', variant: 'secondary' })
+    @end
+    @component('ui::components/tooltip', { content: 'Altta, ters renk', positioning: 'below', appearance: 'inverted' })
+      @!component('ui::components/button', { text: 'Ters', variant: 'secondary' })
+    @end
+  @end
+  @component('ui::kitchen_sink/block', { key: 'popover' })
+    <div class="relative">
+      @!component('ui::components/button', { text: 'Popover aç', variant: 'secondary', icon: 'ti ti-message-2', attributes: { '@click': 'isOpen = !isOpen' } })
+      @component('ui::components/popover', { id: 'isOpen', title: 'Hızlı bilgi', subtitle: 'Fluent callout', icon: 'ti ti-info-circle', align: 'left' })
+        <p class="text-sm">Popover içeriği.</p>
+      @end
+    </div>
+  @end
+  @component('ui::kitchen_sink/block', { key: 'modal' })
+    @!component('ui::components/button', { text: 'Dialog aç', variant: 'secondary', attributes: { '@click': 'demoDialog = true' } })
+    @!component('ui::components/button', { text: 'Tam sayfa form aç', variant: 'secondary', attributes: { '@click': 'openModal = true' } })
+    @component('ui::components/modal', { id: 'demoDialog', mode: 'dialog', title: 'Kaydı sil?', subtitle: 'Bu işlem geri alınamaz.', icon: 'ti ti-trash', size: 'sm' })
+      <p class="text-sm">Dialog gövdesi.</p>
+      @slot('footer')
+        @!component('ui::components/button', { text: 'Vazgeç', variant: 'secondary', attributes: { '@click': 'demoDialog = false' } })
+        @!component('ui::components/button', { text: 'Sil', variant: 'danger-solid', attributes: { '@click': 'demoDialog = false' } })
+      @end
+    @end
+    @component('ui::components/modal', { id: 'openModal', title: 'Yeni sipariş', subtitle: 'Tam sayfa nesne formu', icon: 'ti ti-file-plus' })
+      <div class="grid sm:grid-cols-2 gap-4">
+        @!component('ui::components/input', { name: 'modal_customer', label: 'Müşteri' })
+        @!component('ui::components/datepicker', { name: 'modal_date', label: 'Teslim tarihi' })
+      </div>
+    @end
+  @end
+
+  {{-- ─── Feedback ────────────────────────────────────────────── --}}
+  <h2 class="text-base font-semibold" id="cat-feedback">{{ registry.categories.feedback }}</h2>
+  @component('ui::kitchen_sink/block', { key: 'alert', stack: true })
+    @!component('ui::components/alert', { variant: 'info', title: 'Bilgi', message: 'Bu bir bilgi mesajıdır.' })
+    @!component('ui::components/alert', { variant: 'success', title: 'Kaydedildi', message: 'Değişiklikler kaydedildi.', dismissible: true })
+    @!component('ui::components/alert', { variant: 'warning', message: 'Tek satır uyarı.', layout: 'singleline' })
+    @component('ui::components/alert', { variant: 'danger', title: 'Hata' })
+      Doğrulama başarısız oldu.
+      @slot('actions')
+        @!component('ui::components/button', { text: 'Tekrar dene', size: 'sm', variant: 'secondary' })
+      @end
+    @end
+  @end
+  @component('ui::kitchen_sink/block', { key: 'progress-bar', stack: true })
+    @!component('ui::components/progress_bar', { value: 35, label: 'Yükleme', showValue: true })
+    @!component('ui::components/progress_bar', { value: 80, color: 'success', thickness: 'large' })
+    @!component('ui::components/progress_bar', { value: 55, color: 'warning', shape: 'square' })
+    @!component('ui::components/progress_bar', { label: 'Belirsiz' })
+  @end
+  @component('ui::kitchen_sink/block', { key: 'spinner' })
+    @each(s in ['tiny', 'extra-small', 'small', 'medium', 'large'])
+      @!component('ui::components/spinner', { size: s })
+    @end
+    @!component('ui::components/spinner', { label: 'Yükleniyor…' })
+    @!component('ui::components/spinner', { label: 'Altta etiket', labelPosition: 'below' })
+  @end
+  @component('ui::kitchen_sink/block', { key: 'skeleton', stack: true })
+    <div class="grid sm:grid-cols-3 gap-4">
+      @!component('ui::components/skeleton', { type: 'lines', rows: 3 })
+      @!component('ui::components/skeleton', { type: 'card' })
+      @!component('ui::components/skeleton', { type: 'table', rows: 3 })
+    </div>
+  @end
+  @component('ui::kitchen_sink/block', { key: 'empty-state', stack: true })
+    @!component('ui::components/empty_state', { title: 'Henüz sipariş yok', description: 'İlk siparişinizi oluşturarak başlayın.', icon: 'ti ti-shopping-cart', actionText: 'Yeni sipariş', actionHref: '#' })
+  @end
+
+  {{-- ─── Forms ───────────────────────────────────────────────── --}}
+  <h2 class="text-base font-semibold" id="cat-forms">{{ registry.categories.forms }}</h2>
+  @component('ui::kitchen_sink/block', { key: 'input', stack: true })
+    <div class="grid sm:grid-cols-2 gap-4">
+      @!component('ui::components/input', { name: 'email', label: 'E-posta', type: 'email', placeholder: 'ad@firma.com', icon: 'ti ti-mail', required: true, hint: 'İş e-postanız' })
+      @!component('ui::components/input', { name: 'amount', label: 'Tutar', type: 'number', suffix: '₺', step: 0.01 })
+      @!component('ui::components/input', { name: 'code', label: 'Kod', value: 'SO-0001', readonly: true })
+      @!component('ui::components/input', { name: 'vat', label: 'Vergi no', error: 'Vergi numarası 10 haneli olmalıdır.', value: '12345' })
+    </div>
+  @end
+  @component('ui::kitchen_sink/block', { key: 'textarea', stack: true })
+    @!component('ui::components/textarea', { name: 'notes', label: 'Notlar', placeholder: 'Sipariş notu…', rows: 3, maxlength: 500, hint: 'En fazla 500 karakter' })
+  @end
+  @component('ui::kitchen_sink/block', { key: 'select', stack: true })
+    <div class="grid sm:grid-cols-2 gap-4">
+      @!component('ui::components/select', { name: 'country', label: 'Ülke', options: fixtures.selectOptions, value: 'tr' })
+      @!component('ui::components/select', { name: 'country2', label: 'Aranabilir lookup', options: fixtures.selectOptions, searchable: true, icon: 'ti ti-world' })
+    </div>
+  @end
+  @component('ui::kitchen_sink/block', { key: 'datepicker', stack: true })
+    <div class="grid sm:grid-cols-2 gap-4">
+      @!component('ui::components/datepicker', { name: 'due', label: 'Vade tarihi', value: '2026-12-16', hint: 'GG.AA.YYYY' })
+      @!component('ui::components/datepicker', { name: 'due2', label: 'Pasif', disabled: true })
+    </div>
+  @end
+  @component('ui::kitchen_sink/block', { key: 'checkbox', stack: true })
+    @!component('ui::components/checkbox', { name: 'agree', label: 'Koşulları kabul ediyorum', checked: true })
+    @!component('ui::components/checkbox', { name: 'notify', label: 'Bildirim gönder', description: 'Müşteriye e-posta ile bildirilir.' })
+    @!component('ui::components/checkbox', { name: 'premium', label: 'Kart görünümü', description: 'card: true', icon: 'ti ti-crown', badge: 'Yeni', card: true })
+    @!component('ui::components/checkbox', { name: 'locked', label: 'Pasif', disabled: true })
+  @end
+  @component('ui::kitchen_sink/block', { key: 'radio', stack: true })
+    @!component('ui::components/radio', { name: 'ship', value: 'cargo', label: 'Kargo', checked: true })
+    @!component('ui::components/radio', { name: 'ship', value: 'pickup', label: 'Mağazadan teslim', description: 'Aynı gün' })
+    @!component('ui::components/radio', { name: 'plan', value: 'pro', label: 'Kart görünümü', icon: 'ti ti-rocket', badge: 'Önerilen', card: true })
+  @end
+  @component('ui::kitchen_sink/block', { key: 'switch', stack: true })
+    @!component('ui::components/switch', { name: 'active', label: 'Aktif', checked: true })
+    @!component('ui::components/switch', { name: 'auto', label: 'Otomatik onay', description: 'Limit altı siparişler', labelPosition: 'before' })
+    @!component('ui::components/switch', { name: 'off', label: 'Pasif', disabled: true })
+  @end
+  @component('ui::kitchen_sink/block', { key: 'form-group', stack: true })
+    @component('ui::components/form_group', { label: 'Referans', name: 'ref', required: true, hint: 'Müşteri sipariş numarası' })
+      <input id="ref" name="ref" class="w-full border rounded px-2 py-1 text-sm" />
+    @end
+    @component('ui::components/form_group', { label: 'Hatalı alan', name: 'bad', error: 'Bu alan zorunludur.' })
+      <input id="bad" name="bad" class="w-full border rounded px-2 py-1 text-sm" />
+    @end
+  @end
+
+  {{-- ─── Data ────────────────────────────────────────────────── --}}
+  <h2 class="text-base font-semibold" id="cat-data">{{ registry.categories.data }}</h2>
+  @component('ui::kitchen_sink/block', { key: 'stat-card', stack: true })
+    <div class="grid sm:grid-cols-3 gap-4">
+      @!component('ui::components/stat_card', { title: 'Açık siparişler', value: '134', icon: 'ti ti-shopping-cart', trend: '+12%', trendType: 'up', trendLabel: 'geçen aya göre' })
+      @!component('ui::components/stat_card', { title: 'Geciken', value: '9', icon: 'ti ti-clock-exclamation', color: 'red', trend: '-3', trendType: 'down' })
+      @!component('ui::components/stat_card', { title: 'Ciro', value: '1,2 M ₺', icon: 'ti ti-currency-lira', href: '#' })
+    </div>
+  @end
+  @component('ui::kitchen_sink/block', { key: 'table', stack: true })
+    @component('ui::components/table', { headers: fixtures.tableHeaders, pagination: fixtures.pagination, exportable: true })
+      @slot('toolbar')
+        <span class="text-sm font-semibold">Siparişler</span>
+        @!component('ui::components/button', { text: 'Yeni', icon: 'ti ti-plus', size: 'sm' })
+      @end
+      @each(row in fixtures.tableRows)
+        <tr class="border-b border-[#f0f0f0] dark:border-white/[0.06] text-[13px]">
+          <td class="px-4 py-2 font-mono">{{ row.code }}</td>
+          <td class="px-4 py-2">{{ row.customer }}</td>
+          <td class="px-4 py-2">
+            @!component('ui::components/badge', { text: row.status, variant: row.variant })
+          </td>
+          <td class="px-4 py-2 text-right font-mono">{{ row.amount }}</td>
+        </tr>
+      @end
+    @end
+  @end
+  @component('ui::kitchen_sink/block', { key: 'data-table', stack: true })
+    @component('ui::components/data_table', { columns: fixtures.tableHeaders, columnFilters: false })
+      @each(row in fixtures.tableRows)
+        <tr class="border-b border-[#f0f0f0] dark:border-white/[0.06] text-[13px]">
+          <td class="px-4 py-2 font-mono">{{ row.code }}</td>
+          <td class="px-4 py-2">{{ row.customer }}</td>
+          <td class="px-4 py-2">{{ row.status }}</td>
+          <td class="px-4 py-2 text-right font-mono">{{ row.amount }}</td>
+        </tr>
+      @end
+    @end
+  @end
+  @component('ui::kitchen_sink/block', { key: 'kanban-board', stack: true })
+    @!component('ui::components/kanban_board', { id: 'ks-kanban', columns: fixtures.kanbanColumns, exportable: true, moveUrlTemplate: '' })
+  @end
+  @component('ui::kitchen_sink/block', { key: 'gantt-timeline', stack: true })
+    @!component('ui::components/gantt_timeline', { id: 'ks-gantt', data: fixtures.gantt, exportable: true })
+  @end
+  @component('ui::kitchen_sink/block', { key: 'chatter', stack: true })
+    @!component('ui::components/chatter', { logs: fixtures.chatterLogs })
+  @end
+
+  {{-- ─── Form primitives (AdonisJS starter kit tags) ─────────── --}}
+  <h2 class="text-base font-semibold" id="cat-primitives">{{ registry.categories.primitives }}</h2>
+  @component('ui::kitchen_sink/block', { key: 'form', stack: true })
+    @component('ui::components/form/index', { action: '#', method: 'GET', class: 'space-y-3' })
+      @component('ui::kitchen_sink/block', { key: 'field.root', stack: true })
+        @component('ui::components/field/root', { name: 'ks_email' })
+          @!component('ui::components/field/label', { text: 'E-posta' })
+          @!component('ui::components/input/control', { type: 'email', class: 'border rounded px-2 py-1 text-sm' })
+          @!component('ui::components/field/error')
+        @end
+      @end
+      @component('ui::kitchen_sink/block', { key: 'field.label' })
+        @component('ui::components/field/root', { name: 'ks_label' })
+          @!component('ui::components/field/label', { text: 'Sadece etiket' })
+        @end
+      @end
+      @component('ui::kitchen_sink/block', { key: 'field.error', stack: true })
+        @component('ui::components/field/root', { name: 'ks_with_error' })
+          @!component('ui::components/field/label', { text: 'Hatalı alan (flash hata çantası)' })
+          @!component('ui::components/input/control', { class: 'border rounded px-2 py-1 text-sm' })
+          @!component('ui::components/field/error', { class: 'text-xs text-[#c50f1f]' })
+        @end
+      @end
+      @component('ui::kitchen_sink/block', { key: 'input.control' })
+        @component('ui::components/field/root', { name: 'ks_input' })
+          @!component('ui::components/input/control', { value: 'input.control', class: 'border rounded px-2 py-1 text-sm' })
+        @end
+      @end
+      @component('ui::kitchen_sink/block', { key: 'textarea.control' })
+        @component('ui::components/field/root', { name: 'ks_textarea' })
+          @!component('ui::components/textarea/control', { value: 'textarea.control', class: 'border rounded px-2 py-1 text-sm' })
+        @end
+      @end
+      @component('ui::kitchen_sink/block', { key: 'select.control' })
+        @component('ui::components/field/root', { name: 'ks_select' })
+          @!component('ui::components/select/control', { options: fixtures.primitiveOptions, class: 'border rounded px-2 py-1 text-sm' })
+        @end
+      @end
+      @component('ui::kitchen_sink/block', { key: 'checkbox.group' })
+        @component('ui::components/checkbox/group', { name: 'ks_roles' })
+          @component('ui::kitchen_sink/block', { key: 'checkbox.control' })
+            <label class="text-sm flex items-center gap-1">
+              @!component('ui::components/checkbox/control', { value: 'admin' })
+              Yönetici
+            </label>
+            <label class="text-sm flex items-center gap-1">
+              @!component('ui::components/checkbox/control', { value: 'sales' })
+              Satış
+            </label>
+          @end
+        @end
+      @end
+      @component('ui::kitchen_sink/block', { key: 'radio.group' })
+        @component('ui::components/radio/group', { name: 'ks_size' })
+          @component('ui::kitchen_sink/block', { key: 'radio.control' })
+            <label class="text-sm flex items-center gap-1">
+              @!component('ui::components/radio/control', { value: 's' })
+              S
+            </label>
+            <label class="text-sm flex items-center gap-1">
+              @!component('ui::components/radio/control', { value: 'm' })
+              M
+            </label>
+          @end
+        @end
+      @end
+    @end
+  @end
+  {{-- alert.root binds x-data="alert" (an Alpine component the legacy JS never defined), so Alpine is kept off this block --}}
+  <div x-ignore class="space-y-8">
+    @component('ui::kitchen_sink/block', { key: 'alert.root', stack: true })
+      @component('ui::components/alert/root', { variant: 'info', 'x-cloak': false, style: 'display:block' })
+        @component('ui::kitchen_sink/block', { key: 'alert.title' })
+          @!component('ui::components/alert/title', { text: 'alert.title' })
+        @end
+        @component('ui::kitchen_sink/block', { key: 'alert.description' })
+          @!component('ui::components/alert/description', { text: 'alert.description' })
+        @end
+      @end
+    @end
+  </div>
+
+  {{-- ─── Shell ───────────────────────────────────────────────── --}}
+  <h2 class="text-base font-semibold" id="cat-shell">{{ registry.categories.shell }}</h2>
+  <p class="text-xs text-[#616161] dark:text-[#adadad] -mt-6">
+    Uygulama kabuğu, sahte menü/oturum verisiyle ayrı bir sayfada render edilir ve aşağıya gömülür.
+    Overlay partial'ları (toast, onay, yükleniyor) bu sayfanın kendisinde de canlıdır.
+  </p>
+  @component('ui::kitchen_sink/block', { key: 'shell.toast-container' })
+    @!component('ui::components/button', { text: 'Başarı bildirimi', variant: 'secondary', icon: 'ti ti-check', attributes: { '@click': "Atlas.toast.success('Kaydedildi')" } })
+    @!component('ui::components/button', { text: 'Hata bildirimi', variant: 'secondary', icon: 'ti ti-x', attributes: { '@click': "Atlas.toast.error('Bir şeyler ters gitti')" } })
+  @end
+  @component('ui::kitchen_sink/block', { key: 'shell.loading-feedback' })
+    @!component('ui::components/button', { text: '4 sn yükleniyor', variant: 'secondary', icon: 'ti ti-loader', attributes: { '@click': "Atlas.loading.start('Demo…'); setTimeout(() => Atlas.loading.stop(), 4000)" } })
+  @end
+  @component('ui::kitchen_sink/block', { key: 'shell.confirm-modal' })
+    <form action="#" method="GET" data-confirm="Bu kaydı silmek istediğinize emin misiniz?" data-confirm-title="Kaydı sil" onsubmit="return false">
+      @!component('ui::components/button', { text: 'Onay iste', variant: 'danger', type: 'submit', icon: 'ti ti-trash' })
+    </form>
+  @end
+  @component('ui::kitchen_sink/block', { key: 'shell.table-column-filter', stack: true })
+    <p class="text-xs">Tablo örneğindeki başlık filtre menüsü bu partial ile render edilir (<a class="text-[#0f6cbd] underline" href="#ks-table">table</a>).</p>
+  @end
+  @each(key in ['layout', 'shell.topbar', 'shell.sidebar', 'shell.icon-rail', 'shell.workspace-tabs', 'shell.mobile-bottom-dock', 'shell.mobile-search-modal', 'shell.flash-alerts'])
+    @component('ui::kitchen_sink/block', { key, stack: true })
+      <a href="{{ shellHref }}" class="text-xs text-[#0f6cbd] dark:text-[#479ef5] underline">Kabuk önizlemesinde aç</a>
+    @end
+  @end
+  <iframe src="{{ shellHref }}" title="Uygulama kabuğu önizlemesi" class="w-full h-[640px] rounded-lg border border-[#e0e0e0] dark:border-white/[0.1] bg-white"></iframe>
+</div>
+@end
