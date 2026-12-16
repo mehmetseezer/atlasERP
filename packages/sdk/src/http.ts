@@ -1,4 +1,5 @@
 import type { CommandBus, QueryBus } from './messages.ts'
+import type { PanelSlot, RenderedPanel } from './extensions.ts'
 
 /**
  * HTTP, view ve navigation kayıtları (PDF 3.10, Aşama 4). Modüller
@@ -47,6 +48,8 @@ export interface HttpRequestContext {
   readonly acceptsTurboStream: boolean
   readonly commands: CommandBus
   readonly queries: QueryBus
+  /** Kayıt ekranındaki genişleme yuvasına katkı yapan, kullanıcının görebildiği paneller (render edilmiş). */
+  panels<I>(slot: PanelSlot<I>, input: I): Promise<RenderedPanel[]>
   /** Modülün kendi route adından URL üretir (örn. 'notes.index' → /example/notes). */
   url(routeName: string, params?: Readonly<Record<string, string | number>>): string
 }

@@ -57,6 +57,7 @@ import {
 import { SDK_VERSION } from '@atlas/sdk'
 import {
   ActivityService,
+  ExtensionRegistry,
   FileService,
   JobQueue,
   JobWorker,
@@ -252,6 +253,8 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
       const activity = new ActivityService({ tx, context, ids, files, audit })
       const jobs = new JobQueue({ tx, context, ids, defaultMaxAttempts: config.jobsMaxAttempts })
       container.register(ServicesTokens.Jobs, { useValue: jobs })
+      const extensions = new ExtensionRegistry({ context })
+      container.register(ServicesTokens.Extensions, { useValue: extensions })
       container.register(ServicesTokens.Files, { useValue: files })
       container.register(ServicesTokens.Activity, { useValue: activity })
       container.register(ServicesTokens.Sequences, { useValue: sequences })
@@ -262,6 +265,7 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         audit,
         activity,
         jobs,
+        extensions,
         ids,
         logger,
         authorizer: container.resolve(SecurityTokens.Authorizer),
@@ -286,6 +290,7 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         presentation,
         sequences,
         jobs,
+        extensions,
         logger,
         roots: config.addonsPath.split(',').map((p) => fromRoot(p.trim())),
         coreVersion: CORE_VERSION,

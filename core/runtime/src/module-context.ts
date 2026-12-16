@@ -4,6 +4,10 @@ import { TableGateway, type ScopedModelAdapter, type TransactionManager } from '
 import type { PermissionRegistry } from '@atlas/core-security'
 import type {
   BootContext,
+  DecisionPoint,
+  PanelContribution,
+  PanelSlot,
+  ProviderPoint,
   JobRegistration,
   ModuleManifest,
   RegisterContext,
@@ -14,7 +18,7 @@ import type {
   TableRow,
 } from '@atlas/sdk'
 import type { EventRegistry, MessageBus } from '@atlas/core-messaging'
-import type { JobQueue, SequenceService } from '@atlas/core-services'
+import type { ExtensionRegistry, JobQueue, SequenceService } from '@atlas/core-services'
 import type { PresentationRegistry } from './presentation.ts'
 
 export interface ModuleContextDeps {
@@ -31,6 +35,7 @@ export interface ModuleContextDeps {
   readonly sequences: SequenceService
   /** Arka plan işleri ve zamanlamalar. */
   readonly jobs: JobQueue
+  readonly extensions: ExtensionRegistry
   readonly logger: Logger
 }
 
@@ -119,6 +124,20 @@ export function createRegisterContext(
         deps.sequences.define(owner, definition)
       },
     },
+    extensions: {
+      declare(point) {
+        deps.extensions.declare(owner, point)
+      },
+      decide(point, handler, options) {
+        deps.extensions.contribute(owner, point as DecisionPoint<unknown>, handler as never, options)
+      },
+      provide(point, handler, options) {
+        deps.extensions.contribute(owner, point as ProviderPoint<unknown, unknown>, handler as never, options)
+      },
+      panel(slot, contribution) {
+        deps.extensions.panel(owner, slot as PanelSlot<unknown>, contribution as PanelContribution<unknown>)
+      },
+    },
     jobs: {
       register(registration) {
         deps.jobs.register(owner, registration as JobRegistration<unknown>)
@@ -173,4 +192,5 @@ export function rollbackModule(owner: string, deps: ModuleContextDeps): void {
   deps.presentation.removeOwner(owner)
   deps.sequences.removeOwner(owner)
   deps.jobs.removeOwner(owner)
+  deps.extensions.removeOwner(owner)
 }

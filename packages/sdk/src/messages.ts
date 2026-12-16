@@ -3,6 +3,7 @@ import type { PublishFn } from './events.ts'
 import type { SequenceAccess } from './sequences.ts'
 import type { ActivityAccess, AuditAnnotator } from './audit.ts'
 import type { JobQueueAccess } from './job-queue.ts'
+import type { ExtensionAccess } from './extension-access.ts'
 
 /**
  * Command/Query tanımları contracts/ altında durur; diğer modüller bunları
@@ -52,6 +53,8 @@ export interface HandlerContext {
   readonly activity: ActivityAccess
   /** Arka plan işi kuyruğa alır (command transaction'ıyla birlikte; query'de hata verir). */
   readonly jobs: JobQueueAccess
+  /** Modülün kendi genişleme noktalarını çalıştırır (karar ve sağlayıcı). */
+  readonly extensions: ExtensionAccess
 }
 
 export interface CommandHandlerRegistration<I, O> {
