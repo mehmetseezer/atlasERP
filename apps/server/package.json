@@ -25,8 +25,7 @@
     "@atlas/sdk": "*",
     "@atlas/ui": "^0.1.0",
     "@vinejs/vine": "^4.4.0",
-    "edge.js": "^6.5.3",
-    "reflect-metadata": "^0.2.2"
+    "edge.js": "^6.5.3"
   },
   "devDependencies": {
     "@atlas/addon-example": "*",
