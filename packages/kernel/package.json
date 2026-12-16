@@ -1,0 +1,10 @@
+{
+  "name": "@atlas/kernel",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "L0 Shared Kernel: Result, Money, Quantity, Id, DomainError, port tipleri. Framework ve I/O yok.",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

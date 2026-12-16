@@ -1,0 +1,15 @@
+{
+  "name": "@atlas/core-observability",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "L3: metrik, trace, health.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@atlas/kernel": "workspace:*",
+    "@atlas/core-kernel": "workspace:*",
+    "@atlas/core-data": "workspace:*"
+  }
+}

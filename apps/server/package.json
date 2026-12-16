@@ -1,0 +1,18 @@
+{
+  "name": "@atlas/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Composition root (L5): http, worker ve console runtime profilleri.",
+  "dependencies": {
+    "@atlas/kernel": "workspace:*",
+    "@atlas/sdk": "workspace:*",
+    "@atlas/core-kernel": "workspace:*",
+    "@atlas/core-data": "workspace:*",
+    "@atlas/core-messaging": "workspace:*",
+    "@atlas/core-security": "workspace:*",
+    "@atlas/core-services": "workspace:*",
+    "@atlas/core-observability": "workspace:*",
+    "@atlas/core-runtime": "workspace:*"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "@atlas/cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "atlas CLI (Bölüm 9) ve generator şablonları (templates/).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "bin": {
+    "atlas": "./bin/atlas.ts"
+  }
+}

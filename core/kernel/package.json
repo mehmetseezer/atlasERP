@@ -1,0 +1,13 @@
+{
+  "name": "@atlas/core-kernel",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "L1 Foundation: config, logger, hata yönetimi, execution context (ALS), DI container, clock, ID üretici, jenerik lifecycle motoru.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@atlas/kernel": "workspace:*"
+  }
+}

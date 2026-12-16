@@ -1,0 +1,26 @@
+{
+  "name": "atlas",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "UNLICENSED",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=24.0.0",
+    "pnpm": ">=10"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "arch:check": "depcruise --config tools/dependency-cruiser/rules.cjs apps core packages addons",
+    "arch:verify": "node tools/dependency-cruiser/verify-rules.mjs",
+    "arch:graph": "depcruise --config tools/dependency-cruiser/rules.cjs --output-type dot apps core packages addons",
+    "verify": "pnpm typecheck && pnpm arch:check && pnpm arch:verify && pnpm test"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "dependency-cruiser": "^18.9.1",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

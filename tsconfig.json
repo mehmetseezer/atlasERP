@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.base.json",
+  "include": [
+    "apps/*/bin/**/*.ts",
+    "apps/*/config/**/*.ts",
+    "apps/*/start/**/*.ts",
+    "apps/*/tests/**/*.ts",
+    "core/*/src/**/*.ts",
+    "core/*/tests/**/*.ts",
+    "packages/*/src/**/*.ts",
+    "packages/*/tests/**/*.ts",
+    "addons/*/**/*.ts",
+    "vitest.config.ts"
+  ],
+  "exclude": ["**/node_modules/**", "tools/dependency-cruiser/fixtures/**"]
+}
