@@ -2,6 +2,7 @@ import type { Principal } from '@atlas/kernel'
 import type { PublishFn } from './events.ts'
 import type { SequenceAccess } from './sequences.ts'
 import type { ActivityAccess, AuditAnnotator } from './audit.ts'
+import type { JobQueueAccess } from './job-queue.ts'
 
 /**
  * Command/Query tanımları contracts/ altında durur; diğer modüller bunları
@@ -49,6 +50,8 @@ export interface HandlerContext {
   readonly audit: AuditAnnotator
   /** Kayıt etkinlik akışı: sistem notu ve takipçi (query'de hata verir). */
   readonly activity: ActivityAccess
+  /** Arka plan işi kuyruğa alır (command transaction'ıyla birlikte; query'de hata verir). */
+  readonly jobs: JobQueueAccess
 }
 
 export interface CommandHandlerRegistration<I, O> {

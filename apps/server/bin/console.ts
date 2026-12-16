@@ -11,6 +11,11 @@
  *   node apps/server/bin/console.ts outbox:retry <olay-id>
  *   node apps/server/bin/console.ts outbox:purge      (saklama süresi dolan done olaylar ve inbox kayıtları)
  *   node apps/server/bin/console.ts audit:verify      (audit hash zincirinin bütünlüğü)
+ *   node apps/server/bin/console.ts queue:status      (bekleyen, işlenen, tamamlanan ve dead işler)
+ *   node apps/server/bin/console.ts queue:retry <id>  (dead işi yeniden kuyruğa alır)
+ *   node apps/server/bin/console.ts queue:run         (bekleyen işleri bir kez çalıştırır)
+ *   node apps/server/bin/console.ts schedule:list     (zamanlanmış işler ve sonraki çalışma)
+ *   node apps/server/bin/console.ts schedule:run [ad] (vakti gelenleri ya da verilen zamanlamayı kuyruğa alır)
  *   node apps/server/bin/console.ts ops:health        (ayrıntılı sağlık + metrikler)
  *   node apps/server/bin/console.ts db:backup         (yedek dizinine anlık yedek)
  *   node apps/server/bin/console.ts db:restore <yedek-dosyası>   (uygulama durmuşken; önce güvenlik yedeği alır)
@@ -20,6 +25,7 @@
 import { describeError } from '@atlas/kernel'
 import { MessagingTokens } from '@atlas/core-messaging'
 import { SecurityTokens } from '@atlas/core-security'
+import { ServicesTokens } from '@atlas/core-services'
 import { restoreDatabase } from '@atlas/core-data'
 import { basename, join, resolve } from 'node:path'
 import { createApplication } from '../start/kernel.ts'
@@ -135,6 +141,35 @@ try {
     case 'outbox:purge': {
       const result = await app.dispatcher().purge()
       console.log(`silinen: ${result.outbox} outbox olayı, ${result.inbox} inbox kaydı, ${result.idempotency} tekrar koruması kaydı`)
+      break
+    }
+    case 'queue:status': {
+      const queue = app.container.resolve(ServicesTokens.Jobs)
+      console.table(await queue.status())
+      const dead = await queue.list('dead', 20)
+      if (dead.length) console.table(dead.map((j) => ({ id: j.id, iş: j.name, şirket: j.companyId ?? '-', deneme: j.attempts, hata: j.lastError })))
+      break
+    }
+    case 'queue:retry': {
+      const ok = await app.container.resolve(ServicesTokens.Jobs).retry(requireId(), app.context.now())
+      console.log(ok ? 'iş yeniden kuyruğa alındı' : 'dead durumunda böyle bir iş yok')
+      if (!ok) process.exitCode = 1
+      break
+    }
+    case 'queue:run': {
+      const r = await app.container.resolve(ServicesTokens.JobWorker).drain()
+      console.log(`çalışan: ${r.claimed}, tamamlanan: ${r.done}, yeniden denenecek: ${r.retried}, dead: ${r.dead}`)
+      break
+    }
+    case 'schedule:list': {
+      const rows = await app.container.resolve(ServicesTokens.Scheduler).list()
+      if (!rows.length) console.log('zamanlanmış iş yok')
+      else console.table(rows.map((s) => ({ ad: s.name, cron: s.cron, şirket_bazlı: s.perCompany, son: s.lastRunAt ?? '-', sonraki: s.nextRunAt ?? '-' })))
+      break
+    }
+    case 'schedule:run': {
+      const n = await app.container.resolve(ServicesTokens.Scheduler).runDue(id ? { force: id } : {})
+      console.log(`kuyruğa alınan iş: ${n}`)
       break
     }
     case 'audit:verify': {

@@ -4,6 +4,7 @@ import { TableGateway, type ScopedModelAdapter, type TransactionManager } from '
 import type { PermissionRegistry } from '@atlas/core-security'
 import type {
   BootContext,
+  JobRegistration,
   ModuleManifest,
   RegisterContext,
   ScopedTable,
@@ -13,7 +14,7 @@ import type {
   TableRow,
 } from '@atlas/sdk'
 import type { EventRegistry, MessageBus } from '@atlas/core-messaging'
-import type { SequenceService } from '@atlas/core-services'
+import type { JobQueue, SequenceService } from '@atlas/core-services'
 import type { PresentationRegistry } from './presentation.ts'
 
 export interface ModuleContextDeps {
@@ -28,6 +29,8 @@ export interface ModuleContextDeps {
   readonly presentation: PresentationRegistry
   /** Belge numara serileri (core_sequences). */
   readonly sequences: SequenceService
+  /** Arka plan işleri ve zamanlamalar. */
+  readonly jobs: JobQueue
   readonly logger: Logger
 }
 
@@ -116,6 +119,14 @@ export function createRegisterContext(
         deps.sequences.define(owner, definition)
       },
     },
+    jobs: {
+      register(registration) {
+        deps.jobs.register(owner, registration as JobRegistration<unknown>)
+      },
+      schedule(registration) {
+        deps.jobs.schedule(owner, registration)
+      },
+    },
     events: {
       publish: {
         register(registration) {
@@ -161,4 +172,5 @@ export function rollbackModule(owner: string, deps: ModuleContextDeps): void {
   deps.permissions.removeOwner(owner)
   deps.presentation.removeOwner(owner)
   deps.sequences.removeOwner(owner)
+  deps.jobs.removeOwner(owner)
 }

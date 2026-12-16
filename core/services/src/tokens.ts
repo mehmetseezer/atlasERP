@@ -2,9 +2,13 @@ import { Token } from '@atlas/core-kernel'
 import type { SequenceService } from './sequences.ts'
 import type { FileService } from './storage.ts'
 import type { ActivityService } from './activity.ts'
+import type { JobQueue, JobWorker, Scheduler } from './jobs.ts'
 
 export const ServicesTokens = {
   Sequences: new Token<SequenceService>('services.sequences'),
   Files: new Token<FileService>('services.files'),
   Activity: new Token<ActivityService>('services.activity'),
+  Jobs: new Token<JobQueue>('services.jobs'),
+  JobWorker: new Token<JobWorker>('services.job-worker'),
+  Scheduler: new Token<Scheduler>('services.scheduler'),
 } as const

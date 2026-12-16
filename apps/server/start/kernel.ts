@@ -55,7 +55,16 @@ import {
   RuntimeTokens,
 } from '@atlas/core-runtime'
 import { SDK_VERSION } from '@atlas/sdk'
-import { ActivityService, FileService, LocalBlobStore, SequenceService, ServicesTokens } from '@atlas/core-services'
+import {
+  ActivityService,
+  FileService,
+  JobQueue,
+  JobWorker,
+  LocalBlobStore,
+  Scheduler,
+  SequenceService,
+  ServicesTokens,
+} from '@atlas/core-services'
 import { appConfigSchema } from '../config/atlas.ts'
 
 export type AppConfig = ConfigValues<typeof appConfigSchema>
@@ -241,6 +250,8 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         ...(config.uploadExtensions ? { extensions: config.uploadExtensions.split(',').map((e) => e.trim()).filter(Boolean) } : {}),
       })
       const activity = new ActivityService({ tx, context, ids, files, audit })
+      const jobs = new JobQueue({ tx, context, ids, defaultMaxAttempts: config.jobsMaxAttempts })
+      container.register(ServicesTokens.Jobs, { useValue: jobs })
       container.register(ServicesTokens.Files, { useValue: files })
       container.register(ServicesTokens.Activity, { useValue: activity })
       container.register(ServicesTokens.Sequences, { useValue: sequences })
@@ -250,6 +261,7 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         sequences,
         audit,
         activity,
+        jobs,
         ids,
         logger,
         authorizer: container.resolve(SecurityTokens.Authorizer),
@@ -273,6 +285,7 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         permissions,
         presentation,
         sequences,
+        jobs,
         logger,
         roots: config.addonsPath.split(',').map((p) => fromRoot(p.trim())),
         coreVersion: CORE_VERSION,
@@ -343,6 +356,44 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
       if (runsDispatcher) dispatcher.start()
     },
     stop: () => container.resolveOptional(MessagingTokens.Dispatcher)?.stop(),
+  })
+
+  // L3 Kuyruk işçisi ve zamanlayıcı (PDF 3.2): dispatcher ile aynı profillerde çalışır.
+  kernel.use({
+    name: 'jobs',
+    start: () => {
+      const bus = container.resolve(MessagingTokens.Bus)
+      const queue = container.resolve(ServicesTokens.Jobs)
+      const worker = new JobWorker({
+        queue,
+        context,
+        ids,
+        commands: bus,
+        queries: bus,
+        logger,
+        pollIntervalMs: config.jobsPollMs,
+        retention: { doneMs: config.jobsRetentionDays * DAY_MS, intervalMs: config.outboxPurgeIntervalMs },
+      })
+      // perCompany zamanlamalar şirket listesini base modülü gelince alacak.
+      const scheduler = new Scheduler({ queue, tx: container.resolve(DataTokens.Transactions), context, ids, logger })
+      container.register(ServicesTokens.JobWorker, { useValue: worker })
+      container.register(ServicesTokens.Scheduler, { useValue: scheduler })
+      health.register({
+        name: 'jobs',
+        check: async () => {
+          const summary = await queue.status()
+          return { status: summary.dead > 0 ? 'degraded' : 'ok', details: { ...summary } }
+        },
+      })
+      if (runsDispatcher) {
+        worker.start()
+        scheduler.start()
+      }
+    },
+    stop: async () => {
+      await container.resolveOptional(ServicesTokens.Scheduler)?.stop()
+      await container.resolveOptional(ServicesTokens.JobWorker)?.stop()
+    },
   })
 
   return {

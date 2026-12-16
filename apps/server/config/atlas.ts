@@ -25,6 +25,10 @@ export const appConfigSchema = defineConfig({
   /** Azami ek boyutu (MB) ve izin verilen uzantılar (virgülle; boşsa varsayılan liste). */
   uploadMaxMb: { type: 'number', env: 'ATLAS_UPLOAD_MAX_MB', default: 20, min: 1 },
   uploadExtensions: { type: 'string', env: 'ATLAS_UPLOAD_EXTENSIONS', optional: true },
+  /** İş kuyruğu (PDF: Queue): polling aralığı, azami deneme ve tamamlanan işlerin saklama süresi (gün). */
+  jobsPollMs: { type: 'number', env: 'ATLAS_JOBS_POLL_MS', default: 1000, min: 100, max: 60000 },
+  jobsMaxAttempts: { type: 'number', env: 'ATLAS_JOBS_MAX_ATTEMPTS', default: 5, min: 1, max: 100 },
+  jobsRetentionDays: { type: 'number', env: 'ATLAS_JOBS_RETENTION_DAYS', default: 7, min: 1 },
   addonsPath: { type: 'string', env: 'ATLAS_ADDONS_PATH', default: 'addons' },
   /** Virgülle ayrılmış zorunlu modüller (PDF 5.6). Base geldiğinde varsayılanı "base" olacak. */
   requiredModules: { type: 'string', env: 'ATLAS_REQUIRED_MODULES', optional: true },

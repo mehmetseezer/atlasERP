@@ -219,6 +219,38 @@ const CORE_SCHEMA_STEPS: ReadonlyArray<{ id: string; sql: string }> = [
       );
       CREATE INDEX IF NOT EXISTS core_followers_user_idx ON core_followers (user_id);`,
   },
+  {
+    // Kuyruk (PDF: Queue): BEGIN IMMEDIATE + UPDATE … RETURNING ile claim. Zamanlayıcı kilidi tekil çalışma içindir.
+    id: '0013_core_jobs',
+    sql: `
+      CREATE TABLE IF NOT EXISTS core_jobs (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        company_id TEXT,
+        actor_id TEXT,
+        correlation_id TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('pending','processing','done','dead')),
+        attempts INTEGER NOT NULL DEFAULT 0,
+        max_attempts INTEGER NOT NULL,
+        unique_key TEXT,
+        available_at TEXT NOT NULL,
+        locked_until TEXT,
+        last_error TEXT,
+        created_at TEXT NOT NULL,
+        finished_at TEXT
+      );
+      CREATE INDEX IF NOT EXISTS core_jobs_claim_idx ON core_jobs (status, available_at);
+      CREATE INDEX IF NOT EXISTS core_jobs_finished_idx ON core_jobs (status, finished_at);
+      CREATE UNIQUE INDEX IF NOT EXISTS core_jobs_unique_idx ON core_jobs (name, ifnull(company_id, ''), unique_key)
+        WHERE unique_key IS NOT NULL AND status IN ('pending','processing');
+      CREATE TABLE IF NOT EXISTS core_schedule_locks (
+        name TEXT PRIMARY KEY,
+        last_run_at TEXT,
+        locked_until TEXT,
+        owner TEXT
+      );`,
+  },
 ]
 
 export const CORE_TABLES = [
@@ -234,6 +266,8 @@ export const CORE_TABLES = [
   'core_files',
   'core_activity',
   'core_followers',
+  'core_jobs',
+  'core_schedule_locks',
   'core_schema',
 ] as const
 

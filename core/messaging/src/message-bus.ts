@@ -16,6 +16,7 @@ import type {
   CommandDefinition,
   CommandHandlerRegistration,
   DispatchOptions,
+  JobQueueAccess,
   HandlerAccess,
   HandlerContext,
   QueryBus,
@@ -51,6 +52,8 @@ export interface MessageBusOptions {
   audit?: AuditRecorder
   /** Etkinlik akışı (core-services ActivityService). */
   activity?: ActivityProvider
+  /** İş kuyruğu (core-services JobQueue). */
+  jobs?: { accessFor(owner: string): JobQueueAccess }
 }
 
 /** Bus'ın etkinlik akışından beklediği yüzey. */
@@ -235,6 +238,13 @@ export class MessageBus implements CommandBus, QueryBus {
           if (kind === 'query') throw new InfrastructureError('Query handler etkinlik yazamaz.')
           if (!this.#options.activity) throw new InfrastructureError('Etkinlik akışı yapılandırılmamış.')
           await this.#options.activity.follow(type, id, userId)
+        },
+      },
+      jobs: {
+        enqueue: async (job, payload, opts) => {
+          if (kind === 'query') throw new InfrastructureError('Query handler iş kuyruğa alamaz.')
+          if (!this.#options.jobs) throw new InfrastructureError('İş kuyruğu yapılandırılmamış.')
+          await this.#options.jobs.accessFor(entry.owner).enqueue(job, payload, opts)
         },
       },
       audit: {
