@@ -280,6 +280,51 @@ const CORE_SCHEMA_STEPS: ReadonlyArray<{ id: string; sql: string }> = [
         PRIMARY KEY (company_id, key, valid_from)
       );`,
   },
+  {
+    // Bildirimler (Modül Kitapçığı 2): uygulama içi kutu ve kullanıcı tercihleri (olay türü × kanal).
+    id: '0016_core_notifications',
+    sql: `
+      CREATE TABLE IF NOT EXISTS core_notifications (
+        id TEXT PRIMARY KEY,
+        company_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        title TEXT NOT NULL,
+        body TEXT,
+        link TEXT,
+        resource_type TEXT,
+        resource_id TEXT,
+        actor_id TEXT,
+        created_at TEXT NOT NULL,
+        read_at TEXT
+      );
+      CREATE INDEX IF NOT EXISTS core_notifications_user_idx ON core_notifications (user_id, company_id, read_at, created_at);
+      CREATE TABLE IF NOT EXISTS core_notification_prefs (
+        user_id TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        channel TEXT NOT NULL CHECK (channel IN ('in_app','email')),
+        enabled INTEGER NOT NULL,
+        PRIMARY KEY (user_id, kind, channel)
+      );`,
+  },
+  {
+    // Kayıtlı liste görünümleri: kullanıcıya özel veya şirket içinde paylaşılan filtre/kolon/sıralama durumu.
+    id: '0017_core_saved_views',
+    sql: `
+      CREATE TABLE IF NOT EXISTS core_saved_views (
+        id TEXT PRIMARY KEY,
+        company_id TEXT NOT NULL,
+        owner_id TEXT NOT NULL,
+        list_key TEXT NOT NULL,
+        name TEXT NOT NULL,
+        state TEXT NOT NULL,
+        shared INTEGER NOT NULL DEFAULT 0,
+        is_default INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS core_saved_views_list_idx ON core_saved_views (company_id, list_key, owner_id);`,
+  },
 ]
 
 export const CORE_TABLES = [
@@ -299,6 +344,9 @@ export const CORE_TABLES = [
   'core_schedule_locks',
   'core_secrets',
   'core_parameters',
+  'core_notifications',
+  'core_notification_prefs',
+  'core_saved_views',
   'core_schema',
 ] as const
 

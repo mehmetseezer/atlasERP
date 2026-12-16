@@ -7,6 +7,8 @@ import type {
   EnqueueOptions,
   FieldCrypto,
   ParameterAccess,
+  NotificationAccess,
+  CacheAccess,
   SecretAccess,
   JobContext,
   JobDefinition,
@@ -288,6 +290,8 @@ export interface JobWorkerOptions {
   protection?: { for(owner: string): { secrets: SecretAccess; crypto: FieldCrypto } }
   /** Tarihli parametreler. */
   parameters?: { access(): ParameterAccess }
+  notifications?: { accessFor(owner: string): NotificationAccess }
+  cache?: { accessFor(owner: string): CacheAccess }
   /** Tamamlanmış işlerin saklama temizliği (en çok intervalMs'de bir). */
   retention?: { doneMs: number; intervalMs: number }
 }
@@ -305,7 +309,7 @@ export interface JobRunResult {
  * azami denemeden sonra dead olur.
  */
 export class JobWorker {
-  readonly #o: Required<Omit<JobWorkerOptions, 'retention' | 'protection' | 'parameters'>> & Pick<JobWorkerOptions, 'retention' | 'protection' | 'parameters'>
+  readonly #o: Required<Omit<JobWorkerOptions, 'retention' | 'protection' | 'parameters' | 'notifications' | 'cache'>> & Pick<JobWorkerOptions, 'retention' | 'protection' | 'parameters' | 'notifications' | 'cache'>
   #lastPurgeAt: number | undefined
   readonly #logger: Logger
   #timer: ReturnType<typeof setTimeout> | undefined
@@ -438,6 +442,8 @@ export class JobWorker {
       jobs: this.#o.queue.accessFor(owner),
       ...(this.#o.protection?.for(owner) ?? unprotected),
       parameters: this.#o.parameters?.access() ?? { get: notConfigured, require: notConfigured },
+      notifications: this.#o.notifications?.accessFor(owner) ?? { notify: notConfigured },
+      cache: this.#o.cache?.accessFor(owner) ?? { get: () => undefined, set: () => {}, delete: () => {}, getOrSet: (_k, _t, load) => load() },
     }
   }
 

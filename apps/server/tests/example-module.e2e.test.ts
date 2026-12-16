@@ -13,7 +13,8 @@ import { InMemoryMembershipStore, SecurityTokens } from '@atlas/core-security'
 import { CreateNote, ListNotes } from '@atlas/addon-example/contracts'
 import { MessagingTokens } from '@atlas/core-messaging'
 import { DataTokens } from '@atlas/core-data'
-import { checkTenantIsolation } from '@atlas/testing'
+import { assertModuleContracts, checkTenantIsolation } from '@atlas/testing'
+import { RuntimeTokens } from '@atlas/core-runtime'
 import { createApplication, type Application } from '../start/kernel.ts'
 
 const editor: Principal = userPrincipal('u-editor', { permissions: ['example.note.create', 'example.note.read'] })
@@ -85,6 +86,17 @@ describe('Example modülü uçtan uca', () => {
       checked: ['example_notes'],
       leaks: [],
     })
+
+    // Sözleşme testi: handler/route izinleri ve olaylar manifestle tutarlı
+    const events = app.container.resolve(MessagingTokens.Events)
+    const contract = assertModuleContracts({
+      manifest: app.modules().registry.get('example')!.manifest!,
+      handlers: app.bus().handlers(),
+      publishers: events.publishers(),
+      subscribers: events.subscribers(),
+      routes: app.container.resolve(RuntimeTokens.Presentation).routes(),
+    })
+    expect(contract.errors).toEqual([])
 
     // Query + şirket izolasyonu
     expect(await as(app, reader, 'co-A', () => app.bus().ask(ListNotes, {}))).toEqual([note])

@@ -3,6 +3,7 @@ import type { ExecutionContext } from '@atlas/core-kernel'
 import type { TransactionManager } from '@atlas/core-data'
 import type { AuditService } from '@atlas/core-security'
 import type { FileService } from './storage.ts'
+import type { NotificationService } from './notifications.ts'
 
 export type ActivityKind = 'comment' | 'note' | 'attachment'
 
@@ -34,6 +35,10 @@ export interface ActivityServiceOptions {
   ids: IdGenerator
   files: FileService
   audit?: AuditService
+  /** Yorumda takipçilere ve bahsedilenlere bildirim. */
+  notifications?: NotificationService
+  /** `@kullanıcı` adını kullanıcı kimliğine çevirir (kimlik yönetimi gelince bağlanır). */
+  resolveMention?: (handle: string) => Promise<string | undefined>
 }
 
 interface Row {
@@ -84,6 +89,18 @@ export class ActivityService {
     return this.#o.tx.transaction(async () => {
       const entry = await this.#insert('comment', resourceType, resourceId, { body: text, mentions: parseMentions(text) })
       if (actor) await this.follow(resourceType, resourceId, actor)
+      if (this.#o.notifications) {
+        const mentioned: string[] = []
+        for (const handle of entry.mentions) {
+          const id = await this.#o.resolveMention?.(handle)
+          if (id) mentioned.push(id)
+        }
+        const resource = { type: resourceType, id: resourceId }
+        const preview = text.length > 140 ? `${text.slice(0, 137)}…` : text
+        if (mentioned.length) await this.#o.notifications.notify(mentioned, { kind: 'core.mention', title: 'Bir yorumda sizden bahsedildi', body: preview, resource, mandatory: false })
+        const followers = (await this.followers(resourceType, resourceId)).filter((u) => !mentioned.includes(u))
+        if (followers.length) await this.#o.notifications.notify(followers, { kind: 'core.comment', title: 'Takip ettiğiniz kayda yorum yazıldı', body: preview, resource })
+      }
       return entry
     })
   }

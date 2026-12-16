@@ -65,8 +65,11 @@ import {
   FileService,
   JobQueue,
   JobWorker,
+  CacheService,
   LocalBlobStore,
+  NotificationService,
   ParameterStore,
+  SavedViewService,
   Scheduler,
   SequenceService,
   ServicesTokens,
@@ -261,13 +264,18 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         maxBytes: config.uploadMaxMb * 1024 * 1024,
         ...(config.uploadExtensions ? { extensions: config.uploadExtensions.split(',').map((e) => e.trim()).filter(Boolean) } : {}),
       })
-      const activity = new ActivityService({ tx, context, ids, files, audit })
       const jobs = new JobQueue({ tx, context, ids, defaultMaxAttempts: config.jobsMaxAttempts })
       container.register(ServicesTokens.Jobs, { useValue: jobs })
       const extensions = new ExtensionRegistry({ context })
       container.register(ServicesTokens.Extensions, { useValue: extensions })
       const parameters = new ParameterStore({ tx, context })
       container.register(ServicesTokens.Parameters, { useValue: parameters })
+      const notifications = new NotificationService({ tx, context, ids })
+      const cache = new CacheService({ context })
+      container.register(ServicesTokens.Notifications, { useValue: notifications })
+      const activity = new ActivityService({ tx, context, ids, files, audit, notifications })
+      container.register(ServicesTokens.Cache, { useValue: cache })
+      container.register(ServicesTokens.SavedViews, { useValue: new SavedViewService({ tx, context, ids }) })
       container.register(ServicesTokens.Files, { useValue: files })
       container.register(ServicesTokens.Activity, { useValue: activity })
       container.register(ServicesTokens.Sequences, { useValue: sequences })
@@ -281,6 +289,8 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         extensions,
         protection,
         parameters,
+        notifications,
+        cache,
         ids,
         logger,
         authorizer: container.resolve(SecurityTokens.Authorizer),
@@ -394,6 +404,8 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         logger,
         pollIntervalMs: config.jobsPollMs,
         parameters: container.resolve(ServicesTokens.Parameters),
+        notifications: container.resolve(ServicesTokens.Notifications),
+        cache: container.resolve(ServicesTokens.Cache),
         protection: new ProtectionProvider(container.resolve(SecurityTokens.Secrets), container.resolve(SecurityTokens.Cipher)),
         retention: { doneMs: config.jobsRetentionDays * DAY_MS, intervalMs: config.outboxPurgeIntervalMs },
       })

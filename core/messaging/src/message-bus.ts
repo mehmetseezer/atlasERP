@@ -19,6 +19,8 @@ import type {
   ExtensionAccess,
   FieldCrypto,
   ParameterAccess,
+  NotificationAccess,
+  CacheAccess,
   SecretAccess,
   JobQueueAccess,
   HandlerAccess,
@@ -64,6 +66,8 @@ export interface MessageBusOptions {
   protection?: { for(owner: string): { secrets: SecretAccess; crypto: FieldCrypto } }
   /** Tarihli parametreler (core-services ParameterStore). */
   parameters?: { access(): ParameterAccess }
+  notifications?: { accessFor(owner: string): NotificationAccess }
+  cache?: { accessFor(owner: string): CacheAccess }
 }
 
 /** Bus'ın etkinlik akışından beklediği yüzey. */
@@ -267,6 +271,14 @@ export class MessageBus implements CommandBus, QueryBus {
           },
       ...(this.#options.protection ? this.#options.protection.for(entry.owner) : unprotected),
       parameters: this.#options.parameters?.access() ?? { get: notConfigured, require: notConfigured },
+      notifications: {
+        notify: async (userIds, n) => {
+          if (kind === 'query') throw new InfrastructureError('Query handler bildirim gönderemez.')
+          if (!this.#options.notifications) throw new InfrastructureError('Bildirim servisi yapılandırılmamış.')
+          return this.#options.notifications.accessFor(entry.owner).notify(userIds, n)
+        },
+      },
+      cache: this.#options.cache?.accessFor(entry.owner) ?? { get: () => undefined, set: () => {}, delete: () => {}, getOrSet: (_k, _t, load) => load() },
       jobs: {
         enqueue: async (job, payload, opts) => {
           if (kind === 'query') throw new InfrastructureError('Query handler iş kuyruğa alamaz.')

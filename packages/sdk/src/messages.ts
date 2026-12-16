@@ -6,6 +6,7 @@ import type { JobQueueAccess } from './job-queue.ts'
 import type { ExtensionAccess } from './extension-access.ts'
 import type { FieldCrypto, SecretAccess } from './protection.ts'
 import type { ParameterAccess } from './parameters.ts'
+import type { CacheAccess, NotificationAccess } from './notifications.ts'
 
 /**
  * Command/Query tanımları contracts/ altında durur; diğer modüller bunları
@@ -63,6 +64,10 @@ export interface HandlerContext {
   readonly crypto: FieldCrypto
   /** Tarihli parametreler (KDV oranları, sınırlar); belge tarihine göre okunur. */
   readonly parameters: ParameterAccess
+  /** Kullanıcılara bildirim (command transaction'ıyla; query'de hata verir). */
+  readonly notifications: NotificationAccess
+  /** Modül ve şirket kapsamlı önbellek. */
+  readonly cache: CacheAccess
 }
 
 export interface CommandHandlerRegistration<I, O> {
