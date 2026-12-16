@@ -1,0 +1,18 @@
+{
+  "name": "@atlas/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Composition root (L5): http, worker ve console runtime profilleri.",
+  "dependencies": {
+    "@atlas/kernel": "*",
+    "@atlas/sdk": "*",
+    "@atlas/core-kernel": "*",
+    "@atlas/core-data": "*",
+    "@atlas/core-messaging": "*",
+    "@atlas/core-security": "*",
+    "@atlas/core-services": "*",
+    "@atlas/core-observability": "*",
+    "@atlas/core-runtime": "*"
+  }
+}

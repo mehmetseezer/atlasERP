@@ -1,9 +1,0 @@
-[
-  {
-    "id": "platform_admin",
-    "label": "Platform Yönetimi",
-    "icon": "svg:platform_admin",
-    "url": "/platform-admin",
-    "sequence": 99
-  }
-]

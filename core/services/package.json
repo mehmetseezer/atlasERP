@@ -1,0 +1,15 @@
+{
+  "name": "@atlas/core-services",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "L3: queue, scheduler, cache, storage, numbering, i18n.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@atlas/kernel": "*",
+    "@atlas/core-kernel": "*",
+    "@atlas/core-data": "*"
+  }
+}

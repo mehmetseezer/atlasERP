@@ -1,0 +1,20 @@
+{
+  "name": "@atlas/core-runtime",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "L4 Application Runtime: command/query bus, discovery, manifest, registry, resolver, lifecycle, extension registry.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@atlas/kernel": "*",
+    "@atlas/core-kernel": "*",
+    "@atlas/core-data": "*",
+    "@atlas/core-messaging": "*",
+    "@atlas/core-security": "*",
+    "@atlas/core-services": "*",
+    "@atlas/core-observability": "*",
+    "@atlas/sdk": "*"
+  }
+}

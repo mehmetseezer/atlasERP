@@ -1,0 +1,13 @@
+{
+  "name": "@atlas/sdk",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Module SDK: ModuleDefinition, RegisterContext, BootContext, ModuleManifest tipleri.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@atlas/kernel": "*"
+  }
+}

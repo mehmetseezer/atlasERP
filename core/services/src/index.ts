@@ -1,0 +1,2 @@
+/** @atlas/core-services — bkz. package.json açıklaması ve Bölüm 3. İş kuralı İÇERMEZ. */
+export {}
