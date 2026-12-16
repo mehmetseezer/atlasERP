@@ -1,6 +1,6 @@
 {{--
   Atlas v4 — Kenar menü (D365 düzeni)
-  Üstte modül seçici: tıklanınca tüm modüller açılır panelde listelenir; menü yalnızca etkin modülün sayfalarını gösterir.
+  Altta modül seçici (D365 alan seçicisi gibi); üst çubuktaki uygulama ızgarası da aynı paneli açar. Tıklanınca tüm modüller açılır panelde listelenir; menü yalnızca etkin modülün sayfalarını gösterir.
   Alt öğesi olan menüler açılır bölüm olur. Sık kullanılanlar ve son kullanılanlar tarayıcıda (kullanıcı ve şirket bazında) tutulur.
   Daraltıldığında yalnızca ikonlar kalır; mobilde çekmece olarak açılır.
 --}}
@@ -19,26 +19,16 @@
 @let(moduleName = activeModule ? activeModule.name : 'Genel bakış')
 
 <aside id="app-sidebar" class="ax-side" :class="{ 'is-open': $store.ui.isMobileOpen }" aria-label="Ana menü"
-  x-data="{ modOpen: false }" x-on:keydown.escape="modOpen = false">
+  x-data="{ modOpen: false, modFrom: 'bottom' }" x-on:keydown.escape="modOpen = false"
+  x-on:ax-modules.window="modFrom = $event.detail?.from || 'bottom'; modOpen = !modOpen">
   <div class="ax-side__top">
     <button type="button" class="ax-side__toggle" x-on:click="$store.ui.toggleSidebar()" aria-controls="app-sidebar"
       :aria-expanded="(!$store.ui.isCollapsed).toString()" :aria-label="$store.ui.isCollapsed ? 'Menüyü genişlet' : 'Menüyü daralt'" title="Menüyü daralt / genişlet">
-      <i class="ti ti-layout-sidebar-left-collapse" :class="$store.ui.isCollapsed ? 'ti-layout-sidebar-left-expand' : 'ti-layout-sidebar-left-collapse'" aria-hidden="true"></i>
-    </button>
-    <button type="button" class="ax-modsw" x-on:click="modOpen = !modOpen" :aria-expanded="modOpen.toString()" aria-expanded="false" aria-haspopup="dialog" aria-controls="ax-module-flyout">
-      <span class="ax-modsw__icon" aria-hidden="true">
-        @if(activeModule && activeModule.icon)
-          @!component('ui::components/icon', { icon: activeModule.icon, size: 'sm' })
-        @else
-          <i class="ti ti-layout-grid"></i>
-        @end
-      </span>
-      <span class="ax-modsw__text"><small>Modül</small><b>{{ moduleName }}</b></span>
-      <i class="ti ti-selector ax-modsw__chev" aria-hidden="true"></i>
+      <i class="ti ti-menu-2" aria-hidden="true"></i>
     </button>
   </div>
 
-  <div class="ax-modfly" id="ax-module-flyout" role="dialog" aria-label="Modül seç" x-show="modOpen" x-cloak x-on:click.outside="modOpen = false" x-trap="modOpen">
+  <div class="ax-modfly" :class="modFrom === 'top' ? 'ax-modfly--top' : ''" id="ax-module-flyout" role="dialog" aria-label="Modül seç" x-show="modOpen" x-cloak x-on:click.outside="if (!$event.target.closest('[data-modules-trigger]')) modOpen = false" x-trap="modOpen">
     <div class="ax-modfly__head">
       <b>Modül seç</b>
       <small class="ax-muted">{{ appModules.length }} modül</small>
@@ -130,5 +120,19 @@
       @end
     @end
   </nav>
+
+  <div class="ax-side__foot ax-side__foot--module">
+    <button type="button" class="ax-modsw" data-modules-trigger x-on:click="modFrom = 'bottom'; modOpen = !modOpen" :aria-expanded="modOpen.toString()" aria-expanded="false" aria-haspopup="dialog" aria-controls="ax-module-flyout" title="Modül değiştir">
+      <span class="ax-modsw__icon" aria-hidden="true">
+        @if(activeModule && activeModule.icon)
+          @!component('ui::components/icon', { icon: activeModule.icon, size: 'sm' })
+        @else
+          <i class="ti ti-layout-grid"></i>
+        @end
+      </span>
+      <span class="ax-modsw__text"><small>Modül</small><b>{{ moduleName }}</b></span>
+      <i class="ti ti-selector ax-modsw__chev" aria-hidden="true"></i>
+    </button>
+  </div>
 </aside>
 <div class="ax-side-backdrop" :class="{ 'is-open': $store.ui.isMobileOpen }" x-on:click="$store.ui.isMobileOpen = false" aria-hidden="true"></div>
