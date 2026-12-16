@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { ConflictError, DomainError, InfrastructureError } from '@atlas/kernel'
+import { ConflictError, DomainError, InfrastructureError, userPrincipal } from '@atlas/kernel'
 import { createTestDatabase } from './helpers.ts'
 
 describe('TransactionManager / UnitOfWork', () => {
@@ -16,7 +16,7 @@ describe('TransactionManager / UnitOfWork', () => {
 
   it('commit: veri ve outbox olayı birlikte yazılır; bağlam bilgisi zarfa geçer; afterCommit çalışır', async () => {
     let woke = false
-    await env.context.run({ companyId: 'co-A', correlationId: 'corr-1', principal: { id: 'u-1', kind: 'user' } }, () =>
+    await env.context.run({ companyId: 'co-A', correlationId: 'corr-1', principal: userPrincipal('u-1') }, () =>
       env.tx.transaction((uow) => {
         uow.connection.run('INSERT INTO test_items VALUES (?, ?, ?)', ['1', 'co-A', 'kalem'])
         uow.recordEvent({ name: 'test.item-created.v1', payload: { id: '1' } })

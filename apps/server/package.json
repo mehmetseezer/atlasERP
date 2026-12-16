@@ -5,15 +5,26 @@
   "type": "module",
   "description": "Composition root (L5): http, worker ve console runtime profilleri.",
   "dependencies": {
-    "@atlas/kernel": "*",
-    "@atlas/sdk": "*",
-    "@atlas/core-kernel": "*",
+    "@adonisjs/bodyparser": "^11.1.1",
+    "@adonisjs/core": "^7.7.2",
+    "@adonisjs/http-server": "^9.4.1",
+    "@adonisjs/session": "^8.4.0",
+    "@adonisjs/shield": "^9.0.1",
+    "@adonisjs/static": "^2.0.2",
+    "@adonisjs/vite": "^6.0.5",
     "@atlas/core-data": "*",
+    "@atlas/core-kernel": "*",
     "@atlas/core-messaging": "*",
+    "@atlas/core-observability": "*",
+    "@atlas/core-runtime": "*",
     "@atlas/core-security": "*",
     "@atlas/core-services": "*",
-    "@atlas/core-observability": "*",
-    "@atlas/core-runtime": "*"
+    "@atlas/kernel": "*",
+    "@atlas/sdk": "*",
+    "@atlas/ui": "^0.1.0",
+    "@vinejs/vine": "^4.4.0",
+    "edge.js": "^6.5.3",
+    "reflect-metadata": "^0.2.2"
   },
   "devDependencies": {
     "@atlas/addon-example": "*"
