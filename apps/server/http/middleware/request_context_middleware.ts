@@ -1,0 +1,92 @@
+import type { HttpContext } from '@adonisjs/core/http'
+import type { NextFn } from '@adonisjs/core/types/http'
+import { AuthorizationError, type Principal } from '@atlas/kernel'
+import { SESSION_USER_KEY, SecurityTokens } from '@atlas/core-security'
+import { RuntimeTokens } from '@atlas/core-runtime'
+import { FoundationTokens } from '@atlas/core-kernel'
+import { atlasApplication } from '../atlas_state.ts'
+import { menusFor } from '../shell.ts'
+
+/** Oturumda seçili şirketi tutan anahtar. */
+export const SESSION_COMPANY_KEY = 'atlas.companyId'
+
+export interface AtlasRequestState {
+  readonly correlationId: string
+  readonly principal: Principal | undefined
+  readonly companyId: string | undefined
+}
+
+declare module '@adonisjs/core/http' {
+  interface HttpContext {
+    atlas: AtlasRequestState
+  }
+}
+
+const SAFE_REQUEST_ID = /^[A-Za-z0-9._-]{1,64}$/
+
+/**
+ * PDF 8.4 adım 5-6 (HTTP tarafı) ve 3.4 Execution Context.
+ *
+ * 5 · Authentication: oturumdaki kullanıcı kimliği IdentityStore portu
+ *     üzerinden Principal'a çevrilir; kullanıcı bulunamazsa oturumdaki kimlik
+ *     silinir ve istek kimliksiz devam eder (route/bus 401 verir).
+ * 6 · Company Context: oturumda seçili şirket, Principal'ın üyelikleriyle
+ *     doğrulanmadan bağlama yazılmaz; geçersizse varsayılan üyeliğe düşülür.
+ *
+ * Doğrulanan değerler isteğin geri kalanı için salt-okunur Execution
+ * Context'e yazılır; bus, repository ve logger aynı bağlamı görür.
+ */
+export default class RequestContextMiddleware {
+  async handle(ctx: HttpContext, next: NextFn) {
+    const atlas = atlasApplication()
+    const incoming = ctx.request.id()
+    const correlationId = incoming && SAFE_REQUEST_ID.test(incoming) ? incoming : atlas.container.resolve(FoundationTokens.Ids).next()
+    ctx.response.header('X-Request-Id', correlationId)
+
+    const principal = await this.#principal(ctx)
+    const companyId = principal ? await this.#company(ctx, principal) : undefined
+    ctx.atlas = Object.freeze({ correlationId, principal, companyId })
+
+    const presentation = atlas.container.resolve(RuntimeTokens.Presentation)
+    const authorizer = atlas.container.resolve(SecurityTokens.Authorizer)
+    ctx.view.share({
+      auth: principal ? { user: { id: principal.id, fullName: principal.userId ?? principal.id, email: '' } } : null,
+      activeCompany: companyId ? { id: companyId, name: companyId } : null,
+      sidebarMenus: await menusFor(presentation.navigation(), principal, authorizer),
+      activeAddons: [],
+      addonAssets: { styles: [], scripts: [] },
+      addonGlobalWidgets: [],
+    })
+
+    return atlas.context.run({ correlationId, ...(principal ? { principal } : {}), ...(companyId ? { companyId } : {}) }, () =>
+      next()
+    )
+  }
+
+  async #principal(ctx: HttpContext): Promise<Principal | undefined> {
+    const userId = ctx.session.get(SESSION_USER_KEY)
+    if (typeof userId !== 'string' || userId.length === 0) return undefined
+    const principal = await atlasApplication().container.resolve(SecurityTokens.Identities).findPrincipal(userId)
+    if (!principal) {
+      ctx.session.forget(SESSION_USER_KEY)
+      ctx.session.forget(SESSION_COMPANY_KEY)
+    }
+    return principal
+  }
+
+  async #company(ctx: HttpContext, principal: Principal): Promise<string | undefined> {
+    const resolver = atlasApplication().container.resolve(SecurityTokens.CompanyContext)
+    const requested = ctx.session.get(SESSION_COMPANY_KEY)
+    try {
+      return await resolver.resolve(principal, typeof requested === 'string' ? requested : undefined)
+    } catch (error) {
+      if (!(error instanceof AuthorizationError)) throw error
+      if (typeof requested !== 'string') return undefined
+      ctx.session.forget(SESSION_COMPANY_KEY)
+      return resolver.resolve(principal, undefined).catch((e) => {
+        if (e instanceof AuthorizationError) return undefined
+        throw e
+      })
+    }
+  }
+}

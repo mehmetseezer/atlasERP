@@ -7,7 +7,9 @@
   "dependencies": {
     "@adonisjs/bodyparser": "^11.1.1",
     "@adonisjs/core": "^7.7.2",
+    "@adonisjs/cors": "^3.0.1",
     "@adonisjs/http-server": "^9.4.1",
+    "@adonisjs/limiter": "^3.1.0",
     "@adonisjs/session": "^8.4.0",
     "@adonisjs/shield": "^9.0.1",
     "@adonisjs/static": "^2.0.2",
@@ -27,6 +29,22 @@
     "reflect-metadata": "^0.2.2"
   },
   "devDependencies": {
-    "@atlas/addon-example": "*"
+    "@atlas/addon-example": "*",
+    "@tailwindcss/vite": "^4.3.5",
+    "hot-hook": "^1.1.0",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.4"
+  },
+  "scripts": {
+    "dev": "DEV_MODE=true node --import=hot-hook/register bin/server.ts",
+    "start": "node bin/server.ts",
+    "build:assets": "vite build -c vite.config.ts",
+    "console": "node bin/console.ts"
+  },
+  "hotHook": {
+    "boundaries": [
+      "./http/middleware/*.ts",
+      "../../addons/*/presentation/http/controllers/*.ts"
+    ]
   }
 }

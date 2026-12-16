@@ -26,7 +26,10 @@ import {
 import { DataTokens, SqliteDatabaseManager, TransactionManager, ensureCoreSchema } from '@atlas/core-data'
 import {
   CompanyContextResolver,
+  InMemoryIdentityStore,
   InMemoryMembershipStore,
+  SqliteSessionStore,
+  type IdentityStore,
   PermissionRegistry,
   PrincipalPermissionAuthorizer,
   SecurityTokens,
@@ -43,7 +46,7 @@ import {
   RuntimeTokens,
 } from '@atlas/core-runtime'
 import { SDK_VERSION } from '@atlas/sdk'
-import { appConfigSchema } from '../config/app.ts'
+import { appConfigSchema } from '../config/atlas.ts'
 
 export type AppConfig = ConfigValues<typeof appConfigSchema>
 export const AppConfigToken = new Token<AppConfig>('app.config')
@@ -60,6 +63,8 @@ export interface CreateApplicationOptions {
   logSink?: LogSink
   /** Base modülü gelene kadar üyelik deposu dışarıdan verilebilir (PDF 7.5, ADR-0008). */
   memberships?: MembershipStore
+  /** Base modülü gelene kadar kimlik deposu dışarıdan verilebilir (PDF 8.5, ADR-0008). */
+  identities?: IdentityStore
   authorizer?: Authorizer
 }
 
@@ -82,6 +87,9 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
   // 1) Config — eksik/hatalı değer başlangıcı burada durdurur
   const loaded = loadConfig(appConfigSchema, options.env ?? process.env)
   const config = loaded.values
+  if (config.devLogin && config.env === 'production') {
+    throw new Error('ATLAS_DEV_LOGIN üretimde açılamaz (PDF 8.1: güvenli varsayılanlar).')
+  }
 
   // 2) Foundation
   const clock = options.clock ?? new SystemClock()
@@ -145,6 +153,15 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         useValue: options.authorizer ?? new PrincipalPermissionAuthorizer(),
       })
       container.register(SecurityTokens.Permissions, { useValue: new PermissionRegistry() })
+      container.register(SecurityTokens.Identities, { useValue: options.identities ?? new InMemoryIdentityStore() })
+      container.register(SecurityTokens.Sessions, {
+        useValue: new SqliteSessionStore({
+          tx: container.resolve(DataTokens.Transactions),
+          clock,
+          idleTimeoutMs: config.sessionIdleMinutes * 60_000,
+          absoluteTimeoutMs: config.sessionAbsoluteMinutes * 60_000,
+        }),
+      })
     },
   })
 

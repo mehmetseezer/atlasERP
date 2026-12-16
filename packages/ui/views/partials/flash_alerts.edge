@@ -5,7 +5,7 @@
 --}}
 @if(flashMessages)
   @if(flashMessages.has('success') || flashMessages.has('info') || flashMessages.has('warning'))
-    <script>
+    <script nonce="{{ cspNonce || '' }}">
       (function () {
         const dispatchToasts = () => {
           const store = window.Alpine && window.Alpine.store && window.Alpine.store('toasts')

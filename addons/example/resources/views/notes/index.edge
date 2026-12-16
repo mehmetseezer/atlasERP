@@ -1,0 +1,21 @@
+{{-- Örnek modül: not listesi + Turbo ile not ekleme (PDF 14.2). --}}
+@component('ui::components/layout')
+  @!component('ui::components/page_header', { title: 'Örnek Notlar', breadcrumb: 'Atlas / Example' })
+  <div class="grid lg:grid-cols-3 gap-4">
+    <div class="lg:col-span-1">
+      @!include('example::notes/_form')
+    </div>
+    <div class="lg:col-span-2">
+      @component('ui::components/card', { title: 'Notlar' })
+        <ul id="notes-list" class="divide-y divide-[var(--colorNeutralStroke2)]">
+          @if(!notes.length)
+            <li id="notes-empty" class="py-6 text-sm text-center text-[var(--colorNeutralForeground3)]">Henüz not yok.</li>
+          @end
+          @each(note in notes)
+            @!include('example::notes/_note')
+          @end
+        </ul>
+      @end
+    </div>
+  </div>
+@end

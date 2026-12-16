@@ -1,0 +1,7 @@
+/*
+ * Uygulama Tailwind girişi: packages/ui tasarım sistemini alır ve modüllerin
+ * Edge görünümlerini de sınıf taramasına ekler (PDF 4.3: addons/<modül>/resources).
+ */
+@import '../../../../packages/ui/css/app.css';
+@source '../views';
+@source '../../../../addons/*/resources/views';

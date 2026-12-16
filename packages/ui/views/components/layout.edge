@@ -9,7 +9,7 @@
     <meta name="atlas-user-scope" content="{{ auth?.user?.id || 'guest' }}:{{ activeCompany?.id || 'default' }}" />
     <title>{{ resolvePageTitle(sidebarMenus, request.url(), activeAddons) }}</title>
     {{-- Zero-FOUC Synchronous State Init (Sidebar + Dark Mode + WCAG No-Motion) --}}
-    <script>
+    <script nonce="{{ cspNonce || '' }}">
       (function () {
         try {
           if (localStorage.getItem('atlas_sidebar_collapsed') === 'true') {
@@ -25,7 +25,8 @@
       })();
     </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
-    @vite(['packages/ui/css/app.css', 'packages/ui/js/index.js'])
+    {{-- Host kendi giriş noktalarını viteEntrypoints ile verebilir (örn. modül görünümlerini tarayan Tailwind girişi) --}}
+    @vite(viteEntrypoints || ['packages/ui/css/app.css', 'packages/ui/js/index.js'])
     @if(addonAssets && addonAssets.styles)
       @each(styleUrl in addonAssets.styles)
         <link rel="stylesheet" href="{{ styleUrl }}" />

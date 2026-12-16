@@ -1,0 +1,31 @@
+{{-- Ana sayfa: oturum açıksa kabuk + modül kısayolları, değilse karşılama. Veri göstermez. --}}
+@if(signedIn)
+  @component('ui::components/layout')
+    @!component('ui::components/page_header', { title: 'Ana Sayfa', breadcrumb: 'Atlas' })
+    @if(sidebarMenus.length)
+      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4" data-testid="module-shortcuts">
+        @each(menu in sidebarMenus)
+          <a href="{{ menu.route }}" class="block">
+            @!component('ui::components/stat_card', { title: menu.name, value: menu.children.length ? menu.children.length + ' sayfa' : 'Aç', icon: menu.icon })
+          </a>
+        @end
+      </div>
+    @else
+      @!component('ui::components/empty_state', { title: 'Henüz erişebileceğiniz bir modül yok', description: 'Etkin modüller ve yetkileriniz burada listelenir.', icon: 'ti ti-apps' })
+    @end
+  @end
+@else
+  @component('pages/errors/_bare', { title: 'Atlas ERP' })
+    <div class="max-w-md w-full space-y-4 text-center">
+      <h1 class="text-2xl font-semibold">Atlas ERP</h1>
+      <p class="text-sm text-[var(--colorNeutralForeground2)]">Devam etmek için oturum açın.</p>
+      @if(devLogin)
+        <form method="POST" action="/_dev/login" data-turbo="false">
+          {{ csrfField() }}
+          @!component('ui::components/button', { text: 'Geliştirici olarak giriş yap', type: 'submit', icon: 'ti ti-login' })
+        </form>
+        <p class="text-xs text-[var(--colorNeutralForeground3)]">Yalnızca geliştirme ortamı. Giriş ekranı Aşama 6'da eklenecek.</p>
+      @end
+    </div>
+  @end
+@end
