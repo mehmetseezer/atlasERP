@@ -37,8 +37,14 @@ import {
   type MembershipStore,
 } from '@atlas/core-security'
 import {
-  CORE_VERSION,
+  EventRegistry,
   MessageBus,
+  MessagingTokens,
+  OutboxDispatcher,
+  SqliteOutboxStore,
+} from '@atlas/core-messaging'
+import {
+  CORE_VERSION,
   MigrationRunner,
   ModuleInstallStore,
   ModuleRuntime,
@@ -77,6 +83,8 @@ export interface Application {
   /** Kernel READY olduktan sonra erişilebilir. */
   readonly modules: () => ModuleRuntime
   readonly bus: () => MessageBus
+  /** Yalnızca worker profilinde ya da gömülü worker açıkken başlatılır. */
+  readonly dispatcher: () => OutboxDispatcher
   readonly database: () => SqliteDatabaseManager
 }
 
@@ -172,18 +180,25 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
       const tx = container.resolve(DataTokens.Transactions)
       const permissions = container.resolve(SecurityTokens.Permissions)
       let runtime: ModuleRuntime | undefined
+      const manifestOf = (owner: string) => runtime?.registry.get(owner)?.manifest
+      // PDF 6: yayım ve abonelik manifest'teki events alanıyla sınırlıdır
+      const events = new EventRegistry({
+        canPublish: (owner, name) => manifestOf(owner)?.events.publishes.some((e) => e.name === name) ?? false,
+        canSubscribe: (owner, name) => manifestOf(owner)?.events.subscribes.includes(name) ?? false,
+      })
       const bus = new MessageBus({
         context,
         tx,
         ids,
         logger,
         authorizer: container.resolve(SecurityTokens.Authorizer),
-        canPublish: (owner, eventName) =>
-          runtime?.registry.get(owner)?.manifest?.events.publishes.some((e) => e.name === eventName) ?? false,
+        events,
       })
-      container.register(RuntimeTokens.Bus, { useValue: bus })
-      container.register(RuntimeTokens.CommandBus, { useValue: bus })
-      container.register(RuntimeTokens.QueryBus, { useValue: bus })
+      container.register(MessagingTokens.Events, { useValue: events })
+      container.register(MessagingTokens.Bus, { useValue: bus })
+      container.register(MessagingTokens.CommandBus, { useValue: bus })
+      container.register(MessagingTokens.QueryBus, { useValue: bus })
+      container.register(MessagingTokens.Outbox, { useValue: new SqliteOutboxStore({ tx }) })
       const presentation = new PresentationRegistry()
       container.register(RuntimeTokens.Presentation, { useValue: presentation })
       runtime = new ModuleRuntime({
@@ -191,6 +206,7 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         context,
         tx,
         bus,
+        events,
         permissions,
         presentation,
         logger,
@@ -208,6 +224,35 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
     stop: () => container.resolveOptional(RuntimeTokens.Modules)?.stop(),
   })
 
+  // L3 Outbox dispatcher (PDF 3.2, 6.5): worker profilinde; Faz A'da http içinde gömülü de çalışabilir.
+  // Modüllerden sonra başlar, onlardan önce durur.
+  const runsDispatcher = options.profile === 'worker' || (options.profile === 'http' && config.embeddedWorker)
+  kernel.use({
+    name: 'outbox-dispatcher',
+    start: () => {
+      const bus = container.resolve(MessagingTokens.Bus)
+      const dispatcher = new OutboxDispatcher({
+        store: container.resolve(MessagingTokens.Outbox),
+        events: container.resolve(MessagingTokens.Events),
+        tx: container.resolve(DataTokens.Transactions),
+        context,
+        commands: bus,
+        queries: bus,
+        ids,
+        logger,
+        pollIntervalMs: config.outboxPollMs,
+        batchSize: config.outboxBatchSize,
+        leaseMs: config.outboxLeaseMs,
+        maxAttempts: config.outboxMaxAttempts,
+        backoffBaseMs: config.outboxBackoffBaseMs,
+        backoffMaxMs: config.outboxBackoffMaxMs,
+      })
+      container.register(MessagingTokens.Dispatcher, { useValue: dispatcher })
+      if (runsDispatcher) dispatcher.start()
+    },
+    stop: () => container.resolveOptional(MessagingTokens.Dispatcher)?.stop(),
+  })
+
   return {
     kernel,
     container,
@@ -215,7 +260,8 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
     context,
     logger,
     modules: () => container.resolve(RuntimeTokens.Modules),
-    bus: () => container.resolve(RuntimeTokens.Bus),
+    bus: () => container.resolve(MessagingTokens.Bus),
+    dispatcher: () => container.resolve(MessagingTokens.Dispatcher),
     database: () => container.resolve(DataTokens.Database),
   }
 }

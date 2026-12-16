@@ -7,6 +7,7 @@ import { ScopedNoteRepository } from './infrastructure/persistence/repositories/
 import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
+import { registerPublishers } from './infrastructure/messaging/publishers/index.ts'
 
 export default defineModule({
   register(ctx) {
@@ -16,6 +17,7 @@ export default defineModule({
     ctx.queries.register(listNotesHandler(notes))
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
+    registerPublishers(ctx.events.publish)
   },
   boot(ctx) {
     ctx.logger.info('example modülü hazır')

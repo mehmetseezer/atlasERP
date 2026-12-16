@@ -4,9 +4,9 @@ Modüler, genişletilebilir ERP platformu — Modular Monolith, Clean + Hexagona
 manifest tabanlı modül runtime'ı. Mimari: `Atlas_ERP_Mimari_Kitapcigi_v2.1` ve
 [docs/adr](docs/adr/README.md).
 
-> Yol haritası durumu (Bölüm 12.1): Aşama 1-3 tamam, **Aşama 4 · Module SDK & Registration**
-> (HTTP adaptörü, route/view/navigation kaydı, Edge/Turbo temelleri) bu dalda.
-> Sırada Aşama 5 (outbox/dispatcher) ve 5B (Base + Contacts dikey dilimi) var;
+> Yol haritası durumu (Bölüm 12.1): Aşama 1-4 tamam, **Aşama 5 · Communication**
+> (olay sözleşmeleri, transactional outbox, SQLite dispatcher, inbox ile idempotent
+> tüketim, retry/dead-letter) bu dalda. Sırada 5B (Base + Contacts dikey dilimi) var;
 > tam kimlik doğrulama (giriş, parola, roller, audit) Aşama 6'dadır.
 
 ## Gereksinimler
@@ -36,6 +36,16 @@ node apps/server/bin/console.ts modules:install example --enable
 npm run dev                                       # http://localhost:3333
 ```
 
+Olaylar varsayılan olarak HTTP süreci içinde gömülü worker ile teslim edilir
+(`ATLAS_EMBEDDED_WORKER=true`). Ayrı süreç isterseniz bunu `false` yapıp
+`node apps/server/bin/worker.ts` çalıştırın. Operatör komutları:
+
+```sh
+node apps/server/bin/console.ts outbox:status               # bekleyen / dead-letter sayıları
+node apps/server/bin/console.ts outbox:dead-letter          # dead-letter listesi
+node apps/server/bin/console.ts outbox:retry <olay-id>      # olayı yeniden kuyruğa al
+```
+
 Giriş ekranı Aşama 6'da Base modülüyle gelecek. O zamana kadar `.env` içinde
 `ATLAS_DEV_LOGIN=true` iken ana sayfadaki "Geliştirici olarak giriş yap" düğmesi tüm
 kayıtlı izinlere sahip bir geliştirici oturumu açar. Üretimde bu seçenek açıksa uygulama
@@ -49,11 +59,11 @@ apps/server        composition root (L5): bin/ · config/ · start/
 core/              Core Platform — iş kuralı içermez
   kernel/          L1 Foundation          (@atlas/core-kernel)
   data/            L2 Data Infrastructure (@atlas/core-data)
-  messaging/       L3 bus, outbox, inbox  (@atlas/core-messaging)
+  messaging/       L3 command/query bus, olay kaydı, outbox dispatcher, inbox (@atlas/core-messaging)
   security/        L3 authn, authz, company context, audit (@atlas/core-security)
   services/        L3 queue, scheduler, cache, storage, numbering, i18n (@atlas/core-services)
   observability/   L3 metrik, trace, health (@atlas/core-observability)
-  runtime/         L4 discovery, manifest, registry, resolver, bus (@atlas/core-runtime)
+  runtime/         L4 discovery, manifest, registry, resolver, lifecycle (@atlas/core-runtime)
 packages/
   kernel/          L0 Shared Kernel (@atlas/kernel)
   sdk/             Module SDK (@atlas/sdk)

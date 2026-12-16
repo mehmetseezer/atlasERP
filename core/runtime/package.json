@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "L4 Application Runtime: command/query bus, discovery, manifest, registry, resolver, lifecycle, extension registry.",
+  "description": "L4 Application Runtime: discovery, manifest, registry, resolver, lifecycle, extension registry.",
   "exports": {
     ".": "./src/index.ts"
   },

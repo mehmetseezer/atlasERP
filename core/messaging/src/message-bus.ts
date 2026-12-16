@@ -21,6 +21,7 @@ import type {
   QueryDefinition,
   QueryHandlerRegistration,
 } from '@atlas/sdk'
+import type { EventRegistry } from './event-registry.ts'
 
 interface Entry {
   readonly owner: string
@@ -37,12 +38,12 @@ export interface MessageBusOptions {
   authorizer: Authorizer
   logger: Logger
   ids: IdGenerator
-  /** Modülün bu olayı yayımlamaya yetkisi var mı (manifest events.publishes). */
-  canPublish: (owner: string, eventName: string) => boolean
+  /** Yayım denetimi: manifest bildirimi + yayımcı şeması (PDF 6.4). */
+  events: EventRegistry
 }
 
 /**
- * Command/Query Bus (PDF 3.7). Aşama 2-3 kapsamındaki hat:
+ * Command/Query Bus (PDF 3.7; L3 core/messaging, Bölüm 2.3). Hat:
  * bağlam → principal → company context → doğrulama → yetki → UoW (BEGIN
  * IMMEDIATE) → handler → outbox → COMMIT. Audit (adım 10) Aşama 6'da eklenir.
  */
@@ -162,11 +163,13 @@ export class MessageBus implements CommandBus, QueryBus {
     return tx.transaction((uow) =>
       entry.handle(
         validated,
-        makeContext((eventName, payload) => {
-          if (!this.#options.canPublish(entry.owner, eventName)) {
-            throw new ValidationError(`"${entry.owner}" modülü "${eventName}" olayını manifest’te bildirmemiş.`)
-          }
-          uow.recordEvent({ name: eventName, payload })
+        makeContext((event, payload, options) => {
+          const validated = this.#options.events.preparePublish(entry.owner, event, payload)
+          uow.recordEvent({
+            name: event.name,
+            payload: validated,
+            ...(options?.aggregateId ? { aggregateId: options.aggregateId } : {}),
+          })
         })
       )
     )

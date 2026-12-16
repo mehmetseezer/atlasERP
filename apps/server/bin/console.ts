@@ -6,8 +6,14 @@
  *   node apps/server/bin/console.ts modules:status
  *   node apps/server/bin/console.ts modules:install <id> [--enable]
  *   node apps/server/bin/console.ts modules:enable|disable|uninstall|upgrade <id>
+ *   node apps/server/bin/console.ts outbox:status
+ *   node apps/server/bin/console.ts outbox:dead-letter [<olay-id> --reason "..."]
+ *   node apps/server/bin/console.ts outbox:retry <olay-id>
+ *
+ * outbox:* komutları PDF 6.4 ve 9'daki operatör araçlarının ilk hâlidir.
  */
 import { describeError } from '@atlas/kernel'
+import { MessagingTokens } from '@atlas/core-messaging'
 import { createApplication } from '../start/kernel.ts'
 
 const [command = 'modules:status', id, ...flags] = process.argv.slice(2)
@@ -17,7 +23,7 @@ try {
   await app.kernel.boot()
   const modules = app.modules()
   const requireId = () => {
-    if (!id) throw new Error(`${command} bir modül kimliği bekler`)
+    if (!id) throw new Error(`${command} bir kimlik bekler`)
     return id
   }
   switch (command) {
@@ -57,6 +63,32 @@ try {
     case 'modules:upgrade': {
       const applied = await modules.upgrade(requireId())
       console.log(`${id} güncellendi; migration: ${applied.join(', ') || '(yok)'}`)
+      break
+    }
+    case 'outbox:status': {
+      const outbox = app.container.resolve(MessagingTokens.Outbox)
+      const summary = await outbox.status(app.context.now())
+      console.table([summary])
+      break
+    }
+    case 'outbox:dead-letter': {
+      const outbox = app.container.resolve(MessagingTokens.Outbox)
+      if (id) {
+        const reasonIndex = flags.indexOf('--reason')
+        const reason = reasonIndex >= 0 ? (flags[reasonIndex + 1] ?? 'operatör') : 'operatör'
+        if (!(await outbox.deadLetter(id, app.context.now(), reason))) throw new Error(`${id}: bekleyen olay bulunamadı`)
+        console.log(`${id} dead-letter’a taşındı`)
+      } else {
+        console.table(
+          (await outbox.list('dead')).map((r) => ({ id: r.id, olay: r.name, aggregate: r.aggregateId, deneme: r.attempts, hata: r.lastError }))
+        )
+      }
+      break
+    }
+    case 'outbox:retry': {
+      const outbox = app.container.resolve(MessagingTokens.Outbox)
+      if (!(await outbox.retry(requireId(), app.context.now()))) throw new Error(`${id}: dead/pending olay bulunamadı`)
+      console.log(`${id} yeniden kuyruğa alındı (worker teslim edecek)`)
       break
     }
     default:

@@ -26,6 +26,26 @@ SKIP LOCKED bulunmaz.
 - **Gerçek zamanlı UI:** Manifest'te `realtime: true` işaretli olaylar dispatcher'dan sonra
   @adonisjs/transmit (SSE) ile Turbo Stream HTML'i olarak yayımlanır (Bölüm 14.5).
 
+## Uygulama notu (Aşama 5)
+
+- `core/messaging`: `MessageBus`, `EventRegistry` (yayımcı/tüketici kaydı, manifest denetimi,
+  yayımcı şeması), `OutboxStore` portu + `SqliteOutboxStore`, `OutboxDispatcher`.
+- Şema: `0005_core_outbox_envelope` (zarf alanları, `available_at`, `locked_until`,
+  `last_error`; `(aggregate_id, seq)` benzersiz) ve `0006_core_inbox` (`consumer, event_id`).
+- Her tüketici teslimatı, inbox kaydıyla birlikte tek Unit of Work'tür; tüketici hata
+  verirse yan etkileri ve inbox kaydı birlikte geri alınır. Bir tüketicinin hatası diğer
+  tüketicileri durdurmaz; yeniden denemede başarılı olanlar inbox sayesinde atlanır.
+- Claim, PDF 6.5'teki sorgunun aynısıdır; buna ek olarak kirası dolan `processing`
+  kayıtlar (çöken işçi) yeniden `pending` yapılır.
+- Tüketici, zarftaki company ve correlation bilgisiyle, sistem principal'ı olarak ve
+  `onBehalfOf = actor_id` ile çalışır (PDF 3.8). Tüketicinin yayımladığı olaylar
+  `causation_id` ile zincirlenir.
+- Varsayılanlar: polling 500 ms, parti 20, kira 30 sn, azami 8 deneme, geri çekilme
+  1 sn · 2^(n-1) (en fazla 1 saat). Hepsi `ATLAS_OUTBOX_*` ortam değişkenleriyle ayarlanır.
+- Kapsam dışı (sonraki aşamalar): `core_jobs` kuyruğu ve scheduler (Aşama 6),
+  `realtime: true` olayların Transmit/Turbo Stream yayını (Bölüm 14.5), tam `atlas`
+  CLI (Aşama 7; şimdilik `console.ts outbox:*`).
+
 ## Sonuçlar
 
 - Faz A'da çok instance desteklenmez.

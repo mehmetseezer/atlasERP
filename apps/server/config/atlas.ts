@@ -26,5 +26,19 @@ export const appConfigSchema = defineConfig({
    * uygulama başlamaz.
    */
   devLogin: { type: 'boolean', env: 'ATLAS_DEV_LOGIN', default: false },
+  /**
+   * PDF 3.2/6.5: Faz A'da HTTP ve worker aynı süreçte çalışabilir. Açıksa
+   * http profili outbox dispatcher'ı da başlatır; ayrı worker süreci
+   * kullanılıyorsa kapatın (tek dispatcher önerilir).
+   */
+  embeddedWorker: { type: 'boolean', env: 'ATLAS_EMBEDDED_WORKER', default: true },
+  /** PDF 6.5: polling aralığı ≈250–1000 ms. */
+  outboxPollMs: { type: 'number', env: 'ATLAS_OUTBOX_POLL_MS', default: 500, min: 50, max: 60000 },
+  outboxBatchSize: { type: 'number', env: 'ATLAS_OUTBOX_BATCH_SIZE', default: 20, min: 1, max: 500 },
+  outboxLeaseMs: { type: 'number', env: 'ATLAS_OUTBOX_LEASE_MS', default: 30000, min: 1000 },
+  /** PDF 6.4: azami deneme; aşılırsa dead-letter. */
+  outboxMaxAttempts: { type: 'number', env: 'ATLAS_OUTBOX_MAX_ATTEMPTS', default: 8, min: 1, max: 100 },
+  outboxBackoffBaseMs: { type: 'number', env: 'ATLAS_OUTBOX_BACKOFF_BASE_MS', default: 1000, min: 1 },
+  outboxBackoffMaxMs: { type: 'number', env: 'ATLAS_OUTBOX_BACKOFF_MAX_MS', default: 3600000, min: 1 },
   shutdownTimeoutMs: { type: 'number', env: 'ATLAS_SHUTDOWN_TIMEOUT_MS', default: 10000, min: 100 },
 })

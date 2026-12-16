@@ -11,7 +11,7 @@ import type {
   ShutdownContext,
   TableRow,
 } from '@atlas/sdk'
-import type { MessageBus } from './message-bus.ts'
+import type { EventRegistry, MessageBus } from '@atlas/core-messaging'
 import type { PresentationRegistry } from './presentation.ts'
 
 export interface ModuleContextDeps {
@@ -19,6 +19,7 @@ export interface ModuleContextDeps {
   readonly context: ExecutionContext
   readonly tx: TransactionManager
   readonly bus: MessageBus
+  readonly events: EventRegistry
   readonly permissions: PermissionRegistry
   readonly presentation: PresentationRegistry
   readonly logger: Logger
@@ -41,6 +42,11 @@ export function createRegisterContext(
   const assertPermission = (permission: string, where: string) => {
     if (!declaredPermissions.has(permission)) {
       throw new ValidationError(`${owner}: ${where} manifest’te bildirilmemiş bir izin kullanıyor: ${permission}`)
+    }
+  }
+  const assertEventsCapability = () => {
+    if (!manifest.capabilities.includes('events')) {
+      throw new ValidationError(`${owner}: olay kaydı için manifest’te "events" kabiliyeti bildirilmeli.`)
     }
   }
   const tables = new Map(manifest.data.tables.map((t) => [t.name, t]))
@@ -92,6 +98,20 @@ export function createRegisterContext(
     },
     http: deps.presentation.httpFor(manifest),
     navigation: deps.presentation.navigationFor(manifest),
+    events: {
+      publish: {
+        register(registration) {
+          assertEventsCapability()
+          deps.events.registerPublisher(owner, registration)
+        },
+      },
+      subscribe: {
+        register(registration) {
+          assertEventsCapability()
+          deps.events.registerSubscriber(owner, registration)
+        },
+      },
+    },
   }
 }
 
@@ -119,6 +139,7 @@ export function createShutdownContext(manifest: ModuleManifest, deps: ModuleCont
 export function rollbackModule(owner: string, deps: ModuleContextDeps): void {
   deps.root.unregisterOwner(owner)
   deps.bus.removeOwner(owner)
+  deps.events.removeOwner(owner)
   deps.permissions.removeOwner(owner)
   deps.presentation.removeOwner(owner)
 }
