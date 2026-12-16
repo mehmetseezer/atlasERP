@@ -1,21 +1,24 @@
-import { defineConfig } from '@atlas/core-kernel'
+import env from '../start/env.ts'
+import app from '@adonisjs/core/services/app'
+import { defineConfig } from '@adonisjs/core/http'
 
-/** Ortam yapılandırma şeması (PDF 3.3 adım 1). Başlangıçta bir kez doğrulanır. */
-export const appConfigSchema = defineConfig({
-  env: { type: 'enum', env: 'NODE_ENV', values: ['development', 'test', 'production'], default: 'development' },
-  logLevel: {
-    type: 'enum',
-    env: 'LOG_LEVEL',
-    values: ['trace', 'debug', 'info', 'warn', 'error', 'fatal'],
-    default: 'info',
+export const appUrl = env.get('APP_URL')
+
+/** HTTP sunucu ayarları. */
+export const http = defineConfig({
+  /** Gelen X-Request-Id yoksa üretilir; Execution Context correlationId'si olur (PDF 3.4). */
+  generateRequestId: true,
+  /** HTML formlarında PUT/PATCH/DELETE için _method alanı. */
+  allowMethodSpoofing: true,
+  useAsyncLocalStorage: false,
+  /** Yalnızca güvenilen proxy'nin X-Forwarded-* başlıkları okunur. */
+  trustProxy: () => false,
+  cookie: {
+    domain: '',
+    path: '/',
+    maxAge: '2h',
+    httpOnly: true,
+    secure: app.inProduction,
+    sameSite: 'lax',
   },
-  dbFile: { type: 'string', env: 'ATLAS_DB_FILE', default: 'var/atlas.db' },
-  dbReaders: { type: 'number', env: 'ATLAS_DB_READERS', default: 2, min: 1, max: 32 },
-  dbBusyTimeoutMs: { type: 'number', env: 'ATLAS_DB_BUSY_TIMEOUT_MS', default: 5000, min: 0 },
-  /** Geliştirmede NORMAL, üretimde FULL önerilir (PDF 7.2; ADR'de kesinleşir). */
-  dbSynchronous: { type: 'enum', env: 'ATLAS_DB_SYNCHRONOUS', values: ['NORMAL', 'FULL'], default: 'NORMAL' },
-  addonsPath: { type: 'string', env: 'ATLAS_ADDONS_PATH', default: 'addons' },
-  /** Virgülle ayrılmış zorunlu modüller (PDF 5.6). Base geldiğinde varsayılanı "base" olacak. */
-  requiredModules: { type: 'string', env: 'ATLAS_REQUIRED_MODULES', optional: true },
-  shutdownTimeoutMs: { type: 'number', env: 'ATLAS_SHUTDOWN_TIMEOUT_MS', default: 10000, min: 100 },
 })

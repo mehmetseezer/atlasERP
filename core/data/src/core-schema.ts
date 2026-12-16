@@ -44,9 +44,25 @@ const CORE_SCHEMA_STEPS: ReadonlyArray<{ id: string; sql: string }> = [
       );
       CREATE INDEX IF NOT EXISTS core_outbox_status_idx ON core_outbox (status, occurred_at);`,
   },
+  {
+    // PDF 8.5: sunucu tarafı oturum kaydı; oturum kimliği yalnızca SHA-256 özetiyle saklanır.
+    id: '0004_core_sessions',
+    sql: `
+      CREATE TABLE IF NOT EXISTS core_sessions (
+        id_hash TEXT PRIMARY KEY NOT NULL,
+        data TEXT NOT NULL,
+        user_id TEXT,
+        created_at TEXT NOT NULL,
+        last_seen_at TEXT NOT NULL,
+        idle_expires_at TEXT NOT NULL,
+        absolute_expires_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS core_sessions_user_idx ON core_sessions (user_id);
+      CREATE INDEX IF NOT EXISTS core_sessions_expiry_idx ON core_sessions (idle_expires_at);`,
+  },
 ]
 
-export const CORE_TABLES = ['core_modules', 'core_migrations', 'core_outbox', 'core_schema'] as const
+export const CORE_TABLES = ['core_modules', 'core_migrations', 'core_outbox', 'core_sessions', 'core_schema'] as const
 
 /** Core şemasını idempotent olarak kurar. Yazma kilidi altında çağrılmalıdır. */
 export function ensureCoreSchema(connection: SqlConnection, now: () => Date): string[] {

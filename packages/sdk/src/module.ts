@@ -6,6 +6,7 @@ import type {
   QueryBus,
   QueryHandlerRegistration,
 } from './messages.ts'
+import type { HttpRegistry, NavigationRegistry } from './http.ts'
 
 export type SqlValue = string | number | bigint | null
 
@@ -64,7 +65,12 @@ export interface DataAccess {
   table<R extends TableRow>(name: string): ScopedTable<R>
 }
 
-/** PDF 3.10 taslağının Aşama 2-3'te uygulanan alt kümesi. */
+/**
+ * PDF 3.10 taslağının uygulanan alt kümesi (Aşama 2-4). `http` ve
+ * `navigation` yalnızca manifest'te 'routes' / 'navigation' kabiliyeti
+ * bildirilmişse kullanılabilir; 'views' bildiren modülün resources/views
+ * klasörü '<modül>::' Edge diski olarak bağlanır.
+ */
 export interface RegisterContext {
   readonly manifest: ModuleManifest
   readonly logger: ModuleLogger
@@ -73,6 +79,8 @@ export interface RegisterContext {
   readonly queries: QueryRegistry
   readonly permissions: PermissionRegistry
   readonly data: DataAccess
+  readonly http: HttpRegistry
+  readonly navigation: NavigationRegistry
 }
 
 export interface BootContext {

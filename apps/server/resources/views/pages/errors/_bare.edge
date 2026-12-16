@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="tr" class="h-full">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="csrf-token" content="{{ csrfToken || '' }}" />
+    <title>{{ $props.get('title') || 'Atlas ERP' }}</title>
+    @vite(viteEntrypoints)
+  </head>
+  <body x-data class="h-full antialiased text-[var(--colorNeutralForeground1)] bg-[var(--colorNeutralBackground2)]">
+    <main class="min-h-full flex items-center justify-center p-6">
+      {{{ await $slots.main() }}}
+    </main>
+  </body>
+</html>

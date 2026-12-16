@@ -1,17 +1,34 @@
 /**
- * 'http' runtime profili (PDF 3.2). Kernel READY olur; AdonisJS HTTP adaptörü
- * (router/middleware, Edge) Aşama 4'te bu composition root'a bağlanacak.
+ * 'http' runtime profili (PDF 3.2): Foundation, DB, Module Runtime ve HTTP
+ * sunucusu. AdonisJS Ignitor HTTP adaptörünü açar; Atlas Kernel AtlasProvider
+ * içinde READY olduktan sonra dinlemeye başlanır. SIGTERM: yeni istek alma →
+ * HTTP drain → modül shutdown (ters topolojik) → DB kapat (PDF 3.3).
  */
-import { createApplication } from '../start/kernel.ts'
+const { Ignitor, prettyPrintError } = await import('@adonisjs/core/ignitor')
+// Node'un yerel TypeScript desteğiyle çalışıyoruz; adonisrc derlenmiş .js olarak aranmasın diye doğrudan verilir.
+const { default: rcContents } = await import('../adonisrc.ts')
 
-const app = createApplication({ profile: 'http' })
-app.kernel.installSignalHandlers()
-try {
-  await app.kernel.boot()
-  app.logger.info('http profili READY (HTTP adaptörü Aşama 4’te eklenecek)', { health: app.modules().health() })
-  // Gerçek dinleyici gelene kadar süreci SIGTERM/SIGINT'e kadar açık tut
-  setInterval(() => {}, 1 << 30)
-} catch (error) {
-  app.logger.fatal('başlangıç başarısız', { error })
-  process.exitCode = 1
+const APP_ROOT = new URL('../', import.meta.url)
+
+const IMPORTER = (filePath: string) => {
+  if (filePath.startsWith('./') || filePath.startsWith('../')) {
+    return import(new URL(filePath, APP_ROOT).href)
+  }
+  return import(filePath)
 }
+
+new Ignitor(APP_ROOT, { importer: IMPORTER })
+  .tap((app) => {
+    app.rcContents(rcContents)
+    app.booting(async () => {
+      await import('../start/env.ts')
+    })
+    app.listen('SIGTERM', () => app.terminate())
+    app.listenIf(app.managedByPm2, 'SIGINT', () => app.terminate())
+  })
+  .httpServer()
+  .start()
+  .catch((error) => {
+    process.exitCode = 1
+    prettyPrintError(error)
+  })

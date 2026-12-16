@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { Container, ExecutionContext, Logger, UlidGenerator } from '@atlas/core-kernel'
 import { SqliteDatabaseManager, TransactionManager, ensureCoreSchema } from '@atlas/core-data'
 import { PermissionRegistry, PrincipalPermissionAuthorizer } from '@atlas/core-security'
-import { MessageBus, MigrationRunner, ModuleInstallStore, ModuleRuntime, type ModuleRuntimeOptions } from '../src/index.ts'
+import { MessageBus, MigrationRunner, ModuleInstallStore, ModuleRuntime, PresentationRegistry, type ModuleRuntimeOptions } from '../src/index.ts'
 
 export interface FixtureModule {
   id: string
@@ -57,6 +57,7 @@ export function createWorkspace() {
   const createRuntime = (overrides: Partial<ModuleRuntimeOptions> = {}) => {
     const root = new Container()
     const permissions = new PermissionRegistry()
+    const presentation = new PresentationRegistry()
     let runtime: ModuleRuntime | undefined
     const bus = new MessageBus({
       context,
@@ -72,6 +73,7 @@ export function createWorkspace() {
       tx,
       bus,
       permissions,
+      presentation,
       logger,
       roots: [addons],
       coreVersion: '1.0.0',
@@ -80,7 +82,7 @@ export function createWorkspace() {
       migrations: new MigrationRunner({ tx, context }),
       ...overrides,
     })
-    return { runtime, root, permissions, bus }
+    return { runtime, root, permissions, bus, presentation }
   }
 
   /** Modülleri bağımlılık sırasıyla kurar ve etkinleştirir. */

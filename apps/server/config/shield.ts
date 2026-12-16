@@ -1,0 +1,40 @@
+import app from '@adonisjs/core/services/app'
+import { defineConfig } from '@adonisjs/shield'
+
+/**
+ * PDF 8.10: CSP, HSTS, X-Content-Type-Options, frame koruması, CSRF.
+ * Referrer-Policy start/http.ts'teki güvenlik başlıkları middleware'inde.
+ *
+ * CSP notu: Alpine.js standart derlemesi ifadeleri `new Function` ile
+ * değerlendirdiği için script-src 'unsafe-eval' gerektirir; satır içi
+ * script'ler yalnızca istek başına nonce ile çalışır.
+ */
+const shieldConfig = defineConfig({
+  csp: {
+    enabled: true,
+    directives: {
+      defaultSrc: [`'self'`],
+      scriptSrc: [`'self'`, '@nonce', `'unsafe-eval'`, '@viteUrl'],
+      styleSrc: [`'self'`, `'unsafe-inline'`, '@viteUrl'],
+      imgSrc: [`'self'`, 'data:', 'blob:'],
+      fontSrc: [`'self'`, 'data:', '@viteUrl'],
+      connectSrc: [`'self'`, ...(app.inProduction ? [] : ['ws:', 'wss:'])],
+      objectSrc: [`'none'`],
+      baseUri: [`'self'`],
+      formAction: [`'self'`],
+      frameAncestors: [`'none'`],
+    },
+    reportOnly: false,
+  },
+  csrf: {
+    enabled: true,
+    exceptRoutes: [],
+    enableXsrfCookie: false,
+    methods: ['POST', 'PUT', 'PATCH', 'DELETE'],
+  },
+  xFrame: { enabled: true, action: 'DENY' },
+  hsts: { enabled: true, maxAge: '180 days', includeSubDomains: true },
+  contentTypeSniffing: { enabled: true },
+})
+
+export default shieldConfig

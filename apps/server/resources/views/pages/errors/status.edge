@@ -1,0 +1,11 @@
+{{-- Hata sayfası: yalnızca genel ileti ve izleme kimliği; iç ayrıntı yok (PDF 8.4). --}}
+@component('pages/errors/_bare', { title: status + ' · Atlas ERP' })
+  <div class="max-w-md w-full text-center space-y-3" data-error-code="{{ code }}">
+    <p class="text-5xl font-semibold text-[var(--colorBrandForeground1)]">{{ status }}</p>
+    <p class="text-base">{{ message }}</p>
+    @if(correlationId)
+      <p class="text-xs text-[var(--colorNeutralForeground3)]">İzleme kimliği: <code>{{ correlationId }}</code></p>
+    @end
+    <p><a href="/" class="text-sm underline">Ana sayfaya dön</a></p>
+  </div>
+@end

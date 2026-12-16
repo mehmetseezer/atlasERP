@@ -1,0 +1,121 @@
+/**
+ * HTTP uçtan uca test düzeneği: AdonisJS uygulamasını süreç içinde 'test'
+ * ortamında açar (gerçek middleware zinciri, gerçek SQLite, gerçek Edge),
+ * rastgele bir porta bağlar ve çerez taşıyan basit bir istemci verir.
+ */
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { Worker } from 'node:worker_threads'
+
+export interface HttpHarness {
+  readonly baseUrl: string
+  readonly dbFile: string
+  client(): CookieClient
+  /** Kimlik deposunda kullanıcıyı verilen izinlerle tanımlar (Base gelene kadar). */
+  setIdentity(userId: string, permissions: string[]): Promise<void>
+  removeIdentity(userId: string): Promise<void>
+  routerRoutes(): Promise<Array<{ name?: string; pattern: string }>>
+  moduleRoutes(): Promise<Array<{ name: string; method: string; path: string }>>
+  publicModuleRoutes(): Promise<string[]>
+  close(): Promise<void>
+}
+
+export async function startHttpApp(options: {
+  memberships: Record<string, string[]>
+  env?: Record<string, string>
+  installModules?: string[]
+}): Promise<HttpHarness> {
+  const dir = mkdtempSync(join(tmpdir(), 'atlas-http-'))
+  const dbFile = join(dir, 'atlas.db')
+  const worker = new Worker(new URL('./support/http_worker.ts', import.meta.url), {
+    workerData: { ...options, dbFile },
+    env: { ...process.env },
+  })
+  const pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void }>()
+  let nextId = 1
+  const baseUrl = await new Promise<string>((resolve, reject) => {
+    worker.once('error', reject)
+    worker.on('message', (message: { ready?: boolean; baseUrl?: string; id?: number; result?: unknown; error?: string }) => {
+      if (message.ready) return resolve(message.baseUrl!)
+      const waiter = pending.get(message.id!)
+      if (!waiter) return
+      pending.delete(message.id!)
+      if (message.error) waiter.reject(new Error(message.error))
+      else waiter.resolve(message.result)
+    })
+  })
+  const call = <T>(type: string, ...args: unknown[]) =>
+    new Promise<T>((resolve, reject) => {
+      const id = nextId++
+      pending.set(id, { resolve: resolve as (v: unknown) => void, reject })
+      worker.postMessage({ id, type, args })
+    })
+  return {
+    baseUrl,
+    dbFile,
+    client: () => new CookieClient(baseUrl),
+    setIdentity: (userId, permissions) => call('setIdentity', userId, permissions),
+    removeIdentity: (userId) => call('removeIdentity', userId),
+    routerRoutes: () => call('routerRoutes'),
+    moduleRoutes: () => call('moduleRoutes'),
+    publicModuleRoutes: () => call('publicModuleRoutes'),
+    close: async () => {
+      await call('close')
+      await worker.terminate()
+      rmSync(dir, { recursive: true, force: true })
+    },
+  }
+}
+
+export class CookieClient {
+  readonly #baseUrl: string
+  readonly cookies = new Map<string, string>()
+  csrfToken = ''
+
+  constructor(baseUrl: string) {
+    this.#baseUrl = baseUrl
+  }
+
+  async request(
+    method: string,
+    path: string,
+    options: { form?: Record<string, string>; headers?: Record<string, string>; body?: string } = {}
+  ): Promise<{ status: number; headers: Headers; text: string }> {
+    const headers: Record<string, string> = { ...options.headers }
+    if (this.cookies.size) headers.cookie = [...this.cookies].map(([k, v]) => `${k}=${v}`).join('; ')
+    let body: string | undefined = options.body
+    if (options.form) {
+      headers['content-type'] = 'application/x-www-form-urlencoded'
+      body = new URLSearchParams(options.form).toString()
+    }
+    const response = await fetch(`${this.#baseUrl}${path}`, { method, headers, redirect: 'manual', ...(body !== undefined ? { body } : {}) })
+    for (const cookie of response.headers.getSetCookie()) {
+      const [pair] = cookie.split(';')
+      const index = pair!.indexOf('=')
+      const name = pair!.slice(0, index)
+      const value = pair!.slice(index + 1)
+      if (/Max-Age=0|Expires=Thu, 01 Jan 1970/i.test(cookie)) this.cookies.delete(name)
+      else this.cookies.set(name, value)
+    }
+    const text = await response.text()
+    const token = /name="csrf-token" content="([^"]+)"/.exec(text)?.[1]
+    if (token) this.csrfToken = token
+    return { status: response.status, headers: response.headers, text }
+  }
+
+  get(path: string, headers: Record<string, string> = {}) {
+    return this.request('GET', path, { headers })
+  }
+
+  /** CSRF token'ı ekleyerek form gönderir (önce bir GET ile token alınmış olmalı). */
+  post(path: string, form: Record<string, string> = {}, headers: Record<string, string> = {}) {
+    return this.request('POST', path, { form: { _csrf: this.csrfToken, ...form }, headers })
+  }
+
+  async devLogin(): Promise<void> {
+    await this.get('/')
+    const response = await this.post('/_dev/login')
+    if (response.status !== 303) throw new Error(`dev login başarısız: ${response.status}`)
+  }
+}

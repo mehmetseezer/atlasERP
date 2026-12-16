@@ -8,13 +8,13 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { AuthenticationError, AuthorizationError, DomainError, MissingCompanyContextError, ValidationError, type Principal } from '@atlas/kernel'
+import { AuthenticationError, AuthorizationError, DomainError, MissingCompanyContextError, ValidationError, userPrincipal, type Principal } from '@atlas/kernel'
 import { InMemoryMembershipStore, SecurityTokens } from '@atlas/core-security'
 import { CreateNote, ListNotes } from '@atlas/addon-example/contracts'
 import { createApplication, type Application } from '../start/kernel.ts'
 
-const editor: Principal = { id: 'u-editor', kind: 'user', permissions: ['example.note.create', 'example.note.read'] }
-const reader: Principal = { id: 'u-reader', kind: 'user', permissions: ['example.note.read'] }
+const editor: Principal = userPrincipal('u-editor', { permissions: ['example.note.create', 'example.note.read'] })
+const reader: Principal = userPrincipal('u-reader', { permissions: ['example.note.read'] })
 
 describe('Example modülü uçtan uca', () => {
   let dir: string

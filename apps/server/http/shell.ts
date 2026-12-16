@@ -1,0 +1,86 @@
+import type { Principal } from '@atlas/kernel'
+import type { Authorizer } from '@atlas/core-security'
+import type { RegisteredNavigation } from '@atlas/core-runtime'
+
+/**
+ * Uygulama kabuğu (packages/ui `ui::components/layout`) için host verisi.
+ * Registry'deki layout.requiresContext listesini karşılar: menüler modüllerin
+ * navigation kayıtlarından üretilir ve kullanıcının izinlerine göre süzülür
+ * (görünmeyen öğe yetki vermez; yetki yine route ve bus'ta denetlenir).
+ */
+export interface ShellMenu {
+  id: string
+  name: string
+  icon: string
+  route: string
+  sequence: number
+  module: string
+  children: ShellMenu[]
+}
+
+export async function menusFor(
+  navigation: readonly RegisteredNavigation[],
+  principal: Principal | undefined,
+  authorizer: Authorizer
+): Promise<ShellMenu[]> {
+  if (!principal) return []
+  const visible = async (item: RegisteredNavigation) =>
+    item.permission === undefined || (await authorizer.can(principal, item.permission))
+  const build = async (item: RegisteredNavigation): Promise<ShellMenu | undefined> => {
+    if (!(await visible(item))) return undefined
+    const children: ShellMenu[] = []
+    for (const child of item.children) {
+      const built = await build(child)
+      if (built) children.push(built)
+    }
+    return {
+      id: item.id,
+      name: item.label,
+      icon: item.icon ?? 'ti ti-apps',
+      route: item.route.path,
+      sequence: item.order,
+      module: item.owner,
+      children,
+    }
+  }
+  const menus: ShellMenu[] = []
+  for (const item of navigation) {
+    const built = await build(item)
+    if (built) menus.push(built)
+  }
+  return menus
+}
+
+function flatten(menus: readonly ShellMenu[] | undefined): ShellMenu[] {
+  return (menus ?? []).flatMap((m) => [m, ...flatten(m.children)])
+}
+
+function stripQuery(url: string): string {
+  return (url ?? '/').split('?')[0] ?? '/'
+}
+
+export function resolveActiveModule(menus: ShellMenu[] | undefined, path: string): ShellMenu | null {
+  const current = stripQuery(path)
+  return (menus ?? []).find((m) => current === m.route || current.startsWith(`${m.route}/`)) ?? null
+}
+
+export function resolvePageTitle(menus: ShellMenu[] | undefined, path: string): string {
+  const current = stripQuery(path)
+  const match = flatten(menus)
+    .filter((m) => current === m.route || current.startsWith(`${m.route}/`))
+    .sort((a, b) => b.route.length - a.route.length)[0]
+  return match ? `${match.name} · Atlas ERP` : 'Atlas ERP'
+}
+
+export function flattenMenusForSearch(menus: ShellMenu[] | undefined) {
+  return flatten(menus).map((m) => ({ id: m.id, name: m.name, route: m.route, icon: m.icon, module: m.module }))
+}
+
+export function registerShellGlobals(edge: { global: (key: string, value: unknown) => unknown }): void {
+  edge.global('resolveActiveModule', resolveActiveModule)
+  edge.global('resolvePageTitle', resolvePageTitle)
+  edge.global('flattenMenusForSearch', flattenMenusForSearch)
+  edge.global('resolveQuickCreateRoute', () => null)
+  edge.global('resolveModuleColor', () => '#0f6cbd')
+  edge.global('viteEntrypoints', ['apps/server/resources/css/app.css', 'packages/ui/js/index.js'])
+}

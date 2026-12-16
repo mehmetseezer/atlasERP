@@ -4,8 +4,10 @@ Modüler, genişletilebilir ERP platformu — Modular Monolith, Clean + Hexagona
 manifest tabanlı modül runtime'ı. Mimari: `Atlas_ERP_Mimari_Kitapcigi_v2.1` ve
 [docs/adr](docs/adr/README.md).
 
-> Bu depo yeni mimarinin iskeletidir (Yol haritası **Aşama 1 · Mimari Tanım**).
-> Kernel, Module Runtime ve iş modülleri sonraki aşamalarda eklenecek.
+> Yol haritası durumu (Bölüm 12.1): Aşama 1-3 tamam, **Aşama 4 · Module SDK & Registration**
+> (HTTP adaptörü, route/view/navigation kaydı, Edge/Turbo temelleri) bu dalda.
+> Sırada Aşama 5 (outbox/dispatcher) ve 5B (Base + Contacts dikey dilimi) var;
+> tam kimlik doğrulama (giriş, parola, roller, audit) Aşama 6'dadır.
 
 ## Gereksinimler
 
@@ -23,11 +25,27 @@ manifest tabanlı modül runtime'ı. Mimari: `Atlas_ERP_Mimari_Kitapcigi_v2.1` v
 | `npm run arch:graph` | Bağımlılık grafiğini DOT formatında üretir |
 | `npm test` | Vitest birim testleri |
 | `npm run verify` | Hepsini sırayla çalıştırır |
+| `npm run dev` | HTTP sunucusu (Vite HMR + hot-hook, yalnızca geliştirme) |
+| `npm run build:assets` | Arayüz varlıklarının üretim derlemesi (`apps/server/public/assets`) |
+
+## Yerelde çalıştırma
+
+```sh
+cp apps/server/.env.example apps/server/.env      # APP_KEY'i doldurun (32 bayt rastgele, base64url)
+node apps/server/bin/console.ts modules:install example --enable
+npm run dev                                       # http://localhost:3333
+```
+
+Giriş ekranı Aşama 6'da Base modülüyle gelecek. O zamana kadar `.env` içinde
+`ATLAS_DEV_LOGIN=true` iken ana sayfadaki "Geliştirici olarak giriş yap" düğmesi tüm
+kayıtlı izinlere sahip bir geliştirici oturumu açar. Üretimde bu seçenek açıksa uygulama
+başlamaz.
 
 ## Yapı
 
 ```
 apps/server        composition root (L5): bin/ · config/ · start/
+                   http/ (AdonisJS adaptörü: provider, middleware, hata eşleme) · resources/ (Edge sayfaları)
 core/              Core Platform — iş kuralı içermez
   kernel/          L1 Foundation          (@atlas/core-kernel)
   data/            L2 Data Infrastructure (@atlas/core-data)

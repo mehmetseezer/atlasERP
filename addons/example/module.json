@@ -6,7 +6,7 @@
   "trust": "internal",
   "platform": { "core": "^1.0.0", "sdk": "^1.0.0" },
   "dependencies": { "required": {}, "optional": {} },
-  "capabilities": ["migrations", "events"],
+  "capabilities": ["routes", "views", "navigation", "migrations", "events"],
   "data": {
     "tablePrefix": "example_",
     "tables": [{ "name": "example_notes", "scope": "company" }]

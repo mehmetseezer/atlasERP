@@ -1,0 +1,19 @@
+<div id="note-form">
+  @component('ui::components/card', { title: 'Yeni not' })
+    <form method="POST" action="{{ createUrl }}" class="space-y-3">
+      {{ csrfField() }}
+      @if(error)
+        <p class="text-sm text-[var(--colorPaletteRedForeground1)]" role="alert">{{ error }}</p>
+      @end
+      <label class="block text-sm">
+        <span class="font-semibold">Başlık</span>
+        <input name="title" value="{{ form.title }}" maxlength="120" required class="mt-1 w-full rounded border border-[var(--colorNeutralStroke1)] px-2 py-1.5 bg-[var(--colorNeutralBackground1)]" />
+      </label>
+      <label class="block text-sm">
+        <span class="font-semibold">Not</span>
+        <textarea name="body" rows="3" maxlength="2000" class="mt-1 w-full rounded border border-[var(--colorNeutralStroke1)] px-2 py-1.5 bg-[var(--colorNeutralBackground1)]">{{ form.body }}</textarea>
+      </label>
+      @!component('ui::components/button', { text: 'Kaydet', type: 'submit', icon: 'ti ti-device-floppy' })
+    </form>
+  @end
+</div>

@@ -1,0 +1,7 @@
+<li id="note-{{ note.id }}" class="py-3" data-note-id="{{ note.id }}">
+  <p class="text-sm font-semibold">{{ note.title }}</p>
+  @if(note.body)
+    <p class="text-sm text-[var(--colorNeutralForeground2)] whitespace-pre-line">{{ note.body }}</p>
+  @end
+  <p class="text-xs text-[var(--colorNeutralForeground3)]">{{ note.createdAt }}</p>
+</li>

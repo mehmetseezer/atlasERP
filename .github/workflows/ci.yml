@@ -1,5 +1,6 @@
 # CI pipeline — Mimari Kitapçığı Bölüm 10.2.
 # Aşama 1 kapsamı: (1) typecheck, (2) arch:check. Unit testler de koşar.
+# Aşama 4: HTTP uçtan uca testleri (gerçek AdonisJS zinciri) ve Vite üretim derlemesi.
 # Sonraki aşamalar: lint, integration (SQLite), güvenlik taraması, build + module:pack.
 name: CI
 
@@ -47,7 +48,7 @@ jobs:
         run: npm run arch:verify
 
   unit:
-    name: 3 · Unit
+    name: 3 · Unit + HTTP e2e
     needs: arch-check
     runs-on: ubuntu-latest
     steps:
@@ -58,3 +59,17 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+
+  build:
+    name: 4 · Arayüz varlıkları (Vite)
+    needs: typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Üretim derlemesi: packages/ui + modül görünümleri Tailwind ile taranır (ADR-0011)
+      - run: npm run build:assets

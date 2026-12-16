@@ -10,3 +10,6 @@ coverage/
 # Çalışma verisi (Bölüm 2.4): atlas.db, yedekler, depolama
 var/*
 !var/.gitkeep
+# AdonisJS üretilen dosyalar ve derlenmiş varlıklar
+apps/server/.adonisjs/
+apps/server/public/assets/
