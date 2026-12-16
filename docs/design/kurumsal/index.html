@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Atlas ERP · Kurumsal tasarım</title>
+<link rel="stylesheet" href="tokens.css">
+</head>
+<body>
+<div id="root"></div>
+<script>
+const q = new URLSearchParams(location.search)
+const s = q.get('s') || 'list'
+if (q.get('dark')) document.documentElement.classList.add('dark')
+const I = (n, c = '') => `<i class="ti ti-${n} ${c}"></i>`
+
+const appbar = `
+<div class="appbar">
+  <div class="waffle">${I('grid-dots')}</div>
+  <div class="logo"><span class="mark">A</span>Atlas ERP <small>Satış ve dağıtım</small></div>
+  <div class="ctx">${I('building')} <b>ANG</b> Anadolu Gıda A.Ş. ${I('chevron-down')}</div>
+  <div class="ctx"><span class="env">CANLI</span></div>
+  <div class="search">${I('search')} Sayfa, kayıt veya komut ara <kbd>Alt+G</kbd></div>
+  <div class="ib">${I('message-2')}</div>
+  <div class="ib">${I('bell')}<span class="dot"></span></div>
+  <div class="ib">${I('settings')}</div>
+  <div class="ib">${I('help-circle')}</div>
+  <div class="me">MS</div>
+</div>`
+
+const nav = (active) => `
+<nav class="nav">
+  <div class="it">${I('menu-2')}</div>
+  <div class="it">${I('home')} Ana sayfa</div>
+  <div class="it">${I('star')} Sık kullanılanlar ${I('chevron-right', 'chev')}</div>
+  <div class="it">${I('clock')} Son kullanılanlar ${I('chevron-right', 'chev')}</div>
+  <div class="it">${I('layout-dashboard')} Çalışma alanları ${I('chevron-right', 'chev')}</div>
+  <hr>
+  <div class="grp">Modüller</div>
+  <div class="it${active === 'ws' ? ' on' : ''}">${I('receipt-2')} Satış ve pazarlama ${I('chevron-down', 'chev')}</div>
+  <div class="sub">
+    <div class="it">Satış yönetimi</div>
+    <div class="it${active === 'list' ? ' on' : ''}">Satış siparişleri</div>
+    <div class="it">Satış teklifleri</div>
+    <div class="it">Müşteriler</div>
+    <div class="it">Fiyat listeleri</div>
+  </div>
+  <div class="it">${I('shopping-cart')} Satın alma ${I('chevron-right', 'chev')}</div>
+  <div class="it">${I('building-warehouse')} Stok yönetimi ${I('chevron-right', 'chev')}</div>
+  <div class="it">${I('truck-delivery')} Depo ve sevkiyat ${I('chevron-right', 'chev')}</div>
+  <div class="it">${I('package')} Ürün bilgileri ${I('chevron-right', 'chev')}</div>
+  <div class="it">${I('building-bank')} Genel muhasebe ${I('chevron-right', 'chev')}</div>
+  <div class="it">${I('cash')} Nakit ve banka ${I('chevron-right', 'chev')}</div>
+  <div class="it">${I('users')} İnsan kaynakları ${I('chevron-right', 'chev')}</div>
+  <hr>
+  <div class="it">${I('settings-2')} Sistem yönetimi ${I('chevron-right', 'chev')}</div>
+</nav>`
+
+const st = { a: ['warn', 'Onay bekliyor'], o: ['ok', 'Onaylandı'], s: ['info', 'Sevk edildi'], f: ['neu', 'Faturalandı'], k: ['err', 'Kredi limiti aşıldı'], t: ['neu', 'Taslak'], p: ['info', 'Kısmi sevk'] }
+const B = (k) => `<span class="bdg ${st[k][0]}">${st[k][1]}</span>`
+const orders = [
+  ['SO-2026-0148', 'C-10042', 'Ege Tekstil Ltd.', '16.12.2026', '23.12.2026', 'İZM-01', 'Ayşe Yılmaz', 'a', '48.250,00'],
+  ['SO-2026-0147', 'C-10007', 'Marmara Lojistik A.Ş.', '16.12.2026', '18.12.2026', 'İST-02', 'Mehmet Sezer', 'o', '127.900,00'],
+  ['SO-2026-0146', 'C-10115', 'Karadeniz Fındık Koop.', '15.12.2026', '17.12.2026', 'İST-02', 'Zeynep Demir', 's', '86.430,50'],
+  ['SO-2026-0145', 'C-10230', 'Anka Yapı Market', '15.12.2026', '16.12.2026', 'ANK-01', 'Ayşe Yılmaz', 'f', '12.780,00'],
+  ['SO-2026-0144', 'C-10061', 'Doğa Organik Ürünler', '14.12.2026', '19.12.2026', 'İZM-01', 'Mehmet Sezer', 'p', '39.615,75'],
+  ['SO-2026-0143', 'C-10019', 'Bosphorus Cafe Zinciri', '14.12.2026', '20.12.2026', 'İST-02', 'Can Toprak', 'k', '214.000,00'],
+  ['SO-2026-0142', 'C-10304', 'Toros Tarım Makineleri', '13.12.2026', '16.12.2026', 'ADN-01', 'Zeynep Demir', 's', '58.120,00'],
+  ['SO-2026-0141', 'C-10088', 'İzmir Ambalaj San.', '13.12.2026', '—', 'İZM-01', 'Can Toprak', 't', '7.450,00'],
+  ['SO-2026-0140', 'C-10172', 'Kapadokya Otelcilik', '12.12.2026', '15.12.2026', 'ANK-01', 'Ayşe Yılmaz', 'f', '93.300,00'],
+  ['SO-2026-0139', 'C-10003', 'Anadolu Medikal', '12.12.2026', '14.12.2026', 'ANK-01', 'Mehmet Sezer', 'o', '31.980,00'],
+  ['SO-2026-0138', 'C-10251', 'Çukurova Un Fabrikası', '11.12.2026', '13.12.2026', 'ADN-01', 'Zeynep Demir', 'f', '142.600,00'],
+  ['SO-2026-0137', 'C-10042', 'Ege Tekstil Ltd.', '11.12.2026', '12.12.2026', 'İZM-01', 'Ayşe Yılmaz', 'f', '22.410,00'],
+  ['SO-2026-0136', 'C-10140', 'Trakya Süt Ürünleri', '10.12.2026', '12.12.2026', 'İST-02', 'Can Toprak', 's', '67.250,00'],
+  ['SO-2026-0135', 'C-10199', 'Göller Bölgesi Gül Yağı', '10.12.2026', '11.12.2026', 'ANK-01', 'Mehmet Sezer', 'f', '18.900,00'],
+]
+
+function listScreen() {
+  const rows = orders.map((r, i) => `
+    <tr class="${i === 0 ? 'sel' : i === 4 ? 'sel' : ''}">
+      <td class="c"><span class="chk${i === 0 || i === 4 ? ' on' : ''}"></span></td>
+      <td><a class="mono">${r[0]}</a></td>
+      <td class="mono">${r[1]}</td>
+      <td>${r[2]}</td>
+      <td>${r[3]}</td>
+      <td>${r[4]}</td>
+      <td class="mono">${r[5]}</td>
+      <td>${r[6]}</td>
+      <td>${B(r[7])}</td>
+      <td class="num">${r[8]}</td>
+    </tr>`).join('')
+  return `${appbar}<div class="shell">${nav('list')}<div class="main">
+  <div class="apane">
+    <div class="tabs">
+      <span class="back">${I('arrow-left')}</span>
+      <span class="tab">${I('device-floppy')}&nbsp;</span>
+      <span class="tab on">Sipariş</span><span class="tab">Satış</span><span class="tab">Sevkiyat</span><span class="tab">Fatura</span><span class="tab">Genel</span>
+      <span class="tab">${I('search')}</span>
+      <span class="right"><span class="b">${I('share')} Paylaş</span><span class="b">${I('file-spreadsheet')} Excel'de aç</span><span class="b">${I('refresh')}</span></span>
+    </div>
+    <div class="cmds">
+      <span class="cmd primary">${I('plus')} Yeni</span>
+      <span class="cmd">${I('pencil')} Düzenle</span>
+      <span class="cmd danger">${I('trash')} Sil</span>
+      <span class="sep"></span>
+      <span class="cmd">${I('circle-check')} Onayla</span>
+      <span class="cmd">${I('truck')} Sevk et</span>
+      <span class="cmd">${I('file-invoice')} Faturala</span>
+      <span class="cmd">${I('copy')} Kopyala</span>
+      <span class="sep"></span>
+      <span class="cmd">${I('printer')} Yazdır</span>
+      <span class="cmd">${I('history')} Değişiklik geçmişi</span>
+      <span class="grow"></span>
+      <span class="cmd">${I('dots')} </span>
+    </div>
+  </div>
+  <div class="phead">
+    <div>
+      <div class="crumb">Satış ve pazarlama ${I('chevron-right')} Satış siparişleri</div>
+      <h1>Satış siparişleri <span class="vw">Görünüm: <b>Açık siparişlerim</b> ${I('chevron-down')}</span></h1>
+      <div class="meta"><span>134 kayıt</span><span>Toplam 2.184.560,25 TRY</span><span class="muted">Son yenileme 20:51</span></div>
+    </div>
+    <div class="right"><div class="seg"><span class="on">Tablo</span><span>Kanban</span><span>Takvim</span></div></div>
+  </div>
+  <div class="content">
+    <aside class="fpane">
+      <div class="hd">Filtre ${I('layout-sidebar-left-collapse')}</div>
+      <div class="bd">
+        <div class="fld"><label>Sipariş tarihi</label><div class="inp">${I('calendar')} 01.12.2026 – 16.12.2026</div></div>
+        <div class="fld"><label>Durum</label><div class="inp">Onay bekliyor, Onaylandı +2 <span class="end">${I('chevron-down')}</span></div></div>
+        <div class="fld"><label>Müşteri hesabı</label><div class="inp ph">Hesap seçin <span class="end">${I('chevron-down')}</span></div></div>
+        <div class="fld"><label>Depo</label><div class="inp">İZM-01, İST-02 <span class="end">${I('chevron-down')}</span></div></div>
+        <div class="fld"><label>Satış sorumlusu</label><div class="inp">Ben <span class="end">${I('chevron-down')}</span></div></div>
+        <div class="fld"><label>Tutar (TRY)</label><div style="display:flex;gap:6px"><div class="inp" style="flex:1">10.000</div><div class="inp ph" style="flex:1">en çok</div></div></div>
+        <div class="togrow"><span class="tog"></span> Sadece gecikenleri göster</div>
+        <div class="togrow"><span class="tog off"></span> Kapalı kayıtları dahil et</div>
+      </div>
+      <div class="acts"><span class="btn primary">Uygula</span><span class="btn">Sıfırla</span></div>
+    </aside>
+    <section class="gridbox">
+      <div class="gridtools">
+        <div class="inp qf">${I('filter')} <span class="muted">Hızlı filtre</span></div>
+        <span class="chip">Durum: <b>Açık</b> ${I('x')}</span>
+        <span class="chip">Sorumlu: <b>Ben</b> ${I('x')}</span>
+        <span class="chip">Tarih: <b>Bu ay</b> ${I('x')}</span>
+        <span class="r"><span class="cmd">${I('columns-3')} Kolonlar</span><span class="cmd">${I('line-height')} Yoğunluk</span></span>
+      </div>
+      <table class="g">
+        <thead><tr>
+          <th class="c"><span class="chk"></span></th>
+          <th class="sorted">Sipariş no ${I('arrow-down')}</th><th>Hesap</th><th>Müşteri adı</th><th>Sipariş tarihi</th><th>Teslim tarihi ${I('filter')}</th><th>Depo</th><th>Sorumlu</th><th>Durum ${I('filter')}</th><th class="num">Tutar (TRY)</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div class="gfoot"><span><b>2</b> seçili</span><span>134 kayıttan 1–14 arası</span><span class="tot"><span>Seçili toplam <b>87.865,75</b></span><span>Görünen toplam <b>931.006,25</b></span></span></div>
+    </section>
+  </div>
+  </div></div>`
+}
+
+function recordScreen() {
+  const lines = [
+    ['1', 'TKS-1042', 'Pamuklu kumaş, ham, 160 cm', 'İZM-01', '1.200', 'm', '32,50', '%10', '35.100,00', 'ok', 'Stokta'],
+    ['2', 'TKS-2210', 'Polyester astar, siyah', 'İZM-01', '400', 'm', '18,75', '—', '7.500,00', 'warn', '19.12'],
+    ['3', 'AKS-0031', 'Metal fermuar, 20 cm', 'İST-02', '2.500', 'adet', '1,46', '—', '3.650,00', 'ok', 'Stokta'],
+  ]
+  const lrows = lines.map((l, i) => `<tr class="${i === 1 ? 'edit' : ''}">
+    <td class="c"><span class="chk${i === 1 ? ' on' : ''}"></span></td>
+    <td class="muted">${l[0]}</td><td class="mono"><a>${l[1]}</a></td>
+    <td>${i === 1 ? `<div class="cell-inp">${l[2]}</div>` : l[2]}</td>
+    <td class="mono">${l[3]}</td>
+    <td class="num">${i === 1 ? `<div class="cell-inp" style="justify-content:flex-end">${l[4]}</div>` : l[4]}</td>
+    <td>${l[5]}</td><td class="num">${l[6]}</td><td class="num muted">${l[7]}</td>
+    <td><span class="bdg ${l[9]}">${l[10]}</span></td>
+    <td class="num"><b>${l[8]}</b></td></tr>`).join('')
+  const F = (lab, val, cls = '', extra = '', req = false) => `<div class="fld"><label>${lab}${req ? '<span class="req">*</span>' : ''}</label><div class="inp ${cls}">${val}</div>${extra}</div>`
+  const dd = (v) => `${v} <span class="end">${I('chevron-down')}</span>`
+  return `${appbar}<div class="shell">${nav('list')}<div class="main">
+  <div class="apane">
+    <div class="tabs">
+      <span class="back">${I('arrow-left')}</span>
+      <span class="tab">${I('device-floppy')}&nbsp;</span>
+      <span class="tab on">Sipariş</span><span class="tab">Satış</span><span class="tab">Sevkiyat</span><span class="tab">Fatura</span><span class="tab">Genel</span>
+      <span class="tab">${I('search')}</span>
+      <span class="right"><span class="b">${I('paperclip')} Ekler (2)</span><span class="b">${I('share')} Paylaş</span><span class="b">${I('refresh')}</span></span>
+    </div>
+    <div class="cmds">
+      <span class="cmd primary">${I('circle-check')} Onayla</span>
+      <span class="cmd">${I('x')} Reddet</span>
+      <span class="sep"></span>
+      <span class="cmd">${I('pencil')} Düzenle</span>
+      <span class="cmd">${I('plus')} Yeni</span>
+      <span class="cmd danger">${I('trash')} Sil</span>
+      <span class="sep"></span>
+      <span class="cmd dis">${I('truck')} Sevk et</span>
+      <span class="cmd dis">${I('file-invoice')} Faturala</span>
+      <span class="cmd">${I('printer')} Onay formu</span>
+      <span class="cmd">${I('history')} Geçmiş</span>
+      <span class="grow"></span>
+      <span class="cmd">${I('layout-sidebar-right')} Bilgi paneli</span>
+    </div>
+  </div>
+  <div class="phead">
+    <div>
+      <div class="crumb">Satış siparişleri ${I('chevron-right')} SO-2026-0148</div>
+      <h1><span class="mono" style="font-size:21px">SO-2026-0148</span> <span style="font-weight:400;color:var(--ax-fg-2)">:</span> Ege Tekstil Ltd. ${B('a')}</h1>
+      <div class="meta"><span>${I('user')} Ayşe Yılmaz oluşturdu, 16.12.2026 10:42</span><span>${I('git-commit')} Sürüm 3</span><span style="color:var(--ax-success)">${I('cloud-check')} Kaydedildi</span></div>
+    </div>
+    <div class="right"><div class="seg"><span class="on">Başlık</span><span>Satırlar</span></div></div>
+  </div>
+  <div class="msgbar">${I('alert-triangle')} Bu sipariş, müşterinin kalan kredi limitinin %84'ünü kullanıyor. Onay için satış yöneticisi gerekiyor. <a>Kredi detayı</a></div>
+  <div class="formwrap">
+    <div class="formcol">
+      <section class="ft open">
+        <div class="h">${I('chevron-up', 'c')} <span class="t">Genel</span>
+          <span class="sum"><span><small>Müşteri</small><b>C-10042</b></span><span><small>Teslim</small><b>23.12.2026</b></span><span><small>Ödeme</small><b>30 gün</b></span></span></div>
+        <div class="b"><div class="fgrid">
+          <div class="fgroup"><h4>Müşteri</h4>
+            ${F('Müşteri hesabı', dd('<span class="mono">C-10042</span>&nbsp;Ege Tekstil'), '', '', true)}
+            ${F('İletişim kişisi', dd('Murat Aksoy'))}
+            ${F('Müşteri sipariş no', 'ET-PO-', 'err', `<div class="hint err">${I('alert-circle')} Numara eksik görünüyor.</div>`)}
+          </div>
+          <div class="fgroup"><h4>Tarihler</h4>
+            ${F('Sipariş tarihi', `${I('calendar')} 16.12.2026`, '', '', true)}
+            ${F('İstenen teslim tarihi', `${I('calendar')} 23.12.2026`, 'focus', `<div class="hint">Tüm kalemler 19.12'de hazır.</div>`)}
+            ${F('Teyit edilen teslim', `${I('calendar')} 23.12.2026`, 'ro')}
+          </div>
+          <div class="fgroup"><h4>Teslimat</h4>
+            ${F('Depo', dd('<span class="mono">İZM-01</span>&nbsp;Çiğli ana depo'), '', '', true)}
+            ${F('Teslim şekli', dd('Kendi aracımız'))}
+            ${F('Teslim adresi', dd('Atatürk OSB, Çiğli'))}
+          </div>
+          <div class="fgroup"><h4>Finansal</h4>
+            ${F('Ödeme koşulu', dd('30 gün vadeli'))}
+            ${F('Para birimi', '<span class="mono">TRY</span>', 'ro')}
+            ${F('Fiyat listesi', dd('2026 Toptan'))}
+          </div>
+        </div></div>
+      </section>
+      <section class="ft open">
+        <div class="h">${I('chevron-up', 'c')} <span class="t">Satış siparişi satırları</span>
+          <span class="sum"><span><small>Satır</small><b>3</b></span><span><small>Genel toplam</small><b>50.820,00 TRY</b></span></span></div>
+        <div class="linebar">
+          <span class="cmd">${I('plus')} Satır ekle</span><span class="cmd">${I('rows')} Satırları ekle</span><span class="cmd danger">${I('trash')} Kaldır</span>
+          <span class="sep" style="width:1px;background:var(--ax-border);margin:4px 6px"></span>
+          <span class="cmd">${I('stack-2')} Stok ${I('chevron-down')}</span><span class="cmd">${I('tag')} Fiyat ve iskonto ${I('chevron-down')}</span><span class="cmd">${I('box')} Ürün ${I('chevron-down')}</span>
+        </div>
+        <table class="g">
+          <thead><tr><th class="c"><span class="chk"></span></th><th>#</th><th>Ürün no</th><th>Açıklama</th><th>Depo</th><th class="num">Miktar</th><th>Birim</th><th class="num">Birim fiyat</th><th class="num">İskonto</th><th>Hazır</th><th class="num">Net tutar</th></tr></thead>
+          <tbody>${lrows}</tbody>
+        </table>
+        <div class="totals"><table>
+          <tr><td>Ara toplam</td><td>46.250,00</td></tr>
+          <tr><td>Satır iskontosu</td><td>−3.900,00</td></tr>
+          <tr><td>KDV %20</td><td>8.470,00</td></tr>
+          <tr class="g"><td>Genel toplam</td><td>50.820,00 TRY</td></tr>
+        </table></div>
+      </section>
+      <section class="ft">
+        <div class="h">${I('chevron-down', 'c')} <span class="t">Sevkiyat ve teslimat</span>
+          <span class="sum"><span><small>Teslim koşulu</small><b>DAP İzmir</b></span><span><small>Taşıyıcı</small><b>Kendi aracımız</b></span><span><small>Ağırlık</small><b>412 kg</b></span></span></div>
+      </section>
+      <section class="ft">
+        <div class="h">${I('chevron-down', 'c')} <span class="t">Fiyat ve iskonto</span>
+          <span class="sum"><span><small>Toplam iskonto</small><b>%8,4</b></span><span><small>Fiyat grubu</small><b>Toptan-A</b></span></span></div>
+      </section>
+      <section class="ft">
+        <div class="h">${I('chevron-down', 'c')} <span class="t">Finansal boyutlar</span>
+          <span class="sum"><span><small>Masraf merkezi</small><b>SAT-EGE</b></span><span><small>Departman</small><b>Bölge satış</b></span></span></div>
+      </section>
+    </div>
+    <aside class="facts">
+      <div class="fb"><div class="h">${I('user-circle')} Müşteri <span class="r">Aç</span></div>
+        <div class="b">
+          <div style="font-weight:600;font-size:14px">Ege Tekstil Ltd.</div>
+          <div class="muted" style="margin-bottom:8px">C-10042 · İzmir · Toptan</div>
+          <dl class="kv"><dt>Kredi limiti</dt><dd>400.000,00</dd><dt>Açık bakiye</dt><dd>287.400,00</dd><dt>Bu sipariş</dt><dd>50.820,00</dd></dl>
+          <div class="meter"><i style="width:84%"></i></div>
+          <div style="display:flex;justify-content:space-between;font-size:12px" class="muted"><span>%84 kullanılıyor</span><span>Kalan 61.780,00</span></div>
+        </div></div>
+      <div class="fb"><div class="h">${I('stack-2')} Seçili satır: stok <span class="r">Ayrıntı</span></div>
+        <div class="b"><div class="mono" style="margin-bottom:6px">TKS-2210 · İZM-01</div>
+          <dl class="kv"><dt>Eldeki</dt><dd>260 m</dd><dt>Rezerve</dt><dd>180 m</dd><dt>Gelecek (PO-0912)</dt><dd>600 m · 19.12</dd><dt>Kullanılabilir</dt><dd style="color:var(--ax-warning)">80 m</dd></dl></div></div>
+      <div class="fb"><div class="h">${I('link')} İlgili kayıtlar</div>
+        <div class="b">
+          <div class="lnk">${I('file-description')} <a>Teklif TK-2026-0091</a></div>
+          <div class="lnk">${I('receipt')} Son faturalar <span class="n">12</span></div>
+          <div class="lnk">${I('truck')} Açık sevkiyatlar <span class="n">1</span></div>
+          <div class="lnk">${I('paperclip')} Ekler <span class="n">2</span></div>
+        </div></div>
+      <div class="fb"><div class="h">${I('activity')} Son etkinlik</div>
+        <div class="b" style="display:grid;gap:8px">
+          <div><b>Onaya gönderildi</b><div class="muted">Ayşe Y. → Mehmet S. · 10:58</div></div>
+          <div><b>Teslim tarihi değişti</b><div class="muted">20.12 → 23.12 · 10:51</div></div>
+          <div><b>Sipariş oluşturuldu</b><div class="muted">Tekliften · 10:42</div></div>
+        </div></div>
+    </aside>
+  </div>
+  </div></div>`
+}
+
+function wsScreen() {
+  const bars = [1.42, 1.51, 1.47, 1.63, 1.71, 1.68, 1.82, 1.77, 1.93, 2.02, 1.98, 2.18]
+  const prev = [1.3, 1.35, 1.38, 1.41, 1.45, 1.5, 1.53, 1.56, 1.6, 1.64, 1.68, 1.73]
+  const mo = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara']
+  const W = 760, H = 210, x0 = 34, bw = 34, step = (W - x0 - 10) / 12, y = (v) => H - 24 - v / 2.4 * (H - 40)
+  let svg = `<svg width="100%" viewBox="0 0 ${W} ${H}" style="display:block;font-family:var(--ax-font)">`
+  for (let g = 0; g <= 4; g++) { const v = g * 0.6, yy = y(v); svg += `<line x1="${x0}" x2="${W - 8}" y1="${yy}" y2="${yy}" stroke="var(--ax-border)"/><text x="${x0 - 6}" y="${yy + 4}" font-size="11" text-anchor="end" fill="var(--ax-fg-3)">${v.toFixed(1).replace('.', ',')}</text>` }
+  bars.forEach((v, i) => { const xx = x0 + i * step + (step - bw) / 2; svg += `<rect x="${xx}" y="${y(v)}" width="${bw}" height="${y(0) - y(v)}" fill="${i === 11 ? 'var(--ax-brand-600)' : 'var(--ax-brand-200)'}" rx="1"/><text x="${xx + bw / 2}" y="${H - 6}" font-size="11" text-anchor="middle" fill="var(--ax-fg-3)">${mo[i]}</text>` })
+  svg += `<polyline fill="none" stroke="var(--ax-copper-500)" stroke-width="2" stroke-dasharray="4 4" points="${prev.map((v, i) => `${x0 + i * step + step / 2},${y(v)}`).join(' ')}"/></svg>`
+  const wrows = orders.filter(o => ['a', 'k', 'p', 't'].includes(o[7])).concat([orders[1]]).slice(0, 6).map((r, i) => `<tr class="${i === 0 ? 'cur' : ''}"><td><a class="mono">${r[0]}</a></td><td>${r[2]}</td><td>${r[4]}</td><td>${r[6]}</td><td>${B(r[7])}</td><td class="num">${r[8]}</td></tr>`).join('')
+  return `${appbar}<div class="shell">${nav('ws')}<div class="main">
+  <div class="apane">
+    <div class="tabs"><span class="back">${I('arrow-left')}</span><span class="tab on">Çalışma alanı</span><span class="tab">Seçenekler</span>
+      <span class="right"><span class="b">${I('adjustments')} Kişiselleştir</span><span class="b">${I('refresh')}</span></span></div>
+    <div class="cmds">
+      <span class="cmd primary">${I('plus')} Satış siparişi</span><span class="cmd">${I('file-description')} Teklif</span><span class="cmd">${I('user-plus')} Müşteri</span>
+      <span class="sep"></span><span class="cmd">${I('report-analytics')} Satış raporları</span><span class="cmd">${I('calendar-stats')} Dönem kapanışı</span>
+    </div>
+  </div>
+  <div class="phead"><div>
+    <div class="crumb">Satış ve pazarlama ${I('chevron-right')} Çalışma alanı</div>
+    <h1>Satış yönetimi</h1>
+    <div class="meta"><span>Anadolu Gıda A.Ş. · İzmir ve İstanbul bölgeleri</span><span class="muted">16 Aralık 2026, Çarşamba</span></div>
+  </div><div class="right"><div class="seg"><span class="on">Bu ay</span><span>Çeyrek</span><span>Yıl</span></div></div></div>
+  <div class="ws">
+    <div class="lft">
+      <div class="sect"><h3>Özet</h3>
+        <div class="tiles">
+          <div class="tile hl"><span class="t">Onayımı bekleyen<br>siparişler</span>${I('circle-check', 'ic')}<span class="v">9</span></div>
+          <div class="tile alert"><span class="t">Kredi limitini<br>aşan siparişler</span>${I('alert-triangle', 'ic')}<span class="v">3</span></div>
+          <div class="tile"><span class="t">Bugün sevk<br>edilecek</span>${I('truck', 'ic')}<span class="v">21</span></div>
+          <div class="tile"><span class="t">Açık teklifler</span>${I('file-description', 'ic')}<span class="v">37</span></div>
+          <div class="tile"><span class="t">Aylık ciro</span>${I('trending-up', 'ic')}<span class="v">2,18<small>M TRY</small></span></div>
+        </div>
+      </div>
+      <div class="gridbox">
+        <div class="wtabs"><span class="on">Onay bekleyenler <span class="n">9</span></span><span>Geciken sevkiyatlar <span class="n">4</span></span><span>Bugün teslim <span class="n">21</span></span><span>Süresi dolan teklifler <span class="n">6</span></span></div>
+        <div class="gridtools"><div class="inp qf">${I('filter')} <span class="muted">Hızlı filtre</span></div><span class="r"><span class="cmd">${I('circle-check')} Onayla</span><span class="cmd">${I('external-link')} Tümünü aç</span></span></div>
+        <table class="g"><thead><tr><th class="sorted">Sipariş no ${I('arrow-down')}</th><th>Müşteri adı</th><th>Teslim tarihi</th><th>Sorumlu</th><th>Durum</th><th class="num">Tutar (TRY)</th></tr></thead><tbody>${wrows}</tbody></table>
+      </div>
+      <div class="chartbox"><div class="hd"><b>Aylık satış</b><span class="muted">milyon TRY</span><span class="legend"><span><i style="background:var(--ax-brand-600)"></i>2026</span><span><i style="background:var(--ax-copper-500)"></i>2025</span></span></div>${svg}</div>
+    </div>
+    <aside style="display:grid;gap:16px;align-content:start">
+      <div class="links">
+        <h4>Listeler</h4><a>Tüm satış siparişleri</a><a>Satış teklifleri</a><a>Müşteriler</a><a>Fiyat listeleri</a><a>İade siparişleri</a>
+        <h4>Raporlar</h4><a>Müşteri bazında satış</a><a>Ürün bazında satış</a><a>Açık sipariş yaşlandırma</a>
+        <h4>Kurulum</h4><a>Satış parametreleri</a><a>Onay akışları</a><a>Numara serileri</a>
+      </div>
+      <div class="fb"><div class="h">${I('trophy')} En çok satan müşteriler</div><div class="b"><dl class="kv">
+        <dt>Marmara Lojistik</dt><dd>412.600</dd><dt>Bosphorus Cafe</dt><dd>321.000</dd><dt>Karadeniz Fındık</dt><dd>251.400</dd><dt>Toros Tarım</dt><dd>183.200</dd><dt>Ege Tekstil</dt><dd>142.910</dd></dl></div></div>
+    </aside>
+  </div>
+  </div></div>`
+}
+
+function mobileScreen() {
+  const cards = orders.slice(0, 7).map(r => `<div class="card"><div class="r1"><span class="mono">${r[0]}</span>${B(r[7])}</div><div class="nm">${r[2]}</div><div class="r3"><span>${r[3]} · ${r[6].split(' ')[0]}</span><b>${r[8]} TRY</b></div></div>`).join('')
+  return `<div class="m"><div class="bar">${I('menu-2')}<b>Satış siparişleri</b><span class="r">${I('search')}${I('adjustments-horizontal')}</span></div>
+  <div class="cmdrow"><span class="chip">Görünüm: <b>Açık siparişlerim</b> ${I('chevron-down')}</span><span class="chip">Durum: <b>Açık</b></span></div>
+  <div class="list">${cards}</div>
+  <div class="dock"><span>${I('home')}Ana sayfa</span><span class="on">${I('receipt-2')}Satış</span><span class="add">${I('plus')}</span><span>${I('circle-check')}Onaylar</span><span>${I('user')}Profil</span></div></div>`
+}
+
+document.getElementById('root').innerHTML = { list: listScreen, record: recordScreen, ws: wsScreen, mobile: mobileScreen }[s]()
+if (s === 'mobile') document.body.style.background = 'var(--ax-canvas)'
+</script>
+</body>
+</html>

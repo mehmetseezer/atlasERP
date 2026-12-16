@@ -1,50 +1,29 @@
 {{--
-  Atlas ERP — Official Microsoft Fluent UI v9 Accordion Item Component
-  Spec: https://storybooks.fluentui.dev/react/?path=/docs/components-accordion--docs
-  Props: title, icon, open (boolean), bordered (boolean, default true), badge, class
+  Atlas v4 — Accordion / form bölümü (D365 açılır bölüm)
+  Props: title, icon, open, bordered (false → düz), badge, summary, class
 --}}
 @let(title = $props.get('title') || '')
 @let(icon = $props.get('icon'))
 @let(open = Boolean($props.get('open')))
-@let(bordered = $props.get('bordered') !== false)
 @let(badge = $props.get('badge'))
-@let(customClass = $props.get('class') || '')
+@let(summary = $props.get('summary'))
+@let(classes = ['ax-section', $props.get('bordered') === false ? 'ax-section--plain' : '', $props.get('class') || ''].filter(Boolean).join(' '))
 
-<div
-  x-data="{ isOpen: {{ open ? 'true' : 'false' }} }"
-  class="{{ bordered ? 'atlas-card overflow-hidden' : 'border-b border-[#e5e7eb] dark:border-white/[0.08]' }} {{ customClass }}"
->
-  <button
-    type="button"
-    @click="isOpen = !isOpen"
-    :aria-expanded="isOpen.toString()"
-    class="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#f5f5f5] dark:hover:bg-white/[0.04] transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#0f6cbd]"
-  >
-    <span class="flex items-center gap-2.5 min-w-0">
-      <i
-        class="ti ti-chevron-right text-sm text-[#616161] dark:text-[#adadad] transition-transform duration-150 shrink-0"
-        :class="isOpen ? 'rotate-90' : ''"
-        aria-hidden="true"
-      ></i>
-      @if(icon)
-        <i class="{{ icon }} text-base text-[#0f6cbd] dark:text-[#62abf5] shrink-0" aria-hidden="true"></i>
-      @end
-      <span class="text-[13.5px] font-semibold text-[#242424] dark:text-white truncate">{{ title }}</span>
-    </span>
+<section class="{{ classes }}" x-data="{ open: {{ open ? 'true' : 'false' }} }">
+  <button type="button" class="ax-section__head" :aria-expanded="open.toString()" aria-expanded="{{ open ? 'true' : 'false' }}" @click="open = !open">
+    <i class="ti ti-chevron-right ax-section__chev" aria-hidden="true"></i>
+    @if(icon)
+      <i class="{{ icon }} ax-section__icon" aria-hidden="true"></i>
+    @end
+    <span class="ax-section__title">{{ title }}</span>
     @if(badge)
-      @!component('ui::components/badge', { text: badge, variant: 'neutral', size: 'xs' })
+      @!component('ui::components/badge', { text: badge, size: 'xs' })
+    @end
+    @if(summary)
+      <span class="ax-section__summary">{{{ summary }}}</span>
     @end
   </button>
-
-  <div
-    x-show="isOpen"
-    x-cloak
-    x-transition:enter="transition ease-out duration-150"
-    x-transition:enter-start="opacity-0 -translate-y-0.5"
-    x-transition:enter-end="opacity-100 translate-y-0"
-    class="px-4 pb-4 pt-1 text-[13.5px] text-[#424242] dark:text-[#d6d6d6]"
-    style="{{ open ? '' : 'display: none;' }}"
-  >
+  <div class="ax-section__body" x-show="open"{{{ open ? "" : " x-cloak" }}}>
     {{{ await $slots.main() }}}
   </div>
-</div>
+</section>

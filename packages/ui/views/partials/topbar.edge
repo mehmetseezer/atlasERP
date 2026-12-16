@@ -1,601 +1,134 @@
 {{--
-  Atlas ERP — Calm 48px Light Fluent 2 Global Header
-  - Left  : 9-Dot Waffle App Launcher + Atlas ERP Logo | Active Module + Company Pill
-  - Right : Clean Utility Icons (Search Ctrl+K Popover, + Quick Create, Pin Tab, Plugin Slot, Notifications, Settings, Help, Avatar)
+  Atlas v4 — Üst çubuk (açık nötr, 48px). Arama yok (kararlaştırıldı: arama listelerde, sütuna bağlı hızlı filtreyle yapılır).
+  Sol: mobil menü, marka, şirket bağlamı, ortam rozeti · Sağ: hızlı oluştur, sekmeye sabitle, bildirimler, kullanıcı menüsü
+  Host değişkenleri: sidebarMenus, activeAddons, activeCompany, auth, csrfToken, appEnv (isteğe bağlı)
 --}}
-@let(currentPath = request.url().split('?')[0])
-@let(activeModule = resolveActiveModule(sidebarMenus, currentPath, activeAddons))
-@let(appModules = (sidebarMenus || []).filter(
-  (m) =>
-    m.route &&
-    m.route !== '/' &&
-    m.id !== 'base_dashboard' &&
-    m.id !== 'base_apps' &&
-    m.id !== 'base_settings',
-))
+@let(appModules = (sidebarMenus || []).filter((m) => m.route && m.route !== '/' && !['base_dashboard', 'base_apps', 'base_settings'].includes(m.id)))
+@let(settingsMenu = (sidebarMenus || []).find((m) => m.id === 'base_settings' && m.route))
 @let(quickCreateItems = (activeAddons || [])
-  .filter((a) => a.manifest && a.manifest.quickCreateRoute && appModules.some((m) =>
-    m.addonSlug === a.manifest.slug ||
-    m.id === a.manifest.slug ||
-    (m.route || '').replace(/^\//, '').split('/')[0] === (a.manifest.routePrefix || a.manifest.slug)
-  ))
-  .map((a) => ({
-    name: a.manifest.name,
-    route: a.manifest.quickCreateRoute,
-    icon: a.manifest.icon || 'ti ti-plus',
-    color: a.manifest.color || '#0f6cbd',
-  })))
+  .filter((a) => a.manifest && a.manifest.quickCreateRoute)
+  .map((a) => ({ name: a.manifest.name, route: a.manifest.quickCreateRoute, icon: a.manifest.icon && String(a.manifest.icon).startsWith('ti ') ? a.manifest.icon : 'ti ti-file-plus' })))
+@let(user = auth && auth.user ? auth.user : null)
+@let(userName = user ? (user.fullName || user.name || user.email || 'Kullanıcı') : '')
+@let(userInitials = userName ? userName.trim().split(/\s+/).map((w) => w.charAt(0)).slice(0, 2).join('').toLocaleUpperCase('tr-TR') : '')
+@let(companyName = activeCompany ? (activeCompany.displayName || activeCompany.name || '') : '')
+@let(env = typeof appEnv === 'string' ? appEnv : '')
+@let(envLabel = ({ development: 'GELİŞTİRME', staging: 'TEST', test: 'TEST' })[env] || env.toLocaleUpperCase('tr-TR'))
 
-<header
-  class="fluent-topbar h-[48px] px-2 sm:px-3 bg-[#185086] text-white flex items-center justify-between gap-2 shrink-0 z-40 select-none"
->
-  {{-- ── 1. LEFT: 9-Dot Waffle App Launcher + Atlas Logo + Active Module ───── --}}
-  <div class="flex items-center h-full shrink-0 gap-1">
-    {{-- Mobile Drawer Trigger --}}
-    <button
-      type="button"
-      x-on:click="$store.ui.isMobileOpen = true"
-      class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded text-white/90 hover:text-white hover:bg-white/12 transition-colors cursor-pointer"
-      title="Menüyü aç"
-      aria-label="Menüyü aç"
-      :aria-expanded="$store.ui.isMobileOpen"
-    >
-      <i class="ti ti-menu-2 text-[19px]" aria-hidden="true"></i>
-    </button>
+<header class="ax-header" role="banner">
+  <button type="button" class="ax-header__btn ax-header__mobile" x-on:click="$store.ui.isMobileOpen = !$store.ui.isMobileOpen"
+    :aria-expanded="$store.ui.isMobileOpen.toString()" aria-controls="app-sidebar" aria-label="Menüyü aç">
+    <i class="ti ti-menu-2" aria-hidden="true"></i>
+  </button>
 
-    {{-- 9-Dot Waffle App Launcher --}}
-    <div
-      class="relative"
-      x-data="{ open: false }"
-      @click.outside="open = false"
-      @keydown.escape.window="open = false"
-    >
-      <button
-        type="button"
-        @click="open = !open"
-        class="inline-flex items-center justify-center w-9 h-9 rounded transition-colors cursor-pointer"
-        :class="open ? 'bg-white/20 text-white' : 'text-white/90 hover:text-white hover:bg-white/12'"
-        title="Uygulama başlatıcı (Tüm modüller)"
-        aria-label="Uygulama başlatıcı"
-        aria-haspopup="menu"
-        :aria-expanded="open"
-      >
-        <i class="ti ti-grid-dots text-[19px]" aria-hidden="true"></i>
+  <a href="/" class="ax-header__brand" aria-label="Atlas ana sayfa">
+    @!component('ui::components/logo', { size: 22 })
+    <b>Atlas</b>
+    <small class="ax-header__hide-sm">ERP</small>
+  </a>
+
+  @if(companyName)
+    <span class="ax-header__sep ax-header__hide-sm" aria-hidden="true"></span>
+    <span class="ax-header__ctx ax-header__hide-sm" title="Etkin şirket" style="cursor: default">
+      <i class="ti ti-building" aria-hidden="true"></i>
+      <b>{{ companyName }}</b>
+    </span>
+  @end
+  @if(env && env !== 'production')
+    <span class="ax-env {{ env === 'development' ? 'ax-env--dev' : '' }} ax-header__hide-sm" title="Çalışma ortamı">
+      {{ envLabel }}
+    </span>
+  @end
+
+  <span class="ax-header__grow"></span>
+
+  @if(quickCreateItems.length)
+    <div style="position: relative" x-data="{ open: false }" x-on:click.outside="open = false" x-on:keydown.escape="open = false">
+      <button type="button" class="ax-header__btn" x-on:click="open = !open" :class="{ 'is-on': open }" :aria-expanded="open.toString()" aria-haspopup="menu" aria-label="Yeni kayıt oluştur" title="Yeni kayıt">
+        <i class="ti ti-plus" aria-hidden="true"></i>
       </button>
-
-      <div
-        x-show="open"
-        x-cloak
-        role="menu"
-        x-transition:enter="transition ease-out duration-150"
-        x-transition:enter-start="opacity-0 -translate-y-1 scale-98"
-        x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-        class="fluent-acrylic absolute left-0 top-11 w-[340px] sm:w-[390px] rounded-xl p-3 z-50 text-[#242424] dark:text-white"
-        style="display: none;"
-      >
-        <div class="flex items-center justify-between pb-2 mb-2.5 border-b border-black/[0.06] dark:border-white/[0.08] px-1">
-          <span class="text-xs font-semibold text-[#616161] dark:text-[#adadad]">Uygulamalar ve Modüller</span>
-          <a href="/" @click="open = false" class="text-xs font-medium text-[#0f6cbd] dark:text-[#62abf5] hover:underline flex items-center gap-1">
-            <i class="ti ti-home text-xs" aria-hidden="true"></i>
-            Ana Sayfa
-          </a>
-        </div>
-
-        <div class="grid grid-cols-3 gap-1 max-h-[360px] overflow-y-auto pr-0.5">
-          @each(mod in appModules)
-            @let(isModActive = activeModule && activeModule.id === mod.id)
-            <a
-              href="{{ mod.route }}"
-              role="menuitem"
-              @click="open = false"
-              class="flex flex-col items-center justify-center gap-1.5 px-2 py-2.5 rounded-lg text-center transition-colors {{
-                isModActive
-                  ? 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/20 text-[#0f6cbd] dark:text-[#62abf5] font-semibold'
-                  : 'text-[#374151] dark:text-[#d6d6d6] hover:bg-[#f3f4f6] dark:hover:bg-[#333333]'
-              }}"
-            >
-              <span class="w-9 h-9 rounded-lg flex items-center justify-center {{ isModActive ? 'ring-2 ring-[#0f6cbd]/40 bg-[#ebf3fc] dark:bg-[#0f6cbd]/20' : '' }}">
-                @!component('ui::components/icon', {
-                  icon: mod.icon,
-                  size: 'lg',
-                  label: mod.name,
-                })
-              </span>
-              <span class="text-[11.5px] leading-tight truncate w-full">{{ mod.name }}</span>
-            </a>
+      <div class="ax-flyout" role="menu" x-show="open" x-cloak>
+        <div class="ax-flyout__head"><b>Yeni kayıt</b></div>
+        <div class="ax-flyout__list ax-menu" style="box-shadow: none; padding: 0">
+          @each(item in quickCreateItems)
+            <a href="{{ item.route }}" class="ax-menu__item" role="menuitem"><i class="{{ item.icon }}" aria-hidden="true"></i><span class="ax-menu__text">{{ item.name }}</span></a>
           @end
         </div>
-
-        @if(canManageSystem)
-          <div class="mt-2.5 pt-2 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between px-1">
-            <a href="/apps" @click="open = false" class="inline-flex items-center gap-1.5 text-xs font-medium text-[#424242] dark:text-[#d6d6d6] hover:text-[#0f6cbd] transition-colors">
-              <i class="ti ti-apps text-sm" aria-hidden="true"></i>
-              Modül Mağazası
-            </a>
-            <a href="/settings" @click="open = false" class="inline-flex items-center gap-1.5 text-xs font-medium text-[#424242] dark:text-[#d6d6d6] hover:text-[#0f6cbd] transition-colors">
-              <i class="ti ti-settings text-sm" aria-hidden="true"></i>
-              Sistem Ayarları
-            </a>
-          </div>
-        @end
       </div>
     </div>
+  @end
 
-    {{-- Atlas ERP Logo + Active Module + Active Company (White Dynamics 365 Lockup) --}}
-    <div class="flex items-center gap-2 pl-1">
-      <a
-        href="/"
-        class="flex items-center gap-2 hover:opacity-90 transition-opacity shrink-0"
-        aria-label="Atlas ERP Ana Sayfa"
-      >
-        @!component('ui::components/logo', { size: 20, showWordmark: false })
-        <span class="text-[15px] font-semibold tracking-tight text-white leading-none">
-          Atlas <span class="font-normal text-white/80">ERP</span>
-        </span>
-      </a>
+  <button type="button" class="ax-header__btn ax-header__hide-sm" x-show="$store.workspaceTabs" x-cloak
+    x-on:click="$store.workspaceTabs.togglePinCurrent()" :class="{ 'is-on': $store.workspaceTabs && $store.workspaceTabs.isPinned() }"
+    :aria-pressed="($store.workspaceTabs && $store.workspaceTabs.isPinned()).toString()"
+    :title="$store.workspaceTabs && $store.workspaceTabs.isPinned() ? 'Çalışma sekmesinden çıkar (Alt+T)' : 'Çalışma sekmesine sabitle (Alt+T)'" aria-label="Çalışma sekmesine sabitle">
+    <i class="ti ti-pin" aria-hidden="true"></i>
+  </button>
 
-      @if(activeModule)
-        <span class="hidden sm:inline-block h-4 w-px bg-white/25 mx-0.5" aria-hidden="true"></span>
-        <span class="hidden sm:inline-flex items-center text-[13.5px] font-normal text-white/90 truncate max-w-[180px]">
-          {{ activeModule.name }}
-        </span>
-      @end
-
-      @if(activeCompany && activeCompany.name)
-        <span
-          class="hidden xl:inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/10 text-[11px] font-normal text-white/80 max-w-[160px] ml-1"
-          title="Aktif şirket: {{ activeCompany.name }}"
-        >
-          <i class="ti ti-building text-xs text-white/70 shrink-0" aria-hidden="true"></i>
-          <span class="truncate">{{ activeCompany.name }}</span>
-        </span>
-      @end
+  <div style="position: relative" x-data="{ open: false }" x-on:click.outside="open = false" x-on:keydown.escape="open = false">
+    <button type="button" class="ax-header__btn" x-on:click="open = !open; if (open) $store.toasts.markAllRead()" :class="{ 'is-on': open }"
+      :aria-expanded="open.toString()" aria-label="Bildirimler" title="Bildirimler">
+      <i class="ti ti-bell" aria-hidden="true"></i>
+      <span class="ax-header__count" x-show="$store.toasts.unreadCount > 0" x-cloak x-text="$store.toasts.unreadCount > 9 ? '9+' : $store.toasts.unreadCount"></span>
+    </button>
+    <div class="ax-flyout ax-flyout--wide" role="dialog" aria-label="Bildirimler" x-show="open" x-cloak>
+      <div class="ax-flyout__head">
+        <b>Bildirimler</b>
+        <button type="button" class="ax-btn ax-btn--transparent ax-btn--sm" x-show="$store.toasts.history.length > 0" x-on:click="$store.toasts.clearHistory()">Temizle</button>
+      </div>
+      <div class="ax-flyout__list">
+        <template x-for="item in $store.toasts.history" :key="item.id">
+          <div class="ax-menu__item" style="align-items: flex-start; cursor: default">
+            <i class="ti ti-point-filled" aria-hidden="true" style="color: var(--ax-brand-fg)"></i>
+            <span class="ax-menu__text">
+              <b x-text="item.title || 'Sistem bildirimi'"></b>
+              <span style="display: block; color: var(--ax-fg-2)" x-text="item.message"></span>
+            </span>
+            <span class="ax-menu__hint" x-text="item.time"></span>
+          </div>
+        </template>
+        <div class="ax-flyout__empty ax-muted" x-show="$store.toasts.history.length === 0">
+          <i class="ti ti-bell-off" aria-hidden="true"></i>Yeni bildirim yok.
+        </div>
+      </div>
     </div>
   </div>
 
-  {{-- ── 2. RIGHT: Clean Utility Icon Bar (Search Icon + Quick Create + Tools) ── --}}
-  <div class="flex items-center gap-0.5 sm:gap-1 shrink-0">
-    {{-- Global Search Trigger (🔍) + Floating Command Search Popover (Ctrl K) --}}
-    <div
-      x-data="topbarSearch"
-      @click.outside="close()"
-      class="relative"
-      @keydown.window.prevent.slash="open(); $nextTick(() => $refs.searchInput?.focus())"
-      @keydown.window.ctrl.k.prevent="open(); $nextTick(() => $refs.searchInput?.focus())"
-      @keydown.window.meta.k.prevent="open(); $nextTick(() => $refs.searchInput?.focus())"
-      @keydown.escape.window="close()"
-    >
-      <button
-        type="button"
-        @click="if (isOpen) { close(); } else { open(); $nextTick(() => $refs.searchInput?.focus()); }"
-        class="w-9 h-9 rounded flex items-center justify-center transition-colors cursor-pointer"
-        :class="isOpen ? 'bg-white/20 text-white' : 'text-white/90 hover:text-white hover:bg-white/12'"
-        title="Genel arama (Ctrl K)"
-        aria-label="Modül, sayfa veya işlem ara"
-        :aria-expanded="isOpen"
-      >
-        <i class="ti ti-search text-[18px]" aria-hidden="true"></i>
-      </button>
+  @if(settingsMenu)
+    <a href="{{ settingsMenu.route }}" class="ax-header__btn ax-header__hide-sm" aria-label="Ayarlar" title="Ayarlar"><i class="ti ti-settings" aria-hidden="true"></i></a>
+  @end
 
-      {{-- Floating Command Search Dropdown --}}
-      <div
-        x-show="isOpen"
-        x-cloak
-        x-transition:enter="transition ease-out duration-150"
-        x-transition:enter-start="opacity-0 -translate-y-1 scale-98"
-        x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-        class="fluent-acrylic absolute right-0 top-11 w-[340px] sm:w-[440px] rounded-xl p-2.5 z-50 text-[#242424] dark:text-white"
-        style="display: none;"
-      >
-        <div class="relative flex items-center mb-2">
-          <i class="ti ti-search absolute left-3 text-sm text-[#616161] pointer-events-none" aria-hidden="true"></i>
-          <input
-            x-ref="searchInput"
-            type="text"
-            x-model="query"
-            x-on:input="open()"
-            @keydown="handleKeydown($event)"
-            placeholder="Modül, sayfa veya işlem ara..."
-            aria-label="Modül, sayfa veya işlem ara"
-            class="atlas-input pl-9 pr-14 text-[13px]"
-          />
-          <div class="absolute right-2 flex items-center gap-1">
-            <template x-if="query">
-              <button
-                type="button"
-                @click="query = ''; $refs.searchInput.focus()"
-                class="text-[#616161] hover:text-[#242424] cursor-pointer p-0.5 rounded"
-                aria-label="Aramayı temizle"
-              >
-                <i class="ti ti-x text-xs" aria-hidden="true"></i>
-              </button>
-            </template>
-            <span class="atlas-kbd pointer-events-none">Ctrl K</span>
-          </div>
-        </div>
-
-        <div class="max-h-[340px] overflow-y-auto space-y-0.5">
-          <template x-for="(item, idx) in filtered" :key="item.id ? item.id : (item.route + '_' + item.name + '_' + idx)">
-            <a
-              :href="item.route"
-              @click="navigate(item.route)"
-              class="flex items-center justify-between px-3 py-2 rounded text-[13px] transition-colors cursor-pointer"
-              :class="selectedIndex === idx ? 'bg-[#ebf3fc] text-[#0f6cbd]' : 'hover:bg-[#f5f5f5] dark:hover:bg-[#333333] text-[#242424] dark:text-white'"
-            >
-              <div class="flex items-center gap-2.5 truncate">
-                <span class="w-5 text-center shrink-0 text-[#616161]" aria-hidden="true">
-                  <template x-if="item.icon && item.icon.startsWith('ti ')">
-                    <i :class="item.icon"></i>
-                  </template>
-                  <template x-if="!item.icon || !item.icon.startsWith('ti ')">
-                    <i class="ti ti-layout-grid"></i>
-                  </template>
-                </span>
-                <div class="truncate">
-                  <p class="font-medium truncate" x-text="item.name"></p>
-                  <template x-if="item.parent">
-                    <p class="text-[11px] text-[#616161] truncate" x-text="item.parent"></p>
-                  </template>
-                </div>
-              </div>
-              <span class="text-[11px] font-mono text-[#616161] shrink-0" x-text="item.route"></span>
-            </a>
-          </template>
-          <template x-if="filtered.length === 0">
-            <div class="p-6 text-center text-[#616161] text-xs">
-              <i class="ti ti-search-off text-2xl mb-1 block" aria-hidden="true"></i>
-              <span>"<strong class="text-[#242424]" x-text="query"></strong>" ile eşleşen sayfa bulunamadı.</span>
-            </div>
-          </template>
-        </div>
-      </div>
-    </div>
-
-    {{-- Quick Create (+) Icon Menu --}}
-    @if(quickCreateItems.length > 0)
-      <div
-        class="relative hidden sm:inline-flex items-center"
-        x-data="{ open: false }"
-        @click.outside="open = false"
-        @keydown.escape.window="open = false"
-      >
-        <button
-          type="button"
-          @click="open = !open"
-          class="w-9 h-9 rounded flex items-center justify-center transition-colors cursor-pointer"
-          :class="open ? 'bg-white/20 text-white' : 'text-white/90 hover:text-white hover:bg-white/12'"
-          title="Hızlı yeni kayıt oluştur"
-          aria-label="Hızlı oluştur menüsü"
-          aria-haspopup="menu"
-          :aria-expanded="open"
-        >
-          <i class="ti ti-plus text-[19px]" aria-hidden="true"></i>
-        </button>
-
-        <div
-          x-show="open"
-          x-cloak
-          role="menu"
-          x-transition:enter="transition ease-out duration-150"
-          x-transition:enter-start="opacity-0 -translate-y-1 scale-98"
-          x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-          class="fluent-acrylic fluent-beak-top-right absolute right-0 top-11 w-64 rounded-xl p-2 z-50 text-[#242424]"
-          style="display: none;"
-        >
-          <div class="px-2.5 py-1.5 border-b border-black/[0.06] mb-1 flex items-center justify-between">
-            <span class="text-xs font-semibold text-[#616161]">Hızlı oluştur</span>
-            <span class="text-[11px] text-[#707070]">{{ quickCreateItems.length }} modül</span>
-          </div>
-          <div class="max-h-72 overflow-y-auto space-y-0.5">
-            @each(qc in quickCreateItems)
-              <a
-                href="{{ qc.route }}"
-                role="menuitem"
-                @click="open = false"
-                class="flex items-center gap-2.5 px-2.5 py-2 rounded text-[13px] text-[#242424] hover:bg-[#f5f5f5] transition-colors group"
-              >
-                <span
-                  class="w-6 h-6 rounded flex items-center justify-center text-xs shrink-0"
-                  style="background-color: {{ qc.color }}18; color: {{ qc.color }};"
-                >
-                  @!component('ui::components/icon', {
-                    icon: qc.icon,
-                    size: 'md',
-                    label: qc.name,
-                  })
-                </span>
-                <span class="truncate">{{ qc.name }}</span>
-                <i class="ti ti-plus text-xs ml-auto text-[#707070] group-hover:text-[#0f6cbd]" aria-hidden="true"></i>
-              </a>
+  @if(user)
+    <div style="position: relative" x-data="{ open: false }" x-on:click.outside="open = false" x-on:keydown.escape="open = false">
+      <button type="button" class="ax-header__me" x-on:click="open = !open" :aria-expanded="open.toString()" aria-haspopup="menu" aria-label="Hesap: {{ userName }}" title="{{ userName }}">{{ userInitials }}</button>
+      <div class="ax-flyout" role="menu" x-show="open" x-cloak style="width: 280px">
+        <div class="ax-flyout__head" style="justify-content: flex-start; gap: 10px">
+          @!component('ui::components/avatar', { name: userName, size: 36 })
+          <div style="min-width: 0">
+            <b style="display: block">{{ userName }}</b>
+            @if(user.email)
+              <span class="ax-muted" style="font-size: 12px">{{ user.email }}</span>
             @end
           </div>
         </div>
-      </div>
-    @end
-
-    {{-- Pin Current Page to Workspace Tabs --}}
-    <button
-      type="button"
-      x-on:click="$store.workspaceTabs && $store.workspaceTabs.togglePinCurrent()"
-      class="hidden sm:inline-flex relative w-9 h-9 rounded items-center justify-center transition-colors cursor-pointer"
-      :class="$store.workspaceTabs && $store.workspaceTabs.isPinned() ? 'bg-white/20 text-white' : 'text-white/90 hover:text-white hover:bg-white/12'"
-      :title="$store.workspaceTabs && $store.workspaceTabs.isPinned() ? 'Sekmeden çıkar (Alt+T)' : 'Çalışma sekmesine sabitle (Alt+T)'"
-      aria-label="Sayfayı çalışma sekmesine sabitle"
-    >
-      <i
-        class="ti ti-pin text-[18px] transition-transform duration-150"
-        :class="$store.workspaceTabs && $store.workspaceTabs.isPinned() ? '-rotate-45' : ''"
-        aria-hidden="true"
-      ></i>
-      <span
-        x-show="$store.workspaceTabs && $store.workspaceTabs.tabs.length > 0"
-        x-cloak
-        x-text="$store.workspaceTabs.tabs.length"
-        class="absolute top-0.5 right-0.5 min-w-[14px] h-[14px] px-1 rounded-full bg-[#0f6cbd] text-white text-[9px] font-bold flex items-center justify-center leading-none"
-        style="display: none;"
-      ></span>
-    </button>
-
-    {{-- Generic Plugin Topbar Action Slot (Discuss chat icon etc.) --}}
-    <div id="atlas-topbar-plugin-slot" class="flex items-center gap-0.5 sm:gap-1 empty:hidden"></div>
-
-    {{-- Notification Center --}}
-    <div
-      class="relative"
-      x-data="{ open: false }"
-      @click.outside="open = false"
-      @keydown.escape.window="open = false"
-    >
-      <button
-        type="button"
-        @click="open = !open; if (open) $store.toasts.markAllRead()"
-        class="relative w-9 h-9 rounded flex items-center justify-center transition-colors cursor-pointer"
-        :class="open ? 'bg-white/20 text-white' : 'text-white/90 hover:text-white hover:bg-white/12'"
-        title="Bildirimler"
-        aria-label="Bildirim merkezi"
-        aria-haspopup="menu"
-        :aria-expanded="open"
-      >
-        <i class="ti ti-bell text-[18px]" aria-hidden="true"></i>
-        <span
-          x-show="$store.toasts.unreadCount > 0"
-          x-cloak
-          x-text="$store.toasts.unreadCount > 9 ? '9+' : $store.toasts.unreadCount"
-          class="absolute top-1 right-1 min-w-[14px] h-[14px] px-1 rounded-full bg-[#c50f1f] text-white text-[9px] font-bold flex items-center justify-center leading-none"
-        ></span>
-      </button>
-
-      <div
-        x-show="open"
-        x-cloak
-        x-transition:enter="transition ease-out duration-150"
-        x-transition:enter-start="opacity-0 -translate-y-1 scale-98"
-        x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-        class="fluent-acrylic fluent-beak-top-right absolute right-0 top-11 w-80 rounded-xl p-3 z-50 text-[#242424]"
-        style="display: none;"
-      >
-        <div class="flex items-center justify-between pb-2.5 mb-2 border-b border-black/[0.06]">
-          <span class="text-[13px] font-semibold text-[#242424]">Bildirimler</span>
-          <button
-            type="button"
-            x-show="$store.toasts.history.length > 0"
-            @click="$store.toasts.clearHistory()"
-            class="text-xs text-[#0f6cbd] hover:underline cursor-pointer"
-          >
-            Temizle
+        <div class="ax-menu" style="box-shadow: none; padding: 0; min-width: 0">
+          <div class="ax-menu__divider"></div>
+          <button type="button" class="ax-menu__item" role="menuitemcheckbox" :aria-checked="$store.ui.isDark.toString()" x-on:click="$store.ui.toggleTheme()">
+            <i class="ti" :class="$store.ui.isDark ? 'ti-sun' : 'ti-moon'" aria-hidden="true"></i>
+            <span class="ax-menu__text" x-text="$store.ui.isDark ? 'Açık tema' : 'Koyu tema'">Koyu tema</span>
           </button>
-        </div>
-
-        <div class="max-h-72 overflow-y-auto space-y-1.5">
-          <template x-for="item in $store.toasts.history" :key="item.id">
-            <div class="p-2.5 rounded-lg bg-white/80 border border-black/[0.05] text-xs">
-              <div class="flex items-center justify-between gap-2 mb-0.5">
-                <span class="font-semibold text-[#242424]" x-text="item.title || 'Sistem bildirimi'"></span>
-                <span class="text-[10px] font-mono text-[#707070]" x-text="item.time"></span>
-              </div>
-              <p class="text-[#616161] leading-relaxed" x-text="item.message"></p>
-            </div>
-          </template>
-          <template x-if="$store.toasts.history.length === 0">
-            <div class="py-8 text-center text-[#616161]">
-              <i class="ti ti-bell-off text-2xl text-[#a19f9d] block mb-1.5" aria-hidden="true"></i>
-              <p class="text-xs">Yeni bildiriminiz bulunmuyor.</p>
-            </div>
-          </template>
-        </div>
-      </div>
-    </div>
-
-    {{-- Settings Quick Link --}}
-    @if(canManageSystem)
-      <a
-        href="/settings"
-        class="hidden md:inline-flex w-9 h-9 rounded items-center justify-center transition-colors {{ currentPath.startsWith('/settings') ? 'bg-white/20 text-white' : 'text-white/90 hover:text-white hover:bg-white/12' }}"
-        title="Sistem ayarları"
-        aria-label="Sistem ayarları"
-      >
-        <i class="ti ti-settings text-[18px]" aria-hidden="true"></i>
-      </a>
-    @end
-
-    {{-- Help & Keyboard Shortcuts (?) --}}
-    <div
-      class="relative hidden sm:block"
-      x-data="{ open: false }"
-      @click.outside="open = false"
-      @keydown.escape.window="open = false"
-    >
-      <button
-        type="button"
-        @click="open = !open"
-        class="w-9 h-9 rounded flex items-center justify-center transition-colors cursor-pointer"
-        :class="open ? 'bg-white/20 text-white' : 'text-white/90 hover:text-white hover:bg-white/12'"
-        title="Yardım ve klavye kısayolları"
-        aria-label="Yardım ve klavye kısayolları"
-        aria-haspopup="menu"
-        :aria-expanded="open"
-      >
-        <i class="ti ti-help text-[18px]" aria-hidden="true"></i>
-      </button>
-
-      <div
-        x-show="open"
-        x-cloak
-        x-transition:enter="transition ease-out duration-150"
-        x-transition:enter-start="opacity-0 -translate-y-1 scale-98"
-        x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-        class="fluent-acrylic fluent-beak-top-right absolute right-0 top-11 w-72 rounded-xl p-3.5 z-50 text-[#242424]"
-        style="display: none;"
-      >
-        <p class="text-[13px] font-semibold text-[#242424] pb-2 mb-2.5 border-b border-black/[0.06]">
-          Yardım ve klavye kısayolları
-        </p>
-        <div class="space-y-2 text-xs text-[#424242]">
-          <div class="flex items-center justify-between">
-            <span>Genel arama çubuğu</span>
-            <kbd class="atlas-kbd">Ctrl K</kbd>
-          </div>
-          <div class="flex items-center justify-between">
-            <span>Aramaya hızlı odaklan</span>
-            <kbd class="atlas-kbd">/</kbd>
-          </div>
-          <div class="flex items-center justify-between">
-            <span>Sayfayı sekmeye sabitle</span>
-            <kbd class="atlas-kbd">Alt T</kbd>
-          </div>
-          <div class="flex items-center justify-between">
-            <span>Açık pencereyi kapat</span>
-            <kbd class="atlas-kbd">ESC</kbd>
-          </div>
-        </div>
-        <div class="mt-3 pt-2.5 border-t border-black/[0.06] flex items-center justify-between text-[11px] text-[#616161]">
-          <span>Atlas ERP · Fluent 2</span>
-          <span class="font-mono text-[#0f6cbd] font-semibold">v3.1</span>
-        </div>
-      </div>
-    </div>
-
-    {{-- Accessible Presence Avatar & Profile Menu --}}
-    @if(auth && auth.user)
-      @let(displayName = auth.user.fullName || 'Yönetici')
-      @let(displayEmail = auth.user.email || '')
-      <div x-data="{ open: false }" class="relative shrink-0 ml-1" @click.outside="open = false" @keydown.escape.window="open = false">
-        <button
-          type="button"
-          @click="open = !open"
-          class="flex items-center justify-center p-0.5 rounded-full hover:bg-white/12 transition-colors cursor-pointer"
-          :class="open ? 'ring-2 ring-white/40' : ''"
-          aria-haspopup="menu"
-          :aria-expanded="open"
-          aria-label="Hesap menüsü: {{ displayName }}"
-          title="{{ displayName }}{{ displayEmail ? ' (' + displayEmail + ')' : '' }}"
-        >
-          <div class="relative">
-            <div class="w-7 h-7 rounded-full bg-white/18 text-white border border-white/25 text-[11px] font-semibold flex items-center justify-center shrink-0">
-              {{
-                (auth.user.fullName || auth.user.email || 'A')
-                  .substring(0, 2)
-                  .toUpperCase()
-              }}
-            </div>
-            <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#13a10e] ring-2 ring-[#185086] dark:ring-[#16263a]" aria-hidden="true"></span>
-          </div>
-        </button>
-
-        {{-- Acrylic Account & Preferences Popover --}}
-        <div
-          x-show="open"
-          x-cloak
-          role="menu"
-          x-transition:enter="transition ease-out duration-150"
-          x-transition:enter-start="opacity-0 -translate-y-1 scale-98"
-          x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-          class="fluent-acrylic fluent-beak-top-right absolute right-0 top-11 w-72 rounded-xl p-2.5 z-50 text-[#242424]"
-          style="display: none;"
-        >
-          <div class="px-2.5 py-2 border-b border-black/[0.06] mb-1.5">
-            <p class="text-[13.5px] font-semibold text-[#242424] leading-snug break-words">
-              {{ displayName }}
-            </p>
-            @if(displayEmail)
-              <p class="text-xs text-[#616161] mt-0.5 break-all">{{ displayEmail }}</p>
-            @end
-            @if(activeCompany && activeCompany.name)
-              <p class="text-[11px] text-[#0f6cbd] font-medium mt-1 flex items-center gap-1">
-                <i class="ti ti-building text-xs" aria-hidden="true"></i>
-                <span>{{ activeCompany.name }}</span>
-              </p>
-            @end
-          </div>
-
-          <div class="px-2.5 py-1.5 mb-1.5 border-b border-black/[0.06] space-y-2">
-            <div class="text-[11px] font-semibold text-[#616161]">Görünüm ve erişilebilirlik</div>
-            <button
-              type="button"
-              role="switch"
-              :aria-checked="$store.ui.isDark"
-              @click="$store.ui.toggleTheme()"
-              class="w-full flex items-center justify-between py-1 text-[13px] text-[#242424] hover:text-[#0f6cbd] cursor-pointer"
-            >
-              <span class="flex items-center gap-2">
-                <i class="ti text-base text-[#616161]" :class="$store.ui.isDark ? 'ti-sun' : 'ti-moon'" aria-hidden="true"></i>
-                <span>Koyu tema</span>
-              </span>
-              <span class="fluent-switch" :class="$store.ui.isDark ? 'is-on' : ''" aria-hidden="true"></span>
-            </button>
-            <button
-              type="button"
-              role="switch"
-              :aria-checked="$store.ui.noMotion"
-              @click="$store.ui.toggleNoMotion()"
-              class="w-full flex items-center justify-between py-1 text-[13px] text-[#242424] hover:text-[#0f6cbd] cursor-pointer"
-            >
-              <span class="flex items-center gap-2">
-                <i class="ti ti-accessible text-base text-[#616161]" aria-hidden="true"></i>
-                <span>Hareketi azalt</span>
-              </span>
-              <span class="fluent-switch" :class="$store.ui.noMotion ? 'is-on' : ''" aria-hidden="true"></span>
-            </button>
-          </div>
-
-          <a href="/hr/me" role="menuitem" class="flex items-center gap-2.5 px-2.5 py-2 rounded text-[13px] text-[#242424] hover:bg-[#f5f5f5] transition-colors">
-            <i class="ti ti-user-circle text-base text-[#616161]" aria-hidden="true"></i>
-            <span>Self-servis portalım</span>
-          </a>
-
-          @if(canManageSystem)
-            <a href="/settings" role="menuitem" class="flex items-center gap-2.5 px-2.5 py-2 rounded text-[13px] text-[#242424] hover:bg-[#f5f5f5] transition-colors">
-              <i class="ti ti-settings text-base text-[#616161]" aria-hidden="true"></i>
-              <span>Sistem ayarları</span>
-            </a>
-            <a href="/apps" role="menuitem" class="flex items-center gap-2.5 px-2.5 py-2 rounded text-[13px] text-[#242424] hover:bg-[#f5f5f5] transition-colors">
-              <i class="ti ti-apps text-base text-[#616161]" aria-hidden="true"></i>
-              <span>Uygulama mağazası</span>
-            </a>
-          @end
-
-          <div class="my-1.5 border-t border-black/[0.06]"></div>
-
-          <form action="/logout" method="POST">
+          <button type="button" class="ax-menu__item" role="menuitemcheckbox" :aria-checked="$store.ui.noMotion.toString()" x-on:click="$store.ui.toggleNoMotion()">
+            <i class="ti ti-player-pause" aria-hidden="true"></i>
+            <span class="ax-menu__text">Hareketi azalt</span>
+            <i class="ti ti-check" x-show="$store.ui.noMotion" aria-hidden="true"></i>
+          </button>
+          <div class="ax-menu__divider"></div>
+          <form action="/logout" method="POST" style="margin: 0">
             <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
-            <button
-              type="submit"
-              role="menuitem"
-              class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-[13px] text-[#c50f1f] hover:bg-[#fde7e9] transition-colors cursor-pointer text-left font-semibold"
-            >
-              <i class="ti ti-logout text-base" aria-hidden="true"></i>
-              <span>Oturumu kapat</span>
-            </button>
+            <button type="submit" class="ax-menu__item ax-menu__item--danger" role="menuitem"><i class="ti ti-logout" aria-hidden="true"></i><span class="ax-menu__text">Oturumu kapat</span></button>
           </form>
         </div>
       </div>
-    @else
-      <a
-        href="/login"
-        class="px-3 py-1.5 rounded bg-[#0f6cbd] hover:bg-[#115ea3] text-white text-xs font-semibold transition-colors"
-      >
-        Giriş yap
-      </a>
-    @end
-  </div>
+    </div>
+  @end
 </header>

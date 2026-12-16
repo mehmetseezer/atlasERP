@@ -53,7 +53,8 @@ export default class RequestContextMiddleware {
     const authorizer = atlas.container.resolve(SecurityTokens.Authorizer)
     ctx.view.share({
       auth: principal ? { user: { id: principal.id, fullName: principal.userId ?? principal.id, email: '' } } : null,
-      activeCompany: companyId ? { id: companyId, name: companyId } : null,
+      // Şirket adı Aşama 6'da (şirket kayıtları) gelecek; o zamana kadar kimlik kabukta gösterilmez.
+      activeCompany: companyId ? { id: companyId } : null,
       sidebarMenus: await menusFor(presentation.navigation(), principal, authorizer),
       activeAddons: [],
       addonAssets: { styles: [], scripts: [] },

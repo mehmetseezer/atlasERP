@@ -123,6 +123,9 @@
   @component('ui::kitchen_sink/block', { key: 'bpf-bar', stack: true })
     @!component('ui::components/bpf_bar', { stages: fixtures.stages, activeId: 'propose' })
   @end
+  @component('ui::kitchen_sink/block', { key: 'quick-filter' })
+    @!component('ui::components/quick_filter', { fields: [{ value: 'number', label: 'Sipariş no' }, { value: 'customer', label: 'Müşteri' }] })
+  @end
   @component('ui::kitchen_sink/block', { key: 'pagination', stack: true })
     @!component('ui::components/pagination', { pagination: fixtures.pagination, exportable: true })
   @end
@@ -367,7 +370,7 @@
       @end
     @end
   @end
-  {{-- alert.root binds x-data="alert" (an Alpine component the legacy JS never defined), so Alpine is kept off this block --}}
+  {{-- alert.root ilkel bileşeni --}}
   <div x-ignore class="space-y-8">
     @component('ui::kitchen_sink/block', { key: 'alert.root', stack: true })
       @component('ui::components/alert/root', { variant: 'info', 'x-cloak': false, style: 'display:block' })
@@ -402,7 +405,7 @@
   @component('ui::kitchen_sink/block', { key: 'shell.table-column-filter', stack: true })
     <p class="text-xs">Tablo örneğindeki başlık filtre menüsü bu partial ile render edilir (<a class="text-[#0f6cbd] underline" href="#ks-table">table</a>).</p>
   @end
-  @each(key in ['layout', 'shell.topbar', 'shell.sidebar', 'shell.icon-rail', 'shell.workspace-tabs', 'shell.mobile-bottom-dock', 'shell.mobile-search-modal', 'shell.flash-alerts'])
+  @each(key in ['layout', 'shell.topbar', 'shell.sidebar', 'shell.sidebar-item', 'shell.workspace-tabs', 'shell.mobile-bottom-dock', 'shell.flash-alerts'])
     @component('ui::kitchen_sink/block', { key, stack: true })
       <a href="{{ shellHref }}" class="text-xs text-[#0f6cbd] dark:text-[#479ef5] underline">Kabuk önizlemesinde aç</a>
     @end

@@ -82,5 +82,6 @@ export function registerShellGlobals(edge: { global: (key: string, value: unknow
   edge.global('flattenMenusForSearch', flattenMenusForSearch)
   edge.global('resolveQuickCreateRoute', () => null)
   edge.global('resolveModuleColor', () => '#0f6cbd')
+  edge.global('appEnv', process.env.NODE_ENV ?? 'development')
   edge.global('viteEntrypoints', ['apps/server/resources/css/app.css', 'packages/ui/js/index.js'])
 }

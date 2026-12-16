@@ -1,0 +1,37 @@
+{{--
+  Atlas v4 — Hızlı filtre (sunucu tarafı, tek sütuna bağlı, "ile başlar" eşleşmesi)
+  Tüm sütunlarda "içerir" araması indeks kullanamaz; bu bileşen seçilen tek alanda önek araması yapar.
+  Sunucu ?qf=<alan>&q=<değer> parametrelerini okur ve WHERE alan LIKE 'değer%' uygular.
+  Props: fields [{ value, label }] (ilk alan varsayılan), placeholder, class
+  Diğer sorgu parametreleri korunur; sayfa numarası sıfırlanır.
+--}}
+@let(fields = $props.get('fields') || [])
+@let(qs = request.qs() || {})
+@let(current = fields.find((f) => f.value === qs.qf) || fields[0] || { value: '', label: '' })
+@let(term = typeof qs.q === 'string' ? qs.q : '')
+@let(keep = Object.entries(qs).filter(([k, v]) => !['qf', 'q', 'page'].includes(k) && typeof v === 'string'))
+@let(uid = 'qf_' + Math.random().toString(36).substring(2, 8))
+
+@if(fields.length)
+  <form method="GET" class="ax-qf {{ $props.get('class') || '' }}" role="search" aria-label="Hızlı filtre">
+    @each(pair in keep)
+      <input type="hidden" name="{{ pair[0] }}" value="{{ pair[1] }}" />
+    @end
+    <span class="ax-qf__field">
+      <label for="{{ uid }}-f" class="sr-only">Filtrelenecek alan</label>
+      <select id="{{ uid }}-f" name="qf">
+        @each(f in fields)
+          <option value="{{ f.value }}" {{ f.value === current.value ? 'selected' : '' }}>{{ f.label }}</option>
+        @end
+      </select>
+      <i class="ti ti-chevron-down" aria-hidden="true"></i>
+    </span>
+    <span class="ax-qf__op" aria-hidden="true">ile başlar</span>
+    <label for="{{ uid }}-q" class="sr-only">Değer</label>
+    <input id="{{ uid }}-q" type="text" name="q" value="{{ term }}" placeholder="{{ $props.get('placeholder') || 'Değer yazın' }}" autocomplete="off" />
+    @if(term)
+      <a href="?{{ new URLSearchParams(keep).toString() }}" class="ax-qf__clear" aria-label="Filtreyi temizle" title="Temizle"><i class="ti ti-x" aria-hidden="true"></i></a>
+    @end
+    <button type="submit" aria-label="Filtrele" title="Filtrele"><i class="ti ti-arrow-right" aria-hidden="true"></i></button>
+  </form>
+@end

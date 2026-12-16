@@ -948,6 +948,31 @@
         "request.qs()"
       ]
     },
+    "quick-filter": {
+      "partial": "ui::components/quick_filter",
+      "file": "views/components/quick_filter.edge",
+      "label": "Quick filter",
+      "icon": "ti ti-filter-search",
+      "category": "data",
+      "builder": true,
+      "slots": [],
+      "description": "Sunucu tarafı hızlı filtre: tek sütun, 'ile başlar' eşleşmesi (?qf=alan&q=değer)",
+      "props": {
+        "fields": {
+          "type": "array",
+          "shape": {
+            "value": "string",
+            "label": "string"
+          }
+        },
+        "placeholder": {
+          "type": "string"
+        }
+      },
+      "requiresContext": [
+        "request.qs()"
+      ]
+    },
     "modal": {
       "partial": "ui::components/modal",
       "file": "views/components/modal.edge",
@@ -999,7 +1024,8 @@
           "type": "string",
           "description": "Ek Tailwind sınıfları"
         }
-      }
+      },
+      "description": "mode 'fullpage' (varsayılan) tam sayfa form; 'dialog' yalnızca kısa onaylar"
     },
     "popover": {
       "partial": "ui::components/popover",
@@ -1541,6 +1567,10 @@
         "columnFilters": {
           "type": "boolean",
           "default": true
+        },
+        "quickFilter": {
+          "type": "object",
+          "description": "{ fields: [{ value, label }], placeholder } — sunucu tarafı önek araması"
         }
       },
       "js": [
@@ -1580,6 +1610,10 @@
         "columnFilters": {
           "type": "boolean",
           "default": true
+        },
+        "quickFilter": {
+          "type": "object",
+          "description": "{ fields: [{ value, label }], placeholder } — sunucu tarafı önek araması"
         }
       },
       "js": [
@@ -2031,7 +2065,7 @@
     "shell.sidebar": {
       "partial": "ui::partials/sidebar",
       "file": "views/partials/sidebar.edge",
-      "label": "Sidebar sitemap",
+      "label": "Sidebar (modül seçici + sayfa menüsü)",
       "icon": "ti ti-layout-sidebar",
       "category": "shell",
       "builder": false,
@@ -2041,15 +2075,30 @@
         "$store.ui"
       ]
     },
-    "shell.icon-rail": {
-      "partial": "ui::partials/icon_rail",
-      "file": "views/partials/icon_rail.edge",
-      "label": "Icon rail",
-      "icon": "ti ti-layout-sidebar-left-collapse",
+    "shell.sidebar-item": {
+      "partial": "ui::partials/sidebar_item",
+      "file": "views/partials/sidebar_item.edge",
+      "label": "Sidebar item",
+      "icon": "ti ti-point",
       "category": "shell",
       "builder": false,
       "slots": [],
-      "props": {},
+      "props": {
+        "entry": {
+          "type": "object",
+          "shape": {
+            "name": "string",
+            "route": "string",
+            "icon": "icon"
+          }
+        },
+        "bestRoute": {
+          "type": "string"
+        },
+        "moduleName": {
+          "type": "string"
+        }
+      },
       "js": [
         "$store.ui"
       ]
@@ -2072,19 +2121,6 @@
       "file": "views/partials/mobile_bottom_dock.edge",
       "label": "Mobile bottom dock",
       "icon": "ti ti-device-mobile",
-      "category": "shell",
-      "builder": false,
-      "slots": [],
-      "props": {},
-      "js": [
-        "$store.ui"
-      ]
-    },
-    "shell.mobile-search-modal": {
-      "partial": "ui::partials/mobile_search_modal",
-      "file": "views/partials/mobile_search_modal.edge",
-      "label": "Mobile search modal",
-      "icon": "ti ti-search",
       "category": "shell",
       "builder": false,
       "slots": [],

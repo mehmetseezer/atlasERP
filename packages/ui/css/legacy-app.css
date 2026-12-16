@@ -1,0 +1,1569 @@
+@import 'tailwindcss';
+@source '../views';
+@source '../js';
+@custom-variant dark (&:where(.dark, .dark *));
+@import '@tabler/icons-webfont/dist/tabler-icons.min.css';
+@import './components/boards.css';
+
+@theme {
+  --color-canvas: var(--colorNeutralBackground2);
+  --color-surface: var(--colorNeutralBackground1);
+  --color-surface-subtle: var(--colorNeutralBackground3);
+  --color-fg: var(--colorNeutralForeground1);
+  --color-fg-secondary: var(--colorNeutralForeground2);
+  --color-fg-muted: var(--colorNeutralForeground3);
+  --color-stroke: var(--colorNeutralStrokeSubtle);
+  --color-brand: var(--colorBrandBackground);
+  --color-atlas-indigo: #4f52b2;
+}
+
+[x-cloak] {
+  display: none !important;
+}
+
+@layer base {
+  :root {
+    /* ── 1. TYPOGRAPHY (Official Fluent 2 Web Font Stack) ───────────────── */
+    --font-sans:
+      'Segoe UI Variable', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue',
+      system-ui, sans-serif;
+    --font-mono: 'Cascadia Mono', 'Consolas', 'SF Mono', 'Courier New', monospace;
+
+    /* ── 2. LAYOUT — Official Global 4px Spacing Ramp ───────────────────── */
+    --sizeNone: 0px;
+    --size20: 2px;
+    --size40: 4px;
+    --size60: 6px;
+    --size80: 8px;
+    --size100: 10px;
+    --size120: 12px;
+    --size160: 16px;
+    --size200: 20px;
+    --size240: 24px;
+    --size280: 28px;
+    --size320: 32px;
+    --size360: 36px;
+    --size400: 40px;
+    --size480: 48px;
+    --size520: 52px;
+    --size560: 56px;
+
+    /* ── 2b. SHELL DIMENSIONS, ICON SIZES & COMPONENT HEIGHTS ───────────── */
+    --shellHeaderHeight: 48px;
+    --shellRailWidth: 48px;
+    --shellSidebarWidth: 220px;
+    --shellSidebarCollapsedWidth: 48px;
+    --iconSizeSmall: 14px;
+    --iconSizeMedium: 16px;
+    --iconSizeLarge: 20px;
+    
+    --controlHeightSmall: 28px;
+    --controlHeightMedium: 34px;
+    --controlHeightLarge: 40px;
+    --touchTargetMin: 44px;
+
+    /* ── 3. SHAPES — Official Corner Radius & Stroke Tokens ─────────────── */
+    --borderRadiusNone: 0px;
+    --borderRadiusSmall: 2px;
+    --borderRadiusMedium: 4px;
+    --borderRadiusLarge: 8px;
+    --borderRadiusXLarge: 12px;
+    --borderRadiusCircular: 50%;
+
+    --strokeWidthThin: 1px;
+    --strokeWidthThick: 2px;
+    --strokeWidthThicker: 3px;
+    --strokeWidthThickest: 4px;
+
+    /* ── 4. MOTION — Official Duration & Easing Tokens ──────────────────── */
+    --durationUltraFast: 50ms;
+    --durationFaster: 100ms;
+    --durationFast: 150ms;
+    --durationNormal: 200ms;
+    --durationGentle: 250ms;
+    --curveDecelerateMid: cubic-bezier(0.1, 0.9, 0.2, 1);
+    --curveEasyEase: cubic-bezier(0.33, 0, 0.67, 1);
+
+    /* ── 5. COLOR & MATERIAL — Official Fluent UI v9 webLightTheme Tokens ─ */
+    --colorNeutralBackground1: #ffffff;          /* Floating Cards, Grids, Active Sitemap Row */
+    --colorNeutralBackground1Hover: #f5f5f5;
+    --colorNeutralBackground1Pressed: #e0e0e0;
+    --colorNeutralBackground1Selected: #ebebeb;
+    --colorNeutralBackground2: #fafafa;          /* Main Workspace Canvas */
+    --colorNeutralBackground3: #f5f5f5;          /* Sitemap Navigation Pane & Filled Inputs */
+    --d365-topbar-bg: #185086;                   /* Soft Corporate Fluent Blue App Header */
+    --d365-input-bg: #f5f5f5;
+    --d365-input-bg-hover: #ebebeb;
+    --shadow2: 0 1px 2px rgba(0, 0, 0, 0.14), 0 0 2px rgba(0, 0, 0, 0.12);
+    --shadow4: 0 2px 4px rgba(0, 0, 0, 0.14), 0 0 2px rgba(0, 0, 0, 0.12);
+    --shadow8: 0 4px 8px rgba(0, 0, 0, 0.14), 0 0 2px rgba(0, 0, 0, 0.12);
+    --shadow16: 0 8px 16px rgba(0, 0, 0, 0.14), 0 0 2px rgba(0, 0, 0, 0.12);
+    --d365-card-shadow: var(--shadow4);
+
+    --materialMica: linear-gradient(180deg, #edf2f7 0%, #f1f5f9 100%);
+    --materialAcrylicBg: rgba(255, 255, 255, 0.88);
+    --materialSmoke: rgba(0, 0, 0, 0.4);
+
+    --colorNeutralForeground1: #242424;
+    --colorNeutralForeground2: #424242;
+    --colorNeutralForeground3: #616161;
+    --colorNeutralForeground4: #707070;
+
+    --colorNeutralStroke1: #d1d1d1;
+    --colorNeutralStroke2: #e0e0e0;
+    --colorNeutralStrokeSubtle: rgba(0, 0, 0, 0.08);
+    --colorNeutralStrokeAccessible: #616161;
+    --colorStrokeFocus2: #000000;
+
+    --colorBrandBackground: #0f6cbd;
+    --colorBrandBackgroundHover: #115ea3;
+    --colorBrandBackgroundPressed: #0f548c;
+    --colorBrandBackground2: #dbeafe;
+    --colorBrandForeground1: #0f6cbd;
+    --colorBrandStroke1: #0f6cbd;
+    --colorBrandStroke2: #93c5fd;
+
+    --colorStatusSuccessForeground1: #107c10;
+    --colorStatusSuccessBackground1: #dff6dd;
+    --colorStatusWarningForeground1: #8a5a00;
+    --colorStatusWarningBackground1: #fff4ce;
+    --colorStatusDangerForeground1: #c50f1f;
+    --colorStatusDangerBackground1: #fde7e9;
+
+    /* Legacy token aliases for seamless compatibility across all 184 views */
+    --canvas-bg: var(--colorNeutralBackground2);
+    --surface-card: var(--colorNeutralBackground1);
+    --surface-elevated: var(--colorNeutralBackground2);
+    --surface-hover: var(--colorNeutralBackground1Hover);
+    --surface-sidebar: var(--colorNeutralBackground1);
+    --surface-topbar: var(--colorNeutralBackground1);
+    --surface-input: var(--colorNeutralBackground1);
+    --text-primary: var(--colorNeutralForeground1);
+    --text-secondary: var(--colorNeutralForeground2);
+    --text-muted: var(--colorNeutralForeground3);
+    --border-subtle: var(--colorNeutralStrokeSubtle);
+    --border-muted: var(--colorNeutralStroke1);
+    --border-strong: var(--colorNeutralStrokeAccessible);
+    --brand-primary: var(--colorBrandBackground);
+    --brand-primary-hover: var(--colorBrandBackgroundHover);
+    --brand-primary-pressed: var(--colorBrandBackgroundPressed);
+    --brand-primary-subtle: var(--colorBrandBackground2);
+    --brand-primary-border: var(--colorBrandStroke2);
+
+    /* ── 6. ELEVATION — Official Fluent UI v9 Dual-Layer Shadow Ramp ────── */
+    --shadow-2xs: var(--shadow2);
+    --shadow-xs: var(--shadow4);
+    --shadow-sm: var(--shadow8);
+    --shadow-md: var(--shadow16);
+    --shadow-lg: 0 14px 28px rgba(0, 0, 0, 0.24), 0 0 8px rgba(0, 0, 0, 0.2);
+
+    --hero-mica:
+      radial-gradient(at 92% 16%, rgba(91, 95, 199, 0.11) 0px, transparent 48%),
+      radial-gradient(at 72% 72%, rgba(15, 108, 189, 0.1) 0px, transparent 50%),
+      radial-gradient(at 96% 86%, rgba(0, 130, 114, 0.07) 0px, transparent 45%),
+      linear-gradient(135deg, #ffffff 0%, #f8fbff 100%);
+  }
+
+  /* ── Fluent 2 Official webDarkTheme Tokens (Surface Lightness Stepping) ─ */
+  html.dark {
+    color-scheme: dark;
+    /* Neutral Surface Stepping: Darker = Deeper, Lighter = Higher Elevation */
+    --colorNeutralBackground4: #0f0f0f;          /* Deepest recessed */
+    --colorNeutralBackground3: #141414;          /* Outer 64px Activity Rail (grey[8]) */
+    --colorNeutralBackground2: #1f1f1f;          /* App Main Canvas (grey[12]) */
+    --colorNeutralBackground1: #292929;          /* Cards, Topbar, Sidebar (grey[16]) */
+    --colorNeutralBackground1Hover: #383838;     /* Hover state (grey[22]) */
+    --colorNeutralBackground1Pressed: #1f1f1f;   /* Pressed state (grey[12]) */
+    --colorNeutralBackground1Selected: #333333;  /* Selected / Nested tile (grey[20]) */
+    --colorNeutralBackgroundElevated: #2e2e2e;   /* Floating Popovers, Menus, Dialogs */
+    --d365-topbar-bg: #16263a;
+    --d365-input-bg: #2c2c2c;
+    --d365-input-bg-hover: #353535;
+    --d365-card-shadow: 0 2px 6px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+
+    --materialMica: linear-gradient(180deg, #171b22 0%, #141414 100%);
+    --materialAcrylicBg: rgba(46, 46, 46, 0.88);
+    /* Smoke stays rgba(0,0,0,0.40) per Fluent 2 spec (NOT mode-aware) */
+
+    --colorNeutralForeground1: #ffffff;          /* Primary text (contrast > 13:1) */
+    --colorNeutralForeground2: #d6d6d6;          /* Secondary text (contrast > 9:1) */
+    --colorNeutralForeground3: #adadad;          /* Muted / captions (contrast > 5.8:1) */
+    --colorNeutralForeground4: #8a8a8a;          /* Placeholders / hints */
+
+    --colorNeutralStroke1: #525252;              /* Input & control border */
+    --colorNeutralStroke2: rgba(255, 255, 255, 0.11); /* Crisp dark dividers */
+    --colorNeutralStrokeSubtle: rgba(255, 255, 255, 0.09); /* Card & shell hairlines */
+    --colorNeutralStrokeAccessible: #9e9e9e;     /* Accessible input bottom stroke */
+    --colorStrokeFocus2: #ffffff;                /* High-contrast 2px keyboard focus */
+
+    /* Desaturated Brand Blue for Dark Surfaces (Zero Halation) */
+    --colorBrandBackground: #115ea3;
+    --colorBrandBackgroundHover: #0f6cbd;
+    --colorBrandBackgroundPressed: #0c3b5e;
+    --colorBrandBackground2: rgba(71, 158, 245, 0.16);
+    --colorBrandForeground1: #62abf5;
+    --colorBrandStroke1: #479ef5;
+    --colorBrandStroke2: rgba(71, 158, 245, 0.36);
+
+    /* Desaturated Semantic Status Tokens (WCAG AA >= 4.5:1 on Dark) */
+    --colorStatusSuccessForeground1: #6ccb5f;
+    --colorStatusSuccessBackground1: rgba(16, 124, 16, 0.22);
+    --colorStatusWarningForeground1: #f7b955;
+    --colorStatusWarningBackground1: rgba(216, 139, 1, 0.20);
+    --colorStatusDangerForeground1: #ff99a4;
+    --colorStatusDangerBackground1: rgba(197, 15, 31, 0.24);
+
+    /* Dark Elevation = Subtle top-lit hairline + deep ambient shadow */
+    --shadow-2xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --shadow-xs: 0 2px 6px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    --shadow-sm: 0 6px 16px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    --shadow-lg: 0 18px 42px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+
+    --hero-mica:
+      radial-gradient(at 92% 16%, rgba(91, 95, 199, 0.20) 0px, transparent 50%),
+      radial-gradient(at 72% 72%, rgba(71, 158, 245, 0.16) 0px, transparent 50%),
+      linear-gradient(135deg, #292929 0%, #222732 100%);
+  }
+
+  /* Official Fluent 2 Web Body 1: 14px / 20px */
+  body {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    color: var(--colorNeutralForeground1);
+    background-color: var(--colorNeutralBackground2);
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+  }
+}
+
+/* ── Accessible Motion Design (WCAG No-Motion Toggle + OS Reduced Motion) ─── */
+html.no-motion *,
+html.no-motion *::before,
+html.no-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ── WCAG 2.1 AA Skip-to-Content Link ─────────────────────────────────────── */
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 12px;
+  z-index: 200;
+  padding: 8px 16px;
+  border-radius: var(--borderRadiusMedium);
+  background: var(--colorBrandBackground);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: var(--shadow-md);
+  transition: top var(--durationFaster) var(--curveDecelerateMid);
+}
+.skip-link:focus {
+  top: 10px;
+  outline: 2px solid var(--colorStrokeFocus2);
+  outline-offset: 2px;
+}
+
+/* ── Fluent 2 Wait UX: Spinner, Indeterminate Progress & Skeleton Shimmer ─── */
+@keyframes fluent-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.fluent-spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--colorBrandStroke2);
+  border-top-color: var(--colorBrandForeground1);
+  animation: fluent-spin 700ms linear infinite;
+  flex-shrink: 0;
+}
+@keyframes fluent-progress-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+.fluent-progress-track {
+  width: 100%;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--colorBrandBackground2);
+  overflow: hidden;
+}
+.fluent-progress-bar {
+  width: 35%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--colorBrandBackground);
+  animation: fluent-progress-slide 1.2s var(--curveEasyEase) infinite;
+}
+@keyframes fluent-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+.fluent-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--colorNeutralBackground3) 25%,
+    var(--colorNeutralBackground1Hover) 50%,
+    var(--colorNeutralBackground3) 75%
+  );
+  background-size: 200% 100%;
+  animation: fluent-shimmer 1.5s var(--curveEasyEase) infinite;
+  border-radius: var(--borderRadiusMedium);
+}
+
+/* ── Official Fluent 2 Keyboard Focus Stroke (2px, Color Does Not Change) ─── */
+button:focus-visible,
+a:focus-visible {
+  outline: var(--strokeWidthThick) solid var(--colorStrokeFocus2);
+  outline-offset: 1px;
+}
+
+/* ── Official Fluent 2 Materials (Solid, Mica, Acrylic, Smoke) ────────────── */
+.fluent-mica {
+  background: var(--materialMica);
+}
+.fluent-hero-mica {
+  background: var(--hero-mica);
+  border: 1px solid var(--colorNeutralStrokeSubtle);
+  border-radius: var(--borderRadiusXLarge);
+  box-shadow: var(--shadow-xs);
+}
+.fluent-acrylic {
+  background: var(--materialAcrylicBg) !important;
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid var(--colorNeutralStroke2) !important;
+  box-shadow: var(--shadow-md) !important;
+}
+.fluent-smoke {
+  background-color: var(--materialSmoke) !important;
+}
+
+/* Official Fluent 2 Beak Form (for Acrylic Popovers / Callouts) */
+.fluent-beak-top-right::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  right: 20px;
+  width: 11px;
+  height: 11px;
+  background: var(--colorNeutralBackground1);
+  border-left: 1px solid var(--colorNeutralStroke2);
+  border-top: 1px solid var(--colorNeutralStroke2);
+  transform: rotate(45deg);
+}
+
+/* ── Official Fluent 2 Pill Switch ────────────────────────────────────────── */
+.fluent-switch {
+  width: 36px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1.5px solid var(--colorNeutralStrokeAccessible);
+  background: transparent;
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  transition: all var(--durationFast) var(--curveDecelerateMid);
+}
+.fluent-switch::after {
+  content: '';
+  position: absolute;
+  top: 1.5px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--colorNeutralStrokeAccessible);
+  transition:
+    transform var(--durationFast) var(--curveDecelerateMid),
+    background var(--durationFast);
+}
+.fluent-switch.is-on {
+  background: var(--colorBrandBackground);
+  border-color: var(--colorBrandBackground);
+}
+.fluent-switch.is-on::after {
+  background: #ffffff;
+  transform: translateX(17px);
+}
+
+/* ── 64px Mica Activity Rail Active Indicator ─────────────────────────────── */
+.fluent-rail-active {
+  background-color: var(--colorNeutralBackground1);
+  color: var(--colorBrandForeground1) !important;
+  font-weight: 600;
+  box-shadow: var(--shadow-xs);
+}
+.fluent-rail-active::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 999px;
+  background-color: var(--colorBrandStroke1);
+}
+
+/* ── Dynamics 365 Edge-to-Edge Active Sitemap Row (#FFFFFF + 3px Brand Bar) ─ */
+aside#app-sidebar .sidebar-item-link {
+  border-radius: 0;
+}
+.fluent-nav-active {
+  background-color: #ffffff;
+  color: #242424 !important;
+  font-weight: 600;
+}
+.fluent-nav-active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background-color: var(--colorBrandStroke1);
+}
+html.dark .fluent-nav-active {
+  background-color: #292929 !important;
+  color: #ffffff !important;
+}
+
+/* ── Dynamics 365 Dark Navy App Header (#002050) & Plugin Slot ────────────── */
+header.fluent-topbar {
+  background-color: var(--d365-topbar-bg) !important;
+  color: #ffffff;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+header.fluent-topbar .discuss-topbar-btn {
+  width: 36px;
+  height: 36px;
+  color: rgba(255, 255, 255, 0.9) !important;
+  background-color: transparent !important;
+}
+header.fluent-topbar .discuss-topbar-btn:hover {
+  background-color: rgba(255, 255, 255, 0.12) !important;
+  color: #ffffff !important;
+}
+header.fluent-topbar .discuss-topbar-btn.is-active {
+  background-color: rgba(255, 255, 255, 0.2) !important;
+  color: #ffffff !important;
+}
+header.fluent-topbar .atlas-logo-primary {
+  fill: #62abf5 !important;
+}
+header.fluent-topbar .atlas-logo-accent {
+  fill: #ffffff !important;
+}
+header.fluent-topbar .atlas-logo-deep {
+  fill: #2886de !important;
+}
+
+/* ── Light Mode Global Harmonization (Brand Primary & Clean Tables/Forms) ─── */
+html:not(.dark) main .bg-slate-900,
+html:not(.dark) main .bg-blue-700 {
+  background-color: var(--colorBrandBackground) !important;
+  border-color: var(--colorBrandBackground) !important;
+  color: #ffffff !important;
+}
+html:not(.dark) main .bg-slate-900:hover,
+html:not(.dark) main .bg-blue-700:hover {
+  background-color: var(--colorBrandBackgroundHover) !important;
+  border-color: var(--colorBrandBackgroundHover) !important;
+}
+html:not(.dark) main .text-blue-700 {
+  color: var(--colorBrandForeground1) !important;
+}
+html:not(.dark) main .bg-blue-50 {
+  background-color: var(--colorBrandBackground2) !important;
+}
+html:not(.dark) main .border-blue-200,
+html:not(.dark) main .border-blue-200\/80,
+html:not(.dark) main .border-blue-200\/90 {
+  border-color: var(--colorBrandStroke2) !important;
+}
+
+/* ── Fluent 2 DetailsList Tables (Sentence Case, Crisp Divider, Subtle Hover) ─ */
+table thead,
+table thead tr {
+  background-color: #f8fafc;
+  border-bottom: 1px solid var(--colorNeutralStroke2);
+}
+html.dark table thead,
+html.dark table thead tr {
+  background-color: #242424;
+}
+
+/* ── Fluent 2 Surface Stepping & Functional Micro-Interactions ──────────────── */
+html:not(.dark) main .bg-white.rounded-lg,
+html:not(.dark) main .bg-white.rounded-xl {
+  box-shadow: var(--shadow-2xs);
+}
+
+button:not(:disabled),
+a[role='tab'],
+.sidebar-item-link {
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: var(--durationFast);
+  transition-timing-function: var(--curveDecelerateMid);
+}
+
+button:not(:disabled):active {
+  transform: scale(0.985);
+}
+
+@keyframes fluentStarPop {
+  0% {
+    transform: scale(0.75);
+  }
+  55% {
+    transform: scale(1.22);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.fluent-star-pop {
+  animation: fluentStarPop 180ms var(--curveDecelerateMid);
+}
+
+@keyframes fluentListEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fluent-list-enter {
+  animation: fluentListEnter 150ms var(--curveDecelerateMid);
+}
+table thead th {
+  color: var(--colorNeutralForeground3);
+  font-weight: 600;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-size: 12px;
+}
+table tbody tr {
+  transition: background-color var(--durationUltraFast) var(--curveEasyEase);
+}
+table tbody tr:hover {
+  background-color: var(--colorNeutralBackground1Hover);
+}
+
+/* ── Fluent 2 Form Fields (Solid White, 4px Radius, Accessible Bottom Stroke) ─ */
+html:not(.dark)
+  main
+  input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='hidden']):not(
+    [type='range']
+  ):not([type='color']),
+html:not(.dark) main select,
+html:not(.dark) main textarea {
+  background-color: var(--colorNeutralBackground1);
+  border-color: var(--colorNeutralStroke1);
+  border-bottom-color: var(--colorNeutralStrokeAccessible);
+  color: var(--colorNeutralForeground1);
+  border-radius: var(--borderRadiusMedium);
+}
+html:not(.dark) main input:not([type='checkbox']):not([type='radio']):hover,
+html:not(.dark) main select:hover,
+html:not(.dark) main textarea:hover {
+  border-color: #c7c7c7;
+  border-bottom-color: #242424;
+}
+html:not(.dark) main input:disabled,
+html:not(.dark) main select:disabled,
+html:not(.dark) main textarea:disabled,
+html:not(.dark) main input[readonly] {
+  background-color: #f5f5f5 !important;
+  color: #707070;
+}
+.atlas-focus-ring:focus-visible,
+main input:not([type='checkbox']):not([type='radio']):focus,
+main select:focus,
+main textarea:focus {
+  outline: none !important;
+  border-color: var(--colorNeutralStroke1) !important;
+  border-bottom: 2px solid var(--colorBrandStroke1) !important;
+  box-shadow: 0 1px 0 0 var(--colorBrandStroke1) !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   COMPREHENSIVE FLUENT 2 DARK MODE SYSTEM (ALL 184 VIEWS & ALL COMPONENTS)
+   Built on Official webDarkTheme Surface Stepping + Zero White Flashes
+   ═══════════════════════════════════════════════════════════════════════════ */
+html.dark body,
+html.dark main {
+  background-color: var(--colorNeutralBackground2) !important;
+  color: var(--colorNeutralForeground1);
+}
+
+/* Shell Landmarks (Stepped Elevation: Rail #141414 < Canvas #1F1F1F < Header/Sidebar/Cards #292929) */
+html.dark header.fluent-topbar {
+  background-color: var(--d365-topbar-bg) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+html.dark aside#app-sidebar,
+html.dark aside#app-sidebar header,
+html.dark aside#app-sidebar footer {
+  background-color: #181818 !important;
+  border-color: var(--colorNeutralStrokeSubtle) !important;
+}
+html.dark .fluent-command-header,
+html.dark .fluent-card-header {
+  background-color: var(--colorNeutralBackground1) !important;
+  border-color: var(--colorNeutralStrokeSubtle) !important;
+}
+html.dark .fluent-acrylic {
+  background: var(--materialAcrylicBg) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  box-shadow: var(--shadow-md) !important;
+}
+html.dark .fluent-beak-top-right::before {
+  background: var(--colorNeutralBackgroundElevated) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+html.dark .ring-white {
+  --tw-ring-color: var(--colorNeutralBackground1) !important;
+}
+
+/* Primary Elevated Card/Container Surfaces (#292929) */
+html.dark .bg-white,
+html.dark .bg-white\/95,
+html.dark .bg-white\/90,
+html.dark .bg-white\/80,
+html.dark .bg-white\/70,
+html.dark .bg-white\/60,
+html.dark .bg-\[\#ffffff\],
+html.dark .bg-\[\#fcfdfd\] {
+  background-color: var(--colorNeutralBackground1) !important;
+}
+
+/* Recessed / Secondary Neutral Surfaces (#1F1F1F or #333333 when nested inside cards) */
+html.dark .bg-\[\#fafafa\],
+html.dark .bg-\[\#faf9f8\],
+html.dark .bg-\[\#faf9f8\]\/90,
+html.dark .bg-\[\#faf9f8\]\/75,
+html.dark .bg-\[\#faf9f8\]\/30,
+html.dark .bg-\[\#faf9f8\]\/20,
+html.dark .bg-\[\#f8f7f6\],
+html.dark .bg-\[\#f6f7f9\],
+html.dark .bg-\[\#f4f7fb\],
+html.dark .bg-\[\#f5f5f5\],
+html.dark .bg-\[\#f3f2f1\],
+html.dark .bg-\[\#f3f2f1\]\/95,
+html.dark .bg-\[\#f3f2f1\]\/70,
+html.dark .bg-\[\#f3f2f1\]\/50,
+html.dark .bg-slate-50,
+html.dark .bg-slate-50\/80,
+html.dark .bg-slate-50\/70,
+html.dark .bg-slate-50\/60,
+html.dark .bg-slate-50\/50,
+html.dark .bg-slate-50\/40,
+html.dark .bg-\[\#f8fafc\],
+html.dark .bg-\[\#f8f9fb\],
+html.dark .bg-\[\#f7f8fa\],
+html.dark .bg-\[\#fafbfc\],
+html.dark .bg-\[\#f9fafb\],
+html.dark .bg-\[\#f3f4f6\],
+html.dark .bg-\[\#f0f2f5\],
+html.dark .bg-\[\#f0f0f0\],
+html.dark .bg-\[\#e9edf2\],
+html.dark .bg-\[\#edf0f5\],
+html.dark .bg-slate-100,
+html.dark .bg-slate-100\/90,
+html.dark .bg-slate-100\/80 {
+  background-color: var(--colorNeutralBackground1Selected) !important;
+}
+html.dark .bg-\[\#edebe9\],
+html.dark .bg-\[\#e1dfdd\],
+html.dark .bg-\[\#e0e0e0\],
+html.dark .bg-\[\#e5e7eb\],
+html.dark .bg-gray-100,
+html.dark .bg-gray-200,
+html.dark .bg-slate-200,
+html.dark .bg-slate-200\/80,
+html.dark .bg-slate-200\/60,
+html.dark .bg-slate-300 {
+  background-color: #3d3d3d !important;
+}
+
+/* Hover States — Strictly Stepped Dark (#383838), ZERO White Flashes! */
+html.dark .hover\:bg-white:hover,
+html.dark .hover\:bg-white\/70:hover,
+html.dark .hover\:bg-white\/60:hover,
+html.dark .hover\:bg-\[\#fafafa\]:hover,
+html.dark .hover\:bg-\[\#faf9f8\]:hover,
+html.dark .hover\:bg-\[\#f5f5f5\]:hover,
+html.dark .hover\:bg-\[\#f9fafb\]:hover,
+html.dark .hover\:bg-\[\#f8fafc\]:hover,
+html.dark .hover\:bg-\[\#f3f4f6\]:hover,
+html.dark .hover\:bg-\[\#f0f2f5\]:hover,
+html.dark .hover\:bg-\[\#f0f0f0\]:hover,
+html.dark .hover\:bg-\[\#f3f2f1\]:hover,
+html.dark .hover\:bg-\[\#edebe9\]:hover,
+html.dark .hover\:bg-\[\#e1dfdd\]:hover,
+html.dark .hover\:bg-\[\#e8eff8\]:hover,
+html.dark .hover\:bg-\[\#ebf3fc\]:hover,
+html.dark .hover\:bg-\[\#ebf3fc\]\/30:hover,
+html.dark .hover\:bg-\[\#cfe4fa\]:hover,
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-100:hover,
+html.dark .hover\:bg-slate-200:hover,
+html.dark .hover\:bg-slate-200\/60:hover,
+html.dark .hover\:bg-slate-300:hover {
+  background-color: var(--colorNeutralBackground1Hover) !important;
+}
+html.dark .active\:bg-\[\#e0e0e0\]:active,
+html.dark .active\:bg-\[\#edebe9\]:active {
+  background-color: var(--colorNeutralBackground1Pressed) !important;
+}
+html.dark .hover\:bg-\[\#fde7e9\]:hover,
+html.dark .hover\:bg-\[\#fdf3f4\]:hover,
+html.dark .hover\:bg-rose-50:hover,
+html.dark .hover\:bg-rose-100:hover {
+  background-color: rgba(197, 15, 31, 0.24) !important;
+}
+html.dark .hover\:bg-\[\#f1faf1\]:hover,
+html.dark .hover\:bg-emerald-50:hover,
+html.dark .hover\:bg-emerald-100:hover {
+  background-color: rgba(16, 124, 16, 0.22) !important;
+}
+html.dark .hover\:bg-\[\#f5f5fc\]:hover,
+html.dark .hover\:bg-indigo-50:hover,
+html.dark .hover\:bg-indigo-50\/50:hover,
+html.dark .hover\:bg-indigo-100:hover,
+html.dark .hover\:bg-blue-100:hover {
+  background-color: rgba(71, 158, 245, 0.20) !important;
+}
+
+/* Dark Primary Brand Buttons */
+html.dark main .bg-slate-900,
+html.dark main .bg-\[\#0f6cbd\],
+html.dark header .bg-\[\#0f6cbd\],
+html.dark .bg-\[\#0f6cbd\] {
+  background-color: var(--colorBrandBackground) !important;
+  border-color: var(--colorBrandBackground) !important;
+  color: #ffffff !important;
+}
+html.dark main .bg-slate-900:hover,
+html.dark main .bg-\[\#0f6cbd\]:hover,
+html.dark header .bg-\[\#0f6cbd\]:hover,
+html.dark .hover\:bg-\[\#115ea3\]:hover {
+  background-color: var(--colorBrandBackgroundHover) !important;
+}
+
+/* Crisp Dark Borders & Hairline Dividers (Including border-black/[0.06]!) */
+html.dark .border-black\/\[0\.06\],
+html.dark .border-black\/\[0\.05\],
+html.dark .border-black\/\[0\.07\],
+html.dark .border-black\/\[0\.08\],
+html.dark .border-\[\#e0e0e0\],
+html.dark .border-\[\#e5e7eb\],
+html.dark .border-\[\#e6e6e6\],
+html.dark .border-\[\#f0f0f0\],
+html.dark .border-\[\#d1d5db\],
+html.dark .border-\[\#d5dce4\],
+html.dark .border-\[\#d9dfe7\],
+html.dark .border-\[\#e1dfdd\],
+html.dark .border-\[\#edebe9\],
+html.dark .border-\[\#edebe9\]\/80,
+html.dark .border-\[\#edebe9\]\/90,
+html.dark .border-\[\#d1d1d1\],
+html.dark .border-\[\#d1d1d1\]\/80,
+html.dark .border-\[\#d1d1d1\]\/90,
+html.dark .border-\[\#d6d4d2\],
+html.dark .border-\[\#c7c7c7\],
+html.dark .border-\[\#c8c6c4\],
+html.dark .border-\[\#e4e9f0\],
+html.dark .border-\[\#e2e8f0\],
+html.dark .border-slate-50,
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-slate-300 {
+  border-color: var(--colorNeutralStroke2) !important;
+}
+html.dark .divide-black\/\[0\.05\] > :not(:last-child),
+html.dark .divide-black\/\[0\.06\] > :not(:last-child),
+html.dark .divide-\[\#f0f0f0\] > :not(:last-child),
+html.dark .divide-\[\#e5e7eb\] > :not(:last-child),
+html.dark .divide-\[\#edebe9\] > :not(:last-child),
+html.dark .divide-\[\#e1dfdd\] > :not(:last-child),
+html.dark .divide-slate-100 > :not(:last-child),
+html.dark .divide-slate-200 > :not(:last-child) {
+  border-color: var(--colorNeutralStroke2) !important;
+}
+
+/* Dark Typography Hierarchy (WCAG AA >= 4.5:1) */
+html.dark .text-\[\#111827\],
+html.dark .text-\[\#1f2937\],
+html.dark .text-\[\#1b1a19\],
+html.dark .text-\[\#242424\],
+html.dark .text-\[\#323130\],
+html.dark .text-slate-950,
+html.dark .text-slate-900,
+html.dark .text-slate-800 {
+  color: var(--colorNeutralForeground1) !important;
+}
+html.dark .text-\[\#374151\],
+html.dark .text-\[\#424242\],
+html.dark .text-\[\#475569\],
+html.dark .text-\[\#4b5563\],
+html.dark .text-\[\#525866\],
+html.dark .text-\[\#605e5c\],
+html.dark .text-\[\#616161\],
+html.dark .text-slate-700,
+html.dark .text-slate-600 {
+  color: var(--colorNeutralForeground2) !important;
+}
+html.dark .text-\[\#6b7280\],
+html.dark .text-\[\#64748b\],
+html.dark .text-\[\#6e7787\],
+html.dark .text-\[\#707070\],
+html.dark .text-\[\#9ca3af\],
+html.dark .text-\[\#a19f9d\],
+html.dark .text-slate-500,
+html.dark .text-slate-400 {
+  color: var(--colorNeutralForeground3) !important;
+}
+html.dark .hover\:text-\[\#242424\]:hover,
+html.dark .hover\:text-slate-900:hover,
+html.dark .hover\:text-slate-800:hover {
+  color: #ffffff !important;
+}
+
+/* Dark Semantic Status Tints — All Variants Covered (Desaturated, Zero Halation) */
+html.dark .bg-\[\#ebf3fc\],
+html.dark .bg-\[\#ebf3fc\]\/30,
+html.dark .bg-\[\#ebf3fc\]\/40,
+html.dark .bg-\[\#ebf3fc\]\/50,
+html.dark .bg-\[\#ebf3fc\]\/70,
+html.dark .bg-\[\#cfe4fa\],
+html.dark .bg-blue-50,
+html.dark .bg-blue-100,
+html.dark .bg-blue-100\/70,
+html.dark .bg-blue-100\/80,
+html.dark .bg-sky-50,
+html.dark .bg-sky-50\/50,
+html.dark .bg-cyan-50 {
+  background-color: var(--colorBrandBackground2) !important;
+}
+html.dark .border-\[\#b4d6fa\],
+html.dark .border-\[\#b4d6fa\]\/60,
+html.dark .border-blue-100,
+html.dark .border-blue-200,
+html.dark .border-blue-300,
+html.dark .border-sky-100,
+html.dark .border-sky-200,
+html.dark .border-cyan-200 {
+  border-color: var(--colorBrandStroke2) !important;
+}
+html.dark .text-\[\#0f6cbd\],
+html.dark .text-blue-900,
+html.dark .text-blue-800,
+html.dark .text-blue-700,
+html.dark .text-blue-600,
+html.dark .text-sky-900,
+html.dark .text-sky-800,
+html.dark .text-sky-700,
+html.dark .text-cyan-800,
+html.dark .text-cyan-700 {
+  color: var(--colorBrandForeground1) !important;
+}
+
+html.dark .bg-\[\#dff6dd\],
+html.dark .bg-\[\#f1faf1\],
+html.dark .bg-emerald-50,
+html.dark .bg-emerald-50\/30,
+html.dark .bg-emerald-50\/40,
+html.dark .bg-emerald-50\/50,
+html.dark .bg-emerald-50\/60,
+html.dark .bg-emerald-50\/80,
+html.dark .bg-emerald-100,
+html.dark .bg-emerald-100\/70,
+html.dark .bg-emerald-100\/80,
+html.dark .bg-emerald-100\/90 {
+  background-color: var(--colorStatusSuccessBackground1) !important;
+}
+html.dark .border-\[\#9fd89f\],
+html.dark .border-emerald-100,
+html.dark .border-emerald-200,
+html.dark .border-emerald-300 {
+  border-color: rgba(108, 203, 95, 0.35) !important;
+}
+html.dark .text-\[\#107c10\],
+html.dark .text-emerald-900,
+html.dark .text-emerald-800,
+html.dark .text-emerald-700,
+html.dark .text-emerald-600,
+html.dark .text-teal-800,
+html.dark .text-teal-700 {
+  color: var(--colorStatusSuccessForeground1) !important;
+}
+
+html.dark .bg-\[\#fff4ce\],
+html.dark .bg-\[\#fff4ce\]\/60,
+html.dark .bg-amber-50,
+html.dark .bg-amber-50\/40,
+html.dark .bg-amber-50\/50,
+html.dark .bg-amber-50\/90,
+html.dark .bg-amber-100,
+html.dark .bg-amber-100\/70,
+html.dark .bg-amber-100\/80,
+html.dark .bg-amber-100\/90,
+html.dark .bg-amber-200\/70 {
+  background-color: var(--colorStatusWarningBackground1) !important;
+}
+html.dark .border-\[\#f2d06b\],
+html.dark .border-amber-100,
+html.dark .border-amber-200,
+html.dark .border-amber-300 {
+  border-color: rgba(247, 185, 85, 0.35) !important;
+}
+html.dark .text-\[\#8a5a00\],
+html.dark .text-amber-900,
+html.dark .text-amber-800,
+html.dark .text-amber-700,
+html.dark .text-amber-600 {
+  color: var(--colorStatusWarningForeground1) !important;
+}
+
+html.dark .bg-\[\#fde7e9\],
+html.dark .bg-\[\#fdf3f4\],
+html.dark .bg-rose-50,
+html.dark .bg-rose-50\/40,
+html.dark .bg-rose-100,
+html.dark .bg-rose-100\/90 {
+  background-color: var(--colorStatusDangerBackground1) !important;
+}
+html.dark .border-\[\#f1bbbc\],
+html.dark .border-rose-100,
+html.dark .border-rose-200,
+html.dark .border-rose-300 {
+  border-color: rgba(255, 153, 164, 0.36) !important;
+}
+html.dark .text-\[\#c50f1f\],
+html.dark .text-rose-900,
+html.dark .text-rose-800,
+html.dark .text-rose-700,
+html.dark .text-rose-600 {
+  color: var(--colorStatusDangerForeground1) !important;
+}
+
+html.dark .bg-\[\#eff0fa\],
+html.dark .bg-\[\#eef0fd\],
+html.dark .bg-\[\#f5f5fc\],
+html.dark .bg-indigo-50,
+html.dark .bg-indigo-50\/40,
+html.dark .bg-indigo-50\/50,
+html.dark .bg-indigo-50\/60,
+html.dark .bg-indigo-50\/70,
+html.dark .bg-indigo-50\/80,
+html.dark .bg-indigo-50\/90,
+html.dark .bg-indigo-100,
+html.dark .bg-indigo-100\/90 {
+  background-color: rgba(91, 95, 199, 0.22) !important;
+}
+html.dark .border-\[\#c8cae8\],
+html.dark .border-indigo-100,
+html.dark .border-indigo-200,
+html.dark .border-indigo-300 {
+  border-color: rgba(166, 167, 220, 0.34) !important;
+}
+html.dark .text-\[\#4f52b2\],
+html.dark .text-indigo-900,
+html.dark .text-indigo-800,
+html.dark .text-indigo-700,
+html.dark .text-indigo-600 {
+  color: #a6a7dc !important;
+}
+
+html.dark .bg-\[\#f4ecfa\],
+html.dark .bg-\[\#f3e8ff\],
+html.dark .bg-purple-50,
+html.dark .bg-purple-50\/50,
+html.dark .bg-purple-50\/80,
+html.dark .bg-purple-100 {
+  background-color: rgba(116, 77, 169, 0.22) !important;
+}
+html.dark .border-\[\#d6c2ea\],
+html.dark .border-purple-100,
+html.dark .border-purple-200 {
+  border-color: rgba(200, 162, 240, 0.34) !important;
+}
+html.dark .text-\[\#744da9\],
+html.dark .text-purple-900,
+html.dark .text-purple-800,
+html.dark .text-purple-700,
+html.dark .text-purple-600 {
+  color: #c8a2f0 !important;
+}
+
+/* Dark Tables (Stepped Header #242424 + Crisp Hover Rail) */
+html.dark table thead,
+html.dark table thead tr {
+  background-color: #242424 !important;
+  border-color: var(--colorNeutralStroke2) !important;
+}
+html.dark table tbody tr:hover {
+  background-color: var(--colorNeutralBackground1Selected) !important;
+  box-shadow: inset 2px 0 0 var(--colorBrandStroke1);
+}
+
+/* Dark Form Controls (Recessed #1F1F1F Fill Inside #292929 Cards + Accessible Bottom Stroke) */
+html.dark input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='hidden']),
+html.dark select,
+html.dark textarea {
+  background-color: #1f1f1f !important;
+  color: #ffffff !important;
+  border-color: #4a4a4a !important;
+  border-bottom-color: #8a8a8a !important;
+}
+html.dark select option {
+  background-color: #292929;
+  color: #ffffff;
+}
+html.dark input:not([type='checkbox']):not([type='radio']):focus,
+html.dark select:focus,
+html.dark textarea:focus {
+  background-color: #1a1a1a !important;
+  border-bottom-color: var(--colorBrandStroke1) !important;
+  box-shadow: 0 1px 0 0 var(--colorBrandStroke1) !important;
+}
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #8a8a8a !important;
+}
+
+/* ── Dynamics 365 Floating Elevated Card (Fluent v9 borderRadiusMedium 4px + shadow4) ─ */
+.atlas-card {
+  background-color: var(--colorNeutralBackground1);
+  border: none;
+  border-radius: var(--borderRadiusMedium) !important;
+  box-shadow: var(--shadow4);
+  transition:
+    box-shadow var(--durationFast) var(--curveDecelerateMid),
+    transform var(--durationFast) var(--curveDecelerateMid);
+}
+.atlas-card-hover:hover {
+  box-shadow: var(--shadow8);
+}
+html.dark .atlas-card {
+  background-color: var(--colorNeutralBackground1) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: var(--shadow-xs) !important;
+}
+
+/* ── Top-Level Page Transition (Official Pure Fade — Zero Residual Transform) ─ */
+@keyframes page-enter {
+  from {
+    opacity: 0.72;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.page-enter {
+  animation: page-enter var(--durationFast) var(--curveEasyEase);
+}
+
+/* ── Turbo Progress Bar (Communication Blue) ──────────────────────────────── */
+.turbo-progress-bar {
+  height: 2px;
+  background: var(--colorBrandBackground);
+}
+
+/* ── Zero-FOUC Dynamics 365 Unified Sitemap Collapse (220px -> 48px Icon Rail) */
+html.sidebar-collapsed aside#app-sidebar {
+  width: 48px !important;
+  min-width: 48px !important;
+}
+html.sidebar-collapsed aside#app-sidebar .d365-nav-label,
+html.sidebar-collapsed aside#app-sidebar .d365-nav-group-header,
+html.sidebar-collapsed aside#app-sidebar .d365-nav-chevron,
+html.sidebar-collapsed aside#app-sidebar .d365-nav-extra,
+html.sidebar-collapsed aside#app-sidebar .d365-nav-sublist,
+html.sidebar-collapsed aside#app-sidebar .d365-switcher-label {
+  display: none !important;
+}
+html.sidebar-collapsed aside#app-sidebar .sidebar-item-link {
+  justify-content: center;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+html.sidebar-collapsed aside#app-sidebar .d365-switcher-btn {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* ── Fluent 2 Ultra-Slim Scrollbars ───────────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #c8c6c4;
+  border-radius: 999px;
+}
+html.dark ::-webkit-scrollbar-thumb {
+  background: #484644;
+}
+
+/* ── Keyboard Keycap (borderRadiusSmall = 2px) ────────────────────────────── */
+.atlas-kbd {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  background: var(--colorNeutralBackground1);
+  color: var(--colorNeutralForeground3);
+  border: 1px solid var(--colorNeutralStroke2);
+  border-radius: var(--borderRadiusSmall);
+  padding: 1px 5px;
+}
+
+/* ── Mobile Utilities & 44px Minimum Touch Targets (Fluent 2 Layout Spec) ─── */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+@media (max-width: 639px) {
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  button.btn-touch {
+    min-height: 44px;
+    font-size: 14px !important;
+  }
+}
+
+/* ── Kanban & Gantt Styles ────────────────────────────────────────────────── */
+.kanban-ghost {
+  opacity: 0.35 !important;
+  border: 2px dashed var(--colorBrandStroke1) !important;
+  background-color: var(--colorBrandBackground2) !important;
+  border-radius: var(--borderRadiusLarge) !important;
+}
+.gantt-bar-draggable {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.gantt-bar-done {
+  background-color: #e0e0e0;
+  color: #242424;
+  border: 1px solid #c7c7c7;
+}
+.gantt-bar-in-progress {
+  background-color: #ebf3fc;
+  color: #0f548c;
+  border: 1px solid #b4d6fa;
+}
+.gantt-bar-delayed {
+  background-color: #fde7e9 !important;
+  color: #c50f1f !important;
+  border: 1px solid #f1bbbc !important;
+}
+.gantt-milestone-diamond {
+  width: 18px;
+  height: 18px;
+  background-color: var(--colorBrandBackground);
+  transform: rotate(45deg);
+  border-radius: var(--borderRadiusSmall);
+}
+
+/* ── Fluent 2 DataGrid Column Header Filter & Sort Triggers ───────────────── */
+.fluent-th-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: -0.25rem -0.375rem;
+  padding: 0.25rem 0.375rem;
+  border-radius: var(--borderRadiusMedium);
+  color: inherit;
+  transition:
+    background-color var(--durationFaster) var(--curveEasyEase),
+    color var(--durationFaster) var(--curveEasyEase);
+}
+.fluent-th-btn:hover {
+  background-color: var(--colorNeutralBackground1Hover);
+  color: var(--colorNeutralForeground1);
+}
+.fluent-th-btn:focus-visible {
+  outline: 2px solid var(--colorBrandStroke1);
+  outline-offset: 1px;
+}
+.fluent-th-btn.is-filtered {
+  color: var(--colorBrandForeground1);
+}
+.fluent-th-btn.is-filtered:hover {
+  background-color: var(--colorBrandBackground2);
+}
+html.dark .fluent-th-btn:hover {
+  background-color: var(--colorNeutralBackground1Hover) !important;
+  color: #ffffff !important;
+}
+html.dark .fluent-th-btn.is-filtered {
+  color: var(--colorBrandForeground1) !important;
+}
+html.dark .fluent-th-btn.is-filtered:hover {
+  background-color: var(--colorBrandBackground2) !important;
+}
+html.dark .fluent-th-icons .text-\[\#0f6cbd\] {
+  color: var(--colorBrandForeground1) !important;
+}
+
+/* ── Atlas Brand Logo Dark Mode Tones ─────────────────────────────────────── */
+html.dark .atlas-logo-primary {
+  fill: #2886de;
+}
+html.dark .atlas-logo-accent {
+  fill: #77b7f7;
+}
+html.dark .atlas-logo-deep {
+  fill: #115ea3;
+}
+
+/* ── Fluent 2 Record View-Mode (Read-First Object Page, Dynamics 365 Pattern) ─ */
+form.fluent-view-mode input:not([type='checkbox']):not([type='radio']):not([type='hidden']),
+form.fluent-view-mode select,
+form.fluent-view-mode textarea {
+  background-color: var(--colorNeutralBackground2) !important;
+  color: var(--colorNeutralForeground1) !important;
+  border-color: transparent !important;
+  border-bottom-color: var(--colorNeutralStrokeSubtle) !important;
+  box-shadow: none !important;
+  cursor: default !important;
+  opacity: 1 !important;
+  -webkit-text-fill-color: var(--colorNeutralForeground1) !important;
+}
+form.fluent-view-mode select {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  background-image: none !important;
+}
+form.fluent-view-mode input[type='checkbox'],
+form.fluent-view-mode input[type='radio'] {
+  pointer-events: none;
+  opacity: 0.85;
+}
+form.fluent-view-mode label:has(input[type='checkbox'][disabled]),
+form.fluent-view-mode label:has(input[type='radio'][disabled]) {
+  cursor: default !important;
+  pointer-events: none;
+}
+
+/* ── Official Microsoft Fluent 2 / Dynamics 365 Button System (.atlas-btn) ── */
+@layer components {
+.atlas-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: 32px;
+  padding: 0.375rem 0.75rem;
+  border-radius: var(--borderRadiusMedium, 4px);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  border: 1px solid transparent;
+  transition:
+    background-color 110ms ease,
+    border-color 110ms ease,
+    color 110ms ease,
+    box-shadow 110ms ease,
+    transform 80ms ease;
+}
+.atlas-btn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+.atlas-btn:focus-visible {
+  outline: 2px solid var(--colorBrandStroke1, #0f6cbd);
+  outline-offset: 2px;
+}
+.atlas-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.atlas-btn-primary {
+  background-color: #0f6cbd;
+  color: #ffffff !important;
+  border-color: #0f6cbd;
+  box-shadow: 0 1px 2px rgba(15, 108, 189, 0.18);
+}
+.atlas-btn-primary:hover {
+  background-color: #115ea3;
+  border-color: #115ea3;
+}
+.atlas-btn-primary:active {
+  background-color: #0f548c;
+}
+
+.atlas-btn-secondary,
+.atlas-btn-outline {
+  background-color: #ffffff;
+  color: #242424 !important;
+  border-color: #d1d1d1;
+  border-bottom-color: #b3b3b3;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.03);
+}
+.atlas-btn-secondary:hover,
+.atlas-btn-outline:hover {
+  background-color: #f5f5f5;
+  border-color: #c7c7c7;
+  color: #141414 !important;
+}
+.atlas-btn-secondary:active,
+.atlas-btn-outline:active {
+  background-color: #e8e8e8;
+}
+
+.atlas-btn-ghost {
+  background-color: transparent;
+  color: #424242 !important;
+  border-color: transparent;
+}
+.atlas-btn-ghost:hover {
+  background-color: #f0f0f0;
+  color: #242424 !important;
+}
+
+.atlas-btn-danger {
+  background-color: #ffffff;
+  color: #c50f1f !important;
+  border-color: #f1bbbc;
+}
+.atlas-btn-danger:hover {
+  background-color: #fdf3f4;
+  border-color: #c50f1f;
+}
+
+html.dark .atlas-btn-secondary,
+html.dark .atlas-btn-outline {
+  background-color: #292929;
+  color: #f5f5f5 !important;
+  border-color: #4a4a4a;
+  border-bottom-color: #616161;
+}
+html.dark .atlas-btn-secondary:hover,
+html.dark .atlas-btn-outline:hover {
+  background-color: #333333;
+  border-color: #666666;
+}
+html.dark .atlas-btn-ghost {
+  color: #d6d6d6 !important;
+}
+html.dark .atlas-btn-ghost:hover {
+  background-color: #2e2e2e;
+  color: #ffffff !important;
+}
+html.dark .atlas-btn-danger {
+  background-color: #292929;
+  color: #f48771 !important;
+  border-color: rgba(244, 135, 113, 0.35);
+}
+html.dark .atlas-btn-danger:hover {
+  background-color: rgba(197, 15, 31, 0.2);
+  border-color: #f48771;
+}
+
+/* ── Official Microsoft Fluent 2 / Dynamics 365 Form Inputs (.atlas-input) ── */
+.atlas-input {
+  display: block;
+  width: 100%;
+  min-height: 34px;
+  padding: 0.42rem 0.7rem;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: #242424;
+  background-color: var(--d365-input-bg);
+  border: 1px solid transparent;
+  border-bottom: 1px solid transparent;
+  border-radius: var(--borderRadiusMedium, 4px);
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease,
+    background-color 120ms ease;
+}
+.atlas-input::placeholder {
+  color: #8a8886;
+}
+.atlas-input:hover:not(:disabled):not(:focus):not([readonly]) {
+  background-color: var(--d365-input-bg-hover);
+}
+.atlas-input:focus {
+  outline: none;
+  background-color: #ffffff;
+  border-color: #e0e0e0;
+  border-bottom: 2px solid #0f6cbd;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+/* Clean Dynamics 365 Read-Only / Disabled State (zero ugly harsh borders or faded opacity) */
+fieldset:disabled .atlas-input,
+.atlas-input:disabled,
+.atlas-input[readonly],
+fieldset:disabled input:not([type='checkbox']):not([type='radio']):not([type='hidden']),
+fieldset:disabled select,
+fieldset:disabled textarea {
+  background-color: #f5f5f5 !important;
+  color: #242424 !important;
+  border-color: transparent !important;
+  border-bottom-color: transparent !important;
+  box-shadow: none !important;
+  cursor: default !important;
+  opacity: 1 !important;
+  -webkit-text-fill-color: #242424;
+}
+html.dark .atlas-input {
+  background-color: var(--d365-input-bg) !important;
+  color: #f5f5f5 !important;
+  border-color: transparent !important;
+}
+html.dark .atlas-input:hover:not(:disabled):not(:focus):not([readonly]) {
+  background-color: var(--d365-input-bg-hover) !important;
+}
+html.dark .atlas-input:focus {
+  background-color: #1f1f1f !important;
+  border-color: #424242 !important;
+  border-bottom: 2px solid #479ef5 !important;
+}
+html.dark fieldset:disabled .atlas-input,
+html.dark .atlas-input:disabled,
+html.dark .atlas-input[readonly],
+html.dark fieldset:disabled input:not([type='checkbox']):not([type='radio']):not([type='hidden']),
+html.dark fieldset:disabled select,
+html.dark fieldset:disabled textarea {
+  background-color: #242424 !important;
+  color: #e5e5e5 !important;
+  border-color: transparent !important;
+  border-bottom-color: transparent !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+  -webkit-text-fill-color: #e5e5e5;
+}
+textarea.atlas-input {
+  min-height: 76px;
+  resize: vertical;
+}
+
+/* ── Dynamics 365 Floating Command Bar & Card Primitives ──────────────────── */
+.d365-command-bar {
+  min-height: 44px;
+  padding: 5px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  background-color: var(--colorNeutralBackground1);
+  border: 1px solid #e6e6e6;
+  border-radius: 6px;
+  box-shadow: var(--d365-card-shadow);
+}
+html.dark .d365-command-bar {
+  background-color: var(--colorNeutralBackground1);
+  border-color: rgba(255, 255, 255, 0.09);
+}
+
+.d365-cmd-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #242424;
+  background-color: transparent;
+  border: 1px solid transparent;
+  transition: background-color 120ms ease, color 120ms ease;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.d365-cmd-btn:hover:not(:disabled) {
+  background-color: #f3f3f3;
+  color: #111827;
+}
+html.dark .d365-cmd-btn {
+  color: #e5e5e5;
+}
+html.dark .d365-cmd-btn:hover:not(:disabled) {
+  background-color: #333333;
+  color: #ffffff;
+}
+
+/* ── Fluent UI v9 Indeterminate ProgressBar Animation ─────────────────────── */
+@keyframes fluentProgressIndeterminate {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(360%);
+  }
+}
+.fluent-progress-indeterminate {
+  animation: fluentProgressIndeterminate 1.8s var(--curveEasyEase) infinite;
+}
+
+/* ── Dynamics 365 Command Action Group ────────────────────────────────────── */
+.dynamics-command-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex-wrap: wrap;
+}
+.dynamics-command-divider {
+  width: 1px;
+  height: 20px;
+  background-color: #e1dfdd;
+  margin: 0 0.125rem;
+}
+html.dark .dynamics-command-divider {
+  background-color: #3d3d3d;
+}
+}

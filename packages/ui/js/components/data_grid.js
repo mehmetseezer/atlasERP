@@ -121,10 +121,10 @@ export function registerDataGrid(Alpine) {
             th.innerHTML = ''
             const btn = document.createElement('button')
             btn.type = 'button'
-            btn.className = `fluent-th-btn inline-flex items-center gap-1.5 w-full ${alignClass} group cursor-pointer focus:outline-none`
+            btn.className = `fluent-th-btn ${alignClass}`
             btn.setAttribute('aria-haspopup', 'dialog')
             btn.setAttribute('title', `${label} — Sırala ve filtrele`)
-            btn.innerHTML = `<span class="truncate">${origHtml}</span><span class="fluent-th-icons inline-flex items-center gap-0.5 shrink-0"><i class="ti ti-chevron-down text-[11px] opacity-45 group-hover:opacity-100 transition-opacity"></i></span>`
+            btn.innerHTML = `<span>${origHtml}</span><span class="fluent-th-icons" aria-hidden="true"><i class="ti ti-chevron-down"></i></span>`
             btn.addEventListener('click', (e) => {
               e.stopPropagation()
               this.openColumnMenu(idx, btn)
@@ -290,15 +290,15 @@ export function registerDataGrid(Alpine) {
 
           let iconsHtml = ''
           if (sorted === 'asc') {
-            iconsHtml += '<i class="ti ti-arrow-up text-[11px] text-[#0f6cbd]"></i>'
+            iconsHtml += '<i class="ti ti-arrow-up"></i>'
           } else if (sorted === 'desc') {
-            iconsHtml += '<i class="ti ti-arrow-down text-[11px] text-[#0f6cbd]"></i>'
+            iconsHtml += '<i class="ti ti-arrow-down"></i>'
           }
           if (filtered) {
-            iconsHtml += '<i class="ti ti-filter-filled text-[11px] text-[#0f6cbd]"></i>'
+            iconsHtml += '<i class="ti ti-filter-filled"></i>'
           } else {
             iconsHtml +=
-              '<i class="ti ti-chevron-down text-[11px] opacity-45 group-hover:opacity-100 transition-opacity"></i>'
+              '<i class="ti ti-chevron-down"></i>'
           }
           iconSlot.innerHTML = iconsHtml
         }
@@ -375,9 +375,9 @@ export function registerDataGrid(Alpine) {
           tr.dataset.fluentEmpty = 'true'
           const td = document.createElement('td')
           td.colSpan = Math.max(1, this.columns.length)
-          td.className = 'py-10 px-5 text-center text-xs text-[#616161]'
+          td.className = 'ax-grid__empty'
           td.innerHTML =
-            '<i class="ti ti-filter-off text-2xl block mb-1.5 opacity-60"></i><span>Seçili filtrelere uygun kayıt bulunamadı.</span>'
+            '<i class="ti ti-filter-off" aria-hidden="true"></i><span>Seçili filtrelere uyan satır yok.</span>'
           tr.appendChild(td)
           tbody.appendChild(tr)
           this._emptyFilterRow = tr

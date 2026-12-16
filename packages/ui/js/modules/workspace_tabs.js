@@ -58,19 +58,6 @@ function resolveIconForRoute(route) {
     }
   } catch (_) {}
   if (route === '/') return 'ti ti-home'
-  if (route.startsWith('/crm')) return 'ti ti-target-arrow'
-  if (route.startsWith('/sales')) return 'ti ti-shopping-cart'
-  if (route.startsWith('/purchase')) return 'ti ti-truck-delivery'
-  if (route.startsWith('/contacts')) return 'ti ti-address-book'
-  if (route.startsWith('/product')) return 'ti ti-box'
-  if (route.startsWith('/discuss')) return 'ti ti-messages'
-  if (route.startsWith('/invoicing')) return 'ti ti-receipt-2'
-  if (route.startsWith('/stock')) return 'ti ti-building-warehouse'
-  if (route.startsWith('/project')) return 'ti ti-subtask'
-  if (route.startsWith('/hr')) return 'ti ti-users-group'
-  if (route.startsWith('/mrp')) return 'ti ti-building-factory'
-  if (route.startsWith('/quality')) return 'ti ti-rosette-discount-check'
-  if (route.startsWith('/helpdesk')) return 'ti ti-headset'
   return 'ti ti-file-description'
 }
 

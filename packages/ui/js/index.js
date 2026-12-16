@@ -8,6 +8,7 @@
  */
 import '@hotwired/turbo'
 import Alpine from 'alpinejs'
+import focus from '@alpinejs/focus'
 import Sortable from 'sortablejs'
 
 import { installIconResolver } from './behaviors/icon_resolver.js'
@@ -19,13 +20,15 @@ import { registerUiStore } from './stores/ui.js'
 import { registerToastStore } from './stores/toasts.js'
 import { registerLoadingStore } from './stores/loading.js'
 import { registerDataGrid } from './components/data_grid.js'
-import { registerTopbarSearch } from './components/topbar_search.js'
+import { registerLookup } from './components/lookup.js'
+import { registerDatePicker } from './components/date_picker.js'
 import { registerKanbanBoard } from './components/kanban_board.js'
 import { registerGanttTimeline } from './components/gantt_timeline.js'
 import { installTurboHooks } from './lifecycle/turbo_hooks.js'
 import { installSubmitGuard } from './lifecycle/submit_guard.js'
 
 window.Alpine = Alpine
+Alpine.plugin(focus)
 window.Sortable = Sortable
 
 // Global window helpers used from inline Edge markup
@@ -43,7 +46,8 @@ registerToastStore(Alpine)
 
 // Alpine components (x-data="…")
 registerDataGrid(Alpine)
-registerTopbarSearch(Alpine)
+registerLookup(Alpine)
+registerDatePicker(Alpine)
 registerKanbanBoard(Alpine)
 registerGanttTimeline(Alpine)
 

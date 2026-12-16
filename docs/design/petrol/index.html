@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="tr">
+<head><meta charset="utf-8"><title>Atlas ERP · Petrol tasarım önizlemesi</title><link rel="stylesheet" href="tokens.css"></head>
+<body>
+<div id="app"></div>
+<script>
+const P = new URLSearchParams(location.search)
+const screen = P.get('s') || 'list'
+if (P.get('dark')) document.documentElement.classList.add('dark')
+
+const side = (active) => `
+<aside class="side">
+  <div class="brand"><span class="brand-mark">A</span>Atlas ERP</div>
+  <div class="company"><span class="av">AG</span><div><b>Anadolu Gıda A.Ş.</b><small>Merkez · TRY</small></div><i class="ti ti-selector" style="margin-left:auto;color:var(--atlas-fg-3);font-size:16px"></i></div>
+  <nav class="nav">
+    <a class="${active==='home'?'on':''}"><i class="ti ti-layout-dashboard"></i>Genel bakış</a>
+    <a><i class="ti ti-inbox"></i>Görevlerim<span class="count">7</span></a>
+    <h6>Satış</h6>
+    <a class="${active==='sales'?'on':''}"><i class="ti ti-receipt-2"></i>Satış siparişleri<span class="count">134</span></a>
+    <a><i class="ti ti-file-invoice"></i>Teklifler</a>
+    <a><i class="ti ti-users"></i>Müşteriler</a>
+    <h6>Operasyon</h6>
+    <a><i class="ti ti-package"></i>Ürünler</a>
+    <a><i class="ti ti-building-warehouse"></i>Stok</a>
+    <a><i class="ti ti-truck-delivery"></i>Satın alma</a>
+    <h6>Finans</h6>
+    <a><i class="ti ti-report-money"></i>Muhasebe</a>
+    <a><i class="ti ti-chart-bar"></i>Raporlar</a>
+  </nav>
+  <div class="side-foot"><span class="user-av">MS</span><div><b>Mehmet S.</b><small>Satış yöneticisi</small></div><i class="ti ti-settings" style="margin-left:auto;color:var(--atlas-fg-3)"></i></div>
+</aside>`
+
+const topbar = (crumbs) => `
+<header class="top">
+  <div class="crumbs">${crumbs}</div>
+  <div class="cmdk"><i class="ti ti-search" style="font-size:16px"></i>Ara veya komut çalıştır…<span class="kbd">Ctrl K</span></div>
+  <span class="icon-btn"><i class="ti ti-plus"></i></span>
+  <span class="icon-btn"><i class="ti ti-bell"></i><span class="dot"></span></span>
+  <span class="icon-btn"><i class="ti ti-${document.documentElement.classList.contains('dark')?'sun':'moon'}"></i></span>
+</header>`
+
+const rows = [
+  ['SO-2026-0148','Ege Tekstil Ltd.','ET','16.12.2026','Ayşe Y.','Onay bekliyor','warn','48.250,00'],
+  ['SO-2026-0147','Marmara Lojistik A.Ş.','ML','16.12.2026','Mehmet S.','Onaylandı','ok','127.900,00'],
+  ['SO-2026-0146','Karadeniz Fındık Koop.','KF','15.12.2026','Zeynep D.','Sevk edildi','info','86.430,50'],
+  ['SO-2026-0145','Anka Yapı Market','AY','15.12.2026','Ayşe Y.','Faturalandı','neutral','12.780,00'],
+  ['SO-2026-0144','Doğa Organik Ürünler','DO','14.12.2026','Mehmet S.','Onaylandı','ok','39.615,75'],
+  ['SO-2026-0143','Bosphorus Cafe Zinciri','BC','14.12.2026','Can T.','Kredi limiti aşıldı','bad','214.000,00'],
+  ['SO-2026-0142','Toros Tarım Makineleri','TT','13.12.2026','Zeynep D.','Sevk edildi','info','58.120,00'],
+  ['SO-2026-0141','İzmir Ambalaj San.','İA','13.12.2026','Can T.','Taslak','neutral','7.450,00'],
+  ['SO-2026-0140','Kapadokya Otelcilik','KO','12.12.2026','Ayşe Y.','Faturalandı','neutral','93.300,00'],
+  ['SO-2026-0139','Anadolu Medikal','AM','12.12.2026','Mehmet S.','Onaylandı','ok','31.980,00'],
+]
+
+const list = () => `
+<div class="shell">${side('sales')}
+<main class="main">${topbar('Satış <i class="ti ti-chevron-right" style="font-size:14px"></i> <b>Satış siparişleri</b>')}
+<div class="content">
+  <div class="ph"><div><h1>Satış siparişleri</h1><p>Bu ay 134 sipariş · 2.184.560,00 ₺ toplam</p></div>
+    <div class="actions"><button class="btn"><i class="ti ti-download"></i>Dışa aktar</button><button class="btn primary"><i class="ti ti-plus"></i>Yeni sipariş</button></div></div>
+  <section class="card">
+    <div class="views"><a class="on">Tümü <span class="c">134</span></a><a>Onay bekleyen <span class="c">9</span></a><a>Sevk edilecek <span class="c">21</span></a><a>Benim siparişlerim <span class="c">38</span></a><a style="color:var(--atlas-fg-3)"><i class="ti ti-plus" style="font-size:15px"></i>Görünüm</a></div>
+    <div class="toolbar">
+      <div class="search"><i class="ti ti-search" style="font-size:16px"></i>Sipariş no, müşteri…</div>
+      <span class="chip set"><i class="ti ti-calendar"></i>Aralık 2026<i class="ti ti-x"></i></span>
+      <span class="chip"><i class="ti ti-plus"></i>Durum</span>
+      <span class="chip"><i class="ti ti-plus"></i>Satış temsilcisi</span>
+      <div style="margin-left:auto;display:flex;gap:6px"><button class="btn ghost sm"><i class="ti ti-layout-columns"></i>Kolonlar</button><button class="btn ghost sm"><i class="ti ti-baseline-density-medium"></i>Yoğunluk</button></div>
+    </div>
+    <div class="bulk"><span class="cb on"></span>2 sipariş seçildi<button class="btn sm" style="margin-left:8px"><i class="ti ti-check"></i>Onayla</button><button class="btn sm"><i class="ti ti-printer"></i>Yazdır</button><button class="btn sm danger"><i class="ti ti-trash"></i>Sil</button></div>
+    <table>
+      <thead><tr><th style="width:36px"><span class="cb"></span></th><th>Sipariş no <i class="ti ti-arrow-down" style="font-size:12px"></i></th><th>Müşteri</th><th>Tarih</th><th>Temsilci</th><th>Durum</th><th class="r">Tutar (₺)</th><th></th></tr></thead>
+      <tbody>${rows.map((r,i)=>`<tr class="${i===1||i===4?'sel':''}"><td><span class="cb ${i===1||i===4?'on':''}"></span></td><td class="mono">${r[0]}</td><td><div class="cust"><i>${r[2]}</i>${r[1]}</div></td><td class="num muted">${r[3]}</td><td>${r[4]}</td><td><span class="badge b-${r[6]}">${r[5]}</span></td><td class="r num" style="font-weight:500">${r[7]}</td><td class="r"><i class="ti ti-dots" style="color:var(--atlas-fg-3)"></i></td></tr>`).join('')}</tbody>
+    </table>
+    <div class="foot">134 kayıttan 1–10 arası<span style="margin-left:12px">Sayfa başına <b style="color:var(--atlas-fg);font-weight:500">10</b></span>
+      <div class="pager"><span><i class="ti ti-chevron-left" style="font-size:15px"></i></span><span class="on">1</span><span>2</span><span>3</span><span>…</span><span>14</span><span><i class="ti ti-chevron-right" style="font-size:15px"></i></span></div></div>
+  </section>
+</div></main></div>`
+
+const lines = [
+  ['TKS-1042','Pamuklu kumaş · ham, 160 cm','1.200','m','32,50','%10','35.100,00'],
+  ['TKS-2210','Polyester astar · siyah','400','m','18,75','—','7.500,00'],
+  ['AKS-0031','Metal fermuar · 20 cm','2.500','adet','1,46','—','3.650,00'],
+]
+const record = () => `
+<div class="shell">${side('sales')}
+<main class="main">${topbar('Satış <i class="ti ti-chevron-right" style="font-size:14px"></i> Satış siparişleri <i class="ti ti-chevron-right" style="font-size:14px"></i> <b>SO-2026-0148</b>')}
+<div class="rec-bar">
+  <div><h1><span class="mono" style="font-size:18px;font-weight:500">SO-2026-0148</span><span class="badge b-warn">Onay bekliyor</span></h1><div class="meta">Ege Tekstil Ltd. · Ayşe Y. oluşturdu, 16.12.2026 10:42 · sürüm 3</div></div>
+  <div class="actions"><span class="muted" style="font-size:12.5px;margin-right:6px"><i class="ti ti-circle-check" style="font-size:14px;color:var(--atlas-success);vertical-align:-2px"></i> Kaydedildi</span><button class="btn"><i class="ti ti-printer"></i>Yazdır</button><button class="btn"><i class="ti ti-x"></i>Reddet</button><button class="btn primary"><i class="ti ti-check"></i>Onayla</button><button class="btn ghost" style="padding:0 8px"><i class="ti ti-dots-vertical"></i></button></div>
+</div>
+<div class="content" style="padding-top:0">
+  <div class="steps"><div class="step done"><i class="n">✓</i><div>Taslak<small>16.12 · Ayşe Y.</small></div></div><div class="step cur"><i class="n">2</i><div>Onay<small>Satış yöneticisi</small></div></div><div class="step"><i class="n">3</i><div>Sevkiyat<small>Depo</small></div></div><div class="step"><i class="n">4</i><div>Fatura<small>Muhasebe</small></div></div></div>
+  <div class="rec-grid">
+    <div style="display:flex;flex-direction:column;gap:18px">
+      <section class="card"><div class="card-h"><h3>Sipariş bilgileri</h3></div>
+        <div class="card-b grid2">
+          <div class="field"><label>Müşteri<span class="req">*</span></label><div class="input"><span class="user-av" style="width:22px;height:22px;font-size:10px;border-radius:5px">ET</span>Ege Tekstil Ltd.<i class="ti ti-chevron-down after"></i></div></div>
+          <div class="field"><label>Sipariş tarihi<span class="req">*</span></label><div class="input"><i class="ti ti-calendar"></i><span class="num">16.12.2026</span></div></div>
+          <div class="field"><label>Teslim adresi</label><div class="input">Atatürk OSB, 10007 Sk. No:4, Çiğli / İzmir<i class="ti ti-chevron-down after"></i></div></div>
+          <div class="field"><label>Teslim tarihi</label><div class="input focus"><i class="ti ti-calendar"></i><span class="num">23.12.2026</span></div><div class="hint">Stokta: tüm kalemler 19.12'de hazır</div></div>
+          <div class="field"><label>Ödeme koşulu</label><div class="input">30 gün vadeli<i class="ti ti-chevron-down after"></i></div></div>
+          <div class="field"><label>Müşteri sipariş no</label><div class="input bad">ET-PO-</div><div class="err"><i class="ti ti-alert-circle" style="font-size:14px"></i>Müşteri sipariş numarası eksik görünüyor.</div></div>
+        </div></section>
+      <section class="card"><div class="card-h"><h3>Kalemler</h3><span class="sub">3 kalem</span><button class="btn sm" style="margin-left:auto"><i class="ti ti-plus"></i>Kalem ekle</button></div>
+        <table><thead><tr><th>Ürün</th><th>Açıklama</th><th class="r">Miktar</th><th>Birim</th><th class="r">Birim fiyat</th><th class="r">İskonto</th><th class="r">Tutar (₺)</th></tr></thead>
+        <tbody>${lines.map(l=>`<tr><td class="mono">${l[0]}</td><td>${l[1]}</td><td class="r num">${l[2]}</td><td class="muted">${l[3]}</td><td class="r num">${l[4]}</td><td class="r num muted">${l[5]}</td><td class="r num" style="font-weight:500">${l[6]}</td></tr>`).join('')}</tbody></table>
+        <div style="display:flex"><div class="totals num"><div><span>Ara toplam</span><span>46.250,00</span></div><div><span>İskonto</span><span>−3.900,00</span></div><div><span>KDV %20</span><span>8.470,00</span></div><div class="grand"><span>Genel toplam</span><span>50.820,00 ₺</span></div></div></div>
+      </section>
+    </div>
+    <aside class="card" style="align-self:start"><div class="card-h"><h3>Etkinlik</h3><span class="sub" style="margin-left:auto">Tümü</span></div>
+      <div class="composer"><i class="ti ti-message-circle" style="font-size:16px"></i>Not ekle veya @bahset…</div>
+      <div class="tl">
+        <div class="tl-item"><span class="tl-ic brand"><i class="ti ti-send"></i></span><div><b>Onaya gönderildi</b><p>Ayşe Y. → Mehmet S.</p><time>Bugün 10:58</time></div></div>
+        <div class="tl-item"><span class="tl-ic"><i class="ti ti-pencil"></i></span><div><b>Teslim tarihi değişti</b><p><s class="muted">20.12.2026</s> → 23.12.2026</p><time>Bugün 10:51</time></div></div>
+        <div class="tl-item"><span class="tl-ic"><i class="ti ti-message-circle"></i></span><div><b>Ayşe Y.</b><p>Müşteri astar rengini siyah olarak teyit etti.</p><time>Bugün 10:47</time></div></div>
+        <div class="tl-item"><span class="tl-ic ok"><i class="ti ti-plus"></i></span><div><b>Sipariş oluşturuldu</b><p>Teklif TK-2026-0091'den</p><time>Bugün 10:42</time></div></div>
+      </div></aside>
+  </div>
+</div></main></div>`
+
+const spark = (pts, color) => { const w=200,h=34,max=Math.max(...pts),min=Math.min(...pts); const d=pts.map((p,i)=>`${i?'L':'M'}${(i/(pts.length-1)*w).toFixed(1)},${(h-3-(p-min)/(max-min||1)*(h-6)).toFixed(1)}`).join(' '); return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" width="100%"><path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>` }
+const months = ['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara']
+const s1=[1.42,1.51,1.48,1.63,1.71,1.69,1.82,1.77,1.93,2.01,1.96,2.18], s0=[1.31,1.35,1.39,1.44,1.49,1.52,1.58,1.61,1.66,1.70,1.74,1.80]
+const chart = () => { const W=680,H=230,pad=28, max=2.4; const bw=(W-pad*2)/12; return `<svg viewBox="0 0 ${W} ${H+24}" width="100%">
+  ${[0,.6,1.2,1.8,2.4].map(v=>{const y=H-v/max*(H-10);return `<line x1="${pad}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--atlas-border)"/><text x="0" y="${y+4}" font-size="11" fill="var(--atlas-fg-3)" font-family="IBM Plex Sans">${v.toFixed(1).replace('.',',')}</text>`}).join('')}
+  ${s1.map((v,i)=>{const x=pad+i*bw+bw*.22, h=v/max*(H-10); return `<rect x="${x}" y="${H-h}" width="${bw*.56}" height="${h}" rx="3" fill="${i===11?'var(--atlas-brand-600)':'var(--atlas-brand-200)'}"/><text x="${x+bw*.28}" y="${H+18}" font-size="11" text-anchor="middle" fill="var(--atlas-fg-3)" font-family="IBM Plex Sans">${months[i]}</text>`}).join('')}
+  <path d="${s0.map((v,i)=>`${i?'L':'M'}${pad+i*bw+bw/2},${H-v/max*(H-10)}`).join(' ')}" fill="none" stroke="var(--atlas-accent-500)" stroke-width="2" stroke-dasharray="4 4"/>
+</svg>` }
+const dash = () => `
+<div class="shell">${side('home')}
+<main class="main">${topbar('<b>Genel bakış</b>')}
+<div class="content">
+  <div class="ph"><div><h1>Günaydın, Mehmet</h1><p>16 Aralık 2026, Çarşamba · Anadolu Gıda A.Ş.</p></div><div class="actions"><button class="btn"><i class="ti ti-calendar"></i>Bu ay</button><button class="btn"><i class="ti ti-adjustments-horizontal"></i>Düzenle</button></div></div>
+  <div class="kpis">
+    <section class="card kpi"><div class="lbl"><i class="ti ti-receipt-2" style="color:var(--atlas-brand-600)"></i>Aylık ciro</div><div class="val">2,18 M ₺</div><span class="delta up"><i class="ti ti-trending-up" style="font-size:15px"></i>%11,2 geçen aya göre</span>${spark(s1,'var(--atlas-brand-500)')}</section>
+    <section class="card kpi"><div class="lbl"><i class="ti ti-clock-hour-4" style="color:var(--atlas-accent-500)"></i>Onay bekleyen</div><div class="val">9</div><span class="delta down"><i class="ti ti-trending-up" style="font-size:15px"></i>3 sipariş 48 saati geçti</span>${spark([3,5,4,6,5,7,6,8,7,9,8,9],'var(--atlas-accent-500)')}</section>
+    <section class="card kpi"><div class="lbl"><i class="ti ti-truck-delivery" style="color:var(--atlas-brand-600)"></i>Zamanında teslim</div><div class="val">%94,6</div><span class="delta up"><i class="ti ti-trending-up" style="font-size:15px"></i>%1,8 puan</span>${spark([90,91,92,91,93,92,93,94,93,94,95,94.6],'var(--atlas-brand-500)')}</section>
+    <section class="card kpi"><div class="lbl"><i class="ti ti-cash" style="color:var(--atlas-danger)"></i>Vadesi geçen alacak</div><div class="val">412,8 B ₺</div><span class="delta down"><i class="ti ti-trending-down" style="font-size:15px"></i>6 müşteri · en eski 41 gün</span>${spark([300,320,310,350,360,340,380,370,390,400,405,412],'var(--atlas-danger)')}</section>
+  </div>
+  <div class="dash-grid">
+    <section class="card"><div class="card-h"><h3>Aylık satış</h3><span class="sub">milyon ₺</span><div class="legend" style="margin-left:auto"><span><i style="background:var(--atlas-brand-500)"></i>2026</span><span><i style="background:var(--atlas-accent-500)"></i>2025</span></div></div><div class="card-b">${chart()}</div></section>
+    <div style="display:flex;flex-direction:column;gap:18px">
+      <section class="card"><div class="card-h"><h3>Görevlerim</h3><span class="sub" style="margin-left:auto">7 açık</span></div>
+        <div class="task"><span class="cb"></span><div><b style="font-weight:500">SO-2026-0148 siparişini onayla</b><div class="meta">Ege Tekstil · 48.250,00 ₺ · bugün</div></div></div>
+        <div class="task"><span class="cb"></span><div><b style="font-weight:500">Bosphorus Cafe kredi limitini gözden geçir</b><div class="meta">Limit aşımı 64.000 ₺ · yarın</div></div></div>
+        <div class="task"><span class="cb on"></span><div><b style="font-weight:500;color:var(--atlas-fg-3);text-decoration:line-through">Aralık fiyat listesini yayımla</b><div class="meta">Tamamlandı · 09:15</div></div></div>
+      </section>
+      <section class="card"><div class="card-h"><h3>En çok satan müşteriler</h3></div><div class="card-b" style="padding-top:8px">
+        ${[['Marmara Lojistik',100,'412,6 B'],['Bosphorus Cafe',78,'321,0 B'],['Karadeniz Fındık',61,'251,4 B'],['Toros Tarım',44,'183,2 B']].map(r=>`<div class="bar-row"><span>${r[0]}</span><div class="bar"><span style="width:${r[1]}%"></span></div><span class="r num" style="text-align:right">${r[2]} ₺</span></div>`).join('')}
+      </div></section>
+    </div>
+  </div>
+</div></main></div>`
+
+const palette = () => list() + `
+<div class="overlay"><div class="palette">
+  <div class="q"><i class="ti ti-search"></i>ege<span style="width:2px;height:20px;background:var(--atlas-brand-600);margin-left:-8px"></span><span class="kbd" style="margin-left:auto">Esc</span></div>
+  <h6>Kayıtlar</h6>
+  <div class="it on"><i class="ti ti-users"></i>Ege Tekstil Ltd.<span class="r">Müşteri · İzmir</span></div>
+  <div class="it"><i class="ti ti-receipt-2"></i><span class="mono">SO-2026-0148</span> · Ege Tekstil Ltd.<span class="r">Satış siparişi</span></div>
+  <div class="it"><i class="ti ti-package"></i>Ege pamuklu kumaş · ham<span class="r">Ürün · TKS-1042</span></div>
+  <h6>Komutlar</h6>
+  <div class="it"><i class="ti ti-plus"></i>Yeni satış siparişi<span class="r"><span class="kbd">N</span> <span class="kbd">S</span></span></div>
+  <div class="it"><i class="ti ti-file-invoice"></i>Ege Tekstil için teklif oluştur</div>
+  <div class="it"><i class="ti ti-switch-horizontal"></i>Şirket değiştir…</div>
+  <div class="f"><span><span class="kbd">↑</span> <span class="kbd">↓</span> gezin</span><span><span class="kbd">Enter</span> aç</span><span><span class="kbd">Tab</span> filtre</span></div>
+</div></div>`
+
+const mobile = () => `
+<div class="m">
+  <div class="m-top"><i class="ti ti-menu-2" style="color:var(--atlas-fg-2)"></i><h2>Satış siparişleri</h2><span class="icon-btn" style="margin-left:auto"><i class="ti ti-search"></i></span><span class="icon-btn"><i class="ti ti-adjustments-horizontal"></i></span></div>
+  <div style="display:flex;gap:6px;padding:10px 12px 0;overflow:hidden"><span class="chip set">Tümü · 134</span><span class="chip">Onay bekleyen · 9</span><span class="chip">Sevk · 21</span></div>
+  <div class="m-list">${rows.slice(0,6).map(r=>`<section class="card m-card"><div class="r1"><span class="mono">${r[0]}</span><span class="badge b-${r[6]}">${r[5]}</span></div><div style="font-weight:500;margin-top:6px">${r[1]}</div><div class="r2"><span class="num">${r[3]} · ${r[4]}</span><b class="num" style="color:var(--atlas-fg);font-weight:600">${r[7]} ₺</b></div></section>`).join('')}</div>
+  <nav class="m-dock"><a><i class="ti ti-layout-dashboard"></i>Bakış</a><a class="on"><i class="ti ti-receipt-2"></i>Satış</a><a class="fab"><span><i class="ti ti-plus"></i></span></a><a><i class="ti ti-inbox"></i>Görevler</a><a><i class="ti ti-user"></i>Profil</a></nav>
+</div>`
+
+document.getElementById('app').innerHTML = ({ list, record, dash, palette, mobile })[screen]()
+</script>
+</body></html>

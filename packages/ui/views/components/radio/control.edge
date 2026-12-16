@@ -1,12 +1,12 @@
-@assign($context.counter = $context.counter + 1)
-@let(classes = [])
+@assign($context.groupCounter = ($context.groupCounter || 0) + 1)
+@let(classes = ['ax-native-choice'])
 
 <input {{
   $props
     .except(['type'])
     .merge({
       type: 'radio',
-      id: $context.id,
+      id: `${$context.id}_${$context.groupCounter}`,
       name: $context.name,
       class: classes,
       checked: $context.oldValue && $context.oldValue === $props.get('value'),

@@ -1,6 +1,6 @@
 @let(variant = $props.get('variant') || 'default')
 @inject({ variant, autoDismiss: $props.get('autoDismiss') })
-@let(classes = ['alert', `alert-${variant}`])
+@let(classes = ['ax-msgbar', ['success', 'warning', 'danger'].includes(variant) ? `ax-msgbar--${variant}` : ''].filter(Boolean))
 
 <div {{
   $props
@@ -8,9 +8,6 @@
     .merge({
       role: 'alert',
       class: classes,
-      'x-data': 'alert',
-      'x-show': 'isVisible',
-      'x-cloak': true,
     })
     .toAttrs()
 }}>
