@@ -35,6 +35,8 @@ export interface OutboxStatusSummary {
 export interface OutboxPurgeResult {
   readonly outbox: number
   readonly inbox: number
+  /** Saklama süresi dolan command tekrar koruması kayıtları (core_idempotency). */
+  readonly idempotency: number
 }
 
 /**
@@ -57,7 +59,7 @@ export interface OutboxStore {
   status(now: Date): Promise<OutboxStatusSummary>
   /**
    * Saklama süresi dolan kayıtları siler: `doneBefore`dan önce teslim edilmiş
-   * olaylar ve `inboxBefore`dan önce işlenmiş inbox kayıtları. Bekleyen,
+   * olaylar ve `inboxBefore`dan önce işlenmiş inbox ve tekrar koruması kayıtları. Bekleyen,
    * işlenen ve dead olaylar ile onlara ait inbox kayıtları korunur (yeniden
    * denemede tekrar işlemeyi önler). Kısa yazma transaction'larıyla partiler hâlinde çalışır.
    */
@@ -274,7 +276,23 @@ export class SqliteOutboxStore implements OutboxStore {
       inbox += n
       if (n < batch) break
     }
-    return { outbox, inbox }
+    // Command tekrar koruması kayıtları inbox ile aynı saklama süresine tabidir.
+    let idempotency = 0
+    for (;;) {
+      const n = await this.#write(
+        async (c) =>
+          (
+            await c.run(
+              `DELETE FROM core_idempotency WHERE rowid IN (
+                 SELECT rowid FROM core_idempotency WHERE created_at < ? LIMIT ?)`,
+              [inboxBefore, batch]
+            )
+          ).changes
+      )
+      idempotency += n
+      if (n < batch) break
+    }
+    return { outbox, inbox, idempotency }
   }
 
   async list(status: OutboxStatus, limit = 50): Promise<OutboxRecord[]> {

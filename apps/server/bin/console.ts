@@ -132,7 +132,7 @@ try {
     }
     case 'outbox:purge': {
       const result = await app.dispatcher().purge()
-      console.log(`silinen: ${result.outbox} outbox olayı, ${result.inbox} inbox kaydı`)
+      console.log(`silinen: ${result.outbox} outbox olayı, ${result.inbox} inbox kaydı, ${result.idempotency} tekrar koruması kaydı`)
       break
     }
     default:

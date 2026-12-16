@@ -1,5 +1,6 @@
 import type { Principal } from '@atlas/kernel'
 import type { PublishFn } from './events.ts'
+import type { SequenceAccess } from './sequences.ts'
 
 /**
  * Command/Query tanımları contracts/ altında durur; diğer modüller bunları
@@ -41,6 +42,8 @@ export interface HandlerContext {
   newId(): string
   /** Integration event'i aynı transaction'da outbox'a yazar (yalnızca command'larda; PDF 6.2). */
   readonly publish: PublishFn
+  /** Belge numarası (command'da `next`, query'de yalnızca `preview`). */
+  readonly sequences: SequenceAccess
 }
 
 export interface CommandHandlerRegistration<I, O> {
@@ -61,8 +64,17 @@ export interface QueryHandlerRegistration<I, O> {
   handle(input: I, ctx: Omit<HandlerContext, 'publish'>): Promise<O> | O
 }
 
+export interface DispatchOptions {
+  /**
+   * Tekrar koruması anahtarı. Aynı command + şirket + anahtar ile ikinci çağrı handler'ı
+   * çalıştırmaz, ilk sonucu döner; girdi farklıysa ConflictError fırlatır. Sonuç JSON'a
+   * çevrilebilir olmalıdır. Kayıtlar inbox saklama süresi kadar tutulur.
+   */
+  readonly idempotencyKey?: string
+}
+
 export interface CommandBus {
-  dispatch<I, O>(command: CommandDefinition<I, O>, input: I): Promise<O>
+  dispatch<I, O>(command: CommandDefinition<I, O>, input: I, options?: DispatchOptions): Promise<O>
 }
 
 export interface QueryBus {

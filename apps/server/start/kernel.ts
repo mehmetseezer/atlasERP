@@ -54,6 +54,7 @@ import {
   RuntimeTokens,
 } from '@atlas/core-runtime'
 import { SDK_VERSION } from '@atlas/sdk'
+import { SequenceService, ServicesTokens } from '@atlas/core-services'
 import { appConfigSchema } from '../config/atlas.ts'
 
 export type AppConfig = ConfigValues<typeof appConfigSchema>
@@ -227,9 +228,12 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         canPublish: (owner, name) => manifestOf(owner)?.events.publishes.some((e) => e.name === name) ?? false,
         canSubscribe: (owner, name) => manifestOf(owner)?.events.subscribes.includes(name) ?? false,
       })
+      const sequences = new SequenceService({ tx, context })
+      container.register(ServicesTokens.Sequences, { useValue: sequences })
       const bus = new MessageBus({
         context,
         tx,
+        sequences,
         ids,
         logger,
         authorizer: container.resolve(SecurityTokens.Authorizer),
@@ -252,6 +256,7 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         events,
         permissions,
         presentation,
+        sequences,
         logger,
         roots: config.addonsPath.split(',').map((p) => fromRoot(p.trim())),
         coreVersion: CORE_VERSION,

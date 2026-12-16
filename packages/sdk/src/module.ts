@@ -9,6 +9,7 @@ import type {
 import type { HttpRegistry, NavigationRegistry } from './http.ts'
 import type { EventRegistries } from './consumers.ts'
 import type { LucidModel } from './models.ts'
+import type { SequenceRegistry } from './sequences.ts'
 
 export type SqlValue = string | number | bigint | null
 
@@ -97,6 +98,8 @@ export interface RegisterContext {
   readonly data: DataAccess
   readonly http: HttpRegistry
   readonly navigation: NavigationRegistry
+  /** Belge numara serileri (core_sequences). */
+  readonly sequences: SequenceRegistry
   /** Yalnızca 'events' kabiliyeti bildirilmişse; adlar manifest events alanıyla tutarlı olmalı (PDF 3.10, 6). */
   readonly events: EventRegistries
 }

@@ -20,7 +20,17 @@ describe('SqliteDatabaseManager', () => {
     const tables = (
       await env.db.reader().all<{ name: string }>("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'core_%' ORDER BY name")
     ).map((r) => r.name)
-    expect(tables).toEqual(['core_inbox', 'core_migrations', 'core_modules', 'core_outbox', 'core_schema', 'core_sessions'])
+    expect(tables).toEqual([
+      'core_idempotency',
+      'core_inbox',
+      'core_migrations',
+      'core_modules',
+      'core_outbox',
+      'core_schema',
+      'core_sequence_overrides',
+      'core_sequences',
+      'core_sessions',
+    ])
   })
 })
 

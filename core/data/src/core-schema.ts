@@ -103,9 +103,56 @@ const CORE_SCHEMA_STEPS: ReadonlyArray<{ id: string; sql: string }> = [
       CREATE INDEX IF NOT EXISTS core_inbox_processed_idx ON core_inbox (processed_at);
       CREATE INDEX IF NOT EXISTS core_inbox_event_idx ON core_inbox (event_id);`,
   },
+  {
+    // Belge numaralandırma: şirket + seri + dönem başına sayaç (transaction içinde artırılır).
+    // company_id '' şirketsiz (platform) seriler içindir. Şablon değişiklikleri core_sequence_overrides'ta.
+    id: '0008_core_sequences',
+    sql: `
+      CREATE TABLE IF NOT EXISTS core_sequences (
+        company_id TEXT NOT NULL,
+        code TEXT NOT NULL,
+        period_key TEXT NOT NULL,
+        last_value INTEGER NOT NULL,
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (company_id, code, period_key)
+      );
+      CREATE TABLE IF NOT EXISTS core_sequence_overrides (
+        company_id TEXT NOT NULL,
+        code TEXT NOT NULL,
+        pattern TEXT NOT NULL,
+        reset TEXT NOT NULL CHECK (reset IN ('never','yearly','monthly')),
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (company_id, code)
+      );`,
+  },
+  {
+    // Command tekrar koruması: aynı command + şirket + anahtar için ilk sonucu saklar.
+    id: '0009_core_idempotency',
+    sql: `
+      CREATE TABLE IF NOT EXISTS core_idempotency (
+        command TEXT NOT NULL,
+        company_id TEXT NOT NULL,
+        key TEXT NOT NULL,
+        request_hash TEXT NOT NULL,
+        result TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (command, company_id, key)
+      );
+      CREATE INDEX IF NOT EXISTS core_idempotency_created_idx ON core_idempotency (created_at);`,
+  },
 ]
 
-export const CORE_TABLES = ['core_modules', 'core_migrations', 'core_outbox', 'core_sessions', 'core_inbox', 'core_schema'] as const
+export const CORE_TABLES = [
+  'core_modules',
+  'core_migrations',
+  'core_outbox',
+  'core_sessions',
+  'core_inbox',
+  'core_sequences',
+  'core_sequence_overrides',
+  'core_idempotency',
+  'core_schema',
+] as const
 
 /**
  * Core şemasını idempotent olarak kurar; her adım kendi yazma transaction'ında
