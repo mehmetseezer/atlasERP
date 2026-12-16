@@ -5,6 +5,7 @@ import type { ActivityAccess, AuditAnnotator } from './audit.ts'
 import type { JobQueueAccess } from './job-queue.ts'
 import type { ExtensionAccess } from './extension-access.ts'
 import type { FieldCrypto, SecretAccess } from './protection.ts'
+import type { ParameterAccess } from './parameters.ts'
 
 /**
  * Command/Query tanımları contracts/ altında durur; diğer modüller bunları
@@ -60,6 +61,8 @@ export interface HandlerContext {
   readonly secrets: SecretAccess
   /** Hassas alanlar için uygulama seviyesinde şifreleme. */
   readonly crypto: FieldCrypto
+  /** Tarihli parametreler (KDV oranları, sınırlar); belge tarihine göre okunur. */
+  readonly parameters: ParameterAccess
 }
 
 export interface CommandHandlerRegistration<I, O> {

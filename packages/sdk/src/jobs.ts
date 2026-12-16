@@ -1,6 +1,7 @@
 import type { CommandBus, QueryBus } from './messages.ts'
 import type { JobDefinition, JobQueueAccess } from './job-queue.ts'
 import type { FieldCrypto, SecretAccess } from './protection.ts'
+import type { ParameterAccess } from './parameters.ts'
 
 export * from './job-queue.ts'
 
@@ -23,6 +24,7 @@ export interface JobContext {
   readonly jobs: JobQueueAccess
   readonly secrets: SecretAccess
   readonly crypto: FieldCrypto
+  readonly parameters: ParameterAccess
 }
 
 export interface JobRegistration<P> {

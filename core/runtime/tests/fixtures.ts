@@ -5,7 +5,7 @@ import { Container, ExecutionContext, Logger, UlidGenerator } from '@atlas/core-
 import { ScopedModelAdapter, SqliteDatabaseManager, TransactionManager, ensureCoreSchema } from '@atlas/core-data'
 import { PermissionRegistry, PrincipalPermissionAuthorizer } from '@atlas/core-security'
 import { EventRegistry, MessageBus } from '@atlas/core-messaging'
-import { ExtensionRegistry, JobQueue, SequenceService } from '@atlas/core-services'
+import { ExtensionRegistry, JobQueue, ParameterStore, SequenceService } from '@atlas/core-services'
 import { MigrationRunner, ModuleInstallStore, ModuleRuntime, PresentationRegistry, type ModuleRuntimeOptions } from '../src/index.ts'
 
 export interface FixtureModule {
@@ -70,7 +70,8 @@ export async function createWorkspace() {
     const sequences = new SequenceService({ tx, context })
     const jobs = new JobQueue({ tx, context, ids })
     const extensions = new ExtensionRegistry({ context })
-    const bus = new MessageBus({ context, tx, ids, logger, authorizer: new PrincipalPermissionAuthorizer(), events, sequences, jobs, extensions })
+    const parameters = new ParameterStore({ tx, context })
+    const bus = new MessageBus({ context, tx, ids, logger, authorizer: new PrincipalPermissionAuthorizer(), events, sequences, jobs, extensions, parameters })
     runtime = new ModuleRuntime({
       root,
       context,
@@ -83,6 +84,7 @@ export async function createWorkspace() {
       sequences,
       jobs,
       extensions,
+      parameters,
       logger,
       roots: [addons],
       coreVersion: '1.0.0',

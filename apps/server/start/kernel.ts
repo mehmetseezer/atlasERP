@@ -66,6 +66,7 @@ import {
   JobQueue,
   JobWorker,
   LocalBlobStore,
+  ParameterStore,
   Scheduler,
   SequenceService,
   ServicesTokens,
@@ -265,6 +266,8 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
       container.register(ServicesTokens.Jobs, { useValue: jobs })
       const extensions = new ExtensionRegistry({ context })
       container.register(ServicesTokens.Extensions, { useValue: extensions })
+      const parameters = new ParameterStore({ tx, context })
+      container.register(ServicesTokens.Parameters, { useValue: parameters })
       container.register(ServicesTokens.Files, { useValue: files })
       container.register(ServicesTokens.Activity, { useValue: activity })
       container.register(ServicesTokens.Sequences, { useValue: sequences })
@@ -277,6 +280,7 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         jobs,
         extensions,
         protection,
+        parameters,
         ids,
         logger,
         authorizer: container.resolve(SecurityTokens.Authorizer),
@@ -302,6 +306,7 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         sequences,
         jobs,
         extensions,
+        parameters,
         logger,
         roots: config.addonsPath.split(',').map((p) => fromRoot(p.trim())),
         coreVersion: CORE_VERSION,
@@ -388,6 +393,7 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         queries: bus,
         logger,
         pollIntervalMs: config.jobsPollMs,
+        parameters: container.resolve(ServicesTokens.Parameters),
         protection: new ProtectionProvider(container.resolve(SecurityTokens.Secrets), container.resolve(SecurityTokens.Cipher)),
         retention: { doneMs: config.jobsRetentionDays * DAY_MS, intervalMs: config.outboxPurgeIntervalMs },
       })

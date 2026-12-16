@@ -265,6 +265,21 @@ const CORE_SCHEMA_STEPS: ReadonlyArray<{ id: string; sql: string }> = [
         PRIMARY KEY (company_id, name)
       );`,
   },
+  {
+    // Tarihli parametreler (Modül Kitapçığı: mevzuat oranları koda yazılmaz). company_id '' platform genelidir.
+    id: '0015_core_parameters',
+    sql: `
+      CREATE TABLE IF NOT EXISTS core_parameters (
+        company_id TEXT NOT NULL,
+        key TEXT NOT NULL,
+        valid_from TEXT NOT NULL,
+        value TEXT NOT NULL,
+        note TEXT,
+        created_at TEXT NOT NULL,
+        created_by TEXT,
+        PRIMARY KEY (company_id, key, valid_from)
+      );`,
+  },
 ]
 
 export const CORE_TABLES = [
@@ -283,6 +298,7 @@ export const CORE_TABLES = [
   'core_jobs',
   'core_schedule_locks',
   'core_secrets',
+  'core_parameters',
   'core_schema',
 ] as const
 

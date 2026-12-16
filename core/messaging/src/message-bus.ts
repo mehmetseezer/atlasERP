@@ -18,6 +18,7 @@ import type {
   DispatchOptions,
   ExtensionAccess,
   FieldCrypto,
+  ParameterAccess,
   SecretAccess,
   JobQueueAccess,
   HandlerAccess,
@@ -61,6 +62,8 @@ export interface MessageBusOptions {
   extensions?: { accessFor(owner: string, queries: QueryBus): ExtensionAccess }
   /** Sır ve alan şifreleme (core-security ProtectionProvider). */
   protection?: { for(owner: string): { secrets: SecretAccess; crypto: FieldCrypto } }
+  /** Tarihli parametreler (core-services ParameterStore). */
+  parameters?: { access(): ParameterAccess }
 }
 
 /** Bus'ın etkinlik akışından beklediği yüzey. */
@@ -263,6 +266,7 @@ export class MessageBus implements CommandBus, QueryBus {
             provide: async () => undefined,
           },
       ...(this.#options.protection ? this.#options.protection.for(entry.owner) : unprotected),
+      parameters: this.#options.parameters?.access() ?? { get: notConfigured, require: notConfigured },
       jobs: {
         enqueue: async (job, payload, opts) => {
           if (kind === 'query') throw new InfrastructureError('Query handler iş kuyruğa alamaz.')

@@ -18,7 +18,7 @@ import type {
   TableRow,
 } from '@atlas/sdk'
 import type { EventRegistry, MessageBus } from '@atlas/core-messaging'
-import type { ExtensionRegistry, JobQueue, SequenceService } from '@atlas/core-services'
+import type { ExtensionRegistry, JobQueue, ParameterStore, SequenceService } from '@atlas/core-services'
 import type { PresentationRegistry } from './presentation.ts'
 
 export interface ModuleContextDeps {
@@ -36,6 +36,7 @@ export interface ModuleContextDeps {
   /** Arka plan işleri ve zamanlamalar. */
   readonly jobs: JobQueue
   readonly extensions: ExtensionRegistry
+  readonly parameters: ParameterStore
   readonly logger: Logger
 }
 
@@ -138,6 +139,11 @@ export function createRegisterContext(
         deps.extensions.panel(owner, slot as PanelSlot<unknown>, contribution as PanelContribution<unknown>)
       },
     },
+    parameters: {
+      define(definition) {
+        deps.parameters.define(owner, definition)
+      },
+    },
     jobs: {
       register(registration) {
         deps.jobs.register(owner, registration as JobRegistration<unknown>)
@@ -193,4 +199,5 @@ export function rollbackModule(owner: string, deps: ModuleContextDeps): void {
   deps.sequences.removeOwner(owner)
   deps.jobs.removeOwner(owner)
   deps.extensions.removeOwner(owner)
+  deps.parameters.removeOwner(owner)
 }

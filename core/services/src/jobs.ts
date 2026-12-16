@@ -6,6 +6,7 @@ import type {
   CommandBus,
   EnqueueOptions,
   FieldCrypto,
+  ParameterAccess,
   SecretAccess,
   JobContext,
   JobDefinition,
@@ -285,6 +286,8 @@ export interface JobWorkerOptions {
   defaultTimeoutMs?: number
   /** Sır ve alan şifreleme (core-security ProtectionProvider). */
   protection?: { for(owner: string): { secrets: SecretAccess; crypto: FieldCrypto } }
+  /** Tarihli parametreler. */
+  parameters?: { access(): ParameterAccess }
   /** Tamamlanmış işlerin saklama temizliği (en çok intervalMs'de bir). */
   retention?: { doneMs: number; intervalMs: number }
 }
@@ -302,7 +305,7 @@ export interface JobRunResult {
  * azami denemeden sonra dead olur.
  */
 export class JobWorker {
-  readonly #o: Required<Omit<JobWorkerOptions, 'retention' | 'protection'>> & Pick<JobWorkerOptions, 'retention' | 'protection'>
+  readonly #o: Required<Omit<JobWorkerOptions, 'retention' | 'protection' | 'parameters'>> & Pick<JobWorkerOptions, 'retention' | 'protection' | 'parameters'>
   #lastPurgeAt: number | undefined
   readonly #logger: Logger
   #timer: ReturnType<typeof setTimeout> | undefined
@@ -434,6 +437,7 @@ export class JobWorker {
       queries: this.#o.queries,
       jobs: this.#o.queue.accessFor(owner),
       ...(this.#o.protection?.for(owner) ?? unprotected),
+      parameters: this.#o.parameters?.access() ?? { get: notConfigured, require: notConfigured },
     }
   }
 

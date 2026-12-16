@@ -31,6 +31,7 @@ describe('SqliteDatabaseManager', () => {
       'core_migrations',
       'core_modules',
       'core_outbox',
+      'core_parameters',
       'core_schedule_locks',
       'core_schema',
       'core_secrets',

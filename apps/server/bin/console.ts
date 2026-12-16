@@ -15,6 +15,8 @@
  *   node apps/server/bin/console.ts key:rotate        (sırları etkin anahtarla yeniden şifreler)
  *   node apps/server/bin/console.ts secret:set <ad> [--company <id>]  (değer standart girdiden okunur)
  *   node apps/server/bin/console.ts secret:list       (değerleri göstermeden)
+ *   node apps/server/bin/console.ts param:list        (tarihli parametreler ve bugünkü değerleri)
+ *   node apps/server/bin/console.ts param:set <anahtar> --from YYYY-AA-GG --value <json> [--company <id>]
  *   node apps/server/bin/console.ts queue:status      (bekleyen, işlenen, tamamlanan ve dead işler)
  *   node apps/server/bin/console.ts queue:retry <id>  (dead işi yeniden kuyruğa alır)
  *   node apps/server/bin/console.ts queue:run         (bekleyen işleri bir kez çalıştırır)
@@ -171,6 +173,28 @@ try {
       const rows = await app.container.resolve(SecurityTokens.Secrets).list()
       if (!rows.length) console.log('kayıtlı sır yok')
       else console.table(rows.map((r) => ({ ad: r.name, şirket: r.companyId || '-', güncellendi: r.updatedAt })))
+      break
+    }
+    case 'param:list': {
+      const store = app.container.resolve(ServicesTokens.Parameters)
+      const rows = []
+      for (const d of store.definitions()) rows.push({ anahtar: d.key, tür: d.type, ad: d.label, bugün: JSON.stringify(await app.context.run({}, () => store.get(d.key))) })
+      if (!rows.length) console.log('tanımlı parametre yok')
+      else console.table(rows)
+      break
+    }
+    case 'param:set': {
+      const flag = (name: string) => {
+        const i = flags.indexOf(name)
+        return i >= 0 ? flags[i + 1] : undefined
+      }
+      const from = flag('--from')
+      const raw = flag('--value')
+      if (!from || raw === undefined) throw new Error('param:set --from YYYY-AA-GG --value <json> bekler')
+      await app.context.run({}, () =>
+        app.container.resolve(ServicesTokens.Parameters).set(requireId(), from, JSON.parse(raw) as unknown, { companyId: flag('--company') ?? '' })
+      )
+      console.log(`parametre kaydedildi: ${requireId()} ${from} itibarıyla`)
       break
     }
     case 'queue:status': {
