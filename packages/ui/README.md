@@ -78,3 +78,8 @@ PDF'teki blok adlarını eşler (`kpi-card` → `stat-card`, `form-field` → `f
 - `alert/root` ilkeli `x-data="alert"` kullanıyor ama eski JS'te böyle bir Alpine bileşeni yok
   (eski kodda da kullanılmıyordu). Kitchen sink'te `x-ignore` ile render ediliyor.
 - Eski uygulama `legacy-v1` etiketinde korunuyor; bu paket ondan bağımsız çalışır.
+
+## İkonlar ve yazı tipi
+
+- **İkonlar:** Fluent UI System Icons (MIT). Bileşenler `<i class="ti ti-<ad>">` sınıfını kullanır; her ad `icons/map.json` içinde bir Fluent ikonuna eşlenir (`"star-filled": "star:filled"` dolu varyantı seçer). `css/icons.css` üretilmiş dosyadır: yeni ikon için `map.json`'a satır ekleyip `npm run icons -w @atlas/ui` çalıştırın. `tests/icons.test.ts`, kodda geçen her `ti-*` adının tanımlı olduğunu denetler.
+- **Yazı tipi:** Fluent 2 yaklaşımıyla sistem fontu. Windows'ta Segoe UI Variable / Segoe UI kullanılır (Segoe lisansı web'den dağıtıma izin vermez, bu yüzden paketlenmez). Diğer platformlarda Microsoft'un açık kaynak, Segoe ile aynı ölçülerdeki **Selawik** fontu yüklenir. Kod ve numara alanları: Cascadia Mono / Consolas, yoksa Source Code Pro.

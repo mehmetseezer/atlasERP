@@ -21,6 +21,11 @@
     <i class="ti ti-menu-2" aria-hidden="true"></i>
   </button>
 
+  <button type="button" class="ax-header__btn ax-header__launcher" data-modules-trigger
+    x-on:click="$dispatch('ax-modules', { from: 'top' })" aria-haspopup="dialog" aria-controls="ax-module-flyout" aria-label="Tüm modüller" title="Tüm modüller">
+    <i class="ti ti-grid-dots" aria-hidden="true"></i>
+  </button>
+
   <a href="/" class="ax-header__brand" aria-label="Atlas ana sayfa">
     @!component('ui::components/logo', { size: 22 })
     <b>Atlas</b>

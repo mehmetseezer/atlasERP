@@ -4,7 +4,7 @@
  * Supports:
  *   1. Built-in Fluent 2 SVG module icons: `svg:sales` -> `/icons/modules/sales.svg`
  *   2. Explicit image/SVG paths or URLs: `img:/uploads/logo.png`, `/icons/custom/x.svg`, `https://...`
- *   3. Tabler icon font classes (100% backward compatible): `ti ti-headset`
+ *   3. Atlas ikon sınıfları (Fluent UI System Icons, CSS mask): `ti ti-headset`
  *   4. Safe fallback icon when empty or invalid
  */
 
@@ -91,7 +91,7 @@ export function resolveIcon(icon, options) {
     }
   }
 
-  // 4. Tabler Icon Font class (`ti ti-headset`) — 100% backward compatible
+  // 4. Atlas ikon sınıfı (`ti ti-headset`), Fluent ikonuna eşlenir (packages/ui/icons/map.json)
   if (raw.startsWith('ti ') && SAFE_TABLER_REGEX.test(raw)) {
     return {
       kind: 'tabler',
