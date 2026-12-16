@@ -4,6 +4,7 @@ import type { SequenceAccess } from './sequences.ts'
 import type { ActivityAccess, AuditAnnotator } from './audit.ts'
 import type { JobQueueAccess } from './job-queue.ts'
 import type { ExtensionAccess } from './extension-access.ts'
+import type { FieldCrypto, SecretAccess } from './protection.ts'
 
 /**
  * Command/Query tanımları contracts/ altında durur; diğer modüller bunları
@@ -55,6 +56,10 @@ export interface HandlerContext {
   readonly jobs: JobQueueAccess
   /** Modülün kendi genişleme noktalarını çalıştırır (karar ve sağlayıcı). */
   readonly extensions: ExtensionAccess
+  /** Modülün kendi gizli değerleri (entegrasyon parolaları vb.). */
+  readonly secrets: SecretAccess
+  /** Hassas alanlar için uygulama seviyesinde şifreleme. */
+  readonly crypto: FieldCrypto
 }
 
 export interface CommandHandlerRegistration<I, O> {

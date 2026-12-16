@@ -35,6 +35,10 @@ import {
   PrincipalPermissionAuthorizer,
   SecurityTokens,
   AuditService,
+  FieldCipher,
+  ProtectionProvider,
+  SecretStore,
+  parseFieldKeys,
   type Authorizer,
   type MembershipStore,
 } from '@atlas/core-security'
@@ -242,6 +246,12 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
       const sequences = new SequenceService({ tx, context })
       const audit = new AuditService({ tx, context, ids })
       container.register(SecurityTokens.Audit, { useValue: audit })
+      const cipher = new FieldCipher(parseFieldKeys(config.fieldKeys, config.appKey))
+      if (!cipher.configured) logger.warn('alan şifreleme anahtarı yok; sır kasası ve şifreli alanlar kullanılamaz')
+      const secrets = new SecretStore({ tx, context, cipher, audit })
+      const protection = new ProtectionProvider(secrets, cipher)
+      container.register(SecurityTokens.Cipher, { useValue: cipher })
+      container.register(SecurityTokens.Secrets, { useValue: secrets })
       const files = new FileService({
         tx,
         context,
@@ -266,6 +276,7 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         activity,
         jobs,
         extensions,
+        protection,
         ids,
         logger,
         authorizer: container.resolve(SecurityTokens.Authorizer),
@@ -377,6 +388,7 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         queries: bus,
         logger,
         pollIntervalMs: config.jobsPollMs,
+        protection: new ProtectionProvider(container.resolve(SecurityTokens.Secrets), container.resolve(SecurityTokens.Cipher)),
         retention: { doneMs: config.jobsRetentionDays * DAY_MS, intervalMs: config.outboxPurgeIntervalMs },
       })
       // perCompany zamanlamalar şirket listesini base modülü gelince alacak.

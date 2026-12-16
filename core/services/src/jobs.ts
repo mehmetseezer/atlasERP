@@ -5,6 +5,8 @@ import type { TransactionManager } from '@atlas/core-data'
 import type {
   CommandBus,
   EnqueueOptions,
+  FieldCrypto,
+  SecretAccess,
   JobContext,
   JobDefinition,
   JobQueueAccess,
@@ -281,6 +283,8 @@ export interface JobWorkerOptions {
   backoffBaseMs?: number
   backoffMaxMs?: number
   defaultTimeoutMs?: number
+  /** Sır ve alan şifreleme (core-security ProtectionProvider). */
+  protection?: { for(owner: string): { secrets: SecretAccess; crypto: FieldCrypto } }
   /** Tamamlanmış işlerin saklama temizliği (en çok intervalMs'de bir). */
   retention?: { doneMs: number; intervalMs: number }
 }
@@ -298,7 +302,7 @@ export interface JobRunResult {
  * azami denemeden sonra dead olur.
  */
 export class JobWorker {
-  readonly #o: Required<Omit<JobWorkerOptions, 'retention'>> & Pick<JobWorkerOptions, 'retention'>
+  readonly #o: Required<Omit<JobWorkerOptions, 'retention' | 'protection'>> & Pick<JobWorkerOptions, 'retention' | 'protection'>
   #lastPurgeAt: number | undefined
   readonly #logger: Logger
   #timer: ReturnType<typeof setTimeout> | undefined
@@ -429,6 +433,7 @@ export class JobWorker {
       commands: this.#o.commands,
       queries: this.#o.queries,
       jobs: this.#o.queue.accessFor(owner),
+      ...(this.#o.protection?.for(owner) ?? unprotected),
     }
   }
 
@@ -462,6 +467,14 @@ export class JobWorker {
       }
     })()
   }
+}
+
+const notConfigured = (): never => {
+  throw new InfrastructureError('Sır ve alan şifreleme yapılandırılmamış.')
+}
+const unprotected = {
+  secrets: { get: notConfigured },
+  crypto: { encrypt: notConfigured, decrypt: notConfigured, blindIndex: notConfigured },
 }
 
 function workerPrincipal(actorId: string | null): Principal {

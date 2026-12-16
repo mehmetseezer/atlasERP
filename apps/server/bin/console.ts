@@ -11,6 +11,10 @@
  *   node apps/server/bin/console.ts outbox:retry <olay-id>
  *   node apps/server/bin/console.ts outbox:purge      (saklama süresi dolan done olaylar ve inbox kayıtları)
  *   node apps/server/bin/console.ts audit:verify      (audit hash zincirinin bütünlüğü)
+ *   node apps/server/bin/console.ts key:generate [id]  (yeni alan şifreleme anahtarı; ATLAS_FIELD_KEYS başına eklenir)
+ *   node apps/server/bin/console.ts key:rotate        (sırları etkin anahtarla yeniden şifreler)
+ *   node apps/server/bin/console.ts secret:set <ad> [--company <id>]  (değer standart girdiden okunur)
+ *   node apps/server/bin/console.ts secret:list       (değerleri göstermeden)
  *   node apps/server/bin/console.ts queue:status      (bekleyen, işlenen, tamamlanan ve dead işler)
  *   node apps/server/bin/console.ts queue:retry <id>  (dead işi yeniden kuyruğa alır)
  *   node apps/server/bin/console.ts queue:run         (bekleyen işleri bir kez çalıştırır)
@@ -24,7 +28,7 @@
  */
 import { describeError } from '@atlas/kernel'
 import { MessagingTokens } from '@atlas/core-messaging'
-import { SecurityTokens } from '@atlas/core-security'
+import { SecurityTokens, generateFieldKey } from '@atlas/core-security'
 import { ServicesTokens } from '@atlas/core-services'
 import { restoreDatabase } from '@atlas/core-data'
 import { basename, join, resolve } from 'node:path'
@@ -141,6 +145,32 @@ try {
     case 'outbox:purge': {
       const result = await app.dispatcher().purge()
       console.log(`silinen: ${result.outbox} outbox olayı, ${result.inbox} inbox kaydı, ${result.idempotency} tekrar koruması kaydı`)
+      break
+    }
+    case 'key:generate': {
+      console.log(generateFieldKey(id ?? `k${app.context.now().toISOString().slice(0, 10).replace(/-/g, '')}`))
+      console.log('Bu değeri ATLAS_FIELD_KEYS listesinin başına ekleyin; eski anahtarları silmeden key:rotate çalıştırın.')
+      break
+    }
+    case 'key:rotate': {
+      const n = await app.container.resolve(SecurityTokens.Secrets).rotate()
+      console.log(`yeniden şifrelenen sır: ${n}`)
+      break
+    }
+    case 'secret:set': {
+      const companyIndex = flags.indexOf('--company')
+      const company = companyIndex >= 0 ? flags[companyIndex + 1] : ''
+      const chunks: Buffer[] = []
+      for await (const chunk of process.stdin) chunks.push(chunk as Buffer)
+      const value = Buffer.concat(chunks).toString('utf8').replace(/\r?\n$/, '')
+      await app.context.run({}, () => app.container.resolve(SecurityTokens.Secrets).set(requireId(), value, company))
+      console.log(`sır kaydedildi: ${requireId()} (${company || 'platform geneli'})`)
+      break
+    }
+    case 'secret:list': {
+      const rows = await app.container.resolve(SecurityTokens.Secrets).list()
+      if (!rows.length) console.log('kayıtlı sır yok')
+      else console.table(rows.map((r) => ({ ad: r.name, şirket: r.companyId || '-', güncellendi: r.updatedAt })))
       break
     }
     case 'queue:status': {

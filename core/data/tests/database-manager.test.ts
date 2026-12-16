@@ -33,6 +33,7 @@ describe('SqliteDatabaseManager', () => {
       'core_outbox',
       'core_schedule_locks',
       'core_schema',
+      'core_secrets',
       'core_sequence_overrides',
       'core_sequences',
       'core_sessions',

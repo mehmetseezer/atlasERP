@@ -29,6 +29,12 @@ export const appConfigSchema = defineConfig({
   jobsPollMs: { type: 'number', env: 'ATLAS_JOBS_POLL_MS', default: 1000, min: 100, max: 60000 },
   jobsMaxAttempts: { type: 'number', env: 'ATLAS_JOBS_MAX_ATTEMPTS', default: 5, min: 1, max: 100 },
   jobsRetentionDays: { type: 'number', env: 'ATLAS_JOBS_RETENTION_DAYS', default: 7, min: 1 },
+  /**
+   * Alan şifreleme anahtarları (PDF 8.9): `id:base64` çiftleri, virgülle; ilki etkin anahtardır.
+   * Verilmezse APP_KEY'den türetilir. Üretimde ayrı anahtar önerilir (atlas key:generate).
+   */
+  fieldKeys: { type: 'string', env: 'ATLAS_FIELD_KEYS', secret: true, optional: true },
+  appKey: { type: 'string', env: 'APP_KEY', secret: true, optional: true },
   addonsPath: { type: 'string', env: 'ATLAS_ADDONS_PATH', default: 'addons' },
   /** Virgülle ayrılmış zorunlu modüller (PDF 5.6). Base geldiğinde varsayılanı "base" olacak. */
   requiredModules: { type: 'string', env: 'ATLAS_REQUIRED_MODULES', optional: true },

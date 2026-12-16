@@ -17,6 +17,8 @@ import type {
   CommandHandlerRegistration,
   DispatchOptions,
   ExtensionAccess,
+  FieldCrypto,
+  SecretAccess,
   JobQueueAccess,
   HandlerAccess,
   HandlerContext,
@@ -57,6 +59,8 @@ export interface MessageBusOptions {
   jobs?: { accessFor(owner: string): JobQueueAccess }
   /** Genişleme noktaları (core-services ExtensionRegistry). */
   extensions?: { accessFor(owner: string, queries: QueryBus): ExtensionAccess }
+  /** Sır ve alan şifreleme (core-security ProtectionProvider). */
+  protection?: { for(owner: string): { secrets: SecretAccess; crypto: FieldCrypto } }
 }
 
 /** Bus'ın etkinlik akışından beklediği yüzey. */
@@ -74,6 +78,14 @@ export interface AuditRecorder {
 export interface SequenceProvider {
   next(code: string, options?: SequenceOptions): Promise<string>
   preview(code: string, options?: SequenceOptions): Promise<string>
+}
+
+const notConfigured = (): never => {
+  throw new InfrastructureError('Sır ve alan şifreleme yapılandırılmamış.')
+}
+const unprotected = {
+  secrets: { get: notConfigured },
+  crypto: { encrypt: notConfigured, decrypt: notConfigured, blindIndex: notConfigured },
 }
 
 const IDEMPOTENCY_KEY = /^[\x21-\x7e]{1,128}$/
@@ -250,6 +262,7 @@ export class MessageBus implements CommandBus, QueryBus {
             require: async () => {},
             provide: async () => undefined,
           },
+      ...(this.#options.protection ? this.#options.protection.for(entry.owner) : unprotected),
       jobs: {
         enqueue: async (job, payload, opts) => {
           if (kind === 'query') throw new InfrastructureError('Query handler iş kuyruğa alamaz.')

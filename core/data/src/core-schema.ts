@@ -251,6 +251,20 @@ const CORE_SCHEMA_STEPS: ReadonlyArray<{ id: string; sql: string }> = [
         owner TEXT
       );`,
   },
+  {
+    // Gizli değer kasası (PDF 8.9): şirket başına adlandırılmış sırlar, alan şifrelemesiyle saklanır.
+    // company_id '' platform geneli sırlar içindir.
+    id: '0014_core_secrets',
+    sql: `
+      CREATE TABLE IF NOT EXISTS core_secrets (
+        company_id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        value TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        updated_by TEXT,
+        PRIMARY KEY (company_id, name)
+      );`,
+  },
 ]
 
 export const CORE_TABLES = [
@@ -268,6 +282,7 @@ export const CORE_TABLES = [
   'core_followers',
   'core_jobs',
   'core_schedule_locks',
+  'core_secrets',
   'core_schema',
 ] as const
 
