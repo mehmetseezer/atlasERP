@@ -68,10 +68,10 @@ describe('Outbox ve inbox saklama süresi', () => {
     expect(await f.inbox()).toHaveLength(7)
 
     // Saklama süresi dolmadan hiçbir şey silinmez
-    expect(await f.dispatcher.purge({ doneMs: DAY, inboxMs: DAY })).toEqual({ outbox: 0, inbox: 0 })
+    expect(await f.dispatcher.purge({ doneMs: DAY, inboxMs: DAY })).toEqual({ outbox: 0, inbox: 0, idempotency: 0 })
 
     f.clock.advance(2 * DAY)
-    expect(await f.dispatcher.purge({ doneMs: DAY, inboxMs: DAY })).toEqual({ outbox: 1, inbox: 6 })
+    expect(await f.dispatcher.purge({ doneMs: DAY, inboxMs: DAY })).toEqual({ outbox: 1, inbox: 6, idempotency: 0 })
     expect((await f.outbox()).map((r) => [r.aggregate_id, r.seq, r.status])).toEqual([
       ['o-1', 2, 'done'],
       ['o-2', 1, 'done'],

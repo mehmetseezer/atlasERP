@@ -15,14 +15,17 @@ import type {
   CommandBus,
   CommandDefinition,
   CommandHandlerRegistration,
+  DispatchOptions,
   HandlerAccess,
   HandlerContext,
   QueryBus,
   QueryDefinition,
   QueryHandlerRegistration,
+  SequenceOptions,
 } from '@atlas/sdk'
 import type { Metrics, Summary } from '@atlas/core-observability'
 import type { EventRegistry } from './event-registry.ts'
+import { createHash } from 'node:crypto'
 
 interface Entry {
   readonly owner: string
@@ -42,6 +45,27 @@ export interface MessageBusOptions {
   /** Yayım denetimi: manifest bildirimi + yayımcı şeması (PDF 6.4). */
   events: EventRegistry
   metrics?: Metrics
+  /** Belge numaralandırma servisi (core-services SequenceService). Yoksa ctx.sequences hata verir. */
+  sequences?: SequenceProvider
+}
+
+/** Bus'ın numaralandırma servisinden beklediği yüzey. */
+export interface SequenceProvider {
+  next(code: string, options?: SequenceOptions): Promise<string>
+  preview(code: string, options?: SequenceOptions): Promise<string>
+}
+
+const IDEMPOTENCY_KEY = /^[\x21-\x7e]{1,128}$/
+
+/** Anahtar sırasından bağımsız JSON (tekrar koruması için girdi parmak izi). */
+function stableJson(value: unknown): string {
+  return JSON.stringify(value, (_k, v: unknown) =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : typeof v === 'bigint'
+        ? v.toString()
+        : v
+  ) ?? 'null'
 }
 
 /**
@@ -77,20 +101,20 @@ export class MessageBus implements CommandBus, QueryBus {
     return [...this.#entries].map(([name, e]) => ({ name, owner: e.owner, kind: e.kind, access: e.access }))
   }
 
-  dispatch<I, O>(command: CommandDefinition<I, O>, input: I): Promise<O> {
-    return this.#measured('command', command.name, input) as Promise<O>
+  dispatch<I, O>(command: CommandDefinition<I, O>, input: I, options?: DispatchOptions): Promise<O> {
+    return this.#measured('command', command.name, input, options?.idempotencyKey) as Promise<O>
   }
 
   ask<I, O>(query: QueryDefinition<I, O>, input: I): Promise<O> {
     return this.#measured('query', query.name, input) as Promise<O>
   }
 
-  async #measured(kind: 'command' | 'query', name: string, input: unknown): Promise<unknown> {
-    if (!this.#durations) return this.#execute(kind, name, input)
+  async #measured(kind: 'command' | 'query', name: string, input: unknown, idempotencyKey?: string): Promise<unknown> {
+    if (!this.#durations) return this.#execute(kind, name, input, idempotencyKey)
     const start = performance.now()
     let outcome = 'ok'
     try {
-      return await this.#execute(kind, name, input)
+      return await this.#execute(kind, name, input, idempotencyKey)
     } catch (error) {
       outcome = isAtlasError(error) ? error.code : 'INTERNAL_ERROR'
       throw error
@@ -129,8 +153,11 @@ export class MessageBus implements CommandBus, QueryBus {
     })
   }
 
-  async #execute(kind: 'command' | 'query', name: string, input: unknown): Promise<unknown> {
+  async #execute(kind: 'command' | 'query', name: string, input: unknown, idempotencyKey?: string): Promise<unknown> {
     const { context, tx, authorizer } = this.#options
+    if (idempotencyKey !== undefined && !IDEMPOTENCY_KEY.test(idempotencyKey)) {
+      throw new ValidationError('Tekrar koruması anahtarı 1-128 yazdırılabilir ASCII karakter olmalı.')
+    }
     const entry = this.#entries.get(name)
     if (!entry || entry.kind !== kind) throw new NotFoundError(`${kind} "${name}" için handler yok.`)
     const state = context.current()
@@ -159,6 +186,10 @@ export class MessageBus implements CommandBus, QueryBus {
       }
     }
 
+    const sequences = this.#options.sequences
+    const noSequences = (): never => {
+      throw new InfrastructureError('Numaralandırma servisi yapılandırılmamış.')
+    }
     const makeContext = (publish: HandlerContext['publish']): HandlerContext => ({
       correlationId: state.correlationId,
       principal: state.principal,
@@ -166,6 +197,17 @@ export class MessageBus implements CommandBus, QueryBus {
       now: () => context.now(),
       newId: () => this.#options.ids.next(),
       publish,
+      sequences: {
+        next:
+          kind === 'command' && sequences
+            ? (code, opts) => sequences.next(code, opts)
+            : kind === 'query'
+              ? () => {
+                  throw new InfrastructureError('Query handler belge numarası alamaz; preview kullanın.')
+                }
+              : noSequences,
+        preview: sequences ? (code, opts) => sequences.preview(code, opts) : noSequences,
+      },
     })
 
     if (kind === 'query') {
@@ -177,9 +219,24 @@ export class MessageBus implements CommandBus, QueryBus {
       )
     }
 
-    // 6-9) UoW: BEGIN IMMEDIATE → handler → outbox → COMMIT (hata → ROLLBACK)
-    return tx.transaction((uow) =>
-      entry.handle(
+    // 6-9) UoW: BEGIN IMMEDIATE → (tekrar koruması) → handler → outbox → COMMIT (hata → ROLLBACK)
+    return tx.transaction(async (uow) => {
+      const companyKey = state.companyId ?? ''
+      const hash = idempotencyKey === undefined ? '' : createHash('sha256').update(stableJson(validated)).digest('hex')
+      if (idempotencyKey !== undefined) {
+        const prior = await uow.connection.get<{ request_hash: string; result: string }>(
+          'SELECT request_hash, result FROM core_idempotency WHERE command = ? AND company_id = ? AND key = ?',
+          [name, companyKey, idempotencyKey]
+        )
+        if (prior) {
+          if (prior.request_hash !== hash) {
+            throw new ConflictError(`Bu tekrar koruması anahtarı "${name}" için farklı bir girdiyle kullanılmış.`)
+          }
+          this.#logger.info('tekrar eden command atlandı', { handler: name })
+          return JSON.parse(prior.result) as unknown
+        }
+      }
+      const result = await entry.handle(
         validated,
         makeContext((event, payload, options) => {
           const validated = this.#options.events.preparePublish(entry.owner, event, payload)
@@ -190,6 +247,13 @@ export class MessageBus implements CommandBus, QueryBus {
           })
         })
       )
-    )
+      if (idempotencyKey !== undefined) {
+        await uow.connection.run(
+          'INSERT INTO core_idempotency (command, company_id, key, request_hash, result, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+          [name, companyKey, idempotencyKey, hash, stableJson(result ?? null), context.now().toISOString()]
+        )
+      }
+      return result
+    })
   }
 }

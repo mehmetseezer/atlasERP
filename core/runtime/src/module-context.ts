@@ -13,6 +13,7 @@ import type {
   TableRow,
 } from '@atlas/sdk'
 import type { EventRegistry, MessageBus } from '@atlas/core-messaging'
+import type { SequenceService } from '@atlas/core-services'
 import type { PresentationRegistry } from './presentation.ts'
 
 export interface ModuleContextDeps {
@@ -25,6 +26,8 @@ export interface ModuleContextDeps {
   readonly events: EventRegistry
   readonly permissions: PermissionRegistry
   readonly presentation: PresentationRegistry
+  /** Belge numara serileri (core_sequences). */
+  readonly sequences: SequenceService
   readonly logger: Logger
 }
 
@@ -108,6 +111,11 @@ export function createRegisterContext(
     },
     http: deps.presentation.httpFor(manifest),
     navigation: deps.presentation.navigationFor(manifest),
+    sequences: {
+      define(definition) {
+        deps.sequences.define(owner, definition)
+      },
+    },
     events: {
       publish: {
         register(registration) {
@@ -152,4 +160,5 @@ export function rollbackModule(owner: string, deps: ModuleContextDeps): void {
   deps.events.removeOwner(owner)
   deps.permissions.removeOwner(owner)
   deps.presentation.removeOwner(owner)
+  deps.sequences.removeOwner(owner)
 }

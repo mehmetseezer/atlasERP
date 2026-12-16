@@ -136,14 +136,14 @@ export class OutboxDispatcher {
 
   /** Saklama süresi dolan outbox ve inbox kayıtlarını siler (atlas outbox:purge). */
   async purge(retention: { doneMs: number; inboxMs: number } | undefined = this.#o.retention): Promise<OutboxPurgeResult> {
-    if (!retention) return { outbox: 0, inbox: 0 }
+    if (!retention) return { outbox: 0, inbox: 0, idempotency: 0 }
     const now = this.#o.context.now().getTime()
     const result = await this.#o.store.purge({
       doneBefore: new Date(now - retention.doneMs),
       inboxBefore: new Date(now - retention.inboxMs),
     })
     this.#lastPurgeAt = now
-    if (result.outbox > 0 || result.inbox > 0) this.#logger.info('outbox/inbox saklama temizliği', { ...result })
+    if (result.outbox > 0 || result.inbox > 0 || result.idempotency > 0) this.#logger.info('outbox/inbox saklama temizliği', { ...result })
     return result
   }
 
