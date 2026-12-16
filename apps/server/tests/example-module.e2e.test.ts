@@ -11,6 +11,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { AuthenticationError, AuthorizationError, DomainError, MissingCompanyContextError, ValidationError, userPrincipal, type Principal } from '@atlas/kernel'
 import { InMemoryMembershipStore, SecurityTokens } from '@atlas/core-security'
 import { CreateNote, ListNotes } from '@atlas/addon-example/contracts'
+import { MessagingTokens } from '@atlas/core-messaging'
+import { DataTokens } from '@atlas/core-data'
+import { checkTenantIsolation } from '@atlas/testing'
 import { createApplication, type Application } from '../start/kernel.ts'
 
 const editor: Principal = userPrincipal('u-editor', { permissions: ['example.note.create', 'example.note.read'] })
@@ -75,6 +78,13 @@ describe('Example modülü uçtan uca', () => {
     expect(outbox).toHaveLength(1)
     expect(outbox[0]).toMatchObject({ event_name: 'example.note-created.v1', company_id: 'co-A', actor_id: 'u-editor' })
     expect(JSON.parse(outbox[0]!.payload as string)).toEqual({ noteId: note.id, title: 'İlk not' })
+
+    // PDF 7.6: kurulu modüllerin company kapsamlı tüm tablolarında otomatik tenancy testi
+    const tables = app.modules().registry.all().flatMap((r) => r.manifest?.data.tables ?? [])
+    expect(await checkTenantIsolation({ tx: app.container.resolve(DataTokens.Transactions), context: app.context, tables })).toEqual({
+      checked: ['example_notes'],
+      leaks: [],
+    })
 
     // Query + şirket izolasyonu
     expect(await as(app, reader, 'co-A', () => app.bus().ask(ListNotes, {}))).toEqual([note])
@@ -148,6 +158,22 @@ describe('Example modülü uçtan uca', () => {
     // Polling 60 sn; teslimatı commit sonrası süreç içi bildirim tetikler
     for (let i = 0; i < 100 && status()?.status !== 'done'; i++) await new Promise((r) => setTimeout(r, 10))
     expect(status()).toEqual({ status: 'done', aggregate_id: note.id, seq: 1 })
+
+    // PDF 10.3 Operations: sağlık raporu ve metrikler
+    const report = await worker.health.run()
+    expect(report.status).toBe('ok')
+    expect(report.checks.map((c) => c.name).sort()).toEqual(['database', 'modules', 'outbox'])
+    const prometheus = worker.metrics.toPrometheus()
+    expect(prometheus).toContain('atlas_outbox_events_total{outcome="done"} 1')
+    expect(prometheus).toContain('atlas_db_write_queue_depth 0')
+    expect(prometheus).toMatch(/atlas_bus_handler_duration_ms_count\{kind="command",name="example.create-note.v1",outcome="ok"\} 1/)
+    // Dead-letter'daki olay sağlığı 'degraded' yapar (uygulama çalışmaya devam eder)
+    await as(worker, editor, 'co-A', () => worker.bus().dispatch(CreateNote, { title: 'ikinci' }))
+    const store = worker.container.resolve(MessagingTokens.Outbox)
+    await worker.dispatcher().stop()
+    worker.database().writer.run("UPDATE core_outbox SET status = 'dead' WHERE rowid = (SELECT MAX(rowid) FROM core_outbox)")
+    expect(await store.status(worker.context.now())).toMatchObject({ dead: 1 })
+    expect((await worker.health.run()).status).toBe('degraded')
     await worker.kernel.shutdown()
     expect(worker.dispatcher().started).toBe(false)
 

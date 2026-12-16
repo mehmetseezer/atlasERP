@@ -21,6 +21,7 @@ import type {
   QueryDefinition,
   QueryHandlerRegistration,
 } from '@atlas/sdk'
+import type { Metrics, Summary } from '@atlas/core-observability'
 import type { EventRegistry } from './event-registry.ts'
 
 interface Entry {
@@ -40,6 +41,7 @@ export interface MessageBusOptions {
   ids: IdGenerator
   /** Yayım denetimi: manifest bildirimi + yayımcı şeması (PDF 6.4). */
   events: EventRegistry
+  metrics?: Metrics
 }
 
 /**
@@ -51,10 +53,12 @@ export class MessageBus implements CommandBus, QueryBus {
   readonly #entries = new Map<string, Entry>()
   readonly #options: MessageBusOptions
   readonly #logger: Logger
+  readonly #durations: Summary | undefined
 
   constructor(options: MessageBusOptions) {
     this.#options = options
     this.#logger = options.logger.child({ component: 'bus' })
+    this.#durations = options.metrics?.summary('atlas_bus_handler_duration_ms', 'Command/query süreleri (ms; ad, tür ve sonuca göre)')
   }
 
   registerCommand<I, O>(owner: string, registration: CommandHandlerRegistration<I, O>): void {
@@ -74,11 +78,25 @@ export class MessageBus implements CommandBus, QueryBus {
   }
 
   dispatch<I, O>(command: CommandDefinition<I, O>, input: I): Promise<O> {
-    return this.#execute('command', command.name, input) as Promise<O>
+    return this.#measured('command', command.name, input) as Promise<O>
   }
 
   ask<I, O>(query: QueryDefinition<I, O>, input: I): Promise<O> {
-    return this.#execute('query', query.name, input) as Promise<O>
+    return this.#measured('query', query.name, input) as Promise<O>
+  }
+
+  async #measured(kind: 'command' | 'query', name: string, input: unknown): Promise<unknown> {
+    if (!this.#durations) return this.#execute(kind, name, input)
+    const start = performance.now()
+    let outcome = 'ok'
+    try {
+      return await this.#execute(kind, name, input)
+    } catch (error) {
+      outcome = isAtlasError(error) ? error.code : 'INTERNAL_ERROR'
+      throw error
+    } finally {
+      this.#durations.observe(performance.now() - start, { kind, name, outcome })
+    }
   }
 
   #register(

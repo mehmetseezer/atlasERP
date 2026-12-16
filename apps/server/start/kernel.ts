@@ -6,7 +6,7 @@
  * Kapanış ters sırayla: modüller (ters topolojik) → veritabanı en son.
  */
 import { mkdirSync } from 'node:fs'
-import { dirname, isAbsolute, resolve } from 'node:path'
+import { basename, dirname, isAbsolute, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Clock } from '@atlas/kernel'
 import {
@@ -43,6 +43,7 @@ import {
   OutboxDispatcher,
   SqliteOutboxStore,
 } from '@atlas/core-messaging'
+import { HealthRegistry, Metrics, ObservabilityTokens } from '@atlas/core-observability'
 import {
   CORE_VERSION,
   MigrationRunner,
@@ -86,6 +87,9 @@ export interface Application {
   /** Yalnızca worker profilinde ya da gömülü worker açıkken başlatılır. */
   readonly dispatcher: () => OutboxDispatcher
   readonly database: () => SqliteDatabaseManager
+  /** PDF 10.3 Operations: sağlık kontrolleri ve süreç içi metrikler. */
+  readonly health: HealthRegistry
+  readonly metrics: Metrics
 }
 
 export function createApplication(options: CreateApplicationOptions): Application {
@@ -115,6 +119,10 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
   container.register(FoundationTokens.Ids, { useValue: ids })
   container.register(FoundationTokens.ExecutionContext, { useValue: context })
   container.register(FoundationTokens.Logger, { useValue: logger })
+  const metrics = new Metrics()
+  const health = new HealthRegistry()
+  container.register(ObservabilityTokens.Metrics, { useValue: metrics })
+  container.register(ObservabilityTokens.Health, { useValue: health })
 
   const kernel = new Kernel({ profile: options.profile, container, logger, stopTimeoutMs: config.shutdownTimeoutMs })
   logger.debug('yapılandırma yüklendi', { config: loaded.redacted() })
@@ -132,10 +140,22 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         synchronous: config.dbSynchronous,
       })
       db.open()
-      const health = db.health()
-      if (!health.ok) throw new Error(`veritabanı sağlık kontrolü başarısız: ${JSON.stringify(health)}`)
+      const dbHealth = db.health()
+      if (!dbHealth.ok) throw new Error(`veritabanı sağlık kontrolü başarısız: ${JSON.stringify(dbHealth)}`)
       ensureCoreSchema(db.writer, () => clock.now())
       container.register(DataTokens.Database, { useValue: db })
+      health.register({
+        name: 'database',
+        critical: true,
+        check: () => {
+          const h = db.health()
+          return { status: h.ok ? 'ok' : 'failed', details: h as unknown as Record<string, unknown> }
+        },
+      })
+      // PDF 7.7: yazma kuyruğu derinliği ve bekleme süresi metrik olarak izlenir
+      metrics.gauge('atlas_db_write_queue_depth', 'Yazma kilidini bekleyen işlem sayısı', () => db.writeLock.metrics.queueDepth)
+      metrics.gauge('atlas_db_write_wait_avg_ms', 'Yazma kilidi ortalama bekleme (ms)', () => db.writeLock.metrics.avgWaitMs)
+      metrics.gauge('atlas_db_write_wait_max_ms', 'Yazma kilidi en uzun bekleme (ms)', () => db.writeLock.metrics.maxWaitMs)
       container.register(DataTokens.Transactions, {
         useValue: new TransactionManager({
           database: db,
@@ -193,6 +213,7 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         logger,
         authorizer: container.resolve(SecurityTokens.Authorizer),
         events,
+        metrics,
       })
       container.register(MessagingTokens.Events, { useValue: events })
       container.register(MessagingTokens.Bus, { useValue: bus })
@@ -216,9 +237,22 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         requiredModules: (config.requiredModules ?? '').split(',').map((s) => s.trim()).filter(Boolean),
         installStore: new ModuleInstallStore({ tx, context }),
         migrations: new MigrationRunner({ tx, context }),
+        backup: (label) => {
+          const db = container.resolve(DataTokens.Database)
+          const stamp = clock.now().toISOString().replace(/[:.]/g, '-')
+          return db.backup(resolve(fromRoot(config.backupDir), `${basename(db.filename, '.db')}-${label}-${stamp}.db`))
+        },
         shutdownTimeoutMs: config.shutdownTimeoutMs,
       })
       container.register(RuntimeTokens.Modules, { useValue: runtime })
+      health.register({
+        name: 'modules',
+        critical: true,
+        check: () => ({
+          status: runtime.health(),
+          details: { failed: runtime.status().filter((s) => s.state === 'FAILED').map((s) => s.id) },
+        }),
+      })
       await runtime.start()
     },
     stop: () => container.resolveOptional(RuntimeTokens.Modules)?.stop(),
@@ -246,8 +280,18 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         maxAttempts: config.outboxMaxAttempts,
         backoffBaseMs: config.outboxBackoffBaseMs,
         backoffMaxMs: config.outboxBackoffMaxMs,
+        metrics,
       })
       container.register(MessagingTokens.Dispatcher, { useValue: dispatcher })
+      // PDF 6.4: dead-letter artışı ve teslimat gecikmesi operatöre görünür olmalı
+      health.register({
+        name: 'outbox',
+        check: async () => {
+          const summary = await container.resolve(MessagingTokens.Outbox).status(clock.now())
+          const lagging = summary.oldestPendingAgeMs !== null && summary.oldestPendingAgeMs > config.outboxLagWarnMs
+          return { status: summary.dead > 0 || lagging ? 'degraded' : 'ok', details: { ...summary } }
+        },
+      })
       if (runsDispatcher) dispatcher.start()
     },
     stop: () => container.resolveOptional(MessagingTokens.Dispatcher)?.stop(),
@@ -263,5 +307,7 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
     bus: () => container.resolve(MessagingTokens.Bus),
     dispatcher: () => container.resolve(MessagingTokens.Dispatcher),
     database: () => container.resolve(DataTokens.Database),
+    health,
+    metrics,
   }
 }

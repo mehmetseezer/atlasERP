@@ -27,6 +27,12 @@ export interface ModuleRuntimeOptions extends ModuleContextDeps {
   readonly installStore: ModuleInstallStore
   readonly migrations: MigrationRunner
   readonly shutdownTimeoutMs?: number
+  /**
+   * PDF 5.4: upgrade öncesi otomatik yedek (SQLite: VACUUM INTO). Verilirse
+   * bekleyen migration varken upgrade önce bunu çağırır; yedek alınamazsa
+   * upgrade yapılmaz. Yedek dosyasının yolunu döner.
+   */
+  readonly backup?: (label: string) => Promise<string>
   /** Test için değiştirilebilir modül yükleyici. */
   readonly importModule?: (fileUrl: string) => Promise<unknown>
 }
@@ -301,6 +307,11 @@ export class ModuleRuntime {
     if (semver.lt(manifest.version, row.version)) {
       throw new ConflictError(`${id}: sürüm düşürme desteklenmez (${row.version} → ${manifest.version}).`)
     }
+    const pending = this.#options.migrations.pending(manifest, dir)
+    if (pending.length > 0 && this.#options.backup) {
+      const path = await this.#options.backup(`${id}-${row.version}-to-${manifest.version}`)
+      this.#options.logger.info('upgrade öncesi yedek alındı', { module: id, backup: path })
+    }
     return this.#options.tx.transaction(async () => {
       const applied = await this.#options.migrations.run(manifest, dir)
       store.upsert(id, manifest.version, row.state)
@@ -328,9 +339,15 @@ export class ModuleRuntime {
         const error = 'manifest geçersiz: ' + result.issues.map((i) => `${i.path}: ${i.message}`).join('; ')
         return { id: found.folderName, dir: found.dir, error, phase: 'validation' }
       }
-      const ownership = MigrationRunner.ownershipIssues(result.manifest, MigrationRunner.filesOf(found.dir))
+      const files = MigrationRunner.filesOf(found.dir)
+      const ownership = MigrationRunner.ownershipIssues(result.manifest, files)
       if (ownership.length > 0) {
         const error = 'migration sahiplik ihlali: ' + ownership.map((i) => `${i.path}: ${i.message}`).join('; ')
+        return { id: found.folderName, dir: found.dir, error, phase: 'validation' }
+      }
+      const portability = MigrationRunner.portabilityIssues(files)
+      if (portability.length > 0) {
+        const error = 'migration taşınabilirlik ihlali: ' + portability.map((i) => `${i.path}: ${i.message}`).join('; ')
         return { id: found.folderName, dir: found.dir, error, phase: 'validation' }
       }
       return { id: found.folderName, dir: found.dir, manifest: result.manifest }

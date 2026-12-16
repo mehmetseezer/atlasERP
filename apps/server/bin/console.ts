@@ -9,6 +9,7 @@
  *   node apps/server/bin/console.ts outbox:status
  *   node apps/server/bin/console.ts outbox:dead-letter [<olay-id> --reason "..."]
  *   node apps/server/bin/console.ts outbox:retry <olay-id>
+ *   node apps/server/bin/console.ts ops:health        (ayrıntılı sağlık + metrikler)
  *
  * outbox:* komutları PDF 6.4 ve 9'daki operatör araçlarının ilk hâlidir.
  */
@@ -63,6 +64,13 @@ try {
     case 'modules:upgrade': {
       const applied = await modules.upgrade(requireId())
       console.log(`${id} güncellendi; migration: ${applied.join(', ') || '(yok)'}`)
+      break
+    }
+    case 'ops:health': {
+      const report = await app.health.run()
+      console.log(JSON.stringify(report, null, 2))
+      console.log(app.metrics.toPrometheus())
+      if (report.status === 'failed') process.exitCode = 1
       break
     }
     case 'outbox:status': {

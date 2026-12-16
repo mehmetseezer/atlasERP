@@ -3,11 +3,13 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Test harness: SQLite fixture, tenancy testleri, mimari kural yardımcıları.",
+  "description": "Test harness: SQLite fixture, tenancy testleri, mimari kural yard\u0131mc\u0131lar\u0131.",
   "exports": {
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@atlas/kernel": "*"
+    "@atlas/kernel": "*",
+    "@atlas/core-kernel": "*",
+    "@atlas/core-data": "*"
   }
 }

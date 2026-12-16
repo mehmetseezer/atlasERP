@@ -11,6 +11,7 @@ import { spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { manifestImportViolations } from './manifest-imports.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const require = createRequire(import.meta.url)
@@ -54,6 +55,19 @@ for (const rule of config.forbidden) {
     failed = true
     console.error(`✖ violations: '${rule.name}' kuralı tetiklenmedi`)
   }
+}
+
+// Manifest–import uyumu (PDF 5.7): dependency-cruiser dışında, aynı fixture'larla
+const cleanManifest = manifestImportViolations(join(here, 'fixtures', 'clean'))
+if (cleanManifest.length === 0) console.log('✔ clean: manifest–import uyumlu')
+else {
+  failed = true
+  for (const v of cleanManifest) console.error(`✖ clean: ${v.message}`)
+}
+if (manifestImportViolations(join(here, 'fixtures', 'violations')).length > 0) console.log('✔ violations: manifest-import')
+else {
+  failed = true
+  console.error("✖ violations: 'manifest-import' kuralı tetiklenmedi")
 }
 
 if (failed) {

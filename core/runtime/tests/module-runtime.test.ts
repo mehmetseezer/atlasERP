@@ -1,4 +1,5 @@
-import { writeFileSync } from 'node:fs'
+import { statSync, writeFileSync } from 'node:fs'
+import Database from 'better-sqlite3'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { ConflictError, ValidationError } from '@atlas/kernel'
@@ -184,10 +185,25 @@ describe('ModuleRuntime', () => {
       )
     )
     writeFileSync(join(salesDir, 'infrastructure', 'migrations', '0002_note.sql'), "ALTER TABLE sales_orders ADD COLUMN note TEXT NOT NULL DEFAULT '';")
-    const stale = ws.createRuntime()
+    // PDF 5.4: upgrade öncesi otomatik yedek; yedek alınamazsa upgrade yapılmaz
+    await expect(
+      ws.createRuntime({ backup: () => Promise.reject(new Error('disk dolu')) }).runtime.upgrade('sales')
+    ).rejects.toThrow(/disk dolu/)
+    const backups: string[] = []
+    const stale = ws.createRuntime({
+      backup: async (label) => {
+        backups.push(await ws.db.backup(join(ws.dir, 'backups', `${label}.db`)))
+        return backups.at(-1)!
+      },
+    })
     await stale.runtime.start()
     expect(stale.runtime.status().find((s) => s.id === 'sales')!.failure?.reason).toMatch(/upgrade gerekli/)
     expect(await stale.runtime.upgrade('sales')).toEqual(['0002_note.sql'])
+    expect(backups).toEqual([join(ws.dir, 'backups', 'sales-1.0.0-to-1.1.0.db')])
+    const snapshot = new Database(backups[0]!, { readonly: true })
+    expect(snapshot.prepare("SELECT name FROM pragma_table_info('sales_orders')").all().map((c) => (c as { name: string }).name)).not.toContain('note')
+    snapshot.close()
+    expect(statSync(backups[0]!).mode & 0o777).toBe(0o600)
     await stale.runtime.stop()
 
     const upgraded = ws.createRuntime()

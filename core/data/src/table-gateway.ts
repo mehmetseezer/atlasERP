@@ -1,4 +1,4 @@
-import { InfrastructureError, ValidationError } from '@atlas/kernel'
+import { ConcurrencyError, InfrastructureError, NotFoundError, ValidationError } from '@atlas/kernel'
 import type { ExecutionContext } from '@atlas/core-kernel'
 import type { SqlValue } from './connection.ts'
 import type { TransactionManager } from './unit-of-work.ts'
@@ -97,6 +97,47 @@ export class TableGateway<R extends Row = Row> {
       `UPDATE ${ident(this.table)} SET ${columns.map((c) => `${ident(c)} = ?`).join(', ')}${clause}`,
       [...columns.map((c) => patch[c] as SqlValue), ...params]
     ).changes
+  }
+
+  /**
+   * Optimistic concurrency (PDF 7.3, 11.3): yalnızca `version` beklenen
+   * değerdeyse günceller ve version'ı bir artırır. Kayıt yoksa NotFoundError,
+   * başkası değiştirmişse ConcurrencyError. Yeni version'ı döner.
+   */
+  updateVersioned(where: Where<R>, expectedVersion: number, patch: Partial<R>): number {
+    const uow = this.#tx.requireWritable()
+    if (!Number.isSafeInteger(expectedVersion)) throw new ValidationError('version tam sayı olmalı.')
+    if (Object.keys(where).length === 0) throw new InfrastructureError('Koşulsuz UPDATE reddedildi.')
+    if ('version' in patch) throw new InfrastructureError(`${this.table}.version elle güncellenemez.`)
+    this.#assertNoScopeColumns(patch)
+    const columns = Object.keys(patch)
+    const { clause, params } = this.#where(where)
+    const sets = [...columns.map((c) => `${ident(c)} = ?`), '"version" = "version" + 1']
+    const changes = uow.connection.run(
+      `UPDATE ${ident(this.table)} SET ${sets.join(', ')}${clause} AND "version" = ?`,
+      [...columns.map((c) => patch[c] as SqlValue), ...params, expectedVersion]
+    ).changes
+    if (changes === 0) {
+      if (this.count(where) === 0) throw new NotFoundError(`${this.table}: kayıt bulunamadı.`)
+      throw new ConcurrencyError(`${this.table}: kayıt siz okuduktan sonra değiştirilmiş; yeniden yükleyip tekrar deneyin.`, {
+        details: { expectedVersion },
+      })
+    }
+    if (changes > 1) throw new InfrastructureError(`${this.table}: versiyonlu güncelleme birden fazla satırı etkiledi.`)
+    return expectedVersion + 1
+  }
+
+  /**
+   * Satır kilidi soyutlaması (PDF 7.3): yazma UoW'u içinde okur. SQLite'ta
+   * BEGIN IMMEDIATE zaten tek yazar kilidini tuttuğu için ek kilit gerekmez
+   * (no-op); satır kilidi destekleyen dialect'te SELECT … FOR UPDATE kullanılır.
+   */
+  lockForUpdate(where: Where<R>): R | undefined {
+    const uow = this.#tx.requireWritable()
+    if (Object.keys(where).length === 0) throw new InfrastructureError('Koşulsuz kilit reddedildi.')
+    const { clause, params } = this.#where(where)
+    const forUpdate = this.#tx.dialect.capabilities.supportsRowLock ? ' FOR UPDATE' : ''
+    return uow.connection.get<R>(`SELECT * FROM ${ident(this.table)}${clause} LIMIT 1${forUpdate}`, params)
   }
 
   delete(where: Where<R>): number {

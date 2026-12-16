@@ -1,0 +1,1 @@
+{"id":"sales","name":"X","version":"1.0.0","entry":"./index.ts","trust":"internal","platform":{"core":"^1.0.0","sdk":"^1.0.0"},"dependencies":{"required":{},"optional":{}}}

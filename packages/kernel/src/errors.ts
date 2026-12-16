@@ -70,6 +70,14 @@ export class ConflictError extends AtlasError {
   readonly exitCode: number = 7
 }
 
+/**
+ * Optimistic concurrency çakışması (PDF 7.3, 11.3): kayıt okunduktan sonra
+ * başka bir işlem tarafından değiştirilmiş. İstemci güncel veriyi yeniden okumalı.
+ */
+export class ConcurrencyError extends ConflictError {
+  override readonly code: string = 'CONCURRENCY_CONFLICT'
+}
+
 export class InfrastructureError extends AtlasError {
   readonly code: string = 'INFRASTRUCTURE_FAILURE'
   readonly httpStatus: number = 500

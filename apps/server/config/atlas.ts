@@ -14,6 +14,8 @@ export const appConfigSchema = defineConfig({
   dbBusyTimeoutMs: { type: 'number', env: 'ATLAS_DB_BUSY_TIMEOUT_MS', default: 5000, min: 0 },
   /** Geliştirmede NORMAL, üretimde FULL önerilir (PDF 7.2; ADR'de kesinleşir). */
   dbSynchronous: { type: 'enum', env: 'ATLAS_DB_SYNCHRONOUS', values: ['NORMAL', 'FULL'], default: 'NORMAL' },
+  /** PDF 8: yedekler ayrı ve izinli dizinde (upgrade öncesi otomatik yedek buraya yazılır). */
+  backupDir: { type: 'string', env: 'ATLAS_BACKUP_DIR', default: 'var/backups' },
   addonsPath: { type: 'string', env: 'ATLAS_ADDONS_PATH', default: 'addons' },
   /** Virgülle ayrılmış zorunlu modüller (PDF 5.6). Base geldiğinde varsayılanı "base" olacak. */
   requiredModules: { type: 'string', env: 'ATLAS_REQUIRED_MODULES', optional: true },
@@ -40,5 +42,7 @@ export const appConfigSchema = defineConfig({
   outboxMaxAttempts: { type: 'number', env: 'ATLAS_OUTBOX_MAX_ATTEMPTS', default: 8, min: 1, max: 100 },
   outboxBackoffBaseMs: { type: 'number', env: 'ATLAS_OUTBOX_BACKOFF_BASE_MS', default: 1000, min: 1 },
   outboxBackoffMaxMs: { type: 'number', env: 'ATLAS_OUTBOX_BACKOFF_MAX_MS', default: 3600000, min: 1 },
+  /** Teslim edilebilir en eski olay bu süreden eskiyse sağlık 'degraded' olur (ms). */
+  outboxLagWarnMs: { type: 'number', env: 'ATLAS_OUTBOX_LAG_WARN_MS', default: 300000, min: 1000 },
   shutdownTimeoutMs: { type: 'number', env: 'ATLAS_SHUTDOWN_TIMEOUT_MS', default: 10000, min: 100 },
 })
