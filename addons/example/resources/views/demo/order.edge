@@ -1,0 +1,161 @@
+{{-- Tasarım önizlemesi · Satış siparişi kaydı (docs/design/kurumsal-v4 04) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.list,
+    tabs: [
+      { label: 'Sipariş', href: '#', active: true },
+      { label: 'Satış', href: '#' },
+      { label: 'Sevkiyat', href: '#' },
+      { label: 'Fatura', href: '#' },
+      { label: 'Genel', href: '#' }
+    ],
+    links: [{ label: 'Ekler (2)', icon: 'ti ti-paperclip' }, { label: 'Paylaş', icon: 'ti ti-share' }, { icon: 'ti ti-refresh', title: 'Yenile' }],
+    groups: [
+      { caption: 'Onay', items: [{ text: 'Onayla', icon: 'ti ti-circle-check', variant: 'primary' }, { text: 'Reddet', icon: 'ti ti-x' }, { text: 'Devret', icon: 'ti ti-message-forward' }] },
+      { caption: 'Kayıt', items: [{ text: 'Düzenle', icon: 'ti ti-pencil' }, { text: 'Yeni sipariş', icon: 'ti ti-plus', href: links.create }, { text: 'Sil', icon: 'ti ti-trash', variant: 'danger' }] },
+      { caption: 'Süreç', items: [{ text: 'Sevk et', icon: 'ti ti-truck', disabled: true }, { text: 'Faturala', icon: 'ti ti-file-invoice', disabled: true }] },
+      { caption: 'Çıktı', items: [{ text: 'Onay formu', icon: 'ti ti-printer' }, { text: 'E-posta', icon: 'ti ti-mail' }] }
+    ],
+    end: [{ text: 'Geçmiş', icon: 'ti ti-history' }, { text: 'Panel', icon: 'ti ti-layout-sidebar-right' }]
+  })
+
+  <div style="height: 14px"></div>
+  @!component('ui::components/record_header', {
+    number: id,
+    title: 'Ege Tekstil Ltd.',
+    variant: 'warning',
+    badge: { text: 'Onay bekliyor', variant: 'warning' },
+    saved: 'Kaydedildi · sürüm 3',
+    meta: [{ text: 'Satış siparişi' }, { icon: 'ti ti-user', text: 'Ayşe Yılmaz · 16.12.2026 10:42' }, { icon: 'ti ti-building-warehouse', text: 'İZM-01' }],
+    steps: [{ label: 'Taslak', hint: '16.12 · Ayşe Y.', state: 'done' }, { label: 'Onay', hint: 'Satış yöneticisi', state: 'current' }, { label: 'Sevkiyat', hint: 'Depo' }, { label: 'Fatura', hint: 'Muhasebe' }],
+    figs: [
+      { label: 'Genel toplam', value: '50.820,00', sub: 'TRY · 3 satır' },
+      { label: 'Kredi kullanımı', value: '%84', meter: { value: 84, variant: 'warning', label: 'Kredi kullanımı' } },
+      { label: 'Teslim', value: '23.12', sub: '7 gün kaldı' },
+      { label: 'Kâr marjı', value: '%18,6', sub: 'hedef %20' }
+    ]
+  })
+
+  @component('ui::components/alert', { variant: 'warning', layout: 'singleline', message: 'Bu sipariş, müşterinin kalan kredi limitinin %84\'ünü kullanıyor. Onay için satış yöneticisi gerekiyor.' })
+    @slot('actions')
+      <a href="#">Kredi detayı</a>
+    @end
+  @end
+
+  <div class="ax-workarea">
+    <div class="ax-workarea__main">
+      @component('ui::components/accordion', { title: 'Genel', open: true, summary: [{ label: 'Müşteri', value: 'C-10042' }, { label: 'Teslim', value: '23.12.2026' }, { label: 'Ödeme', value: '30 gün' }] })
+        <div class="ax-form-grid">
+          @component('ui::components/field_group', { title: 'Müşteri' })
+            @!component('ui::components/select', { name: 'customer', label: 'Müşteri hesabı', required: true, value: 'C-10042', options: [{ value: 'C-10042', label: 'C-10042 · Ege Tekstil' }] })
+            @!component('ui::components/select', { name: 'contact', label: 'İletişim kişisi', value: 'murat', options: [{ value: 'murat', label: 'Murat Aksoy' }] })
+            @!component('ui::components/input', { name: 'customer_po', label: 'Müşteri sipariş no', value: 'ET-PO-', error: 'Numara eksik görünüyor.' })
+          @end
+          @component('ui::components/field_group', { title: 'Tarihler' })
+            @!component('ui::components/datepicker', { name: 'order_date', label: 'Sipariş tarihi', required: true, value: '2026-12-16' })
+            @!component('ui::components/datepicker', { name: 'due_date', label: 'İstenen teslim tarihi', value: '2026-12-23', hint: 'Tüm kalemler 19.12\'de hazır.' })
+            @!component('ui::components/input', { name: 'confirmed_date', label: 'Teyit edilen teslim', value: '23.12.2026', readonly: true, icon: 'ti ti-calendar' })
+          @end
+          @component('ui::components/field_group', { title: 'Teslimat' })
+            @!component('ui::components/select', { name: 'warehouse', label: 'Depo', required: true, value: 'izm', options: [{ value: 'izm', label: 'İZM-01 · Çiğli ana depo' }] })
+            @!component('ui::components/select', { name: 'delivery', label: 'Teslim şekli', value: 'own', options: [{ value: 'own', label: 'Kendi aracımız' }] })
+            @!component('ui::components/select', { name: 'address', label: 'Teslim adresi', value: 'osb', options: [{ value: 'osb', label: 'Atatürk OSB, Çiğli' }] })
+          @end
+          @component('ui::components/field_group', { title: 'Finansal' })
+            @!component('ui::components/select', { name: 'terms', label: 'Ödeme koşulu', value: '30', options: [{ value: '30', label: '30 gün vadeli' }] })
+            @!component('ui::components/input', { name: 'currency', label: 'Para birimi', value: 'TRY', readonly: true })
+            @!component('ui::components/select', { name: 'pricelist', label: 'Fiyat listesi', value: 'w2026', options: [{ value: 'w2026', label: '2026 Toptan' }] })
+          @end
+        </div>
+      @end
+
+      @component('ui::components/accordion', { title: 'Satış siparişi satırları', open: true, flush: true, summary: [{ label: 'Satır', value: '3' }, { label: 'Genel toplam', value: '50.820,00 TRY' }] })
+        <div class="ax-linebar">
+          @!component('ui::components/button', { text: 'Satır ekle', icon: 'ti ti-plus', variant: 'subtle' })
+          @!component('ui::components/button', { text: 'Satırları ekle', icon: 'ti ti-rows', variant: 'subtle' })
+          @!component('ui::components/button', { text: 'Kaldır', icon: 'ti ti-trash', variant: 'danger' })
+          <span class="ax-linebar__sep" aria-hidden="true"></span>
+          @!component('ui::components/button', { text: 'Stok', icon: 'ti ti-stack-2', iconRight: 'ti ti-chevron-down', variant: 'subtle' })
+          @!component('ui::components/button', { text: 'Fiyat ve iskonto', icon: 'ti ti-tag', iconRight: 'ti ti-chevron-down', variant: 'subtle' })
+          @!component('ui::components/button', { text: 'Ürün', icon: 'ti ti-box', iconRight: 'ti ti-chevron-down', variant: 'subtle' })
+        </div>
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col" class="ax-grid__check"><input type="checkbox" class="ax-native-choice" aria-label="Tümünü seç"></th>
+            <th scope="col">#</th>
+            <th scope="col">Ürün no</th>
+            <th scope="col">Açıklama</th>
+            <th scope="col">Depo</th>
+            <th scope="col" class="ax-num">Miktar</th>
+            <th scope="col">Birim</th>
+            <th scope="col" class="ax-num">Birim fiyat</th>
+            <th scope="col" class="ax-num">İskonto</th>
+            <th scope="col">Hazır</th>
+            <th scope="col" class="ax-num">Net tutar</th>
+          @end
+          @each(line in lines)
+            <tr class="{{ line.no === 2 ? 'is-selected' : '' }}">
+              <td class="ax-grid__check"><input type="checkbox" class="ax-native-choice" aria-label="Satır {{ line.no }} seç" {{ line.no === 2 ? html.attrs({ checked: true }) : '' }}></td>
+              <td class="ax-muted">{{ line.no }}</td>
+              <td><a class="ax-mono" href="#">{{ line.sku }}</a></td>
+              <td>{{ line.text }}</td>
+              <td class="ax-mono">{{ line.warehouse }}</td>
+              <td class="ax-num">{{ line.qty }}</td>
+              <td>{{ line.unit }}</td>
+              <td class="ax-num">{{ line.price }}</td>
+              <td class="ax-num ax-muted">{{ line.discount }}</td>
+              <td>
+                @!component('ui::components/badge', { text: line.ready.text, variant: line.ready.variant })
+              </td>
+              <td class="ax-num"><b>{{ line.net }}</b></td>
+            </tr>
+          @end
+        @end
+        @!component('ui::components/totals', { rows: [{ label: 'Ara toplam', value: '46.250,00' }, { label: 'Satır iskontosu', value: '−3.900,00' }, { label: 'KDV %20', value: '8.470,00' }], grand: { label: 'Genel toplam', value: '50.820,00 TRY' } })
+      @end
+
+      @component('ui::components/accordion', { title: 'Sevkiyat ve teslimat', summary: [{ label: 'Teslim koşulu', value: 'DAP İzmir' }, { label: 'Taşıyıcı', value: 'Kendi aracımız' }, { label: 'Ağırlık', value: '412 kg' }] })
+        <p class="ax-muted">Sevkiyat ayrıntıları.</p>
+      @end
+      @component('ui::components/accordion', { title: 'Fiyat ve iskonto', summary: [{ label: 'Toplam iskonto', value: '%8,4' }, { label: 'Fiyat grubu', value: 'Toptan-A' }] })
+        <p class="ax-muted">Fiyat ayrıntıları.</p>
+      @end
+      @component('ui::components/accordion', { title: 'Finansal boyutlar', summary: [{ label: 'Masraf merkezi', value: 'SAT-EGE' }, { label: 'Departman', value: 'Bölge satış' }] })
+        <p class="ax-muted">Boyut ayrıntıları.</p>
+      @end
+    </div>
+
+    @component('ui::components/context_panel', { tabs: [{ id: 'info', label: 'Bilgi', icon: 'ti ti-info-circle' }, { id: 'activity', label: 'Etkinlik', icon: 'ti ti-activity', count: 6 }, { id: 'files', label: 'Ekler', icon: 'ti ti-paperclip', count: 2 }] })
+      @slot('info')
+        <section class="ax-ctxp__sec">
+          <h3 class="ax-ctxp__head">Müşteri <a href="#">Kartı aç</a></h3>
+          <div style="font-weight: 600; font-size: 14px">Ege Tekstil Ltd.</div>
+          <div class="ax-muted" style="margin-bottom: 8px">C-10042 · İzmir · Toptan</div>
+          @!component('ui::components/kv_list', { items: [{ label: 'Kredi limiti', value: '400.000,00' }, { label: 'Açık bakiye', value: '287.400,00' }, { label: 'Bu sipariş', value: '50.820,00' }, { label: 'Vadesi geçen', value: '12.300,00', tone: 'danger' }] })
+          @!component('ui::components/meter', { value: 84, variant: 'warning', label: 'Kredi kullanımı' })
+          <div class="ax-muted" style="display: flex; justify-content: space-between; font-size: 12px"><span>%84 kullanılıyor</span><span>Kalan 61.780,00</span></div>
+        </section>
+        <section class="ax-ctxp__sec">
+          <h3 class="ax-ctxp__head">Seçili satır · stok <a href="#">Ayrıntı</a></h3>
+          <div class="ax-mono" style="margin-bottom: 6px">TKS-2210 · İZM-01</div>
+          @!component('ui::components/kv_list', { items: [{ label: 'Eldeki', value: '260 m' }, { label: 'Rezerve', value: '180 m' }, { label: 'Gelecek (PO-0912)', value: '600 m · 19.12' }, { label: 'Kullanılabilir', value: '80 m', tone: 'warning' }] })
+        </section>
+        <section class="ax-ctxp__sec">
+          <h3 class="ax-ctxp__head">Son etkinlik <a href="#">Tümü</a></h3>
+          @!component('ui::components/timeline', { items: [
+            { icon: 'ti ti-send', title: 'Onaya gönderildi', text: 'Ayşe Y. → Mehmet S.', time: '10:58' },
+            { icon: 'ti ti-pencil', title: 'Teslim tarihi değişti', text: '20.12 → 23.12', time: '10:51' },
+            { icon: 'ti ti-message', title: 'Ayşe Y.', text: 'Astar rengi siyah olarak teyit edildi.', time: '10:47' },
+            { icon: 'ti ti-plus', title: 'Sipariş oluşturuldu', text: 'Teklif TK-2026-0091\'den', time: '10:42' }
+          ] })
+        </section>
+        <section class="ax-ctxp__sec">
+          <h3 class="ax-ctxp__head">İlgili kayıtlar</h3>
+          <div class="ax-linkrow"><i class="ti ti-file-description" aria-hidden="true"></i><a href="#">Teklif TK-2026-0091</a></div>
+          <div class="ax-linkrow"><i class="ti ti-receipt" aria-hidden="true"></i>Son faturalar<span class="ax-linkrow__count">12</span></div>
+          <div class="ax-linkrow"><i class="ti ti-truck" aria-hidden="true"></i>Açık sevkiyatlar<span class="ax-linkrow__count">1</span></div>
+        </section>
+      @end
+    @end
+  </div>
+@end

@@ -1,0 +1,11 @@
+{{--
+  Atlas v4 — Bağlantı listesi (çalışma alanı yan paneli). Props: groups [{ title, links: [{ label, href }] }]
+--}}
+<nav class="ax-links" aria-label="{{ $props.get('label') || 'Bağlantılar' }}">
+  @each(group in ($props.get('groups') || []))
+    <h4>{{ group.title }}</h4>
+    @each(link in (group.links || []))
+      <a href="{{ link.href || '#' }}">{{ link.label }}</a>
+    @end
+  @end
+</nav>

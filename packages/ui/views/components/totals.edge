@@ -1,0 +1,16 @@
+{{--
+  Atlas v4 — Belge toplamları. Props: rows [{ label, value }], grand { label, value }
+--}}
+@let(grand = $props.get('grand'))
+<div class="ax-totals">
+  <table>
+    <tbody>
+      @each(row in ($props.get('rows') || []))
+        <tr><td>{{ row.label }}</td><td>{{ row.value }}</td></tr>
+      @end
+      @if(grand)
+        <tr class="is-grand"><td>{{ grand.label }}</td><td>{{ grand.value }}</td></tr>
+      @end
+    </tbody>
+  </table>
+</div>

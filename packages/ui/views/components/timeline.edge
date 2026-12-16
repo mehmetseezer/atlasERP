@@ -1,0 +1,21 @@
+{{--
+  Atlas v4 — Zaman çizelgesi (kayıt etkinliği). Props: items [{ icon?, title, text?, time? }]
+--}}
+<ol class="ax-timeline {{ $props.get('class') || '' }}">
+  @each(item in ($props.get('items') || []))
+    <li class="ax-timeline__item">
+      <span class="ax-timeline__icon" aria-hidden="true"><i class="{{ item.icon || 'ti ti-point-filled' }}"></i></span>
+      <div>
+        <div class="ax-timeline__head">
+          <b>{{ item.title }}</b>
+          @if(item.time)
+            <span class="ax-timeline__time">{{ item.time }}</span>
+          @end
+        </div>
+        @if(item.text)
+          <p class="ax-timeline__text">{{ item.text }}</p>
+        @end
+      </div>
+    </li>
+  @end
+</ol>

@@ -1,0 +1,36 @@
+{{--
+  Atlas v4 — Bağlam paneli (kayıt sağında sekmeli bilgi paneli)
+  Props: tabs [{ id, label, icon?, count? }], active (varsayılan ilk sekme)
+  Slots: her sekme kimliği için aynı adlı slot (örn. @slot('info')). Sekme yoksa main slot.
+  Bölüm başlıkları: <section class="ax-ctxp__sec"><h3 class="ax-ctxp__head">Başlık <a>Bağlantı</a></h3> … </section>
+--}}
+@let(tabs = $props.get('tabs') || [])
+@let(active = $props.get('active') || (tabs[0] ? tabs[0].id : ''))
+<aside class="ax-ctxp" aria-label="{{ $props.get('label') || 'Bağlam paneli' }}" x-data="{ tab: '{{ active }}' }">
+  @if(tabs.length)
+    <div class="ax-ctxp__tabs" role="tablist">
+      @each(t in tabs)
+        <button type="button" role="tab" class="ax-ctxp__tab" :aria-selected="tab === '{{ t.id }}' ? 'true' : 'false'" @click="tab = '{{ t.id }}'">
+          @if(t.icon)
+            <i class="{{ t.icon }}" aria-hidden="true"></i>
+          @end
+          {{ t.label }}
+          @if(t.count !== undefined && t.count !== null)
+            <span class="ax-ctxp__count">{{ String(t.count) }}</span>
+          @end
+        </button>
+      @end
+    </div>
+    @each(t in tabs)
+      <div role="tabpanel" x-show="tab === '{{ t.id }}'" {{ t.id === active ? '' : html.attrs({ 'x-cloak': true }) }}>
+        @if($slots[t.id])
+          {{{ await $slots[t.id]() }}}
+        @else
+          <div class="ax-ctxp__sec ax-list__empty">Kayıt yok.</div>
+        @end
+      </div>
+    @end
+  @else
+    {{{ await $slots.main() }}}
+  @end
+</aside>

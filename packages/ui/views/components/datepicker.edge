@@ -18,13 +18,10 @@
 
 <div class="ax-field {{ $props.get('class') || '' }}" x-data="atlasDatePicker({{ JSON.stringify(config) }})"
   x-on:keydown.escape.window="close()" x-on:resize.window="reposition()" x-on:scroll.window="reposition()">
-  @if(label || hint)
+  @if(label)
     <div class="ax-field__top">
       @if(label)
         <label for="{{ id }}" class="ax-field__label">{{ label }}{{{ required ? '<span class="ax-field__req" aria-hidden="true">*</span>' : '' }}}</label>
-      @end
-      @if(hint)
-        <span class="ax-field__hint">{{ hint }}</span>
       @end
     </div>
   @end
@@ -33,11 +30,14 @@
     <span class="ax-input__icon" aria-hidden="true"><i class="ti ti-calendar"></i></span>
     <button type="button" id="{{ id }}" class="ax-lookup__trigger" x-ref="trigger" aria-haspopup="dialog" :aria-expanded="open.toString()" aria-expanded="false"
       x-on:click="toggle()" {{ disabled ? 'disabled' : '' }}>
-      <span class="ax-lookup__value ax-num" x-show="display" x-text="display"></span>
+      <span class="ax-lookup__value" style="font-variant-numeric: tabular-nums" x-show="display" x-text="display"></span>
       <span class="ax-lookup__value ax-lookup__placeholder" x-show="!display">{{ placeholder }}</span>
       <span class="ax-lookup__clear" role="button" tabindex="-1" aria-label="Tarihi temizle" x-show="value" x-cloak x-on:click.stop="clear()"><i class="ti ti-x" aria-hidden="true"></i></span>
     </button>
   </div>
+  @if(hint && !error)
+    <p class="ax-field__hint">{{ hint }}</p>
+  @end
   @if(error)
     <p class="ax-field__error"><i class="ti ti-alert-circle" aria-hidden="true"></i><span>{{ error }}</span></p>
   @end

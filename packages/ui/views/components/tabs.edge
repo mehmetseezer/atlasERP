@@ -3,6 +3,7 @@
   - Signature 2.5px Fluent Blue (#0F6CBD / dark #479EF5) bottom indicator
   - Full Dark Mode + WCAG 2.1 AA (role="tablist" / role="tab" / aria-selected)
   - Supports both server-routed `href` tabs and Alpine client-side `model` tabs
+  - `model` verilmezse sekme durumu bileşenin kendi kapsamında tutulur (activeTab)
 --}}
 @let(tabs = $props.get('tabs') || [])
 @let(active = $props.get('active'))
@@ -18,7 +19,13 @@
 @let(listClass = variant === 'pill' ? 'ax-seg' : 'ax-tabs')
 @let(itemClass = variant === 'pill' ? 'ax-seg__item' : 'ax-tab')
 
-<div class="{{ listClass }} {{ customClass }}" role="tablist">
+@let(initialTab = (tabs.find((t) => t.active === true) || tabs.find((t) => t.id === active) || tabs[0] || {}).id || '')
+@let(ownScope = !$props.get('model') && tabs.some((t) => !t.href))
+<div class="{{ listClass }} {{ customClass }}" role="tablist"
+  @if(ownScope)
+    x-data="{ {{ model }}: '{{ initialTab }}' }"
+  @end
+>
   @each((tab, index) in tabs)
     @let(isTabActive =
       tab.active !== undefined

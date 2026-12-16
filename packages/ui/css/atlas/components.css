@@ -599,9 +599,6 @@
   font: var(--ax-body1-strong);
   font-variant-numeric: tabular-nums;
 }
-.ax-section__head[aria-expanded='true'] .ax-section__summary {
-  display: none;
-}
 .ax-section__head[aria-expanded='true'] {
   border-bottom: 1px solid var(--ax-border);
   border-radius: var(--ax-r-lg) var(--ax-r-lg) 0 0;
@@ -622,7 +619,8 @@
 .ax-form-grid {
   display: grid;
   grid-template-columns: repeat(var(--ax-form-cols, 4), minmax(0, 1fr));
-  gap: 0 28px;
+  gap: 14px 28px;
+  align-items: start;
 }
 @media (max-width: 1365px) {
   .ax-form-grid {
@@ -1901,7 +1899,8 @@ a.ax-step:hover .ax-step__text > span {
   background: var(--ax-hover);
 }
 .ax-seg__item.is-active,
-.ax-seg__item[aria-selected='true'] {
+.ax-seg__item[aria-selected='true'],
+.ax-seg__item[aria-checked='true'] {
   background: var(--ax-primary);
   color: var(--ax-on-primary);
   font-weight: 600;
@@ -2479,3 +2478,12 @@ textarea.ax-control {
 .ax-qf__clear:hover {
   color: var(--ax-danger);
 }
+
+/* Kayıt listesi (basit satır listesi) */
+.ax-list { list-style: none; margin: 0; padding: 0; }
+.ax-list__item { padding: 10px 0; border-bottom: 1px solid var(--ax-border); }
+.ax-list__item:last-child { border-bottom: 0; }
+.ax-list__title { margin: 0; font: var(--ax-body1-strong); color: var(--ax-fg-1); }
+.ax-list__body { margin: 2px 0 0; font: var(--ax-body1); color: var(--ax-fg-2); white-space: pre-line; }
+.ax-list__meta { margin: 4px 0 0; font: var(--ax-caption1); color: var(--ax-fg-3); }
+.ax-list__empty { padding: 24px 0; text-align: center; font: var(--ax-body1); color: var(--ax-fg-3); }

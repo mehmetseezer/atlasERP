@@ -1,0 +1,62 @@
+{{--
+  Atlas v4 — Kayıt kimlik bandı
+  Props:
+    number, title, variant ('primary'|'success'|'warning'|'danger'|'neutral' — sol şerit rengi)
+    badge: { text, variant }      saved: 'Kaydedildi · sürüm 3'
+    meta:  [{ icon?, text }]
+    steps: [{ label, hint?, state: 'done'|'current'|'todo' }]
+    figs:  [{ label, value, sub?, meter?: { value: 0-100, variant? } }]
+--}}
+@let(variant = $props.get('variant') || 'primary')
+@let(badge = $props.get('badge'))
+@let(meta = $props.get('meta') || [])
+@let(steps = $props.get('steps') || [])
+@let(figs = $props.get('figs') || [])
+<section class="ax-record {{ variant === 'primary' ? '' : 'ax-record--' + variant }}" aria-label="{{ $props.get('title') }}">
+  <div class="ax-record__stripe" aria-hidden="true"></div>
+  <div class="ax-record__main">
+    <div class="ax-record__top">
+      @if($props.get('number'))
+        <span class="ax-record__no">{{ $props.get('number') }}</span>
+      @end
+      @if(badge)
+        @!component('ui::components/badge', { text: badge.text, variant: badge.variant || 'info' })
+      @end
+      @if($props.get('saved'))
+        <span class="ax-record__saved"><i class="ti ti-cloud-check" aria-hidden="true"></i>{{ $props.get('saved') }}</span>
+      @end
+    </div>
+    <h1 class="ax-record__title">{{ $props.get('title') }}</h1>
+    @if(meta.length)
+      <div class="ax-record__meta">
+        @each(item in meta)
+          <span>
+            @if(item.icon)
+              <i class="{{ item.icon }}" aria-hidden="true"></i>
+            @end
+            {{ item.text }}
+          </span>
+        @end
+      </div>
+    @end
+    @if(steps.length)
+      @!component('ui::components/bpf_bar', { card: false, stages: steps.map((s, i) => ({ id: i, label: s.label, hint: s.hint, completed: s.state === 'done', active: s.state === 'current' })) })
+    @end
+  </div>
+  @if(figs.length)
+    <div class="ax-record__figs">
+      @each(fig in figs)
+        <div class="ax-record__fig">
+          <small>{{ fig.label }}</small>
+          <b>{{ fig.value }}</b>
+          @if(fig.meter)
+            @!component('ui::components/meter', fig.meter)
+          @end
+          @if(fig.sub)
+            <span>{{ fig.sub }}</span>
+          @end
+        </div>
+      @end
+    </div>
+  @end
+</section>

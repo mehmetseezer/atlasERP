@@ -1,6 +1,8 @@
 {{--
   Atlas v4 — Sayfa başlığı (yol, başlık, durum, işlemler)
-  Props: title, statusText, badge, badgeVariant, backUrl, breadcrumbs [{label,url}], breadcrumb 'A / B', meta · Slots: actions
+  Props: title, statusText, badge, badgeVariant, backUrl, breadcrumbs [{label,url}], breadcrumb 'A / B',
+         meta (dizi: [{ text, muted? }] — kaçışlı; dize: güvenilir HTML), view { label, items: [{ label, href, active }] }
+  Slots: actions
 --}}
 @let(title = $props.get('title'))
 @let(statusText = $props.get('statusText'))
@@ -49,8 +51,30 @@
       @if(badge)
         @!component('ui::components/badge', { text: badge, variant: badgeVariant })
       @end
+      @if($props.get('view'))
+        <div class="ax-viewsel" x-data="{ open: false }" @keydown.escape="open = false" @click.outside="open = false">
+          <button type="button" class="ax-viewsel__btn" @click="open = !open" :aria-expanded="open ? 'true' : 'false'" aria-haspopup="menu">
+            Görünüm: <b>{{ $props.get('view').label }}</b>
+            <i class="ti ti-chevron-down" aria-hidden="true"></i>
+          </button>
+          <div class="ax-menu" role="menu" x-show="open" x-cloak>
+            @each(item in ($props.get('view').items || []))
+              <a class="ax-menu__item" role="menuitemradio" aria-checked="{{ item.active ? 'true' : 'false' }}" href="{{ item.href || '#' }}">
+                <i class="ti {{ item.active ? 'ti-check' : 'ti-point' }}" aria-hidden="true"></i>
+                <span class="ax-menu__text">{{ item.label }}</span>
+              </a>
+            @end
+          </div>
+        </div>
+      @end
     </div>
-    @if($props.get('meta'))
+    @if(Array.isArray($props.get('meta')))
+      <div class="ax-page-header__meta">
+        @each(item in $props.get('meta'))
+          <span class="{{ item.muted ? 'ax-muted' : '' }}">{{ item.text }}</span>
+        @end
+      </div>
+    @elseif($props.get('meta'))
       <div class="ax-page-header__meta">{{{ $props.get('meta') }}}</div>
     @end
   </div>

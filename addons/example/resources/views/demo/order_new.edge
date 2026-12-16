@@ -1,0 +1,54 @@
+{{-- Tasarım önizlemesi · Yeni satış siparişi, tam sayfa (docs/design/kurumsal-v4 03) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.list,
+    tabs: [{ label: 'Yeni satış siparişi', href: links.create, active: true }],
+    groups: [
+      { caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'order-form' }, { text: 'Kaydet ve yeni', icon: 'ti ti-device-floppy' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.list }] },
+      { caption: 'Başlangıç', items: [{ text: 'Tekliften oluştur', icon: 'ti ti-file-import' }, { text: 'Önceki siparişten kopyala', icon: 'ti ti-copy' }] }
+    ]
+  })
+
+  <div style="height: 14px"></div>
+  @!component('ui::components/record_header', {
+    number: 'Numara kayıtta verilecek',
+    title: 'Yeni satış siparişi',
+    variant: 'neutral',
+    badge: { text: 'Yeni · kaydedilmedi', variant: 'info' },
+    meta: [{ icon: 'ti ti-user', text: 'Mehmet Sezer' }, { icon: 'ti ti-calendar', text: '16.12.2026' }, { icon: 'ti ti-building', text: 'Anadolu Gıda A.Ş.' }],
+    steps: [{ label: 'Taslak', hint: 'Şimdi', state: 'current' }, { label: 'Onay', hint: 'Satış yöneticisi' }, { label: 'Sevkiyat', hint: 'Depo' }, { label: 'Fatura', hint: 'Muhasebe' }],
+    figs: [
+      { label: 'Genel toplam', value: '0,00', sub: 'TRY · 0 satır' },
+      { label: 'Kredi kullanımı', value: '—', sub: 'Müşteri seçin' },
+      { label: 'Teslim', value: '—', sub: 'Tarih seçin' }
+    ]
+  })
+
+  <form id="order-form" method="GET" action="{{ links.record }}">
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Müşteri' })
+          @!component('ui::components/select', { name: 'customer', label: 'Müşteri hesabı', required: true, searchable: true, placeholder: 'Hesap no veya adla arayın', hint: 'Hesap no veya adla arayın', options: [{ value: 'C-10042', label: 'Ege Tekstil Ltd.', sublabel: 'C-10042' }, { value: 'C-10007', label: 'Marmara Lojistik A.Ş.', sublabel: 'C-10007' }, { value: 'C-10115', label: 'Karadeniz Fındık Koop.', sublabel: 'C-10115' }] })
+          @!component('ui::components/select', { name: 'contact', label: 'İletişim kişisi', placeholder: 'Önce müşteri seçin', disabled: true, options: [] })
+          @!component('ui::components/input', { name: 'customer_po', label: 'Müşteri sipariş no', placeholder: 'İsteğe bağlı' })
+        @end
+        @component('ui::components/field_group', { title: 'Tarihler' })
+          @!component('ui::components/datepicker', { name: 'order_date', label: 'Sipariş tarihi', required: true, value: '2026-12-16' })
+          @!component('ui::components/datepicker', { name: 'due_date', label: 'İstenen teslim tarihi', required: true })
+        @end
+        @component('ui::components/field_group', { title: 'Teslimat' })
+          @!component('ui::components/select', { name: 'warehouse', label: 'Depo', required: true, options: [{ value: 'izm', label: 'İZM-01 · Çiğli ana depo' }, { value: 'ist', label: 'İST-02 · Hadımköy' }] })
+          @!component('ui::components/select', { name: 'delivery', label: 'Teslim şekli', options: [{ value: 'own', label: 'Kendi aracımız' }, { value: 'cargo', label: 'Kargo' }] })
+        @end
+        @component('ui::components/field_group', { title: 'Finansal' })
+          @!component('ui::components/select', { name: 'terms', label: 'Ödeme koşulu', options: [{ value: '0', label: 'Peşin' }, { value: '30', label: '30 gün vadeli' }] })
+          @!component('ui::components/input', { name: 'currency', label: 'Para birimi', value: 'TRY', readonly: true })
+        @end
+      </div>
+    @end
+    <div style="height: 12px"></div>
+    @component('ui::components/accordion', { title: 'Satış siparişi satırları', open: true, summary: [{ label: 'Satır', value: '0' }] })
+      @!component('ui::components/empty_state', { icon: 'ti ti-rows', title: 'Henüz satır yok', description: 'Müşteri seçtikten sonra satır ekleyebilirsiniz.' })
+    @end
+  </form>
+@end

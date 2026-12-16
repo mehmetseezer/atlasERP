@@ -1,0 +1,78 @@
+{{-- Tasarım önizlemesi · Satış siparişleri listesi (docs/design/kurumsal-v4 01) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.workspace,
+    tabs: [
+      { label: 'Sipariş', href: links.list, active: true },
+      { label: 'Satış', href: '#' },
+      { label: 'Sevkiyat', href: '#' },
+      { label: 'Fatura', href: '#' },
+      { label: 'Genel', href: '#' }
+    ],
+    links: [
+      { label: 'Paylaş', icon: 'ti ti-share' },
+      { label: 'Excel\'de aç', icon: 'ti ti-file-spreadsheet' },
+      { icon: 'ti ti-refresh', title: 'Yenile', href: links.list }
+    ],
+    groups: [
+      { caption: 'Kayıt', items: [{ text: 'Yeni sipariş', icon: 'ti ti-plus', variant: 'primary', href: links.create }, { text: 'Düzenle', icon: 'ti ti-pencil', href: links.record }, { text: 'Sil', icon: 'ti ti-trash', variant: 'danger' }] },
+      { caption: 'Onay', items: [{ text: 'Onayla', icon: 'ti ti-circle-check' }, { text: 'Reddet', icon: 'ti ti-x' }] },
+      { caption: 'Süreç', items: [{ text: 'Sevk et', icon: 'ti ti-truck' }, { text: 'Faturala', icon: 'ti ti-file-invoice' }, { text: 'Kopyala', icon: 'ti ti-copy' }] },
+      { caption: 'Çıktı', items: [{ text: 'Yazdır', icon: 'ti ti-printer' }, { text: 'Excel', icon: 'ti ti-file-spreadsheet' }] }
+    ],
+    end: [{ text: 'Geçmiş', icon: 'ti ti-history' }, { icon: 'ti ti-dots', title: 'Diğer' }]
+  })
+
+  @component('ui::components/page_header', {
+    title: 'Satış siparişleri',
+    breadcrumbs: [{ label: 'Atlas' }, { label: 'Satış ve pazarlama', url: links.workspace }, { label: 'Satış siparişleri' }],
+    view: { label: 'Açık siparişlerim', items: [{ label: 'Açık siparişlerim', active: true }, { label: 'Tüm siparişler' }, { label: 'Onay bekleyenler' }] },
+    meta: [{ text: '134 kayıt' }, { text: 'Toplam 2.184.560,25 TRY' }, { text: 'Son yenileme 20:51', muted: true }]
+  })
+    @slot('actions')
+      @!component('ui::components/tabs', { variant: 'pill', tabs: [{ id: 'table', label: 'Tablo' }, { id: 'kanban', label: 'Kanban' }, { id: 'calendar', label: 'Takvim' }], active: 'table' })
+    @end
+  @end
+
+  @component('ui::components/data_table', {
+    quickFilter: { fields: [{ value: 'no', label: 'Sipariş no' }, { value: 'customer', label: 'Müşteri adı' }, { value: 'account', label: 'Hesap' }] },
+    chips: [{ label: 'Durum', value: 'Açık', removeHref: '#' }, { label: 'Sorumlu', value: 'Ben', removeHref: '#' }, { label: 'Tarih', value: 'Bu ay', removeHref: '#' }],
+    density: true,
+    summary: { selected: 2, range: '134 kayıttan 1–14 arası', totals: [{ label: 'Seçili toplam', value: '87.865,75' }, { label: 'Görünen toplam', value: '931.006,25' }] }
+  })
+    @slot('toolbar')
+      @!component('ui::components/button', { text: 'Filtre paneli', icon: 'ti ti-adjustments-horizontal', variant: 'secondary' })
+    @end
+    @slot('tools')
+      @!component('ui::components/button', { text: 'Kolonlar', icon: 'ti ti-columns-3', variant: 'subtle' })
+    @end
+    @slot('header')
+      <th scope="col" class="ax-grid__check" data-no-filter><input type="checkbox" class="ax-native-choice" aria-label="Tümünü seç"></th>
+      <th scope="col" aria-sort="descending">Sipariş no <i class="ti ti-arrow-down" aria-hidden="true"></i></th>
+      <th scope="col">Hesap</th>
+      <th scope="col">Müşteri adı</th>
+      <th scope="col">Sipariş tarihi</th>
+      <th scope="col">Teslim tarihi</th>
+      <th scope="col">Depo</th>
+      <th scope="col">Sorumlu</th>
+      <th scope="col">Durum</th>
+      <th scope="col" class="ax-num">Tutar (TRY)</th>
+    @end
+    @each(row in rows)
+      <tr class="{{ row.selected ? 'is-selected' : '' }}">
+        <td class="ax-grid__check"><input type="checkbox" class="ax-native-choice" aria-label="{{ row.no }} seç" {{ row.selected ? html.attrs({ checked: true }) : '' }}></td>
+        <td><a class="ax-mono" href="{{ links.record }}">{{ row.no }}</a></td>
+        <td class="ax-mono">{{ row.account }}</td>
+        <td>{{ row.customer }}</td>
+        <td>{{ row.orderDate }}</td>
+        <td>{{ row.dueDate }}</td>
+        <td class="ax-mono">{{ row.warehouse }}</td>
+        <td>{{ row.owner }}</td>
+        <td>
+          @!component('ui::components/badge', { text: row.status.text, variant: row.status.variant })
+        </td>
+        <td class="ax-num">{{ row.amount }}</td>
+      </tr>
+    @end
+  @end
+@end

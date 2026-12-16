@@ -2192,6 +2192,240 @@
       "js": [
         "fluentDataGrid"
       ]
+    },
+    "command-bar": {
+      "partial": "ui::components/command_bar",
+      "file": "views/components/command_bar.edge",
+      "label": "Command bar",
+      "icon": "ti ti-layout-navbar",
+      "category": "layout",
+      "builder": true,
+      "slots": [],
+      "description": "Etiketli kümelerden oluşan işlem çubuğu (Kayıt, Onay, Süreç, Çıktı)",
+      "props": {
+        "groups": {
+          "type": "array",
+          "shape": {
+            "caption": "string",
+            "items": "array"
+          }
+        },
+        "end": {
+          "type": "array"
+        },
+        "flat": {
+          "type": "boolean"
+        },
+        "label": {
+          "type": "string"
+        }
+      }
+    },
+    "action-pane": {
+      "partial": "ui::components/action_pane",
+      "file": "views/components/action_pane.edge",
+      "label": "Action pane",
+      "icon": "ti ti-layout-navbar-expand",
+      "category": "layout",
+      "builder": true,
+      "slots": [],
+      "description": "Sayfa sekmeleri + düz işlem çubuğu (D365 action pane); içeriğin üstüne yapışır",
+      "props": {
+        "backUrl": {
+          "type": "string"
+        },
+        "tabs": {
+          "type": "array",
+          "shape": {
+            "label": "string",
+            "href": "string",
+            "active": "boolean"
+          }
+        },
+        "links": {
+          "type": "array"
+        },
+        "groups": {
+          "type": "array"
+        },
+        "end": {
+          "type": "array"
+        }
+      }
+    },
+    "record-header": {
+      "partial": "ui::components/record_header",
+      "file": "views/components/record_header.edge",
+      "label": "Record header",
+      "icon": "ti ti-id-badge-2",
+      "category": "layout",
+      "builder": true,
+      "slots": [],
+      "description": "Kayıt kimlik bandı: numara, durum, başlık, süreç adımları, özet rakamlar",
+      "props": {
+        "number": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "variant": {
+          "type": "string"
+        },
+        "badge": {
+          "type": "object"
+        },
+        "saved": {
+          "type": "string"
+        },
+        "meta": {
+          "type": "array"
+        },
+        "steps": {
+          "type": "array"
+        },
+        "figs": {
+          "type": "array"
+        }
+      }
+    },
+    "meter": {
+      "partial": "ui::components/meter",
+      "file": "views/components/meter.edge",
+      "label": "Meter",
+      "icon": "ti ti-gauge",
+      "category": "data",
+      "builder": true,
+      "slots": [],
+      "description": "Doluluk / kullanım ölçeri (0-100)",
+      "props": {
+        "value": {
+          "type": "number"
+        },
+        "variant": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        }
+      }
+    },
+    "kv-list": {
+      "partial": "ui::components/kv_list",
+      "file": "views/components/kv_list.edge",
+      "label": "Key-value list",
+      "icon": "ti ti-list-details",
+      "category": "data",
+      "builder": true,
+      "slots": [],
+      "description": "Anahtar-değer listesi",
+      "props": {
+        "items": {
+          "type": "array",
+          "shape": {
+            "label": "string",
+            "value": "string",
+            "tone": "string"
+          }
+        }
+      }
+    },
+    "totals": {
+      "partial": "ui::components/totals",
+      "file": "views/components/totals.edge",
+      "label": "Totals",
+      "icon": "ti ti-sum",
+      "category": "data",
+      "builder": true,
+      "slots": [],
+      "description": "Belge toplamları (ara toplam, vergi, genel toplam)",
+      "props": {
+        "rows": {
+          "type": "array"
+        },
+        "grand": {
+          "type": "object"
+        }
+      }
+    },
+    "context-panel": {
+      "partial": "ui::components/context_panel",
+      "file": "views/components/context_panel.edge",
+      "label": "Context panel",
+      "icon": "ti ti-layout-sidebar-right",
+      "category": "layout",
+      "builder": true,
+      "slots": [
+        "main"
+      ],
+      "description": "Kayıt sağında sekmeli bağlam paneli; her sekme kimliği aynı adlı slot",
+      "props": {
+        "tabs": {
+          "type": "array",
+          "shape": {
+            "id": "string",
+            "label": "string",
+            "icon": "string",
+            "count": "number"
+          }
+        },
+        "active": {
+          "type": "string"
+        }
+      }
+    },
+    "link-list": {
+      "partial": "ui::components/link_list",
+      "file": "views/components/link_list.edge",
+      "label": "Link list",
+      "icon": "ti ti-link",
+      "category": "navigation",
+      "builder": true,
+      "slots": [],
+      "description": "Çalışma alanı bağlantı listesi (Listeler, Raporlar, Kurulum)",
+      "props": {
+        "groups": {
+          "type": "array"
+        }
+      }
+    },
+    "field-group": {
+      "partial": "ui::components/field_group",
+      "file": "views/components/field_group.edge",
+      "label": "Field group",
+      "icon": "ti ti-forms",
+      "category": "forms",
+      "builder": true,
+      "slots": [
+        "main"
+      ],
+      "description": "Form bölümünde başlıklı alan sütunu",
+      "props": {
+        "title": {
+          "type": "string"
+        }
+      }
+    },
+    "timeline": {
+      "partial": "ui::components/timeline",
+      "file": "views/components/timeline.edge",
+      "label": "Timeline",
+      "icon": "ti ti-timeline",
+      "category": "data",
+      "builder": true,
+      "slots": [],
+      "description": "Kayıt etkinliği zaman çizelgesi",
+      "props": {
+        "items": {
+          "type": "array",
+          "shape": {
+            "icon": "string",
+            "title": "string",
+            "text": "string",
+            "time": "string"
+          }
+        }
+      }
     }
   }
 }

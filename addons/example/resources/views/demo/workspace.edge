@@ -1,0 +1,73 @@
+{{-- Tasarım önizlemesi · Satış yönetimi çalışma alanı (docs/design/kurumsal-v4) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Çalışma alanı', href: links.workspace, active: true }, { label: 'Seçenekler', href: '#' }],
+    links: [{ label: 'Kişiselleştir', icon: 'ti ti-adjustments' }, { icon: 'ti ti-refresh', title: 'Yenile', href: links.workspace }],
+    groups: [
+      { caption: 'Yeni', items: [{ text: 'Satış siparişi', icon: 'ti ti-plus', variant: 'primary', href: links.create }, { text: 'Teklif', icon: 'ti ti-file-description' }, { text: 'Müşteri', icon: 'ti ti-user-plus' }] },
+      { caption: 'Analiz', items: [{ text: 'Satış raporları', icon: 'ti ti-report-analytics' }, { text: 'Hedefler', icon: 'ti ti-chart-pie' }] },
+      { caption: 'Dönem', items: [{ text: 'Dönem kapanışı', icon: 'ti ti-calendar-stats' }] }
+    ]
+  })
+
+  @component('ui::components/page_header', {
+    title: 'Satış yönetimi',
+    breadcrumbs: [{ label: 'Atlas' }, { label: 'Satış ve pazarlama' }, { label: 'Çalışma alanı' }],
+    meta: [{ text: 'Anadolu Gıda A.Ş. · İzmir ve İstanbul bölgeleri' }, { text: '16 Aralık 2026, Çarşamba', muted: true }]
+  })
+    @slot('actions')
+      @!component('ui::components/tabs', { variant: 'pill', tabs: [{ id: 'm', label: 'Bu ay' }, { id: 'q', label: 'Çeyrek' }, { id: 'y', label: 'Yıl' }], active: 'm' })
+    @end
+  @end
+
+  <div class="ax-ws">
+    <div class="ax-ws__main">
+      <section>
+        <h2 class="ax-ws__title">Özet</h2>
+        <div class="ax-tiles">
+          @!component('ui::components/stat_card', { title: 'Onayımı bekleyen siparişler', value: '9', icon: 'ti ti-circle-check', highlight: true, href: links.list })
+          @!component('ui::components/stat_card', { title: 'Kredi limitini aşan siparişler', value: '3', icon: 'ti ti-alert-triangle', alert: true, href: links.list })
+          @!component('ui::components/stat_card', { title: 'Bugün sevk edilecek', value: '21', icon: 'ti ti-truck', href: links.list })
+          @!component('ui::components/stat_card', { title: 'Açık teklifler', value: '37', icon: 'ti ti-file-description' })
+          @!component('ui::components/stat_card', { title: 'Aylık ciro', value: '2,18', suffix: 'M TRY', icon: 'ti ti-trending-up' })
+        </div>
+      </section>
+
+      @component('ui::components/data_table', { columnFilters: false, quickFilter: { fields: [{ value: 'no', label: 'Sipariş no' }, { value: 'customer', label: 'Müşteri adı' }] } })
+        @slot('toolbar')
+          @!component('ui::components/tabs', { tabs: [{ id: 'a', label: 'Onay bekleyenler', count: 9 }, { id: 'l', label: 'Geciken sevkiyatlar', count: 4 }, { id: 't', label: 'Bugün teslim', count: 21 }, { id: 'e', label: 'Süresi dolan teklifler', count: 6 }], active: 'a' })
+        @end
+        @slot('header')
+          <th scope="col" aria-sort="descending">Sipariş no <i class="ti ti-arrow-down" aria-hidden="true"></i></th>
+          <th scope="col">Müşteri adı</th>
+          <th scope="col">Teslim tarihi</th>
+          <th scope="col">Sorumlu</th>
+          <th scope="col">Durum</th>
+          <th scope="col" class="ax-num">Tutar (TRY)</th>
+        @end
+        @each(row in rows)
+          <tr>
+            <td><a class="ax-mono" href="{{ links.record }}">{{ row.no }}</a></td>
+            <td>{{ row.customer }}</td>
+            <td>{{ row.dueDate }}</td>
+            <td>{{ row.owner }}</td>
+            <td>
+              @!component('ui::components/badge', { text: row.status.text, variant: row.status.variant })
+            </td>
+            <td class="ax-num">{{ row.amount }}</td>
+          </tr>
+        @end
+      @end
+    </div>
+    <aside class="ax-ws__side">
+      @!component('ui::components/link_list', { groups: [
+        { title: 'Listeler', links: [{ label: 'Tüm satış siparişleri', href: links.list }, { label: 'Satış teklifleri' }, { label: 'Müşteriler' }, { label: 'Fiyat listeleri' }, { label: 'İade siparişleri' }] },
+        { title: 'Raporlar', links: [{ label: 'Müşteri bazında satış' }, { label: 'Ürün bazında satış' }, { label: 'Açık sipariş yaşlandırma' }] },
+        { title: 'Kurulum', links: [{ label: 'Satış parametreleri' }, { label: 'Onay akışları' }, { label: 'Numara serileri' }] }
+      ] })
+      @component('ui::components/card', { title: 'En çok satan müşteriler', icon: 'ti ti-trophy' })
+        @!component('ui::components/kv_list', { items: [{ label: 'Marmara Lojistik', value: '412.600' }, { label: 'Bosphorus Cafe', value: '321.000' }, { label: 'Karadeniz Fındık', value: '251.400' }, { label: 'Toros Tarım', value: '183.200' }, { label: 'Ege Tekstil', value: '142.910' }] })
+      @end
+    </aside>
+  </div>
+@end

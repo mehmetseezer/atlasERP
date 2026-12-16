@@ -1,0 +1,41 @@
+{{--
+  Atlas v4 — İşlem bölmesi (D365 action pane): sayfa sekmeleri + düz işlem çubuğu.
+  Ana içeriğin en üstüne yapışır, kenarlara taşar.
+  Props:
+    backUrl: geri bağlantısı
+    tabs:    [{ label, href, active }]
+    links:   [{ label?, icon, href?, title? }] — sekme satırının sağ ucu (Paylaş, Excel'de aç, Yenile)
+    groups / end: command_bar ile aynı
+--}}
+@let(tabs = $props.get('tabs') || [])
+@let(links = $props.get('links') || [])
+@let(groups = $props.get('groups') || [])
+<div class="ax-apane">
+  @if(tabs.length || links.length || $props.get('backUrl'))
+    <nav class="ax-apane__tabs" aria-label="Sayfa bölümleri">
+      @if($props.get('backUrl'))
+        <a class="ax-apane__back" href="{{ $props.get('backUrl') }}" aria-label="Geri dön" title="Geri dön">
+          <i class="ti ti-arrow-left" aria-hidden="true"></i>
+        </a>
+      @end
+      @each(tab in tabs)
+        <a class="ax-apane__tab" href="{{ tab.href || '#' }}" {{ tab.active ? html.attrs({ 'aria-current': 'page' }) : '' }}>{{ tab.label }}</a>
+      @end
+      @if(links.length)
+        <div class="ax-apane__end">
+          @each(link in links)
+            <a href="{{ link.href || '#' }}" title="{{ link.title || link.label || '' }}" aria-label="{{ link.title || link.label || '' }}">
+              <i class="{{ link.icon }}" aria-hidden="true"></i>
+              @if(link.label)
+                <span>{{ link.label }}</span>
+              @end
+            </a>
+          @end
+        </div>
+      @end
+    </nav>
+  @end
+  @if(groups.length)
+    @!component('ui::components/command_bar', { groups, end: $props.get('end') || [], flat: true, label: $props.get('label') })
+  @end
+</div>
