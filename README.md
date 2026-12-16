@@ -10,19 +10,19 @@ manifest tabanlı modül runtime'ı. Mimari: `Atlas_ERP_Mimari_Kitapcigi_v2.1` v
 ## Gereksinimler
 
 - Node.js ≥ 24 (`.nvmrc`)
-- pnpm ≥ 10 (`corepack enable`)
+- npm ≥ 10 (Node ile birlikte gelir)
 
 ## Komutlar
 
 | Komut | Açıklama |
 | --- | --- |
-| `pnpm install` | Bağımlılıkları kurar |
-| `pnpm typecheck` | TypeScript tip denetimi |
-| `pnpm arch:check` | dependency-cruiser mimari kurallarını çalıştırır |
-| `pnpm arch:verify` | Kuralların ihlalleri gerçekten yakaladığını fixture'larla doğrular |
-| `pnpm arch:graph` | Bağımlılık grafiğini DOT formatında üretir |
-| `pnpm test` | Vitest birim testleri |
-| `pnpm verify` | Hepsini sırayla çalıştırır |
+| `npm install` | Bağımlılıkları kurar |
+| `npm run typecheck` | TypeScript tip denetimi |
+| `npm run arch:check` | dependency-cruiser mimari kurallarını çalıştırır |
+| `npm run arch:verify` | Kuralların ihlalleri gerçekten yakaladığını fixture'larla doğrular |
+| `npm run arch:graph` | Bağımlılık grafiğini DOT formatında üretir |
+| `npm test` | Vitest birim testleri |
+| `npm run verify` | Hepsini sırayla çalıştırır |
 
 ## Yapı
 

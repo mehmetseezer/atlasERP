@@ -23,8 +23,8 @@ ve CI zamanında denetlenebilir olmalıdır. Başlangıç veritabanı kesin olar
 | Veritabanı sürücüsü | better-sqlite3 (Faz A); Faz C'de PostgreSQL sürücüsü |
 | Doğrulama | @vinejs/vine |
 | Güvenlik | @adonisjs/shield, @adonisjs/auth, @adonisjs/session |
-| Depo yapısı | pnpm workspaces monorepo |
-| Mimari denetim | dependency-cruiser (`pnpm arch:check`) |
+| Depo yapısı | npm workspaces monorepo |
+| Mimari denetim | dependency-cruiser (`npm run arch:check`) |
 | Birim test | Vitest (Bölüm 10.1) |
 
 Monorepo düzeni (Bölüm 2.4):
@@ -57,10 +57,11 @@ henüz 7.x değil).
 
 - `addons/*` yalnızca `@atlas/sdk` ve `@atlas/kernel` paketlerini import eder; `core/`
   addon'ları bilmez. Bu ve Bölüm 3.9 / 4.5 kuralları `tools/dependency-cruiser/rules.cjs`
-  ile CI'da denetlenir; `pnpm arch:verify` kuralların ihlalleri gerçekten yakaladığını
+  ile CI'da denetlenir; `npm run arch:verify` kuralların ihlalleri gerçekten yakaladığını
   fixture'larla kanıtlar.
-- pnpm'in katı `node_modules` düzeni, `package.json`'da bildirilmemiş bir workspace
-  paketinin import edilmesini engeller; bu da `not-to-unresolvable` kuralıyla yakalanır.
+- npm workspaces paketleri kök `node_modules` altına hoist eder; bu yüzden `package.json`'da
+  bildirilmemiş bir workspace paketi de çözümlenebilir. Sınırları kurulum düzeyi değil,
+  `arch:check` kuralları korur. Workspace bağımlılıkları `"*"` sürümüyle bildirilir.
 - better-sqlite3 senkron API'dir: ağır raporlar ayrı okuma bağlantısında veya worker
   thread'de çalıştırılmalıdır (Bölüm 7.2).
 - Faz C'de PostgreSQL'e geçiş için Lucid ve Dialect Adapter (Bölüm 7.4) korunur; ayrıntılar
@@ -68,7 +69,8 @@ henüz 7.x değil).
 
 ## Değerlendirilen alternatifler
 
-- **npm/yarn workspaces:** pnpm'in katı bağımlılık izolasyonu ve hızlı kurulumu tercih edildi.
+- **pnpm workspaces:** Kitapçık v2.1'de önerilen buydu. Proje sahibi araç zincirini sade tutmak
+  için npm workspaces'i seçti (2026-12-16); pnpm'in katı izolasyonunun yerini `arch:check` alır.
 - **Tek paket, klasör bazlı sınırlar:** Sınırlar yalnızca lint ile korunurdu; ayrı paketler
   bildirilmemiş bağımlılıkları kurulum düzeyinde de engeller.
 - **Nx / Turborepo:** Aşama 1 için gereksiz soyutlama (Bölüm 1.3); ihtiyaç doğarsa eklenebilir.

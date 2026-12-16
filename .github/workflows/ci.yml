@@ -21,13 +21,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
 
   arch-check:
     name: 2 · arch:check
@@ -35,18 +34,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+          cache: npm
+      - run: npm ci
       # Mimari ihlali olan PR birleştirilemez (Bölüm 10.2).
       - name: Mimari sınırlar (dependency-cruiser)
-        run: pnpm arch:check
+        run: npm run arch:check
       # Kuralların gerçekten kırmızı/yeşil verdiğini fixture'larla kanıtlar (Aşama 1 çıkış ölçütü).
       - name: Kural doğrulaması (fixtures)
-        run: pnpm arch:verify
+        run: npm run arch:verify
 
   unit:
     name: 3 · Unit
@@ -54,10 +52,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm test
+          cache: npm
+      - run: npm ci
+      - run: npm test

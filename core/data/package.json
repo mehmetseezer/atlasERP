@@ -8,7 +8,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@atlas/kernel": "workspace:*",
-    "@atlas/core-kernel": "workspace:*"
+    "@atlas/kernel": "*",
+    "@atlas/core-kernel": "*"
   }
 }

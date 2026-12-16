@@ -8,13 +8,13 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@atlas/kernel": "workspace:*",
-    "@atlas/core-kernel": "workspace:*",
-    "@atlas/core-data": "workspace:*",
-    "@atlas/core-messaging": "workspace:*",
-    "@atlas/core-security": "workspace:*",
-    "@atlas/core-services": "workspace:*",
-    "@atlas/core-observability": "workspace:*",
-    "@atlas/sdk": "workspace:*"
+    "@atlas/kernel": "*",
+    "@atlas/core-kernel": "*",
+    "@atlas/core-data": "*",
+    "@atlas/core-messaging": "*",
+    "@atlas/core-security": "*",
+    "@atlas/core-services": "*",
+    "@atlas/core-observability": "*",
+    "@atlas/sdk": "*"
   }
 }
