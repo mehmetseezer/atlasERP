@@ -4,8 +4,15 @@
  * Extracted verbatim from the legacy resources/js/app.js.
  */
 import { initFluentRecordForms } from '../modules/record_form.js'
+import { applyDensity } from '../lib/zoom.js'
 
 export function installTurboHooks(Alpine) {
+  // Otomatik yoğunluk pencere genişliği değişince yeniden uygulanır.
+  let densityTimer
+  window.addEventListener('resize', () => {
+    clearTimeout(densityTimer)
+    densityTimer = setTimeout(() => applyDensity(localStorage.getItem('atlas_density') || 'auto'), 150)
+  })
   document.addEventListener('turbo:visit', () => {
     Alpine.store('ui').isMobileOpen = false
     Alpine.store('loading').start('Sayfa yükleniyor…')
