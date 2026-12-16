@@ -68,6 +68,12 @@ Giriş ekranı Aşama 6'da Base modülüyle gelecek. O zamana kadar `.env` için
 kayıtlı izinlere sahip bir geliştirici oturumu açar. Üretimde bu seçenek açıksa uygulama
 başlamaz.
 
+## Dağıtım modeli
+
+Her müşteri kendi sunucusunda ayrı bir Atlas kurulumu çalıştırır: kendi veritabanı dosyası,
+yedekleri, `.env` sırları ve modül seti (ADR-0013). Bir kurulumda birden çok şirket olabilir
+(ADR-0002). Müşterilerin merkezi bir sistemde ayrı oturum açtığı barındırılan model sonraki fazdır.
+
 ## Yapı
 
 ```

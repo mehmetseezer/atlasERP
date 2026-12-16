@@ -1,6 +1,6 @@
 # ADR-0007: SQLite → PostgreSQL geçişi
 
-- **Durum:** Öneri
+- **Durum:** Kabul edildi
 - **Tarih:** 2026-12-16
 - **Kaynak:** Mimari Kitapçığı v2.1 — Bölüm 7.1–7.4, 7.9, 12.2
 

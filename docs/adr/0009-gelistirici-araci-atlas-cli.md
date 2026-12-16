@@ -1,6 +1,6 @@
 # ADR-0009: Geliştirici aracı (atlas CLI)
 
-- **Durum:** Öneri
+- **Durum:** Kabul edildi
 - **Tarih:** 2026-12-16
 - **Kaynak:** Mimari Kitapçığı v2.1 — Bölüm 9
 
@@ -32,3 +32,10 @@ noktası gerekir; üretilen kodun baştan mimari kurallara uyması istenir.
 
 - Framework'ün kendi komut aracını (ace) doğrudan kullanmak: modül kurallarını ve şablonlarını
   bilmez; atlas komutları gerektiğinde onun üzerine kurulabilir.
+
+## Uygulama notu (2026-12-16)
+
+Kernel hata sınıflarının `exitCode` değerleri bu ADR'deki tablodan farklı (örn. NotFound 6,
+Infrastructure 10). Aşama 7'de CLI yazılırken hata sınıfları bu ADR'deki kodlara (0 başarılı,
+1 genel, 2 doğrulama/şema, 3 bağımlılık, 4 veritabanı, 5 yetki) eşlenecek.
+
