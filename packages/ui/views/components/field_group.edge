@@ -1,0 +1,10 @@
+{{--
+  Atlas v4 — Alan grubu (form bölümü içinde başlıklı sütun: Müşteri, Tarihler, Teslimat…)
+  Props: title, class · Slot: main (alanlar)
+--}}
+<div class="ax-form-group {{ $props.get('class') || '' }}" role="group" aria-label="{{ $props.get('title') || '' }}">
+  @if($props.get('title'))
+    <h4 class="ax-form-group__title">{{ $props.get('title') }}</h4>
+  @end
+  {{{ await $slots.main() }}}
+</div>

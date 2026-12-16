@@ -1,8 +1,10 @@
 {{--
   Atlas v4 — data_table: ui::components/table ile aynı; ek olarak `columns` ve `hasExport` takma adlarını kabul eder.
   Props: headers [{ label, align, class, filterable }], pagination, exportable, columnFilters (varsayılan true),
-         quickFilter { fields: [{ value, label }], placeholder } (sunucu tarafı önek araması), comfortable, title
-  Slots: toolbar, header (<th> listesi), main (<tr> satırları), footer
+         quickFilter { fields: [{ value, label }], placeholder } (sunucu tarafı önek araması), comfortable, title,
+         chips [{ label, value, removeHref }] (uygulanmış filtreler), density (true → Kompakt/Rahat seçici),
+         summary { selected, range, totals: [{ label, value }] } (alt bilgi: seçim ve toplamlar)
+  Slots: toolbar, tools (sağ uç araçları), header (<th> listesi), main (<tr> satırları), footer
   Sütun filtreleri ve sıralama yalnızca ekrandaki sayfada çalışır; büyük listelerde quickFilter kullanın.
 --}}
 @let(headers = $props.get('headers') || $props.get('columns') || [])
@@ -10,18 +12,42 @@
 @let(exportable = $props.get('exportable') !== undefined ? Boolean($props.get('exportable')) : Boolean($props.get('hasExport')))
 @let(columnFilters = $props.get('columnFilters') !== false)
 @let(quickFilter = $props.get('quickFilter'))
+@let(chips = $props.get('chips') || [])
+@let(density = Boolean($props.get('density')))
+@let(summary = $props.get('summary'))
 
 <div class="ax-grid {{ $props.get('comfortable') ? 'ax-grid--comfortable' : '' }} {{ $props.get('class') || '' }}" x-data="fluentDataGrid({ enabled: {{ columnFilters ? 'true' : 'false' }} })">
-  @if($slots.toolbar || quickFilter || $props.get('title'))
+  @if($slots.toolbar || quickFilter || $props.get('title') || chips.length || density || $slots.tools)
     <div class="ax-grid__toolbar">
       @if($props.get('title'))
         <b>{{ $props.get('title') }}</b>
       @end
+      @if($slots.toolbar)
+        {{{ await $slots.toolbar() }}}
+      @end
       @if(quickFilter)
         @!component('ui::components/quick_filter', quickFilter)
       @end
-      @if($slots.toolbar)
-        {{{ await $slots.toolbar() }}}
+      @each(chip in chips)
+        <span class="ax-chip">
+          {{ chip.label }}: <b>{{ chip.value }}</b>
+          @if(chip.removeHref)
+            <a class="ax-chip__remove" href="{{ chip.removeHref }}" aria-label="{{ chip.label }} filtresini kaldır"><i class="ti ti-x" aria-hidden="true"></i></a>
+          @end
+        </span>
+      @end
+      @if($slots.tools || density)
+        <div class="ax-grid__tools-end">
+          @if($slots.tools)
+            {{{ await $slots.tools() }}}
+          @end
+          @if(density)
+            <div class="ax-seg" role="radiogroup" aria-label="Satır yoğunluğu" x-data="{ comfy: {{ $props.get('comfortable') ? 'true' : 'false' }} }">
+              <button type="button" role="radio" class="ax-seg__item" :aria-checked="!comfy ? 'true' : 'false'" @click="comfy = false; $root.classList.remove('ax-grid--comfortable')">Kompakt</button>
+              <button type="button" role="radio" class="ax-seg__item" :aria-checked="comfy ? 'true' : 'false'" @click="comfy = true; $root.classList.add('ax-grid--comfortable')">Rahat</button>
+            </div>
+          @end
+        </div>
       @end
     </div>
   @end
@@ -50,6 +76,23 @@
       </tbody>
     </table>
   </div>
+  @if(summary)
+    <div class="ax-grid__summary">
+      @if(summary.selected !== undefined)
+        <span><b>{{ String(summary.selected) }}</b> seçili</span>
+      @end
+      @if(summary.range)
+        <span>{{ summary.range }}</span>
+      @end
+      @if(summary.totals && summary.totals.length)
+        <span class="ax-grid__totals">
+          @each(t in summary.totals)
+            <span>{{ t.label }} <b>{{ t.value }}</b></span>
+          @end
+        </span>
+      @end
+    </div>
+  @end
   @if(pagination)
     @!component('ui::components/pagination', { pagination, exportable })
   @elseif($slots.footer)

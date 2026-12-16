@@ -1,0 +1,8 @@
+{{--
+  Atlas v4 — Ölçer (kredi kullanımı, doluluk). Props: value (0-100), variant ('primary'|'warning'|'danger'|'success'), label
+--}}
+@let(value = Math.max(0, Math.min(100, Number($props.get('value') || 0))))
+@let(variant = $props.get('variant') || 'primary')
+<div class="ax-meter {{ variant === 'primary' ? '' : 'ax-meter--' + variant }}" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ String(value) }}" aria-label="{{ $props.get('label') || 'Kullanım' }}">
+  <i style="width: {{ String(value) }}%"></i>
+</div>

@@ -126,6 +126,41 @@
   @component('ui::kitchen_sink/block', { key: 'command-bar' })
     @!component('ui::components/command_bar', { groups: [{ caption: 'Kayıt', items: [{ text: 'Yeni sipariş', icon: 'ti ti-plus', variant: 'primary' }, { text: 'Düzenle', icon: 'ti ti-pencil' }, { text: 'Sil', icon: 'ti ti-trash', variant: 'danger' }] }, { caption: 'Onay', items: [{ text: 'Onayla', icon: 'ti ti-circle-check' }, { text: 'Reddet', icon: 'ti ti-x' }] }, { caption: 'Çıktı', items: [{ text: 'Yazdır', icon: 'ti ti-printer' }, { text: 'Excel', icon: 'ti ti-file-spreadsheet' }] }], end: [{ icon: 'ti ti-history', text: 'Geçmiş' }] })
   @end
+  @component('ui::kitchen_sink/block', { key: 'action-pane' })
+    <div style="padding-top: 16px; overflow: hidden">
+      @!component('ui::components/action_pane', { backUrl: '#', tabs: [{ label: 'Sipariş', active: true }, { label: 'Sevkiyat' }], links: [{ label: 'Paylaş', icon: 'ti ti-share' }], groups: [{ caption: 'Kayıt', items: [{ text: 'Yeni', icon: 'ti ti-plus', variant: 'primary' }, { text: 'Sil', icon: 'ti ti-trash', variant: 'danger' }] }] })
+    </div>
+  @end
+  @component('ui::kitchen_sink/block', { key: 'record-header' })
+    @!component('ui::components/record_header', { number: 'SO-2026-0148', title: 'Ege Tekstil Ltd.', variant: 'warning', badge: { text: 'Onay bekliyor', variant: 'warning' }, saved: 'Kaydedildi · sürüm 3', meta: [{ text: 'Satış siparişi' }, { icon: 'ti ti-user', text: 'Ayşe Yılmaz' }], steps: [{ label: 'Taslak', state: 'done' }, { label: 'Onay', state: 'current' }, { label: 'Sevkiyat' }], figs: [{ label: 'Genel toplam', value: '50.820,00', sub: 'TRY' }, { label: 'Kredi', value: '%84', meter: { value: 84, variant: 'warning' } }] })
+  @end
+  @component('ui::kitchen_sink/block', { key: 'meter' })
+    @!component('ui::components/meter', { value: 62 })
+  @end
+  @component('ui::kitchen_sink/block', { key: 'kv-list' })
+    @!component('ui::components/kv_list', { items: [{ label: 'Kredi limiti', value: '400.000,00' }, { label: 'Vadesi geçen', value: '12.300,00', tone: 'danger' }] })
+  @end
+  @component('ui::kitchen_sink/block', { key: 'totals' })
+    @!component('ui::components/totals', { rows: [{ label: 'Ara toplam', value: '46.250,00' }, { label: 'KDV %20', value: '8.470,00' }], grand: { label: 'Genel toplam', value: '50.820,00 TRY' } })
+  @end
+  @component('ui::kitchen_sink/block', { key: 'context-panel' })
+    @component('ui::components/context_panel', { tabs: [{ id: 'info', label: 'Bilgi', icon: 'ti ti-info-circle' }, { id: 'files', label: 'Ekler', count: 2 }] })
+      @slot('info')
+        <section class="ax-ctxp__sec"><h3 class="ax-ctxp__head">Müşteri <a href="#">Kartı aç</a></h3>Ege Tekstil Ltd.</section>
+      @end
+    @end
+  @end
+  @component('ui::kitchen_sink/block', { key: 'link-list' })
+    @!component('ui::components/link_list', { groups: [{ title: 'Listeler', links: [{ label: 'Tüm satış siparişleri', href: '#' }] }] })
+  @end
+  @component('ui::kitchen_sink/block', { key: 'field-group' })
+    @component('ui::components/field_group', { title: 'Müşteri' })
+      @!component('ui::components/input', { name: 'ks_fg', label: 'Müşteri sipariş no' })
+    @end
+  @end
+  @component('ui::kitchen_sink/block', { key: 'timeline' })
+    @!component('ui::components/timeline', { items: [{ icon: 'ti ti-send', title: 'Onaya gönderildi', text: 'Ayşe Y. → Mehmet S.', time: '10:58' }] })
+  @end
   @component('ui::kitchen_sink/block', { key: 'quick-filter' })
     @!component('ui::components/quick_filter', { fields: [{ value: 'number', label: 'Sipariş no' }, { value: 'customer', label: 'Müşteri' }] })
   @end

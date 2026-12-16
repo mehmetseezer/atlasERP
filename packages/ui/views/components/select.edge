@@ -28,13 +28,10 @@
     x-on:keydown.escape.window="close()" x-on:resize.window="reposition()" x-on:scroll.window="reposition()"
   @end
 >
-  @if(label || hint)
+  @if(label)
     <div class="ax-field__top">
       @if(label)
         <label for="{{ id }}" class="ax-field__label">{{ label }}{{{ required ? '<span class="ax-field__req" aria-hidden="true">*</span>' : '' }}}</label>
-      @end
-      @if(hint)
-        <span id="{{ id }}-hint" class="ax-field__hint">{{ hint }}</span>
       @end
     </div>
   @end
@@ -108,6 +105,9 @@
       </select>
       <i class="ti ti-chevron-down ax-input__chev" aria-hidden="true"></i>
     </div>
+  @end
+  @if(hint && !error)
+    <p id="{{ id }}-hint" class="ax-field__hint">{{ hint }}</p>
   @end
   @if(error)
     <p id="{{ id }}-error" class="ax-field__error"><i class="ti ti-alert-circle" aria-hidden="true"></i><span>{{ error }}</span></p>

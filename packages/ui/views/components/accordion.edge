@@ -1,6 +1,7 @@
 {{--
   Atlas v4 — Accordion / form bölümü (D365 açılır bölüm)
-  Props: title, icon, open, bordered (false → düz), badge, summary, class
+  Props: title, icon, open, bordered (false → düz), badge, class,
+         summary (dizi: [{ label, value }] — kapalıyken de görünen özet; dize: güvenilir HTML), flush (gövde dolgusuz: tablo için)
 --}}
 @let(title = $props.get('title') || '')
 @let(icon = $props.get('icon'))
@@ -19,11 +20,17 @@
     @if(badge)
       @!component('ui::components/badge', { text: badge, size: 'xs' })
     @end
-    @if(summary)
+    @if(Array.isArray(summary))
+      <span class="ax-section__summary">
+        @each(item in summary)
+          <span><small>{{ item.label }}</small><b>{{ item.value }}</b></span>
+        @end
+      </span>
+    @elseif(summary)
       <span class="ax-section__summary">{{{ summary }}}</span>
     @end
   </button>
-  <div class="ax-section__body" x-show="open"{{{ open ? "" : " x-cloak" }}}>
+  <div class="ax-section__body{{ $props.get('flush') ? ' ax-section__body--flush' : '' }}" x-show="open"{{{ open ? "" : " x-cloak" }}}>
     {{{ await $slots.main() }}}
   </div>
 </section>

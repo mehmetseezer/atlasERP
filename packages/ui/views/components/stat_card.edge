@@ -1,7 +1,7 @@
 {{--
   Atlas v4 — KPI kartı
   Props: title/label, value, icon, color ('emerald'|'rose'|'amber'|'blue'|… → durum şeridi),
-         trend, trendType ('up'|'down'|'neutral'), trendLabel, href, highlight, class
+         trend, trendType ('up'|'down'|'neutral'), trendLabel, href, highlight, alert (bakır şerit), suffix (birim), class
 --}}
 @let(title = $props.get('title') || $props.get('label') || '')
 @let(value = $props.get('value'))
@@ -12,7 +12,7 @@
 @let(trendLabel = $props.get('trendLabel'))
 @let(href = $props.get('href'))
 @let(tone = { emerald: 'success', green: 'success', success: 'success', rose: 'danger', red: 'danger', danger: 'danger', amber: 'warning', yellow: 'warning', warning: 'warning', blue: 'info', info: 'info', indigo: 'info', purple: 'info' }[color] || '')
-@let(classes = ['ax-kpi', tone ? `ax-kpi--${tone}` : '', href ? 'ax-kpi--link' : '', $props.get('highlight') ? 'ax-kpi--highlight' : '', $props.get('class') || ''].filter(Boolean).join(' '))
+@let(classes = ['ax-kpi', tone ? `ax-kpi--${tone}` : '', href ? 'ax-kpi--link' : '', $props.get('highlight') ? 'ax-kpi--highlight' : '', $props.get('alert') ? 'ax-kpi--alert' : '', $props.get('class') || ''].filter(Boolean).join(' '))
 @let(tag = href ? 'a' : 'div')
 
 <{{ tag }} class="{{ classes }}"
@@ -24,7 +24,12 @@
     <i class="{{ icon }} ax-kpi__icon" aria-hidden="true"></i>
     <span>{{ title }}</span>
   </span>
-  <span class="ax-kpi__value">{{ value }}</span>
+  <span class="ax-kpi__value">
+    {{ value }}
+    @if($props.get('suffix'))
+      <small>{{ $props.get('suffix') }}</small>
+    @end
+  </span>
   @if(trend || trendLabel)
     <span class="ax-kpi__foot">
       @if(trend)

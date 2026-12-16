@@ -187,6 +187,24 @@ describe('HTTP adaptörü (Aşama 4)', () => {
     expect(JSON.parse(health.text)).toEqual({ status: 'ok' })
   })
 
+  it('tasarım önizlemesi sayfaları gerçek bileşenlerle render olur (kurumsal-v4)', async () => {
+    await actAs(READ)
+    const client = harness.client()
+    await client.devLogin()
+    const pages: Array<[string, string]> = [
+      ['/example/demo', 'ax-tiles'],
+      ['/example/demo/orders', 'ax-chip'],
+      ['/example/demo/orders/new', 'ax-record'],
+      ['/example/demo/orders/SO-2026-0148', 'ax-ctxp'],
+    ]
+    for (const [path, marker] of pages) {
+      const page = await client.get(path)
+      expect(page.status, path).toBe(200)
+      expect(page.text, path).toContain('class="ax-apane"')
+      expect(page.text, path).toContain(marker)
+    }
+  })
+
   it('izinsiz route yok: modül dışı her route açıkça listelenmiş public uçtur (PDF 3.7)', async () => {
     const moduleRoutes = new Set((await harness.moduleRoutes()).map((r) => r.name))
     const platformPublic = ['home', 'health', 'logout', 'dev.login']
@@ -195,7 +213,14 @@ describe('HTTP adaptörü (Aşama 4)', () => {
       expect(platformPublic, `listelenmemiş route: ${route.pattern}`).toContain(route.name)
     }
     expect(await harness.publicModuleRoutes()).toEqual([])
-    expect((await harness.moduleRoutes()).map((r) => `${r.method} ${r.path}`)).toEqual(['GET /example/notes', 'POST /example/notes'])
+    expect((await harness.moduleRoutes()).map((r) => `${r.method} ${r.path}`)).toEqual([
+      'GET /example/notes',
+      'GET /example/demo',
+      'GET /example/demo/orders',
+      'GET /example/demo/orders/new',
+      'GET /example/demo/orders/:id',
+      'POST /example/notes',
+    ])
   })
 
   it('büyük gövdeyi 413 ile reddeder (PDF 8.4 adım 3)', async () => {

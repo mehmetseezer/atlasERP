@@ -1,0 +1,9 @@
+{{--
+  Atlas v4 — Anahtar-değer listesi. Props: items [{ label, value, tone?: 'danger'|'warning'|'success' }]
+--}}
+<dl class="ax-kv {{ $props.get('class') || '' }}">
+  @each(item in ($props.get('items') || []))
+    <dt>{{ item.label }}</dt>
+    <dd class="{{ item.tone ? 'is-' + item.tone : '' }}">{{ item.value }}</dd>
+  @end
+</dl>

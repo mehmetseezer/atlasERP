@@ -599,9 +599,6 @@
   font: var(--ax-body1-strong);
   font-variant-numeric: tabular-nums;
 }
-.ax-section__head[aria-expanded='true'] .ax-section__summary {
-  display: none;
-}
 .ax-section__head[aria-expanded='true'] {
   border-bottom: 1px solid var(--ax-border);
   border-radius: var(--ax-r-lg) var(--ax-r-lg) 0 0;
@@ -1902,7 +1899,8 @@ a.ax-step:hover .ax-step__text > span {
   background: var(--ax-hover);
 }
 .ax-seg__item.is-active,
-.ax-seg__item[aria-selected='true'] {
+.ax-seg__item[aria-selected='true'],
+.ax-seg__item[aria-checked='true'] {
   background: var(--ax-primary);
   color: var(--ax-on-primary);
   font-weight: 600;
