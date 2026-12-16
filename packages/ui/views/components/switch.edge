@@ -1,0 +1,59 @@
+{{--
+  Atlas ERP — Official Microsoft Fluent UI v9 Switch Component
+  Spec: https://storybooks.fluentui.dev/react/?path=/docs/components-switch--docs
+  Props: name, id, value, checked, label, description, labelPosition ('after'|'before'), disabled, class
+--}}
+@let(name = $props.get('name') || '')
+@let(id = $props.get('id') || name || 'sw_' + Math.random().toString(36).substring(2, 8))
+@let(value = $props.get('value') !== undefined ? $props.get('value') : '1')
+@let(checked = Boolean($props.get('checked')))
+@let(label = $props.get('label') || '')
+@let(description = $props.get('description') || '')
+@let(labelPosition = $props.get('labelPosition') || 'after')
+@let(disabled = Boolean($props.get('disabled')))
+@let(customClass = $props.get('class') || '')
+
+<label
+  for="{{ id }}"
+  x-data="{ on: {{ checked ? 'true' : 'false' }} }"
+  class="inline-flex items-start gap-2.5 select-none {{ labelPosition === 'before' ? 'flex-row-reverse justify-between' : '' }} {{ disabled ? 'opacity-50 cursor-not-allowed pointer-events-none' : 'cursor-pointer' }} {{ customClass }}"
+>
+  <span class="relative inline-flex items-center shrink-0 mt-0.5">
+    <input
+      type="checkbox"
+      role="switch"
+      id="{{ id }}"
+      name="{{ name }}"
+      value="{{ value }}"
+      x-model="on"
+      :aria-checked="on.toString()"
+      {{ checked ? 'checked' : '' }}
+      {{ disabled ? 'disabled' : '' }}
+      class="sr-only peer"
+    />
+    <span
+      class="w-10 h-5 rounded-full border transition-colors duration-150 flex items-center px-[2px] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#0f6cbd]"
+      :class="on
+        ? 'bg-[#0f6cbd] border-[#0f6cbd] dark:bg-[#479ef5] dark:border-[#479ef5]'
+        : 'bg-transparent border-[#616161] hover:border-[#242424] dark:border-[#adadad] dark:hover:border-white'"
+    >
+      <span
+        class="w-3.5 h-3.5 rounded-full transition-transform duration-150 ease-out"
+        :class="on
+          ? 'translate-x-5 bg-white dark:bg-[#141414]'
+          : 'translate-x-0 bg-[#616161] dark:bg-[#adadad]'"
+      ></span>
+    </span>
+  </span>
+
+  @if(label || description)
+    <span class="flex flex-col min-w-0">
+      @if(label)
+        <span class="text-[13.5px] leading-5 font-normal text-[#242424] dark:text-white">{{ label }}</span>
+      @end
+      @if(description)
+        <span class="text-xs leading-4 text-[#616161] dark:text-[#adadad] mt-0.5">{{ description }}</span>
+      @end
+    </span>
+  @end
+</label>

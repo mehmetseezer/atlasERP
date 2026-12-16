@@ -1,0 +1,197 @@
+{{-- Microsoft Fluent 2 Mobile Command Palette --}}
+<div
+  x-data="{
+    query: '',
+    selectedCategory: 'all',
+    items: [],
+    init() {
+      try {
+        const raw = document.getElementById('atlas-menus')
+        this.items = raw ? JSON.parse(raw.textContent) : []
+      } catch (e) {
+        this.items = []
+      }
+      this.$watch('$store.ui.isMobileSearchOpen', value => {
+        if (value) {
+          this.$nextTick(() => {
+            this.$refs.mobSearchInput?.focus()
+          })
+        } else {
+          this.query = ''
+          this.selectedCategory = 'all'
+        }
+      })
+    },
+    get filtered() {
+      let list = this.items
+      if (this.selectedCategory !== 'all') {
+        list = list.filter(i => (i.parent || '').toLowerCase().includes(this.selectedCategory.toLowerCase()) || (i.route || '').startsWith('/' + this.selectedCategory))
+      }
+      if (!this.query.trim()) return list
+      const q = this.query.toLowerCase().trim()
+      return list.filter(i =>
+        (i.name || '').toLowerCase().includes(q) ||
+        (i.parent || '').toLowerCase().includes(q) ||
+        (i.route || '').toLowerCase().includes(q)
+      )
+    },
+    navigate(url) {
+      $store.ui.isMobileSearchOpen = false
+      if (window.Turbo) {
+        window.Turbo.visit(url)
+      } else {
+        window.location.href = url
+      }
+    }
+  }"
+  x-show="$store.ui.isMobileSearchOpen"
+  x-cloak
+  class="fixed inset-0 z-50 lg:hidden flex flex-col justify-end sm:justify-center p-0 sm:p-4"
+  style="display: none;"
+  @keydown.escape.window="$store.ui.isMobileSearchOpen = false"
+>
+  <div
+    class="fixed inset-0 bg-black/45 transition-opacity duration-150"
+    @click="$store.ui.isMobileSearchOpen = false"
+  ></div>
+
+  <div
+    x-show="$store.ui.isMobileSearchOpen"
+    x-transition:enter="transition ease-out duration-150"
+    x-transition:enter-start="opacity-0 translate-y-6"
+    x-transition:enter-end="opacity-100 translate-y-0"
+    x-transition:leave="transition ease-in duration-120"
+    x-transition:leave-start="opacity-100 translate-y-0"
+    x-transition:leave-end="opacity-0 translate-y-6"
+    class="relative w-full max-w-lg mx-auto bg-white rounded-t-md sm:rounded-md border border-[#e1dfdd] shadow-2xl z-10 flex flex-col max-h-[85vh] overflow-hidden"
+  >
+    <div class="p-3.5 border-b border-[#edebe9] flex items-center gap-2">
+      <div class="relative flex-1 flex items-center">
+        <i class="ti ti-search absolute left-3 text-[#616161] text-base pointer-events-none"></i>
+        <input
+          x-ref="mobSearchInput"
+          type="text"
+          x-model="query"
+          placeholder="Modül, sayfa veya işlem ara..."
+          class="w-full pl-9 pr-9 py-2 bg-[#faf9f8] focus:bg-white border border-[#d1d1d1] border-b-[#8a8886] focus:border-b-2 focus:border-b-[#0f6cbd] rounded text-sm font-sans text-[#242424] placeholder:text-[#707070] transition-colors outline-none"
+        />
+        <template x-if="query">
+          <button
+            type="button"
+            @click="query = ''; $refs.mobSearchInput?.focus()"
+            class="absolute right-2.5 text-[#616161] hover:text-[#242424] p-1 cursor-pointer"
+          >
+            <i class="ti ti-x text-sm"></i>
+          </button>
+        </template>
+      </div>
+
+      <button
+        type="button"
+        @click="$store.ui.isMobileSearchOpen = false"
+        class="px-3 py-2 rounded text-xs font-semibold text-[#616161] hover:text-[#242424] hover:bg-[#f3f2f1] transition-colors shrink-0 cursor-pointer"
+      >
+        Kapat
+      </button>
+    </div>
+
+    <div class="px-3.5 py-2 border-b border-[#edebe9] bg-[#faf9f8] flex items-center gap-1.5 overflow-x-auto no-scrollbar touch-pan-x">
+      <button
+        type="button"
+        @click="selectedCategory = 'all'"
+        class="px-2.5 py-1 rounded text-xs font-semibold shrink-0 transition-colors"
+        :class="selectedCategory === 'all' ? 'bg-[#0f6cbd] text-white' : 'bg-white border border-[#d1d1d1] text-[#242424] hover:bg-[#f3f2f1]'"
+      >
+        Tümü
+      </button>
+      <button
+        type="button"
+        @click="selectedCategory = 'sales'"
+        class="px-2.5 py-1 rounded text-xs font-semibold shrink-0 transition-colors"
+        :class="selectedCategory === 'sales' ? 'bg-[#0f6cbd] text-white' : 'bg-white border border-[#d1d1d1] text-[#242424] hover:bg-[#f3f2f1]'"
+      >
+        Satış
+      </button>
+      <button
+        type="button"
+        @click="selectedCategory = 'purchase'"
+        class="px-2.5 py-1 rounded text-xs font-semibold shrink-0 transition-colors"
+        :class="selectedCategory === 'purchase' ? 'bg-[#0f6cbd] text-white' : 'bg-white border border-[#d1d1d1] text-[#242424] hover:bg-[#f3f2f1]'"
+      >
+        Satın Alma
+      </button>
+      <button
+        type="button"
+        @click="selectedCategory = 'stock'"
+        class="px-2.5 py-1 rounded text-xs font-semibold shrink-0 transition-colors"
+        :class="selectedCategory === 'stock' ? 'bg-[#0f6cbd] text-white' : 'bg-white border border-[#d1d1d1] text-[#242424] hover:bg-[#f3f2f1]'"
+      >
+        Stok
+      </button>
+      <button
+        type="button"
+        @click="selectedCategory = 'invoicing'"
+        class="px-2.5 py-1 rounded text-xs font-semibold shrink-0 transition-colors"
+        :class="selectedCategory === 'invoicing' ? 'bg-[#0f6cbd] text-white' : 'bg-white border border-[#d1d1d1] text-[#242424] hover:bg-[#f3f2f1]'"
+      >
+        Fatura
+      </button>
+      <button
+        type="button"
+        @click="selectedCategory = 'hr'"
+        class="px-2.5 py-1 rounded text-xs font-semibold shrink-0 transition-colors"
+        :class="selectedCategory === 'hr' ? 'bg-[#0f6cbd] text-white' : 'bg-white border border-[#d1d1d1] text-[#242424] hover:bg-[#f3f2f1]'"
+      >
+        İK
+      </button>
+      <button
+        type="button"
+        @click="selectedCategory = 'crm'"
+        class="px-2.5 py-1 rounded text-xs font-semibold shrink-0 transition-colors"
+        :class="selectedCategory === 'crm' ? 'bg-[#0f6cbd] text-white' : 'bg-white border border-[#d1d1d1] text-[#242424] hover:bg-[#f3f2f1]'"
+      >
+        CRM
+      </button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-2.5 space-y-0.5">
+      <template x-for="(item, idx) in filtered" :key="item.id ? item.id : (item.route + '_' + idx)">
+        <a
+          :href="item.route"
+          @click.prevent="navigate(item.route)"
+          class="flex items-center justify-between p-2.5 rounded hover:bg-[#f3f2f1] transition-colors group cursor-pointer"
+        >
+          <div class="flex items-center gap-3 truncate">
+            <div class="w-8 h-8 rounded bg-[#f3f2f1] dark:bg-[#2b2b2b] text-[#616161] dark:text-[#d6d6d6] flex items-center justify-center text-base shrink-0 transition-colors">
+              <template x-if="window.AtlasIcon && window.AtlasIcon.isAsset(item.icon)">
+                <img :src="window.AtlasIcon.assetSrc(item.icon)" :alt="item.name" class="w-6 h-6 object-contain" />
+              </template>
+              <template x-if="!window.AtlasIcon || !window.AtlasIcon.isAsset(item.icon)">
+                <i :class="window.AtlasIcon ? window.AtlasIcon.tablerClass(item.icon, 'ti ti-layout-grid') : (item.icon || 'ti ti-layout-grid')"></i>
+              </template>
+            </div>
+            <div class="truncate">
+              <p class="text-[13px] font-semibold text-[#242424] truncate" x-text="item.name"></p>
+              <p class="text-[11px] text-[#707070] truncate" x-text="item.parent || 'Menü'"></p>
+            </div>
+          </div>
+
+          <i class="ti ti-chevron-right text-xs text-[#616161] shrink-0"></i>
+        </a>
+      </template>
+      <template x-if="filtered.length === 0">
+        <div class="py-12 text-center text-[#707070] space-y-2">
+          <i class="ti ti-search-off text-3xl text-[#a19f9d] block"></i>
+          <p class="text-xs">
+            "<span class="font-semibold text-[#242424]" x-text="query"></span>" ile eşleşen sonuç bulunamadı.
+          </p>
+        </div>
+      </template>
+    </div>
+
+    <div class="p-2.5 border-t border-[#edebe9] bg-[#faf9f8] flex items-center justify-between text-[11px] text-[#707070] px-4">
+      <span x-text="filtered.length + ' sayfa ve modül'"></span>
+      <span class="font-mono text-[10px]">Atlas ERP</span>
+    </div>
+  </div>
+</div>

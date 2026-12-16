@@ -1,0 +1,2161 @@
+{
+  "version": 1,
+  "description": "Atlas UI component registry — blok tipi → Edge partial yolu, ikon, kategori ve düzenlenebilir prop şeması (Mimari Kitapçığı v2.1, Bölüm 14.4).",
+  "namespace": "ui",
+  "viewsRoot": "views",
+  "assets": {
+    "css": "css/app.css",
+    "js": "js/index.js"
+  },
+  "categories": {
+    "actions": "Eylemler",
+    "display": "Gösterim",
+    "feedback": "Geri bildirim",
+    "layout": "Yerleşim",
+    "navigation": "Gezinme",
+    "overlays": "Katmanlar",
+    "forms": "Formlar",
+    "data": "Veri",
+    "shell": "Uygulama kabuğu",
+    "primitives": "Form ilkelleri"
+  },
+  "components": {
+    "button": {
+      "partial": "ui::components/button",
+      "file": "views/components/button.edge",
+      "label": "Button",
+      "icon": "ti ti-click",
+      "category": "actions",
+      "fluent": "Button",
+      "builder": true,
+      "slots": [
+        "main"
+      ],
+      "props": {
+        "text": {
+          "type": "string"
+        },
+        "variant": {
+          "type": "enum",
+          "values": [
+            "primary",
+            "secondary",
+            "outline",
+            "subtle",
+            "ghost",
+            "transparent",
+            "danger",
+            "danger-solid"
+          ],
+          "default": "primary"
+        },
+        "size": {
+          "type": "enum",
+          "values": [
+            "xs",
+            "sm",
+            "md",
+            "lg"
+          ],
+          "default": "md"
+        },
+        "shape": {
+          "type": "enum",
+          "values": [
+            "rounded",
+            "circular",
+            "square"
+          ],
+          "default": "rounded"
+        },
+        "type": {
+          "type": "enum",
+          "values": [
+            "button",
+            "submit",
+            "reset"
+          ],
+          "default": "button"
+        },
+        "href": {
+          "type": "url"
+        },
+        "icon": {
+          "type": "icon"
+        },
+        "iconRight": {
+          "type": "icon"
+        },
+        "loading": {
+          "type": "boolean",
+          "default": false
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "attributes": {
+          "type": "object",
+          "description": "Ek HTML öznitelikleri"
+        },
+        "class": {
+          "type": "string",
+          "description": "Ek Tailwind sınıfları"
+        }
+      }
+    },
+    "link": {
+      "partial": "ui::components/link",
+      "file": "views/components/link.edge",
+      "label": "Link",
+      "icon": "ti ti-link",
+      "category": "actions",
+      "builder": false,
+      "slots": [
+        "main"
+      ],
+      "props": {
+        "text": {
+          "type": "string"
+        },
+        "href": {
+          "type": "url"
+        },
+        "route": {
+          "type": "string"
+        },
+        "routeParams": {
+          "type": "object"
+        },
+        "routeOptions": {
+          "type": "object"
+        }
+      },
+      "requiresContext": [
+        "request.url()",
+        "urlFor()"
+      ]
+    },
+    "badge": {
+      "partial": "ui::components/badge",
+      "file": "views/components/badge.edge",
+      "label": "Badge",
+      "icon": "ti ti-rosette",
+      "category": "display",
+      "fluent": "Badge",
+      "builder": true,
+      "slots": [
+        "main"
+      ],
+      "props": {
+        "text": {
+          "type": "string"
+        },
+        "variant": {
+          "type": "enum",
+          "values": [
+            "neutral",
+            "secondary",
+            "slate",
+            "blue",
+            "info",
+            "azure",
+            "sky",
+            "indigo",
+            "emerald",
+            "success",
+            "green",
+            "amber",
+            "warning",
+            "yellow",
+            "rose",
+            "danger",
+            "red",
+            "pink",
+            "purple",
+            "violet"
+          ],
+          "default": "neutral"
+        },
+        "appearance": {
+          "type": "enum",
+          "values": [
+            "tint",
+            "filled",
+            "ghost"
+          ],
+          "default": "tint"
+        },
+        "shape": {
+          "type": "enum",
+          "values": [
+            "circular",
+            "rounded",
+            "square"
+          ],
+          "default": "circular"
+        },
+        "size": {
+          "type": "enum",
+          "values": [
+            "xs",
+            "sm",
+            "md"
+          ],
+          "default": "sm"
+        },
+        "dot": {
+          "type": "boolean",
+          "default": false
+        },
+        "icon": {
+          "type": "icon"
+        },
+        "class": {
+          "type": "string",
+          "description": "Ek Tailwind sınıfları"
+        }
+      }
+    },
+    "tag": {
+      "partial": "ui::components/tag",
+      "file": "views/components/tag.edge",
+      "label": "Tag",
+      "icon": "ti ti-tag",
+      "category": "display",
+      "fluent": "Tag",
+      "builder": true,
+      "slots": [
+        "main"
+      ],
+      "props": {
+        "text": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "icon"
+        },
+        "appearance": {
+          "type": "enum",
+          "values": [
+            "filled",
+            "outline",
+            "brand"
+          ],
+          "default": "filled"
+        },
+        "size": {
+          "type": "enum",
+          "values": [
+            "extra-small",
+            "small",
+            "medium"
+          ],
+          "default": "medium"
+        },
+        "shape": {
+          "type": "enum",
+          "values": [
+            "rounded",
+            "circular"
+          ],
+          "default": "rounded"
+        },
+        "dismissible": {
+          "type": "boolean",
+          "default": false
+        },
+        "class": {
+          "type": "string",
+          "description": "Ek Tailwind sınıfları"
+        }
+      }
+    },
+    "avatar": {
+      "partial": "ui::components/avatar",
+      "file": "views/components/avatar.edge",
+      "label": "Avatar",
+      "icon": "ti ti-user-circle",
+      "category": "display",
+      "fluent": "Avatar",
+      "builder": true,
+      "slots": [],
+      "props": {
+        "name": {
+          "type": "string"
+        },
+        "src": {
+          "type": "url"
+        },
+        "initials": {
+          "type": "string"
+        },
+        "size": {
+          "type": "enum",
+          "values": [
+            20,
+            24,
+            28,
+            32,
+            36,
+            40,
+            48,
+            56
+          ],
+          "default": 32
+        },
+        "shape": {
+          "type": "enum",
+          "values": [
+            "circular",
+            "square"
+          ],
+          "default": "circular"
+        },
+        "color": {
+          "type": "enum",
+          "values": [
+            "brand",
+            "neutral",
+            "colorful"
+          ],
+          "default": "brand"
+        },
+        "presence": {
+          "type": "enum",
+          "values": [
+            "available",
+            "busy",
+            "away",
+            "offline",
+            "dnd"
+          ]
+        },
+        "class": {
+          "type": "string",
+          "description": "Ek Tailwind sınıfları"
+        }
+      }
+    },
+    "icon": {
+      "partial": "ui::components/icon",
+      "file": "views/components/icon.edge",
+      "label": "Icon",
+      "icon": "ti ti-icons",
+      "category": "display",
+      "builder": true,
+      "slots": [],
+      "props": {
+        "icon": {
+          "type": "icon",
+          "description": "'ti ti-*', 'svg:<slug>', 'addon:<slug>/<file>', 'img:<url>' veya URL"
+        },
+        "fallback": {
+          "type": "icon",
+          "default": "ti ti-apps"
+        },
+        "size": {
+          "type": "enum",
+          "values": [
+            "xs",
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "2xl"
+          ],
+          "default": "md"
+        },
+        "label": {
+          "type": "string"
+        },
+        "class": {
+          "type": "string",
+          "description": "Ek Tailwind sınıfları"
+        }
+      },
+      "js": [
+        "window.AtlasIcon"
+      ]
+    },
+    "logo": {
+      "partial": "ui::components/logo",
+      "file": "views/components/logo.edge",
+      "label": "Logo",
+      "icon": "ti ti-brand-asana",
+      "category": "display",
+      "builder": true,
+      "slots": [],
+      "props": {
+        "size": {
+          "type": "number",
+          "default": 24
+        },
+        "showWordmark": {
+          "type": "boolean",
+          "default": false
+        },
+        "wordmarkClass": {
+          "type": "string",
+          "default": "text-[15px]"
+        }
+      }
+    },
+    "divider": {
+      "partial": "ui::components/divider",
+      "file": "views/components/divider.edge",
+      "label": "Divider",
+      "icon": "ti ti-separator",
+      "category": "layout",
+      "fluent": "Divider",
+      "builder": true,
+      "slots": [
+        "main"
+      ],
+      "props": {
+        "label": {
+          "type": "string"
+        },
+        "appearance": {
+          "type": "enum",
+          "values": [
+            "default",
+            "subtle",
+            "brand",
+            "strong"
+          ],
+          "default": "default"
+        },
+        "alignContent": {
+          "type": "enum",
+          "values": [
+            "start",
+            "center",
+            "end"
+          ],
+          "default": "center"
+        },
+        "vertical": {
+          "type": "boolean",
+          "default": false
+        },
+        "class": {
+          "type": "string",
+          "description": "Ek Tailwind sınıfları"
+        }
+      }
+    },
+    "tooltip": {
+      "partial": "ui::components/tooltip",
+      "file": "views/components/tooltip.edge",
+      "label": "Tooltip",
+      "icon": "ti ti-message-circle",
+      "category": "overlays",
+      "fluent": "Tooltip",
+      "builder": true,
+      "slots": [
+        "main"
+      ],
+      "props": {
+        "content": {
+          "type": "string"
+        },
+        "positioning": {
+          "type": "enum",
+          "values": [
+            "above",
+            "below"
+          ],
+          "default": "above"
+        },
+        "appearance": {
+          "type": "enum",
+          "values": [
+            "normal",
+            "inverted"
+          ],
+          "default": "normal"
+        },
+        "class": {
+          "type": "string",
+          "description": "Ek Tailwind sınıfları"
+        }
+      }
+    },
+    "stat-card": {
+      "partial": "ui::components/stat_card",
+      "file": "views/components/stat_card.edge",
+      "label": "Stat card (KPI)",
+      "icon": "ti ti-chart-bar",
+      "category": "data",
+      "aliases": [
+        "kpi-card"
+      ],
+      "builder": true,
+      "slots": [],
+      "props": {
+        "title": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "icon",
+          "default": "ti ti-chart-bar"
+        },
+        "color": {
+          "type": "string"
+        },
+        "trend": {
+          "type": "string"
+        },
+        "trendType": {
+          "type": "enum",
+          "values": [
+            "up",
+            "down",
+            "neutral"
+          ],
+          "default": "neutral"
+        },
+        "trendLabel": {
+          "type": "string"
+        },
+        "href": {
+          "type": "url"
+        }
+      }
+    },
+    "progress-bar": {
+      "partial": "ui::components/progress_bar",
+      "file": "views/components/progress_bar.edge",
+      "label": "Progress bar",
+      "icon": "ti ti-progress",
+      "category": "feedback",
+      "fluent": "ProgressBar",
+      "builder": true,
+      "slots": [],
+      "props": {
+        "value": {
+          "type": "number",
+          "description": "Boş bırakılırsa belirsiz (indeterminate)"
+        },
+        "max": {
+          "type": "number",
+          "default": 100
+        },
+        "thickness": {
+          "type": "enum",
+          "values": [
+            "medium",
+            "large"
+          ],
+          "default": "medium"
+        },
+        "shape": {
+          "type": "enum",
+          "values": [
+            "rounded",
+            "square"
+          ],
+          "default": "rounded"
+        },
+        "color": {
+          "type": "enum",
+          "values": [
+            "brand",
+            "success",
+            "warning",
+            "error"
+          ],
+          "default": "brand"
+        },
+        "label": {
+          "type": "string"
+        },
+        "showValue": {
+          "type": "boolean",
+          "default": false
+        },
+        "class": {
+          "type": "string",
+          "description": "Ek Tailwind sınıfları"
+        }
+      }
+    },
+    "spinner": {
+      "partial": "ui::components/spinner",
+      "file": "views/components/spinner.edge",
+      "label": "Spinner",
+      "icon": "ti ti-loader-2",
+      "category": "feedback",
+      "fluent": "Spinner",
+      "builder": true,
+      "slots": [],
+      "props": {
+        "size": {
+          "type": "enum",
+          "values": [
+            "tiny",
+            "extra-small",
+            "small",
+            "medium",
+            "large"
+          ],
+          "default": "medium"
+        },
+        "label": {
+          "type": "string"
+        },
+        "labelPosition": {
+          "type": "enum",
+          "values": [
+            "after",
+            "below"
+          ],
+          "default": "after"
+        },
+        "appearance": {
+          "type": "enum",
+          "values": [
+            "primary",
+            "inverted"
+          ],
+          "default": "primary"
+        },
+        "class": {
+          "type": "string",
+          "description": "Ek Tailwind sınıfları"
+        }
+      }
+    },
+    "skeleton": {
+      "partial": "ui::components/skeleton",
+      "file": "views/components/skeleton.edge",
+      "label": "Skeleton",
+      "icon": "ti ti-layout-list",
+      "category": "feedback",
+      "fluent": "Skeleton",
+      "builder": true,
+      "slots": [],
+      "props": {
+        "type": {
+          "type": "enum",
+          "values": [
+            "lines",
+            "card",
+            "table"
+          ],
+          "default": "lines"
+        },
+        "rows": {
+          "type": "number",
+          "default": 4
+        },
+        "class": {
+          "type": "string",
+          "description": "Ek Tailwind sınıfları"
+        }
+      }
+    },
+    "alert": {
+      "partial": "ui::components/alert",
+      "file": "views/components/alert.edge",
+      "label": "Alert (MessageBar)",
+      "icon": "ti ti-alert-circle",
+      "category": "feedback",
+      "fluent": "MessageBar",
+      "builder": true,
+      "slots": [
+        "main",
+        "actions"
+      ],
+      "props": {
+        "variant": {
+          "type": "enum",
+          "values": [
+            "info",
+            "success",
+            "warning",
+            "danger",
+            "error"
+          ],
+          "default": "info"
+        },
+        "title": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "icon"
+        },
+        "dismissible": {
+          "type": "boolean",
+          "default": false
+        },
+        "layout": {
+          "type": "enum",
+          "values": [
+            "multiline",
+            "singleline"
+          ],
+          "default": "multiline"
+        }
+      }
+    },
+    "empty-state": {
+      "partial": "ui::components/empty_state",
+      "file": "views/components/empty_state.edge",
+      "label": "Empty state",
+      "icon": "ti ti-inbox",
+      "category": "feedback",
+      "builder": true,
+      "slots": [],
+      "props": {
+        "title": {
+          "type": "string",
+          "default": "Kayıt bulunamadı"
+        },
+        "description": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "icon",
+          "default": "ti ti-inbox"
+        },
+        "actionText": {
+          "type": "string"
+        },
+        "actionHref": {
+          "type": "url"
+        },
+        "actionIcon": {
+          "type": "icon",
+          "default": "ti ti-plus"
+        }
+      }
+    },
+    "card": {
+      "partial": "ui::components/card",
+      "file": "views/components/card.edge",
+      "label": "Card",
+      "icon": "ti ti-square",
+      "category": "layout",
+      "fluent": "Card",
+      "aliases": [
+        "section"
+      ],
+      "builder": true,
+      "slots": [
+        "main",
+        "header",
+        "headerActions",
+        "footer"
+      ],
+      "props": {
+        "title": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "icon"
+        },
+        "flush": {
+          "type": "boolean",
+          "default": false
+        },
+        "class": {
+          "type": "string",
+          "description": "Ek Tailwind sınıfları"
+        }
+      }
+    },
+    "accordion": {
+      "partial": "ui::components/accordion",
+      "file": "views/components/accordion.edge",
+      "label": "Accordion",
+      "icon": "ti ti-layout-rows",
+      "category": "layout",
+      "fluent": "Accordion",
+      "builder": true,
+      "slots": [
+        "main"
+      ],
+      "props": {
+        "title": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "icon"
+        },
+        "open": {
+          "type": "boolean",
+          "default": false
+        },
+        "bordered": {
+          "type": "boolean",
+          "default": true
+        },
+        "badge": {
+          "type": "string"
+        },
+        "class": {
+          "type": "string",
+          "description": "Ek Tailwind sınıfları"
+        }
+      }
+    },
+    "tabs": {
+      "partial": "ui::components/tabs",
+      "file": "views/components/tabs.edge",
+      "label": "Tabs",
+      "icon": "ti ti-layout-navbar",
+      "category": "navigation",
+      "fluent": "TabList",
+      "builder": true,
+      "slots": [],
+      "props": {
+        "tabs": {
+          "type": "array",
+          "items": {
+            "id": "string",
+            "label": "string",
+            "icon": "icon",
+            "href": "url",
+            "count": "number",
+            "active": "boolean"
+          }
+        },
+        "active": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string",
+          "default": "activeTab"
+        },
+        "variant": {
+          "type": "enum",
+          "values": [
+            "underline",
+            "pill"
+          ],
+          "default": "underline"
+        },
+        "class": {
+          "type": "string",
+          "description": "Ek Tailwind sınıfları"
+        }
+      }
+    },
+    "page-header": {
+      "partial": "ui::components/page_header",
+      "file": "views/components/page_header.edge",
+      "label": "Page header",
+      "icon": "ti ti-heading",
+      "category": "navigation",
+      "builder": true,
+      "slots": [
+        "actions"
+      ],
+      "props": {
+        "title": {
+          "type": "string"
+        },
+        "statusText": {
+          "type": "string"
+        },
+        "badge": {
+          "type": "string"
+        },
+        "badgeVariant": {
+          "type": "string",
+          "default": "azure"
+        },
+        "backUrl": {
+          "type": "url"
+        },
+        "breadcrumbs": {
+          "type": "array",
+          "items": {
+            "label": "string",
+            "url": "url"
+          }
+        },
+        "breadcrumb": {
+          "type": "string",
+          "description": "'Modül / Sayfa' biçiminde metin"
+        }
+      }
+    },
+    "bpf-bar": {
+      "partial": "ui::components/bpf_bar",
+      "file": "views/components/bpf_bar.edge",
+      "label": "Business process flow",
+      "icon": "ti ti-timeline",
+      "category": "navigation",
+      "builder": true,
+      "slots": [],
+      "props": {
+        "stages": {
+          "type": "array",
+          "items": {
+            "id": "string",
+            "label": "string",
+            "href": "url",
+            "completed": "boolean",
+            "active": "boolean"
+          }
+        },
+        "activeId": {
+          "type": "string"
+        },
+        "class": {
+          "type": "string",
+          "description": "Ek Tailwind sınıfları"
+        }
+      }
+    },
+    "pagination": {
+      "partial": "ui::components/pagination",
+      "file": "views/components/pagination.edge",
+      "label": "Pagination",
+      "icon": "ti ti-dots",
+      "category": "navigation",
+      "builder": true,
+      "slots": [],
+      "props": {
+        "pagination": {
+          "type": "object",
+          "shape": {
+            "currentPage": "number",
+            "lastPage": "number",
+            "perPage": "number",
+            "total": "number"
+          }
+        },
+        "exportable": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "requiresContext": [
+        "request.url()",
+        "request.qs()"
+      ]
+    },
+    "modal": {
+      "partial": "ui::components/modal",
+      "file": "views/components/modal.edge",
+      "label": "Modal / full-page form",
+      "icon": "ti ti-app-window",
+      "category": "overlays",
+      "fluent": "Dialog",
+      "builder": true,
+      "slots": [
+        "main",
+        "header",
+        "footer"
+      ],
+      "props": {
+        "id": {
+          "type": "string",
+          "default": "openModal",
+          "description": "Alpine durum değişkeni adı"
+        },
+        "title": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "icon"
+        },
+        "mode": {
+          "type": "enum",
+          "values": [
+            "fullpage",
+            "dialog"
+          ],
+          "default": "fullpage"
+        },
+        "size": {
+          "type": "enum",
+          "values": [
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "full"
+          ],
+          "default": "md"
+        },
+        "class": {
+          "type": "string",
+          "description": "Ek Tailwind sınıfları"
+        }
+      }
+    },
+    "popover": {
+      "partial": "ui::components/popover",
+      "file": "views/components/popover.edge",
+      "label": "Popover",
+      "icon": "ti ti-message-2",
+      "category": "overlays",
+      "fluent": "Popover",
+      "builder": true,
+      "slots": [
+        "main",
+        "header",
+        "footer"
+      ],
+      "props": {
+        "id": {
+          "type": "string",
+          "default": "isOpen",
+          "description": "Alpine durum değişkeni adı"
+        },
+        "title": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "icon"
+        },
+        "align": {
+          "type": "enum",
+          "values": [
+            "left",
+            "right"
+          ],
+          "default": "right"
+        },
+        "class": {
+          "type": "string",
+          "description": "Ek Tailwind sınıfları"
+        }
+      }
+    },
+    "input": {
+      "partial": "ui::components/input",
+      "file": "views/components/input.edge",
+      "label": "Input",
+      "icon": "ti ti-forms",
+      "category": "forms",
+      "fluent": "Input",
+      "builder": true,
+      "slots": [],
+      "props": {
+        "name": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "hint": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "required": {
+          "type": "boolean",
+          "default": false
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "value": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "default": "text"
+        },
+        "placeholder": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "icon"
+        },
+        "suffix": {
+          "type": "string"
+        },
+        "readonly": {
+          "type": "boolean",
+          "default": false
+        },
+        "size": {
+          "type": "enum",
+          "values": [
+            "xs",
+            "sm",
+            "md",
+            "lg"
+          ],
+          "default": "md"
+        },
+        "step": {
+          "type": "number"
+        },
+        "min": {
+          "type": "string"
+        },
+        "max": {
+          "type": "string"
+        },
+        "class": {
+          "type": "string",
+          "description": "Ek Tailwind sınıfları"
+        }
+      }
+    },
+    "textarea": {
+      "partial": "ui::components/textarea",
+      "file": "views/components/textarea.edge",
+      "label": "Textarea",
+      "icon": "ti ti-align-left",
+      "category": "forms",
+      "fluent": "Textarea",
+      "builder": true,
+      "slots": [
+        "main"
+      ],
+      "props": {
+        "name": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "hint": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "required": {
+          "type": "boolean",
+          "default": false
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "value": {
+          "type": "string"
+        },
+        "placeholder": {
+          "type": "string"
+        },
+        "rows": {
+          "type": "number",
+          "default": 3
+        },
+        "maxlength": {
+          "type": "number"
+        },
+        "readonly": {
+          "type": "boolean",
+          "default": false
+        },
+        "class": {
+          "type": "string",
+          "description": "Ek Tailwind sınıfları"
+        }
+      }
+    },
+    "select": {
+      "partial": "ui::components/select",
+      "file": "views/components/select.edge",
+      "label": "Select / lookup",
+      "icon": "ti ti-selector",
+      "category": "forms",
+      "fluent": "Dropdown / Combobox",
+      "builder": true,
+      "slots": [
+        "main"
+      ],
+      "props": {
+        "name": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "hint": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "required": {
+          "type": "boolean",
+          "default": false
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "value": {
+          "type": "string"
+        },
+        "placeholder": {
+          "type": "string",
+          "default": "Seçiniz..."
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "value": "string",
+            "label": "string",
+            "sublabel": "string",
+            "disabled": "boolean"
+          }
+        },
+        "icon": {
+          "type": "icon"
+        },
+        "searchable": {
+          "type": "boolean"
+        },
+        "size": {
+          "type": "enum",
+          "values": [
+            "xs",
+            "sm",
+            "md",
+            "lg"
+          ],
+          "default": "md"
+        },
+        "class": {
+          "type": "string",
+          "description": "Ek Tailwind sınıfları"
+        }
+      }
+    },
+    "datepicker": {
+      "partial": "ui::components/datepicker",
+      "file": "views/components/datepicker.edge",
+      "label": "Date picker",
+      "icon": "ti ti-calendar",
+      "category": "forms",
+      "fluent": "DatePicker",
+      "builder": true,
+      "slots": [],
+      "props": {
+        "name": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "hint": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string",
+          "description": "YYYY-MM-DD"
+        },
+        "placeholder": {
+          "type": "string",
+          "default": "Tarih seçin..."
+        },
+        "min": {
+          "type": "string"
+        },
+        "max": {
+          "type": "string"
+        },
+        "required": {
+          "type": "boolean",
+          "default": false
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "size": {
+          "type": "enum",
+          "values": [
+            "xs",
+            "sm",
+            "md",
+            "lg"
+          ],
+          "default": "md"
+        },
+        "class": {
+          "type": "string",
+          "description": "Ek Tailwind sınıfları"
+        }
+      }
+    },
+    "checkbox": {
+      "partial": "ui::components/checkbox",
+      "file": "views/components/checkbox.edge",
+      "label": "Checkbox",
+      "icon": "ti ti-checkbox",
+      "category": "forms",
+      "fluent": "Checkbox",
+      "builder": true,
+      "slots": [],
+      "props": {
+        "name": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string",
+          "default": "1"
+        },
+        "checked": {
+          "type": "boolean",
+          "default": false
+        },
+        "label": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "icon"
+        },
+        "badge": {
+          "type": "string"
+        },
+        "card": {
+          "type": "boolean",
+          "default": false
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "required": {
+          "type": "boolean",
+          "default": false
+        },
+        "class": {
+          "type": "string",
+          "description": "Ek Tailwind sınıfları"
+        }
+      }
+    },
+    "radio": {
+      "partial": "ui::components/radio",
+      "file": "views/components/radio.edge",
+      "label": "Radio",
+      "icon": "ti ti-circle-dot",
+      "category": "forms",
+      "fluent": "Radio",
+      "builder": true,
+      "slots": [],
+      "props": {
+        "name": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "checked": {
+          "type": "boolean",
+          "default": false
+        },
+        "label": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "icon"
+        },
+        "badge": {
+          "type": "string"
+        },
+        "card": {
+          "type": "boolean",
+          "default": false
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "required": {
+          "type": "boolean",
+          "default": false
+        },
+        "class": {
+          "type": "string",
+          "description": "Ek Tailwind sınıfları"
+        }
+      }
+    },
+    "switch": {
+      "partial": "ui::components/switch",
+      "file": "views/components/switch.edge",
+      "label": "Switch",
+      "icon": "ti ti-toggle-right",
+      "category": "forms",
+      "fluent": "Switch",
+      "builder": true,
+      "slots": [],
+      "props": {
+        "name": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string",
+          "default": "1"
+        },
+        "checked": {
+          "type": "boolean",
+          "default": false
+        },
+        "label": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "labelPosition": {
+          "type": "enum",
+          "values": [
+            "after",
+            "before"
+          ],
+          "default": "after"
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "class": {
+          "type": "string",
+          "description": "Ek Tailwind sınıfları"
+        }
+      }
+    },
+    "form-group": {
+      "partial": "ui::components/form_group",
+      "file": "views/components/form_group.edge",
+      "label": "Form group",
+      "icon": "ti ti-forms",
+      "category": "forms",
+      "fluent": "Field",
+      "aliases": [
+        "form-field"
+      ],
+      "builder": true,
+      "slots": [
+        "main"
+      ],
+      "props": {
+        "label": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "required": {
+          "type": "boolean",
+          "default": false
+        },
+        "hint": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "class": {
+          "type": "string",
+          "description": "Ek Tailwind sınıfları"
+        }
+      }
+    },
+    "table": {
+      "partial": "ui::components/table",
+      "file": "views/components/table.edge",
+      "label": "Table (DetailsList)",
+      "icon": "ti ti-table",
+      "category": "data",
+      "fluent": "DataGrid",
+      "builder": true,
+      "slots": [
+        "main",
+        "header",
+        "toolbar",
+        "footer"
+      ],
+      "props": {
+        "headers": {
+          "type": "array",
+          "items": {
+            "label": "string",
+            "align": "string",
+            "class": "string",
+            "filterable": "boolean"
+          }
+        },
+        "pagination": {
+          "type": "object"
+        },
+        "exportable": {
+          "type": "boolean",
+          "default": false
+        },
+        "columnFilters": {
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "js": [
+        "fluentDataGrid"
+      ],
+      "requiresContext": [
+        "request.url()",
+        "request.qs()"
+      ]
+    },
+    "data-table": {
+      "partial": "ui::components/data_table",
+      "file": "views/components/data_table.edge",
+      "label": "Data table",
+      "icon": "ti ti-table-options",
+      "category": "data",
+      "fluent": "DataGrid",
+      "builder": true,
+      "slots": [
+        "main",
+        "header",
+        "toolbar",
+        "footer"
+      ],
+      "props": {
+        "headers": {
+          "type": "array",
+          "description": "'columns' da kabul edilir"
+        },
+        "pagination": {
+          "type": "object"
+        },
+        "exportable": {
+          "type": "boolean",
+          "default": false
+        },
+        "columnFilters": {
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "js": [
+        "fluentDataGrid"
+      ],
+      "requiresContext": [
+        "request.url()",
+        "request.qs()"
+      ],
+      "note": "table bileşeninin geriye dönük uyumlu takma adı"
+    },
+    "kanban-board": {
+      "partial": "ui::components/kanban_board",
+      "file": "views/components/kanban_board.edge",
+      "label": "Kanban board",
+      "icon": "ti ti-layout-kanban",
+      "category": "data",
+      "builder": true,
+      "slots": [
+        "main",
+        "toolbar",
+        "legend",
+        "footer"
+      ],
+      "props": {
+        "id": {
+          "type": "string",
+          "default": "atlas-kanban-board"
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "id": "string",
+            "title": "string",
+            "dotHex": "string",
+            "items": "array",
+            "totalLabel": "string",
+            "metaLabel": "string",
+            "addHref": "url",
+            "isCurrency": "boolean"
+          }
+        },
+        "moveUrlTemplate": {
+          "type": "string",
+          "description": "':id' yer tutuculu POST adresi"
+        },
+        "moveField": {
+          "type": "string",
+          "default": "status"
+        },
+        "pagination": {
+          "type": "object"
+        },
+        "exportable": {
+          "type": "boolean",
+          "default": false
+        },
+        "exportFilename": {
+          "type": "string",
+          "default": "kanban-panosu"
+        },
+        "class": {
+          "type": "string",
+          "description": "Ek Tailwind sınıfları"
+        }
+      },
+      "js": [
+        "window.initAtlasKanbanDnd",
+        "window.atlasExportKanbanCsv",
+        "SortableJS"
+      ]
+    },
+    "gantt-timeline": {
+      "partial": "ui::components/gantt_timeline",
+      "file": "views/components/gantt_timeline.edge",
+      "label": "Gantt timeline",
+      "icon": "ti ti-timeline-event",
+      "category": "data",
+      "builder": true,
+      "slots": [
+        "main",
+        "toolbar",
+        "legend",
+        "footer"
+      ],
+      "props": {
+        "id": {
+          "type": "string",
+          "default": "atlas-gantt-timeline"
+        },
+        "data": {
+          "type": "object",
+          "shape": {
+            "leftHeader": "string",
+            "columns": "array",
+            "groups": "array",
+            "todayPercent": "number",
+            "totalItems": "number",
+            "overdueCount": "number",
+            "emptyMessage": "string"
+          }
+        },
+        "pagination": {
+          "type": "object"
+        },
+        "exportable": {
+          "type": "boolean",
+          "default": false
+        },
+        "exportFilename": {
+          "type": "string",
+          "default": "zaman-cizelgesi"
+        },
+        "class": {
+          "type": "string",
+          "description": "Ek Tailwind sınıfları"
+        }
+      },
+      "js": [
+        "window.atlasExportGanttCsv"
+      ]
+    },
+    "chatter": {
+      "partial": "ui::components/chatter",
+      "file": "views/components/chatter.edge",
+      "label": "Activity timeline (chatter)",
+      "icon": "ti ti-history",
+      "category": "data",
+      "builder": true,
+      "slots": [],
+      "props": {
+        "title": {
+          "type": "string",
+          "default": "Aktivite & İşlem Geçmişi"
+        },
+        "logs": {
+          "type": "array",
+          "items": {
+            "author": "string",
+            "action": "string",
+            "summary": "string",
+            "details": "string",
+            "createdAt": "DateTime (luxon)"
+          }
+        }
+      }
+    },
+    "layout": {
+      "partial": "ui::components/layout",
+      "file": "views/components/layout.edge",
+      "label": "App shell layout",
+      "icon": "ti ti-layout-dashboard",
+      "category": "shell",
+      "builder": false,
+      "slots": [
+        "main"
+      ],
+      "props": {},
+      "requiresContext": [
+        "csrfToken",
+        "auth",
+        "activeCompany",
+        "request",
+        "sidebarMenus",
+        "activeAddons",
+        "addonAssets",
+        "addonGlobalWidgets",
+        "flashMessages",
+        "resolvePageTitle()",
+        "resolveActiveModule()",
+        "flattenMenusForSearch()"
+      ],
+      "note": "Topbar, sidebar, workspace tabs, mobil dock ve global overlay partial'larını birleştiren uygulama kabuğu"
+    },
+    "field.root": {
+      "partial": "ui::components/field/root",
+      "file": "views/components/field/root.edge",
+      "label": "field.root",
+      "icon": "ti ti-puzzle",
+      "category": "primitives",
+      "builder": false,
+      "slots": [
+        "main"
+      ],
+      "props": {
+        "name": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "requiresContext": [
+        "old()",
+        "flashMessages"
+      ]
+    },
+    "field.label": {
+      "partial": "ui::components/field/label",
+      "file": "views/components/field/label.edge",
+      "label": "field.label",
+      "icon": "ti ti-puzzle",
+      "category": "primitives",
+      "builder": false,
+      "slots": [
+        "main"
+      ],
+      "props": {
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "field.error": {
+      "partial": "ui::components/field/error",
+      "file": "views/components/field/error.edge",
+      "label": "field.error",
+      "icon": "ti ti-puzzle",
+      "category": "primitives",
+      "builder": false,
+      "slots": [],
+      "props": {}
+    },
+    "form": {
+      "partial": "ui::components/form/index",
+      "file": "views/components/form/index.edge",
+      "label": "form",
+      "icon": "ti ti-puzzle",
+      "category": "primitives",
+      "builder": false,
+      "slots": [
+        "main"
+      ],
+      "props": {
+        "action": {
+          "type": "string"
+        },
+        "method": {
+          "type": "string"
+        },
+        "route": {
+          "type": "string"
+        },
+        "routeParams": {
+          "type": "object"
+        },
+        "routeOptions": {
+          "type": "object"
+        }
+      },
+      "requiresContext": [
+        "csrfField()",
+        "formAttributes()"
+      ]
+    },
+    "input.control": {
+      "partial": "ui::components/input/control",
+      "file": "views/components/input/control.edge",
+      "label": "input.control",
+      "icon": "ti ti-puzzle",
+      "category": "primitives",
+      "builder": false,
+      "slots": [],
+      "props": {
+        "type": {
+          "type": "string",
+          "default": "text"
+        },
+        "value": {
+          "type": "string"
+        },
+        "keepChecked": {
+          "type": "boolean"
+        }
+      }
+    },
+    "textarea.control": {
+      "partial": "ui::components/textarea/control",
+      "file": "views/components/textarea/control.edge",
+      "label": "textarea.control",
+      "icon": "ti ti-puzzle",
+      "category": "primitives",
+      "builder": false,
+      "slots": [],
+      "props": {
+        "value": {
+          "type": "string"
+        }
+      }
+    },
+    "select.control": {
+      "partial": "ui::components/select/control",
+      "file": "views/components/select/control.edge",
+      "label": "select.control",
+      "icon": "ti ti-puzzle",
+      "category": "primitives",
+      "builder": false,
+      "slots": [],
+      "props": {
+        "options": {
+          "type": "array",
+          "items": {
+            "name": "string",
+            "value": "string",
+            "isSelected": "boolean"
+          }
+        }
+      }
+    },
+    "checkbox.group": {
+      "partial": "ui::components/checkbox/group",
+      "file": "views/components/checkbox/group.edge",
+      "label": "checkbox.group",
+      "icon": "ti ti-puzzle",
+      "category": "primitives",
+      "builder": false,
+      "slots": [
+        "main"
+      ],
+      "props": {
+        "name": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "requiresContext": [
+        "old()",
+        "flashMessages"
+      ]
+    },
+    "checkbox.control": {
+      "partial": "ui::components/checkbox/control",
+      "file": "views/components/checkbox/control.edge",
+      "label": "checkbox.control",
+      "icon": "ti ti-puzzle",
+      "category": "primitives",
+      "builder": false,
+      "slots": [],
+      "props": {
+        "value": {
+          "type": "string"
+        }
+      }
+    },
+    "radio.group": {
+      "partial": "ui::components/radio/group",
+      "file": "views/components/radio/group.edge",
+      "label": "radio.group",
+      "icon": "ti ti-puzzle",
+      "category": "primitives",
+      "builder": false,
+      "slots": [
+        "main"
+      ],
+      "props": {
+        "name": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "requiresContext": [
+        "old()",
+        "flashMessages"
+      ]
+    },
+    "radio.control": {
+      "partial": "ui::components/radio/control",
+      "file": "views/components/radio/control.edge",
+      "label": "radio.control",
+      "icon": "ti ti-puzzle",
+      "category": "primitives",
+      "builder": false,
+      "slots": [],
+      "props": {
+        "value": {
+          "type": "string"
+        }
+      }
+    },
+    "alert.root": {
+      "partial": "ui::components/alert/root",
+      "file": "views/components/alert/root.edge",
+      "label": "alert.root",
+      "icon": "ti ti-puzzle",
+      "category": "primitives",
+      "builder": false,
+      "slots": [
+        "main"
+      ],
+      "props": {
+        "variant": {
+          "type": "string"
+        },
+        "autoDismiss": {
+          "type": "boolean"
+        }
+      }
+    },
+    "alert.title": {
+      "partial": "ui::components/alert/title",
+      "file": "views/components/alert/title.edge",
+      "label": "alert.title",
+      "icon": "ti ti-puzzle",
+      "category": "primitives",
+      "builder": false,
+      "slots": [
+        "main"
+      ],
+      "props": {
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "alert.description": {
+      "partial": "ui::components/alert/description",
+      "file": "views/components/alert/description.edge",
+      "label": "alert.description",
+      "icon": "ti ti-puzzle",
+      "category": "primitives",
+      "builder": false,
+      "slots": [
+        "main"
+      ],
+      "props": {
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "shell.topbar": {
+      "partial": "ui::partials/topbar",
+      "file": "views/partials/topbar.edge",
+      "label": "Topbar",
+      "icon": "ti ti-layout-navbar",
+      "category": "shell",
+      "builder": false,
+      "slots": [],
+      "props": {},
+      "js": [
+        "topbarSearch",
+        "$store.ui"
+      ]
+    },
+    "shell.sidebar": {
+      "partial": "ui::partials/sidebar",
+      "file": "views/partials/sidebar.edge",
+      "label": "Sidebar sitemap",
+      "icon": "ti ti-layout-sidebar",
+      "category": "shell",
+      "builder": false,
+      "slots": [],
+      "props": {},
+      "js": [
+        "$store.ui"
+      ]
+    },
+    "shell.icon-rail": {
+      "partial": "ui::partials/icon_rail",
+      "file": "views/partials/icon_rail.edge",
+      "label": "Icon rail",
+      "icon": "ti ti-layout-sidebar-left-collapse",
+      "category": "shell",
+      "builder": false,
+      "slots": [],
+      "props": {},
+      "js": [
+        "$store.ui"
+      ]
+    },
+    "shell.workspace-tabs": {
+      "partial": "ui::partials/workspace_tabs",
+      "file": "views/partials/workspace_tabs.edge",
+      "label": "Workspace tabs",
+      "icon": "ti ti-layout-navbar-expand",
+      "category": "shell",
+      "builder": false,
+      "slots": [],
+      "props": {},
+      "js": [
+        "$store.workspaceTabs"
+      ]
+    },
+    "shell.mobile-bottom-dock": {
+      "partial": "ui::partials/mobile_bottom_dock",
+      "file": "views/partials/mobile_bottom_dock.edge",
+      "label": "Mobile bottom dock",
+      "icon": "ti ti-device-mobile",
+      "category": "shell",
+      "builder": false,
+      "slots": [],
+      "props": {},
+      "js": [
+        "$store.ui"
+      ]
+    },
+    "shell.mobile-search-modal": {
+      "partial": "ui::partials/mobile_search_modal",
+      "file": "views/partials/mobile_search_modal.edge",
+      "label": "Mobile search modal",
+      "icon": "ti ti-search",
+      "category": "shell",
+      "builder": false,
+      "slots": [],
+      "props": {},
+      "js": [
+        "$store.ui"
+      ]
+    },
+    "shell.flash-alerts": {
+      "partial": "ui::partials/flash_alerts",
+      "file": "views/partials/flash_alerts.edge",
+      "label": "Flash alerts",
+      "icon": "ti ti-bell",
+      "category": "shell",
+      "builder": false,
+      "slots": [],
+      "props": {}
+    },
+    "shell.toast-container": {
+      "partial": "ui::partials/toast_container",
+      "file": "views/partials/toast_container.edge",
+      "label": "Toast container",
+      "icon": "ti ti-message-dots",
+      "category": "shell",
+      "builder": false,
+      "slots": [],
+      "props": {},
+      "js": [
+        "$store.toasts",
+        "window.Atlas.toast"
+      ]
+    },
+    "shell.confirm-modal": {
+      "partial": "ui::partials/confirm_modal",
+      "file": "views/partials/confirm_modal.edge",
+      "label": "Confirm dialog",
+      "icon": "ti ti-help-circle",
+      "category": "shell",
+      "builder": false,
+      "slots": [],
+      "props": {},
+      "js": [
+        "modules/confirm_dialog.js"
+      ]
+    },
+    "shell.loading-feedback": {
+      "partial": "ui::partials/loading_feedback",
+      "file": "views/partials/loading_feedback.edge",
+      "label": "Loading feedback",
+      "icon": "ti ti-loader",
+      "category": "shell",
+      "builder": false,
+      "slots": [],
+      "props": {},
+      "js": [
+        "$store.loading",
+        "window.Atlas.loading"
+      ]
+    },
+    "shell.table-column-filter": {
+      "partial": "ui::partials/table_column_filter_ui",
+      "file": "views/partials/table_column_filter_ui.edge",
+      "label": "Table column filter",
+      "icon": "ti ti-filter",
+      "category": "shell",
+      "builder": false,
+      "slots": [],
+      "props": {},
+      "js": [
+        "fluentDataGrid"
+      ]
+    }
+  }
+}

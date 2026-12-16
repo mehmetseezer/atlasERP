@@ -1,0 +1,40 @@
+{{--
+  Atlas ERP — Official Microsoft Fluent UI v9 Tooltip Component
+  Spec: https://storybooks.fluentui.dev/react/?path=/docs/components-tooltip--docs
+  Props: content, positioning ('above'|'below'), appearance ('normal'|'inverted'), class
+--}}
+@let(content = $props.get('content') || '')
+@let(positioning = $props.get('positioning') || 'above')
+@let(appearance = $props.get('appearance') || 'normal')
+@let(customClass = $props.get('class') || '')
+@let(posClass = positioning === 'below'
+  ? 'top-full mt-1.5 left-1/2 -translate-x-1/2'
+  : 'bottom-full mb-1.5 left-1/2 -translate-x-1/2')
+@let(themeClass = appearance === 'inverted'
+  ? 'bg-[#242424] text-white border-[#242424] dark:bg-white dark:text-[#242424]'
+  : 'bg-white dark:bg-[#292929] text-[#242424] dark:text-white border-[#e0e0e0] dark:border-white/[0.14]')
+
+<span
+  x-data="{ show: false }"
+  @mouseenter="show = true"
+  @mouseleave="show = false"
+  @focusin="show = true"
+  @focusout="show = false"
+  class="relative inline-flex items-center {{ customClass }}"
+>
+  {{{ await $slots.main() }}}
+  @if(content)
+    <span
+      x-show="show"
+      x-cloak
+      role="tooltip"
+      x-transition:enter="transition ease-out duration-100"
+      x-transition:enter-start="opacity-0 scale-95"
+      x-transition:enter-end="opacity-100 scale-100"
+      class="pointer-events-none absolute z-50 px-2.5 py-1.5 rounded text-[11.5px] leading-4 font-normal border shadow-md whitespace-nowrap {{ posClass }} {{ themeClass }}"
+      style="display: none;"
+    >
+      {{ content }}
+    </span>
+  @end
+</span>

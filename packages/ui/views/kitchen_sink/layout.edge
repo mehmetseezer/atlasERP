@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="csrf-token" content="{{ csrfToken || '' }}" />
+    <meta name="atlas-user-scope" content="kitchen-sink:default" />
+    <title>{{ $props.get('title') || 'Atlas UI · Kitchen sink' }}</title>
+    <script>
+      try { if (localStorage.getItem('atlas_theme') === 'dark') document.documentElement.classList.add('dark') } catch (e) {}
+    </script>
+    {{{ assetTags }}}
+  </head>
+  <body x-data class="antialiased text-[var(--colorNeutralForeground1)] bg-[var(--colorNeutralBackground2)]">
+    {{{ await $slots.main() }}}
+    @include('ui::partials/loading_feedback')
+    @include('ui::partials/confirm_modal')
+    @include('ui::partials/toast_container')
+  </body>
+</html>
