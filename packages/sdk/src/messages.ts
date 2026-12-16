@@ -1,4 +1,5 @@
 import type { Principal } from '@atlas/kernel'
+import type { PublishFn } from './events.ts'
 
 /**
  * Command/Query tanımları contracts/ altında durur; diğer modüller bunları
@@ -38,8 +39,8 @@ export interface HandlerContext {
   now(): Date
   /** Yeni ULID kimliği. */
   newId(): string
-  /** Integration event'i aynı transaction'da outbox'a yazar (yalnızca command'larda). */
-  publish(eventName: string, payload: unknown): void
+  /** Integration event'i aynı transaction'da outbox'a yazar (yalnızca command'larda; PDF 6.2). */
+  readonly publish: PublishFn
 }
 
 export interface CommandHandlerRegistration<I, O> {

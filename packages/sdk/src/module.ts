@@ -7,6 +7,7 @@ import type {
   QueryHandlerRegistration,
 } from './messages.ts'
 import type { HttpRegistry, NavigationRegistry } from './http.ts'
+import type { EventRegistries } from './consumers.ts'
 
 export type SqlValue = string | number | bigint | null
 
@@ -66,7 +67,7 @@ export interface DataAccess {
 }
 
 /**
- * PDF 3.10 taslağının uygulanan alt kümesi (Aşama 2-4). `http` ve
+ * PDF 3.10 taslağının uygulanan alt kümesi (Aşama 2-5). `http` ve
  * `navigation` yalnızca manifest'te 'routes' / 'navigation' kabiliyeti
  * bildirilmişse kullanılabilir; 'views' bildiren modülün resources/views
  * klasörü '<modül>::' Edge diski olarak bağlanır.
@@ -81,6 +82,8 @@ export interface RegisterContext {
   readonly data: DataAccess
   readonly http: HttpRegistry
   readonly navigation: NavigationRegistry
+  /** Yalnızca 'events' kabiliyeti bildirilmişse; adlar manifest events alanıyla tutarlı olmalı (PDF 3.10, 6). */
+  readonly events: EventRegistries
 }
 
 export interface BootContext {

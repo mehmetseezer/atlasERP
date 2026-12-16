@@ -21,10 +21,10 @@ describe('Example modülü uçtan uca', () => {
   let apps: Application[]
   const memberships = new InMemoryMembershipStore().grant('u-editor', 'co-A', 'co-B').grant('u-reader', 'co-A')
 
-  const boot = async () => {
+  const boot = async (profile: 'console' | 'worker' | 'http' = 'console', env: Record<string, string> = {}) => {
     const app = createApplication({
-      profile: 'console',
-      env: { ATLAS_DB_FILE: join(dir, 'atlas.db'), LOG_LEVEL: 'fatal', NODE_ENV: 'test' },
+      profile,
+      env: { ATLAS_DB_FILE: join(dir, 'atlas.db'), LOG_LEVEL: 'fatal', NODE_ENV: 'test', ...env },
       memberships,
     })
     apps.push(app)
@@ -131,6 +131,28 @@ describe('Example modülü uçtan uca', () => {
       const title = (JSON.parse(row.payload) as { title: string }).title
       expect(row.company_id).toBe(Number(title.split('-')[1]) % 2 === 0 ? 'co-A' : 'co-B')
     }
+  })
+
+  it('worker profili outbox dispatcher’ı başlatır ve olay commit sonrası teslim edilir (Aşama 5)', async () => {
+    const installer = await boot()
+    await installer.modules().install('example')
+    await installer.modules().enable('example')
+    expect(installer.dispatcher().started).toBe(false) // console profili dispatcher çalıştırmaz
+    await installer.kernel.shutdown()
+
+    const worker = await boot('worker', { ATLAS_OUTBOX_POLL_MS: '60000' })
+    expect(worker.dispatcher().started).toBe(true)
+    const note = await as(worker, editor, 'co-A', () => worker.bus().dispatch(CreateNote, { title: 'olay' }))
+    const status = () =>
+      worker.database().reader().get<{ status: string; aggregate_id: string; seq: number }>('SELECT status, aggregate_id, seq FROM core_outbox')
+    // Polling 60 sn; teslimatı commit sonrası süreç içi bildirim tetikler
+    for (let i = 0; i < 100 && status()?.status !== 'done'; i++) await new Promise((r) => setTimeout(r, 10))
+    expect(status()).toEqual({ status: 'done', aggregate_id: note.id, seq: 1 })
+    await worker.kernel.shutdown()
+    expect(worker.dispatcher().started).toBe(false)
+
+    const http = await boot('http', { ATLAS_EMBEDDED_WORKER: 'false' })
+    expect(http.dispatcher().started).toBe(false)
   })
 
   it('geçersiz yapılandırma ve zorunlu modül eksikliği uygulamayı açmaz', async () => {

@@ -13,11 +13,21 @@ export interface SqliteOptions {
   synchronous?: 'OFF' | 'NORMAL' | 'FULL' | 'EXTRA'
 }
 
+/** PDF 6.5: UPDATE … RETURNING için SQLite 3.35 veya üstü; başlangıçta doğrulanır. */
+export const MIN_SQLITE_VERSION: readonly [number, number] = [3, 35]
+
+export function isSqliteVersionAtLeast(version: string, min: readonly [number, number]): boolean {
+  const [major = 0, minor = 0] = version.split('.').map(Number)
+  return major > min[0] || (major === min[0] && minor >= min[1])
+}
+
 export interface DatabaseHealth {
   readonly ok: boolean
   readonly dialect: string
   readonly journalMode: string
   readonly foreignKeys: boolean
+  /** SQLite sürümü; outbox claim için UPDATE … RETURNING ≥ 3.35 gerekir (PDF 6.5). */
+  readonly sqliteVersion?: string
   readonly writeQueueDepth: number
   readonly writeAvgWaitMs: number
   readonly writeMaxWaitMs: number
@@ -128,9 +138,17 @@ export class SqliteDatabaseManager {
       if (!raw) throw new Error('bağlantı kapalı')
       const journalMode = String(raw.pragma('journal_mode', { simple: true }))
       const foreignKeys = Number(raw.pragma('foreign_keys', { simple: true })) === 1
-      raw.prepare('SELECT 1').get()
+      const sqliteVersion = String((raw.prepare('SELECT sqlite_version() AS v').get() as { v: string }).v)
       const expectedJournal = this.inMemory ? 'memory' : 'wal'
-      return { ...base, ok: foreignKeys && journalMode === expectedJournal, journalMode, foreignKeys }
+      const versionOk = isSqliteVersionAtLeast(sqliteVersion, MIN_SQLITE_VERSION)
+      return {
+        ...base,
+        ok: foreignKeys && journalMode === expectedJournal && versionOk,
+        journalMode,
+        foreignKeys,
+        sqliteVersion,
+        ...(versionOk ? {} : { error: `SQLite ${sqliteVersion} < ${MIN_SQLITE_VERSION.join('.')} (UPDATE … RETURNING gerekli)` }),
+      }
     } catch (error) {
       return { ...base, ok: false, journalMode: 'unknown', foreignKeys: false, error: (error as Error).message }
     }

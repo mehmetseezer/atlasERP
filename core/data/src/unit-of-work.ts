@@ -5,13 +5,20 @@ import type { SqliteDatabaseManager } from './database-manager.ts'
 
 export type UnitOfWorkState = 'ACTIVE' | 'COMMITTED' | 'ROLLED_BACK'
 
-/** Outbox'a yazılacak integration event (tam zarf Aşama 5'te: PDF 6.3). */
+/** Outbox'a yazılacak integration event; zarfın geri kalanı commit öncesi doldurulur (PDF 6.3). */
 export interface OutboxEventInput {
+  /** Tam ad: <modül>.<olay>.v<n> */
   readonly name: string
   readonly payload: unknown
   /** Verilmezse Execution Context'teki companyId kullanılır. */
   readonly companyId?: string | null
+  /** Sıralama anahtarı; verilmezse olay kimliği (kendi başına bir sıra). */
+  readonly aggregateId?: string
+  /** Bu olayı tetikleyen olayın kimliği (tüketici içinden yayımlandıysa). */
+  readonly causationId?: string | null
 }
+
+const EVENT_NAME = /^([a-z][a-z0-9_]*\.[a-z][a-z0-9-]*)\.v([1-9][0-9]*)$/
 
 /**
  * Unit of Work (PDF 3.5, 7.7): tek transaction sınırı. Commit'ten hemen önce
@@ -86,6 +93,8 @@ export interface TransactionManagerOptions {
   onAfterCommitError?: (error: unknown) => void
 }
 
+export type OutboxListener = () => void
+
 /**
  * Transaction'ı açan/kapatan tek yer. Command Bus her handler'ı bununla
  * sarar; domain ve application kodu transaction yönetmez. Aktif UoW
@@ -96,12 +105,22 @@ export class TransactionManager {
   readonly #context: ExecutionContext
   readonly #ids: IdGenerator
   readonly #onAfterCommitError: (error: unknown) => void
+  readonly #outboxListeners = new Set<OutboxListener>()
 
   constructor(options: TransactionManagerOptions) {
     this.#db = options.database
     this.#context = options.context
     this.#ids = options.ids
     this.#onAfterCommitError = options.onAfterCommitError ?? (() => {})
+  }
+
+  /**
+   * Outbox'a olay yazan bir transaction commit edildiğinde çağrılır (PDF 6.5:
+   * commit sonrası süreç içi bildirim; dispatcher'ı polling beklemeden uyandırır).
+   */
+  onOutboxCommitted(listener: OutboxListener): () => void {
+    this.#outboxListeners.add(listener)
+    return () => this.#outboxListeners.delete(listener)
   }
 
   /** Execution Context'teki aktif UoW (yoksa undefined). */
@@ -156,9 +175,10 @@ export class TransactionManager {
       this.#exec(connection, this.#db.dialect.beginWrite)
       try {
         result = await this.#withUow(uow, () => fn(uow))
-        this.#flushOutbox(uow)
+        const flushed = this.#flushOutbox(uow)
         this.#exec(connection, 'COMMIT')
         afterCommit = uow.markCommitted()
+        if (flushed > 0) for (const listener of this.#outboxListeners) afterCommit.push(listener)
       } catch (error) {
         this.#rollback(connection)
         uow.markRolledBack()
@@ -197,25 +217,42 @@ export class TransactionManager {
     }
   }
 
-  #flushOutbox(uow: UnitOfWork): void {
-    if (uow.pendingEvents.length === 0) return
+  #flushOutbox(uow: UnitOfWork): number {
+    if (uow.pendingEvents.length === 0) return 0
     const state = this.#context.current()
     const occurredAt = this.#context.now().toISOString()
+    const correlationId = state?.correlationId ?? this.#ids.next()
     for (const event of uow.pendingEvents) {
+      const match = EVENT_NAME.exec(event.name)
+      if (!match) throw new InfrastructureError(`Geçersiz olay adı "${event.name}" (<modül>.<olay>.v<n> bekleniyor).`)
+      const id = this.#ids.next()
+      const aggregateId = event.aggregateId ?? id
+      const { next } = uow.connection.get<{ next: number }>(
+        'SELECT COALESCE(MAX(seq), 0) + 1 AS next FROM core_outbox WHERE aggregate_id = ?',
+        [aggregateId]
+      )!
       uow.connection.run(
-        `INSERT INTO core_outbox (id, event_name, payload, company_id, actor_id, correlation_id, occurred_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO core_outbox (id, event_name, event_type, event_version, payload, company_id, actor_id,
+           correlation_id, causation_id, aggregate_id, seq, occurred_at, available_at, status, attempts)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0)`,
         [
-          this.#ids.next(),
+          id,
           event.name,
+          match[1]!,
+          Number(match[2]),
           JSON.stringify(event.payload ?? null),
           event.companyId === undefined ? (state?.companyId ?? null) : event.companyId,
-          state?.principal?.id ?? null,
-          state?.correlationId ?? this.#ids.next(),
+          state?.principal?.onBehalfOf ?? state?.principal?.id ?? null,
+          correlationId,
+          event.causationId ?? null,
+          aggregateId,
+          next,
+          occurredAt,
           occurredAt,
         ]
       )
     }
+    return uow.pendingEvents.length
   }
 
   #withUow<T>(uow: UnitOfWork, fn: () => Promise<T> | T): Promise<T> {

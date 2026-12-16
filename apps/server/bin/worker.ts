@@ -1,6 +1,7 @@
 /**
- * 'worker' runtime profili (PDF 3.2). Kuyruk işçisi, outbox dispatcher ve
- * scheduler Aşama 5-6'da bu composition root'a bağlanacak.
+ * 'worker' runtime profili (PDF 3.2): outbox dispatcher (Aşama 5) kernel
+ * içinde başlar. Kuyruk işçisi ve scheduler Aşama 6'da eklenecek.
+ * Ayrı worker kullanılıyorsa http sürecinde ATLAS_EMBEDDED_WORKER=false yapın.
  */
 import { createApplication } from '../start/kernel.ts'
 
@@ -8,8 +9,8 @@ const app = createApplication({ profile: 'worker' })
 app.kernel.installSignalHandlers()
 try {
   await app.kernel.boot()
-  app.logger.info('worker profili READY (dispatcher/kuyruk Aşama 5-6’da eklenecek)', { health: app.modules().health() })
-  // Gerçek dinleyici gelene kadar süreci SIGTERM/SIGINT'e kadar açık tut
+  app.logger.info('worker profili READY', { health: app.modules().health(), dispatcher: app.dispatcher().started })
+  // Dispatcher zamanlayıcıları süreci tutmaz (unref); SIGTERM/SIGINT'e kadar açık tut
   setInterval(() => {}, 1 << 30)
 } catch (error) {
   app.logger.fatal('başlangıç başarısız', { error })

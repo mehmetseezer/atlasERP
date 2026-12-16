@@ -3,13 +3,15 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "L3: event bus, outbox, inbox.",
+  "description": "L3: command/query bus, olay kay\u0131t defteri, outbox dispatcher, inbox.",
   "exports": {
     ".": "./src/index.ts"
   },
   "dependencies": {
     "@atlas/kernel": "*",
     "@atlas/core-kernel": "*",
-    "@atlas/core-data": "*"
+    "@atlas/core-data": "*",
+    "@atlas/core-security": "*",
+    "@atlas/sdk": "*"
   }
 }

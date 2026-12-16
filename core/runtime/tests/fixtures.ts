@@ -4,7 +4,8 @@ import { join } from 'node:path'
 import { Container, ExecutionContext, Logger, UlidGenerator } from '@atlas/core-kernel'
 import { SqliteDatabaseManager, TransactionManager, ensureCoreSchema } from '@atlas/core-data'
 import { PermissionRegistry, PrincipalPermissionAuthorizer } from '@atlas/core-security'
-import { MessageBus, MigrationRunner, ModuleInstallStore, ModuleRuntime, PresentationRegistry, type ModuleRuntimeOptions } from '../src/index.ts'
+import { EventRegistry, MessageBus } from '@atlas/core-messaging'
+import { MigrationRunner, ModuleInstallStore, ModuleRuntime, PresentationRegistry, type ModuleRuntimeOptions } from '../src/index.ts'
 
 export interface FixtureModule {
   id: string
@@ -59,19 +60,18 @@ export function createWorkspace() {
     const permissions = new PermissionRegistry()
     const presentation = new PresentationRegistry()
     let runtime: ModuleRuntime | undefined
-    const bus = new MessageBus({
-      context,
-      tx,
-      ids,
-      logger,
-      authorizer: new PrincipalPermissionAuthorizer(),
-      canPublish: (owner, name) => runtime?.registry.get(owner)?.manifest?.events.publishes.some((e) => e.name === name) ?? false,
+    const manifestOf = (owner: string) => runtime?.registry.get(owner)?.manifest
+    const events = new EventRegistry({
+      canPublish: (owner, name) => manifestOf(owner)?.events.publishes.some((e) => e.name === name) ?? false,
+      canSubscribe: (owner, name) => manifestOf(owner)?.events.subscribes.includes(name) ?? false,
     })
+    const bus = new MessageBus({ context, tx, ids, logger, authorizer: new PrincipalPermissionAuthorizer(), events })
     runtime = new ModuleRuntime({
       root,
       context,
       tx,
       bus,
+      events,
       permissions,
       presentation,
       logger,
@@ -82,7 +82,7 @@ export function createWorkspace() {
       migrations: new MigrationRunner({ tx, context }),
       ...overrides,
     })
-    return { runtime, root, permissions, bus, presentation }
+    return { runtime, root, permissions, bus, events, presentation, logger, ids }
   }
 
   /** Modülleri bağımlılık sırasıyla kurar ve etkinleştirir. */
@@ -99,6 +99,8 @@ export function createWorkspace() {
     addons,
     db,
     context,
+    ids,
+    logger,
     tx,
     addModule,
     createRuntime,

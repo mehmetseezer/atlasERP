@@ -60,9 +60,43 @@ const CORE_SCHEMA_STEPS: ReadonlyArray<{ id: string; sql: string }> = [
       CREATE INDEX IF NOT EXISTS core_sessions_user_idx ON core_sessions (user_id);
       CREATE INDEX IF NOT EXISTS core_sessions_expiry_idx ON core_sessions (idle_expires_at);`,
   },
+  {
+    // PDF 6.3 olay zarfı + 6.4/6.5 teslimat: aggregate sırası, retry zamanı, kiralama (lease), hata.
+    // Durumlar: pending → processing → done | (retry: pending) | dead.
+    id: '0005_core_outbox_envelope',
+    sql: `
+      ALTER TABLE core_outbox ADD COLUMN event_type TEXT NOT NULL DEFAULT '';
+      ALTER TABLE core_outbox ADD COLUMN event_version INTEGER NOT NULL DEFAULT 1;
+      ALTER TABLE core_outbox ADD COLUMN aggregate_id TEXT NOT NULL DEFAULT '';
+      ALTER TABLE core_outbox ADD COLUMN seq INTEGER NOT NULL DEFAULT 1;
+      ALTER TABLE core_outbox ADD COLUMN causation_id TEXT;
+      ALTER TABLE core_outbox ADD COLUMN available_at TEXT NOT NULL DEFAULT '';
+      ALTER TABLE core_outbox ADD COLUMN locked_until TEXT;
+      ALTER TABLE core_outbox ADD COLUMN last_error TEXT;
+      ALTER TABLE core_outbox ADD COLUMN processed_at TEXT;
+      UPDATE core_outbox SET
+        event_type = rtrim(rtrim(rtrim(event_name, '0123456789'), 'v'), '.'),
+        event_version = CAST(substr(event_name, length(rtrim(rtrim(rtrim(event_name, '0123456789'), 'v'), '.')) + 3) AS INTEGER),
+        aggregate_id = id,
+        available_at = occurred_at;
+      DROP INDEX IF EXISTS core_outbox_status_idx;
+      CREATE INDEX IF NOT EXISTS core_outbox_claim_idx ON core_outbox (status, available_at);
+      CREATE UNIQUE INDEX IF NOT EXISTS core_outbox_aggregate_seq_idx ON core_outbox (aggregate_id, seq);`,
+  },
+  {
+    // PDF 6.4: tüketici başına işlenmiş event_id kaydı (idempotent tüketim).
+    id: '0006_core_inbox',
+    sql: `
+      CREATE TABLE IF NOT EXISTS core_inbox (
+        consumer TEXT NOT NULL,
+        event_id TEXT NOT NULL,
+        processed_at TEXT NOT NULL,
+        PRIMARY KEY (consumer, event_id)
+      );`,
+  },
 ]
 
-export const CORE_TABLES = ['core_modules', 'core_migrations', 'core_outbox', 'core_sessions', 'core_schema'] as const
+export const CORE_TABLES = ['core_modules', 'core_migrations', 'core_outbox', 'core_sessions', 'core_inbox', 'core_schema'] as const
 
 /** Core şemasını idempotent olarak kurar. Yazma kilidi altında çağrılmalıdır. */
 export function ensureCoreSchema(connection: SqlConnection, now: () => Date): string[] {

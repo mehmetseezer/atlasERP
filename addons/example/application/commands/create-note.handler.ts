@@ -1,6 +1,6 @@
 import { ValidationError } from '@atlas/kernel'
 import type { CommandHandlerRegistration } from '@atlas/sdk'
-import { CreateNote, NOTE_CREATED_V1, type CreateNoteInput, type NoteCreatedV1, type NoteDto } from '../../contracts/index.ts'
+import { CreateNote, NoteCreatedV1, type CreateNoteInput, type NoteDto } from '../../contracts/index.ts'
 import { Note } from '../../domain/models/note.ts'
 import type { NoteRepository } from '../ports/note.repository.ts'
 import { toNoteDto } from '../dto/note.dto.ts'
@@ -23,8 +23,7 @@ export function createNoteHandler(notes: NoteRepository): CommandHandlerRegistra
     handle(input, ctx) {
       const note = Note.create({ id: ctx.newId(), title: input.title, ...(input.body !== undefined ? { body: input.body } : {}), now: ctx.now() })
       notes.add(note)
-      const event: NoteCreatedV1 = { noteId: note.id, title: note.title }
-      ctx.publish(NOTE_CREATED_V1, event)
+      ctx.publish(NoteCreatedV1, { noteId: note.id, title: note.title }, { aggregateId: note.id })
       return toNoteDto(note)
     },
   }
