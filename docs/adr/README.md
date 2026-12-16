@@ -6,16 +6,16 @@ bu klasöre yazılır; yeni ADR için `template.md` kopyalanır.
 | ADR | Konu | Durum |
 | --- | --- | --- |
 | [0001](0001-teknoloji-yigini.md) | Teknoloji yığını | Kabul edildi |
-| 0002 | Tenancy | Öneri |
-| 0003 | Transaction / UoW | Öneri |
-| 0004 | Kuyruk / outbox | Öneri |
-| 0005 | Modül yaşam döngüsü ve migration | Kabul edildi (kitapçıkta; kayıt henüz yazılmadı) |
-| 0006 | Raporlama | Öneri |
-| 0007 | SQLite → PostgreSQL geçişi | Öneri |
-| 0008 | Güvenlik protokolü ve kimlik sahipliği | Öneri |
-| 0009 | Geliştirici aracı (atlas CLI) | Öneri |
-| 0010 | Custom field modeli | Açık |
+| [0002](0002-tenancy.md) | Tenancy | Öneri |
+| [0003](0003-transaction-unit-of-work.md) | Transaction / UoW | Öneri |
+| [0004](0004-kuyruk-outbox.md) | Kuyruk / outbox | Öneri |
+| [0005](0005-modul-yasam-dongusu-ve-migration.md) | Modül yaşam döngüsü ve migration | Kabul edildi |
+| [0006](0006-raporlama.md) | Raporlama | Öneri |
+| [0007](0007-sqlite-postgresql-gecisi.md) | SQLite → PostgreSQL geçişi | Öneri |
+| [0008](0008-guvenlik-protokolu-ve-kimlik.md) | Güvenlik protokolü ve kimlik sahipliği | Öneri |
+| [0009](0009-gelistirici-araci-atlas-cli.md) | Geliştirici aracı (atlas CLI) | Öneri |
+| [0010](0010-custom-field-modeli.md) | Custom field modeli | Açık |
 | [0011](0011-arayuz-teknolojisi.md) | Arayüz teknolojisi | Kabul edildi |
-| 0012 | Üçüncü taraf modül izolasyonu | Açık — kapsam dışı (v1) |
+| [0012](0012-ucuncu-taraf-modul-izolasyonu.md) | Üçüncü taraf modül izolasyonu | Açık — kapsam dışı (v1) |
 
 Durum değerleri: **Öneri** → **Kabul edildi** / **Reddedildi** → (gerekirse) **Yerine geçildi (ADR-XXXX)**.
