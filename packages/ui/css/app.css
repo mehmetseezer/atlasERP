@@ -5,12 +5,14 @@
 @source '../js';
 @custom-variant dark (&:where(.dark, .dark *));
 
-@import '@fontsource/source-sans-3/400.css';
-@import '@fontsource/source-sans-3/600.css';
-@import '@fontsource/source-sans-3/700.css';
+/* Yazı tipi: Windows'ta sistemdeki Segoe UI; diğer platformlarda Selawik
+   (Microsoft'un Segoe ile aynı ölçülerdeki açık kaynak fontu). */
+@import '@fontsource/selawik/400.css';
+@import '@fontsource/selawik/600.css';
+@import '@fontsource/selawik/700.css';
 @import '@fontsource/source-code-pro/400.css';
 @import '@fontsource/source-code-pro/500.css';
-@import '@tabler/icons-webfont/dist/tabler-icons.min.css';
+@import './icons.css';
 
 @import './atlas/tokens.css';
 @import './atlas/base.css';
@@ -20,7 +22,7 @@
 @import './components/boards.css';
 
 @theme {
-  --font-sans: 'Source Sans 3', 'Segoe UI', system-ui, sans-serif;
+  --font-sans: var(--ax-font);
   --font-mono: 'Source Code Pro', 'Cascadia Mono', Consolas, monospace;
   --color-canvas: var(--ax-canvas);
   --color-surface: var(--ax-surface);

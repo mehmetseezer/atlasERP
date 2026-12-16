@@ -2,7 +2,7 @@
 @source '../views';
 @source '../js';
 @custom-variant dark (&:where(.dark, .dark *));
-@import '@tabler/icons-webfont/dist/tabler-icons.min.css';
+@import './icons.css';
 @import './components/boards.css';
 
 @theme {

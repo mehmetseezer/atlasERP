@@ -1,5 +1,5 @@
 /**
- * window.AtlasIcon — hybrid SVG / PNG / Tabler icon resolver used by Alpine templates.
+ * window.AtlasIcon — hybrid SVG / PNG / Fluent ikon sınıfı çözücüsü used by Alpine templates.
  *
  * Extracted verbatim from the legacy resources/js/app.js.
  */

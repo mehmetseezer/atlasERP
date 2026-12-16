@@ -74,8 +74,8 @@
   --ax-focus-inner: #ffffff;
 
   /* Yazı */
-  --ax-font: 'Source Sans 3', 'Segoe UI', system-ui, -apple-system, sans-serif;
-  --ax-mono: 'Source Code Pro', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --ax-font: 'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Selawik', -apple-system, BlinkMacSystemFont, system-ui, 'Helvetica Neue', sans-serif;
+  --ax-mono: 'Cascadia Mono', Consolas, 'Source Code Pro', ui-monospace, monospace;
   --ax-caption2: 400 10px/14px var(--ax-font);
   --ax-caption1: 400 12px/16px var(--ax-font);
   --ax-caption1-strong: 600 12px/16px var(--ax-font);
