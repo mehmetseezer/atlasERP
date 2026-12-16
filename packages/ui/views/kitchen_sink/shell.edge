@@ -1,0 +1,9 @@
+{{-- Kitchen sink: the app shell (layout + topbar, sidebar, workspace tabs, mobile dock, ...) with mock context --}}
+@component('ui::components/layout')
+  @!component('ui::components/page_header', { title: 'Kabuk önizlemesi', breadcrumb: 'Atlas / Kitchen sink / Kabuk' })
+  <div class="grid sm:grid-cols-3 gap-4">
+    @!component('ui::components/stat_card', { title: 'Açık siparişler', value: '134', icon: 'ti ti-shopping-cart' })
+    @!component('ui::components/stat_card', { title: 'Geciken', value: '9', icon: 'ti ti-clock-exclamation' })
+    @!component('ui::components/stat_card', { title: 'Ciro', value: '1,2 M ₺', icon: 'ti ti-currency-lira' })
+  </div>
+@end

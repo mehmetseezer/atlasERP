@@ -1,0 +1,56 @@
+/**
+ * @atlas/ui — browser entrypoint.
+ *
+ * Wires Turbo + Alpine.js + SortableJS (PDF v2.1, Bölüm 14) and registers every
+ * client behavior used by the Edge partials in ../views. Each behavior lives in
+ * its own file; this module only decides the registration order, which mirrors
+ * the legacy resources/js/app.js exactly.
+ */
+import '@hotwired/turbo'
+import Alpine from 'alpinejs'
+import Sortable from 'sortablejs'
+
+import { installIconResolver } from './behaviors/icon_resolver.js'
+import { installCsvExport } from './behaviors/csv_export.js'
+import { installKanbanDnd } from './behaviors/kanban_dnd.js'
+import { initFluentConfirmDialog } from './modules/confirm_dialog.js'
+import { initWorkspaceTabs } from './modules/workspace_tabs.js'
+import { registerUiStore } from './stores/ui.js'
+import { registerToastStore } from './stores/toasts.js'
+import { registerLoadingStore } from './stores/loading.js'
+import { registerDataGrid } from './components/data_grid.js'
+import { registerTopbarSearch } from './components/topbar_search.js'
+import { registerKanbanBoard } from './components/kanban_board.js'
+import { registerGanttTimeline } from './components/gantt_timeline.js'
+import { installTurboHooks } from './lifecycle/turbo_hooks.js'
+import { installSubmitGuard } from './lifecycle/submit_guard.js'
+
+window.Alpine = Alpine
+window.Sortable = Sortable
+
+// Global window helpers used from inline Edge markup
+installIconResolver()
+installCsvExport()
+installKanbanDnd()
+
+// Legacy modules
+initFluentConfirmDialog()
+initWorkspaceTabs(Alpine)
+
+// Alpine stores
+registerUiStore(Alpine)
+registerToastStore(Alpine)
+
+// Alpine components (x-data="…")
+registerDataGrid(Alpine)
+registerTopbarSearch(Alpine)
+registerKanbanBoard(Alpine)
+registerGanttTimeline(Alpine)
+
+registerLoadingStore(Alpine)
+
+// Document-level lifecycle
+installTurboHooks(Alpine)
+installSubmitGuard(Alpine)
+
+Alpine.start()

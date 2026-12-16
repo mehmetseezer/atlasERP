@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="tr" class="h-full">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Atlas — Kurumsal Modüler ERP Sistemi (Microsoft Fluent 2)" />
+    <meta name="turbo-cache-control" content="no-preview" />
+    <meta name="csrf-token" content="{{ csrfToken || '' }}" />
+    <meta name="atlas-user-scope" content="{{ auth?.user?.id || 'guest' }}:{{ activeCompany?.id || 'default' }}" />
+    <title>{{ resolvePageTitle(sidebarMenus, request.url(), activeAddons) }}</title>
+    {{-- Zero-FOUC Synchronous State Init (Sidebar + Dark Mode + WCAG No-Motion) --}}
+    <script>
+      (function () {
+        try {
+          if (localStorage.getItem('atlas_sidebar_collapsed') === 'true') {
+            document.documentElement.classList.add('sidebar-collapsed');
+          }
+          if (localStorage.getItem('atlas_theme') === 'dark') {
+            document.documentElement.classList.add('dark');
+          }
+          if (localStorage.getItem('atlas_no_motion') === 'true') {
+            document.documentElement.classList.add('no-motion');
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
+    @vite(['packages/ui/css/app.css', 'packages/ui/js/index.js'])
+    @if(addonAssets && addonAssets.styles)
+      @each(styleUrl in addonAssets.styles)
+        <link rel="stylesheet" href="{{ styleUrl }}" />
+      @end
+    @end
+    @stack('dumper')
+  </head>
+
+  <body
+    x-data
+    class="h-full antialiased text-[var(--colorNeutralForeground1)] bg-[var(--colorNeutralBackground2)] selection:bg-[#0f6cbd] selection:text-white overflow-hidden"
+  >
+    {{-- WCAG 2.1 AA Skip-to-Content Navigation --}}
+    <a href="#main-content" class="skip-link">Ana içeriğe atla</a>
+
+    {{-- Atlas ERP — Official Dynamics 365 Shell: 48px Dark Navy Topbar + 220px/48px #F0F0F0 Sitemap + #FAFAFA Canvas --}}
+    <div class="flex flex-col h-screen w-screen overflow-hidden">
+      @include('ui::partials/topbar')
+
+      <div class="flex-1 flex min-h-0 overflow-hidden">
+        @include('ui::partials/sidebar')
+
+        <div class="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+          @include('ui::partials/workspace_tabs')
+          <main
+            id="main-content"
+            tabindex="-1"
+            class="flex-1 overflow-y-auto px-4 sm:px-5 lg:px-6 pt-3.5 pb-20 sm:pb-8 bg-[var(--colorNeutralBackground2)] page-enter min-w-0 focus:outline-none"
+          >
+            @include('ui::partials/flash_alerts')
+            {{{ await $slots.main() }}}
+          </main>
+        </div>
+      </div>
+    </div>
+
+    {{-- Mobile Bottom Navigation Dock & Search Modal --}}
+    @include('ui::partials/mobile_bottom_dock')
+    @include('ui::partials/mobile_search_modal')
+
+    {{-- Active module pages for dynamic search (refreshed on every Turbo navigation) --}}
+    @let(flatMenuItems = flattenMenusForSearch(sidebarMenus))
+    <script id="atlas-menus" type="application/json">{{{ JSON.stringify(flatMenuItems) }}}</script>
+
+    {{-- Fluent 2 Non-Blocking Wait UX, Global Confirm Dialog & Toast Notification Stack --}}
+    @include('ui::partials/loading_feedback')
+    @include('ui::partials/confirm_modal')
+    @include('ui::partials/toast_container')
+
+    {{-- Dynamic Global Plugin Widgets & Self-Contained Addon Scripts --}}
+    @if(addonGlobalWidgets && addonGlobalWidgets.length)
+      @each(widgetPartial in addonGlobalWidgets)
+        @include(widgetPartial)
+      @end
+    @end
+    @if(addonAssets && addonAssets.scripts)
+      @each(scriptUrl in addonAssets.scripts)
+        <script src="{{ scriptUrl }}" defer></script>
+      @end
+    @end
+  </body>
+</html>
