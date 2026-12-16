@@ -202,7 +202,7 @@ export class ModuleRuntime {
       }
       record.definition = definition
       record.scope = scope
-      await definition.register(createRegisterContext(manifest, scope, this.#options))
+      await definition.register(createRegisterContext(manifest, scope, this.#options, record.dir))
       this.registry.transition(id, 'REGISTERED')
     } catch (error) {
       rollbackModule(id, this.#options)

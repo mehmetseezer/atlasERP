@@ -1,0 +1,207 @@
+import { existsSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+import { ConflictError, ValidationError } from '@atlas/kernel'
+import type {
+  HttpMethod,
+  HttpRegistry,
+  ModuleManifest,
+  NavigationItem,
+  NavigationRegistry,
+  RouteDefinition,
+} from '@atlas/sdk'
+
+/** Kayıtlı bir route: modül önekiyle birleştirilmiş tam yol ve tam ad. */
+export interface RegisteredRoute {
+  readonly owner: string
+  /** '<modül>.<ad>' */
+  readonly name: string
+  readonly method: HttpMethod
+  /** '/<modül>/...' */
+  readonly path: string
+  readonly definition: RouteDefinition
+}
+
+export interface RegisteredNavigation {
+  readonly owner: string
+  /** '<modül>.<id>' */
+  readonly id: string
+  readonly label: string
+  readonly icon: string | undefined
+  readonly route: RegisteredRoute
+  /** Öğeyi görmek için gereken izin; public route'larda undefined. */
+  readonly permission: string | undefined
+  readonly order: number
+  readonly children: readonly RegisteredNavigation[]
+}
+
+export interface RegisteredViews {
+  readonly owner: string
+  /** Edge disk adı = modül id ('example::notes/index'). */
+  readonly disk: string
+  readonly path: string
+}
+
+const SEGMENT = /^(?:[a-z0-9][a-z0-9_-]*|:[a-z][a-zA-Z0-9_]*)$/
+const ROUTE_NAME = /^[a-z][a-z0-9_-]*(?:\.[a-z][a-z0-9_-]*)*$/
+const METHODS: ReadonlySet<string> = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+
+/**
+ * Sunum kayıtları (PDF 3.10, 12.1 Aşama 4): route, view ve navigation.
+ * Her kayıt modülün kendi namespace'iyle yapılır (/<modül>, '<modül>.' adı,
+ * '<modül>::' görünüm diski). Route'lar deny-by-default'tur: permission ya
+ * da açık public bildirimi olmayan route kaydolmaz (PDF 3.7, 8.6).
+ */
+export class PresentationRegistry {
+  readonly #routes = new Map<string, RegisteredRoute>()
+  readonly #routeKeys = new Map<string, string>()
+  readonly #navigation = new Map<string, RegisteredNavigation>()
+  readonly #views = new Map<string, RegisteredViews>()
+
+  /** Modül için HttpRegistry üretir; 'routes' kabiliyeti bildirilmemişse her kayıt reddedilir. */
+  httpFor(manifest: ModuleManifest): HttpRegistry {
+    const owner = manifest.id
+    const prefix = `/${owner}`
+    const declaredPermissions = new Set(manifest.permissions)
+    const routes = this.#routes
+    const routeKeys = this.#routeKeys
+    return {
+      prefix,
+      route(definition: RouteDefinition) {
+        if (!manifest.capabilities.includes('routes')) {
+          throw new ValidationError(`${owner}: route kaydı için manifest capabilities içinde "routes" bildirilmeli.`)
+        }
+        if (!definition || typeof definition.handle !== 'function') {
+          throw new ValidationError(`${owner}: route tanımında handle() eksik.`)
+        }
+        if (!METHODS.has(definition.method)) throw new ValidationError(`${owner}: geçersiz HTTP metodu "${definition.method}".`)
+        if (!ROUTE_NAME.test(definition.name ?? '')) {
+          throw new ValidationError(`${owner}: geçersiz route adı "${definition.name}".`)
+        }
+        assertAccess(owner, definition, declaredPermissions)
+        const path = joinPath(prefix, definition.path, owner)
+        const name = `${owner}.${definition.name}`
+        if (routes.has(name)) throw new ConflictError(`Route adı "${name}" zaten kayıtlı.`)
+        const key = `${definition.method} ${path.replace(/:[^/]+/g, ':')}`
+        const clash = routeKeys.get(key)
+        if (clash) throw new ConflictError(`${definition.method} ${path} zaten "${clash}" tarafından kayıtlı.`)
+        routes.set(name, Object.freeze({ owner, name, method: definition.method, path, definition }))
+        routeKeys.set(key, name)
+      },
+    }
+  }
+
+  /** Modül için NavigationRegistry üretir. Bağlanan route önceden kaydedilmiş olmalıdır. */
+  navigationFor(manifest: ModuleManifest): NavigationRegistry {
+    const owner = manifest.id
+    const declaredPermissions = new Set(manifest.permissions)
+    const build = (item: NavigationItem, ids: Set<string>): RegisteredNavigation => {
+      if (!manifest.capabilities.includes('navigation')) {
+        throw new ValidationError(`${owner}: navigation kaydı için manifest capabilities içinde "navigation" bildirilmeli.`)
+      }
+      if (!ROUTE_NAME.test(item.id ?? '')) throw new ValidationError(`${owner}: geçersiz navigation kimliği "${item.id}".`)
+      const id = `${owner}.${item.id}`
+      if (ids.has(id) || this.#navigation.has(id)) throw new ConflictError(`Navigation öğesi "${id}" zaten kayıtlı.`)
+      ids.add(id)
+      if (!item.label?.trim()) throw new ValidationError(`${owner}: "${id}" navigation öğesinin etiketi boş.`)
+      const route = this.#routes.get(`${owner}.${item.route}`)
+      if (!route) throw new ValidationError(`${owner}: "${id}" navigation öğesi kayıtlı olmayan route’a bağlı: ${item.route}`)
+      if (route.method !== 'GET' || route.path.includes(':')) {
+        throw new ValidationError(`${owner}: "${id}" navigation öğesi parametresiz bir GET route’una bağlanmalı.`)
+      }
+      const permission =
+        item.permission ?? ('permission' in route.definition.access ? route.definition.access.permission : undefined)
+      if (permission !== undefined && !declaredPermissions.has(permission)) {
+        throw new ValidationError(`${owner}: "${id}" navigation öğesi manifest’te bildirilmemiş bir izin kullanıyor: ${permission}`)
+      }
+      return Object.freeze({
+        owner,
+        id,
+        label: item.label,
+        icon: item.icon,
+        route,
+        permission,
+        order: item.order ?? 100,
+        children: Object.freeze((item.children ?? []).map((child) => build(child, ids))),
+      })
+    }
+    return {
+      add: (item: NavigationItem) => {
+        const entry = build(item, new Set())
+        this.#navigation.set(entry.id, entry)
+      },
+    }
+  }
+
+  /** 'views' kabiliyeti bildiren modülün resources/views klasörünü kaydeder. */
+  registerViews(manifest: ModuleManifest, moduleDir: string | undefined): void {
+    if (!manifest.capabilities.includes('views') || !moduleDir) return
+    const path = join(moduleDir, 'resources', 'views')
+    if (!existsSync(path) || !statSync(path).isDirectory()) {
+      throw new ValidationError(`${manifest.id}: "views" kabiliyeti bildirilmiş ama resources/views klasörü yok.`)
+    }
+    this.#views.set(manifest.id, Object.freeze({ owner: manifest.id, disk: manifest.id, path }))
+  }
+
+  routes(): RegisteredRoute[] {
+    return [...this.#routes.values()]
+  }
+
+  route(name: string): RegisteredRoute | undefined {
+    return this.#routes.get(name)
+  }
+
+  /** CI'da ayrıca listelenen public uçlar (PDF 3.7). */
+  publicRoutes(): RegisteredRoute[] {
+    return this.routes().filter((r) => 'public' in r.definition.access)
+  }
+
+  navigation(): RegisteredNavigation[] {
+    return [...this.#navigation.values()].sort((a, b) => a.order - b.order || a.id.localeCompare(b.id))
+  }
+
+  views(): RegisteredViews[] {
+    return [...this.#views.values()]
+  }
+
+  removeOwner(owner: string): void {
+    for (const [name, route] of this.#routes) {
+      if (route.owner !== owner) continue
+      this.#routes.delete(name)
+      for (const [key, value] of this.#routeKeys) if (value === name) this.#routeKeys.delete(key)
+    }
+    for (const [id, item] of this.#navigation) if (item.owner === owner) this.#navigation.delete(id)
+    this.#views.delete(owner)
+  }
+}
+
+function assertAccess(owner: string, definition: RouteDefinition, declared: ReadonlySet<string>): void {
+  const access = definition.access as unknown
+  const name = `${owner}.${definition.name}`
+  if (!access || typeof access !== 'object') {
+    throw new ValidationError(`${name}: route bir permission bildirmeli ya da açıkça public olmalı (deny-by-default).`)
+  }
+  if ('public' in access) {
+    if ((access as { public: unknown }).public !== true) throw new ValidationError(`${name}: public yalnızca true olabilir.`)
+    return
+  }
+  if ('permission' in access) {
+    const permission = (access as { permission: unknown }).permission
+    if (typeof permission !== 'string' || !declared.has(permission)) {
+      throw new ValidationError(`${name}: route manifest’te bildirilmemiş bir izin kullanıyor: ${String(permission)}`)
+    }
+    return
+  }
+  throw new ValidationError(`${name}: route bir permission bildirmeli ya da açıkça public olmalı (deny-by-default).`)
+}
+
+function joinPath(prefix: string, path: string, owner: string): string {
+  if (typeof path !== 'string' || !path.startsWith('/')) {
+    throw new ValidationError(`${owner}: route yolu '/' ile başlamalı: ${String(path)}`)
+  }
+  if (path === '/') return prefix
+  const segments = path.slice(1).split('/')
+  for (const segment of segments) {
+    if (!SEGMENT.test(segment)) throw new ValidationError(`${owner}: geçersiz route yolu bölümü "${segment}" (${path}).`)
+  }
+  return `${prefix}/${segments.join('/')}`
+}

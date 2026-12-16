@@ -1,0 +1,139 @@
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it } from 'vitest'
+import { ConflictError, ValidationError } from '@atlas/kernel'
+import { respond, type ModuleManifest, type RouteDefinition } from '@atlas/sdk'
+import { PresentationRegistry } from '../src/index.ts'
+
+function manifest(overrides: Partial<ModuleManifest> = {}): ModuleManifest {
+  return {
+    id: 'sales',
+    name: 'Sales',
+    version: '1.0.0',
+    entry: './index.ts',
+    trust: 'internal',
+    platform: { core: '^1.0.0', sdk: '^1.0.0' },
+    dependencies: { required: {}, optional: {} },
+    capabilities: ['routes', 'navigation', 'views'],
+    data: { tablePrefix: 'sales_', tables: [] },
+    events: { publishes: [], subscribes: [] },
+    permissions: ['sales.order.read', 'sales.order.create'],
+    ...overrides,
+  }
+}
+
+const page = (overrides: Partial<RouteDefinition> = {}): RouteDefinition => ({
+  method: 'GET',
+  path: '/orders',
+  name: 'orders.index',
+  access: { permission: 'sales.order.read' },
+  handle: () => respond.view('sales::orders/index'),
+  ...overrides,
+})
+
+const dirs: string[] = []
+afterEach(() => {
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true })
+})
+
+describe('PresentationRegistry — route kaydı (Aşama 4)', () => {
+  it('route’u modül namespace’iyle kaydeder', () => {
+    const registry = new PresentationRegistry()
+    const http = registry.httpFor(manifest())
+    expect(http.prefix).toBe('/sales')
+    http.route(page())
+    http.route(page({ path: '/', name: 'home' }))
+    http.route(page({ method: 'POST', path: '/orders/:id', name: 'orders.update', access: { permission: 'sales.order.create' } }))
+    expect(registry.routes().map((r) => `${r.method} ${r.path} ${r.name}`)).toEqual([
+      'GET /sales/orders sales.orders.index',
+      'GET /sales sales.home',
+      'POST /sales/orders/:id sales.orders.update',
+    ])
+  })
+
+  it('permission veya açık public bildirimi olmayan route’u reddeder (deny-by-default)', () => {
+    const http = new PresentationRegistry().httpFor(manifest())
+    expect(() => http.route(page({ access: undefined as never }))).toThrow(ValidationError)
+    expect(() => http.route(page({ access: {} as never }))).toThrow(/deny-by-default/)
+    expect(() => http.route(page({ access: { public: false } as never }))).toThrow(ValidationError)
+  })
+
+  it('manifest’te bildirilmemiş izni reddeder', () => {
+    const http = new PresentationRegistry().httpFor(manifest())
+    expect(() => http.route(page({ access: { permission: 'sales.order.delete' } }))).toThrow(/bildirilmemiş/)
+    expect(() => http.route(page({ access: { permission: 'stock.move.read' } }))).toThrow(ValidationError)
+  })
+
+  it('"routes" kabiliyeti olmadan kayıt yapılamaz', () => {
+    const http = new PresentationRegistry().httpFor(manifest({ capabilities: [] }))
+    expect(() => http.route(page())).toThrow(/routes/)
+  })
+
+  it('geçersiz yolu ve çakışmaları reddeder', () => {
+    const registry = new PresentationRegistry()
+    const http = registry.httpFor(manifest())
+    expect(() => http.route(page({ path: 'orders' }))).toThrow(ValidationError)
+    expect(() => http.route(page({ path: '/../base' }))).toThrow(ValidationError)
+    http.route(page({ path: '/orders/:id', name: 'orders.show' }))
+    expect(() => http.route(page({ path: '/orders/:orderId', name: 'orders.other' }))).toThrow(ConflictError)
+    expect(() => http.route(page({ path: '/x', name: 'orders.show' }))).toThrow(ConflictError)
+  })
+
+  it('public route’ları ayrıca listeler (PDF 3.7)', () => {
+    const registry = new PresentationRegistry()
+    const http = registry.httpFor(manifest())
+    http.route(page())
+    http.route(page({ path: '/status', name: 'status', access: { public: true } }))
+    expect(registry.publicRoutes().map((r) => r.name)).toEqual(['sales.status'])
+  })
+
+  it('removeOwner tüm kayıtları geri alır', () => {
+    const registry = new PresentationRegistry()
+    registry.httpFor(manifest()).route(page())
+    registry.navigationFor(manifest()).add({ id: 'orders', label: 'Siparişler', route: 'orders.index' })
+    registry.removeOwner('sales')
+    expect(registry.routes()).toEqual([])
+    expect(registry.navigation()).toEqual([])
+    registry.httpFor(manifest()).route(page())
+  })
+})
+
+describe('PresentationRegistry — navigation ve views', () => {
+  it('navigation öğesi route’un iznini devralır', () => {
+    const registry = new PresentationRegistry()
+    registry.httpFor(manifest()).route(page())
+    registry.navigationFor(manifest()).add({ id: 'orders', label: 'Siparişler', icon: 'ti ti-list', route: 'orders.index' })
+    const [item] = registry.navigation()
+    expect(item).toMatchObject({ id: 'sales.orders', permission: 'sales.order.read', label: 'Siparişler' })
+    expect(item!.route.path).toBe('/sales/orders')
+  })
+
+  it('kayıtlı olmayan ya da parametreli route’a bağlanmayı reddeder', () => {
+    const registry = new PresentationRegistry()
+    registry.httpFor(manifest()).route(page({ path: '/orders/:id', name: 'orders.show' }))
+    const nav = registry.navigationFor(manifest())
+    expect(() => nav.add({ id: 'x', label: 'X', route: 'missing' })).toThrow(/kayıtlı olmayan/)
+    expect(() => nav.add({ id: 'y', label: 'Y', route: 'orders.show' })).toThrow(/parametresiz/)
+  })
+
+  it('"navigation" kabiliyeti olmadan kayıt yapılamaz', () => {
+    const registry = new PresentationRegistry()
+    registry.httpFor(manifest({ capabilities: ['routes'] })).route(page())
+    expect(() =>
+      registry.navigationFor(manifest({ capabilities: ['routes'] })).add({ id: 'o', label: 'O', route: 'orders.index' })
+    ).toThrow(/navigation/)
+  })
+
+  it('"views" kabiliyetinde resources/views klasörünü modül diski olarak kaydeder', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'atlas-views-'))
+    dirs.push(dir)
+    const registry = new PresentationRegistry()
+    expect(() => registry.registerViews(manifest(), dir)).toThrow(/resources\/views/)
+    mkdirSync(join(dir, 'resources', 'views'), { recursive: true })
+    registry.registerViews(manifest(), dir)
+    expect(registry.views()).toEqual([{ owner: 'sales', disk: 'sales', path: join(dir, 'resources', 'views') }])
+    registry.registerViews(manifest({ id: 'stock', capabilities: [] }), dir)
+    expect(registry.views()).toHaveLength(1)
+  })
+})

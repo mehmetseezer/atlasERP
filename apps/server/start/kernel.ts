@@ -39,6 +39,7 @@ import {
   MigrationRunner,
   ModuleInstallStore,
   ModuleRuntime,
+  PresentationRegistry,
   RuntimeTokens,
 } from '@atlas/core-runtime'
 import { SDK_VERSION } from '@atlas/sdk'
@@ -166,12 +167,15 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
       container.register(RuntimeTokens.Bus, { useValue: bus })
       container.register(RuntimeTokens.CommandBus, { useValue: bus })
       container.register(RuntimeTokens.QueryBus, { useValue: bus })
+      const presentation = new PresentationRegistry()
+      container.register(RuntimeTokens.Presentation, { useValue: presentation })
       runtime = new ModuleRuntime({
         root: container,
         context,
         tx,
         bus,
         permissions,
+        presentation,
         logger,
         roots: config.addonsPath.split(',').map((p) => fromRoot(p.trim())),
         coreVersion: CORE_VERSION,

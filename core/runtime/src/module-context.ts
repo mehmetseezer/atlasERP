@@ -12,6 +12,7 @@ import type {
   TableRow,
 } from '@atlas/sdk'
 import type { MessageBus } from './message-bus.ts'
+import type { PresentationRegistry } from './presentation.ts'
 
 export interface ModuleContextDeps {
   readonly root: Container
@@ -19,6 +20,7 @@ export interface ModuleContextDeps {
   readonly tx: TransactionManager
   readonly bus: MessageBus
   readonly permissions: PermissionRegistry
+  readonly presentation: PresentationRegistry
   readonly logger: Logger
 }
 
@@ -30,9 +32,11 @@ export interface ModuleContextDeps {
 export function createRegisterContext(
   manifest: ModuleManifest,
   scope: Container,
-  deps: ModuleContextDeps
+  deps: ModuleContextDeps,
+  moduleDir?: string
 ): RegisterContext {
   const owner = manifest.id
+  deps.presentation.registerViews(manifest, moduleDir)
   const declaredPermissions = new Set(manifest.permissions)
   const assertPermission = (permission: string, where: string) => {
     if (!declaredPermissions.has(permission)) {
@@ -86,6 +90,8 @@ export function createRegisterContext(
         return gateway as unknown as ScopedTable<R>
       },
     },
+    http: deps.presentation.httpFor(manifest),
+    navigation: deps.presentation.navigationFor(manifest),
   }
 }
 
@@ -114,4 +120,5 @@ export function rollbackModule(owner: string, deps: ModuleContextDeps): void {
   deps.root.unregisterOwner(owner)
   deps.bus.removeOwner(owner)
   deps.permissions.removeOwner(owner)
+  deps.presentation.removeOwner(owner)
 }
