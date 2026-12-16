@@ -140,6 +140,191 @@ const CORE_SCHEMA_STEPS: ReadonlyArray<{ id: string; sql: string }> = [
       );
       CREATE INDEX IF NOT EXISTS core_idempotency_created_idx ON core_idempotency (created_at);`,
   },
+  {
+    // Audit (PDF 8.11): append-only; UPDATE/DELETE tetikleyiciyle engellenir. hash = sha256(prev_hash + kayıt).
+    id: '0010_core_audit_log',
+    sql: `
+      CREATE TABLE IF NOT EXISTS core_audit_log (
+        seq INTEGER PRIMARY KEY AUTOINCREMENT,
+        id TEXT NOT NULL UNIQUE,
+        occurred_at TEXT NOT NULL,
+        company_id TEXT,
+        actor_id TEXT,
+        auth_method TEXT,
+        action TEXT NOT NULL,
+        resource_type TEXT,
+        resource_id TEXT,
+        outcome TEXT NOT NULL CHECK (outcome IN ('success','denied','failed')),
+        reason TEXT,
+        ip TEXT,
+        user_agent TEXT,
+        correlation_id TEXT,
+        changes TEXT,
+        prev_hash TEXT NOT NULL,
+        hash TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS core_audit_resource_idx ON core_audit_log (resource_type, resource_id, seq);
+      CREATE INDEX IF NOT EXISTS core_audit_company_idx ON core_audit_log (company_id, occurred_at);
+      CREATE INDEX IF NOT EXISTS core_audit_actor_idx ON core_audit_log (actor_id, occurred_at);
+      CREATE TRIGGER IF NOT EXISTS core_audit_log_no_update BEFORE UPDATE ON core_audit_log
+        BEGIN SELECT RAISE(ABORT, 'core_audit_log append-only'); END;
+      CREATE TRIGGER IF NOT EXISTS core_audit_log_no_delete BEFORE DELETE ON core_audit_log
+        BEGIN SELECT RAISE(ABORT, 'core_audit_log append-only'); END;`,
+  },
+  {
+    // Dosya deposu meta verisi; içerik var/storage altında (BlobStore portu). Dosyalar silinmez, gizlenir.
+    id: '0011_core_files',
+    sql: `
+      CREATE TABLE IF NOT EXISTS core_files (
+        id TEXT PRIMARY KEY,
+        company_id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        mime TEXT NOT NULL,
+        size INTEGER NOT NULL,
+        sha256 TEXT NOT NULL,
+        storage_key TEXT NOT NULL UNIQUE,
+        created_by TEXT,
+        created_at TEXT NOT NULL,
+        hidden_at TEXT,
+        hidden_by TEXT
+      );
+      CREATE INDEX IF NOT EXISTS core_files_company_idx ON core_files (company_id, created_at);`,
+  },
+  {
+    // Etkinlik akışı: yorum, sistem notu, ek. Alan ve durum değişiklikleri audit'ten okunur.
+    id: '0012_core_activity',
+    sql: `
+      CREATE TABLE IF NOT EXISTS core_activity (
+        id TEXT PRIMARY KEY,
+        company_id TEXT NOT NULL,
+        resource_type TEXT NOT NULL,
+        resource_id TEXT NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('comment','note','attachment')),
+        body TEXT,
+        file_id TEXT REFERENCES core_files (id),
+        mentions TEXT,
+        actor_id TEXT,
+        created_at TEXT NOT NULL,
+        hidden_at TEXT,
+        hidden_by TEXT
+      );
+      CREATE INDEX IF NOT EXISTS core_activity_resource_idx ON core_activity (company_id, resource_type, resource_id, created_at);
+      CREATE TABLE IF NOT EXISTS core_followers (
+        company_id TEXT NOT NULL,
+        resource_type TEXT NOT NULL,
+        resource_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (company_id, resource_type, resource_id, user_id)
+      );
+      CREATE INDEX IF NOT EXISTS core_followers_user_idx ON core_followers (user_id);`,
+  },
+  {
+    // Kuyruk (PDF: Queue): BEGIN IMMEDIATE + UPDATE … RETURNING ile claim. Zamanlayıcı kilidi tekil çalışma içindir.
+    id: '0013_core_jobs',
+    sql: `
+      CREATE TABLE IF NOT EXISTS core_jobs (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        company_id TEXT,
+        actor_id TEXT,
+        correlation_id TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('pending','processing','done','dead')),
+        attempts INTEGER NOT NULL DEFAULT 0,
+        max_attempts INTEGER NOT NULL,
+        unique_key TEXT,
+        available_at TEXT NOT NULL,
+        locked_until TEXT,
+        last_error TEXT,
+        created_at TEXT NOT NULL,
+        finished_at TEXT
+      );
+      CREATE INDEX IF NOT EXISTS core_jobs_claim_idx ON core_jobs (status, available_at);
+      CREATE INDEX IF NOT EXISTS core_jobs_finished_idx ON core_jobs (status, finished_at);
+      CREATE UNIQUE INDEX IF NOT EXISTS core_jobs_unique_idx ON core_jobs (name, ifnull(company_id, ''), unique_key)
+        WHERE unique_key IS NOT NULL AND status IN ('pending','processing');
+      CREATE TABLE IF NOT EXISTS core_schedule_locks (
+        name TEXT PRIMARY KEY,
+        last_run_at TEXT,
+        locked_until TEXT,
+        owner TEXT
+      );`,
+  },
+  {
+    // Gizli değer kasası (PDF 8.9): şirket başına adlandırılmış sırlar, alan şifrelemesiyle saklanır.
+    // company_id '' platform geneli sırlar içindir.
+    id: '0014_core_secrets',
+    sql: `
+      CREATE TABLE IF NOT EXISTS core_secrets (
+        company_id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        value TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        updated_by TEXT,
+        PRIMARY KEY (company_id, name)
+      );`,
+  },
+  {
+    // Tarihli parametreler (Modül Kitapçığı: mevzuat oranları koda yazılmaz). company_id '' platform genelidir.
+    id: '0015_core_parameters',
+    sql: `
+      CREATE TABLE IF NOT EXISTS core_parameters (
+        company_id TEXT NOT NULL,
+        key TEXT NOT NULL,
+        valid_from TEXT NOT NULL,
+        value TEXT NOT NULL,
+        note TEXT,
+        created_at TEXT NOT NULL,
+        created_by TEXT,
+        PRIMARY KEY (company_id, key, valid_from)
+      );`,
+  },
+  {
+    // Bildirimler (Modül Kitapçığı 2): uygulama içi kutu ve kullanıcı tercihleri (olay türü × kanal).
+    id: '0016_core_notifications',
+    sql: `
+      CREATE TABLE IF NOT EXISTS core_notifications (
+        id TEXT PRIMARY KEY,
+        company_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        title TEXT NOT NULL,
+        body TEXT,
+        link TEXT,
+        resource_type TEXT,
+        resource_id TEXT,
+        actor_id TEXT,
+        created_at TEXT NOT NULL,
+        read_at TEXT
+      );
+      CREATE INDEX IF NOT EXISTS core_notifications_user_idx ON core_notifications (user_id, company_id, read_at, created_at);
+      CREATE TABLE IF NOT EXISTS core_notification_prefs (
+        user_id TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        channel TEXT NOT NULL CHECK (channel IN ('in_app','email')),
+        enabled INTEGER NOT NULL,
+        PRIMARY KEY (user_id, kind, channel)
+      );`,
+  },
+  {
+    // Kayıtlı liste görünümleri: kullanıcıya özel veya şirket içinde paylaşılan filtre/kolon/sıralama durumu.
+    id: '0017_core_saved_views',
+    sql: `
+      CREATE TABLE IF NOT EXISTS core_saved_views (
+        id TEXT PRIMARY KEY,
+        company_id TEXT NOT NULL,
+        owner_id TEXT NOT NULL,
+        list_key TEXT NOT NULL,
+        name TEXT NOT NULL,
+        state TEXT NOT NULL,
+        shared INTEGER NOT NULL DEFAULT 0,
+        is_default INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS core_saved_views_list_idx ON core_saved_views (company_id, list_key, owner_id);`,
+  },
 ]
 
 export const CORE_TABLES = [
@@ -151,6 +336,17 @@ export const CORE_TABLES = [
   'core_sequences',
   'core_sequence_overrides',
   'core_idempotency',
+  'core_audit_log',
+  'core_files',
+  'core_activity',
+  'core_followers',
+  'core_jobs',
+  'core_schedule_locks',
+  'core_secrets',
+  'core_parameters',
+  'core_notifications',
+  'core_notification_prefs',
+  'core_saved_views',
   'core_schema',
 ] as const
 

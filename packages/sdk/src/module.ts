@@ -10,6 +10,9 @@ import type { HttpRegistry, NavigationRegistry } from './http.ts'
 import type { EventRegistries } from './consumers.ts'
 import type { LucidModel } from './models.ts'
 import type { SequenceRegistry } from './sequences.ts'
+import type { JobRegistry } from './jobs.ts'
+import type { ExtensionRegistry } from './extensions.ts'
+import type { ParameterRegistry } from './parameters.ts'
 
 export type SqlValue = string | number | bigint | null
 
@@ -100,6 +103,12 @@ export interface RegisterContext {
   readonly navigation: NavigationRegistry
   /** Belge numara serileri (core_sequences). */
   readonly sequences: SequenceRegistry
+  /** Arka plan işleri ve zamanlanmış işler. */
+  readonly jobs: JobRegistry
+  /** Genişleme noktaları: kendi noktalarını bildirme ve başka modüllere katkı. */
+  readonly extensions: ExtensionRegistry
+  /** Tarihli parametre tanımları (varsayılan dönem değerleriyle). */
+  readonly parameters: ParameterRegistry
   /** Yalnızca 'events' kabiliyeti bildirilmişse; adlar manifest events alanıyla tutarlı olmalı (PDF 3.10, 6). */
   readonly events: EventRegistries
 }

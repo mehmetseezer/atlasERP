@@ -1,5 +1,8 @@
 import { Token } from '@atlas/kernel'
 import type { Authorizer, PermissionRegistry } from './authorization.ts'
+import type { AuditService } from './audit.ts'
+import type { FieldCipher } from './field-cipher.ts'
+import type { SecretStore } from './secret-store.ts'
 import type { CompanyContextResolver, MembershipStore } from './company-context.ts'
 import type { IdentityStore } from './identity.ts'
 import type { LoginThrottle } from './login-throttle.ts'
@@ -13,4 +16,7 @@ export const SecurityTokens = {
   Identities: new Token<IdentityStore>('security.identities'),
   Sessions: new Token<SqliteSessionStore>('security.sessions'),
   LoginThrottle: new Token<LoginThrottle>('security.login-throttle'),
+  Audit: new Token<AuditService>('security.audit'),
+  Cipher: new Token<FieldCipher>('security.cipher'),
+  Secrets: new Token<SecretStore>('security.secrets'),
 } as const

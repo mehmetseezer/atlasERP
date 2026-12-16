@@ -1,6 +1,12 @@
 import type { Principal } from '@atlas/kernel'
 import type { PublishFn } from './events.ts'
 import type { SequenceAccess } from './sequences.ts'
+import type { ActivityAccess, AuditAnnotator } from './audit.ts'
+import type { JobQueueAccess } from './job-queue.ts'
+import type { ExtensionAccess } from './extension-access.ts'
+import type { FieldCrypto, SecretAccess } from './protection.ts'
+import type { ParameterAccess } from './parameters.ts'
+import type { CacheAccess, NotificationAccess } from './notifications.ts'
 
 /**
  * Command/Query tanımları contracts/ altında durur; diğer modüller bunları
@@ -44,6 +50,24 @@ export interface HandlerContext {
   readonly publish: PublishFn
   /** Belge numarası (command'da `next`, query'de yalnızca `preview`). */
   readonly sequences: SequenceAccess
+  /** Command'ın audit kaydına kaynak ve değişiklik farkı ekler (query'de etkisizdir). */
+  readonly audit: AuditAnnotator
+  /** Kayıt etkinlik akışı: sistem notu ve takipçi (query'de hata verir). */
+  readonly activity: ActivityAccess
+  /** Arka plan işi kuyruğa alır (command transaction'ıyla birlikte; query'de hata verir). */
+  readonly jobs: JobQueueAccess
+  /** Modülün kendi genişleme noktalarını çalıştırır (karar ve sağlayıcı). */
+  readonly extensions: ExtensionAccess
+  /** Modülün kendi gizli değerleri (entegrasyon parolaları vb.). */
+  readonly secrets: SecretAccess
+  /** Hassas alanlar için uygulama seviyesinde şifreleme. */
+  readonly crypto: FieldCrypto
+  /** Tarihli parametreler (KDV oranları, sınırlar); belge tarihine göre okunur. */
+  readonly parameters: ParameterAccess
+  /** Kullanıcılara bildirim (command transaction'ıyla; query'de hata verir). */
+  readonly notifications: NotificationAccess
+  /** Modül ve şirket kapsamlı önbellek. */
+  readonly cache: CacheAccess
 }
 
 export interface CommandHandlerRegistration<I, O> {

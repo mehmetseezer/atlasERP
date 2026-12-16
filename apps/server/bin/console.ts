@@ -10,6 +10,18 @@
  *   node apps/server/bin/console.ts outbox:dead-letter [<olay-id> --reason "..."]
  *   node apps/server/bin/console.ts outbox:retry <olay-id>
  *   node apps/server/bin/console.ts outbox:purge      (saklama süresi dolan done olaylar ve inbox kayıtları)
+ *   node apps/server/bin/console.ts audit:verify      (audit hash zincirinin bütünlüğü)
+ *   node apps/server/bin/console.ts key:generate [id]  (yeni alan şifreleme anahtarı; ATLAS_FIELD_KEYS başına eklenir)
+ *   node apps/server/bin/console.ts key:rotate        (sırları etkin anahtarla yeniden şifreler)
+ *   node apps/server/bin/console.ts secret:set <ad> [--company <id>]  (değer standart girdiden okunur)
+ *   node apps/server/bin/console.ts secret:list       (değerleri göstermeden)
+ *   node apps/server/bin/console.ts param:list        (tarihli parametreler ve bugünkü değerleri)
+ *   node apps/server/bin/console.ts param:set <anahtar> --from YYYY-AA-GG --value <json> [--company <id>]
+ *   node apps/server/bin/console.ts queue:status      (bekleyen, işlenen, tamamlanan ve dead işler)
+ *   node apps/server/bin/console.ts queue:retry <id>  (dead işi yeniden kuyruğa alır)
+ *   node apps/server/bin/console.ts queue:run         (bekleyen işleri bir kez çalıştırır)
+ *   node apps/server/bin/console.ts schedule:list     (zamanlanmış işler ve sonraki çalışma)
+ *   node apps/server/bin/console.ts schedule:run [ad] (vakti gelenleri ya da verilen zamanlamayı kuyruğa alır)
  *   node apps/server/bin/console.ts ops:health        (ayrıntılı sağlık + metrikler)
  *   node apps/server/bin/console.ts db:backup         (yedek dizinine anlık yedek)
  *   node apps/server/bin/console.ts db:restore <yedek-dosyası>   (uygulama durmuşken; önce güvenlik yedeği alır)
@@ -18,6 +30,8 @@
  */
 import { describeError } from '@atlas/kernel'
 import { MessagingTokens } from '@atlas/core-messaging'
+import { SecurityTokens, generateFieldKey } from '@atlas/core-security'
+import { ServicesTokens } from '@atlas/core-services'
 import { restoreDatabase } from '@atlas/core-data'
 import { basename, join, resolve } from 'node:path'
 import { createApplication } from '../start/kernel.ts'
@@ -133,6 +147,92 @@ try {
     case 'outbox:purge': {
       const result = await app.dispatcher().purge()
       console.log(`silinen: ${result.outbox} outbox olayı, ${result.inbox} inbox kaydı, ${result.idempotency} tekrar koruması kaydı`)
+      break
+    }
+    case 'key:generate': {
+      console.log(generateFieldKey(id ?? `k${app.context.now().toISOString().slice(0, 10).replace(/-/g, '')}`))
+      console.log('Bu değeri ATLAS_FIELD_KEYS listesinin başına ekleyin; eski anahtarları silmeden key:rotate çalıştırın.')
+      break
+    }
+    case 'key:rotate': {
+      const n = await app.container.resolve(SecurityTokens.Secrets).rotate()
+      console.log(`yeniden şifrelenen sır: ${n}`)
+      break
+    }
+    case 'secret:set': {
+      const companyIndex = flags.indexOf('--company')
+      const company = companyIndex >= 0 ? flags[companyIndex + 1] : ''
+      const chunks: Buffer[] = []
+      for await (const chunk of process.stdin) chunks.push(chunk as Buffer)
+      const value = Buffer.concat(chunks).toString('utf8').replace(/\r?\n$/, '')
+      await app.context.run({}, () => app.container.resolve(SecurityTokens.Secrets).set(requireId(), value, company))
+      console.log(`sır kaydedildi: ${requireId()} (${company || 'platform geneli'})`)
+      break
+    }
+    case 'secret:list': {
+      const rows = await app.container.resolve(SecurityTokens.Secrets).list()
+      if (!rows.length) console.log('kayıtlı sır yok')
+      else console.table(rows.map((r) => ({ ad: r.name, şirket: r.companyId || '-', güncellendi: r.updatedAt })))
+      break
+    }
+    case 'param:list': {
+      const store = app.container.resolve(ServicesTokens.Parameters)
+      const rows = []
+      for (const d of store.definitions()) rows.push({ anahtar: d.key, tür: d.type, ad: d.label, bugün: JSON.stringify(await app.context.run({}, () => store.get(d.key))) })
+      if (!rows.length) console.log('tanımlı parametre yok')
+      else console.table(rows)
+      break
+    }
+    case 'param:set': {
+      const flag = (name: string) => {
+        const i = flags.indexOf(name)
+        return i >= 0 ? flags[i + 1] : undefined
+      }
+      const from = flag('--from')
+      const raw = flag('--value')
+      if (!from || raw === undefined) throw new Error('param:set --from YYYY-AA-GG --value <json> bekler')
+      await app.context.run({}, () =>
+        app.container.resolve(ServicesTokens.Parameters).set(requireId(), from, JSON.parse(raw) as unknown, { companyId: flag('--company') ?? '' })
+      )
+      console.log(`parametre kaydedildi: ${requireId()} ${from} itibarıyla`)
+      break
+    }
+    case 'queue:status': {
+      const queue = app.container.resolve(ServicesTokens.Jobs)
+      console.table(await queue.status())
+      const dead = await queue.list('dead', 20)
+      if (dead.length) console.table(dead.map((j) => ({ id: j.id, iş: j.name, şirket: j.companyId ?? '-', deneme: j.attempts, hata: j.lastError })))
+      break
+    }
+    case 'queue:retry': {
+      const ok = await app.container.resolve(ServicesTokens.Jobs).retry(requireId(), app.context.now())
+      console.log(ok ? 'iş yeniden kuyruğa alındı' : 'dead durumunda böyle bir iş yok')
+      if (!ok) process.exitCode = 1
+      break
+    }
+    case 'queue:run': {
+      const r = await app.container.resolve(ServicesTokens.JobWorker).drain()
+      console.log(`çalışan: ${r.claimed}, tamamlanan: ${r.done}, yeniden denenecek: ${r.retried}, dead: ${r.dead}`)
+      break
+    }
+    case 'schedule:list': {
+      const rows = await app.container.resolve(ServicesTokens.Scheduler).list()
+      if (!rows.length) console.log('zamanlanmış iş yok')
+      else console.table(rows.map((s) => ({ ad: s.name, cron: s.cron, şirket_bazlı: s.perCompany, son: s.lastRunAt ?? '-', sonraki: s.nextRunAt ?? '-' })))
+      break
+    }
+    case 'schedule:run': {
+      const n = await app.container.resolve(ServicesTokens.Scheduler).runDue(id ? { force: id } : {})
+      console.log(`kuyruğa alınan iş: ${n}`)
+      break
+    }
+    case 'audit:verify': {
+      const result = await app.container.resolve(SecurityTokens.Audit).verify()
+      if (result.brokenAt === null) console.log(`audit zinciri sağlam: ${result.checked} kayıt`)
+      else {
+        console.error(`audit zinciri bozuk: seq ${result.brokenAt} (öncesinde ${result.checked} kayıt sağlam)`)
+        process.exitCode = 1
+      }
       break
     }
     default:

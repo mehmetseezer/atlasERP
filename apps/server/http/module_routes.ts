@@ -1,7 +1,8 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import type { HttpRequestContext, HttpResponse, TurboStream } from '@atlas/sdk'
+import type { HttpRequestContext, HttpResponse, PanelSlot, RenderedPanel, TurboStream } from '@atlas/sdk'
 import { AuthenticationError, AuthorizationError, InfrastructureError } from '@atlas/kernel'
 import { SecurityTokens } from '@atlas/core-security'
+import { ServicesTokens } from '@atlas/core-services'
 import { RuntimeTokens, type PresentationRegistry, type RegisteredRoute } from '@atlas/core-runtime'
 import { atlasApplication } from './atlas_state.ts'
 
@@ -38,6 +39,22 @@ export function routeHandler(route: RegisteredRoute) {
       acceptsTurboStream: (ctx.request.header('accept') ?? '').includes(TURBO_STREAM),
       commands: bus,
       queries: bus,
+      panels: async (slot: PanelSlot<unknown>, input: unknown) => {
+        const authorizer = atlas.container.resolve(SecurityTokens.Authorizer)
+        const loaded = await atlas.container.resolve(ServicesTokens.Extensions).loadPanels(slot.name, input, {
+          principal: ctx.atlas.principal,
+          can: async (p, permission) => authorizer.can(p, permission),
+          queries: bus,
+          onError: (panel, error) => atlas.logger.error('panel yüklenemedi', { panel, slot: slot.name, error }),
+        })
+        const rendered: RenderedPanel[] = []
+        for (const p of loaded) {
+          // Katkı yapan modül yalnızca kendi şablonunu render eder (kayıtta doğrulandı).
+          const html = await ctx.view.render(p.template, { ...p.data })
+          rendered.push({ id: p.id, title: p.title, html })
+        }
+        return rendered
+      },
       url: (name: string, params?: Readonly<Record<string, string | number>>) =>
         urlFor(presentation, `${route.owner}.${name}`, params),
     })

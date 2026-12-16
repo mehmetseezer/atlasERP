@@ -34,6 +34,11 @@ import {
   PermissionRegistry,
   PrincipalPermissionAuthorizer,
   SecurityTokens,
+  AuditService,
+  FieldCipher,
+  ProtectionProvider,
+  SecretStore,
+  parseFieldKeys,
   type Authorizer,
   type MembershipStore,
 } from '@atlas/core-security'
@@ -54,7 +59,21 @@ import {
   RuntimeTokens,
 } from '@atlas/core-runtime'
 import { SDK_VERSION } from '@atlas/sdk'
-import { SequenceService, ServicesTokens } from '@atlas/core-services'
+import {
+  ActivityService,
+  ExtensionRegistry,
+  FileService,
+  JobQueue,
+  JobWorker,
+  CacheService,
+  LocalBlobStore,
+  NotificationService,
+  ParameterStore,
+  SavedViewService,
+  Scheduler,
+  SequenceService,
+  ServicesTokens,
+} from '@atlas/core-services'
 import { appConfigSchema } from '../config/atlas.ts'
 
 export type AppConfig = ConfigValues<typeof appConfigSchema>
@@ -229,11 +248,49 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         canSubscribe: (owner, name) => manifestOf(owner)?.events.subscribes.includes(name) ?? false,
       })
       const sequences = new SequenceService({ tx, context })
+      const audit = new AuditService({ tx, context, ids })
+      container.register(SecurityTokens.Audit, { useValue: audit })
+      const cipher = new FieldCipher(parseFieldKeys(config.fieldKeys, config.appKey))
+      if (!cipher.configured) logger.warn('alan şifreleme anahtarı yok; sır kasası ve şifreli alanlar kullanılamaz')
+      const secrets = new SecretStore({ tx, context, cipher, audit })
+      const protection = new ProtectionProvider(secrets, cipher)
+      container.register(SecurityTokens.Cipher, { useValue: cipher })
+      container.register(SecurityTokens.Secrets, { useValue: secrets })
+      const files = new FileService({
+        tx,
+        context,
+        ids,
+        blobs: new LocalBlobStore(fromRoot(config.storageDir)),
+        maxBytes: config.uploadMaxMb * 1024 * 1024,
+        ...(config.uploadExtensions ? { extensions: config.uploadExtensions.split(',').map((e) => e.trim()).filter(Boolean) } : {}),
+      })
+      const jobs = new JobQueue({ tx, context, ids, defaultMaxAttempts: config.jobsMaxAttempts })
+      container.register(ServicesTokens.Jobs, { useValue: jobs })
+      const extensions = new ExtensionRegistry({ context })
+      container.register(ServicesTokens.Extensions, { useValue: extensions })
+      const parameters = new ParameterStore({ tx, context })
+      container.register(ServicesTokens.Parameters, { useValue: parameters })
+      const notifications = new NotificationService({ tx, context, ids })
+      const cache = new CacheService({ context })
+      container.register(ServicesTokens.Notifications, { useValue: notifications })
+      const activity = new ActivityService({ tx, context, ids, files, audit, notifications })
+      container.register(ServicesTokens.Cache, { useValue: cache })
+      container.register(ServicesTokens.SavedViews, { useValue: new SavedViewService({ tx, context, ids }) })
+      container.register(ServicesTokens.Files, { useValue: files })
+      container.register(ServicesTokens.Activity, { useValue: activity })
       container.register(ServicesTokens.Sequences, { useValue: sequences })
       const bus = new MessageBus({
         context,
         tx,
         sequences,
+        audit,
+        activity,
+        jobs,
+        extensions,
+        protection,
+        parameters,
+        notifications,
+        cache,
         ids,
         logger,
         authorizer: container.resolve(SecurityTokens.Authorizer),
@@ -257,6 +314,9 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         permissions,
         presentation,
         sequences,
+        jobs,
+        extensions,
+        parameters,
         logger,
         roots: config.addonsPath.split(',').map((p) => fromRoot(p.trim())),
         coreVersion: CORE_VERSION,
@@ -327,6 +387,48 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
       if (runsDispatcher) dispatcher.start()
     },
     stop: () => container.resolveOptional(MessagingTokens.Dispatcher)?.stop(),
+  })
+
+  // L3 Kuyruk işçisi ve zamanlayıcı (PDF 3.2): dispatcher ile aynı profillerde çalışır.
+  kernel.use({
+    name: 'jobs',
+    start: () => {
+      const bus = container.resolve(MessagingTokens.Bus)
+      const queue = container.resolve(ServicesTokens.Jobs)
+      const worker = new JobWorker({
+        queue,
+        context,
+        ids,
+        commands: bus,
+        queries: bus,
+        logger,
+        pollIntervalMs: config.jobsPollMs,
+        parameters: container.resolve(ServicesTokens.Parameters),
+        notifications: container.resolve(ServicesTokens.Notifications),
+        cache: container.resolve(ServicesTokens.Cache),
+        protection: new ProtectionProvider(container.resolve(SecurityTokens.Secrets), container.resolve(SecurityTokens.Cipher)),
+        retention: { doneMs: config.jobsRetentionDays * DAY_MS, intervalMs: config.outboxPurgeIntervalMs },
+      })
+      // perCompany zamanlamalar şirket listesini base modülü gelince alacak.
+      const scheduler = new Scheduler({ queue, tx: container.resolve(DataTokens.Transactions), context, ids, logger })
+      container.register(ServicesTokens.JobWorker, { useValue: worker })
+      container.register(ServicesTokens.Scheduler, { useValue: scheduler })
+      health.register({
+        name: 'jobs',
+        check: async () => {
+          const summary = await queue.status()
+          return { status: summary.dead > 0 ? 'degraded' : 'ok', details: { ...summary } }
+        },
+      })
+      if (runsDispatcher) {
+        worker.start()
+        scheduler.start()
+      }
+    },
+    stop: async () => {
+      await container.resolveOptional(ServicesTokens.Scheduler)?.stop()
+      await container.resolveOptional(ServicesTokens.JobWorker)?.stop()
+    },
   })
 
   return {

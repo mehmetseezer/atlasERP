@@ -28,6 +28,13 @@ export interface ExecutionState {
   readonly locale: string
   readonly timezone: string
   readonly clock: Clock
+  /** İsteği yapan istemci (audit için; HTTP katmanı doldurur). */
+  readonly client: ClientInfo | undefined
+}
+
+export interface ClientInfo {
+  readonly ip: string | undefined
+  readonly userAgent: string | undefined
 }
 
 export type ExecutionInit = Partial<ExecutionState>
@@ -68,6 +75,7 @@ export class ExecutionContext {
       locale: init.locale ?? this.#defaultLocale,
       timezone: init.timezone ?? this.#defaultTimezone,
       clock: init.clock ?? this.#clock,
+      client: init.client,
     })
     return this.#storage.run(state, fn)
   }

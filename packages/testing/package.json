@@ -10,6 +10,7 @@
   "dependencies": {
     "@atlas/kernel": "*",
     "@atlas/core-kernel": "*",
-    "@atlas/core-data": "*"
+    "@atlas/core-data": "*",
+    "@atlas/sdk": "*"
   }
 }

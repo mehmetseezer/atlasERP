@@ -11,6 +11,7 @@
     "@atlas/kernel": "*",
     "@atlas/core-kernel": "*",
     "@atlas/core-data": "*",
-    "@atlas/sdk": "*"
+    "@atlas/sdk": "*",
+    "@atlas/core-security": "*"
   }
 }

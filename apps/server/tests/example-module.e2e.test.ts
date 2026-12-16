@@ -13,7 +13,8 @@ import { InMemoryMembershipStore, SecurityTokens } from '@atlas/core-security'
 import { CreateNote, ListNotes } from '@atlas/addon-example/contracts'
 import { MessagingTokens } from '@atlas/core-messaging'
 import { DataTokens } from '@atlas/core-data'
-import { checkTenantIsolation } from '@atlas/testing'
+import { assertModuleContracts, checkTenantIsolation } from '@atlas/testing'
+import { RuntimeTokens } from '@atlas/core-runtime'
 import { createApplication, type Application } from '../start/kernel.ts'
 
 const editor: Principal = userPrincipal('u-editor', { permissions: ['example.note.create', 'example.note.read'] })
@@ -85,6 +86,17 @@ describe('Example modülü uçtan uca', () => {
       checked: ['example_notes'],
       leaks: [],
     })
+
+    // Sözleşme testi: handler/route izinleri ve olaylar manifestle tutarlı
+    const events = app.container.resolve(MessagingTokens.Events)
+    const contract = assertModuleContracts({
+      manifest: app.modules().registry.get('example')!.manifest!,
+      handlers: app.bus().handlers(),
+      publishers: events.publishers(),
+      subscribers: events.subscribers(),
+      routes: app.container.resolve(RuntimeTokens.Presentation).routes(),
+    })
+    expect(contract.errors).toEqual([])
 
     // Query + şirket izolasyonu
     expect(await as(app, reader, 'co-A', () => app.bus().ask(ListNotes, {}))).toEqual([note])
@@ -162,7 +174,7 @@ describe('Example modülü uçtan uca', () => {
     // PDF 10.3 Operations: sağlık raporu ve metrikler
     const report = await worker.health.run()
     expect(report.status).toBe('ok')
-    expect(report.checks.map((c) => c.name).sort()).toEqual(['database', 'modules', 'outbox'])
+    expect(report.checks.map((c) => c.name).sort()).toEqual(['database', 'jobs', 'modules', 'outbox'])
     const prometheus = worker.metrics.toPrometheus()
     expect(prometheus).toContain('atlas_outbox_events_total{outcome="done"} 1')
     expect(prometheus).toContain('atlas_db_write_queue_depth 0')

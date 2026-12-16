@@ -10,12 +10,19 @@ import {
 } from '@atlas/kernel'
 import type { ExecutionContext, Logger } from '@atlas/core-kernel'
 import type { TransactionManager } from '@atlas/core-data'
-import type { Authorizer } from '@atlas/core-security'
+import type { AuditEntryInput, Authorizer } from '@atlas/core-security'
 import type {
   CommandBus,
   CommandDefinition,
   CommandHandlerRegistration,
   DispatchOptions,
+  ExtensionAccess,
+  FieldCrypto,
+  ParameterAccess,
+  NotificationAccess,
+  CacheAccess,
+  SecretAccess,
+  JobQueueAccess,
   HandlerAccess,
   HandlerContext,
   QueryBus,
@@ -47,12 +54,45 @@ export interface MessageBusOptions {
   metrics?: Metrics
   /** Belge numaralandırma servisi (core-services SequenceService). Yoksa ctx.sequences hata verir. */
   sequences?: SequenceProvider
+  /** Audit servisi (PDF 3.7 adım 10). Yoksa audit yazılmaz (yalnızca testler). */
+  audit?: AuditRecorder
+  /** Etkinlik akışı (core-services ActivityService). */
+  activity?: ActivityProvider
+  /** İş kuyruğu (core-services JobQueue). */
+  jobs?: { accessFor(owner: string): JobQueueAccess }
+  /** Genişleme noktaları (core-services ExtensionRegistry). */
+  extensions?: { accessFor(owner: string, queries: QueryBus): ExtensionAccess }
+  /** Sır ve alan şifreleme (core-security ProtectionProvider). */
+  protection?: { for(owner: string): { secrets: SecretAccess; crypto: FieldCrypto } }
+  /** Tarihli parametreler (core-services ParameterStore). */
+  parameters?: { access(): ParameterAccess }
+  notifications?: { accessFor(owner: string): NotificationAccess }
+  cache?: { accessFor(owner: string): CacheAccess }
+}
+
+/** Bus'ın etkinlik akışından beklediği yüzey. */
+export interface ActivityProvider {
+  note(resourceType: string, resourceId: string, body: string): Promise<unknown>
+  follow(resourceType: string, resourceId: string, userId: string): Promise<void>
+}
+
+/** Bus'ın audit servisinden beklediği yüzey (core-security AuditService). */
+export interface AuditRecorder {
+  record(entry: AuditEntryInput): Promise<void>
 }
 
 /** Bus'ın numaralandırma servisinden beklediği yüzey. */
 export interface SequenceProvider {
   next(code: string, options?: SequenceOptions): Promise<string>
   preview(code: string, options?: SequenceOptions): Promise<string>
+}
+
+const notConfigured = (): never => {
+  throw new InfrastructureError('Sır ve alan şifreleme yapılandırılmamış.')
+}
+const unprotected = {
+  secrets: { get: notConfigured },
+  crypto: { encrypt: notConfigured, decrypt: notConfigured, blindIndex: notConfigured },
 }
 
 const IDEMPOTENCY_KEY = /^[\x21-\x7e]{1,128}$/
@@ -182,6 +222,7 @@ export class MessageBus implements CommandBus, QueryBus {
       const allowed = await authorizer.can(state.principal!, entry.access.permission)
       if (!allowed) {
         this.#logger.warn('yetki reddedildi', { audit: 'denied', handler: name, permission: entry.access.permission })
+        await this.#audit({ action: name, outcome: 'denied', reason: entry.access.permission })
         throw new AuthorizationError(`Bu işlem için yetkiniz yok (${entry.access.permission}).`)
       }
     }
@@ -190,6 +231,7 @@ export class MessageBus implements CommandBus, QueryBus {
     const noSequences = (): never => {
       throw new InfrastructureError('Numaralandırma servisi yapılandırılmamış.')
     }
+    let annotation: Pick<AuditEntryInput, 'resourceType' | 'resourceId' | 'changes'> = {}
     const makeContext = (publish: HandlerContext['publish']): HandlerContext => ({
       correlationId: state.correlationId,
       principal: state.principal,
@@ -208,6 +250,47 @@ export class MessageBus implements CommandBus, QueryBus {
               : noSequences,
         preview: sequences ? (code, opts) => sequences.preview(code, opts) : noSequences,
       },
+      activity: {
+        note: async (type, id, body) => {
+          if (kind === 'query') throw new InfrastructureError('Query handler etkinlik yazamaz.')
+          if (!this.#options.activity) throw new InfrastructureError('Etkinlik akışı yapılandırılmamış.')
+          await this.#options.activity.note(type, id, body)
+        },
+        follow: async (type, id, userId) => {
+          if (kind === 'query') throw new InfrastructureError('Query handler etkinlik yazamaz.')
+          if (!this.#options.activity) throw new InfrastructureError('Etkinlik akışı yapılandırılmamış.')
+          await this.#options.activity.follow(type, id, userId)
+        },
+      },
+      extensions: this.#options.extensions
+        ? this.#options.extensions.accessFor(entry.owner, this)
+        : {
+            check: async () => ({ allow: true }),
+            require: async () => {},
+            provide: async () => undefined,
+          },
+      ...(this.#options.protection ? this.#options.protection.for(entry.owner) : unprotected),
+      parameters: this.#options.parameters?.access() ?? { get: notConfigured, require: notConfigured },
+      notifications: {
+        notify: async (userIds, n) => {
+          if (kind === 'query') throw new InfrastructureError('Query handler bildirim gönderemez.')
+          if (!this.#options.notifications) throw new InfrastructureError('Bildirim servisi yapılandırılmamış.')
+          return this.#options.notifications.accessFor(entry.owner).notify(userIds, n)
+        },
+      },
+      cache: this.#options.cache?.accessFor(entry.owner) ?? { get: () => undefined, set: () => {}, delete: () => {}, getOrSet: (_k, _t, load) => load() },
+      jobs: {
+        enqueue: async (job, payload, opts) => {
+          if (kind === 'query') throw new InfrastructureError('Query handler iş kuyruğa alamaz.')
+          if (!this.#options.jobs) throw new InfrastructureError('İş kuyruğu yapılandırılmamış.')
+          await this.#options.jobs.accessFor(entry.owner).enqueue(job, payload, opts)
+        },
+      },
+      audit: {
+        resource: (resourceType, resourceId, changes) => {
+          annotation = { resourceType, resourceId, ...(changes ? { changes } : {}) }
+        },
+      },
     })
 
     if (kind === 'query') {
@@ -220,7 +303,9 @@ export class MessageBus implements CommandBus, QueryBus {
     }
 
     // 6-9) UoW: BEGIN IMMEDIATE → (tekrar koruması) → handler → outbox → COMMIT (hata → ROLLBACK)
-    return tx.transaction(async (uow) => {
+    let replayed = false
+    try {
+      return await tx.transaction(async (uow) => {
       const companyKey = state.companyId ?? ''
       const hash = idempotencyKey === undefined ? '' : createHash('sha256').update(stableJson(validated)).digest('hex')
       if (idempotencyKey !== undefined) {
@@ -233,6 +318,7 @@ export class MessageBus implements CommandBus, QueryBus {
             throw new ConflictError(`Bu tekrar koruması anahtarı "${name}" için farklı bir girdiyle kullanılmış.`)
           }
           this.#logger.info('tekrar eden command atlandı', { handler: name })
+          replayed = true
           return JSON.parse(prior.result) as unknown
         }
       }
@@ -247,6 +333,8 @@ export class MessageBus implements CommandBus, QueryBus {
           })
         })
       )
+      // 10) Audit: aynı transaction'da; yazılamazsa command da geri alınır
+      await this.#options.audit?.record({ action: name, outcome: 'success', ...annotation })
       if (idempotencyKey !== undefined) {
         await uow.connection.run(
           'INSERT INTO core_idempotency (command, company_id, key, request_hash, result, created_at) VALUES (?, ?, ?, ?, ?, ?)',
@@ -254,6 +342,23 @@ export class MessageBus implements CommandBus, QueryBus {
         )
       }
       return result
-    })
+      })
+    } catch (error) {
+      if (!replayed) {
+        const reason = isAtlasError(error) ? `${error.code}: ${error.message}` : 'INTERNAL_ERROR'
+        await this.#audit({ action: name, outcome: 'failed', reason, ...annotation })
+      }
+      throw error
+    }
+  }
+
+  /** Command dışı audit (ret, başarısızlık); yazılamazsa asıl hatayı gizlemez, loglar. */
+  async #audit(entry: AuditEntryInput): Promise<void> {
+    if (!this.#options.audit) return
+    try {
+      await this.#options.audit.record(entry)
+    } catch (error) {
+      this.#logger.error('audit yazılamadı', { action: entry.action, outcome: entry.outcome, error: (error as Error).message })
+    }
   }
 }

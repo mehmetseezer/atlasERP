@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { userPrincipal, type Principal } from '@atlas/kernel'
 import { ExecutionContext, FixedClock, Logger, UlidGenerator } from '@atlas/core-kernel'
 import { SqliteDatabaseManager, TransactionManager, ensureCoreSchema } from '@atlas/core-data'
-import { PrincipalPermissionAuthorizer } from '@atlas/core-security'
+import { AuditService, PrincipalPermissionAuthorizer } from '@atlas/core-security'
 import {
   EventRegistry,
   MessageBus,
@@ -19,6 +19,7 @@ export interface MessagingFixtureOptions {
   subscribes?: Record<string, string[]>
   dispatcher?: Partial<OutboxDispatcherOptions>
   sequences?: MessageBusOptions['sequences']
+  audit?: boolean
 }
 
 /** Gerçek SQLite (geçici dosya) üzerinde bus + outbox + dispatcher. */
@@ -39,7 +40,17 @@ export async function createMessagingFixture(options: MessagingFixtureOptions = 
     canPublish: (owner, name) => publishes[owner]?.includes(name) ?? false,
     canSubscribe: (owner, name) => subscribes[owner]?.includes(name) ?? false,
   })
-  const bus = new MessageBus({ context, tx, ids, logger, authorizer: new PrincipalPermissionAuthorizer(), events, ...(options.sequences ? { sequences: options.sequences } : {}) })
+  const audit = options.audit ? new AuditService({ tx, context, ids }) : undefined
+  const bus = new MessageBus({
+    context,
+    tx,
+    ids,
+    logger,
+    authorizer: new PrincipalPermissionAuthorizer(),
+    events,
+    ...(options.sequences ? { sequences: options.sequences } : {}),
+    ...(audit ? { audit } : {}),
+  })
   const store = new SqliteOutboxStore({ tx })
   const dispatcher = new OutboxDispatcher({
     store,
@@ -78,6 +89,7 @@ export async function createMessagingFixture(options: MessagingFixtureOptions = 
     tx,
     events,
     bus,
+    audit,
     store,
     dispatcher,
     as,
