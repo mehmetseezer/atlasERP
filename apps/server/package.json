@@ -14,5 +14,8 @@
     "@atlas/core-services": "*",
     "@atlas/core-observability": "*",
     "@atlas/core-runtime": "*"
+  },
+  "devDependencies": {
+    "@atlas/addon-example": "*"
   }
 }

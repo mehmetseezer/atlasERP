@@ -1,0 +1,174 @@
+import {
+  AuthenticationError,
+  AuthorizationError,
+  ConflictError,
+  InfrastructureError,
+  NotFoundError,
+  ValidationError,
+  isAtlasError,
+  type IdGenerator,
+} from '@atlas/kernel'
+import type { ExecutionContext, Logger } from '@atlas/core-kernel'
+import type { TransactionManager } from '@atlas/core-data'
+import type { Authorizer } from '@atlas/core-security'
+import type {
+  CommandBus,
+  CommandDefinition,
+  CommandHandlerRegistration,
+  HandlerAccess,
+  HandlerContext,
+  QueryBus,
+  QueryDefinition,
+  QueryHandlerRegistration,
+} from '@atlas/sdk'
+
+interface Entry {
+  readonly owner: string
+  readonly kind: 'command' | 'query'
+  readonly access: HandlerAccess
+  readonly requiresCompany: boolean
+  validate?(input: unknown): unknown
+  handle(input: unknown, ctx: HandlerContext): unknown
+}
+
+export interface MessageBusOptions {
+  context: ExecutionContext
+  tx: TransactionManager
+  authorizer: Authorizer
+  logger: Logger
+  ids: IdGenerator
+  /** Modülün bu olayı yayımlamaya yetkisi var mı (manifest events.publishes). */
+  canPublish: (owner: string, eventName: string) => boolean
+}
+
+/**
+ * Command/Query Bus (PDF 3.7). Aşama 2-3 kapsamındaki hat:
+ * bağlam → principal → company context → doğrulama → yetki → UoW (BEGIN
+ * IMMEDIATE) → handler → outbox → COMMIT. Audit (adım 10) Aşama 6'da eklenir.
+ */
+export class MessageBus implements CommandBus, QueryBus {
+  readonly #entries = new Map<string, Entry>()
+  readonly #options: MessageBusOptions
+  readonly #logger: Logger
+
+  constructor(options: MessageBusOptions) {
+    this.#options = options
+    this.#logger = options.logger.child({ component: 'bus' })
+  }
+
+  registerCommand<I, O>(owner: string, registration: CommandHandlerRegistration<I, O>): void {
+    this.#register(owner, 'command', registration.command.name, registration as CommandHandlerRegistration<unknown, unknown>)
+  }
+
+  registerQuery<I, O>(owner: string, registration: QueryHandlerRegistration<I, O>): void {
+    this.#register(owner, 'query', registration.query.name, registration as unknown as CommandHandlerRegistration<unknown, unknown>)
+  }
+
+  removeOwner(owner: string): void {
+    for (const [name, entry] of this.#entries) if (entry.owner === owner) this.#entries.delete(name)
+  }
+
+  handlers(): Array<{ name: string; owner: string; kind: string; access: HandlerAccess }> {
+    return [...this.#entries].map(([name, e]) => ({ name, owner: e.owner, kind: e.kind, access: e.access }))
+  }
+
+  dispatch<I, O>(command: CommandDefinition<I, O>, input: I): Promise<O> {
+    return this.#execute('command', command.name, input) as Promise<O>
+  }
+
+  ask<I, O>(query: QueryDefinition<I, O>, input: I): Promise<O> {
+    return this.#execute('query', query.name, input) as Promise<O>
+  }
+
+  #register(
+    owner: string,
+    kind: 'command' | 'query',
+    name: string,
+    registration: CommandHandlerRegistration<unknown, unknown>
+  ): void {
+    const access = registration.access as HandlerAccess | undefined
+    const valid =
+      access !== undefined &&
+      (('public' in access && access.public === true) ||
+        ('permission' in access && typeof access.permission === 'string' && access.permission.length > 0))
+    if (!valid) {
+      // deny-by-default: izin bildirmeyen handler kayıt aşamasında reddedilir
+      throw new ValidationError(`${kind} "${name}" bir permission bildirmeli veya açıkça public olmalı.`)
+    }
+    if (!name.startsWith(`${owner}.`)) {
+      throw new ValidationError(`${kind} adı modül önekiyle başlamalı: "${name}" (${owner})`)
+    }
+    const existing = this.#entries.get(name)
+    if (existing) throw new ConflictError(`${kind} "${name}" zaten "${existing.owner}" tarafından kayıtlı.`)
+    this.#entries.set(name, {
+      owner,
+      kind,
+      access,
+      requiresCompany: registration.requiresCompany ?? true,
+      ...(registration.validate ? { validate: registration.validate.bind(registration) } : {}),
+      handle: registration.handle.bind(registration) as Entry['handle'],
+    })
+  }
+
+  async #execute(kind: 'command' | 'query', name: string, input: unknown): Promise<unknown> {
+    const { context, tx, authorizer } = this.#options
+    const entry = this.#entries.get(name)
+    if (!entry || entry.kind !== kind) throw new NotFoundError(`${kind} "${name}" için handler yok.`)
+    const state = context.current()
+    if (!state) throw new InfrastructureError(`${kind} "${name}" Execution Context dışında çağrılamaz.`)
+
+    // 2) Kimlik
+    const isPublic = 'public' in entry.access
+    if (!isPublic && !state.principal) throw new AuthenticationError('Kimlik doğrulaması gerekli.')
+    // 3) Company Context (bağlama doğrulanmış olarak HTTP/worker katmanında yazılır)
+    if (entry.requiresCompany) context.requireCompanyId()
+    // 4) Doğrulama — transaction açılmadan
+    let validated = input
+    if (entry.validate) {
+      try {
+        validated = entry.validate(input)
+      } catch (error) {
+        throw isAtlasError(error) ? error : new ValidationError((error as Error).message, [], { cause: error })
+      }
+    }
+    // 5) Yetki
+    if ('permission' in entry.access) {
+      const allowed = await authorizer.can(state.principal!, entry.access.permission)
+      if (!allowed) {
+        this.#logger.warn('yetki reddedildi', { audit: 'denied', handler: name, permission: entry.access.permission })
+        throw new AuthorizationError(`Bu işlem için yetkiniz yok (${entry.access.permission}).`)
+      }
+    }
+
+    const makeContext = (publish: HandlerContext['publish']): HandlerContext => ({
+      correlationId: state.correlationId,
+      principal: state.principal,
+      companyId: state.companyId,
+      now: () => context.now(),
+      newId: () => this.#options.ids.next(),
+      publish,
+    })
+
+    if (kind === 'query') {
+      return entry.handle(
+        validated,
+        makeContext(() => {
+          throw new InfrastructureError('Query handler olay yayımlayamaz.')
+        })
+      )
+    }
+
+    // 6-9) UoW: BEGIN IMMEDIATE → handler → outbox → COMMIT (hata → ROLLBACK)
+    return tx.transaction((uow) =>
+      entry.handle(
+        validated,
+        makeContext((eventName, payload) => {
+          if (!this.#options.canPublish(entry.owner, eventName)) {
+            throw new ValidationError(`"${entry.owner}" modülü "${eventName}" olayını manifest’te bildirmemiş.`)
+          }
+          uow.recordEvent({ name: eventName, payload })
+        })
+      )
+    )
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "id": "example",
+  "name": "Example",
+  "version": "1.0.0",
+  "entry": "./index.ts",
+  "trust": "internal",
+  "platform": { "core": "^1.0.0", "sdk": "^1.0.0" },
+  "dependencies": { "required": {}, "optional": {} },
+  "capabilities": ["migrations", "events"],
+  "data": {
+    "tablePrefix": "example_",
+    "tables": [{ "name": "example_notes", "scope": "company" }]
+  },
+  "events": {
+    "publishes": [{ "name": "example.note-created.v1", "realtime": false }],
+    "subscribes": []
+  },
+  "permissions": ["example.note.read", "example.note.create"]
+}

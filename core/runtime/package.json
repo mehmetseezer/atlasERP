@@ -8,13 +8,17 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@atlas/kernel": "*",
-    "@atlas/core-kernel": "*",
     "@atlas/core-data": "*",
+    "@atlas/core-kernel": "*",
     "@atlas/core-messaging": "*",
+    "@atlas/core-observability": "*",
     "@atlas/core-security": "*",
     "@atlas/core-services": "*",
-    "@atlas/core-observability": "*",
-    "@atlas/sdk": "*"
+    "@atlas/kernel": "*",
+    "@atlas/sdk": "*",
+    "semver": "^7.8.6"
+  },
+  "devDependencies": {
+    "@types/semver": "^7.8.0"
   }
 }

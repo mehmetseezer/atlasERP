@@ -1,0 +1,149 @@
+/**
+ * Uçtan uca doğrulama (PDF 12.1 Aşama 2-3 çıkış ölçütleri):
+ * - Uygulama açılır ve kapanır; context ve transaction bir istek boyunca taşınır.
+ * - Örnek modül manifest üzerinden keşfedilir, kurulur, etkinleştirilir,
+ *   kendi namespace'iyle kayıt olur ve command/query hattı UoW + outbox ile çalışır.
+ */
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { AuthenticationError, AuthorizationError, DomainError, MissingCompanyContextError, ValidationError, type Principal } from '@atlas/kernel'
+import { InMemoryMembershipStore, SecurityTokens } from '@atlas/core-security'
+import { CreateNote, ListNotes } from '@atlas/addon-example/contracts'
+import { createApplication, type Application } from '../start/kernel.ts'
+
+const editor: Principal = { id: 'u-editor', kind: 'user', permissions: ['example.note.create', 'example.note.read'] }
+const reader: Principal = { id: 'u-reader', kind: 'user', permissions: ['example.note.read'] }
+
+describe('Example modülü uçtan uca', () => {
+  let dir: string
+  let apps: Application[]
+  const memberships = new InMemoryMembershipStore().grant('u-editor', 'co-A', 'co-B').grant('u-reader', 'co-A')
+
+  const boot = async () => {
+    const app = createApplication({
+      profile: 'console',
+      env: { ATLAS_DB_FILE: join(dir, 'atlas.db'), LOG_LEVEL: 'fatal', NODE_ENV: 'test' },
+      memberships,
+    })
+    apps.push(app)
+    await app.kernel.boot()
+    return app
+  }
+
+  const as = <T>(app: Application, principal: Principal, companyId: string, fn: () => Promise<T>) =>
+    app.container.resolve(SecurityTokens.CompanyContext).runAs({ principal, companyId }, fn)
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'atlas-e2e-'))
+    apps = []
+  })
+  afterEach(async () => {
+    for (const app of apps) await app.kernel.shutdown()
+    rmSync(dir, { recursive: true, force: true })
+  })
+
+  it('keşif → kurulum → etkinleştirme → yeniden başlatma → READY → command/query → kontrollü kapanış', async () => {
+    // İlk açılış: modül keşfedilir ve doğrulanır ama kurulu olmadığı için runtime'a alınmaz
+    const first = await boot()
+    expect(first.kernel.state).toBe('READY')
+    expect(first.modules().status()).toEqual([
+      { id: 'example', version: '1.0.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
+    ])
+    expect(first.database().health()).toMatchObject({ ok: true, journalMode: 'wal', foreignKeys: true })
+
+    // install: migration'lar çalışır; enable: kalıcı durum değişir, etki restart ile
+    expect(await first.modules().install('example')).toEqual(['0001_create_example_notes.sql'])
+    await first.modules().enable('example')
+    await first.kernel.shutdown()
+    expect(first.kernel.state).toBe('STOPPED')
+
+    // Kontrollü restart sonrası modül READY ve kendi namespace'iyle kayıtlı
+    const app = await boot()
+    expect(app.modules().status()).toEqual([{ id: 'example', version: '1.0.0', state: 'READY', installState: 'ENABLED' }])
+    expect(app.modules().health()).toBe('ok')
+    expect(app.bus().handlers().map((h) => `${h.kind}:${h.name}:${h.owner}`).sort()).toEqual([
+      'command:example.create-note.v1:example',
+      'query:example.list-notes.v1:example',
+    ])
+
+    // Command: tek UoW içinde satır + outbox olayı, bağlam bilgisiyle
+    const note = await as(app, editor, 'co-A', () => app.bus().dispatch(CreateNote, { title: '  İlk not ', body: 'merhaba' }))
+    expect(note).toMatchObject({ title: 'İlk not', body: 'merhaba' })
+    const outbox = app.database().reader().all<Record<string, unknown>>('SELECT * FROM core_outbox')
+    expect(outbox).toHaveLength(1)
+    expect(outbox[0]).toMatchObject({ event_name: 'example.note-created.v1', company_id: 'co-A', actor_id: 'u-editor' })
+    expect(JSON.parse(outbox[0]!.payload as string)).toEqual({ noteId: note.id, title: 'İlk not' })
+
+    // Query + şirket izolasyonu
+    expect(await as(app, reader, 'co-A', () => app.bus().ask(ListNotes, {}))).toEqual([note])
+    expect(await as(app, editor, 'co-B', () => app.bus().ask(ListNotes, {}))).toEqual([])
+    await expect(as(app, reader, 'co-B', () => app.bus().ask(ListNotes, {}))).rejects.toBeInstanceOf(AuthorizationError)
+
+    // Güvenlik hattı: kimlik, şirket, yetki, doğrulama
+    await expect(app.context.run({ companyId: 'co-A' }, () => app.bus().ask(ListNotes, {}))).rejects.toBeInstanceOf(
+      AuthenticationError
+    )
+    await expect(app.context.run({ principal: editor }, () => app.bus().ask(ListNotes, {}))).rejects.toBeInstanceOf(
+      MissingCompanyContextError
+    )
+    await expect(as(app, reader, 'co-A', () => app.bus().dispatch(CreateNote, { title: 'x' }))).rejects.toBeInstanceOf(
+      AuthorizationError
+    )
+    await expect(
+      as(app, editor, 'co-A', () => app.bus().dispatch(CreateNote, { title: 42 } as never))
+    ).rejects.toBeInstanceOf(ValidationError)
+
+    // Domain hatası: transaction geri alınır, outbox'a olay yazılmaz
+    await expect(as(app, editor, 'co-A', () => app.bus().dispatch(CreateNote, { title: '   ' }))).rejects.toBeInstanceOf(
+      DomainError
+    )
+    expect(app.database().reader().get<{ n: number }>('SELECT COUNT(*) n FROM core_outbox')!.n).toBe(1)
+    expect(app.database().reader().get<{ n: number }>('SELECT COUNT(*) n FROM example_notes')!.n).toBe(1)
+
+    // Kapanış: modüller STOPPED, veritabanı kapalı
+    await app.kernel.shutdown()
+    expect(app.modules().status()[0]!.state).toBe('STOPPED')
+    expect(app.database().isOpen).toBe(false)
+  })
+
+  it('eşzamanlı istekler bağlamlarını ve transaction’larını karıştırmaz', async () => {
+    const setup = await boot()
+    await setup.modules().install('example')
+    await setup.modules().enable('example')
+    await setup.kernel.shutdown()
+
+    const app = await boot()
+    await Promise.all(
+      Array.from({ length: 20 }, (_, i) =>
+        as(app, editor, i % 2 === 0 ? 'co-A' : 'co-B', () => app.bus().dispatch(CreateNote, { title: `not-${i}` }))
+      )
+    )
+    const a = await as(app, editor, 'co-A', () => app.bus().ask(ListNotes, { limit: 100 }))
+    const b = await as(app, editor, 'co-B', () => app.bus().ask(ListNotes, { limit: 100 }))
+    expect(a).toHaveLength(10)
+    expect(b).toHaveLength(10)
+    expect(a.every((n) => Number(n.title.split('-')[1]) % 2 === 0)).toBe(true)
+    const rows = app.database().reader().all<{ company_id: string; payload: string }>('SELECT company_id, payload FROM core_outbox')
+    expect(rows).toHaveLength(20)
+    for (const row of rows) {
+      const title = (JSON.parse(row.payload) as { title: string }).title
+      expect(row.company_id).toBe(Number(title.split('-')[1]) % 2 === 0 ? 'co-A' : 'co-B')
+    }
+  })
+
+  it('geçersiz yapılandırma ve zorunlu modül eksikliği uygulamayı açmaz', async () => {
+    expect(() =>
+      createApplication({ profile: 'console', env: { ATLAS_DB_READERS: 'çok', LOG_LEVEL: 'fatal' } })
+    ).toThrow(/ATLAS_DB_READERS/)
+    const app = createApplication({
+      profile: 'console',
+      env: { ATLAS_DB_FILE: join(dir, 'atlas.db'), LOG_LEVEL: 'fatal', ATLAS_REQUIRED_MODULES: 'base' },
+    })
+    apps.push(app)
+    await expect(app.kernel.boot()).rejects.toThrow(/Zorunlu modül "base" bulunamadı/)
+    expect(app.kernel.state).toBe('FAILED')
+  })
+})
+

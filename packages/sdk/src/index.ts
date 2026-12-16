@@ -1,6 +1,10 @@
 /**
- * @atlas/sdk — Module SDK yüzeyi (Bölüm 3.10). Addon'lar Core'un iç sınıflarına
- * değil, yalnızca bu paketin tipli arayüzlerine bağlanır. SDK core/ paketlerini
- * import edemez (arch:check: sdk-not-to-core).
+ * @atlas/sdk — Module SDK (PDF 3.10, 11.1). Modüller Core'un iç sınıflarına
+ * değil, buradaki tipli arayüzlere bağlanır.
  */
-export {}
+export const SDK_VERSION = '1.0.0'
+
+export { Token } from '@atlas/kernel'
+export * from './manifest.ts'
+export * from './messages.ts'
+export * from './module.ts'
