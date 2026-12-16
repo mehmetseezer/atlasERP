@@ -1,25 +1,6 @@
-import { ConflictError, InfrastructureError, NotFoundError } from '@atlas/kernel'
+import { ConflictError, InfrastructureError, NotFoundError, Token } from '@atlas/kernel'
 
-/**
- * Token tabanlı DI container (PDF 3.4). String anahtarla serbest kayıt yoktur;
- * her servis tipli bir `Token<T>` ile kaydedilir ve çözülür. Modüller kendi
- * scope'larına kayıt yapar (`createScope`), public servisler kök container'a
- * sahip bilgisiyle yayımlanır ve scope dispose edildiğinde geri alınır.
- */
-export class Token<T> {
-  declare readonly __type: T
-  readonly description: string
-  readonly id: symbol
-
-  constructor(description: string) {
-    this.description = description
-    this.id = Symbol(description)
-  }
-
-  toString(): string {
-    return `Token(${this.description})`
-  }
-}
+export { Token }
 
 export type Lifetime = 'singleton' | 'transient'
 
@@ -39,6 +20,12 @@ interface Registration<T> {
   instance?: { value: T }
 }
 
+/**
+ * Token tabanlı DI container (PDF 3.4). String anahtarla serbest kayıt yoktur;
+ * her servis tipli bir `Token<T>` ile kaydedilir ve çözülür. Modüller kendi
+ * scope'larına kayıt yapar (`createScope`), public servisler kök container'a
+ * sahip bilgisiyle yayımlanır ve scope dispose edildiğinde geri alınır.
+ */
 export class Container implements Resolver {
   readonly #registrations = new Map<symbol, Registration<unknown>>()
   readonly #tokens = new Map<symbol, Token<unknown>>()

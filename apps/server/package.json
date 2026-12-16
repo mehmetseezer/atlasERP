@@ -14,5 +14,8 @@
     "@atlas/core-services": "workspace:*",
     "@atlas/core-observability": "workspace:*",
     "@atlas/core-runtime": "workspace:*"
+  },
+  "devDependencies": {
+    "@atlas/addon-example": "workspace:*"
   }
 }

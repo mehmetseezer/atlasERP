@@ -1,0 +1,69 @@
+import type { Principal } from '@atlas/kernel'
+
+/**
+ * Command/Query tanımları contracts/ altında durur; diğer modüller bunları
+ * bus üzerinden çağırır (PDF 4.6, 6.1). Tip parametreleri yalnızca derleme
+ * zamanında taşınır.
+ */
+export interface CommandDefinition<I, O> {
+  readonly kind: 'command'
+  readonly name: string
+  /** @internal yalnızca tip taşıyıcı */
+  readonly __types?: { input: I; output: O }
+}
+
+export interface QueryDefinition<I, O> {
+  readonly kind: 'query'
+  readonly name: string
+  /** @internal yalnızca tip taşıyıcı */
+  readonly __types?: { input: I; output: O }
+}
+
+export function defineCommand<I, O = void>(name: string): CommandDefinition<I, O> {
+  return Object.freeze({ kind: 'command', name })
+}
+
+export function defineQuery<I, O>(name: string): QueryDefinition<I, O> {
+  return Object.freeze({ kind: 'query', name })
+}
+
+/** Her handler ya bir permission bildirir ya da açıkça public işaretlenir (deny-by-default, PDF 3.7). */
+export type HandlerAccess = { readonly permission: string } | { readonly public: true }
+
+/** Handler'a bus tarafından verilen bağlam. Transaction'ı bus açar; handler açmaz. */
+export interface HandlerContext {
+  readonly correlationId: string
+  readonly principal: Principal | undefined
+  readonly companyId: string | undefined
+  now(): Date
+  /** Yeni ULID kimliği. */
+  newId(): string
+  /** Integration event'i aynı transaction'da outbox'a yazar (yalnızca command'larda). */
+  publish(eventName: string, payload: unknown): void
+}
+
+export interface CommandHandlerRegistration<I, O> {
+  readonly command: CommandDefinition<I, O>
+  readonly access: HandlerAccess
+  /** Şirket bağlamı gerekmiyorsa false (varsayılan: true). */
+  readonly requiresCompany?: boolean
+  /** Girdiyi doğrular/dönüştürür; hata fırlatırsa transaction açılmaz (422). */
+  validate?(input: unknown): I
+  handle(input: I, ctx: HandlerContext): Promise<O> | O
+}
+
+export interface QueryHandlerRegistration<I, O> {
+  readonly query: QueryDefinition<I, O>
+  readonly access: HandlerAccess
+  readonly requiresCompany?: boolean
+  validate?(input: unknown): I
+  handle(input: I, ctx: Omit<HandlerContext, 'publish'>): Promise<O> | O
+}
+
+export interface CommandBus {
+  dispatch<I, O>(command: CommandDefinition<I, O>, input: I): Promise<O>
+}
+
+export interface QueryBus {
+  ask<I, O>(query: QueryDefinition<I, O>, input: I): Promise<O>
+}

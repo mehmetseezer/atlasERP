@@ -1,0 +1,15 @@
+{
+  "name": "@atlas/addon-example",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Örnek modül: Core'un discovery → registration → boot → command/query → UoW → outbox hattını uçtan uca doğrular.",
+  "exports": {
+    ".": "./index.ts",
+    "./contracts": "./contracts/index.ts"
+  },
+  "dependencies": {
+    "@atlas/kernel": "workspace:*",
+    "@atlas/sdk": "workspace:*"
+  }
+}

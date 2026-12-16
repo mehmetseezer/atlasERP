@@ -21,6 +21,15 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@24.19.5)(vite@8.4.4(@types/node@24.19.5))
 
+  addons/example:
+    dependencies:
+      '@atlas/kernel':
+        specifier: workspace:*
+        version: link:../../packages/kernel
+      '@atlas/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
+
   apps/server:
     dependencies:
       '@atlas/core-data':
@@ -50,6 +59,10 @@ importers:
       '@atlas/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
+    devDependencies:
+      '@atlas/addon-example':
+        specifier: workspace:*
+        version: link:../../addons/example
 
   core/data:
     dependencies:
@@ -123,6 +136,13 @@ importers:
       '@atlas/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
+      semver:
+        specifier: ^7.8.6
+        version: 7.8.6
+    devDependencies:
+      '@types/semver':
+        specifier: ^7.8.0
+        version: 7.8.0
 
   core/security:
     dependencies:
@@ -293,6 +313,9 @@ packages:
 
   '@types/node@24.19.5':
     resolution: {integrity: sha512-ec/rFZqAUZi/EC7ULlCz+5PA1LhVyJRuKosNWxIwxqmTBl2s3HrNfHePxJboPKzzjPl4POoSp1b0bSyrjz2sRQ==}
+
+  '@types/semver@7.8.0':
+    resolution: {integrity: sha512-1mAINjtQCXXeLkJ9ehXkwOcBpqtLxiVtKhpUf83DdRNdQKV0iXZpaHYqRr7nj+wvxuJzoAmAwXI+sCNMv1CzLQ==}
 
   '@vitest/mocker@5.1.2':
     resolution: {integrity: sha512-UGc97wUIy0Ji2+9GxzHEJiOhiwkaukgE7VYcUNnjpX3sWnwQ8XogmNXX4WyOukxYgKb8Nh2XFa7KId0ZjpmVhQ==}
@@ -930,6 +953,8 @@ snapshots:
   '@types/node@24.19.5':
     dependencies:
       undici-types: 7.24.6
+
+  '@types/semver@7.8.0': {}
 
   '@vitest/mocker@5.1.2(vite@8.4.4(@types/node@24.19.5))':
     dependencies:
