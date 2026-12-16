@@ -1,3 +1,5 @@
+import { chmodSync, existsSync, mkdirSync } from 'node:fs'
+import { dirname } from 'node:path'
 import Database from 'better-sqlite3'
 import { InfrastructureError } from '@atlas/kernel'
 import { AsyncMutex } from './async-mutex.ts'
@@ -81,10 +83,47 @@ export class SqliteDatabaseManager {
         }
       }
       this.#idleReaders = [...this.#readers]
+      this.#restrictFilePermissions()
     } catch (error) {
       this.close()
       throw new InfrastructureError(`SQLite açılamadı: ${(error as Error).message}`, { cause: error })
     }
+  }
+
+  /**
+   * PDF 8 (SQLite dosyası): veritabanı ve WAL dosyaları yalnızca sahibince
+   * okunup yazılabilir (600). Windows'ta POSIX izinleri olmadığı için atlanır.
+   */
+  #restrictFilePermissions(): void {
+    if (this.inMemory || process.platform === 'win32') return
+    for (const suffix of ['', '-wal', '-shm']) {
+      const path = this.#options.filename + suffix
+      if (existsSync(path)) chmodSync(path, 0o600)
+    }
+  }
+
+  /**
+   * Tutarlı yedek (PDF 5.4, 8: VACUUM INTO). Yazma kilidi altında alınır;
+   * WAL dosyaları elle kopyalanmaz. Hedef dosya önceden var olmamalı.
+   */
+  async backup(targetPath: string): Promise<string> {
+    if (this.inMemory) throw new InfrastructureError('Bellek içi veritabanının yedeği alınamaz.')
+    if (existsSync(targetPath)) throw new InfrastructureError(`Yedek hedefi zaten var: ${targetPath}`)
+    mkdirSync(dirname(targetPath), { recursive: true, mode: 0o700 })
+    const release = await this.writeLock.acquire()
+    try {
+      this.writer.run('VACUUM INTO ?', [targetPath])
+    } catch (error) {
+      throw new InfrastructureError(`Yedek alınamadı: ${(error as Error).message}`, { cause: error })
+    } finally {
+      release()
+    }
+    if (process.platform !== 'win32') chmodSync(targetPath, 0o600)
+    return targetPath
+  }
+
+  get filename(): string {
+    return this.#options.filename
   }
 
   /** Yazma bağlantısı. Yalnızca writeLock tutulurken kullanılmalıdır (UoW bunu garanti eder). */

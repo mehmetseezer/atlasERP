@@ -123,6 +123,11 @@ export class TransactionManager {
     return () => this.#outboxListeners.delete(listener)
   }
 
+  /** Aktif veritabanının dialect'i (capability sorguları için; PDF 7.4). */
+  get dialect(): SqliteDatabaseManager['dialect'] {
+    return this.#db.dialect
+  }
+
   /** Execution Context'teki aktif UoW (yoksa undefined). */
   current(): UnitOfWork | undefined {
     const uow = this.#context.current()?.uow
@@ -167,7 +172,7 @@ export class TransactionManager {
 
   async #runWrite<T>(fn: (uow: UnitOfWork) => Promise<T> | T): Promise<T> {
     const release = await this.#db.writeLock.acquire()
-    let afterCommit: Array<() => void | Promise<void>> = []
+    let afterCommit: Array<() => void | Promise<void>>
     let result: T
     try {
       const connection = this.#db.writer

@@ -23,8 +23,10 @@ router
 
 router
   .get('/health', async ({ response }) => {
-    const health = atlas.modules().health()
-    return response.status(health === 'failed' ? 503 : 200).json({ status: atlas.kernel.state === 'READY' ? health : 'starting' })
+    if (atlas.kernel.state !== 'READY') return response.status(503).json({ status: 'starting' })
+    // Ayrıntılar (DB, modül, outbox) yalnızca operatör yüzeyinde: console.ts ops:health
+    const { status } = await atlas.health.run()
+    return response.status(status === 'failed' ? 503 : 200).json({ status })
   })
   .as('health')
 

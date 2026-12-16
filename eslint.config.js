@@ -1,0 +1,65 @@
+// @ts-check
+/**
+ * Lint (PDF 10.2 adım 1). Mimari sınırlar dependency-cruiser'dadır
+ * (arch:check); burada kod kalitesi ve PDF 7.6 ham SQL yasağının
+ * modül tarafı denetlenir.
+ */
+import js from '@eslint/js'
+import globals from 'globals'
+import tseslint from 'typescript-eslint'
+
+export default tseslint.config(
+  {
+    ignores: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/coverage/**',
+      'apps/server/public/**',
+      'apps/server/.adonisjs/**',
+      'tools/dependency-cruiser/fixtures/**',
+      'packages/ui/**',
+    ],
+  },
+  js.configs.recommended,
+  ...tseslint.configs.recommended,
+  {
+    languageOptions: { globals: { ...globals.node } },
+    rules: {
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrors: 'none' }],
+      '@typescript-eslint/no-explicit-any': 'error',
+      eqeqeq: ['error', 'always'],
+      // Kapanışların atamadan önce okuduğu let'ler (örn. runtime referansı) const yapılamaz
+      'prefer-const': ['error', { ignoreReadBeforeAssign: true }],
+      // AdonisJS tip genişletme kalıbı: interface X extends Y {}
+      '@typescript-eslint/no-empty-object-type': ['error', { allowInterfaces: 'with-single-extends' }],
+      'no-console': 'off',
+    },
+  },
+  {
+    // PDF 7.6: modüller veritabanına yalnızca SDK'nın kapsamlı tablo erişimiyle ulaşır; ham sürücü/sorgu yasak.
+    files: ['addons/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: ['better-sqlite3', 'pg', 'knex', 'kysely', '@adonisjs/lucid', 'node:sqlite'].map((name) => ({
+            name,
+            message: 'Modüller ham veritabanı erişimi kullanamaz (PDF 7.6); ctx.data.table() kullanın.',
+          })),
+          patterns: [{ group: ['@adonisjs/lucid/*'], message: 'Modüller ham veritabanı erişimi kullanamaz (PDF 7.6).' }],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "TaggedTemplateExpression[tag.name=/^(sql|raw)$/]",
+          message: 'Ham SQL yasak (PDF 7.6).',
+        },
+      ],
+    },
+  },
+  {
+    files: ['**/tests/**/*.ts'],
+    rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
+  },
+)

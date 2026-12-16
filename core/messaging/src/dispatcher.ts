@@ -3,6 +3,7 @@ import { SYSTEM_PRINCIPAL, type IdGenerator, type Principal } from '@atlas/kerne
 import type { ExecutionContext, Logger } from '@atlas/core-kernel'
 import type { TransactionManager, UnitOfWork } from '@atlas/core-data'
 import type { CommandBus, ConsumerContext, EventEnvelope, QueryBus } from '@atlas/sdk'
+import type { Counter, Metrics } from '@atlas/core-observability'
 import type { EventRegistry, SubscriberEntry } from './event-registry.ts'
 import type { OutboxRecord, OutboxStore } from './outbox-store.ts'
 
@@ -27,6 +28,7 @@ export interface OutboxDispatcherOptions {
   backoffMaxMs?: number
   /** Dead-letter operatör uyarısı (PDF 6.4, 8.14). Varsayılan: error logu. */
   onDeadLetter?: (record: OutboxRecord, error: string) => void
+  metrics?: Metrics
 }
 
 export interface DispatchResult {
@@ -49,8 +51,10 @@ export type DeliveryOutcome = 'delivered' | 'duplicate'
  * - Uyanma: polling + commit sonrası süreç içi bildirim.
  */
 export class OutboxDispatcher {
-  readonly #o: Required<Omit<OutboxDispatcherOptions, 'onDeadLetter'>> & Pick<OutboxDispatcherOptions, 'onDeadLetter'>
+  readonly #o: Required<Omit<OutboxDispatcherOptions, 'onDeadLetter' | 'metrics'>> & Pick<OutboxDispatcherOptions, 'onDeadLetter'>
   readonly #logger: Logger
+  readonly #outcomes: Counter | undefined
+  readonly #deliveries: Counter | undefined
   #timer: ReturnType<typeof setTimeout> | undefined
   #running: Promise<void> | undefined
   #again = false
@@ -70,6 +74,8 @@ export class OutboxDispatcher {
       ...options,
     }
     this.#logger = options.logger.child({ component: 'outbox' })
+    this.#outcomes = options.metrics?.counter('atlas_outbox_events_total', 'İşlenen outbox olayları (sonuca göre)')
+    this.#deliveries = options.metrics?.counter('atlas_outbox_deliveries_total', 'Tüketici teslimatları (tüketici ve sonuca göre)')
   }
 
   get started(): boolean {
@@ -113,6 +119,7 @@ export class OutboxDispatcher {
     let dead = 0
     for (const record of records) {
       const outcome = await this.#process(record)
+      this.#outcomes?.inc({ outcome })
       if (outcome === 'done') delivered++
       else if (outcome === 'retry') retried++
       else dead++
@@ -174,8 +181,10 @@ export class OutboxDispatcher {
     let failure: { consumer: string; error: unknown } | undefined
     for (const subscriber of subscribers) {
       try {
-        await this.deliver(subscriber, record)
+        const result = await this.deliver(subscriber, record)
+        this.#deliveries?.inc({ consumer: subscriber.name, outcome: result })
       } catch (error) {
+        this.#deliveries?.inc({ consumer: subscriber.name, outcome: 'failed' })
         // Diğer tüketiciler etkilenmez; başarılı olanlar yeniden denemede inbox sayesinde atlanır.
         failure ??= { consumer: subscriber.name, error }
         this.#logger.warn('olay teslimatı başarısız', {

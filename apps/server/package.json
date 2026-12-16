@@ -29,6 +29,7 @@
   },
   "devDependencies": {
     "@atlas/addon-example": "*",
+    "@atlas/testing": "*",
     "@tailwindcss/vite": "^4.3.5",
     "hot-hook": "^1.1.0",
     "tailwindcss": "^4.3.5",

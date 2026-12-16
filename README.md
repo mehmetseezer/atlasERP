@@ -19,8 +19,9 @@ manifest tabanlı modül runtime'ı. Mimari: `Atlas_ERP_Mimari_Kitapcigi_v2.1` v
 | Komut | Açıklama |
 | --- | --- |
 | `npm install` | Bağımlılıkları kurar |
+| `npm run lint` | ESLint (modüllerde ham veritabanı erişimi yasağı dahil) |
 | `npm run typecheck` | TypeScript tip denetimi |
-| `npm run arch:check` | dependency-cruiser mimari kurallarını çalıştırır |
+| `npm run arch:check` | dependency-cruiser mimari kuralları + manifest–import uyumu |
 | `npm run arch:verify` | Kuralların ihlalleri gerçekten yakaladığını fixture'larla doğrular |
 | `npm run arch:graph` | Bağımlılık grafiğini DOT formatında üretir |
 | `npm test` | Vitest birim testleri |
@@ -44,6 +45,7 @@ Olaylar varsayılan olarak HTTP süreci içinde gömülü worker ile teslim edil
 node apps/server/bin/console.ts outbox:status               # bekleyen / dead-letter sayıları
 node apps/server/bin/console.ts outbox:dead-letter          # dead-letter listesi
 node apps/server/bin/console.ts outbox:retry <olay-id>      # olayı yeniden kuyruğa al
+node apps/server/bin/console.ts ops:health                  # ayrıntılı sağlık raporu + metrikler
 ```
 
 Giriş ekranı Aşama 6'da Base modülüyle gelecek. O zamana kadar `.env` içinde
@@ -62,14 +64,14 @@ core/              Core Platform — iş kuralı içermez
   messaging/       L3 command/query bus, olay kaydı, outbox dispatcher, inbox (@atlas/core-messaging)
   security/        L3 authn, authz, company context, audit (@atlas/core-security)
   services/        L3 queue, scheduler, cache, storage, numbering, i18n (@atlas/core-services)
-  observability/   L3 metrik, trace, health (@atlas/core-observability)
+  observability/   L3 metrik, sağlık kontrolleri (@atlas/core-observability)
   runtime/         L4 discovery, manifest, registry, resolver, lifecycle (@atlas/core-runtime)
 packages/
   kernel/          L0 Shared Kernel (@atlas/kernel)
   sdk/             Module SDK (@atlas/sdk)
   ui/              Edge partial kayıt defteri (@atlas/ui)
   cli/             atlas CLI + templates/ (@atlas/cli)
-  testing/         test harness (@atlas/testing)
+  testing/         test harness: otomatik tenancy testi (@atlas/testing)
 addons/            iş modülleri
 docs/adr/          mimari karar kayıtları
 tools/             dependency-cruiser kuralları ve doğrulama fixture'ları
@@ -85,5 +87,8 @@ Ayrıntılar: [`tools/dependency-cruiser/rules.cjs`](tools/dependency-cruiser/ru
 - Core katmanlarında alt katman üst katmanı import edemez (L0 → L5).
 - Modüller arası import yalnızca `contracts/` üzerinden ve yalnızca `infrastructure/adapters/` içinden.
 - `domain/` yalnızca `@atlas/kernel` kullanır.
+- Başka modülün contracts'ını import eden modül, onu `module.json` bağımlılıklarında bildirir.
+- Migration'larda SQLite'a özgü yapılar (AUTOINCREMENT, REAL, JSON1, GLOB, `INSERT OR …`) reddedilir (PDF 7.3).
+- Para ve miktar `Money` / `Quantity` ile tutulur; float yasaktır.
 
 Mimari ihlali olan PR birleştirilemez (CI: `arch:check`).

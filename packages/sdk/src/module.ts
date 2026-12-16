@@ -26,6 +26,13 @@ export interface ScopedTable<R extends TableRow> {
   count(where?: TableWhere<R>): number
   insert(row: R): void
   update(where: TableWhere<R>, patch: Partial<R>): number
+  /**
+   * Optimistic concurrency (PDF 7.3): tabloda `version INTEGER NOT NULL`
+   * kolonu olmalı. Beklenen version tutmazsa ConcurrencyError; yeni version'ı döner.
+   */
+  updateVersioned(where: TableWhere<R>, expectedVersion: number, patch: Partial<R>): number
+  /** Yazma transaction'ında satırı kilitleyerek okur (SQLite'ta tek yazar kilidi yeterli). */
+  lockForUpdate(where: TableWhere<R>): R | undefined
   delete(where: TableWhere<R>): number
 }
 

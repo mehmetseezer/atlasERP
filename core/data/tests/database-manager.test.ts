@@ -24,3 +24,26 @@ describe('SqliteDatabaseManager', () => {
     expect(tables).toEqual(['core_inbox', 'core_migrations', 'core_modules', 'core_outbox', 'core_schema', 'core_sessions'])
   })
 })
+
+describe('dosya güvenliği ve yedek (PDF 5.4, 8)', () => {
+  it('veritabanı dosyası 600 izinle açılır; VACUUM INTO tutarlı ve 600 izinli yedek verir', async () => {
+    const { statSync } = await import('node:fs')
+    const { join, dirname } = await import('node:path')
+    const env = createTestDatabase()
+    try {
+      const file = env.db.filename
+      if (process.platform !== 'win32') expect(statSync(file).mode & 0o777).toBe(0o600)
+      env.db.writer.exec('CREATE TABLE test_x (id TEXT PRIMARY KEY); INSERT INTO test_x VALUES (\'a\');')
+      const target = join(dirname(file), 'backups', 'yedek.db')
+      expect(await env.db.backup(target)).toBe(target)
+      if (process.platform !== 'win32') expect(statSync(target).mode & 0o777).toBe(0o600)
+      const Database = (await import('better-sqlite3')).default
+      const copy = new Database(target, { readonly: true })
+      expect(copy.prepare('SELECT id FROM test_x').all()).toEqual([{ id: 'a' }])
+      copy.close()
+      await expect(env.db.backup(target)).rejects.toThrow(/zaten var/)
+    } finally {
+      env.cleanup()
+    }
+  })
+})

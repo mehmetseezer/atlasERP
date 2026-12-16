@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { InfrastructureError, ValidationError, type ValidationIssue } from '@atlas/kernel'
+import { ValidationError, type ValidationIssue } from '@atlas/kernel'
 import type { ExecutionContext } from '@atlas/core-kernel'
-import type { TransactionManager } from '@atlas/core-data'
+import { checkPortability, type TransactionManager } from '@atlas/core-data'
 import type { ModuleManifest } from '@atlas/sdk'
 
 export interface MigrationFile {
@@ -69,6 +69,16 @@ export class MigrationRunner {
     return issues
   }
 
+  /** PDF 7.3: SQLite'a özgü, PostgreSQL'e taşınamayan yapılar. */
+  static portabilityIssues(files: readonly MigrationFile[]): ValidationIssue[] {
+    return files.flatMap((file) =>
+      checkPortability(file.sql).map((issue) => ({
+        path: `migrations/${file.name}:${issue.line}`,
+        message: `${issue.rule}: ${issue.message} (${issue.excerpt})`,
+      }))
+    )
+  }
+
   applied(moduleId: string): Map<string, string> {
     const rows = this.#tx
       .connectionForRead()
@@ -98,6 +108,10 @@ export class MigrationRunner {
     const ownership = MigrationRunner.ownershipIssues(manifest, files)
     if (ownership.length > 0) {
       throw new ValidationError(`${manifest.id}: migration sahiplik ihlali`, ownership)
+    }
+    const portability = MigrationRunner.portabilityIssues(files)
+    if (portability.length > 0) {
+      throw new ValidationError(`${manifest.id}: migration taşınabilirlik ihlali (PDF 7.3)`, portability)
     }
     const applied: string[] = []
     for (const file of this.pending(manifest, moduleDir)) {

@@ -1,2 +1,2 @@
-/** @atlas/testing — test harness (Bölüm 2.4). */
-export {}
+/** @atlas/testing — test harness (PDF 2.4, 7.6). */
+export * from './tenancy.ts'
