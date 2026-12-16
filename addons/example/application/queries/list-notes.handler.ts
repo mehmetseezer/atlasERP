@@ -7,9 +7,9 @@ export function listNotesHandler(notes: NoteRepository): QueryHandlerRegistratio
   return {
     query: ListNotes,
     access: { permission: 'example.note.read' },
-    handle(input) {
+    async handle(input) {
       const limit = Math.min(Math.max(Math.trunc(input.limit ?? 50), 1), 200)
-      return notes.list(limit).map(toNoteDto)
+      return (await notes.list(limit)).map(toNoteDto)
     },
   }
 }

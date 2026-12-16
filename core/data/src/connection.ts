@@ -1,62 +1,104 @@
-import type BetterSqlite3 from 'better-sqlite3'
+import type { QueryClientContract, TransactionClientContract } from '@adonisjs/lucid/types/database'
 
 export type SqlValue = string | number | bigint | null | Buffer
-export type SqlParams = readonly SqlValue[] | Readonly<Record<string, SqlValue>>
+export type SqlParams = readonly SqlValue[]
 
 export interface RunResult {
   readonly changes: number
 }
 
+export type LucidClient = QueryClientContract | TransactionClientContract
+
 /**
- * Sürücüden bağımsız minimal SQL bağlantı yüzeyi. Faz B'de PostgreSQL
- * adapter'ı aynı yüzeyi uygular (PDF 7.4).
+ * Core altyapısının (outbox, oturum, migration kaydı) kullandığı minimal,
+ * asenkron SQL yüzeyi. Lucid sorgu istemcisinin üzerindedir; modüller buna
+ * değil, kapsamlı tablo/model erişimine bağlanır (PDF 7.6: ham SQL yalnızca
+ * Core altyapısında ve migration'larda).
  */
 export interface SqlConnection {
   readonly readOnly: boolean
-  run(sql: string, params?: SqlParams): RunResult
-  get<T = Record<string, unknown>>(sql: string, params?: SqlParams): T | undefined
-  all<T = Record<string, unknown>>(sql: string, params?: SqlParams): T[]
-  exec(sql: string): void
+  /** Lucid sorgu istemcisi (query builder, model sorguları ve schema builder için). */
+  readonly client: LucidClient
+  run(sql: string, params?: SqlParams): Promise<RunResult>
+  get<T = Record<string, unknown>>(sql: string, params?: SqlParams): Promise<T | undefined>
+  all<T = Record<string, unknown>>(sql: string, params?: SqlParams): Promise<T[]>
+  /** Parametresiz, çok ifadeli SQL betiği (şema adımları, testler); ifadeler sırayla çalışır. */
+  exec(sql: string): Promise<void>
 }
 
-export class BetterSqliteConnection implements SqlConnection {
-  readonly raw: BetterSqlite3.Database
+export class LucidConnection implements SqlConnection {
+  readonly client: LucidClient
   readonly readOnly: boolean
-  readonly #statements = new Map<string, BetterSqlite3.Statement>()
 
-  constructor(raw: BetterSqlite3.Database) {
-    this.raw = raw
-    this.readOnly = raw.readonly
+  constructor(client: LucidClient, readOnly: boolean) {
+    this.client = client
+    this.readOnly = readOnly
   }
 
-  run(sql: string, params: SqlParams = []): RunResult {
-    const info = bind(this.#prepare(sql), params, 'run') as BetterSqlite3.RunResult
-    return { changes: info.changes }
+  async run(sql: string, params: SqlParams = []): Promise<RunResult> {
+    const result = (await this.client.rawQuery(sql, params as SqlValue[] as never)) as unknown
+    if (Array.isArray(result)) return { changes: 0 }
+    return { changes: Number((result as { changes?: number } | undefined)?.changes ?? 0) }
   }
 
-  get<T>(sql: string, params: SqlParams = []): T | undefined {
-    return bind(this.#prepare(sql), params, 'get') as T | undefined
+  async exec(sql: string): Promise<void> {
+    for (const statement of splitStatements(sql)) await this.client.rawQuery(statement)
   }
 
-  all<T>(sql: string, params: SqlParams = []): T[] {
-    return bind(this.#prepare(sql), params, 'all') as T[]
+  async get<T>(sql: string, params: SqlParams = []): Promise<T | undefined> {
+    return (await this.all<T>(sql, params))[0]
   }
 
-  exec(sql: string): void {
-    this.raw.exec(sql)
-  }
-
-  #prepare(sql: string): BetterSqlite3.Statement {
-    let statement = this.#statements.get(sql)
-    if (!statement) {
-      statement = this.raw.prepare(sql)
-      if (this.#statements.size > 500) this.#statements.clear()
-      this.#statements.set(sql, statement)
-    }
-    return statement
+  async all<T>(sql: string, params: SqlParams = []): Promise<T[]> {
+    const result = (await this.client.rawQuery(sql, params as SqlValue[] as never)) as unknown
+    return Array.isArray(result) ? (result as T[]) : []
   }
 }
 
-function bind(statement: BetterSqlite3.Statement, params: SqlParams, method: 'run' | 'get' | 'all'): unknown {
-  return Array.isArray(params) ? statement[method](...params) : statement[method](params)
+/**
+ * Çok ifadeli SQL metnini ifadelere böler (metin sabitleri, tırnaklı adlar ve
+ * yorumlar korunur). Sürücü tek seferde yalnızca bir ifade çalıştırır.
+ */
+export function splitStatements(sql: string): string[] {
+  const statements: string[] = []
+  let current = ''
+  let i = 0
+  while (i < sql.length) {
+    const ch = sql[i]!
+    const next = sql[i + 1]
+    if (ch === '-' && next === '-') {
+      const end = sql.indexOf('\n', i)
+      i = end === -1 ? sql.length : end + 1
+      current += '\n'
+      continue
+    }
+    if (ch === '/' && next === '*') {
+      const end = sql.indexOf('*/', i + 2)
+      i = end === -1 ? sql.length : end + 2
+      current += ' '
+      continue
+    }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      let j = i + 1
+      while (j < sql.length) {
+        if (sql[j] === ch) {
+          if (sql[j + 1] === ch) j += 2
+          else break
+        } else j++
+      }
+      current += sql.slice(i, j + 1)
+      i = j + 1
+      continue
+    }
+    if (ch === ';') {
+      if (current.trim()) statements.push(current.trim())
+      current = ''
+      i++
+      continue
+    }
+    current += ch
+    i++
+  }
+  if (current.trim()) statements.push(current.trim())
+  return statements
 }

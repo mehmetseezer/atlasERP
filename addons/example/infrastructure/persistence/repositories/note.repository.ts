@@ -1,21 +1,25 @@
-import type { ScopedTable } from '@atlas/sdk'
 import type { NoteRepository } from '../../../application/ports/note.repository.ts'
 import type { Note } from '../../../domain/models/note.ts'
-import { NoteMapper, type NoteRow } from '../mappers/note.mapper.ts'
+import { NoteMapper } from '../mappers/note.mapper.ts'
+import type { NoteModel } from '../models/note.model.ts'
 
-/** company_id kapsamı ScopedTable tarafından zorunlu kılınır; repository bilmez. */
-export class ScopedNoteRepository implements NoteRepository {
-  readonly #table: ScopedTable<NoteRow>
+/**
+ * Lucid modeli üzerinden repository. company_id kapsamı, aktif transaction ve
+ * version denetimi modele bağlı adapter'dan gelir; repository bunları bilmez.
+ */
+export class LucidNoteRepository implements NoteRepository {
+  readonly #Notes: typeof NoteModel
 
-  constructor(table: ScopedTable<NoteRow>) {
-    this.#table = table
+  constructor(Notes: typeof NoteModel) {
+    this.#Notes = Notes
   }
 
-  add(note: Note): void {
-    this.#table.insert(NoteMapper.toRow(note))
+  async add(note: Note): Promise<void> {
+    await this.#Notes.create(NoteMapper.toAttributes(note))
   }
 
-  list(limit: number): Note[] {
-    return this.#table.find({}, { orderBy: [['id', 'desc']], limit }).map(NoteMapper.toDomain)
+  async list(limit: number): Promise<Note[]> {
+    const rows = await this.#Notes.query().orderBy('id', 'desc').limit(limit)
+    return rows.map(NoteMapper.toDomain)
   }
 }

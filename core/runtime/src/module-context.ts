@@ -1,6 +1,6 @@
 import { ValidationError, type Token } from '@atlas/kernel'
 import type { Container, ExecutionContext, Logger } from '@atlas/core-kernel'
-import { TableGateway, type TransactionManager } from '@atlas/core-data'
+import { TableGateway, type ScopedModelAdapter, type TransactionManager } from '@atlas/core-data'
 import type { PermissionRegistry } from '@atlas/core-security'
 import type {
   BootContext,
@@ -9,6 +9,7 @@ import type {
   ScopedTable,
   ServiceResolver,
   ShutdownContext,
+  LucidModel,
   TableRow,
 } from '@atlas/sdk'
 import type { EventRegistry, MessageBus } from '@atlas/core-messaging'
@@ -18,6 +19,8 @@ export interface ModuleContextDeps {
   readonly root: Container
   readonly context: ExecutionContext
   readonly tx: TransactionManager
+  /** Lucid modellerini modül kapsamına bağlar (ADR-0001). */
+  readonly models: ScopedModelAdapter
   readonly bus: MessageBus
   readonly events: EventRegistry
   readonly permissions: PermissionRegistry
@@ -83,6 +86,13 @@ export function createRegisterContext(
       },
     },
     data: {
+      model<M extends LucidModel>(Model: M): M {
+        const declaration = tables.get(Model.table)
+        if (!declaration) {
+          throw new ValidationError(`${owner}: ${Model.name} modelinin tablosu "${Model.table}" manifest data.tables içinde bildirilmemiş.`)
+        }
+        return deps.models.bind(Model, declaration.scope)
+      },
       table<R extends TableRow>(name: string): ScopedTable<R> {
         const declaration = tables.get(name)
         if (!declaration) {

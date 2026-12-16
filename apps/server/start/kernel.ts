@@ -23,7 +23,7 @@ import {
   type LogSink,
   type RuntimeProfile,
 } from '@atlas/core-kernel'
-import { DataTokens, SqliteDatabaseManager, TransactionManager, ensureCoreSchema } from '@atlas/core-data'
+import { DataTokens, ScopedModelAdapter, SqliteDatabaseManager, TransactionManager, ensureCoreSchema } from '@atlas/core-data'
 import {
   CompanyContextResolver,
   InMemoryIdentityStore,
@@ -130,7 +130,7 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
   // 3) Veritabanı: SQLite aç · PRAGMA · sağlık · core şeması
   kernel.use({
     name: 'database',
-    start: () => {
+    start: async () => {
       const filename = fromRoot(config.dbFile)
       if (filename !== ':memory:') mkdirSync(dirname(filename), { recursive: true })
       const db = new SqliteDatabaseManager({
@@ -139,16 +139,16 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         busyTimeoutMs: config.dbBusyTimeoutMs,
         synchronous: config.dbSynchronous,
       })
-      db.open()
-      const dbHealth = db.health()
+      await db.open()
+      const dbHealth = await db.health()
       if (!dbHealth.ok) throw new Error(`veritabanı sağlık kontrolü başarısız: ${JSON.stringify(dbHealth)}`)
-      ensureCoreSchema(db.writer, () => clock.now())
+      await ensureCoreSchema(db, () => clock.now())
       container.register(DataTokens.Database, { useValue: db })
       health.register({
         name: 'database',
         critical: true,
-        check: () => {
-          const h = db.health()
+        check: async () => {
+          const h = await db.health()
           return { status: h.ok ? 'ok' : 'failed', details: h as unknown as Record<string, unknown> }
         },
       })
@@ -156,14 +156,14 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
       metrics.gauge('atlas_db_write_queue_depth', 'Yazma kilidini bekleyen işlem sayısı', () => db.writeLock.metrics.queueDepth)
       metrics.gauge('atlas_db_write_wait_avg_ms', 'Yazma kilidi ortalama bekleme (ms)', () => db.writeLock.metrics.avgWaitMs)
       metrics.gauge('atlas_db_write_wait_max_ms', 'Yazma kilidi en uzun bekleme (ms)', () => db.writeLock.metrics.maxWaitMs)
-      container.register(DataTokens.Transactions, {
-        useValue: new TransactionManager({
-          database: db,
-          context,
-          ids,
-          onAfterCommitError: (error) => logger.error('afterCommit başarısız', { error }),
-        }),
+      const tx = new TransactionManager({
+        database: db,
+        context,
+        ids,
+        onAfterCommitError: (error) => logger.error('afterCommit başarısız', { error }),
       })
+      container.register(DataTokens.Transactions, { useValue: tx })
+      container.register(DataTokens.Models, { useValue: new ScopedModelAdapter({ database: db, tx, context }) })
     },
     stop: () => container.resolve(DataTokens.Database).close(),
   })
@@ -226,6 +226,7 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         root: container,
         context,
         tx,
+        models: container.resolve(DataTokens.Models),
         bus,
         events,
         permissions,

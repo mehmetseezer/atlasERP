@@ -45,7 +45,7 @@ export class SqliteSessionStore {
 
   async read(sessionId: string): Promise<SessionValues | null> {
     const idHash = SqliteSessionStore.hashId(sessionId)
-    const row = this.#options.tx
+    const row = await this.#options.tx
       .connectionForRead()
       .get<SessionRow>('SELECT data, idle_expires_at, absolute_expires_at FROM core_sessions WHERE id_hash = ?', [idHash])
     if (!row) return null
@@ -70,9 +70,9 @@ export class SqliteSessionStore {
     const idle = new Date(now.getTime() + this.#options.idleTimeoutMs).toISOString()
     const absolute = new Date(now.getTime() + this.#options.absoluteTimeoutMs).toISOString()
     const userId = typeof values[SESSION_USER_KEY] === 'string' ? (values[SESSION_USER_KEY] as string) : null
-    await this.#options.tx.transaction((uow) => {
+    await this.#options.tx.transaction(async (uow) => {
       // absolute_expires_at ve created_at ilk yazımda belirlenir; sonraki yazımlar uzatamaz.
-      uow.connection.run(
+      await uow.connection.run(
         `INSERT INTO core_sessions (id_hash, data, user_id, created_at, last_seen_at, idle_expires_at, absolute_expires_at)
          VALUES (?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT (id_hash) DO UPDATE SET
@@ -90,8 +90,8 @@ export class SqliteSessionStore {
   async touch(sessionId: string): Promise<void> {
     const now = this.#options.clock.now()
     const idle = new Date(now.getTime() + this.#options.idleTimeoutMs).toISOString()
-    await this.#options.tx.transaction((uow) => {
-      uow.connection.run('UPDATE core_sessions SET last_seen_at = ?, idle_expires_at = ? WHERE id_hash = ?', [
+    await this.#options.tx.transaction(async (uow) => {
+      await uow.connection.run('UPDATE core_sessions SET last_seen_at = ?, idle_expires_at = ? WHERE id_hash = ?', [
         now.toISOString(),
         idle,
         SqliteSessionStore.hashId(sessionId),
@@ -103,14 +103,14 @@ export class SqliteSessionStore {
   async purgeExpired(): Promise<number> {
     const now = this.#options.clock.now().toISOString()
     return this.#options.tx.transaction(
-      (uow) =>
-        uow.connection.run('DELETE FROM core_sessions WHERE idle_expires_at <= ? OR absolute_expires_at <= ?', [now, now]).changes
+      async (uow) =>
+        (await uow.connection.run('DELETE FROM core_sessions WHERE idle_expires_at <= ? OR absolute_expires_at <= ?', [now, now])).changes
     )
   }
 
   async #delete(idHash: string): Promise<void> {
-    await this.#options.tx.transaction((uow) => {
-      uow.connection.run('DELETE FROM core_sessions WHERE id_hash = ?', [idHash])
+    await this.#options.tx.transaction(async (uow) => {
+      await uow.connection.run('DELETE FROM core_sessions WHERE id_hash = ?', [idHash])
     })
   }
 }

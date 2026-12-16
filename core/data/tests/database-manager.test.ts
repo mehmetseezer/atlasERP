@@ -2,25 +2,24 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { createTestDatabase } from './helpers.ts'
 
 describe('SqliteDatabaseManager', () => {
-  let env: ReturnType<typeof createTestDatabase>
-  afterEach(() => env.cleanup())
+  let env: Awaited<ReturnType<typeof createTestDatabase>>
+  afterEach(async () => env.cleanup())
 
-  it('WAL, foreign_keys ve busy_timeout ile açılır; sağlık kontrolü yeşil', () => {
-    env = createTestDatabase()
-    const health = env.db.health()
+  it('WAL, foreign_keys ve busy_timeout ile açılır; sağlık kontrolü yeşil', async () => {
+    env = await createTestDatabase()
+    const health = await env.db.health()
     expect(health).toMatchObject({ ok: true, journalMode: 'wal', foreignKeys: true, dialect: 'sqlite' })
-    expect(env.db.reader().get<{ foreign_keys: number }>('PRAGMA foreign_keys')?.foreign_keys).toBe(1)
+    expect((await env.db.reader().get<{ foreign_keys: number }>('PRAGMA foreign_keys'))?.foreign_keys).toBe(1)
     expect(env.db.reader().readOnly).toBe(true)
   })
 
   it('core şemasını idempotent kurar', async () => {
-    env = createTestDatabase()
+    env = await createTestDatabase()
     const { ensureCoreSchema } = await import('../src/index.ts')
-    expect(ensureCoreSchema(env.db.writer, () => new Date())).toEqual([])
-    const tables = env.db
-      .reader()
-      .all<{ name: string }>("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'core_%' ORDER BY name")
-      .map((r) => r.name)
+    expect(await ensureCoreSchema(env.db, () => new Date())).toEqual([])
+    const tables = (
+      await env.db.reader().all<{ name: string }>("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'core_%' ORDER BY name")
+    ).map((r) => r.name)
     expect(tables).toEqual(['core_inbox', 'core_migrations', 'core_modules', 'core_outbox', 'core_schema', 'core_sessions'])
   })
 })
@@ -29,11 +28,11 @@ describe('dosya güvenliği ve yedek (PDF 5.4, 8)', () => {
   it('veritabanı dosyası 600 izinle açılır; VACUUM INTO tutarlı ve 600 izinli yedek verir', async () => {
     const { statSync } = await import('node:fs')
     const { join, dirname } = await import('node:path')
-    const env = createTestDatabase()
+    const env = await createTestDatabase()
     try {
       const file = env.db.filename
       if (process.platform !== 'win32') expect(statSync(file).mode & 0o777).toBe(0o600)
-      env.db.writer.exec('CREATE TABLE test_x (id TEXT PRIMARY KEY); INSERT INTO test_x VALUES (\'a\');')
+      await env.db.writer.exec('CREATE TABLE test_x (id TEXT PRIMARY KEY); INSERT INTO test_x VALUES (\'a\');')
       const target = join(dirname(file), 'backups', 'yedek.db')
       expect(await env.db.backup(target)).toBe(target)
       if (process.platform !== 'win32') expect(statSync(target).mode & 0o777).toBe(0o600)
@@ -43,7 +42,7 @@ describe('dosya güvenliği ve yedek (PDF 5.4, 8)', () => {
       copy.close()
       await expect(env.db.backup(target)).rejects.toThrow(/zaten var/)
     } finally {
-      env.cleanup()
+      await env.cleanup()
     }
   })
 })

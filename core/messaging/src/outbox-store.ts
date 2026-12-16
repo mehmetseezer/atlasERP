@@ -111,26 +111,26 @@ export class SqliteOutboxStore implements OutboxStore {
     this.#tx = options.tx
   }
 
-  #write<T>(fn: (connection: SqlConnection) => T): Promise<T> {
+  #write<T>(fn: (connection: SqlConnection) => Promise<T>): Promise<T> {
     return this.#tx.transaction((uow) => fn(uow.connection), { propagation: 'REQUIRED' })
   }
 
   recoverExpired(now: Date): Promise<number> {
     return this.#write(
-      (c) =>
-        c.run(
+      async (c) =>
+        (await c.run(
           `UPDATE core_outbox SET status = 'pending', locked_until = NULL
             WHERE status = 'processing' AND locked_until IS NOT NULL AND locked_until <= ?`,
           [now.toISOString()]
-        ).changes
+        )).changes
     )
   }
 
   claim(now: Date, leaseMs: number, batch: number): Promise<OutboxRecord[]> {
     const nowIso = now.toISOString()
     const lease = new Date(now.getTime() + leaseMs).toISOString()
-    return this.#write((c) => {
-      const rows = c.all<OutboxRow>(
+    return this.#write(async (c) => {
+      const rows = await c.all<OutboxRow>(
         `UPDATE core_outbox
             SET status = 'processing', locked_until = ?, attempts = attempts + 1
           WHERE id IN (
@@ -178,37 +178,38 @@ export class SqliteOutboxStore implements OutboxStore {
 
   retry(id: string, now: Date): Promise<boolean> {
     return this.#write(
-      (c) =>
-        c.run(
+      async (c) =>
+        (await c.run(
           `UPDATE core_outbox SET status = 'pending', attempts = 0, available_at = ?, locked_until = NULL, processed_at = NULL
             WHERE id = ? AND status IN ('dead', 'pending')`,
           [now.toISOString(), id]
-        ).changes > 0
+        )).changes > 0
     )
   }
 
   deadLetter(id: string, now: Date, reason: string): Promise<boolean> {
     return this.#write(
-      (c) =>
-        c.run(
+      async (c) =>
+        (await c.run(
           `UPDATE core_outbox SET status = 'dead', processed_at = ?, locked_until = NULL, last_error = ?
             WHERE id = ? AND status = 'pending'`,
           [now.toISOString(), reason.slice(0, MAX_ERROR_LENGTH), id]
-        ).changes > 0
+        )).changes > 0
     )
   }
 
   async status(now: Date): Promise<OutboxStatusSummary> {
     const c = this.#tx.connectionForRead()
     const counts = Object.fromEntries(
-      c
-        .all<{ status: string; n: number }>('SELECT status, COUNT(*) AS n FROM core_outbox GROUP BY status')
-        .map((r) => [r.status, Number(r.n)])
+      (await c.all<{ status: string; n: number }>('SELECT status, COUNT(*) AS n FROM core_outbox GROUP BY status')).map((r) => [
+        r.status,
+        Number(r.n),
+      ])
     )
-    const oldest = c.get<{ at: string | null }>(
+    const oldest = (await c.get<{ at: string | null }>(
       `SELECT MIN(available_at) AS at FROM core_outbox WHERE status = 'pending' AND available_at <= ?`,
       [now.toISOString()]
-    )?.at
+    ))?.at
     return {
       pending: counts.pending ?? 0,
       processing: counts.processing ?? 0,
@@ -219,9 +220,9 @@ export class SqliteOutboxStore implements OutboxStore {
   }
 
   async list(status: OutboxStatus, limit = 50): Promise<OutboxRecord[]> {
-    return this.#tx
+    const rows = await this.#tx
       .connectionForRead()
       .all<OutboxRow>(`SELECT ${COLUMNS} FROM core_outbox WHERE status = ? ORDER BY occurred_at, id LIMIT ?`, [status, limit])
-      .map(toRecord)
+    return rows.map(toRecord)
   }
 }

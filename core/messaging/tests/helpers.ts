@@ -14,11 +14,11 @@ export interface MessagingFixtureOptions {
 }
 
 /** Gerçek SQLite (geçici dosya) üzerinde bus + outbox + dispatcher. */
-export function createMessagingFixture(options: MessagingFixtureOptions = {}) {
+export async function createMessagingFixture(options: MessagingFixtureOptions = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'atlas-messaging-'))
   const db = new SqliteDatabaseManager({ filename: join(dir, 'atlas.db') })
-  db.open()
-  ensureCoreSchema(db.writer, () => new Date())
+  await db.open()
+  await ensureCoreSchema(db, () => new Date())
   const clock = new FixedClock('2026-06-01T10:00:00.000Z')
   const ids = new UlidGenerator(clock)
   const context = new ExecutionContext({ clock, ids })
@@ -78,7 +78,7 @@ export function createMessagingFixture(options: MessagingFixtureOptions = {}) {
     editor: userPrincipal('u-editor', { permissions: ['sales.order.confirm', 'stock.reservation.create'] }),
     cleanup: async () => {
       await dispatcher.stop()
-      db.close()
+      await db.close()
       rmSync(dir, { recursive: true, force: true })
     },
   }

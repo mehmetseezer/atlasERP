@@ -6,15 +6,15 @@ import { ExecutionContext, UlidGenerator } from '@atlas/core-kernel'
 import { SqliteDatabaseManager, TransactionManager, ensureCoreSchema } from '@atlas/core-data'
 import { checkTenantIsolation } from '../src/index.ts'
 
-let cleanup: (() => void) | undefined
-afterEach(() => cleanup?.())
+let cleanup: (() => Promise<void>) | undefined
+afterEach(async () => cleanup?.())
 
-function setup() {
+async function setup() {
   const dir = mkdtempSync(join(tmpdir(), 'atlas-testing-'))
   const db = new SqliteDatabaseManager({ filename: join(dir, 'a.db') })
-  db.open()
-  ensureCoreSchema(db.writer, () => new Date())
-  db.writer.exec(`
+  await db.open()
+  await ensureCoreSchema(db, () => new Date())
+  await db.writer.exec(`
     CREATE TABLE sales_orders (id TEXT PRIMARY KEY NOT NULL, company_id TEXT NOT NULL, number TEXT NOT NULL,
       total INTEGER NOT NULL, note TEXT, version INTEGER NOT NULL DEFAULT 1);
     CREATE INDEX sales_orders_company_idx ON sales_orders (company_id);
@@ -24,8 +24,8 @@ function setup() {
     CREATE TABLE sales_currencies (code TEXT PRIMARY KEY NOT NULL);`)
   const context = new ExecutionContext()
   const tx = new TransactionManager({ database: db, context, ids: new UlidGenerator() })
-  cleanup = () => {
-    db.close()
+  cleanup = async () => {
+    await db.close()
     rmSync(dir, { recursive: true, force: true })
   }
   return { db, context, tx }
@@ -33,7 +33,7 @@ function setup() {
 
 describe('checkTenantIsolation (PDF 7.6 otomatik tenancy testi)', () => {
   it('company kapsamlı her tabloda A, B’nin satırına erişemez; veritabanında iz kalmaz', async () => {
-    const { db, context, tx } = setup()
+    const { db, context, tx } = await setup()
     const report = await checkTenantIsolation({
       tx,
       context,
@@ -45,12 +45,12 @@ describe('checkTenantIsolation (PDF 7.6 otomatik tenancy testi)', () => {
       rowFactory: { sales_lines: (id) => ({ id, order_id: 'yok', qty: 1 }) },
     })
     expect(report).toEqual({ checked: ['sales_orders', 'sales_lines'], leaks: [] })
-    expect(db.reader().get<{ n: number }>('SELECT COUNT(*) n FROM sales_orders')!.n).toBe(0)
-    expect(db.reader().get<{ n: number }>('SELECT COUNT(*) n FROM sales_lines')!.n).toBe(0)
+    expect((await db.reader().get<{ n: number }>('SELECT COUNT(*) n FROM sales_orders'))!.n).toBe(0)
+    expect((await db.reader().get<{ n: number }>('SELECT COUNT(*) n FROM sales_lines'))!.n).toBe(0)
   })
 
   it('olmayan tabloyu açık hatayla bildirir', async () => {
-    const { context, tx } = setup()
+    const { context, tx } = await setup()
     await expect(checkTenantIsolation({ tx, context, tables: [{ name: 'sales_ghost', scope: 'company' }] })).rejects.toThrow(/tablosu yok/)
   })
 })

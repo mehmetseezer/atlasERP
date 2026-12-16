@@ -20,9 +20,9 @@ export function createNoteHandler(notes: NoteRepository): CommandHandlerRegistra
       }
       return { title: value.title, ...(value.body !== undefined ? { body: value.body } : {}) }
     },
-    handle(input, ctx) {
+    async handle(input, ctx) {
       const note = Note.create({ id: ctx.newId(), title: input.title, ...(input.body !== undefined ? { body: input.body } : {}), now: ctx.now() })
-      notes.add(note)
+      await notes.add(note)
       ctx.publish(NoteCreatedV1, { noteId: note.id, title: note.title }, { aggregateId: note.id })
       return toNoteDto(note)
     },

@@ -94,7 +94,7 @@ export class ModuleRuntime {
     }
 
     // Yalnızca ENABLED modüller runtime'a alınır
-    const installed = new Map(this.#options.installStore.list().map((m) => [m.id, m]))
+    const installed = new Map((await this.#options.installStore.list()).map((m) => [m.id, m]))
     this.#installStates = new Map(this.registry.all().map((r) => [r.id, installed.get(r.id)?.state ?? 'NOT_INSTALLED']))
     const candidates = new Map<string, ModuleManifest>()
     for (const record of this.registry.inState('VALIDATED')) {
@@ -106,7 +106,7 @@ export class ModuleRuntime {
         continue
       }
       try {
-        const pending = this.#options.migrations.pending(manifest, record.dir)
+        const pending = await this.#options.migrations.pending(manifest, record.dir)
         if (pending.length > 0) {
           this.registry.fail(record.id, 'resolution', `bekleyen migration var (${pending.map((p) => p.name).join(', ')}): upgrade gerekli`)
           continue
@@ -258,13 +258,13 @@ export class ModuleRuntime {
   async install(id: string): Promise<string[]> {
     const { manifest, dir } = this.#validModule(id)
     const store = this.#options.installStore
-    const current = store.stateOf(id)
+    const current = await store.stateOf(id)
     if (current !== 'NOT_INSTALLED' && current !== 'UNINSTALLED') throw new ConflictError(`${id} zaten kurulu (${current}).`)
-    this.#assertDependenciesInstalled(manifest, ['INSTALLED', 'ENABLED', 'DISABLED'])
+    await this.#assertDependenciesInstalled(manifest, ['INSTALLED', 'ENABLED', 'DISABLED'])
     // Migration'lar, şema denetimi ve kurulum kaydı tek transaction: biri başarısızsa hiçbiri kalmaz
     return this.#options.tx.transaction(async () => {
       const applied = await this.#options.migrations.run(manifest, dir)
-      store.upsert(id, manifest.version, 'INSTALLED')
+      await store.upsert(id, manifest.version, 'INSTALLED')
       return applied
     })
   }
@@ -272,49 +272,52 @@ export class ModuleRuntime {
   async enable(id: string): Promise<void> {
     const { manifest, dir } = this.#validModule(id)
     const store = this.#options.installStore
-    const current = store.stateOf(id)
+    const current = await store.stateOf(id)
     if (current !== 'INSTALLED' && current !== 'DISABLED') throw new ConflictError(`${id} etkinleştirilemez (${current}).`)
-    this.#assertDependenciesInstalled(manifest, ['ENABLED'])
-    if (this.#options.migrations.pending(manifest, dir).length > 0) {
+    await this.#assertDependenciesInstalled(manifest, ['ENABLED'])
+    if ((await this.#options.migrations.pending(manifest, dir)).length > 0) {
       throw new ConflictError(`${id}: bekleyen migration var; önce upgrade çalıştırın.`)
     }
-    await this.#options.tx.transaction(() => store.upsert(id, this.#installedVersion(id), 'ENABLED'))
+    const version = await this.#installedVersion(id)
+    await this.#options.tx.transaction(() => store.upsert(id, version, 'ENABLED'))
   }
 
   async disable(id: string): Promise<void> {
     const store = this.#options.installStore
-    const current = store.stateOf(id)
+    const current = await store.stateOf(id)
     if (current !== 'ENABLED') throw new ConflictError(`${id} etkin değil (${current}).`)
-    this.#assertNoDependents(id, ['ENABLED'])
-    await this.#options.tx.transaction(() => store.upsert(id, this.#installedVersion(id), 'DISABLED'))
+    await this.#assertNoDependents(id, ['ENABLED'])
+    const version = await this.#installedVersion(id)
+    await this.#options.tx.transaction(() => store.upsert(id, version, 'DISABLED'))
   }
 
   /** Veri varsayılan olarak korunur (PDF 5.4); --purge-data Aşama 7 CLI'ında. */
   async uninstall(id: string): Promise<void> {
     const store = this.#options.installStore
-    const current = store.stateOf(id)
+    const current = await store.stateOf(id)
     if (current === 'NOT_INSTALLED' || current === 'UNINSTALLED') throw new ConflictError(`${id} kurulu değil.`)
     if (current === 'ENABLED') throw new ConflictError(`${id} önce devre dışı bırakılmalı.`)
-    this.#assertNoDependents(id, ['INSTALLED', 'ENABLED', 'DISABLED'])
-    await this.#options.tx.transaction(() => store.upsert(id, this.#installedVersion(id), 'UNINSTALLED'))
+    await this.#assertNoDependents(id, ['INSTALLED', 'ENABLED', 'DISABLED'])
+    const version = await this.#installedVersion(id)
+    await this.#options.tx.transaction(() => store.upsert(id, version, 'UNINSTALLED'))
   }
 
   async upgrade(id: string): Promise<string[]> {
     const { manifest, dir } = this.#validModule(id)
     const store = this.#options.installStore
-    const row = store.list().find((m) => m.id === id)
+    const row = (await store.list()).find((m) => m.id === id)
     if (!row || row.state === 'UNINSTALLED') throw new ConflictError(`${id} kurulu değil.`)
     if (semver.lt(manifest.version, row.version)) {
       throw new ConflictError(`${id}: sürüm düşürme desteklenmez (${row.version} → ${manifest.version}).`)
     }
-    const pending = this.#options.migrations.pending(manifest, dir)
+    const pending = await this.#options.migrations.pending(manifest, dir)
     if (pending.length > 0 && this.#options.backup) {
       const path = await this.#options.backup(`${id}-${row.version}-to-${manifest.version}`)
       this.#options.logger.info('upgrade öncesi yedek alındı', { module: id, backup: path })
     }
     return this.#options.tx.transaction(async () => {
       const applied = await this.#options.migrations.run(manifest, dir)
-      store.upsert(id, manifest.version, row.state)
+      await store.upsert(id, manifest.version, row.state)
       return applied
     })
   }
@@ -361,14 +364,14 @@ export class ModuleRuntime {
     return { manifest: scanned.manifest, dir: scanned.dir }
   }
 
-  #installedVersion(id: string): string {
-    const row = this.#options.installStore.list().find((m) => m.id === id)
+  async #installedVersion(id: string): Promise<string> {
+    const row = (await this.#options.installStore.list()).find((m) => m.id === id)
     if (!row) throw new NotFoundError(`${id} kurulu değil.`)
     return row.version
   }
 
-  #assertDependenciesInstalled(manifest: ModuleManifest, allowed: readonly InstallState[]): void {
-    const installed = new Map(this.#options.installStore.list().map((m) => [m.id, m]))
+  async #assertDependenciesInstalled(manifest: ModuleManifest, allowed: readonly InstallState[]): Promise<void> {
+    const installed = new Map((await this.#options.installStore.list()).map((m) => [m.id, m]))
     for (const [dep, range] of Object.entries(manifest.dependencies.required)) {
       const row = installed.get(dep)
       if (!row || !allowed.includes(row.state)) {
@@ -380,8 +383,8 @@ export class ModuleRuntime {
     }
   }
 
-  #assertNoDependents(id: string, states: readonly InstallState[]): void {
-    const installed = new Map(this.#options.installStore.list().map((m) => [m.id, m.state]))
+  async #assertNoDependents(id: string, states: readonly InstallState[]): Promise<void> {
+    const installed = new Map((await this.#options.installStore.list()).map((m) => [m.id, m.state]))
     const dependents = this.#scan()
       .filter((s) => s.manifest && id in s.manifest.dependencies.required)
       .filter((s) => states.includes(installed.get(s.id) ?? 'NOT_INSTALLED'))

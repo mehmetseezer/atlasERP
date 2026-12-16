@@ -249,11 +249,11 @@ export class OutboxDispatcher {
       },
       () =>
         tx.transaction(async (uow) => {
-          const inserted = uow.connection.run(
+          const inserted = (await uow.connection.run(
             `INSERT INTO core_inbox (consumer, event_id, processed_at) VALUES (?, ?, ?)
              ON CONFLICT (consumer, event_id) DO NOTHING`,
             [subscriber.name, record.id, context.now().toISOString()]
-          ).changes
+          )).changes
           if (inserted === 0) {
             this.#logger.debug('tekrar teslimat atlandı (inbox)', { eventId: record.id, consumer: subscriber.name })
             return 'duplicate' as const

@@ -92,3 +92,15 @@ Ayrıntılar: [`tools/dependency-cruiser/rules.cjs`](tools/dependency-cruiser/ru
 - Para ve miktar `Money` / `Quantity` ile tutulur; float yasaktır.
 
 Mimari ihlali olan PR birleştirilemez (CI: `arch:check`).
+
+## Veri erişimi (Lucid, ADR-0001)
+
+- Modüller Lucid modellerini `@atlas/sdk` üzerinden `BaseModel` + `defineModel()` ile tanımlar
+  (dekoratör yok) ve `ctx.data.model(Model)` ile modül kapsamına bağlar. Bağlı model:
+  company_id'yi bağlamdan atar ve her sorguya filtre ekler, yazmayı yalnızca aktif Unit of Work
+  içinde kabul eder, `version` kolonu varsa güncellemeyi optimistic concurrency ile yapar.
+- Basit tablolar için `ctx.data.table()` (eşitlik filtreli kapsamlı tablo) de kullanılabilir.
+- Migration'lar `.sql` dosyası ya da `defineMigration()` döndüren `.ts` dosyasıdır. Builder'a
+  yalnızca tablo işlemleri açılır, tablo adları modül önekiyle ve üretilen SQL taşınabilirlik
+  kurallarıyla denetlenir.
+- Veri katmanı asenkrondur; unutulan `await` lint'te (`no-floating-promises`) hata verir.

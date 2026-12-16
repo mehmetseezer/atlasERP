@@ -3,16 +3,20 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "L2 Data Infrastructure: DB manager, dialect adapter, unit of work, migration manager, scoped repository tabanı.",
+  "description": "L2 Data Infrastructure: DB manager, dialect adapter, unit of work, migration manager, scoped repository taban\u0131.",
   "exports": {
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@adonisjs/lucid": "^22.5.1",
     "@atlas/core-kernel": "*",
     "@atlas/kernel": "*",
-    "better-sqlite3": "^12.11.1"
+    "better-sqlite3": "^12.11.1",
+    "luxon": "^3.7.2",
+    "@adonisjs/core": "^7.7.2"
   },
   "devDependencies": {
-    "@types/better-sqlite3": "^9.6.0"
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/luxon": "^3.7.6"
   }
 }

@@ -36,6 +36,29 @@ export default tseslint.config(
     },
   },
   {
+    // Veri katmanı asenkron (ADR-0001 Lucid): beklenmeyen bir yazma transaction'dan
+    // önce commit'e yol açar. Tip bilgili kurallar unutulan await'i yakalar.
+    files: ['**/*.ts'],
+    languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
+    rules: {
+      '@typescript-eslint/no-floating-promises': [
+        'error',
+        {
+          // Lucid query builder'ları Promise tipini genişletir; zincir çağrıları (where, orderBy) sorgu çalıştırmaz.
+          allowForKnownSafePromises: [
+            {
+              from: 'package',
+              package: '@adonisjs/lucid',
+              name: ['DatabaseQueryBuilderContract', 'ModelQueryBuilderContract', 'InsertQueryBuilderContract', 'RawQueryBuilderContract'],
+            },
+          ],
+        },
+      ],
+      '@typescript-eslint/no-misused-promises': ['error', { checksVoidReturn: { arguments: false, attributes: false } }],
+      '@typescript-eslint/await-thenable': 'error',
+    },
+  },
+  {
     // PDF 7.6: modüller veritabanına yalnızca SDK'nın kapsamlı tablo erişimiyle ulaşır; ham sürücü/sorgu yasak.
     files: ['addons/**/*.ts'],
     rules: {
@@ -44,7 +67,7 @@ export default tseslint.config(
         {
           paths: ['better-sqlite3', 'pg', 'knex', 'kysely', '@adonisjs/lucid', 'node:sqlite'].map((name) => ({
             name,
-            message: 'Modüller ham veritabanı erişimi kullanamaz (PDF 7.6); ctx.data.table() kullanın.',
+            message: 'Modüller ham veritabanı erişimi kullanamaz (PDF 7.6); ctx.data.model() veya ctx.data.table() kullanın.',
           })),
           patterns: [{ group: ['@adonisjs/lucid/*'], message: 'Modüller ham veritabanı erişimi kullanamaz (PDF 7.6).' }],
         },
