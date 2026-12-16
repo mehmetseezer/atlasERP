@@ -77,4 +77,4 @@ PDF'teki blok adlarını eşler (`kpi-card` → `stat-card`, `form-field` → `f
 
 - `alert/root` ilkeli `x-data="alert"` kullanıyor ama eski JS'te böyle bir Alpine bileşeni yok
   (eski kodda da kullanılmıyordu). Kitchen sink'te `x-ignore` ile render ediliyor.
-- Eski `resources/` dosyaları bu dalda yerinde bırakıldı; eski uygulama çalışmaya devam eder.
+- Eski uygulama `legacy-v1` etiketinde korunuyor; bu paket ondan bağımsız çalışır.

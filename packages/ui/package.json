@@ -3,8 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Atlas ERP Edge partial library + component registry (Mimari Kitapçığı v2.1, Bölüm 14.4)",
+  "description": "Edge partial kayıt defteri (component registry) ve Fluent 2 bileşen kütüphanesi — Bölüm 14.4.",
   "exports": {
+    ".": "./src/index.ts",
     "./server": "./server/index.js",
     "./registry.json": "./registry.json",
     "./css/app.css": "./css/app.css",
@@ -15,13 +16,15 @@
     "kitchen-sink": "node kitchen-sink/render.mjs && vite -c kitchen-sink/vite.config.js",
     "kitchen-sink:build": "node kitchen-sink/render.mjs && vite build -c kitchen-sink/vite.config.js"
   },
-  "peerDependencies": {
+  "dependencies": {
     "@hotwired/turbo": "^8.0.23",
     "@tabler/icons-webfont": "^3.46.0",
-    "@tailwindcss/vite": "^4.3.3",
     "alpinejs": "^3.16.2",
     "edge.js": "^6.5.1",
-    "sortablejs": "^1.15.7",
+    "sortablejs": "^1.15.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
     "tailwindcss": "^4.3.3",
     "vite": "^8.2.2"
   }
