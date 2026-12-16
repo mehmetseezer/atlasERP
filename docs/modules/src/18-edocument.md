@@ -1,0 +1,130 @@
+# edocument · e-Belge
+
+## Amaç ve kapsam
+
+Finans ve stok belgelerini Gelir İdaresi Başkanlığı'nın (GİB) elektronik belge düzenine uygun UBL-TR biçimine çevirir, özel entegratör üzerinden gönderir, gelen e-belgeleri alır ve durumlarını izler. Kapsam:
+
+- e-Fatura: TEMELFATURA ve TICARIFATURA senaryoları; fatura tipleri SATIS, IADE, TEVKIFAT, ISTISNA, OZELMATRAH, IHRACKAYITLI; ticari faturada kabul/ret yanıtı (8 gün).
+- e-Arşiv Fatura: e-Fatura mükellefi olmayan alıcılara; elektronik veya kâğıt teslim; günlük rapor entegratör tarafından.
+- e-İrsaliye: sevk ve mal kabul; alıcı yanıtı (irsaliye yanıtı).
+- e-Müstahsil Makbuzu ve e-Serbest Meslek Makbuzu (e-SMM).
+- Mükellef sorgusu: alıcının e-Fatura/e-İrsaliye kayıtlı kullanıcı olup olmadığı ve posta kutusu etiketi (GB/PK) önbelleği.
+- Gelen kutusu: gelen e-Fatura ve e-İrsaliye listesi, önizleme, kabul/ret, finance alış faturası taslağına ve stock mal kabule dönüştürme.
+- Belge numaralandırma: seri (3 karakter) + yıl (4) + sıra (9) = 16 karakter; seri bazında ve belge türü bazında.
+- Görsel şablon (XSLT): şirket logosu, imza alanı, banka bilgileri.
+- Entegratör adaptörü: tek bir arayüz arkasında farklı özel entegratörler (`EDocumentProvider`); test ve canlı ortam ayrımı.
+
+## Kapsam dışı
+
+- Faturanın içeriği, vergi hesabı ve kaydı: `finance`. Sevk ve kabulün kendisi: `stock`.
+- Mali mühür ve doğrudan GİB entegrasyonu: v1'de yalnızca özel entegratör üzerinden.
+- e-Defter beratı: sonraki sürüm (accounting ile).
+- e-Bilet, e-Döviz, e-Gider Pusulası (sonraki sürüm, aynı adaptörle).
+
+## Bağımlılıklar
+
+Zorunlu: `base`, `contacts`, `finance`. Opsiyonel: `stock`. Komut verdiği: `finance` (`CreateVendorBillDraft`, gelen e-faturadan) ve `stock` (`CreateReceiptOrder`, gelen e-irsaliyeden). Dinlediği olaylar: `finance.invoice-posted.v1`, `finance.invoice-cancelled.v1`, `stock.delivery-done.v1`, `stock.receipt-done.v1`. Sağladığı genişleme noktaları: `finance.invoice-numbering`, `finance.can-cancel-invoice`, `finance.invoice-panel`, `stock.transfer-panel`.
+
+## Varlıklar
+
+| Tablo | Açıklama | Önemli alanlar |
+|---|---|---|
+| **`edocument_documents`** | Giden e-belge | `kind` (`efatura`, `earsiv`, `eirsaliye`, `emustahsil`, `esmm`), `profile` (`TEMELFATURA`, `TICARIFATURA`, `EARSIVFATURA`, `TEMELIRSALIYE` …), `invoice_type`, `source` (finance faturası veya stock transferi), `document_no` (16 karakter), `uuid` (ETTN), `receiver_vkn`, `receiver_alias`, `issue_date`, `status`, `status_detail`, `provider_ref`, `xml_file_id`, `pdf_file_id`, `sent_at`, `responded_at`, `response` (`accepted`, `rejected`), `response_reason`, `delivery_method` (`electronic`, `paper`), `retry_count` |
+| `edocument_status_log` | Durum geçmişi | `document_id`, `at`, `status`, `code`, `message`, `raw_ref` |
+| **`edocument_inbox`** | Gelen e-belge | `kind`, `uuid`, `document_no`, `sender_vkn`, `sender_name`, `issue_date`, `total`, `currency_code`, `profile`, `xml_file_id`, `status` (`new`, `accepted`, `rejected`, `converted`, `ignored`), `response_deadline`, `converted_to` |
+| `edocument_series` | Seri | `kind`, `prefix` (3 karakter), `year`, `next_no`, `is_default`, `branch_id` |
+| `edocument_taxpayers` | Mükellef önbelleği | `vkn`, `title`, `aliases` (GB/PK), `efatura_since`, `eirsaliye_since`, `checked_at` |
+| `edocument_templates` | Görsel şablon | `kind`, `name`, `xslt_file_id`, `is_default` |
+| `edocument_providers` | Entegratör ayarı | `provider_code`, `environment` (`test`, `live`), `credentials_ref` (gizli değer kasası anahtarı, değer tabloda tutulmaz), `sender_aliases`, `is_active` |
+
+## Durum makinesi
+
+Giden belge: `queued` → `sending` → `sent` (entegratör kabul etti) → `delivered` (alıcı posta kutusuna ulaştı) → ticari faturada `accepted` veya `rejected`. Hata yolları: `sending` → `failed` (geçici; yeniden deneme, üstel bekleme) veya `error` (kalıcı; şema/iş kuralı hatası, kullanıcı düzeltmesi gerekir). İptal: e-Arşiv'de `cancelled` (aynı gün ve süre kurallarına göre), e-Fatura'da iptal GİB portalında yapılır veya iade faturası düzenlenir; sistem `cancel_requested` durumunu tutar.
+
+Gelen belge: `new` → `accepted` / `rejected` (ticari) → `converted` (taslak fatura veya kabul emri oluştu) · `ignored`.
+
+## İş kuralları
+
+1. `edocument_policy = skip` olan faturalar atlanır. Belge türü seçimi `finance.invoice-posted` olayında yapılır: alıcı e-Fatura kayıtlı kullanıcıysa (mükellef önbelleği, 24 saatten eskiyse yeniden sorgulanır) e-Fatura, değilse e-Arşiv. Şirket e-Fatura kullanıcısı değilse yalnızca e-Arşiv veya kâğıt.
+2. Profil: alıcı kartında "ticari fatura" işaretliyse veya şirket varsayılanı TICARIFATURA ise ticari; aksi halde temel. İhracat faturası IHRACAT profili ve gümrük bilgileri ister.
+3. Fatura tipi finance satırlarından türetilir: tevkifat kodu varsa TEVKIFAT, istisna kodu varsa ISTISNA, iade faturasıysa IADE (iade edilen faturanın numarası ve tarihi zorunlu).
+4. Numara `finance.invoice-numbering` genişleme noktasıyla fatura kesinleşirken verilir; seri yılı fatura tarihinin yılıdır, sıra yıl başında 1'den başlar ve boşluksuz ilerler. Gönderilemeyen belge numarasını kaybetmez; düzeltilip aynı numarayla yeniden gönderilir.
+5. UUID (ETTN) belge oluşturulurken bir kez üretilir ve değişmez.
+6. UBL-TR doğrulaması (şema ve şematron) gönderim öncesi yerel olarak yapılır; hata varsa `error` durumuna geçer ve finance faturası panelinde gösterilir.
+7. Gönderim Core outbox ile yapılır: geçici hatada üstel bekleme ile en fazla 10 deneme, sonra `failed` ve bildirim.
+8. Durum sorgusu entegratörden periyodik iş (5 dakika) ile çekilir; webhook destekleyen entegratörde webhook tercih edilir.
+9. Ticari faturaya gelen ret yanıtı finance'ta faturayı iptal etmez; kullanıcıya bildirim ve fatura panelinde uyarı verilir, iade/iptal kararını kullanıcı verir.
+10. `finance.can-cancel-invoice`: e-Fatura'da `sent` veya sonrası durumdaki belge için "hayır, GİB portalından iptal veya iade faturası gerekir" döner; e-Arşiv'de iptal süresi içindeyse "evet" döner ve iptal entegratöre iletilir.
+11. e-İrsaliye `stock.delivery-done` olayında oluşturulur (sevk irsaliyesi şirkette e-İrsaliye açıksa ve alıcı kayıtlıysa); araç plakası ve sürücü bilgisi transferden gelir, eksikse belge `error` olur.
+12. Gelen e-Fatura dönüştürme: gönderici VKN ile cari bulunur (yoksa cari oluşturma önerisi), satırlar tedarikçi ürün kodu ve ürün adına göre ürünle eşleştirilir; eşleşmeyen satır açıklama olarak kalır. Satın alma siparişi referansı varsa taslak faturaya eklenir ve purchase eşleştirmesi bu referansla çalışır.
+13. Gelen ticari faturada yanıt süresi (8 gün) çalışma alanında geri sayımla gösterilir; süre dolunca belge kabul edilmiş sayılır.
+14. Entegratör kimlik bilgileri veritabanında düz metin tutulmaz; Core gizli değer kasasında saklanır.
+
+## Ekranlar ve menü
+
+Modül seçicide **e-Belge** adıyla görünür.
+
+| Menü grubu | Sayfa | Kalıp |
+|---|---|---|
+| — | e-Belge çalışma alanı (hatalı belgeler, gönderim kuyruğu, yanıt bekleyen gelen faturalar, bugünkü gönderimler) | Çalışma alanı |
+| Giden | e-Faturalar, e-Arşiv faturaları, e-İrsaliyeler, e-Müstahsil, e-SMM | Liste, Kayıt (önizleme, durum geçmişi, XML/PDF indir, yeniden gönder) |
+| Gelen | Gelen e-Faturalar, Gelen e-İrsaliyeler | Liste, Kayıt (önizleme, kabul/ret, dönüştür) |
+| Araçlar | Mükellef sorgula, Toplu yeniden gönder | Kayıt |
+| Kurulum | Entegratör, Seriler, Şablonlar, Varsayılan profiller | Kayıt |
+
+Fatura kaydında (finance) bağlam paneline "e-Belge" sekmesi, transfer kaydında (stock) "e-İrsaliye" sekmesi eklenir.
+
+## Sözleşmeler
+
+| Tür | Ad | Açıklama |
+|---|---|---|
+| Sorgu | `GetDocumentStatusBySource(source)` | Fatura ve transfer panelleri, portal |
+| Sorgu | `IsEInvoiceUser(vkn)` | sales/finance cari formunda bilgi amaçlı |
+| Komut | `ResendDocument(id)` | |
+| Komut | `IssueRetailEArchive(receipt, lines, buyer?)` | pos; finance faturası olmadan perakende e-Arşiv (vardiya sonunda finance'a toplu fatura olarak yansır, çift belge oluşmaz: toplu fatura e-belgeye çevrilmez) |
+| Olay | `edocument.document-sent.v1`, `edocument.document-delivered.v1` | kaynak, uuid, numara |
+| Olay | `edocument.document-rejected.v1` | ticari fatura reddi, gerekçe |
+| Olay | `edocument.document-failed.v1` | kalıcı hata |
+| Olay | `edocument.inbox-received.v1` | gelen belge |
+| Genişleme noktası | `finance.invoice-numbering`, `finance.can-cancel-invoice`, `finance.invoice-panel`, `stock.transfer-panel` (sağlar) | |
+| Adaptör arayüzü | `EDocumentProvider` | `send`, `getStatus`, `cancel`, `listInbox`, `respond`, `queryTaxpayer`, `downloadPdf` |
+
+## İzinler
+
+`edocument.document.read|send|resend|cancel`, `edocument.inbox.read|respond|convert`, `edocument.taxpayer.query`, `edocument.settings.manage`, `edocument.provider.manage` (kimlik bilgileri; ayrı ve kısıtlı).
+
+## Ayarlar
+
+Şirket e-Fatura/e-Arşiv/e-İrsaliye kullanıcısı mı ve başlangıç tarihleri, varsayılan profil, seri eşlemesi (şube ve belge türü), e-Arşiv teslim yöntemi (e-posta, kâğıt), otomatik gönderim (kesinleştirmede hemen / toplu / elle), mükellef önbelleği süresi, durum sorgu aralığı, şablon.
+
+## Raporlar
+
+Gönderim özeti (tür, durum, gün), hatalı belgeler, yanıt bekleyen ve süresi dolan ticari faturalar, gelen belgeler ve dönüştürme oranı, seri kullanım raporu.
+
+## Bildirimler
+
+Belge kalıcı hataya düştü → faturayı kesinleştiren kullanıcı ve e-belge yöneticisi; ticari fatura reddedildi → satış temsilcisi ve finans; yeni gelen e-Fatura (günlük özet) → satın alma ve finans; yanıt süresinin dolmasına 2 gün kaldı → finans.
+
+## Türkiye'ye özgü
+
+Modülün tamamı Türkiye'ye özgüdür. 2026 itibarıyla e-Arşiv kapsamı genişlemiş, 2025 cirosu 10 milyon TL ve üzeri e-Fatura kullanıcıları için e-İrsaliye 1 Temmuz 2026'dan itibaren zorunlu hale gelmiştir; 1 Ocak 2027'den itibaren tüm faturaların elektronik olması beklenmektedir. Eşikler ve tarihler kod içinde sabit değildir; `base` parametre tablosunda tutulur ve mevzuat değiştikçe güncellenir.
+
+## Özel alanlar
+
+Yoktur. Belge içeriği kaynak belgeden gelir.
+
+## Kabul kriterleri
+
+1. e-Fatura kayıtlı alıcıya kesinleşen fatura e-Fatura, kayıtlı olmayan alıcıya e-Arşiv olarak kuyruğa girer.
+2. Tevkifatlı satış faturası TEVKIFAT tipinde, doğru tevkifat kodu ve tutarıyla UBL'ye çevrilir; şema doğrulamasından geçer.
+3. Numara `ABC2026000000001` biçimindedir; yıl değişince sıra 1'den başlar.
+4. Entegratör geçici hata dönerse belge yeniden denenir; 10 denemeden sonra `failed` olur ve bildirim gider.
+5. Gönderilmiş e-Fatura'nın finance'ta iptali engellenir ve iade faturası önerilir.
+6. Gelen e-Fatura, bilinen tedarikçi ve eşleşen ürün kodlarıyla taslak alış faturasına dönüştürülür; sipariş referansı taslağa taşınır.
+7. Entegratör parolası veritabanı dökümünde görünmez.
+
+## Sürüm aşamaları
+
+- **MVP:** e-Fatura (temel ve ticari) ve e-Arşiv gönderimi, durum izleme, numaralandırma, mükellef sorgusu, tek entegratör adaptörü, fatura paneli.
+- **v1.1:** Gelen kutusu ve dönüştürme, ticari fatura yanıtı, e-İrsaliye (giden ve gelen), ikinci entegratör adaptörü.
+- **Sonra:** e-Müstahsil, e-SMM, e-Defter berat, e-Gider Pusulası, doğrudan GİB entegrasyonu.
