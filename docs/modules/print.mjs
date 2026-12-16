@@ -1,7 +1,10 @@
 // Modül Kitapçığı PDF üretimi: out/kitap.html -> out/kitap.pdf (Playwright Chromium)
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright'
+import { createRequire } from 'node:module'
+
+// Playwright repoda bağımlılık değil; genel kurulumdan (NODE_PATH) yüklenir.
+const { chromium } = createRequire(import.meta.url)('playwright')
 
 const here = fileURLToPath(new URL('.', import.meta.url))
 const style = 'font-family:Liberation Sans,Arial,sans-serif;font-size:7.5pt;color:#7a8794;padding:0 18mm;width:100%'
