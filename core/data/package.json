@@ -8,8 +8,8 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@atlas/core-kernel": "workspace:*",
-    "@atlas/kernel": "workspace:*",
+    "@atlas/core-kernel": "*",
+    "@atlas/kernel": "*",
     "better-sqlite3": "^12.11.1"
   },
   "devDependencies": {

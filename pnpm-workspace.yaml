@@ -1,8 +1,0 @@
-packages:
-  - apps/*
-  - core/*
-  - packages/*
-  - addons/*
-
-onlyBuiltDependencies:
-  - better-sqlite3

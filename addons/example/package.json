@@ -9,7 +9,7 @@
     "./contracts": "./contracts/index.ts"
   },
   "dependencies": {
-    "@atlas/kernel": "workspace:*",
-    "@atlas/sdk": "workspace:*"
+    "@atlas/kernel": "*",
+    "@atlas/sdk": "*"
   }
 }

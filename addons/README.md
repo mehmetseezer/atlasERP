@@ -4,7 +4,7 @@
 kendi `package.json` ve `module.json` dosyasıyla bir workspace paketidir.
 Klasör yapısı ve import kuralları: Mimari Kitapçığı Bölüm 4.3–4.5.
 
-Mimari kurallar (`pnpm arch:check`):
+Mimari kurallar (`npm run arch:check`):
 
 - Addon'lar yalnızca `@atlas/sdk` ve `@atlas/kernel` paketlerini import eder; `core/`, `apps/`
   ve diğer `packages/*` asla.

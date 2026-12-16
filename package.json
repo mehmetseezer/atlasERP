@@ -4,18 +4,23 @@
   "private": true,
   "type": "module",
   "license": "UNLICENSED",
-  "packageManager": "pnpm@10.28.0",
   "engines": {
     "node": ">=24.0.0",
-    "pnpm": ">=10"
+    "npm": ">=10"
   },
+  "workspaces": [
+    "apps/*",
+    "core/*",
+    "packages/*",
+    "addons/*"
+  ],
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "arch:check": "depcruise --config tools/dependency-cruiser/rules.cjs apps core packages addons",
     "arch:verify": "node tools/dependency-cruiser/verify-rules.mjs",
     "arch:graph": "depcruise --config tools/dependency-cruiser/rules.cjs --output-type dot apps core packages addons",
-    "verify": "pnpm typecheck && pnpm arch:check && pnpm arch:verify && pnpm test"
+    "verify": "npm run typecheck && npm run arch:check && npm run arch:verify && npm test"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
