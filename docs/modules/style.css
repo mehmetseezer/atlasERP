@@ -1,0 +1,48 @@
+@font-face{font-family:'SS3';src:url(fonts/source-sans-3-latin-400-normal.woff2);font-weight:400;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'SS3';src:url(fonts/source-sans-3-latin-ext-400-normal.woff2);font-weight:400;unicode-range:U+0100-02AF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'SS3';src:url(fonts/source-sans-3-latin-600-normal.woff2);font-weight:600;unicode-range:U+0000-00FF,U+2000-206F,U+20AC}
+@font-face{font-family:'SS3';src:url(fonts/source-sans-3-latin-ext-600-normal.woff2);font-weight:600;unicode-range:U+0100-02AF,U+20A0-20C0}
+@font-face{font-family:'SS3';src:url(fonts/source-sans-3-latin-700-normal.woff2);font-weight:700;unicode-range:U+0000-00FF,U+2000-206F,U+20AC}
+@font-face{font-family:'SS3';src:url(fonts/source-sans-3-latin-ext-700-normal.woff2);font-weight:700;unicode-range:U+0100-02AF,U+20A0-20C0}
+@font-face{font-family:'SS3';src:url(fonts/source-sans-3-latin-400-italic.woff2);font-weight:400;font-style:italic;unicode-range:U+0000-00FF}
+@font-face{font-family:'SS3';src:url(fonts/source-sans-3-latin-ext-400-italic.woff2);font-weight:400;font-style:italic;unicode-range:U+0100-02AF}
+@font-face{font-family:'SCP';src:url(fonts/source-code-pro-latin-400-normal.woff2);font-weight:400}
+@font-face{font-family:'SCP';src:url(fonts/source-code-pro-latin-ext-400-normal.woff2);font-weight:400;unicode-range:U+0100-02AF}
+@page{size:A4;margin:22mm 18mm 20mm 18mm}
+html{font-family:'SS3',sans-serif;font-size:10pt;line-height:1.45;color:#1b1f24}
+body{margin:0}
+h1,h2,h3{color:#0f548c;font-weight:700;line-height:1.2;break-after:avoid}
+h1{font-size:20pt;margin:0 0 10pt;padding-bottom:6pt;border-bottom:2px solid #0f548c;break-before:page}
+h1 .header-section-number{color:#7a8794;margin-right:8pt}
+h2{font-size:13pt;margin:16pt 0 6pt}
+h2 .header-section-number{color:#7a8794;margin-right:6pt;font-weight:600}
+h3{font-size:11pt;margin:12pt 0 4pt}
+h1.part{font-size:28pt;border:0;margin-top:70mm;text-align:left;color:#0f548c}
+p,li{orphans:3;widows:3}
+code{font-family:'SCP',monospace;font-size:8.6pt;background:#eef3f8;color:#0b3d66;padding:0 2px;border-radius:2px}
+table{border-collapse:collapse;width:100%;margin:6pt 0 10pt;font-size:8.8pt;break-inside:auto}
+tr{break-inside:avoid}
+th{background:#0f548c;color:#fff;text-align:left;font-weight:600;padding:4pt 5pt}
+td{border-bottom:1px solid #d6dde4;padding:3.5pt 5pt;vertical-align:top}
+tbody tr:nth-child(even) td{background:#f5f8fb}
+thead{display:table-header-group}
+td code{font-size:8pt;word-break:break-word}
+img{max-width:100%;display:block;margin:8pt auto}
+figure{margin:8pt 0;break-inside:avoid}
+figcaption{text-align:center;font-size:8.5pt;color:#5a6672}
+ul,ol{padding-left:18pt;margin:4pt 0 8pt}
+li{margin:2pt 0}
+.cover{height:250mm;display:flex;flex-direction:column;justify-content:center;break-after:page}
+.cover .k{font-size:11pt;letter-spacing:3pt;color:#7a8794;font-weight:600}
+.cover .t{font-size:38pt;font-weight:700;color:#0f548c;margin:8pt 0 4pt;line-height:1.05}
+.cover .s{font-size:14pt;color:#3a4652}
+.cover .m{margin-top:40mm;font-size:10pt;color:#5a6672;border-top:2px solid #0f548c;padding-top:8pt}
+nav#TOC{break-after:page}
+nav#TOC::before{content:'İçindekiler';display:block;font-size:20pt;font-weight:700;color:#0f548c;border-bottom:2px solid #0f548c;padding-bottom:6pt;margin-bottom:10pt}
+nav#TOC ul{list-style:none;padding-left:0;margin:0}
+nav#TOC li{margin:1.5pt 0;font-size:10pt}
+nav#TOC a{color:#1b1f24;text-decoration:none}
+nav#TOC .toc-section-number{display:inline-block;width:22pt;color:#0f548c;font-weight:600}
+a{color:#0f548c}
+td:first-child{white-space:normal}
+table td:first-child code, table td:first-child strong code{white-space:nowrap}

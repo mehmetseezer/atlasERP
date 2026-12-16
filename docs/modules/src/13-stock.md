@@ -1,0 +1,158 @@
+# stock · Stok ve depo
+
+## Amaç ve kapsam
+
+Fiziksel malın nerede, ne kadar ve hangi maliyetle bulunduğunu yönetir. Kapsam:
+
+- Depo ve lokasyon (raf, göz) ağacı; sanal lokasyonlar (tedarikçi, müşteri, üretim, fire, sayım farkı, transit).
+- Stok hareketi: her miktar değişimi kaynaktan hedefe bir harekettir (çift taraflı stok kaydı).
+- Transfer emirleri: mal kabul, sevk, depolar arası transfer, iç transfer; tek adımlı ve iki/üç adımlı akış (toplama → paketleme → sevk).
+- Rezervasyon ve kullanılabilir miktar.
+- Lot ve seri numarası, son kullanma tarihi, FEFO.
+- Stok sayımı (tam ve döngüsel), sayım farkı.
+- Yeniden sipariş noktası ve minimum/maksimum kuralları (satın alma veya üretim önerisi).
+- Maliyetlendirme: hareketli ağırlıklı ortalama, FIFO, standart maliyet; stok değerleme ve maliyet kapanışı.
+- Karantina ve bloke stok (quality ile).
+
+## Kapsam dışı
+
+- Satış siparişi, satın alma siparişi: `sales`, `purchase`. Bu modüller stoka komut verir.
+- İrsaliyenin GİB'e gönderilmesi: `edocument` (stok, sevk tamamlanınca olay yayınlar).
+- Muhasebe fişi: `accounting`, `stock.valuation-posted.v1` olayını dinler.
+
+## Bağımlılıklar
+
+Zorunlu: `base`, `product`. Opsiyonel: `contacts` (sevk adresi ve cari bilgisi göstermek için). Komut vermez; olay dinlemez. Üst modüller (sales, purchase, manufacturing, quality, maintenance, pos) stoka komut verir.
+
+## Varlıklar
+
+| Tablo | Açıklama | Önemli alanlar |
+|---|---|---|
+| **`stock_warehouses`** | Depo | `code`, `name`, `branch_id`, `address`, `type` (`main`, `store`, `transit`, `consignment`), `delivery_steps` (1, 2, 3), `receipt_steps` (1, 2, 3), `is_active` |
+| `stock_locations` | Lokasyon | `warehouse_id`, `code`, `name`, `parent_id`, `usage` (`internal`, `supplier`, `customer`, `production`, `scrap`, `inventory_loss`, `transit`, `quarantine`), `is_blocked`, `barcode` |
+| **`stock_transfers`** | Transfer emri | `type` (`receipt`, `delivery`, `internal`, `return_in`, `return_out`, `production_in`, `production_out`), `warehouse_id`, `from_location_id`, `to_location_id`, `partner_id`, `delivery_address`, `scheduled_date`, `done_date`, `source_type`, `source_id`, `source_no`, `carrier`, `vehicle_plate`, `driver_name`, `driver_national_id`, `backorder_of_id`, `notes` |
+| `stock_transfer_lines` | Transfer satırı | `transfer_id`, `variant_id`, `uom_id`, `qty_demand`, `qty_done`, `from_location_id`, `to_location_id`, `source_line_id` |
+| **`stock_moves`** | Stok hareketi (değişmez kayıt) | `variant_id`, `qty` (stok biriminde, her zaman pozitif), `from_location_id`, `to_location_id`, `lot_id`, `date`, `transfer_line_id`, `unit_cost` (ölçek 4), `value`, `reason` |
+| `stock_quants` | Lokasyon bazında anlık miktar (hareketlerden türetilir, okuma için) | `variant_id`, `location_id`, `lot_id`, `qty`, `reserved_qty` |
+| `stock_lots` | Lot / seri | `variant_id`, `code`, `expiry_date`, `production_date`, `supplier_lot`, `is_serial` |
+| `stock_reservations` | Rezervasyon | `variant_id`, `warehouse_id`, `location_id`, `lot_id`, `qty`, `source_type`, `source_line_id`, `status` |
+| **`stock_counts`** | Sayım | `warehouse_id`, `location_ids`, `type` (`full`, `cycle`, `product`), `count_date`, `freeze` (sayım sırasında hareket engeli) |
+| `stock_count_lines` | Sayım satırı | `count_id`, `variant_id`, `location_id`, `lot_id`, `qty_expected`, `qty_counted`, `counted_by` |
+| `stock_reorder_rules` | Yeniden sipariş kuralı | `variant_id`, `warehouse_id`, `min_qty`, `max_qty`, `multiple`, `route` (`buy`, `manufacture`), `lead_days` |
+| `stock_cost_layers` | FIFO katmanı | `variant_id`, `move_id`, `qty_remaining`, `unit_cost` |
+| `stock_average_costs` | Ortalama maliyet | `variant_id`, `warehouse_id` (ayara göre şirket veya depo bazlı), `avg_cost`, `qty`, `updated_at` |
+| `stock_valuations` | Değerleme kaydı (muhasebeye giden) | `move_id`, `variant_id`, `qty`, `value`, `account_role` (`inventory`, `cogs`, `variance`, `scrap`), `posted` |
+| `stock_period_locks` | Stok dönem kilidi | `period`, `locked_at`, `locked_by` |
+
+## Durum makinesi
+
+Transfer emri:
+
+| Durum | Anlamı | Geçiş komutu |
+|---|---|---|
+| `draft` | Taslak | `ConfirmTransfer` → `waiting` veya `ready` |
+| `waiting` | Stok bekleniyor (yetersiz) | Stok gelince otomatik `ready` |
+| `ready` | Rezerve edildi, işlenebilir | `ValidateTransfer` → `done`; kısmi ise kalan miktar için `backorder` belgesi oluşur |
+| `done` | Tamamlandı; hareketler oluştu | `ReturnTransfer` ile iade belgesi üretilir (geri alma değil) |
+| `cancelled` | İptal; rezervasyon çözüldü | yok |
+
+Sayım: `draft` → `in_progress` (sayım listesi oluştu, freeze ise hareket engeli) → `review` (fark listesi) → `done` (fark hareketleri oluştu) · `cancelled`.
+
+## İş kuralları
+
+1. Stok miktarı yalnızca `stock_moves` ile değişir. `stock_quants` türetilmiş tablodur; doğrudan yazılamaz ve gerektiğinde hareketlerden yeniden hesaplanabilir (tutarlılık komutu).
+2. Hareket değiştirilemez ve silinemez. Hata düzeltmesi ters hareketle yapılır.
+3. İç lokasyondan çıkış miktarı, o lokasyon ve lot için eldeki miktarı aşamaz. Negatif stok ayarı açılırsa (şirket bazında) eksiye düşmeye izin verilir ve maliyet son bilinen maliyetle alınıp düzeltme kaydı sonradan üretilir. Varsayılan: negatif stok kapalı.
+4. Kullanılabilir miktar = eldeki − rezerve − karantina/bloke. Satış ve üretim yalnızca kullanılabilir miktarı görür.
+5. Seri takipli üründe her seri numarası bir adettir; aynı seri iki kez stokta olamaz. Lot takipli üründe giriş hareketinde lot zorunludur.
+6. FEFO: son kullanma tarihi takip edilen üründe rezervasyon en yakın SKT'li lottan başlar; SKT'si geçmiş lot rezerve edilmez.
+7. Maliyetlendirme yöntemi kategori bazında seçilir ve stok hareketi gördükten sonra değiştirilemez (değişiklik dönem başında, değerleme farkı fişiyle yapılır). Hareketli ağırlıklı ortalamada her girişte ortalama yeniden hesaplanır; çıkışlar o anki ortalamayla değerlenir. FIFO'da çıkış en eski katmandan düşer. Türkiye'de LIFO kullanılmaz (seçenek sunulmaz).
+8. Alış faturası mal kabulden farklı fiyatla gelirse `purchase` bunu fark eder ve `AdjustReceiptCost` komutunu gönderir (stok finansı bilmez). Fark, kalan stok oranında maliyete, satılmış kısım oranında satılan malın maliyetine dağıtılır ve ek değerleme kaydı üretilir.
+9. Kapalı stok dönemine tarihli hareket oluşturulamaz.
+10. Sevk tamamlandığında (`delivery`, `done`) olay yayınlanır; irsaliye bilgileri (araç plakası, sürücü) e-İrsaliye için transferde tutulur.
+11. Sayım freeze ise sayım süresince ilgili lokasyonlarda hareket engellenir; freeze değilse sayım tarihinden sonraki hareketler fark hesabından düşülür.
+12. Yeniden sipariş kuralı, kullanılabilir + gelecek (açık alış/üretim) miktar < min olduğunda (max − bu toplam) miktarını `multiple`'a yuvarlayarak öneri üretir; öneri `purchase` veya `manufacturing` tarafından olay ile alınır.
+
+## Ekranlar ve menü
+
+Modül seçicide **Stok yönetimi** adıyla görünür.
+
+| Menü grubu | Sayfa | Kalıp |
+|---|---|---|
+| — | Depo çalışma alanı (bugün sevk edilecek, bekleyen mal kabul, geciken transferler, stok eksikliği, SKT yaklaşan) | Çalışma alanı |
+| İşlemler | Mal kabuller, Sevkiyatlar, Depo transferleri, İadeler | Liste, Kayıt (transfer: satırlar, lot/seri girişi, barkodla okutma) |
+| İşlemler | Toplama listesi (dalga), Paketleme | Liste |
+| Stok | Stok durumu (ürün × depo), Lokasyon bazında stok, Lot ve seriler, Stok hareketleri | Liste (salt okuma) |
+| Sayım | Sayımlar, Sayım girişi (mobil uyumlu, barkod) | Liste, Kayıt |
+| Planlama | Yeniden sipariş kuralları, İkmal önerileri | Liste |
+| Değerleme | Stok değerleme, Maliyet kapanışı, Dönem kilitleri | Liste, Kayıt |
+| Raporlar | Bölüm "Raporlar" | Rapor |
+| Kurulum | Depolar, Lokasyonlar, Stok ayarları | Liste, Kayıt |
+
+## Sözleşmeler
+
+| Tür | Ad | Açıklama |
+|---|---|---|
+| Komut | `CreateDeliveryOrder(source, lines, warehouse, address, date)` | sales, pos, purchase (iade) kullanır; transfer `ready`/`waiting` |
+| Komut | `CreateReceiptOrder(source, lines, warehouse, date)` | purchase, sales (iade) kullanır |
+| Komut | `CancelTransferBySource(source)` | Kaynak belge iptalinde |
+| Komut | `ReserveStock(source, lines)`, `ReleaseReservation(source)` | sales, manufacturing |
+| Komut | `ConsumeMaterials(workOrder, lines)`, `ReceiveProduction(workOrder, lines)` | manufacturing |
+| Komut | `AdjustReceiptCost(receiptLineId, newUnitCost, reason)` | purchase; fatura fiyat farkı |
+| Komut | `MoveToQuarantine(lines, reason)`, `ReleaseFromQuarantine(lines)`, `ScrapStock(lines, reason)` | quality, maintenance |
+| Sorgu | `GetAvailability(variantId, warehouseId?, date?)` | Eldeki, rezerve, kullanılabilir, gelecek |
+| Sorgu | `GetLots(variantId, warehouseId)` | Lot/seri ve SKT |
+| Sorgu | `GetTransfer(id)`, `ListTransfersBySource(source)` | Kaynak belgeden sevk durumunu görmek için |
+| Sorgu | `GetUnitCost(variantId, warehouseId?)` | Ortalama veya standart maliyet (`product.cost.read` gerekir) |
+| Olay | `stock.delivery-done.v1` | transfer, kaynak, satır bazında sevk edilen miktar, lot/seri, araç ve sürücü bilgisi |
+| Olay | `stock.receipt-done.v1` | transfer, kaynak, satır bazında kabul miktarı, lot |
+| Olay | `stock.return-received.v1` | müşteri iadesi girişi |
+| Olay | `stock.transfer-cancelled.v1` | kaynak |
+| Olay | `stock.valuation-posted.v1` | değerleme kayıtları (hesap rolü, tutar) |
+| Olay | `stock.reorder-suggested.v1` | varyant, depo, miktar, rota |
+| Olay | `stock.delivery-requested.v1` | sevk emri oluştu (quality çıkış kontrolü için) |
+| Olay | `stock.low-stock.v1` | kritik seviye altına düştü |
+| Genişleme noktası | `stock.can-ship` | Transfer tamamlanmadan önce sorulur; quality çıkış kontrolü "hayır" ve gerekçe dönebilir |
+| Genişleme noktası | `stock.transfer-panel` | Transfer kaydında başka modüllerin paneli (edocument e-İrsaliye, quality muayene) |
+| Genişleme noktası | `stock.receipt-destination` | Mal kabulde hedef lokasyonu değiştirme (quality giriş kontrolü varsa karantina lokasyonu) |
+
+## İzinler
+
+`stock.transfer.read|create|update|confirm|validate|cancel`, `stock.move.read`, `stock.count.read|create|validate`, `stock.reorder.manage`, `stock.valuation.read|close`, `stock.warehouse.manage`, `stock.settings.manage`. Kayıt kuralı: "yalnızca atanmış depolar".
+
+## Ayarlar
+
+Negatif stok, maliyet bazı (şirket / depo), varsayılan maliyet yöntemi, sevk ve kabul adım sayısı, otomatik rezervasyon (sipariş onayında / sevk emrinde), FEFO, sayımda freeze varsayılanı, barkod okutma zorunluluğu.
+
+## Raporlar
+
+Stok durumu (tarihe göre geriye dönük), stok hareket dökümü, stok yaşlandırma, SKT raporu, ABC analizi, depo bazında değer, envanter (yıl sonu envanter defteri için miktar ve değer), sayım farkları, devir hızı, ölü stok.
+
+## Bildirimler
+
+Kritik stok → satın alma sorumlusu; SKT yaklaşan lot → depo sorumlusu; geciken transfer → depo sorumlusu; sayım farkı eşik üstü → depo müdürü.
+
+## Türkiye'ye özgü
+
+e-İrsaliye alanları (araç plakası, dorse plakası, sürücü adı ve TCKN, taşıyıcı VKN); irsaliye düzenleme ve fiili sevk zamanı; LIFO yokluğu; yıl sonu envanter ve envanter defteri için değerleme raporu; konsinye depo.
+
+## Özel alanlar
+
+Depo, lokasyon, transfer emri, lot.
+
+## Kabul kriterleri
+
+1. Mal kabul (100 adet × 10,00) ve (100 adet × 12,00) sonrası ortalama 11,00; 50 adet çıkış 550,00 değerlenir. FIFO'da aynı çıkış 500,00 değerlenir.
+2. Negatif stok kapalıyken eldekinden fazla çıkış reddedilir; açıkken izin verilir ve düzeltme kaydı sonradan oluşur.
+3. Kısmi sevk: 10 adetlik sevk emrinde 6 adet doğrulanır, 4 adet için backorder oluşur; olay 6 adetle yayınlanır.
+4. Seri takipli üründe aynı seri ikinci kez girilemez.
+5. FEFO: farklı SKT'li iki lottan en yakın SKT'li rezerve edilir; süresi geçmiş lot rezerve edilmez.
+6. Sayım farkı (+3, −2) için sayım farkı lokasyonuna hareketler ve değerleme kaydı oluşur.
+7. Tekrar gelen aynı komut (aynı idempotency anahtarı) ikinci transfer oluşturmaz.
+8. Kapalı döneme tarihli hareket reddedilir.
+
+## Sürüm aşamaları
+
+- **MVP:** Depo, lokasyon, tek adımlı kabul/sevk/transfer, hareket, quants, rezervasyon, lot/seri, ortalama maliyet, sayım, stok raporları, satış/satın alma komutları ve olayları.
+- **v1.1:** İki/üç adımlı akış, FIFO, FEFO, yeniden sipariş kuralları, fatura fiyat farkı dağıtımı, dönem kilidi, mobil sayım.
+- **Sonra:** Dalga toplama, konsinye, el terminali uygulaması, standart maliyet (manufacturing ile).
