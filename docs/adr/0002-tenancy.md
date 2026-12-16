@@ -1,6 +1,6 @@
 # ADR-0002: Tenancy (çok şirket)
 
-- **Durum:** Öneri
+- **Durum:** Kabul edildi
 - **Tarih:** 2026-12-16
 - **Kaynak:** Mimari Kitapçığı v2.1 — Bölüm 1.2, 7.6, 8.7
 

@@ -1,6 +1,6 @@
 # ADR-0008: Güvenlik protokolü ve kimlik sahipliği
 
-- **Durum:** Öneri
+- **Durum:** Kabul edildi
 - **Tarih:** 2026-12-16
 - **Kaynak:** Mimari Kitapçığı v2.1 — Bölüm 1.2, 3.7, 7.5, 8
 

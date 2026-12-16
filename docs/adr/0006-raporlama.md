@@ -1,6 +1,6 @@
 # ADR-0006: Raporlama ve modüller arası okuma
 
-- **Durum:** Öneri
+- **Durum:** Kabul edildi
 - **Tarih:** 2026-12-16
 - **Kaynak:** Mimari Kitapçığı v2.1 — Bölüm 7.5, 7.8
 

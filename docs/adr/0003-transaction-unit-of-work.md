@@ -1,6 +1,6 @@
 # ADR-0003: Transaction ve Unit of Work
 
-- **Durum:** Öneri
+- **Durum:** Kabul edildi
 - **Tarih:** 2026-12-16
 - **Kaynak:** Mimari Kitapçığı v2.1 — Bölüm 1.2, 3.7, 7.2, 7.7
 

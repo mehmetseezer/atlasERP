@@ -1,6 +1,6 @@
 # ADR-0004: Kuyruk ve outbox
 
-- **Durum:** Öneri
+- **Durum:** Kabul edildi
 - **Tarih:** 2026-12-16
 - **Kaynak:** Mimari Kitapçığı v2.1 — Bölüm 1.2, 3.6, 6.2–6.5, 14.5
 
