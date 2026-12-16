@@ -1,3 +1,5 @@
 export * from './company-context.ts'
 export * from './authorization.ts'
+export * from './identity.ts'
+export * from './session-store.ts'
 export * from './tokens.ts'

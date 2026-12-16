@@ -21,6 +21,6 @@ describe('SqliteDatabaseManager', () => {
       .reader()
       .all<{ name: string }>("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'core_%' ORDER BY name")
       .map((r) => r.name)
-    expect(tables).toEqual(['core_migrations', 'core_modules', 'core_outbox', 'core_schema'])
+    expect(tables).toEqual(['core_migrations', 'core_modules', 'core_outbox', 'core_schema', 'core_sessions'])
   })
 })
