@@ -83,5 +83,31 @@ export function registerShellGlobals(edge: { global: (key: string, value: unknow
   edge.global('resolveQuickCreateRoute', () => null)
   edge.global('resolveModuleColor', () => '#0f6cbd')
   edge.global('appEnv', process.env.NODE_ENV ?? 'development')
+  edge.global('formatDateTime', (value: unknown) => formatDisplayDate(value, true))
+  edge.global('formatDate', (value: unknown) => formatDisplayDate(value, false))
   edge.global('viteEntrypoints', ['apps/server/resources/css/app.css', 'packages/ui/js/index.js'])
+}
+
+/** Görüntüleme saat dilimi: veri UTC saklanır, kullanıcıya yerel saatle gösterilir. */
+const DISPLAY_TZ = process.env.ATLAS_DISPLAY_TZ ?? 'Europe/Istanbul'
+const dateFormat = new Intl.DateTimeFormat('tr-TR', { timeZone: DISPLAY_TZ, day: '2-digit', month: '2-digit', year: 'numeric' })
+const dateTimeFormat = new Intl.DateTimeFormat('tr-TR', {
+  timeZone: DISPLAY_TZ,
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+
+export function formatDisplayDate(value: unknown, withTime: boolean): string {
+  if (value === null || value === undefined || value === '') return ''
+  const date =
+    value instanceof Date
+      ? value
+      : typeof (value as { toJSDate?: unknown }).toJSDate === 'function'
+        ? (value as { toJSDate: () => Date }).toJSDate()
+        : new Date(String(value))
+  if (Number.isNaN(date.getTime())) return String(value)
+  return (withTime ? dateTimeFormat : dateFormat).format(date)
 }

@@ -1,0 +1,46 @@
+{{--
+  Atlas v4 — İşlem çubuğu (etiketli kümeler, D365 tarzı)
+  Props:
+    groups: [{ caption?, items: [{ text, icon?, href?, variant?, type?, form?, disabled?, attributes? }] }]
+    end:    [{ text?, icon, href?, attributes? }]   — sağ uçtaki ikincil işlemler
+    flat:   true → köşesiz, gölgesiz (sayfa üst bandı)
+    label:  erişilebilir ad (varsayılan "İşlemler")
+--}}
+@let(groups = $props.get('groups') || [])
+@let(endItems = $props.get('end') || [])
+<div role="toolbar" aria-label="{{ $props.get('label') || 'İşlemler' }}" class="ax-cmdbar{{ $props.get('flat') ? ' ax-cmdbar--flat' : '' }}">
+  @each(group in groups)
+    <div class="ax-cmdbar__group" role="group" aria-label="{{ group.caption || '' }}">
+      <div class="ax-cmdbar__buttons">
+        @each(item in (group.items || []))
+          @!component('ui::components/button', {
+            text: item.text,
+            icon: item.icon,
+            href: item.href,
+            type: item.type || 'button',
+            variant: item.variant || 'subtle',
+            disabled: item.disabled,
+            attributes: Object.assign({}, item.attributes || {}, item.form ? { form: item.form } : {})
+          })
+        @end
+      </div>
+      @if(group.caption)
+        <div class="ax-cmdbar__caption" aria-hidden="true">{{ group.caption }}</div>
+      @end
+    </div>
+  @end
+  <div class="ax-cmdbar__grow"></div>
+  @if(endItems.length)
+    <div class="ax-cmdbar__end">
+      @each(item in endItems)
+        @!component('ui::components/button', {
+          text: item.text,
+          icon: item.icon,
+          href: item.href,
+          variant: 'subtle',
+          attributes: Object.assign({ title: item.title || item.text || '' }, item.attributes || {})
+        })
+      @end
+    </div>
+  @end
+</div>

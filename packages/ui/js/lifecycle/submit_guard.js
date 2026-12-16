@@ -4,7 +4,23 @@
  * Extracted verbatim from the legacy resources/js/app.js.
  */
 
+function restore(btn) {
+  if (!btn || !('originalOpacity' in btn.dataset)) return
+  btn.style.opacity = btn.dataset.originalOpacity || ''
+  btn.style.pointerEvents = ''
+  delete btn.dataset.originalOpacity
+}
+
 export function installSubmitGuard(Alpine) {
+  // Turbo Stream yanıtları turbo:load tetiklemez; gönderim bitince bekleme göstergesini hemen kapat.
+  document.addEventListener('turbo:submit-end', (event) => {
+    Alpine.store('loading').stop()
+    const form = event.target
+    if (form instanceof HTMLFormElement) {
+      form.querySelectorAll('button[type="submit"]').forEach(restore)
+    }
+  })
+
   document.addEventListener('submit', (event) => {
     const form = event.target
     if (!(form instanceof HTMLFormElement)) return
@@ -21,9 +37,9 @@ export function installSubmitGuard(Alpine) {
     submitBtn.dataset.originalOpacity = submitBtn.style.opacity || ''
     submitBtn.style.opacity = '0.7'
     submitBtn.style.pointerEvents = 'none'
+    // Turbo dışı gönderimler için güvenlik ağı
     setTimeout(() => {
-      submitBtn.style.opacity = submitBtn.dataset.originalOpacity || ''
-      submitBtn.style.pointerEvents = ''
+      restore(submitBtn)
       Alpine.store('loading').stop()
     }, 6000)
   })

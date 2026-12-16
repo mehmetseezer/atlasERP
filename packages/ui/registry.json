@@ -2192,6 +2192,34 @@
       "js": [
         "fluentDataGrid"
       ]
+    },
+    "command-bar": {
+      "partial": "ui::components/command_bar",
+      "file": "views/components/command_bar.edge",
+      "label": "Command bar",
+      "icon": "ti ti-layout-navbar",
+      "category": "layout",
+      "builder": true,
+      "slots": [],
+      "description": "Etiketli kümelerden oluşan işlem çubuğu (Kayıt, Onay, Süreç, Çıktı)",
+      "props": {
+        "groups": {
+          "type": "array",
+          "shape": {
+            "caption": "string",
+            "items": "array"
+          }
+        },
+        "end": {
+          "type": "array"
+        },
+        "flat": {
+          "type": "boolean"
+        },
+        "label": {
+          "type": "string"
+        }
+      }
     }
   }
 }

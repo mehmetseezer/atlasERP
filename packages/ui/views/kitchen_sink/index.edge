@@ -123,6 +123,9 @@
   @component('ui::kitchen_sink/block', { key: 'bpf-bar', stack: true })
     @!component('ui::components/bpf_bar', { stages: fixtures.stages, activeId: 'propose' })
   @end
+  @component('ui::kitchen_sink/block', { key: 'command-bar' })
+    @!component('ui::components/command_bar', { groups: [{ caption: 'Kayıt', items: [{ text: 'Yeni sipariş', icon: 'ti ti-plus', variant: 'primary' }, { text: 'Düzenle', icon: 'ti ti-pencil' }, { text: 'Sil', icon: 'ti ti-trash', variant: 'danger' }] }, { caption: 'Onay', items: [{ text: 'Onayla', icon: 'ti ti-circle-check' }, { text: 'Reddet', icon: 'ti ti-x' }] }, { caption: 'Çıktı', items: [{ text: 'Yazdır', icon: 'ti ti-printer' }, { text: 'Excel', icon: 'ti ti-file-spreadsheet' }] }], end: [{ icon: 'ti ti-history', text: 'Geçmiş' }] })
+  @end
   @component('ui::kitchen_sink/block', { key: 'quick-filter' })
     @!component('ui::components/quick_filter', { fields: [{ value: 'number', label: 'Sipariş no' }, { value: 'customer', label: 'Müşteri' }] })
   @end
