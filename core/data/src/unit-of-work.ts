@@ -91,6 +91,12 @@ export interface TransactionManagerOptions {
   context: ExecutionContext
   ids: IdGenerator
   onAfterCommitError?: (error: unknown) => void
+  /**
+   * Yazma kilidini bu süreden (ms) uzun tutan transaction'lar bildirilir
+   * (yavaş transaction diğer yazmaları bekletir; PDF 7.2, 7.7). 0 = kapalı.
+   */
+  slowTransactionMs?: number
+  onSlowTransaction?: (info: { uowId: string; heldMs: number; committed: boolean }) => void
 }
 
 export type OutboxListener = () => void
@@ -105,6 +111,8 @@ export class TransactionManager {
   readonly #context: ExecutionContext
   readonly #ids: IdGenerator
   readonly #onAfterCommitError: (error: unknown) => void
+  readonly #slowTransactionMs: number
+  readonly #onSlowTransaction: NonNullable<TransactionManagerOptions['onSlowTransaction']>
   readonly #outboxListeners = new Set<OutboxListener>()
 
   constructor(options: TransactionManagerOptions) {
@@ -112,6 +120,8 @@ export class TransactionManager {
     this.#context = options.context
     this.#ids = options.ids
     this.#onAfterCommitError = options.onAfterCommitError ?? (() => {})
+    this.#slowTransactionMs = options.slowTransactionMs ?? 0
+    this.#onSlowTransaction = options.onSlowTransaction ?? (() => {})
   }
 
   /**
@@ -171,9 +181,12 @@ export class TransactionManager {
   }
 
   async #runWrite<T>(fn: (uow: UnitOfWork) => Promise<T> | T): Promise<T> {
-    const release = await this.#db.writeLock.acquire()
+    const release = await this.#db.acquireWriteLock()
+    const lockedAt = performance.now()
     let afterCommit: Array<() => void | Promise<void>>
     let result: T
+    let uowId = ''
+    let committed = false
     try {
       let trx
       try {
@@ -182,10 +195,12 @@ export class TransactionManager {
         throw mapIfDriverError(this.#db, error)
       }
       const uow = new UnitOfWork(this.#ids.next(), new LucidConnection(trx, false), false)
+      uowId = uow.id
       try {
         result = await this.#withUow(uow, () => fn(uow))
         const flushed = await this.#flushOutbox(uow)
         await trx.commit()
+        committed = true
         afterCommit = uow.markCommitted()
         if (flushed > 0) for (const listener of this.#outboxListeners) afterCommit.push(listener)
       } catch (error) {
@@ -195,6 +210,14 @@ export class TransactionManager {
       }
     } finally {
       release()
+      const heldMs = performance.now() - lockedAt
+      if (this.#slowTransactionMs > 0 && heldMs >= this.#slowTransactionMs) {
+        try {
+          this.#onSlowTransaction({ uowId, heldMs: Math.round(heldMs), committed })
+        } catch {
+          // gözlem kancası işi bozamaz
+        }
+      }
     }
     for (const callback of afterCommit) {
       try {

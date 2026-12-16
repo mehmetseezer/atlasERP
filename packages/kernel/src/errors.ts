@@ -88,6 +88,43 @@ export class InfrastructureError extends AtlasError {
   }
 }
 
+/**
+ * Geçici kapasite sorunu (503): istek daha sonra tekrarlanabilir. Örnek: yazma
+ * kilidi süre içinde alınamadı. `retryAfterSeconds` HTTP Retry-After başlığına yazılır.
+ */
+export class ServiceUnavailableError extends AtlasError {
+  readonly code: string = 'SERVICE_UNAVAILABLE'
+  readonly httpStatus: number = 503
+  readonly exitCode: number = 11
+  readonly retryAfterSeconds: number | undefined
+
+  constructor(message: string, options: { details?: ErrorDetails; cause?: unknown; retryAfterSeconds?: number } = {}) {
+    super(message, options)
+    this.retryAfterSeconds = options.retryAfterSeconds
+  }
+
+  override get publicMessage(): string {
+    return 'Sistem şu anda yoğun; lütfen biraz sonra tekrar deneyin.'
+  }
+}
+
+/** İstek ya da deneme sınırı aşıldı (429). `retryAfterSeconds` HTTP Retry-After başlığına yazılır. */
+export class TooManyRequestsError extends AtlasError {
+  readonly code: string = 'TOO_MANY_REQUESTS'
+  readonly httpStatus: number = 429
+  readonly exitCode: number = 12
+  readonly retryAfterSeconds: number
+
+  constructor(message: string, options: { details?: ErrorDetails; retryAfterSeconds: number }) {
+    super(message, { ...(options.details ? { details: options.details } : {}) })
+    this.retryAfterSeconds = options.retryAfterSeconds
+  }
+
+  override get publicMessage(): string {
+    return 'Çok fazla deneme yapıldı. Lütfen biraz sonra tekrar deneyin.'
+  }
+}
+
 /** Company bağlamı gerektiren bir işlem bağlamsız çağrıldı (PDF 7.6). */
 export class MissingCompanyContextError extends AtlasError {
   readonly code: string = 'MISSING_COMPANY_CONTEXT'

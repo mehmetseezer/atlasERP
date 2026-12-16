@@ -4,7 +4,8 @@
  *
  *   1 TLS/Proxy        reverse proxy (dağıtım); trustProxy kapalı (config/app.ts)
  *   2 Başlık + CORS    security_headers + shield (CSP/HSTS/frame/nosniff) + cors
- *   3 Limitler         rate_limit (429) → bodyparser limiti (413)
+ *   3 Limitler         rate_limit (429) → bodyparser limiti (413); giriş uçlarında
+ *                      ek olarak middleware.authThrottle (sıkı IP sınırı + hesap/IP kademeli kilit)
  *   4 CSRF             shield (419)
  *   5 Authentication   request_context: oturum → IdentityStore → Principal (401)
  *   6 Company Context  request_context: üyelik doğrulaması (403)
@@ -31,3 +32,8 @@ router.use([
   () => import('@adonisjs/shield/shield_middleware'),
   () => import('../http/middleware/request_context_middleware.ts'),
 ])
+
+/** Route bazlı (named) middleware. */
+export const middleware = router.named({
+  authThrottle: () => import('../http/middleware/auth_throttle_middleware.ts'),
+})

@@ -20,7 +20,7 @@ describe('HTTP adaptörü (Aşama 4)', () => {
     harness = await startHttpApp({
       memberships: { [DEV_USER_ID]: ['co-A'] },
       installModules: ['example'],
-      env: { RATE_LIMIT_PER_MINUTE: '120' },
+      env: { RATE_LIMIT_PER_MINUTE: '120', AUTH_RATE_LIMIT_PER_MINUTE: '30', AUTH_ACCOUNT_FREE_ATTEMPTS: '3' },
     })
   }, 60_000)
 
@@ -206,6 +206,39 @@ describe('HTTP adaptörü (Aşama 4)', () => {
       headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
     })
     expect(response.status).toBe(413)
+  })
+
+  it('kilitli hesapla giriş denemesi handler’a ulaşmadan 429 + Retry-After alır (PDF 8.5)', async () => {
+    await harness.recordLoginFailures('Kilitli@Example.com', 4)
+    const client = harness.client()
+    await client.get('/')
+    const locked = await client.request('POST', '/_dev/login', {
+      form: { _csrf: client.csrfToken, account: 'kilitli@example.com' },
+      headers: { accept: 'application/json' },
+    })
+    expect(locked.status).toBe(429)
+    expect(Number(locked.headers.get('retry-after'))).toBeGreaterThan(0)
+    expect(JSON.parse(locked.text).error).toMatchObject({ code: 'TOO_MANY_REQUESTS' })
+    expect(locked.text).not.toMatch(/kilitli@example\.com/i)
+    // Başka hesap etkilenmez
+    const other = await client.request('POST', '/_dev/login', {
+      form: { _csrf: client.csrfToken, account: 'baska@example.com' },
+      headers: { accept: 'application/json' },
+    })
+    expect(other.status).toBe(303)
+  })
+
+  // Giriş uçlarının sıkı IP sınırı; sonrasında aynı IP'den giriş engellenir, bu yüzden sona yakın.
+  it('giriş uçlarında genel sınırdan sıkı IP sınırı uygulanır', async () => {
+    const client = harness.client()
+    await client.get('/')
+    let status = 0
+    let sent = 0
+    for (; sent < 40 && status !== 429; sent++) {
+      status = (await client.request('POST', '/_dev/login', { form: { _csrf: client.csrfToken }, headers: { accept: 'application/json' } })).status
+    }
+    expect(status).toBe(429)
+    expect(sent).toBeLessThanOrEqual(31)
   })
 
   // Sınır aşıldığında aynı IP'den sonraki istekler de engellenir; bu yüzden en sonda.

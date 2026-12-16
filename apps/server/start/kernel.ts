@@ -27,6 +27,7 @@ import { DataTokens, ScopedModelAdapter, SqliteDatabaseManager, TransactionManag
 import {
   CompanyContextResolver,
   InMemoryIdentityStore,
+  LoginThrottle,
   InMemoryMembershipStore,
   SqliteSessionStore,
   type IdentityStore,
@@ -90,7 +91,11 @@ export interface Application {
   /** PDF 10.3 Operations: sağlık kontrolleri ve süreç içi metrikler. */
   readonly health: HealthRegistry
   readonly metrics: Metrics
+  /** Yapılandırmadan çözülmüş mutlak yollar (kernel açılmadan da kullanılabilir; örn. db:restore). */
+  readonly paths: { readonly database: string; readonly backups: string }
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000
 
 export function createApplication(options: CreateApplicationOptions): Application {
   const rootDir = options.rootDir ?? REPO_ROOT
@@ -137,6 +142,7 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         filename,
         readers: config.dbReaders,
         busyTimeoutMs: config.dbBusyTimeoutMs,
+        writeLockTimeoutMs: config.dbWriteLockTimeoutMs,
         synchronous: config.dbSynchronous,
       })
       await db.open()
@@ -156,11 +162,15 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
       metrics.gauge('atlas_db_write_queue_depth', 'Yazma kilidini bekleyen işlem sayısı', () => db.writeLock.metrics.queueDepth)
       metrics.gauge('atlas_db_write_wait_avg_ms', 'Yazma kilidi ortalama bekleme (ms)', () => db.writeLock.metrics.avgWaitMs)
       metrics.gauge('atlas_db_write_wait_max_ms', 'Yazma kilidi en uzun bekleme (ms)', () => db.writeLock.metrics.maxWaitMs)
+      metrics.gauge('atlas_db_write_lock_timeouts_total', 'Zaman aşımına uğrayan yazma kilidi beklemeleri', () => db.writeLock.metrics.timeouts)
+      metrics.gauge('atlas_db_write_lock_held_ms', 'Yazma kilidinin şu anki tutulma süresi (ms)', () => db.writeLock.metrics.heldForMs)
       const tx = new TransactionManager({
         database: db,
         context,
         ids,
         onAfterCommitError: (error) => logger.error('afterCommit başarısız', { error }),
+        slowTransactionMs: config.dbSlowTransactionMs,
+        onSlowTransaction: (info) => logger.warn('yavaş yazma transaction’ı: diğer yazmalar bekledi', info),
       })
       container.register(DataTokens.Transactions, { useValue: tx })
       container.register(DataTokens.Models, { useValue: new ScopedModelAdapter({ database: db, tx, context }) })
@@ -188,6 +198,17 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
           clock,
           idleTimeoutMs: config.sessionIdleMinutes * 60_000,
           absoluteTimeoutMs: config.sessionAbsoluteMinutes * 60_000,
+        }),
+      })
+      container.register(SecurityTokens.LoginThrottle, {
+        useValue: new LoginThrottle({
+          clock,
+          accountFreeAttempts: config.authAccountFreeAttempts,
+          ipFreeAttempts: config.authIpFreeAttempts,
+          baseLockMs: config.authBaseLockSeconds * 1000,
+          maxLockMs: config.authMaxLockMinutes * 60_000,
+          // PDF 8.5: kilitleme bildirimi audit'e yazılır; audit servisi Aşama 6'da, şimdilik uyarı logu
+          onLockout: (event) => logger.warn('giriş denemeleri kilitlendi', event),
         }),
       })
     },
@@ -282,6 +303,11 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         backoffBaseMs: config.outboxBackoffBaseMs,
         backoffMaxMs: config.outboxBackoffMaxMs,
         metrics,
+        retention: {
+          doneMs: config.outboxRetentionDays * DAY_MS,
+          inboxMs: config.inboxRetentionDays * DAY_MS,
+          intervalMs: config.outboxPurgeIntervalMs,
+        },
       })
       container.register(MessagingTokens.Dispatcher, { useValue: dispatcher })
       // PDF 6.4: dead-letter artışı ve teslimat gecikmesi operatöre görünür olmalı
@@ -310,5 +336,6 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
     database: () => container.resolve(DataTokens.Database),
     health,
     metrics,
+    paths: { database: fromRoot(config.dbFile), backups: fromRoot(config.backupDir) },
   }
 }

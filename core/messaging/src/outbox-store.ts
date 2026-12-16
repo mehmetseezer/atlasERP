@@ -32,6 +32,11 @@ export interface OutboxStatusSummary {
   readonly oldestPendingAgeMs: number | null
 }
 
+export interface OutboxPurgeResult {
+  readonly outbox: number
+  readonly inbox: number
+}
+
 /**
  * Outbox portu (PDF 6.5 Not): dispatcher yalnızca bu arayüzü bilir;
  * PostgreSQL'e geçişte (FOR UPDATE SKIP LOCKED) yalnızca adapter değişir.
@@ -50,6 +55,13 @@ export interface OutboxStore {
   /** Operatör: olayı elle dead-letter'a taşır (atlas outbox:dead-letter). */
   deadLetter(id: string, now: Date, reason: string): Promise<boolean>
   status(now: Date): Promise<OutboxStatusSummary>
+  /**
+   * Saklama süresi dolan kayıtları siler: `doneBefore`dan önce teslim edilmiş
+   * olaylar ve `inboxBefore`dan önce işlenmiş inbox kayıtları. Bekleyen,
+   * işlenen ve dead olaylar ile onlara ait inbox kayıtları korunur (yeniden
+   * denemede tekrar işlemeyi önler). Kısa yazma transaction'larıyla partiler hâlinde çalışır.
+   */
+  purge(options: { doneBefore: Date; inboxBefore: Date; batchSize?: number }): Promise<OutboxPurgeResult>
   list(status: OutboxStatus, limit?: number): Promise<OutboxRecord[]>
 }
 
@@ -217,6 +229,52 @@ export class SqliteOutboxStore implements OutboxStore {
       dead: counts.dead ?? 0,
       oldestPendingAgeMs: oldest ? Math.max(0, now.getTime() - Date.parse(oldest)) : null,
     }
+  }
+
+  async purge(options: { doneBefore: Date; inboxBefore: Date; batchSize?: number }): Promise<OutboxPurgeResult> {
+    const batch = Math.max(1, Math.trunc(options.batchSize ?? 1000))
+    const doneBefore = options.doneBefore.toISOString()
+    const inboxBefore = options.inboxBefore.toISOString()
+    let outbox = 0
+    let inbox = 0
+    // Her parti ayrı ve kısa bir transaction: yazma kilidi uzun tutulmaz.
+    // Her aggregate'in en yüksek seq'li satırı korunur: sıradaki seq MAX(seq)+1'den
+    // hesaplandığı için silinirse seq yeniden 1'den başlar ve tüketicilerin sıra güvencesi bozulur.
+    for (;;) {
+      const n = await this.#write(
+        async (c) =>
+          (
+            await c.run(
+              `DELETE FROM core_outbox WHERE id IN (
+                 SELECT o.id FROM core_outbox o
+                  WHERE o.status = 'done' AND o.processed_at IS NOT NULL AND o.processed_at < ?
+                    AND o.seq < (SELECT MAX(m.seq) FROM core_outbox m WHERE m.aggregate_id = o.aggregate_id)
+                  LIMIT ?)`,
+              [doneBefore, batch]
+            )
+          ).changes
+      )
+      outbox += n
+      if (n < batch) break
+    }
+    for (;;) {
+      const n = await this.#write(
+        async (c) =>
+          (
+            await c.run(
+              `DELETE FROM core_inbox WHERE (consumer, event_id) IN (
+                 SELECT i.consumer, i.event_id FROM core_inbox i
+                  WHERE i.processed_at < ?
+                    AND NOT EXISTS (SELECT 1 FROM core_outbox o WHERE o.id = i.event_id AND o.status <> 'done')
+                  LIMIT ?)`,
+              [inboxBefore, batch]
+            )
+          ).changes
+      )
+      inbox += n
+      if (n < batch) break
+    }
+    return { outbox, inbox }
   }
 
   async list(status: OutboxStatus, limit = 50): Promise<OutboxRecord[]> {

@@ -11,6 +11,7 @@ import router from '@adonisjs/core/services/router'
 import { RuntimeTokens } from '@atlas/core-runtime'
 import { SESSION_USER_KEY } from '@atlas/core-security'
 import { atlasApplication } from '../http/atlas_state.ts'
+import { middleware } from './http.ts'
 import { routeHandler } from '../http/module_routes.ts'
 import { DEV_USER_ID } from '../http/dev_login.ts'
 import { SESSION_COMPANY_KEY } from '../http/middleware/request_context_middleware.ts'
@@ -39,6 +40,7 @@ if (atlas.config.devLogin) {
       session.forget(SESSION_COMPANY_KEY)
       return response.redirect().status(303).toPath('/')
     })
+    .use(middleware.authThrottle())
     .as('dev.login')
 }
 
@@ -48,6 +50,7 @@ router
     session.regenerate()
     return response.redirect().status(303).toPath('/')
   })
+  .use(middleware.authThrottle())
   .as('logout')
 
 for (const route of atlas.container.resolve(RuntimeTokens.Presentation).routes()) {

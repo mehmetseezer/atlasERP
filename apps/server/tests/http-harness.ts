@@ -18,6 +18,7 @@ export interface HttpHarness {
   routerRoutes(): Promise<Array<{ name?: string; pattern: string }>>
   moduleRoutes(): Promise<Array<{ name: string; method: string; path: string }>>
   publicModuleRoutes(): Promise<string[]>
+  recordLoginFailures(account: string, count: number): Promise<void>
   close(): Promise<void>
 }
 
@@ -60,6 +61,7 @@ export async function startHttpApp(options: {
     routerRoutes: () => call('routerRoutes'),
     moduleRoutes: () => call('moduleRoutes'),
     publicModuleRoutes: () => call('publicModuleRoutes'),
+    recordLoginFailures: (account, count) => call('recordLoginFailures', account, count),
     close: async () => {
       await call('close')
       await worker.terminate()

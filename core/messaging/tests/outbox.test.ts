@@ -15,6 +15,7 @@ const OrderConfirmedV1 = defineEvent<OrderConfirmed>('sales.order-confirmed.v1')
 const ReservationFailedV1 = defineEvent<{ orderId: string }>('stock.reservation-failed.v1')
 const ConfirmOrder = defineCommand<{ orderId: string; total?: number; fail?: boolean }, void>('sales.confirm-order.v1')
 
+const DAY = 24 * 60 * 60 * 1000
 type Fixture = Awaited<ReturnType<typeof createMessagingFixture>>
 let fx: Fixture | undefined
 afterEach(async () => {
@@ -41,6 +42,61 @@ async function setup(dispatcher: MessagingFixtureOptions['dispatcher'] = {}) {
     f.as(f.editor, 'co-A', () => f.bus.dispatch(ConfirmOrder, { orderId, ...extra }))
   return { f, confirm }
 }
+
+describe('Outbox ve inbox saklama süresi', () => {
+  it('eski teslim edilmiş olayları ve inbox kayıtlarını siler; bekleyen/dead olayları, onların inbox kayıtlarını ve aggregate’in son seq’ini korur', async () => {
+    const { f, confirm } = await setup({ maxAttempts: 1 })
+    f.events.registerSubscriber('stock', { name: 'stock.reserve', event: OrderConfirmedV1, handle: () => {} })
+    f.events.registerSubscriber('accounting', {
+      name: 'accounting.book',
+      event: OrderConfirmedV1,
+      handle: (e) => {
+        if (e.aggregateId === 'o-dead') throw new Error('muhasebe kapalı')
+      },
+    })
+    await confirm('o-1')
+    await confirm('o-1')
+    await confirm('o-2')
+    await confirm('o-dead')
+    await f.dispatcher.drain()
+    expect((await f.outbox()).map((r) => [r.aggregate_id, r.seq, r.status])).toEqual([
+      ['o-1', 1, 'done'],
+      ['o-1', 2, 'done'],
+      ['o-2', 1, 'done'],
+      ['o-dead', 1, 'dead'],
+    ])
+    expect(await f.inbox()).toHaveLength(7)
+
+    // Saklama süresi dolmadan hiçbir şey silinmez
+    expect(await f.dispatcher.purge({ doneMs: DAY, inboxMs: DAY })).toEqual({ outbox: 0, inbox: 0 })
+
+    f.clock.advance(2 * DAY)
+    expect(await f.dispatcher.purge({ doneMs: DAY, inboxMs: DAY })).toEqual({ outbox: 1, inbox: 6 })
+    expect((await f.outbox()).map((r) => [r.aggregate_id, r.seq, r.status])).toEqual([
+      ['o-1', 2, 'done'],
+      ['o-2', 1, 'done'],
+      ['o-dead', 1, 'dead'],
+    ])
+    // Dead olayın başarılı tüketicisinin kaydı korunur: yeniden denemede tekrar işlenmez
+    expect(await f.inbox()).toEqual([{ consumer: 'stock.reserve', event_id: expect.any(String) }])
+
+    // Son seq korunduğu için aggregate'in sırası kesintisiz devam eder
+    await confirm('o-1')
+    expect((await f.outbox()).find((r) => r.aggregate_id === 'o-1' && r.status === 'pending')).toMatchObject({ seq: 3 })
+  })
+
+  it('retention tanımlıysa dispatcher temizliği aralıkla kendisi çalıştırır', async () => {
+    const { f, confirm } = await setup({ retention: { doneMs: DAY, inboxMs: DAY, intervalMs: DAY } })
+    f.events.registerSubscriber('stock', { name: 'stock.reserve', event: OrderConfirmedV1, handle: () => {} })
+    await confirm('o-1')
+    await confirm('o-1')
+    await f.dispatcher.drain()
+    f.clock.advance(2 * DAY)
+    f.dispatcher.start()
+    for (let i = 0; i < 100 && (await f.outbox()).length > 1; i++) await new Promise((r) => setTimeout(r, 5))
+    expect((await f.outbox()).map((r) => r.seq)).toEqual([2])
+  })
+})
 
 describe('Transactional outbox → dispatcher → inbox', () => {
   it('olay zarfını (PDF 6.3) aynı transaction’da yazar ve commit sonrası tüketicilere teslim eder', async () => {

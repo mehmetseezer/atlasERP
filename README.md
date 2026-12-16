@@ -45,8 +45,23 @@ Olaylar varsayılan olarak HTTP süreci içinde gömülü worker ile teslim edil
 node apps/server/bin/console.ts outbox:status               # bekleyen / dead-letter sayıları
 node apps/server/bin/console.ts outbox:dead-letter          # dead-letter listesi
 node apps/server/bin/console.ts outbox:retry <olay-id>      # olayı yeniden kuyruğa al
+node apps/server/bin/console.ts outbox:purge                # saklama süresi dolan olay/inbox kayıtlarını sil
 node apps/server/bin/console.ts ops:health                  # ayrıntılı sağlık raporu + metrikler
+node apps/server/bin/console.ts db:backup                   # var/backups altına anlık yedek
+node apps/server/bin/console.ts db:restore <yedek.db>       # uygulama durmuşken geri yükle (önce güvenlik yedeği alır)
 ```
+
+Dayanıklılık ayarları:
+
+- Yazma kilidi `ATLAS_DB_WRITE_LOCK_TIMEOUT_MS` (varsayılan 10 sn) içinde alınamazsa istek
+  `503 WRITE_LOCK_TIMEOUT` ve `Retry-After` ile reddedilir. Kilidi
+  `ATLAS_DB_SLOW_TRANSACTION_MS`'den (2 sn) uzun tutan transaction uyarı logu üretir.
+- Teslim edilmiş olaylar `ATLAS_OUTBOX_RETENTION_DAYS` (7), inbox kayıtları
+  `ATLAS_INBOX_RETENTION_DAYS` (30) gün sonra dispatcher tarafından saatlik silinir. Dead
+  olaylar, onların inbox kayıtları ve her aggregate'in son olayı (seq sürekliliği) korunur.
+- Giriş uçlarında IP başına dakikalık sıkı sınır (`AUTH_RATE_LIMIT_PER_MINUTE`, 10) ve
+  hesap + IP bazlı kademeli kilit (`AUTH_ACCOUNT_FREE_ATTEMPTS` 5, `AUTH_IP_FREE_ATTEMPTS` 20;
+  kilit 30 sn'den başlayıp her denemede ikiye katlanır, en fazla 15 dk).
 
 Giriş ekranı Aşama 6'da Base modülüyle gelecek. O zamana kadar `.env` içinde
 `ATLAS_DEV_LOGIN=true` iken ana sayfadaki "Geliştirici olarak giriş yap" düğmesi tüm

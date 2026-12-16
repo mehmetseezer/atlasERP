@@ -1,5 +1,5 @@
 import { ExceptionHandler, type HttpContext } from '@adonisjs/core/http'
-import { describeError, isAtlasError } from '@atlas/kernel'
+import { ServiceUnavailableError, TooManyRequestsError, describeError, isAtlasError } from '@atlas/kernel'
 import { atlasApplication } from './atlas_state.ts'
 
 interface PublicError {
@@ -31,6 +31,9 @@ export default class HttpExceptionHandler extends ExceptionHandler {
     const correlationId = ctx.atlas?.correlationId ?? ctx.request.id() ?? ''
     if (publicError.status === 429 && hasHeaders(error)) {
       for (const [name, value] of Object.entries(error.headers)) ctx.response.header(name, value)
+    }
+    if ((error instanceof ServiceUnavailableError || error instanceof TooManyRequestsError) && error.retryAfterSeconds !== undefined) {
+      ctx.response.header('Retry-After', String(error.retryAfterSeconds))
     }
     ctx.response.status(publicError.status)
     const payload = { error: { code: publicError.code, message: publicError.message, correlationId } }
