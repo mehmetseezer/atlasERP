@@ -47,6 +47,11 @@ parentPort!.on('message', async (message: { id: number; type: string; args?: unk
       case 'publicModuleRoutes':
         result = booted.publicModuleRoutes()
         break
+      case 'recordLoginFailures': {
+        const [account, count] = message.args as [string, number]
+        booted.recordLoginFailures(account, count)
+        break
+      }
       case 'close':
         await booted.close()
         break

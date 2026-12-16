@@ -5,7 +5,7 @@ import type { TransactionManager, UnitOfWork } from '@atlas/core-data'
 import type { CommandBus, ConsumerContext, EventEnvelope, QueryBus } from '@atlas/sdk'
 import type { Counter, Metrics } from '@atlas/core-observability'
 import type { EventRegistry, SubscriberEntry } from './event-registry.ts'
-import type { OutboxRecord, OutboxStore } from './outbox-store.ts'
+import type { OutboxPurgeResult, OutboxRecord, OutboxStore } from './outbox-store.ts'
 
 export interface OutboxDispatcherOptions {
   store: OutboxStore
@@ -29,6 +29,11 @@ export interface OutboxDispatcherOptions {
   /** Dead-letter operatör uyarısı (PDF 6.4, 8.14). Varsayılan: error logu. */
   onDeadLetter?: (record: OutboxRecord, error: string) => void
   metrics?: Metrics
+  /**
+   * Saklama süresi temizliği. Verilirse dispatcher en çok `intervalMs`'de bir
+   * `purge()` çalıştırır (scheduler Aşama 6'da devralana kadar).
+   */
+  retention?: { doneMs: number; inboxMs: number; intervalMs: number }
 }
 
 export interface DispatchResult {
@@ -51,7 +56,8 @@ export type DeliveryOutcome = 'delivered' | 'duplicate'
  * - Uyanma: polling + commit sonrası süreç içi bildirim.
  */
 export class OutboxDispatcher {
-  readonly #o: Required<Omit<OutboxDispatcherOptions, 'onDeadLetter' | 'metrics'>> & Pick<OutboxDispatcherOptions, 'onDeadLetter'>
+  readonly #o: Required<Omit<OutboxDispatcherOptions, 'onDeadLetter' | 'metrics' | 'retention'>> &
+    Pick<OutboxDispatcherOptions, 'onDeadLetter' | 'retention'>
   readonly #logger: Logger
   readonly #outcomes: Counter | undefined
   readonly #deliveries: Counter | undefined
@@ -60,6 +66,7 @@ export class OutboxDispatcher {
   #again = false
   #started = false
   #unsubscribe: (() => void) | undefined
+  #lastPurgeAt: number | undefined
   /** Dispatcher döngüsü, istek bağlamlarını devralmasın diye start() anındaki (boş) bağlama bağlanır. */
   #tick: () => void = () => {}
 
@@ -127,6 +134,32 @@ export class OutboxDispatcher {
     return { claimed: records.length, delivered, retried, dead }
   }
 
+  /** Saklama süresi dolan outbox ve inbox kayıtlarını siler (atlas outbox:purge). */
+  async purge(retention: { doneMs: number; inboxMs: number } | undefined = this.#o.retention): Promise<OutboxPurgeResult> {
+    if (!retention) return { outbox: 0, inbox: 0 }
+    const now = this.#o.context.now().getTime()
+    const result = await this.#o.store.purge({
+      doneBefore: new Date(now - retention.doneMs),
+      inboxBefore: new Date(now - retention.inboxMs),
+    })
+    this.#lastPurgeAt = now
+    if (result.outbox > 0 || result.inbox > 0) this.#logger.info('outbox/inbox saklama temizliği', { ...result })
+    return result
+  }
+
+  async #purgeIfDue(): Promise<void> {
+    const retention = this.#o.retention
+    if (!retention) return
+    const now = this.#o.context.now().getTime()
+    if (this.#lastPurgeAt !== undefined && now - this.#lastPurgeAt < retention.intervalMs) return
+    try {
+      await this.purge(retention)
+    } catch (error) {
+      this.#lastPurgeAt = now
+      this.#logger.error('outbox saklama temizliği başarısız', { error })
+    }
+  }
+
   /** Teslim edilebilir olay kalmayana kadar tur çalıştırır (test ve console için). */
   async drain(maxRounds = 100): Promise<DispatchResult> {
     const total = { claimed: 0, delivered: 0, retried: 0, dead: 0 }
@@ -167,6 +200,7 @@ export class OutboxDispatcher {
           this.#again = false
           result = await this.runOnce()
         } while (this.#started && (this.#again || result.claimed >= this.#o.batchSize))
+        if (this.#started) await this.#purgeIfDue()
       } catch (error) {
         this.#logger.error('outbox turu başarısız', { error })
       } finally {

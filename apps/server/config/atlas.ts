@@ -12,6 +12,10 @@ export const appConfigSchema = defineConfig({
   dbFile: { type: 'string', env: 'ATLAS_DB_FILE', default: 'var/atlas.db' },
   dbReaders: { type: 'number', env: 'ATLAS_DB_READERS', default: 2, min: 1, max: 32 },
   dbBusyTimeoutMs: { type: 'number', env: 'ATLAS_DB_BUSY_TIMEOUT_MS', default: 5000, min: 0 },
+  /** Yazma kilidini bekleme üst sınırı; aşılırsa istek 503 alır (0 = sınırsız). */
+  dbWriteLockTimeoutMs: { type: 'number', env: 'ATLAS_DB_WRITE_LOCK_TIMEOUT_MS', default: 10000, min: 0 },
+  /** Yazma kilidini bu süreden uzun tutan transaction uyarı logu üretir (0 = kapalı). */
+  dbSlowTransactionMs: { type: 'number', env: 'ATLAS_DB_SLOW_TRANSACTION_MS', default: 2000, min: 0 },
   /** Geliştirmede NORMAL, üretimde FULL önerilir (PDF 7.2; ADR'de kesinleşir). */
   dbSynchronous: { type: 'enum', env: 'ATLAS_DB_SYNCHRONOUS', values: ['NORMAL', 'FULL'], default: 'NORMAL' },
   /** PDF 8: yedekler ayrı ve izinli dizinde (upgrade öncesi otomatik yedek buraya yazılır). */
@@ -22,6 +26,14 @@ export const appConfigSchema = defineConfig({
   /** PDF 8.5: oturum boşta kalma ve mutlak zaman aşımı (dakika). */
   sessionIdleMinutes: { type: 'number', env: 'SESSION_IDLE_MINUTES', default: 30, min: 1 },
   sessionAbsoluteMinutes: { type: 'number', env: 'SESSION_ABSOLUTE_MINUTES', default: 720, min: 1 },
+  /** PDF 8.5 deneme sınırlama: hesap ve IP başına serbest başarısız giriş denemesi. */
+  authAccountFreeAttempts: { type: 'number', env: 'AUTH_ACCOUNT_FREE_ATTEMPTS', default: 5, min: 1 },
+  authIpFreeAttempts: { type: 'number', env: 'AUTH_IP_FREE_ATTEMPTS', default: 20, min: 1 },
+  /** İlk kilit süresi; her ek başarısızlıkta ikiye katlanır, üst sınır dakika cinsinden. */
+  authBaseLockSeconds: { type: 'number', env: 'AUTH_BASE_LOCK_SECONDS', default: 30, min: 1 },
+  authMaxLockMinutes: { type: 'number', env: 'AUTH_MAX_LOCK_MINUTES', default: 15, min: 1 },
+  /** Giriş uçlarında (login, logout) dakikadaki istek sınırı; genel sınırdan daha sıkı. */
+  authRateLimitPerMinute: { type: 'number', env: 'AUTH_RATE_LIMIT_PER_MINUTE', default: 10, min: 1 },
   /**
    * Yalnızca geliştirme: giriş ekranı (Aşama 6) gelene kadar /_dev/login tüm
    * kayıtlı izinlere sahip bir geliştirici oturumu açar. Üretimde açılırsa
@@ -44,5 +56,11 @@ export const appConfigSchema = defineConfig({
   outboxBackoffMaxMs: { type: 'number', env: 'ATLAS_OUTBOX_BACKOFF_MAX_MS', default: 3600000, min: 1 },
   /** Teslim edilebilir en eski olay bu süreden eskiyse sağlık 'degraded' olur (ms). */
   outboxLagWarnMs: { type: 'number', env: 'ATLAS_OUTBOX_LAG_WARN_MS', default: 300000, min: 1000 },
+  /** Teslim edilmiş (done) outbox olaylarının saklama süresi (gün). Dead olaylar otomatik silinmez. */
+  outboxRetentionDays: { type: 'number', env: 'ATLAS_OUTBOX_RETENTION_DAYS', default: 7, min: 1 },
+  /** Inbox (idempotency) kayıtlarının saklama süresi (gün); bekleyen/dead olaylarınki korunur. */
+  inboxRetentionDays: { type: 'number', env: 'ATLAS_INBOX_RETENTION_DAYS', default: 30, min: 1 },
+  /** Temizlik aralığı; scheduler (Aşama 6) gelene kadar dispatcher çalıştırır. */
+  outboxPurgeIntervalMs: { type: 'number', env: 'ATLAS_OUTBOX_PURGE_INTERVAL_MS', default: 3600000, min: 60000 },
   shutdownTimeoutMs: { type: 'number', env: 'ATLAS_SHUTDOWN_TIMEOUT_MS', default: 10000, min: 100 },
 })

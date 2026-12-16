@@ -9,16 +9,40 @@
  *   node apps/server/bin/console.ts outbox:status
  *   node apps/server/bin/console.ts outbox:dead-letter [<olay-id> --reason "..."]
  *   node apps/server/bin/console.ts outbox:retry <olay-id>
+ *   node apps/server/bin/console.ts outbox:purge      (saklama süresi dolan done olaylar ve inbox kayıtları)
  *   node apps/server/bin/console.ts ops:health        (ayrıntılı sağlık + metrikler)
+ *   node apps/server/bin/console.ts db:backup         (yedek dizinine anlık yedek)
+ *   node apps/server/bin/console.ts db:restore <yedek-dosyası>   (uygulama durmuşken; önce güvenlik yedeği alır)
  *
  * outbox:* komutları PDF 6.4 ve 9'daki operatör araçlarının ilk hâlidir.
  */
 import { describeError } from '@atlas/kernel'
 import { MessagingTokens } from '@atlas/core-messaging'
+import { restoreDatabase } from '@atlas/core-data'
+import { basename, join, resolve } from 'node:path'
 import { createApplication } from '../start/kernel.ts'
 
 const [command = 'modules:status', id, ...flags] = process.argv.slice(2)
 const app = createApplication({ profile: 'console' })
+
+// Geri yükleme veritabanı açılmadan yapılır: kernel boot edilmez.
+if (command === 'db:restore') {
+  try {
+    if (!id) throw new Error('db:restore bir yedek dosyası bekler')
+    const result = restoreDatabase({
+      backupFile: resolve(id),
+      targetFile: app.paths.database,
+      safetyBackupDir: app.paths.backups,
+      now: app.context.now(),
+    })
+    console.log(`geri yüklendi: ${result.restoredFrom} → ${app.paths.database}`)
+    if (result.safetyBackup) console.log(`önceki veritabanının yedeği: ${result.safetyBackup}`)
+  } catch (error) {
+    console.error(`hata: ${error instanceof Error ? error.message : String(error)}`)
+    process.exitCode = describeError(error).exitCode
+  }
+  process.exit()
+}
 
 try {
   await app.kernel.boot()
@@ -97,6 +121,18 @@ try {
       const outbox = app.container.resolve(MessagingTokens.Outbox)
       if (!(await outbox.retry(requireId(), app.context.now()))) throw new Error(`${id}: dead/pending olay bulunamadı`)
       console.log(`${id} yeniden kuyruğa alındı (worker teslim edecek)`)
+      break
+    }
+    case 'db:backup': {
+      const db = app.database()
+      const stamp = app.context.now().toISOString().replace(/[:.]/g, '-')
+      const target = await db.backup(join(app.paths.backups, `${basename(db.filename, '.db')}-manual-${stamp}.db`))
+      console.log(`yedek: ${target}`)
+      break
+    }
+    case 'outbox:purge': {
+      const result = await app.dispatcher().purge()
+      console.log(`silinen: ${result.outbox} outbox olayı, ${result.inbox} inbox kaydı`)
       break
     }
     default:

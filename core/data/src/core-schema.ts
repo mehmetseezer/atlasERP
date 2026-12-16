@@ -95,6 +95,14 @@ const CORE_SCHEMA_STEPS: ReadonlyArray<{ id: string; sql: string }> = [
         PRIMARY KEY (consumer, event_id)
       );`,
   },
+  {
+    // Saklama süresi temizliği: teslim edilmiş olaylar ve eski inbox kayıtları zamana göre taranır.
+    id: '0007_core_retention_indexes',
+    sql: `
+      CREATE INDEX IF NOT EXISTS core_outbox_processed_idx ON core_outbox (status, processed_at);
+      CREATE INDEX IF NOT EXISTS core_inbox_processed_idx ON core_inbox (processed_at);
+      CREATE INDEX IF NOT EXISTS core_inbox_event_idx ON core_inbox (event_id);`,
+  },
 ]
 
 export const CORE_TABLES = ['core_modules', 'core_migrations', 'core_outbox', 'core_sessions', 'core_inbox', 'core_schema'] as const
@@ -104,7 +112,7 @@ export const CORE_TABLES = ['core_modules', 'core_migrations', 'core_outbox', 'c
  * çalışır ve core_schema'ya işlenir. Başlangıçta, modüller yüklenmeden önce çağrılır.
  */
 export async function ensureCoreSchema(db: SqliteDatabaseManager, now: () => Date): Promise<string[]> {
-  const release = await db.writeLock.acquire()
+  const release = await db.acquireWriteLock()
   try {
     await db.writer.run(`CREATE TABLE IF NOT EXISTS core_schema (id TEXT PRIMARY KEY NOT NULL, applied_at TEXT NOT NULL)`)
     const applied = new Set((await db.writer.all<{ id: string }>('SELECT id FROM core_schema')).map((r) => r.id))

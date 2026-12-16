@@ -7,7 +7,7 @@ import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { Ignitor } from '@adonisjs/core/ignitor'
 import { RuntimeTokens } from '@atlas/core-runtime'
-import type { IdentityStore, MembershipStore } from '@atlas/core-security'
+import { SecurityTokens, type IdentityStore, type MembershipStore } from '@atlas/core-security'
 import rcContents from '../../adonisrc.ts'
 import { createApplication } from '../../start/kernel.ts'
 import { atlasApplication, setAtlasApplicationOptions } from '../../http/atlas_state.ts'
@@ -33,7 +33,7 @@ export async function bootHttpApp(options: {
     DEV_MODE: 'true',
     ...options.env,
   })
-  const atlasEnv = { ATLAS_DB_FILE: options.dbFile, LOG_LEVEL: process.env.ATLAS_TEST_LOG ?? 'fatal', NODE_ENV: 'test', ATLAS_DEV_LOGIN: 'true' }
+  const atlasEnv = { ...options.env, ATLAS_DB_FILE: options.dbFile, LOG_LEVEL: process.env.ATLAS_TEST_LOG ?? 'fatal', NODE_ENV: 'test', ATLAS_DEV_LOGIN: 'true' }
 
   // Modülleri kur ve etkinleştir (etkisi yeniden başlatmada: PDF 5.4)
   if (options.installModules?.length) {
@@ -71,6 +71,11 @@ export async function bootHttpApp(options: {
     routerRoutes: () => Object.values(router.toJSON()).flat().map((r) => ({ name: r.name, pattern: r.pattern })),
     moduleRoutes: () => presentation().routes().map((r) => ({ name: r.name, method: r.method, path: r.path })),
     publicModuleRoutes: () => presentation().publicRoutes().map((r) => r.name),
+    /** Giriş deneme sınırlayıcısına başarısız denemeler işler (giriş ekranı Aşama 6'da). */
+    recordLoginFailures: (account: string, count: number) => {
+      const throttle = atlasApplication().container.resolve(SecurityTokens.LoginThrottle)
+      for (let i = 0; i < count; i++) throttle.recordFailure({ ip: `198.51.100.${i % 250}`, account })
+    },
     close: async () => {
       await new Promise<void>((resolve) => http.close(() => resolve()))
       await app.terminate()

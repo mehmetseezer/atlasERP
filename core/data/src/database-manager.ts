@@ -17,8 +17,15 @@ export interface SqliteOptions {
   /** Okuma bağlantısı havuz boyutu. */
   readers?: number
   busyTimeoutMs?: number
+  /**
+   * Yazma kilidini bekleme üst sınırı (ms). Aşılırsa LockTimeoutError (503);
+   * takılan bir transaction diğer yazmaları süresiz bekletemez. 0 = sınırsız.
+   */
+  writeLockTimeoutMs?: number
   synchronous?: 'OFF' | 'NORMAL' | 'FULL' | 'EXTRA'
 }
+
+export const DEFAULT_WRITE_LOCK_TIMEOUT_MS = 10_000
 
 /** PDF 6.5: UPDATE … RETURNING için SQLite 3.35 veya üstü; başlangıçta doğrulanır. */
 export const MIN_SQLITE_VERSION: readonly [number, number] = [3, 35]
@@ -79,6 +86,11 @@ function patchImmediateTransactions(): void {
 export class SqliteDatabaseManager {
   readonly dialect: Dialect = sqliteDialect
   readonly writeLock = new AsyncMutex()
+
+  /** Yazma kilidini yapılandırılmış zaman aşımıyla alır. */
+  acquireWriteLock(): Promise<() => void> {
+    return this.writeLock.acquire({ timeoutMs: this.#options.writeLockTimeoutMs })
+  }
   readonly #options: Required<SqliteOptions>
   #lucid: Database | undefined
   #writer: LucidConnection | undefined
@@ -88,6 +100,7 @@ export class SqliteDatabaseManager {
     this.#options = {
       readers: 2,
       busyTimeoutMs: 5000,
+      writeLockTimeoutMs: DEFAULT_WRITE_LOCK_TIMEOUT_MS,
       synchronous: 'NORMAL',
       ...options,
     }
@@ -209,7 +222,7 @@ export class SqliteDatabaseManager {
     if (this.inMemory) throw new InfrastructureError('Bellek içi veritabanının yedeği alınamaz.')
     if (existsSync(targetPath)) throw new InfrastructureError(`Yedek hedefi zaten var: ${targetPath}`)
     mkdirSync(dirname(targetPath), { recursive: true, mode: 0o700 })
-    const release = await this.writeLock.acquire()
+    const release = await this.acquireWriteLock()
     try {
       await this.writer.run('VACUUM INTO ?', [targetPath])
     } catch (error) {
