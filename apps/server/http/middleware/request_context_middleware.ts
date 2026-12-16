@@ -41,6 +41,8 @@ export default class RequestContextMiddleware {
     const atlas = atlasApplication()
     const incoming = ctx.request.id()
     const correlationId = incoming && SAFE_REQUEST_ID.test(incoming) ? incoming : atlas.container.resolve(FoundationTokens.Ids).next()
+    // AdonisJS yanıtta X-Request-Id'yi gelen başlıktan kopyalar; güvenli değeri yaz.
+    ctx.request.request.headers['x-request-id'] = correlationId
     ctx.response.header('X-Request-Id', correlationId)
 
     const principal = await this.#principal(ctx)

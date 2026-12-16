@@ -19,5 +19,9 @@ export default defineConfig({
       reload: ['apps/server/resources/views/**/*.edge', 'packages/ui/views/**/*.edge', 'addons/*/resources/views/**/*.edge'],
     }),
   ],
-  server: { watch: { ignored: ['**/var/**', '**/tmp/**'] } },
+  server: {
+    // Testlerde HMR websocket'i açılmaz (paralel test süreçleri port çakıştırmasın).
+    ...(process.env.NODE_ENV === 'test' ? { hmr: false } : {}),
+    watch: { ignored: ['**/var/**', '**/tmp/**'] },
+  },
 })

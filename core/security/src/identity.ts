@@ -19,6 +19,11 @@ export class InMemoryIdentityStore implements IdentityStore {
     return this
   }
 
+  remove(userId: string): this {
+    this.#users.delete(userId)
+    return this
+  }
+
   async findPrincipal(userId: string): Promise<Principal | undefined> {
     return this.#users.get(userId)
   }
