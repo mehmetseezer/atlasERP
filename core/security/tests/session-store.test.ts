@@ -24,24 +24,24 @@ describe('SqliteSessionStore (PDF 8.5: core_sessions)', () => {
   let clock: TestClock
   let store: SqliteSessionStore
 
-  beforeEach(() => {
+  beforeEach(async () => {
     dir = mkdtempSync(join(tmpdir(), 'atlas-sessions-'))
     db = new SqliteDatabaseManager({ filename: join(dir, 'atlas.db') })
-    db.open()
-    ensureCoreSchema(db.writer, () => new Date())
+    await db.open()
+    await ensureCoreSchema(db, () => new Date())
     clock = new TestClock()
     const tx = new TransactionManager({ database: db, context: new ExecutionContext(), ids: new UlidGenerator() })
     store = new SqliteSessionStore({ tx, clock, idleTimeoutMs: 30 * MINUTE, absoluteTimeoutMs: 120 * MINUTE })
   })
 
-  afterEach(() => {
-    db.close()
+  afterEach(async () => {
+    await db.close()
     rmSync(dir, { recursive: true, force: true })
   })
 
   it('oturum kimliğini yalnızca SHA-256 özetiyle saklar', async () => {
     await store.write('raw-session-id', { [SESSION_USER_KEY]: 'u-1', theme: 'dark' })
-    const rows = db.reader().all<{ id_hash: string; user_id: string }>('SELECT id_hash, user_id FROM core_sessions')
+    const rows = await db.reader().all<{ id_hash: string; user_id: string }>('SELECT id_hash, user_id FROM core_sessions')
     expect(rows).toEqual([{ id_hash: SqliteSessionStore.hashId('raw-session-id'), user_id: 'u-1' }])
     expect(JSON.stringify(rows)).not.toContain('raw-session-id')
     expect(await store.read('raw-session-id')).toEqual({ [SESSION_USER_KEY]: 'u-1', theme: 'dark' })
@@ -56,7 +56,7 @@ describe('SqliteSessionStore (PDF 8.5: core_sessions)', () => {
     expect(await store.read('s')).toEqual({ a: 1 })
     clock.advance(31 * MINUTE)
     expect(await store.read('s')).toBeNull()
-    expect(db.reader().get('SELECT COUNT(*) AS n FROM core_sessions')).toEqual({ n: 0 })
+    expect(await db.reader().get('SELECT COUNT(*) AS n FROM core_sessions')).toEqual({ n: 0 })
   })
 
   it('mutlak zaman aşımı yazımlarla uzatılamaz', async () => {

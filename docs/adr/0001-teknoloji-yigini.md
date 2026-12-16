@@ -62,10 +62,27 @@ henüz 7.x değil).
 - npm workspaces paketleri kök `node_modules` altına hoist eder; bu yüzden `package.json`'da
   bildirilmemiş bir workspace paketi de çözümlenebilir. Sınırları kurulum düzeyi değil,
   `arch:check` kuralları korur. Workspace bağımlılıkları `"*"` sürümüyle bildirilir.
-- better-sqlite3 senkron API'dir: ağır raporlar ayrı okuma bağlantısında veya worker
+- better-sqlite3 senkron API'dir (Lucid altında da): ağır raporlar ayrı okuma bağlantısında veya worker
   thread'de çalıştırılmalıdır (Bölüm 7.2).
 - Faz C'de PostgreSQL'e geçiş için Lucid ve Dialect Adapter (Bölüm 7.4) korunur; ayrıntılar
   ADR-0007'de.
+
+## Uygulama notu: Lucid geçişi (2026-12-16)
+
+İlk uygulamada veri katmanı doğrudan better-sqlite3 üzerine yazılmıştı. Proje sahibinin kararıyla
+bu ADR'deki "ORM / sorgu: Lucid" satırına uyuldu:
+
+- `SqliteDatabaseManager` bir Lucid `Database` örneği açar: tek bağlantılı yazma havuzu
+  (`atlas`) ve salt-okunur okuma havuzu (`atlas_read`). PRAGMA'lar her bağlantıda uygulanır.
+- Yazma transaction'ları `BEGIN IMMEDIATE` ile başlar (Knex'in better-sqlite3 istemcisinde
+  transaction sınıfı bu davranış için genişletilir), uygulama içi yazma kilidi korunur.
+- Unit of Work bir Lucid transaction'ı taşır; `SqlConnection` (Core içi ham SQL) ve
+  `TableGateway` aynı transaction'ı kullanır, API asenkrondur.
+- `ScopedModelAdapter`, Lucid model adapter'ını genişletir: aktif transaction'ı örtük taşır,
+  company_id kapsamını ve `version` ile optimistic concurrency'yi uygular.
+- Modül migration'ları `.sql` ya da Knex schema builder ile (`defineMigration`) yazılabilir.
+- Node'un yerleşik TypeScript desteği dekoratörleri çalıştırmadığı için model kolonları
+  `defineModel()` ile bildirilir.
 
 ## Değerlendirilen alternatifler
 

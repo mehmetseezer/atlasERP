@@ -1,6 +1,6 @@
 import { InfrastructureError, type IdGenerator } from '@atlas/kernel'
 import type { ActiveTransaction, ExecutionContext } from '@atlas/core-kernel'
-import type { SqlConnection } from './connection.ts'
+import { LucidConnection, type SqlConnection } from './connection.ts'
 import type { SqliteDatabaseManager } from './database-manager.ts'
 
 export type UnitOfWorkState = 'ACTIVE' | 'COMMITTED' | 'ROLLED_BACK'
@@ -175,17 +175,21 @@ export class TransactionManager {
     let afterCommit: Array<() => void | Promise<void>>
     let result: T
     try {
-      const connection = this.#db.writer
-      const uow = new UnitOfWork(this.#ids.next(), connection, false)
-      this.#exec(connection, this.#db.dialect.beginWrite)
+      let trx
+      try {
+        trx = await this.#db.beginWrite()
+      } catch (error) {
+        throw mapIfDriverError(this.#db, error)
+      }
+      const uow = new UnitOfWork(this.#ids.next(), new LucidConnection(trx, false), false)
       try {
         result = await this.#withUow(uow, () => fn(uow))
-        const flushed = this.#flushOutbox(uow)
-        this.#exec(connection, 'COMMIT')
+        const flushed = await this.#flushOutbox(uow)
+        await trx.commit()
         afterCommit = uow.markCommitted()
         if (flushed > 0) for (const listener of this.#outboxListeners) afterCommit.push(listener)
       } catch (error) {
-        this.#rollback(connection)
+        await rollbackQuietly(trx)
         uow.markRolledBack()
         throw mapIfDriverError(this.#db, error)
       }
@@ -203,26 +207,21 @@ export class TransactionManager {
   }
 
   async #runReadOnly<T>(fn: (uow: UnitOfWork) => Promise<T> | T): Promise<T> {
-    const { connection, release } = await this.#db.acquireReader()
-    const uow = new UnitOfWork(this.#ids.next(), connection, true)
+    const trx = await this.#db.beginRead()
+    const uow = new UnitOfWork(this.#ids.next(), new LucidConnection(trx, true), true)
     try {
-      this.#exec(connection, this.#db.dialect.beginRead)
-      try {
-        const result = await this.#withUow(uow, () => fn(uow))
-        this.#exec(connection, 'COMMIT')
-        uow.markCommitted()
-        return result
-      } catch (error) {
-        this.#rollback(connection)
-        uow.markRolledBack()
-        throw mapIfDriverError(this.#db, error)
-      }
-    } finally {
-      release()
+      const result = await this.#withUow(uow, () => fn(uow))
+      await trx.commit()
+      uow.markCommitted()
+      return result
+    } catch (error) {
+      await rollbackQuietly(trx)
+      uow.markRolledBack()
+      throw mapIfDriverError(this.#db, error)
     }
   }
 
-  #flushOutbox(uow: UnitOfWork): number {
+  async #flushOutbox(uow: UnitOfWork): Promise<number> {
     if (uow.pendingEvents.length === 0) return 0
     const state = this.#context.current()
     const occurredAt = this.#context.now().toISOString()
@@ -232,11 +231,11 @@ export class TransactionManager {
       if (!match) throw new InfrastructureError(`Geçersiz olay adı "${event.name}" (<modül>.<olay>.v<n> bekleniyor).`)
       const id = this.#ids.next()
       const aggregateId = event.aggregateId ?? id
-      const { next } = uow.connection.get<{ next: number }>(
+      const { next } = (await uow.connection.get<{ next: number }>(
         'SELECT COALESCE(MAX(seq), 0) + 1 AS next FROM core_outbox WHERE aggregate_id = ?',
         [aggregateId]
-      )!
-      uow.connection.run(
+      ))!
+      await uow.connection.run(
         `INSERT INTO core_outbox (id, event_name, event_type, event_version, payload, company_id, actor_id,
            correlation_id, causation_id, aggregate_id, seq, occurred_at, available_at, status, attempts)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0)`,
@@ -265,22 +264,15 @@ export class TransactionManager {
       this.#context.current() ? this.#context.fork({ uow }, fn) : this.#context.run({ uow }, fn)
     )
   }
+}
 
-
-  #exec(connection: SqlConnection, sql: string): void {
-    try {
-      connection.exec(sql)
-    } catch (error) {
-      throw this.#db.dialect.mapError(error)
-    }
-  }
-
-  #rollback(connection: SqlConnection): void {
-    try {
-      connection.exec('ROLLBACK')
-    } catch {
-      // SQLite bazı hatalarda transaction'ı kendisi geri alır; ikinci ROLLBACK hata verir.
-    }
+/** Hata sonrası geri alma; transaction zaten kapanmışsa (SQLite bazı hatalarda kendisi geri alır) sessizce geçer. */
+async function rollbackQuietly(trx: { isCompleted: boolean; rollback(): Promise<void> }): Promise<void> {
+  if (trx.isCompleted) return
+  try {
+    await trx.rollback()
+  } catch {
+    // ikinci ROLLBACK hatası yutulur
   }
 }
 

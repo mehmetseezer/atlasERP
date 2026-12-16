@@ -63,10 +63,10 @@ export async function checkTenantIsolation(options: TenancyCheckOptions): Promis
     await root({ companyId: b }, () =>
       tx.transaction(async (uow) => {
         // FK'ler commit anında denetlenir; transaction hep geri alındığı için sahte satırlar kalıcı olmaz.
-        uow.connection.exec('PRAGMA defer_foreign_keys = ON')
+        await uow.connection.run('PRAGMA defer_foreign_keys = ON')
         for (const table of tables) {
           const gateway = new TableGateway({ table: table.name, scope: 'company', tx, context })
-          const columns = uow.connection.all<ColumnInfo>(`SELECT name, type, "notnull", dflt_value, pk FROM pragma_table_info(?)`, [table.name])
+          const columns = await uow.connection.all<ColumnInfo>(`SELECT name, type, "notnull", dflt_value, pk FROM pragma_table_info(?)`, [table.name])
           if (columns.length === 0) throw new InfrastructureError(`tenancy: "${table.name}" tablosu yok`)
           const pk = columns.find((c) => c.pk === 1)?.name ?? 'id'
           const id = `tenancy-${table.name}`
@@ -80,14 +80,14 @@ export async function checkTenantIsolation(options: TenancyCheckOptions): Promis
           const key = { [pk]: row[pk] ?? id } as Row
           await context.fork({ companyId: b }, () => gateway.insert(row))
           const found: string[] = []
-          await context.fork({ companyId: a }, () => {
-            if (gateway.findOne(key)) found.push('findOne')
-            if (gateway.find().some((r) => r[pk] === key[pk])) found.push('find')
-            if (gateway.count(key) > 0) found.push('count')
-            if (gateway.lockForUpdate(key)) found.push('lockForUpdate')
+          await context.fork({ companyId: a }, async () => {
+            if (await gateway.findOne(key)) found.push('findOne')
+            if ((await gateway.find()).some((r) => r[pk] === key[pk])) found.push('find')
+            if ((await gateway.count(key)) > 0) found.push('count')
+            if (await gateway.lockForUpdate(key)) found.push('lockForUpdate')
             const firstOther = columns.find((c) => !c.pk && c.name !== 'company_id' && c.name !== 'version')
-            if (firstOther && gateway.update(key, { [firstOther.name]: row[firstOther.name] ?? null } as Row) > 0) found.push('update')
-            if (gateway.delete(key) > 0) found.push('delete')
+            if (firstOther && (await gateway.update(key, { [firstOther.name]: row[firstOther.name] ?? null } as Row)) > 0) found.push('update')
+            if ((await gateway.delete(key)) > 0) found.push('delete')
           })
           // B kendi satırını görmeli; aksi halde test anlamsızdır
           const visibleToB = await context.fork({ companyId: b }, () => gateway.findOne(key))

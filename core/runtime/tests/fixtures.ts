@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Container, ExecutionContext, Logger, UlidGenerator } from '@atlas/core-kernel'
-import { SqliteDatabaseManager, TransactionManager, ensureCoreSchema } from '@atlas/core-data'
+import { ScopedModelAdapter, SqliteDatabaseManager, TransactionManager, ensureCoreSchema } from '@atlas/core-data'
 import { PermissionRegistry, PrincipalPermissionAuthorizer } from '@atlas/core-security'
 import { EventRegistry, MessageBus } from '@atlas/core-messaging'
 import { MigrationRunner, ModuleInstallStore, ModuleRuntime, PresentationRegistry, type ModuleRuntimeOptions } from '../src/index.ts'
@@ -28,7 +28,7 @@ export function manifestFor(id: string, extra: Record<string, unknown> = {}): Re
   }
 }
 
-export function createWorkspace() {
+export async function createWorkspace() {
   const dir = mkdtempSync(join(tmpdir(), 'atlas-runtime-'))
   const addons = join(dir, 'addons')
   mkdirSync(addons)
@@ -48,12 +48,13 @@ export function createWorkspace() {
   }
 
   const db = new SqliteDatabaseManager({ filename: join(dir, 'atlas.db') })
-  db.open()
-  ensureCoreSchema(db.writer, () => new Date())
+  await db.open()
+  await ensureCoreSchema(db, () => new Date())
   const context = new ExecutionContext()
   const ids = new UlidGenerator()
   const tx = new TransactionManager({ database: db, context, ids })
   const logger = new Logger({ level: 'fatal' })
+  const models = new ScopedModelAdapter({ database: db, tx, context })
 
   const createRuntime = (overrides: Partial<ModuleRuntimeOptions> = {}) => {
     const root = new Container()
@@ -70,6 +71,7 @@ export function createWorkspace() {
       root,
       context,
       tx,
+      models,
       bus,
       events,
       permissions,
@@ -105,8 +107,8 @@ export function createWorkspace() {
     addModule,
     createRuntime,
     installAndEnable,
-    cleanup: () => {
-      db.close()
+    cleanup: async () => {
+      await db.close()
       rmSync(dir, { recursive: true, force: true })
     },
   }

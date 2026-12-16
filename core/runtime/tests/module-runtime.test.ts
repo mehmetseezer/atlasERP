@@ -21,12 +21,12 @@ export default {
 }`
 
 describe('ModuleRuntime', () => {
-  let ws: ReturnType<typeof createWorkspace>
-  beforeEach(() => {
-    ws = createWorkspace()
+  let ws: Awaited<ReturnType<typeof createWorkspace>>
+  beforeEach(async () => {
+    ws = await createWorkspace()
     globalThis.__atlasLog = []
   })
-  afterEach(() => ws.cleanup())
+  afterEach(async () => ws.cleanup())
 
   it('yalnızca ENABLED modülleri topolojik sırayla register → boot eder; kapanış ters sıradadır', async () => {
     ws.addModule({ id: 'base', code: tracing('base') })
@@ -156,7 +156,7 @@ describe('ModuleRuntime', () => {
     expect(await runtime.install('base')).toEqual(['0001_companies.sql'])
     await expect(runtime.install('base')).rejects.toBeInstanceOf(ConflictError)
     expect(await runtime.install('sales')).toEqual(['0001_orders.sql'])
-    expect(ws.db.reader().all('SELECT module_id, name FROM core_migrations ORDER BY module_id')).toEqual([
+    expect(await ws.db.reader().all('SELECT module_id, name FROM core_migrations ORDER BY module_id')).toEqual([
       { module_id: 'base', name: '0001_companies.sql' },
       { module_id: 'sales', name: '0001_orders.sql' },
     ])
@@ -218,7 +218,7 @@ describe('ModuleRuntime', () => {
     // disable → uninstall (veri korunur)
     await runtime.disable('sales')
     await runtime.uninstall('sales')
-    expect(ws.db.reader().get<{ n: number }>("SELECT COUNT(*) n FROM sqlite_master WHERE name = 'sales_orders'")!.n).toBe(1)
+    expect((await ws.db.reader().get<{ n: number }>("SELECT COUNT(*) n FROM sqlite_master WHERE name = 'sales_orders'"))!.n).toBe(1)
   })
 
   it('company kapsamlı tabloda company_id ve indeks yoksa kurulum reddedilir', async () => {
@@ -229,8 +229,47 @@ describe('ModuleRuntime', () => {
     })
     await expect(ws.createRuntime().runtime.install('leaky')).rejects.toThrow(/şema kuralları/)
     // Kurulum tek transaction: tablo, migration kaydı ve kurulum durumu geri alınır
-    expect(ws.db.reader().all("SELECT name FROM sqlite_master WHERE name = 'leaky_items'")).toEqual([])
-    expect(ws.db.reader().all('SELECT * FROM core_migrations')).toEqual([])
-    expect(ws.db.reader().all('SELECT * FROM core_modules')).toEqual([])
+    expect(await ws.db.reader().all("SELECT name FROM sqlite_master WHERE name = 'leaky_items'")).toEqual([])
+    expect(await ws.db.reader().all('SELECT * FROM core_migrations')).toEqual([])
+    expect(await ws.db.reader().all('SELECT * FROM core_modules')).toEqual([])
+  })
+  it('şema builder migration’ı (defineMigration) çalışır; sahiplik, taşınabilirlik ve biçim denetlenir', async () => {
+    const builder = (body: string) => `export default { kind: 'atlas.migration', up(schema) { ${body} } }`
+    ws.addModule({
+      id: 'crm',
+      manifest: manifestFor('crm', { capabilities: ['migrations'], data: { tables: [{ name: 'crm_contacts', scope: 'company' }] } }),
+      migrations: {
+        '0001_contacts.mjs': builder(`
+          schema.createTable('crm_contacts', (t) => {
+            t.string('id').primary().notNullable()
+            t.string('company_id').notNullable()
+            t.string('name').notNullable()
+            t.integer('version').notNullable().defaultTo(1)
+            t.index(['company_id', 'id'], 'crm_contacts_company_idx')
+          })`),
+      },
+    })
+    expect(await ws.createRuntime().runtime.install('crm')).toEqual(['0001_contacts.mjs'])
+    const columns = await ws.db.reader().all<{ name: string }>("SELECT name FROM pragma_table_info('crm_contacts')")
+    expect(columns.map((c) => c.name)).toEqual(['id', 'company_id', 'name', 'version'])
+
+    const reject = async (id: string, file: string, body: string, error: RegExp) => {
+      ws.addModule({
+        id,
+        manifest: manifestFor(id, { capabilities: ['migrations'], data: { tables: [{ name: `${id}_items`, scope: 'global' }] } }),
+        migrations: { [file]: body },
+      })
+      await expect(ws.createRuntime().runtime.install(id)).rejects.toThrow(error)
+      expect(await ws.db.reader().all('SELECT name FROM core_migrations WHERE module_id = ?', [id])).toEqual([])
+    }
+    // Başka modülün tablosu
+    await reject('thief', '0001.mjs', builder(`schema.alterTable('crm_contacts', (t) => { t.string('x') })`), /sahiplik ihlali/)
+    // Taşınabilirlik: AUTOINCREMENT üreten increments()
+    await reject('legacy', '0001.mjs', builder(`schema.createTable('legacy_items', (t) => { t.increments('id') })`), /taşınabilirlik/)
+    // defineMigration() biçiminde değil
+    await reject('raw', '0001.mjs', 'export default async function up() {}', /defineMigration/)
+    // Builder ham SQL açmaz
+    await reject('sneaky', '0001.mjs', builder(`schema.raw('DROP TABLE crm_contacts')`), /schema.raw is not a function/)
+    expect(await ws.db.reader().get("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'crm_contacts'")).toEqual({ n: 1 })
   })
 })

@@ -3,30 +3,30 @@ import { ConflictError, DomainError, InfrastructureError, userPrincipal } from '
 import { createTestDatabase } from './helpers.ts'
 
 describe('TransactionManager / UnitOfWork', () => {
-  let env: ReturnType<typeof createTestDatabase>
+  let env: Awaited<ReturnType<typeof createTestDatabase>>
 
-  beforeEach(() => {
-    env = createTestDatabase()
-    env.db.writer.exec(`CREATE TABLE test_items (id TEXT PRIMARY KEY, company_id TEXT NOT NULL, name TEXT NOT NULL)`)
+  beforeEach(async () => {
+    env = await createTestDatabase()
+    await env.db.writer.exec(`CREATE TABLE test_items (id TEXT PRIMARY KEY, company_id TEXT NOT NULL, name TEXT NOT NULL)`)
   })
-  afterEach(() => env.cleanup())
+  afterEach(async () => env.cleanup())
 
-  const countItems = () => env.db.reader().get<{ n: number }>('SELECT COUNT(*) n FROM test_items')!.n
-  const countOutbox = () => env.db.reader().get<{ n: number }>('SELECT COUNT(*) n FROM core_outbox')!.n
+  const countItems = async () => (await env.db.reader().get<{ n: number }>('SELECT COUNT(*) n FROM test_items'))!.n
+  const countOutbox = async () => (await env.db.reader().get<{ n: number }>('SELECT COUNT(*) n FROM core_outbox'))!.n
 
   it('commit: veri ve outbox olayı birlikte yazılır; bağlam bilgisi zarfa geçer; afterCommit çalışır', async () => {
     let woke = false
     await env.context.run({ companyId: 'co-A', correlationId: 'corr-1', principal: userPrincipal('u-1') }, () =>
-      env.tx.transaction((uow) => {
-        uow.connection.run('INSERT INTO test_items VALUES (?, ?, ?)', ['1', 'co-A', 'kalem'])
+      env.tx.transaction(async (uow) => {
+        await uow.connection.run('INSERT INTO test_items VALUES (?, ?, ?)', ['1', 'co-A', 'kalem'])
         uow.recordEvent({ name: 'test.item-created.v1', payload: { id: '1' } })
         uow.afterCommit(() => {
           woke = true
         })
       })
     )
-    expect(countItems()).toBe(1)
-    const event = env.db.reader().get<Record<string, unknown>>('SELECT * FROM core_outbox')!
+    expect(await countItems()).toBe(1)
+    const event = (await env.db.reader().get<Record<string, unknown>>('SELECT * FROM core_outbox'))!
     expect(event).toMatchObject({
       event_name: 'test.item-created.v1',
       company_id: 'co-A',
@@ -43,7 +43,7 @@ describe('TransactionManager / UnitOfWork', () => {
     await expect(
       env.context.run({ companyId: 'co-A' }, () =>
         env.tx.transaction(async (uow) => {
-          uow.connection.run('INSERT INTO test_items VALUES (?, ?, ?)', ['1', 'co-A', 'kalem'])
+          await uow.connection.run('INSERT INTO test_items VALUES (?, ?, ?)', ['1', 'co-A', 'kalem'])
           uow.recordEvent({ name: 'test.item-created.v1', payload: {} })
           uow.afterCommit(() => {
             woke = true
@@ -53,8 +53,8 @@ describe('TransactionManager / UnitOfWork', () => {
         })
       )
     ).rejects.toBeInstanceOf(DomainError)
-    expect(countItems()).toBe(0)
-    expect(countOutbox()).toBe(0)
+    expect(await countItems()).toBe(0)
+    expect(await countOutbox()).toBe(0)
     expect(woke).toBe(false)
   })
 
@@ -84,21 +84,21 @@ describe('TransactionManager / UnitOfWork', () => {
       env.tx.transaction(async (uow) => {
         timeline.push(`begin:${name}`)
         await new Promise((r) => setTimeout(r, delay))
-        uow.connection.run('INSERT INTO test_items VALUES (?, ?, ?)', [name, 'co', name])
+        await uow.connection.run('INSERT INTO test_items VALUES (?, ?, ?)', [name, 'co', name])
         timeline.push(`end:${name}`)
       })
     await Promise.all([work('a', 10), work('b', 1), work('c', 5)])
     expect(timeline).toEqual(['begin:a', 'end:a', 'begin:b', 'end:b', 'begin:c', 'end:c'])
-    expect(countItems()).toBe(3)
+    expect(await countItems()).toBe(3)
     expect(env.db.writeLock.metrics.acquisitions).toBeGreaterThanOrEqual(3)
   })
 
   it('okuyucular commit edilmemiş veriyi görmez (WAL izolasyonu)', async () => {
     await env.tx.transaction(async (uow) => {
-      uow.connection.run('INSERT INTO test_items VALUES (?, ?, ?)', ['1', 'co', 'x'])
-      expect(countItems()).toBe(0)
+      await uow.connection.run('INSERT INTO test_items VALUES (?, ?, ?)', ['1', 'co', 'x'])
+      expect(await countItems()).toBe(0)
     })
-    expect(countItems()).toBe(1)
+    expect(await countItems()).toBe(1)
   })
 
   it('salt-okunur transaction yazamaz ve olay yayımlayamaz', async () => {
@@ -114,11 +114,11 @@ describe('TransactionManager / UnitOfWork', () => {
 
   it('sürücü kısıt hatalarını ConflictError’a eşler', async () => {
     await expect(
-      env.tx.transaction((uow) => {
-        uow.connection.run('INSERT INTO test_items VALUES (?, ?, ?)', ['1', 'co', 'x'])
-        uow.connection.run('INSERT INTO test_items VALUES (?, ?, ?)', ['1', 'co', 'y'])
+      env.tx.transaction(async (uow) => {
+        await uow.connection.run('INSERT INTO test_items VALUES (?, ?, ?)', ['1', 'co', 'x'])
+        await uow.connection.run('INSERT INTO test_items VALUES (?, ?, ?)', ['1', 'co', 'y'])
       })
     ).rejects.toBeInstanceOf(ConflictError)
-    expect(countItems()).toBe(0)
+    expect(await countItems()).toBe(0)
   })
 })

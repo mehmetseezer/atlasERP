@@ -8,6 +8,7 @@ import type {
 } from './messages.ts'
 import type { HttpRegistry, NavigationRegistry } from './http.ts'
 import type { EventRegistries } from './consumers.ts'
+import type { LucidModel } from './models.ts'
 
 export type SqlValue = string | number | bigint | null
 
@@ -15,25 +16,26 @@ export type TableRow = Record<string, SqlValue>
 export type TableWhere<R extends TableRow> = Partial<{ [K in keyof R]: R[K] }>
 
 /**
- * Modülün kendi tablosuna kapsamlı erişim (PDF 7.6). Company kapsamlı
- * tablolarda company_id bağlamdan gelir; yazma yalnızca bus'ın açtığı
- * Unit of Work içinde yapılabilir. Ham SQL modüllere açılmaz.
+ * Modülün kendi tablosuna kapsamlı erişim (PDF 7.6; Lucid query builder
+ * üzerinde). Company kapsamlı tablolarda company_id bağlamdan gelir; yazma
+ * yalnızca bus'ın açtığı Unit of Work içinde yapılabilir. Ham SQL modüllere
+ * açılmaz. Zengin modeller için `ctx.data.model()` kullanılır.
  */
 export interface ScopedTable<R extends TableRow> {
   readonly table: string
-  find(where?: TableWhere<R>, options?: { orderBy?: Array<[keyof R & string, 'asc' | 'desc']>; limit?: number; offset?: number }): R[]
-  findOne(where: TableWhere<R>): R | undefined
-  count(where?: TableWhere<R>): number
-  insert(row: R): void
-  update(where: TableWhere<R>, patch: Partial<R>): number
+  find(where?: TableWhere<R>, options?: { orderBy?: Array<[keyof R & string, 'asc' | 'desc']>; limit?: number; offset?: number }): Promise<R[]>
+  findOne(where: TableWhere<R>): Promise<R | undefined>
+  count(where?: TableWhere<R>): Promise<number>
+  insert(row: R): Promise<void>
+  update(where: TableWhere<R>, patch: Partial<R>): Promise<number>
   /**
    * Optimistic concurrency (PDF 7.3): tabloda `version INTEGER NOT NULL`
    * kolonu olmalı. Beklenen version tutmazsa ConcurrencyError; yeni version'ı döner.
    */
-  updateVersioned(where: TableWhere<R>, expectedVersion: number, patch: Partial<R>): number
+  updateVersioned(where: TableWhere<R>, expectedVersion: number, patch: Partial<R>): Promise<number>
   /** Yazma transaction'ında satırı kilitleyerek okur (SQLite'ta tek yazar kilidi yeterli). */
-  lockForUpdate(where: TableWhere<R>): R | undefined
-  delete(where: TableWhere<R>): number
+  lockForUpdate(where: TableWhere<R>): Promise<R | undefined>
+  delete(where: TableWhere<R>): Promise<number>
 }
 
 export interface ModuleLogger {
@@ -71,6 +73,12 @@ export interface PermissionRegistry {
 export interface DataAccess {
   /** Manifest'in data.tables alanında bildirilmiş bir tabloya erişim. */
   table<R extends TableRow>(name: string): ScopedTable<R>
+  /**
+   * Lucid modelini modül kapsamına bağlar (tablo manifest'te bildirilmiş
+   * olmalı): company/user kapsamı, aktif Unit of Work ve `version` kolonu
+   * varsa optimistic concurrency otomatik uygulanır. Aynı sınıfı döner.
+   */
+  model<M extends LucidModel>(Model: M): M
 }
 
 /**

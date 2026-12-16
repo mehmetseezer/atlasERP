@@ -1,4 +1,5 @@
-import type { SqlConnection } from './connection.ts'
+import { LucidConnection, splitStatements } from './connection.ts'
+import type { SqliteDatabaseManager } from './database-manager.ts'
 
 /**
  * Core'un sahip olduğu platform tabloları (PDF 7.5: core_*). Taşınabilirlik
@@ -98,23 +99,32 @@ const CORE_SCHEMA_STEPS: ReadonlyArray<{ id: string; sql: string }> = [
 
 export const CORE_TABLES = ['core_modules', 'core_migrations', 'core_outbox', 'core_sessions', 'core_inbox', 'core_schema'] as const
 
-/** Core şemasını idempotent olarak kurar. Yazma kilidi altında çağrılmalıdır. */
-export function ensureCoreSchema(connection: SqlConnection, now: () => Date): string[] {
-  connection.exec(`CREATE TABLE IF NOT EXISTS core_schema (id TEXT PRIMARY KEY NOT NULL, applied_at TEXT NOT NULL);`)
-  const applied = new Set(connection.all<{ id: string }>('SELECT id FROM core_schema').map((r) => r.id))
-  const newlyApplied: string[] = []
-  for (const step of CORE_SCHEMA_STEPS) {
-    if (applied.has(step.id)) continue
-    connection.exec('BEGIN IMMEDIATE')
-    try {
-      connection.exec(step.sql)
-      connection.run('INSERT INTO core_schema (id, applied_at) VALUES (?, ?)', [step.id, now().toISOString()])
-      connection.exec('COMMIT')
-      newlyApplied.push(step.id)
-    } catch (error) {
-      connection.exec('ROLLBACK')
-      throw error
+/**
+ * Core şemasını idempotent olarak kurar; her adım kendi yazma transaction'ında
+ * çalışır ve core_schema'ya işlenir. Başlangıçta, modüller yüklenmeden önce çağrılır.
+ */
+export async function ensureCoreSchema(db: SqliteDatabaseManager, now: () => Date): Promise<string[]> {
+  const release = await db.writeLock.acquire()
+  try {
+    await db.writer.run(`CREATE TABLE IF NOT EXISTS core_schema (id TEXT PRIMARY KEY NOT NULL, applied_at TEXT NOT NULL)`)
+    const applied = new Set((await db.writer.all<{ id: string }>('SELECT id FROM core_schema')).map((r) => r.id))
+    const newlyApplied: string[] = []
+    for (const step of CORE_SCHEMA_STEPS) {
+      if (applied.has(step.id)) continue
+      const trx = await db.beginWrite()
+      const connection = new LucidConnection(trx, false)
+      try {
+        for (const statement of splitStatements(step.sql)) await connection.run(statement)
+        await connection.run('INSERT INTO core_schema (id, applied_at) VALUES (?, ?)', [step.id, now().toISOString()])
+        await trx.commit()
+        newlyApplied.push(step.id)
+      } catch (error) {
+        if (!trx.isCompleted) await trx.rollback()
+        throw error
+      }
     }
+    return newlyApplied
+  } finally {
+    release()
   }
-  return newlyApplied
 }

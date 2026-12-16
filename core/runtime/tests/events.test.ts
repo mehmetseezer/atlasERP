@@ -10,15 +10,15 @@ import { createWorkspace, manifestFor } from './fixtures.ts'
 const v = '^1.0.0'
 const EVENT = `{ kind: 'event', name: 'sales.order-confirmed.v1', type: 'sales.order-confirmed', version: 1 }`
 
-let ws: ReturnType<typeof createWorkspace> | undefined
-afterEach(() => {
-  ws?.cleanup()
+let ws: Awaited<ReturnType<typeof createWorkspace>> | undefined
+afterEach(async () => {
+  await ws?.cleanup()
   ws = undefined
 })
 
 describe('Modül olay kaydı (ctx.events)', () => {
   it('Sales’in yayımladığı olay Stock tüketicisine outbox üzerinden ulaşır', async () => {
-    ws = createWorkspace()
+    ws = await createWorkspace()
     ws.addModule({
       id: 'sales',
       manifest: manifestFor('sales', {
@@ -82,7 +82,7 @@ describe('Modül olay kaydı (ctx.events)', () => {
   })
 
   it('"events" kabiliyeti veya manifest bildirimi olmadan kayıt reddedilir ve modülün kayıtları geri alınır', async () => {
-    ws = createWorkspace()
+    ws = await createWorkspace()
     ws.addModule({
       id: 'nocap',
       manifest: manifestFor('nocap', { permissions: [] }),
