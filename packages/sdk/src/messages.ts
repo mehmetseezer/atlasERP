@@ -1,7 +1,7 @@
 import type { Principal } from '@atlas/kernel'
 import type { PublishFn } from './events.ts'
 import type { SequenceAccess } from './sequences.ts'
-import type { AuditAnnotator } from './audit.ts'
+import type { ActivityAccess, AuditAnnotator } from './audit.ts'
 
 /**
  * Command/Query tanımları contracts/ altında durur; diğer modüller bunları
@@ -47,6 +47,8 @@ export interface HandlerContext {
   readonly sequences: SequenceAccess
   /** Command'ın audit kaydına kaynak ve değişiklik farkı ekler (query'de etkisizdir). */
   readonly audit: AuditAnnotator
+  /** Kayıt etkinlik akışı: sistem notu ve takipçi (query'de hata verir). */
+  readonly activity: ActivityAccess
 }
 
 export interface CommandHandlerRegistration<I, O> {

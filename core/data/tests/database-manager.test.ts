@@ -21,7 +21,10 @@ describe('SqliteDatabaseManager', () => {
       await env.db.reader().all<{ name: string }>("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'core_%' ORDER BY name")
     ).map((r) => r.name)
     expect(tables).toEqual([
+      'core_activity',
       'core_audit_log',
+      'core_files',
+      'core_followers',
       'core_idempotency',
       'core_inbox',
       'core_migrations',

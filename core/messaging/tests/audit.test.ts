@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { ConflictError, userPrincipal } from '@atlas/kernel'
 import { auditDiff, defineCommand, defineQuery } from '@atlas/sdk'
+import { MessageBus } from '../src/index.ts'
 import { createMessagingFixture } from './helpers.ts'
 
 type Fixture = Awaited<ReturnType<typeof createMessagingFixture>>
@@ -81,5 +82,44 @@ describe('AuditService', () => {
       await u.connection.run("UPDATE core_audit_log SET actor_id = 'sahte' WHERE seq = 2")
     })
     expect(await fx.audit!.verify()).toEqual({ checked: 1, brokenAt: 2 })
+  })
+})
+
+describe('handler bağlamında etkinlik', () => {
+  it('command sistem notu ve takipçi ekleyebilir; query ekleyemez', async () => {
+    const calls: string[] = []
+    const fx = await createMessagingFixture({ audit: true })
+    f = fx
+    const activity = {
+      note: async (t: string, id: string, body: string) => void calls.push(`note:${t}:${id}:${body}`),
+      follow: async (t: string, id: string, user: string) => void calls.push(`follow:${t}:${id}:${user}`),
+    }
+    const bus = new MessageBus({
+      context: fx.context,
+      tx: fx.tx,
+      ids: fx.ids,
+      logger: fx.logger,
+      authorizer: { can: async () => true },
+      events: fx.events,
+      activity,
+    })
+    bus.registerCommand('sales', {
+      command: defineCommand<void, void>('sales.note.v1'),
+      access: { public: true },
+      handle: async (_i, ctx) => {
+        await ctx.activity.note('sales.order', 'o1', 'onaylandı')
+        await ctx.activity.follow('sales.order', 'o1', 'u-1')
+      },
+    })
+    bus.registerQuery('sales', {
+      query: defineQuery<void, void>('sales.note-q.v1'),
+      access: { public: true },
+      handle: async (_i, ctx) => {
+        await ctx.activity.note('sales.order', 'o1', 'x')
+      },
+    })
+    await fx.as(fx.editor, 'c1', () => bus.dispatch(defineCommand<void, void>('sales.note.v1'), undefined))
+    await expect(fx.as(fx.editor, 'c1', () => bus.ask(defineQuery<void, void>('sales.note-q.v1'), undefined))).rejects.toThrow(/Query/)
+    expect(calls).toEqual(['note:sales.order:o1:onaylandı', 'follow:sales.order:o1:u-1'])
   })
 })

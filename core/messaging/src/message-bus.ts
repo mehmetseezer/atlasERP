@@ -49,6 +49,14 @@ export interface MessageBusOptions {
   sequences?: SequenceProvider
   /** Audit servisi (PDF 3.7 adım 10). Yoksa audit yazılmaz (yalnızca testler). */
   audit?: AuditRecorder
+  /** Etkinlik akışı (core-services ActivityService). */
+  activity?: ActivityProvider
+}
+
+/** Bus'ın etkinlik akışından beklediği yüzey. */
+export interface ActivityProvider {
+  note(resourceType: string, resourceId: string, body: string): Promise<unknown>
+  follow(resourceType: string, resourceId: string, userId: string): Promise<void>
 }
 
 /** Bus'ın audit servisinden beklediği yüzey (core-security AuditService). */
@@ -216,6 +224,18 @@ export class MessageBus implements CommandBus, QueryBus {
                 }
               : noSequences,
         preview: sequences ? (code, opts) => sequences.preview(code, opts) : noSequences,
+      },
+      activity: {
+        note: async (type, id, body) => {
+          if (kind === 'query') throw new InfrastructureError('Query handler etkinlik yazamaz.')
+          if (!this.#options.activity) throw new InfrastructureError('Etkinlik akışı yapılandırılmamış.')
+          await this.#options.activity.note(type, id, body)
+        },
+        follow: async (type, id, userId) => {
+          if (kind === 'query') throw new InfrastructureError('Query handler etkinlik yazamaz.')
+          if (!this.#options.activity) throw new InfrastructureError('Etkinlik akışı yapılandırılmamış.')
+          await this.#options.activity.follow(type, id, userId)
+        },
       },
       audit: {
         resource: (resourceType, resourceId, changes) => {

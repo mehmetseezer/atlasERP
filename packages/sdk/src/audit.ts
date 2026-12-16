@@ -26,3 +26,11 @@ export function auditDiff(
   }
   return out
 }
+
+/** Handler'ın kayıt etkinlik akışına erişimi (yalnızca command'larda). */
+export interface ActivityAccess {
+  /** Sistem notu ekler (ör. "e-Fatura GİB'e iletildi"). Command transaction'ına katılır. */
+  note(resourceType: string, resourceId: string, body: string): Promise<void>
+  /** Kullanıcıyı kaydın takipçisi yapar (ör. kaydı oluşturan, onaya atanan). */
+  follow(resourceType: string, resourceId: string, userId: string): Promise<void>
+}

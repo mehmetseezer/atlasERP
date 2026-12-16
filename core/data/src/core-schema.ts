@@ -171,6 +171,54 @@ const CORE_SCHEMA_STEPS: ReadonlyArray<{ id: string; sql: string }> = [
       CREATE TRIGGER IF NOT EXISTS core_audit_log_no_delete BEFORE DELETE ON core_audit_log
         BEGIN SELECT RAISE(ABORT, 'core_audit_log append-only'); END;`,
   },
+  {
+    // Dosya deposu meta verisi; içerik var/storage altında (BlobStore portu). Dosyalar silinmez, gizlenir.
+    id: '0011_core_files',
+    sql: `
+      CREATE TABLE IF NOT EXISTS core_files (
+        id TEXT PRIMARY KEY,
+        company_id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        mime TEXT NOT NULL,
+        size INTEGER NOT NULL,
+        sha256 TEXT NOT NULL,
+        storage_key TEXT NOT NULL UNIQUE,
+        created_by TEXT,
+        created_at TEXT NOT NULL,
+        hidden_at TEXT,
+        hidden_by TEXT
+      );
+      CREATE INDEX IF NOT EXISTS core_files_company_idx ON core_files (company_id, created_at);`,
+  },
+  {
+    // Etkinlik akışı: yorum, sistem notu, ek. Alan ve durum değişiklikleri audit'ten okunur.
+    id: '0012_core_activity',
+    sql: `
+      CREATE TABLE IF NOT EXISTS core_activity (
+        id TEXT PRIMARY KEY,
+        company_id TEXT NOT NULL,
+        resource_type TEXT NOT NULL,
+        resource_id TEXT NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('comment','note','attachment')),
+        body TEXT,
+        file_id TEXT REFERENCES core_files (id),
+        mentions TEXT,
+        actor_id TEXT,
+        created_at TEXT NOT NULL,
+        hidden_at TEXT,
+        hidden_by TEXT
+      );
+      CREATE INDEX IF NOT EXISTS core_activity_resource_idx ON core_activity (company_id, resource_type, resource_id, created_at);
+      CREATE TABLE IF NOT EXISTS core_followers (
+        company_id TEXT NOT NULL,
+        resource_type TEXT NOT NULL,
+        resource_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (company_id, resource_type, resource_id, user_id)
+      );
+      CREATE INDEX IF NOT EXISTS core_followers_user_idx ON core_followers (user_id);`,
+  },
 ]
 
 export const CORE_TABLES = [
@@ -183,6 +231,9 @@ export const CORE_TABLES = [
   'core_sequence_overrides',
   'core_idempotency',
   'core_audit_log',
+  'core_files',
+  'core_activity',
+  'core_followers',
   'core_schema',
 ] as const
 

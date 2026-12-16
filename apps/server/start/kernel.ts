@@ -55,7 +55,7 @@ import {
   RuntimeTokens,
 } from '@atlas/core-runtime'
 import { SDK_VERSION } from '@atlas/sdk'
-import { SequenceService, ServicesTokens } from '@atlas/core-services'
+import { ActivityService, FileService, LocalBlobStore, SequenceService, ServicesTokens } from '@atlas/core-services'
 import { appConfigSchema } from '../config/atlas.ts'
 
 export type AppConfig = ConfigValues<typeof appConfigSchema>
@@ -232,12 +232,24 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
       const sequences = new SequenceService({ tx, context })
       const audit = new AuditService({ tx, context, ids })
       container.register(SecurityTokens.Audit, { useValue: audit })
+      const files = new FileService({
+        tx,
+        context,
+        ids,
+        blobs: new LocalBlobStore(fromRoot(config.storageDir)),
+        maxBytes: config.uploadMaxMb * 1024 * 1024,
+        ...(config.uploadExtensions ? { extensions: config.uploadExtensions.split(',').map((e) => e.trim()).filter(Boolean) } : {}),
+      })
+      const activity = new ActivityService({ tx, context, ids, files, audit })
+      container.register(ServicesTokens.Files, { useValue: files })
+      container.register(ServicesTokens.Activity, { useValue: activity })
       container.register(ServicesTokens.Sequences, { useValue: sequences })
       const bus = new MessageBus({
         context,
         tx,
         sequences,
         audit,
+        activity,
         ids,
         logger,
         authorizer: container.resolve(SecurityTokens.Authorizer),
