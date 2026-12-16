@@ -34,6 +34,7 @@ import {
   PermissionRegistry,
   PrincipalPermissionAuthorizer,
   SecurityTokens,
+  AuditService,
   type Authorizer,
   type MembershipStore,
 } from '@atlas/core-security'
@@ -229,11 +230,14 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         canSubscribe: (owner, name) => manifestOf(owner)?.events.subscribes.includes(name) ?? false,
       })
       const sequences = new SequenceService({ tx, context })
+      const audit = new AuditService({ tx, context, ids })
+      container.register(SecurityTokens.Audit, { useValue: audit })
       container.register(ServicesTokens.Sequences, { useValue: sequences })
       const bus = new MessageBus({
         context,
         tx,
         sequences,
+        audit,
         ids,
         logger,
         authorizer: container.resolve(SecurityTokens.Authorizer),

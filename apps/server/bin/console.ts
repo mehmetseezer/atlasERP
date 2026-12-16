@@ -10,6 +10,7 @@
  *   node apps/server/bin/console.ts outbox:dead-letter [<olay-id> --reason "..."]
  *   node apps/server/bin/console.ts outbox:retry <olay-id>
  *   node apps/server/bin/console.ts outbox:purge      (saklama süresi dolan done olaylar ve inbox kayıtları)
+ *   node apps/server/bin/console.ts audit:verify      (audit hash zincirinin bütünlüğü)
  *   node apps/server/bin/console.ts ops:health        (ayrıntılı sağlık + metrikler)
  *   node apps/server/bin/console.ts db:backup         (yedek dizinine anlık yedek)
  *   node apps/server/bin/console.ts db:restore <yedek-dosyası>   (uygulama durmuşken; önce güvenlik yedeği alır)
@@ -18,6 +19,7 @@
  */
 import { describeError } from '@atlas/kernel'
 import { MessagingTokens } from '@atlas/core-messaging'
+import { SecurityTokens } from '@atlas/core-security'
 import { restoreDatabase } from '@atlas/core-data'
 import { basename, join, resolve } from 'node:path'
 import { createApplication } from '../start/kernel.ts'
@@ -133,6 +135,15 @@ try {
     case 'outbox:purge': {
       const result = await app.dispatcher().purge()
       console.log(`silinen: ${result.outbox} outbox olayı, ${result.inbox} inbox kaydı, ${result.idempotency} tekrar koruması kaydı`)
+      break
+    }
+    case 'audit:verify': {
+      const result = await app.container.resolve(SecurityTokens.Audit).verify()
+      if (result.brokenAt === null) console.log(`audit zinciri sağlam: ${result.checked} kayıt`)
+      else {
+        console.error(`audit zinciri bozuk: seq ${result.brokenAt} (öncesinde ${result.checked} kayıt sağlam)`)
+        process.exitCode = 1
+      }
       break
     }
     default:

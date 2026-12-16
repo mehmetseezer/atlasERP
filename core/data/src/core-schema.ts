@@ -140,6 +140,37 @@ const CORE_SCHEMA_STEPS: ReadonlyArray<{ id: string; sql: string }> = [
       );
       CREATE INDEX IF NOT EXISTS core_idempotency_created_idx ON core_idempotency (created_at);`,
   },
+  {
+    // Audit (PDF 8.11): append-only; UPDATE/DELETE tetikleyiciyle engellenir. hash = sha256(prev_hash + kayıt).
+    id: '0010_core_audit_log',
+    sql: `
+      CREATE TABLE IF NOT EXISTS core_audit_log (
+        seq INTEGER PRIMARY KEY AUTOINCREMENT,
+        id TEXT NOT NULL UNIQUE,
+        occurred_at TEXT NOT NULL,
+        company_id TEXT,
+        actor_id TEXT,
+        auth_method TEXT,
+        action TEXT NOT NULL,
+        resource_type TEXT,
+        resource_id TEXT,
+        outcome TEXT NOT NULL CHECK (outcome IN ('success','denied','failed')),
+        reason TEXT,
+        ip TEXT,
+        user_agent TEXT,
+        correlation_id TEXT,
+        changes TEXT,
+        prev_hash TEXT NOT NULL,
+        hash TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS core_audit_resource_idx ON core_audit_log (resource_type, resource_id, seq);
+      CREATE INDEX IF NOT EXISTS core_audit_company_idx ON core_audit_log (company_id, occurred_at);
+      CREATE INDEX IF NOT EXISTS core_audit_actor_idx ON core_audit_log (actor_id, occurred_at);
+      CREATE TRIGGER IF NOT EXISTS core_audit_log_no_update BEFORE UPDATE ON core_audit_log
+        BEGIN SELECT RAISE(ABORT, 'core_audit_log append-only'); END;
+      CREATE TRIGGER IF NOT EXISTS core_audit_log_no_delete BEFORE DELETE ON core_audit_log
+        BEGIN SELECT RAISE(ABORT, 'core_audit_log append-only'); END;`,
+  },
 ]
 
 export const CORE_TABLES = [
@@ -151,6 +182,7 @@ export const CORE_TABLES = [
   'core_sequences',
   'core_sequence_overrides',
   'core_idempotency',
+  'core_audit_log',
   'core_schema',
 ] as const
 

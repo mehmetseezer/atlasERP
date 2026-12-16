@@ -91,6 +91,12 @@ export function splitStatements(sql: string): string[] {
       continue
     }
     if (ch === ';') {
+      // Tetikleyici gövdesindeki (BEGIN … END) noktalı virgüller ifadeyi bölmez.
+      if (/^\s*CREATE\s+(?:TEMP(?:ORARY)?\s+)?TRIGGER\b/i.test(current) && !/\bEND\s*$/i.test(current)) {
+        current += ch
+        i++
+        continue
+      }
       if (current.trim()) statements.push(current.trim())
       current = ''
       i++

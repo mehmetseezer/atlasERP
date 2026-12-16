@@ -61,8 +61,11 @@ export default class RequestContextMiddleware {
       addonGlobalWidgets: [],
     })
 
-    return atlas.context.run({ correlationId, ...(principal ? { principal } : {}), ...(companyId ? { companyId } : {}) }, () =>
-      next()
+    const userAgent = ctx.request.header('user-agent')
+    const client = { ip: ctx.request.ip(), userAgent: userAgent ? userAgent.slice(0, 200) : undefined }
+    return atlas.context.run(
+      { correlationId, client, ...(principal ? { principal } : {}), ...(companyId ? { companyId } : {}) },
+      () => next()
     )
   }
 

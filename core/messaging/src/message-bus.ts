@@ -10,7 +10,7 @@ import {
 } from '@atlas/kernel'
 import type { ExecutionContext, Logger } from '@atlas/core-kernel'
 import type { TransactionManager } from '@atlas/core-data'
-import type { Authorizer } from '@atlas/core-security'
+import type { AuditEntryInput, Authorizer } from '@atlas/core-security'
 import type {
   CommandBus,
   CommandDefinition,
@@ -47,6 +47,13 @@ export interface MessageBusOptions {
   metrics?: Metrics
   /** Belge numaralandırma servisi (core-services SequenceService). Yoksa ctx.sequences hata verir. */
   sequences?: SequenceProvider
+  /** Audit servisi (PDF 3.7 adım 10). Yoksa audit yazılmaz (yalnızca testler). */
+  audit?: AuditRecorder
+}
+
+/** Bus'ın audit servisinden beklediği yüzey (core-security AuditService). */
+export interface AuditRecorder {
+  record(entry: AuditEntryInput): Promise<void>
 }
 
 /** Bus'ın numaralandırma servisinden beklediği yüzey. */
@@ -182,6 +189,7 @@ export class MessageBus implements CommandBus, QueryBus {
       const allowed = await authorizer.can(state.principal!, entry.access.permission)
       if (!allowed) {
         this.#logger.warn('yetki reddedildi', { audit: 'denied', handler: name, permission: entry.access.permission })
+        await this.#audit({ action: name, outcome: 'denied', reason: entry.access.permission })
         throw new AuthorizationError(`Bu işlem için yetkiniz yok (${entry.access.permission}).`)
       }
     }
@@ -190,6 +198,7 @@ export class MessageBus implements CommandBus, QueryBus {
     const noSequences = (): never => {
       throw new InfrastructureError('Numaralandırma servisi yapılandırılmamış.')
     }
+    let annotation: Pick<AuditEntryInput, 'resourceType' | 'resourceId' | 'changes'> = {}
     const makeContext = (publish: HandlerContext['publish']): HandlerContext => ({
       correlationId: state.correlationId,
       principal: state.principal,
@@ -208,6 +217,11 @@ export class MessageBus implements CommandBus, QueryBus {
               : noSequences,
         preview: sequences ? (code, opts) => sequences.preview(code, opts) : noSequences,
       },
+      audit: {
+        resource: (resourceType, resourceId, changes) => {
+          annotation = { resourceType, resourceId, ...(changes ? { changes } : {}) }
+        },
+      },
     })
 
     if (kind === 'query') {
@@ -220,7 +234,9 @@ export class MessageBus implements CommandBus, QueryBus {
     }
 
     // 6-9) UoW: BEGIN IMMEDIATE → (tekrar koruması) → handler → outbox → COMMIT (hata → ROLLBACK)
-    return tx.transaction(async (uow) => {
+    let replayed = false
+    try {
+      return await tx.transaction(async (uow) => {
       const companyKey = state.companyId ?? ''
       const hash = idempotencyKey === undefined ? '' : createHash('sha256').update(stableJson(validated)).digest('hex')
       if (idempotencyKey !== undefined) {
@@ -233,6 +249,7 @@ export class MessageBus implements CommandBus, QueryBus {
             throw new ConflictError(`Bu tekrar koruması anahtarı "${name}" için farklı bir girdiyle kullanılmış.`)
           }
           this.#logger.info('tekrar eden command atlandı', { handler: name })
+          replayed = true
           return JSON.parse(prior.result) as unknown
         }
       }
@@ -247,6 +264,8 @@ export class MessageBus implements CommandBus, QueryBus {
           })
         })
       )
+      // 10) Audit: aynı transaction'da; yazılamazsa command da geri alınır
+      await this.#options.audit?.record({ action: name, outcome: 'success', ...annotation })
       if (idempotencyKey !== undefined) {
         await uow.connection.run(
           'INSERT INTO core_idempotency (command, company_id, key, request_hash, result, created_at) VALUES (?, ?, ?, ?, ?, ?)',
@@ -254,6 +273,23 @@ export class MessageBus implements CommandBus, QueryBus {
         )
       }
       return result
-    })
+      })
+    } catch (error) {
+      if (!replayed) {
+        const reason = isAtlasError(error) ? `${error.code}: ${error.message}` : 'INTERNAL_ERROR'
+        await this.#audit({ action: name, outcome: 'failed', reason, ...annotation })
+      }
+      throw error
+    }
+  }
+
+  /** Command dışı audit (ret, başarısızlık); yazılamazsa asıl hatayı gizlemez, loglar. */
+  async #audit(entry: AuditEntryInput): Promise<void> {
+    if (!this.#options.audit) return
+    try {
+      await this.#options.audit.record(entry)
+    } catch (error) {
+      this.#logger.error('audit yazılamadı', { action: entry.action, outcome: entry.outcome, error: (error as Error).message })
+    }
   }
 }
