@@ -1,88 +1,18 @@
-{{-- Microsoft Fluent 2 Mobile Bottom Navigation Bar --}}
+{{-- Atlas v4 — Mobil alt menü (<640px): ana sayfa, menü, yeni kayıt, sık kullanılanlar, hesap --}}
 @let(currentPath = request.url().split('?')[0])
 @let(createRoute = resolveQuickCreateRoute(sidebarMenus, currentPath, activeAddons))
-
-<nav
-  class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#e1dfdd] px-3 py-1.5 flex items-center justify-around shadow-lg select-none"
-  aria-label="Mobil Gezinme"
->
-  <a
-    href="/"
-    class="flex flex-col items-center justify-center gap-0.5 py-1 px-2.5 rounded transition-colors {{
-      currentPath === '/'
-        ? 'text-[#0f6cbd] font-semibold'
-        : 'text-[#616161] hover:text-[#242424]'
-    }}"
-  >
-    <div class="relative">
-      <i class="ti ti-home text-lg"></i>
-      @if(currentPath === '/')
-        <span class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-3 h-0.5 rounded-full bg-[#0f6cbd]"></span>
-      @end
-    </div>
-    <span class="text-[10px]">Ana Sayfa</span>
-  </a>
-
-  <button
-    type="button"
-    @click="$store.ui.isMobileOpen = true"
-    class="flex flex-col items-center justify-center gap-0.5 py-1 px-2.5 rounded text-[#616161] hover:text-[#242424] transition-colors cursor-pointer"
-  >
-    <i class="ti ti-grid-dots text-lg"></i>
-    <span class="text-[10px]">Modüller</span>
-  </button>
-
+<nav class="ax-dock" aria-label="Mobil gezinme">
+  <a href="/" class="ax-dock__item {{ currentPath === '/' ? 'is-active' : '' }}"
+    @if(currentPath === '/')
+      aria-current="page"
+    @end
+  ><i class="ti ti-home" aria-hidden="true"></i><span>Ana sayfa</span></a>
+  <button type="button" class="ax-dock__item" x-on:click="$store.ui.isMobileOpen = true"><i class="ti ti-layout-sidebar" aria-hidden="true"></i><span>Menü</span></button>
   @if(createRoute)
-    <div class="relative -top-2.5">
-      <a
-        href="{{ createRoute }}"
-        class="w-11 h-11 rounded-full bg-[#0f6cbd] hover:bg-[#115ea3] text-white flex items-center justify-center text-xl shadow-md border-2 border-white transition-colors"
-        title="Yeni Kayıt Oluştur"
-      >
-        <i class="ti ti-plus"></i>
-      </a>
-    </div>
-  @end
-
-  <button
-    type="button"
-    @click="$store.ui.isMobileSearchOpen = true"
-    class="flex flex-col items-center justify-center gap-0.5 py-1 px-2.5 rounded text-[#616161] hover:text-[#242424] transition-colors cursor-pointer"
-  >
-    <i class="ti ti-search text-lg"></i>
-    <span class="text-[10px]">Arama</span>
-  </button>
-
-  @if(canManageSystem)
-    <a
-      href="/settings"
-      class="flex flex-col items-center justify-center gap-0.5 py-1 px-2.5 rounded transition-colors {{
-        currentPath.startsWith('/settings')
-          ? 'text-[#0f6cbd] font-semibold'
-          : 'text-[#616161] hover:text-[#242424]'
-      }}"
-    >
-      <div class="relative">
-        <i class="ti ti-settings text-lg"></i>
-        @if(currentPath.startsWith('/settings'))
-          <span class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-3 h-0.5 rounded-full bg-[#0f6cbd]"></span>
-        @end
-      </div>
-      <span class="text-[10px]">Ayarlar</span>
-    </a>
+    <a href="{{ createRoute }}" class="ax-dock__add" aria-label="Yeni kayıt"><i class="ti ti-plus" aria-hidden="true"></i></a>
   @else
-    <a
-      href="/hr/me"
-      class="flex flex-col items-center justify-center gap-0.5 py-1 px-2.5 rounded transition-colors {{
-        currentPath.startsWith('/hr/me')
-          ? 'text-[#0f6cbd] font-semibold'
-          : 'text-[#616161] hover:text-[#242424]'
-      }}"
-    >
-      <div class="relative">
-        <i class="ti ti-user-circle text-lg"></i>
-      </div>
-      <span class="text-[10px]">Profilim</span>
-    </a>
+    <span aria-hidden="true"></span>
   @end
+  <button type="button" class="ax-dock__item" x-on:click="$store.ui.isMobileOpen = true"><i class="ti ti-star" aria-hidden="true"></i><span>Favoriler</span></button>
+  <button type="button" class="ax-dock__item" x-on:click="$store.ui.toggleTheme()"><i class="ti" :class="$store.ui.isDark ? 'ti-sun' : 'ti-moon'" aria-hidden="true"></i><span>Tema</span></button>
 </nav>

@@ -1,5 +1,6 @@
 {{--
-  Atlas ERP — Balanced Fluent 2 Page Header (Title + Breadcrumb Left, Actions Right)
+  Atlas v4 — Sayfa başlığı (yol, başlık, durum, işlemler)
+  Props: title, statusText, badge, badgeVariant, backUrl, breadcrumbs [{label,url}], breadcrumb 'A / B', meta · Slots: actions
 --}}
 @let(title = $props.get('title'))
 @let(statusText = $props.get('statusText'))
@@ -17,64 +18,43 @@
           .filter((seg) => seg.label.length > 0)
       : []))
 
-<div
-  class="fluent-command-header atlas-card px-4 sm:px-5 py-3.5 mb-4"
->
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-    <div class="flex items-center gap-2.5 min-w-0">
-      @if(backUrl)
-        <a
-          href="{{ backUrl }}"
-          class="w-8 h-8 rounded flex items-center justify-center text-[#424242] dark:text-[#d6d6d6] hover:bg-[#f3f4f6] dark:hover:bg-[#333333] transition-colors shrink-0"
-          title="Geri dön"
-          aria-label="Geri dön"
-        >
-          <i class="ti ti-arrow-left text-[17px]" aria-hidden="true"></i>
-        </a>
-      @end
-
-      <div class="min-w-0">
-        @if(parsedCrumbs && parsedCrumbs.length)
-          <nav class="flex items-center gap-1.5 text-xs leading-4 text-[#6b7280] dark:text-[#a6a6a6] mb-1" aria-label="Sayfa yolu">
-            @each((crumb, index) in parsedCrumbs)
-              @if(index > 0)
-                <i class="ti ti-chevron-right text-[10px] text-[#9ca3af] dark:text-[#6e6e6e]" aria-hidden="true"></i>
-              @end
-              @if(crumb.url && index < parsedCrumbs.length - 1)
-                <a href="{{ crumb.url }}" class="hover:text-[#0f6cbd] dark:hover:text-[#479ef5] hover:underline transition-colors">
-                  {{ crumb.label }}
-                </a>
-              @elseif(index < parsedCrumbs.length - 1)
-                <span>{{ crumb.label }}</span>
-              @else
-                <span class="text-[#374151] dark:text-[#e5e5e5] font-medium truncate max-w-[280px]" aria-current="page">{{ crumb.label }}</span>
-              @end
-            @end
-          </nav>
+<header class="ax-page-header {{ $props.get('class') || '' }}">
+  @if(backUrl)
+    <a href="{{ backUrl }}" class="ax-btn ax-btn--subtle ax-btn--icon ax-page-header__back" aria-label="Geri dön" title="Geri dön">
+      <i class="ti ti-arrow-left" aria-hidden="true"></i>
+    </a>
+  @end
+  <div class="ax-page-header__main">
+    @if(parsedCrumbs && parsedCrumbs.length)
+      <nav class="ax-breadcrumb" aria-label="Sayfa yolu">
+        @each((crumb, index) in parsedCrumbs)
+          @if(index > 0)
+            <i class="ti ti-chevron-right" aria-hidden="true"></i>
+          @end
+          @if(index === parsedCrumbs.length - 1)
+            <span aria-current="page">{{ crumb.label }}</span>
+          @elseif(crumb.url)
+            <a href="{{ crumb.url }}">{{ crumb.label }}</a>
+          @else
+            <span>{{ crumb.label }}</span>
+          @end
         @end
-
-        <div class="flex items-center gap-2 flex-wrap">
-          <h1 class="text-[20px] leading-[26px] font-semibold text-[#1f2937] dark:text-white tracking-[-0.012em] truncate">
-            {{ title }}
-          </h1>
-          @if(statusText)
-            <span class="text-[13px] font-normal text-[#6b7280] dark:text-[#a6a6a6]">- {{ statusText }}</span>
-          @end
-          @if(badge)
-            @!component('ui::components/badge', {
-              text: badge,
-              variant: badgeVariant,
-              size: 'sm',
-            })
-          @end
-        </div>
-      </div>
+      </nav>
+    @end
+    <div class="ax-page-header__title-row">
+      <h1 class="ax-page-header__title">{{ title }}</h1>
+      @if(statusText)
+        <span class="ax-page-header__status">{{ statusText }}</span>
+      @end
+      @if(badge)
+        @!component('ui::components/badge', { text: badge, variant: badgeVariant })
+      @end
     </div>
-
-    @if($slots.actions)
-      <div class="dynamics-command-group w-full sm:w-auto justify-start sm:justify-end shrink-0">
-        {{{ await $slots.actions() }}}
-      </div>
+    @if($props.get('meta'))
+      <div class="ax-page-header__meta">{{{ $props.get('meta') }}}</div>
     @end
   </div>
-</div>
+  @if($slots.actions)
+    <div class="ax-page-header__actions">{{{ await $slots.actions() }}}</div>
+  @end
+</header>

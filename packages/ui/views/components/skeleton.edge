@@ -8,41 +8,36 @@
 @let(customClass = $props.get('class') || '')
 
 <div class="{{ customClass }}" role="status" aria-label="İçerik yükleniyor">
-  <span class="sr-only">İçerik yükleniyor…</span>
-
   @if(type === 'card')
-    <div class="atlas-card rounded-lg p-5 space-y-3">
-      <div class="flex items-center gap-3">
-        <div class="fluent-skeleton w-10 h-10 rounded-lg shrink-0"></div>
-        <div class="flex-1 space-y-2">
-          <div class="fluent-skeleton h-4 w-2/5"></div>
-          <div class="fluent-skeleton h-3 w-3/5"></div>
-        </div>
+    <div class="ax-card ax-card__body ax-skeleton-stack">
+      <div style="display: flex; gap: 12px; align-items: center">
+        <span class="ax-skeleton" style="width: 40px; height: 40px"></span>
+        <span class="ax-skeleton-stack" style="flex: 1">
+          <span class="ax-skeleton" style="width: 40%"></span>
+          <span class="ax-skeleton" style="width: 60%"></span>
+        </span>
       </div>
-      <div class="fluent-skeleton h-3 w-full"></div>
-      <div class="fluent-skeleton h-3 w-4/5"></div>
+      <span class="ax-skeleton"></span>
+      <span class="ax-skeleton" style="width: 80%"></span>
     </div>
   @elseif(type === 'table')
-    <div class="atlas-card rounded-lg overflow-hidden">
-      <div class="px-5 py-3 border-b border-black/[0.06] flex gap-4">
-        <div class="fluent-skeleton h-3 w-24"></div>
-        <div class="fluent-skeleton h-3 w-40"></div>
-        <div class="fluent-skeleton h-3 w-28 ml-auto"></div>
-      </div>
-      <div class="divide-y divide-black/[0.05]">
-        @each(_ in Array.from({ length: rows }))
-          <div class="px-5 py-3.5 flex items-center gap-4">
-            <div class="fluent-skeleton h-3.5 w-24"></div>
-            <div class="fluent-skeleton h-3.5 w-48"></div>
-            <div class="fluent-skeleton h-3.5 w-20 ml-auto"></div>
-          </div>
-        @end
-      </div>
+    <div class="ax-grid">
+      <table class="ax-grid__table">
+        <tbody>
+          @each(_ in Array.from({ length: rows }))
+            <tr>
+              <td><span class="ax-skeleton" style="width: 96px"></span></td>
+              <td><span class="ax-skeleton" style="width: 192px"></span></td>
+              <td><span class="ax-skeleton" style="width: 80px; margin-left: auto"></span></td>
+            </tr>
+          @end
+        </tbody>
+      </table>
     </div>
   @else
-    <div class="space-y-2.5">
+    <div class="ax-skeleton-stack">
       @each(_ in Array.from({ length: rows }))
-        <div class="fluent-skeleton h-3.5 w-full"></div>
+        <span class="ax-skeleton"></span>
       @end
     </div>
   @end

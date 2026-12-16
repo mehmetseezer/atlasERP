@@ -1,0 +1,200 @@
+/*
+ * Atlas tasarım sistemi v4 — tokenlar.
+ * Kaynak: docs/design/kurumsal-v4 (Fluent 2 hizalı). Marka rampası Atlas logosundan gelir.
+ * Bileşenler yalnızca --ax-* değişkenlerini kullanır; --color* adları eski görünümler için takma addır.
+ */
+:root {
+  /* Marka rampası (logo: #0f548c, #0f6cbd, #479ef5) */
+  --ax-brand-10: #061724;
+  --ax-brand-20: #082338;
+  --ax-brand-30: #0a2e4a;
+  --ax-brand-40: #0c3b5e;
+  --ax-brand-50: #0e4775;
+  --ax-brand-60: #0f548c;
+  --ax-brand-70: #115ea3;
+  --ax-brand-80: #0f6cbd;
+  --ax-brand-90: #2886de;
+  --ax-brand-100: #479ef5;
+  --ax-brand-110: #62abf5;
+  --ax-brand-120: #77b7f7;
+  --ax-brand-130: #96c6fa;
+  --ax-brand-140: #b4d6fa;
+  --ax-brand-150: #cfe4fa;
+  --ax-brand-160: #ebf3fc;
+
+  --ax-primary: var(--ax-brand-80);
+  --ax-primary-hover: var(--ax-brand-70);
+  --ax-primary-pressed: var(--ax-brand-60);
+  --ax-on-primary: #ffffff;
+  --ax-brand-fg: var(--ax-brand-80);
+  --ax-brand-bg-subtle: var(--ax-brand-160);
+  --ax-brand-stroke-subtle: var(--ax-brand-140);
+  --ax-accent: #b8642a; /* bakır: yalnızca metin dışı vurgu */
+
+  /* Nötrler */
+  --ax-canvas: #f4f5f7;
+  --ax-surface: #ffffff;
+  --ax-surface-2: #f8f9fa;
+  --ax-subtle: #eceef1;
+  --ax-hover: #f0f2f5;
+  --ax-pressed: #e6e9ee;
+  --ax-selected: #ebf3fc;
+  --ax-border: #e1e4e8;
+  --ax-border-strong: #d1d5db;
+  --ax-stroke-accessible: #6b7380;
+  --ax-fg: #1b1f24;
+  --ax-fg-2: #48505c;
+  --ax-fg-3: #636b77;
+  --ax-fg-disabled: #a3a9b2;
+  --ax-bg-disabled: #f2f3f5;
+
+  /* Durum */
+  --ax-success: #237a45;
+  --ax-success-bg: #e2f2e7;
+  --ax-success-stroke: #a8d5b6;
+  --ax-warning: #9a5a00;
+  --ax-warning-bg: #fbefd6;
+  --ax-warning-stroke: #ecc984;
+  --ax-danger: #b3261e;
+  --ax-danger-bg: #fbe4e2;
+  --ax-danger-stroke: #f0b4af;
+  --ax-info: var(--ax-brand-80);
+  --ax-info-bg: var(--ax-brand-160);
+  --ax-info-stroke: var(--ax-brand-140);
+  --ax-neutral-bg: #eceef1;
+
+  /* Üst çubuk */
+  --ax-hdr-bg: #ffffff;
+  --ax-hdr-fg: var(--ax-fg);
+  --ax-hdr-fg-2: var(--ax-fg-2);
+  --ax-hdr-line: var(--ax-border);
+
+  /* Odak (Fluent çift halka) */
+  --ax-focus-outer: #1b1f24;
+  --ax-focus-inner: #ffffff;
+
+  /* Yazı */
+  --ax-font: 'Source Sans 3', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --ax-mono: 'Source Code Pro', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --ax-caption2: 400 10px/14px var(--ax-font);
+  --ax-caption1: 400 12px/16px var(--ax-font);
+  --ax-caption1-strong: 600 12px/16px var(--ax-font);
+  --ax-body1: 400 14px/20px var(--ax-font);
+  --ax-body1-strong: 600 14px/20px var(--ax-font);
+  --ax-subtitle2: 600 16px/22px var(--ax-font);
+  --ax-subtitle1: 600 20px/26px var(--ax-font);
+  --ax-title3: 600 24px/32px var(--ax-font);
+  --ax-title2: 600 28px/36px var(--ax-font);
+
+  /* Şekil */
+  --ax-r-sm: 2px;
+  --ax-r-md: 4px;
+  --ax-r-lg: 8px;
+  --ax-r-xl: 12px;
+
+  /* Yükselti (Fluent: ortam + anahtar gölge) */
+  --ax-amb: rgba(0, 0, 0, 0.12);
+  --ax-key: rgba(0, 0, 0, 0.14);
+  --ax-shadow2: 0 0 2px var(--ax-amb), 0 1px 2px var(--ax-key);
+  --ax-shadow4: 0 0 2px var(--ax-amb), 0 2px 4px var(--ax-key);
+  --ax-shadow8: 0 0 2px var(--ax-amb), 0 4px 8px var(--ax-key);
+  --ax-shadow16: 0 0 2px var(--ax-amb), 0 8px 16px var(--ax-key);
+  --ax-shadow28: 0 0 8px var(--ax-amb), 0 14px 28px var(--ax-key);
+  --ax-shadow64: 0 0 8px var(--ax-amb), 0 32px 64px var(--ax-key);
+
+  /* Hareket */
+  --ax-dur-ultrafast: 50ms;
+  --ax-dur-faster: 100ms;
+  --ax-dur-fast: 150ms;
+  --ax-dur-normal: 200ms;
+  --ax-dur-gentle: 250ms;
+  --ax-dur-slow: 300ms;
+  --ax-ease: cubic-bezier(0.33, 0, 0.67, 1);
+  --ax-decel: cubic-bezier(0, 0, 0, 1);
+  --ax-accel: cubic-bezier(1, 0, 1, 1);
+  --ax-decel-max: cubic-bezier(0.1, 0.9, 0.2, 1);
+
+  /* Ölçüler */
+  --ax-header-h: 48px;
+  --ax-side-w: 264px;
+  --ax-side-w-collapsed: 56px;
+  --ax-control-h: 32px;
+  --ax-control-h-sm: 24px;
+  --ax-control-h-lg: 40px;
+  --ax-row-h: 36px;
+
+  color-scheme: light;
+}
+
+.dark {
+  --ax-primary: var(--ax-brand-100);
+  --ax-primary-hover: var(--ax-brand-110);
+  --ax-primary-pressed: var(--ax-brand-90);
+  --ax-on-primary: #0b1a2b;
+  --ax-brand-fg: var(--ax-brand-110);
+  --ax-brand-bg-subtle: #0c2a45;
+  --ax-brand-stroke-subtle: #1b4a75;
+  --ax-accent: #d98a52;
+
+  --ax-canvas: #101317;
+  --ax-surface: #171b21;
+  --ax-surface-2: #1c2129;
+  --ax-subtle: #222833;
+  --ax-hover: #222a35;
+  --ax-pressed: #2a3340;
+  --ax-selected: #0c2a45;
+  --ax-border: #2b323d;
+  --ax-border-strong: #3c4553;
+  --ax-stroke-accessible: #8b94a1;
+  --ax-fg: #e7eaee;
+  --ax-fg-2: #aab2bd;
+  --ax-fg-3: #8b94a1;
+  --ax-fg-disabled: #5b636e;
+  --ax-bg-disabled: #1c2129;
+
+  --ax-success: #5cc283;
+  --ax-success-bg: #163222;
+  --ax-success-stroke: #24553a;
+  --ax-warning: #e3a53d;
+  --ax-warning-bg: #3a2a10;
+  --ax-warning-stroke: #5f4519;
+  --ax-danger: #f07a70;
+  --ax-danger-bg: #3d1a18;
+  --ax-danger-stroke: #6a2b27;
+  --ax-info: var(--ax-brand-120);
+  --ax-info-bg: #0c2a45;
+  --ax-info-stroke: #1b4a75;
+  --ax-neutral-bg: #262d38;
+
+  --ax-hdr-bg: #171b21;
+  --ax-focus-outer: #ffffff;
+  --ax-focus-inner: #000000;
+  --ax-amb: rgba(0, 0, 0, 0.24);
+  --ax-key: rgba(0, 0, 0, 0.28);
+
+  color-scheme: dark;
+}
+
+/* Eski Fluent değişken adları (host ve modül görünümleri için takma adlar) */
+:root,
+.dark {
+  --colorNeutralForeground1: var(--ax-fg);
+  --colorNeutralForeground2: var(--ax-fg-2);
+  --colorNeutralForeground3: var(--ax-fg-3);
+  --colorNeutralForegroundDisabled: var(--ax-fg-disabled);
+  --colorNeutralBackground1: var(--ax-surface);
+  --colorNeutralBackground2: var(--ax-canvas);
+  --colorNeutralBackground3: var(--ax-surface-2);
+  --colorNeutralStroke1: var(--ax-border-strong);
+  --colorNeutralStroke2: var(--ax-border);
+  --colorNeutralStrokeSubtle: var(--ax-border);
+  --colorNeutralStrokeAccessible: var(--ax-stroke-accessible);
+  --colorBrandBackground: var(--ax-primary);
+  --colorBrandBackgroundHover: var(--ax-primary-hover);
+  --colorBrandForeground1: var(--ax-brand-fg);
+  --colorPaletteRedForeground1: var(--ax-danger);
+  --colorPaletteGreenForeground1: var(--ax-success);
+  --colorPaletteYellowForeground1: var(--ax-warning);
+  --font-sans: var(--ax-font);
+  --font-mono: var(--ax-mono);
+}

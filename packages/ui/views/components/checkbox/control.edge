@@ -1,5 +1,5 @@
-@assign($context.counter = $context.counter + 1)
-@let(classes = [])
+@assign($context.groupCounter = ($context.groupCounter || 0) + 1)
+@let(classes = ['ax-native-choice'])
 
 <input {{
   $props
@@ -7,7 +7,7 @@
     .merge({
       type: 'checkbox',
       name: $context.name,
-      id: $context.id,
+      id: `${$context.id}_${$context.groupCounter}`,
       class: classes,
       checked: $context.oldValue && $context.oldValue.includes($props.get('value')),
     })

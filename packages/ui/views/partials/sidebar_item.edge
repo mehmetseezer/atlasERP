@@ -1,0 +1,23 @@
+{{-- Atlas v4 — kenar menü öğesi (sidebar.edge içinden). Değişkenler: entry, bestRoute, moduleName --}}
+@let(entry = $props.get('entry') || {})
+@let(bestRoute = $props.get('bestRoute'))
+@let(moduleName = $props.get('moduleName') || '')
+@let(isActive = Boolean(entry.route) && entry.route === bestRoute)
+@if(entry.route)
+  <a href="{{ entry.route }}" class="ax-nav-item {{ isActive ? 'is-active' : '' }}" title="{{ entry.name }}"
+    @if(isActive)
+      aria-current="page"
+    @end
+  >
+    @!component('ui::components/icon', { icon: entry.icon || 'ti ti-point', size: 'sm' })
+    <span class="ax-nav-item__label">{{ entry.name }}</span>
+    <button type="button" class="ax-nav-item__pin" :class="{ 'is-on': $store.ui.isFavorite($el.dataset.route) }"
+      data-route="{{ entry.route }}" data-name="{{ entry.name }}" data-icon="{{ entry.icon || '' }}" data-module="{{ moduleName }}"
+      x-on:click.prevent.stop="$store.ui.toggleFavorite($el.dataset.route, $el.dataset.name, $el.dataset.icon, $el.dataset.module)"
+      :aria-pressed="$store.ui.isFavorite($el.dataset.route).toString()" aria-label="Sık kullanılanlara ekle">
+      <i class="ti" :class="$store.ui.isFavorite($el.dataset.route) ? 'ti-star-filled' : 'ti-star'" aria-hidden="true"></i>
+    </button>
+  </a>
+@else
+  <span class="ax-nav-item ax-muted">{{ entry.name }}</span>
+@end

@@ -1,171 +1,69 @@
 {{--
-  Atlas ERP — Official Microsoft Fluent 2 Table Column Filter UI
-  1. Active Filter Chips Bar (only visible when at least one column filter or sort is active)
-  2. Teleported Acrylic Column Filter & Sort Popover (never clipped by overflow-x-auto)
+  Atlas v4 — Tablo sütun filtresi arayüzü (fluentDataGrid ile birlikte)
+  1. Etkin filtre çipleri  2. Sütun sıralama ve filtre paneli (body'ye taşınır, kırpılmaz)
+  Not: Bu filtreler yalnızca ekrandaki sayfada çalışır. Sunucu tarafı arama için quickFilter kullanın.
 --}}
-
-{{-- 1. Active Filter Chips Bar --}}
-<div
-  x-show="activeFilterChips.length > 0"
-  x-cloak
-  class="px-4 py-2 bg-[#fafafa] border-b border-black/[0.06] flex items-center justify-between gap-2 flex-wrap text-xs"
-  style="display: none;"
->
-  <div class="flex items-center gap-1.5 flex-wrap">
-    <span class="text-[11px] font-semibold text-[#616161] mr-1 inline-flex items-center gap-1">
-      <i class="ti ti-filter text-xs text-[#0f6cbd]" aria-hidden="true"></i>
-      <span>Aktif filtreler:</span>
-    </span>
+<div class="ax-grid__chips" x-show="activeFilterChips.length > 0" x-cloak>
+  <div class="ax-grid__chiplist">
+    <span class="ax-muted"><i class="ti ti-filter" aria-hidden="true"></i> Filtreler:</span>
     <template x-for="chip in activeFilterChips" :key="chip.key">
-      <span
-        class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#ebf3fc] text-[#0f6cbd] border border-[#b4d6fa] text-[11px] font-semibold"
-      >
+      <span class="ax-tag ax-tag--brand ax-tag--small">
         <span x-text="chip.label"></span>
-        <button
-          type="button"
-          x-on:click="chip.type === 'sort' ? setSort(chip.colIdx, sortDir) : clearColumn(chip.colIdx)"
-          class="hover:text-[#242424] cursor-pointer leading-none"
-          aria-label="Filtreyi kaldır"
-        >
-          <i class="ti ti-x text-[11px]" aria-hidden="true"></i>
-        </button>
+        <button type="button" class="ax-tag__dismiss" aria-label="Filtreyi kaldır"
+          x-on:click="chip.type === 'sort' ? setSort(chip.colIdx, sortDir) : clearColumn(chip.colIdx)"><i class="ti ti-x" aria-hidden="true"></i></button>
       </span>
     </template>
   </div>
-
-  <div class="flex items-center gap-3 shrink-0">
-    <span class="text-[11px] text-[#616161] font-mono">
-      <strong class="text-[#242424]" x-text="visibleRows"></strong> / <span x-text="totalRows"></span> kayıt
-    </span>
-    <button
-      type="button"
-      x-on:click="clearAllFilters()"
-      class="text-xs font-semibold text-[#0f6cbd] hover:underline cursor-pointer"
-    >
-      Tümünü temizle
-    </button>
+  <div class="ax-grid__chiplist">
+    <span class="ax-muted ax-num"><b x-text="visibleRows"></b> / <span x-text="totalRows"></span> satır</span>
+    <button type="button" class="ax-btn ax-btn--transparent ax-btn--sm" x-on:click="clearAllFilters()">Tümünü temizle</button>
   </div>
 </div>
 
-{{-- 2. Teleported Fluent 2 Acrylic Column Filter & Sort Popover --}}
 <template x-teleport="body">
-  <div
-    x-show="isMenuOpen && activeColumn"
-    x-cloak
-    x-on:click.outside="isMenuOpen = false"
-    x-on:keydown.escape.window="isMenuOpen = false"
-    x-transition:enter="transition ease-out duration-120"
-    x-transition:enter-start="opacity-0 scale-98"
-    x-transition:enter-end="opacity-100 scale-100"
-    :style="'top:' + popTop + 'px; left:' + popLeft + 'px;'"
-    class="fluent-acrylic fixed z-[95] w-[272px] rounded-xl p-3 text-[#242424] select-none"
-    role="dialog"
-    aria-label="Sütun filtresi ve sıralama"
-    style="display: none;"
-  >
+  <div class="ax-popover" role="dialog" aria-label="Sütun filtresi ve sıralama" x-show="isMenuOpen && activeColumn" x-cloak
+    x-on:click.outside="isMenuOpen = false" x-on:keydown.escape.window="isMenuOpen = false"
+    :style="'position: fixed; width: 272px; z-index: 95; top:' + popTop + 'px; left:' + popLeft + 'px;'">
     <template x-if="activeColumn">
-      <div class="space-y-2.5">
-        {{-- Popover Header --}}
-        <div class="flex items-center justify-between pb-2 border-b border-black/[0.06]">
-          <span class="text-xs font-semibold text-[#242424] truncate" x-text="activeColumn.label"></span>
-          <button
-            type="button"
-            x-on:click="clearColumn(activeColumn.idx)"
-            x-show="isColFiltered(activeColumn.idx) || sortCol === activeColumn.idx"
-            class="text-[11px] font-semibold text-[#0f6cbd] hover:underline cursor-pointer shrink-0"
-          >
-            Temizle
-          </button>
+      <div>
+        <div class="ax-popover__head">
+          <span class="ax-popover__title" style="flex: 1" x-text="activeColumn.label"></span>
+          <button type="button" class="ax-btn ax-btn--transparent ax-btn--sm" x-show="isColFiltered(activeColumn.idx) || sortCol === activeColumn.idx"
+            x-on:click="clearColumn(activeColumn.idx)">Temizle</button>
         </div>
-
-        {{-- Sort Options --}}
-        <div class="space-y-1">
-          <button
-            type="button"
-            x-on:click="setSort(activeColumn.idx, 'asc')"
-            class="w-full flex items-center justify-between px-2.5 py-1.5 rounded text-xs transition-colors cursor-pointer"
-            :class="sortCol === activeColumn.idx && sortDir === 'asc' ? 'bg-[#ebf3fc] text-[#0f6cbd] font-semibold' : 'text-[#242424] hover:bg-[#f5f5f5]'"
-          >
-            <span class="inline-flex items-center gap-2">
-              <i class="ti ti-sort-ascending text-sm" aria-hidden="true"></i>
-              <span x-text="activeColumn.isNumeric ? 'Küçükten büyüğe sırala' : 'A\'dan Z\'ye sırala'"></span>
-            </span>
-            <i x-show="sortCol === activeColumn.idx && sortDir === 'asc'" class="ti ti-check text-xs"></i>
+        <div class="ax-menu" style="box-shadow: none; padding: 0; min-width: 0">
+          <button type="button" class="ax-menu__item" :aria-pressed="(sortCol === activeColumn.idx && sortDir === 'asc').toString()" x-on:click="setSort(activeColumn.idx, 'asc')">
+            <i class="ti ti-sort-ascending" aria-hidden="true"></i>
+            <span class="ax-menu__text" x-text="activeColumn.isNumeric ? 'Küçükten büyüğe' : 'A → Z'"></span>
+            <i class="ti ti-check" x-show="sortCol === activeColumn.idx && sortDir === 'asc'" aria-hidden="true"></i>
           </button>
-          <button
-            type="button"
-            x-on:click="setSort(activeColumn.idx, 'desc')"
-            class="w-full flex items-center justify-between px-2.5 py-1.5 rounded text-xs transition-colors cursor-pointer"
-            :class="sortCol === activeColumn.idx && sortDir === 'desc' ? 'bg-[#ebf3fc] text-[#0f6cbd] font-semibold' : 'text-[#242424] hover:bg-[#f5f5f5]'"
-          >
-            <span class="inline-flex items-center gap-2">
-              <i class="ti ti-sort-descending text-sm" aria-hidden="true"></i>
-              <span x-text="activeColumn.isNumeric ? 'Büyükten küçüğe sırala' : 'Z\'den A\'ya sırala'"></span>
-            </span>
-            <i x-show="sortCol === activeColumn.idx && sortDir === 'desc'" class="ti ti-check text-xs"></i>
+          <button type="button" class="ax-menu__item" :aria-pressed="(sortCol === activeColumn.idx && sortDir === 'desc').toString()" x-on:click="setSort(activeColumn.idx, 'desc')">
+            <i class="ti ti-sort-descending" aria-hidden="true"></i>
+            <span class="ax-menu__text" x-text="activeColumn.isNumeric ? 'Büyükten küçüğe' : 'Z → A'"></span>
+            <i class="ti ti-check" x-show="sortCol === activeColumn.idx && sortDir === 'desc'" aria-hidden="true"></i>
           </button>
+          <div class="ax-menu__divider"></div>
         </div>
-
-        {{-- In-Column Text Search --}}
-        <div class="pt-1 border-t border-black/[0.06]">
-          <div class="relative flex items-center mt-1">
-            <i class="ti ti-search absolute left-2.5 text-xs text-[#616161] pointer-events-none" aria-hidden="true"></i>
-            <input
-              type="text"
-              :value="colTextFilters[activeColumn.idx] || ''"
-              x-on:input="optionSearch = $event.target.value; setColTextFilter(activeColumn.idx, $event.target.value)"
-              placeholder="Bu sütunda ara…"
-              class="w-full pl-8 pr-2.5 py-1.5 bg-white border border-[#d1d1d1] border-b-[#616161] rounded text-xs text-[#242424] placeholder:text-[#707070] outline-none"
-            />
-          </div>
+        <div class="ax-input ax-input--sm" style="margin: 8px 0">
+          <span class="ax-input__icon" aria-hidden="true"><i class="ti ti-search"></i></span>
+          <input type="text" class="ax-input__control" placeholder="Bu sütunda ara" aria-label="Bu sütunda ara"
+            :value="colTextFilters[activeColumn.idx] || ''" x-on:input="optionSearch = $event.target.value; setColTextFilter(activeColumn.idx, $event.target.value)" />
         </div>
-
-        {{-- Unique Values Checkbox List (Smart Cardinality: instant for categorical, search-first for unique columns) --}}
-        <div
-          x-show="filteredColumnOptions.length > 0 || (optionSearch && optionSearch.trim().length > 0)"
-          class="max-h-44 overflow-y-auto space-y-0.5 pr-0.5"
-        >
+        <div style="max-height: 176px; overflow-y: auto" x-show="filteredColumnOptions.length > 0 || (optionSearch && optionSearch.trim().length > 0)">
           <template x-for="opt in filteredColumnOptions" :key="opt.value">
-            <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded hover:bg-[#f5f5f5] cursor-pointer text-xs">
-              <span class="flex items-center gap-2 min-w-0">
-                <input
-                  type="checkbox"
-                  class="accent-[#0f6cbd] w-3.5 h-3.5 rounded shrink-0 cursor-pointer"
-                  :checked="isOptionSelected(activeColumn.idx, opt.value)"
-                  x-on:change="toggleOption(activeColumn.idx, opt.value)"
-                />
-                <span class="truncate text-[#242424]" x-text="opt.value"></span>
-              </span>
-              <span class="text-[10px] font-mono text-[#707070] shrink-0" x-text="opt.count"></span>
+            <label class="ax-check" style="display: flex; padding: 4px 6px">
+              <input type="checkbox" :checked="isOptionSelected(activeColumn.idx, opt.value)" x-on:change="toggleOption(activeColumn.idx, opt.value)" />
+              <span class="ax-check__text" style="flex: 1; min-width: 0" x-text="opt.value"></span>
+              <span class="ax-muted ax-num" x-text="opt.count"></span>
             </label>
           </template>
-          <template x-if="filteredColumnOptions.length === 0">
-            <div class="py-3 text-center text-[11px] text-[#707070]">Eşleşen değer yok</div>
-          </template>
+          <div class="ax-lookup__empty" x-show="filteredColumnOptions.length === 0">Eşleşen değer yok</div>
         </div>
-        <div
-          x-show="!activeColumn.isCategorical && filteredColumnOptions.length === 0 && !(optionSearch && optionSearch.trim().length > 0)"
-          class="py-1.5 text-[11px] text-[#707070] text-center"
-        >
-          Değerleri listelemek için aramaya başlayın
-        </div>
-
-        {{-- Footer Actions --}}
-        <div class="pt-2 border-t border-black/[0.06] flex items-center justify-between">
-          <button
-            type="button"
-            x-on:click="clearColumn(activeColumn.idx)"
-            class="text-xs text-[#616161] hover:text-[#242424] cursor-pointer"
-          >
-            Sıfırla
-          </button>
-          <button
-            type="button"
-            x-on:click="isMenuOpen = false"
-            class="px-3 py-1 rounded bg-[#0f6cbd] hover:bg-[#115ea3] text-white text-xs font-semibold cursor-pointer transition-colors"
-          >
-            Tamam
-          </button>
+        <p class="ax-muted" style="margin: 4px 0; text-align: center"
+          x-show="!activeColumn.isCategorical && filteredColumnOptions.length === 0 && !(optionSearch && optionSearch.trim().length > 0)">Değerleri görmek için yazmaya başlayın</p>
+        <div class="ax-popover__foot">
+          <button type="button" class="ax-btn ax-btn--subtle ax-btn--sm" x-on:click="clearColumn(activeColumn.idx)">Sıfırla</button>
+          <button type="button" class="ax-btn ax-btn--primary ax-btn--sm" x-on:click="isMenuOpen = false">Tamam</button>
         </div>
       </div>
     </template>

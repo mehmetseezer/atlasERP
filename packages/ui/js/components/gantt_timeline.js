@@ -13,6 +13,8 @@ export function registerGanttTimeline(Alpine) {
       timelineWeeks: initialData.timelineWeeks || [],
       totalDays: initialData.totalDays || 30,
       minDateStr: initialData.minDateStr || '',
+      // Kaydetme adresi modülden gelir; ör. '/project/tasks/:id/gantt'. Verilmezse değişiklik yalnızca ekranda kalır.
+      saveUrl: initialData.saveUrl || '',
       todayLeftPercent: initialData.todayLeftPercent || 50,
 
       // Zoom & Timeline Scale State
@@ -312,9 +314,10 @@ export function registerGanttTimeline(Alpine) {
         if (this.previewStartDate) task.startDate = this.previewStartDate
         if (this.previewDeadline) task.deadline = this.previewDeadline
 
+        if (!this.saveUrl) return
         const csrf = getCsrfToken()
         try {
-          const response = await fetch(`/project/tasks/${task.id}/gantt`, {
+          const response = await fetch(this.saveUrl.replace(':id', encodeURIComponent(task.id)), {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',

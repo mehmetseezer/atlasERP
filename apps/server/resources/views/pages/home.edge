@@ -1,30 +1,41 @@
-{{-- Ana sayfa: oturum açıksa kabuk + modül kısayolları, değilse karşılama. Veri göstermez. --}}
+{{-- Ana sayfa: oturum açıksa kabuk ve modül kutucukları, değilse karşılama. Veri göstermez. --}}
 @if(signedIn)
   @component('ui::components/layout')
-    @!component('ui::components/page_header', { title: 'Ana Sayfa', breadcrumb: 'Atlas' })
+    @!component('ui::components/page_header', { title: 'Ana sayfa', statusText: (auth && auth.user ? 'Hoş geldiniz, ' + auth.user.fullName : '') })
     @if(sidebarMenus.length)
-      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4" data-testid="module-shortcuts">
-        @each(menu in sidebarMenus)
-          <a href="{{ menu.route }}" class="block">
-            @!component('ui::components/stat_card', { title: menu.name, value: menu.children.length ? menu.children.length + ' sayfa' : 'Aç', icon: menu.icon })
-          </a>
-        @end
-      </div>
+      <section aria-labelledby="home-modules">
+        <h2 id="home-modules" class="ax-home__title">Modüller</h2>
+        <div class="ax-home__grid" data-testid="module-shortcuts">
+          @each(menu in sidebarMenus)
+            <a href="{{ menu.route }}" class="ax-card ax-card--interactive ax-home__tile">
+              <span class="ax-modsw__icon" aria-hidden="true">
+                @!component('ui::components/icon', { icon: menu.icon, size: 'md' })
+              </span>
+              <span style="min-width: 0">
+                <b>{{ menu.name }}</b>
+                <span class="ax-muted">{{ menu.children.length ? menu.children.length + ' sayfa' : 'Modül ana sayfası' }}</span>
+              </span>
+              <i class="ti ti-chevron-right" aria-hidden="true" style="margin-left: auto; color: var(--ax-fg-3)"></i>
+            </a>
+          @end
+        </div>
+      </section>
     @else
       @!component('ui::components/empty_state', { title: 'Henüz erişebileceğiniz bir modül yok', description: 'Etkin modüller ve yetkileriniz burada listelenir.', icon: 'ti ti-apps' })
     @end
   @end
 @else
   @component('pages/errors/_bare', { title: 'Atlas ERP' })
-    <div class="max-w-md w-full space-y-4 text-center">
-      <h1 class="text-2xl font-semibold">Atlas ERP</h1>
-      <p class="text-sm text-[var(--colorNeutralForeground2)]">Devam etmek için oturum açın.</p>
+    <div class="ax-card ax-card__body" style="max-width: 400px; width: 100%; text-align: center">
+      @!component('ui::components/logo', { size: 40 })
+      <h1 style="font: var(--ax-title3); margin: 12px 0 4px">Atlas ERP</h1>
+      <p class="ax-muted" style="margin: 0 0 16px">Devam etmek için oturum açın.</p>
       @if(devLogin)
         <form method="POST" action="/_dev/login" data-turbo="false">
           {{ csrfField() }}
           @!component('ui::components/button', { text: 'Geliştirici olarak giriş yap', type: 'submit', icon: 'ti ti-login' })
         </form>
-        <p class="text-xs text-[var(--colorNeutralForeground3)]">Yalnızca geliştirme ortamı. Giriş ekranı Aşama 6'da eklenecek.</p>
+        <p class="ax-muted" style="font-size: 12px; margin-top: 12px">Yalnızca geliştirme ortamı. Giriş ekranı Aşama 6'da eklenecek.</p>
       @end
     </div>
   @end

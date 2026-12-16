@@ -43,9 +43,7 @@ export function initFluentConfirmDialog() {
       els.message.textContent = message || 'Bu işlemi gerçekleştirmek istediğinize emin misiniz?'
     if (els.confirmBtn) {
       els.confirmBtn.textContent = confirmText || 'Onayla'
-      els.confirmBtn.className = isDanger
-        ? 'px-4 py-1.5 rounded text-xs font-semibold bg-[#c50f1f] hover:bg-[#a40b19] text-white transition-colors cursor-pointer'
-        : 'px-4 py-1.5 rounded text-xs font-semibold bg-[#0f6cbd] hover:bg-[#115ea3] text-white transition-colors cursor-pointer'
+      els.confirmBtn.className = isDanger ? 'ax-btn ax-btn--danger-solid' : 'ax-btn ax-btn--primary'
     }
 
     els.backdrop.style.display = 'flex'

@@ -1,0 +1,235 @@
+/* Atlas v4 — temel katman: yazı, odak, hareket, yardımcı sınıflar. */
+@layer base {
+  html {
+    font-family: var(--ax-font);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    font: var(--ax-body1);
+    color: var(--ax-fg);
+    background: var(--ax-canvas);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  ::selection {
+    background: var(--ax-brand-150);
+    color: var(--ax-fg);
+  }
+  .dark ::selection {
+    background: var(--ax-brand-50);
+    color: #fff;
+  }
+  a {
+    color: inherit;
+  }
+  code,
+  kbd,
+  samp,
+  pre {
+    font-family: var(--ax-mono);
+  }
+  :focus-visible {
+    outline: none;
+    box-shadow:
+      0 0 0 1px var(--ax-focus-inner) inset,
+      0 0 0 2px var(--ax-focus-outer);
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ax-border-strong) transparent;
+  }
+}
+
+body.ax-root {
+  margin: 0;
+  overflow: hidden;
+}
+
+[x-cloak] {
+  display: none !important;
+}
+
+/* Hareket: sistem tercihi veya kullanıcı ayarı (html.no-motion) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+html.no-motion *,
+html.no-motion *::before,
+html.no-motion *::after {
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+}
+
+/* Yardımcılar */
+.ax-skip-link,
+.skip-link {
+  position: absolute;
+  left: 8px;
+  top: -48px;
+  z-index: 200;
+  padding: 8px 12px;
+  border-radius: var(--ax-r-md);
+  background: var(--ax-primary);
+  color: var(--ax-on-primary);
+  font: var(--ax-body1-strong);
+  transition: top var(--ax-dur-fast) var(--ax-decel);
+}
+.ax-skip-link:focus,
+.skip-link:focus {
+  top: 8px;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.tabular-nums,
+.ax-num {
+  font-variant-numeric: tabular-nums;
+}
+.ax-mono {
+  font-family: var(--ax-mono);
+  font-size: 0.93em;
+}
+.ax-muted {
+  color: var(--ax-fg-3);
+}
+.ax-kbd,
+.atlas-kbd {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 5px;
+  border: 1px solid var(--ax-border-strong);
+  border-radius: var(--ax-r-sm);
+  background: var(--ax-surface-2);
+  font: 500 11px/1 var(--ax-mono);
+  color: var(--ax-fg-2);
+}
+
+/* Turbo ilerleme çubuğu */
+.turbo-progress-bar {
+  height: 2px;
+  background: var(--ax-primary);
+}
+
+/* Sayfa girişi */
+.page-enter {
+  animation: ax-fade-in var(--ax-dur-normal) var(--ax-decel);
+}
+@keyframes ax-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ax-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ax-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+@keyframes ax-indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+/* Eski sınıflar için uyumluluk (modül görünümleri ve JS tarafından üretilen işaretleme) */
+.atlas-card {
+  background: var(--ax-surface);
+  border-radius: var(--ax-r-lg);
+  box-shadow: var(--ax-shadow4);
+}
+.dark .atlas-card {
+  box-shadow:
+    var(--ax-shadow4),
+    0 0 0 1px var(--ax-border);
+}
+.atlas-input {
+  width: 100%;
+  min-height: var(--ax-control-h);
+  padding: 0 10px;
+  border: 1px solid var(--ax-border-strong);
+  border-bottom-color: var(--ax-stroke-accessible);
+  border-radius: var(--ax-r-md);
+  background: var(--ax-surface);
+  color: var(--ax-fg);
+  font: var(--ax-body1);
+  outline: none;
+}
+.atlas-input:focus {
+  border-bottom: 2px solid var(--ax-primary);
+}
+.fluent-acrylic {
+  background: var(--ax-surface);
+  border-radius: var(--ax-r-lg);
+  box-shadow: var(--ax-shadow16);
+}
+.fluent-skeleton {
+  border-radius: var(--ax-r-md);
+  background: linear-gradient(90deg, var(--ax-subtle) 25%, var(--ax-hover) 50%, var(--ax-subtle) 75%);
+  background-size: 200% 100%;
+  animation: ax-shimmer 1.4s linear infinite;
+}
+.fluent-progress-indeterminate {
+  animation: ax-indeterminate 1.6s var(--ax-ease) infinite;
+}
+.fluent-th-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.fluent-th-btn.justify-end {
+  justify-content: flex-end;
+}
+.fluent-th-btn.justify-center {
+  justify-content: center;
+}
+.fluent-th-icons {
+  display: inline-flex;
+  gap: 2px;
+  font-size: 12px;
+  opacity: 0.5;
+}
+.fluent-th-btn:hover .fluent-th-icons,
+.fluent-th-btn.is-filtered .fluent-th-icons {
+  opacity: 1;
+}
+.fluent-th-btn.is-filtered {
+  color: var(--ax-brand-fg);
+}
+.kanban-ghost {
+  opacity: 0.45;
+}

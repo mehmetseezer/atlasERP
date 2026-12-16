@@ -17,6 +17,9 @@
     "kitchen-sink:build": "node kitchen-sink/render.mjs && vite build -c kitchen-sink/vite.config.js"
   },
   "dependencies": {
+    "@alpinejs/focus": "^3.17.6",
+    "@fontsource/source-code-pro": "^5.3.2",
+    "@fontsource/source-sans-3": "^5.3.2",
     "@hotwired/turbo": "^8.0.23",
     "@tabler/icons-webfont": "^3.46.0",
     "alpinejs": "^3.16.2",

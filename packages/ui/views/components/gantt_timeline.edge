@@ -12,26 +12,26 @@
 @let(data = $props.get('data'))
 @let(customClass = $props.get('class') || '')
 
-<div id="{{ id }}" class="atlas-card rounded-lg overflow-hidden {{ customClass }}">
+<div id="{{ id }}" class="ax-grid {{ customClass }}">
   @if($slots.toolbar)
-    <div class="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08] bg-[#fafafa] dark:bg-[#1f1f1f] flex items-center justify-between gap-3 flex-wrap">
+    <div class="px-4 py-3 border-b border-black/[0.06] bg-[var(--ax-surface-2)] flex items-center justify-between gap-3 flex-wrap">
       {{{ await $slots.toolbar() }}}
     </div>
   @end
 
-  <div class="crm-gantt-scroll bg-white dark:bg-[#242424]">
+  <div class="crm-gantt-scroll bg-white">
     @if(data)
       @let(ganttCols = data.columns || [])
       @let(ganttGroups = data.groups || [])
       <div class="crm-gantt-grid">
         {{-- Sticky Timeline Header --}}
-        <div class="crm-gantt-row bg-[#f8fafc] dark:bg-[#1b1b1b]">
-          <div class="crm-gantt-left bg-[#f8fafc] dark:bg-[#1b1b1b]">
-            <span class="text-xs font-semibold text-[#374151] dark:text-[#d6d6d6]">
+        <div class="crm-gantt-row bg-[var(--ax-surface-2)]">
+          <div class="crm-gantt-left bg-[var(--ax-surface-2)]">
+            <span class="text-xs font-semibold text-[var(--ax-fg-2)]">
               {{ data.leftHeader || 'Kayıtlar' }} ({{ data.totalItems || 0 }})
             </span>
             @if(data.overdueCount && data.overdueCount > 0)
-              <span class="px-1.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-[#fde7e9] dark:bg-[#c50f1f]/25 text-[#c50f1f] dark:text-[#ff99a4]">
+              <span class="px-1.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-[var(--ax-danger-bg)] text-[var(--ax-danger)]">
                 {{ data.overdueCount }} geciken
               </span>
             @end
@@ -42,7 +42,7 @@
           >
             @each(col in ganttCols)
               <div
-                class="px-1.5 py-2 text-center border-r border-black/[0.05] dark:border-white/[0.06] {{ col.isToday ? 'bg-[#dbeafe] dark:bg-[#0f6cbd]/20 text-[#0f6cbd] dark:text-[#62abf5]' : 'text-[#6b7280] dark:text-[#a6a6a6]' }}"
+                class="px-1.5 py-2 text-center border-r border-black/[0.05] {{ col.isToday ? 'bg-[var(--ax-selected)] text-[var(--ax-primary)]' : 'text-[var(--ax-fg-3)]' }}"
               >
                 <div class="text-xs font-semibold leading-tight">{{ col.label }}</div>
                 @if(col.subLabel)
@@ -63,11 +63,11 @@
                     class="w-2.5 h-2.5 rounded-full shrink-0"
                     style="background-color: {{ grp.dotHex || '#0f6cbd' }};"
                   ></span>
-                  <span class="text-xs text-[#1f2937] dark:text-[#f5f5f5] truncate">{{ grp.label }}</span>
-                  <span class="text-[11px] font-normal text-[#6b7280] dark:text-[#a6a6a6]">({{ grp.items.length }})</span>
+                  <span class="text-xs text-[var(--ax-fg)] truncate">{{ grp.label }}</span>
+                  <span class="text-[11px] font-normal text-[var(--ax-fg-3)]">({{ grp.items.length }})</span>
                 </div>
                 @if(grp.summaryLabel)
-                  <span class="text-[11.5px] font-semibold text-[#1f2937] dark:text-[#e0e0e0] tabular-nums shrink-0">
+                  <span class="text-[11.5px] font-semibold text-[var(--ax-fg)] tabular-nums shrink-0">
                     {{ grp.summaryLabel }}
                   </span>
                 @end
@@ -88,29 +88,29 @@
             </div>
 
             @each(item in grp.items)
-              <div class="crm-gantt-row hover:bg-[#f8fafc] dark:hover:bg-white/[0.02]">
+              <div class="crm-gantt-row hover:bg-[var(--ax-surface-2)]">
                 <div class="crm-gantt-left">
                   <div class="min-w-0 flex-1">
                     @if(item.href)
                       <a
                         href="{{ item.href }}"
-                        class="block text-xs font-semibold text-[#1f2937] dark:text-[#f5f5f5] hover:text-[#0f6cbd] dark:hover:text-[#62abf5] truncate"
+                        class="block text-xs font-semibold text-[var(--ax-fg)] hover:text-[var(--ax-primary)] truncate"
                         title="{{ item.title }}"
                       >
                         {{ item.title }}
                       </a>
                     @else
-                      <div class="text-xs font-semibold text-[#1f2937] dark:text-[#f5f5f5] truncate" title="{{ item.title }}">
+                      <div class="text-xs font-semibold text-[var(--ax-fg)] truncate" title="{{ item.title }}">
                         {{ item.title }}
                       </div>
                     @end
-                    <div class="text-[11px] text-[#6b7280] dark:text-[#999999] truncate flex items-center gap-1.5 mt-0.5">
+                    <div class="text-[11px] text-[var(--ax-fg-3)] truncate flex items-center gap-1.5 mt-0.5">
                       @if(item.subtitle)
                         <span class="truncate">{{ item.subtitle }}</span>
                       @end
                       @if(item.dateLabel)
                         <span>·</span>
-                        <span class="shrink-0 {{ item.isOverdue ? 'text-[#c50f1f] dark:text-[#ff99a4] font-semibold' : '' }}">
+                        <span class="shrink-0 {{ item.isOverdue ? 'text-[var(--ax-danger)] font-semibold' : '' }}">
                           {{ item.dateLabel }}
                         </span>
                       @end
@@ -118,7 +118,7 @@
                   </div>
                   @if(item.initials)
                     <span
-                      class="w-6 h-6 rounded-full bg-[#dbeafe] dark:bg-[#0f6cbd]/25 text-[#0f6cbd] dark:text-[#62abf5] text-[10px] font-semibold flex items-center justify-center shrink-0"
+                      class="w-6 h-6 rounded-full bg-[var(--ax-selected)] text-[var(--ax-primary)] text-[10px] font-semibold flex items-center justify-center shrink-0"
                       title="{{ item.ownerName || '' }}"
                     >
                       {{ item.initials }}
@@ -169,7 +169,7 @@
         @end
 
         @if(!data.totalItems || data.totalItems === 0)
-          <div class="p-10 text-center text-sm text-[#6b7280] dark:text-[#a6a6a6]">
+          <div class="p-10 text-center text-sm text-[var(--ax-fg-3)]">
             {{ data.emptyMessage || 'Zaman çizelgesinde görüntülenecek kayıt bulunamadı.' }}
           </div>
         @end
@@ -180,7 +180,7 @@
   </div>
 
   @if($slots.legend)
-    <div class="px-4 py-2.5 bg-[#fafafa] dark:bg-[#1b1b1b] border-t border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3 text-[11px] text-[#6b7280] dark:text-[#a6a6a6]">
+    <div class="px-4 py-2.5 bg-[var(--ax-surface-2)] border-t border-black/[0.06] flex flex-wrap items-center justify-between gap-3 text-[11px] text-[var(--ax-fg-3)]">
       {{{ await $slots.legend() }}}
     </div>
   @end
@@ -188,19 +188,19 @@
   @if(pagination)
     @!component('ui::components/pagination', { pagination, exportable })
   @elseif(exportable && data && data.totalItems > 0)
-    <div class="px-5 py-3 bg-[#faf9f8] dark:bg-[#1f1f1f] border-t border-[#edebe9] dark:border-white/[0.08] flex items-center justify-between text-xs text-[#616161] dark:text-[#adadad]">
-      <span>Toplam <strong class="text-[#242424] dark:text-[#f5f5f5] font-mono">{{ data.totalItems }}</strong> kayıt zaman çizelgesinde gösteriliyor</span>
+    <div class="px-5 py-3 bg-[var(--ax-surface-2)] border-t border-[var(--ax-border)] flex items-center justify-between text-xs text-[var(--ax-fg-2)]">
+      <span>Toplam <strong class="text-[var(--ax-fg)] font-mono">{{ data.totalItems }}</strong> kayıt zaman çizelgesinde gösteriliyor</span>
       <button
         type="button"
         onclick="window.atlasExportGanttCsv && window.atlasExportGanttCsv('{{ id }}', '{{ exportFilename }}')"
-        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#dff6dd] dark:bg-[#107c10]/25 text-[#107c10] dark:text-[#6ccb5f] hover:bg-[#107c10] hover:text-white border border-[#9fd89f] dark:border-[#54b054]/40 text-[11px] font-semibold transition-colors cursor-pointer"
+        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[var(--ax-success-bg)] text-[var(--ax-success)] hover:bg-[var(--ax-success)] hover:text-white border border-[var(--ax-success-stroke)] text-[11px] font-semibold transition-colors cursor-pointer"
       >
         <i class="ti ti-file-spreadsheet text-xs"></i>
         <span>Excel / CSV İndir</span>
       </button>
     </div>
   @elseif($slots.footer)
-    <div class="px-5 py-3 bg-[#fafafa] dark:bg-[#1b1b1b] border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between text-xs text-[#616161] dark:text-[#adadad]">
+    <div class="px-5 py-3 bg-[var(--ax-surface-2)] border-t border-black/[0.06] flex items-center justify-between text-xs text-[var(--ax-fg-2)]">
       {{{ await $slots.footer() }}}
     </div>
   @end

@@ -1,65 +1,58 @@
-{{-- Official Microsoft Fluent 2 DetailsList Table (with Automatic Column Filter & Sort) --}}
+{{--
+  Atlas v4 — Veri ızgarası (D365 liste görünümü)
+  Props: headers [{ label, align, class, filterable }], pagination, exportable, columnFilters (varsayılan true),
+         quickFilter { fields: [{ value, label }], placeholder } (sunucu tarafı önek araması), comfortable, title
+  Slots: toolbar, header (<th> listesi), main (<tr> satırları), footer
+  Sütun filtreleri ve sıralama yalnızca ekrandaki sayfada çalışır; büyük listelerde quickFilter kullanın.
+--}}
 @let(headers = $props.get('headers') || [])
 @let(pagination = $props.get('pagination'))
 @let(exportable = Boolean($props.get('exportable')))
 @let(columnFilters = $props.get('columnFilters') !== false)
+@let(quickFilter = $props.get('quickFilter'))
 
-<div
-  class="atlas-card rounded-lg overflow-hidden"
-  x-data="fluentDataGrid({ enabled: {{ columnFilters ? 'true' : 'false' }} })"
->
-  @if($slots.toolbar)
-    <div class="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08] bg-[#fafafa] dark:bg-[#1f1f1f] flex items-center justify-between gap-3 flex-wrap">
-      {{{ await $slots.toolbar() }}}
+<div class="ax-grid {{ $props.get('comfortable') ? 'ax-grid--comfortable' : '' }} {{ $props.get('class') || '' }}" x-data="fluentDataGrid({ enabled: {{ columnFilters ? 'true' : 'false' }} })">
+  @if($slots.toolbar || quickFilter || $props.get('title'))
+    <div class="ax-grid__toolbar">
+      @if($props.get('title'))
+        <b>{{ $props.get('title') }}</b>
+      @end
+      @if(quickFilter)
+        @!component('ui::components/quick_filter', quickFilter)
+      @end
+      @if($slots.toolbar)
+        {{{ await $slots.toolbar() }}}
+      @end
     </div>
   @end
-
   @if(columnFilters)
     @include('ui::partials/table_column_filter_ui')
   @end
-
-  <div class="overflow-x-auto">
-    <table x-ref="tableEl" class="w-full text-left border-collapse font-sans">
+  <div class="ax-grid__scroll">
+    <table x-ref="tableEl" class="ax-grid__table">
       @if($slots.header)
-        <thead>
-          <tr class="bg-white dark:bg-[#242424] border-b border-[#e0e0e0] dark:border-white/[0.1] select-none text-[12px] font-semibold text-[#616161] dark:text-[#adadad]">
-            {{{ await $slots.header() }}}
-          </tr>
-        </thead>
+        <thead><tr>{{{ await $slots.header() }}}</tr></thead>
       @elseif(headers.length)
         <thead>
-          <tr class="bg-white dark:bg-[#242424] border-b border-[#e0e0e0] dark:border-white/[0.1] select-none text-[12px] font-semibold text-[#616161] dark:text-[#adadad]">
+          <tr>
             @each(h in headers)
-              <th
+              <th scope="col" class="{{ h.align === 'right' ? 'text-right' : (h.align === 'center' ? 'text-center' : '') }} {{ h.class || '' }}"
                 @if(h.filterable === false)
                   data-no-filter
                 @end
-                class="py-3 px-4 {{
-                  h.align === 'right'
-                    ? 'text-right'
-                    : h.align === 'center'
-                      ? 'text-center'
-                      : 'text-left'
-                }} {{ h.class || '' }}"
-              >
-                {{ h.label }}
-              </th>
+              >{{ h.label }}</th>
             @end
           </tr>
         </thead>
       @end
-
-      <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06] text-[13.5px] text-[#242424] dark:text-[#f0f0f0]">
+      <tbody>
         {{{ await $slots.main() }}}
       </tbody>
     </table>
   </div>
-
   @if(pagination)
     @!component('ui::components/pagination', { pagination, exportable })
   @elseif($slots.footer)
-    <div class="px-5 py-3 bg-[#fafafa] dark:bg-[#1f1f1f] border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between text-xs text-[#616161] dark:text-[#adadad]">
-      {{{ await $slots.footer() }}}
-    </div>
+    <div class="ax-grid__footer">{{{ await $slots.footer() }}}</div>
   @end
 </div>

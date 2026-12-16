@@ -1,586 +1,134 @@
 {{--
-  Atlas ERP — Official Microsoft Dynamics 365 Modern Sitemap (220px -> 48px Icon Rail)
-  - Cool Neutral Surface (#F0F0F0) with crisp right border (#E0E0E0)
-  - Full-bleed edge-to-edge white active row + 3px left #0F6CBD indicator bar
-  - Top: ≡ Toggle + Home + Recent ⌄ + Pinned ⌄
-  - Middle: Active module groups with bold headings
-  - Bottom: Fixed Area Switcher ([Initial] Module Name ↕)
+  Atlas v4 — Kenar menü (D365 düzeni)
+  Üstte modül seçici: tıklanınca tüm modüller açılır panelde listelenir; menü yalnızca etkin modülün sayfalarını gösterir.
+  Alt öğesi olan menüler açılır bölüm olur. Sık kullanılanlar ve son kullanılanlar tarayıcıda (kullanıcı ve şirket bazında) tutulur.
+  Daraltıldığında yalnızca ikonlar kalır; mobilde çekmece olarak açılır.
 --}}
-@let(currentPath = request.url())
+@let(currentPath = request.url().split('?')[0])
 @let(currentFullUrl = request.url(true))
 @let(activeModule = resolveActiveModule(sidebarMenus, currentPath, activeAddons))
-@let(appModules = (sidebarMenus || []).filter(
-  (m) =>
-    m.route &&
-    m.route !== '/' &&
-    m.id !== 'base_dashboard' &&
-    m.id !== 'base_apps' &&
-    m.id !== 'base_settings',
-))
-@let(activeModuleInitial = activeModule && activeModule.name ? activeModule.name.trim().charAt(0).toUpperCase() : 'A')
+@let(appModules = (sidebarMenus || []).filter((m) => m.route && m.route !== '/' && !['base_dashboard', 'base_apps', 'base_settings'].includes(m.id)))
+@let(isTi = (icon) => typeof icon === 'string' && icon.startsWith('ti '))
+@let(flatItems = (items) => (items || []).flatMap((i) => [i, ...flatItems(i.children)]))
+@let(navItems = activeModule ? (activeModule.children || []) : [])
+@let(matchScore = (route) => !route ? -1
+  : route.includes('?') ? (currentFullUrl.endsWith(route) ? 10000 : -1)
+  : route === currentPath ? 5000 + route.length
+  : currentPath.startsWith(route.replace(/\/$/, '') + '/') ? route.length : -1)
+@let(bestRoute = flatItems(navItems).reduce((best, i) => (matchScore(i.route) > matchScore(best) ? i.route : best), null))
+@let(moduleName = activeModule ? activeModule.name : 'Genel bakış')
 
-<aside
-  x-data
-  id="app-sidebar"
-  class="hidden lg:flex flex-col bg-[#f5f5f5] dark:bg-[#181818] border-r border-[#e0e0e0] dark:border-white/[0.08] select-none z-20 shrink-0 h-full w-[220px] transition-[width] duration-150 ease-out"
-  role="navigation"
-  aria-label="Ana Menü"
->
-  {{-- Top Hamburger Toggle (≡) --}}
-  <div class="h-10 px-1.5 flex items-center shrink-0">
-    <button
-      type="button"
-      x-on:click="$store.ui.toggleSidebar()"
-      class="w-9 h-8 rounded flex items-center justify-center text-[#424242] dark:text-[#d6d6d6] hover:text-[#111827] hover:bg-black/[0.06] dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
-      :title="$store.ui.isCollapsed ? 'Menüyü genişlet' : 'Menüyü daralt'"
-      aria-label="Menüyü daralt veya genişlet"
-      aria-controls="app-sidebar"
-      :aria-expanded="!$store.ui.isCollapsed"
-    >
-      <i class="ti ti-menu-2 text-[17px]" aria-hidden="true"></i>
+<aside id="app-sidebar" class="ax-side" :class="{ 'is-open': $store.ui.isMobileOpen }" aria-label="Ana menü"
+  x-data="{ modOpen: false }" x-on:keydown.escape="modOpen = false">
+  <div class="ax-side__top">
+    <button type="button" class="ax-side__toggle" x-on:click="$store.ui.toggleSidebar()" aria-controls="app-sidebar"
+      :aria-expanded="(!$store.ui.isCollapsed).toString()" :aria-label="$store.ui.isCollapsed ? 'Menüyü genişlet' : 'Menüyü daralt'" title="Menüyü daralt / genişlet">
+      <i class="ti ti-layout-sidebar-left-collapse" :class="$store.ui.isCollapsed ? 'ti-layout-sidebar-left-expand' : 'ti-layout-sidebar-left-collapse'" aria-hidden="true"></i>
+    </button>
+    <button type="button" class="ax-modsw" x-on:click="modOpen = !modOpen" :aria-expanded="modOpen.toString()" aria-expanded="false" aria-haspopup="dialog" aria-controls="ax-module-flyout">
+      <span class="ax-modsw__icon" aria-hidden="true">
+        @if(activeModule && activeModule.icon)
+          @!component('ui::components/icon', { icon: activeModule.icon, size: 'sm' })
+        @else
+          <i class="ti ti-layout-grid"></i>
+        @end
+      </span>
+      <span class="ax-modsw__text"><small>Modül</small><b>{{ moduleName }}</b></span>
+      <i class="ti ti-selector ax-modsw__chev" aria-hidden="true"></i>
     </button>
   </div>
 
-  {{-- Scrollable Edge-to-Edge Dynamics 365 Sitemap Body --}}
-  <div class="flex-1 pb-3 overflow-y-auto space-y-0.5">
-    {{-- 1. Universal Dynamics 365 Top Block: Home / Recent / Pinned --}}
-    <div class="pb-1">
-      <a
-        href="/"
-        @if(currentPath === '/')
-          aria-current="page"
-        @end
-        title="Ana Sayfa"
-        class="sidebar-item-link relative flex items-center gap-3 px-3.5 py-2 text-[13.5px] leading-5 transition-colors {{
-          currentPath === '/'
-            ? 'fluent-nav-active'
-            : 'text-[#323130] dark:text-[#d6d6d6] hover:bg-black/[0.04] dark:hover:bg-white/[0.05]'
-        }}"
-      >
-        <span class="w-4 text-center shrink-0 {{ currentPath === '/' ? 'text-[#0f6cbd] dark:text-[#62abf5]' : 'text-[#616161] dark:text-[#adadad]' }}">
-          <i class="ti ti-home text-[16px]" aria-hidden="true"></i>
-        </span>
-        <span class="d365-nav-label truncate">Ana Sayfa</span>
-      </a>
-
-      {{-- Recent --}}
-      <div
-        x-data="{
-          open: localStorage.getItem('atlas_recents_open') === 'true',
-          toggle() {
-            this.open = !this.open;
-            try { localStorage.setItem('atlas_recents_open', this.open ? 'true' : 'false'); } catch (_) {}
-          }
-        }"
-      >
-        <button
-          type="button"
-          x-on:click="if ($store.ui.isCollapsed) { $store.ui.toggleSidebar(); open = true; } else { toggle(); }"
-          :aria-expanded="open"
-          title="Son Kullanılanlar"
-          class="sidebar-item-link w-full flex items-center justify-between gap-2 px-3.5 py-2 text-[13.5px] leading-5 text-[#323130] dark:text-[#d6d6d6] hover:bg-black/[0.04] dark:hover:bg-white/[0.05] transition-colors cursor-pointer"
+  <div class="ax-modfly" id="ax-module-flyout" role="dialog" aria-label="Modül seç" x-show="modOpen" x-cloak x-on:click.outside="modOpen = false" x-trap="modOpen">
+    <div class="ax-modfly__head">
+      <b>Modül seç</b>
+      <small class="ax-muted">{{ appModules.length }} modül</small>
+    </div>
+    <div class="ax-modfly__grid">
+      @each(mod in appModules)
+        @let(childCount = flatItems(mod.children).filter((c) => c.route).length)
+        <a href="{{ mod.route }}" class="ax-modfly__item {{ activeModule && activeModule.id === mod.id ? 'is-active' : '' }}"
+          @if(activeModule && activeModule.id === mod.id)
+            aria-current="true"
+          @end
         >
-          <span class="flex items-center gap-3 min-w-0">
-            <span class="w-4 text-center shrink-0 text-[#616161] dark:text-[#adadad]">
-              <i class="ti ti-clock text-[16px]" aria-hidden="true"></i>
-            </span>
-            <span class="d365-nav-label truncate">Son Kullanılanlar</span>
+          <span class="ax-modsw__icon" aria-hidden="true">
+            @!component('ui::components/icon', { icon: mod.icon, size: 'sm' })
           </span>
-          <i
-            class="d365-nav-chevron ti ti-chevron-down text-xs text-[#616161] transition-transform duration-150 shrink-0"
-            :class="open ? 'rotate-180' : ''"
-            aria-hidden="true"
-          ></i>
-        </button>
-
-        <div x-show="open" x-cloak class="d365-nav-sublist py-0.5 space-y-0.5" style="display: none;">
-          <template x-if="$store.ui.recents.length === 0">
-            <p class="px-9 py-1.5 text-[11.5px] text-[#707070] dark:text-[#8a8a8a]">Henüz kayıt yok.</p>
-          </template>
-          <template x-for="rec in $store.ui.recents.slice(0, 6)" :key="rec.route">
-            <div class="group relative flex items-center">
-              <a
-                :href="rec.route"
-                class="relative flex-1 min-w-0 flex items-center gap-2.5 pl-8 pr-11 py-1.5 text-[12.5px] transition-colors"
-                :class="$store.ui.currentPath === rec.route
-                  ? 'fluent-nav-active'
-                  : 'text-[#424242] dark:text-[#c8c8c8] hover:bg-black/[0.04] dark:hover:bg-white/[0.05]'"
-                :title="rec.module ? (rec.name + ' · ' + rec.module) : rec.name"
-              >
-                <i class="text-[13px] w-4 text-center shrink-0 opacity-75" :class="rec.icon ? rec.icon : 'ti ti-clock'" aria-hidden="true"></i>
-                <span class="truncate" x-text="rec.name"></span>
-              </a>
-              <div class="absolute right-1.5 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-                <button
-                  type="button"
-                  x-on:click.stop="$store.ui.toggleFavorite(rec.route, rec.name, rec.icon, rec.module)"
-                  class="w-5 h-5 rounded flex items-center justify-center hover:bg-black/[0.07] cursor-pointer"
-                  :class="$store.ui.isFavorite(rec.route) ? 'text-[#0f6cbd]' : 'text-[#6b7280] hover:text-[#0f6cbd]'"
-                  title="Sabitle"
-                >
-                  <i class="ti ti-pin text-[11px]" aria-hidden="true"></i>
-                </button>
-                <button
-                  type="button"
-                  x-on:click.stop="$store.ui.removeRecent(rec.route)"
-                  class="w-5 h-5 rounded flex items-center justify-center text-[#6b7280] hover:text-[#c50f1f] hover:bg-black/[0.07] cursor-pointer"
-                  title="Kaldır"
-                >
-                  <i class="ti ti-x text-[11px]" aria-hidden="true"></i>
-                </button>
-              </div>
-            </div>
-          </template>
-          <template x-if="$store.ui.recents.length > 0">
-            <button
-              type="button"
-              x-on:click="$store.ui.clearRecents()"
-              class="w-full text-left pl-8 pr-3 py-1 text-[11px] text-[#707070] hover:text-[#242424] dark:hover:text-white cursor-pointer"
-            >
-              Geçmişi temizle
-            </button>
-          </template>
-        </div>
-      </div>
-
-      {{-- Pinned --}}
-      <div
-        x-data="{
-          open: localStorage.getItem('atlas_pinned_open') === 'true',
-          toggle() {
-            this.open = !this.open;
-            try { localStorage.setItem('atlas_pinned_open', this.open ? 'true' : 'false'); } catch (_) {}
-          }
-        }"
-      >
-        <button
-          type="button"
-          x-on:click="if ($store.ui.isCollapsed) { $store.ui.toggleSidebar(); open = true; } else { toggle(); }"
-          :aria-expanded="open"
-          title="Sabitlenenler"
-          class="sidebar-item-link w-full flex items-center justify-between gap-2 px-3.5 py-2 text-[13.5px] leading-5 text-[#323130] dark:text-[#d6d6d6] hover:bg-black/[0.04] dark:hover:bg-white/[0.05] transition-colors cursor-pointer"
-        >
-          <span class="flex items-center gap-3 min-w-0">
-            <span class="w-4 text-center shrink-0 text-[#616161] dark:text-[#adadad]">
-              <i class="ti ti-pin text-[16px]" aria-hidden="true"></i>
-            </span>
-            <span class="d365-nav-label truncate">Sabitlenenler</span>
+          <span style="min-width: 0">
+            <b>{{ mod.name }}</b>
+            <span class="ax-muted">{{ childCount ? childCount + ' sayfa' : 'Modül ana sayfası' }}</span>
           </span>
-          <span class="d365-nav-chevron flex items-center gap-1 shrink-0">
-            <span
-              x-show="$store.ui.favorites.length > 0"
-              x-text="$store.ui.favorites.length"
-              class="text-[10.5px] text-[#707070] font-medium"
-            ></span>
-            <i
-              class="ti ti-chevron-down text-xs text-[#616161] transition-transform duration-150"
-              :class="open ? 'rotate-180' : ''"
-              aria-hidden="true"
-            ></i>
-          </span>
-        </button>
+        </a>
+      @else
+        <p class="ax-muted" style="padding: 8px">Etkin modül yok.</p>
+      @end
+    </div>
+    <div class="ax-modfly__foot">
+      <a href="/" class="ax-btn ax-btn--transparent ax-btn--sm"><i class="ti ti-home" aria-hidden="true"></i><span>Ana sayfa</span></a>
+    </div>
+  </div>
 
-        <div x-show="open" x-cloak class="d365-nav-sublist py-0.5 space-y-0.5" style="display: none;">
-          <template x-if="$store.ui.favorites.length === 0">
-            <p class="px-9 py-1.5 text-[11.5px] text-[#707070] dark:text-[#8a8a8a]">Sabitlenmiş sayfa yok.</p>
-          </template>
-          <template x-for="fav in $store.ui.favorites" :key="fav.route">
-            <div class="group relative flex items-center">
-              <a
-                :href="fav.route"
-                class="relative flex-1 min-w-0 flex items-center gap-2.5 pl-8 pr-8 py-1.5 text-[12.5px] transition-colors"
-                :class="$store.ui.currentPath === fav.route
-                  ? 'fluent-nav-active'
-                  : 'text-[#424242] dark:text-[#c8c8c8] hover:bg-black/[0.04] dark:hover:bg-white/[0.05]'"
-                :title="fav.module ? (fav.name + ' · ' + fav.module) : fav.name"
-              >
-                <i class="text-[13px] w-4 text-center shrink-0 opacity-80" :class="fav.icon ? fav.icon : 'ti ti-pin'" aria-hidden="true"></i>
-                <span class="truncate" x-text="fav.name"></span>
-              </a>
-              <button
-                type="button"
-                x-on:click.stop="$store.ui.removeFavorite(fav.route)"
-                class="absolute right-1.5 w-5 h-5 rounded flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 text-[#6b7280] hover:text-[#c50f1f] hover:bg-black/[0.06] transition-opacity cursor-pointer"
-                title="Sabitlemeyi kaldır"
-              >
-                <i class="ti ti-pinned-off text-[12px]" aria-hidden="true"></i>
-              </button>
-            </div>
-          </template>
-        </div>
+  <nav class="ax-side__scroll" aria-label="{{ moduleName }} sayfaları">
+    <a href="/" class="ax-nav-item {{ currentPath === '/' ? 'is-active' : '' }}" title="Ana sayfa"
+      @if(currentPath === '/')
+        aria-current="page"
+      @end
+    ><i class="ti ti-home" aria-hidden="true"></i><span class="ax-nav-item__label">Ana sayfa</span></a>
+
+    <div x-data="{ open: true }" x-show="$store.ui.favorites.length > 0" x-cloak data-collapse-hide>
+      <button type="button" class="ax-nav-section" x-on:click="open = !open" :aria-expanded="open.toString()">Sık kullanılanlar<i class="ti ti-chevron-down" aria-hidden="true"></i></button>
+      <div x-show="open">
+        <template x-for="fav in $store.ui.favorites" :key="fav.route">
+          <a :href="fav.route" class="ax-nav-item" :class="{ 'is-active': fav.route === $store.ui.currentPath }">
+            <i :class="fav.icon || 'ti ti-star'" aria-hidden="true"></i>
+            <span class="ax-nav-item__label" x-text="fav.name"></span>
+            <button type="button" class="ax-nav-item__pin is-on" x-on:click.prevent.stop="$store.ui.removeFavorite(fav.route)" aria-label="Sık kullanılanlardan çıkar"><i class="ti ti-star-filled" aria-hidden="true"></i></button>
+          </a>
+        </template>
       </div>
     </div>
 
-    {{-- 2. Active Module Sitemap Groups --}}
-    @if(activeModule && activeModule.children && activeModule.children.length)
-      @let(hasTopSiblingQueryMatch = activeModule.children.some((s) => s.route && s.route.includes('?') && currentFullUrl === s.route))
-      @each(sub in activeModule.children)
-        @if(!sub.children || sub.children.length === 0)
-          @let(subPath = (sub.route || '').split('?')[0])
-          @let(isExactActive = sub.route
-            ? sub.route.includes('?')
-              ? currentFullUrl === sub.route
-              : currentPath === subPath && !hasTopSiblingQueryMatch
-            : false)
+    <div x-data="{ open: false }" x-show="$store.ui.recents.length > 0" x-cloak data-collapse-hide>
+      <button type="button" class="ax-nav-section" x-on:click="open = !open" :aria-expanded="open.toString()" aria-expanded="false">Son kullanılanlar<i class="ti ti-chevron-down" aria-hidden="true"></i></button>
+      <div x-show="open" x-cloak>
+        <template x-for="rec in $store.ui.recents" :key="rec.route">
+          <a :href="rec.route" class="ax-nav-item"><i :class="rec.icon || 'ti ti-clock'" aria-hidden="true"></i><span class="ax-nav-item__label" x-text="rec.name"></span></a>
+        </template>
+        <button type="button" class="ax-nav-item ax-nav-item--sub ax-muted" x-on:click="$store.ui.clearRecents()">Listeyi temizle</button>
+      </div>
+    </div>
 
-          <div class="group relative flex items-center">
-            <a
-              href="{{ sub.route }}"
-              title="{{ sub.name }}"
-              @if(isExactActive)
-                aria-current="page"
+    <div class="ax-nav-divider" role="separator"></div>
+
+    @if(activeModule)
+      @if(!navItems.length)
+        <a href="{{ activeModule.route }}" class="ax-nav-item {{ currentPath === activeModule.route ? 'is-active' : '' }}">
+          @!component('ui::components/icon', { icon: activeModule.icon, size: 'sm' })
+          <span class="ax-nav-item__label">{{ activeModule.name }}</span>
+        </a>
+      @end
+      @each(item in navItems)
+        @if(item.children && item.children.length)
+          <div x-data="{ open: {{ flatItems(item.children).some((c) => c.route === bestRoute) || item.children.length <= 6 ? 'true' : 'false' }} }">
+            <button type="button" class="ax-nav-section" x-on:click="open = !open" :aria-expanded="open.toString()" aria-expanded="true">{{ item.name }}<i class="ti ti-chevron-down" aria-hidden="true"></i></button>
+            <div x-show="open">
+              @each(sub in item.children)
+                @!component('ui::partials/sidebar_item', { entry: sub, bestRoute, moduleName })
               @end
-              class="sidebar-item-link relative flex-1 min-w-0 flex items-center gap-3 pl-3.5 pr-8 py-2 text-[13.5px] leading-5 transition-colors cursor-pointer {{
-                isExactActive
-                  ? 'fluent-nav-active'
-                  : 'text-[#323130] dark:text-[#d6d6d6] hover:bg-black/[0.04] dark:hover:bg-white/[0.05] font-normal'
-              }}"
-            >
-              <span class="w-4 text-center shrink-0 {{ isExactActive ? 'text-[#0f6cbd] dark:text-[#62abf5]' : 'text-[#616161] dark:text-[#adadad]' }}">
-                @if(sub.icon && sub.icon.startsWith('ti '))
-                  <i class="{{ sub.icon }} text-[16px]"></i>
-                @else
-                  <i class="ti ti-point text-xs"></i>
-                @end
-              </span>
-              <span class="d365-nav-label truncate">{{ sub.name }}</span>
-            </a>
-            @if(sub.route)
-              <button
-                type="button"
-                x-on:click.stop="$store.ui.toggleFavorite('{{ sub.route }}', '{{ sub.name }}', '{{ sub.icon || '' }}', '{{ activeModule ? activeModule.name : '' }}')"
-                class="d365-nav-extra absolute right-1.5 w-6 h-6 rounded flex items-center justify-center transition-opacity cursor-pointer focus:opacity-100"
-                :class="$store.ui.isFavorite('{{ sub.route }}')
-                  ? 'opacity-100 text-[#0f6cbd] hover:bg-black/[0.06]'
-                  : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 text-[#6b7280] hover:text-[#0f6cbd] hover:bg-black/[0.06]'"
-                :title="$store.ui.isFavorite('{{ sub.route }}') ? 'Sabitlenenlerden çıkar' : 'Sabitlenenlere ekle'"
-              >
-                <i class="ti text-[13px]" :class="$store.ui.isFavorite('{{ sub.route }}') ? 'ti-pinned' : 'ti-pin'" aria-hidden="true"></i>
-              </button>
-            @end
+            </div>
           </div>
         @else
-          <div class="pt-4 first:pt-2">
-            <div class="d365-nav-group-header px-3.5 pb-1.5 text-[13px] font-semibold text-[#242424] dark:text-[#f0f0f0] truncate">
-              {{ sub.name }}
-            </div>
-
-            <div>
-              @let(hasNestedSiblingQueryMatch = sub.children.some((s) => s.route && s.route.includes('?') && currentFullUrl === s.route))
-              @each(nestedItem in sub.children)
-                @let(nestedPath = (nestedItem.route || '').split('?')[0])
-                @let(isNestedExactActive = nestedItem.route
-                  ? nestedItem.route.includes('?')
-                    ? currentFullUrl === nestedItem.route
-                    : currentPath === nestedPath && !hasNestedSiblingQueryMatch
-                  : false)
-
-                <div class="group relative flex items-center">
-                  <a
-                    href="{{ nestedItem.route }}"
-                    title="{{ nestedItem.name }}"
-                    @if(isNestedExactActive)
-                      aria-current="page"
-                    @end
-                    class="sidebar-item-link relative flex-1 min-w-0 flex items-center gap-3 pl-3.5 pr-8 py-2 text-[13.5px] leading-5 transition-colors cursor-pointer {{
-                      isNestedExactActive
-                        ? 'fluent-nav-active'
-                        : 'text-[#323130] dark:text-[#d6d6d6] hover:bg-black/[0.04] dark:hover:bg-white/[0.05] font-normal'
-                    }}"
-                  >
-                    <span class="w-4 text-center shrink-0 {{ isNestedExactActive ? 'text-[#0f6cbd] dark:text-[#62abf5]' : 'text-[#616161] dark:text-[#adadad]' }}">
-                      @if(nestedItem.icon && nestedItem.icon.startsWith('ti '))
-                        <i class="{{ nestedItem.icon }} text-[16px]"></i>
-                      @else
-                        <i class="ti ti-point text-xs"></i>
-                      @end
-                    </span>
-                    <span class="d365-nav-label truncate">{{ nestedItem.name }}</span>
-                  </a>
-                  @if(nestedItem.route)
-                    <button
-                      type="button"
-                      x-on:click.stop="$store.ui.toggleFavorite('{{ nestedItem.route }}', '{{ nestedItem.name }}', '{{ nestedItem.icon || '' }}', '{{ activeModule ? activeModule.name : '' }}')"
-                      class="d365-nav-extra absolute right-1.5 w-6 h-6 rounded flex items-center justify-center transition-opacity cursor-pointer focus:opacity-100"
-                      :class="$store.ui.isFavorite('{{ nestedItem.route }}')
-                        ? 'opacity-100 text-[#0f6cbd] hover:bg-black/[0.06]'
-                        : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 text-[#6b7280] hover:text-[#0f6cbd] hover:bg-black/[0.06]'"
-                      :title="$store.ui.isFavorite('{{ nestedItem.route }}') ? 'Sabitlenenlerden çıkar' : 'Sabitlenenlere ekle'"
-                    >
-                      <i class="ti text-[13px]" :class="$store.ui.isFavorite('{{ nestedItem.route }}') ? 'ti-pinned' : 'ti-pin'" aria-hidden="true"></i>
-                    </button>
-                  @end
-                </div>
-              @end
-            </div>
-          </div>
+          @!component('ui::partials/sidebar_item', { entry: item, bestRoute, moduleName })
         @end
       @end
     @else
-      <div class="pt-3">
-        <div class="d365-nav-group-header px-3.5 pb-1.5 text-[13px] font-semibold text-[#242424] dark:text-[#f0f0f0]">Çalışma Alanım</div>
-        <a
-          href="/hr/me"
-          title="Self-servis portalım"
-          @if(currentPath === '/hr/me')
-            aria-current="page"
-          @end
-          class="sidebar-item-link relative flex items-center gap-3 px-3.5 py-2 text-[13.5px] leading-5 transition-colors {{
-            currentPath === '/hr/me'
-              ? 'fluent-nav-active'
-              : 'text-[#323130] dark:text-[#d6d6d6] hover:bg-black/[0.04] dark:hover:bg-white/[0.05]'
-          }}"
-        >
-          <span class="w-4 text-center shrink-0 text-[#616161] dark:text-[#adadad]">
-            <i class="ti ti-user-circle text-[16px]" aria-hidden="true"></i>
-          </span>
-          <span class="d365-nav-label truncate">Self-servis portalım</span>
+      @each(mod in appModules)
+        <a href="{{ mod.route }}" class="ax-nav-item" title="{{ mod.name }}">
+          @!component('ui::components/icon', { icon: mod.icon, size: 'sm' })
+          <span class="ax-nav-item__label">{{ mod.name }}</span>
         </a>
-
-        @if(canManageSystem)
-          <div class="d365-nav-group-header px-3.5 pt-4 pb-1.5 text-[13px] font-semibold text-[#242424] dark:text-[#f0f0f0]">Yönetim</div>
-          <a
-            href="/apps"
-            title="Uygulama mağazası"
-            @if(currentPath === '/apps')
-              aria-current="page"
-            @end
-            class="sidebar-item-link relative flex items-center gap-3 px-3.5 py-2 text-[13.5px] leading-5 transition-colors {{
-              currentPath === '/apps'
-                ? 'fluent-nav-active'
-                : 'text-[#323130] dark:text-[#d6d6d6] hover:bg-black/[0.04] dark:hover:bg-white/[0.05]'
-            }}"
-          >
-            <span class="w-4 text-center shrink-0 text-[#616161] dark:text-[#adadad]">
-              <i class="ti ti-apps text-[16px]" aria-hidden="true"></i>
-            </span>
-            <span class="d365-nav-label truncate">Uygulama mağazası</span>
-          </a>
-          <a
-            href="/settings"
-            title="Sistem ayarları"
-            @if(currentPath.startsWith('/settings'))
-              aria-current="page"
-            @end
-            class="sidebar-item-link relative flex items-center gap-3 px-3.5 py-2 text-[13.5px] leading-5 transition-colors {{
-              currentPath.startsWith('/settings')
-                ? 'fluent-nav-active'
-                : 'text-[#323130] dark:text-[#d6d6d6] hover:bg-black/[0.04] dark:hover:bg-white/[0.05]'
-            }}"
-          >
-            <span class="w-4 text-center shrink-0 text-[#616161] dark:text-[#adadad]">
-              <i class="ti ti-settings text-[16px]" aria-hidden="true"></i>
-            </span>
-            <span class="d365-nav-label truncate">Sistem ayarları</span>
-          </a>
-        @end
-      </div>
+      @end
     @end
-  </div>
-
-  {{-- 3. Bottom Fixed Module Switcher ([Initial] Module Name ↕) --}}
-  <div
-    class="relative shrink-0 border-t border-[#e5e7eb] dark:border-white/[0.08] p-1.5"
-    x-data="{ switcherOpen: false }"
-    @click.outside="switcherOpen = false"
-    @keydown.escape.window="switcherOpen = false"
-  >
-    <button
-      type="button"
-      @click="switcherOpen = !switcherOpen"
-      class="d365-switcher-btn w-full h-9 px-2 rounded flex items-center justify-between gap-2 text-[13.5px] font-medium text-[#242424] dark:text-white hover:bg-[#f3f4f6] dark:hover:bg-white/[0.07] transition-colors cursor-pointer"
-      title="Modül değiştir ({{ activeModule ? activeModule.name : 'Genel Bakış' }})"
-      aria-haspopup="menu"
-      :aria-expanded="switcherOpen"
-    >
-      <span class="flex items-center gap-2.5 min-w-0">
-        @if(activeModule && activeModule.icon)
-          @!component('ui::components/icon', {
-            icon: activeModule.icon,
-            size: 'md',
-            label: activeModule.name,
-          })
-        @else
-          @!component('ui::components/icon', {
-            icon: 'svg:base',
-            size: 'md',
-            label: 'Genel Bakış',
-          })
-        @end
-        <span class="d365-switcher-label truncate">{{ activeModule ? activeModule.name : 'Genel Bakış' }}</span>
-      </span>
-      <i class="d365-switcher-label ti ti-selector text-sm text-[#616161] dark:text-[#adadad] shrink-0" aria-hidden="true"></i>
-    </button>
-
-    {{-- Upward Area Switcher Flyout --}}
-    <div
-      x-show="switcherOpen"
-      x-cloak
-      role="menu"
-      x-transition:enter="transition ease-out duration-150"
-      x-transition:enter-start="opacity-0 translate-y-1 scale-98"
-      x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-      class="fluent-acrylic absolute left-2 bottom-12 w-[216px] rounded-xl p-1.5 z-50 text-[#242424] dark:text-white"
-      style="display: none;"
-    >
-      <div class="px-2.5 py-1.5 text-[11px] font-semibold text-[#616161] dark:text-[#adadad] border-b border-black/[0.06] dark:border-white/[0.08] mb-1">
-        Modül Değiştir
-      </div>
-      <div class="max-h-[340px] overflow-y-auto space-y-0.5">
-        <a
-          href="/"
-          role="menuitem"
-          @click="switcherOpen = false"
-          class="flex items-center gap-2.5 px-2.5 py-2 rounded text-[13px] transition-colors {{
-            currentPath === '/'
-              ? 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/20 text-[#0f6cbd] dark:text-[#62abf5] font-semibold'
-              : 'text-[#374151] dark:text-[#d6d6d6] hover:bg-[#f5f5f5] dark:hover:bg-[#333333]'
-          }}"
-        >
-          <span class="w-5 h-5 rounded-[3px] bg-[#e5e7eb] dark:bg-[#333333] text-[#424242] dark:text-[#d6d6d6] text-[10px] font-bold flex items-center justify-center shrink-0">
-            <i class="ti ti-home text-xs" aria-hidden="true"></i>
-          </span>
-          <span class="truncate">Ana Sayfa</span>
-        </a>
-
-        @each(mod in appModules)
-          @let(isModActive = activeModule && activeModule.id === mod.id)
-          <a
-            href="{{ mod.route }}"
-            role="menuitem"
-            @click="switcherOpen = false"
-            class="flex items-center gap-2.5 px-2.5 py-2 rounded text-[13px] transition-colors {{
-              isModActive
-                ? 'bg-[#ebf3fc] dark:bg-[#0f6cbd]/20 text-[#0f6cbd] dark:text-[#62abf5] font-semibold'
-                : 'text-[#374151] dark:text-[#d6d6d6] hover:bg-[#f5f5f5] dark:hover:bg-[#333333]'
-            }}"
-          >
-            <span class="w-5 h-5 flex items-center justify-center shrink-0">
-              @!component('ui::components/icon', {
-                icon: mod.icon,
-                size: 'md',
-                label: mod.name,
-              })
-            </span>
-            <span class="truncate">{{ mod.name }}</span>
-          </a>
-        @end
-      </div>
-    </div>
-  </div>
+  </nav>
 </aside>
-
-{{-- Mobile Fluent 2 Smoke + Solid Drawer --}}
-<div
-  x-show="$store.ui.isMobileOpen"
-  x-cloak
-  class="fixed inset-0 z-50 lg:hidden flex"
-  style="display: none;"
->
-  <div
-    class="fluent-smoke fixed inset-0 transition-opacity duration-150"
-    @click="$store.ui.isMobileOpen = false"
-  ></div>
-
-  <div class="relative flex-1 flex flex-col max-w-xs w-full bg-white dark:bg-[#202020] shadow-2xl z-10 overflow-hidden">
-    <div class="h-[48px] px-4 bg-white dark:bg-[#202020] text-[#242424] dark:text-white border-b border-[#e5e7eb] dark:border-white/[0.08] flex items-center justify-between shrink-0">
-      <span class="text-sm font-semibold truncate">
-        {{ activeModule ? activeModule.name : 'Atlas ERP' }}
-      </span>
-      <button
-        type="button"
-        @click="$store.ui.isMobileOpen = false"
-        class="w-9 h-9 rounded text-[#616161] hover:text-[#242424] hover:bg-[#f3f4f6] flex items-center justify-center cursor-pointer"
-        aria-label="Kapat"
-      >
-        <i class="ti ti-x text-base"></i>
-      </button>
-    </div>
-
-    <div class="px-3 py-2.5 border-b border-[#e0e0e0] bg-white dark:bg-[#242424] overflow-x-auto flex items-center gap-1.5 no-scrollbar">
-      @each(chip in appModules)
-        <a
-          href="{{ chip.route }}"
-          @click="$store.ui.isMobileOpen = false"
-          class="px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-colors {{
-            activeModule && activeModule.id === chip.id
-              ? 'bg-[#0f6cbd] text-white'
-              : 'bg-[#f5f5f5] dark:bg-[#2e2e2e] border border-[#e0e0e0] dark:border-white/10 text-[#424242] dark:text-[#d6d6d6]'
-          }}"
-        >
-          {{ chip.name }}
-        </a>
-      @end
-    </div>
-
-    <div class="flex-1 overflow-y-auto py-2">
-      @if(activeModule && activeModule.children && activeModule.children.length)
-        @each(sub in activeModule.children)
-          @if(!sub.children || sub.children.length === 0)
-            @let(subPath = (sub.route || '').split('?')[0])
-            @let(isExactActive = sub.route
-              ? sub.route.includes('?')
-                ? currentFullUrl === sub.route
-                : currentPath === subPath
-              : false)
-
-            <a
-              href="{{ sub.route }}"
-              @click="$store.ui.isMobileOpen = false"
-              class="relative flex items-center gap-3 px-4 py-2.5 text-sm transition-colors {{
-                isExactActive ? 'fluent-nav-active' : 'text-[#323130] dark:text-[#d6d6d6] hover:bg-black/[0.04]'
-              }}"
-            >
-              @if(sub.icon && sub.icon.startsWith('ti '))
-                <i class="{{ sub.icon }} text-base"></i>
-              @end
-              <span class="truncate">{{ sub.name }}</span>
-            </a>
-          @else
-            <div class="pt-3">
-              <div class="px-4 py-1 text-xs font-semibold text-[#242424] dark:text-[#e5e5e5]">{{ sub.name }}</div>
-              <div class="mt-0.5">
-                @each(nestedItem in sub.children)
-                  @let(nestedPath = (nestedItem.route || '').split('?')[0])
-                  @let(isNestedExactActive = nestedItem.route
-                    ? nestedItem.route.includes('?')
-                      ? currentFullUrl === nestedItem.route
-                      : currentPath === nestedPath
-                    : false)
-
-                  <a
-                    href="{{ nestedItem.route }}"
-                    @click="$store.ui.isMobileOpen = false"
-                    class="relative flex items-center gap-3 px-4 py-2.5 text-sm transition-colors {{
-                      isNestedExactActive ? 'fluent-nav-active' : 'text-[#323130] dark:text-[#d6d6d6] hover:bg-black/[0.04]'
-                    }}"
-                  >
-                    @if(nestedItem.icon && nestedItem.icon.startsWith('ti '))
-                      <i class="{{ nestedItem.icon }} text-base"></i>
-                    @end
-                    <span class="truncate">{{ nestedItem.name }}</span>
-                  </a>
-                @end
-              </div>
-            </div>
-          @end
-        @end
-      @else
-        <a href="/" @click="$store.ui.isMobileOpen = false" class="relative flex items-center gap-3 px-4 py-2.5 text-sm {{ currentPath === '/' ? 'fluent-nav-active' : 'text-[#323130]' }}">
-          <i class="ti ti-home text-base"></i>
-          <span>Ana Sayfa</span>
-        </a>
-        @if(canManageSystem)
-          <a href="/apps" @click="$store.ui.isMobileOpen = false" class="relative flex items-center gap-3 px-4 py-2.5 text-sm {{ currentPath === '/apps' ? 'fluent-nav-active' : 'text-[#323130]' }}">
-            <i class="ti ti-apps text-base"></i>
-            <span>Uygulama mağazası</span>
-          </a>
-          <a href="/settings" @click="$store.ui.isMobileOpen = false" class="relative flex items-center gap-3 px-4 py-2.5 text-sm {{ currentPath === '/settings' ? 'fluent-nav-active' : 'text-[#323130]' }}">
-            <i class="ti ti-settings text-base"></i>
-            <span>Sistem ayarları</span>
-          </a>
-        @end
-      @end
-    </div>
-  </div>
-</div>
+<div class="ax-side-backdrop" :class="{ 'is-open': $store.ui.isMobileOpen }" x-on:click="$store.ui.isMobileOpen = false" aria-hidden="true"></div>

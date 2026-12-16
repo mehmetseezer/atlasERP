@@ -1,6 +1,5 @@
 {{--
-  Atlas ERP — Official Microsoft Fluent UI v9 Button Component
-  Spec: https://storybooks.fluentui.dev/react/?path=/docs/components-button--docs
+  Atlas v4 — Button (Fluent 2 düğme anatomisi, ax-btn sınıfları)
   Props: variant/appearance ('primary'|'secondary'|'outline'|'subtle'|'ghost'|'transparent'|'danger'|'danger-solid'),
          size ('xs'|'sm'|'md'|'lg'), shape ('rounded'|'circular'|'square'), href, icon, iconRight, text, loading, disabled, type, class
 --}}
@@ -17,48 +16,19 @@
 @let(needsAlpineScope = Boolean(extraAttrs['@click'] || extraAttrs['x-on:click'] || $props.get('@click') || $props.get('x-on:click')))
 @let(slotContent = await $slots.main())
 @let(content = slotContent ? slotContent.trim() : $props.get('text') || '')
-@let(shapeClass = shape === 'circular' ? 'rounded-full' : (shape === 'square' ? 'rounded-none' : 'rounded'))
-@let(baseStyles =
-  `inline-flex items-center justify-center font-semibold transition-colors duration-100 cursor-pointer select-none disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0f6cbd] focus-visible:ring-offset-1 font-sans ${shapeClass}`)
-@let(sizeStyles =
+@let(variantClass =
   {
-    xs: 'gap-1.5 px-2.5 py-1 text-xs',
-    sm: 'gap-1.5 px-3 py-1.5 text-xs',
-    md: 'gap-2 px-4 py-2 text-[13px]',
-    lg: 'gap-2.5 px-5 py-2.5 text-sm',
-  }[size] || 'gap-2 px-4 py-2 text-[13px]')
-@let(variantStyles =
-  {
-    primary:
-      'bg-[#0f6cbd] hover:bg-[#115ea3] active:bg-[#0f548c] text-white border border-[#0f6cbd]',
-    brand:
-      'bg-[#0f6cbd] hover:bg-[#115ea3] active:bg-[#0f548c] text-white border border-[#0f6cbd]',
-    secondary:
-      'bg-white dark:bg-[#292929] hover:bg-[#f5f5f5] dark:hover:bg-[#333333] active:bg-[#e6e6e6] text-[#242424] dark:text-[#f5f5f5] border border-[#d1d1d1] dark:border-[#525252]',
-    'secondary-solid':
-      'bg-[#0f6cbd] hover:bg-[#115ea3] text-white border border-[#0f6cbd]',
-    pink: 'bg-[#0f6cbd] hover:bg-[#115ea3] text-white border border-[#0f6cbd]',
-    outline:
-      'bg-white dark:bg-[#292929] hover:bg-[#f3f2f1] dark:hover:bg-[#333333] active:bg-[#edebe9] text-[#242424] dark:text-[#f5f5f5] border border-[#d1d1d1] dark:border-[#525252] hover:border-[#c7c7c7]',
-    ghost:
-      'bg-transparent hover:bg-[#f3f2f1] dark:hover:bg-white/[0.07] text-[#323130] dark:text-[#d6d6d6] hover:text-[#242424] dark:hover:text-white border border-transparent',
-    transparent:
-      'bg-transparent hover:text-[#0f6cbd] dark:hover:text-[#62abf5] text-[#424242] dark:text-[#d6d6d6] border border-transparent',
-    azure:
-      'bg-[#0f6cbd] hover:bg-[#115ea3] text-white border border-[#0f6cbd]',
-    blue: 'bg-[#0f6cbd] hover:bg-[#115ea3] text-white border border-[#0f6cbd]',
-    emerald:
-      'bg-white dark:bg-[#292929] hover:bg-[#f1faf1] dark:hover:bg-[#107c10]/20 text-[#107c10] dark:text-[#6ccb5f] border border-[#9fd89f] dark:border-[#107c10]/50 hover:border-[#107c10]',
-    indigo:
-      'bg-white dark:bg-[#292929] hover:bg-[#f5f5fc] dark:hover:bg-[#4f52b2]/20 text-[#4f52b2] dark:text-[#a9ace8] border border-[#c8cae8] dark:border-[#4f52b2]/50 hover:border-[#4f52b2]',
-    danger:
-      'bg-white dark:bg-[#292929] hover:bg-[#fdf3f4] dark:hover:bg-[#c50f1f]/20 text-[#c50f1f] dark:text-[#ff99a4] border border-[#f1bbbc] dark:border-[#c50f1f]/50 hover:border-[#c50f1f]',
-    'danger-solid':
-      'bg-[#c50f1f] hover:bg-[#b10e1c] text-white border border-[#c50f1f]',
-    subtle:
-      'bg-transparent hover:bg-[#f3f2f1] dark:hover:bg-white/[0.07] text-[#0f6cbd] dark:text-[#62abf5] border border-transparent',
-  }[variant] || 'bg-[#0f6cbd] hover:bg-[#115ea3] text-white border border-[#0f6cbd]')
-@let(mergedClass = `${baseStyles} ${sizeStyles} ${variantStyles} ${$props.get('class') || ''}`)
+    primary: 'ax-btn--primary', brand: 'ax-btn--primary', 'secondary-solid': 'ax-btn--primary',
+    azure: 'ax-btn--primary', blue: 'ax-btn--primary', pink: 'ax-btn--primary',
+    secondary: '', outline: '', emerald: '', indigo: '',
+    ghost: 'ax-btn--subtle', subtle: 'ax-btn--subtle',
+    transparent: 'ax-btn--transparent',
+    danger: 'ax-btn--danger', 'danger-solid': 'ax-btn--danger-solid',
+  }[variant] ?? 'ax-btn--primary')
+@let(sizeClass = { xs: 'ax-btn--sm', sm: 'ax-btn--sm', md: '', lg: 'ax-btn--lg' }[size] ?? '')
+@let(shapeClass = shape === 'circular' ? 'ax-btn--circular' : (shape === 'square' ? 'ax-btn--square' : ''))
+@let(iconOnlyClass = !content && (icon || loading) && !iconRight ? 'ax-btn--icon' : '')
+@let(mergedClass = ['ax-btn', variantClass, sizeClass, shapeClass, iconOnlyClass, $props.get('class') || ''].filter(Boolean).join(' '))
 
 @if(href)
   <a
@@ -75,15 +45,15 @@
     }}
   >
     @if(loading)
-      <span class="w-3.5 h-3.5 rounded-full border-2 border-current/30 border-t-current animate-spin shrink-0" aria-hidden="true"></span>
+      <span class="ax-btn__spinner" aria-hidden="true"></span>
     @elseif(icon)
-      <i class="{{ icon }} shrink-0" aria-hidden="true"></i>
+      <i class="{{ icon }}" aria-hidden="true"></i>
     @end
     @if(content)
       <span>{{{ content }}}</span>
     @end
     @if(iconRight)
-      <i class="{{ iconRight }} shrink-0" aria-hidden="true"></i>
+      <i class="{{ iconRight }}" aria-hidden="true"></i>
     @end
   </a>
 @else
@@ -118,15 +88,15 @@
     }}
   >
     @if(loading)
-      <span class="w-3.5 h-3.5 rounded-full border-2 border-current/30 border-t-current animate-spin shrink-0" aria-hidden="true"></span>
+      <span class="ax-btn__spinner" aria-hidden="true"></span>
     @elseif(icon)
-      <i class="{{ icon }} shrink-0" aria-hidden="true"></i>
+      <i class="{{ icon }}" aria-hidden="true"></i>
     @end
     @if(content)
       <span>{{{ content }}}</span>
     @end
     @if(iconRight)
-      <i class="{{ iconRight }} shrink-0" aria-hidden="true"></i>
+      <i class="{{ iconRight }}" aria-hidden="true"></i>
     @end
   </button>
 @end

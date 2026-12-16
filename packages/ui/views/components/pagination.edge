@@ -1,4 +1,4 @@
-{{-- Microsoft Fluent 2 Pagination (Full Dark Mode + Excel/CSV Export) --}}
+{{-- Atlas v4 — Sayfalama (ızgara alt bilgisi; sayfa boyutu ve CSV dışa aktarım) --}}
 @let(meta = $props.get('pagination'))
 @let(exportable = Boolean($props.get('exportable')))
 @if(meta && meta.total > 0)
@@ -12,94 +12,43 @@
   @let(endItem = Math.min(currentPage * perPage, total))
   @let(pages = paginationPages(currentPage, lastPage))
 
-  <div class="px-5 py-3 bg-[#faf9f8] dark:bg-[#1f1f1f] border-t border-[#edebe9] dark:border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#616161] dark:text-[#adadad]">
-    <div class="flex items-center gap-3 flex-wrap">
-      <span>
-        Toplam
-        <strong class="text-[#242424] dark:text-[#f5f5f5] font-mono">{{ total }}</strong>
-        kayıttan
-        <strong class="text-[#242424] dark:text-[#f5f5f5] font-mono">{{ startItem }}–{{ endItem }}</strong>
-        arası gösteriliyor
-      </span>
-
-      <div class="inline-flex items-center gap-1.5 text-[11px] text-[#616161] dark:text-[#adadad]">
-        <span>Sayfa başı:</span>
-        <select
-          aria-label="Sayfa başına kayıt sayısı"
-          onchange="window.location.href = this.value"
-          class="px-2 py-1 bg-white dark:bg-[#292929] border border-[#d1d1d1] dark:border-[#3d3d3d] rounded text-xs font-mono font-semibold text-[#242424] dark:text-[#f5f5f5] focus:outline-none focus:border-[#0f6cbd] cursor-pointer"
-        >
+  <div class="ax-pager">
+    <div class="ax-pager__left">
+      <span><b class="ax-num">{{ startItem }}–{{ endItem }}</b> / <b class="ax-num">{{ total }}</b> kayıt</span>
+      <label class="ax-pager__size">
+        <span>Sayfa başına</span>
+        <select onchange="window.location.href = this.value">
           @each(size in [15, 25, 50, 100])
-            <option
-              value="{{ paginationUrl(baseUrl, qs, 1, size) }}"
-              {{ perPage === size ? 'selected' : '' }}
-            >
-              {{ size }}
-            </option>
+            <option value="{{ paginationUrl(baseUrl, qs, 1, size) }}" {{ perPage === size ? 'selected' : '' }}>{{ size }}</option>
           @end
         </select>
-      </div>
-
+      </label>
       @if(exportable)
-        <a
-          href="{{ exportUrl(baseUrl, qs, 'csv') }}"
-          data-turbo="false"
-          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#dff6dd] dark:bg-[#107c10]/25 text-[#107c10] dark:text-[#6ccb5f] hover:bg-[#107c10] hover:text-white border border-[#9fd89f] dark:border-[#54b054]/40 text-[11px] font-semibold transition-colors"
-          title="Mevcut filtrelere göre Excel / CSV indir"
-        >
-          <i class="ti ti-file-spreadsheet text-xs"></i>
-          <span>Excel / CSV İndir</span>
+        <a href="{{ exportUrl(baseUrl, qs, 'csv') }}" data-turbo="false" class="ax-btn ax-btn--subtle ax-btn--sm" title="Geçerli filtrelerle CSV indir">
+          <i class="ti ti-file-spreadsheet" aria-hidden="true"></i><span>CSV indir</span>
         </a>
       @end
     </div>
-
     @if(lastPage > 1)
-      <nav class="inline-flex items-center gap-1" aria-label="Sayfalama">
+      <nav class="ax-pager__nav" aria-label="Sayfalama">
         @if(meta.hasPrevPage)
-          <a
-            href="{{ paginationUrl(baseUrl, qs, currentPage - 1) }}"
-            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-white dark:bg-[#292929] border border-[#d1d1d1] dark:border-[#3d3d3d] text-[#242424] dark:text-[#f5f5f5] hover:bg-[#f3f2f1] dark:hover:bg-[#333] font-semibold transition-colors"
-          >
-            <i class="ti ti-chevron-left text-xs"></i>
-            <span class="hidden sm:inline">Önceki</span>
-          </a>
+          <a class="ax-pager__page" href="{{ paginationUrl(baseUrl, qs, currentPage - 1) }}" aria-label="Önceki sayfa"><i class="ti ti-chevron-left" aria-hidden="true"></i></a>
         @else
-          <span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-[#f3f2f1] dark:bg-[#1a1a1a] border border-[#e1dfdd] dark:border-white/[0.06] text-[#a19f9d] dark:text-[#666] cursor-not-allowed font-semibold">
-            <i class="ti ti-chevron-left text-xs"></i>
-            <span class="hidden sm:inline">Önceki</span>
-          </span>
+          <span class="ax-pager__page is-disabled" aria-hidden="true"><i class="ti ti-chevron-left"></i></span>
         @end
-
         @each(p in pages)
           @if(p === '...')
-            <span class="px-2 py-1 text-[#707070] dark:text-[#888] select-none">…</span>
+            <span class="ax-pager__gap" aria-hidden="true">…</span>
           @elseif(p === currentPage)
-            <span class="min-w-[30px] text-center px-2.5 py-1.5 rounded bg-[#0f6cbd] text-white font-mono font-semibold">
-              {{ p }}
-            </span>
+            <span class="ax-pager__page is-active" aria-current="page">{{ p }}</span>
           @else
-            <a
-              href="{{ paginationUrl(baseUrl, qs, p) }}"
-              class="min-w-[30px] text-center px-2.5 py-1.5 rounded bg-white dark:bg-[#292929] border border-[#d1d1d1] dark:border-[#3d3d3d] text-[#242424] dark:text-[#f5f5f5] hover:bg-[#f3f2f1] dark:hover:bg-[#333] font-mono font-semibold transition-colors"
-            >
-              {{ p }}
-            </a>
+            <a class="ax-pager__page" href="{{ paginationUrl(baseUrl, qs, p) }}" aria-label="Sayfa {{ p }}">{{ p }}</a>
           @end
         @end
-
         @if(meta.hasNextPage)
-          <a
-            href="{{ paginationUrl(baseUrl, qs, currentPage + 1) }}"
-            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-white dark:bg-[#292929] border border-[#d1d1d1] dark:border-[#3d3d3d] text-[#242424] dark:text-[#f5f5f5] hover:bg-[#f3f2f1] dark:hover:bg-[#333] font-semibold transition-colors"
-          >
-            <span class="hidden sm:inline">Sonraki</span>
-            <i class="ti ti-chevron-right text-xs"></i>
-          </a>
+          <a class="ax-pager__page" href="{{ paginationUrl(baseUrl, qs, currentPage + 1) }}" aria-label="Sonraki sayfa"><i class="ti ti-chevron-right" aria-hidden="true"></i></a>
         @else
-          <span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-[#f3f2f1] dark:bg-[#1a1a1a] border border-[#e1dfdd] dark:border-white/[0.06] text-[#a19f9d] dark:text-[#666] cursor-not-allowed font-semibold">
-            <span class="hidden sm:inline">Sonraki</span>
-            <i class="ti ti-chevron-right text-xs"></i>
-          </span>
+          <span class="ax-pager__page is-disabled" aria-hidden="true"><i class="ti ti-chevron-right"></i></span>
         @end
       </nav>
     @end

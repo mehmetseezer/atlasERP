@@ -9,7 +9,7 @@ import { resolveMenuMeta } from '../lib/menu_meta.js'
 export function registerUiStore(Alpine) {
   Alpine.store('ui', {
     isCollapsed: localStorage.getItem('atlas_sidebar_collapsed') === 'true',
-    isDark: localStorage.getItem('atlas_theme') === 'dark',
+    isDark: document.documentElement.classList.contains('dark'),
     noMotion: localStorage.getItem('atlas_no_motion') === 'true',
     isMobileOpen: false,
     isMobileSearchOpen: false,
