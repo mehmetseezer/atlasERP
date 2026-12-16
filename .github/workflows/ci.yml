@@ -1,0 +1,63 @@
+# CI pipeline — Mimari Kitapçığı Bölüm 10.2.
+# Aşama 1 kapsamı: (1) typecheck, (2) arch:check. Unit testler de koşar.
+# Sonraki aşamalar: lint, integration (SQLite), güvenlik taraması, build + module:pack.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  typecheck:
+    name: 1 · Typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+
+  arch-check:
+    name: 2 · arch:check
+    needs: typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Mimari ihlali olan PR birleştirilemez (Bölüm 10.2).
+      - name: Mimari sınırlar (dependency-cruiser)
+        run: pnpm arch:check
+      # Kuralların gerçekten kırmızı/yeşil verdiğini fixture'larla kanıtlar (Aşama 1 çıkış ölçütü).
+      - name: Kural doğrulaması (fixtures)
+        run: pnpm arch:verify
+
+  unit:
+    name: 3 · Unit
+    needs: arch-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test

@@ -1,0 +1,10 @@
+{
+  "name": "@atlas/ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Edge partial kayıt defteri (component registry) — Bölüm 14.4.",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

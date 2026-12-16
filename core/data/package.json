@@ -1,0 +1,14 @@
+{
+  "name": "@atlas/core-data",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "L2 Data Infrastructure: DB manager, dialect adapter, unit of work, migration manager, scoped repository tabanı.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@atlas/kernel": "workspace:*",
+    "@atlas/core-kernel": "workspace:*"
+  }
+}
