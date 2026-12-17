@@ -1,0 +1,41 @@
+{{--
+  Atlas v4 — Bilgi kutuları bölmesi (D365 F&O "FactBox" bölmesi)
+  Kayıt sayfasının sağında, alt alta dizilmiş, tek tek açılıp kapanan kutular. Bölmenin tamamı tek
+  tıkla daraltılır; tercih tarayıcıda saklanır ve bütün kayıt sayfalarında geçerlidir.
+  Props: label (varsayılan 'İlgili bilgiler'), boxes [{ id, title, count?, open? (varsayılan true) }]
+  Slots: her kutu kimliği için aynı adlı slot (örn. @slot('codes')).
+  Kutu içeriği için: kv_list, timeline, <div class="ax-factbox__text">…</div>, <a class="ax-factbox__link">.
+--}}
+@let(boxes = $props.get('boxes') || [])
+@let(label = $props.get('label') || 'İlgili bilgiler')
+<aside class="ax-factpane" aria-label="{{ label }}"
+  x-data="{ collapsed: localStorage.getItem('atlas.factpane.collapsed') === '1', toggle() { this.collapsed = !this.collapsed; localStorage.setItem('atlas.factpane.collapsed', this.collapsed ? '1' : '0') } }"
+  :class="{ 'is-collapsed': collapsed }">
+  <div class="ax-factpane__bar">
+    <span class="ax-factpane__label">{{ label }}</span>
+    <button type="button" class="ax-factpane__toggle" x-on:click="toggle()" :aria-expanded="(!collapsed).toString()" aria-expanded="true"
+      :aria-label="collapsed ? 'Bilgi kutularını göster' : 'Bilgi kutularını gizle'" title="Bilgi kutularını göster / gizle">
+      <i class="ti ti-layout-sidebar-right" aria-hidden="true"></i>
+    </button>
+  </div>
+  <div class="ax-factpane__boxes" x-show="!collapsed">
+    @each(box in boxes)
+      <section class="ax-factbox" x-data="{ open: {{ box.open === false ? 'false' : 'true' }} }">
+        <button type="button" class="ax-factbox__head" x-on:click="open = !open" :aria-expanded="open.toString()" aria-expanded="{{ box.open === false ? 'false' : 'true' }}">
+          <i class="ti ti-chevron-down" aria-hidden="true"></i>
+          <span>{{ box.title }}</span>
+          @if(box.count !== undefined && box.count !== null)
+            <span class="ax-ctxp__count">{{ String(box.count) }}</span>
+          @end
+        </button>
+        <div class="ax-factbox__body" x-show="open" {{ box.open === false ? html.attrs({ 'x-cloak': true }) : '' }}>
+          @if($slots[box.id])
+            {{{ await $slots[box.id]() }}}
+          @else
+            <div class="ax-factbox__text">Kayıt yok.</div>
+          @end
+        </div>
+      </section>
+    @end
+  </div>
+</aside>

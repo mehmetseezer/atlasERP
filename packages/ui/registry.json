@@ -2374,6 +2374,30 @@
         }
       }
     },
+    "factbox-pane": {
+      "partial": "ui::components/factbox_pane",
+      "file": "views/components/factbox_pane.edge",
+      "label": "FactBox pane",
+      "icon": "ti ti-layout-sidebar-right",
+      "category": "layout",
+      "builder": true,
+      "slots": [],
+      "description": "Kayıt sağında D365 FactBox bölmesi: alt alta açılır kapanır bilgi kutuları, bölme daraltılabilir; her kutu kimliği aynı adlı slot",
+      "props": {
+        "label": {
+          "type": "string"
+        },
+        "boxes": {
+          "type": "array",
+          "shape": {
+            "id": "string",
+            "title": "string",
+            "count": "number",
+            "open": "boolean"
+          }
+        }
+      }
+    },
     "link-list": {
       "partial": "ui::components/link_list",
       "file": "views/components/link_list.edge",

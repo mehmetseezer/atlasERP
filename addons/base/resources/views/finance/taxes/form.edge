@@ -14,13 +14,7 @@
       title: tax.name,
       variant: tax.isActive && !tax.replacedById ? 'primary' : 'neutral',
       badge: tax.replacedById ? { text: 'Geçmiş oran', variant: 'neutral' } : (tax.isActive ? { text: 'Geçerli', variant: 'success' } : { text: 'Pasif', variant: 'neutral' }),
-      meta: [{ icon: 'ti ti-receipt-tax', text: 'Oran ' + tax.rateText }, { icon: 'ti ti-calendar', text: tax.validFrom + ' – ' + (tax.validTo || 'süresiz') }],
-      figs: [
-        { label: 'Oran', value: tax.rateText, sub: typeLabels[tax.type] },
-        { label: 'Kapsam', value: scopeLabels[tax.scope] },
-        { label: 'Geçerlilik başlangıcı', value: tax.validFrom, sub: tax.validTo ? 'bitiş ' + tax.validTo : 'süresiz' },
-        { label: 'GİB vergi kodu', value: tax.gibCode || '–', sub: codeInfo.gib ? codeInfo.gib.name : 'seçilmedi' }
-      ]
+      meta: [{ icon: 'ti ti-receipt-tax', text: 'Oran ' + tax.rateText }, { icon: 'ti ti-calendar', text: tax.validFrom + ' – ' + (tax.validTo || 'süresiz') }]
     })
   @else
     @!component('ui::components/page_header', { title: 'Yeni vergi', breadcrumbs: [{ label: 'Finansal ana veri' }, { label: 'Vergiler', url: links.index }, { label: 'Yeni' }] })
@@ -36,7 +30,7 @@
         @if(tax)
           <input type="hidden" name="version" value="{{ tax.version }}" />
         @end
-        @component('ui::components/accordion', { title: 'Genel', open: true })
+        @component('ui::components/accordion', { title: 'Genel', open: true, summary: tax ? [{ label: 'Oran', value: tax.rateText }, { label: 'Kapsam', value: scopeLabels[tax.scope] }, { label: 'Geçerlilik', value: tax.validFrom + ' – ' + (tax.validTo || 'süresiz') }, { label: 'GİB kodu', value: tax.gibCode || '–' }] : null })
           <div class="ax-form-grid">
             @component('ui::components/field_group', { title: 'Tanım' })
               @if(tax)
@@ -90,58 +84,44 @@
       @end
     </div>
     @if(tax)
-      @component('ui::components/context_panel', { tabs: [{ id: 'info', label: 'Bilgi', icon: 'ti ti-info-circle' }, { id: 'history', label: 'Oran geçmişi', icon: 'ti ti-history', count: chain.length }] })
-        @slot('info')
-          <section class="ax-ctxp__sec">
-            <h3 class="ax-ctxp__head">GİB vergi türü</h3>
-            @if(codeInfo.gib)
-              <div class="ax-mono">{{ codeInfo.gib.code }}</div>
-              <div class="ax-muted">{{ codeInfo.gib.name }}</div>
-            @else
-              <div class="ax-muted">Kod seçilmedi. e-Belgede vergi kodu gerekir.</div>
-            @end
-          </section>
+      @component('ui::components/factbox_pane', { boxes: [{ id: 'codes', title: 'GİB kodları' }, { id: 'history', title: 'Oran geçmişi', count: chain.length }, { id: 'record', title: 'Kayıt bilgisi', open: false }] })
+        @slot('codes')
+          <div>
+            <div class="ax-factbox__code">{{ codeInfo.gib ? codeInfo.gib.code : '–' }}</div>
+            <div class="ax-factbox__text">{{ codeInfo.gib ? codeInfo.gib.name : 'Vergi türü kodu seçilmedi. e-Belgede gerekir.' }}</div>
+          </div>
           @if(codeInfo.exemption)
-            <section class="ax-ctxp__sec">
-              <h3 class="ax-ctxp__head">İstisna</h3>
-              <div class="ax-mono">{{ codeInfo.exemption.code }}</div>
-              <div class="ax-muted">{{ codeInfo.exemption.name }}</div>
-            </section>
+            <div>
+              <div class="ax-factbox__code">İstisna {{ codeInfo.exemption.code }}</div>
+              <div class="ax-factbox__text">{{ codeInfo.exemption.name }}</div>
+            </div>
           @end
           @if(codeInfo.withholding)
-            <section class="ax-ctxp__sec">
-              <h3 class="ax-ctxp__head">Tevkifat</h3>
-              @!component('ui::components/kv_list', { items: [{ label: 'Kod', value: codeInfo.withholding.code }, { label: 'Oran', value: codeInfo.withholding.rate.numerator + '/' + codeInfo.withholding.rate.denominator }] })
-              <div class="ax-muted">{{ codeInfo.withholding.name }}</div>
-            </section>
+            <div>
+              <div class="ax-factbox__code">Tevkifat {{ codeInfo.withholding.code }} · {{ codeInfo.withholding.rate.numerator }}/{{ codeInfo.withholding.rate.denominator }}</div>
+              <div class="ax-factbox__text">{{ codeInfo.withholding.name }}</div>
+            </div>
           @end
-          <section class="ax-ctxp__sec">
-            <h3 class="ax-ctxp__head">Kayıt</h3>
-            @!component('ui::components/kv_list', { items: [{ label: 'Tür', value: typeLabels[tax.type] }, { label: 'Durum', value: tax.replacedById ? 'Yerine yeni oran geldi' : (tax.isActive ? 'Etkin' : 'Pasif') }, { label: 'Sürüm', value: String(tax.version) }] })
-          </section>
         @end
         @slot('history')
-          <section class="ax-ctxp__sec">
-            <h3 class="ax-ctxp__head">Bu verginin oranları</h3>
-            @!component('ui::components/timeline', { items: chain.map((t) => ({ icon: t.id === tax.id ? 'ti ti-point-filled' : 'ti ti-receipt-tax', title: t.rateText + ' · ' + t.name, text: t.validFrom + ' – ' + (t.validTo || 'süresiz'), time: t.replacedById ? 'geçmiş' : 'geçerli' })) })
-            <p class="ax-muted" style="margin: 8px 0 0">Oran değişince eski kayıt kapanır, yenisi açılır. Belgeler kendi tarihindeki orana bağlı kalır.</p>
-          </section>
+          @!component('ui::components/timeline', { items: chain.map((t) => ({ icon: t.id === tax.id ? 'ti ti-point-filled' : 'ti ti-receipt-tax', title: t.rateText + ' · ' + t.name, text: t.validFrom + ' – ' + (t.validTo || 'süresiz'), time: t.replacedById ? 'geçmiş' : 'geçerli' })) })
+          <div class="ax-factbox__text">Oran değişince eski kayıt kapanır, yenisi açılır. Belgeler kendi tarihindeki orana bağlı kalır.</div>
+        @end
+        @slot('record')
+          @!component('ui::components/kv_list', { items: [{ label: 'Tür', value: typeLabels[tax.type] }, { label: 'Durum', value: tax.replacedById ? 'Yerine yeni oran geldi' : (tax.isActive ? 'Etkin' : 'Pasif') }, { label: 'Sürüm', value: String(tax.version) }] })
         @end
       @end
     @else
-      @component('ui::components/context_panel', { label: 'Yardım' })
-        <section class="ax-ctxp__sec">
-          <h3 class="ax-ctxp__head">Oran nasıl yazılır?</h3>
+      @component('ui::components/factbox_pane', { label: 'Yardım', boxes: [{ id: 'rate', title: 'Oran nasıl yazılır?' }, { id: 'dated', title: 'Tarihli oranlar' }, { id: 'withholding', title: 'Tevkifat' }] })
+        @slot('rate')
           @!component('ui::components/kv_list', { items: [{ label: 'KDV %20', value: '20' }, { label: 'ÖTV %6,7', value: '6,7' }, { label: 'Damga binde 9,48', value: '0,948' }, { label: 'Tevkifat 5/10', value: '5/10' }] })
-        </section>
-        <section class="ax-ctxp__sec">
-          <h3 class="ax-ctxp__head">Tarihli oranlar</h3>
-          <div class="ax-muted">Oran sonradan değiştirilemez. Yasa değişince kayıttaki "Oranı değiştir" ile yeni tarihli bir oran açılır; geçmiş belgeler eski oranda kalır.</div>
-        </section>
-        <section class="ax-ctxp__sec">
-          <h3 class="ax-ctxp__head">Tevkifat</h3>
-          <div class="ax-muted">KDV tevkifatında GİB tevkifat kodu zorunludur ve oran kodun oranıyla aynı olmalıdır (ör. 616 · Diğer hizmetler, 5/10).</div>
-        </section>
+        @end
+        @slot('dated')
+          <div class="ax-factbox__text">Oran sonradan değiştirilemez. Yasa değişince kayıttaki "Oranı değiştir" ile yeni tarihli bir oran açılır; geçmiş belgeler eski oranda kalır.</div>
+        @end
+        @slot('withholding')
+          <div class="ax-factbox__text">KDV tevkifatında GİB tevkifat kodu zorunludur ve oran kodun oranıyla aynı olmalıdır (ör. 616 · Diğer hizmetler, 5/10).</div>
+        @end
       @end
     @end
   </div>
