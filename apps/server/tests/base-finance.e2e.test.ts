@@ -220,6 +220,20 @@ describe('Base finansal ana veri', () => {
     ).rejects.toThrow(/Türk lirası/)
   })
 
+  it('para biriminin son bültenleri yeniden eskiye listelenir', async () => {
+    await waitForRates('2026-12-17')
+    const history = await q<Array<{ date: string; type: string; rate: string }>>('base.list-currency-rate-history.v1', {
+      currencyCode: 'USD',
+      limit: 5,
+    })
+    expect(history.length).toBeGreaterThan(0)
+    expect(history.every((r) => r.type === 'buying')).toBe(true)
+    expect(history.map((r) => r.date)).toEqual([...history.map((r) => r.date)].sort().reverse())
+    await expect(q('base.list-currency-rate-history.v1', { currencyCode: 'USD', limit: 500 })).rejects.toThrow(
+      /Geçersiz girdi/
+    )
+  })
+
   it('para birimleri arasında kesin çevrim yapar', async () => {
     const convert = (amount: string, from: string, to: string) =>
       q<{ amount: string }>('base.convert-money.v1', { amount, from, to, date: '2026-12-17' })
@@ -432,6 +446,7 @@ describe('Base finansal ana veri', () => {
     expect(currencies.text).not.toContain('@!component')
     const usd = await client.get('/base/currencies/USD')
     expect(usd.text).toContain('ABD doları')
+    expect(usd.text).toContain('Döviz alış · son')
     const usdVersion = /name="version" value="(\d+)"/.exec(usd.text)![1]!
     const renamed = await client.post('/base/currencies/USD', {
       version: usdVersion,
@@ -479,6 +494,7 @@ describe('Base finansal ana veri', () => {
     expect((await client.get('/base/taxes?tab=codes')).text).toContain('GERÇEK USULDE KATMA DEĞER VERGİSİ')
     expect((await client.get('/base/taxes?tab=exemptions')).text).toContain('KDV tam istisna')
     expect((await client.get('/base/taxes?tab=withholding')).text).toContain('Yük Taşimaciliği Hizmeti')
+    expect((await client.get('/base/taxes/new')).text).toContain('Oran nasıl yazılır?')
     await client.get('/base/taxes/new')
     const badTax = await client.post('/base/taxes', {
       type: 'stamp',
@@ -513,7 +529,7 @@ describe('Base finansal ana veri', () => {
 
     const terms = await client.get('/base/payment-terms')
     expect(terms.text).toContain('%50 peşin, %50 30 gün')
-    await client.get('/base/payment-terms/new')
+    expect((await client.get('/base/payment-terms/new')).text).toContain('Ayın günü')
     const badTerm = await client.post('/base/payment-terms', {
       'name': 'Hatalı',
       'lines[0][percent]': '60',

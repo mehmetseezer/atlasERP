@@ -11,53 +11,70 @@
     number: currency.code,
     title: currency.name,
     variant: currency.isActive ? 'primary' : 'neutral',
-    meta: [{ icon: 'ti ti-coins', text: 'ISO 4217 · ' + currency.numericCode }, { text: currency.minorUnits + ' ondalık basamak' }]
+    badge: currency.isActive ? { text: 'Etkin', variant: 'success' } : { text: 'Pasif', variant: 'neutral' },
+    meta: [{ icon: 'ti ti-coins', text: 'ISO 4217 · ' + currency.numericCode }, { text: currency.minorUnits + ' ondalık basamak' }],
+    figs: currency.code === 'TRY' ? [{ label: 'Kur', value: '1,0000', sub: 'yerel para birimi' }] : (days.length ? [
+      { label: 'Döviz alış', value: days[0].buying, sub: days[0].date },
+      { label: 'Döviz satış', value: days[0].selling, sub: days[0].date },
+      { label: 'Günlük değişim', value: days[0].change || '–', sub: 'döviz alış' },
+      { label: 'Sembol', value: currency.symbol || '–' }
+    ] : [{ label: 'Kur', value: '–', sub: 'henüz alınmadı' }, { label: 'Sembol', value: currency.symbol || '–' }])
   })
   @include('base::partials/_messages')
-  <form id="currency-form" method="POST" action="{{ links.action }}" data-turbo="false">
-    {{ csrfField() }}
-    <input type="hidden" name="version" value="{{ currency.version }}" />
-    @component('ui::components/accordion', { title: 'Genel', open: true })
-      <div class="ax-form-grid">
-        @component('ui::components/field_group', { title: 'Kimlik' })
-          @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, required: true, readonly: !canManage, error: err('name') })
-          @!component('ui::components/input', { name: 'symbol', label: 'Sembol', value: values.symbol, readonly: !canManage, error: err('symbol'), hint: 'Belgelerde tutarın yanında gösterilir' })
+  <div class="ax-workarea">
+    <div class="ax-workarea__main">
+      <form id="currency-form" method="POST" action="{{ links.action }}" data-turbo="false">
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ currency.version }}" />
+        @component('ui::components/accordion', { title: 'Genel', open: true })
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'Kimlik' })
+              @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, required: true, readonly: !canManage, error: err('name') })
+              @!component('ui::components/input', { name: 'symbol', label: 'Sembol', value: values.symbol, readonly: !canManage, error: err('symbol'), hint: 'Belgelerde tutarın yanında gösterilir' })
+            @end
+            @component('ui::components/field_group', { title: 'Durum' })
+              @if(currency.code === 'TRY')
+                <input type="hidden" name="isActive" value="true" />
+                <p class="ax-muted">Türk lirası yerel para birimidir ve her zaman etkindir.</p>
+              @else
+                @!component('ui::components/switch', { name: 'isActive', value: 'true', checked: values.isActive, label: 'Etkin', description: 'Yalnızca etkin para birimleri belgelerde seçilebilir.', disabled: !canManage })
+              @end
+            @end
+          </div>
         @end
-        @component('ui::components/field_group', { title: 'Durum' })
-          @if(currency.code === 'TRY')
-            <input type="hidden" name="isActive" value="true" />
-            <p class="ax-muted">Türk lirası yerel para birimidir ve her zaman etkindir.</p>
-          @else
-            @!component('ui::components/switch', { name: 'isActive', value: 'true', checked: values.isActive, label: 'Etkin', description: 'Yalnızca etkin para birimleri belgelerde seçilebilir.', disabled: !canManage })
-          @end
+      </form>
+    </div>
+    @if(currency.code !== 'TRY')
+      @component('ui::components/context_panel', { tabs: [{ id: 'rates', label: 'Kurlar', icon: 'ti ti-arrows-exchange', count: days.length }, { id: 'latest', label: 'Tüm türler', icon: 'ti ti-coins' }] })
+        @slot('rates')
+          <section class="ax-ctxp__sec">
+            <h3 class="ax-ctxp__head">Döviz alış · son {{ days.length }} bülten <a href="{{ links.rates }}">Döviz kurları</a></h3>
+            @if(days.length)
+              @!component('ui::components/kv_list', { items: days.map((d) => ({ label: d.date + (d.manual ? ' *' : ''), value: d.buying + (d.change ? '  (' + d.change + ')' : '') })) })
+            <p class="ax-muted" style="margin: 8px 0 0">* elle girilen kur. Kur, 1 birimin TL karşılığıdır.</p>
+            @else
+              <div class="ax-muted">Henüz kur yok. Kurlar iş günlerinde 15:45'te TCMB'den alınır.</div>
+            @end
+          </section>
         @end
-      </div>
-    @end
-  </form>
-  @if(currency.code !== 'TRY')
-    @component('ui::components/accordion', { title: 'Güncel kur', open: true })
-      @if(latest.length)
-        @component('ui::components/data_table', {})
-          @slot('header')
-            <th scope="col">Tür</th>
-            <th scope="col">Tarih</th>
-            <th scope="col" class="ax-num">Kur (TL)</th>
-            <th scope="col">Kaynak</th>
-          @end
-          @each(r in latest)
-            <tr>
-              <td>{{ rateTypeLabels[r.type] }}</td>
-              <td class="ax-mono">{{ r.date }}</td>
-              <td class="ax-num ax-mono">{{ shortRate(r.rate) }}</td>
-              <td>
-                @!component('ui::components/badge', { text: r.source === 'manual' ? 'Elle' : 'TCMB', variant: r.source === 'manual' ? 'warning' : 'neutral' })
-              </td>
-            </tr>
-          @end
+        @slot('latest')
+          <section class="ax-ctxp__sec">
+            <h3 class="ax-ctxp__head">Geçerli kurlar</h3>
+            @if(latest.length)
+              @!component('ui::components/kv_list', { items: latest.map((r) => ({ label: rateTypeLabels[r.type] + ' · ' + r.date, value: shortRate(r.rate) + (r.source === 'manual' ? ' *' : '') })) })
+            @else
+              <div class="ax-muted">Kur yok.</div>
+            @end
+          </section>
         @end
-      @else
-        <p class="ax-muted">Bu para birimi için henüz kur yok. <a href="{{ links.rates }}">Döviz kurları</a> ekranından alabilir veya girebilirsiniz.</p>
+      @end
+    @else
+      @component('ui::components/context_panel', { label: 'Bilgi' })
+        <section class="ax-ctxp__sec">
+          <h3 class="ax-ctxp__head">Yerel para birimi</h3>
+          <div class="ax-muted">Tutarlar ve raporlar Türk lirası üzerinden tutulur. Döviz belgeleri belge tarihindeki kurla TL'ye çevrilir.</div>
+        </section>
       @end
     @end
-  @end
+  </div>
 @end

@@ -43,6 +43,26 @@ Vite giriş noktaları: `packages/ui/css/app.css` ve `packages/ui/js/index.js`.
 Uygulama kabuğu (`ui::components/layout`) host'tan menü/oturum verisi bekler; liste
 `registry.json → components.layout.requiresContext` içinde.
 
+## Sayfa şablonları (D365 düzeni)
+
+Modül ekranları iki kalıptan birine uyar. Liste ve kayıt ekranlarında hızlı arama ve hızlı filtre
+çubuğu kullanılmaz; liste filtrelemesi tablo kolon başlıklarındaki menüden yapılır.
+
+**Liste sayfası:** `action_pane` (işlem çubuğu) → `page_header` (başlık, kayıt sayısı) → `data_table`.
+
+**Kayıt sayfası:**
+
+1. `action_pane`: sekme olarak kaydın türü, gruplar halinde komutlar.
+2. `record_header`: kimlik bandı. Durum rozeti, 1–2 satır meta ve sağda 2–4 önemli değer (`figs`).
+   Yeni kayıtta `page_header` kullanılır.
+3. `.ax-workarea`: solda `.ax-workarea__main` içinde form bölümleri (`accordion` + `ax-form-grid`),
+   sağda `context_panel` (D365'teki FactBox). Panel kaydın kendisinde görünmeyen bilgiyi gösterir:
+   ilgili kodların açıklaması, geçmiş, örnek hesap, bağlı kayıtlar. Yeni kayıtta panel kısa bir
+   yardım ("nasıl doldurulur") gösterir.
+
+Örnekler: `addons/base/resources/views/finance/{taxes,currencies,payment-terms}/form.edge`,
+tasarım önizlemesi `addons/example/resources/views/demo/order.edge`.
+
 ## Kitchen sink
 
 ```sh
