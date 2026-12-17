@@ -91,6 +91,7 @@
   "link": "link",
   "list": "text_bullet_list_ltr",
   "list-details": "text_bullet_list_square",
+  "list-numbers": "text_number_list_ltr",
   "loader": "spinner_ios",
   "loader-2": "spinner_ios",
   "lock": "lock_closed",

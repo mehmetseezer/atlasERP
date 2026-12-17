@@ -1,0 +1,47 @@
+{{-- Sistem yönetimi · Kurulum · Numara serileri --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Numara serileri', active: true }] })
+  @!component('ui::components/page_header', {
+    title: 'Numara serileri',
+    breadcrumbs: [{ label: 'Sistem yönetimi' }, { label: 'Kurulum' }, { label: 'Numara serileri' }],
+    meta: [{ text: sequences.length + ' seri' }, { text: 'Şablonlar bu şirket için geçerlidir' }]
+  })
+  @if(sequences.length)
+    @component('ui::components/list_factbox', { extraTitle: 'Şablon belirteçleri' })
+      @component('ui::components/data_table', {})
+        @slot('header')
+          <th scope="col">Belge türü</th>
+          <th scope="col">Kod</th>
+          <th scope="col">Şablon</th>
+          <th scope="col">Sıfırlama</th>
+          <th scope="col">Sıradaki numara</th>
+          <th scope="col">Durum</th>
+        @end
+        @each(s in sequences)
+          <tr>
+            <td><a href="{{ links.show(s.code) }}">{{ s.label }}</a></td>
+            <td class="ax-mono">{{ s.code }}</td>
+            <td class="ax-mono">{{ s.pattern }}</td>
+            <td>{{ resetLabels[s.reset] }}</td>
+            <td class="ax-mono">{{ s.preview }}</td>
+            <td>
+              @if(s.pending)
+                @!component('ui::components/badge', { text: longDate(s.pending.from) + ' itibarıyla değişecek', variant: 'warning' })
+              @elseif(s.overridden)
+                @!component('ui::components/badge', { text: 'Şirkete özel', variant: 'info' })
+              @else
+                @!component('ui::components/badge', { text: 'Varsayılan', variant: 'neutral' })
+              @end
+            </td>
+          </tr>
+        @end
+      @end
+      @slot('extra')
+        @!component('ui::components/kv_list', { items: [{ label: '{YYYY}', value: 'yıl, 2026' }, { label: '{YY}', value: 'yıl, 26' }, { label: '{MM}', value: 'ay, 01–12' }, { label: '{SEQ:5}', value: 'sıra, 00001' }] })
+        <div class="ax-factbox__text">Sıra numarası belge kaydedilirken alınır; kaydetme geri alınırsa numara da geri alınır, seride boşluk kalmaz.</div>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-list-numbers', title: 'Henüz numara serisi yok', description: 'Belge kesen modüller kurulduğunda serileri burada görünür.' })
+  @end
+@end

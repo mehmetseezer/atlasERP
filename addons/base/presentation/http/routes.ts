@@ -4,6 +4,7 @@ import { roleControllers, type PermissionCatalog } from './controllers/roles.con
 import * as companies from './controllers/companies.controller.ts'
 import * as master from './controllers/master-data.controller.ts'
 import * as finance from './controllers/finance.controller.ts'
+import * as system from './controllers/system.controller.ts'
 
 /** Sistem yönetimi ekranları: /base/... (PDF Base "Ekranlar ve menü"). */
 export function registerRoutes(http: HttpRegistry, catalog: PermissionCatalog): void {
@@ -193,4 +194,51 @@ function registerFinanceRoutes(http: HttpRegistry): void {
     ['GET', '/incoterms', 'incoterms.index', read, finance.incoterms],
   ]
   for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle })
+
+  // Kurulum: numara serileri, şirket ayarları, modüller, denetim kaydı
+  const sequenceManage = { permission: 'base.sequence.manage' }
+  const settingsManage = { permission: 'base.settings.manage' }
+  http.route({
+    method: 'GET',
+    path: '/sequences',
+    name: 'sequences.index',
+    access: sequenceManage,
+    handle: system.sequences,
+  })
+  http.route({
+    method: 'GET',
+    path: '/sequences/:code',
+    name: 'sequences.show',
+    access: sequenceManage,
+    handle: system.sequenceShow,
+  })
+  http.route({
+    method: 'POST',
+    path: '/sequences/:code',
+    name: 'sequences.update',
+    access: sequenceManage,
+    handle: system.sequenceUpdate,
+  })
+  http.route({
+    method: 'GET',
+    path: '/settings',
+    name: 'settings.index',
+    access: settingsManage,
+    handle: system.settings,
+  })
+  http.route({
+    method: 'POST',
+    path: '/settings',
+    name: 'settings.update',
+    access: settingsManage,
+    handle: system.settingsUpdate,
+  })
+  http.route({ method: 'GET', path: '/modules', name: 'modules.index', access: settingsManage, handle: system.modules })
+  http.route({
+    method: 'GET',
+    path: '/audit',
+    name: 'audit.index',
+    access: { permission: 'base.audit.read' },
+    handle: system.audit,
+  })
 }

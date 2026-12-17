@@ -694,3 +694,17 @@ html.dark .ax-chip__remove:hover {
   outline: 1px dashed var(--ax-focus-outer);
   outline-offset: -1px;
 }
+
+/* ── Filtre çubuğu (D365 filtre bölmesinin yatay biçimi) ── */
+.ax-filterbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+.ax-filterbar > * {
+  min-width: 160px;
+}
+.ax-filterbar > .ax-btn {
+  min-width: 0;
+}

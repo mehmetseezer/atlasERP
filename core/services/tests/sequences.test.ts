@@ -92,7 +92,9 @@ describe('SequenceService', () => {
     const tx2 = new TransactionManager({ database: db, context: ctx, ids: new UlidGenerator(clock) })
     const s2 = new SequenceService({ tx: tx2, context: ctx })
     s2.define('finance', { code: 'finance.invoice', pattern: 'F{YYYY}{MM}{SEQ:3}', reset: 'monthly' })
-    const n = await ctx.run({ companyId: 'c1', correlationId: 'c' }, () => tx2.transaction(() => s2.next('finance.invoice')))
+    const n = await ctx.run({ companyId: 'c1', correlationId: 'c' }, () =>
+      tx2.transaction(() => s2.next('finance.invoice'))
+    )
     expect(n).toBe('F202701001')
   })
 
@@ -110,5 +112,48 @@ describe('SequenceService', () => {
   it('modül geri alınınca serileri kalkar', () => {
     seq.removeOwner('sales')
     expect(seq.definitions()).toEqual([])
+  })
+})
+
+describe('şablon değişikliği (base kural 7)', () => {
+  const change = (pattern: string, reset: 'yearly' | 'monthly' | 'never' = 'yearly') =>
+    inCompany('A', () => tx.transaction(() => seq.setTemplate('A', 'sales.order', pattern, reset)))
+
+  it('kullanılmamış seride hemen geçerli olur', async () => {
+    expect(await change('S-{YY}-{SEQ:3}')).toEqual({ appliesFrom: null })
+    expect(await take('A')).toBe('S-26-001')
+    const [row] = await seq.list('A')
+    expect(row).toMatchObject({ code: 'sales.order', pattern: 'S-{YY}-{SEQ:3}', overridden: true, lastValue: 1 })
+    expect(row!.pending).toBeUndefined()
+  })
+
+  it('kullanılmış seride bir sonraki dönemden geçerli olur', async () => {
+    expect(await take('A')).toBe('SO-2026-00001')
+    expect(await change('YENI-{YYYY}-{SEQ:3}')).toEqual({ appliesFrom: '2027-01-01' })
+    // Bu yıl eski şablonla devam eder.
+    expect(await take('A')).toBe('SO-2026-00002')
+    const [row] = await seq.list('A')
+    expect(row!.pending).toEqual({ pattern: 'YENI-{YYYY}-{SEQ:3}', reset: 'yearly', from: '2027-01-01' })
+    expect(row!.preview).toBe('SO-2026-00003')
+    // Yeni yılda yeni şablon.
+    expect(await take('A', 'sales.order', '2027-01-05')).toBe('YENI-2027-001')
+    // Başka şirket etkilenmez.
+    expect(await take('B')).toBe('SO-2026-00001')
+  })
+
+  it('aylık seride sonraki ayın ilk günü', async () => {
+    await change('M-{YYYY}{MM}-{SEQ:4}', 'monthly')
+    await take('A')
+    expect(await change('N-{YYYY}{MM}-{SEQ:4}', 'monthly')).toEqual({ appliesFrom: '2026-07-01' })
+  })
+
+  it('hiç sıfırlanmayan ve kullanılmış seri değiştirilemez', async () => {
+    await change('X-{SEQ:6}', 'never')
+    await take('A')
+    await expect(change('Y-{SEQ:6}', 'never')).rejects.toThrow(/değiştirilemez/)
+  })
+
+  it('geçersiz şablon reddedilir', async () => {
+    await expect(change('SO-{YYYY}')).rejects.toThrow(/\{SEQ\}/)
   })
 })

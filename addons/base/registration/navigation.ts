@@ -83,6 +83,18 @@ export function registerNavigation(navigation: NavigationRegistry): void {
           { id: 'admin.incoterms', label: 'Teslim koşulları', icon: 'ti ti-truck', route: 'incoterms.index' },
         ],
       },
+      {
+        id: 'admin.setup',
+        label: 'Kurulum',
+        icon: 'ti ti-adjustments',
+        route: 'settings.index',
+        children: [
+          { id: 'admin.sequences', label: 'Numara serileri', icon: 'ti ti-list-numbers', route: 'sequences.index' },
+          { id: 'admin.settings', label: 'Şirket ayarları', icon: 'ti ti-adjustments', route: 'settings.index' },
+          { id: 'admin.modules', label: 'Modüller', icon: 'ti ti-puzzle', route: 'modules.index' },
+          { id: 'admin.audit', label: 'Denetim kaydı', icon: 'ti ti-history', route: 'audit.index' },
+        ],
+      },
     ],
   })
 }

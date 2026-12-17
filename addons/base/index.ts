@@ -26,6 +26,8 @@ import {
   seedFinanceDefaults,
   type FinanceDeps,
 } from './application/finance.ts'
+import { APPROVAL_SEQUENCE, systemCommandHandlers, systemQueryHandlers, type SettingRow } from './application/system.ts'
+import type { UserRow } from './application/ports/identity-store.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import { registerNavigation } from './registration/navigation.ts'
 
@@ -71,6 +73,16 @@ export default defineModule({
     )
     for (const job of rates.jobs) ctx.jobs.register(job as never)
     ctx.jobs.schedule(rates.schedule(process.env.ATLAS_TCMB_CRON || '45 15 * * 1-5'))
+    const system = {
+      admin: () => ctx.administration.access(),
+      settings: ctx.data.table<SettingRow>('base_settings'),
+      users: ctx.data.table<UserRow>('base_users'),
+      f: finance.f,
+    }
+    for (const handler of systemCommandHandlers(system)) ctx.commands.register(handler as never)
+    for (const handler of systemQueryHandlers(system)) ctx.queries.register(handler as never)
+    ctx.sequences.define(APPROVAL_SEQUENCE)
+
     registerRoutes(ctx.http, () => ctx.permissions.list())
     registerNavigation(ctx.navigation)
   },

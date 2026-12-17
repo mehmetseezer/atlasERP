@@ -1,0 +1,48 @@
+{{-- Sistem yönetimi · Kurulum · Numara serisi --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'Numara serisi', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'sequence-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] }]
+  })
+  <div style="height: 14px"></div>
+  @!component('ui::components/record_header', {
+    number: sequence.code,
+    title: sequence.label,
+    variant: 'primary',
+    badge: sequence.pending ? { text: longDate(sequence.pending.from) + ' itibarıyla değişecek', variant: 'warning' } : (sequence.overridden ? { text: 'Şirkete özel', variant: 'info' } : { text: 'Varsayılan', variant: 'neutral' }),
+    meta: [{ icon: 'ti ti-puzzle', text: sequence.owner + ' modülü' }]
+  })
+  @include('base::partials/_messages')
+  <div class="ax-workarea">
+    <div class="ax-workarea__main">
+      <form id="sequence-form" method="POST" action="{{ links.action }}" data-turbo="false">
+        {{ csrfField() }}
+        @component('ui::components/accordion', { title: 'Genel', open: true, summary: [{ label: 'Şablon', value: sequence.pattern }, { label: 'Sıradaki', value: sequence.preview }, { label: 'Bu dönemde verilen', value: String(sequence.lastValue) }] })
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'Biçim' })
+              @!component('ui::components/input', { name: 'pattern', label: 'Şablon', value: values.pattern, required: true, error: err('pattern'), hint: 'Örnek: ' + sequence.defaultPattern + ' · tam olarak bir {SEQ} içermeli' })
+              @!component('ui::components/select', { name: 'reset', label: 'Sayaç sıfırlama', value: values.reset, options: resetOptions, error: err('reset') })
+            @end
+            @component('ui::components/field_group', { title: 'Kural' })
+              <p class="ax-muted">Seri bu dönemde kullanılmadıysa değişiklik hemen geçerli olur. Kullanıldıysa bir sonraki dönemin ilk gününden itibaren geçerli olur; o güne kadar mevcut şablonla numara verilir.</p>
+              <p class="ax-muted">Hiç sıfırlanmayan bir seri kullanılmaya başladıktan sonra değiştirilemez.</p>
+            @end
+          </div>
+        @end
+      </form>
+    </div>
+    @component('ui::components/factbox_pane', { boxes: [{ id: 'state', title: 'Seri durumu' }, { id: 'tokens', title: 'Şablon belirteçleri' }] })
+      @slot('state')
+        @!component('ui::components/kv_list', { items: [{ label: 'Geçerli şablon', value: sequence.pattern }, { label: 'Sıfırlama', value: resetLabels[sequence.reset] }, { label: 'Sıradaki numara', value: sequence.preview }, { label: 'Bu dönemde verilen', value: String(sequence.lastValue) }, { label: 'Varsayılan şablon', value: sequence.defaultPattern }] })
+        @if(sequence.pending)
+          <div class="ax-factbox__text">{{ longDate(sequence.pending.from) }} itibarıyla <span class="ax-mono">{{ sequence.pending.pattern }}</span> ({{ resetLabels[sequence.pending.reset] }}) kullanılacak.</div>
+        @end
+      @end
+      @slot('tokens')
+        @!component('ui::components/kv_list', { items: [{ label: '{YYYY}', value: 'yıl, 2026' }, { label: '{YY}', value: 'yıl, 26' }, { label: '{MM}', value: 'ay, 01–12' }, { label: '{SEQ}', value: 'sıra, 42' }, { label: '{SEQ:5}', value: 'sıra, 00042' }] })
+      @end
+    @end
+  </div>
+@end
