@@ -1,0 +1,6 @@
+node_modules
+apps/server/public/assets
+package-lock.json
+packages/ui/css/icons.css
+tools/dependency-cruiser/fixtures
+docs/design

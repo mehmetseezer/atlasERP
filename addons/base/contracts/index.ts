@@ -2,176 +2,158 @@
  * Base modülünün TEK public yüzeyi (PDF 4.3). Diğer modüller yalnızca
  * buradan import eder; sürümlü adlar kırıcı değişiklikte yeni sürüm alır.
  */
-import { defineCommand, defineQuery } from "@atlas/sdk";
+import { defineCommand, defineQuery } from '@atlas/sdk'
 
 export interface CompanyDto {
-  readonly id: string;
-  readonly code: string;
-  readonly legalName: string;
-  readonly tradeName: string;
-  readonly taxNumber: string;
-  readonly taxOffice: string;
-  readonly mersisNo: string;
-  readonly address: string;
-  readonly phone: string;
-  readonly email: string;
-  readonly currencyCode: string;
-  readonly countryCode: string;
-  readonly timezone: string;
-  readonly fiscalYearStart: number;
-  readonly isActive: boolean;
-  readonly version: number;
+  readonly id: string
+  readonly code: string
+  readonly legalName: string
+  readonly tradeName: string
+  readonly taxNumber: string
+  readonly taxOffice: string
+  readonly mersisNo: string
+  readonly address: string
+  readonly phone: string
+  readonly email: string
+  readonly currencyCode: string
+  readonly countryCode: string
+  readonly timezone: string
+  readonly fiscalYearStart: number
+  readonly isActive: boolean
+  readonly version: number
 }
 
 export interface CompanyInput {
-  readonly code: string;
-  readonly legalName: string;
-  readonly tradeName?: string;
-  readonly taxNumber?: string;
-  readonly taxOffice?: string;
-  readonly mersisNo?: string;
-  readonly address?: string;
-  readonly phone?: string;
-  readonly email?: string;
-  readonly currencyCode?: string;
-  readonly timezone?: string;
-  readonly fiscalYearStart?: number;
+  readonly code: string
+  readonly legalName: string
+  readonly tradeName?: string
+  readonly taxNumber?: string
+  readonly taxOffice?: string
+  readonly mersisNo?: string
+  readonly address?: string
+  readonly phone?: string
+  readonly email?: string
+  readonly currencyCode?: string
+  readonly timezone?: string
+  readonly fiscalYearStart?: number
 }
 
 export interface UserDto {
-  readonly id: string;
-  readonly name: string;
-  readonly email: string;
-  readonly phone: string;
-  readonly locale: string;
-  readonly isActive: boolean;
-  readonly hasPassword: boolean;
-  readonly version: number;
+  readonly id: string
+  readonly name: string
+  readonly email: string
+  readonly phone: string
+  readonly locale: string
+  readonly isActive: boolean
+  readonly hasPassword: boolean
+  readonly version: number
 }
 
 export interface UserAccessDto {
-  readonly companyId: string;
-  readonly isDefault: boolean;
-  readonly roleIds: readonly string[];
+  readonly companyId: string
+  readonly isDefault: boolean
+  readonly roleIds: readonly string[]
 }
 
 export interface UserDetailDto extends UserDto {
-  readonly access: readonly UserAccessDto[];
+  readonly access: readonly UserAccessDto[]
 }
 
 export interface RoleDto {
-  readonly id: string;
-  readonly companyId: string;
-  readonly name: string;
-  readonly description: string;
-  readonly isSystemAdmin: boolean;
-  readonly permissions: readonly string[];
-  readonly userCount: number;
-  readonly version: number;
+  readonly id: string
+  readonly companyId: string
+  readonly name: string
+  readonly description: string
+  readonly isSystemAdmin: boolean
+  readonly permissions: readonly string[]
+  readonly userCount: number
+  readonly version: number
 }
 
 export interface SetupInput {
-  readonly company: CompanyInput;
+  readonly company: CompanyInput
   readonly admin: {
-    readonly name: string;
-    readonly email: string;
-    readonly password: string;
-  };
+    readonly name: string
+    readonly email: string
+    readonly password: string
+  }
 }
 
 export interface SetupResult {
-  readonly companyId: string;
-  readonly userId: string;
-  readonly roleId: string;
+  readonly companyId: string
+  readonly userId: string
+  readonly roleId: string
 }
 
-export const SetupInstallation = defineCommand<SetupInput, SetupResult>(
-  "base.setup-installation.v1",
-);
-export const CreateCompany = defineCommand<CompanyInput, CompanyDto>(
-  "base.create-company.v1",
-);
+export const SetupInstallation = defineCommand<SetupInput, SetupResult>('base.setup-installation.v1')
+export const CreateCompany = defineCommand<CompanyInput, CompanyDto>('base.create-company.v1')
 export const UpdateCompany = defineCommand<
   CompanyInput & { readonly id: string; readonly version: number },
   CompanyDto
->("base.update-company.v1");
+>('base.update-company.v1')
 export const CreateUser = defineCommand<
   {
-    readonly name: string;
-    readonly email: string;
-    readonly phone?: string;
-    readonly password?: string;
+    readonly name: string
+    readonly email: string
+    readonly phone?: string
+    readonly password?: string
     /** Aktif şirketteki roller; verilirse kullanıcı bu şirkete üye olur. */
-    readonly roleIds?: readonly string[];
+    readonly roleIds?: readonly string[]
   },
   UserDto
->("base.create-user.v1");
+>('base.create-user.v1')
 export const UpdateUser = defineCommand<
   {
-    readonly id: string;
-    readonly version: number;
-    readonly name?: string;
-    readonly phone?: string;
-    readonly isActive?: boolean;
+    readonly id: string
+    readonly version: number
+    readonly name?: string
+    readonly phone?: string
+    readonly isActive?: boolean
   },
   UserDto
->("base.update-user.v1");
+>('base.update-user.v1')
 export const SetUserPassword = defineCommand<
   {
-    readonly id: string;
-    readonly password: string;
-    readonly mustChange?: boolean;
+    readonly id: string
+    readonly password: string
+    readonly mustChange?: boolean
   },
   void
->("base.set-user-password.v1");
+>('base.set-user-password.v1')
 /** Kullanıcının aktif şirketteki rollerini (ve üyeliğini) belirler. Boş liste üyeliği kaldırır. */
 export const SetUserRoles = defineCommand<
   {
-    readonly userId: string;
-    readonly roleIds: readonly string[];
-    readonly isDefault?: boolean;
+    readonly userId: string
+    readonly roleIds: readonly string[]
+    readonly isDefault?: boolean
   },
   void
->("base.set-user-roles.v1");
+>('base.set-user-roles.v1')
 export const CreateRole = defineCommand<
   {
-    readonly name: string;
-    readonly description?: string;
-    readonly permissions: readonly string[];
+    readonly name: string
+    readonly description?: string
+    readonly permissions: readonly string[]
   },
   RoleDto
->("base.create-role.v1");
+>('base.create-role.v1')
 export const UpdateRole = defineCommand<
   {
-    readonly id: string;
-    readonly version: number;
-    readonly name?: string;
-    readonly description?: string;
-    readonly permissions?: readonly string[];
+    readonly id: string
+    readonly version: number
+    readonly name?: string
+    readonly description?: string
+    readonly permissions?: readonly string[]
   },
   RoleDto
->("base.update-role.v1");
+>('base.update-role.v1')
 
-export const ListCompanies = defineQuery<
-  { readonly includeInactive?: boolean },
-  CompanyDto[]
->("base.list-companies.v1");
-export const GetCompany = defineQuery<{ readonly id?: string }, CompanyDto>(
-  "base.get-company.v1",
-);
-export const ListUsers = defineQuery<
-  { readonly includeInactive?: boolean },
-  UserDto[]
->("base.list-users.v1");
-export const GetUser = defineQuery<{ readonly id: string }, UserDetailDto>(
-  "base.get-user.v1",
-);
-export const ListRoles = defineQuery<Record<string, never>, RoleDto[]>(
-  "base.list-roles.v1",
-);
-export const GetRole = defineQuery<{ readonly id: string }, RoleDto>(
-  "base.get-role.v1",
-);
+export const ListCompanies = defineQuery<{ readonly includeInactive?: boolean }, CompanyDto[]>('base.list-companies.v1')
+export const GetCompany = defineQuery<{ readonly id?: string }, CompanyDto>('base.get-company.v1')
+export const ListUsers = defineQuery<{ readonly includeInactive?: boolean }, UserDto[]>('base.list-users.v1')
+export const GetUser = defineQuery<{ readonly id: string }, UserDetailDto>('base.get-user.v1')
+export const ListRoles = defineQuery<Record<string, never>, RoleDto[]>('base.list-roles.v1')
+export const GetRole = defineQuery<{ readonly id: string }, RoleDto>('base.get-role.v1')
 
-export * from "./events/company-updated.v1.ts";
-export * from "./events/user-deactivated.v1.ts";
+export * from './events/company-updated.v1.ts'
+export * from './events/user-deactivated.v1.ts'

@@ -1,6 +1,6 @@
-import type { Principal } from "@atlas/kernel";
-import type { Authorizer } from "@atlas/core-security";
-import type { RegisteredNavigation } from "@atlas/core-runtime";
+import type { Principal } from '@atlas/kernel'
+import type { Authorizer } from '@atlas/core-security'
+import type { RegisteredNavigation } from '@atlas/core-runtime'
 
 /**
  * Uygulama kabuğu (packages/ui `ui::components/layout`) için host verisi.
@@ -9,95 +9,82 @@ import type { RegisteredNavigation } from "@atlas/core-runtime";
  * (görünmeyen öğe yetki vermez; yetki yine route ve bus'ta denetlenir).
  */
 export interface ShellMenu {
-  id: string;
-  name: string;
-  icon: string;
-  route: string;
-  sequence: number;
-  module: string;
-  children: ShellMenu[];
+  id: string
+  name: string
+  icon: string
+  route: string
+  sequence: number
+  module: string
+  children: ShellMenu[]
 }
 
 export async function menusFor(
   navigation: readonly RegisteredNavigation[],
   principal: Principal | undefined,
   authorizer: Authorizer,
-  companyId?: string,
+  companyId?: string
 ): Promise<ShellMenu[]> {
-  if (!principal) return [];
+  if (!principal) return []
   const visible = async (item: RegisteredNavigation) =>
-    item.permission === undefined ||
-    (await authorizer.can(principal, item.permission, companyId));
-  const build = async (
-    item: RegisteredNavigation,
-  ): Promise<ShellMenu | undefined> => {
-    if (!(await visible(item))) return undefined;
-    const children: ShellMenu[] = [];
+    item.permission === undefined || (await authorizer.can(principal, item.permission, companyId))
+  const build = async (item: RegisteredNavigation): Promise<ShellMenu | undefined> => {
+    if (!(await visible(item))) return undefined
+    const children: ShellMenu[] = []
     for (const child of item.children) {
-      const built = await build(child);
-      if (built) children.push(built);
+      const built = await build(child)
+      if (built) children.push(built)
     }
     return {
       id: item.id,
       name: item.label,
-      icon: item.icon ?? "ti ti-apps",
+      icon: item.icon ?? 'ti ti-apps',
       route: item.route.path,
       sequence: item.order,
       module: item.owner,
       children,
-    };
-  };
-  const menus: ShellMenu[] = [];
-  for (const item of navigation) {
-    const built = await build(item);
-    if (built) menus.push(built);
+    }
   }
-  return menus;
+  const menus: ShellMenu[] = []
+  for (const item of navigation) {
+    const built = await build(item)
+    if (built) menus.push(built)
+  }
+  return menus
 }
 
 function flatten(menus: readonly ShellMenu[] | undefined): ShellMenu[] {
-  return (menus ?? []).flatMap((m) => [m, ...flatten(m.children)]);
+  return (menus ?? []).flatMap((m) => [m, ...flatten(m.children)])
 }
 
 function stripQuery(url: string): string {
-  return (url ?? "/").split("?")[0] ?? "/";
+  return (url ?? '/').split('?')[0] ?? '/'
 }
 
 function matchLength(route: string, current: string): number {
-  return current === route || current.startsWith(`${route}/`)
-    ? route.length
-    : -1;
+  return current === route || current.startsWith(`${route}/`) ? route.length : -1
 }
 
 /** Modül, kendi rotası ya da alt menülerinden birinin rotası en uzun eşleşen modüldür. */
-export function resolveActiveModule(
-  menus: ShellMenu[] | undefined,
-  path: string,
-): ShellMenu | null {
-  const current = stripQuery(path);
-  let best: ShellMenu | null = null;
-  let bestLength = -1;
+export function resolveActiveModule(menus: ShellMenu[] | undefined, path: string): ShellMenu | null {
+  const current = stripQuery(path)
+  let best: ShellMenu | null = null
+  let bestLength = -1
   for (const m of menus ?? []) {
-    const length = Math.max(
-      ...[m, ...flatten(m.children)].map((x) => matchLength(x.route, current)),
-    );
+    const length = Math.max(...[m, ...flatten(m.children)].map((x) => matchLength(x.route, current)))
     if (length > bestLength) {
-      best = m;
-      bestLength = length;
+      best = m
+      bestLength = length
     }
   }
-  return bestLength >= 0 ? best : null;
+  return bestLength >= 0 ? best : null
 }
 
-export function resolvePageTitle(
-  menus: ShellMenu[] | undefined,
-  path: string,
-): string {
-  const current = stripQuery(path);
+export function resolvePageTitle(menus: ShellMenu[] | undefined, path: string): string {
+  const current = stripQuery(path)
   const match = flatten(menus)
     .filter((m) => current === m.route || current.startsWith(`${m.route}/`))
-    .sort((a, b) => b.route.length - a.route.length)[0];
-  return match ? `${match.name} · Atlas ERP` : "Atlas ERP";
+    .sort((a, b) => b.route.length - a.route.length)[0]
+  return match ? `${match.name} · Atlas ERP` : 'Atlas ERP'
 }
 
 export function flattenMenusForSearch(menus: ShellMenu[] | undefined) {
@@ -107,55 +94,46 @@ export function flattenMenusForSearch(menus: ShellMenu[] | undefined) {
     route: m.route,
     icon: m.icon,
     module: m.module,
-  }));
+  }))
 }
 
-export function registerShellGlobals(edge: {
-  global: (key: string, value: unknown) => unknown;
-}): void {
-  edge.global("resolveActiveModule", resolveActiveModule);
-  edge.global("resolvePageTitle", resolvePageTitle);
-  edge.global("flattenMenusForSearch", flattenMenusForSearch);
-  edge.global("resolveQuickCreateRoute", () => null);
-  edge.global("resolveModuleColor", () => "#0f6cbd");
-  edge.global("appEnv", process.env.NODE_ENV ?? "development");
-  edge.global("formatDateTime", (value: unknown) =>
-    formatDisplayDate(value, true),
-  );
-  edge.global("formatDate", (value: unknown) =>
-    formatDisplayDate(value, false),
-  );
-  edge.global("viteEntrypoints", [
-    "apps/server/resources/css/app.css",
-    "packages/ui/js/index.js",
-  ]);
+export function registerShellGlobals(edge: { global: (key: string, value: unknown) => unknown }): void {
+  edge.global('resolveActiveModule', resolveActiveModule)
+  edge.global('resolvePageTitle', resolvePageTitle)
+  edge.global('flattenMenusForSearch', flattenMenusForSearch)
+  edge.global('resolveQuickCreateRoute', () => null)
+  edge.global('resolveModuleColor', () => '#0f6cbd')
+  edge.global('appEnv', process.env.NODE_ENV ?? 'development')
+  edge.global('formatDateTime', (value: unknown) => formatDisplayDate(value, true))
+  edge.global('formatDate', (value: unknown) => formatDisplayDate(value, false))
+  edge.global('viteEntrypoints', ['apps/server/resources/css/app.css', 'packages/ui/js/index.js'])
 }
 
 /** Görüntüleme saat dilimi: veri UTC saklanır, kullanıcıya yerel saatle gösterilir. */
-const DISPLAY_TZ = process.env.ATLAS_DISPLAY_TZ ?? "Europe/Istanbul";
-const dateFormat = new Intl.DateTimeFormat("tr-TR", {
+const DISPLAY_TZ = process.env.ATLAS_DISPLAY_TZ ?? 'Europe/Istanbul'
+const dateFormat = new Intl.DateTimeFormat('tr-TR', {
   timeZone: DISPLAY_TZ,
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-});
-const dateTimeFormat = new Intl.DateTimeFormat("tr-TR", {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+})
+const dateTimeFormat = new Intl.DateTimeFormat('tr-TR', {
   timeZone: DISPLAY_TZ,
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-});
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+})
 
 export function formatDisplayDate(value: unknown, withTime: boolean): string {
-  if (value === null || value === undefined || value === "") return "";
+  if (value === null || value === undefined || value === '') return ''
   const date =
     value instanceof Date
       ? value
-      : typeof (value as { toJSDate?: unknown }).toJSDate === "function"
+      : typeof (value as { toJSDate?: unknown }).toJSDate === 'function'
         ? (value as { toJSDate: () => Date }).toJSDate()
-        : new Date(String(value));
-  if (Number.isNaN(date.getTime())) return String(value);
-  return (withTime ? dateTimeFormat : dateFormat).format(date);
+        : new Date(String(value))
+  if (Number.isNaN(date.getTime())) return String(value)
+  return (withTime ? dateTimeFormat : dateFormat).format(date)
 }
