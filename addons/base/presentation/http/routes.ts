@@ -6,6 +6,7 @@ import * as master from './controllers/master-data.controller.ts'
 import * as finance from './controllers/finance.controller.ts'
 import * as system from './controllers/system.controller.ts'
 import * as approval from './controllers/approval.controller.ts'
+import * as ws from './controllers/workspace.controller.ts'
 
 /** Sistem yönetimi ekranları: /base/... (PDF Base "Ekranlar ve menü"). */
 export function registerRoutes(http: HttpRegistry, catalog: PermissionCatalog): void {
@@ -315,5 +316,12 @@ function registerFinanceRoutes(http: HttpRegistry): void {
     name: 'approval-rules.update',
     access: ruleManage,
     handle: approval.ruleUpdate,
+  })
+  http.route({
+    method: 'GET',
+    path: '/workspace',
+    name: 'workspace.index',
+    access: { permission: 'base.company.read' },
+    handle: ws.workspace,
   })
 }

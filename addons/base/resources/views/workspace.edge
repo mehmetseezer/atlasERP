@@ -1,0 +1,52 @@
+{{-- Sistem yönetimi · Çalışma alanı --}}
+@component('ui::components/layout')
+  @!component('ui::components/page_header', {
+    title: 'Sistem yönetimi',
+    breadcrumbs: [{ label: 'Sistem yönetimi' }, { label: 'Çalışma alanı' }]
+  })
+  <div class="ax-ws">
+    <div class="ax-ws__main">
+      <section>
+        <h2 class="ax-ws__title">Özet</h2>
+        <div class="ax-tiles">
+          @each(t in tiles)
+            @!component('ui::components/stat_card', t)
+          @end
+        </div>
+      </section>
+      @if(ratesWarning)
+        @!component('ui::components/alert', { variant: 'warning', message: ratesWarning, layout: 'singleline' })
+      @end
+      @if(canApprovals)
+        <section>
+          <h2 class="ax-ws__title">Onayımı bekleyenler</h2>
+          @if(pending.length)
+            @component('ui::components/data_table', { columnFilters: false })
+              @slot('header')
+                <th scope="col">Talep no</th>
+                <th scope="col">Açıklama</th>
+                <th scope="col" class="ax-num">Tutar</th>
+                <th scope="col">Adım</th>
+                <th scope="col">Talep eden</th>
+              @end
+              @each(r in pending)
+                <tr>
+                  <td class="ax-mono" style="white-space: nowrap"><a href="{{ r.href }}">{{ r.no }}</a></td>
+                  <td>{{ r.title }}</td>
+                  <td class="ax-num" style="white-space: nowrap">{{ r.amountText }}</td>
+                  <td>{{ r.step }}/{{ r.stepCount }}</td>
+                  <td>{{ r.requestedByName }}</td>
+                </tr>
+              @end
+            @end
+          @else
+            @!component('ui::components/empty_state', { icon: 'ti ti-clipboard-check', title: 'Onayınızı bekleyen talep yok', description: 'Bir belge onayınıza düştüğünde burada görünür.' })
+          @end
+        </section>
+      @end
+    </div>
+    <aside class="ax-ws__side">
+      @!component('ui::components/link_list', { groups: links.groups })
+    </aside>
+  </div>
+@end

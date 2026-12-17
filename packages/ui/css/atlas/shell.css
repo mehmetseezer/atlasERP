@@ -776,6 +776,9 @@ html.sidebar-collapsed .ax-side [data-collapse-show] {
 }
 
 /* Ana sayfa modül kutucukları */
+.ax-home__section + .ax-home__section {
+  margin-top: 20px;
+}
 .ax-home__title {
   margin: 4px 0 8px;
   font: var(--ax-subtitle2);

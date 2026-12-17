@@ -22,8 +22,29 @@ import { SESSION_COMPANY_KEY } from '../http/middleware/request_context_middlewa
 const atlas = atlasApplication()
 
 router
-  .get('/', async ({ view, atlas: state }) => view.render('pages/home', { signedIn: !!state.principal, devLogin: atlas.config.devLogin }))
+  .get('/', async ({ view, atlas: state }) =>
+    view.render('pages/home', {
+      signedIn: !!state.principal,
+      devLogin: atlas.config.devLogin,
+      pendingApprovals: state.principal ? await pendingApprovals() : null,
+    })
+  )
   .as('home')
+
+/**
+ * Ana sayfadaki "Onayımı bekleyenler" kutucuğu (Modül Kitapçığı base, onay akışı). base
+ * kurulu değilse ya da kullanıcının onay izni yoksa kutucuk gizlenir; hata sayfayı bozmaz.
+ */
+async function pendingApprovals(): Promise<{ count: number; href: string } | null> {
+  if (!atlas.modules().isAvailable('base')) return null
+  try {
+    const { ListApprovalRequests } = await import('@atlas/addon-base/contracts')
+    const rows = await atlas.bus().ask(ListApprovalRequests, { scope: 'to-me' })
+    return { count: rows.length, href: '/base/approvals' }
+  } catch {
+    return null
+  }
+}
 
 router
   .get('/health', async ({ response }) => {
@@ -51,23 +72,38 @@ const LOGIN_FAILED = 'E-posta veya parola hatalı.'
 
 router
   .post('/login', async ({ request, session, response, view }) => {
-    const email = String(request.input('email') ?? '').trim().slice(0, 254)
+    const email = String(request.input('email') ?? '')
+      .trim()
+      .slice(0, 254)
     const password = String(request.input('password') ?? '').slice(0, 1024)
     const identity = atlas.container.resolve(SecurityTokens.IdentityBridge)
     const user = email ? await identity.findUserByEmail(email) : undefined
-    const verified = await atlas.container.resolve(SecurityTokens.Credentials).verify(user?.isActive ? user.id : undefined, password)
+    const verified = await atlas.container
+      .resolve(SecurityTokens.Credentials)
+      .verify(user?.isActive ? user.id : undefined, password)
     const audit = atlas.container.resolve(SecurityTokens.Audit)
     if (!user || !verified) {
-      await audit.record({ action: 'auth.login', outcome: 'denied', reason: 'geçersiz kimlik bilgisi', ...(user ? { resourceType: 'user', resourceId: user.id } : {}) })
+      await audit.record({
+        action: 'auth.login',
+        outcome: 'denied',
+        reason: 'geçersiz kimlik bilgisi',
+        ...(user ? { resourceType: 'user', resourceId: user.id } : {}),
+      })
       response.status(401)
-      return view.render('pages/home', { signedIn: false, devLogin: atlas.config.devLogin, loginError: LOGIN_FAILED, loginEmail: email })
+      return view.render('pages/home', {
+        signedIn: false,
+        devLogin: atlas.config.devLogin,
+        loginError: LOGIN_FAILED,
+        loginEmail: email,
+      })
     }
     // Oturum sabitleme saldırısına karşı girişte oturum kimliği yenilenir (PDF 8.5).
     session.regenerate()
     session.put(SESSION_USER_KEY, user.id)
     session.forget(SESSION_COMPANY_KEY)
-    await atlas.context.run({ correlationId: request.id() ?? 'login', principal: userPrincipal(user.id, { authMethod: 'session' }) }, () =>
-      audit.record({ action: 'auth.login', outcome: 'success', resourceType: 'user', resourceId: user.id })
+    await atlas.context.run(
+      { correlationId: request.id() ?? 'login', principal: userPrincipal(user.id, { authMethod: 'session' }) },
+      () => audit.record({ action: 'auth.login', outcome: 'success', resourceType: 'user', resourceId: user.id })
     )
     return response.redirect().status(303).toPath('/')
   })
