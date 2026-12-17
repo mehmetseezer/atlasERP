@@ -68,6 +68,11 @@ describe('Base genel ana veri', () => {
       total += (await harness.query<unknown[]>('base.list-districts.v1', { cityCode: city.code })).length
     }
     expect(total).toBe(973)
+
+    const banks = await harness.query<Array<{ eftCode: string; name: string }>>('base.list-banks.v1', {})
+    expect(banks).toHaveLength(70)
+    expect(banks.find((b) => b.eftCode === '0046')?.name).toBe('AKBANK T.A.Ş.')
+    expect(banks.find((b) => b.eftCode === '0010')?.name).toBe('T.C. ZİRAAT BANKASI A.Ş.')
   })
 
   it('aynı kategorideki birimler arasında çevrim yapılır, sonuç hedef birimin basamağına yuvarlanır', async () => {
@@ -196,12 +201,12 @@ describe('Base genel ana veri', () => {
     expect(offices.text).not.toContain('@!component')
 
     await client.get('/base/banks/new')
-    const bank = await client.post('/base/banks', { eftCode: '0091', name: 'Örnek Bank', swift: 'orntrisx' })
+    const bank = await client.post('/base/banks', { eftCode: '0990', name: 'Örnek Bank', swift: 'orntrisx' })
     expect(bank.status).toBe(303)
     const bankPage = await client.get(bank.headers.get('location')!)
     expect(bankPage.text).toContain('Banka kaydedildi.')
     expect(bankPage.text).toContain('ORNTRISX')
-    const dupBank = await client.post('/base/banks', { eftCode: '0091', name: 'Kopya' })
+    const dupBank = await client.post('/base/banks', { eftCode: '0990', name: 'Kopya' })
     expect(dupBank.status).toBe(422)
 
     const uoms = await client.get('/base/uoms')

@@ -10,7 +10,7 @@ güncellemesi (yeni ilçe, ad değişikliği) yeni bir migration dosyasıyla yap
 | 81 il (plaka kodu) ve 973 ilçe | npm `turkey-neighbourhoods` | 4.0.3 | MIT |
 | Ölçü birimleri (UN/ECE Recommendation 20 kodları) | Seçki `generate-base-seed.mjs` içinde | — | — |
 | Vergi daireleri | GİB resmî listesi (henüz yüklenmedi) | — | — |
-| Bankalar (EFT kodu, SWIFT) | TCMB EFT katılımcı listesi (henüz yüklenmedi) | — | — |
+| Bankalar (EFT kodu) | [TCMB Ödeme Sistemleri Katılımcıları (2026)](https://www.tcmb.gov.tr/wps/wcm/connect/9fa62a85-5b6d-46c5-9b01-eb461d43723d/TCMB+%C3%96deme+Sistemleri+Kat%C4%B1l%C4%B1mc%C4%B1lar%C4%B1+(2025).pdf?MOD=AJPERES), 70 katılımcı | Kamu verisi | `generate-bank-seed.mjs` → `0004_seed_banks.sql` |
 
 İl kodları ISO 3166-2 biçimindedir (`TR-34`) ve plaka koduyla aynı numarayı taşır.
 İlçe kimlikleri (`TR-34-001`) il içinde Türkçe alfabetik sıradan üretilmiştir;
@@ -73,3 +73,14 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Bankaları yeniden üretmek
+
+TCMB listesi PDF olarak yayımlanır. Yeni sürüm çıktığında:
+
+```
+pdftotext -layout <indirilen.pdf> tools/refdata/sources/tcmb-odeme-sistemleri-katilimcilari-<yıl>.txt
+node tools/refdata/generate-bank-seed.mjs tools/refdata/sources/tcmb-odeme-sistemleri-katilimcilari-<yıl>.txt > <yeni migration>.sql
+```
+
+Uygulanmış migration değiştirilemez; yeni katılımcılar ve ünvan değişiklikleri yeni bir migration ile eklenir. SWIFT kodları bu listede yoktur, kullanıcı ekrandan girer.
