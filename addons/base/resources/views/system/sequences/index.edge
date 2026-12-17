@@ -7,7 +7,7 @@
     meta: [{ text: sequences.length + ' seri' }, { text: 'Şablonlar bu şirket için geçerlidir' }]
   })
   @if(sequences.length)
-    @component('ui::components/list_factbox', { extraTitle: 'Şablon belirteçleri' })
+    @component('ui::components/list_factbox', {})
       @component('ui::components/data_table', {})
         @slot('header')
           <th scope="col">Belge türü</th>
@@ -35,10 +35,6 @@
             </td>
           </tr>
         @end
-      @end
-      @slot('extra')
-        @!component('ui::components/kv_list', { items: [{ label: '{YYYY}', value: 'yıl, 2026' }, { label: '{YY}', value: 'yıl, 26' }, { label: '{MM}', value: 'ay, 01–12' }, { label: '{SEQ:5}', value: 'sıra, 00001' }] })
-        <div class="ax-factbox__text">Sıra numarası belge kaydedilirken alınır; kaydetme geri alınırsa numara da geri alınır, seride boşluk kalmaz.</div>
       @end
     @end
   @else

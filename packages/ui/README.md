@@ -56,14 +56,18 @@ kullanılmaz.
 
 **Kayıt sayfası (D365 F&O "Details" düzeni):**
 
-1. `action_pane`: sekme olarak kaydın türü, gruplar halinde komutlar.
+1. `action_pane`: D365 gibi tek satır. Solda sade standart komutlar (Kaydet, + Yeni, Sil), yanında
+   sekmeler. Vurgulu (mavi) düğme ve grup etiketi kullanılmaz.
 2. `record_header`: sade başlık. Kod, ad, durum rozeti ve 1–2 satır meta. Büyük değer kutucukları
    (`figs`) kayıt sayfalarında kullanılmaz. Yeni kayıtta `page_header` kullanılır.
 3. `.ax-workarea`: solda `.ax-workarea__main` içinde FastTab'lar (`accordion` + `ax-form-grid`).
    Kaydın önemli değerleri ilk FastTab'ın `summary` özetinde gösterilir; bölüm kapalıyken de görünür.
-4. Sağda `factbox_pane` (D365 FactBox bölmesi): alt alta, tek tek açılıp kapanan bilgi kutuları.
-   Bölme tek tıkla daraltılır, tercih saklanır. Kutular kaydın kendisinde görünmeyen bilgiyi gösterir:
-   ilgili kodların açıklaması, geçmiş, örnek hesap, bağlı kayıtlar. Yeni kayıtta kısa yardım kutuları.
+4. Sağda `factbox_pane` (D365 FactBox bölmesi): yalnızca kayda bağlı gerçek veri varsa (geçmiş,
+   bağlı kayıtlar, örnek hesap). Yardım metni için kullanılmaz; açıklama alanın `hint`'ine yazılır.
+   Yeni kayıtta ve ayar sayfalarında bölme yoktur.
+
+**Parametre sayfası (ayarlar):** D365 "Parameters" düzeni: `.ax-toc` içinde solda bölüm listesi,
+sağda seçili bölümün alanları. Örnek: `addons/base/resources/views/system/settings.edge`.
 
 **Gezinme bölmesi:** Ana sayfa, Sık kullanılanlar, Son kullanılanlar ve Modüller. Modüle tıklanınca
 bölmenin yanında modül menüsü açılır; sayfalar gruplar halinde, gruplar açılır kapanır, yıldızla sık

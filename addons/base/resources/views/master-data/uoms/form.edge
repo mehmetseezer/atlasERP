@@ -67,12 +67,6 @@
           @!component('ui::components/kv_list', { items: categoryUnits.map((u) => ({ label: u.code + ' · ' + u.name + (u.current ? ' (bu birim)' : ''), value: u.factor })) })
         @end
       @end
-    @else
-      @component('ui::components/factbox_pane', { label: 'Yardım', boxes: [{ id: 'help', title: 'Birim kodu' }] })
-        @slot('help')
-          <div class="ax-factbox__text">UN/ECE Recommendation 20 kodu (ör. KGM, LTR, C62). e-Fatura'da birim olarak bu kod gönderilir.</div>
-        @end
-      @end
     @end
   </div>
 @end

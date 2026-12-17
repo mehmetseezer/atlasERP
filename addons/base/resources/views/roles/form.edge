@@ -60,12 +60,6 @@
           <div class="ax-factbox__text">{{ role.userCount }} kullanıcı bu role sahip. Rol değişiklikleri kullanıcıların bir sonraki isteğinde geçerli olur.</div>
         @end
       @end
-    @else
-      @component('ui::components/factbox_pane', { label: 'Yardım', boxes: [{ id: 'help', title: 'Rol nasıl tanımlanır?' }] })
-        @slot('help')
-          <div class="ax-factbox__text">Rol bir izin kümesidir ve şirket bazındadır. Kullanıcıya şirket içinde bir veya birden çok rol verilir; izinler birleşir.</div>
-        @end
-      @end
     @end
   </div>
 @end

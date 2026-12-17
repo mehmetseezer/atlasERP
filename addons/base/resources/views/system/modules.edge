@@ -10,7 +10,7 @@
     @!component('ui::components/alert', { variant: 'warning', message: 'Hata veren modül var. Nedeni satırda yazar; bekleyen güncelleme için sunucuda "modules:upgrade <modül>" komutunu çalıştırın.', layout: 'singleline' })
     <div style="height: 12px"></div>
   @end
-  @component('ui::components/list_factbox', { extraTitle: 'Modül yönetimi' })
+  @component('ui::components/list_factbox', {})
     @component('ui::components/data_table', {})
       @slot('header')
         <th scope="col">Modül</th>
@@ -36,10 +36,6 @@
           <td>{{ m.failure || '–' }}</td>
         </tr>
       @end
-    @end
-    @slot('extra')
-      <div class="ax-factbox__text">Modül kurma, açma, kapatma ve güncelleme sunucuda komut satırından yapılır; her güncellemeden önce veritabanı yedeği otomatik alınır.</div>
-      <div class="ax-factbox__code">node apps/server/bin/console.ts modules:status</div>
     @end
   @end
 @end

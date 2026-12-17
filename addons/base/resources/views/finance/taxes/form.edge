@@ -111,18 +111,6 @@
           @!component('ui::components/kv_list', { items: [{ label: 'Tür', value: typeLabels[tax.type] }, { label: 'Durum', value: tax.replacedById ? 'Yerine yeni oran geldi' : (tax.isActive ? 'Etkin' : 'Pasif') }, { label: 'Sürüm', value: String(tax.version) }] })
         @end
       @end
-    @else
-      @component('ui::components/factbox_pane', { label: 'Yardım', boxes: [{ id: 'rate', title: 'Oran nasıl yazılır?' }, { id: 'dated', title: 'Tarihli oranlar' }, { id: 'withholding', title: 'Tevkifat' }] })
-        @slot('rate')
-          @!component('ui::components/kv_list', { items: [{ label: 'KDV %20', value: '20' }, { label: 'ÖTV %6,7', value: '6,7' }, { label: 'Damga binde 9,48', value: '0,948' }, { label: 'Tevkifat 5/10', value: '5/10' }] })
-        @end
-        @slot('dated')
-          <div class="ax-factbox__text">Oran sonradan değiştirilemez. Yasa değişince kayıttaki "Oranı değiştir" ile yeni tarihli bir oran açılır; geçmiş belgeler eski oranda kalır.</div>
-        @end
-        @slot('withholding')
-          <div class="ax-factbox__text">KDV tevkifatında GİB tevkifat kodu zorunludur ve oran kodun oranıyla aynı olmalıdır (ör. 616 · Diğer hizmetler, 5/10).</div>
-        @end
-      @end
     @end
   </div>
 @end

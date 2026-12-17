@@ -74,15 +74,6 @@
           <div class="ax-factbox__text">Kuruş farkı son taksite eklenir. Plan kaydedilen satırlara göre hesaplanır.</div>
         @end
       @end
-    @else
-      @component('ui::components/factbox_pane', { label: 'Yardım', boxes: [{ id: 'examples', title: 'Örnekler' }, { id: 'dom', title: 'Ayın günü' }] })
-        @slot('examples')
-          @!component('ui::components/kv_list', { items: [{ label: 'Peşin', value: '%100 · 0 gün' }, { label: '30 gün', value: '%100 · 30 gün' }, { label: '%50 peşin, %50 30 gün', value: '%50 · 0 / %50 · 30' }, { label: 'Ay sonu + 15', value: '%100 · 30 gün · ayın 15\'i' }] })
-        @end
-        @slot('dom')
-          <div class="ax-factbox__text">Verilirse vade, gün sayısı eklendikten sonraki ilk ayın o gününe kaydırılır. Kısa aylarda ayın son günü kullanılır.</div>
-        @end
-      @end
     @end
   </div>
 @end
