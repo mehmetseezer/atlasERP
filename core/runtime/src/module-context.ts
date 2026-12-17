@@ -1,7 +1,11 @@
-import { ValidationError, type Token } from '@atlas/kernel'
-import type { Container, ExecutionContext, Logger } from '@atlas/core-kernel'
-import { TableGateway, type ScopedModelAdapter, type TransactionManager } from '@atlas/core-data'
-import type { PermissionRegistry } from '@atlas/core-security'
+import { ValidationError, type Token } from "@atlas/kernel";
+import type { Container, ExecutionContext, Logger } from "@atlas/core-kernel";
+import {
+  TableGateway,
+  type ScopedModelAdapter,
+  type TransactionManager,
+} from "@atlas/core-data";
+import type { PermissionRegistry } from "@atlas/core-security";
 import type {
   BootContext,
   DecisionPoint,
@@ -18,35 +22,40 @@ import type {
   TableRow,
   CredentialAccess,
   IdentityProvider,
-} from '@atlas/sdk'
-import type { EventRegistry, MessageBus } from '@atlas/core-messaging'
-import type { ExtensionRegistry, JobQueue, ParameterStore, SequenceService } from '@atlas/core-services'
-import type { PresentationRegistry } from './presentation.ts'
+} from "@atlas/sdk";
+import type { EventRegistry, MessageBus } from "@atlas/core-messaging";
+import type {
+  ExtensionRegistry,
+  JobQueue,
+  ParameterStore,
+  SequenceService,
+} from "@atlas/core-services";
+import type { PresentationRegistry } from "./presentation.ts";
 
 export interface ModuleContextDeps {
-  readonly root: Container
-  readonly context: ExecutionContext
-  readonly tx: TransactionManager
+  readonly root: Container;
+  readonly context: ExecutionContext;
+  readonly tx: TransactionManager;
   /** Lucid modellerini modül kapsamına bağlar (ADR-0001). */
-  readonly models: ScopedModelAdapter
-  readonly bus: MessageBus
-  readonly events: EventRegistry
-  readonly permissions: PermissionRegistry
-  readonly presentation: PresentationRegistry
+  readonly models: ScopedModelAdapter;
+  readonly bus: MessageBus;
+  readonly events: EventRegistry;
+  readonly permissions: PermissionRegistry;
+  readonly presentation: PresentationRegistry;
   /** Belge numara serileri (core_sequences). */
-  readonly sequences: SequenceService
+  readonly sequences: SequenceService;
   /** Arka plan işleri ve zamanlamalar. */
-  readonly jobs: JobQueue
-  readonly extensions: ExtensionRegistry
-  readonly parameters: ParameterStore
+  readonly jobs: JobQueue;
+  readonly extensions: ExtensionRegistry;
+  readonly parameters: ParameterStore;
   /** Kimlik sağlayıcı bağlantısı (core-security IdentityBridge + CredentialStore). */
-  readonly identity?: IdentityHost
-  readonly logger: Logger
+  readonly identity?: IdentityHost;
+  readonly logger: Logger;
 }
 
 export interface IdentityHost {
-  provide(owner: string, provider: IdentityProvider): CredentialAccess
-  removeOwner(owner: string): void
+  provide(owner: string, provider: IdentityProvider): CredentialAccess;
+  removeOwner(owner: string): void;
 }
 
 /**
@@ -58,140 +67,189 @@ export function createRegisterContext(
   manifest: ModuleManifest,
   scope: Container,
   deps: ModuleContextDeps,
-  moduleDir?: string
+  moduleDir?: string,
 ): RegisterContext {
-  const owner = manifest.id
-  deps.presentation.registerViews(manifest, moduleDir)
-  const declaredPermissions = new Set(manifest.permissions)
+  const owner = manifest.id;
+  deps.presentation.registerViews(manifest, moduleDir);
+  const declaredPermissions = new Set(manifest.permissions);
   const assertPermission = (permission: string, where: string) => {
     if (!declaredPermissions.has(permission)) {
-      throw new ValidationError(`${owner}: ${where} manifest’te bildirilmemiş bir izin kullanıyor: ${permission}`)
+      throw new ValidationError(
+        `${owner}: ${where} manifest’te bildirilmemiş bir izin kullanıyor: ${permission}`,
+      );
     }
-  }
+  };
   const assertEventsCapability = () => {
-    if (!manifest.capabilities.includes('events')) {
-      throw new ValidationError(`${owner}: olay kaydı için manifest’te "events" kabiliyeti bildirilmeli.`)
+    if (!manifest.capabilities.includes("events")) {
+      throw new ValidationError(
+        `${owner}: olay kaydı için manifest’te "events" kabiliyeti bildirilmeli.`,
+      );
     }
-  }
-  const tables = new Map(manifest.data.tables.map((t) => [t.name, t]))
-  const gateways = new Map<string, TableGateway>()
+  };
+  const tables = new Map(manifest.data.tables.map((t) => [t.name, t]));
+  const gateways = new Map<string, TableGateway>();
 
   return {
     manifest,
     logger: deps.logger.child({ module: owner }),
     services: {
       register<T>(token: Token<T>, factory: (services: ServiceResolver) => T) {
-        scope.register(token, { useFactory: () => factory(scope) }, owner)
+        scope.register(token, { useFactory: () => factory(scope) }, owner);
       },
       expose<T>(token: Token<T>, factory: (services: ServiceResolver) => T) {
         // Public servis kökte yayımlanır ama modül scope'unda çözülür.
-        deps.root.register(token, { useFactory: () => factory(scope) }, owner)
+        deps.root.register(token, { useFactory: () => factory(scope) }, owner);
       },
     },
     commands: {
       register(registration) {
-        if (registration.access && 'permission' in registration.access) assertPermission(registration.access.permission, registration.command.name)
-        deps.bus.registerCommand(owner, registration)
+        if (registration.access && "permission" in registration.access)
+          assertPermission(
+            registration.access.permission,
+            registration.command.name,
+          );
+        deps.bus.registerCommand(owner, registration);
       },
     },
     queries: {
       register(registration) {
-        if (registration.access && 'permission' in registration.access) assertPermission(registration.access.permission, registration.query.name)
-        deps.bus.registerQuery(owner, registration)
+        if (registration.access && "permission" in registration.access)
+          assertPermission(
+            registration.access.permission,
+            registration.query.name,
+          );
+        deps.bus.registerQuery(owner, registration);
       },
     },
     permissions: {
       define(permission, options = {}) {
-        assertPermission(permission, 'permissions.define')
-        deps.permissions.define({ name: permission, owner, ...options })
+        assertPermission(permission, "permissions.define");
+        deps.permissions.define({ name: permission, owner, ...options });
+      },
+      list() {
+        return deps.permissions
+          .list()
+          .map((p) => ({
+            name: p.name,
+            owner: p.owner,
+            ...(p.label ? { label: p.label } : {}),
+          }));
       },
     },
     data: {
       model<M extends LucidModel>(Model: M): M {
-        const declaration = tables.get(Model.table)
+        const declaration = tables.get(Model.table);
         if (!declaration) {
-          throw new ValidationError(`${owner}: ${Model.name} modelinin tablosu "${Model.table}" manifest data.tables içinde bildirilmemiş.`)
+          throw new ValidationError(
+            `${owner}: ${Model.name} modelinin tablosu "${Model.table}" manifest data.tables içinde bildirilmemiş.`,
+          );
         }
-        return deps.models.bind(Model, declaration.scope)
+        return deps.models.bind(Model, declaration.scope);
       },
       table<R extends TableRow>(name: string): ScopedTable<R> {
-        const declaration = tables.get(name)
+        const declaration = tables.get(name);
         if (!declaration) {
-          throw new ValidationError(`${owner}: "${name}" tablosu manifest data.tables içinde bildirilmemiş.`)
+          throw new ValidationError(
+            `${owner}: "${name}" tablosu manifest data.tables içinde bildirilmemiş.`,
+          );
         }
-        let gateway = gateways.get(name)
+        let gateway = gateways.get(name);
         if (!gateway) {
-          gateway = new TableGateway({ table: name, scope: declaration.scope, tx: deps.tx, context: deps.context })
-          gateways.set(name, gateway)
+          gateway = new TableGateway({
+            table: name,
+            scope: declaration.scope,
+            tx: deps.tx,
+            context: deps.context,
+          });
+          gateways.set(name, gateway);
         }
-        return gateway as unknown as ScopedTable<R>
+        return gateway as unknown as ScopedTable<R>;
       },
     },
     http: deps.presentation.httpFor(manifest),
     navigation: deps.presentation.navigationFor(manifest),
     sequences: {
       define(definition) {
-        deps.sequences.define(owner, definition)
+        deps.sequences.define(owner, definition);
       },
     },
     extensions: {
       declare(point) {
-        deps.extensions.declare(owner, point)
+        deps.extensions.declare(owner, point);
       },
       decide(point, handler, options) {
-        deps.extensions.contribute(owner, point as DecisionPoint<unknown>, handler as never, options)
+        deps.extensions.contribute(
+          owner,
+          point as DecisionPoint<unknown>,
+          handler as never,
+          options,
+        );
       },
       provide(point, handler, options) {
-        deps.extensions.contribute(owner, point as ProviderPoint<unknown, unknown>, handler as never, options)
+        deps.extensions.contribute(
+          owner,
+          point as ProviderPoint<unknown, unknown>,
+          handler as never,
+          options,
+        );
       },
       panel(slot, contribution) {
-        deps.extensions.panel(owner, slot as PanelSlot<unknown>, contribution as PanelContribution<unknown>)
+        deps.extensions.panel(
+          owner,
+          slot as PanelSlot<unknown>,
+          contribution as PanelContribution<unknown>,
+        );
       },
     },
     parameters: {
       define(definition) {
-        deps.parameters.define(owner, definition)
+        deps.parameters.define(owner, definition);
       },
     },
     jobs: {
       register(registration) {
-        deps.jobs.register(owner, registration as JobRegistration<unknown>)
+        deps.jobs.register(owner, registration as JobRegistration<unknown>);
       },
       schedule(registration) {
-        deps.jobs.schedule(owner, registration)
+        deps.jobs.schedule(owner, registration);
       },
     },
     identity: {
       provide(provider) {
-        if (!manifest.capabilities.includes('identity')) {
-          throw new ValidationError(`${owner}: kimlik sağlayıcı için manifest’te "identity" kabiliyeti bildirilmeli.`)
+        if (!manifest.capabilities.includes("identity")) {
+          throw new ValidationError(
+            `${owner}: kimlik sağlayıcı için manifest’te "identity" kabiliyeti bildirilmeli.`,
+          );
         }
-        if (!deps.identity) throw new ValidationError(`${owner}: kimlik bağlantısı yapılandırılmamış.`)
-        return deps.identity.provide(owner, provider)
+        if (!deps.identity)
+          throw new ValidationError(
+            `${owner}: kimlik bağlantısı yapılandırılmamış.`,
+          );
+        return deps.identity.provide(owner, provider);
       },
     },
     events: {
       publish: {
         register(registration) {
-          assertEventsCapability()
-          deps.events.registerPublisher(owner, registration)
+          assertEventsCapability();
+          deps.events.registerPublisher(owner, registration);
         },
       },
       subscribe: {
         register(registration) {
-          assertEventsCapability()
-          deps.events.registerSubscriber(owner, registration)
+          assertEventsCapability();
+          deps.events.registerSubscriber(owner, registration);
         },
       },
     },
-  }
+  };
 }
 
 export function createBootContext(
   manifest: ModuleManifest,
   scope: Container,
   deps: ModuleContextDeps,
-  isModuleAvailable: (id: string) => boolean
+  isModuleAvailable: (id: string) => boolean,
 ): BootContext {
   return {
     manifest,
@@ -200,23 +258,26 @@ export function createBootContext(
     commands: deps.bus,
     queries: deps.bus,
     isModuleAvailable,
-  }
+  };
 }
 
-export function createShutdownContext(manifest: ModuleManifest, deps: ModuleContextDeps): ShutdownContext {
-  return { manifest, logger: deps.logger.child({ module: manifest.id }) }
+export function createShutdownContext(
+  manifest: ModuleManifest,
+  deps: ModuleContextDeps,
+): ShutdownContext {
+  return { manifest, logger: deps.logger.child({ module: manifest.id }) };
 }
 
 /** Bir modülün tüm kayıtlarını geri alır (PDF 5.3: REGISTERED başarısızsa kayıtlar geri alınır). */
 export function rollbackModule(owner: string, deps: ModuleContextDeps): void {
-  deps.root.unregisterOwner(owner)
-  deps.bus.removeOwner(owner)
-  deps.events.removeOwner(owner)
-  deps.permissions.removeOwner(owner)
-  deps.presentation.removeOwner(owner)
-  deps.sequences.removeOwner(owner)
-  deps.jobs.removeOwner(owner)
-  deps.extensions.removeOwner(owner)
-  deps.parameters.removeOwner(owner)
-  deps.identity?.removeOwner(owner)
+  deps.root.unregisterOwner(owner);
+  deps.bus.removeOwner(owner);
+  deps.events.removeOwner(owner);
+  deps.permissions.removeOwner(owner);
+  deps.presentation.removeOwner(owner);
+  deps.sequences.removeOwner(owner);
+  deps.jobs.removeOwner(owner);
+  deps.extensions.removeOwner(owner);
+  deps.parameters.removeOwner(owner);
+  deps.identity?.removeOwner(owner);
 }

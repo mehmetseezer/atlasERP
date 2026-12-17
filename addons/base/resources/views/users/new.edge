@@ -1,0 +1,31 @@
+{{-- Sistem yönetimi · Yeni kullanıcı (tam sayfa) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'Yeni kullanıcı', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'user-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] }]
+  })
+  <div style="height: 14px"></div>
+  @!component('ui::components/page_header', { title: 'Yeni kullanıcı', breadcrumbs: [{ label: 'Sistem yönetimi' }, { label: 'Kullanıcılar', url: links.index }, { label: 'Yeni' }] })
+  @include('base::partials/_messages')
+  <form id="user-form" method="POST" action="{{ links.store }}" data-turbo="false">
+    {{ csrfField() }}
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Kimlik' })
+          @!component('ui::components/input', { name: 'name', label: 'Ad soyad', value: form.name, required: true, error: failure && failure.fields.name })
+          @!component('ui::components/input', { name: 'email', type: 'email', label: 'E-posta', value: form.email, required: true, autocomplete: 'off', error: failure && failure.fields.email, hint: 'Giriş bu adresle yapılır.' })
+          @!component('ui::components/input', { name: 'phone', label: 'Telefon', value: form.phone, error: failure && failure.fields.phone })
+        @end
+        @component('ui::components/field_group', { title: 'Parola' })
+          @!component('ui::components/input', { name: 'password', type: 'password', label: 'İlk parola', autocomplete: 'new-password', error: failure && failure.fields.password, hint: 'En az 12 karakter. Boş bırakırsanız sonra belirleyebilirsiniz.' })
+        @end
+      </div>
+    @end
+    <div style="height: 12px"></div>
+    @component('ui::components/accordion', { title: 'Bu şirketteki roller', open: true })
+      @let(editable = true)
+      @include('base::users/_roles')
+    @end
+  </form>
+@end

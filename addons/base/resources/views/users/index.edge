@@ -1,0 +1,38 @@
+{{-- Sistem yönetimi · Kullanıcılar --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Kullanıcılar', href: links.index, active: true }],
+    links: [{ icon: 'ti ti-refresh', title: 'Yenile', href: links.index }],
+    groups: canManage ? [{ caption: 'Kayıt', items: [{ text: 'Yeni kullanıcı', icon: 'ti ti-user-plus', variant: 'primary', href: links.create }] }] : []
+  })
+  @!component('ui::components/page_header', {
+    title: 'Kullanıcılar',
+    breadcrumbs: [{ label: 'Sistem yönetimi' }, { label: 'Kullanıcılar' }],
+    view: { label: showInactive ? 'Tüm kullanıcılar' : 'Etkin kullanıcılar', items: [{ label: 'Etkin kullanıcılar', href: links.index, active: !showInactive }, { label: 'Tüm kullanıcılar', href: links.index + '?inactive=1', active: showInactive }] },
+    meta: [{ text: users.length + ' kayıt' }]
+  })
+  @if(users.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Ad soyad</th>
+        <th scope="col">E-posta</th>
+        <th scope="col">Telefon</th>
+        <th scope="col">Parola</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(u in users)
+        <tr>
+          <td><a href="{{ links.show(u.id) }}">{{ u.name }}</a></td>
+          <td>{{ u.email }}</td>
+          <td>{{ u.phone || '—' }}</td>
+          <td>{{ u.hasPassword ? 'Tanımlı' : 'Tanımlı değil' }}</td>
+          <td>
+            @!component('ui::components/badge', { text: u.isActive ? 'Etkin' : 'Pasif', variant: u.isActive ? 'success' : 'neutral' })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-users', title: 'Bu şirkette kullanıcı yok', description: 'Yeni kullanıcı ekleyip bu şirketteki rollerini seçin.' })
+  @end
+@end

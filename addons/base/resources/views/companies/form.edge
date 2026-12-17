@@ -1,0 +1,50 @@
+{{-- Sistem yönetimi · Şirket kaydı (yeni ve düzenleme) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: company ? 'Şirket' : 'Yeni şirket', active: true }],
+    groups: canManage ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'company-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] }] : []
+  })
+  <div style="height: 14px"></div>
+  @if(company)
+    @!component('ui::components/record_header', {
+      number: company.code,
+      title: company.legalName,
+      variant: company.isActive ? 'primary' : 'neutral',
+      meta: [{ icon: 'ti ti-building', text: company.taxNumber ? 'VKN ' + company.taxNumber : 'Vergi numarası girilmedi' }, { text: company.currencyCode }]
+    })
+  @else
+    @!component('ui::components/page_header', { title: 'Yeni şirket', breadcrumbs: [{ label: 'Sistem yönetimi' }, { label: 'Şirketler', url: links.index }, { label: 'Yeni' }] })
+  @end
+  @include('base::partials/_messages')
+  <form id="company-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(company)
+      <input type="hidden" name="version" value="{{ company.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Kimlik' })
+          @!component('ui::components/input', { name: 'code', label: 'Şirket kodu', value: values.code, required: true, readonly: !canManage, error: err('code'), hint: 'Büyük harf, rakam, - ve _' })
+          @!component('ui::components/input', { name: 'legalName', label: 'Ticaret unvanı', value: values.legalName, required: true, readonly: !canManage, error: err('legalName') })
+          @!component('ui::components/input', { name: 'tradeName', label: 'Kısa ad', value: values.tradeName, readonly: !canManage, error: err('tradeName'), hint: 'Menülerde ve şirket seçicide görünür.' })
+        @end
+        @component('ui::components/field_group', { title: 'Vergi' })
+          @!component('ui::components/input', { name: 'taxNumber', label: 'VKN / TCKN', value: values.taxNumber, readonly: !canManage, error: err('taxNumber'), inputmode: 'numeric' })
+          @!component('ui::components/input', { name: 'taxOffice', label: 'Vergi dairesi', value: values.taxOffice, readonly: !canManage, error: err('taxOffice') })
+          @!component('ui::components/input', { name: 'mersisNo', label: 'MERSİS no', value: values.mersisNo, readonly: !canManage, error: err('mersisNo'), inputmode: 'numeric' })
+        @end
+        @component('ui::components/field_group', { title: 'İletişim' })
+          @!component('ui::components/textarea', { name: 'address', label: 'Adres', value: values.address, rows: 2, readonly: !canManage, error: err('address') })
+          @!component('ui::components/input', { name: 'phone', label: 'Telefon', value: values.phone, readonly: !canManage, error: err('phone') })
+          @!component('ui::components/input', { name: 'email', type: 'email', label: 'E-posta', value: values.email, readonly: !canManage, error: err('email') })
+        @end
+        @component('ui::components/field_group', { title: 'Finansal' })
+          @!component('ui::components/input', { name: 'currencyCode', label: 'Yerel para birimi', value: values.currencyCode, readonly: !canManage, error: err('currencyCode') })
+          @!component('ui::components/input', { name: 'fiscalYearStart', type: 'number', min: 1, max: 12, label: 'Mali yıl başlangıç ayı', value: values.fiscalYearStart, readonly: !canManage, error: err('fiscalYearStart') })
+        @end
+      </div>
+    @end
+  </form>
+@end

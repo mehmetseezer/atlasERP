@@ -1,5 +1,5 @@
-import type { CommandBus, QueryBus } from './messages.ts'
-import type { PanelSlot, RenderedPanel } from './extensions.ts'
+import type { CommandBus, QueryBus } from "./messages.ts";
+import type { PanelSlot, RenderedPanel } from "./extensions.ts";
 
 /**
  * HTTP, view ve navigation kayıtları (PDF 3.10, Aşama 4). Modüller
@@ -8,98 +8,127 @@ import type { PanelSlot, RenderedPanel } from './extensions.ts'
  * Controller yalnızca komut/sorgu üretip bus'a verir; iş kuralı yazılmaz.
  */
 
-export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 /**
  * Deny-by-default (PDF 3.7, 8.1): her route ya bir permission bildirir ya da
  * açıkça public işaretlenir. Bildirimi olmayan route kayıt aşamasında reddedilir.
  */
-export type RouteAccess = { readonly permission: string } | { readonly public: true }
+export type RouteAccess =
+  { readonly permission: string } | { readonly public: true };
 
-export type TurboStreamAction = 'append' | 'prepend' | 'replace' | 'update' | 'remove' | 'before' | 'after'
+export type TurboStreamAction =
+  "append" | "prepend" | "replace" | "update" | "remove" | "before" | "after";
 
 export interface TurboStream {
-  readonly action: TurboStreamAction
+  readonly action: TurboStreamAction;
   /** Hedef elemanın id'si. */
-  readonly target: string
+  readonly target: string;
   /** Edge şablonu; aynı partial ilk sayfa yüklemesinde de kullanılır (PDF 14.2, 14.5). `remove` için gerekmez. */
-  readonly template?: string
-  readonly data?: Readonly<Record<string, unknown>>
+  readonly template?: string;
+  readonly data?: Readonly<Record<string, unknown>>;
 }
 
 export type HttpResponse =
-  | { readonly kind: 'view'; readonly template: string; readonly data?: Readonly<Record<string, unknown>>; readonly status?: number }
-  | { readonly kind: 'redirect'; readonly to: string; readonly status?: 302 | 303 }
-  | { readonly kind: 'json'; readonly body: unknown; readonly status?: number }
-  | { readonly kind: 'turbo-stream'; readonly streams: readonly TurboStream[]; readonly status?: number }
+  | {
+      readonly kind: "view";
+      readonly template: string;
+      readonly data?: Readonly<Record<string, unknown>>;
+      readonly status?: number;
+    }
+  | {
+      readonly kind: "redirect";
+      readonly to: string;
+      readonly status?: 302 | 303;
+    }
+  | { readonly kind: "json"; readonly body: unknown; readonly status?: number }
+  | {
+      readonly kind: "turbo-stream";
+      readonly streams: readonly TurboStream[];
+      readonly status?: number;
+    };
 
 /** Route handler'ına verilen, framework'süz istek bağlamı. */
 export interface HttpRequestContext {
-  readonly method: HttpMethod
+  readonly method: HttpMethod;
   /** Modül önekiyle birlikte istek yolu (örn. /example/notes). */
-  readonly path: string
-  readonly params: Readonly<Record<string, string>>
-  readonly query: Readonly<Record<string, unknown>>
+  readonly path: string;
+  readonly params: Readonly<Record<string, string>>;
+  readonly query: Readonly<Record<string, unknown>>;
   /** Ayrıştırılmış gövde alanları (CSRF alanı ve method spoofing alanı çıkarılmış). */
-  readonly body: Readonly<Record<string, unknown>>
+  readonly body: Readonly<Record<string, unknown>>;
   /** Turbo Frame isteğiyse frame id'si (Turbo-Frame başlığı). */
-  readonly turboFrame: string | undefined
+  readonly turboFrame: string | undefined;
   /** İstemci Turbo Stream yanıtı kabul ediyor mu. */
-  readonly acceptsTurboStream: boolean
-  readonly commands: CommandBus
-  readonly queries: QueryBus
+  readonly acceptsTurboStream: boolean;
+  readonly commands: CommandBus;
+  readonly queries: QueryBus;
   /** Kayıt ekranındaki genişleme yuvasına katkı yapan, kullanıcının görebildiği paneller (render edilmiş). */
-  panels<I>(slot: PanelSlot<I>, input: I): Promise<RenderedPanel[]>
+  panels<I>(slot: PanelSlot<I>, input: I): Promise<RenderedPanel[]>;
+  /** Kullanıcı aktif şirkette bu izne sahip mi (düğmeleri göstermek için; yetki yine bus'ta denetlenir). */
+  can(permission: string): Promise<boolean>;
   /** Modülün kendi route adından URL üretir (örn. 'notes.index' → /example/notes). */
-  url(routeName: string, params?: Readonly<Record<string, string | number>>): string
+  url(
+    routeName: string,
+    params?: Readonly<Record<string, string | number>>,
+  ): string;
 }
 
 export interface RouteDefinition {
-  readonly method: HttpMethod
+  readonly method: HttpMethod;
   /** Modül önekine göre yol; '/' modülün kök sayfasıdır (örn. '/notes', '/notes/:id'). */
-  readonly path: string
+  readonly path: string;
   /** Modül içinde benzersiz ad; tam ad '<modül>.<ad>' olur. */
-  readonly name: string
-  readonly access: RouteAccess
-  handle(ctx: HttpRequestContext): HttpResponse | Promise<HttpResponse>
+  readonly name: string;
+  readonly access: RouteAccess;
+  handle(ctx: HttpRequestContext): HttpResponse | Promise<HttpResponse>;
 }
 
 export interface HttpRegistry {
   /** Modülün URL öneki (/<modül-id>). */
-  readonly prefix: string
-  route(definition: RouteDefinition): void
+  readonly prefix: string;
+  route(definition: RouteDefinition): void;
 }
 
 export interface NavigationItem {
   /** Modül içinde benzersiz kimlik; tam kimlik '<modül>.<id>' olur. */
-  readonly id: string
-  readonly label: string
+  readonly id: string;
+  readonly label: string;
   /** Tabler ikon sınıfı (örn. 'ti ti-notes'). */
-  readonly icon?: string
+  readonly icon?: string;
   /** Bağlanan route adı (modülün kendi route'larından). */
-  readonly route: string
+  readonly route: string;
   /** Öğe yalnızca bu izne sahip kullanıcıya gösterilir; verilmezse route'un izni kullanılır. */
-  readonly permission?: string
-  readonly order?: number
-  readonly children?: readonly NavigationItem[]
+  readonly permission?: string;
+  readonly order?: number;
+  readonly children?: readonly NavigationItem[];
 }
 
 export interface NavigationRegistry {
-  add(item: NavigationItem): void
+  add(item: NavigationItem): void;
 }
 
 /** Response yardımcıları: route handler'ları bunları döndürür. */
 export const respond = {
-  view(template: string, data?: Record<string, unknown>, status?: number): HttpResponse {
-    return { kind: 'view', template, ...(data ? { data } : {}), ...(status ? { status } : {}) }
+  view(
+    template: string,
+    data?: Record<string, unknown>,
+    status?: number,
+  ): HttpResponse {
+    return {
+      kind: "view",
+      template,
+      ...(data ? { data } : {}),
+      ...(status ? { status } : {}),
+    };
   },
   redirect(to: string, status: 302 | 303 = 303): HttpResponse {
-    return { kind: 'redirect', to, status }
+    return { kind: "redirect", to, status };
   },
   json(body: unknown, status?: number): HttpResponse {
-    return { kind: 'json', body, ...(status ? { status } : {}) }
+    return { kind: "json", body, ...(status ? { status } : {}) };
   },
   turboStream(streams: readonly TurboStream[], status?: number): HttpResponse {
-    return { kind: 'turbo-stream', streams, ...(status ? { status } : {}) }
+    return { kind: "turbo-stream", streams, ...(status ? { status } : {}) };
   },
-} as const
+} as const;
