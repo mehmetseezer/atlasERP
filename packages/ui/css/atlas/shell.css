@@ -1,10 +1,14 @@
 /* Atlas v4 — uygulama kabuğu: üst çubuk, modül seçici, kenar menü, çalışma sekmeleri, mobil. */
 
-/* Kompakt yoğunluk: arayüz %90 ölçekte (15–16" dizüstü). Konum hesaplayan bileşenler
-   js/lib/zoom.js ile düzeltilir; yükseklikler --ax-zoom ile bölünür. */
-html.density-compact {
-  zoom: 0.9;
-  --ax-zoom: 0.9;
+/* Sabit ekran ölçeği: masaüstünde (>= 1024 px) arayüz her zaman %90 ölçekte çizilir.
+   Böylece yazı ~12.6 px, kontrol ~29 px, tablo satırı ~32 px olur; Dynamics 365
+   finans ve operasyon ekranlarının yoğunluğuna yakındır. Kullanıcı seçeneği yoktur.
+   Konum hesaplayan bileşenler js/lib/zoom.js ile düzeltilir; yükseklikler --ax-zoom ile bölünür. */
+@media (min-width: 1024px) {
+  html {
+    zoom: 0.9;
+    --ax-zoom: 0.9;
+  }
 }
 .ax-app {
   display: flex;
@@ -318,7 +322,7 @@ html.density-compact {
 .ax-modsw:hover {
   background: var(--ax-hover);
 }
-.ax-modsw[aria-expanded='true'] {
+.ax-modsw[aria-expanded="true"] {
   border-color: var(--ax-primary);
   box-shadow: inset 0 0 0 1px var(--ax-primary);
 }
@@ -494,7 +498,7 @@ html.density-compact {
   color: var(--ax-fg-3);
   transition: transform var(--ax-dur-fast) var(--ax-ease);
 }
-.ax-nav-item[aria-expanded='true'] .ax-nav-item__chev {
+.ax-nav-item[aria-expanded="true"] .ax-nav-item__chev {
   transform: rotate(90deg);
 }
 .ax-nav-item.is-active {
@@ -503,7 +507,7 @@ html.density-compact {
   font-weight: 600;
 }
 .ax-nav-item.is-active::before {
-  content: '';
+  content: "";
   position: absolute;
   left: 0;
   top: 9px;
@@ -558,7 +562,7 @@ html.density-compact {
   color: var(--ax-fg-3);
   transition: transform var(--ax-dur-fast) var(--ax-ease);
 }
-.ax-nav-section[aria-expanded='false'] .ti {
+.ax-nav-section[aria-expanded="false"] .ti {
   transform: rotate(-90deg);
 }
 .ax-nav-divider {
@@ -669,7 +673,7 @@ html.sidebar-collapsed .ax-side .ax-nav-item {
   font-weight: 600;
 }
 .ax-wtab.is-active::after {
-  content: '';
+  content: "";
   position: absolute;
   left: 8px;
   right: 8px;

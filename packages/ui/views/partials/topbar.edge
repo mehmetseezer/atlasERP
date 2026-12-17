@@ -144,16 +144,6 @@
             <span class="ax-menu__text">Hareketi azalt</span>
             <i class="ti ti-check" x-show="$store.ui.noMotion" aria-hidden="true"></i>
           </button>
-          <div class="ax-menu__item" style="cursor: default; gap: 8px">
-            <i class="ti ti-layout-rows" aria-hidden="true"></i>
-            <span class="ax-menu__text">Yoğunluk</span>
-          </div>
-          <div class="ax-seg" role="radiogroup" aria-label="Görünüm yoğunluğu" style="margin: 0 8px 6px; display: flex">
-            @each(opt in [{ v: 'auto', t: 'Otomatik' }, { v: 'compact', t: 'Kompakt' }, { v: 'normal', t: 'Normal' }])
-              <button type="button" class="ax-seg__item" role="radio" style="flex: 1"
-                :aria-checked="($store.ui.density === '{{ opt.v }}').toString()" x-on:click="$store.ui.setDensity('{{ opt.v }}')">{{ opt.t }}</button>
-            @end
-          </div>
           <div class="ax-menu__divider"></div>
           <form action="/logout" method="POST" style="margin: 0">
             <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
