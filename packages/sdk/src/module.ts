@@ -1,24 +1,19 @@
-import type { Token } from "@atlas/kernel";
-import type { ModuleManifest } from "./manifest.ts";
-import type {
-  CommandBus,
-  CommandHandlerRegistration,
-  QueryBus,
-  QueryHandlerRegistration,
-} from "./messages.ts";
-import type { HttpRegistry, NavigationRegistry } from "./http.ts";
-import type { EventRegistries } from "./consumers.ts";
-import type { LucidModel } from "./models.ts";
-import type { SequenceRegistry } from "./sequences.ts";
-import type { JobRegistry } from "./jobs.ts";
-import type { ExtensionRegistry } from "./extensions.ts";
-import type { ParameterRegistry } from "./parameters.ts";
-import type { IdentityRegistry } from "./identity.ts";
+import type { Token } from '@atlas/kernel'
+import type { ModuleManifest } from './manifest.ts'
+import type { CommandBus, CommandHandlerRegistration, QueryBus, QueryHandlerRegistration } from './messages.ts'
+import type { HttpRegistry, NavigationRegistry } from './http.ts'
+import type { EventRegistries } from './consumers.ts'
+import type { LucidModel } from './models.ts'
+import type { SequenceRegistry } from './sequences.ts'
+import type { JobRegistry } from './jobs.ts'
+import type { ExtensionRegistry } from './extensions.ts'
+import type { ParameterRegistry } from './parameters.ts'
+import type { IdentityRegistry } from './identity.ts'
 
-export type SqlValue = string | number | bigint | null;
+export type SqlValue = string | number | bigint | null
 
-export type TableRow = Record<string, SqlValue>;
-export type TableWhere<R extends TableRow> = Partial<{ [K in keyof R]: R[K] }>;
+export type TableRow = Record<string, SqlValue>
+export type TableWhere<R extends TableRow> = Partial<{ [K in keyof R]: R[K] }>
 
 /**
  * Modülün kendi tablosuna kapsamlı erişim (PDF 7.6; Lucid query builder
@@ -27,83 +22,76 @@ export type TableWhere<R extends TableRow> = Partial<{ [K in keyof R]: R[K] }>;
  * açılmaz. Zengin modeller için `ctx.data.model()` kullanılır.
  */
 export interface ScopedTable<R extends TableRow> {
-  readonly table: string;
+  readonly table: string
   find(
     where?: TableWhere<R>,
     options?: {
-      orderBy?: Array<[keyof R & string, "asc" | "desc"]>;
-      limit?: number;
-      offset?: number;
-    },
-  ): Promise<R[]>;
-  findOne(where: TableWhere<R>): Promise<R | undefined>;
-  count(where?: TableWhere<R>): Promise<number>;
-  insert(row: R): Promise<void>;
-  update(where: TableWhere<R>, patch: Partial<R>): Promise<number>;
+      orderBy?: Array<[keyof R & string, 'asc' | 'desc']>
+      limit?: number
+      offset?: number
+    }
+  ): Promise<R[]>
+  findOne(where: TableWhere<R>): Promise<R | undefined>
+  count(where?: TableWhere<R>): Promise<number>
+  insert(row: R): Promise<void>
+  update(where: TableWhere<R>, patch: Partial<R>): Promise<number>
   /**
    * Optimistic concurrency (PDF 7.3): tabloda `version INTEGER NOT NULL`
    * kolonu olmalı. Beklenen version tutmazsa ConcurrencyError; yeni version'ı döner.
    */
-  updateVersioned(
-    where: TableWhere<R>,
-    expectedVersion: number,
-    patch: Partial<R>,
-  ): Promise<number>;
+  updateVersioned(where: TableWhere<R>, expectedVersion: number, patch: Partial<R>): Promise<number>
   /** Yazma transaction'ında satırı kilitleyerek okur (SQLite'ta tek yazar kilidi yeterli). */
-  lockForUpdate(where: TableWhere<R>): Promise<R | undefined>;
-  delete(where: TableWhere<R>): Promise<number>;
+  lockForUpdate(where: TableWhere<R>): Promise<R | undefined>
+  delete(where: TableWhere<R>): Promise<number>
 }
 
 export interface ModuleLogger {
-  debug(message: string, fields?: Record<string, unknown>): void;
-  info(message: string, fields?: Record<string, unknown>): void;
-  warn(message: string, fields?: Record<string, unknown>): void;
-  error(message: string, fields?: Record<string, unknown>): void;
+  debug(message: string, fields?: Record<string, unknown>): void
+  info(message: string, fields?: Record<string, unknown>): void
+  warn(message: string, fields?: Record<string, unknown>): void
+  error(message: string, fields?: Record<string, unknown>): void
 }
 
 export interface ServiceRegistry {
   /** Modül scope'una özel servis. */
-  register<T>(token: Token<T>, factory: (services: ServiceResolver) => T): void;
+  register<T>(token: Token<T>, factory: (services: ServiceResolver) => T): void
   /** Diğer modüllerin boot aşamasında çözebileceği public servis (contracts yüzeyi). */
-  expose<T>(token: Token<T>, factory: (services: ServiceResolver) => T): void;
+  expose<T>(token: Token<T>, factory: (services: ServiceResolver) => T): void
 }
 
 export interface ServiceResolver {
-  resolve<T>(token: Token<T>): T;
-  resolveOptional<T>(token: Token<T>): T | undefined;
+  resolve<T>(token: Token<T>): T
+  resolveOptional<T>(token: Token<T>): T | undefined
 }
 
 export interface CommandRegistry {
-  register<I, O>(registration: CommandHandlerRegistration<I, O>): void;
+  register<I, O>(registration: CommandHandlerRegistration<I, O>): void
 }
 
 export interface QueryRegistry {
-  register<I, O>(registration: QueryHandlerRegistration<I, O>): void;
+  register<I, O>(registration: QueryHandlerRegistration<I, O>): void
 }
 
 export interface PermissionRegistry {
   /** Manifest'te bildirilmiş bir izni etiketiyle kaydeder. */
-  define(
-    permission: string,
-    options?: { label?: string; description?: string },
-  ): void;
+  define(permission: string, options?: { label?: string; description?: string }): void
   /** Kurulumdaki bütün izinler (rol düzenleme ekranı için; çağrı anında kayıtlı olanlar). */
   list(): ReadonlyArray<{
-    readonly name: string;
-    readonly owner: string;
-    readonly label?: string;
-  }>;
+    readonly name: string
+    readonly owner: string
+    readonly label?: string
+  }>
 }
 
 export interface DataAccess {
   /** Manifest'in data.tables alanında bildirilmiş bir tabloya erişim. */
-  table<R extends TableRow>(name: string): ScopedTable<R>;
+  table<R extends TableRow>(name: string): ScopedTable<R>
   /**
    * Lucid modelini modül kapsamına bağlar (tablo manifest'te bildirilmiş
    * olmalı): company/user kapsamı, aktif Unit of Work ve `version` kolonu
    * varsa optimistic concurrency otomatik uygulanır. Aynı sınıfı döner.
    */
-  model<M extends LucidModel>(Model: M): M;
+  model<M extends LucidModel>(Model: M): M
 }
 
 /**
@@ -113,63 +101,63 @@ export interface DataAccess {
  * klasörü '<modül>::' Edge diski olarak bağlanır.
  */
 export interface RegisterContext {
-  readonly manifest: ModuleManifest;
-  readonly logger: ModuleLogger;
-  readonly services: ServiceRegistry;
-  readonly commands: CommandRegistry;
-  readonly queries: QueryRegistry;
-  readonly permissions: PermissionRegistry;
-  readonly data: DataAccess;
-  readonly http: HttpRegistry;
-  readonly navigation: NavigationRegistry;
+  readonly manifest: ModuleManifest
+  readonly logger: ModuleLogger
+  readonly services: ServiceRegistry
+  readonly commands: CommandRegistry
+  readonly queries: QueryRegistry
+  readonly permissions: PermissionRegistry
+  readonly data: DataAccess
+  readonly http: HttpRegistry
+  readonly navigation: NavigationRegistry
   /** Belge numara serileri (core_sequences). */
-  readonly sequences: SequenceRegistry;
+  readonly sequences: SequenceRegistry
   /** Arka plan işleri ve zamanlanmış işler. */
-  readonly jobs: JobRegistry;
+  readonly jobs: JobRegistry
   /** Genişleme noktaları: kendi noktalarını bildirme ve başka modüllere katkı. */
-  readonly extensions: ExtensionRegistry;
+  readonly extensions: ExtensionRegistry
   /** Tarihli parametre tanımları (varsayılan dönem değerleriyle). */
-  readonly parameters: ParameterRegistry;
+  readonly parameters: ParameterRegistry
   /** Yalnızca 'identity' kabiliyeti bildirilmişse: kimlik sağlayıcıyı bağlar. */
-  readonly identity: IdentityRegistry;
+  readonly identity: IdentityRegistry
   /** Yalnızca 'events' kabiliyeti bildirilmişse; adlar manifest events alanıyla tutarlı olmalı (PDF 3.10, 6). */
-  readonly events: EventRegistries;
+  readonly events: EventRegistries
 }
 
 export interface BootContext {
-  readonly manifest: ModuleManifest;
-  readonly logger: ModuleLogger;
+  readonly manifest: ModuleManifest
+  readonly logger: ModuleLogger
   /** Kendi servisleri + bağımlı olunan modüllerin public servisleri. */
-  readonly services: ServiceResolver;
-  readonly commands: CommandBus;
-  readonly queries: QueryBus;
+  readonly services: ServiceResolver
+  readonly commands: CommandBus
+  readonly queries: QueryBus
   /** Optional bağımlılık yüklü ve READY mi? */
-  isModuleAvailable(moduleId: string): boolean;
+  isModuleAvailable(moduleId: string): boolean
 }
 
 export interface ShutdownContext {
-  readonly manifest: ModuleManifest;
-  readonly logger: ModuleLogger;
+  readonly manifest: ModuleManifest
+  readonly logger: ModuleLogger
 }
 
 export interface ModuleDefinition {
-  register(ctx: RegisterContext): void | Promise<void>;
-  boot?(ctx: BootContext): void | Promise<void>;
-  shutdown?(ctx: ShutdownContext): void | Promise<void>;
+  register(ctx: RegisterContext): void | Promise<void>
+  boot?(ctx: BootContext): void | Promise<void>
+  shutdown?(ctx: ShutdownContext): void | Promise<void>
 }
 
 export function defineModule(definition: ModuleDefinition): ModuleDefinition {
-  return definition;
+  return definition
 }
 
 export function isModuleDefinition(value: unknown): value is ModuleDefinition {
   return (
-    typeof value === "object" &&
+    typeof value === 'object' &&
     value !== null &&
-    typeof (value as { register?: unknown }).register === "function" &&
-    ["boot", "shutdown"].every((k) => {
-      const fn = (value as Record<string, unknown>)[k];
-      return fn === undefined || typeof fn === "function";
+    typeof (value as { register?: unknown }).register === 'function' &&
+    ['boot', 'shutdown'].every((k) => {
+      const fn = (value as Record<string, unknown>)[k]
+      return fn === undefined || typeof fn === 'function'
     })
-  );
+  )
 }

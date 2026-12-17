@@ -1,41 +1,35 @@
 /** Composition root (PDF 4.7): yalnızca register / boot; iş mantığı yok. */
-import { defineModule } from "@atlas/sdk";
-import { baseTables } from "./infrastructure/identity/tables.ts";
-import { BaseIdentityProvider } from "./infrastructure/identity/provider.ts";
-import { registerPublishers } from "./infrastructure/messaging/publishers.ts";
-import { registerPermissions } from "./registration/permissions.ts";
-import {
-  createCompanyHandler,
-  updateCompanyHandler,
-} from "./application/commands/companies.ts";
+import { defineModule } from '@atlas/sdk'
+import { baseTables } from './infrastructure/identity/tables.ts'
+import { BaseIdentityProvider } from './infrastructure/identity/provider.ts'
+import { registerPublishers } from './infrastructure/messaging/publishers.ts'
+import { registerPermissions } from './registration/permissions.ts'
+import { createCompanyHandler, updateCompanyHandler } from './application/commands/companies.ts'
 import {
   createUserHandler,
   setUserPasswordHandler,
   setUserRolesHandler,
   updateUserHandler,
-} from "./application/commands/users.ts";
-import {
-  createRoleHandler,
-  updateRoleHandler,
-} from "./application/commands/roles.ts";
-import { setupInstallationHandler } from "./application/commands/setup.ts";
-import { queryHandlers } from "./application/queries/index.ts";
-import type { BaseDeps } from "./application/service.ts";
-import { registerRoutes } from "./presentation/http/routes.ts";
-import { registerNavigation } from "./registration/navigation.ts";
+} from './application/commands/users.ts'
+import { createRoleHandler, updateRoleHandler } from './application/commands/roles.ts'
+import { setupInstallationHandler } from './application/commands/setup.ts'
+import { queryHandlers } from './application/queries/index.ts'
+import type { BaseDeps } from './application/service.ts'
+import { registerRoutes } from './presentation/http/routes.ts'
+import { registerNavigation } from './registration/navigation.ts'
 
 export default defineModule({
   register(ctx) {
-    const t = baseTables(ctx.data);
-    const provider = new BaseIdentityProvider(t);
+    const t = baseTables(ctx.data)
+    const provider = new BaseIdentityProvider(t)
     const deps: BaseDeps = {
       t,
       provider,
       credentials: ctx.identity.provide(provider),
-    };
+    }
 
-    registerPermissions(ctx.permissions);
-    registerPublishers(ctx.events.publish);
+    registerPermissions(ctx.permissions)
+    registerPublishers(ctx.events.publish)
     for (const handler of [
       setupInstallationHandler(deps),
       createCompanyHandler(deps),
@@ -47,14 +41,13 @@ export default defineModule({
       createRoleHandler(deps),
       updateRoleHandler(deps),
     ]) {
-      ctx.commands.register(handler as never);
+      ctx.commands.register(handler as never)
     }
-    for (const handler of queryHandlers(deps))
-      ctx.queries.register(handler as never);
-    registerRoutes(ctx.http, () => ctx.permissions.list());
-    registerNavigation(ctx.navigation);
+    for (const handler of queryHandlers(deps)) ctx.queries.register(handler as never)
+    registerRoutes(ctx.http, () => ctx.permissions.list())
+    registerNavigation(ctx.navigation)
   },
   boot(ctx) {
-    ctx.logger.info("base modülü hazır");
+    ctx.logger.info('base modülü hazır')
   },
-});
+})
