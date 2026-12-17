@@ -2,6 +2,8 @@
 import { defineModule } from '@atlas/sdk'
 import { baseTables } from './infrastructure/identity/tables.ts'
 import { masterDataTables } from './infrastructure/master-data/tables.ts'
+import { financeTables } from './infrastructure/finance/tables.ts'
+import { TcmbRateSource } from './infrastructure/finance/tcmb.ts'
 import { BaseIdentityProvider } from './infrastructure/identity/provider.ts'
 import { registerPublishers } from './infrastructure/messaging/publishers.ts'
 import { registerPermissions } from './registration/permissions.ts'
@@ -17,6 +19,13 @@ import { setupInstallationHandler } from './application/commands/setup.ts'
 import { queryHandlers } from './application/queries/index.ts'
 import { masterDataCommandHandlers, masterDataQueryHandlers, type MasterDataDeps } from './application/master-data.ts'
 import type { BaseDeps } from './application/service.ts'
+import {
+  financeCommandHandlers,
+  financeJobs,
+  financeQueryHandlers,
+  seedFinanceDefaults,
+  type FinanceDeps,
+} from './application/finance.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import { registerNavigation } from './registration/navigation.ts'
 
@@ -24,10 +33,13 @@ export default defineModule({
   register(ctx) {
     const t = baseTables(ctx.data)
     const provider = new BaseIdentityProvider(t)
+    const finance: FinanceDeps = { f: financeTables(ctx.data) }
     const deps: BaseDeps = {
       t,
       provider,
       credentials: ctx.identity.provide(provider),
+      // Yeni şirkete varsayılan KDV oranları ve ödeme koşulları yüklenir.
+      companyCreated: (companyId, handlerCtx) => seedFinanceDefaults(finance, companyId, handlerCtx),
     }
 
     registerPermissions(ctx.permissions)
@@ -50,6 +62,15 @@ export default defineModule({
     const master: MasterDataDeps = { m: masterDataTables(ctx.data) }
     for (const handler of masterDataCommandHandlers(master)) ctx.commands.register(handler as never)
     for (const handler of masterDataQueryHandlers(master)) ctx.queries.register(handler as never)
+
+    for (const handler of financeCommandHandlers(finance)) ctx.commands.register(handler as never)
+    for (const handler of financeQueryHandlers(finance)) ctx.queries.register(handler as never)
+    // TCMB kurları iş günlerinde 15:45'te alınır (bülten 15:30'da yayımlanır); saat ATLAS_TCMB_CRON ile değişir.
+    const rates = financeJobs(
+      new TcmbRateSource(process.env.ATLAS_TCMB_BASE_URL ? { baseUrl: process.env.ATLAS_TCMB_BASE_URL } : {})
+    )
+    for (const job of rates.jobs) ctx.jobs.register(job as never)
+    ctx.jobs.schedule(rates.schedule(process.env.ATLAS_TCMB_CRON || '45 15 * * 1-5'))
     registerRoutes(ctx.http, () => ctx.permissions.list())
     registerNavigation(ctx.navigation)
   },

@@ -1,0 +1,443 @@
+
+Bu elemana istisna sebebini bildiren kod yazılacaktır. Faturanın tipine göre
+kullanılacak liste de değişmektedir. Fatura eğer “ISTISNA” faturası ise aşağıdaki liste
+kullanılacaktır.
+
+                              KISMİ İSTİSNA KODLARI LİSTESİ
+    KODU                                             ADI
+     201      17/1 Kültür ve Eğitim Amacı Taşıyan İşlemler
+     202      17/2-a Sağlık, Çevre Ve Sosyal Yardım Amaçlı İşlemler
+              17/2-c Yabancı Diplomatik Organ Ve Hayır Kurumlarının Yapacakları Bağışlarla İlgili
+     204
+              Mal Ve Hizmet Alışları
+     205      17/2-d Taşınmaz Kültür Varlıklarına İlişkin Teslimler ve Mimarlık Hizmetleri
+     206      17/2-e Mesleki Kuruluşların İşlemleri
+     207      17/3 Askeri Fabrika, Tersane ve Atölyelerin İşlemleri
+     208      17/4-c Birleşme, Devir, Dönüşüm ve Bölünme İşlemleri
+     209      17/4-e Banka ve Sigorta Muameleleri Vergisi Kapsamına Giren İşlemler
+
+6
+        https://service.unece.org/trade/untdid/d06a/tred/tred4461.htm
+
+
+UBL-TR Kod Listeleri                                                                 Temmuz 2026
+Versiyon: 1.43                                                                              8/22
+              17/4-h Zirai Amaçlı Su Teslimleri İle Köy Tüzel Kişiliklerince Yapılan İçme Suyu
+     211
+              teslimleri
+     212      17/4-ı Serbest Bölgelerde Verilen Hizmetler
+     213      17/4-j Boru Hattı İle Yapılan Petrol Ve Gaz Taşımacılığı
+              17/4-k Organize Sanayi Bölgelerindeki Arsa ve İşyeri Teslimleri İle Konut Yapı
+     214
+              Kooperatiflerinin Üyelerine Konut Teslimleri
+     215      17/4-l Varlık Yönetim Şirketlerinin İşlemleri
+     216      17/4-m Tasarruf Mevduatı Sigorta Fonunun İşlemleri
+     217      17/4-n Basın-Yayın ve Enformasyon Genel Müdürlüğüne Verilen Haber Hizmetleri
+              KDV 17/4-o md. Gümrük Antrepoları, Geçici Depolama Yerleri ile Gümrüklü
+     218      Sahalarda Vergisiz Satış Yapılan İşyeri, Depo ve Ardiye Gibi Bağımsız Birimlerin
+              Kiralanması
+              Hazine , Toplu Konut İdaresi Başkanlığı, Belediyeler, il özel idareleri ve yatırım izleme
+     219
+              ve koordinasyon başkanlıklarının İşlemleri
+              17/4-r İki Tam Yıl Süreyle Sahip Olunan Taşınmaz ve İştirak Hisseleri ile 15/7/2023
+     220
+              tarihinden önce kurumların aktifinde kayıtlı Taşınmaz satışı
+              Geçici 15 Konut Yapı Kooperatifleri, Belediyeler ve Sosyal Güvenlik Kuruluşlarına
+     221
+              Verilen İnşaat Taahhüt Hizmeti
+     223      Geçici 20/1 Teknoloji Geliştirme Bölgelerinde Yapılan İşlemler
+     225      Geçici 23 Milli Eğitim Bakanlığına Yapılan Bilgisayar Bağışları İle İlgili Teslimler
+              17/2-b Özel Okulları, Üniversite ve Yüksekokullar Tarafından Verilen Bedelsiz Eğitim
+     226
+              Ve Öğretim Hizmetleri
+              17/2-b Kanunların Gösterdiği Gerek Üzerine Bedelsiz Olarak Yapılan Teslim ve
+     227
+              Hizmetler
+              17/2-b Kanunun (17/1) Maddesinde Sayılan Kurum ve Kuruluşlara Bedelsiz Olarak
+     228
+              Yapılan Teslimler
+              Gıda Bankacılığı Faaliyetinde Bulunan Darülacezeye, Dernek ve Vakıflara Bağışlanan,
+     229
+              Gıda, Temizlik, Giyecek ve Yakacak Maddeleri
+     230      17/4-g Külçe Altın, Külçe Gümüş Ve Kiymetli Taşlarin Teslimi
+     231      17/4-g Metal Plastik, Lastik, Kauçuk, Kağit, Cam Hurda Ve Atıkların Teslimi
+     232      17/4-g Döviz, Para, Damga Pulu, Değerli Kağıtlar, Hisse Senedi ve Tahvil Teslimleri
+              2942 Sayılı Kamulaştırma Kanunu Kapsamında Taşınmazların Kamulaştırmayı Yapan
+     233
+              Devlet ve Kamu Tüzel Kişilerine Devri
+              17/4-ş Konut Finansmanı Amacıyla Teminat Gösterilen ve İpotek Konulan Konutların
+     234
+              Teslimi
+              16/1-c Transit ve Gümrük Antrepo Rejimleri İle Geçici Depolama ve Serbest Bölge
+     235
+              Hükümlerinin Uygulandığiı Malların Teslimi
+              19/2 Usulüne Göre Yürürlüğe Girmiş Uluslararası Anlaşmalar Kapsamındaki İstisnalar
+     236
+              (İade Hakkı Tanınmayan)
+              17/4-t 5300 Sayılı Kanuna Göre Düzenlenen Ürün Senetlerinin İhtisas/Ticaret
+     237
+              Borsaları Aracılığıyla İlk Teslimlerinden Sonraki Teslim
+              17/4-u Varlıkların Varlık Kiralama Şirketlerine Devri İle Bu Varlıkların Varlık Kiralama
+     238
+              Şirketlerince Kiralanması ve Devralınan Kuruma Devri
+              17/4-y Taşınmazların Finansal Kiralama Şirketlerine Devri, Finansal Kiralama Şirketi
+     239
+              Tarafından Devredene Kiralanması ve Devri
+              17/4-z Patentli Veya Faydalı Model Belgeli Buluşa İlişkin Gayri Maddi Hakların
+     240
+              Kiralanması, Devri ve Satışı
+              TürkAkım Gaz Boru Hattı Projesine İlişkin Anlaşmanın (9/b) Maddesinde Yer Alan
+     241
+              Hizmetler
+              KDV 17/4-ö md. Gümrük Antrepoları, Geçici Depolama Yerleri ile Gümrüklü
+     242      Sahalarda, İthalat ve İhracat İşlemlerine konu mallar ile transit rejim kapsamında
+              işlem gören mallar için verilen ardiye, depolama ve terminal hizmetleri
+     250       Diğerleri
+
+
+
+UBL-TR Kod Listeleri                                                                      Temmuz 2026
+Versiyon: 1.43                                                                                   9/22
+                                 TAM İSTİSNA KODLARI LİSTESİ
+   KODU                                         ADI
+     301      11/1-a Mal İhracatı
+     302      11/1-a Hizmet İhracatı
+     303      11/1-a Roaming Hizmetleri
+              13/a Deniz Hava ve Demiryolu Taşıma Araçlarının Teslimi İle İnşa, Tadil, Bakım ve
+     304
+              Onarımları
+              13/b Deniz ve Hava Taşıma Araçları İçin Liman Ve Hava Meydanlarında Yapılan
+     305
+              Hizmetler
+              13/c Petrol Aramaları ve Petrol Boru Hatlarının İnşa ve Modernizasyonuna İlişkin
+     306
+              Yapılan Teslim ve Hizmetler
+              13/c Maden Arama, Altın, Gümüş ve Platin Madenleri İçin İşletme, Zenginleştirme Ve
+     307
+              Rafinaj Faaliyetlerine İlişkin Teslim Ve Hizmetler[KDVGUT-(II/8-4)]
+     308      13/d Teşvikli Yatırım Mallarının Teslimi
+     309      13/e Liman Ve Hava Meydanlarının İnşası, Yenilenmesi Ve Genişletilmesi
+     310      13/f Ulusal Güvenlik Amaçlı Teslim ve Hizmetler
+     311      14/1 Uluslararası Taşımacılık
+     312      15/a Diplomatik Organ Ve Misyonlara Yapılan Teslim ve Hizmetler
+     313      15/b Uluslararası Kuruluşlara Yapılan Teslim ve Hizmetler
+     314      19/2 Usulüne Göre Yürürlüğe Girmiş Uluslar Arası Anlaşmalar Kapsamındaki İstisnalar
+              14/3 İhraç Konusu Eşyayı Taşıyan Kamyon, Çekici ve Yarı Romorklara Yapılan Motorin
+     315
+              Teslimleri
+     316      11/1-a Serbest Bölgelerdeki Müşteriler İçin Yapılan Fason Hizmetler
+              17/4-s Engellilerin Eğitimleri, Meslekleri ve Günlük Yaşamlarına İlişkin Araç-Gereç ve
+     317
+              Bilgisayar Programları
+              Geçici 29 3996 Sayılı Kanuna Göre Yap-İşlet-Devret Modeli Çerçevesinde
+              Gerçekleştirilecek Projeler, 3359 Sayılı Kanuna Göre Kiralama Karşılığı Yaptırılan Sağlık
+     318      Tesislerine İlişkin Projeler ve 652 Sayılı Kanun Hükmünde Kararnameye Göre Kiralama
+              Karşılığı Yaptırılan Eğitim Öğretim Tesislerine İlişkin Projelere İlişkin Teslim ve
+              Hizmetler
+     319      13/g Başbakanlık Merkez Teşkilatına Yapılan Araç Teslimleri
+              Geçici 16 (6111 sayılı K.) İSMEP Kapsamında İstanbul İl Özel İdaresi'ne Bağlı Olarak
+     320      Faaliyet Gösteren "İstanbul Proje Koordinasyon Birimi"ne Yapılacak Teslim ve
+              Hizmetler
+              Geçici 26 Birleşmiş Milletler (BM) ile Kuzey Atlantik Antlaşması Teşkilatı (NATO)
+              Temsilcilikleri ve Bu Teşkilatlara Bağlı Program, Fon ve Özel İhtisas Kuruluşları ile
+              İktisadi İşbirliği ve Kalkınma Teşkilatına (OECD) Resmi Kullanımları İçin Yapılacak Mal
+     321
+              Teslimi ve Hizmet İfaları, Bunların Sosyal ve Ekonomik Yardım Amacıyla Bedelsiz
+              Olarak Yapacakları Mal Teslimi ve Hizmet İfaları İle İlgili Bunlara Yapılan Mal Teslimi ve
+              Hizmet İfaları
+              11/1-a Türkiye'de İkamet Etmeyenlere Özel Fatura ile Yapılan Teslimler (Bavul
+     322
+              Ticareti)
+              13/ğ 5300 Sayılı Kanuna Göre Düzenlenen Ürün Senetlerinin İhtisas/Ticaret Borsaları
+     323
+              Aracılığıyla İlk Teslimi
+              13/h Türkiye Kızılay Derneğine Yapılan Teslim ve Hizmetler ile Türkiye Kızılay
+     324
+              Derneğinin Teslim ve Hizmetleri
+
+
+UBL-TR Kod Listeleri                                                                      Temmuz 2026
+Versiyon: 1.43                                                                                 10/22
+     325      13/ı Yem Teslimleri
+     326      13/ı Gıda, Tarım ve Hayvancılık Bakanlığı Tarafından Tescil Edilmiş Gübrelerin Teslimi
+              13/ı Gıda, Tarım ve Hayvancılık Bakanlığı Tarafından Tescil Edilmiş Gübrelerin
+     327
+              İçeriğinde Bulunan Hammaddelerin Gübre Üreticilerine Teslimi
+     328      13/i Konut veya İşyeri Teslimleri
+              Eğitimde Fırsatları Artırma ve Teknolojiyi İyileştirme Hareketi (FATİH) projesi
+     329
+              Kapsamında Milli Eğitim Bakanlığına Yapılacak Mal Teslimi ve Hizmet İfası
+              KDV 13/j md. Organize Sanayi Bölgeleri ile Küçük Sanayi Sitelerinin İnşasına İlişkin
+     330
+              Teslim ve Hizmetler
+              KDV 13/m md. Ar-Ge, Yenilik ve Tasarım Faaliyetlerinde Kullanılmak Üzere Yapılan
+     331
+              Yeni Makina ve Teçhizat Teslimlerinde İstisna
+              KDV Geçici 39. Md. İmalat Sanayiinde Kullanılmak Üzere Yapılan Yeni Makina ve
+     332
+              Teçhizat Teslimlerinde İstisna
+     333      KDV 13/k md. Kapsamında Genel ve Özel Bütçeli Kamu İdarelerine, İl Özel İdarelerine,
+              Belediyelere ve Köylere bağışlanan Tesislerin İnşasına İlişkin İstisna
+     334      KDV 13/l md. Kapsamında Yabancılara Verilen Sağlık Hizmetlerinde İstisna
+     335      KDV 13/n Basılı Kitap ve Süreli Yayınların Teslimleri
+     336      Geçici 46 UEFA Müsabakaları Kapsamında Yapılacak Teslim ve Hizmetler
+              Türk Akım Gaz Boru Hattı Projesine İlişkin Anlaşmanın (9/h) Maddesi Kapsamındaki
+     337
+              Gaz Taşıma Hizmetleri
+     338      İmalatçıların Mal İhracatları
+              İmalat Sanayii ile Turizme Yönelik Yatırım Teşvik Belgesi Kapsamındaki İnşaat İşlerine
+     339
+              İlişkin Teslim ve Hizmetler
+     340      Elektrik Motorlu Taşıt Araçlarının Geliştirilmesine Yönelik Mühendislik Hizmetleri
+     341      Afetzedelere Bağışlanacak Konutların İnşasına İlişkin İstisna
+     342      Genel Bütçeli Kamu İdarelerine Bağışlanacak Taşınmazların İnşasına İlişkin İstisna
+              Genel Bütçeli Kamu İdarelerine Bağışlanacak Konutların Yabancı Devlet Kurum ve
+     343
+              Kuruluşlarına Teslimine İlişkin İstisna
+     344      13/o Milli Savunma ve İç Güvenlik İhtiyaçlarında Kullanılmak Üzere Taşıt Teslimi
+     350      Diğerleri
+    351*      KDV - İstisna Olmayan Diğer
+
+*1 no.lu kdv beyannamesinin doldurulmasına ilişkin açıklamalar ve işlem kodlari
+dışındaki, istisna olmayan ancak 0 KDV'li fatura oluşturulması gereken durumlarda
+kullanılacaktır.
+
+
+                             DİĞER İŞLEM TÜRÜ KODLARI LİSTESİ
+
+   KODU                                                 ADI
+     555      KDV Oran Kontrolüne Tabi Olmayan Satışlar
+
+
+
+Faaliyet ve sicil servislerinde faaliyet koduna uygun KDV oranı bulunmayan satışlarda
+(yansıtma, mükellefin aktifine kayıtlı demirbaş/taşıt satışı gibi) kullanılacaktır.
+
+
+
+UBL-TR Kod Listeleri                                                                    Temmuz 2026
+Versiyon: 1.43                                                                               11/22
+                                  ÖTV İSTİSNA KODLARI LİSTESİ
+
+   KODU                                           ADI
+     101      İhracat İstisnası
+     102      Diplomatik İstisna
+     103      Askeri Amaçlı İstisna
+     104      Petrol Arama Faaliyetlerinde Bulunanlara Yapılan Teslimler
+     105      Uluslararası Anlaşmadan Doğan İstisna
+     106      Diğer İstisnalar
+     107      7/a Maddesi Kapsamında Yapılan Teslimler
+     108      Geçici 5. Madde Kapsamında Yapılan Teslimler
+   151**      ÖTV - İstisna Olmayan Diğer
+
+** 4760 s. ÖTV Kanununa göre istisna olmayan ancak 0 ÖTV'li fatura oluşturulması
+gereken durumlarda kullanılacaktır.
+
+
+                       KONAKLAMA VERGİSİ İSTİSNA KODLARI LİSTESİ
+
+   KODU                                           ADI
+    001       Diplomatik İstisna
+
+
+
+Diğer yandan eğer fatura “OZELMATRAH” faturası ise aşağıdaki kodların kullanılması
+gerekmektedir.
+
+                              ÖZEL MATRAH KODLARI LİSTESİ
+
+   KODU                                           ADI
+     801      Milli Piyango, Spor Toto vb. Oyunlar
+     802      At Yarışları ve Diğer Müşterek Bahis ve Talih Oyunları
+              Profesyonel Sanatçıların Yer Aldığı Gösteriler, Konserler, Profesyonel
+     803
+              Sporcuların Katıldığı Sportif Faaliyetler, Maçlar, Yarışlar ve Yarışmalar
+     804      Gümrük Depolarında ve Müzayede Mahallerinde Yapılan Satışlar
+     805      Altından Mamül veya Altın İçeren Ziynet Eşyaları İle Sikke Altınların Teslimi
+     806      Tütün Mamülleri
+     807      Muzır Neşriyat Kapsamındaki Gazete, Dergi vb. Periyodik Yayınlar
+              Gümüşten Mamul veya Gümüş İçeren Ziynet Eşyaları ile Sikke Gümüşlerin
+     808
+              Teslimi
+     809      Belediyeler Tarafından Yapılan Şehir İçi Yolcu Taşımacılığında Kullanılan
+
+UBL-TR Kod Listeleri                                                            Temmuz 2026
+Versiyon: 1.43                                                                       12/22
+              Biletlerin ve Kartların Bayiler Tarafından Satışı
+     810      Ön Ödemeli Elektronik Haberleşme Hizmetleri
+              TŞOF Tarafından Araç Plakaları ile Sürücü Kurslarında Kullanılan Bir Kısım
+     811
+              Evrakın Teslimi
+              KDV Uygulanmadan Alınan İkinci El Motorlu Kara Taşıtı veya Taşınmaz
+     812
+              Teslimi
+
+
+
+  İHRAÇ KAYITLI SATIŞLAR İLE DİİB VE GEÇİCİ KABUL REJİMİ KAPSAMINDAKİ SATIŞ
+                                KODLARI LİSTESİ
+   KODU                                      ADI
+     701      3065 s. KDV Kanununun 11/1-c md. Kapsamındaki İhraç Kayıtlı Satış
+     702      DİİB ve Geçici Kabul Rejimi Kapsamındaki Satışlar
+     703      4760 s. ÖTV Kanununun 8/2 Md. Kapsamındaki İhraç Kayıtlı Satış
+              3065 sayılı KDV Kanununun (11/1-c) maddesi ve 4760 s. Ötv Kanununun 8/2.
+     704
+              Md. Kapsamındaki İhraç Kayıtlı Satış
+
+1.9 TaxTypeCode
+
+Bu eleman TaxTotal elemanı altında bulunması durumunda “VERGİ KODLARI
+LİSTESİ”nde yer alan kodları alabilir. Vergi Kodları Listesi “Kod Listeleri” dizini altında
+yer almaktadır. Bu listede daha sonradan yapılacak ilave ve değişiklikler
+www.efatura.gov.tr internet adresinden ayrıca duyurulacaktır.
+
+                                  VERGİ KODLARI LİSTESİ
+ VERGİ                          VERGİ ADI                                  KISALTMA
+ KODU
+ 0003      Gelir Vergisi Stopajı                                    GV STOPAJI
+ 0011      Kurumlar Vergisi Stopajı                                 KV STOPAJI
+ 0015      Gerçek Usulde Katma Değer Vergisi                        KDV GERCEK
+ 0021      Banka Muameleleri Vergisi                                BMV
+ 0022      Sigorta Muameleleri Vergisi                              SMV
+ 0061      Kaynak Kullanımı Destekleme Fonu Kesintisi               KKDF KESİNTİ
+           Petrol Ve Doğalgaz Ürünlerine İlişkin Özel Tüketim
+  0071                                                              ÖTV 1.LİSTE
+           Vergisi
+           Kolalı Gazoz, Alkollü İçeçekler Ve Tütün Mamüllerine
+  0073                                                              ÖTV 3.LİSTE
+           İlişkin Özel Tüketim Vergisi
+           Dayanıklı Tüketim Ve Diğer Mallara İlişkin Özel
+  0074                                                              ÖTV 4.LİSTE
+           Tüketim Vergisi
+  0075     Alkollü İçeçeklere İlişkin Özel Tüketim Vergisi          ÖTV 3A LİSTE
+  0076     Tütün Mamüllerine İlişkin Özel Tüketim Vergisi           ÖTV 3B LİSTE
+  0077     Kolalı Gazozlara İlişkin Özel Tüketim Vergisi            ÖTV 3C LİSTE
+  1047     Damga Vergisi                                            DAMGA V
+  1048     5035 Sayılı Kanuna Göre Damga Vergisi                    5035SKDAMGAV
+  4071     Elektrik Ve Havagazi Tüketim Vergisi                     ELK.HAVAGAZ.TÜK.VER.
+  4080     Özel İletişim Vergisi                                    Ö.İLETİŞİM V
+
+
+UBL-TR Kod Listeleri                                                              Temmuz 2026
+Versiyon: 1.43                                                                         13/22
+  4081    5035 Sayılı Kanuna Göre Özel İletişim Vergisi                5035ÖZİLETV.
+  4171    Petrol Ve Doğalgaz Ürünlerine İlişkin Ötv Tevkifatı          PTR-DGZ ÖTV TEVKİFAT
+  8001    Borsa Tescil Ücreti                                          BORSA TES.ÜC.
+  8002    Enerji Fonu                                                  ENERJİ FONU
+  8004    Trt Payı                                                     TRT PAYI
+  8005    Elektrik Tüketim Vergisi                                     ELK.TÜK.VER.
+  8006    Telsiz Kullanım Ücreti                                       TK KULLANIM
+  8007    Telsiz Ruhsat Ücreti                                         TK RUHSAT
+  8008    Çevre Temizlik Vergisi                                       ÇEV. TEM .VER.
+  9021    4961 Banka Sigorta Muameleleri Vergisi                       4961BANKASMV
+  9040    Mera Fonu                                                    MERA FONU
+          Motorlu Taşıt Araçlarına İlişkin Özel Tüketim Vergisi
+  9077                                                                 ÖTV 2.LİSTE
+          (Tescile Tabi Olanlar)
+  9944    Belediyelere Ödenen Hal Rüsumu                               BEL.ÖD.HAL RÜSUM
+
+
+
+Diğer yandan bu eleman “WithholdingTaxTotal” elemanı altında bulunduğunda
+(tevkifatlı fatura durumu) aşağıdaki kod listesi kullanılacaktır.
+
+                                 TEVKİFAT KODLARI LİSTESİ
+
+ KODU                                        ADI                                       ORANI
+             Yapim İşleri İle Bu İşlerle Birlikte İfa Edilen Mühendislik-Mimarlik
+   601                                                                                  4/10
+             Ve Etüt-Proje Hizmetleri
+   602       Etüt, Plan-Proje, Danişmanlik, Denetim Ve Benzeri Hizmetler                9/10
+             Makine, Teçhizat, Demirbaş Ve Taşitlara Ait Tadil, Bakim Ve
+   603                                                                                  7/10
+             Onarim Hizmetleri
+   604       Yemek Servis Hizmeti                                                       5/10
+   605       Organizasyon Hizmeti                                                       5/10
+   606       İşgücü Temin Hizmetleri                                                    9/10
+   607       Özel Güvenlik Hizmeti                                                      9/10
+   608       Yapi Denetim Hizmetleri                                                    9/10
+             Fason Olarak Yaptirilan Tekstil Ve Konfeksiyon İşleri, Çanta Ve
+   609                                                                                  7/10
+             Ayakkabi Dikim İşleri Ve Bu İşlere Aracilik Hizmetleri
+   610       Turistik Mağazalara Verilen Müşteri Bulma / Götürme Hizmetleri             9/10
+             Spor Kulüplerinin Yayin, Reklâm Ve İsim Hakki Gelirlerine Konu
+   611                                                                                  9/10
+             İşlemleri
+   612       Temizlik Hizmeti                                                           9/10
+   613       Çevre Ve Bahçe Bakim Hizmetleri                                            9/10
+   614       Servis Taşimaciliği Hizmeti                                                5/10
+   615       Her Türlü Baski Ve Basim Hizmetleri                                        7/10
+   616       Diğer Hizmetler [Kdvgut-(I/C-2.1.3.2.13)]                                  5/10
+   617       Hurda Metalden Elde Edilen Külçe Teslimleri                                7/10
+             Hurda Metalden Elde Edilenler Dişindaki Bakir, Çinko Demir ;
+   618       Çelik Alüminyum Ve Kurşun Külçe Teslimleri [Kdvgut-(I/C-                   7/10
+             2.1.3.3.1)]
+   619       Bakir, Çinko Ve Alüminyum Ürünlerinin Teslimi                              7/10
+   620       İstisnadan Vazgeçenlerin Hurda Ve Atik Teslimi                             7/10
+
+
+UBL-TR Kod Listeleri                                                                 Temmuz 2026
+Versiyon: 1.43                                                                            14/22
+             Metal, Plastik, Lastik, Kauçuk, Kâğit Ve Cam Hurda Ve Atiklardan
+   621                                                                                 9/10
+             Elde Edilen Hammadde Teslimi
+   622       Pamuk, Tiftik, Yün Ve Yapaği İle Ham Post Ve Deri Teslimleri              9/10
+   623       Ağaç Ve Orman Ürünleri Teslimi                                            5/10
+   624       Yük Taşimaciliği Hizmeti [Kdvgut-(I/C-2.1.3.2.11)]                        2/10
+   625       Ticari Reklam Hizmetleri [Kdvgut-(I/C-2.1.3.2.15)]                        3/10
+   626       Diğer Teslimler [Kdvgut-(I/C-2.1.3.3.7.)]                                 2/10
+   627       Demir-Çelik Ürünlerinin Teslimi [Kdvgut-(I/C-2.1.3.3.8)]                  5/10
+             Yapım İşleri ile Bu İşlerle Birlikte İfa Edilen Mühendislik-Mimarlık
+   801                                                                                 10/10
+             ve Etüt-Proje Hizmetleri[KDVGUT-(I/C-2.1.3.2.1)]
+             Etüt, Plan-Proje, Danışmanlık, Denetim ve Benzeri
+   802                                                                                 10/10
+             Hizmetler[KDVGUT-(I/C-2.1.3.2.2)]
+             Makine, Teçhizat, Demirbaş ve Taşıtlara Ait Tadil, Bakım ve
+   803                                                                                 10/10
+             Onarım Hizmetleri[KDVGUT- (I/C-2.1.3.2.3)]
+  804        Yemek Servis Hizmeti[KDVGUT-(I/C-2.1.3.2.4)]                              10/10
+  805        Organizasyon Hizmeti[KDVGUT-(I/C-2.1.3.2.4)]                              10/10
+  806        İşgücü Temin Hizmetleri[KDVGUT-(I/C-2.1.3.2.5)]                           10/10
+  807        Özel Güvenlik Hizmeti[KDVGUT-(I/C-2.1.3.2.5)]                             10/10
+  808        Yapı Denetim Hizmetleri[KDVGUT-(I/C-2.1.3.2.6)]                           10/10
+             Fason Olarak Yaptırılan Tekstil ve Konfeksiyon İşleri, Çanta ve
+   809       Ayakkabı Dikim İşleri ve Bu İşlere Aracılık Hizmetleri[KDVGUT-            10/10
+             (I/C-2.1.3.2.7)]
+             Turistik Mağazalara Verilen Müşteri Bulma/ Götürme
+   810                                                                                 10/10
+             Hizmetleri[KDVGUT-(I/C-2.1.3.2.8)]
+             Spor Kulüplerinin Yayın, Reklâm ve İsim Hakkı Gelirlerine Konu
+  811                                                                                  10/10
+             İşlemleri[KDVGUT-(I/C-2.1.3.2.9)]
+   812       Temizlik Hizmeti[KDVGUT-(I/C-2.1.3.2.10)]                                 10/10
+   813       Çevre ve Bahçe Bakım Hizmetleri[KDVGUT-(I/C-2.1.3.2.10)]                  10/10
+   814       Servis Taşımacılığı Hizmeti[KDVGUT-(I/C-2.1.3.2.11)]                      10/10
+   815       Her Türlü Baskı ve Basım Hizmetleri[KDVGUT-(I/C-2.1.3.2.12)]              10/10
+             Hurda Metalden Elde Edilen Külçe Teslimleri[KDVGUT-(I/C-
+   816                                                                                 10/10
+             2.1.3.3.1)]
+             Hurda Metalden Elde Edilenler Dışındaki Bakır, Çinko, Demir
+   817       Çelik, Alüminyum ve Kurşun Külçe Teslimi [KDVGUT-(I/C-                    10/10
+             2.1.3.3.1)]
+             Bakır, Çinko, Alüminyum ve Kurşun Ürünlerinin Teslimi[KDVGUT-
+   818                                                                                 10/10
+             (I/C-2.1.3.3.2)]
+             İstisnadan Vazgeçenlerin Hurda ve Atık Teslimi[KDVGUT-(I/C-
+   819                                                                                 10/10
+             2.1.3.3.3)]
+             Metal, Plastik, Lastik, Kauçuk, Kâğıt ve Cam Hurda ve Atıklardan
+   820                                                                                 10/10
+             Elde Edilen Hammadde Teslimi[KDVGUT-(I/C-2.1.3.3.4)]
+             Pamuk, Tiftik, Yün ve Yapağı İle Ham Post ve Deri
+   821                                                                                 10/10
+             Teslimleri[KDVGUT-(I/C-2.1.3.3.5)]
+   822       Ağaç ve Orman Ürünleri Teslimi[KDVGUT-(I/C-2.1.3.3.6)]                    10/10
+   823       Yük Taşımacılığı Hizmeti [KDVGUT-(I/C-2.1.3.2.11)]                        10/10
+   824       Ticari Reklam Hizmetleri [KDVGUT-(I/C-2.1.3.2.15)]                        10/10
+   825       Demir-Çelik Ürünlerinin Teslimi [KDVGUT-(I/C-2.1.3.3.8)]                  10/10
+
+
+
+
+UBL-TR Kod Listeleri                                                                Temmuz 2026

@@ -1,0 +1,102 @@
+{{-- Sistem yönetimi · Finansal ana veri · Döviz kurları --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Döviz kurları', active: true }],
+    groups: canManage ? [{ caption: 'TCMB', items: [{ text: 'TCMB kurlarını al', icon: 'ti ti-refresh', variant: 'primary', type: 'submit', form: 'import-form' }] }, { caption: 'Liste', items: [{ text: 'Para birimleri', icon: 'ti ti-coins', href: links.currencies }] }] : [{ caption: 'Liste', items: [{ text: 'Para birimleri', icon: 'ti ti-coins', href: links.currencies }] }]
+  })
+  @!component('ui::components/page_header', {
+    title: 'Döviz kurları',
+    breadcrumbs: [{ label: 'Sistem yönetimi' }, { label: 'Finansal ana veri' }, { label: 'Döviz kurları' }],
+    meta: bulletin ? [{ icon: 'ti ti-calendar', text: 'Geçerli bülten: ' + bulletin }, { text: rows.length + ' para birimi' }] : [{ text: 'Henüz kur yok' }]
+  })
+  @if(message)
+    @!component('ui::components/alert', { variant: 'info', message: message })
+  @end
+  @include('base::partials/_messages')
+  <form id="import-form" method="POST" action="{{ links.import }}" data-turbo="false" hidden>
+    {{ csrfField() }}
+    <input type="hidden" name="date" value="{{ date }}" />
+  </form>
+  <form method="GET" action="{{ links.index }}" class="ax-inline-form" style="display:flex;gap:12px;align-items:flex-end;margin:0 0 16px">
+    @!component('ui::components/input', { name: 'date', type: 'date', label: 'Tarih', value: date, hint: 'O gün veya öncesindeki son iş gününün kuru gösterilir' })
+    @!component('ui::components/button', { text: 'Göster', type: 'submit', variant: 'secondary' })
+  </form>
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Kod</th>
+        <th scope="col">Para birimi</th>
+        @each(t in types)
+          <th scope="col" class="ax-num">{{ rateTypeLabels[t] }}</th>
+        @end
+        <th scope="col">Kaynak</th>
+      @end
+      @each(row in rows)
+        @let(manual = types.filter((t) => row.rates[t] && row.rates[t].source === 'manual'))
+        <tr>
+          <td class="ax-mono">{{ row.code }}</td>
+          <td>{{ row.name }}</td>
+          @each(t in types)
+            <td class="ax-num ax-mono">{{ row.rates[t] ? shortRate(row.rates[t].rate) : '—' }}{{ row.rates[t] && row.rates[t].source === 'manual' ? ' *' : '' }}</td>
+          @end
+          <td>
+            @if(manual.length)
+              @!component('ui::components/badge', { text: 'Elle düzeltilmiş', variant: 'warning' })
+            @else
+              @!component('ui::components/badge', { text: 'TCMB', variant: 'neutral' })
+            @end
+          </td>
+        </tr>
+      @end
+    @end
+    <p class="ax-muted" style="margin-top:8px">* Elle girilen kur. Kurlar 1 birim yabancı paranın TL karşılığıdır; TCMB'nin 100 birim için verdiği kurlar (JPY) 1 birime çevrilmiştir.</p>
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-arrows-exchange', title: 'Bu tarih için kur yok', description: 'Kurlar iş günlerinde 15:45’te TCMB’den otomatik alınır. Hemen almak için “TCMB kurlarını al” düğmesini kullanın.' })
+  @end
+  @if(canManage)
+    @component('ui::components/accordion', { title: 'Elle kur gir veya düzelt', open: Boolean(failure) })
+      <form id="manual-rate-form" method="POST" action="{{ links.manual }}" data-turbo="false">
+        {{ csrfField() }}
+        <div class="ax-form-grid">
+          @component('ui::components/field_group', { title: 'Kur' })
+            @!component('ui::components/select', { name: 'currencyCode', label: 'Para birimi', value: values.currencyCode, options: currencyOptions, searchable: true, required: true, placeholder: 'Para birimi seçin', error: err('currencyCode') })
+            @!component('ui::components/input', { name: 'date', type: 'date', label: 'Tarih', value: values.date, required: true, error: err('date') })
+            @!component('ui::components/select', { name: 'type', label: 'Tür', value: values.type, options: typeOptions, required: true, error: err('type') })
+            @!component('ui::components/input', { name: 'rate', label: 'Kur (TL)', value: values.rate, required: true, error: err('rate'), inputmode: 'decimal', hint: 'Ör. 51,2131 — en çok 6 ondalık. TCMB kurunu silmez, onun önüne geçer.' })
+          @end
+        </div>
+        @!component('ui::components/button', { text: 'Kuru kaydet', type: 'submit', variant: 'primary' })
+      </form>
+      @if(manualRows.length)
+        <h4 style="margin:20px 0 8px">Bu tarihte geçerli elle girilen kurlar</h4>
+        @component('ui::components/data_table', {})
+          @slot('header')
+            <th scope="col">Kod</th>
+            <th scope="col">Tarih</th>
+            <th scope="col">Tür</th>
+            <th scope="col" class="ax-num">Kur</th>
+            <th scope="col"></th>
+          @end
+          @each(r in manualRows)
+            <tr>
+              <td class="ax-mono">{{ r.currencyCode }}</td>
+              <td class="ax-mono">{{ r.date }}</td>
+              <td>{{ rateTypeLabels[r.type] }}</td>
+              <td class="ax-num ax-mono">{{ r.rate }}</td>
+              <td>
+                <form method="POST" action="{{ links.remove }}" data-turbo="false">
+                  {{ csrfField() }}
+                  <input type="hidden" name="currencyCode" value="{{ r.currencyCode }}" />
+                  <input type="hidden" name="date" value="{{ r.date }}" />
+                  <input type="hidden" name="type" value="{{ r.type }}" />
+                  @!component('ui::components/button', { text: 'Sil', icon: 'ti ti-trash', type: 'submit', variant: 'subtle', size: 'sm' })
+                </form>
+              </td>
+            </tr>
+          @end
+        @end
+      @end
+    @end
+  @end
+@end

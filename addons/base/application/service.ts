@@ -16,6 +16,8 @@ export interface BaseDeps {
   readonly t: BaseTables
   readonly provider: PermissionCache
   readonly credentials: CredentialAccess
+  /** Şirket oluşturulduğu transaction içinde çağrılır (varsayılan vergi ve koşullar). */
+  readonly companyCreated?: (companyId: string, ctx: HandlerContext) => Promise<void>
 }
 
 export function toCompanyDto(r: CompanyRow): CompanyDto {
@@ -93,6 +95,7 @@ export async function insertCompany(deps: BaseDeps, input: CompanyInput, ctx: Ha
     throw new ConflictError(`"${input.code}" kodlu bir şirket zaten var.`)
   const row = companyRow(input, ctx.newId(), ctx.now().toISOString())
   await deps.t.companies.insert(row)
+  await deps.companyCreated?.(row.id, ctx)
   ctx.audit.resource('company', row.id)
   return row
 }

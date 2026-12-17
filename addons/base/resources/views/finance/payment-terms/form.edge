@@ -1,0 +1,65 @@
+{{-- Sistem yönetimi · Finansal ana veri · Ödeme koşulu --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: term ? 'Ödeme koşulu' : 'Yeni ödeme koşulu', active: true }],
+    groups: canManage ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'term-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] }] : []
+  })
+  <div style="height: 14px"></div>
+  @if(term)
+    @!component('ui::components/record_header', {
+      number: term.lines.length + ' taksit',
+      title: term.name,
+      variant: term.isActive ? 'primary' : 'neutral',
+      meta: [{ icon: 'ti ti-calendar-due', text: term.summary }]
+    })
+  @else
+    @!component('ui::components/page_header', { title: 'Yeni ödeme koşulu', breadcrumbs: [{ label: 'Finansal ana veri' }, { label: 'Ödeme koşulları', url: links.index }, { label: 'Yeni' }] })
+  @end
+  @include('base::partials/_messages')
+  <form id="term-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(term)
+      <input type="hidden" name="version" value="{{ term.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Tanım' })
+          @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, required: true, readonly: !canManage, error: err('name'), hint: 'Ör. 30 gün, %50 peşin %50 60 gün' })
+          @if(term)
+            @!component('ui::components/switch', { name: 'isActive', value: 'true', checked: values.isActive, label: 'Etkin', description: 'Pasif koşul yeni belgelerde seçilemez.', disabled: !canManage })
+          @end
+        @end
+      </div>
+    @end
+    @component('ui::components/accordion', { title: 'Vade satırları', open: true })
+      <p class="ax-muted" style="margin:0 0 12px">Yüzdelerin toplamı %100 olmalı. Gün, belge tarihinden itibaren sayılır; "ayın günü" verilirse vade o tarihten sonraki ilk ayın o gününe kaydırılır. Boş satırlar dikkate alınmaz.</p>
+      @if(err('lines'))
+        @!component('ui::components/alert', { variant: 'danger', message: 'Satırlar: ' + err('lines') })
+      @end
+      @component('ui::components/data_table', {})
+        @slot('header')
+          <th scope="col">#</th>
+          <th scope="col">Yüzde (%)</th>
+          <th scope="col">Gün</th>
+          <th scope="col">Ayın günü</th>
+        @end
+        @each((line, i) in lines)
+          <tr>
+            <td>{{ i + 1 }}</td>
+            <td>
+              @!component('ui::components/input', { name: 'lines[' + i + '][percent]', id: 'line-' + i + '-percent', value: line.percent, size: 'sm', readonly: !canManage, inputmode: 'decimal', error: err('lines[' + i + '].percent'), placeholder: i === 0 ? '100' : '' })
+            </td>
+            <td>
+              @!component('ui::components/input', { name: 'lines[' + i + '][days]', id: 'line-' + i + '-days', value: line.days, size: 'sm', readonly: !canManage, inputmode: 'numeric', error: err('lines[' + i + '].days'), placeholder: i === 0 ? '0' : '' })
+            </td>
+            <td>
+              @!component('ui::components/input', { name: 'lines[' + i + '][dayOfMonth]', id: 'line-' + i + '-dom', value: line.dayOfMonth, size: 'sm', readonly: !canManage, inputmode: 'numeric', error: err('lines[' + i + '].dayOfMonth'), placeholder: '—' })
+            </td>
+          </tr>
+        @end
+      @end
+    @end
+  </form>
+@end
