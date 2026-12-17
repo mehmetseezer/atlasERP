@@ -5,7 +5,7 @@
  * Kaynak: docs/design/kurumsal-v4.
  */
 
-/* ── İşlem bölmesi: sayfa sekmeleri + düz işlem çubuğu ─── */
+/* ── İşlem bölmesi: komut satırı + (gerekirse) sekme satırı ─── */
 .ax-apane {
   position: sticky;
   top: -16px;
@@ -14,13 +14,20 @@
   background: var(--ax-surface);
   border-bottom: 1px solid var(--ax-border);
 }
+.ax-apane__bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 40px;
+  padding: 0 8px;
+}
 .ax-apane__tabs {
   display: flex;
   align-items: center;
   gap: 2px;
   height: 36px;
   padding: 0 8px;
-  border-bottom: 1px solid var(--ax-border);
+  border-top: 1px solid var(--ax-border);
 }
 .ax-apane__back {
   display: grid;
@@ -83,9 +90,6 @@
   text-decoration: none;
   cursor: pointer;
 }
-.ax-apane__tabs {
-  border-bottom: 0;
-}
 .ax-apane__cmds,
 .ax-apane__group {
   display: flex;
@@ -123,7 +127,8 @@
     margin: -12px -12px 0;
     top: -12px;
   }
-  .ax-apane__tabs {
+  .ax-apane__tabs,
+  .ax-apane__cmds {
     overflow-x: auto;
   }
   .ax-apane__end span {

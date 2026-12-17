@@ -424,6 +424,7 @@
   background: var(--ax-selected);
 }
 .ax-modfly__item .ax-modsw__icon {
+  flex: none;
   background: var(--ax-subtle);
   color: var(--ax-fg-2);
 }
@@ -435,7 +436,7 @@
   display: block;
   font: var(--ax-body1-strong);
 }
-.ax-modfly__item span {
+.ax-modfly__item span:not(.ax-modsw__icon) {
   display: block;
   font: var(--ax-caption1);
   color: var(--ax-fg-3);

@@ -1,7 +1,8 @@
 {{--
-  Atlas v4 — İşlem bölmesi (D365 F&O action pane): tek satır. Solda geri, ardından standart
-  komutlar sade düğmeler halinde (Kaydet, + Yeni, Sil …), ardından sayfa sekmeleri; sağ uçta
-  ikincil bağlantılar. Büyük vurgulu düğme ve grup etiketi kullanılmaz (D365'te yoktur).
+  Atlas v4 — İşlem bölmesi (D365 / Fluent 2 komut çubuğu). İki satır:
+    1. Komut satırı: geri, standart komutlar sade düğmeler halinde (Kaydet, + Yeni, Sil …),
+       sağ uçta ikincil bağlantılar. Büyük vurgulu düğme ve grup etiketi yoktur.
+    2. Sekme satırı: yalnızca birden fazla sekme ya da bağlantılı sekme varsa çizilir.
   Ana içeriğin en üstüne yapışır, kenarlara taşar.
   Props:
     backUrl: geri bağlantısı
@@ -15,15 +16,16 @@
 @let(links = $props.get('links') || [])
 @let(groups = ($props.get('groups') || []).filter((g) => g.items && g.items.length))
 @let(endItems = $props.get('end') || [])
+@let(showTabs = tabs.length > 1 || tabs.some((t) => t.href))
 <div class="ax-apane">
-  <nav class="ax-apane__tabs" aria-label="{{ $props.get('label') || 'İşlem bölmesi' }}">
+  <div class="ax-apane__bar" role="toolbar" aria-label="{{ $props.get('label') || 'İşlem bölmesi' }}">
     @if($props.get('backUrl'))
       <a class="ax-apane__back" href="{{ $props.get('backUrl') }}" aria-label="Geri dön" title="Geri dön">
         <i class="ti ti-arrow-left" aria-hidden="true"></i>
       </a>
     @end
     @if(groups.length)
-      <div class="ax-apane__cmds" role="toolbar" aria-label="İşlemler">
+      <div class="ax-apane__cmds">
         @each((group, gi) in groups)
           @if(gi > 0)
             <span class="ax-apane__sep" aria-hidden="true"></span>
@@ -43,12 +45,6 @@
           </div>
         @end
       </div>
-      @if(tabs.length)
-        <span class="ax-apane__sep ax-apane__sep--tabs" aria-hidden="true"></span>
-      @end
-    @end
-    @each(tab in tabs)
-      <a class="ax-apane__tab" href="{{ tab.href || '#' }}" {{ tab.active ? html.attrs({ 'aria-current': 'page' }) : '' }}>{{ tab.label }}</a>
     @end
     @if(links.length || endItems.length)
       <div class="ax-apane__end">
@@ -65,5 +61,12 @@
         @end
       </div>
     @end
-  </nav>
+  </div>
+  @if(showTabs)
+    <nav class="ax-apane__tabs" aria-label="Sayfa bölümleri">
+      @each(tab in tabs)
+        <a class="ax-apane__tab" href="{{ tab.href || '#' }}" {{ tab.active ? html.attrs({ 'aria-current': 'page' }) : '' }}>{{ tab.label }}</a>
+      @end
+    </nav>
+  @end
 </div>
