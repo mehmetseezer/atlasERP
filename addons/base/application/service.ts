@@ -10,6 +10,7 @@ import {
   type UserRow,
 } from './ports/identity-store.ts'
 import { lastAdmin } from '../domain/errors.ts'
+import { ROLE_TEMPLATES } from '../domain/role-templates.ts'
 
 /** Handler'ların paylaştığı bağımlılıklar (composition root'ta bir kez kurulur). */
 export interface BaseDeps {
@@ -95,9 +96,30 @@ export async function insertCompany(deps: BaseDeps, input: CompanyInput, ctx: Ha
     throw new ConflictError(`"${input.code}" kodlu bir şirket zaten var.`)
   const row = companyRow(input, ctx.newId(), ctx.now().toISOString())
   await deps.t.companies.insert(row)
+  await seedRoleTemplates(deps, row.id, ctx)
   await deps.companyCreated?.(row.id, ctx)
   ctx.audit.resource('company', row.id)
   return row
+}
+
+/** Şablon rolleri şirkete yükler (sistem yöneticisi rolü kurulumda ayrıca açılır). */
+export async function seedRoleTemplates(deps: BaseDeps, companyId: string, ctx: HandlerContext): Promise<void> {
+  const nowIso = ctx.now().toISOString()
+  for (const template of ROLE_TEMPLATES) {
+    const id = ctx.newId()
+    await deps.t.roles.insert({
+      id,
+      company_id: companyId,
+      name: template.name,
+      description: template.description,
+      template_key: template.key,
+      is_system_admin: 0,
+      version: 1,
+      created_at: nowIso,
+      updated_at: nowIso,
+    })
+    for (const permission of template.permissions) await deps.t.rolePermissions.insert({ role_id: id, permission })
+  }
 }
 
 export async function insertUser(

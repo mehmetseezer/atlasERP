@@ -6,6 +6,7 @@ import {
   ListCompanies,
   ListRoles,
   ListUsers,
+  ListUsersByRole,
   type CompanyDto,
   type RoleDto,
   type UserDetailDto,
@@ -108,5 +109,21 @@ export function queryHandlers(deps: BaseDeps) {
       return toRoleDto(deps, row)
     },
   }
-  return [listCompanies, getCompany, listUsers, getUser, listRoles, getRole] as const
+  const listUsersByRole: QueryHandlerRegistration<{ roleId: string }, UserDto[]> = {
+    query: ListUsersByRole,
+    access: { permission: 'base.user.read' },
+    async handle(input, ctx) {
+      const role = await deps.t.roles.findOne({ id: id(input?.roleId), company_id: ctx.companyId! })
+      if (!role) throw roleNotFound(id(input?.roleId))
+      const userIds = new Set(
+        (await deps.t.userRoles.find({ role_id: role.id, company_id: ctx.companyId! })).map((r) => r.user_id)
+      )
+      const rows = (await deps.t.users.find({ is_active: 1 }, { orderBy: [['name', 'asc']] })).filter((u) =>
+        userIds.has(u.id)
+      )
+      return Promise.all(rows.map((r) => toUserDto(deps, r)))
+    },
+  }
+
+  return [listUsersByRole, listCompanies, getCompany, listUsers, getUser, listRoles, getRole] as const
 }

@@ -172,6 +172,15 @@ export const ListTaxes = defineQuery<
   TaxDto[]
 >('base.list-taxes.v1')
 export const GetTax = defineQuery<{ readonly id: string }, TaxDto>('base.get-tax.v1')
+/**
+ * Belge tarihine göre uygulanacak vergiler (base sözleşmesi ResolveTaxes). Verilen her vergi
+ * kimliği, oran geçmişindeki (eski ↔ yeni oran zinciri) o tarihte geçerli sürüme çevrilir ve
+ * yönle (satış/alış) uyumu denetlenir. Ör. ürünün KDV %20'si, 2023-07-09 tarihli belgede KDV %18 olur.
+ */
+export const ResolveTaxes = defineQuery<
+  { readonly taxIds: readonly string[]; readonly date: string; readonly direction: 'sale' | 'purchase' },
+  TaxDto[]
+>('base.resolve-taxes.v1')
 
 export const ListPaymentTerms = defineQuery<{ readonly includeInactive?: boolean }, PaymentTermDto[]>(
   'base.list-payment-terms.v1'
