@@ -1,0 +1,41 @@
+{{-- Sistem yönetimi · Genel ana veri · Banka kaydı --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: bank ? 'Banka' : 'Yeni banka', active: true }],
+    groups: canManage ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'bank-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] }] : []
+  })
+  <div style="height: 14px"></div>
+  @if(bank)
+    @!component('ui::components/record_header', {
+      number: bank.eftCode,
+      title: bank.name,
+      variant: bank.isActive ? 'primary' : 'neutral',
+      meta: [{ icon: 'ti ti-building-bank', text: bank.swift || 'SWIFT kodu yok' }]
+    })
+  @else
+    @!component('ui::components/page_header', { title: 'Yeni banka', breadcrumbs: [{ label: 'Genel ana veri' }, { label: 'Bankalar', url: links.index }, { label: 'Yeni' }] })
+  @end
+  @include('base::partials/_messages')
+  <form id="bank-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(bank)
+      <input type="hidden" name="version" value="{{ bank.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Kimlik' })
+          @!component('ui::components/input', { name: 'eftCode', label: 'EFT kodu', value: values.eftCode, required: true, readonly: !canManage, error: err('eftCode'), inputmode: 'numeric', hint: 'TCMB banka kodu, 4 haneli rakam' })
+          @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, required: true, readonly: !canManage, error: err('name') })
+          @!component('ui::components/input', { name: 'swift', label: 'SWIFT (BIC)', value: values.swift, readonly: !canManage, error: err('swift'), hint: '8 veya 11 karakter' })
+        @end
+        @if(bank)
+          @component('ui::components/field_group', { title: 'Durum' })
+            @!component('ui::components/switch', { name: 'isActive', value: 'true', checked: values.isActive, label: 'Etkin', description: 'Pasif banka yeni kayıtlarda seçilemez.', disabled: !canManage })
+          @end
+        @end
+      </div>
+    @end
+  </form>
+@end

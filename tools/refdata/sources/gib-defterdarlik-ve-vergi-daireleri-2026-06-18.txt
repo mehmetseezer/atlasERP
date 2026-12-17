@@ -1,0 +1,1193 @@
+                                                                DEFTERDARLIK (*) VE VERGİ DAİRELERİ LİSTESİ
+                                                                                          860
+Defterdarlık (Eskişehir Defterdarlığı) (*)                                                           1
+       (*) Vergi dairesi ve tahsil dairesi sıfatı bulunan Defterdarlık
+
+       Eskişehir Defterdarlığına bağlı Şube                                          15
+
+
+Vergi Dairesi Müdürlüğü (Şubesi Olan Dahil)                                                        859
+       Vergi Dairesi Müdürlüğüne bağlı Şub                                          218
+
+
+
+
+                                                               İLÇE (**)                  MUH.BİR.
+                  İL                                                                                                        VERGİ DAİRESİ
+                                                     (6360 sayılı Kanunla Merkez)          KODU
+
+
+
+
+   01 ADANA                                           Merkez                               01250         Adana İhtisas Vergi Dairesi Müdürlüğü
+   01 ADANA                                           Merkez                               01251         5 Ocak Vergi Dairesi Müdürlüğü
+   01 ADANA                                           Merkez                               01252         Yüreğir Vergi Dairesi Müdürlüğü
+   01 ADANA                                           Merkez                               01253         Seyhan Vergi Dairesi Müdürlüğü
+   01 ADANA                                           Merkez                               01254         Ziyapaşa Vergi Dairesi Müdürlüğü
+   01 ADANA                                           Merkez                               01255         Çukurova Vergi Dairesi Müdürlüğü
+   01 ADANA                                           Merkez (**) Ceyhan                   01201         Ceyhan Vergi Dairesi Müdürlüğü
+   01 ADANA                                           Merkez (**) Kozan                    01203         Kozan Vergi Dairesi Müdürlüğü
+   01 ADANA                                           Merkez (**) Karataş                  01205         Karataş Vergi Dairesi Müdürlüğü
+   01 ADANA                                           Merkez (**) Pozantı                  01256         Pozantı Vergi Dairesi Müdürlüğü
+   01 ADANA                                           Merkez (**) İmamoğlu                 01257         İmamoğlu Vergi Dairesi Müdürlüğü
+   01 ADANA                                           Merkez (**) Karaisalı                01258         Karaisalı Vergi Dairesi Müdürlüğü
+   01 ADANA                                           Merkez (**) Yumurtalık               01259         Yumurtalık Vergi Dairesi Müdürlüğü
+   01 ADANA                                           Merkez (**) Tufanbeyli               01260         Tufanbeyli Vergi Dairesi Müdürlüğü
+   01 ADANA                                           Merkez (**) Feke                     01261         Feke Vergi Dairesi Müdürlüğü
+   01 ADANA                                           Merkez (**) Saimbeyli                01262         Saimbeyli Vergi Dairesi Müdürlüğü
+   01 ADANA                                           Merkez (**) Aladağ                   01263         Aladağ Vergi Dairesi Müdürlüğü
+   02 ADIYAMAN                                        Merkez                               02260         Adıyaman Vergi Dairesi Müdürlüğü
+   02 ADIYAMAN                                        Merkez                               02266         Karakuş Vergi Dairesi Müdürlüğü
+   02 ADIYAMAN                                                 Gerger                                             Gerger Şubesi
+   02 ADIYAMAN                                                 Samsat                                             Samsat Şubesi
+   02 ADIYAMAN                                                 Tut                                                Tut Şubesi
+   02 ADIYAMAN                                        Kahta                                02261         Kahta Vergi Dairesi Müdürlüğü
+   02 ADIYAMAN                                        Besni                                02262         Besni Vergi Dairesi Müdürlüğü
+   02 ADIYAMAN                                        Gölbaşı                              02263         Gölbaşı Vergi Dairesi Müdürlüğü
+   02 ADIYAMAN                                        Çelikhan                             02264         Çelikhan Vergi Dairesi Müdürlüğü
+   02 ADIYAMAN                                        Sincik                               02265         Sincik Vergi Dairesi Müdürlüğü
+   03 AFYONKARAHİSAR                                  Merkez                               03201         Tınaztepe Vergi Dairesi Müdürlüğü
+   03 AFYONKARAHİSAR                                  Merkez                               03280         Kocatepe Vergi Dairesi Müdürlüğü
+   03 AFYONKARAHİSAR                                  Merkez                               03273         Çiğiltepe Vergi Dairesi Müdürlüğü
+   03 AFYONKARAHİSAR                                           Bayat                                              Bayat Şubesi
+   03 AFYONKARAHİSAR                                           Hocalar                                            Hocalar Şubesi
+   03 AFYONKARAHİSAR                                           Kızılören                                          Kızılören Şubesi
+   03 AFYONKARAHİSAR                                  Dinar                                03260         Dinar Vergi Dairesi Müdürlüğü
+   03 AFYONKARAHİSAR                                  Bolvadin                             03261         Bolvadin Vergi Dairesi Müdürlüğü
+   03 AFYONKARAHİSAR                                  Emirdağ                              03262         Emirdağ Vergi Dairesi Müdürlüğü
+   03 AFYONKARAHİSAR                                  Sandıklı                             03263         Sandıklı Vergi Dairesi Müdürlüğü
+   03 AFYONKARAHİSAR                                  İscehisar                            03264         İscehisar Vergi Dairesi Müdürlüğü
+   03 AFYONKARAHİSAR                                  Çay                                  03202         Çay Vergi Dairesi Müdürlüğü
+   03 AFYONKARAHİSAR                                  Sinanpaşa                            03265         Sinanpaşa Vergi Dairesi Müdürlüğü
+   03 AFYONKARAHİSAR                                  Şuhut                                03266         Şuhut Vergi Dairesi Müdürlüğü
+   03 AFYONKARAHİSAR                                  İhsaniye                             03267         İhsaniye Vergi Dairesi Müdürlüğü
+   03 AFYONKARAHİSAR                                  Sultandağı                           03268         Sultandağı Vergi Dairesi Müdürlüğü
+   03 AFYONKARAHİSAR                                  Çobanlar                             03269         Çobanlar Vergi Dairesi Müdürlüğü
+   03 AFYONKARAHİSAR                                  Dazkırı                              03270         Dazkırı Vergi Dairesi Müdürlüğü
+   03 AFYONKARAHİSAR                                  Başmakçı                             03271         Başmakçı Vergi Dairesi Müdürlüğü
+   03 AFYONKARAHİSAR                                  Evciler                              03272         Evciler Vergi Dairesi Müdürlüğü
+   04 AĞRI                                            Merkez                               04260         Ağrı Vergi Dairesi Müdürlüğü
+   04 AĞRI                                            Merkez                               04266         İshakpaşa Vergi Dairesi Müdürlüğü
+   04 AĞRI                                                     Hamur                                              Hamur Şubesi
+   04 AĞRI                                                     Taşlıçay                                           Taşlıçay Şubesi
+   04 AĞRI                                            Doğubeyazıt                          04261         Doğubeyazıt Vergi Dairesi Müdürlüğü
+   04 AĞRI                                            Patnos                               04262         Patnos Vergi Dairesi Müdürlüğü
+   04 AĞRI                                            Diyadin                              04263         Diyadin Vergi Dairesi Müdürlüğü
+   04 AĞRI                                            Eleşkirt                             04264         Eleşkirt Vergi Dairesi Müdürlüğü
+   04 AĞRI                                            Tutak                                04265         Tutak Vergi Dairesi Müdürlüğü
+   05 AMASYA                                          Merkez                               05260         Amasya Vergi Dairesi Müdürlüğü
+   05 AMASYA                                                   Hamamözü                                           Hamamözü Şubesi
+   05 AMASYA                                          Merzifon                             05261         Merzifon Vergi Dairesi Müdürlüğü
+   05 AMASYA                                          Gümüşhacıköy                         05262         Gümüşhacıköy Vergi Dairesi Müdürlüğü
+   05 AMASYA                                          Taşova                               05263         Taşova Vergi Dairesi Müdürlüğü
+   05 AMASYA                                          Suluova                              05264         Suluova Vergi Dairesi Müdürlüğü
+   05 AMASYA                                          Göynücek                             05265         Göynücek Vergi Dairesi Müdürlüğü
+   06 ANKARA                                          Merkez                               06280         Anadolu İhtisas Vergi Dairesi Müdürlüğü
+   06 ANKARA                                          Merkez                               06281         Ankara İhtisas Vergi Dairesi Müdürlüğü
+   06 ANKARA                                          Merkez                               06282         Harçlar Vergi Dairesi Müdürlüğü
+   06 ANKARA                                          Merkez                               06283         Ankara Kurumlar Vergi Dairesi Müdürlüğü
+   06 ANKARA                                          Merkez                               06284         İvedik Vergi Dairesi Müdürlüğü
+   06 ANKARA                                          Merkez                               06285         100. Yıl İhtisas Vergi Dairesi Müdürlüğü
+   06 ANKARA                                          Merkez                               06252         Veraset ve İntikal Vergi Dairesi Müdürlüğü
+   06 ANKARA                                          Merkez                               06253         Kavaklıdere Vergi Dairesi Müdürlüğü
+   06 ANKARA                                          Merkez                               06254         Maltepe Vergi Dairesi Müdürlüğü
+   06 ANKARA                                          Merkez                               06255         Yenimahalle Vergi Dairesi Müdürlüğü
+
+
+
+
+                                                                                                                                                      Defterdarlık ve Vergi Daireleri
+                                                                                          1 / 13                                                                        2026-06-18
+06 ANKARA      Merkez                           06257   Çankaya Vergi Dairesi Müdürlüğü
+06 ANKARA      Merkez                           06258   Kızılbey Vergi Dairesi Müdürlüğü
+06 ANKARA      Merkez                           06259   Mithatpaşa Vergi Dairesi Müdürlüğü
+06 ANKARA      Merkez                           06260   Ulus Vergi Dairesi Müdürlüğü
+06 ANKARA      Merkez                           06261   Yıldırım Beyazıt Vergi Dairesi Müdürlüğü
+06 ANKARA      Merkez                           06262   Seğmenler Vergi Dairesi Müdürlüğü
+06 ANKARA      Merkez                           06264   Dikimevi Vergi Dairesi Müdürlüğü
+06 ANKARA      Merkez                           06265   Doğanbey Vergi Dairesi Müdürlüğü
+06 ANKARA      Merkez                           06266   Yeğenbey Vergi Dairesi Müdürlüğü
+06 ANKARA      Merkez                           06268   Hitit Vergi Dairesi Müdürlüğü
+06 ANKARA      Merkez                           06269   Yahya Galip Vergi Dairesi Müdürlüğü
+06 ANKARA      Merkez                           06270   Muhammet Karagüzel Vergi Dairesi Müdürlüğü
+06 ANKARA      Merkez                           06271   Ostim Vergi Dairesi Müdürlüğü
+06 ANKARA      Merkez                           06272   Gölbaşı Vergi Dairesi Müdürlüğü
+06 ANKARA      Merkez                           06273   Sincan Vergi Dairesi Müdürlüğü
+06 ANKARA      Merkez                           06274   Dışkapı Vergi Dairesi Müdürlüğü
+06 ANKARA      Merkez                           06275   Etimesgut Vergi Dairesi Müdürlüğü
+06 ANKARA      Merkez                           06276   Başkent Vergi Dairesi Müdürlüğü
+06 ANKARA      Merkez                           06277   Cumhuriyet Vergi Dairesi Müdürlüğü
+06 ANKARA      Merkez                           06278   Keçiören Vergi Dairesi Müdürlüğü
+06 ANKARA      Merkez                           06292   Beytepe Vergi Dairesi Müdürlüğü
+06 ANKARA              Merkez (**) Çamlıdere                     Çamlıdere Şubesi
+06 ANKARA              Merkez (**) Güdül                         Güdül Şubesi
+06 ANKARA              Merkez (**) Evren                         Evren Şubesi
+06 ANKARA      Merkez (**) Kahramankazan        06279   Kahramankazan Vergi Dairesi Müdürlüğü
+06 ANKARA      Merkez (**) Polatlı              06205   Polatlı Vergi Dairesi Müdürlüğü
+06 ANKARA      Merkez (**) Şereflikoçhisar      06207   Şereflikoçhisar Vergi Dairesi Müdürlüğü
+06 ANKARA      Merkez (**) Beypazarı            06209   Beypazarı Vergi Dairesi Müdürlüğü
+06 ANKARA      Merkez (**) Çubuk                06211   Çubuk Vergi Dairesi Müdürlüğü
+06 ANKARA      Merkez (**) Haymana              06213   Haymana Vergi Dairesi Müdürlüğü
+06 ANKARA      Merkez (**) Elmadağ              06215   Elmadağ Vergi Dairesi Müdürlüğü
+06 ANKARA      Merkez (**) Akyurt               06286   Akyurt Vergi Dairesi Müdürlüğü
+06 ANKARA      Merkez (**) Kızılcahamam         06287   Kızılcahamam Vergi Dairesi Müdürlüğü
+06 ANKARA      Merkez (**) Nallıhan             06288   Nallıhan Vergi Dairesi Müdürlüğü
+06 ANKARA      Merkez (**) Ayaş                 06289   Ayaş Vergi Dairesi Müdürlüğü
+06 ANKARA      Merkez (**) Balâ                 06290   Bala Vergi Dairesi Müdürlüğü
+06 ANKARA      Merkez (**) Kalecik              06291   Kalecik Vergi Dairesi Müdürlüğü
+07 ANTALYA     Merkez                           07251   Üçkapılar Vergi Dairesi Müdürlüğü
+07 ANTALYA     Merkez                           07252   Kalekapı Vergi Dairesi Müdürlüğü
+07 ANTALYA     Merkez                           07253   Muratpaşa Vergi Dairesi Müdürlüğü
+07 ANTALYA     Merkez                           07254   Düden Vergi Dairesi Müdürlüğü
+07 ANTALYA     Merkez                           07255   Antalya Kurumlar Vergi Dairesi Müdürlüğü
+07 ANTALYA     Merkez                           07256   Antalya İhtisas Vergi Dairesi Müdürlüğü
+07 ANTALYA     Merkez                           07263   Falez Vergi Dairesi Müdürlüğü
+07 ANTALYA             Merkez (**) Gündoğmuş                     Gündoğmuş Şubesi
+07 ANTALYA             Merkez (**) İbradı                        İbradı Şubesi
+07 ANTALYA     Merkez (**) Korkuteli            07257   Korkuteli Vergi Dairesi Müdürlüğü
+07 ANTALYA     Merkez (**) Alanya               07201   Alanya Vergi Dairesi Müdürlüğü
+07 ANTALYA     Merkez (**) Serik                07202   Serik Vergi Dairesi Müdürlüğü
+07 ANTALYA     Merkez (**) Manavgat             07203   Manavgat Vergi Dairesi Müdürlüğü
+07 ANTALYA     Merkez (**) Elmalı               07204   Elmalı Vergi Dairesi Müdürlüğü
+07 ANTALYA     Merkez (**) Kemer                07205   Kemer Vergi Dairesi Müdürlüğü
+07 ANTALYA     Merkez (**) Kumluca              07206   Kumluca Vergi Dairesi Müdürlüğü
+07 ANTALYA     Merkez (**) Finike               07259   Finike Vergi Dairesi Müdürlüğü
+07 ANTALYA     Merkez (**) Gazipaşa             07260   Gazipaşa Vergi Dairesi Müdürlüğü
+07 ANTALYA     Merkez (**) Kaş                  07258   Kaş Vergi Dairesi Müdürlüğü
+07 ANTALYA     Merkez (**) Demre                07261   Demre Vergi Dairesi Müdürlüğü
+07 ANTALYA     Merkez (**) Akseki               07262   Akseki Vergi Dairesi Müdürlüğü
+08 ARTVİN      Merkez                           08260   Artvin Vergi Dairesi Müdürlüğü
+08 ARTVİN              Murgul                                    Murgul Şubesi
+08 ARTVİN      Hopa                             08261   Hopa Vergi Dairesi Müdürlüğü
+08 ARTVİN      Arhavi                           08262   Arhavi Vergi Dairesi Müdürlüğü
+08 ARTVİN      Borçka                           08263   Borçka Vergi Dairesi Müdürlüğü
+08 ARTVİN      Yusufeli                         08264   Yusufeli Vergi Dairesi Müdürlüğü
+08 ARTVİN      Şavşat                           08265   Şavşat Vergi Dairesi Müdürlüğü
+08 ARTVİN      Ardanuç                          08266   Ardanuç Vergi Dairesi Müdürlüğü
+09 AYDIN       Merkez                           09201   Efeler Vergi Dairesi Müdürlüğü
+09 AYDIN       Merkez                           09280   Güzelhisar Vergi Dairesi Müdürlüğü
+09 AYDIN       Merkez (**) Nazilli              09260   Nazilli Vergi Dairesi Müdürlüğü
+09 AYDIN       Merkez (**) Söke                 09261   Söke Vergi Dairesi Müdürlüğü
+09 AYDIN       Merkez (**) Çine                 09262   Çine Vergi Dairesi Müdürlüğü
+09 AYDIN       Merkez (**) Germencik            09263   Germencik Vergi Dairesi Müdürlüğü
+09 AYDIN       Merkez (**) Kuşadası             09265   Kuşadası Vergi Dairesi Müdürlüğü
+09 AYDIN       Merkez (**) Didim                09281   Didim Vergi Dairesi Müdürlüğü
+09 AYDIN       Merkez (**) İncirliova           09282   İncirliova Vergi Dairesi Müdürlüğü
+09 AYDIN       Merkez (**) Kuyucak              09283   Kuyucak Vergi Dairesi Müdürlüğü
+09 AYDIN       Merkez (**) Bozdoğan             09284   Bozdoğan Vergi Dairesi Müdürlüğü
+09 AYDIN       Merkez (**) Sultanhisar          09285   Sultanhisar Vergi Dairesi Müdürlüğü
+09 AYDIN       Merkez (**) Karacasu             09286   Karacasu Vergi Dairesi Müdürlüğü
+09 AYDIN       Merkez (**) Koçarlı              09287   Koçarlı Vergi Dairesi Müdürlüğü
+09 AYDIN       Merkez (**) Buharkent            09288   Buharkent Vergi Dairesi Müdürlüğü
+09 AYDIN       Merkez (**) Köşk                 09289   Köşk Vergi Dairesi Müdürlüğü
+09 AYDIN       Merkez (**) Yenipazar            09290   Yenipazar Vergi Dairesi Müdürlüğü
+09 AYDIN       Merkez (**) Karpuzlu             09291   Karpuzlu Vergi Dairesi Müdürlüğü
+10 BALIKESİR   Merkez                           10201   Karesi Vergi Dairesi Müdürlüğü
+10 BALIKESİR   Merkez                           10280   Kurtdereli Vergi Dairesi Müdürlüğü
+10 BALIKESİR   Merkez                           10277   Koca Seyit Vergi Dairesi Müdürlüğü
+10 BALIKESİR           Merkez (**) Balya                         Balya Şubesi
+
+
+
+
+                                                                                                     Defterdarlık ve Vergi Daireleri
+                                               2 / 13                                                                  2026-06-18
+10 BALIKESİR   Merkez (**) Ayvalık               10260   Ayvalık Vergi Dairesi Müdürlüğü
+10 BALIKESİR   Merkez (**) Bandırma              10261   Bandırma Vergi Dairesi Müdürlüğü
+10 BALIKESİR   Merkez (**) Burhaniye             10262   Burhaniye Vergi Dairesi Müdürlüğü
+10 BALIKESİR   Merkez (**) Edremit               10263   Edremit Vergi Dairesi Müdürlüğü
+10 BALIKESİR   Merkez (**) Gönen                 10264   Gönen Vergi Dairesi Müdürlüğü
+10 BALIKESİR   Merkez (**) Susurluk              10265   Susurluk Vergi Dairesi Müdürlüğü
+10 BALIKESİR   Merkez (**) Erdek                 10266   Erdek Vergi Dairesi Müdürlüğü
+10 BALIKESİR   Merkez (**) Bigadiç               10267   Bigadiç Vergi Dairesi Müdürlüğü
+10 BALIKESİR   Merkez (**) Sındırgı              10268   Sındırgı Vergi Dairesi Müdürlüğü
+10 BALIKESİR   Merkez (**) Dursunbey             10269   Dursunbey Vergi Dairesi Müdürlüğü
+10 BALIKESİR   Merkez (**) Gömeç                 10270   Gömeç Vergi Dairesi Müdürlüğü
+10 BALIKESİR   Merkez (**) Havran                10271   Havran Vergi Dairesi Müdürlüğü
+10 BALIKESİR   Merkez (**) İvrindi               10272   İvrindi Vergi Dairesi Müdürlüğü
+10 BALIKESİR   Merkez (**) Manyas                10273   Manyas Vergi Dairesi Müdürlüğü
+10 BALIKESİR   Merkez (**) Kepsut                10274   Kepsut Vergi Dairesi Müdürlüğü
+10 BALIKESİR   Merkez (**) Marmara               10275   Marmara Vergi Dairesi Müdürlüğü
+10 BALIKESİR   Merkez (**) Savaştepe             10276   Savaştepe Vergi Dairesi Müdürlüğü
+11 BİLECİK     Merkez                            11260   Bilecik Vergi Dairesi Müdürlüğü
+11 BİLECİK     Merkez                            11265   Kayı Vergi Dairesi Müdürlüğü
+11 BİLECİK             Pazaryeri                                  Pazaryeri Şubesi
+11 BİLECİK             Yenipazar                                  Yenipazar Şubesi
+11 BİLECİK             İnhisar                                    İnhisar Şubesi
+11 BİLECİK     Bozüyük                           11261   Bozüyük Vergi Dairesi Müdürlüğü
+11 BİLECİK     Osmaneli                          11262   Osmaneli Vergi Dairesi Müdürlüğü
+11 BİLECİK     Söğüt                             11263   Söğüt Vergi Dairesi Müdürlüğü
+11 BİLECİK     Gölpazarı                         11264   Gölpazarı Vergi Dairesi Müdürlüğü
+12 BİNGÖL      Merkez                            12260   Bingöl Vergi Dairesi Müdürlüğü
+12 BİNGÖL      Merkez                            12264   Yüzen Ada Vergi Dairesi Müdürlüğü
+12 BİNGÖL              Kiğı                                       Kiğı Şubesi
+12 BİNGÖL              Adaklı                                     Adaklı Şubesi
+12 BİNGÖL              Yayladere                                  Yayladere Şubesi
+12 BİNGÖL              Yedisu                                     Yedisu Şubesi
+12 BİNGÖL      Solhan                            12261   Solhan Vergi Dairesi Müdürlüğü
+12 BİNGÖL      Genç                              12262   Genç Vergi Dairesi Müdürlüğü
+12 BİNGÖL      Karlıova                          12263   Karlıova Vergi Dairesi Müdürlüğü
+13 BİTLİS      Merkez                            13260   Bitlis Vergi Dairesi Müdürlüğü
+13 BİTLİS              Mutki                                      Mutki Şubesi
+13 BİTLİS      Tatvan                            13261   Tatvan Vergi Dairesi Müdürlüğü
+13 BİTLİS      Ahlat                             13262   Ahlat Vergi Dairesi Müdürlüğü
+13 BİTLİS      Göroymak                          13263   Güroymak Vergi Dairesi Müdürlüğü
+13 BİTLİS      Hizan                             13264   Hizan Vergi Dairesi Müdürlüğü
+13 BİTLİS      Adilcevaz                         13265   Adilcevaz Vergi Dairesi Müdürlüğü
+14 BOLU        Merkez                            14260   Bolu Vergi Dairesi Müdürlüğü
+14 BOLU        Merkez                            14267   Köroğlu Vergi Dairesi Müdürlüğü
+14 BOLU                Kıbrıscık                                  Kıbrıscık Şubesi
+14 BOLU                Seben                                      Seben Şubesi
+14 BOLU                Dörtdivan                                  Dörtdivan Şubesi
+14 BOLU        Gerede                            14262   Gerede Vergi Dairesi Müdürlüğü
+14 BOLU        Göynük                            14263   Göynük Vergi Dairesi Müdürlüğü
+14 BOLU        Mudurnu                           14264   Mudurnu Vergi Dairesi Müdürlüğü
+14 BOLU        Mengen                            14265   Mengen Vergi Dairesi Müdürlüğü
+14 BOLU        Yeniçağa                          14266   Yeniçağa Vergi Dairesi Müdürlüğü
+15 BURDUR      Merkez                            15260   Burdur Vergi Dairesi Müdürlüğü
+15 BURDUR      Merkez                            15267   Salda Vergi Dairesi Müdürlüğü
+15 BURDUR              Ağlasun                                    Ağlasun Şubesi
+15 BURDUR              Kemer                                      Kemer Şubesi
+15 BURDUR              Altınyayla                                 Altınyayla Şubesi
+15 BURDUR              Çeltikçi                                   Çeltikçi Şubesi
+15 BURDUR      Bucak                             15261   Bucak Vergi Dairesi Müdürlüğü
+15 BURDUR      Gölhisar                          15262   Gölhisar Vergi Dairesi Müdürlüğü
+15 BURDUR      Çavdır                            15263   Çavdır Vergi Dairesi Müdürlüğü
+15 BURDUR      Yeşilova                          15264   Yeşilova Vergi Dairesi Müdürlüğü
+15 BURDUR      Tefenni                           15265   Tefenni Vergi Dairesi Müdürlüğü
+15 BURDUR      Karamanlı                         15266   Karamanlı Vergi Dairesi Müdürlüğü
+16 BURSA       Merkez                            16250   Bursa İhtisas Vergi Dairesi Müdürlüğü
+16 BURSA       Merkez                            16251   Osmangazi Vergi Dairesi Müdürlüğü
+16 BURSA       Merkez                            16252   Yıldırım Vergi Dairesi Müdürlüğü
+16 BURSA       Merkez                            16253   Çekirge Vergi Dairesi Müdürlüğü
+16 BURSA       Merkez                            16254   Setbaşı Vergi Dairesi Müdürlüğü
+16 BURSA       Merkez                            16255   Uludağ Vergi Dairesi Müdürlüğü
+16 BURSA       Merkez                            16256   Yeşil Vergi Dairesi Müdürlüğü
+16 BURSA       Merkez                            16257   Nilüfer Vergi Dairesi Müdürlüğü
+16 BURSA       Merkez                            16258   Ertuğrulgazi Vergi Dairesi Müdürlüğü
+16 BURSA       Merkez                            16259   Gökdere Vergi Dairesi Müdürlüğü
+16 BURSA       Merkez                            16260   Bursa Veraset ve Harçlar Vergi Dairesi Müdürlüğü
+16 BURSA       Merkez                            16262   Kozahan Vergi Dairesi Müdürlüğü
+16 BURSA               Merkez (**) Keles                          Keles Şubesi
+16 BURSA               Merkez (**) Harmancık                      Harmancık Şubesi
+16 BURSA               Merkez (**) Büyükorhan                     Büyükorhan Şubesi
+16 BURSA       Merkez (**) Gemlik                16201   Gemlik Vergi Dairesi Müdürlüğü
+16 BURSA       Merkez (**) İnegöl                16202   İnegöl Vergi Dairesi Müdürlüğü
+16 BURSA       Merkez (**) Karacabey             16203   Karacabey Vergi Dairesi Müdürlüğü
+16 BURSA       Merkez (**) Mustafakemalpaşa      16204   Mustafakemalpaşa Vergi Dairesi Müdürlüğü
+16 BURSA       Merkez (**) Mudanya               16205   Mudanya Vergi Dairesi Müdürlüğü
+16 BURSA       Merkez (**) Orhangazi             16206   Orhangazi Vergi Dairesi Müdürlüğü
+16 BURSA       Merkez (**) İznik                 16207   İznik Vergi Dairesi Müdürlüğü
+16 BURSA       Merkez (**) Yenişehir             16208   Yenişehir Vergi Dairesi Müdürlüğü
+16 BURSA       Merkez (**) Orhaneli              16261   Orhaneli Vergi Dairesi Müdürlüğü
+
+
+
+
+                                                                                                            Defterdarlık ve Vergi Daireleri
+                                                3 / 13                                                                        2026-06-18
+17 ÇANAKKALE    Merkez                         17260   Çanakkale Vergi Dairesi Müdürlüğü
+17 ÇANAKKALE    Biga                           17261   Biga Vergi Dairesi Müdürlüğü
+17 ÇANAKKALE    Çan                            17262   Çan Vergi Dairesi Müdürlüğü
+17 ÇANAKKALE    Gelibolu                       17263   Gelibolu Vergi Dairesi Müdürlüğü
+17 ÇANAKKALE    Ezine                          17265   Ezine Vergi Dairesi Müdürlüğü
+17 ÇANAKKALE    Ayvacık                        17264   Ayvacık Vergi Dairesi Müdürlüğü
+17 ÇANAKKALE    Lapseki                        17266   Lapseki Vergi Dairesi Müdürlüğü
+17 ÇANAKKALE    Gökçeada                       17267   Gökçeada Vergi Dairesi Müdürlüğü
+17 ÇANAKKALE    Bayramiç                       17268   Bayramiç Vergi Dairesi Müdürlüğü
+17 ÇANAKKALE    Yenice                         17269   Yenice Vergi Dairesi Müdürlüğü
+17 ÇANAKKALE    Eceabat                        17270   Eceabat Vergi Dairesi Müdürlüğü
+17 ÇANAKKALE    Bozcaada                       17271   Bozcaada Vergi Dairesi Müdürlüğü
+18 ÇANKIRI      Merkez                         18260   Çankırı Vergi Dairesi Müdürlüğü
+18 ÇANKIRI      Merkez                         18265   Karatekin Vergi Dairesi Müdürlüğü
+18 ÇANKIRI              Eldivan                                 Eldivan Şubesi
+18 ÇANKIRI              Kurşunlu                                Kurşunlu Şubesi
+18 ÇANKIRI              Yapraklı                                Yapraklı Şubesi
+18 ÇANKIRI              Atkaracalar                             Atkaracalar Şubesi
+18 ÇANKIRI              Kızılırmak                              Kızılırmak Şubesi
+18 ÇANKIRI              Bayramören                              Bayramören Şubesi
+18 ÇANKIRI              Korgun                                  Korgun Şubesi
+18 ÇANKIRI      Çerkeş                         18261   Çerkeş Vergi Dairesi Müdürlüğü
+18 ÇANKIRI      Ilgaz                          18262   Ilgaz Vergi Dairesi Müdürlüğü
+18 ÇANKIRI      Orta                           18263   Orta Vergi Dairesi Müdürlüğü
+18 ÇANKIRI      Şabanözü                       18264   Şabanözü Vergi Dairesi Müdürlüğü
+19 ÇORUM        Merkez                         19260   Çorum Vergi Dairesi Müdürlüğü
+19 ÇORUM        Merkez                         19262   Hasanpaşa Vergi Dairesi Müdürlüğü
+19 ÇORUM        Merkez                         19269   Akşemseddin Vergi Dairesi Müdürlüğü
+19 ÇORUM                Ortaköy                                 Ortaköy Şubesi
+19 ÇORUM                Boğazkale                               Boğazkale Şubesi
+19 ÇORUM                Uğurludağ                               Uğurludağ Şubesi
+19 ÇORUM                Dodurga                                 Dodurga Şubesi
+19 ÇORUM                Oğuzlar                                 Oğuzlar Şubesi
+19 ÇORUM                Laçin                                   Laçin Şubesi
+19 ÇORUM        Sungurlu                       19261   Sungurlu Vergi Dairesi Müdürlüğü
+19 ÇORUM        Osmancık                       19263   Osmancık Vergi Dairesi Müdürlüğü
+19 ÇORUM        İskilip                        19264   İskilip Vergi Dairesi Müdürlüğü
+19 ÇORUM        Alaca                          19265   Alaca Vergi Dairesi Müdürlüğü
+19 ÇORUM        Kargı                          19266   Kargı Vergi Dairesi Müdürlüğü
+19 ÇORUM        Mecitözü                       19267   Mecitözü Vergi Dairesi Müdürlüğü
+19 ÇORUM        Bayat                          19268   Bayat Vergi Dairesi Müdürlüğü
+20 DENİZLİ      Merkez                         20201   Saraylar Vergi Dairesi Müdürlüğü
+20 DENİZLİ      Merkez                         20202   Çınar Vergi Dairesi Müdürlüğü
+20 DENİZLİ      Merkez                         20203   Gökpınar Vergi Dairesi Müdürlüğü
+20 DENİZLİ      Merkez                         20250   Denizli İhtisas Vergi Dairesi Müdürlüğü
+20 DENİZLİ      Merkez                         20280   Pamukkale Vergi Dairesi Müdürlüğü
+20 DENİZLİ      Merkez                         20275   Bayramyeri Vergi Dairesi Müdürlüğü
+20 DENİZLİ              Merkez (**) Baklan                      Baklan Şubesi
+20 DENİZLİ              Merkez (**) Beyağaç                     Beyağaç Şubesi
+20 DENİZLİ      Merkez (**) Sarayköy           20260   Sarayköy Vergi Dairesi Müdürlüğü
+20 DENİZLİ      Merkez (**) Acıpayam           20261   Acıpayam Vergi Dairesi Müdürlüğü
+20 DENİZLİ      Merkez (**) Tavas              20262   Tavas Vergi Dairesi Müdürlüğü
+20 DENİZLİ      Merkez (**) Buldan             20263   Buldan Vergi Dairesi Müdürlüğü
+20 DENİZLİ      Merkez (**) Çal                20264   Çal Vergi Dairesi Müdürlüğü
+20 DENİZLİ      Merkez (**) Çivril             20265   Çivril Vergi Dairesi Müdürlüğü
+20 DENİZLİ      Merkez (**) Honaz              20266   Honaz Vergi Dairesi Müdürlüğü
+20 DENİZLİ      Merkez (**) Kale               20267   Kale Vergi Dairesi Müdürlüğü
+20 DENİZLİ      Merkez (**) Serinhisar         20268   Serinhisar Vergi Dairesi Müdürlüğü
+20 DENİZLİ      Merkez (**) Çameli             20269   Çameli Vergi Dairesi Müdürlüğü
+20 DENİZLİ      Merkez (**) Babadağ            20270   Babadağ Vergi Dairesi Müdürlüğü
+20 DENİZLİ      Merkez (**) Bozkurt            20271   Bozkurt Vergi Dairesi Müdürlüğü
+20 DENİZLİ      Merkez (**) Çardak             20272   Çardak Vergi Dairesi Müdürlüğü
+20 DENİZLİ      Merkez (**) Güney              20273   Güney Vergi Dairesi Müdürlüğü
+20 DENİZLİ      Merkez (**) Bekilli            20274   Bekilli Vergi Dairesi Müdürlüğü
+21 DİYARBAKIR   Merkez                         21251   Gökalp Vergi Dairesi Müdürlüğü
+21 DİYARBAKIR   Merkez                         21281   Süleyman Nazif Vergi Dairesi Müdürlüğü
+21 DİYARBAKIR   Merkez                         21282   Cahit Sıtkı Tarancı Vergi Dairesi Müdürlüğü
+21 DİYARBAKIR   Merkez                         21290   Kayapınar Vergi Dairesi Müdürlüğü
+21 DİYARBAKIR           Merkez (**) Çüngüş                      Çüngüş Şubesi
+21 DİYARBAKIR           Merkez (**) Dicle                       Dicle Şubesi
+21 DİYARBAKIR           Merkez (**) Hazro                       Hazro Şubesi
+21 DİYARBAKIR           Merkez (**) Kulp                        Kulp Şubesi
+21 DİYARBAKIR           Merkez (**) Eğil                        Eğil Şubesi
+21 DİYARBAKIR           Merkez (**) Kocaköy                     Kocaköy Şubesi
+21 DİYARBAKIR   Merkez (**) Ergani             21283   Ergani Vergi Dairesi Müdürlüğü
+21 DİYARBAKIR   Merkez (**) Bismil             21284   Bismil Vergi Dairesi Müdürlüğü
+21 DİYARBAKIR   Merkez (**) Silvan             21285   Silvan Vergi Dairesi Müdürlüğü
+21 DİYARBAKIR   Merkez (**) Çınar              21286   Çınar Vergi Dairesi Müdürlüğü
+21 DİYARBAKIR   Merkez (**) Çermik             21287   Çermik Vergi Dairesi Müdürlüğü
+21 DİYARBAKIR   Merkez (**) Hani               21288   Hani Vergi Dairesi Müdürlüğü
+21 DİYARBAKIR   Merkez (**) Lice               21289   Lice Vergi Dairesi Müdürlüğü
+22 EDİRNE       Merkez                         22201   Arda Vergi Dairesi Müdürlüğü
+22 EDİRNE       Merkez                         22260   Kırkpınar Vergi Dairesi Müdürlüğü
+22 EDİRNE       Merkez                         22267   Tunca Vergi Dairesi Müdürlüğü
+22 EDİRNE               Lalapaşa                                Lalapaşa Şubesi
+22 EDİRNE               Süloğlu                                 Süloğlu Şubesi
+22 EDİRNE       Keşan                          22261   Keşan Vergi Dairesi Müdürlüğü
+22 EDİRNE       Uzunköprü                      22262   Uzunköprü Vergi Dairesi Müdürlüğü
+
+
+
+
+                                                                                                     Defterdarlık ve Vergi Daireleri
+                                              4 / 13                                                                   2026-06-18
+22 EDİRNE      Havsa                            22263   Havsa Vergi Dairesi Müdürlüğü
+22 EDİRNE      İpsala                           22264   İpsala Vergi Dairesi Müdürlüğü
+22 EDİRNE      Enez                             22265   Enez Vergi Dairesi Müdürlüğü
+22 EDİRNE      Meriç                            22266   Meriç Vergi Dairesi Müdürlüğü
+23 ELAZIĞ      Merkez                           23201   Harput Vergi Dairesi Müdürlüğü
+23 ELAZIĞ      Merkez                           23280   Hazar Vergi Dairesi Müdürlüğü
+23 ELAZIĞ      Merkez                           23284   Elazığ Vergi Dairesi Müdürlüğü
+23 ELAZIĞ              Ağın                                      Ağın Şubesi
+23 ELAZIĞ              Baskil                                    Baskil Şubesi
+23 ELAZIĞ              Keban                                     Keban Şubesi
+23 ELAZIĞ              Maden                                     Maden Şubesi
+23 ELAZIĞ              Sivrice                                   Sivrice Şubesi
+23 ELAZIĞ              Arıcak                                    Arıcak Şubesi
+23 ELAZIĞ              Alacakaya                                 Alacakaya Şubesi
+23 ELAZIĞ      Karakoçan                        23281   Karakoçan Vergi Dairesi Müdürlüğü
+23 ELAZIĞ      Kovancılar                       23282   Kovancılar Vergi Dairesi Müdürlüğü
+23 ELAZIĞ      Palu                             23283   Palu Vergi Dairesi Müdürlüğü
+24 ERZİNCAN    Merkez                           24260   Fevzipaşa Vergi Dairesi Müdürlüğü
+24 ERZİNCAN    Merkez                           24262   Ergan Vergi Dairesi Müdürlüğü
+24 ERZİNCAN            Çayırlı                                   Çayırlı Şubesi
+24 ERZİNCAN            İliç                                      İliç Şubesi
+24 ERZİNCAN            Kemah                                     Kemah Şubesi
+24 ERZİNCAN            Kemaliye                                  Kemaliye Şubesi
+24 ERZİNCAN            Refahiye                                  Refahiye Şubesi
+24 ERZİNCAN            Üzümlü                                    Üzümlü Şubesi
+24 ERZİNCAN            Otlukbeli                                 Otlukbeli Şubesi
+24 ERZİNCAN    Tercan                           24261   Tercan Vergi Dairesi Müdürlüğü
+25 ERZURUM     Merkez                           25251   Aziziye Vergi Dairesi Müdürlüğü
+25 ERZURUM     Merkez                           25280   Kazımkarabekir Vergi Dairesi Müdürlüğü
+25 ERZURUM     Merkez                           25287   Palandöken Vergi Dairesi Müdürlüğü
+25 ERZURUM             Merkez (**) Çat                           Çat Şubesi
+25 ERZURUM             Merkez (**) Narman                        Narman Şubesi
+25 ERZURUM             Merkez (**) Olur                          Olur Şubesi
+25 ERZURUM             Merkez (**) Şenkaya                       Şenkaya Şubesi
+25 ERZURUM             Merkez (**) Tekman                        Tekman Şubesi
+25 ERZURUM             Merkez (**) Tortum                        Tortum Şubesi
+25 ERZURUM             Merkez (**) Karaçoban                     Karaçoban Şubesi
+25 ERZURUM             Merkez (**) Uzundere                      Uzundere Şubesi
+25 ERZURUM             Merkez (**) Pazaryolu                     Pazaryolu Şubesi
+25 ERZURUM             Merkez (**) Köprüköy                      Köprüköy Şubesi
+25 ERZURUM     Merkez (**) Horasan              25281   Horasan Vergi Dairesi Müdürlüğü
+25 ERZURUM     Merkez (**) Oltu                 25252   Oltu Vergi Dairesi Müdürlüğü
+25 ERZURUM     Merkez (**) Pasinler             25282   Pasinler Vergi Dairesi Müdürlüğü
+25 ERZURUM     Merkez (**) Aşkale               25283   Aşkale Vergi Dairesi Müdürlüğü
+25 ERZURUM     Merkez (**) Hınıs                25284   Hınıs Vergi Dairesi Müdürlüğü
+25 ERZURUM     Merkez (**) İspir                25285   İspir Vergi Dairesi Müdürlüğü
+25 ERZURUM     Merkez (**) Karayazı             25286   Karayazı Vergi Dairesi Müdürlüğü
+26 ESKİŞEHİR   Merkez                           26250   Eskişehir Defterdarlığı (*)
+26 ESKİŞEHİR           Merkez                                    Merkez Şubesi
+26 ESKİŞEHİR           Merkez                                    Çarşı Şubesi
+26 ESKİŞEHİR           Merkez                                    Tepebaşı Şubesi
+26 ESKİŞEHİR           Çifteler                                  Çifteler Şubesi
+26 ESKİŞEHİR           Sivrihisar                                Sivrihisar Şubesi
+26 ESKİŞEHİR           Mahmudiye                                 Mahmudiye Şubesi
+26 ESKİŞEHİR           Mihalıççık                                Mihalıççık Şubesi
+26 ESKİŞEHİR           Sarıcakaya                                Sarıcakaya Şubesi
+26 ESKİŞEHİR           Seyitgazi                                 Seyitgazi Şubesi
+26 ESKİŞEHİR           Alpu                                      Alpu Şubesi
+26 ESKİŞEHİR           Beylikova                                 Beylikova Şubesi
+26 ESKİŞEHİR           İnönü                                     İnönü Şubesi
+26 ESKİŞEHİR           Günyüzü                                   Günyüzü Şubesi
+26 ESKİŞEHİR           Han                                       Han Şubesi
+26 ESKİŞEHİR           Mihalgazi                                 Mihalgazi Şubesi
+27 GAZİANTEP   Merkez                           27250   Gaziantep İhtisas Vergi Dairesi Müdürlüğü
+27 GAZİANTEP   Merkez                           27252   Şehitkamil Vergi Dairesi Müdürlüğü
+27 GAZİANTEP   Merkez                           27253   Şahinbey Vergi Dairesi Müdürlüğü
+27 GAZİANTEP   Merkez                           27254   Gazikent Vergi Dairesi Müdürlüğü
+27 GAZİANTEP   Merkez                           27255   Kozanlı Vergi Dairesi Müdürlüğü
+27 GAZİANTEP   Merkez                           27251   Suburcu Vergi Dairesi Müdürlüğü
+27 GAZİANTEP           Merkez (**) Karkamış                      Karkamış Şubesi
+27 GAZİANTEP   Merkez (**) Nizip                27202   Nizip Vergi Dairesi Müdürlüğü
+27 GAZİANTEP   Merkez (**) İslahiye             27203   İslahiye Vergi Dairesi Müdürlüğü
+27 GAZİANTEP   Merkez (**) Oğuzeli              27256   Oğuzeli Vergi Dairesi Müdürlüğü
+27 GAZİANTEP   Merkez (**) Nurdağı              27257   Nurdağı Vergi Dairesi Müdürlüğü
+27 GAZİANTEP   Merkez (**) Araban               27258   Araban Vergi Dairesi Müdürlüğü
+27 GAZİANTEP   Merkez (**) Yavuzeli             27259   Yavuzeli Vergi Dairesi Müdürlüğü
+28 GİRESUN     Merkez                           28260   Giresun Vergi Dairesi Müdürlüğü
+28 GİRESUN     Merkez                           28271   Ada Vergi Dairesi Müdürlüğü
+28 GİRESUN             Alucra                                    Alucra Şubesi
+28 GİRESUN             Çanakçı                                   Çanakçı Şubesi
+28 GİRESUN             Güce                                      Güce Şubesi
+28 GİRESUN             Çamoluk                                   Çamoluk Şubesi
+28 GİRESUN             Doğankent                                 Doğankent Şubesi
+28 GİRESUN     Bulancak                         28261   Bulancak Vergi Dairesi Müdürlüğü
+28 GİRESUN     Tirebolu                         28262   Tirebolu Vergi Dairesi Müdürlüğü
+28 GİRESUN     Espiye                           28264   Espiye Vergi Dairesi Müdürlüğü
+28 GİRESUN     Görele                           28263   Görele Vergi Dairesi Müdürlüğü
+28 GİRESUN     Dereli                           28265   Dereli Vergi Dairesi Müdürlüğü
+
+
+
+
+                                                                                                    Defterdarlık ve Vergi Daireleri
+                                               5 / 13                                                                 2026-06-18
+28 GİRESUN     Keşap                             28266   Keşap Vergi Dairesi Müdürlüğü
+28 GİRESUN     Şebinkarahisar                    28267   Şebinkarahisar Vergi Dairesi Müdürlüğü
+28 GİRESUN     Eynesil                           28268   Eynesil Vergi Dairesi Müdürlüğü
+28 GİRESUN     Piraziz                           28269   Piraziz Vergi Dairesi Müdürlüğü
+28 GİRESUN     Yağlıdere                         28270   Yağlıdere Vergi Dairesi Müdürlüğü
+29 GÜMÜŞHANE   Merkez                            29260   Gümüşhane Vergi Dairesi Müdürlüğü
+29 GÜMÜŞHANE           Köse                                        Köse Şubesi
+29 GÜMÜŞHANE   Kelkit                            29261   Kelkit Vergi Dairesi Müdürlüğü
+29 GÜMÜŞHANE   Şiran                             29262   Şiran Vergi Dairesi Müdürlüğü
+29 GÜMÜŞHANE   Torul                             29263   Torul Vergi Dairesi Müdürlüğü
+29 GÜMÜŞHANE   Kürtün                            29264   Kürtün Vergi Dairesi Müdürlüğü
+30 HAKKARİ     Merkez                            30260   Hakkari Vergi Dairesi Müdürlüğü
+30 HAKKARİ             Çukurca                                     Çukurca Şubesi
+30 HAKKARİ     Yüksekova                         30261   Yüksekova Vergi Dairesi Müdürlüğü
+30 HAKKARİ     Şemdinli                          30262   Şemdinli Vergi Dairesi Müdürlüğü
+30 HAKKARİ             Derecik                                     Derecik Şubesi
+31 HATAY       Merkez                            31201   23 Temmuz Vergi Dairesi Müdürlüğü
+31 HATAY       Merkez                            31203   Antakya Vergi Dairesi Müdürlüğü
+31 HATAY       Merkez                            31280   Şükrükanatlı Vergi Dairesi Müdürlüğü
+31 HATAY       Merkez (**) İskenderun            31202   Sahil Vergi Dairesi Müdürlüğü
+31 HATAY       Merkez (**) İskenderun            31281   Akdeniz Vergi Dairesi Müdürlüğü
+31 HATAY       Merkez (**) İskenderun            31290   Asım Gündüz Vergi Dairesi Müdürlüğü
+31 HATAY       Merkez (**) Dörtyol               31260   Dörtyol Vergi Dairesi Müdürlüğü
+31 HATAY       Merkez (**) Kırıkhan              31261   Kırıkhan Vergi Dairesi Müdürlüğü
+31 HATAY       Merkez (**) Reyhanlı              31262   Reyhanlı Vergi Dairesi Müdürlüğü
+31 HATAY       Merkez (**) Samandağ              31263   Samandağ Vergi Dairesi Müdürlüğü
+31 HATAY       Merkez (**) Hassa                 31264   Hassa Vergi Dairesi Müdürlüğü
+31 HATAY       Merkez (**) Erzin                 31282   Erzin Vergi Dairesi Müdürlüğü
+31 HATAY       Merkez (**) Yayladağı             31265   Yayladağı Vergi Dairesi Müdürlüğü
+31 HATAY       Merkez (**) Altınözü              31267   Altınözü Vergi Dairesi Müdürlüğü
+31 HATAY       Merkez (**) Belen                 31268   Belen Vergi Dairesi Müdürlüğü
+31 HATAY       Merkez (**) Kumlu                 31283   Kumlu Vergi Dairesi Müdürlüğü
+32 ISPARTA     Merkez                            32201   Davraz Vergi Dairesi Müdürlüğü
+32 ISPARTA     Merkez                            32260   Kaymakkapı Vergi Dairesi Müdürlüğü
+32 ISPARTA     Merkez                            32267   Gülkent Vergi Dairesi Müdürlüğü
+32 ISPARTA             Atabey                                      Atabey Şubesi
+32 ISPARTA             Sütçüler                                    Sütçüler Şubesi
+32 ISPARTA             Uluborlu                                    Uluborlu Şubesi
+32 ISPARTA             Aksu                                        Aksu Şubesi
+32 ISPARTA             Gönen                                       Gönen Şubesi
+32 ISPARTA             Yenişarbademli                              Yenişarbademli Şubesi
+32 ISPARTA     Eğirdir                           32261   Eğirdir Vergi Dairesi Müdürlüğü
+32 ISPARTA     Yalvaç                            32262   Yalvaç Vergi Dairesi Müdürlüğü
+32 ISPARTA     Şarkikaraağaç                     32263   Şarkikaraağaç Vergi Dairesi Müdürlüğü
+32 ISPARTA     Keçiborlu                         32264   Keçiborlu Vergi Dairesi Müdürlüğü
+32 ISPARTA     Senirkent                         32265   Senirkent Vergi Dairesi Müdürlüğü
+32 ISPARTA     Gelendost                         32266   Gelendost Vergi Dairesi Müdürlüğü
+33 MERSİN      Merkez                            33250   İstiklal Vergi Dairesi Müdürlüğü
+33 MERSİN      Merkez                            33252   Uray Vergi Dairesi Müdürlüğü
+33 MERSİN      Merkez                            33254   Liman Vergi Dairesi Müdürlüğü
+33 MERSİN      Merkez                            33255   Toros Vergi Dairesi Müdürlüğü
+33 MERSİN      Merkez                            33256   Mersin İhtisas Vergi Dairesi Müdürlüğü
+33 MERSİN      Merkez (**) Erdemli               33201   Erdemli Vergi Dairesi Müdürlüğü
+33 MERSİN      Merkez (**) Silifke               33202   Silifke Vergi Dairesi Müdürlüğü
+33 MERSİN      Merkez (**) Anamur                33203   Anamur Vergi Dairesi Müdürlüğü
+33 MERSİN      Merkez (**) Tarsus                33204   Kızılmurat Vergi Dairesi Müdürlüğü
+33 MERSİN              Merkez (**) Çamlıyayla                      Çamlıyayla Şubesi
+33 MERSİN      Merkez (**) Tarsus                33205   Şehitkerim Vergi Dairesi Müdürlüğü
+33 MERSİN      Merkez (**) Mut                   33257   Mut Vergi Dairesi Müdürlüğü
+33 MERSİN      Merkez (**) Bozyazı               33258   Bozyazı Vergi Dairesi Müdürlüğü
+33 MERSİN      Merkez (**) Gülnar                33259   Gülnar Vergi Dairesi Müdürlüğü
+33 MERSİN      Merkez (**) Aydıncık              33260   Aydıncık Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                            34220   Haliç İhtisas Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                            34221   Vatan İhtisas Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                            34222   Çamlıca İhtisas Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                            34223   Alemdağ Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                            34224   Yenikapı Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                            34207   Büyük Mükellefler Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                            34231   Boğaziçi Kurumlar Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                            34232   Marmara Kurumlar Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                            34234   Davutpaşa Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                            34235   Esenler Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                            34236   Fatih Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                            34237   Küçükköy Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                            34239   Merter Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                            34242   Sultanbeyli Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                            34244   Anadolu Kurumlar Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                            34245   Tuzla Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                            34246   Kozyatağı Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                            34247   Maslak Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                            34248   Zincirlikuyu Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                            34249   İkitelli Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                            34251   Beşiktaş Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                            34252   Ümraniye Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                            34253   Yeditepe Veraset ve Harçlar Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                            34254   Kasımpaşa Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                            34255   Erenköy Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                            34256   Hisar Veraset ve Harçlar Vergi Dairesi Müdürlüğü
+
+
+
+
+                                                                                                               Defterdarlık ve Vergi Daireleri
+                                                6 / 13                                                                           2026-06-18
+34 İSTANBUL    Merkez                      34257   Tuna Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                      34258   Rıhtım Veraset ve Harçlar Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                      34259   Güngören Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                      34260   Kocasinan Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                      34261   Güneşli Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                      34262   Küçükyalı Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                      34263   Pendik Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                      34264   Bayrampaşa Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                      34265   Beyazıt Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                      34266   Beyoğlu Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                      34269   Gaziosmanpaşa Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                      34270   Göztepe Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                      34271   Hocapaşa Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                      34272   Kadıköy Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                      34273   Kocamustafapaşa Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                      34274   Mecidiyeköy Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                      34276   Şişli Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                      34277   Üsküdar Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                      34278   Halkalı Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                      34279   Kağıthane Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                      34280   Zeytinburnu Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                      34281   Beykoz Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                      34283   Sarıyer Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                      34284   Bakırköy Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                      34285   Kartal Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                      34287   Nakil Vasıtaları Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                      34288   Sarıgazi Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                      34291   Atışalanı Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                      34292   Yakacık Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                      34293   Yenibosna Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                      34294   Avcılar Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez (**) Adalar          34295   Adalar Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                      34296   Küçükçekmece Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                      34297   Beylikdüzü Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                      34298   Esenyurt Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez                      34299   Başakşehir Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez (**) Silivri         34203   Silivri Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez (**) Büyükçekmece    34204   Büyükçekmece Vergi Dairesi Müdürlüğü
+34 İSTANBUL    Merkez (**) Şile            34205   Şile Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez                      35250   İzmir İhtisas Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez                      35251   9 Eylül Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez                      35252   Yamanlar Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez                      35254   Belkahve Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez                      35256   Karşıyaka Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez                      35257   Kemeraltı Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez                      35258   Konak Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez                      35259   Kordon Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez                      35260   Şirinyer Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez                      35261   Kadifekale Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez                      35262   Taşıtlar Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez                      35263   Hasan Tahsin Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez                      35264   Bornova Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez                      35266   Balçova Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez                      35267   Gaziemir Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez                      35268   Ege Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez                      35269   Çiğli Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez                      35270   Çakabey İhtisas Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez (**) Bayındır        35201   Bayındır Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez (**) Bergama         35202   Bergama Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez (**) Menemen         35203   Menemen Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez (**) Ödemiş          35204   Ödemiş Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez (**) Tire            35205   Tire Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez (**) Torbalı         35206   Torbalı Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez (**) Kemalpaşa       35207   Kemalpaşa Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez (**) Urla            35208   Urla Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez (**) Selçuk          35209   Selçuk Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez (**) Kınık           35210   Kınık Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez (**) Kiraz           35211   Kiraz Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez (**) Çeşme           35212   Çeşme Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez (**) Aliağa          35213   Aliağa Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez (**) Menderes        35215   Menderes Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez (**) Dikili          35271   Dikili Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez (**) Seferihisar     35272   Seferihisar Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez (**) Foça            35273   Foça Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez (**) Karaburun       35274   Karaburun Vergi Dairesi Müdürlüğü
+35 İZMİR       Merkez (**) Beydağ          35275   Beydağ Vergi Dairesi Müdürlüğü
+36 KARS        Merkez                      36260   Kars Vergi Dairesi Müdürlüğü
+36 KARS        Merkez                      36264   Kafkas Vergi Dairesi Müdürlüğü
+36 KARS               Arpaçay                               Arpaçay Şubesi
+36 KARS               Digor                                 Digor Şubesi
+36 KARS               Susuz                                 Susuz Şubesi
+36 KARS               Akyaka                                Akyaka Şubesi
+36 KARS        Sarıkamış                   36261   Sarıkamış Vergi Dairesi Müdürlüğü
+36 KARS        Kağızman                    36262   Kağızman Vergi Dairesi Müdürlüğü
+36 KARS        Selim                       36263   Selim Vergi Dairesi Müdürlüğü
+37 KASTAMONU   Merkez                      37260   Kastamonu Vergi Dairesi Müdürlüğü
+37 KASTAMONU   Merkez                      37270   Atabey Vergi Dairesi Müdürlüğü
+37 KASTAMONU          Çatalzeytin                           Çatalzeytin Şubesi
+
+
+
+
+                                                                                                       Defterdarlık ve Vergi Daireleri
+                                          7 / 13                                                                         2026-06-18
+37 KASTAMONU           Küre                                       Küre Şubesi
+37 KASTAMONU           Abana                                      Abana Şubesi
+37 KASTAMONU           İhsangazi                                  İhsangazi Şubesi
+37 KASTAMONU           Pınarbaşı                                  Pınarbaşı Şubesi
+37 KASTAMONU           Şenpazar                                   Şenpazar Şubesi
+37 KASTAMONU           Ağlı                                       Ağlı Şubesi
+37 KASTAMONU           Doğanyurt                                  Doğanyurt Şubesi
+37 KASTAMONU           Hanönü                                     Hanönü Şubesi
+37 KASTAMONU           Seydiler                                   Seydiler Şubesi
+37 KASTAMONU    Tosya                             37261   Tosya Vergi Dairesi Müdürlüğü
+37 KASTAMONU    Taşköprü                          37262   Taşköprü Vergi Dairesi Müdürlüğü
+37 KASTAMONU    Cide                              37263   Cide Vergi Dairesi Müdürlüğü
+37 KASTAMONU    İnebolu                           37264   İnebolu Vergi Dairesi Müdürlüğü
+37 KASTAMONU    Araç                              37265   Araç Vergi Dairesi Müdürlüğü
+37 KASTAMONU    Devrekani                         37266   Devrekani Vergi Dairesi Müdürlüğü
+37 KASTAMONU    Azdavay                           37267   Azdavay Vergi Dairesi Müdürlüğü
+37 KASTAMONU    Bozkurt                           37268   Bozkurt Vergi Dairesi Müdürlüğü
+37 KASTAMONU    Daday                             37269   Daday Vergi Dairesi Müdürlüğü
+38 KAYSERİ      Merkez                            38250   Kayseri İhtisas Vergi Dairesi Müdürlüğü
+38 KAYSERİ      Merkez                            38251   Mimar Sinan Vergi Dairesi Müdürlüğü
+38 KAYSERİ      Merkez                            38252   Erciyes Vergi Dairesi Müdürlüğü
+38 KAYSERİ      Merkez                            38253   Kaleönü Vergi Dairesi Müdürlüğü
+38 KAYSERİ      Merkez                            38254   Gevher Nesibe Vergi Dairesi Müdürlüğü
+38 KAYSERİ      Merkez                            38260   Kültepe Vergi Dairesi Müdürlüğü
+38 KAYSERİ              Merkez (**) Felahiye                      Felahiye Şubesi
+38 KAYSERİ              Merkez (**) Sarıoğlan                     Sarıoğlan Şubesi
+38 KAYSERİ              Merkez (**) Akkışla                       Akkışla Şubesi
+38 KAYSERİ              Merkez (**) Hacılar                       Hacılar Şubesi
+38 KAYSERİ              Merkez (**) Özvatan                       Özvatan Şubesi
+38 KAYSERİ      Merkez (**) Develi                38201   Develi Vergi Dairesi Müdürlüğü
+38 KAYSERİ      Merkez (**) Pınarbaşı             38202   Pınarbaşı Vergi Dairesi Müdürlüğü
+38 KAYSERİ      Merkez (**) Bünyan                38203   Bünyan Vergi Dairesi Müdürlüğü
+38 KAYSERİ      Merkez (**) Yahyalı               38255   Yahyalı Vergi Dairesi Müdürlüğü
+38 KAYSERİ      Merkez (**) İncesu                38256   İncesu Vergi Dairesi Müdürlüğü
+38 KAYSERİ      Merkez (**) Tomarza               38257   Tomarza Vergi Dairesi Müdürlüğü
+38 KAYSERİ      Merkez (**) Yeşilhisar            38258   Yeşilhisar Vergi Dairesi Müdürlüğü
+38 KAYSERİ      Merkez (**) Sarız                 38259   Sarız Vergi Dairesi Müdürlüğü
+39 KIRKLARELİ   Merkez                            39260   Kırklareli Vergi Dairesi Müdürlüğü
+39 KIRKLARELİ   Merkez                            39266   Kırk Şehitler Vergi Dairesi Müdürlüğü
+39 KIRKLARELİ           Kofçaz                                    Kofçaz Şubesi
+39 KIRKLARELİ           Pehlivanköy                               Pehlivanköy Şubesi
+39 KIRKLARELİ   Lüleburgaz                        39261   Lüleburgaz Vergi Dairesi Müdürlüğü
+39 KIRKLARELİ   Babaeski                          39262   Babaeski Vergi Dairesi Müdürlüğü
+39 KIRKLARELİ   Pınarhisar                        39263   Pınarhisar Vergi Dairesi Müdürlüğü
+39 KIRKLARELİ   Vize                              39264   Vize Vergi Dairesi Müdürlüğü
+39 KIRKLARELİ   Demirköy                          39265   Demirköy Vergi Dairesi Müdürlüğü
+40 KIRŞEHİR     Merkez                            40260   Kırşehir Vergi Dairesi Müdürlüğü
+40 KIRŞEHİR     Merkez                            40264   Cacabey Vergi Dairesi Müdürlüğü
+40 KIRŞEHİR             Akpınar                                   Akpınar Şubesi
+40 KIRŞEHİR             Akçakent                                  Akçakent Şubesi
+40 KIRŞEHİR             Boztepe                                   Boztepe Şubesi
+40 KIRŞEHİR     Kaman                             40261   Kaman Vergi Dairesi Müdürlüğü
+40 KIRŞEHİR     Mucur                             40262   Mucur Vergi Dairesi Müdürlüğü
+40 KIRŞEHİR     Çiçekdağı                         40263   Çiçekdağı Vergi Dairesi Müdürlüğü
+41 KOCAELİ      Merkez                            41250   Kocaeli İhtisas Vergi Dairesi Müdürlüğü
+41 KOCAELİ      Merkez                            41252   Tepecik Vergi Dairesi Müdürlüğü
+41 KOCAELİ      Merkez                            41253   Alemdar Vergi Dairesi Müdürlüğü
+41 KOCAELİ      Merkez                            41290   Acısu Vergi Dairesi Müdürlüğü
+41 KOCAELİ      Merkez (**) Gebze                 41254   Gebze İhtisas Vergi Dairesi Müdürlüğü
+41 KOCAELİ      Merkez (**) Gebze                 41202   Uluçınar Vergi Dairesi Müdürlüğü
+41 KOCAELİ      Merkez (**) Gebze                 41203   İlyasbey Vergi Dairesi Müdürlüğü
+41 KOCAELİ      Merkez (**) Gölcük                41204   Gölcük Vergi Dairesi Müdürlüğü
+41 KOCAELİ      Merkez (**) Karamürsel            41205   Karamürsel Vergi Dairesi Müdürlüğü
+41 KOCAELİ      Merkez (**) Körfez                41206   Körfez Vergi Dairesi Müdürlüğü
+41 KOCAELİ      Merkez (**) Derince               41207   Derince Vergi Dairesi Müdürlüğü
+41 KOCAELİ      Merkez (**) Kandıra               41255   Kandıra Vergi Dairesi Müdürlüğü
+42 KONYA        Merkez                            42250   Konya İhtisas Vergi Dairesi Müdürlüğü
+42 KONYA        Merkez                            42251   Selçuk Vergi Dairesi Müdürlüğü
+42 KONYA        Merkez                            42252   Mevlana Vergi Dairesi Müdürlüğü
+42 KONYA        Merkez                            42253   Meram Vergi Dairesi Müdürlüğü
+42 KONYA        Merkez                            42254   Alaaddin Vergi Dairesi Müdürlüğü
+42 KONYA        Merkez                            42262   Karatay Vergi Dairesi Müdürlüğü
+42 KONYA                Merkez (**) Hadim                         Hadim Şubesi
+42 KONYA                Merkez (**) Akören                        Akören Şubesi
+42 KONYA                Merkez (**) Derebucak                     Derebucak Şubesi
+42 KONYA                Merkez (**) Taşkent                       Taşkent Şubesi
+42 KONYA                Merkez (**) Ahırlı                        Ahırlı Şubesi
+42 KONYA                Merkez (**) Çeltik                        Çeltik Şubesi
+42 KONYA                Merkez (**) Derbent                       Derbent Şubesi
+42 KONYA                Merkez (**) Güneysınır                    Güneysınır Şubesi
+42 KONYA                Merkez (**) Halkapınar                    Halkapınar Şubesi
+42 KONYA                Merkez (**) Tuzlukçu                      Tuzlukçu Şubesi
+42 KONYA                Merkez (**) Yalıhüyük                     Yalıhüyük Şubesi
+42 KONYA        Merkez (**) Akşehir               42201   Akşehir Vergi Dairesi Müdürlüğü
+42 KONYA        Merkez (**) Ereğli                42202   Ereğli Vergi Dairesi Müdürlüğü
+42 KONYA        Merkez (**) Beyşehir              42204   Beyşehir Vergi Dairesi Müdürlüğü
+42 KONYA        Merkez (**) Cihanbeyli            42205   Cihanbeyli Vergi Dairesi Müdürlüğü
+42 KONYA        Merkez (**) Çumra                 42206   Çumra Vergi Dairesi Müdürlüğü
+
+
+
+
+                                                                                                    Defterdarlık ve Vergi Daireleri
+                                                 8 / 13                                                               2026-06-18
+42 KONYA           Merkez (**) Seydişehir           42207   Seydişehir Vergi Dairesi Müdürlüğü
+42 KONYA           Merkez (**) Ilgın                42208   Ilgın Vergi Dairesi Müdürlüğü
+42 KONYA           Merkez (**) Kulu                 42209   Kulu Vergi Dairesi Müdürlüğü
+42 KONYA           Merkez (**) Karapınar            42210   Karapınar Vergi Dairesi Müdürlüğü
+42 KONYA           Merkez (**) Kadınhanı            42211   Kadınhanı Vergi Dairesi Müdürlüğü
+42 KONYA           Merkez (**) Sarayönü             42255   Sarayönü Vergi Dairesi Müdürlüğü
+42 KONYA           Merkez (**) Bozkır               42256   Bozkır Vergi Dairesi Müdürlüğü
+42 KONYA           Merkez (**) Yunak                42257   Yunak Vergi Dairesi Müdürlüğü
+42 KONYA           Merkez (**) Hüyük                42258   Hüyük Vergi Dairesi Müdürlüğü
+42 KONYA           Merkez (**) Altınekin            42259   Altınekin Vergi Dairesi Müdürlüğü
+42 KONYA           Merkez (**) Emirgazi             42260   Emirgazi Vergi Dairesi Müdürlüğü
+42 KONYA           Merkez (**) Doğanhisar           42261   Doğanhisar Vergi Dairesi Müdürlüğü
+43 KÜTAHYA         Merkez                           43201   30 Ağustos Vergi Dairesi Müdürlüğü
+43 KÜTAHYA         Merkez                           43280   Çinili Vergi Dairesi Müdürlüğü
+43 KÜTAHYA         Merkez                           43267   Çaltepe Vergi Dairesi Müdürlüğü
+43 KÜTAHYA                  Aslanapa                                 Aslanapa Şubesi
+43 KÜTAHYA                  Dumlupınar                               Dumlupınar Şubesi
+43 KÜTAHYA                  Şaphane                                  Şaphane Şubesi
+43 KÜTAHYA                  Çavdarhisar                              Çavdarhisar Şubesi
+43 KÜTAHYA                  Pazarlar                                 Pazarlar Şubesi
+43 KÜTAHYA         Gediz                            43260   Gediz Vergi Dairesi Müdürlüğü
+43 KÜTAHYA         Simav                            43261   Simav Vergi Dairesi Müdürlüğü
+43 KÜTAHYA         Tavşanlı                         43262   Tavşanlı Vergi Dairesi Müdürlüğü
+43 KÜTAHYA         Emet                             43263   Emet Vergi Dairesi Müdürlüğü
+43 KÜTAHYA         Altıntaş                         43264   Altıntaş Vergi Dairesi Müdürlüğü
+43 KÜTAHYA         Domaniç                          43265   Domaniç Vergi Dairesi Müdürlüğü
+43 KÜTAHYA         Hisarcık                         43266   Hisarcık Vergi Dairesi Müdürlüğü
+44 MALATYA         Merkez                           44251   Fırat Vergi Dairesi Müdürlüğü
+44 MALATYA         Merkez                           44252   Beydağı Vergi Dairesi Müdürlüğü
+44 MALATYA         Merkez                           44258   Battalgazi Vergi Dairesi Müdürlüğü
+44 MALATYA                  Merkez (**) Arguvan                      Arguvan Şubesi
+44 MALATYA                  Merkez (**) Pütürge                      Pütürge Şubesi
+44 MALATYA                  Merkez (**) Doğanyol                     Doğanyol Şubesi
+44 MALATYA                  Merkez (**) Kale                         Kale Şubesi
+44 MALATYA                  Merkez (**) Kuluncak                     Kuluncak Şubesi
+44 MALATYA                  Merkez (**) Yazıhan                      Yazıhan Şubesi
+44 MALATYA         Merkez (**) Doğanşehir           44253   Doğanşehir Vergi Dairesi Müdürlüğü
+44 MALATYA         Merkez (**) Darende              44254   Darende Vergi Dairesi Müdürlüğü
+44 MALATYA         Merkez (**) Akçadağ              44255   Akçadağ Vergi Dairesi Müdürlüğü
+44 MALATYA         Merkez (**) Arapgir              44256   Arapgir Vergi Dairesi Müdürlüğü
+44 MALATYA         Merkez (**) Hekimhan             44257   Hekimhan Vergi Dairesi Müdürlüğü
+45 MANİSA          Merkez                           45250   Manisa İhtisas Vergi Dairesi Müdürlüğü
+45 MANİSA          Merkez                           45251   Şehit Cihan Güneş Vergi Dairesi Müdürlüğü
+45 MANİSA          Merkez                           45252   Mesir Vergi Dairesi Müdürlüğü
+45 MANİSA          Merkez (**) Akhisar              45201   Akhisar Vergi Dairesi Müdürlüğü
+45 MANİSA          Merkez (**) Alaşehir             45202   Alaşehir Vergi Dairesi Müdürlüğü
+45 MANİSA          Merkez (**) Demirci              45203   Demirci Vergi Dairesi Müdürlüğü
+45 MANİSA          Merkez (**) Kırkağaç             45204   Kırkağaç Vergi Dairesi Müdürlüğü
+45 MANİSA          Merkez (**) Salihli              45205   Salihli Adil Oral Vergi Dairesi Müdürlüğü
+45 MANİSA          Merkez (**) Sarıgöl              45206   Sarıgöl Vergi Dairesi Müdürlüğü
+45 MANİSA          Merkez (**) Saruhanlı            45207   Saruhanlı Vergi Dairesi Müdürlüğü
+45 MANİSA          Merkez (**) Soma                 45208   Soma Vergi Dairesi Müdürlüğü
+45 MANİSA          Merkez (**) Turgutlu             45209   Turgutlu Vergi Dairesi Müdürlüğü
+45 MANİSA          Merkez (**) Gördes               45210   Gördes Vergi Dairesi Müdürlüğü
+45 MANİSA          Merkez (**) Kula                 45211   Kula Vergi Dairesi Müdürlüğü
+45 MANİSA          Merkez (**) Ahmetli              45253   Ahmetli Vergi Dairesi Müdürlüğü
+45 MANİSA          Merkez (**) Gölmarmara           45254   Gölmarmara Vergi Dairesi Müdürlüğü
+45 MANİSA          Merkez (**) Selendi              45255   Selendi Vergi Dairesi Müdürlüğü
+45 MANİSA          Merkez (**) Köprübaşı            45256   Köprübaşı Vergi Dairesi Müdürlüğü
+46 KAHRAMANMARAŞ   Merkez                           46280   Aksu Vergi Dairesi Müdürlüğü
+46 KAHRAMANMARAŞ   Merkez                           46201   Aslanbey Vergi Dairesi Müdürlüğü
+46 KAHRAMANMARAŞ            Merkez (**) Ekinözü                      Ekinözü Şubesi
+46 KAHRAMANMARAŞ   Merkez (**) Elbistan             46260   Elbistan Vergi Dairesi Müdürlüğü
+46 KAHRAMANMARAŞ   Merkez (**) Afşin                46261   Afşin Vergi Dairesi Müdürlüğü
+46 KAHRAMANMARAŞ   Merkez (**) Pazarcık             46262   Pazarcık Vergi Dairesi Müdürlüğü
+46 KAHRAMANMARAŞ   Merkez (**) Göksun               46264   Göksun Vergi Dairesi Müdürlüğü
+46 KAHRAMANMARAŞ   Merkez (**) Andırın              46263   Andırın Vergi Dairesi Müdürlüğü
+46 KAHRAMANMARAŞ   Merkez (**) Türkoğlu             46265   Türkoğlu Vergi Dairesi Müdürlüğü
+46 KAHRAMANMARAŞ   Merkez (**) Çağlayancerit        46266   Çağlayancerit Vergi Dairesi Müdürlüğü
+46 KAHRAMANMARAŞ   Merkez (**) Nurhak               46267   Nurhak Vergi Dairesi Müdürlüğü
+47 MARDİN          Merkez                           47260   Mardin Vergi Dairesi Müdürlüğü
+47 MARDİN                   Merkez (**) Yeşilli                      Yeşilli Şubesi
+47 MARDİN          Merkez (**) Kızıltepe            47261   Kızıltepe Vergi Dairesi Müdürlüğü
+47 MARDİN          Merkez (**) Nusaybin             47262   Nusaybin Vergi Dairesi Müdürlüğü
+47 MARDİN          Merkez (**) Midyat               47263   Midyat Vergi Dairesi Müdürlüğü
+47 MARDİN          Merkez (**) Derik                47264   Derik Vergi Dairesi Müdürlüğü
+47 MARDİN          Merkez (**) Mazıdağı             47265   Mazıdağı Vergi Dairesi Müdürlüğü
+47 MARDİN          Merkez (**) Ömerli               47266   Ömerli Vergi Dairesi Müdürlüğü
+47 MARDİN          Merkez (**) Savur                47268   Savur Vergi Dairesi Müdürlüğü
+47 MARDİN          Merkez (**) Dargeçit             47269   Dargeçit Vergi Dairesi Müdürlüğü
+48 MUĞLA           Merkez                           48260   Muğla Vergi Dairesi Müdürlüğü
+48 MUĞLA           Merkez (**) Bodrum               48261   Bodrum Vergi Dairesi Müdürlüğü
+48 MUĞLA           Merkez (**) Fethiye              48262   Fethiye Vergi Dairesi Müdürlüğü
+48 MUĞLA           Merkez (**) Köyceğiz             48263   Köyceğiz Vergi Dairesi Müdürlüğü
+48 MUĞLA           Merkez (**) Milas                48264   Milas Vergi Dairesi Müdürlüğü
+48 MUĞLA           Merkez (**) Marmaris             48265   Marmaris Vergi Dairesi Müdürlüğü
+48 MUĞLA           Merkez (**) Yatağan              48266   Yatağan Vergi Dairesi Müdürlüğü
+48 MUĞLA           Merkez (**) Ortaca               48267   Ortaca Vergi Dairesi Müdürlüğü
+
+
+
+
+                                                                                                        Defterdarlık ve Vergi Daireleri
+                                                   9 / 13                                                                 2026-06-18
+48 MUĞLA      Merkez (**) Datça                 48268   Datça Vergi Dairesi Müdürlüğü
+48 MUĞLA      Merkez (**) Dalaman               48269   Dalaman Vergi Dairesi Müdürlüğü
+48 MUĞLA      Merkez (**) Seydikemer            48270   Seydikemer Vergi Dairesi Müdürlüğü
+48 MUĞLA      Merkez (**) Ula                   48271   Ula Vergi Dairesi Müdürlüğü
+48 MUĞLA      Merkez (**) Kavaklıdere           48272   Kavaklıdere Vergi Dairesi Müdürlüğü
+49 MUŞ        Merkez                            49260   Muş Vergi Dairesi Müdürlüğü
+49 MUŞ        Bulanık                           49261   Bulanık Vergi Dairesi Müdürlüğü
+49 MUŞ        Malazgirt                         49262   Malazgirt Vergi Dairesi Müdürlüğü
+49 MUŞ        Varto                             49263   Varto Vergi Dairesi Müdürlüğü
+49 MUŞ        Hasköy                            49264   Hasköy Vergi Dairesi Müdürlüğü
+49 MUŞ        Korkut                            49265   Korkut Vergi Dairesi Müdürlüğü
+50 NEVŞEHİR   Merkez                            50260   Nevşehir Vergi Dairesi Müdürlüğü
+50 NEVŞEHİR   Ürgüp                             50261   Ürgüp Vergi Dairesi Müdürlüğü
+50 NEVŞEHİR   Derinkuyu                         50262   Derinkuyu Vergi Dairesi Müdürlüğü
+50 NEVŞEHİR   Avanos                            50263   Avanos Vergi Dairesi Müdürlüğü
+50 NEVŞEHİR   Gülşehir                          50264   Gülşehir Vergi Dairesi Müdürlüğü
+50 NEVŞEHİR   Hacıbektaş                        50265   Hacıbektaş Vergi Dairesi Müdürlüğü
+50 NEVŞEHİR   Acıgöl                            50266   Acıgöl Vergi Dairesi Müdürlüğü
+50 NEVŞEHİR   Kozaklı                           50267   Kozaklı Vergi Dairesi Müdürlüğü
+51 NİĞDE      Merkez                            51260   Niğde Vergi Dairesi Müdürlüğü
+51 NİĞDE      Bor                               51262   Bor Vergi Dairesi Müdürlüğü
+51 NİĞDE      Ulukışla                          51263   Ulukışla Vergi Dairesi Müdürlüğü
+51 NİĞDE      Çiftlik                           51264   Çiftlik Vergi Dairesi Müdürlüğü
+51 NİĞDE      Altunhisar                        51265   Altunhisar Vergi Dairesi Müdürlüğü
+51 NİĞDE      Çamardı                           51266   Çamardı Vergi Dairesi Müdürlüğü
+52 ORDU       Merkez                            52201   Boztepe Vergi Dairesi Müdürlüğü
+52 ORDU       Merkez                            52260   Köprübaşı Vergi Dairesi Müdürlüğü
+52 ORDU       Merkez                            52274   Altınordu Vergi Dairesi Müdürlüğü
+52 ORDU                Merkez (**) Mesudiye                      Mesudiye Şubesi
+52 ORDU                Merkez (**) Gülyalı                       Gülyalı Şubesi
+52 ORDU                Merkez (**) Çamaş                         Çamaş Şubesi
+52 ORDU                Merkez (**) İkizce                        İkizce Şubesi
+52 ORDU                Merkez (**) Kabadüz                       Kabadüz Şubesi
+52 ORDU       Merkez (**) Fatsa                 52261   Fatsa Vergi Dairesi Müdürlüğü
+52 ORDU       Merkez (**) Ünye                  52262   Ünye Vergi Dairesi Müdürlüğü
+52 ORDU       Merkez (**) Aybastı               52264   Aybastı Vergi Dairesi Müdürlüğü
+52 ORDU       Merkez (**) Gölköy                52263   Gölköy Vergi Dairesi Müdürlüğü
+52 ORDU       Merkez (**) Korgan                52265   Korgan Vergi Dairesi Müdürlüğü
+52 ORDU       Merkez (**) Kumru                 52266   Kumru Vergi Dairesi Müdürlüğü
+52 ORDU       Merkez (**) Perşembe              52267   Perşembe Vergi Dairesi Müdürlüğü
+52 ORDU       Merkez (**) Akkuş                 52268   Akkuş Vergi Dairesi Müdürlüğü
+52 ORDU       Merkez (**) Çatalpınar            52269   Çatalpınar Vergi Dairesi Müdürlüğü
+52 ORDU       Merkez (**) Ulubey                52270   Ulubey Vergi Dairesi Müdürlüğü
+52 ORDU       Merkez (**) Gürgentepe            52271   Gürgentepe Vergi Dairesi Müdürlüğü
+52 ORDU       Merkez (**) Çaybaşı               52272   Çaybaşı Vergi Dairesi Müdürlüğü
+52 ORDU       Merkez (**) Kabataş               52273   Kabataş Vergi Dairesi Müdürlüğü
+53 RİZE       Merkez                            53201   Kaçkar Vergi Dairesi Müdürlüğü
+53 RİZE       Merkez                            53260   Yeşilçay Vergi Dairesi Müdürlüğü
+53 RİZE       Merkez                            53266   Rize Vergi Dairesi Müdürlüğü
+53 RİZE                İkizdere                                  İkizdere Şubesi
+53 RİZE                Kalkandere                                Kalkandere Şubesi
+53 RİZE                Güneysu                                   Güneysu Şubesi
+53 RİZE                Derepazarı                                Derepazarı Şubesi
+53 RİZE                Hemşin                                    Hemşin Şubesi
+53 RİZE                İyidere                                   İyidere Şubesi
+53 RİZE       Çayeli                            53261   Çayeli Vergi Dairesi Müdürlüğü
+53 RİZE       Pazar                             53262   Pazar Vergi Dairesi Müdürlüğü
+53 RİZE       Ardeşen                           53263   Ardeşen Vergi Dairesi Müdürlüğü
+53 RİZE       Fındıklı                          53264   Fındıklı Vergi Dairesi Müdürlüğü
+53 RİZE       Çamlıhemşin                       53265   Çamlıhemşin Vergi Dairesi Müdürlüğü
+54 SAKARYA    Merkez                            54250   Sakarya İhtisas Vergi Dairesi Müdürlüğü
+54 SAKARYA    Merkez                            54252   Ali Fuat Cebesoy Vergi Dairesi Müdürlüğü
+54 SAKARYA    Merkez                            54251   Gümrükönü Vergi Dairesi Müdürlüğü
+54 SAKARYA             Merkez (**) Taraklı                       Taraklı Şubesi
+54 SAKARYA    Merkez (**) Sapanca               54253   Sapanca Vergi Dairesi Müdürlüğü
+54 SAKARYA    Merkez (**) Akyazı                54201   Akyazı Vergi Dairesi Müdürlüğü
+54 SAKARYA    Merkez (**) Geyve                 54202   Geyve Vergi Dairesi Müdürlüğü
+54 SAKARYA    Merkez (**) Hendek                54203   Hendek Vergi Dairesi Müdürlüğü
+54 SAKARYA    Merkez (**) Karasu                54204   Karasu Vergi Dairesi Müdürlüğü
+54 SAKARYA    Merkez (**) Pamukova              54254   Pamukova Vergi Dairesi Müdürlüğü
+54 SAKARYA    Merkez (**) Kaynarca              54255   Kaynarca Vergi Dairesi Müdürlüğü
+54 SAKARYA    Merkez (**) Kocaali               54256   Kocaali Vergi Dairesi Müdürlüğü
+54 SAKARYA    Merkez (**) Karapürçek            54257   Karapürçek Vergi Dairesi Müdürlüğü
+55 SAMSUN     Merkez                            55251   19 Mayıs Vergi Dairesi Müdürlüğü
+55 SAMSUN     Merkez                            55290   Zafer Vergi Dairesi Müdürlüğü
+55 SAMSUN     Merkez                            55252   Gaziler Vergi Dairesi Müdürlüğü
+55 SAMSUN              Merkez (**) Ayvacık                       Ayvacık Şubesi
+55 SAMSUN     Merkez (**) Bafra                 55202   Bafra Vergi Dairesi Müdürlüğü
+55 SAMSUN     Merkez (**) Çarşamba              55203   Çarşamba Vergi Dairesi Müdürlüğü
+55 SAMSUN     Merkez (**) Terme                 55204   Terme Vergi Dairesi Müdürlüğü
+55 SAMSUN     Merkez (**) Havza                 55205   Havza Vergi Dairesi Müdürlüğü
+55 SAMSUN     Merkez (**) Vezirköprü            55291   Vezirköprü Vergi Dairesi Müdürlüğü
+55 SAMSUN     Merkez (**) 19 Mayıs              55254   19 Mayıs Ballıca Vergi Dairesi Müdürlüğü
+55 SAMSUN     Merkez (**) Kavak                 55253   Kavak Vergi Dairesi Müdürlüğü
+55 SAMSUN     Merkez (**) Salıpazarı            55255   Salıpazarı Vergi Dairesi Müdürlüğü
+55 SAMSUN     Merkez (**) Alaçam                55256   Alaçam Vergi Dairesi Müdürlüğü
+55 SAMSUN     Merkez (**) Ladik                 55257   Ladik Vergi Dairesi Müdürlüğü
+55 SAMSUN     Merkez (**) Asarcık               55258   Asarcık Vergi Dairesi Müdürlüğü
+
+
+
+
+                                                                                                   Defterdarlık ve Vergi Daireleri
+                                              10 / 13                                                                2026-06-18
+55 SAMSUN     Merkez (**) Yakakent                   55259   Yakakent Vergi Dairesi Müdürlüğü
+56 SİİRT      Merkez                                 56260   Siirt Vergi Dairesi Müdürlüğü
+56 SİİRT      Merkez                                 56263   Deliklitaş Vergi Dairesi Müdürlüğü
+56 SİİRT                Eruh                                          Eruh Şubesi
+56 SİİRT                Pervari                                       Pervari Şubesi
+56 SİİRT                Şirvan                                        Şirvan Şubesi
+56 SİİRT      Kurtalan                               56261   Kurtalan Vergi Dairesi Müdürlüğü
+56 SİİRT      Baykan                                 56262   Baykan Vergi Dairesi Müdürlüğü
+57 SİNOP      Merkez                                 57260   Sinop Vergi Dairesi Müdürlüğü
+57 SİNOP                Dikmen                                        Dikmen Şubesi
+57 SİNOP                Saraydüzü                                     Saraydüzü Şubesi
+57 SİNOP      Boyabat                                57261   Boyabat Vergi Dairesi Müdürlüğü
+57 SİNOP      Ayancık                                57263   Ayancık Vergi Dairesi Müdürlüğü
+57 SİNOP      Gerze                                  57262   Gerze Vergi Dairesi Müdürlüğü
+57 SİNOP      Türkeli                                57264   Türkeli Vergi Dairesi Müdürlüğü
+57 SİNOP      Durağan                                57265   Durağan Vergi Dairesi Müdürlüğü
+57 SİNOP      Erfelek                                57266   Erfelek Vergi Dairesi Müdürlüğü
+58 SİVAS      Merkez                                 58201   Kale Vergi Dairesi Müdürlüğü
+58 SİVAS      Merkez                                 58280   Site Vergi Dairesi Müdürlüğü
+58 SİVAS      Merkez                                 58268   4 Eylül Vergi Dairesi Müdürlüğü
+58 SİVAS                Hafik                                         Hafik Şubesi
+58 SİVAS                İmranlı                                       İmranlı Şubesi
+58 SİVAS                Koyulhisar                                    Koyulhisar Şubesi
+58 SİVAS                Akıncılar                                     Akıncılar Şubesi
+58 SİVAS                Altınyayla                                    Altınyayla Şubesi
+58 SİVAS                Doğanşar                                      Doğanşar Şubesi
+58 SİVAS                Gölova                                        Gölova Şubesi
+58 SİVAS                Ulaş                                          Ulaş Şubesi
+58 SİVAS      Şarkışla                               58260   Şarkışla Vergi Dairesi Müdürlüğü
+58 SİVAS      Suşehri                                58261   Suşehri Vergi Dairesi Müdürlüğü
+58 SİVAS      Yıldızeli                              58262   Yıldızeli Vergi Dairesi Müdürlüğü
+58 SİVAS      Kangal                                 58263   Kangal Vergi Dairesi Müdürlüğü
+58 SİVAS      Zara                                   58264   Zara Vergi Dairesi Müdürlüğü
+58 SİVAS      Gemerek                                58265   Gemerek Vergi Dairesi Müdürlüğü
+58 SİVAS      Gürün                                  58266   Gürün Vergi Dairesi Müdürlüğü
+58 SİVAS      Divriği                                58267   Divriği Vergi Dairesi Müdürlüğü
+59 TEKİRDAĞ   Merkez                                 59201   Süleymanpaşa Vergi Dairesi Müdürlüğü
+59 TEKİRDAĞ   Merkez                                 59260   Namık Kemal Vergi Dairesi Müdürlüğü
+59 TEKİRDAĞ   Merkez (**) Çorlu                      59250   Çorlu İhtisas Vergi Dairesi Müdürlüğü
+59 TEKİRDAĞ   Merkez (**) Çerkezköy                  59261   Çerkezköy Vergi Dairesi Müdürlüğü
+59 TEKİRDAĞ   Merkez (**) Çorlu                      59262   Çorlu Vergi Dairesi Müdürlüğü
+59 TEKİRDAĞ   Merkez (**) Hayrabolu                  59263   Hayrabolu Vergi Dairesi Müdürlüğü
+59 TEKİRDAĞ   Merkez (**) Malkara                    59264   Malkara Vergi Dairesi Müdürlüğü
+59 TEKİRDAĞ   Merkez (**) Muratlı                    59265   Muratlı Vergi Dairesi Müdürlüğü
+59 TEKİRDAĞ   Merkez (**) Şarköy                     59266   Şarköy Vergi Dairesi Müdürlüğü
+59 TEKİRDAĞ   Merkez (**) Kapaklı                    59267   Kapaklı Vergi Dairesi Müdürlüğü
+59 TEKİRDAĞ   Merkez (**) Saray                      59268   Saray Vergi Dairesi Müdürlüğü
+59 TEKİRDAĞ   Merkez (**) Marmaraereğlisi            59269   Marmaraereğlisi Vergi Dairesi Müdürlüğü
+60 TOKAT      Merkez                                 60260   Tokat Vergi Dairesi Müdürlüğü
+60 TOKAT      Merkez                                 60268   Topçam Vergi Dairesi Müdürlüğü
+60 TOKAT                Artova                                        Artova Şubesi
+60 TOKAT                Yeşilyurt                                     Yeşilyurt Şubesi
+60 TOKAT                Başçiftlik                                    Başçiftlik Şubesi
+60 TOKAT                Sulusaray                                     Sulusaray Şubesi
+60 TOKAT      Erbaa                                  60261   Erbaa Vergi Dairesi Müdürlüğü
+60 TOKAT      Niksar                                 60262   Niksar Vergi Dairesi Müdürlüğü
+60 TOKAT      Turhal                                 60263   Turhal Vergi Dairesi Müdürlüğü
+60 TOKAT      Zile                                   60264   Zile Vergi Dairesi Müdürlüğü
+60 TOKAT      Reşadiye                               60265   Reşadiye Vergi Dairesi Müdürlüğü
+60 TOKAT      Almus                                  60266   Almus Vergi Dairesi Müdürlüğü
+60 TOKAT      Pazar                                  60267   Pazar Vergi Dairesi Müdürlüğü
+61 TRABZON    Merkez                                 61201   Hızırbey Vergi Dairesi Müdürlüğü
+61 TRABZON    Merkez                                 61280   Karadeniz Vergi Dairesi Müdürlüğü
+61 TRABZON    Merkez                                 61292   Ortahisar Vergi Dairesi Müdürlüğü
+61 TRABZON              Merkez (**) Dernekpazarı                      Dernekpazarı Şubesi
+61 TRABZON              Merkez (**) Hayrat                            Hayrat Şubesi
+61 TRABZON              Merkez (**) Köprübaşı                         Köprübaşı Şubesi
+61 TRABZON    Merkez (**) Akçaabat                   61260   Akçaabat Vergi Dairesi Müdürlüğü
+61 TRABZON    Merkez (**) Of                         61261   Of Vergi Dairesi Müdürlüğü
+61 TRABZON    Merkez (**) Vakfıkebir                 61262   Vakfıkebir Vergi Dairesi Müdürlüğü
+61 TRABZON    Merkez (**) Araklı                     61281   Araklı Vergi Dairesi Müdürlüğü
+61 TRABZON    Merkez (**) Yomra                      61282   Yomra Vergi Dairesi Müdürlüğü
+61 TRABZON    Merkez (**) Sürmene                    61283   Sürmene Vergi Dairesi Müdürlüğü
+61 TRABZON    Merkez (**) Arsin                      61284   Arsin Vergi Dairesi Müdürlüğü
+61 TRABZON    Merkez (**) Çaykara                    61285   Çaykara Vergi Dairesi Müdürlüğü
+61 TRABZON    Merkez (**) Maçka                      61286   Maçka Vergi Dairesi Müdürlüğü
+61 TRABZON    Merkez (**) Beşikdüzü                  61287   Beşikdüzü Vergi Dairesi Müdürlüğü
+61 TRABZON    Merkez (**) Çarşıbaşı                  61288   Çarşıbaşı Vergi Dairesi Müdürlüğü
+61 TRABZON    Merkez (**) Tonya                      61289   Tonya Vergi Dairesi Müdürlüğü
+61 TRABZON    Merkez (**) Şalpazarı                  61290   Şalpazarı Vergi Dairesi Müdürlüğü
+61 TRABZON    Merkez (**) Düzköy                     61291   Düzköy Vergi Dairesi Müdürlüğü
+62 TUNCELİ    Merkez                                 62260   Tunceli Vergi Dairesi Müdürlüğü
+62 TUNCELİ    Merkez                                 62261   Munzur Vergi Dairesi Müdürlüğü
+62 TUNCELİ              Çemişgezek                                    Çemişgezek Şubesi
+62 TUNCELİ              Hozat                                         Hozat Şubesi
+62 TUNCELİ              Mazgirt                                       Mazgirt Şubesi
+62 TUNCELİ              Nazımiye                                      Nazımiye Şubesi
+62 TUNCELİ              Ovacık                                        Ovacık Şubesi
+
+
+
+
+                                                                                                       Defterdarlık ve Vergi Daireleri
+                                                   11 / 13                                                               2026-06-18
+62 TUNCELİ            Pertek                                        Pertek Şubesi
+62 TUNCELİ            Pülümür                                       Pülümür Şubesi
+63 ŞANLIURFA   Merkez                              63201   Şehitlik Vergi Dairesi Müdürlüğü
+63 ŞANLIURFA   Merkez                              63280   Topçu Meydanı Vergi Dairesi Müdürlüğü
+63 ŞANLIURFA   Merkez                              63281   Göbeklitepe Vergi Dairesi Müdürlüğü
+63 ŞANLIURFA   Merkez (**) Siverek                 63260   Siverek Vergi Dairesi Müdürlüğü
+63 ŞANLIURFA   Merkez (**) Viranşehir              63261   Viranşehir Vergi Dairesi Müdürlüğü
+63 ŞANLIURFA   Merkez (**) Birecik                 63262   Birecik Vergi Dairesi Müdürlüğü
+63 ŞANLIURFA   Merkez (**) Suruç                   63263   Suruç Vergi Dairesi Müdürlüğü
+63 ŞANLIURFA   Merkez (**) Ceylanpınar             63282   Ceylanpınar Vergi Dairesi Müdürlüğü
+63 ŞANLIURFA   Merkez (**) Akçakale                63283   Akçakale Vergi Dairesi Müdürlüğü
+63 ŞANLIURFA   Merkez (**) Hilvan                  63284   Hilvan Vergi Dairesi Müdürlüğü
+63 ŞANLIURFA   Merkez (**) Bozova                  63285   Bozova Vergi Dairesi Müdürlüğü
+63 ŞANLIURFA   Merkez (**) Halfeti                 63286   Halfeti Vergi Dairesi Müdürlüğü
+63 ŞANLIURFA   Merkez (**) Harran                  63287   Harran Vergi Dairesi Müdürlüğü
+64 UŞAK        Merkez                              64260   Uşak Vergi Dairesi Müdürlüğü
+64 UŞAK        Banaz                               64261   Banaz Vergi Dairesi Müdürlüğü
+64 UŞAK        Eşme                                64262   Eşme Vergi Dairesi Müdürlüğü
+64 UŞAK        Sivaslı                             64263   Sivaslı Vergi Dairesi Müdürlüğü
+64 UŞAK        Ulubey                              64264   Ulubey Vergi Dairesi Müdürlüğü
+64 UŞAK        Karahallı                           64265   Karahallı Vergi Dairesi Müdürlüğü
+65 VAN         Merkez                              65260   Van Vergi Dairesi Müdürlüğü
+65 VAN         Merkez                              65267   Akdamar Vergi Dairesi Müdürlüğü
+65 VAN                  Merkez (**) Çatak                           Çatak Şubesi
+65 VAN                  Merkez (**) Bahçesaray                      Bahçesaray Şubesi
+65 VAN                  Merkez (**) Saray                           Saray Şubesi
+65 VAN         Merkez (**) Erciş                   65201   Erciş Vergi Dairesi Müdürlüğü
+65 VAN         Merkez (**) Özalp                   65261   Özalp Vergi Dairesi Müdürlüğü
+65 VAN         Merkez (**) Çaldıran                65262   Çaldıran Vergi Dairesi Müdürlüğü
+65 VAN         Merkez (**) Edremit                 65202   Edremit Vergi Dairesi Müdürlüğü
+65 VAN         Merkez (**) Muradiye                65263   Muradiye Vergi Dairesi Müdürlüğü
+65 VAN         Merkez (**) Gevaş                   65264   Gevaş Vergi Dairesi Müdürlüğü
+65 VAN         Merkez (**) Gürpınar                65265   Gürpınar Vergi Dairesi Müdürlüğü
+65 VAN         Merkez (**) Başkale                 65266   Başkale Vergi Dairesi Müdürlüğü
+66 YOZGAT      Merkez                              66260   Yozgat Vergi Dairesi Müdürlüğü
+66 YOZGAT      Merkez                              66271   Çamlık Vergi Dairesi Müdürlüğü
+66 YOZGAT               Çandır                                      Çandır Şubesi
+66 YOZGAT               Kadışehri                                   Kadışehri Şubesi
+66 YOZGAT               Yenifakılı                                  Yenifakılı Şubesi
+66 YOZGAT      Boğazlıyan                          66261   Boğazlıyan Vergi Dairesi Müdürlüğü
+66 YOZGAT      Sorgun                              66262   Sorgun Vergi Dairesi Müdürlüğü
+66 YOZGAT      Yerköy                              66263   Yerköy Vergi Dairesi Müdürlüğü
+66 YOZGAT      Akdağmadeni                         66264   Akdağmadeni Vergi Dairesi Müdürlüğü
+66 YOZGAT      Şefaatli                            66265   Şefaatli Vergi Dairesi Müdürlüğü
+66 YOZGAT      Sarıkaya                            66266   Sarıkaya Vergi Dairesi Müdürlüğü
+66 YOZGAT      Çekerek                             66267   Çekerek Vergi Dairesi Müdürlüğü
+66 YOZGAT      Çayıralan                           66268   Çayıralan Vergi Dairesi Müdürlüğü
+66 YOZGAT      Aydıncık                            66269   Aydıncık Vergi Dairesi Müdürlüğü
+66 YOZGAT      Saraykent                           66270   Saraykent Vergi Dairesi Müdürlüğü
+67 ZONGULDAK   Merkez                              67201   Uzunmehmet Vergi Dairesi Müdürlüğü
+67 ZONGULDAK   Merkez                              67280   Kara Elmas Vergi Dairesi Müdürlüğü
+67 ZONGULDAK   Ereğli                              67261   Ereğli Vergi Dairesi Müdürlüğü
+67 ZONGULDAK   Çaycuma                             67263   Çaycuma Vergi Dairesi Müdürlüğü
+67 ZONGULDAK   Devrek                              67264   Devrek Vergi Dairesi Müdürlüğü
+67 ZONGULDAK   Alaplı                              67265   Alaplı Vergi Dairesi Müdürlüğü
+67 ZONGULDAK   Gökçebey                            67266   Gökçebey Vergi Dairesi Müdürlüğü
+68 AKSARAY     Merkez                              68201   Aksaray Vergi Dairesi Müdürlüğü
+68 AKSARAY              Sarıyahşi                                   Sarıyahşi Şubesi
+68 AKSARAY     Ortaköy                             68202   Ortaköy Vergi Dairesi Müdürlüğü
+68 AKSARAY     Eskil                               68203   Eskil Vergi Dairesi Müdürlüğü
+68 AKSARAY     Gülağaç                             68204   Gülağaç Vergi Dairesi Müdürlüğü
+68 AKSARAY     Ağaçören                            68205   Ağaçören Vergi Dairesi Müdürlüğü
+68 AKSARAY     Güzelyurt                           68206   Güzelyurt Vergi Dairesi Müdürlüğü
+68 AKSARAY     Sultanhanı                          68207   Sultanhanı Vergi Dairesi Müdürlüğü
+69 BAYBURT     Merkez                              69201   Bayburt Vergi Dairesi Müdürlüğü
+69 BAYBURT              Aydıntepe                                   Aydıntepe Şubesi
+69 BAYBURT              Demirözü                                    Demirözü Şubesi
+70 KARAMAN     Merkez                              70201   Karaman Vergi Dairesi Müdürlüğü
+70 KARAMAN     Merkez                              70204   Larende Vergi Dairesi Müdürlüğü
+70 KARAMAN              Ayrancı                                     Ayrancı Şubesi
+70 KARAMAN              Kazım Karabekir                             Kazımkarabekir Şubesi
+70 KARAMAN              Başyayla                                    Başyayla Şubesi
+70 KARAMAN     Ermenek                             70202   Ermenek Vergi Dairesi Müdürlüğü
+70 KARAMAN     Sarıveliler                         70203   Sarıveliler Vergi Dairesi Müdürlüğü
+71 KIRIKKALE   Merkez                              71201   Irmak Vergi Dairesi Müdürlüğü
+71 KIRIKKALE   Merkez                              71202   Kaletepe Vergi Dairesi Müdürlüğü
+71 KIRIKKALE   Merkez                              71205   Kırıkkale Vergi Dairesi Müdürlüğü
+71 KIRIKKALE            Sulakyurt                                   Sulakyurt Şubesi
+71 KIRIKKALE            Balışeyh                                    Balışeyh Şubesi
+71 KIRIKKALE            Çelebi                                      Çelebi Şubesi
+71 KIRIKKALE            Karakeçili                                  Karakeçili Şubesi
+71 KIRIKKALE   Keskin                              71203   Keskin Vergi Dairesi Müdürlüğü
+71 KIRIKKALE   Delice                              71204   Delice Vergi Dairesi Müdürlüğü
+72 BATMAN      Merkez                              72260   Batman Vergi Dairesi Müdürlüğü
+72 BATMAN      Merkez                              72262   Raman Vergi Dairesi Müdürlüğü
+72 BATMAN               Beşiri                                      Beşiri Şubesi
+72 BATMAN               Gercüş                                      Gercüş Şubesi
+72 BATMAN               Hasankeyf                                   Hasankeyf Şubesi
+
+
+
+
+                                                                                                   Defterdarlık ve Vergi Daireleri
+                                                 12 / 13                                                             2026-06-18
+72 BATMAN              Sason                            Sason Şubesi
+72 BATMAN     Kozluk                   72261   Kozluk Vergi Dairesi Müdürlüğü
+73 ŞIRNAK     Merkez                   73260   Şırnak Vergi Dairesi Müdürlüğü
+73 ŞIRNAK              Beytüşşebap                      Beytüşşebap Şubesi
+73 ŞIRNAK              Güçlükonak                       Güçlükonak Şubesi
+73 ŞIRNAK     Cizre                    73261   Cizre Vergi Dairesi Müdürlüğü
+73 ŞIRNAK     Silopi                   73262   Silopi Vergi Dairesi Müdürlüğü
+73 ŞIRNAK     Uludere                  73263   Uludere Vergi Dairesi Müdürlüğü
+73 ŞIRNAK     İdil                     73264   İdil Vergi Dairesi Müdürlüğü
+74 BARTIN     Merkez                   74260   Bartın Vergi Dairesi Müdürlüğü
+74 BARTIN             Kurucaşile                        Kurucaşile Şubesi
+74 BARTIN     Ulus                     74261   Ulus Vergi Dairesi Müdürlüğü
+74 BARTIN     Amasra                   74262   Amasra Vergi Dairesi Müdürlüğü
+75 ARDAHAN    Merkez                   75201   Ardahan Vergi Dairesi Müdürlüğü
+75 ARDAHAN            Çıldır                            Çıldır Şubesi
+75 ARDAHAN            Damal                             Damal Şubesi
+75 ARDAHAN            Hanak                             Hanak Şubesi
+75 ARDAHAN            Posof                             Posof Şubesi
+75 ARDAHAN    Göle                     75202   Göle Vergi Dairesi Müdürlüğü
+76 IĞDIR      Merkez                   76201   Iğdır Vergi Dairesi Müdürlüğü
+76 IĞDIR      Merkez                   76203   Aras Vergi Dairesi Müdürlüğü
+76 IĞDIR              Aralık                            Aralık Şubesi
+76 IĞDIR              Karakoyunlu                       Karakoyunlu Şubesi
+76 IĞDIR      Tuzluca                  76202   Tuzluca Vergi Dairesi Müdürlüğü
+77 YALOVA     Merkez                   77201   Yalova Vergi Dairesi Müdürlüğü
+77 YALOVA     Çınarcık                 77202   Çınarcık Vergi Dairesi Müdürlüğü
+77 YALOVA     Altınova                 77203   Altınova Vergi Dairesi Müdürlüğü
+77 YALOVA     Armutlu                  77204   Armutlu Vergi Dairesi Müdürlüğü
+78 KARABÜK    Merkez                   78201   Karabük Vergi Dairesi Müdürlüğü
+78 KARABÜK    Merkez                   78261   Demirkent Vergi Dairesi Müdürlüğü
+78 KARABÜK            Eflani                            Eflani Şubesi
+78 KARABÜK            Ovacık                            Ovacık Şubesi
+78 KARABÜK    Safranbolu               78260   Safranbolu Vergi Dairesi Müdürlüğü
+78 KARABÜK    Yenice                   78202   Yenice Vergi Dairesi Müdürlüğü
+78 KARABÜK    Eskipazar                78203   Eskipazar Vergi Dairesi Müdürlüğü
+79 KİLİS      Merkez                   79201   Kilis Vergi Dairesi Müdürlüğü
+80 OSMANİYE   Merkez                   80201   Osmaniye Vergi Dairesi Müdürlüğü
+80 OSMANİYE   Merkez                   80205   Amanos Vergi Dairesi Müdürlüğü
+80 OSMANİYE           Hasanbeyli                        Hasanbeyli Şubesi
+80 OSMANİYE           Sumbas                            Sumbas Şubesi
+80 OSMANİYE   Kadirli                  80260   Kadirli Vergi Dairesi Müdürlüğü
+80 OSMANİYE   Düziçi                   80202   Düziçi Vergi Dairesi Müdürlüğü
+80 OSMANİYE   Bahçe                    80203   Bahçe Vergi Dairesi Müdürlüğü
+80 OSMANİYE   Toprakkale               80204   Toprakkale Vergi Dairesi Müdürlüğü
+81 DÜZCE      Merkez                   81260   Düzce Vergi Dairesi Müdürlüğü
+81 DÜZCE      Akçakoca                 81261   Akçakoca Vergi Dairesi Müdürlüğü
+81 DÜZCE      Gölyaka                  81262   Gölyaka Vergi Dairesi Müdürlüğü
+81 DÜZCE      Kaynaşlı                 81263   Kaynaşlı Vergi Dairesi Müdürlüğü
+81 DÜZCE      Gümüşova                 81264   Gümüşova Vergi Dairesi Müdürlüğü
+81 DÜZCE      Cumayeri                 81265   Cumayeri Vergi Dairesi Müdürlüğü
+81 DÜZCE      Çilimli                  81266   Çilimli Vergi Dairesi Müdürlüğü
+81 DÜZCE      Yığılca                  81267   Yığılca Vergi Dairesi Müdürlüğü
+
+
+
+
+                                                                                    Defterdarlık ve Vergi Daireleri
+                                     13 / 13                                                          2026-06-18
+

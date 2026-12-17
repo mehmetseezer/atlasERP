@@ -1,0 +1,34 @@
+{{-- Sistem yönetimi · Genel ana veri · Bankalar --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Bankalar', active: true }],
+    groups: canManage ? [{ caption: 'Kayıt', items: [{ text: 'Yeni banka', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
+  })
+  @!component('ui::components/page_header', {
+    title: 'Bankalar',
+    breadcrumbs: [{ label: 'Sistem yönetimi' }, { label: 'Genel ana veri' }, { label: 'Bankalar' }],
+    meta: [{ text: banks.length + ' kayıt' }]
+  })
+  @if(banks.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">EFT kodu</th>
+        <th scope="col">Banka</th>
+        <th scope="col">SWIFT</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(b in banks)
+        <tr>
+          <td class="ax-mono"><a href="{{ links.show(b.id) }}">{{ b.eftCode }}</a></td>
+          <td>{{ b.name }}</td>
+          <td class="ax-mono">{{ b.swift || '—' }}</td>
+          <td>
+            @!component('ui::components/badge', { text: b.isActive ? 'Etkin' : 'Pasif', variant: b.isActive ? 'success' : 'neutral' })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-building-bank', title: 'Henüz banka yok', description: 'TCMB ödeme sistemleri katılımcıları kurulumda yüklenir. Listede olmayan bir bankayı elle ekleyebilirsiniz.' })
+  @end
+@end

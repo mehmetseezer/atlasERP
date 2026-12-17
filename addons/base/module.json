@@ -46,6 +46,34 @@
       {
         "name": "base_user_roles",
         "scope": "global"
+      },
+      {
+        "name": "base_countries",
+        "scope": "global"
+      },
+      {
+        "name": "base_cities",
+        "scope": "global"
+      },
+      {
+        "name": "base_districts",
+        "scope": "global"
+      },
+      {
+        "name": "base_tax_offices",
+        "scope": "global"
+      },
+      {
+        "name": "base_banks",
+        "scope": "global"
+      },
+      {
+        "name": "base_uom_categories",
+        "scope": "global"
+      },
+      {
+        "name": "base_uoms",
+        "scope": "global"
       }
     ]
   },
@@ -68,6 +96,8 @@
     "base.user.read",
     "base.user.manage",
     "base.role.read",
-    "base.role.manage"
+    "base.role.manage",
+    "base.master-data.read",
+    "base.master-data.manage"
   ]
 }

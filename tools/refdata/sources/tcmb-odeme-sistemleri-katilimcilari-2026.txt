@@ -1,0 +1,78 @@
+                             TCMB ÖDEME SİSTEMLERİ KATILIMCILARI (2026)
+         Kod       Banka Adı
+  1      0215      ADİL KATILIM BANKASI A.Ş. (*)
+  2      0046      AKBANK T.A.Ş.
+  3      0143      AKTİF YATIRIM BANKASI A.Ş.
+  4      0203      ALBARAKA TÜRK KATILIM BANKASI A.Ş.
+  5      0124      ALTERNATİFBANK A.Ş.
+  6      0135      ANADOLUBANK A.Ş.
+  7      0091      ARAP TÜRK BANKASI
+  8      0161      AYTEMİZ YATIRIM BANKASI A.Ş.
+  9      0129      BANK OF AMERICA YATIRIM BANK A.Ş.
+ 10      0149      BANK OF CHINA TURKEY A.Ş.
+ 11      0142      BANKPOZİTİF KREDİ VE KALK.BANK.A.Ş.
+ 12      0029      BİRLEŞİK FON BANKASI A.Ş.
+ 13      0125      BURGAN BANK A.Ş.
+ 14      0092      CITIBANK A.Ş.
+ 15      0158      COLENDİ BANK A.Ş.
+ 16      0151      D YATIRIM BANKASI A.Ş.
+ 17      0134      DENİZBANK A.Ş.
+ 18      0152      DESTEK YATIRIM BANKASI A.Ş.
+ 19      0115      DEUTSCHE BANK A.Ş.
+ 20      0138      DİLER YATIRIM BANKASI A.Ş.
+ 21      0214      DÜNYA KATILIM BANKASI A.Ş.
+ 22      0157      ENPARA BANK A.Ş.
+ 23      0103      FİBABANKA A.Ş.
+ 24      0096      FREEDOM BANK A.Ş. (****)
+ 25      0159      FUPS BANK A.Ş.
+ 26      0139      GSD YATIRIM BANKASI A.Ş.
+ 27      0212      HAYAT FİNANS KATILIM BANKASI
+ 28      0156      HEDEF YATIRIM BANKASI A.Ş.
+ 29      0137      HEPSİ BANK A.Ş. (***)
+ 30      0123      HSBC BANK A.Ş.
+ 31      0109      ICBC TURKEY BANK A.Ş.
+ 32      0099      ING BANK A.Ş.
+ 33      0148      INTESA SANPAOLO S.P.A.
+ 34      0216      İKTİSAT KATILIM BANKASI A.Ş. (**)
+ 35      0004      İLLER BANKASI A.Ş.
+ 36      0132      İSTANBUL TAKAS VE SAKLAMA BANK. A.Ş.
+ 37      0098      JPMORGAN CHASE BANK N.A.
+ 38      0205      KUVEYT TÜRK KATILIM BANKASI A.Ş.
+ 39      0806      MERKEZİ KAYIT KURULUŞU A.Ş.
+ 40      0153      MİSYON YATIRIM BANKASI A.Ş.
+ 41      0147      MUFG BANK TURKEY A.Ş.
+ 42      0141      NUROL YATIRIM BANKASI A.Ş.
+ 43      0146      ODEA BANK A.Ş.
+ 44      0116      PASHA YATIRIM BANK A.Ş.
+ 45      0807      POSTA VE TELGRAF TEŞKİLATI A.Ş.
+ 46      0122      SOCIETE GENERALE (SA)
+ 47      0121      STANDARD CHARTERED YATIRIM BANKASI TÜRK A.Ş.
+ 48      0059      ŞEKERBANK T.A.Ş.
+ 49      0032      T. EKONOMİ BANKASI A.Ş.
+ 50      0016      T. EXİMBANK
+ 51      0062      T. GARANTİ BANKASI A.Ş.
+ 52      0012      T. HALK BANKASI A.Ş.
+ 53      0064      T. İŞ BANKASI A.Ş.
+ 54      0017      T. KALKINMA BANKASI A.Ş.
+ 55      0014      T. SINAİ KALKINMA BANKASI A.Ş.
+ 56      0015      T. VAKIFLAR BANKASI T.A.O.
+ 57      0001      T.C. MERKEZ BANKASI
+ 58      0010      T.C. ZİRAAT BANKASI A.Ş.
+ 59      0154      TERA YATIRIM BANKASI A.Ş.
+ 60      0213      T.O.M. KATILIM BANKASI A.Ş.
+ 61      0108      TURKLAND BANK A.S.
+ 62      0060      TÜRK TİCARET BANKASI A.Ş.
+ 63      0211      TÜRKİYE EMLAK KATILIM BANKASI A.Ş.
+ 64      0206      TÜRKİYE FİNANS KATILIM BANKASI A.Ş.
+ 65      0210      VAKIF KATILIM BANKASI A.Ş.
+ 66      0067      YAPI VE KREDİ BANKASI A.Ş.
+ 67      0160      ZİRAAT DİNAMİK BANKA A.Ş.
+ 68      0209      ZİRAAT KATILIM BANKASI A.Ş.
+ 69      0155      Q YATIRIM BANKASI A.Ş.
+ 70      0111      QNB FİNANSBANK A.Ş.
+(*) 10.07.2026 tarihinde 0215 kodlu Adil Katılım Bankası A.Ş. TCMB Ödeme Sistemlerine katılmıştır.
+(**) 07.08.2026 tarihinde 0216 kodlu İktisat Katılım Bankası A.Ş. TCMB Ödeme Sistemlerine katılmıştır.
+(***) 12.08.2026 tarihinde 0137 kodlu Rabobank A.Ş.’nin ünvanı Hepsi Bank A.Ş. olarak güncellenmiştir.
+(****) 03.09.2026 tarihinde 0096 kodlu Turkish Bank A.Ş.’nin ünvanı Freedom Bank A.Ş. olarak güncellenmiştir.
+18.09.2026 tarihinde 0150 kodlu Golden Global Yatırım Bankası A.Ş. Sistem dışına çıkarılmıştır.
+

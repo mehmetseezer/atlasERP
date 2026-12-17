@@ -1,0 +1,46 @@
+{{-- Sistem yönetimi · Genel ana veri · İl ayrıntısı (ilçeler ve vergi daireleri) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: city.name, active: true }]
+  })
+  <div style="height: 14px"></div>
+  @!component('ui::components/record_header', {
+    number: city.plateCode,
+    title: city.name,
+    variant: 'primary',
+    meta: [{ icon: 'ti ti-map', text: city.code }, { text: districts.length + ' ilçe' }, { text: taxOffices.length + ' vergi dairesi' }]
+  })
+  @component('ui::components/accordion', { title: 'İlçeler', open: true })
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">İlçe</th>
+        <th scope="col">Kod</th>
+      @end
+      @each(d in districts)
+        <tr>
+          <td>{{ d.name }}</td>
+          <td class="ax-mono">{{ d.id }}</td>
+        </tr>
+      @end
+    @end
+  @end
+  @component('ui::components/accordion', { title: 'Vergi daireleri', open: true })
+    @if(taxOffices.length)
+      @component('ui::components/data_table', {})
+        @slot('header')
+          <th scope="col">Kod</th>
+          <th scope="col">Vergi dairesi</th>
+        @end
+        @each(t in taxOffices)
+          <tr>
+            <td class="ax-mono"><a href="{{ links.taxOffice(t.id) }}">{{ t.code }}</a></td>
+            <td>{{ t.name }}</td>
+          </tr>
+        @end
+      @end
+    @else
+      @!component('ui::components/empty_state', { icon: 'ti ti-building-bank', title: 'Bu ilde tanımlı vergi dairesi yok', description: 'Vergi daireleri GİB listesinden yüklenecek; o zamana kadar Vergi daireleri ekranından elle ekleyebilirsiniz.' })
+    @end
+  @end
+@end

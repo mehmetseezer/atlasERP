@@ -1,6 +1,7 @@
 /** Composition root (PDF 4.7): yalnızca register / boot; iş mantığı yok. */
 import { defineModule } from '@atlas/sdk'
 import { baseTables } from './infrastructure/identity/tables.ts'
+import { masterDataTables } from './infrastructure/master-data/tables.ts'
 import { BaseIdentityProvider } from './infrastructure/identity/provider.ts'
 import { registerPublishers } from './infrastructure/messaging/publishers.ts'
 import { registerPermissions } from './registration/permissions.ts'
@@ -14,6 +15,7 @@ import {
 import { createRoleHandler, updateRoleHandler } from './application/commands/roles.ts'
 import { setupInstallationHandler } from './application/commands/setup.ts'
 import { queryHandlers } from './application/queries/index.ts'
+import { masterDataCommandHandlers, masterDataQueryHandlers, type MasterDataDeps } from './application/master-data.ts'
 import type { BaseDeps } from './application/service.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import { registerNavigation } from './registration/navigation.ts'
@@ -44,6 +46,10 @@ export default defineModule({
       ctx.commands.register(handler as never)
     }
     for (const handler of queryHandlers(deps)) ctx.queries.register(handler as never)
+
+    const master: MasterDataDeps = { m: masterDataTables(ctx.data) }
+    for (const handler of masterDataCommandHandlers(master)) ctx.commands.register(handler as never)
+    for (const handler of masterDataQueryHandlers(master)) ctx.queries.register(handler as never)
     registerRoutes(ctx.http, () => ctx.permissions.list())
     registerNavigation(ctx.navigation)
   },

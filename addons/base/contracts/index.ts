@@ -157,3 +157,4 @@ export const GetRole = defineQuery<{ readonly id: string }, RoleDto>('base.get-r
 
 export * from './events/company-updated.v1.ts'
 export * from './events/user-deactivated.v1.ts'
+export * from './master-data.ts'
