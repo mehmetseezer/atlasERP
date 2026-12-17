@@ -73,6 +73,15 @@ describe('Base genel ana veri', () => {
     expect(banks).toHaveLength(70)
     expect(banks.find((b) => b.eftCode === '0046')?.name).toBe('AKBANK T.A.Ş.')
     expect(banks.find((b) => b.eftCode === '0010')?.name).toBe('T.C. ZİRAAT BANKASI A.Ş.')
+
+    const offices = await harness.query<Array<{ code: string; name: string; cityCode: string }>>(
+      'base.list-tax-offices.v1',
+      {}
+    )
+    expect(offices).toHaveLength(860)
+    expect(offices.find((o) => o.code === '34251')).toMatchObject({ name: 'Beşiktaş Vergi Dairesi', cityCode: 'TR-34' })
+    const adana = await harness.query<unknown[]>('base.list-tax-offices.v1', { cityCode: 'TR-01' })
+    expect(adana).toHaveLength(17)
   })
 
   it('aynı kategorideki birimler arasında çevrim yapılır, sonuç hedef birimin basamağına yuvarlanır', async () => {
@@ -119,7 +128,8 @@ describe('Base genel ana veri', () => {
     )
     expect(updated).toMatchObject({ name: 'Deneme VD', version: 2 })
     const list = await harness.query<Array<{ code: string }>>('base.list-tax-offices.v1', { cityCode: 'TR-34' })
-    expect(list.map((t) => t.code)).toEqual(['034999'])
+    expect(list.map((t) => t.code)).toContain('034999')
+    expect(list).toHaveLength(66) // GİB listesindeki 65 İstanbul vergi dairesi + 1 yeni
   })
 
   it('banka tanımlanır; SWIFT büyük harfe çevrilir ve biçimi denetlenir', async () => {
@@ -193,11 +203,16 @@ describe('Base genel ana veri', () => {
     await client.get('/base/tax-offices/new')
     const badOffice = await client.post('/base/tax-offices', { code: 'AB', name: 'Hatalı', cityCode: 'TR-34' })
     expect(badOffice.status).toBe(422)
-    const office = await client.post('/base/tax-offices', { code: '34251', name: 'Kozyatağı', cityCode: 'TR-34' })
+    const office = await client.post('/base/tax-offices', {
+      code: '34998',
+      name: 'Deneme Kozyatağı',
+      cityCode: 'TR-34',
+    })
     expect(office.status).toBe(303)
     expect((await client.get(office.headers.get('location')!)).text).toContain('Vergi dairesi kaydedildi.')
     const offices = await client.get('/base/tax-offices?city=TR-34')
-    expect(offices.text).toContain('Kozyatağı')
+    expect(offices.text).toContain('Deneme Kozyatağı')
+    expect(offices.text).toContain('Beşiktaş Vergi Dairesi')
     expect(offices.text).not.toContain('@!component')
 
     await client.get('/base/banks/new')

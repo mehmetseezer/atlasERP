@@ -9,8 +9,8 @@ güncellemesi (yeni ilçe, ad değişikliği) yeni bir migration dosyasıyla yap
 | Ülkeler (ISO 3166-1 alpha-2/alpha-3/sayısal kod, Türkçe ad) | npm `i18n-iso-countries` | 7.14.0 | MIT |
 | 81 il (plaka kodu) ve 973 ilçe | npm `turkey-neighbourhoods` | 4.0.3 | MIT |
 | Ölçü birimleri (UN/ECE Recommendation 20 kodları) | Seçki `generate-base-seed.mjs` içinde | — | — |
-| Vergi daireleri | GİB resmî listesi (henüz yüklenmedi) | — | — |
-| Bankalar (EFT kodu) | [TCMB Ödeme Sistemleri Katılımcıları (2026)](https://www.tcmb.gov.tr/wps/wcm/connect/9fa62a85-5b6d-46c5-9b01-eb461d43723d/TCMB+%C3%96deme+Sistemleri+Kat%C4%B1l%C4%B1mc%C4%B1lar%C4%B1+(2025).pdf?MOD=AJPERES), 70 katılımcı | Kamu verisi | `generate-bank-seed.mjs` → `0004_seed_banks.sql` |
+| Vergi daireleri (muhasebe birimi kodu) | [GİB Defterdarlık ve Vergi Daireleri Listesi](https://cdn.gib.gov.tr/api/gibportal-file/file/getFileResources?objectKey=arsiv%2Fyardim-kaynaklar%2Fyararli-bilgiler%2FDefterdarl%C4%B1kveVergiDaireleriListesi.pdf), 860 kayıt | 2026-06-18 | Kamu verisi |
+| Bankalar (EFT kodu) | [TCMB Ödeme Sistemleri Katılımcıları (2026)](https://www.tcmb.gov.tr/wps/wcm/connect/9fa62a85-5b6d-46c5-9b01-eb461d43723d/TCMB+%C3%96deme+Sistemleri+Kat%C4%B1l%C4%B1mc%C4%B1lar%C4%B1+(2025).pdf?MOD=AJPERES), 70 katılımcı | 2026 | Kamu verisi |
 
 İl kodları ISO 3166-2 biçimindedir (`TR-34`) ve plaka koduyla aynı numarayı taşır.
 İlçe kimlikleri (`TR-34-001`) il içinde Türkçe alfabetik sıradan üretilmiştir;
@@ -84,3 +84,12 @@ node tools/refdata/generate-bank-seed.mjs tools/refdata/sources/tcmb-odeme-siste
 ```
 
 Uygulanmış migration değiştirilemez; yeni katılımcılar ve ünvan değişiklikleri yeni bir migration ile eklenir. SWIFT kodları bu listede yoktur, kullanıcı ekrandan girer.
+
+## Vergi dairelerini yeniden üretmek
+
+GİB listesi PDF olarak yayımlanır. Yalnızca muhasebe birimi kodu olan satırlar (vergi dairesi müdürlükleri ve Eskişehir Defterdarlığı) alınır; kodu olmayan şubeler bağlı oldukları vergi dairesinin kodunu kullanır. Betik, listenin başlığındaki toplamla (860) karşılaştırır ve uyuşmazsa durur.
+
+```
+pdftotext -layout <indirilen.pdf> tools/refdata/sources/gib-defterdarlik-ve-vergi-daireleri-<tarih>.txt
+node tools/refdata/generate-tax-office-seed.mjs tools/refdata/sources/gib-defterdarlik-ve-vergi-daireleri-<tarih>.txt > <yeni migration>.sql
+```
