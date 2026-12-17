@@ -1,0 +1,105 @@
+/** Tablo satırları (infrastructure/migrations/0001). */
+import type { ScopedTable } from '@atlas/sdk'
+
+export type PartnerRow = {
+  id: string
+  company_id: string
+  code: string
+  kind: string
+  name: string
+  short_name: string
+  tax_number: string
+  national_id: string
+  tax_office_id: string | null
+  foreign_tax_id: string
+  country_code: string
+  is_customer: number
+  is_supplier: number
+  is_prospect: number
+  group_id: string | null
+  sales_rep_user_id: string | null
+  currency_code: string | null
+  payment_term_customer_id: string | null
+  payment_term_supplier_id: string | null
+  incoterm: string | null
+  credit_limit: string | null
+  credit_limit_currency: string | null
+  risk_status: string
+  blocked_reason: string
+  email: string
+  phone: string
+  website: string
+  mersis_no: string
+  notes: string
+  is_active: number
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type AddressRow = {
+  id: string
+  company_id: string
+  partner_id: string
+  type: string
+  name: string
+  line1: string
+  line2: string
+  district_id: string | null
+  city_code: string | null
+  postal_code: string
+  country_code: string
+  is_default: number
+  delivery_notes: string
+  created_at: string
+  updated_at: string
+}
+
+export type PersonRow = {
+  id: string
+  company_id: string
+  partner_id: string
+  name: string
+  title: string
+  department: string
+  email: string
+  phone: string
+  mobile: string
+  is_primary: number
+  roles: string
+  created_at: string
+  updated_at: string
+}
+
+export type BankAccountRow = {
+  id: string
+  company_id: string
+  partner_id: string
+  bank_id: string | null
+  branch_name: string
+  iban: string
+  account_no: string
+  currency_code: string
+  is_default: number
+  created_at: string
+  updated_at: string
+}
+
+export type GroupRow = {
+  id: string
+  company_id: string
+  code: string
+  name: string
+  parent_id: string | null
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export interface ContactsTables {
+  partners: ScopedTable<PartnerRow>
+  addresses: ScopedTable<AddressRow>
+  people: ScopedTable<PersonRow>
+  bankAccounts: ScopedTable<BankAccountRow>
+  groups: ScopedTable<GroupRow>
+}

@@ -1,0 +1,33 @@
+{
+  "id": "contacts",
+  "name": "Cariler",
+  "version": "1.0.0",
+  "entry": "./index.ts",
+  "trust": "internal",
+  "platform": { "core": "^1.0.0", "sdk": "^1.0.0" },
+  "dependencies": { "required": { "base": "^1.0.0" }, "optional": {} },
+  "capabilities": ["routes", "views", "navigation", "migrations", "events"],
+  "data": {
+    "tablePrefix": "contacts_",
+    "tables": [
+      { "name": "contacts_partners", "scope": "company" },
+      { "name": "contacts_addresses", "scope": "company" },
+      { "name": "contacts_people", "scope": "company" },
+      { "name": "contacts_bank_accounts", "scope": "company" },
+      { "name": "contacts_groups", "scope": "company" }
+    ]
+  },
+  "events": {
+    "publishes": [
+      { "name": "contacts.partner-created.v1", "realtime": false },
+      { "name": "contacts.partner-updated.v1", "realtime": false }
+    ],
+    "subscribes": []
+  },
+  "permissions": [
+    "contacts.partner.read",
+    "contacts.partner.create",
+    "contacts.partner.update",
+    "contacts.settings.manage"
+  ]
+}

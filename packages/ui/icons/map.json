@@ -168,5 +168,11 @@
   "x": "dismiss",
   "flow": "flow",
   "arrow-undo": "arrow_undo",
-  "clipboard-check": "task_list_square_ltr"
+  "clipboard-check": "task_list_square_ltr",
+  "user-search": "person_search",
+  "folders": "folder_multiple",
+  "phone": "call",
+  "map-pin": "location",
+  "wallet": "wallet",
+  "credit-card": "credit_card_person"
 }

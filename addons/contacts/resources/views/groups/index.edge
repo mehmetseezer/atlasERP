@@ -1,0 +1,28 @@
+{{-- Cariler · Kurulum · Cari grupları --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Cari grupları', active: true }],
+    groups: canManage ? [{ caption: 'Kayıt', items: [{ text: 'Yeni grup', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
+  })
+  @!component('ui::components/page_header', { title: 'Cari grupları', breadcrumbs: [{ label: 'Cariler' }, { label: 'Kurulum' }, { label: 'Cari grupları' }], meta: [{ text: groups.length + ' grup' }] })
+  @if(groups.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Kod</th>
+        <th scope="col">Ad</th>
+        <th scope="col">Üst grup</th>
+        <th scope="col" class="ax-num">Cari</th>
+      @end
+      @each(g in groups)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(g.id) }}">{{ g.code }}</a></td>
+          <td>{{ g.name }}</td>
+          <td>{{ g.parentName }}</td>
+          <td class="ax-num">{{ g.partnerCount }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-folders', title: 'Henüz cari grubu yok', description: 'Carileri bayi, perakende, ihracat gibi gruplara ayırıp listelerde ve raporlarda kullanın.' })
+  @end
+@end

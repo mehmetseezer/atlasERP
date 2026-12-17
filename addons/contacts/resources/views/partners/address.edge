@@ -1,0 +1,44 @@
+{{-- Cariler · Cari kartı · Adres --}}
+@let(err = (k) => failure && failure.fields[k])
+@let(v = values)
+@let(locked = !canEdit)
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.partner,
+    tabs: [{ label: title, active: true }],
+    groups: canEdit ? [
+      { caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'child-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.partner }] },
+      { caption: 'Sil', items: isNew ? [] : [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', type: 'submit', form: 'remove-form' }] }
+    ] : []
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Cariler', url: links.index }, { label: partner.code + ' · ' + partner.name, url: links.partner }, { label: title }] })
+  @include('contacts::partials/_messages')
+  @if(!isNew && canEdit)
+    <form id="remove-form" method="POST" action="{{ links.remove }}" data-turbo="false">
+      {{ csrfField() }}
+    </form>
+  @end
+  <form id="child-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @component('ui::components/accordion', { title: 'Adres', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Adres' })
+          @!component('ui::components/select', { name: 'type', label: 'Tür', value: v.type, options: typeOptions, required: true, disabled: locked, error: err('type') })
+          @!component('ui::components/input', { name: 'name', label: 'Adres adı', value: v.name, readonly: locked, error: err('name'), hint: 'Ör. Merkez ofis, Gebze depo' })
+          @!component('ui::components/input', { name: 'line1', label: 'Adres satırı 1', value: v.line1, required: true, readonly: locked, error: err('line1'), hint: 'Mahalle, cadde, sokak, no' })
+          @!component('ui::components/input', { name: 'line2', label: 'Adres satırı 2', value: v.line2, readonly: locked, error: err('line2') })
+        @end
+        @component('ui::components/field_group', { title: 'Konum' })
+          @!component('ui::components/select', { name: 'countryCode', label: 'Ülke', value: v.countryCode, options: countryOptions, searchable: true, required: true, disabled: locked, error: err('countryCode') })
+          @!component('ui::components/select', { name: 'cityCode', label: 'İl', value: v.cityCode, options: cityOptions, searchable: true, placeholder: 'Seçin', disabled: locked, error: err('cityCode'), hint: 'Türkiye adresinde zorunlu' })
+          @!component('ui::components/select', { name: 'districtId', label: 'İlçe', value: v.districtId, options: districtOptions, searchable: true, placeholder: 'Seçin', disabled: locked, error: err('districtId'), hint: 'Seçtiğiniz ile ait ilçe' })
+          @!component('ui::components/input', { name: 'postalCode', label: 'Posta kodu', value: v.postalCode, readonly: locked, error: err('postalCode'), attributes: { inputmode: 'numeric' } })
+        @end
+        @component('ui::components/field_group', { title: 'Diğer' })
+          @!component('ui::components/switch', { name: 'isDefault', value: 'true', checked: v.isDefault, label: 'Bu türün varsayılan adresi', description: 'Belgelerde ilk önerilen adres olur.', disabled: locked })
+          @!component('ui::components/textarea', { name: 'deliveryNotes', label: 'Teslimat notu', value: v.deliveryNotes, rows: 2, readonly: locked, error: err('deliveryNotes'), maxlength: 500 })
+        @end
+      </div>
+    @end
+  </form>
+@end

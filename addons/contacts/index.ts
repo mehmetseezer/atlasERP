@@ -1,0 +1,40 @@
+/** Composition root (PDF 4.7): yalnızca register / boot; iş mantığı yok. */
+import { defineModule, type QueryBus } from '@atlas/sdk'
+import { contactsTables } from './infrastructure/tables.ts'
+import { registerPublishers } from './infrastructure/messaging/publishers.ts'
+import { registerPermissions } from './registration/permissions.ts'
+import { registerNavigation } from './registration/navigation.ts'
+import { registerRoutes } from './presentation/http/routes.ts'
+import { baseReferences } from './infrastructure/adapters/base-references.ts'
+import {
+  PARTNER_SEQUENCE,
+  contactsCommandHandlers,
+  contactsQueryHandlers,
+  type ContactsDeps,
+} from './application/partners.ts'
+
+let queries: QueryBus | undefined
+
+export default defineModule({
+  register(ctx) {
+    const deps: ContactsDeps = {
+      t: contactsTables(ctx.data),
+      // base ana verisi base sorgularıyla okunur; sorgu yolu boot'ta bağlanır.
+      refs: baseReferences(() => {
+        if (!queries) throw new Error('contacts modülü henüz hazır değil')
+        return queries
+      }),
+    }
+    registerPermissions(ctx.permissions)
+    registerPublishers(ctx.events.publish)
+    for (const handler of contactsCommandHandlers(deps)) ctx.commands.register(handler as never)
+    for (const handler of contactsQueryHandlers(deps)) ctx.queries.register(handler as never)
+    ctx.sequences.define(PARTNER_SEQUENCE)
+    registerRoutes(ctx.http)
+    registerNavigation(ctx.navigation)
+  },
+  boot(ctx) {
+    queries = ctx.queries
+    ctx.logger.info('contacts modülü hazır')
+  },
+})

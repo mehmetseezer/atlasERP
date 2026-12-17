@@ -1,0 +1,307 @@
+/**
+ * Cari listeleri ve cari kartı (Modül Kitapçığı contacts, "Ekranlar ve menü").
+ */
+import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import {
+  CreatePartner,
+  GetPartner,
+  GetPartnerLookups,
+  ListPartnerGroups,
+  ListPartners,
+  UpdatePartner,
+  type PartnerDetailDto,
+  type PartnerInput,
+  type PartnerKindDto,
+  type PartnerRoleDto,
+} from '../../../contracts/index.ts'
+import { flag, formFailure, list, str, type FormFailure } from '../form-errors.ts'
+
+export const KIND_LABELS: Record<PartnerKindDto, string> = { company: 'Tüzel kişi', person: 'Gerçek kişi' }
+export const ROLE_LABELS: Record<PartnerRoleDto, string> = {
+  customer: 'Müşteri',
+  supplier: 'Tedarikçi',
+  prospect: 'Potansiyel',
+}
+export const ROLE_BADGES: Record<PartnerRoleDto, string> = { customer: 'brand', supplier: 'info', prospect: 'neutral' }
+export const RISK_LABELS = { normal: 'Normal', watch: 'İzlemede', blocked: 'Bloke' } as const
+export const RISK_BADGES = { normal: 'success', watch: 'warning', blocked: 'danger' } as const
+export const ADDRESS_TYPE_LABELS = {
+  invoice: 'Fatura',
+  delivery: 'Sevk',
+  head_office: 'Merkez',
+  branch: 'Şube',
+  other: 'Diğer',
+} as const
+export const PERSON_ROLE_LABELS = {
+  purchasing: 'Satın alma',
+  accounting: 'Muhasebe',
+  logistics: 'Lojistik',
+  management: 'Yönetim',
+} as const
+
+const saved = (ctx: HttpRequestContext) =>
+  ctx.query.saved === '1'
+    ? { saved: 'Cari kaydedildi.' }
+    : ctx.query.saved === 'child'
+      ? { saved: 'Değişiklik kaydedildi.' }
+      : ctx.query.saved === 'removed'
+        ? { saved: 'Kayıt silindi.' }
+        : {}
+
+// --- Listeler ----------------------------------------------------------------------------
+
+const LIST_TITLES: Record<string, { title: string; route: string; empty: string }> = {
+  all: { title: 'Tüm cariler', route: 'partners.index', empty: 'Henüz cari yok' },
+  customer: { title: 'Müşteriler', route: 'partners.customers', empty: 'Henüz müşteri yok' },
+  supplier: { title: 'Tedarikçiler', route: 'partners.suppliers', empty: 'Henüz tedarikçi yok' },
+  prospect: { title: 'Potansiyel müşteriler', route: 'partners.prospects', empty: 'Henüz potansiyel müşteri yok' },
+}
+
+async function partnerList(ctx: HttpRequestContext, role?: PartnerRoleDto): Promise<HttpResponse> {
+  const includeInactive = ctx.query.inactive === '1'
+  const [rows, groups, cities, canCreate] = await Promise.all([
+    ctx.queries.ask(ListPartners, { ...(role ? { role } : {}), ...(includeInactive ? { includeInactive } : {}) }),
+    ctx.queries.ask(ListPartnerGroups, {}),
+    ctx.queries.ask(GetPartnerLookups, { sets: ['cities'] }),
+    ctx.can('contacts.partner.create'),
+  ])
+  const meta = LIST_TITLES[role ?? 'all']!
+  const groupName = new Map(groups.map((g) => [g.id, g.name]))
+  const cityName = new Map(cities.cities.map((c) => [c.code, c.name]))
+  const here = ctx.url(meta.route)
+  return respond.view('contacts::partners/index', {
+    title: meta.title,
+    empty: meta.empty,
+    role: role ?? null,
+    includeInactive,
+    partners: rows.map((p) => ({
+      ...p,
+      groupName: p.groupId ? (groupName.get(p.groupId) ?? '') : '',
+      cityName: cityName.get(p.cityCode) ?? '',
+      roleBadges: p.roles.map((r) => ({ text: ROLE_LABELS[r], variant: ROLE_BADGES[r] })),
+    })),
+    riskLabels: RISK_LABELS,
+    riskBadges: RISK_BADGES,
+    kindLabels: KIND_LABELS,
+    canCreate,
+    links: {
+      create: `${ctx.url('partners.new')}${role ? `?role=${role}` : ''}`,
+      toggleInactive: includeInactive ? here : `${here}?inactive=1`,
+      show: (id: string) => ctx.url('partners.show', { id }),
+    },
+  })
+}
+
+export const index = (ctx: HttpRequestContext) => partnerList(ctx)
+export const customers = (ctx: HttpRequestContext) => partnerList(ctx, 'customer')
+export const suppliers = (ctx: HttpRequestContext) => partnerList(ctx, 'supplier')
+export const prospects = (ctx: HttpRequestContext) => partnerList(ctx, 'prospect')
+
+// --- Cari kartı --------------------------------------------------------------------------
+
+async function lookups(ctx: HttpRequestContext) {
+  const [lk, groups] = await Promise.all([
+    ctx.queries.ask(GetPartnerLookups, {
+      sets: ['countries', 'taxOffices', 'currencies', 'paymentTerms', 'incoterms'],
+    }),
+    ctx.queries.ask(ListPartnerGroups, {}),
+  ])
+  const { countries, taxOffices, currencies, paymentTerms: terms, incoterms } = lk
+  return {
+    countryOptions: countries.map((c) => ({ value: c.code, label: c.name, sublabel: c.code })),
+    taxOfficeOptions: taxOffices.map((o) => ({ value: o.id, label: o.name, sublabel: `${o.cityName} · ${o.code}` })),
+    currencyOptions: currencies.map((c) => ({ value: c.code, label: `${c.code} · ${c.name}` })),
+    termOptions: terms.map((t) => ({ value: t.id, label: t.name, sublabel: t.summary })),
+    incotermOptions: incoterms.map((i) => ({ value: i.code, label: `${i.code} · ${i.name}` })),
+    groupOptions: groups.map((g) => ({ value: g.id, label: g.name, sublabel: g.code })),
+    names: {
+      country: new Map(countries.map((c) => [c.code, c.name])),
+      taxOffice: new Map(taxOffices.map((o) => [o.id, `${o.name} (${o.cityName})`])),
+      term: new Map(terms.map((t) => [t.id, t.name])),
+      group: new Map(groups.map((g) => [g.id, g.name])),
+    },
+  }
+}
+
+/** Kartın alt tablolarında gösterilen adlar (il, ilçe, banka). */
+async function childNames(ctx: HttpRequestContext, partner: PartnerDetailDto) {
+  const cityCodes = [...new Set(partner.addresses.map((a) => a.cityCode).filter((c): c is string => !!c))]
+  const lk = await ctx.queries.ask(GetPartnerLookups, {
+    sets: ['cities', 'districts', ...(partner.bankAccounts.length ? (['banks'] as const) : [])],
+    cityCodes,
+    includeInactiveBanks: true,
+  })
+  const city = new Map(lk.cities.map((c) => [c.code, c.name]))
+  const district = new Map(lk.districts.map((d) => [d.id, d.name]))
+  const bank = new Map(lk.banks.map((b) => [b.id, b.name]))
+  return {
+    addresses: partner.addresses.map((a) => ({
+      ...a,
+      typeLabel: ADDRESS_TYPE_LABELS[a.type],
+      place: [a.districtId ? district.get(a.districtId) : '', a.cityCode ? city.get(a.cityCode) : '']
+        .filter(Boolean)
+        .join(' / '),
+    })),
+    people: partner.people.map((p) => ({ ...p, roleText: p.roles.map((r) => PERSON_ROLE_LABELS[r]).join(', ') })),
+    bankAccounts: partner.bankAccounts.map((b) => ({
+      ...b,
+      bankName: b.bankId ? (bank.get(b.bankId) ?? '') : '',
+      ibanText: b.iban.replace(/(.{4})/g, '$1 ').trim(),
+    })),
+  }
+}
+
+type Values = Record<string, unknown>
+
+const formValues = (ctx: HttpRequestContext): Values => ({
+  code: str(ctx.body.code),
+  kind: str(ctx.body.kind),
+  name: str(ctx.body.name),
+  shortName: str(ctx.body.shortName),
+  countryCode: str(ctx.body.countryCode),
+  taxNumber: str(ctx.body.taxNumber),
+  nationalId: str(ctx.body.nationalId),
+  taxOfficeId: str(ctx.body.taxOfficeId),
+  foreignTaxId: str(ctx.body.foreignTaxId),
+  roles: list(ctx.body.roles),
+  groupId: str(ctx.body.groupId),
+  currencyCode: str(ctx.body.currencyCode),
+  paymentTermCustomerId: str(ctx.body.paymentTermCustomerId),
+  paymentTermSupplierId: str(ctx.body.paymentTermSupplierId),
+  incoterm: str(ctx.body.incoterm),
+  email: str(ctx.body.email),
+  phone: str(ctx.body.phone),
+  website: str(ctx.body.website),
+  mersisNo: str(ctx.body.mersisNo),
+  notes: str(ctx.body.notes),
+  isActive: flag(ctx.body.isActive),
+})
+
+function toInput(v: Values): PartnerInput {
+  const text = (k: string) => (typeof v[k] === 'string' && v[k] !== '' ? { [k]: v[k] as string } : {})
+  return {
+    ...text('code'),
+    kind: (v.kind as PartnerKindDto) || 'company',
+    name: str(v.name),
+    countryCode: str(v.countryCode),
+    roles: (v.roles as PartnerRoleDto[]) ?? [],
+    ...text('shortName'),
+    ...text('taxNumber'),
+    ...text('nationalId'),
+    ...text('taxOfficeId'),
+    ...text('foreignTaxId'),
+    ...text('groupId'),
+    ...text('currencyCode'),
+    ...text('paymentTermCustomerId'),
+    ...text('paymentTermSupplierId'),
+    ...text('incoterm'),
+    ...text('email'),
+    ...text('phone'),
+    ...text('website'),
+    ...text('mersisNo'),
+    ...text('notes'),
+  }
+}
+
+async function partnerForm(
+  ctx: HttpRequestContext,
+  data: { partner?: PartnerDetailDto; values: Values },
+  extra: { failure?: FormFailure; saved?: string },
+  status?: number
+): Promise<HttpResponse> {
+  const partner = data.partner
+  const [l, canUpdate, children] = await Promise.all([
+    lookups(ctx),
+    partner ? ctx.can('contacts.partner.update') : Promise.resolve(true),
+    partner ? childNames(ctx, partner) : Promise.resolve(undefined),
+  ])
+  const id = partner?.id ?? ''
+  const childLinks = (kind: 'addresses' | 'people' | 'bank-accounts') => ({
+    create: partner ? ctx.url(`${kind}.new`, { id }) : '',
+    show: (childId: string) => ctx.url(`${kind}.show`, { id, childId }),
+  })
+  const invoice = partner?.addresses.find((a) => a.type === 'invoice' && a.isDefault)
+  const primary = partner?.people.find((p) => p.isPrimary)
+  const existing = extra.failure?.existingPartnerId
+  return respond.view(
+    'contacts::partners/form',
+    {
+      ...data,
+      ...extra,
+      canEdit: partner ? canUpdate : true,
+      children,
+      kindOptions: Object.entries(KIND_LABELS).map(([value, label]) => ({ value, label })),
+      roleOptions: Object.entries(ROLE_LABELS).map(([value, label]) => ({ value, label })),
+      kindLabels: KIND_LABELS,
+      roleLabels: ROLE_LABELS,
+      riskLabels: RISK_LABELS,
+      riskBadges: RISK_BADGES,
+      ...l,
+      summary: partner
+        ? {
+            taxId: partner.taxNumber || partner.nationalId || partner.foreignTaxId || '–',
+            taxOffice: partner.taxOfficeId ? (l.names.taxOffice.get(partner.taxOfficeId) ?? '') : '',
+            country: l.names.country.get(partner.countryCode) ?? partner.countryCode,
+            group: partner.groupId ? (l.names.group.get(partner.groupId) ?? '') : '',
+            customerTerm: partner.paymentTermCustomerId ? (l.names.term.get(partner.paymentTermCustomerId) ?? '') : '',
+            supplierTerm: partner.paymentTermSupplierId ? (l.names.term.get(partner.paymentTermSupplierId) ?? '') : '',
+            invoice: invoice
+              ? [invoice.line1, children?.addresses.find((a) => a.id === invoice.id)?.place].filter(Boolean).join(', ')
+              : '',
+            primary: primary ? [primary.name, primary.title].filter(Boolean).join(' · ') : '',
+            primaryContact: primary ? primary.phone || primary.mobile || primary.email : '',
+          }
+        : null,
+      links: {
+        index: ctx.url('partners.index'),
+        action: partner ? ctx.url('partners.update', { id }) : ctx.url('partners.store'),
+        existing: existing ? ctx.url('partners.show', { id: existing }) : '',
+        addresses: childLinks('addresses'),
+        people: childLinks('people'),
+        banks: childLinks('bank-accounts'),
+      },
+    },
+    status
+  )
+}
+
+const ROLES = ['customer', 'supplier', 'prospect']
+
+export async function create(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const role = ROLES.includes(String(ctx.query.role)) ? String(ctx.query.role) : 'customer'
+  return partnerForm(ctx, { values: { kind: 'company', countryCode: 'TR', currencyCode: 'TRY', roles: [role] } }, {})
+}
+
+export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const values = formValues(ctx)
+  try {
+    const partner = await ctx.commands.dispatch(CreatePartner, toInput(values))
+    return respond.redirect(`${ctx.url('partners.show', { id: partner.id })}?saved=1`)
+  } catch (error) {
+    return partnerForm(ctx, { values }, { failure: formFailure(error) }, 422)
+  }
+}
+
+export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const partner = await ctx.queries.ask(GetPartner, { id: ctx.params.id! }).catch(() => undefined)
+  if (!partner) return respond.redirect(ctx.url('partners.index'))
+  return partnerForm(ctx, { partner, values: { ...partner } }, saved(ctx))
+}
+
+export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const id = ctx.params.id!
+  const values = formValues(ctx)
+  try {
+    await ctx.commands.dispatch(UpdatePartner, {
+      ...toInput(values),
+      id,
+      version: Number(ctx.body.version),
+      isActive: values.isActive as boolean,
+    })
+    return respond.redirect(`${ctx.url('partners.show', { id })}?saved=1`)
+  } catch (error) {
+    const partner = await ctx.queries.ask(GetPartner, { id }).catch(() => undefined)
+    if (!partner) return respond.redirect(ctx.url('partners.index'))
+    return partnerForm(ctx, { partner, values }, { failure: formFailure(error) }, 422)
+  }
+}

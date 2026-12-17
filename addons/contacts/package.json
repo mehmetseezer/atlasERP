@@ -1,0 +1,16 @@
+{
+  "name": "@atlas/addon-contacts",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cariler: müşteri, tedarikçi ve diğer tarafların kartı; adres, iletişim kişisi, banka hesabı ve ticari koşullar.",
+  "exports": {
+    ".": "./index.ts",
+    "./contracts": "./contracts/index.ts"
+  },
+  "dependencies": {
+    "@atlas/addon-base": "*",
+    "@atlas/kernel": "*",
+    "@atlas/sdk": "*"
+  }
+}

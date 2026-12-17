@@ -1,0 +1,19 @@
+import type { RegisterContext } from '@atlas/sdk'
+import type {
+  AddressRow,
+  BankAccountRow,
+  ContactsTables,
+  GroupRow,
+  PartnerRow,
+  PersonRow,
+} from '../application/rows.ts'
+
+export function contactsTables(data: RegisterContext['data']): ContactsTables {
+  return {
+    partners: data.table<PartnerRow>('contacts_partners'),
+    addresses: data.table<AddressRow>('contacts_addresses'),
+    people: data.table<PersonRow>('contacts_people'),
+    bankAccounts: data.table<BankAccountRow>('contacts_bank_accounts'),
+    groups: data.table<GroupRow>('contacts_groups'),
+  }
+}

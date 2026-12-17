@@ -29,6 +29,7 @@
   },
   "devDependencies": {
     "@atlas/addon-base": "*",
+    "@atlas/addon-contacts": "*",
     "@atlas/addon-example": "*",
     "@atlas/testing": "*",
     "@tailwindcss/vite": "^4.3.5",

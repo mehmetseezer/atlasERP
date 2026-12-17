@@ -1,0 +1,44 @@
+{{-- Cariler · Cari kartı · İletişim kişisi --}}
+@let(err = (k) => failure && failure.fields[k])
+@let(v = values)
+@let(locked = !canEdit)
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.partner,
+    tabs: [{ label: title, active: true }],
+    groups: canEdit ? [
+      { caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'child-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.partner }] },
+      { caption: 'Sil', items: isNew ? [] : [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', type: 'submit', form: 'remove-form' }] }
+    ] : []
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Cariler', url: links.index }, { label: partner.code + ' · ' + partner.name, url: links.partner }, { label: title }] })
+  @include('contacts::partials/_messages')
+  @if(!isNew && canEdit)
+    <form id="remove-form" method="POST" action="{{ links.remove }}" data-turbo="false">
+      {{ csrfField() }}
+    </form>
+  @end
+  <form id="child-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @component('ui::components/accordion', { title: 'Kişi', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Kişi' })
+          @!component('ui::components/input', { name: 'name', label: 'Ad soyad', value: v.name, required: true, readonly: locked, error: err('name') })
+          @!component('ui::components/input', { name: 'title', label: 'Unvan', value: v.title, readonly: locked, error: err('title') })
+          @!component('ui::components/input', { name: 'department', label: 'Departman', value: v.department, readonly: locked, error: err('department') })
+        @end
+        @component('ui::components/field_group', { title: 'İletişim' })
+          @!component('ui::components/input', { name: 'phone', label: 'Telefon', value: v.phone, readonly: locked, error: err('phone'), icon: 'ti ti-phone' })
+          @!component('ui::components/input', { name: 'mobile', label: 'Cep telefonu', value: v.mobile, readonly: locked, error: err('mobile'), icon: 'ti ti-phone' })
+          @!component('ui::components/input', { name: 'email', type: 'email', label: 'E-posta', value: v.email, readonly: locked, error: err('email'), icon: 'ti ti-mail' })
+        @end
+        @component('ui::components/field_group', { title: 'Görev' })
+          @each(o in roleOptions)
+            @!component('ui::components/checkbox', { name: 'roles[]', id: 'prole-' + o.value, value: o.value, checked: (v.roles || []).includes(o.value), label: o.label, disabled: locked })
+          @end
+          @!component('ui::components/switch', { name: 'isPrimary', value: 'true', checked: v.isPrimary, label: 'Birincil kişi', description: 'Cari kartında ve belgelerde ilk gösterilir.', disabled: locked })
+        @end
+      </div>
+    @end
+  </form>
+@end
