@@ -1,0 +1,40 @@
+{{-- Sistem yönetimi · Onay · Onay kuralları --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Onay kuralları', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Yeni kural', icon: 'ti ti-plus', href: links.create }] }]
+  })
+  @!component('ui::components/page_header', {
+    title: 'Onay kuralları',
+    breadcrumbs: [{ label: 'Sistem yönetimi' }, { label: 'Onay' }, { label: 'Onay kuralları' }],
+    meta: [{ text: rows.length + ' kural' }, { text: 'Belge türü başına öncelik sırasıyla ilk eşleşen kural uygulanır' }]
+  })
+  @if(rows.length)
+    @component('ui::components/list_factbox', { title: 'Seçili kural' })
+      @component('ui::components/data_table', {})
+        @slot('header')
+          <th scope="col">Ad</th>
+          <th scope="col">Belge türü</th>
+          <th scope="col" class="ax-num">Öncelik</th>
+          <th scope="col">Koşul</th>
+          <th scope="col">Adımlar</th>
+          <th scope="col">Durum</th>
+        @end
+        @each(r in rows)
+          <tr>
+            <td><a href="{{ r.href }}">{{ r.name }}</a></td>
+            <td class="ax-mono">{{ r.documentType }}</td>
+            <td class="ax-num">{{ r.priority }}</td>
+            <td>{{ r.condition }}</td>
+            <td>{{ r.stepsText }}</td>
+            <td>
+              @!component('ui::components/badge', { text: r.isActive ? 'Etkin' : 'Pasif', variant: r.isActive ? 'success' : 'neutral' })
+            </td>
+          </tr>
+        @end
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-flow', title: 'Henüz onay kuralı yok', description: 'Kural olmayan belgeler onaysız onaylanır. Örneğin 100.000 TRY üstü satış siparişlerini satış müdürü onayına düşürmek için kural ekleyin.' })
+  @end
+@end

@@ -5,6 +5,7 @@ import * as companies from './controllers/companies.controller.ts'
 import * as master from './controllers/master-data.controller.ts'
 import * as finance from './controllers/finance.controller.ts'
 import * as system from './controllers/system.controller.ts'
+import * as approval from './controllers/approval.controller.ts'
 
 /** Sistem yönetimi ekranları: /base/... (PDF Base "Ekranlar ve menü"). */
 export function registerRoutes(http: HttpRegistry, catalog: PermissionCatalog): void {
@@ -240,5 +241,79 @@ function registerFinanceRoutes(http: HttpRegistry): void {
     name: 'audit.index',
     access: { permission: 'base.audit.read' },
     handle: system.audit,
+  })
+
+  // Onay: talepler ve kurallar
+  const approvalRead = { permission: 'base.approval.read' }
+  const ruleManage = { permission: 'base.approval-rule.manage' }
+  http.route({
+    method: 'GET',
+    path: '/approvals',
+    name: 'approvals.index',
+    access: approvalRead,
+    handle: approval.requests,
+  })
+  http.route({
+    method: 'GET',
+    path: '/approvals/:id',
+    name: 'approvals.show',
+    access: approvalRead,
+    handle: approval.requestShow,
+  })
+  http.route({
+    method: 'POST',
+    path: '/approvals/:id/approve',
+    name: 'approvals.approve',
+    access: approvalRead,
+    handle: approval.requestApprove,
+  })
+  http.route({
+    method: 'POST',
+    path: '/approvals/:id/reject',
+    name: 'approvals.reject',
+    access: approvalRead,
+    handle: approval.requestReject,
+  })
+  http.route({
+    method: 'POST',
+    path: '/approvals/:id/withdraw',
+    name: 'approvals.withdraw',
+    access: approvalRead,
+    handle: approval.requestWithdraw,
+  })
+  http.route({
+    method: 'GET',
+    path: '/approval-rules',
+    name: 'approval-rules.index',
+    access: ruleManage,
+    handle: approval.rules,
+  })
+  http.route({
+    method: 'GET',
+    path: '/approval-rules/new',
+    name: 'approval-rules.create',
+    access: ruleManage,
+    handle: approval.ruleCreate,
+  })
+  http.route({
+    method: 'POST',
+    path: '/approval-rules',
+    name: 'approval-rules.store',
+    access: ruleManage,
+    handle: approval.ruleStore,
+  })
+  http.route({
+    method: 'GET',
+    path: '/approval-rules/:id',
+    name: 'approval-rules.show',
+    access: ruleManage,
+    handle: approval.ruleShow,
+  })
+  http.route({
+    method: 'POST',
+    path: '/approval-rules/:id',
+    name: 'approval-rules.update',
+    access: ruleManage,
+    handle: approval.ruleUpdate,
   })
 }

@@ -1,0 +1,67 @@
+{{-- Sistem yönetimi · Onay · Onay kuralı --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: rule ? 'Onay kuralı' : 'Yeni onay kuralı', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', type: 'submit', form: 'rule-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] }]
+  })
+  <div style="height: 14px"></div>
+  @if(rule)
+    @!component('ui::components/record_header', {
+      number: rule.documentType,
+      title: rule.name,
+      variant: rule.isActive ? 'primary' : 'neutral',
+      badge: rule.isActive ? { text: 'Etkin', variant: 'success' } : { text: 'Pasif', variant: 'neutral' },
+      meta: [{ icon: 'ti ti-list-numbers', text: 'Öncelik ' + rule.priority }, { icon: 'ti ti-coins', text: condition }, { icon: 'ti ti-flow', text: rule.steps.length + ' adım' }]
+    })
+  @else
+    @!component('ui::components/page_header', { title: 'Yeni onay kuralı', breadcrumbs: [{ label: 'Onay' }, { label: 'Onay kuralları', url: links.index }, { label: 'Yeni' }] })
+  @end
+  @include('base::partials/_messages')
+  <form id="rule-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(rule)
+      <input type="hidden" name="version" value="{{ rule.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Tanım' })
+          @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, required: true, error: err('name'), hint: 'Ör. Büyük satış siparişi' })
+          @!component('ui::components/input', { name: 'documentType', label: 'Belge türü', value: values.documentType, required: true, error: err('documentType'), hint: 'modül.belge biçiminde, ör. sales.order' })
+          @!component('ui::components/input', { name: 'priority', label: 'Öncelik', value: values.priority, required: true, inputmode: 'numeric', error: err('priority'), hint: 'Küçük sayı önce değerlendirilir' })
+          @!component('ui::components/switch', { name: 'isActive', value: 'true', checked: values.isActive, label: 'Etkin' })
+        @end
+        @component('ui::components/field_group', { title: 'Tutar koşulu' })
+          @!component('ui::components/input', { name: 'minAmount', label: 'Alt sınır (dahil)', value: values.minAmount, inputmode: 'decimal', error: err('minAmount'), placeholder: 'Sınır yok' })
+          @!component('ui::components/input', { name: 'maxAmount', label: 'Üst sınır (hariç)', value: values.maxAmount, inputmode: 'decimal', error: err('maxAmount'), placeholder: 'Sınır yok' })
+          @!component('ui::components/input', { name: 'currency', label: 'Para birimi', value: values.currency, error: err('currency'), hint: 'Tutar koşulu varsa zorunlu (TRY, USD…)' })
+        @end
+      </div>
+    @end
+    @component('ui::components/accordion', { title: 'Adımlar', open: true })
+      <p class="ax-muted" style="margin: 0 0 12px">Adımlar sırayla işler. Rol seçilirse "herhangi biri" tek onayla, "herkes" bütün rol üyelerinin onayıyla tamamlanır. Belgeyi oluşturan kişi kendi belgesini onaylayamaz. Boş satırlar dikkate alınmaz.</p>
+      @if(err('steps'))
+        @!component('ui::components/alert', { variant: 'danger', message: 'Adımlar: ' + err('steps') })
+      @end
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">#</th>
+          <th scope="col">Onaylayıcı</th>
+          <th scope="col">Rolde</th>
+        @end
+        @each((s, i) in values.steps)
+          <tr>
+            <td>{{ i + 1 }}</td>
+            <td>
+              @!component('ui::components/select', { name: 'steps[' + i + '][approver]', id: 'step-' + i + '-approver', value: s.approver, options: approverOptions, size: 'sm', error: err('steps.' + i) })
+            </td>
+            <td>
+              @!component('ui::components/select', { name: 'steps[' + i + '][mode]', id: 'step-' + i + '-mode', value: s.mode, options: modeOptions, size: 'sm' })
+            </td>
+          </tr>
+        @end
+      @end
+    @end
+  </form>
+@end

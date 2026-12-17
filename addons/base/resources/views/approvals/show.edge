@@ -1,0 +1,102 @@
+{{-- Sistem yönetimi · Onay · Onay talebi --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'Onay talebi', active: true }],
+    groups: [
+      { caption: 'Onay', items: [].concat(
+        request.canAct ? [{ text: 'Onayla', icon: 'ti ti-circle-check', type: 'submit', form: 'decision-form' }, { text: 'Reddet', icon: 'ti ti-x', variant: 'danger', type: 'submit', form: 'decision-form', attributes: { formaction: links.reject } }] : [],
+        request.canWithdraw ? [{ text: 'Geri çek', icon: 'ti ti-arrow-undo', type: 'submit', form: 'withdraw-form' }] : []
+      ) },
+      { caption: 'Belge', items: request.link ? [{ text: 'Belgeyi aç', icon: 'ti ti-arrow-right', href: request.link }] : [] }
+    ]
+  })
+  <div style="height: 14px"></div>
+  @!component('ui::components/record_header', {
+    number: request.no,
+    title: request.title,
+    variant: request.status === 'approved' ? 'success' : request.status === 'rejected' ? 'danger' : request.status === 'pending' ? 'warning' : 'neutral',
+    badge: badge,
+    meta: [{ icon: 'ti ti-file-description', text: request.documentNo }, { icon: 'ti ti-user', text: request.requestedByName }, { icon: 'ti ti-calendar', text: requestedAt }],
+    steps: request.steps.map((s) => ({ label: s.step + '. ' + s.approverName, hint: approverTypeLabels[s.approverType], state: s.state === 'done' ? 'done' : s.state === 'current' ? 'current' : 'todo' })),
+    figs: [{ label: 'Tutar', value: amountText }, { label: 'Adım', value: request.step + '/' + request.stepCount }]
+  })
+  @include('base::partials/_messages')
+  <div class="ax-workarea">
+    <div class="ax-workarea__main">
+      @if(request.canAct)
+        @component('ui::components/accordion', { title: 'Kararınız', open: true })
+          <form id="decision-form" method="POST" action="{{ links.approve }}" data-turbo="false">
+            {{ csrfField() }}
+            @!component('ui::components/textarea', { name: 'comment', id: 'decision-comment', label: 'Açıklama', value: comment, rows: 3, maxlength: 1000, error: failure && failure.fields.comment, hint: 'Ret için zorunlu, onayda isteğe bağlı. İşlem bölmesindeki Onayla ya da Reddet ile gönderin.' })
+          </form>
+        @end
+      @elseif(request.status === 'pending' && request.cannotActReason && !request.canWithdraw)
+        @!component('ui::components/alert', { variant: 'info', message: request.cannotActReason, layout: 'singleline' })
+        <div style="height: 12px"></div>
+      @end
+      @if(request.canWithdraw)
+        <form id="withdraw-form" method="POST" action="{{ links.withdraw }}" data-turbo="false">
+          {{ csrfField() }}
+        </form>
+      @end
+      @component('ui::components/accordion', { title: 'Adımlar', open: true })
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col">Adım</th>
+            <th scope="col">Onaylayıcı</th>
+            <th scope="col">Tür</th>
+            <th scope="col">Kişiler</th>
+            <th scope="col">Durum</th>
+          @end
+          @each(s in request.steps)
+            <tr>
+              <td>{{ s.step }}</td>
+              <td>{{ s.approverName }}</td>
+              <td>{{ approverTypeLabels[s.approverType] }}</td>
+              <td>{{ s.approvers.map((a) => a.name + (a.approved ? ' ✓' : '')).join(', ') }}</td>
+              <td>
+                @!component('ui::components/badge', { text: s.state === 'done' ? 'Tamamlandı' : s.state === 'current' ? 'Bekliyor' : s.state === 'waiting' ? 'Sırada' : '—', variant: s.state === 'done' ? 'success' : s.state === 'current' ? 'warning' : 'neutral' })
+              </td>
+            </tr>
+          @end
+        @end
+      @end
+      @component('ui::components/accordion', { title: 'Geçmiş', open: true })
+        @if(actions.length)
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Zaman</th>
+              <th scope="col">Kullanıcı</th>
+              <th scope="col">İşlem</th>
+              <th scope="col">Adım</th>
+              <th scope="col">Açıklama</th>
+            @end
+            @each(a in actions)
+              <tr>
+                <td class="ax-mono">{{ a.when }}</td>
+                <td>{{ a.userName }}</td>
+                <td>{{ a.label }}</td>
+                <td>{{ a.step }}</td>
+                <td>{{ a.comment || '–' }}</td>
+              </tr>
+            @end
+          @end
+        @else
+          <p class="ax-muted" style="margin: 0">Henüz işlem yok.</p>
+        @end
+      @end
+    </div>
+    @component('ui::components/factbox_pane', { boxes: [{ id: 'doc', title: 'Belge' }] })
+      @slot('doc')
+        @!component('ui::components/kv_list', { items: [
+          { label: 'Belge türü', value: request.documentType },
+          { label: 'Belge no', value: request.documentNo },
+          { label: 'Tutar', value: amountText },
+          { label: 'Kural', value: request.ruleName },
+          { label: 'Karar tarihi', value: decidedAt }
+        ] })
+      @end
+    @end
+  </div>
+@end

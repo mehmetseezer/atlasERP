@@ -28,6 +28,16 @@ import {
 } from './application/finance.ts'
 import { APPROVAL_SEQUENCE, systemCommandHandlers, systemQueryHandlers, type SettingRow } from './application/system.ts'
 import type { UserRow } from './application/ports/identity-store.ts'
+import {
+  approvalCommandHandlers,
+  approvalQueryHandlers,
+  type ApprovalActionRow,
+  type ApprovalDeps,
+  type ApprovalRequestApproverRow,
+  type ApprovalRequestRow,
+  type ApprovalRuleRow,
+  type ApprovalRuleStepRow,
+} from './application/approval.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import { registerNavigation } from './registration/navigation.ts'
 
@@ -82,6 +92,21 @@ export default defineModule({
     for (const handler of systemCommandHandlers(system)) ctx.commands.register(handler as never)
     for (const handler of systemQueryHandlers(system)) ctx.queries.register(handler as never)
     ctx.sequences.define(APPROVAL_SEQUENCE)
+
+    const approval: ApprovalDeps = {
+      rules: ctx.data.table<ApprovalRuleRow>('base_approval_rules'),
+      ruleSteps: ctx.data.table<ApprovalRuleStepRow>('base_approval_rule_steps'),
+      requests: ctx.data.table<ApprovalRequestRow>('base_approval_requests'),
+      approvers: ctx.data.table<ApprovalRequestApproverRow>('base_approval_request_approvers'),
+      actions: ctx.data.table<ApprovalActionRow>('base_approval_actions'),
+      users: t.users,
+      userCompanies: t.userCompanies,
+      roles: t.roles,
+      userRoles: t.userRoles,
+      permissionsOf: (userId, companyId) => provider.permissionsOf(userId, companyId),
+    }
+    for (const handler of approvalCommandHandlers(approval)) ctx.commands.register(handler as never)
+    for (const handler of approvalQueryHandlers(approval)) ctx.queries.register(handler as never)
 
     registerRoutes(ctx.http, () => ctx.permissions.list())
     registerNavigation(ctx.navigation)

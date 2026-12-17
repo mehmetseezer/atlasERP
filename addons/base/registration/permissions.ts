@@ -24,4 +24,9 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('base.sequence.manage', { label: 'Numara serilerinin biçimini değiştir' })
   permissions.define('base.settings.manage', { label: 'Şirket ayarlarını değiştir ve kurulu modülleri görüntüle' })
   permissions.define('base.audit.read', { label: 'Denetim kaydını görüntüle' })
+  permissions.define('base.approval-rule.manage', { label: 'Onay kurallarını tanımla' })
+  permissions.define('base.approval.read', {
+    label: 'Kendi onay taleplerini ve onayını bekleyenleri görüntüle, onay ver',
+  })
+  permissions.define('base.approval.read-all', { label: 'Bütün onay taleplerini görüntüle' })
 }
