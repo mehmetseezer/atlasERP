@@ -27,7 +27,8 @@
         } catch (e) {}
       })();
     </script>
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=4" />
     {{-- Host kendi giriş noktalarını viteEntrypoints ile verebilir (örn. modül görünümlerini tarayan Tailwind girişi) --}}
     @vite(viteEntrypoints || ['packages/ui/css/app.css', 'packages/ui/js/index.js'])
     @if(addonAssets && addonAssets.styles)
