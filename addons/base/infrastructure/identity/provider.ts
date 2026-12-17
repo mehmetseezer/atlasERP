@@ -1,0 +1,82 @@
+import type { IdentityCompany, IdentityProvider, IdentityUser } from '@atlas/sdk'
+import { normalizeEmail, type BaseTables, type CompanyRow, type PermissionCache, type UserRow } from '../../application/ports/identity-store.ts'
+
+/** Sistem yöneticisi rolü bütün izinlere sahiptir (sonradan kurulan modüllerinkiler dahil). */
+export const ALL_PERMISSIONS = '*'
+
+const toUser = (row: UserRow): IdentityUser => ({
+  id: row.id,
+  name: row.name,
+  email: row.email,
+  isActive: row.is_active === 1,
+  locale: row.locale,
+})
+const toCompany = (row: CompanyRow): IdentityCompany => ({ id: row.id, name: row.trade_name || row.legal_name })
+
+/**
+ * Core kimlik portunun Base uygulaması (ADR-0008). İzinler her istekte
+ * birçok kez sorulduğundan (menü, route, bus) kullanıcı+şirket bazında
+ * önbelleğe alınır; rol, üyelik ya da kullanıcı değiştiren komutlar
+ * commit sonrası `invalidate()` çağırır. Faz A tek süreçtir (PDF 3.2).
+ */
+export class BaseIdentityProvider implements IdentityProvider, PermissionCache {
+  readonly #t: BaseTables
+  readonly #permissions = new Map<string, readonly string[]>()
+
+  constructor(tables: BaseTables) {
+    this.#t = tables
+  }
+
+  invalidate(): void {
+    this.#permissions.clear()
+  }
+
+  async findUser(userId: string): Promise<IdentityUser | undefined> {
+    const row = await this.#t.users.findOne({ id: userId })
+    return row ? toUser(row) : undefined
+  }
+
+  async findUserByEmail(email: string): Promise<IdentityUser | undefined> {
+    const row = await this.#t.users.findOne({ email_normalized: normalizeEmail(email) })
+    return row ? toUser(row) : undefined
+  }
+
+  async companiesOf(userId: string): Promise<readonly IdentityCompany[]> {
+    const memberships = await this.#t.userCompanies.find({ user_id: userId })
+    const result: Array<IdentityCompany & { isDefault: boolean }> = []
+    for (const m of memberships) {
+      const company = await this.#t.companies.findOne({ id: m.company_id, is_active: 1 })
+      if (company) result.push({ ...toCompany(company), isDefault: m.is_default === 1 })
+    }
+    result.sort((a, b) => Number(b.isDefault) - Number(a.isDefault) || a.name.localeCompare(b.name, 'tr'))
+    return result.map(({ id, name }) => ({ id, name }))
+  }
+
+  async isMember(userId: string, companyId: string): Promise<boolean> {
+    if (!(await this.#t.userCompanies.findOne({ user_id: userId, company_id: companyId }))) return false
+    return (await this.#t.companies.findOne({ id: companyId, is_active: 1 })) !== undefined
+  }
+
+  async permissionsOf(userId: string, companyId: string): Promise<readonly string[]> {
+    const key = `${userId}|${companyId}`
+    const cached = this.#permissions.get(key)
+    if (cached) return cached
+    const permissions = new Set<string>()
+    if (await this.isMember(userId, companyId)) {
+      for (const link of await this.#t.userRoles.find({ user_id: userId, company_id: companyId })) {
+        const role = await this.#t.roles.findOne({ id: link.role_id, company_id: companyId })
+        if (!role) continue
+        if (role.is_system_admin === 1) permissions.add(ALL_PERMISSIONS)
+        for (const p of await this.#t.rolePermissions.find({ role_id: role.id })) permissions.add(p.permission)
+      }
+    }
+    const list = Object.freeze([...permissions].sort())
+    this.#permissions.set(key, list)
+    return list
+  }
+
+  async companies(): Promise<readonly IdentityCompany[]> {
+    const rows = await this.#t.companies.find({ is_active: 1 }, { orderBy: [['code', 'asc']] })
+    return rows.map(toCompany)
+  }
+}

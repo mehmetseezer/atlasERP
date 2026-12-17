@@ -13,6 +13,7 @@ import type { SequenceRegistry } from './sequences.ts'
 import type { JobRegistry } from './jobs.ts'
 import type { ExtensionRegistry } from './extensions.ts'
 import type { ParameterRegistry } from './parameters.ts'
+import type { IdentityRegistry } from './identity.ts'
 
 export type SqlValue = string | number | bigint | null
 
@@ -109,6 +110,8 @@ export interface RegisterContext {
   readonly extensions: ExtensionRegistry
   /** Tarihli parametre tanımları (varsayılan dönem değerleriyle). */
   readonly parameters: ParameterRegistry
+  /** Yalnızca 'identity' kabiliyeti bildirilmişse: kimlik sağlayıcıyı bağlar. */
+  readonly identity: IdentityRegistry
   /** Yalnızca 'events' kabiliyeti bildirilmişse; adlar manifest events alanıyla tutarlı olmalı (PDF 3.10, 6). */
   readonly events: EventRegistries
 }

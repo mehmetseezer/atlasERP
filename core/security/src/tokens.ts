@@ -7,6 +7,8 @@ import type { CompanyContextResolver, MembershipStore } from './company-context.
 import type { IdentityStore } from './identity.ts'
 import type { LoginThrottle } from './login-throttle.ts'
 import type { SqliteSessionStore } from './session-store.ts'
+import type { CredentialStore } from './credentials.ts'
+import type { IdentityBridge } from './identity-bridge.ts'
 
 export const SecurityTokens = {
   Memberships: new Token<MembershipStore>('security.memberships'),
@@ -19,4 +21,6 @@ export const SecurityTokens = {
   Audit: new Token<AuditService>('security.audit'),
   Cipher: new Token<FieldCipher>('security.cipher'),
   Secrets: new Token<SecretStore>('security.secrets'),
+  Credentials: new Token<CredentialStore>('security.credentials'),
+  IdentityBridge: new Token<IdentityBridge>('security.identity-bridge'),
 } as const

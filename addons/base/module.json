@@ -1,0 +1,36 @@
+{
+  "id": "base",
+  "name": "Sistem yönetimi",
+  "version": "1.0.0",
+  "entry": "./index.ts",
+  "trust": "core",
+  "platform": { "core": "^1.0.0", "sdk": "^1.0.0" },
+  "dependencies": { "required": {}, "optional": {} },
+  "capabilities": ["migrations", "events", "identity"],
+  "data": {
+    "tablePrefix": "base_",
+    "tables": [
+      { "name": "base_companies", "scope": "global" },
+      { "name": "base_users", "scope": "global" },
+      { "name": "base_user_companies", "scope": "global" },
+      { "name": "base_roles", "scope": "global" },
+      { "name": "base_role_permissions", "scope": "global" },
+      { "name": "base_user_roles", "scope": "global" }
+    ]
+  },
+  "events": {
+    "publishes": [
+      { "name": "base.company-updated.v1", "realtime": false },
+      { "name": "base.user-deactivated.v1", "realtime": false }
+    ],
+    "subscribes": []
+  },
+  "permissions": [
+    "base.company.read",
+    "base.company.manage",
+    "base.user.read",
+    "base.user.manage",
+    "base.role.read",
+    "base.role.manage"
+  ]
+}

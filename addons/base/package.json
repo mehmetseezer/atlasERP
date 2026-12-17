@@ -1,0 +1,15 @@
+{
+  "name": "@atlas/addon-base",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Sistem yönetimi: şirket, kullanıcı, rol ve izinler; Core kimlik portlarının sağlayıcısı.",
+  "exports": {
+    ".": "./index.ts",
+    "./contracts": "./contracts/index.ts"
+  },
+  "dependencies": {
+    "@atlas/kernel": "*",
+    "@atlas/sdk": "*"
+  }
+}

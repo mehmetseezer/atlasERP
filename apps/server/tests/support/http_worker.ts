@@ -16,15 +16,17 @@ interface Data {
   dbFile: string
   env?: Record<string, string>
   installModules?: string[]
-  memberships: Record<string, string[]>
+  /** Verilmezse kimlik Base modülünden gelir (bellek içi depolar bağlanmaz). */
+  memberships?: Record<string, string[]>
 }
 
 const data = workerData as Data
 const identities = new InMemoryIdentityStore()
 const memberships = new InMemoryMembershipStore()
-for (const [user, companies] of Object.entries(data.memberships)) memberships.grant(user, ...companies)
+for (const [user, companies] of Object.entries(data.memberships ?? {})) memberships.grant(user, ...companies)
 
-const booted = await bootHttpApp({ ...data, identities, memberships })
+const { memberships: grants, ...rest } = data
+const booted = await bootHttpApp({ ...rest, ...(grants ? { identities, memberships } : {}) })
 
 parentPort!.on('message', async (message: { id: number; type: string; args?: unknown[] }) => {
   try {
@@ -50,6 +52,11 @@ parentPort!.on('message', async (message: { id: number; type: string; args?: unk
       case 'recordLoginFailures': {
         const [account, count] = message.args as [string, number]
         booted.recordLoginFailures(account, count)
+        break
+      }
+      case 'dispatch': {
+        const [name, input, companyId] = message.args as [string, unknown, string | undefined]
+        result = await booted.dispatchAsSystem(name, input, companyId)
         break
       }
       case 'close':

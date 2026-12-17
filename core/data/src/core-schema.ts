@@ -325,6 +325,16 @@ const CORE_SCHEMA_STEPS: ReadonlyArray<{ id: string; sql: string }> = [
       );
       CREATE INDEX IF NOT EXISTS core_saved_views_list_idx ON core_saved_views (company_id, list_key, owner_id);`,
   },
+  {
+    id: '0018_core_credentials',
+    sql: `
+      CREATE TABLE IF NOT EXISTS core_credentials (
+        user_id TEXT PRIMARY KEY NOT NULL,
+        password_hash TEXT NOT NULL,
+        must_change INTEGER NOT NULL DEFAULT 0,
+        updated_at TEXT NOT NULL
+      );`,
+  },
 ]
 
 export const CORE_TABLES = [
@@ -343,6 +353,7 @@ export const CORE_TABLES = [
   'core_jobs',
   'core_schedule_locks',
   'core_secrets',
+  'core_credentials',
   'core_parameters',
   'core_notifications',
   'core_notification_prefs',

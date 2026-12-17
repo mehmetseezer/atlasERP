@@ -21,11 +21,12 @@ export interface ShellMenu {
 export async function menusFor(
   navigation: readonly RegisteredNavigation[],
   principal: Principal | undefined,
-  authorizer: Authorizer
+  authorizer: Authorizer,
+  companyId?: string
 ): Promise<ShellMenu[]> {
   if (!principal) return []
   const visible = async (item: RegisteredNavigation) =>
-    item.permission === undefined || (await authorizer.can(principal, item.permission))
+    item.permission === undefined || (await authorizer.can(principal, item.permission, companyId))
   const build = async (item: RegisteredNavigation): Promise<ShellMenu | undefined> => {
     if (!(await visible(item))) return undefined
     const children: ShellMenu[] = []
