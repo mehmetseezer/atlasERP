@@ -48,12 +48,6 @@
           <div class="ax-factbox__text">SWIFT kodu TCMB listesinde yer almaz; banka hesap kartlarında yurt dışı ödemeler için gerekir.</div>
         @end
       @end
-    @else
-      @component('ui::components/factbox_pane', { label: 'Yardım', boxes: [{ id: 'help', title: 'EFT kodu' }] })
-        @slot('help')
-          <div class="ax-factbox__text">TCMB'nin verdiği 4 haneli banka kodu. IBAN'ın 5–9. hanelerinde de yer alır.</div>
-        @end
-      @end
     @end
   </div>
 @end

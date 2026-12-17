@@ -1,7 +1,7 @@
 import { ValidationError, type Token } from '@atlas/kernel'
 import type { Container, ExecutionContext, Logger } from '@atlas/core-kernel'
 import { TableGateway, type ScopedModelAdapter, type TransactionManager } from '@atlas/core-data'
-import type { PermissionRegistry } from '@atlas/core-security'
+import type { AuditService, PermissionRegistry } from '@atlas/core-security'
 import type {
   BootContext,
   DecisionPoint,
@@ -18,6 +18,8 @@ import type {
   TableRow,
   CredentialAccess,
   IdentityProvider,
+  AdministrationAccess,
+  AdminModule,
 } from '@atlas/sdk'
 import type { EventRegistry, MessageBus } from '@atlas/core-messaging'
 import type { ExtensionRegistry, JobQueue, ParameterStore, SequenceService } from '@atlas/core-services'
@@ -41,6 +43,10 @@ export interface ModuleContextDeps {
   readonly parameters: ParameterStore
   /** Kimlik sağlayıcı bağlantısı (core-security IdentityBridge + CredentialStore). */
   readonly identity?: IdentityHost
+  /** Yönetim portu için denetim kaydı (verilmezse arama boş döner). */
+  readonly audit?: AuditService
+  /** Yönetim portu için modül listesi (ModuleRuntime doldurur). */
+  readonly modulesInfo?: () => Promise<AdminModule[]>
   readonly logger: Logger
 }
 
@@ -186,6 +192,18 @@ export function createRegisterContext(
         return deps.identity.provide(owner, provider)
       },
     },
+    administration: {
+      access() {
+        if (!manifest.capabilities.includes('administration')) {
+          throw new ValidationError(
+            `${owner}: yönetim portu için manifest’te "administration" kabiliyeti bildirilmeli.`
+          )
+        }
+        if (manifest.trust !== 'core')
+          throw new ValidationError(`${owner}: yönetim portu yalnızca core güvenli modüle açıktır.`)
+        return administrationAccess(deps)
+      },
+    },
     events: {
       publish: {
         register(registration) {
@@ -235,4 +253,26 @@ export function rollbackModule(owner: string, deps: ModuleContextDeps): void {
   deps.extensions.removeOwner(owner)
   deps.parameters.removeOwner(owner)
   deps.identity?.removeOwner(owner)
+}
+
+function administrationAccess(deps: ModuleContextDeps): AdministrationAccess {
+  return {
+    sequences: {
+      list: (companyId) => deps.sequences.list(companyId),
+      setTemplate: (companyId, code, pattern, reset) => deps.sequences.setTemplate(companyId, code, pattern, reset),
+    },
+    modules: {
+      list: () => (deps.modulesInfo ? deps.modulesInfo() : Promise.resolve([])),
+    },
+    audit: {
+      async search(filter) {
+        if (!deps.audit) return { entries: [], hasMore: false }
+        const { entries, hasMore } = await deps.audit.search(filter)
+        return {
+          entries: entries.map(({ userAgent: _ua, ...e }) => e),
+          hasMore,
+        }
+      },
+    },
+  }
 }

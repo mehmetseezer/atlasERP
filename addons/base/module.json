@@ -12,7 +12,7 @@
     "required": {},
     "optional": {}
   },
-  "capabilities": ["routes", "views", "navigation", "migrations", "events", "identity", "jobs"],
+  "capabilities": ["routes", "views", "navigation", "migrations", "events", "identity", "jobs", "administration"],
   "data": {
     "tablePrefix": "base_",
     "tables": [
@@ -103,6 +103,10 @@
       {
         "name": "base_payment_term_lines",
         "scope": "global"
+      },
+      {
+        "name": "base_settings",
+        "scope": "company"
       }
     ]
   },
@@ -135,6 +139,9 @@
     "base.currency.read",
     "base.currency.manage",
     "base.tax.read",
-    "base.tax.manage"
+    "base.tax.manage",
+    "base.sequence.manage",
+    "base.settings.manage",
+    "base.audit.read"
   ]
 }

@@ -23,7 +23,13 @@ import {
   type LogSink,
   type RuntimeProfile,
 } from '@atlas/core-kernel'
-import { DataTokens, ScopedModelAdapter, SqliteDatabaseManager, TransactionManager, ensureCoreSchema } from '@atlas/core-data'
+import {
+  DataTokens,
+  ScopedModelAdapter,
+  SqliteDatabaseManager,
+  TransactionManager,
+  ensureCoreSchema,
+} from '@atlas/core-data'
 import {
   CompanyContextResolver,
   InMemoryIdentityStore,
@@ -43,13 +49,7 @@ import {
   type Authorizer,
   type MembershipStore,
 } from '@atlas/core-security'
-import {
-  EventRegistry,
-  MessageBus,
-  MessagingTokens,
-  OutboxDispatcher,
-  SqliteOutboxStore,
-} from '@atlas/core-messaging'
+import { EventRegistry, MessageBus, MessagingTokens, OutboxDispatcher, SqliteOutboxStore } from '@atlas/core-messaging'
 import { HealthRegistry, Metrics, ObservabilityTokens } from '@atlas/core-observability'
 import {
   CORE_VERSION,
@@ -205,11 +205,31 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         },
       })
       // PDF 7.7: yazma kuyruğu derinliği ve bekleme süresi metrik olarak izlenir
-      metrics.gauge('atlas_db_write_queue_depth', 'Yazma kilidini bekleyen işlem sayısı', () => db.writeLock.metrics.queueDepth)
-      metrics.gauge('atlas_db_write_wait_avg_ms', 'Yazma kilidi ortalama bekleme (ms)', () => db.writeLock.metrics.avgWaitMs)
-      metrics.gauge('atlas_db_write_wait_max_ms', 'Yazma kilidi en uzun bekleme (ms)', () => db.writeLock.metrics.maxWaitMs)
-      metrics.gauge('atlas_db_write_lock_timeouts_total', 'Zaman aşımına uğrayan yazma kilidi beklemeleri', () => db.writeLock.metrics.timeouts)
-      metrics.gauge('atlas_db_write_lock_held_ms', 'Yazma kilidinin şu anki tutulma süresi (ms)', () => db.writeLock.metrics.heldForMs)
+      metrics.gauge(
+        'atlas_db_write_queue_depth',
+        'Yazma kilidini bekleyen işlem sayısı',
+        () => db.writeLock.metrics.queueDepth
+      )
+      metrics.gauge(
+        'atlas_db_write_wait_avg_ms',
+        'Yazma kilidi ortalama bekleme (ms)',
+        () => db.writeLock.metrics.avgWaitMs
+      )
+      metrics.gauge(
+        'atlas_db_write_wait_max_ms',
+        'Yazma kilidi en uzun bekleme (ms)',
+        () => db.writeLock.metrics.maxWaitMs
+      )
+      metrics.gauge(
+        'atlas_db_write_lock_timeouts_total',
+        'Zaman aşımına uğrayan yazma kilidi beklemeleri',
+        () => db.writeLock.metrics.timeouts
+      )
+      metrics.gauge(
+        'atlas_db_write_lock_held_ms',
+        'Yazma kilidinin şu anki tutulma süresi (ms)',
+        () => db.writeLock.metrics.heldForMs
+      )
       const tx = new TransactionManager({
         database: db,
         context,
@@ -236,7 +256,9 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
           ...(options.authorizer ? { authorizer: options.authorizer } : {}),
         },
         fallback: { identities: new InMemoryIdentityStore(), memberships: new InMemoryMembershipStore() },
-        ...(options.devLogin ? { dev: { ...options.devLogin, permissions: () => permissions.list().map((p) => p.name) } } : {}),
+        ...(options.devLogin
+          ? { dev: { ...options.devLogin, permissions: () => permissions.list().map((p) => p.name) } }
+          : {}),
       })
       container.register(SecurityTokens.IdentityBridge, { useValue: bridge })
       container.register(SecurityTokens.Memberships, { useValue: bridge })
@@ -266,10 +288,18 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
           maxLockMs: config.authMaxLockMinutes * 60_000,
           // PDF 8.5: kilitleme bildirimi audit'e yazılır (hesap adı yazılmaz, yalnızca türü ve süre).
           onLockout: (event) => {
-            logger.warn('giriş denemeleri kilitlendi', { key: event.key, failures: event.failures, lockedForMs: event.lockedForMs })
+            logger.warn('giriş denemeleri kilitlendi', {
+              key: event.key,
+              failures: event.failures,
+              lockedForMs: event.lockedForMs,
+            })
             void container
               .resolveOptional(SecurityTokens.Audit)
-              ?.record({ action: 'auth.lockout', outcome: 'denied', reason: `${event.key} kilidi ${Math.round(event.lockedForMs / 1000)} sn (${event.failures} başarısız deneme)` })
+              ?.record({
+                action: 'auth.lockout',
+                outcome: 'denied',
+                reason: `${event.key} kilidi ${Math.round(event.lockedForMs / 1000)} sn (${event.failures} başarısız deneme)`,
+              })
               .catch((error: unknown) => logger.error('kilitleme audit kaydı yazılamadı', { error }))
           },
         }),
@@ -305,7 +335,14 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         ids,
         blobs: new LocalBlobStore(fromRoot(config.storageDir)),
         maxBytes: config.uploadMaxMb * 1024 * 1024,
-        ...(config.uploadExtensions ? { extensions: config.uploadExtensions.split(',').map((e) => e.trim()).filter(Boolean) } : {}),
+        ...(config.uploadExtensions
+          ? {
+              extensions: config.uploadExtensions
+                .split(',')
+                .map((e) => e.trim())
+                .filter(Boolean),
+            }
+          : {}),
       })
       const jobs = new JobQueue({ tx, context, ids, defaultMaxAttempts: config.jobsMaxAttempts })
       container.register(ServicesTokens.Jobs, { useValue: jobs })
@@ -361,11 +398,15 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         extensions,
         parameters,
         identity: identityHost(container),
+        audit: container.resolve(SecurityTokens.Audit),
         logger,
         roots: config.addonsPath.split(',').map((p) => fromRoot(p.trim())),
         coreVersion: CORE_VERSION,
         sdkVersion: SDK_VERSION,
-        requiredModules: (config.requiredModules ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+        requiredModules: (config.requiredModules ?? '')
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
         installStore: new ModuleInstallStore({ tx, context }),
         migrations: new MigrationRunner({ tx, context }),
         backup: (label) => {
@@ -381,7 +422,12 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         critical: true,
         check: () => ({
           status: runtime.health(),
-          details: { failed: runtime.status().filter((s) => s.state === 'FAILED').map((s) => s.id) },
+          details: {
+            failed: runtime
+              .status()
+              .filter((s) => s.state === 'FAILED')
+              .map((s) => s.id),
+          },
         }),
       })
       await runtime.start()
@@ -450,7 +496,10 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         parameters: container.resolve(ServicesTokens.Parameters),
         notifications: container.resolve(ServicesTokens.Notifications),
         cache: container.resolve(ServicesTokens.Cache),
-        protection: new ProtectionProvider(container.resolve(SecurityTokens.Secrets), container.resolve(SecurityTokens.Cipher)),
+        protection: new ProtectionProvider(
+          container.resolve(SecurityTokens.Secrets),
+          container.resolve(SecurityTokens.Cipher)
+        ),
         retention: { doneMs: config.jobsRetentionDays * DAY_MS, intervalMs: config.outboxPurgeIntervalMs },
       })
       // perCompany zamanlamalar şirket listesini kimlik sağlayıcıdan (base) alır.

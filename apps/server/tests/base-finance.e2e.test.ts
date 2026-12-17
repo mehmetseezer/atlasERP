@@ -494,7 +494,7 @@ describe('Base finansal ana veri', () => {
     expect((await client.get('/base/taxes?tab=codes')).text).toContain('GERÇEK USULDE KATMA DEĞER VERGİSİ')
     expect((await client.get('/base/taxes?tab=exemptions')).text).toContain('KDV tam istisna')
     expect((await client.get('/base/taxes?tab=withholding')).text).toContain('Yük Taşimaciliği Hizmeti')
-    expect((await client.get('/base/taxes/new')).text).toContain('Oran nasıl yazılır?')
+    expect((await client.get('/base/taxes/new')).text).toContain('ya da tevkifatta kesir')
     await client.get('/base/taxes/new')
     const badTax = await client.post('/base/taxes', {
       type: 'stamp',
@@ -529,7 +529,7 @@ describe('Base finansal ana veri', () => {
 
     const terms = await client.get('/base/payment-terms')
     expect(terms.text).toContain('%50 peşin, %50 30 gün')
-    expect((await client.get('/base/payment-terms/new')).text).toContain('Ayın günü')
+    expect((await client.get('/base/payment-terms/new')).text).toContain('ilk ayın o gününe')
     const badTerm = await client.post('/base/payment-terms', {
       'name': 'Hatalı',
       'lines[0][percent]': '60',

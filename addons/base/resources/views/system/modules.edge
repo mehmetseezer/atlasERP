@@ -1,0 +1,41 @@
+{{-- Sistem yönetimi · Kurulum · Modüller (salt okuma) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Modüller', active: true }] })
+  @!component('ui::components/page_header', {
+    title: 'Modüller',
+    breadcrumbs: [{ label: 'Sistem yönetimi' }, { label: 'Kurulum' }, { label: 'Modüller' }],
+    meta: [{ text: modules.length + ' modül' }, { text: failed ? failed + ' modül hata verdi' : 'Hepsi çalışıyor' }]
+  })
+  @if(failed)
+    @!component('ui::components/alert', { variant: 'warning', message: 'Hata veren modül var. Nedeni satırda yazar; bekleyen güncelleme için sunucuda "modules:upgrade <modül>" komutunu çalıştırın.', layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  @component('ui::components/list_factbox', {})
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Modül</th>
+        <th scope="col">Kod</th>
+        <th scope="col">Sürüm</th>
+        <th scope="col">Kurulum</th>
+        <th scope="col">Çalışma</th>
+        <th scope="col">Kuruluş tarihi</th>
+        <th scope="col">Bağımlılıklar</th>
+        <th scope="col">Hata nedeni</th>
+      @end
+      @each(m in modules)
+        <tr>
+          <td>{{ m.name }}</td>
+          <td class="ax-mono">{{ m.id }}</td>
+          <td class="ax-mono">{{ m.version || '–' }}</td>
+          <td>{{ installLabels[m.installState] || m.installState }}</td>
+          <td>
+            @!component('ui::components/badge', { text: (stateLabels[m.state] || { text: m.state }).text, variant: (stateLabels[m.state] || { variant: 'neutral' }).variant })
+          </td>
+          <td class="ax-mono">{{ localTime(m.installedAt) }}</td>
+          <td class="ax-mono">{{ m.dependencies.join(', ') || '–' }}</td>
+          <td>{{ m.failure || '–' }}</td>
+        </tr>
+      @end
+    @end
+  @end
+@end

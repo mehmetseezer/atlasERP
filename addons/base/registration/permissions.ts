@@ -21,4 +21,7 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('base.currency.manage', { label: 'Para birimi düzenle, kur gir ve TCMB kurlarını al' })
   permissions.define('base.tax.read', { label: 'Vergi tanımlarını görüntüle' })
   permissions.define('base.tax.manage', { label: 'Vergi tanımla ve oran değiştir' })
+  permissions.define('base.sequence.manage', { label: 'Numara serilerinin biçimini değiştir' })
+  permissions.define('base.settings.manage', { label: 'Şirket ayarlarını değiştir ve kurulu modülleri görüntüle' })
+  permissions.define('base.audit.read', { label: 'Denetim kaydını görüntüle' })
 }

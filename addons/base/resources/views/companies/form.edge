@@ -57,12 +57,6 @@
           <div class="ax-factbox__text">Yeni şirkete KDV oranları ve ödeme koşulları kurulurken otomatik eklenir.</div>
         @end
       @end
-    @else
-      @component('ui::components/factbox_pane', { label: 'Yardım', boxes: [{ id: 'help', title: 'Kurulumda ne olur?' }] })
-        @slot('help')
-          <div class="ax-factbox__text">Şirket açılınca KDV oranları (%20, %10, %1, %0 ve geçmiş oranlar) ile 5 ödeme koşulu hazır gelir. Kod sonradan değiştirilemez.</div>
-        @end
-      @end
     @end
   </div>
 @end

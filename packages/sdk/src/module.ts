@@ -9,6 +9,7 @@ import type { JobRegistry } from './jobs.ts'
 import type { ExtensionRegistry } from './extensions.ts'
 import type { ParameterRegistry } from './parameters.ts'
 import type { IdentityRegistry } from './identity.ts'
+import type { AdministrationRegistry } from './administration.ts'
 
 export type SqlValue = string | number | bigint | null
 
@@ -120,6 +121,8 @@ export interface RegisterContext {
   readonly parameters: ParameterRegistry
   /** Yalnızca 'identity' kabiliyeti bildirilmişse: kimlik sağlayıcıyı bağlar. */
   readonly identity: IdentityRegistry
+  /** Yalnızca 'administration' kabiliyeti ve core güveniyle: numara serileri, modüller, denetim kaydı. */
+  readonly administration: AdministrationRegistry
   /** Yalnızca 'events' kabiliyeti bildirilmişse; adlar manifest events alanıyla tutarlı olmalı (PDF 3.10, 6). */
   readonly events: EventRegistries
 }

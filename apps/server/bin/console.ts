@@ -315,7 +315,7 @@ try {
     }
     case 'user:password': {
       const email = requireId()
-      if (!modules.isAvailable('base')) throw new Error('base modülü etkin değil (önce setup)')
+      if (!modules.isAvailable('base')) throw new Error(baseUnavailableReason(modules))
       const user = await app.container.resolve(SecurityTokens.IdentityBridge).findUserByEmail(email)
       if (!user) throw new Error(`kullanıcı bulunamadı: ${email}`)
       const password = await readSecret('Yeni parola', { confirm: true })
@@ -347,4 +347,18 @@ try {
   process.exitCode = described.exitCode
 } finally {
   await app.kernel.shutdown()
+}
+
+/** base açılamadığında nedenini ve çalıştırılacak komutu söyler. */
+function baseUnavailableReason(modules: {
+  status(): Array<{ id: string; installState: string; failure?: { reason: string } }>
+}): string {
+  const base = modules.status().find((m) => m.id === 'base')
+  if (!base || base.installState === 'NOT_INSTALLED')
+    return 'base modülü kurulu değil; önce "setup" komutunu çalıştırın.'
+  const reason = base.failure?.reason ?? ''
+  if (reason.includes('bekleyen migration')) {
+    return `base modülünün veritabanı güncellemesi bekliyor (${reason}).\n  Çalıştırın: node apps/server/bin/console.ts modules:upgrade base`
+  }
+  return `base modülü açılamadı${reason ? `: ${reason}` : ` (kurulum durumu: ${base.installState})`}`
 }

@@ -1,0 +1,48 @@
+{{-- Sistem yönetimi · Kurulum · Şirket ayarları (D365 parametre sayfası düzeni: solda bölümler) --}}
+@let(err = (k) => failure && failure.fields[k.replace(/\./g, '__')])
+@let(firstError = failure ? groups.find((g) => g.items.some((s) => err(s.key))) : null)
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Şirket ayarları', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', type: 'submit', form: 'settings-form' }] }]
+  })
+  @!component('ui::components/page_header', {
+    title: 'Şirket ayarları',
+    breadcrumbs: [{ label: 'Sistem yönetimi' }, { label: 'Kurulum' }, { label: 'Şirket ayarları' }],
+    meta: [{ text: changed ? changed + ' ayar değiştirildi' : 'Bütün ayarlar varsayılan' }]
+  })
+  @include('base::partials/_messages')
+  <form id="settings-form" method="POST" action="{{ links.action }}" data-turbo="false"
+    class="ax-toc" x-data="{ sec: {{ JSON.stringify((firstError || groups[0]).title) }} }">
+    {{ csrfField() }}
+    <nav class="ax-toc__nav" aria-label="Ayar bölümleri">
+      @each(group in groups)
+        <button type="button" class="ax-toc__item" x-on:click="sec = {{ JSON.stringify(group.title) }}"
+          :aria-current="sec === {{ JSON.stringify(group.title) }} ? 'true' : null">
+          <span>{{ group.title }}</span>
+          <span class="ax-toc__count">{{ String(group.items.length) }}</span>
+        </button>
+      @end
+    </nav>
+    <div class="ax-toc__body">
+      @each(group in groups)
+        <section class="ax-toc__section" x-show="sec === {{ JSON.stringify(group.title) }}" {{ group !== (firstError || groups[0]) ? html.attrs({ 'x-cloak': true }) : '' }}>
+          <h2 class="ax-toc__title">{{ group.title }}</h2>
+          <div class="ax-toc__fields">
+            @each(s in group.items)
+              @if(s.type === 'select')
+                @!component('ui::components/select', { name: s.key.replace(/\./g, '__'), label: s.label, value: values[s.key], options: s.defaultValue === '' ? [{ value: '', label: 'Seçilmedi' }, ...s.options] : s.options, hint: s.hint, error: err(s.key) })
+              @elseif(s.type === 'boolean')
+                @!component('ui::components/switch', { name: s.key.replace(/\./g, '__'), value: 'true', checked: values[s.key] === 'true', label: s.label, description: s.hint })
+              @elseif(s.type === 'integer')
+                @!component('ui::components/input', { name: s.key.replace(/\./g, '__'), type: 'number', label: s.label, value: values[s.key], hint: s.hint, error: err(s.key), min: s.min, max: s.max })
+              @else
+                @!component('ui::components/input', { name: s.key.replace(/\./g, '__'), label: s.label, value: values[s.key], hint: s.hint, error: err(s.key) })
+              @end
+            @end
+          </div>
+        </section>
+      @end
+    </div>
+  </form>
+@end

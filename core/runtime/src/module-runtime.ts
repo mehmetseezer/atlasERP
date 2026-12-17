@@ -2,7 +2,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import semver from 'semver'
 import { ConflictError, InfrastructureError, NotFoundError, ValidationError } from '@atlas/kernel'
-import { isModuleDefinition, type ModuleManifest } from '@atlas/sdk'
+import { isModuleDefinition, type AdminModule, type ModuleManifest } from '@atlas/sdk'
 import { discoverModules } from './discovery.ts'
 import type { InstallState, ModuleInstallStore } from './install-store.ts'
 import { validateManifest } from './manifest.ts'
@@ -88,7 +88,11 @@ export class ModuleRuntime {
 
     // 4-5) Discovery + Validation
     for (const scanned of this.#scan()) {
-      this.registry.add({ id: scanned.id, dir: scanned.dir, ...(scanned.manifest ? { manifest: scanned.manifest } : {}) })
+      this.registry.add({
+        id: scanned.id,
+        dir: scanned.dir,
+        ...(scanned.manifest ? { manifest: scanned.manifest } : {}),
+      })
       if (scanned.error) this.registry.fail(scanned.id, scanned.phase!, scanned.error)
       else this.registry.transition(scanned.id, 'VALIDATED')
     }
@@ -102,13 +106,21 @@ export class ModuleRuntime {
       if (row?.state !== 'ENABLED') continue
       const manifest = record.manifest!
       if (row.version !== manifest.version) {
-        this.registry.fail(record.id, 'resolution', `kurulu sürüm ${row.version}, kod sürümü ${manifest.version}: upgrade gerekli`)
+        this.registry.fail(
+          record.id,
+          'resolution',
+          `kurulu sürüm ${row.version}, kod sürümü ${manifest.version}: upgrade gerekli`
+        )
         continue
       }
       try {
         const pending = await this.#options.migrations.pending(manifest, record.dir)
         if (pending.length > 0) {
-          this.registry.fail(record.id, 'resolution', `bekleyen migration var (${pending.map((p) => p.name).join(', ')}): upgrade gerekli`)
+          this.registry.fail(
+            record.id,
+            'resolution',
+            `bekleyen migration var (${pending.map((p) => p.name).join(', ')}): upgrade gerekli — node apps/server/bin/console.ts modules:upgrade ${record.id}`
+          )
           continue
         }
       } catch (error) {
@@ -176,12 +188,36 @@ export class ModuleRuntime {
   health(): RuntimeHealth {
     const failed = this.registry.inState('FAILED')
     if (failed.some((r) => this.#required.has(r.id))) return 'failed'
-    const enabledFailed = failed.filter((r) => this.#installStates.get(r.id) === 'ENABLED' || r.failure?.phase === 'discovery' || r.failure?.phase === 'validation')
+    const enabledFailed = failed.filter(
+      (r) =>
+        this.#installStates.get(r.id) === 'ENABLED' ||
+        r.failure?.phase === 'discovery' ||
+        r.failure?.phase === 'validation'
+    )
     return enabledFailed.length > 0 ? 'degraded' : 'ok'
   }
 
   status(): RuntimeModuleStatus[] {
     return this.registry.status().map((s) => ({ ...s, installState: this.#installStates.get(s.id) ?? 'NOT_INSTALLED' }))
+  }
+
+  /** Yönetim ekranı için modül listesi: çalışma ve kurulum durumu, sürüm, bağımlılıklar. */
+  async modulesInfo(): Promise<AdminModule[]> {
+    const installed = new Map((await this.#options.installStore.list()).map((m) => [m.id, m]))
+    return this.status().map((s) => {
+      const manifest = this.registry.get(s.id)?.manifest
+      return {
+        id: s.id,
+        name: manifest?.name ?? s.id,
+        version: s.version,
+        trust: manifest?.trust,
+        state: s.state,
+        installState: s.installState,
+        installedAt: installed.get(s.id)?.installedAt ?? null,
+        ...(s.failure ? { failure: s.failure.reason } : {}),
+        dependencies: manifest ? Object.keys(manifest.dependencies.required) : [],
+      }
+    })
   }
 
   isAvailable(id: string): boolean {
@@ -192,7 +228,9 @@ export class ModuleRuntime {
   async #register(id: string): Promise<void> {
     const record = this.registry.require(id)
     const manifest = record.manifest!
-    const brokenDep = Object.keys(manifest.dependencies.required).find((dep) => this.registry.get(dep)?.state !== 'REGISTERED')
+    const brokenDep = Object.keys(manifest.dependencies.required).find(
+      (dep) => this.registry.get(dep)?.state !== 'REGISTERED'
+    )
     if (brokenDep) {
       this.registry.fail(id, 'registration', `required bağımlılık kayıt olamadı: ${brokenDep}`)
       return
@@ -208,7 +246,9 @@ export class ModuleRuntime {
       }
       record.definition = definition
       record.scope = scope
-      await definition.register(createRegisterContext(manifest, scope, this.#options, record.dir))
+      await definition.register(
+        createRegisterContext(manifest, scope, { ...this.#options, modulesInfo: () => this.modulesInfo() }, record.dir)
+      )
       this.registry.transition(id, 'REGISTERED')
     } catch (error) {
       rollbackModule(id, this.#options)
@@ -221,7 +261,9 @@ export class ModuleRuntime {
     const record = this.registry.require(id)
     if (record.state !== 'REGISTERED') return
     const manifest = record.manifest!
-    const brokenDep = Object.keys(manifest.dependencies.required).find((dep) => this.registry.get(dep)?.state !== 'READY')
+    const brokenDep = Object.keys(manifest.dependencies.required).find(
+      (dep) => this.registry.get(dep)?.state !== 'READY'
+    )
     if (brokenDep) {
       rollbackModule(id, this.#options)
       this.registry.fail(id, 'boot', `required bağımlılık hazır değil: ${brokenDep}`)
@@ -229,7 +271,9 @@ export class ModuleRuntime {
     }
     this.registry.transition(id, 'BOOTING')
     try {
-      await record.definition!.boot?.(createBootContext(manifest, record.scope!, this.#options, (dep) => this.isAvailable(dep)))
+      await record.definition!.boot?.(
+        createBootContext(manifest, record.scope!, this.#options, (dep) => this.isAvailable(dep))
+      )
       this.registry.transition(id, 'READY')
     } catch (error) {
       rollbackModule(id, this.#options)
@@ -248,7 +292,9 @@ export class ModuleRuntime {
         })
       }
       if (this.#installStates.get(id) !== 'ENABLED') {
-        throw new ModuleRuntimeError(`Zorunlu modül "${id}" etkin değil (${this.#installStates.get(id) ?? 'NOT_INSTALLED'}).`)
+        throw new ModuleRuntimeError(
+          `Zorunlu modül "${id}" etkin değil (${this.#installStates.get(id) ?? 'NOT_INSTALLED'}).`
+        )
       }
     }
   }
@@ -259,7 +305,8 @@ export class ModuleRuntime {
     const { manifest, dir } = this.#validModule(id)
     const store = this.#options.installStore
     const current = await store.stateOf(id)
-    if (current !== 'NOT_INSTALLED' && current !== 'UNINSTALLED') throw new ConflictError(`${id} zaten kurulu (${current}).`)
+    if (current !== 'NOT_INSTALLED' && current !== 'UNINSTALLED')
+      throw new ConflictError(`${id} zaten kurulu (${current}).`)
     await this.#assertDependenciesInstalled(manifest, ['INSTALLED', 'ENABLED', 'DISABLED'])
     // Migration'lar, şema denetimi ve kurulum kaydı tek transaction: biri başarısızsa hiçbiri kalmaz
     return this.#options.tx.transaction(async () => {
@@ -273,7 +320,8 @@ export class ModuleRuntime {
     const { manifest, dir } = this.#validModule(id)
     const store = this.#options.installStore
     const current = await store.stateOf(id)
-    if (current !== 'INSTALLED' && current !== 'DISABLED') throw new ConflictError(`${id} etkinleştirilemez (${current}).`)
+    if (current !== 'INSTALLED' && current !== 'DISABLED')
+      throw new ConflictError(`${id} etkinleştirilemez (${current}).`)
     await this.#assertDependenciesInstalled(manifest, ['ENABLED'])
     if ((await this.#options.migrations.pending(manifest, dir)).length > 0) {
       throw new ConflictError(`${id}: bekleyen migration var; önce upgrade çalıştırın.`)
@@ -337,7 +385,12 @@ export class ModuleRuntime {
     const { coreVersion, sdkVersion } = this.#options
     return discoverModules(this.#options.roots).map((found): ScannedModule => {
       if (found.error) return { id: found.folderName, dir: found.dir, error: found.error, phase: 'discovery' }
-      const result = validateManifest(found.raw, { folderName: found.folderName, moduleDir: found.dir, coreVersion, sdkVersion })
+      const result = validateManifest(found.raw, {
+        folderName: found.folderName,
+        moduleDir: found.dir,
+        coreVersion,
+        sdkVersion,
+      })
       if (!result.ok) {
         const error = 'manifest geçersiz: ' + result.issues.map((i) => `${i.path}: ${i.message}`).join('; ')
         return { id: found.folderName, dir: found.dir, error, phase: 'validation' }
@@ -375,7 +428,9 @@ export class ModuleRuntime {
     for (const [dep, range] of Object.entries(manifest.dependencies.required)) {
       const row = installed.get(dep)
       if (!row || !allowed.includes(row.state)) {
-        throw new ConflictError(`${manifest.id}: required bağımlılık "${dep}" uygun durumda değil (${row?.state ?? 'NOT_INSTALLED'}).`)
+        throw new ConflictError(
+          `${manifest.id}: required bağımlılık "${dep}" uygun durumda değil (${row?.state ?? 'NOT_INSTALLED'}).`
+        )
       }
       if (!semver.satisfies(row.version, range)) {
         throw new ConflictError(`${manifest.id}: "${dep}" sürümü ${row.version}, beklenen ${range}.`)
@@ -389,7 +444,8 @@ export class ModuleRuntime {
       .filter((s) => s.manifest && id in s.manifest.dependencies.required)
       .filter((s) => states.includes(installed.get(s.id) ?? 'NOT_INSTALLED'))
       .map((s) => s.id)
-    if (dependents.length > 0) throw new ConflictError(`${id} şu modüllerin required bağımlılığı: ${dependents.join(', ')}`)
+    if (dependents.length > 0)
+      throw new ConflictError(`${id} şu modüllerin required bağımlılığı: ${dependents.join(', ')}`)
   }
 }
 

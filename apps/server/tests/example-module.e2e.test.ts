@@ -8,7 +8,15 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { AuthenticationError, AuthorizationError, DomainError, MissingCompanyContextError, ValidationError, userPrincipal, type Principal } from '@atlas/kernel'
+import {
+  AuthenticationError,
+  AuthorizationError,
+  DomainError,
+  MissingCompanyContextError,
+  ValidationError,
+  userPrincipal,
+  type Principal,
+} from '@atlas/kernel'
 import { InMemoryMembershipStore, SecurityTokens } from '@atlas/core-security'
 import { CreateNote, ListNotes } from '@atlas/addon-example/contracts'
 import { MessagingTokens } from '@atlas/core-messaging'
@@ -59,7 +67,10 @@ describe('Example modülü uçtan uca', () => {
     expect(await first.database().health()).toMatchObject({ ok: true, journalMode: 'wal', foreignKeys: true })
 
     // install: migration'lar çalışır; enable: kalıcı durum değişir, etki restart ile
-    expect(await first.modules().install('example')).toEqual(['0001_create_example_notes.sql', '0002_add_example_notes_version.ts'])
+    expect(await first.modules().install('example')).toEqual([
+      '0001_create_example_notes.sql',
+      '0002_add_example_notes_version.ts',
+    ])
     await first.modules().enable('example')
     await first.kernel.shutdown()
     expect(first.kernel.state).toBe('STOPPED')
@@ -71,13 +82,18 @@ describe('Example modülü uçtan uca', () => {
       { id: 'example', version: '1.0.0', state: 'READY', installState: 'ENABLED' },
     ])
     expect(app.modules().health()).toBe('ok')
-    expect(app.bus().handlers().map((h) => `${h.kind}:${h.name}:${h.owner}`).sort()).toEqual([
-      'command:example.create-note.v1:example',
-      'query:example.list-notes.v1:example',
-    ])
+    expect(
+      app
+        .bus()
+        .handlers()
+        .map((h) => `${h.kind}:${h.name}:${h.owner}`)
+        .sort()
+    ).toEqual(['command:example.create-note.v1:example', 'query:example.list-notes.v1:example'])
 
     // Command: tek UoW içinde satır + outbox olayı, bağlam bilgisiyle
-    const note = await as(app, editor, 'co-A', () => app.bus().dispatch(CreateNote, { title: '  İlk not ', body: 'merhaba' }))
+    const note = await as(app, editor, 'co-A', () =>
+      app.bus().dispatch(CreateNote, { title: '  İlk not ', body: 'merhaba' })
+    )
     expect(note).toMatchObject({ title: 'İlk not', body: 'merhaba' })
     const outbox = await app.database().reader().all<Record<string, unknown>>('SELECT * FROM core_outbox')
     expect(outbox).toHaveLength(1)
@@ -85,8 +101,14 @@ describe('Example modülü uçtan uca', () => {
     expect(JSON.parse(outbox[0]!.payload as string)).toEqual({ noteId: note.id, title: 'İlk not' })
 
     // PDF 7.6: kurulu modüllerin company kapsamlı tüm tablolarında otomatik tenancy testi
-    const tables = app.modules().registry.all().flatMap((r) => r.manifest?.data.tables ?? [])
-    expect(await checkTenantIsolation({ tx: app.container.resolve(DataTokens.Transactions), context: app.context, tables })).toEqual({
+    const tables = app
+      .modules()
+      .registry.all()
+      .filter((r) => r.state === 'READY')
+      .flatMap((r) => r.manifest?.data.tables ?? [])
+    expect(
+      await checkTenantIsolation({ tx: app.container.resolve(DataTokens.Transactions), context: app.context, tables })
+    ).toEqual({
       checked: ['example_notes'],
       leaks: [],
     })
@@ -122,15 +144,20 @@ describe('Example modülü uçtan uca', () => {
     ).rejects.toBeInstanceOf(ValidationError)
 
     // Domain hatası: transaction geri alınır, outbox'a olay yazılmaz
-    await expect(as(app, editor, 'co-A', () => app.bus().dispatch(CreateNote, { title: '   ' }))).rejects.toBeInstanceOf(
-      DomainError
-    )
+    await expect(
+      as(app, editor, 'co-A', () => app.bus().dispatch(CreateNote, { title: '   ' }))
+    ).rejects.toBeInstanceOf(DomainError)
     expect((await app.database().reader().get<{ n: number }>('SELECT COUNT(*) n FROM core_outbox'))!.n).toBe(1)
     expect((await app.database().reader().get<{ n: number }>('SELECT COUNT(*) n FROM example_notes'))!.n).toBe(1)
 
     // Kapanış: modüller STOPPED, veritabanı kapalı
     await app.kernel.shutdown()
-    expect(app.modules().status().find((s) => s.id === 'example')!.state).toBe('STOPPED')
+    expect(
+      app
+        .modules()
+        .status()
+        .find((s) => s.id === 'example')!.state
+    ).toBe('STOPPED')
     expect(app.database().isOpen).toBe(false)
   })
 
@@ -151,7 +178,10 @@ describe('Example modülü uçtan uca', () => {
     expect(a).toHaveLength(10)
     expect(b).toHaveLength(10)
     expect(a.every((n) => Number(n.title.split('-')[1]) % 2 === 0)).toBe(true)
-    const rows = await app.database().reader().all<{ company_id: string; payload: string }>('SELECT company_id, payload FROM core_outbox')
+    const rows = await app
+      .database()
+      .reader()
+      .all<{ company_id: string; payload: string }>('SELECT company_id, payload FROM core_outbox')
     expect(rows).toHaveLength(20)
     for (const row of rows) {
       const title = (JSON.parse(row.payload) as { title: string }).title
@@ -170,7 +200,10 @@ describe('Example modülü uçtan uca', () => {
     expect(worker.dispatcher().started).toBe(true)
     const note = await as(worker, editor, 'co-A', () => worker.bus().dispatch(CreateNote, { title: 'olay' }))
     const status = () =>
-      worker.database().reader().get<{ status: string; aggregate_id: string; seq: number }>('SELECT status, aggregate_id, seq FROM core_outbox')
+      worker
+        .database()
+        .reader()
+        .get<{ status: string; aggregate_id: string; seq: number }>('SELECT status, aggregate_id, seq FROM core_outbox')
     // Polling 60 sn; teslimatı commit sonrası süreç içi bildirim tetikler
     for (let i = 0; i < 100 && (await status())?.status !== 'done'; i++) await new Promise((r) => setTimeout(r, 10))
     expect(await status()).toEqual({ status: 'done', aggregate_id: note.id, seq: 1 })
@@ -182,12 +215,16 @@ describe('Example modülü uçtan uca', () => {
     const prometheus = worker.metrics.toPrometheus()
     expect(prometheus).toContain('atlas_outbox_events_total{outcome="done"} 1')
     expect(prometheus).toContain('atlas_db_write_queue_depth 0')
-    expect(prometheus).toMatch(/atlas_bus_handler_duration_ms_count\{kind="command",name="example.create-note.v1",outcome="ok"\} 1/)
+    expect(prometheus).toMatch(
+      /atlas_bus_handler_duration_ms_count\{kind="command",name="example.create-note.v1",outcome="ok"\} 1/
+    )
     // Dead-letter'daki olay sağlığı 'degraded' yapar (uygulama çalışmaya devam eder)
     await as(worker, editor, 'co-A', () => worker.bus().dispatch(CreateNote, { title: 'ikinci' }))
     const store = worker.container.resolve(MessagingTokens.Outbox)
     await worker.dispatcher().stop()
-    await worker.database().writer.run("UPDATE core_outbox SET status = 'dead' WHERE rowid = (SELECT MAX(rowid) FROM core_outbox)")
+    await worker
+      .database()
+      .writer.run("UPDATE core_outbox SET status = 'dead' WHERE rowid = (SELECT MAX(rowid) FROM core_outbox)")
     expect(await store.status(worker.context.now())).toMatchObject({ dead: 1 })
     expect((await worker.health.run()).status).toBe('degraded')
     await worker.kernel.shutdown()
@@ -210,4 +247,3 @@ describe('Example modülü uçtan uca', () => {
     expect(app.kernel.state).toBe('FAILED')
   })
 })
-

@@ -335,6 +335,14 @@ const CORE_SCHEMA_STEPS: ReadonlyArray<{ id: string; sql: string }> = [
         updated_at TEXT NOT NULL
       );`,
   },
+  {
+    // Kullanılmış bir serinin şablon değişikliği bir sonraki dönemden geçerli olur (base kural 7).
+    id: '0019_core_sequence_pending',
+    sql: `
+      ALTER TABLE core_sequence_overrides ADD COLUMN pending_pattern TEXT;
+      ALTER TABLE core_sequence_overrides ADD COLUMN pending_reset TEXT CHECK (pending_reset IS NULL OR pending_reset IN ('never','yearly','monthly'));
+      ALTER TABLE core_sequence_overrides ADD COLUMN pending_from TEXT;`,
+  },
 ]
 
 export const CORE_TABLES = [
@@ -368,7 +376,9 @@ export const CORE_TABLES = [
 export async function ensureCoreSchema(db: SqliteDatabaseManager, now: () => Date): Promise<string[]> {
   const release = await db.acquireWriteLock()
   try {
-    await db.writer.run(`CREATE TABLE IF NOT EXISTS core_schema (id TEXT PRIMARY KEY NOT NULL, applied_at TEXT NOT NULL)`)
+    await db.writer.run(
+      `CREATE TABLE IF NOT EXISTS core_schema (id TEXT PRIMARY KEY NOT NULL, applied_at TEXT NOT NULL)`
+    )
     const applied = new Set((await db.writer.all<{ id: string }>('SELECT id FROM core_schema')).map((r) => r.id))
     const newlyApplied: string[] = []
     for (const step of CORE_SCHEMA_STEPS) {

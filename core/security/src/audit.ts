@@ -32,6 +32,22 @@ export interface AuditRecord {
   readonly changes: unknown
 }
 
+export interface AuditSearchFilter {
+  readonly companyId?: string
+  readonly actorId?: string
+  /** Eylem adının başı. */
+  readonly action?: string
+  readonly resourceType?: string
+  readonly resourceId?: string
+  readonly outcome?: AuditOutcome
+  /** YYYY-AA-GG, dahil (UTC). */
+  readonly from?: string
+  /** YYYY-AA-GG, dahil (UTC). */
+  readonly to?: string
+  readonly limit?: number
+  readonly offset?: number
+}
+
 export interface AuditVerifyResult {
   readonly checked: number
   /** Zincirin ilk bozulduğu kaydın seq'i; sağlamsa null. */
@@ -47,7 +63,8 @@ export interface AuditServiceOptions {
 }
 
 const GENESIS = '0'.repeat(64)
-const DEFAULT_REDACT = /pass(word)?|parola|şifre|secret|token|api[-_]?key|private[-_]?key|iban|card|kart|cvv|tckn|kimlik/i
+const DEFAULT_REDACT =
+  /pass(word)?|parola|şifre|secret|token|api[-_]?key|private[-_]?key|iban|card|kart|cvv|tckn|kimlik/i
 const MAX_CHANGES = 16_000
 
 interface Row {
@@ -113,7 +130,9 @@ export class AuditService {
     const write = async () => {
       const uow = this.#o.tx.requireWritable()
       const state = this.#o.context.current()
-      const last = await uow.connection.get<{ hash: string }>('SELECT hash FROM core_audit_log ORDER BY seq DESC LIMIT 1')
+      const last = await uow.connection.get<{ hash: string }>(
+        'SELECT hash FROM core_audit_log ORDER BY seq DESC LIMIT 1'
+      )
       const prev = last?.hash ?? GENESIS
       const changes = entry.changes === undefined ? null : this.#serialize(entry.changes)
       const row = {
@@ -149,7 +168,10 @@ export class AuditService {
     let after = 0
     let checked = 0
     for (;;) {
-      const rows = await conn.all<Row>('SELECT * FROM core_audit_log WHERE seq > ? ORDER BY seq LIMIT ?', [after, batch])
+      const rows = await conn.all<Row>('SELECT * FROM core_audit_log WHERE seq > ? ORDER BY seq LIMIT ?', [
+        after,
+        batch,
+      ])
       for (const row of rows) {
         if (row.prev_hash !== prev || chainHash(prev, row) !== row.hash) return { checked, brokenAt: row.seq }
         prev = row.hash
@@ -160,8 +182,48 @@ export class AuditService {
     }
   }
 
+  /** Yönetim ekranı araması (en yeni önce); kullanıcı, tarih, eylem ve kayıt filtresiyle. */
+  async search(filter: AuditSearchFilter = {}): Promise<{ entries: AuditRecord[]; hasMore: boolean }> {
+    const where: string[] = []
+    const params: string[] = []
+    const eq = (col: string, value: string | undefined) => {
+      if (value) {
+        where.push(`${col} = ?`)
+        params.push(value)
+      }
+    }
+    eq('company_id', filter.companyId)
+    eq('actor_id', filter.actorId)
+    eq('resource_type', filter.resourceType)
+    eq('resource_id', filter.resourceId)
+    eq('outcome', filter.outcome)
+    if (filter.action) {
+      where.push("action LIKE ? ESCAPE '\\'")
+      params.push(`${filter.action.replace(/[\\%_]/g, (c) => `\\${c}`)}%`)
+    }
+    if (filter.from && /^\d{4}-\d{2}-\d{2}$/.test(filter.from)) {
+      where.push('occurred_at >= ?')
+      params.push(`${filter.from}T00:00:00.000Z`)
+    }
+    if (filter.to && /^\d{4}-\d{2}-\d{2}$/.test(filter.to)) {
+      where.push('occurred_at <= ?')
+      params.push(`${filter.to}T23:59:59.999Z`)
+    }
+    const limit = Math.min(Math.max(1, Math.trunc(filter.limit ?? 50)), 500)
+    const offset = Math.max(0, Math.trunc(filter.offset ?? 0))
+    const rows = await this.#o.tx
+      .connectionForRead()
+      .all<Row>(
+        `SELECT * FROM core_audit_log ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY seq DESC LIMIT ${limit + 1} OFFSET ${offset}`,
+        params
+      )
+    return { entries: rows.slice(0, limit).map((r) => this.#toRecord(r)), hasMore: rows.length > limit }
+  }
+
   /** Bir kaynağın audit geçmişi (en yeni önce). */
-  async history(filter: { resourceType?: string; resourceId?: string; companyId?: string; limit?: number } = {}): Promise<AuditRecord[]> {
+  async history(
+    filter: { resourceType?: string; resourceId?: string; companyId?: string; limit?: number } = {}
+  ): Promise<AuditRecord[]> {
     const where: string[] = []
     const params: string[] = []
     if (filter.resourceType) {
@@ -183,7 +245,11 @@ export class AuditService {
         `SELECT * FROM core_audit_log ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY seq DESC LIMIT ${limit}`,
         params
       )
-    return rows.map((r) => ({
+    return rows.map((r) => this.#toRecord(r))
+  }
+
+  #toRecord(r: Row): AuditRecord {
+    return {
       seq: r.seq,
       id: r.id,
       occurredAt: r.occurred_at,
@@ -199,7 +265,7 @@ export class AuditService {
       userAgent: r.user_agent,
       correlationId: r.correlation_id,
       changes: r.changes === null ? null : (JSON.parse(r.changes) as unknown),
-    }))
+    }
   }
 
   #serialize(changes: unknown): string {
@@ -213,7 +279,10 @@ export class AuditService {
     if (value && typeof value === 'object') {
       if (value instanceof Date) return value.toISOString()
       return Object.fromEntries(
-        Object.entries(value as Record<string, unknown>).map(([k, v]) => [k, this.#redact.test(k) ? '[redakte]' : this.#scrub(v, depth + 1)])
+        Object.entries(value as Record<string, unknown>).map(([k, v]) => [
+          k,
+          this.#redact.test(k) ? '[redakte]' : this.#scrub(v, depth + 1),
+        ])
       )
     }
     return typeof value === 'bigint' ? value.toString() : value

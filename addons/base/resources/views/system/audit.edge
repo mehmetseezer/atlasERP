@@ -1,0 +1,56 @@
+{{-- Sistem yönetimi · Kurulum · Denetim kaydı --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Denetim kaydı', active: true }] })
+  @!component('ui::components/page_header', {
+    title: 'Denetim kaydı',
+    breadcrumbs: [{ label: 'Sistem yönetimi' }, { label: 'Kurulum' }, { label: 'Denetim kaydı' }],
+    meta: [{ text: 'Sayfa ' + page }, { text: 'Kayıtlar değiştirilemez ve silinemez' }]
+  })
+  @include('base::partials/_messages')
+  <form method="GET" action="{{ links.index }}" class="ax-filterbar" data-turbo="false">
+    @!component('ui::components/select', { name: 'actorId', label: 'Kullanıcı', value: filter.actorId || '', options: userOptions, size: 'sm' })
+    @!component('ui::components/select', { name: 'module', label: 'Modül', value: filter.module || '', options: moduleOptions, size: 'sm' })
+    @!component('ui::components/select', { name: 'outcome', label: 'Sonuç', value: filter.outcome || '', options: outcomeOptions, size: 'sm' })
+    @!component('ui::components/input', { name: 'from', type: 'date', label: 'Başlangıç', value: filter.from || '' })
+    @!component('ui::components/input', { name: 'to', type: 'date', label: 'Bitiş', value: filter.to || '' })
+    @!component('ui::components/button', { text: 'Uygula', type: 'submit', variant: 'secondary' })
+  </form>
+  <div style="height: 12px"></div>
+  @if(entries.length)
+    @component('ui::components/list_factbox', { title: 'Seçili kayıt' })
+      @component('ui::components/data_table', {})
+        @slot('header')
+          <th scope="col">Zaman</th>
+          <th scope="col">Kullanıcı</th>
+          <th scope="col">Eylem</th>
+          <th scope="col">Kayıt</th>
+          <th scope="col">Sonuç</th>
+          <th scope="col" class="ax-num">Değişen alan</th>
+        @end
+        @each(e in entries)
+          <tr data-fact="{{ e.fact }}">
+            <td class="ax-mono">{{ e.when }}</td>
+            <td>{{ e.actorName }}</td>
+            <td class="ax-mono">{{ e.action }}</td>
+            <td>{{ e.resourceType ? e.resourceType + ' · ' + (e.resourceId || '') : '–' }}</td>
+            <td>
+              @!component('ui::components/badge', { text: outcomeLabels[e.outcome].text, variant: outcomeLabels[e.outcome].variant })
+            </td>
+            <td class="ax-num">{{ String(e.changes.length) }}</td>
+          </tr>
+        @end
+      @end
+    @end
+    <div class="ax-pager">
+      @if(prevUrl)
+        <a class="ax-btn ax-btn--subtle" href="{{ prevUrl }}">← Önceki</a>
+      @end
+      <span class="ax-muted">Sayfa {{ page }}</span>
+      @if(nextUrl)
+        <a class="ax-btn ax-btn--subtle" href="{{ nextUrl }}">Sonraki →</a>
+      @end
+    </div>
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-history', title: 'Kayıt bulunamadı', description: 'Seçili filtrelere uyan bir işlem yok.' })
+  @end
+@end
