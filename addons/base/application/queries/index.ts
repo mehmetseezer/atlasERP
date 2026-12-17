@@ -12,7 +12,7 @@ import {
   type UserDto,
 } from '../../contracts/index.ts'
 import { companyNotFound, roleNotFound, userNotFound } from '../../domain/errors.ts'
-import { toCompanyDto, toRoleDto, toUserDto, type BaseDeps } from '../service.ts'
+import { callerIsAdmin, isMemberHere, toCompanyDto, toRoleDto, toUserDto, type BaseDeps } from '../service.ts'
 
 const flag = (v: unknown) => v === true || v === 'true' || v === '1'
 const id = (v: unknown) => (typeof v === 'string' ? v : '')
@@ -21,8 +21,12 @@ export function queryHandlers(deps: BaseDeps) {
   const listCompanies: QueryHandlerRegistration<{ includeInactive?: boolean }, CompanyDto[]> = {
     query: ListCompanies,
     access: { permission: 'base.company.read' },
-    async handle(input) {
-      const rows = await deps.t.companies.find(flag(input?.includeInactive) ? {} : { is_active: 1 }, { orderBy: [['code', 'asc']] })
+    async handle(input, ctx) {
+      let rows = await deps.t.companies.find(flag(input?.includeInactive) ? {} : { is_active: 1 }, { orderBy: [['code', 'asc']] })
+      if (!(await callerIsAdmin(deps, ctx))) {
+        const mine = new Set((await deps.t.userCompanies.find({ user_id: ctx.principal?.userId ?? '' })).map((m) => m.company_id))
+        rows = rows.filter((r) => mine.has(r.id))
+      }
       return rows.map(toCompanyDto)
     },
   }
@@ -31,7 +35,8 @@ export function queryHandlers(deps: BaseDeps) {
     access: { permission: 'base.company.read' },
     async handle(input, ctx) {
       const companyId = id(input?.id) || ctx.companyId!
-      const row = await deps.t.companies.findOne({ id: companyId })
+      const visible = companyId === ctx.companyId || (await callerIsAdmin(deps, ctx))
+      const row = visible ? await deps.t.companies.findOne({ id: companyId }) : undefined
       if (!row) throw companyNotFound(companyId)
       return toCompanyDto(row)
     },
@@ -39,17 +44,23 @@ export function queryHandlers(deps: BaseDeps) {
   const listUsers: QueryHandlerRegistration<{ includeInactive?: boolean }, UserDto[]> = {
     query: ListUsers,
     access: { permission: 'base.user.read' },
-    async handle(input) {
-      const rows = await deps.t.users.find(flag(input?.includeInactive) ? {} : { is_active: 1 }, { orderBy: [['name', 'asc']] })
+    async handle(input, ctx) {
+      let rows = await deps.t.users.find(flag(input?.includeInactive) ? {} : { is_active: 1 }, { orderBy: [['name', 'asc']] })
+      if (!(await callerIsAdmin(deps, ctx))) {
+        const members = new Set((await deps.t.userCompanies.find({ company_id: ctx.companyId! })).map((m) => m.user_id))
+        rows = rows.filter((r) => members.has(r.id))
+      }
       return Promise.all(rows.map((r) => toUserDto(deps, r)))
     },
   }
   const getUser: QueryHandlerRegistration<{ id: string }, UserDetailDto> = {
     query: GetUser,
     access: { permission: 'base.user.read' },
-    async handle(input) {
-      const row = await deps.t.users.findOne({ id: id(input?.id) })
-      if (!row) throw userNotFound(id(input?.id))
+    async handle(input, ctx) {
+      const userId = id(input?.id)
+      const visible = (await callerIsAdmin(deps, ctx)) || (await isMemberHere(deps, userId, ctx.companyId))
+      const row = visible ? await deps.t.users.findOne({ id: userId }) : undefined
+      if (!row) throw userNotFound(userId)
       const access = []
       for (const m of await deps.t.userCompanies.find({ user_id: row.id })) {
         const roleIds = (await deps.t.userRoles.find({ user_id: row.id, company_id: m.company_id })).map((r) => r.role_id)

@@ -1,23 +1,28 @@
 import { describe, expect, it } from 'vitest'
 import { userPrincipal, type Principal } from '@atlas/kernel'
 import type { IdentityProvider } from '@atlas/sdk'
-import { InMemoryIdentityStore, InMemoryMembershipStore, IdentityBridge, checkPassword, hashPassword, verifyPassword } from '../src/index.ts'
+import { InMemoryIdentityStore, InMemoryMembershipStore, IdentityBridge, checkPassword, hashPassword, needsRehash, verifyPassword } from '../src/index.ts'
 
-const FAST = { N: 2 ** 10, r: 8, p: 1 }
+const FAST = { memory: 64, passes: 1, parallelism: 1 }
 
 describe('parola özeti', () => {
-  it('scrypt özeti doğrular; yanlış parola ve bozuk özet reddedilir', async () => {
+  it('Argon2id özeti doğrular; yanlış parola ve bozuk özet reddedilir; zayıf parametre yeniden özetlenir', async () => {
     const hash = await hashPassword('Uzun-Parola-2026', FAST)
-    expect(hash).toMatch(/^scrypt\$1024\$8\$1\$[\w-]+\$[\w-]+$/)
+    expect(hash).toMatch(/^\$argon2id\$v=19\$m=64,t=1,p=1\$[A-Za-z0-9+/]+\$[A-Za-z0-9+/]+$/)
+    expect(needsRehash(hash)).toBe(true)
+    expect(needsRehash(await hashPassword('Uzun-Parola-2026'))).toBe(false)
     expect(await verifyPassword('Uzun-Parola-2026', hash)).toBe(true)
     expect(await verifyPassword('uzun-parola-2026', hash)).toBe(false)
     expect(await verifyPassword('Uzun-Parola-2026', 'md5$abc')).toBe(false)
-    expect(await verifyPassword('x', 'scrypt$99999999$8$1$a$b')).toBe(false)
+    expect(await verifyPassword('x', '$argon2id$v=19$m=99999999,t=2,p=1$YWFhYWFhYWFhYWFhYWFhYQ$YWFhYWFhYWFhYWFhYWFhYQ')).toBe(false)
     expect(await hashPassword('Uzun-Parola-2026', FAST)).not.toBe(hash)
   })
 
-  it('parola kuralı: uzunluk, boşluk, e-posta', () => {
-    expect(checkPassword('kisa')).toEqual([{ path: 'password', message: 'en az 10 karakter olmalı' }])
+  it('parola kuralı: uzunluk, boşluk, yaygın parola, e-posta', () => {
+    expect(checkPassword('kisa').map((i) => i.message)).toContain('en az 12 karakter olmalı')
+    expect(checkPassword('Galatasaray1905!').map((i) => i.message)).toEqual(['çok yaygın bir parola; tahmin edilmesi kolay'])
+    expect(checkPassword('123456789012').map((i) => i.message)).toEqual(['çok yaygın bir parola; tahmin edilmesi kolay'])
+    expect(checkPassword('aaaaaaaaaaaaa').map((i) => i.message)).toEqual(['çok yaygın bir parola; tahmin edilmesi kolay'])
     expect(checkPassword('          ').map((i) => i.message)).toContain('yalnızca boşluktan oluşamaz')
     expect(checkPassword('mehmet-2026-guclu', { email: 'Mehmet@acme.test' }).map((i) => i.message)).toEqual(['e-posta adresinizi içeremez'])
     expect(checkPassword('Gizli-Anahtar-2026', { email: 'mehmet@acme.test' })).toEqual([])

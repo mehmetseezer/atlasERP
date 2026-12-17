@@ -17,14 +17,17 @@ const toCompany = (row: CompanyRow): IdentityCompany => ({ id: row.id, name: row
  * Core kimlik portunun Base uygulaması (ADR-0008). İzinler her istekte
  * birçok kez sorulduğundan (menü, route, bus) kullanıcı+şirket bazında
  * önbelleğe alınır; rol, üyelik ya da kullanıcı değiştiren komutlar
- * commit sonrası `invalidate()` çağırır. Faz A tek süreçtir (PDF 3.2).
+ * commit sonrası `invalidate()` çağırır; ayrı süreçler için kısa TTL vardır.
  */
 export class BaseIdentityProvider implements IdentityProvider, PermissionCache {
   readonly #t: BaseTables
-  readonly #permissions = new Map<string, readonly string[]>()
+  readonly #permissions = new Map<string, { list: readonly string[]; at: number }>()
+  readonly #ttlMs: number
 
-  constructor(tables: BaseTables) {
+  /** TTL: ayrı worker süreci HTTP sürecindeki temizliği görmez; değişiklik en geç bu sürede yansır. */
+  constructor(tables: BaseTables, options: { ttlMs?: number } = {}) {
     this.#t = tables
+    this.#ttlMs = options.ttlMs ?? 30_000
   }
 
   invalidate(): void {
@@ -60,7 +63,7 @@ export class BaseIdentityProvider implements IdentityProvider, PermissionCache {
   async permissionsOf(userId: string, companyId: string): Promise<readonly string[]> {
     const key = `${userId}|${companyId}`
     const cached = this.#permissions.get(key)
-    if (cached) return cached
+    if (cached && Date.now() - cached.at < this.#ttlMs) return cached.list
     const permissions = new Set<string>()
     if (await this.isMember(userId, companyId)) {
       for (const link of await this.#t.userRoles.find({ user_id: userId, company_id: companyId })) {
@@ -71,7 +74,7 @@ export class BaseIdentityProvider implements IdentityProvider, PermissionCache {
       }
     }
     const list = Object.freeze([...permissions].sort())
-    this.#permissions.set(key, list)
+    this.#permissions.set(key, { list, at: Date.now() })
     return list
   }
 

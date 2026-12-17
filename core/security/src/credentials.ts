@@ -1,29 +1,58 @@
-import { randomBytes, scrypt as scryptCb, timingSafeEqual, type ScryptOptions } from 'node:crypto'
+import { argon2 as argon2Cb, randomBytes, timingSafeEqual } from 'node:crypto'
 import { ValidationError, type Clock } from '@atlas/kernel'
 import type { TransactionManager } from '@atlas/core-data'
 
-const scrypt = (password: string, salt: Buffer, keylen: number, options: ScryptOptions) =>
+/** Argon2id parametreleri (PDF 8.5; OWASP: m=19 MiB, t=2, p=1). */
+export interface Argon2Cost {
+  readonly memory: number
+  readonly passes: number
+  readonly parallelism: number
+}
+const DEFAULT_COST: Argon2Cost = { memory: 19_456, passes: 2, parallelism: 1 }
+const TAG_LENGTH = 32
+const MIN_LENGTH = 12
+const MAX_LENGTH = 256
+
+const argon2 = (password: string, nonce: Buffer, cost: Argon2Cost, tagLength: number) =>
   new Promise<Buffer>((resolve, reject) =>
-    scryptCb(password, salt, keylen, options, (error, key) => (error ? reject(error) : resolve(key)))
+    argon2Cb('argon2id', { message: password.normalize('NFKC'), nonce, tagLength, ...cost }, (error, key) =>
+      error ? reject(error) : resolve(key)
+    )
   )
 
-/** scrypt parametreleri (OWASP 2025: N=2^17, r=8, p=1 ≈ 128 MiB; tek süreç için 2^15 ≈ 32 MiB). */
-const DEFAULT_COST = { N: 2 ** 15, r: 8, p: 1 }
-const KEY_LENGTH = 32
-const MIN_LENGTH = 10
-const MAX_LENGTH = 256
+/**
+ * Yaygın parola listelerinin başı (PDF 8.5 "yaygın/sızdırılmış parola reddi").
+ * Karşılaştırma küçük harfle ve sondaki rakam/işaretler atılarak yapılır
+ * ("Qwerty123!" → "qwerty"). Sızıntı veritabanı sorgusu (HIBP) ağ gerektirdiği için sonraki faz.
+ */
+const COMMON = new Set([
+  'password', 'parola', 'sifre', 'şifre', 'qwerty', 'qwertyuiop', 'asdfgh', 'asdfghjkl', 'zxcvbnm', 'abc', 'abcdef',
+  'letmein', 'welcome', 'admin', 'administrator', 'iloveyou', 'monkey', 'dragon', 'football', 'baseball', 'master',
+  'sunshine', 'princess', 'trustno', 'passw0rd', 'p@ssw0rd', 'p@ssword', 'changeme', 'default', 'secret', 'login',
+  'galatasaray', 'fenerbahce', 'fenerbahçe', 'besiktas', 'beşiktaş', 'trabzonspor', 'istanbul', 'ankara', 'turkiye',
+  'türkiye', 'yonetici', 'yönetici', 'deneme', 'test', 'atlas', 'atlaserp', 'erp',
+])
+const TRAILING = /[\d\W_]+$/u
+const REPEATED = /^(.)\1+$/u
+const SEQUENCE = /^(0123456789|1234567890|9876543210)/
+
+const isCommon = (password: string) => {
+  const core = password.toLowerCase().replace(TRAILING, '')
+  return core === '' || COMMON.has(core) || REPEATED.test(password) || SEQUENCE.test(password)
+}
 
 export interface PasswordPolicyIssue {
   readonly path: string
   readonly message: string
 }
 
-/** Parola kuralı (PDF 8.5): 10-256 karakter, boşluktan ibaret olamaz, e-postayı içeremez. */
+/** Parola kuralı (PDF 8.5): 12-256 karakter, yaygın parola olamaz, e-postayı içeremez. */
 export function checkPassword(password: string, context: { email?: string } = {}): PasswordPolicyIssue[] {
   const issues: PasswordPolicyIssue[] = []
   if (password.length < MIN_LENGTH) issues.push({ path: 'password', message: `en az ${MIN_LENGTH} karakter olmalı` })
   if (password.length > MAX_LENGTH) issues.push({ path: 'password', message: `en çok ${MAX_LENGTH} karakter olabilir` })
   if (password.trim().length === 0) issues.push({ path: 'password', message: 'yalnızca boşluktan oluşamaz' })
+  else if (isCommon(password)) issues.push({ path: 'password', message: 'çok yaygın bir parola; tahmin edilmesi kolay' })
   const local = context.email?.split('@')[0]?.toLowerCase()
   if (local && local.length >= 4 && password.toLowerCase().includes(local)) {
     issues.push({ path: 'password', message: 'e-posta adresinizi içeremez' })
@@ -31,40 +60,46 @@ export function checkPassword(password: string, context: { email?: string } = {}
   return issues
 }
 
-/** `scrypt$N$r$p$salt$hash` (base64url). */
-export async function hashPassword(password: string, cost = DEFAULT_COST): Promise<string> {
+const b64 = (b: Buffer) => b.toString('base64').replace(/=+$/, '')
+
+/** PHC biçimi: `$argon2id$v=19$m=19456,t=2,p=1$<tuz>$<özet>` (base64, dolgusuz). */
+export async function hashPassword(password: string, cost: Argon2Cost = DEFAULT_COST): Promise<string> {
   const salt = randomBytes(16)
-  const key = await scrypt(password.normalize('NFKC'), salt, KEY_LENGTH, { ...cost, maxmem: 256 * cost.N * cost.r })
-  return ['scrypt', cost.N, cost.r, cost.p, salt.toString('base64url'), key.toString('base64url')].join('$')
+  const key = await argon2(password, salt, cost, TAG_LENGTH)
+  return `$argon2id$v=19$m=${cost.memory},t=${cost.passes},p=${cost.parallelism}$${b64(salt)}$${b64(key)}`
 }
 
+const PHC = /^\$argon2id\$v=19\$m=(\d+),t=(\d+),p=(\d+)\$([A-Za-z0-9+/]+)\$([A-Za-z0-9+/]+)$/
+
 export async function verifyPassword(password: string, stored: string): Promise<boolean> {
-  const parts = stored.split('$')
-  if (parts.length !== 6 || parts[0] !== 'scrypt') return false
-  const [N, r, p] = parts.slice(1, 4).map(Number) as [number, number, number]
-  if (![N, r, p].every((n) => Number.isInteger(n) && n > 0) || N > 2 ** 20) return false
-  const expected = Buffer.from(parts[5]!, 'base64url')
-  const key = await scrypt(password.normalize('NFKC'), Buffer.from(parts[4]!, 'base64url'), expected.length, {
-    N,
-    r,
-    p,
-    maxmem: 256 * N * r,
-  })
-  return key.length === expected.length && timingSafeEqual(key, expected)
+  const m = PHC.exec(stored)
+  if (!m) return false
+  const [memory, passes, parallelism] = [Number(m[1]), Number(m[2]), Number(m[3])]
+  if (memory < 8 || memory > 1_048_576 || passes < 1 || passes > 10 || parallelism < 1 || parallelism > 16) return false
+  const expected = Buffer.from(m[5]!, 'base64')
+  if (expected.length < 16 || expected.length > 64) return false
+  const key = await argon2(password, Buffer.from(m[4]!, 'base64'), { memory, passes, parallelism }, expected.length)
+  return timingSafeEqual(key, expected)
+}
+
+/** Kayıtlı özetin parametreleri güncel değerden zayıfsa yeniden özetlenmeli. */
+export function needsRehash(stored: string, cost: Argon2Cost = DEFAULT_COST): boolean {
+  const m = PHC.exec(stored)
+  return !m || Number(m[1]) < cost.memory || Number(m[2]) < cost.passes
 }
 
 /**
- * Parola deposu (PDF 8.5). Kullanıcı kaydı Base'te, parola özeti Core'da
+ * Parola deposu (PDF 8.5). Kullanıcı kaydı Base'te, Argon2id özeti Core'da
  * (core_credentials) durur; hiçbir modül özeti okuyamaz, yalnızca doğrulatır.
  * Kullanıcı yoksa da sahte doğrulama yapılır (süre farkından hesap tahmini yapılmasın).
  */
 export class CredentialStore {
   readonly #tx: TransactionManager
   readonly #clock: Clock
-  readonly #cost: typeof DEFAULT_COST
+  readonly #cost: Argon2Cost
   #dummy: Promise<string> | undefined
 
-  constructor(options: { tx: TransactionManager; clock: Clock; cost?: typeof DEFAULT_COST }) {
+  constructor(options: { tx: TransactionManager; clock: Clock; cost?: Argon2Cost }) {
     this.#tx = options.tx
     this.#clock = options.clock
     this.#cost = options.cost ?? DEFAULT_COST
@@ -104,7 +139,14 @@ export class CredentialStore {
       await verifyPassword(password, await this.#dummy)
       return undefined
     }
-    return (await verifyPassword(password, row.password_hash)) ? { mustChange: row.must_change === 1 } : undefined
+    if (!(await verifyPassword(password, row.password_hash))) return undefined
+    if (needsRehash(row.password_hash, this.#cost)) {
+      const hash = await hashPassword(password, this.#cost)
+      await this.#tx.transaction(async (uow) => {
+        await uow.connection.run('UPDATE core_credentials SET password_hash = ? WHERE user_id = ?', [hash, userId!])
+      })
+    }
+    return { mustChange: row.must_change === 1 }
   }
 
   async remove(userId: string): Promise<void> {

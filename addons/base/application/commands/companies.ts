@@ -3,7 +3,8 @@ import { auditDiff, type CommandHandlerRegistration } from '@atlas/sdk'
 import { CompanyUpdatedV1, CreateCompany, UpdateCompany, type CompanyDto, type CompanyInput } from '../../contracts/index.ts'
 import { companyNotFound } from '../../domain/errors.ts'
 import { ID, InputReader, readCompany } from '../validate.ts'
-import { insertCompany, invalidateAfterCommit, toCompanyDto, type BaseDeps } from '../service.ts'
+import { AuthorizationError } from '@atlas/kernel'
+import { callerIsAdmin, insertCompany, invalidateAfterCommit, toCompanyDto, type BaseDeps } from '../service.ts'
 
 export function createCompanyHandler(deps: BaseDeps): CommandHandlerRegistration<CompanyInput, CompanyDto> {
   return {
@@ -42,6 +43,9 @@ export function updateCompanyHandler(
       return { ...company, id, version }
     },
     async handle(input, ctx) {
+      if (input.id !== ctx.companyId && !(await callerIsAdmin(deps, ctx))) {
+        throw new AuthorizationError('Yalnızca çalıştığınız şirketin bilgilerini değiştirebilirsiniz.')
+      }
       const before = await deps.t.companies.findOne({ id: input.id })
       if (!before) throw companyNotFound(input.id)
       const clash = await deps.t.companies.findOne({ code: input.code })

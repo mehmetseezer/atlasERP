@@ -3,7 +3,8 @@ import { auditDiff, type CommandHandlerRegistration } from '@atlas/sdk'
 import { CreateUser, SetUserPassword, SetUserRoles, UpdateUser, UserDeactivatedV1, type UserDto } from '../../contracts/index.ts'
 import { roleNotFound, userNotFound } from '../../domain/errors.ts'
 import { EMAIL, ID, InputReader } from '../validate.ts'
-import { assertAdminRemains, insertUser, invalidateAfterCommit, toUserDto, type BaseDeps } from '../service.ts'
+import { AuthorizationError } from '@atlas/kernel'
+import { assertAdminRemains, assertCanManageUser, callerIsAdmin, insertUser, invalidateAfterCommit, toUserDto, type BaseDeps } from '../service.ts'
 
 type CreateUserInput = { name: string; email: string; phone?: string; password?: string }
 
@@ -48,6 +49,7 @@ export function updateUserHandler(deps: BaseDeps): CommandHandlerRegistration<Up
     async handle(input, ctx) {
       const before = await deps.t.users.findOne({ id: input.id })
       if (!before) throw userNotFound(input.id)
+      await assertCanManageUser(deps, ctx, input.id)
       if (input.isActive === false && ctx.principal?.userId === input.id) {
         throw new ValidationError('Kendi hesabınızı pasife alamazsınız.', [{ path: 'isActive', message: 'kendi hesabınız' }])
       }
@@ -86,6 +88,7 @@ export function setUserPasswordHandler(deps: BaseDeps): CommandHandlerRegistrati
     },
     async handle(input, ctx) {
       if (!(await deps.t.users.findOne({ id: input.id }))) throw userNotFound(input.id)
+      await assertCanManageUser(deps, ctx, input.id)
       await deps.credentials.setPassword(input.id, input.password, { mustChange: input.mustChange ?? false })
       // Parola değişince açık oturumlar kapanır (PDF 8.5).
       await deps.credentials.revokeSessions(input.id)
@@ -112,8 +115,15 @@ export function setUserRolesHandler(deps: BaseDeps): CommandHandlerRegistration<
     async handle(input, ctx) {
       const companyId = ctx.companyId!
       if (!(await deps.t.users.findOne({ id: input.userId }))) throw userNotFound(input.userId)
+      // Şirkete yeni katılan kullanıcı için üyelik şartı yok; sistem yöneticisi hesabı yine korunur.
+      await assertCanManageUser(deps, ctx, input.userId, { requireMembership: false })
+      const admin = await callerIsAdmin(deps, ctx)
       for (const roleId of input.roleIds) {
-        if (!(await deps.t.roles.findOne({ id: roleId, company_id: companyId }))) throw roleNotFound(roleId)
+        const role = await deps.t.roles.findOne({ id: roleId, company_id: companyId })
+        if (!role) throw roleNotFound(roleId)
+        if (role.is_system_admin === 1 && !admin) {
+          throw new AuthorizationError('Sistem yöneticisi rolünü yalnızca bir sistem yöneticisi verebilir.')
+        }
       }
       const before = (await deps.t.userRoles.find({ user_id: input.userId, company_id: companyId })).map((r) => r.role_id).sort()
       await deps.t.userRoles.delete({ user_id: input.userId, company_id: companyId })

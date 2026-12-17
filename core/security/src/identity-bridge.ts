@@ -83,6 +83,8 @@ export class IdentityBridge implements IdentityStore, MembershipStore, Authorize
   async can(principal: Principal, permission: string, companyId?: string): Promise<boolean> {
     if (this.#o.overrides?.authorizer) return this.#o.overrides.authorizer.can(principal, permission, companyId)
     if (principal.kind === 'system') return true
+    // Etkin izinler = rol izinleri ∩ token ability'leri (PDF 8.6).
+    if (principal.tokenAbilities && !principal.tokenAbilities.includes(permission)) return false
     if (principal.permissions?.includes(permission)) return true
     const provider = this.#provider?.provider
     if (!provider || principal.kind !== 'user' || !principal.userId || !companyId) return false

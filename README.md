@@ -72,7 +72,7 @@ Dayanıklılık ayarları:
   kilit 30 sn'den başlayıp her denemede ikiye katlanır, en fazla 15 dk).
 
 Giriş ana sayfadaki e-posta ve parola formuyla yapılır. Kullanıcı, şirket, rol ve
-izinler Base modülündedir (Sistem yönetimi); parola özeti (scrypt) Core'un
+izinler Base modülündedir (Sistem yönetimi); parola özeti (Argon2id) Core'un
 `core_credentials` tablosunda durur ve hiçbir modül onu okuyamaz. Roller şirket
 bazındadır: aynı kullanıcı iki şirkette farklı izinlerle çalışır, hesap menüsünden şirket
 değiştirir. Sistem yöneticisi rolü sonradan kurulan modüllerin izinlerine de sahiptir;

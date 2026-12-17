@@ -66,9 +66,10 @@ export interface BaseTables {
 }
 
 
-/** İzin önbelleği (kimlik sağlayıcı); rol/üyelik değişince temizlenir. */
+/** Kimlik sağlayıcının handler'lara açılan yüzü: izin önbelleği ve izin sorgusu. */
 export interface PermissionCache {
   invalidate(): void
+  permissionsOf(userId: string, companyId: string): Promise<readonly string[]>
 }
 
 export const normalizeEmail = (email: string) => email.trim().toLowerCase()

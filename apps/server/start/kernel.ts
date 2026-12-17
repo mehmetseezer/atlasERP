@@ -264,8 +264,14 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
           ipFreeAttempts: config.authIpFreeAttempts,
           baseLockMs: config.authBaseLockSeconds * 1000,
           maxLockMs: config.authMaxLockMinutes * 60_000,
-          // PDF 8.5: kilitleme bildirimi audit'e yazılır; audit servisi Aşama 6'da, şimdilik uyarı logu
-          onLockout: (event) => logger.warn('giriş denemeleri kilitlendi', event),
+          // PDF 8.5: kilitleme bildirimi audit'e yazılır (hesap adı yazılmaz, yalnızca türü ve süre).
+          onLockout: (event) => {
+            logger.warn('giriş denemeleri kilitlendi', { key: event.key, failures: event.failures, lockedForMs: event.lockedForMs })
+            void container
+              .resolveOptional(SecurityTokens.Audit)
+              ?.record({ action: 'auth.lockout', outcome: 'denied', reason: `${event.key} kilidi ${Math.round(event.lockedForMs / 1000)} sn (${event.failures} başarısız deneme)` })
+              .catch((error: unknown) => logger.error('kilitleme audit kaydı yazılamadı', { error }))
+          },
         }),
       })
     },

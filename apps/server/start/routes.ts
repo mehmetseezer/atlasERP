@@ -82,6 +82,8 @@ router
     if (!companyId || !(await memberships.isMember(state.principal.id, companyId))) {
       return response.status(403).send('Bu şirkete erişim yetkiniz yok.')
     }
+    // Yetki bağlamı değişti: oturum kimliği yenilenir (PDF 8.5).
+    session.regenerate()
     session.put(SESSION_COMPANY_KEY, companyId)
     return response.redirect().status(303).toPath('/')
   })

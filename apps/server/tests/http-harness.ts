@@ -20,7 +20,7 @@ export interface HttpHarness {
   publicModuleRoutes(): Promise<string[]>
   recordLoginFailures(account: string, count: number): Promise<void>
   /** Komutu sistem kimliğiyle çalıştırır (Base test verisi). */
-  dispatch<T = unknown>(command: string, input: unknown, companyId?: string): Promise<T>
+  dispatch<T = unknown>(command: string, input: unknown, companyId?: string, asUserId?: string): Promise<T>
   close(): Promise<void>
 }
 
@@ -64,7 +64,8 @@ export async function startHttpApp(options: {
     moduleRoutes: () => call('moduleRoutes'),
     publicModuleRoutes: () => call('publicModuleRoutes'),
     recordLoginFailures: (account, count) => call('recordLoginFailures', account, count),
-    dispatch: <T>(command: string, input: unknown, companyId?: string) => call<T>('dispatch', command, input, companyId),
+    dispatch: <T>(command: string, input: unknown, companyId?: string, asUserId?: string) =>
+      call<T>('dispatch', command, input, companyId, asUserId),
     close: async () => {
       await call('close')
       await worker.terminate()

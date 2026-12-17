@@ -1,4 +1,4 @@
-import { ConflictError } from '@atlas/kernel'
+import { AuthorizationError, ConflictError, NotFoundError } from '@atlas/kernel'
 import type { CredentialAccess, HandlerContext } from '@atlas/sdk'
 import type { CompanyDto, CompanyInput, RoleDto, UserDto } from '../contracts/index.ts'
 import { normalizeEmail, type BaseTables, type CompanyRow, type PermissionCache, type RoleRow, type UserRow } from './ports/identity-store.ts'
@@ -130,6 +130,51 @@ export async function activeAdmins(deps: BaseDeps): Promise<Set<string>> {
 /** Değişiklik sonrası en az bir etkin yönetici kalmıyorsa reddeder (iş kuralı 1). */
 export async function assertAdminRemains(deps: BaseDeps): Promise<void> {
   if ((await activeAdmins(deps)).size === 0) throw lastAdmin()
+}
+
+/**
+ * Çağıran, aktif şirkette sistem yöneticisi mi? Sistem kimliği (CLI, işler) her zaman sayılır.
+ * Kullanıcılar kurulum genelinde tek kayıttır; şirket yöneticisi başka şirketin
+ * kullanıcısını değiştiremez (PDF 8.6: platform ve şirket yönetimi ayrı).
+ */
+export async function callerIsAdmin(deps: BaseDeps, ctx: Pick<HandlerContext, 'principal' | 'companyId'>): Promise<boolean> {
+  const p = ctx.principal
+  if (!p) return false
+  if (p.kind === 'system') return true
+  if (!p.userId || !ctx.companyId) return false
+  return (await deps.provider.permissionsOf(p.userId, ctx.companyId)).includes('*')
+}
+
+export async function isSystemAdminUser(deps: BaseDeps, userId: string): Promise<boolean> {
+  for (const link of await deps.t.userRoles.find({ user_id: userId })) {
+    if (await deps.t.roles.findOne({ id: link.role_id, is_system_admin: 1 })) return true
+  }
+  return false
+}
+
+/** Aktif şirketin üyesi mi? */
+export async function isMemberHere(deps: BaseDeps, userId: string, companyId: string | undefined): Promise<boolean> {
+  return !!companyId && (await deps.t.userCompanies.findOne({ user_id: userId, company_id: companyId })) !== undefined
+}
+
+/**
+ * Kullanıcı yönetimi kapsamı: yönetici olmayan, yalnızca aktif şirketin üyesi olan
+ * ve sistem yöneticisi olmayan kullanıcıları değiştirebilir. Başka şirketin
+ * kullanıcısı "bulunamadı" görünür (varlığı sızmasın).
+ */
+export async function assertCanManageUser(
+  deps: BaseDeps,
+  ctx: Pick<HandlerContext, 'principal' | 'companyId'>,
+  userId: string,
+  options: { requireMembership?: boolean } = {}
+): Promise<void> {
+  if (await callerIsAdmin(deps, ctx)) return
+  if ((options.requireMembership ?? true) && !(await isMemberHere(deps, userId, ctx.companyId))) {
+    throw new NotFoundError('Kullanıcı bulunamadı.', { details: { id: userId } })
+  }
+  if (await isSystemAdminUser(deps, userId)) {
+    throw new AuthorizationError('Sistem yöneticisi hesabını yalnızca bir sistem yöneticisi değiştirebilir.')
+  }
 }
 
 /** İzin önbelleği commit sonrası temizlenir. */

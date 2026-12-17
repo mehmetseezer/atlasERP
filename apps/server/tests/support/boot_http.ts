@@ -7,7 +7,7 @@ import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { Ignitor } from '@adonisjs/core/ignitor'
 import { RuntimeTokens } from '@atlas/core-runtime'
-import { SYSTEM_PRINCIPAL } from '@atlas/kernel'
+import { SYSTEM_PRINCIPAL, userPrincipal } from '@atlas/kernel'
 import { defineCommand } from '@atlas/sdk'
 import { SecurityTokens, type IdentityStore, type MembershipStore } from '@atlas/core-security'
 import rcContents from '../../adonisrc.ts'
@@ -82,9 +82,9 @@ export async function bootHttpApp(options: {
       const throttle = atlasApplication().container.resolve(SecurityTokens.LoginThrottle)
       for (let i = 0; i < count; i++) throttle.recordFailure({ ip: `198.51.100.${i % 250}`, account })
     },
-    /** Komutu sistem kimliğiyle çalıştırır (test verisi kurmak için). */
-    dispatchAsSystem: (name: string, input: unknown, companyId?: string) =>
-      atlasApplication().context.run({ principal: SYSTEM_PRINCIPAL, ...(companyId ? { companyId } : {}) }, () =>
+    /** Komutu sistem kimliğiyle (ya da verilen kullanıcıyla) çalıştırır. */
+    dispatchAsSystem: (name: string, input: unknown, companyId?: string, userId?: string) =>
+      atlasApplication().context.run({ principal: userId ? userPrincipal(userId) : SYSTEM_PRINCIPAL, ...(companyId ? { companyId } : {}) }, () =>
         atlasApplication().bus().dispatch(defineCommand<unknown, unknown>(name), input)
       ),
     close: async () => {
