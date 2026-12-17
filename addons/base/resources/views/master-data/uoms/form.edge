@@ -18,44 +18,61 @@
     @!component('ui::components/page_header', { title: 'Yeni ölçü birimi', breadcrumbs: [{ label: 'Genel ana veri' }, { label: 'Ölçü birimleri', url: links.index }, { label: 'Yeni' }] })
   @end
   @include('base::partials/_messages')
-  <form id="uom-form" method="POST" action="{{ links.action }}" data-turbo="false">
-    {{ csrfField() }}
-    @if(uom)
-      <input type="hidden" name="version" value="{{ uom.version }}" />
-    @end
-    @component('ui::components/accordion', { title: 'Genel', open: true })
-      <div class="ax-form-grid">
-        @component('ui::components/field_group', { title: 'Kimlik' })
-          @if(uom)
-            @!component('ui::components/input', { name: 'code', label: 'Kod', value: uom.code, readonly: true, hint: 'UN/ECE kodu; oluşturulduktan sonra değiştirilemez' })
-            @!component('ui::components/input', { name: 'categoryCode', label: 'Kategori', value: (categoryOptions.find((o) => o.value === uom.categoryCode) || { label: uom.categoryCode }).label, readonly: true })
-          @else
-            @!component('ui::components/input', { name: 'code', label: 'Kod', value: values.code, required: true, error: err('code'), hint: 'UN/ECE kodu, en çok 3 karakter (ör. KGM)' })
-            @!component('ui::components/select', { name: 'categoryCode', label: 'Kategori', value: values.categoryCode, options: categoryOptions, required: true, placeholder: 'Kategori seçin', error: err('categoryCode') })
-          @end
-          @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, required: true, readonly: !canManage, error: err('name') })
-          @!component('ui::components/input', { name: 'symbol', label: 'Sembol', value: values.symbol, readonly: !canManage, error: err('symbol'), hint: 'Ekranda gösterilen kısa yazım (ör. kg)' })
-        @end
-        @component('ui::components/field_group', { title: 'Çevrim' })
-          @if(uom)
-            @!component('ui::components/input', { name: 'factorText', label: 'Oran', value: factor, readonly: true, hint: 'Oran oluşturulduktan sonra değiştirilemez' })
-          @else
-            @!component('ui::components/input', { name: 'factorNumerator', label: 'Oran payı', value: values.factorNumerator, required: true, error: err('factorNumerator'), inputmode: 'numeric', hint: '1 birim = pay / payda × referans birim' })
-            @!component('ui::components/input', { name: 'factorDenominator', label: 'Oran paydası', value: values.factorDenominator, required: true, error: err('factorDenominator'), inputmode: 'numeric' })
-          @end
-          @!component('ui::components/input', { name: 'rounding', label: 'Ondalık basamak', value: values.rounding, readonly: !canManage, error: err('rounding'), inputmode: 'numeric', hint: '0–6 arası' })
-        @end
+  <div class="ax-workarea">
+    <div class="ax-workarea__main">
+      <form id="uom-form" method="POST" action="{{ links.action }}" data-turbo="false">
+        {{ csrfField() }}
         @if(uom)
-          @component('ui::components/field_group', { title: 'Durum' })
-            @if(uom.isReference)
-              <input type="hidden" name="isActive" value="true" />
-              <p class="ax-muted">Kategorinin referans birimi her zaman etkindir.</p>
-            @else
-              @!component('ui::components/switch', { name: 'isActive', value: 'true', checked: values.isActive, label: 'Etkin', description: 'Pasif birim yeni kayıtlarda seçilemez.', disabled: !canManage })
-            @end
-          @end
+          <input type="hidden" name="version" value="{{ uom.version }}" />
         @end
-      </div>
+        @component('ui::components/accordion', { title: 'Genel', open: true, summary: uom ? [{ label: 'Kategori', value: uom.categoryName }, { label: 'Dönüşüm', value: factor }, { label: 'Ondalık', value: String(uom.rounding) }] : null })
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'Kimlik' })
+              @if(uom)
+                @!component('ui::components/input', { name: 'code', label: 'Kod', value: uom.code, readonly: true, hint: 'UN/ECE kodu; oluşturulduktan sonra değiştirilemez' })
+                @!component('ui::components/input', { name: 'categoryCode', label: 'Kategori', value: (categoryOptions.find((o) => o.value === uom.categoryCode) || { label: uom.categoryCode }).label, readonly: true })
+              @else
+                @!component('ui::components/input', { name: 'code', label: 'Kod', value: values.code, required: true, error: err('code'), hint: 'UN/ECE kodu, en çok 3 karakter (ör. KGM)' })
+                @!component('ui::components/select', { name: 'categoryCode', label: 'Kategori', value: values.categoryCode, options: categoryOptions, required: true, placeholder: 'Kategori seçin', error: err('categoryCode') })
+              @end
+              @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, required: true, readonly: !canManage, error: err('name') })
+              @!component('ui::components/input', { name: 'symbol', label: 'Sembol', value: values.symbol, readonly: !canManage, error: err('symbol'), hint: 'Ekranda gösterilen kısa yazım (ör. kg)' })
+            @end
+            @component('ui::components/field_group', { title: 'Çevrim' })
+              @if(uom)
+                @!component('ui::components/input', { name: 'factorText', label: 'Oran', value: factor, readonly: true, hint: 'Oran oluşturulduktan sonra değiştirilemez' })
+              @else
+                @!component('ui::components/input', { name: 'factorNumerator', label: 'Oran payı', value: values.factorNumerator, required: true, error: err('factorNumerator'), inputmode: 'numeric', hint: '1 birim = pay / payda × referans birim' })
+                @!component('ui::components/input', { name: 'factorDenominator', label: 'Oran paydası', value: values.factorDenominator, required: true, error: err('factorDenominator'), inputmode: 'numeric' })
+              @end
+              @!component('ui::components/input', { name: 'rounding', label: 'Ondalık basamak', value: values.rounding, readonly: !canManage, error: err('rounding'), inputmode: 'numeric', hint: '0–6 arası' })
+            @end
+            @if(uom)
+              @component('ui::components/field_group', { title: 'Durum' })
+                @if(uom.isReference)
+                  <input type="hidden" name="isActive" value="true" />
+                  <p class="ax-muted">Kategorinin referans birimi her zaman etkindir.</p>
+                @else
+                  @!component('ui::components/switch', { name: 'isActive', value: 'true', checked: values.isActive, label: 'Etkin', description: 'Pasif birim yeni kayıtlarda seçilemez.', disabled: !canManage })
+                @end
+              @end
+            @end
+          </div>
+        @end
+      </form>
+    </div>
+    @if(uom)
+      @component('ui::components/factbox_pane', { boxes: [{ id: 'category', title: uom.categoryName + ' birimleri', count: categoryUnits.length }] })
+        @slot('category')
+          @!component('ui::components/kv_list', { items: categoryUnits.map((u) => ({ label: u.code + ' · ' + u.name + (u.current ? ' (bu birim)' : ''), value: u.factor })) })
+        @end
+      @end
+    @else
+      @component('ui::components/factbox_pane', { label: 'Yardım', boxes: [{ id: 'help', title: 'Birim kodu' }] })
+        @slot('help')
+          <div class="ax-factbox__text">UN/ECE Recommendation 20 kodu (ör. KGM, LTR, C62). e-Fatura'da birim olarak bu kod gönderilir.</div>
+        @end
+      @end
     @end
-  </form>
+  </div>
 @end

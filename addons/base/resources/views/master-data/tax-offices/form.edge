@@ -18,24 +18,48 @@
     @!component('ui::components/page_header', { title: 'Yeni vergi dairesi', breadcrumbs: [{ label: 'Genel ana veri' }, { label: 'Vergi daireleri', url: links.index }, { label: 'Yeni' }] })
   @end
   @include('base::partials/_messages')
-  <form id="tax-office-form" method="POST" action="{{ links.action }}" data-turbo="false">
-    {{ csrfField() }}
-    @if(office)
-      <input type="hidden" name="version" value="{{ office.version }}" />
-    @end
-    @component('ui::components/accordion', { title: 'Genel', open: true })
-      <div class="ax-form-grid">
-        @component('ui::components/field_group', { title: 'Kimlik' })
-          @!component('ui::components/input', { name: 'code', label: 'Vergi dairesi kodu', value: values.code, required: true, readonly: !canManage, error: err('code'), inputmode: 'numeric', hint: 'GİB kodu, 3–6 haneli rakam' })
-          @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, required: true, readonly: !canManage, error: err('name') })
-          @!component('ui::components/select', { name: 'cityCode', label: 'İl', value: values.cityCode, options: cityOptions, searchable: true, placeholder: 'İl seçin', disabled: !canManage, error: err('cityCode') })
-        @end
+  <div class="ax-workarea">
+    <div class="ax-workarea__main">
+      <form id="tax-office-form" method="POST" action="{{ links.action }}" data-turbo="false">
+        {{ csrfField() }}
         @if(office)
-          @component('ui::components/field_group', { title: 'Durum' })
-            @!component('ui::components/switch', { name: 'isActive', value: 'true', checked: values.isActive, label: 'Etkin', description: 'Pasif vergi dairesi yeni kayıtlarda seçilemez.', disabled: !canManage })
+          <input type="hidden" name="version" value="{{ office.version }}" />
+        @end
+        @component('ui::components/accordion', { title: 'Genel', open: true, summary: office ? [{ label: 'Kod', value: office.code }, { label: 'İl', value: office.cityName || '–' }] : null })
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'Kimlik' })
+              @!component('ui::components/input', { name: 'code', label: 'Vergi dairesi kodu', value: values.code, required: true, readonly: !canManage, error: err('code'), inputmode: 'numeric', hint: 'GİB kodu, 3–6 haneli rakam' })
+              @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, required: true, readonly: !canManage, error: err('name') })
+              @!component('ui::components/select', { name: 'cityCode', label: 'İl', value: values.cityCode, options: cityOptions, searchable: true, placeholder: 'İl seçin', disabled: !canManage, error: err('cityCode') })
+            @end
+            @if(office)
+              @component('ui::components/field_group', { title: 'Durum' })
+                @!component('ui::components/switch', { name: 'isActive', value: 'true', checked: values.isActive, label: 'Etkin', description: 'Pasif vergi dairesi yeni kayıtlarda seçilemez.', disabled: !canManage })
+              @end
+            @end
+          </div>
+        @end
+      </form>
+    </div>
+    @if(office)
+      @component('ui::components/factbox_pane', { boxes: [{ id: 'city', title: (office.cityName || 'İl') + ' vergi daireleri', count: sameCity.length }] })
+        @slot('city')
+          @if(sameCity.length)
+            @!component('ui::components/kv_list', { items: sameCity.slice(0, 12).map((o) => ({ label: o.name, value: o.code })) })
+            @if(sameCity.length > 12)
+              <div class="ax-factbox__text">ve {{ sameCity.length - 12 }} daire daha</div>
+            @end
+          @else
+            <div class="ax-factbox__text">Bu ilde başka vergi dairesi yok.</div>
           @end
         @end
-      </div>
+      @end
+    @else
+      @component('ui::components/factbox_pane', { label: 'Yardım', boxes: [{ id: 'help', title: 'Vergi dairesi kodu' }] })
+        @slot('help')
+          <div class="ax-factbox__text">GİB muhasebe birimi kodu, 5 hane. e-Fatura ve beyannamelerde bu kod kullanılır.</div>
+        @end
+      @end
     @end
-  </form>
+  </div>
 @end

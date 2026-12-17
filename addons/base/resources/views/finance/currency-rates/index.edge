@@ -23,31 +23,33 @@
     @!component('ui::components/button', { text: 'Göster', type: 'submit', variant: 'secondary' })
   </form>
   @if(rows.length)
-    @component('ui::components/data_table', {})
-      @slot('header')
-        <th scope="col">Kod</th>
-        <th scope="col">Para birimi</th>
-        @each(t in types)
-          <th scope="col" class="ax-num">{{ rateTypeLabels[t] }}</th>
-        @end
-        <th scope="col">Kaynak</th>
-      @end
-      @each(row in rows)
-        @let(manual = types.filter((t) => row.rates[t] && row.rates[t].source === 'manual'))
-        <tr>
-          <td class="ax-mono">{{ row.code }}</td>
-          <td>{{ row.name }}</td>
+    @component('ui::components/list_factbox', {})
+      @component('ui::components/data_table', {})
+        @slot('header')
+          <th scope="col">Kod</th>
+          <th scope="col">Para birimi</th>
           @each(t in types)
-            <td class="ax-num ax-mono">{{ row.rates[t] ? shortRate(row.rates[t].rate) : '—' }}{{ row.rates[t] && row.rates[t].source === 'manual' ? ' *' : '' }}</td>
+            <th scope="col" class="ax-num">{{ rateTypeLabels[t] }}</th>
           @end
-          <td>
-            @if(manual.length)
-              @!component('ui::components/badge', { text: 'Elle düzeltilmiş', variant: 'warning' })
-            @else
-              @!component('ui::components/badge', { text: 'TCMB', variant: 'neutral' })
+          <th scope="col">Kaynak</th>
+        @end
+        @each(row in rows)
+          @let(manual = types.filter((t) => row.rates[t] && row.rates[t].source === 'manual'))
+          <tr>
+            <td class="ax-mono">{{ row.code }}</td>
+            <td>{{ row.name }}</td>
+            @each(t in types)
+              <td class="ax-num ax-mono">{{ row.rates[t] ? shortRate(row.rates[t].rate) : '—' }}{{ row.rates[t] && row.rates[t].source === 'manual' ? ' *' : '' }}</td>
             @end
-          </td>
-        </tr>
+            <td>
+              @if(manual.length)
+                @!component('ui::components/badge', { text: 'Elle düzeltilmiş', variant: 'warning' })
+              @else
+                @!component('ui::components/badge', { text: 'TCMB', variant: 'neutral' })
+              @end
+            </td>
+          </tr>
+        @end
       @end
     @end
     <p class="ax-muted" style="margin-top:8px">* Elle girilen kur. Kurlar 1 birim yabancı paranın TL karşılığıdır; TCMB'nin 100 birim için verdiği kurlar (JPY) 1 birime çevrilmiştir.</p>
@@ -70,30 +72,32 @@
       </form>
       @if(manualRows.length)
         <h4 style="margin:20px 0 8px">Bu tarihte geçerli elle girilen kurlar</h4>
-        @component('ui::components/data_table', {})
-          @slot('header')
-            <th scope="col">Kod</th>
-            <th scope="col">Tarih</th>
-            <th scope="col">Tür</th>
-            <th scope="col" class="ax-num">Kur</th>
-            <th scope="col"></th>
-          @end
-          @each(r in manualRows)
-            <tr>
-              <td class="ax-mono">{{ r.currencyCode }}</td>
-              <td class="ax-mono">{{ r.date }}</td>
-              <td>{{ rateTypeLabels[r.type] }}</td>
-              <td class="ax-num ax-mono">{{ r.rate }}</td>
-              <td>
-                <form method="POST" action="{{ links.remove }}" data-turbo="false">
-                  {{ csrfField() }}
-                  <input type="hidden" name="currencyCode" value="{{ r.currencyCode }}" />
-                  <input type="hidden" name="date" value="{{ r.date }}" />
-                  <input type="hidden" name="type" value="{{ r.type }}" />
-                  @!component('ui::components/button', { text: 'Sil', icon: 'ti ti-trash', type: 'submit', variant: 'subtle', size: 'sm' })
-                </form>
-              </td>
-            </tr>
+        @component('ui::components/list_factbox', {})
+          @component('ui::components/data_table', {})
+            @slot('header')
+              <th scope="col">Kod</th>
+              <th scope="col">Tarih</th>
+              <th scope="col">Tür</th>
+              <th scope="col" class="ax-num">Kur</th>
+              <th scope="col"></th>
+            @end
+            @each(r in manualRows)
+              <tr>
+                <td class="ax-mono">{{ r.currencyCode }}</td>
+                <td class="ax-mono">{{ r.date }}</td>
+                <td>{{ rateTypeLabels[r.type] }}</td>
+                <td class="ax-num ax-mono">{{ r.rate }}</td>
+                <td>
+                  <form method="POST" action="{{ links.remove }}" data-turbo="false">
+                    {{ csrfField() }}
+                    <input type="hidden" name="currencyCode" value="{{ r.currencyCode }}" />
+                    <input type="hidden" name="date" value="{{ r.date }}" />
+                    <input type="hidden" name="type" value="{{ r.type }}" />
+                    @!component('ui::components/button', { text: 'Sil', icon: 'ti ti-trash', type: 'submit', variant: 'subtle', size: 'sm' })
+                  </form>
+                </td>
+              </tr>
+            @end
           @end
         @end
       @end

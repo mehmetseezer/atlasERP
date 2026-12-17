@@ -1,0 +1,40 @@
+{{--
+  Atlas v4 — Liste sayfası bilgi kutusu (D365 F&O liste FactBox'ı)
+  Listeyi sola, seçili satırın bilgilerini sağdaki bilgi bölmesine koyar. İlk satır seçili açılır;
+  tıklama ve yukarı/aşağı ok tuşlarıyla seçim değişir, Enter kaydı açar.
+  Props: title (kutu başlığı, varsayılan 'Seçili kayıt'), empty (satır yokken metin), label (bölme etiketi)
+  Slots: main (liste: data_table ya da empty_state), extra (isteğe bağlı ek kutu içeriği, "Bilgi" başlığıyla)
+  Satıra data-fact='{"title":…,"href":…,"items":[{"label":…,"value":…}]}' verilirse o kullanılır;
+  verilmezse sütun başlıkları ve hücre metinleri gösterilir, ilk bağlantı "Kaydı aç" olur.
+--}}
+@let(title = $props.get('title') || 'Seçili kayıt')
+<div class="ax-workarea ax-workarea--list" x-data="axListFact()"
+  x-on:click="pick($event)"
+  x-on:keydown.arrow-down="move($event, 1)"
+  x-on:keydown.arrow-up="move($event, -1)"
+  x-on:keydown.enter="open($event)">
+  <div class="ax-workarea__main">
+    {{{ await $slots.main() }}}
+  </div>
+  @component('ui::components/factbox_pane', { label: $props.get('label') || 'İlgili bilgiler', boxes: $slots.extra ? [{ id: 'selected', title }, { id: 'extra', title: $props.get('extraTitle') || 'Bilgi' }] : [{ id: 'selected', title }] })
+    @slot('selected')
+      <div class="ax-factbox__text" x-show="!sel">{{ $props.get('empty') || 'Listede kayıt yok.' }}</div>
+      <template x-if="sel">
+        <div class="ax-listfact">
+          <div class="ax-listfact__title" x-text="sel.title"></div>
+          <dl class="ax-kv">
+            <template x-for="item in sel.items">
+              <div class="ax-kv__row"><dt x-text="item.label"></dt><dd x-text="item.value"></dd></div>
+            </template>
+          </dl>
+          <a class="ax-factbox__link" x-show="sel.href" :href="sel.href"><i class="ti ti-arrow-right" aria-hidden="true"></i> Kaydı aç</a>
+        </div>
+      </template>
+    @end
+    @slot('extra')
+      @if($slots.extra)
+        {{{ await $slots.extra() }}}
+      @end
+    @end
+  @end
+</div>

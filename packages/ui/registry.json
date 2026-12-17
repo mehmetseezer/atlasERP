@@ -28,53 +28,29 @@
       "category": "actions",
       "fluent": "Button",
       "builder": true,
-      "slots": [
-        "main"
-      ],
+      "slots": ["main"],
       "props": {
         "text": {
           "type": "string"
         },
         "variant": {
           "type": "enum",
-          "values": [
-            "primary",
-            "secondary",
-            "outline",
-            "subtle",
-            "ghost",
-            "transparent",
-            "danger",
-            "danger-solid"
-          ],
+          "values": ["primary", "secondary", "outline", "subtle", "ghost", "transparent", "danger", "danger-solid"],
           "default": "primary"
         },
         "size": {
           "type": "enum",
-          "values": [
-            "xs",
-            "sm",
-            "md",
-            "lg"
-          ],
+          "values": ["xs", "sm", "md", "lg"],
           "default": "md"
         },
         "shape": {
           "type": "enum",
-          "values": [
-            "rounded",
-            "circular",
-            "square"
-          ],
+          "values": ["rounded", "circular", "square"],
           "default": "rounded"
         },
         "type": {
           "type": "enum",
-          "values": [
-            "button",
-            "submit",
-            "reset"
-          ],
+          "values": ["button", "submit", "reset"],
           "default": "button"
         },
         "href": {
@@ -111,9 +87,7 @@
       "icon": "ti ti-link",
       "category": "actions",
       "builder": false,
-      "slots": [
-        "main"
-      ],
+      "slots": ["main"],
       "props": {
         "text": {
           "type": "string"
@@ -131,10 +105,7 @@
           "type": "object"
         }
       },
-      "requiresContext": [
-        "request.url()",
-        "urlFor()"
-      ]
+      "requiresContext": ["request.url()", "urlFor()"]
     },
     "badge": {
       "partial": "ui::components/badge",
@@ -144,9 +115,7 @@
       "category": "display",
       "fluent": "Badge",
       "builder": true,
-      "slots": [
-        "main"
-      ],
+      "slots": ["main"],
       "props": {
         "text": {
           "type": "string"
@@ -179,29 +148,17 @@
         },
         "appearance": {
           "type": "enum",
-          "values": [
-            "tint",
-            "filled",
-            "ghost"
-          ],
+          "values": ["tint", "filled", "ghost"],
           "default": "tint"
         },
         "shape": {
           "type": "enum",
-          "values": [
-            "circular",
-            "rounded",
-            "square"
-          ],
+          "values": ["circular", "rounded", "square"],
           "default": "circular"
         },
         "size": {
           "type": "enum",
-          "values": [
-            "xs",
-            "sm",
-            "md"
-          ],
+          "values": ["xs", "sm", "md"],
           "default": "sm"
         },
         "dot": {
@@ -225,9 +182,7 @@
       "category": "display",
       "fluent": "Tag",
       "builder": true,
-      "slots": [
-        "main"
-      ],
+      "slots": ["main"],
       "props": {
         "text": {
           "type": "string"
@@ -237,28 +192,17 @@
         },
         "appearance": {
           "type": "enum",
-          "values": [
-            "filled",
-            "outline",
-            "brand"
-          ],
+          "values": ["filled", "outline", "brand"],
           "default": "filled"
         },
         "size": {
           "type": "enum",
-          "values": [
-            "extra-small",
-            "small",
-            "medium"
-          ],
+          "values": ["extra-small", "small", "medium"],
           "default": "medium"
         },
         "shape": {
           "type": "enum",
-          "values": [
-            "rounded",
-            "circular"
-          ],
+          "values": ["rounded", "circular"],
           "default": "rounded"
         },
         "dismissible": {
@@ -292,44 +236,22 @@
         },
         "size": {
           "type": "enum",
-          "values": [
-            20,
-            24,
-            28,
-            32,
-            36,
-            40,
-            48,
-            56
-          ],
+          "values": [20, 24, 28, 32, 36, 40, 48, 56],
           "default": 32
         },
         "shape": {
           "type": "enum",
-          "values": [
-            "circular",
-            "square"
-          ],
+          "values": ["circular", "square"],
           "default": "circular"
         },
         "color": {
           "type": "enum",
-          "values": [
-            "brand",
-            "neutral",
-            "colorful"
-          ],
+          "values": ["brand", "neutral", "colorful"],
           "default": "brand"
         },
         "presence": {
           "type": "enum",
-          "values": [
-            "available",
-            "busy",
-            "away",
-            "offline",
-            "dnd"
-          ]
+          "values": ["available", "busy", "away", "offline", "dnd"]
         },
         "class": {
           "type": "string",
@@ -356,14 +278,7 @@
         },
         "size": {
           "type": "enum",
-          "values": [
-            "xs",
-            "sm",
-            "md",
-            "lg",
-            "xl",
-            "2xl"
-          ],
+          "values": ["xs", "sm", "md", "lg", "xl", "2xl"],
           "default": "md"
         },
         "label": {
@@ -374,9 +289,7 @@
           "description": "Ek Tailwind sınıfları"
         }
       },
-      "js": [
-        "window.AtlasIcon"
-      ]
+      "js": ["window.AtlasIcon"]
     },
     "logo": {
       "partial": "ui::components/logo",
@@ -409,30 +322,19 @@
       "category": "layout",
       "fluent": "Divider",
       "builder": true,
-      "slots": [
-        "main"
-      ],
+      "slots": ["main"],
       "props": {
         "label": {
           "type": "string"
         },
         "appearance": {
           "type": "enum",
-          "values": [
-            "default",
-            "subtle",
-            "brand",
-            "strong"
-          ],
+          "values": ["default", "subtle", "brand", "strong"],
           "default": "default"
         },
         "alignContent": {
           "type": "enum",
-          "values": [
-            "start",
-            "center",
-            "end"
-          ],
+          "values": ["start", "center", "end"],
           "default": "center"
         },
         "vertical": {
@@ -453,27 +355,19 @@
       "category": "overlays",
       "fluent": "Tooltip",
       "builder": true,
-      "slots": [
-        "main"
-      ],
+      "slots": ["main"],
       "props": {
         "content": {
           "type": "string"
         },
         "positioning": {
           "type": "enum",
-          "values": [
-            "above",
-            "below"
-          ],
+          "values": ["above", "below"],
           "default": "above"
         },
         "appearance": {
           "type": "enum",
-          "values": [
-            "normal",
-            "inverted"
-          ],
+          "values": ["normal", "inverted"],
           "default": "normal"
         },
         "class": {
@@ -488,9 +382,7 @@
       "label": "Stat card (KPI)",
       "icon": "ti ti-chart-bar",
       "category": "data",
-      "aliases": [
-        "kpi-card"
-      ],
+      "aliases": ["kpi-card"],
       "builder": true,
       "slots": [],
       "props": {
@@ -512,11 +404,7 @@
         },
         "trendType": {
           "type": "enum",
-          "values": [
-            "up",
-            "down",
-            "neutral"
-          ],
+          "values": ["up", "down", "neutral"],
           "default": "neutral"
         },
         "trendLabel": {
@@ -547,28 +435,17 @@
         },
         "thickness": {
           "type": "enum",
-          "values": [
-            "medium",
-            "large"
-          ],
+          "values": ["medium", "large"],
           "default": "medium"
         },
         "shape": {
           "type": "enum",
-          "values": [
-            "rounded",
-            "square"
-          ],
+          "values": ["rounded", "square"],
           "default": "rounded"
         },
         "color": {
           "type": "enum",
-          "values": [
-            "brand",
-            "success",
-            "warning",
-            "error"
-          ],
+          "values": ["brand", "success", "warning", "error"],
           "default": "brand"
         },
         "label": {
@@ -596,13 +473,7 @@
       "props": {
         "size": {
           "type": "enum",
-          "values": [
-            "tiny",
-            "extra-small",
-            "small",
-            "medium",
-            "large"
-          ],
+          "values": ["tiny", "extra-small", "small", "medium", "large"],
           "default": "medium"
         },
         "label": {
@@ -610,18 +481,12 @@
         },
         "labelPosition": {
           "type": "enum",
-          "values": [
-            "after",
-            "below"
-          ],
+          "values": ["after", "below"],
           "default": "after"
         },
         "appearance": {
           "type": "enum",
-          "values": [
-            "primary",
-            "inverted"
-          ],
+          "values": ["primary", "inverted"],
           "default": "primary"
         },
         "class": {
@@ -642,11 +507,7 @@
       "props": {
         "type": {
           "type": "enum",
-          "values": [
-            "lines",
-            "card",
-            "table"
-          ],
+          "values": ["lines", "card", "table"],
           "default": "lines"
         },
         "rows": {
@@ -667,20 +528,11 @@
       "category": "feedback",
       "fluent": "MessageBar",
       "builder": true,
-      "slots": [
-        "main",
-        "actions"
-      ],
+      "slots": ["main", "actions"],
       "props": {
         "variant": {
           "type": "enum",
-          "values": [
-            "info",
-            "success",
-            "warning",
-            "danger",
-            "error"
-          ],
+          "values": ["info", "success", "warning", "danger", "error"],
           "default": "info"
         },
         "title": {
@@ -698,10 +550,7 @@
         },
         "layout": {
           "type": "enum",
-          "values": [
-            "multiline",
-            "singleline"
-          ],
+          "values": ["multiline", "singleline"],
           "default": "multiline"
         }
       }
@@ -745,16 +594,9 @@
       "icon": "ti ti-square",
       "category": "layout",
       "fluent": "Card",
-      "aliases": [
-        "section"
-      ],
+      "aliases": ["section"],
       "builder": true,
-      "slots": [
-        "main",
-        "header",
-        "headerActions",
-        "footer"
-      ],
+      "slots": ["main", "header", "headerActions", "footer"],
       "props": {
         "title": {
           "type": "string"
@@ -783,9 +625,7 @@
       "category": "layout",
       "fluent": "Accordion",
       "builder": true,
-      "slots": [
-        "main"
-      ],
+      "slots": ["main"],
       "props": {
         "title": {
           "type": "string"
@@ -840,10 +680,7 @@
         },
         "variant": {
           "type": "enum",
-          "values": [
-            "underline",
-            "pill"
-          ],
+          "values": ["underline", "pill"],
           "default": "underline"
         },
         "class": {
@@ -859,9 +696,7 @@
       "icon": "ti ti-heading",
       "category": "navigation",
       "builder": true,
-      "slots": [
-        "actions"
-      ],
+      "slots": ["actions"],
       "props": {
         "title": {
           "type": "string"
@@ -943,10 +778,7 @@
           "default": false
         }
       },
-      "requiresContext": [
-        "request.url()",
-        "request.qs()"
-      ]
+      "requiresContext": ["request.url()", "request.qs()"]
     },
     "quick-filter": {
       "partial": "ui::components/quick_filter",
@@ -969,9 +801,7 @@
           "type": "string"
         }
       },
-      "requiresContext": [
-        "request.qs()"
-      ]
+      "requiresContext": ["request.qs()"]
     },
     "modal": {
       "partial": "ui::components/modal",
@@ -981,11 +811,7 @@
       "category": "overlays",
       "fluent": "Dialog",
       "builder": true,
-      "slots": [
-        "main",
-        "header",
-        "footer"
-      ],
+      "slots": ["main", "header", "footer"],
       "props": {
         "id": {
           "type": "string",
@@ -1003,21 +829,12 @@
         },
         "mode": {
           "type": "enum",
-          "values": [
-            "fullpage",
-            "dialog"
-          ],
+          "values": ["fullpage", "dialog"],
           "default": "fullpage"
         },
         "size": {
           "type": "enum",
-          "values": [
-            "sm",
-            "md",
-            "lg",
-            "xl",
-            "full"
-          ],
+          "values": ["sm", "md", "lg", "xl", "full"],
           "default": "md"
         },
         "class": {
@@ -1035,11 +852,7 @@
       "category": "overlays",
       "fluent": "Popover",
       "builder": true,
-      "slots": [
-        "main",
-        "header",
-        "footer"
-      ],
+      "slots": ["main", "header", "footer"],
       "props": {
         "id": {
           "type": "string",
@@ -1057,10 +870,7 @@
         },
         "align": {
           "type": "enum",
-          "values": [
-            "left",
-            "right"
-          ],
+          "values": ["left", "right"],
           "default": "right"
         },
         "class": {
@@ -1124,12 +934,7 @@
         },
         "size": {
           "type": "enum",
-          "values": [
-            "xs",
-            "sm",
-            "md",
-            "lg"
-          ],
+          "values": ["xs", "sm", "md", "lg"],
           "default": "md"
         },
         "step": {
@@ -1155,9 +960,7 @@
       "category": "forms",
       "fluent": "Textarea",
       "builder": true,
-      "slots": [
-        "main"
-      ],
+      "slots": ["main"],
       "props": {
         "name": {
           "type": "string"
@@ -1213,9 +1016,7 @@
       "category": "forms",
       "fluent": "Dropdown / Combobox",
       "builder": true,
-      "slots": [
-        "main"
-      ],
+      "slots": ["main"],
       "props": {
         "name": {
           "type": "string"
@@ -1264,12 +1065,7 @@
         },
         "size": {
           "type": "enum",
-          "values": [
-            "xs",
-            "sm",
-            "md",
-            "lg"
-          ],
+          "values": ["xs", "sm", "md", "lg"],
           "default": "md"
         },
         "class": {
@@ -1324,12 +1120,7 @@
         },
         "size": {
           "type": "enum",
-          "values": [
-            "xs",
-            "sm",
-            "md",
-            "lg"
-          ],
+          "values": ["xs", "sm", "md", "lg"],
           "default": "md"
         },
         "class": {
@@ -1477,10 +1268,7 @@
         },
         "labelPosition": {
           "type": "enum",
-          "values": [
-            "after",
-            "before"
-          ],
+          "values": ["after", "before"],
           "default": "after"
         },
         "disabled": {
@@ -1500,13 +1288,9 @@
       "icon": "ti ti-forms",
       "category": "forms",
       "fluent": "Field",
-      "aliases": [
-        "form-field"
-      ],
+      "aliases": ["form-field"],
       "builder": true,
-      "slots": [
-        "main"
-      ],
+      "slots": ["main"],
       "props": {
         "label": {
           "type": "string"
@@ -1541,12 +1325,7 @@
       "category": "data",
       "fluent": "DataGrid",
       "builder": true,
-      "slots": [
-        "main",
-        "header",
-        "toolbar",
-        "footer"
-      ],
+      "slots": ["main", "header", "toolbar", "footer"],
       "props": {
         "headers": {
           "type": "array",
@@ -1573,13 +1352,8 @@
           "description": "{ fields: [{ value, label }], placeholder } — sunucu tarafı önek araması"
         }
       },
-      "js": [
-        "fluentDataGrid"
-      ],
-      "requiresContext": [
-        "request.url()",
-        "request.qs()"
-      ]
+      "js": ["fluentDataGrid"],
+      "requiresContext": ["request.url()", "request.qs()"]
     },
     "data-table": {
       "partial": "ui::components/data_table",
@@ -1589,12 +1363,7 @@
       "category": "data",
       "fluent": "DataGrid",
       "builder": true,
-      "slots": [
-        "main",
-        "header",
-        "toolbar",
-        "footer"
-      ],
+      "slots": ["main", "header", "toolbar", "footer"],
       "props": {
         "headers": {
           "type": "array",
@@ -1616,13 +1385,8 @@
           "description": "{ fields: [{ value, label }], placeholder } — sunucu tarafı önek araması"
         }
       },
-      "js": [
-        "fluentDataGrid"
-      ],
-      "requiresContext": [
-        "request.url()",
-        "request.qs()"
-      ],
+      "js": ["fluentDataGrid"],
+      "requiresContext": ["request.url()", "request.qs()"],
       "note": "table bileşeninin geriye dönük uyumlu takma adı"
     },
     "kanban-board": {
@@ -1632,12 +1396,7 @@
       "icon": "ti ti-layout-kanban",
       "category": "data",
       "builder": true,
-      "slots": [
-        "main",
-        "toolbar",
-        "legend",
-        "footer"
-      ],
+      "slots": ["main", "toolbar", "legend", "footer"],
       "props": {
         "id": {
           "type": "string",
@@ -1680,11 +1439,7 @@
           "description": "Ek Tailwind sınıfları"
         }
       },
-      "js": [
-        "window.initAtlasKanbanDnd",
-        "window.atlasExportKanbanCsv",
-        "SortableJS"
-      ]
+      "js": ["window.initAtlasKanbanDnd", "window.atlasExportKanbanCsv", "SortableJS"]
     },
     "gantt-timeline": {
       "partial": "ui::components/gantt_timeline",
@@ -1693,12 +1448,7 @@
       "icon": "ti ti-timeline-event",
       "category": "data",
       "builder": true,
-      "slots": [
-        "main",
-        "toolbar",
-        "legend",
-        "footer"
-      ],
+      "slots": ["main", "toolbar", "legend", "footer"],
       "props": {
         "id": {
           "type": "string",
@@ -1732,9 +1482,7 @@
           "description": "Ek Tailwind sınıfları"
         }
       },
-      "js": [
-        "window.atlasExportGanttCsv"
-      ]
+      "js": ["window.atlasExportGanttCsv"]
     },
     "chatter": {
       "partial": "ui::components/chatter",
@@ -1768,9 +1516,7 @@
       "icon": "ti ti-layout-dashboard",
       "category": "shell",
       "builder": false,
-      "slots": [
-        "main"
-      ],
+      "slots": ["main"],
       "props": {},
       "requiresContext": [
         "csrfToken",
@@ -1795,9 +1541,7 @@
       "icon": "ti ti-puzzle",
       "category": "primitives",
       "builder": false,
-      "slots": [
-        "main"
-      ],
+      "slots": ["main"],
       "props": {
         "name": {
           "type": "string"
@@ -1806,10 +1550,7 @@
           "type": "string"
         }
       },
-      "requiresContext": [
-        "old()",
-        "flashMessages"
-      ]
+      "requiresContext": ["old()", "flashMessages"]
     },
     "field.label": {
       "partial": "ui::components/field/label",
@@ -1818,9 +1559,7 @@
       "icon": "ti ti-puzzle",
       "category": "primitives",
       "builder": false,
-      "slots": [
-        "main"
-      ],
+      "slots": ["main"],
       "props": {
         "text": {
           "type": "string"
@@ -1844,9 +1583,7 @@
       "icon": "ti ti-puzzle",
       "category": "primitives",
       "builder": false,
-      "slots": [
-        "main"
-      ],
+      "slots": ["main"],
       "props": {
         "action": {
           "type": "string"
@@ -1864,10 +1601,7 @@
           "type": "object"
         }
       },
-      "requiresContext": [
-        "csrfField()",
-        "formAttributes()"
-      ]
+      "requiresContext": ["csrfField()", "formAttributes()"]
     },
     "input.control": {
       "partial": "ui::components/input/control",
@@ -1930,9 +1664,7 @@
       "icon": "ti ti-puzzle",
       "category": "primitives",
       "builder": false,
-      "slots": [
-        "main"
-      ],
+      "slots": ["main"],
       "props": {
         "name": {
           "type": "string"
@@ -1941,10 +1673,7 @@
           "type": "string"
         }
       },
-      "requiresContext": [
-        "old()",
-        "flashMessages"
-      ]
+      "requiresContext": ["old()", "flashMessages"]
     },
     "checkbox.control": {
       "partial": "ui::components/checkbox/control",
@@ -1967,9 +1696,7 @@
       "icon": "ti ti-puzzle",
       "category": "primitives",
       "builder": false,
-      "slots": [
-        "main"
-      ],
+      "slots": ["main"],
       "props": {
         "name": {
           "type": "string"
@@ -1978,10 +1705,7 @@
           "type": "string"
         }
       },
-      "requiresContext": [
-        "old()",
-        "flashMessages"
-      ]
+      "requiresContext": ["old()", "flashMessages"]
     },
     "radio.control": {
       "partial": "ui::components/radio/control",
@@ -2004,9 +1728,7 @@
       "icon": "ti ti-puzzle",
       "category": "primitives",
       "builder": false,
-      "slots": [
-        "main"
-      ],
+      "slots": ["main"],
       "props": {
         "variant": {
           "type": "string"
@@ -2023,9 +1745,7 @@
       "icon": "ti ti-puzzle",
       "category": "primitives",
       "builder": false,
-      "slots": [
-        "main"
-      ],
+      "slots": ["main"],
       "props": {
         "text": {
           "type": "string"
@@ -2039,9 +1759,7 @@
       "icon": "ti ti-puzzle",
       "category": "primitives",
       "builder": false,
-      "slots": [
-        "main"
-      ],
+      "slots": ["main"],
       "props": {
         "text": {
           "type": "string"
@@ -2057,10 +1775,7 @@
       "builder": false,
       "slots": [],
       "props": {},
-      "js": [
-        "topbarSearch",
-        "$store.ui"
-      ]
+      "js": ["topbarSearch", "$store.ui"]
     },
     "shell.sidebar": {
       "partial": "ui::partials/sidebar",
@@ -2071,9 +1786,7 @@
       "builder": false,
       "slots": [],
       "props": {},
-      "js": [
-        "$store.ui"
-      ]
+      "js": ["$store.ui"]
     },
     "shell.sidebar-item": {
       "partial": "ui::partials/sidebar_item",
@@ -2099,9 +1812,7 @@
           "type": "string"
         }
       },
-      "js": [
-        "$store.ui"
-      ]
+      "js": ["$store.ui"]
     },
     "shell.workspace-tabs": {
       "partial": "ui::partials/workspace_tabs",
@@ -2112,9 +1823,7 @@
       "builder": false,
       "slots": [],
       "props": {},
-      "js": [
-        "$store.workspaceTabs"
-      ]
+      "js": ["$store.workspaceTabs"]
     },
     "shell.mobile-bottom-dock": {
       "partial": "ui::partials/mobile_bottom_dock",
@@ -2125,9 +1834,7 @@
       "builder": false,
       "slots": [],
       "props": {},
-      "js": [
-        "$store.ui"
-      ]
+      "js": ["$store.ui"]
     },
     "shell.flash-alerts": {
       "partial": "ui::partials/flash_alerts",
@@ -2148,10 +1855,7 @@
       "builder": false,
       "slots": [],
       "props": {},
-      "js": [
-        "$store.toasts",
-        "window.Atlas.toast"
-      ]
+      "js": ["$store.toasts", "window.Atlas.toast"]
     },
     "shell.confirm-modal": {
       "partial": "ui::partials/confirm_modal",
@@ -2162,9 +1866,7 @@
       "builder": false,
       "slots": [],
       "props": {},
-      "js": [
-        "modules/confirm_dialog.js"
-      ]
+      "js": ["modules/confirm_dialog.js"]
     },
     "shell.loading-feedback": {
       "partial": "ui::partials/loading_feedback",
@@ -2175,10 +1877,7 @@
       "builder": false,
       "slots": [],
       "props": {},
-      "js": [
-        "$store.loading",
-        "window.Atlas.loading"
-      ]
+      "js": ["$store.loading", "window.Atlas.loading"]
     },
     "shell.table-column-filter": {
       "partial": "ui::partials/table_column_filter_ui",
@@ -2189,9 +1888,7 @@
       "builder": false,
       "slots": [],
       "props": {},
-      "js": [
-        "fluentDataGrid"
-      ]
+      "js": ["fluentDataGrid"]
     },
     "command-bar": {
       "partial": "ui::components/command_bar",
@@ -2355,9 +2052,7 @@
       "icon": "ti ti-layout-sidebar-right",
       "category": "layout",
       "builder": true,
-      "slots": [
-        "main"
-      ],
+      "slots": ["main"],
       "description": "Kayıt sağında sekmeli bağlam paneli; her sekme kimliği aynı adlı slot",
       "props": {
         "tabs": {
@@ -2370,6 +2065,31 @@
           }
         },
         "active": {
+          "type": "string"
+        }
+      }
+    },
+    "list-factbox": {
+      "partial": "ui::components/list_factbox",
+      "file": "views/components/list_factbox.edge",
+      "label": "List FactBox",
+      "icon": "ti ti-layout-sidebar-right",
+      "category": "layout",
+      "builder": true,
+      "slots": ["main", "extra"],
+      "js": ["axListFact"],
+      "description": "Liste sayfasında D365 liste FactBox'ı: seçili satırın bilgileri sağdaki bölmede; tıklama ve ok tuşlarıyla seçim, Enter kaydı açar",
+      "props": {
+        "title": {
+          "type": "string"
+        },
+        "empty": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "extraTitle": {
           "type": "string"
         }
       }
@@ -2420,9 +2140,7 @@
       "icon": "ti ti-forms",
       "category": "forms",
       "builder": true,
-      "slots": [
-        "main"
-      ],
+      "slots": ["main"],
       "description": "Form bölümünde başlıklı alan sütunu",
       "props": {
         "title": {

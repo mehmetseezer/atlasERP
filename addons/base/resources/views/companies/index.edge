@@ -5,26 +5,28 @@
     groups: canManage ? [{ caption: 'Kayıt', items: [{ text: 'Yeni şirket', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
   })
   @!component('ui::components/page_header', { title: 'Şirketler', breadcrumbs: [{ label: 'Sistem yönetimi' }, { label: 'Şirketler' }], meta: [{ text: companies.length + ' şirket' }] })
-  @component('ui::components/data_table', {})
-    @slot('header')
-      <th scope="col">Kod</th>
-      <th scope="col">Ticaret unvanı</th>
-      <th scope="col">VKN / TCKN</th>
-      <th scope="col">Vergi dairesi</th>
-      <th scope="col">Para birimi</th>
-      <th scope="col">Durum</th>
-    @end
-    @each(c in companies)
-      <tr>
-        <td class="ax-mono"><a href="{{ links.show(c.id) }}">{{ c.code }}</a></td>
-        <td>{{ c.legalName }}</td>
-        <td class="ax-mono">{{ c.taxNumber || '—' }}</td>
-        <td>{{ c.taxOffice || '—' }}</td>
-        <td class="ax-mono">{{ c.currencyCode }}</td>
-        <td>
-          @!component('ui::components/badge', { text: c.isActive ? 'Etkin' : 'Pasif', variant: c.isActive ? 'success' : 'neutral' })
-        </td>
-      </tr>
+  @component('ui::components/list_factbox', {})
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Kod</th>
+        <th scope="col">Ticaret unvanı</th>
+        <th scope="col">VKN / TCKN</th>
+        <th scope="col">Vergi dairesi</th>
+        <th scope="col">Para birimi</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(c in companies)
+        <tr>
+          <td class="ax-mono"><a href="{{ links.show(c.id) }}">{{ c.code }}</a></td>
+          <td>{{ c.legalName }}</td>
+          <td class="ax-mono">{{ c.taxNumber || '—' }}</td>
+          <td>{{ c.taxOffice || '—' }}</td>
+          <td class="ax-mono">{{ c.currencyCode }}</td>
+          <td>
+            @!component('ui::components/badge', { text: c.isActive ? 'Etkin' : 'Pasif', variant: c.isActive ? 'success' : 'neutral' })
+          </td>
+        </tr>
+      @end
     @end
   @end
 @end

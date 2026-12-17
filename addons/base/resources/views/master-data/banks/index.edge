@@ -10,22 +10,24 @@
     meta: [{ text: banks.length + ' kayıt' }]
   })
   @if(banks.length)
-    @component('ui::components/data_table', {})
-      @slot('header')
-        <th scope="col">EFT kodu</th>
-        <th scope="col">Banka</th>
-        <th scope="col">SWIFT</th>
-        <th scope="col">Durum</th>
-      @end
-      @each(b in banks)
-        <tr>
-          <td class="ax-mono"><a href="{{ links.show(b.id) }}">{{ b.eftCode }}</a></td>
-          <td>{{ b.name }}</td>
-          <td class="ax-mono">{{ b.swift || '—' }}</td>
-          <td>
-            @!component('ui::components/badge', { text: b.isActive ? 'Etkin' : 'Pasif', variant: b.isActive ? 'success' : 'neutral' })
-          </td>
-        </tr>
+    @component('ui::components/list_factbox', {})
+      @component('ui::components/data_table', {})
+        @slot('header')
+          <th scope="col">EFT kodu</th>
+          <th scope="col">Banka</th>
+          <th scope="col">SWIFT</th>
+          <th scope="col">Durum</th>
+        @end
+        @each(b in banks)
+          <tr>
+            <td class="ax-mono"><a href="{{ links.show(b.id) }}">{{ b.eftCode }}</a></td>
+            <td>{{ b.name }}</td>
+            <td class="ax-mono">{{ b.swift || '—' }}</td>
+            <td>
+              @!component('ui::components/badge', { text: b.isActive ? 'Etkin' : 'Pasif', variant: b.isActive ? 'success' : 'neutral' })
+            </td>
+          </tr>
+        @end
       @end
     @end
   @else
