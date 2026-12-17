@@ -171,6 +171,23 @@ describe('Base finansal ana veri', () => {
     expect(await harness.query<Term[]>('base.list-payment-terms.v1', {}, other.id)).toHaveLength(5)
   })
 
+  it('belge tarihine göre vergi çözülür: eski tarihte %18, yeni tarihte %20 (kabul kriteri 4)', async () => {
+    const vat20 = (await q<Tax[]>('base.list-taxes.v1', { type: 'vat', date: '2026-12-17' })).find(
+      (t) => t.rateText === '%20'
+    )!
+    const old = await q<Tax[]>('base.resolve-taxes.v1', { taxIds: [vat20.id], date: '2023-07-09', direction: 'sale' })
+    expect(old.map((t) => t.rateText)).toEqual(['%18'])
+    const fresh = await q<Tax[]>('base.resolve-taxes.v1', {
+      taxIds: [old[0]!.id],
+      date: '2023-07-10',
+      direction: 'purchase',
+    })
+    expect(fresh.map((t) => t.rateText)).toEqual(['%20'])
+    await expect(
+      q('base.resolve-taxes.v1', { taxIds: [vat20.id], date: '2000-01-01', direction: 'sale' })
+    ).rejects.toThrow(/geçerli oran yok/)
+  })
+
   it('TCMB kurları arka plan işiyle alınır; 100 birimlik kur 1 birime indirgenir', async () => {
     await run('base.request-currency-rate-import.v1', { date: '2026-12-17' })
     const rates = await waitForRates('2026-12-17')

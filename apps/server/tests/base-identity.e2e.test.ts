@@ -122,6 +122,26 @@ describe('Base kimlik sağlayıcı (HTTP)', () => {
     }
   })
 
+  it('kurulumda ve yeni şirkette şablon roller yüklenir; rolün kullanıcıları listelenir (kabul kriteri 1)', async () => {
+    for (const company of [companyA, companyB]) {
+      const roles = await harness.query<Array<{ name: string; permissions: string[] }>>(
+        'base.list-roles.v1',
+        {},
+        company
+      )
+      expect(roles.map((r) => r.name)).toEqual(
+        expect.arrayContaining(['Şirket yöneticisi', 'Onaylayıcı', 'Salt okuma'])
+      )
+      expect(roles.find((r) => r.name === 'Onaylayıcı')!.permissions).toContain('base.approval.read')
+    }
+    const users = await harness.query<Array<{ email: string }>>(
+      'base.list-users-by-role.v1',
+      { roleId: adminRoleId },
+      companyA
+    )
+    expect(users.map((u) => u.email)).toEqual([ADMIN.email])
+  })
+
   it('üyesi olmadığı şirkete geçemez (403)', async () => {
     const client = harness.client()
     await client.login(AYSE.email, AYSE.password)

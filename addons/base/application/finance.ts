@@ -10,6 +10,7 @@ import {
   type ScheduleRegistration,
 } from '@atlas/sdk'
 import {
+  ResolveTaxes,
   ChangeTaxRate,
   ComputePaymentSchedule,
   ConvertMoney,
@@ -612,6 +613,62 @@ export function financeQueryHandlers(deps: FinanceDeps) {
     },
   }
 
+  const resolveTaxes: QueryHandlerRegistration<
+    { taxIds: readonly string[]; date: string; direction: 'sale' | 'purchase' },
+    TaxDto[]
+  > = {
+    query: ResolveTaxes,
+    access: REFERENCE,
+    validate(input) {
+      const r = new InputReader(input)
+      const taxIds = r.list('taxIds', { pattern: ID, max: 50 })
+      if (taxIds.length === 0) r.issues.push({ path: 'taxIds', message: 'en az bir vergi gerekli' })
+      const date = checkDate(r, 'date', true) ?? ''
+      const direction = r.text('direction', { required: true }) ?? ''
+      if (direction && direction !== 'sale' && direction !== 'purchase') {
+        r.issues.push({ path: 'direction', message: 'sale ya da purchase olmalı' })
+      }
+      r.done()
+      return { taxIds, date, direction: direction as 'sale' | 'purchase' }
+    },
+    async handle(input, ctx) {
+      const all = await taxesOf(deps, ctx.companyId!)
+      const byId = new Map(all.map((t) => [t.id, t]))
+      return input.taxIds.map((id) => {
+        const start = byId.get(id)
+        if (!start) throw taxNotFound(id)
+        // Oran zinciri: replaced_by_id ileri, onu gösterenler geri.
+        const lineage = new Set<string>([id])
+        const queue = [id]
+        while (queue.length) {
+          const current = byId.get(queue.pop()!)!
+          const linked = [
+            current.replaced_by_id,
+            ...all.filter((t) => t.replaced_by_id === current.id).map((t) => t.id),
+          ]
+          for (const next of linked) {
+            if (next && byId.has(next) && !lineage.has(next)) {
+              lineage.add(next)
+              queue.push(next)
+            }
+          }
+        }
+        const valid = [...lineage]
+          .map((x) => byId.get(x)!)
+          .find((t) => t.valid_from <= input.date && (!t.valid_to || t.valid_to >= input.date))
+        if (!valid)
+          throw new NotFoundError(`${start.name} için ${input.date} tarihinde geçerli oran yok.`, { details: { id } })
+        if (valid.scope !== 'both' && valid.scope !== input.direction) {
+          throw new ValidationError(
+            `${valid.name} ${input.direction === 'sale' ? 'satışta' : 'alışta'} kullanılamaz.`,
+            [{ path: 'taxIds', message: 'yönle uyumsuz vergi' }]
+          )
+        }
+        return toTaxDto(valid)
+      })
+    },
+  }
+
   const getTax: QueryHandlerRegistration<{ id: string }, TaxDto> = {
     query: GetTax,
     access: REFERENCE,
@@ -708,6 +765,7 @@ export function financeQueryHandlers(deps: FinanceDeps) {
     listWithholding,
     listTaxes,
     getTax,
+    resolveTaxes,
     listTerms,
     getTerm,
     schedule,

@@ -151,6 +151,8 @@ export const UpdateRole = defineCommand<
 export const ListCompanies = defineQuery<{ readonly includeInactive?: boolean }, CompanyDto[]>('base.list-companies.v1')
 export const GetCompany = defineQuery<{ readonly id?: string }, CompanyDto>('base.get-company.v1')
 export const ListUsers = defineQuery<{ readonly includeInactive?: boolean }, UserDto[]>('base.list-users.v1')
+/** Rolün bu şirketteki etkin kullanıcıları (onay ve atama için). */
+export const ListUsersByRole = defineQuery<{ readonly roleId: string }, UserDto[]>('base.list-users-by-role.v1')
 export const GetUser = defineQuery<{ readonly id: string }, UserDetailDto>('base.get-user.v1')
 export const ListRoles = defineQuery<Record<string, never>, RoleDto[]>('base.list-roles.v1')
 export const GetRole = defineQuery<{ readonly id: string }, RoleDto>('base.get-role.v1')
