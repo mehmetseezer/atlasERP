@@ -107,6 +107,26 @@
       {
         "name": "base_settings",
         "scope": "company"
+      },
+      {
+        "name": "base_approval_rules",
+        "scope": "company"
+      },
+      {
+        "name": "base_approval_rule_steps",
+        "scope": "company"
+      },
+      {
+        "name": "base_approval_requests",
+        "scope": "company"
+      },
+      {
+        "name": "base_approval_request_approvers",
+        "scope": "company"
+      },
+      {
+        "name": "base_approval_actions",
+        "scope": "company"
       }
     ]
   },
@@ -122,6 +142,18 @@
       },
       {
         "name": "base.currency-rates-imported.v1",
+        "realtime": false
+      },
+      {
+        "name": "base.approval-requested.v1",
+        "realtime": false
+      },
+      {
+        "name": "base.approval-granted.v1",
+        "realtime": false
+      },
+      {
+        "name": "base.approval-rejected.v1",
         "realtime": false
       }
     ],
@@ -142,6 +174,9 @@
     "base.tax.manage",
     "base.sequence.manage",
     "base.settings.manage",
-    "base.audit.read"
+    "base.audit.read",
+    "base.approval-rule.manage",
+    "base.approval.read",
+    "base.approval.read-all"
   ]
 }

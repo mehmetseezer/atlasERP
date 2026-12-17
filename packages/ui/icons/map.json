@@ -165,5 +165,8 @@
   "users": "people",
   "users-group": "people_team",
   "world": "globe",
-  "x": "dismiss"
+  "x": "dismiss",
+  "flow": "flow",
+  "arrow-undo": "arrow_undo",
+  "clipboard-check": "task_list_square_ltr"
 }

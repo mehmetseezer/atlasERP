@@ -1,0 +1,48 @@
+{{-- Sistem yönetimi · Onay · Onay talepleri (Onayımı bekleyenler, Taleplerim, Tüm talepler) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs,
+    groups: canManageRules ? [{ caption: 'Onay', items: [{ text: 'Onay kuralları', icon: 'ti ti-flow', href: links.rules }] }] : []
+  })
+  @!component('ui::components/page_header', {
+    title,
+    breadcrumbs: [{ label: 'Sistem yönetimi' }, { label: 'Onay' }, { label: title }],
+    meta: [{ text: rows.length + ' talep' }]
+  })
+  @if(rows.length)
+    @component('ui::components/list_factbox', { title: 'Seçili talep' })
+      @component('ui::components/data_table', {})
+        @slot('header')
+          <th scope="col">Talep no</th>
+          <th scope="col">Belge</th>
+          <th scope="col">Açıklama</th>
+          <th scope="col" class="ax-num">Tutar</th>
+          <th scope="col">Adım</th>
+          <th scope="col">Talep eden</th>
+          <th scope="col">Tarih</th>
+          <th scope="col">Durum</th>
+        @end
+        @each(r in rows)
+          <tr data-fact="{{ r.fact }}">
+            <td class="ax-mono" style="white-space: nowrap"><a href="{{ r.href }}">{{ r.no }}</a></td>
+            <td class="ax-mono" style="white-space: nowrap">{{ r.documentNo }}</td>
+            <td>{{ r.title }}</td>
+            <td class="ax-num" style="white-space: nowrap">{{ r.amountText }}</td>
+            <td>{{ r.step }}/{{ r.stepCount }}</td>
+            <td>{{ r.requestedByName }}</td>
+            <td class="ax-mono" style="white-space: nowrap">{{ r.when }}</td>
+            <td>
+              @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+            </td>
+          </tr>
+        @end
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', {
+      icon: 'ti ti-clipboard-check',
+      title: scope === 'to-me' ? 'Onayınızı bekleyen talep yok' : 'Talep yok',
+      description: scope === 'to-me' ? 'Bir belge onayınıza düştüğünde burada ve bildirimlerde görünür.' : 'Onay akışına giren belgeler burada listelenir.'
+    })
+  @end
+@end

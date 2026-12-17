@@ -1,5 +1,11 @@
 import type { PublisherRegistry } from '@atlas/sdk'
 import {
+  ApprovalGrantedV1,
+  ApprovalRejectedV1,
+  ApprovalRequestedV1,
+  parseApprovalGrantedV1,
+  parseApprovalRejectedV1,
+  parseApprovalRequestedV1,
   CompanyUpdatedV1,
   CurrencyRatesImportedV1,
   UserDeactivatedV1,
@@ -21,4 +27,7 @@ export function registerPublishers(publish: PublisherRegistry): void {
     event: CurrencyRatesImportedV1,
     validate: parseCurrencyRatesImportedV1,
   })
+  publish.register({ event: ApprovalRequestedV1, validate: parseApprovalRequestedV1 })
+  publish.register({ event: ApprovalGrantedV1, validate: parseApprovalGrantedV1 })
+  publish.register({ event: ApprovalRejectedV1, validate: parseApprovalRejectedV1 })
 }
