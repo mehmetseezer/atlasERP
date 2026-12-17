@@ -3,5 +3,5 @@
  * cmd'de çalışmadığı için değişken burada, sunucu yüklenmeden önce kurulur.
  * @adonisjs/vite bu değişkeni görünce Vite dev sunucusunu başlatır.
  */
-process.env.DEV_MODE = 'true'
-await import('./server.ts')
+process.env.DEV_MODE = "true";
+await import("./server.ts");
