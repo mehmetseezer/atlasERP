@@ -48,7 +48,11 @@ Uygulama kabuğu (`ui::components/layout`) host'tan menü/oturum verisi bekler; 
 Modül ekranları iki kalıptan birine uyar. Liste ve kayıt ekranlarında hızlı arama ve hızlı filtre
 çubuğu kullanılmaz; liste filtrelemesi tablo kolon başlıklarındaki menüden yapılır.
 
-**Liste sayfası:** `action_pane` (işlem çubuğu) → `page_header` (başlık, kayıt sayısı) → `data_table`.
+**Liste sayfası:** `action_pane` (işlem çubuğu) → `page_header` (başlık, kayıt sayısı) → `list_factbox`
+içinde `data_table`. `list_factbox` seçili satırın bilgilerini sağdaki bilgi bölmesinde gösterir (D365 liste
+FactBox'ı): ilk satır seçili açılır, tıklama ve ok tuşlarıyla seçim değişir, Enter kaydı açar. Satır
+`data-fact` taşımıyorsa sütun başlıkları ve hücre metinleri kullanılır. Hızlı arama ve hızlı filtre
+kullanılmaz.
 
 **Kayıt sayfası (D365 F&O "Details" düzeni):**
 

@@ -12,24 +12,26 @@
     meta: [{ text: users.length + ' kayıt' }]
   })
   @if(users.length)
-    @component('ui::components/data_table', {})
-      @slot('header')
-        <th scope="col">Ad soyad</th>
-        <th scope="col">E-posta</th>
-        <th scope="col">Telefon</th>
-        <th scope="col">Parola</th>
-        <th scope="col">Durum</th>
-      @end
-      @each(u in users)
-        <tr>
-          <td><a href="{{ links.show(u.id) }}">{{ u.name }}</a></td>
-          <td>{{ u.email }}</td>
-          <td>{{ u.phone || '—' }}</td>
-          <td>{{ u.hasPassword ? 'Tanımlı' : 'Tanımlı değil' }}</td>
-          <td>
-            @!component('ui::components/badge', { text: u.isActive ? 'Etkin' : 'Pasif', variant: u.isActive ? 'success' : 'neutral' })
-          </td>
-        </tr>
+    @component('ui::components/list_factbox', {})
+      @component('ui::components/data_table', {})
+        @slot('header')
+          <th scope="col">Ad soyad</th>
+          <th scope="col">E-posta</th>
+          <th scope="col">Telefon</th>
+          <th scope="col">Parola</th>
+          <th scope="col">Durum</th>
+        @end
+        @each(u in users)
+          <tr>
+            <td><a href="{{ links.show(u.id) }}">{{ u.name }}</a></td>
+            <td>{{ u.email }}</td>
+            <td>{{ u.phone || '—' }}</td>
+            <td>{{ u.hasPassword ? 'Tanımlı' : 'Tanımlı değil' }}</td>
+            <td>
+              @!component('ui::components/badge', { text: u.isActive ? 'Etkin' : 'Pasif', variant: u.isActive ? 'success' : 'neutral' })
+            </td>
+          </tr>
+        @end
       @end
     @end
   @else

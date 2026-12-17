@@ -9,9 +9,11 @@
     number: city.plateCode,
     title: city.name,
     variant: 'primary',
-    meta: [{ icon: 'ti ti-map', text: city.code }, { text: districts.length + ' ilçe' }, { text: taxOffices.length + ' vergi dairesi' }]
+    meta: [{ icon: 'ti ti-map', text: city.code }]
   })
-  @component('ui::components/accordion', { title: 'İlçeler', open: true })
+  <div class="ax-workarea">
+    <div class="ax-workarea__main">
+  @component('ui::components/accordion', { title: 'İlçeler', open: true, summary: [{ label: 'İlçe', value: String(districts.length) }] })
     @component('ui::components/data_table', {})
       @slot('header')
         <th scope="col">İlçe</th>
@@ -43,4 +45,11 @@
       @!component('ui::components/empty_state', { icon: 'ti ti-building-bank', title: 'Bu ilde tanımlı vergi dairesi yok', description: 'Vergi daireleri GİB listesinden yüklenecek; o zamana kadar Vergi daireleri ekranından elle ekleyebilirsiniz.' })
     @end
   @end
+    </div>
+    @component('ui::components/factbox_pane', { boxes: [{ id: 'summary', title: 'Özet' }] })
+      @slot('summary')
+        @!component('ui::components/kv_list', { items: [{ label: 'Plaka kodu', value: city.plateCode }, { label: 'İlçe sayısı', value: String(districts.length) }, { label: 'Vergi dairesi', value: String(taxOffices.length) }] })
+      @end
+    @end
+  </div>
 @end

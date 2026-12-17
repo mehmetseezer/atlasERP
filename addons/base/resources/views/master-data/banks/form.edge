@@ -18,24 +18,42 @@
     @!component('ui::components/page_header', { title: 'Yeni banka', breadcrumbs: [{ label: 'Genel ana veri' }, { label: 'Bankalar', url: links.index }, { label: 'Yeni' }] })
   @end
   @include('base::partials/_messages')
-  <form id="bank-form" method="POST" action="{{ links.action }}" data-turbo="false">
-    {{ csrfField() }}
-    @if(bank)
-      <input type="hidden" name="version" value="{{ bank.version }}" />
-    @end
-    @component('ui::components/accordion', { title: 'Genel', open: true })
-      <div class="ax-form-grid">
-        @component('ui::components/field_group', { title: 'Kimlik' })
-          @!component('ui::components/input', { name: 'eftCode', label: 'EFT kodu', value: values.eftCode, required: true, readonly: !canManage, error: err('eftCode'), inputmode: 'numeric', hint: 'TCMB banka kodu, 4 haneli rakam' })
-          @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, required: true, readonly: !canManage, error: err('name') })
-          @!component('ui::components/input', { name: 'swift', label: 'SWIFT (BIC)', value: values.swift, readonly: !canManage, error: err('swift'), hint: '8 veya 11 karakter' })
-        @end
+  <div class="ax-workarea">
+    <div class="ax-workarea__main">
+      <form id="bank-form" method="POST" action="{{ links.action }}" data-turbo="false">
+        {{ csrfField() }}
         @if(bank)
-          @component('ui::components/field_group', { title: 'Durum' })
-            @!component('ui::components/switch', { name: 'isActive', value: 'true', checked: values.isActive, label: 'Etkin', description: 'Pasif banka yeni kayıtlarda seçilemez.', disabled: !canManage })
-          @end
+          <input type="hidden" name="version" value="{{ bank.version }}" />
         @end
-      </div>
+        @component('ui::components/accordion', { title: 'Genel', open: true, summary: bank ? [{ label: 'EFT', value: bank.eftCode }, { label: 'SWIFT', value: bank.swift || '–' }] : null })
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'Kimlik' })
+              @!component('ui::components/input', { name: 'eftCode', label: 'EFT kodu', value: values.eftCode, required: true, readonly: !canManage, error: err('eftCode'), inputmode: 'numeric', hint: 'TCMB banka kodu, 4 haneli rakam' })
+              @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, required: true, readonly: !canManage, error: err('name') })
+              @!component('ui::components/input', { name: 'swift', label: 'SWIFT (BIC)', value: values.swift, readonly: !canManage, error: err('swift'), hint: '8 veya 11 karakter' })
+            @end
+            @if(bank)
+              @component('ui::components/field_group', { title: 'Durum' })
+                @!component('ui::components/switch', { name: 'isActive', value: 'true', checked: values.isActive, label: 'Etkin', description: 'Pasif banka yeni kayıtlarda seçilemez.', disabled: !canManage })
+              @end
+            @end
+          </div>
+        @end
+      </form>
+    </div>
+    @if(bank)
+      @component('ui::components/factbox_pane', { boxes: [{ id: 'source', title: 'Kaynak' }] })
+        @slot('source')
+          <div class="ax-factbox__text">{{ bank.id.startsWith('TR-BANK-') ? 'TCMB Ödeme Sistemleri Katılımcıları listesinden (2026) yüklendi.' : 'Elle eklendi.' }}</div>
+          <div class="ax-factbox__text">SWIFT kodu TCMB listesinde yer almaz; banka hesap kartlarında yurt dışı ödemeler için gerekir.</div>
+        @end
+      @end
+    @else
+      @component('ui::components/factbox_pane', { label: 'Yardım', boxes: [{ id: 'help', title: 'EFT kodu' }] })
+        @slot('help')
+          <div class="ax-factbox__text">TCMB'nin verdiği 4 haneli banka kodu. IBAN'ın 5–9. hanelerinde de yer alır.</div>
+        @end
+      @end
     @end
-  </form>
+  </div>
 @end

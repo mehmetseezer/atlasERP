@@ -2,6 +2,7 @@ import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateUser,
   GetUser,
+  ListCompanies,
   ListRoles,
   ListUsers,
   SetUserPassword,
@@ -95,10 +96,19 @@ async function detail(
   const user = await ctx.queries.ask(GetUser, { id })
   const roles = await roleOptions(ctx)
   const companyRoleIds = new Set(user.access.flatMap((a) => a.roleIds))
+  // Bilgi kutusu: kullanıcının üye olduğu şirketler (şirket listesini görme izni yoksa yalnızca sayı).
+  const companies = await ctx.queries.ask(ListCompanies, { includeInactive: true }).catch(() => [])
+  const companyNames = new Map(companies.map((c) => [c.id, c.tradeName || c.legalName]))
+  const access = user.access.map((a) => ({
+    name: companyNames.get(a.companyId) ?? 'Şirket',
+    isDefault: a.isDefault,
+    roleCount: a.roleIds.length,
+  }))
   return respond.view(
     'base::users/show',
     {
       user,
+      access,
       roles: roles.map((r) => ({ ...r, checked: companyRoleIds.has(r.id) })),
       canManage: await ctx.can('base.user.manage'),
       saved: extra.saved ?? (ctx.query.saved === '1' ? 'Değişiklikler kaydedildi.' : undefined),

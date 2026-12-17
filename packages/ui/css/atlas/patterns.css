@@ -647,3 +647,50 @@ html.dark .ax-chip__remove:hover {
     width: 100%;
   }
 }
+
+/* ── Liste bilgi kutusu (seçili satır) ──────────────────── */
+.ax-kv__row {
+  display: contents;
+}
+.ax-listfact {
+  display: grid;
+  gap: 10px;
+}
+.ax-listfact__title {
+  font-weight: 600;
+  color: var(--ax-fg);
+  overflow-wrap: anywhere;
+}
+.ax-listfact .ax-kv {
+  grid-template-columns: auto 1fr;
+}
+.ax-listfact .ax-kv dd {
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.ax-factbox__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ax-brand-fg);
+  text-decoration: none;
+}
+.ax-factbox__link:hover {
+  text-decoration: underline;
+}
+.ax-workarea--list tbody tr {
+  cursor: default;
+}
+.ax-workarea--list tbody tr:focus {
+  outline: none;
+}
+.ax-workarea--list tbody tr.is-selected > td {
+  background: var(--ax-selected);
+}
+.ax-workarea--list tbody tr.is-selected > td:first-child {
+  box-shadow: inset 3px 0 0 var(--ax-brand-80);
+}
+.ax-workarea--list tbody tr:focus-visible > td {
+  outline: 1px dashed var(--ax-focus-outer);
+  outline-offset: -1px;
+}

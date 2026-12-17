@@ -88,11 +88,17 @@ async function taxOfficeForm(
   status?: number
 ): Promise<HttpResponse> {
   const action = data.office ? ctx.url('tax-offices.update', { id: data.office.id }) : ctx.url('tax-offices.store')
-  const cities = await ctx.queries.ask(ListCities, {})
+  const [cities, sameCity] = await Promise.all([
+    ctx.queries.ask(ListCities, {}),
+    data.office?.cityCode
+      ? ctx.queries.ask(ListTaxOffices, { cityCode: data.office.cityCode, includeInactive: true })
+      : Promise.resolve([]),
+  ])
   return respond.view(
     'base::master-data/tax-offices/form',
     {
       ...data,
+      sameCity: sameCity.filter((o) => o.id !== data.office?.id),
       ...extra,
       cityOptions: cities.map((c) => ({ value: c.code, label: `${c.plateCode} · ${c.name}` })),
       links: { index: ctx.url('tax-offices.index'), action },
@@ -264,6 +270,16 @@ async function uomForm(
       ...data,
       ...extra,
       factor: data.uom ? factorText(data.uom, all) : '',
+      categoryUnits: data.uom
+        ? all
+            .filter((u) => u.categoryCode === data.uom!.categoryCode && u.isActive)
+            .map((u) => ({
+              code: u.code,
+              name: u.name,
+              factor: factorText(u, all),
+              current: u.code === data.uom!.code,
+            }))
+        : [],
       categoryOptions: categories.map((c) => {
         const reference = all.find((u) => u.categoryCode === c.code && u.isReference)
         return {

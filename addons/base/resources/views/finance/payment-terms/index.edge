@@ -10,22 +10,24 @@
     meta: [{ text: terms.length + ' koşul' }]
   })
   @if(terms.length)
-    @component('ui::components/data_table', {})
-      @slot('header')
-        <th scope="col">Ad</th>
-        <th scope="col">Vade planı</th>
-        <th scope="col" class="ax-num">Taksit</th>
-        <th scope="col">Durum</th>
-      @end
-      @each(t in terms)
-        <tr>
-          <td><a href="{{ links.show(t.id) }}">{{ t.name }}</a></td>
-          <td>{{ t.summary }}</td>
-          <td class="ax-num">{{ t.lines.length }}</td>
-          <td>
-            @!component('ui::components/badge', { text: t.isActive ? 'Etkin' : 'Pasif', variant: t.isActive ? 'success' : 'neutral' })
-          </td>
-        </tr>
+    @component('ui::components/list_factbox', {})
+      @component('ui::components/data_table', {})
+        @slot('header')
+          <th scope="col">Ad</th>
+          <th scope="col">Vade planı</th>
+          <th scope="col" class="ax-num">Taksit</th>
+          <th scope="col">Durum</th>
+        @end
+        @each(t in terms)
+          <tr>
+            <td><a href="{{ links.show(t.id) }}">{{ t.name }}</a></td>
+            <td>{{ t.summary }}</td>
+            <td class="ax-num">{{ t.lines.length }}</td>
+            <td>
+              @!component('ui::components/badge', { text: t.isActive ? 'Etkin' : 'Pasif', variant: t.isActive ? 'success' : 'neutral' })
+            </td>
+          </tr>
+        @end
       @end
     @end
   @else

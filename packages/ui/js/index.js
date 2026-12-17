@@ -24,6 +24,7 @@ import { registerLookup } from './components/lookup.js'
 import { registerDatePicker } from './components/date_picker.js'
 import { registerKanbanBoard } from './components/kanban_board.js'
 import { registerGanttTimeline } from './components/gantt_timeline.js'
+import { registerListFactbox } from './components/list_factbox.js'
 import { installTurboHooks } from './lifecycle/turbo_hooks.js'
 import { installSubmitGuard } from './lifecycle/submit_guard.js'
 
@@ -50,6 +51,7 @@ registerLookup(Alpine)
 registerDatePicker(Alpine)
 registerKanbanBoard(Alpine)
 registerGanttTimeline(Alpine)
+registerListFactbox(Alpine)
 
 registerLoadingStore(Alpine)
 
