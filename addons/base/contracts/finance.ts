@@ -138,6 +138,14 @@ export const ListCurrencyRates = defineQuery<
  * Verilen gün için geçerli kur: o gün veya öncesindeki son kur (hafta sonu ve tatilde son iş
  * gününün kuru). Aynı gün için elle girilen kur TCMB kurundan önceliklidir. TRY için 1.
  */
+/**
+ * Bir para biriminin son günlerdeki kurları (yeniden eskiye). Her gün ve tür için bir kur;
+ * aynı gün elle girilen kur TCMB kurundan önceliklidir. limit gün sayısıdır (varsayılan 10, en çok 60).
+ */
+export const ListCurrencyRateHistory = defineQuery<
+  { readonly currencyCode: string; readonly type?: RateType; readonly limit?: number },
+  CurrencyRateDto[]
+>('base.list-currency-rate-history.v1')
 export const GetCurrencyRate = defineQuery<
   { readonly currencyCode: string; readonly date: string; readonly type?: RateType },
   CurrencyRateDto

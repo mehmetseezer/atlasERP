@@ -43,6 +43,31 @@ Vite giriş noktaları: `packages/ui/css/app.css` ve `packages/ui/js/index.js`.
 Uygulama kabuğu (`ui::components/layout`) host'tan menü/oturum verisi bekler; liste
 `registry.json → components.layout.requiresContext` içinde.
 
+## Sayfa şablonları (D365 düzeni)
+
+Modül ekranları iki kalıptan birine uyar. Liste ve kayıt ekranlarında hızlı arama ve hızlı filtre
+çubuğu kullanılmaz; liste filtrelemesi tablo kolon başlıklarındaki menüden yapılır.
+
+**Liste sayfası:** `action_pane` (işlem çubuğu) → `page_header` (başlık, kayıt sayısı) → `data_table`.
+
+**Kayıt sayfası (D365 F&O "Details" düzeni):**
+
+1. `action_pane`: sekme olarak kaydın türü, gruplar halinde komutlar.
+2. `record_header`: sade başlık. Kod, ad, durum rozeti ve 1–2 satır meta. Büyük değer kutucukları
+   (`figs`) kayıt sayfalarında kullanılmaz. Yeni kayıtta `page_header` kullanılır.
+3. `.ax-workarea`: solda `.ax-workarea__main` içinde FastTab'lar (`accordion` + `ax-form-grid`).
+   Kaydın önemli değerleri ilk FastTab'ın `summary` özetinde gösterilir; bölüm kapalıyken de görünür.
+4. Sağda `factbox_pane` (D365 FactBox bölmesi): alt alta, tek tek açılıp kapanan bilgi kutuları.
+   Bölme tek tıkla daraltılır, tercih saklanır. Kutular kaydın kendisinde görünmeyen bilgiyi gösterir:
+   ilgili kodların açıklaması, geçmiş, örnek hesap, bağlı kayıtlar. Yeni kayıtta kısa yardım kutuları.
+
+**Gezinme bölmesi:** Ana sayfa, Sık kullanılanlar, Son kullanılanlar ve Modüller. Modüle tıklanınca
+bölmenin yanında modül menüsü açılır; sayfalar gruplar halinde, gruplar açılır kapanır, yıldızla sık
+kullanılanlara eklenir.
+
+Örnekler: `addons/base/resources/views/finance/{taxes,currencies,payment-terms}/form.edge`,
+tasarım önizlemesi `addons/example/resources/views/demo/order.edge`.
+
 ## Kitchen sink
 
 ```sh

@@ -23,6 +23,7 @@ import {
   ImportCurrencyRates,
   ListCurrencies,
   ListCurrencyRates,
+  ListCurrencyRateHistory,
   ListIncoterms,
   ListPaymentTerms,
   ListTaxCodes,
@@ -463,6 +464,35 @@ export function financeQueryHandlers(deps: FinanceDeps) {
     },
   }
 
+  const rateHistory: QueryHandlerRegistration<
+    { currencyCode: string; type?: RateType; limit?: number },
+    CurrencyRateDto[]
+  > = {
+    query: ListCurrencyRateHistory,
+    access: REFERENCE,
+    requiresCompany: false,
+    validate(input) {
+      const r = new InputReader(input)
+      const currencyCode = r.text('currencyCode', { required: true, pattern: CURRENCY_CODE }) ?? ''
+      const type = oneOf(r, 'type', RATE_TYPES, false) ?? 'buying'
+      const limit = r.int('limit', { min: 1, max: 60 }) ?? 10
+      r.done()
+      return { currencyCode, type, limit }
+    },
+    async handle(input) {
+      const rows = await deps.f.rates.find({ currency_code: input.currencyCode, type: input.type ?? 'buying' })
+      const byDate = new Map<string, CurrencyRateRow>()
+      for (const r of rows) {
+        const current = byDate.get(r.rate_date)
+        if (!current || r.source === 'manual') byDate.set(r.rate_date, r)
+      }
+      return [...byDate.values()]
+        .sort((a, b) => b.rate_date.localeCompare(a.rate_date))
+        .slice(0, input.limit ?? 10)
+        .map(toRateDto)
+    },
+  }
+
   const getRate: QueryHandlerRegistration<{ currencyCode: string; date: string; type?: RateType }, CurrencyRateDto> = {
     query: GetCurrencyRate,
     access: REFERENCE,
@@ -670,6 +700,7 @@ export function financeQueryHandlers(deps: FinanceDeps) {
   return [
     listCurrencies,
     listRates,
+    rateHistory,
     getRate,
     convert,
     listTaxCodes,

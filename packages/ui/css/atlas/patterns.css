@@ -521,7 +521,7 @@ html.dark .ax-chip__remove:hover {
 }
 .ax-linebar .ax-btn--danger,
 .ax-linebar .ax-btn--danger .ti {
-  color: var(--ax-fg) ;
+  color: var(--ax-fg);
 }
 .ax-linebar .ax-btn--danger .ti {
   color: var(--ax-danger);
@@ -538,4 +538,112 @@ html.dark .ax-chip__remove:hover {
 .ax-linkrow a:hover,
 .ax-msgbar__actions a:hover {
   text-decoration: underline;
+}
+
+/* ── Bilgi kutuları bölmesi (D365 FactBox) ─────────────────────────────── */
+.ax-factpane {
+  flex: none;
+  width: 320px;
+  position: sticky;
+  top: 112px;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.ax-factpane__bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 2px 0 4px;
+}
+.ax-factpane__label {
+  flex: 1;
+  font: var(--ax-caption1-strong);
+  color: var(--ax-fg-2);
+  text-transform: none;
+}
+.ax-factpane__toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--ax-r-md);
+  background: none;
+  color: var(--ax-fg-2);
+  cursor: pointer;
+}
+.ax-factpane__toggle:hover {
+  background: var(--ax-hover);
+  color: var(--ax-fg);
+}
+.ax-factpane.is-collapsed {
+  width: 32px;
+}
+.ax-factpane.is-collapsed .ax-factpane__label {
+  display: none;
+}
+.ax-factpane__boxes {
+  display: grid;
+  gap: 8px;
+}
+.ax-factbox {
+  background: var(--ax-surface);
+  border-radius: var(--ax-r-lg);
+  box-shadow: var(--ax-shadow4);
+  overflow: hidden;
+}
+.ax-factbox__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  font: var(--ax-body1-strong);
+  color: var(--ax-fg);
+  text-align: left;
+  cursor: pointer;
+}
+.ax-factbox__head:hover {
+  background: var(--ax-hover);
+}
+.ax-factbox__head > .ti {
+  font-size: 14px;
+  color: var(--ax-fg-2);
+  transition: transform var(--ax-dur-fast) var(--ax-ease);
+}
+.ax-factbox__head[aria-expanded='false'] > .ti {
+  transform: rotate(-90deg);
+}
+.ax-factbox__head > span:first-of-type {
+  flex: 1;
+}
+.ax-factbox__body {
+  padding: 4px 14px 14px;
+  border-top: 1px solid var(--ax-border);
+  font: var(--ax-body1);
+  font-size: 13px;
+}
+.ax-factbox__body > * + * {
+  margin-top: 8px;
+}
+.ax-factbox__text {
+  color: var(--ax-fg-2);
+}
+.ax-factbox__code {
+  font-family: var(--ax-mono);
+  color: var(--ax-fg);
+}
+@media (max-width: 1279px) {
+  .ax-workarea > .ax-factpane {
+    width: 100%;
+    position: static;
+  }
+  .ax-workarea > .ax-factpane.is-collapsed {
+    width: 100%;
+  }
 }

@@ -13,6 +13,8 @@ import {
   ListTaxCodes,
   ListTaxes,
   ListTaxExemptions,
+  ListCurrencyRateHistory,
+  ComputePaymentSchedule,
   ListWithholdingTypes,
   RequestCurrencyRateImport,
   SetCurrencyRate,
@@ -56,6 +58,12 @@ export const TAX_TYPE_LABELS: Record<TaxType, string> = {
 const SCOPE_LABELS: Record<TaxScope, string> = { sale: 'Satış', purchase: 'Alış', both: 'Satış ve alış' }
 
 /** Kur ekranında 6 ondalık yerine 4 ondalık gösterilir (TCMB biçimi); JPY gibi küçük kurlar 6. */
+/** 100000.00 → 100.000,00 */
+const formatTl = (amount: string) => {
+  const [int = '0', frac = '00'] = amount.split('.')
+  return `${int.replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${frac.padEnd(2, '0')}`
+}
+
 const shortRate = (rate: string) => (rate.startsWith('0.') ? rate : rate.replace(/(\.\d{4})\d+$/, '$1'))
 
 // --- Para birimleri -------------------------------------------------------------------------
@@ -103,6 +111,31 @@ async function currencyForm(
       : (await ctx.queries.ask(ListCurrencyRates, { currencyCode: currency.code })).filter(
           (r) => r.type === 'buying' || r.type === 'selling'
         )
+  // Bilgi paneli: son 10 günün döviz alış/satış kuru, günlük değişimle birlikte.
+  const [buying, selling] =
+    currency.code === 'TRY'
+      ? [[], []]
+      : await Promise.all([
+          ctx.queries.ask(ListCurrencyRateHistory, { currencyCode: currency.code, type: 'buying', limit: 10 }),
+          ctx.queries.ask(ListCurrencyRateHistory, { currencyCode: currency.code, type: 'selling', limit: 10 }),
+        ])
+  const sellingByDate = new Map(selling.map((r) => [r.date, r]))
+  const days = buying.map((r, i) => {
+    const prev = buying[i + 1]
+    const change = prev ? (Number(r.rate) - Number(prev.rate)) / Number(prev.rate) : 0
+    return {
+      date: r.date,
+      buying: shortRate(r.rate),
+      selling: sellingByDate.has(r.date) ? shortRate(sellingByDate.get(r.date)!.rate) : '–',
+      manual: r.source === 'manual',
+      change: prev
+        ? `${change >= 0 ? '+' : '−'}%${Math.abs(change * 100)
+            .toFixed(2)
+            .replace('.', ',')}`
+        : '',
+      tone: !prev || change === 0 ? '' : change > 0 ? 'up' : 'down',
+    }
+  })
   return respond.view(
     'base::finance/currencies/form',
     {
@@ -110,6 +143,7 @@ async function currencyForm(
       values,
       ...extra,
       latest: history,
+      days,
       shortRate,
       rateTypeLabels: RATE_TYPE_LABELS,
       canManage: await ctx.can(CURRENCY_MANAGE),
@@ -326,6 +360,33 @@ async function taxForm(
       : Promise.resolve(undefined),
   ])
   const action = data.tax ? ctx.url('taxes.update', { id: data.tax.id }) : ctx.url('taxes.store')
+  // Bilgi paneli: oran zinciri (aynı verginin önceki ve sonraki oranları) ve seçili kodların adları.
+  let chain: TaxDto[] = []
+  if (data.tax) {
+    const all = await ctx.queries.ask(ListTaxes, { type: data.tax.type, includeInactive: true })
+    const byId = new Map(all.map((t) => [t.id, t]))
+    const byReplacement = new Map(all.filter((t) => t.replacedById).map((t) => [t.replacedById, t]))
+    let first: TaxDto = data.tax
+    while (byReplacement.has(first.id) && chain.length < 50) {
+      first = byReplacement.get(first.id)!
+      chain.push(first)
+    }
+    chain = [first]
+    let next = first.replacedById ? byId.get(first.replacedById) : undefined
+    while (next && chain.length < 50) {
+      chain.push(next)
+      next = next.replacedById ? byId.get(next.replacedById) : undefined
+    }
+    chain.reverse()
+  }
+  const tax = data.tax
+  const codeInfo = tax
+    ? {
+        gib: codes.find((c) => c.code === tax.gibCode),
+        exemption: exemptions.find((e) => e.code === tax.exemptionCode),
+        withholding: withholding.find((w) => w.code === tax.withholdingCode),
+      }
+    : undefined
   return respond.view(
     'base::finance/taxes/form',
     {
@@ -333,6 +394,9 @@ async function taxForm(
       ...extra,
       rateValues: data.rateValues ?? { validFrom: '', rate: '', name: '' },
       replacement,
+      chain,
+      codeInfo,
+      scopeLabels: SCOPE_LABELS,
       typeLabels: TAX_TYPE_LABELS,
       typeOptions: Object.entries(TAX_TYPE_LABELS).map(([value, label]) => ({ value, label })),
       scopeOptions: Object.entries(SCOPE_LABELS).map(([value, label]) => ({ value, label })),
@@ -489,13 +553,20 @@ function lineValues(ctx: HttpRequestContext): LineValues {
   })
 }
 
-function termForm(
+async function termForm(
   ctx: HttpRequestContext,
   data: { term?: PaymentTermDto; name: string; isActive?: boolean; lines: LineValues },
   extra: { failure?: FormFailure; saved?: string; canManage: boolean },
   status?: number
-): HttpResponse {
+): Promise<HttpResponse> {
   const action = data.term ? ctx.url('payment-terms.update', { id: data.term.id }) : ctx.url('payment-terms.store')
+  // Bilgi paneli: bugünkü 100.000,00 TL'lik bir belgenin vade planı.
+  const today = new Date().toISOString().slice(0, 10)
+  const schedule = data.term
+    ? await ctx.queries
+        .ask(ComputePaymentSchedule, { termId: data.term.id, date: today, amount: '100000.00', currency: 'TRY' })
+        .catch(() => [])
+    : []
   return respond.view(
     'base::finance/payment-terms/form',
     {
@@ -503,6 +574,8 @@ function termForm(
       values: { name: data.name, isActive: data.isActive ?? true },
       lines: slots(data.lines),
       ...extra,
+      today,
+      schedule: schedule.map((r) => ({ ...r, amount: formatTl(r.amount) })),
       links: { index: ctx.url('payment-terms.index'), action },
     },
     status
