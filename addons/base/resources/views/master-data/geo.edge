@@ -1,0 +1,44 @@
+{{-- Sistem yönetimi · Genel ana veri · Ülkeler ve iller --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'İller', href: links.cities, active: tab === 'cities' }, { label: 'Ülkeler', href: links.countries, active: tab === 'countries' }]
+  })
+  @!component('ui::components/page_header', {
+    title: 'Ülkeler ve iller',
+    breadcrumbs: [{ label: 'Sistem yönetimi' }, { label: 'Genel ana veri' }, { label: 'Ülkeler ve iller' }],
+    meta: [{ text: tab === 'cities' ? cities.length + ' il' : countries.length + ' ülke' }]
+  })
+  @if(tab === 'cities')
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Plaka</th>
+        <th scope="col">İl</th>
+        <th scope="col">ISO 3166-2</th>
+      @end
+      @each(c in cities)
+        <tr>
+          <td class="ax-mono">{{ c.plateCode }}</td>
+          <td><a href="{{ links.city(c.code) }}">{{ c.name }}</a></td>
+          <td class="ax-mono">{{ c.code }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Ülke</th>
+        <th scope="col">ISO alpha-2</th>
+        <th scope="col">ISO alpha-3</th>
+        <th scope="col">Sayısal kod</th>
+      @end
+      @each(c in countries)
+        <tr>
+          <td>{{ c.name }}</td>
+          <td class="ax-mono">{{ c.code }}</td>
+          <td class="ax-mono">{{ c.alpha3 }}</td>
+          <td class="ax-mono">{{ c.numericCode }}</td>
+        </tr>
+      @end
+    @end
+  @end
+@end

@@ -1,0 +1,42 @@
+{{-- Sistem yönetimi · Genel ana veri · Ölçü birimleri --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Ölçü birimleri', active: true }],
+    groups: canManage ? [{ caption: 'Kayıt', items: [{ text: 'Yeni ölçü birimi', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
+  })
+  @!component('ui::components/page_header', {
+    title: 'Ölçü birimleri',
+    breadcrumbs: [{ label: 'Sistem yönetimi' }, { label: 'Genel ana veri' }, { label: 'Ölçü birimleri' }],
+    meta: [{ text: total + ' birim' }, { text: groups.length + ' kategori' }]
+  })
+  @each(g in groups)
+    @component('ui::components/accordion', { title: g.category.name + ' (' + g.uoms.length + ')', open: true })
+      @if(g.uoms.length)
+        @component('ui::components/data_table', {})
+          @slot('header')
+            <th scope="col">Kod</th>
+            <th scope="col">Ad</th>
+            <th scope="col">Sembol</th>
+            <th scope="col">Oran</th>
+            <th scope="col">Ondalık</th>
+            <th scope="col">Durum</th>
+          @end
+          @each(u in g.uoms)
+            <tr>
+              <td class="ax-mono"><a href="{{ links.show(u.code) }}">{{ u.code }}</a></td>
+              <td>{{ u.name }}</td>
+              <td>{{ u.symbol || '—' }}</td>
+              <td class="ax-mono">{{ g.category.isConvertible ? factorText(u) : '—' }}</td>
+              <td>{{ u.rounding }}</td>
+              <td>
+                @!component('ui::components/badge', { text: u.isActive ? 'Etkin' : 'Pasif', variant: u.isActive ? 'success' : 'neutral' })
+              </td>
+            </tr>
+          @end
+        @end
+      @else
+        <p class="ax-muted">Bu kategoride birim yok.</p>
+      @end
+    @end
+  @end
+@end

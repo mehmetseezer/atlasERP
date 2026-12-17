@@ -1,0 +1,41 @@
+{{-- Sistem yönetimi · Genel ana veri · Vergi dairesi kaydı --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: office ? 'Vergi dairesi' : 'Yeni vergi dairesi', active: true }],
+    groups: canManage ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'tax-office-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] }] : []
+  })
+  <div style="height: 14px"></div>
+  @if(office)
+    @!component('ui::components/record_header', {
+      number: office.code,
+      title: office.name,
+      variant: office.isActive ? 'primary' : 'neutral',
+      meta: [{ icon: 'ti ti-map', text: office.cityName || 'İl seçilmedi' }]
+    })
+  @else
+    @!component('ui::components/page_header', { title: 'Yeni vergi dairesi', breadcrumbs: [{ label: 'Genel ana veri' }, { label: 'Vergi daireleri', url: links.index }, { label: 'Yeni' }] })
+  @end
+  @include('base::partials/_messages')
+  <form id="tax-office-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(office)
+      <input type="hidden" name="version" value="{{ office.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Kimlik' })
+          @!component('ui::components/input', { name: 'code', label: 'Vergi dairesi kodu', value: values.code, required: true, readonly: !canManage, error: err('code'), inputmode: 'numeric', hint: 'GİB kodu, 3–6 haneli rakam' })
+          @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, required: true, readonly: !canManage, error: err('name') })
+          @!component('ui::components/select', { name: 'cityCode', label: 'İl', value: values.cityCode, options: cityOptions, searchable: true, placeholder: 'İl seçin', disabled: !canManage, error: err('cityCode') })
+        @end
+        @if(office)
+          @component('ui::components/field_group', { title: 'Durum' })
+            @!component('ui::components/switch', { name: 'isActive', value: 'true', checked: values.isActive, label: 'Etkin', description: 'Pasif vergi dairesi yeni kayıtlarda seçilemez.', disabled: !canManage })
+          @end
+        @end
+      </div>
+    @end
+  </form>
+@end

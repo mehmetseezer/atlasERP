@@ -55,8 +55,23 @@ parentPort!.on('message', async (message: { id: number; type: string; args?: unk
         break
       }
       case 'dispatch': {
-        const [name, input, companyId, userId] = message.args as [string, unknown, string | undefined, string | undefined]
+        const [name, input, companyId, userId] = message.args as [
+          string,
+          unknown,
+          string | undefined,
+          string | undefined,
+        ]
         result = await booted.dispatchAsSystem(name, input, companyId, userId)
+        break
+      }
+      case 'query': {
+        const [name, input, companyId, userId] = message.args as [
+          string,
+          unknown,
+          string | undefined,
+          string | undefined,
+        ]
+        result = await booted.queryAsSystem(name, input, companyId, userId)
         break
       }
       case 'close':

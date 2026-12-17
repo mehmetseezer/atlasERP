@@ -21,6 +21,8 @@ export interface HttpHarness {
   recordLoginFailures(account: string, count: number): Promise<void>
   /** Komutu sistem kimliğiyle çalıştırır (Base test verisi). */
   dispatch<T = unknown>(command: string, input: unknown, companyId?: string, asUserId?: string): Promise<T>
+  /** Sorguyu sistem kimliğiyle (ya da verilen kullanıcıyla) çalıştırır. */
+  query<T = unknown>(query: string, input: unknown, companyId?: string, asUserId?: string): Promise<T>
   close(): Promise<void>
 }
 
@@ -39,14 +41,17 @@ export async function startHttpApp(options: {
   let nextId = 1
   const baseUrl = await new Promise<string>((resolve, reject) => {
     worker.once('error', reject)
-    worker.on('message', (message: { ready?: boolean; baseUrl?: string; id?: number; result?: unknown; error?: string }) => {
-      if (message.ready) return resolve(message.baseUrl!)
-      const waiter = pending.get(message.id!)
-      if (!waiter) return
-      pending.delete(message.id!)
-      if (message.error) waiter.reject(new Error(message.error))
-      else waiter.resolve(message.result)
-    })
+    worker.on(
+      'message',
+      (message: { ready?: boolean; baseUrl?: string; id?: number; result?: unknown; error?: string }) => {
+        if (message.ready) return resolve(message.baseUrl!)
+        const waiter = pending.get(message.id!)
+        if (!waiter) return
+        pending.delete(message.id!)
+        if (message.error) waiter.reject(new Error(message.error))
+        else waiter.resolve(message.result)
+      }
+    )
   })
   const call = <T>(type: string, ...args: unknown[]) =>
     new Promise<T>((resolve, reject) => {
@@ -66,6 +71,8 @@ export async function startHttpApp(options: {
     recordLoginFailures: (account, count) => call('recordLoginFailures', account, count),
     dispatch: <T>(command: string, input: unknown, companyId?: string, asUserId?: string) =>
       call<T>('dispatch', command, input, companyId, asUserId),
+    query: <T>(query: string, input: unknown, companyId?: string, asUserId?: string) =>
+      call<T>('query', query, input, companyId, asUserId),
     close: async () => {
       await call('close')
       await worker.terminate()
@@ -95,7 +102,12 @@ export class CookieClient {
       headers['content-type'] = 'application/x-www-form-urlencoded'
       body = new URLSearchParams(options.form).toString()
     }
-    const response = await fetch(`${this.#baseUrl}${path}`, { method, headers, redirect: 'manual', ...(body !== undefined ? { body } : {}) })
+    const response = await fetch(`${this.#baseUrl}${path}`, {
+      method,
+      headers,
+      redirect: 'manual',
+      ...(body !== undefined ? { body } : {}),
+    })
     for (const cookie of response.headers.getSetCookie()) {
       const [pair] = cookie.split(';')
       const index = pair!.indexOf('=')

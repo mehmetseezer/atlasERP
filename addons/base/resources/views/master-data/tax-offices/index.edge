@@ -1,0 +1,35 @@
+{{-- Sistem yönetimi · Genel ana veri · Vergi daireleri --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Vergi daireleri', href: links.index, active: true }],
+    groups: canManage ? [{ caption: 'Kayıt', items: [{ text: 'Yeni vergi dairesi', icon: 'ti ti-plus', variant: 'primary', href: links.create + (cityCode ? '?city=' + cityCode : '') }] }] : []
+  })
+  @!component('ui::components/page_header', {
+    title: 'Vergi daireleri',
+    breadcrumbs: [{ label: 'Sistem yönetimi' }, { label: 'Genel ana veri' }, { label: 'Vergi daireleri' }],
+    view: { label: cityCode ? (cities.find((c) => c.code === cityCode) || { name: cityCode }).name : 'Tüm iller', items: [{ label: 'Tüm iller', href: links.index, active: !cityCode }].concat(cities.map((c) => ({ label: c.plateCode + ' · ' + c.name, href: links.index + '?city=' + c.code, active: c.code === cityCode }))) },
+    meta: [{ text: offices.length + ' kayıt' }]
+  })
+  @if(offices.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Kod</th>
+        <th scope="col">Vergi dairesi</th>
+        <th scope="col">İl</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(t in offices)
+        <tr>
+          <td class="ax-mono"><a href="{{ links.show(t.id) }}">{{ t.code }}</a></td>
+          <td>{{ t.name }}</td>
+          <td>{{ t.cityName || '—' }}</td>
+          <td>
+            @!component('ui::components/badge', { text: t.isActive ? 'Etkin' : 'Pasif', variant: t.isActive ? 'success' : 'neutral' })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-building-bank', title: 'Henüz vergi dairesi yok', description: 'Resmî GİB listesi yüklendiğinde bütün vergi daireleri burada görünecek. O zamana kadar elle ekleyebilirsiniz.' })
+  @end
+@end

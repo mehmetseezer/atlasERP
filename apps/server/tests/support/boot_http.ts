@@ -8,7 +8,7 @@ import type { AddressInfo } from 'node:net'
 import { Ignitor } from '@adonisjs/core/ignitor'
 import { RuntimeTokens } from '@atlas/core-runtime'
 import { SYSTEM_PRINCIPAL, userPrincipal } from '@atlas/kernel'
-import { defineCommand } from '@atlas/sdk'
+import { defineCommand, defineQuery } from '@atlas/sdk'
 import { SecurityTokens, type IdentityStore, type MembershipStore } from '@atlas/core-security'
 import rcContents from '../../adonisrc.ts'
 import { createApplication } from '../../start/kernel.ts'
@@ -35,7 +35,13 @@ export async function bootHttpApp(options: {
     DEV_MODE: 'true',
     ...options.env,
   })
-  const atlasEnv = { ...options.env, ATLAS_DB_FILE: options.dbFile, LOG_LEVEL: process.env.ATLAS_TEST_LOG ?? 'fatal', NODE_ENV: 'test', ATLAS_DEV_LOGIN: 'true' }
+  const atlasEnv = {
+    ...options.env,
+    ATLAS_DB_FILE: options.dbFile,
+    LOG_LEVEL: process.env.ATLAS_TEST_LOG ?? 'fatal',
+    NODE_ENV: 'test',
+    ATLAS_DEV_LOGIN: 'true',
+  }
 
   // Modülleri kur ve etkinleştir (etkisi yeniden başlatmada: PDF 5.4)
   if (options.installModules?.length) {
@@ -54,7 +60,9 @@ export async function bootHttpApp(options: {
     ...(options.memberships ? { memberships: options.memberships } : {}),
   })
   const importer = (filePath: string) =>
-    filePath.startsWith('./') || filePath.startsWith('../') ? import(new URL(filePath, APP_ROOT).href) : import(filePath)
+    filePath.startsWith('./') || filePath.startsWith('../')
+      ? import(new URL(filePath, APP_ROOT).href)
+      : import(filePath)
   const app = new Ignitor(APP_ROOT, { importer }).createApp('web')
   app.rcContents(rcContents)
   app.booting(async () => {
@@ -74,9 +82,18 @@ export async function bootHttpApp(options: {
   return {
     baseUrl: `http://127.0.0.1:${port}`,
     /** Tüm AdonisJS route'ları (ad ve kalıp). */
-    routerRoutes: () => Object.values(router.toJSON()).flat().map((r) => ({ name: r.name, pattern: r.pattern })),
-    moduleRoutes: () => presentation().routes().map((r) => ({ name: r.name, method: r.method, path: r.path })),
-    publicModuleRoutes: () => presentation().publicRoutes().map((r) => r.name),
+    routerRoutes: () =>
+      Object.values(router.toJSON())
+        .flat()
+        .map((r) => ({ name: r.name, pattern: r.pattern })),
+    moduleRoutes: () =>
+      presentation()
+        .routes()
+        .map((r) => ({ name: r.name, method: r.method, path: r.path })),
+    publicModuleRoutes: () =>
+      presentation()
+        .publicRoutes()
+        .map((r) => r.name),
     /** Giriş deneme sınırlayıcısına başarısız denemeler işler (giriş ekranı Aşama 6'da). */
     recordLoginFailures: (account: string, count: number) => {
       const throttle = atlasApplication().container.resolve(SecurityTokens.LoginThrottle)
@@ -84,8 +101,15 @@ export async function bootHttpApp(options: {
     },
     /** Komutu sistem kimliğiyle (ya da verilen kullanıcıyla) çalıştırır. */
     dispatchAsSystem: (name: string, input: unknown, companyId?: string, userId?: string) =>
-      atlasApplication().context.run({ principal: userId ? userPrincipal(userId) : SYSTEM_PRINCIPAL, ...(companyId ? { companyId } : {}) }, () =>
-        atlasApplication().bus().dispatch(defineCommand<unknown, unknown>(name), input)
+      atlasApplication().context.run(
+        { principal: userId ? userPrincipal(userId) : SYSTEM_PRINCIPAL, ...(companyId ? { companyId } : {}) },
+        () => atlasApplication().bus().dispatch(defineCommand<unknown, unknown>(name), input)
+      ),
+    /** Sorguyu sistem kimliğiyle (ya da verilen kullanıcıyla) çalıştırır. */
+    queryAsSystem: (name: string, input: unknown, companyId?: string, userId?: string) =>
+      atlasApplication().context.run(
+        { principal: userId ? userPrincipal(userId) : SYSTEM_PRINCIPAL, ...(companyId ? { companyId } : {}) },
+        () => atlasApplication().bus().ask(defineQuery<unknown, unknown>(name), input)
       ),
     close: async () => {
       await new Promise<void>((resolve) => http.close(() => resolve()))

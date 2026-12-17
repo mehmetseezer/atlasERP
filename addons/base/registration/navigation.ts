@@ -43,6 +43,23 @@ export function registerNavigation(navigation: NavigationRegistry): void {
           },
         ],
       },
+      {
+        id: 'admin.master',
+        label: 'Genel ana veri',
+        icon: 'ti ti-database',
+        route: 'geo.index',
+        children: [
+          { id: 'admin.geo', label: 'Ülkeler ve iller', icon: 'ti ti-map', route: 'geo.index' },
+          {
+            id: 'admin.tax-offices',
+            label: 'Vergi daireleri',
+            icon: 'ti ti-building-bank',
+            route: 'tax-offices.index',
+          },
+          { id: 'admin.banks', label: 'Bankalar', icon: 'ti ti-building-bank', route: 'banks.index' },
+          { id: 'admin.uoms', label: 'Ölçü birimleri', icon: 'ti ti-ruler', route: 'uoms.index' },
+        ],
+      },
     ],
   })
 }

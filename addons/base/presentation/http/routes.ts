@@ -2,6 +2,7 @@ import type { HttpRegistry } from '@atlas/sdk'
 import * as users from './controllers/users.controller.ts'
 import { roleControllers, type PermissionCatalog } from './controllers/roles.controller.ts'
 import * as companies from './controllers/companies.controller.ts'
+import * as master from './controllers/master-data.controller.ts'
 
 /** Sistem yönetimi ekranları: /base/... (PDF Base "Ekranlar ve menü"). */
 export function registerRoutes(http: HttpRegistry, catalog: PermissionCatalog): void {
@@ -126,4 +127,34 @@ export function registerRoutes(http: HttpRegistry, catalog: PermissionCatalog): 
     access: companyManage,
     handle: companies.update,
   })
+
+  registerMasterDataRoutes(http)
+}
+
+/** Genel ana veri ekranları: ülkeler ve iller, vergi daireleri, bankalar, ölçü birimleri. */
+function registerMasterDataRoutes(http: HttpRegistry): void {
+  const read = { permission: 'base.master-data.read' }
+  const manage = { permission: 'base.master-data.manage' }
+  const routes: Array<
+    [method: 'GET' | 'POST', path: string, name: string, access: typeof read, handle: typeof master.geo]
+  > = [
+    ['GET', '/geo', 'geo.index', read, master.geo],
+    ['GET', '/geo/cities/:code', 'geo.city', read, master.city],
+    ['GET', '/tax-offices', 'tax-offices.index', read, master.taxOffices],
+    ['GET', '/tax-offices/new', 'tax-offices.new', manage, master.taxOfficeCreate],
+    ['POST', '/tax-offices', 'tax-offices.store', manage, master.taxOfficeStore],
+    ['GET', '/tax-offices/:id', 'tax-offices.show', read, master.taxOfficeShow],
+    ['POST', '/tax-offices/:id', 'tax-offices.update', manage, master.taxOfficeUpdate],
+    ['GET', '/banks', 'banks.index', read, master.banks],
+    ['GET', '/banks/new', 'banks.new', manage, master.bankCreate],
+    ['POST', '/banks', 'banks.store', manage, master.bankStore],
+    ['GET', '/banks/:id', 'banks.show', read, master.bankShow],
+    ['POST', '/banks/:id', 'banks.update', manage, master.bankUpdate],
+    ['GET', '/uoms', 'uoms.index', read, master.uoms],
+    ['GET', '/uoms/new', 'uoms.new', manage, master.uomCreate],
+    ['POST', '/uoms', 'uoms.store', manage, master.uomStore],
+    ['GET', '/uoms/:code', 'uoms.show', read, master.uomShow],
+    ['POST', '/uoms/:code', 'uoms.update', manage, master.uomUpdate],
+  ]
+  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle })
 }
