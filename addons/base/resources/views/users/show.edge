@@ -1,0 +1,54 @@
+{{-- Sistem yönetimi · Kullanıcı kaydı --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'Kullanıcı', active: true }],
+    groups: canManage ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'user-form' }] }] : []
+  })
+  <div style="height: 14px"></div>
+  @!component('ui::components/record_header', {
+    number: user.email,
+    title: user.name,
+    variant: user.isActive ? 'success' : 'neutral',
+    badge: { text: user.isActive ? 'Etkin' : 'Pasif', variant: user.isActive ? 'success' : 'neutral' },
+    meta: [{ icon: 'ti ti-building', text: user.access.length + ' şirkette üye' }, { icon: 'ti ti-key', text: user.hasPassword ? 'Parola tanımlı' : 'Parola tanımlı değil' }]
+  })
+  @include('base::partials/_messages')
+  <form id="user-form" method="POST" action="{{ links.update }}" data-turbo="false">
+    {{ csrfField() }}
+    <input type="hidden" name="version" value="{{ user.version }}" />
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Kimlik' })
+          @!component('ui::components/input', { name: 'name', label: 'Ad soyad', value: user.name, required: true, readonly: !canManage, error: failure && failure.fields.name })
+          @!component('ui::components/input', { name: 'email', label: 'E-posta', value: user.email, readonly: true, hint: 'E-posta giriş kimliğidir; değiştirilemez.' })
+          @!component('ui::components/input', { name: 'phone', label: 'Telefon', value: user.phone, readonly: !canManage, error: failure && failure.fields.phone })
+        @end
+        @component('ui::components/field_group', { title: 'Durum' })
+          @!component('ui::components/switch', { name: 'isActive', value: 'true', checked: user.isActive, label: 'Etkin', description: 'Pasif kullanıcı giriş yapamaz; açık oturumları kapanır.', disabled: !canManage })
+        @end
+      </div>
+    @end
+    <div style="height: 12px"></div>
+    @component('ui::components/accordion', { title: 'Bu şirketteki roller', open: true })
+      @let(editable = canManage)
+      @include('base::users/_roles')
+    @end
+  </form>
+  @if(canManage)
+    <div style="height: 12px"></div>
+    @component('ui::components/accordion', { title: 'Parola', open: !!passwordFailure })
+      @if(passwordFailure)
+        @!component('ui::components/alert', { variant: 'danger', message: passwordFailure.message, layout: 'singleline' })
+        <div style="height: 8px"></div>
+      @end
+      <form method="POST" action="{{ links.password }}" data-turbo="false" style="display: grid; gap: 12px; max-width: 420px">
+        {{ csrfField() }}
+        @!component('ui::components/input', { name: 'password', type: 'password', label: 'Yeni parola', autocomplete: 'new-password', required: true, error: passwordFailure && passwordFailure.fields.password, hint: 'En az 12 karakter; yaygın parolalar kabul edilmez.' })
+        <div>
+          @!component('ui::components/button', { text: 'Parolayı değiştir', type: 'submit', variant: 'secondary', icon: 'ti ti-key' })
+        </div>
+      </form>
+    @end
+  @end
+@end

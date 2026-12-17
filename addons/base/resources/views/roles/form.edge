@@ -1,0 +1,49 @@
+{{-- Sistem yönetimi · Rol kaydı (yeni ve düzenleme) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: role ? 'Rol' : 'Yeni rol', active: true }],
+    groups: canManage ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'role-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] }] : []
+  })
+  <div style="height: 14px"></div>
+  @if(role)
+    @!component('ui::components/record_header', {
+      number: role.isSystemAdmin ? 'Sistem rolü' : 'Rol',
+      title: role.name,
+      variant: role.isSystemAdmin ? 'warning' : 'primary',
+      meta: [{ icon: 'ti ti-users', text: role.userCount + ' kullanıcı' }, { icon: 'ti ti-shield', text: role.isSystemAdmin ? 'Bütün izinler' : role.permissions.length + ' izin' }]
+    })
+  @else
+    @!component('ui::components/page_header', { title: 'Yeni rol', breadcrumbs: [{ label: 'Sistem yönetimi' }, { label: 'Roller', url: links.index }, { label: 'Yeni' }] })
+  @end
+  @include('base::partials/_messages')
+  <form id="role-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(role)
+      <input type="hidden" name="version" value="{{ role.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Rol' })
+          @!component('ui::components/input', { name: 'name', label: 'Rol adı', value: values.name, required: true, readonly: !canManage, error: failure && failure.fields.name })
+          @!component('ui::components/textarea', { name: 'description', label: 'Açıklama', value: values.description, rows: 2, readonly: !canManage, error: failure && failure.fields.description })
+        @end
+      </div>
+    @end
+    <div style="height: 12px"></div>
+    @if(role && role.isSystemAdmin)
+      @!component('ui::components/alert', { variant: 'info', message: 'Sistem yöneticisi rolü, sonradan kurulan modüller dahil bütün izinlere sahiptir; izinleri düzenlenemez.' })
+    @else
+      @each(g in groups)
+        @component('ui::components/accordion', { title: g.label, open: true, summary: [{ label: 'Seçili', value: g.selected + ' / ' + g.items.length }] })
+          <div style="display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr))">
+            @each(p in g.items)
+              @!component('ui::components/checkbox', { name: 'permissions[]', id: 'perm-' + p.name.replace(/\./g, '-'), value: p.name, checked: p.checked, label: p.label, description: p.name, disabled: !canManage })
+            @end
+          </div>
+        @end
+        <div style="height: 12px"></div>
+      @end
+    @end
+  </form>
+@end

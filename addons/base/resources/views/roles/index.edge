@@ -1,0 +1,32 @@
+{{-- Sistem yönetimi · Roller (aktif şirket) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Roller', active: true }],
+    groups: canManage ? [{ caption: 'Kayıt', items: [{ text: 'Yeni rol', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
+  })
+  @!component('ui::components/page_header', {
+    title: 'Roller',
+    breadcrumbs: [{ label: 'Sistem yönetimi' }, { label: 'Roller' }],
+    meta: [{ text: roles.length + ' rol' }, { text: 'Roller yalnızca bu şirket için geçerlidir', muted: true }]
+  })
+  @component('ui::components/data_table', {})
+    @slot('header')
+      <th scope="col">Rol</th>
+      <th scope="col">Açıklama</th>
+      <th scope="col" class="ax-num">İzin</th>
+      <th scope="col" class="ax-num">Kullanıcı</th>
+    @end
+    @each(r in roles)
+      <tr>
+        <td><a href="{{ links.show(r.id) }}">{{ r.name }}</a>
+          @if(r.isSystemAdmin)
+            @!component('ui::components/badge', { text: 'Sistem yöneticisi', variant: 'warning' })
+          @end
+        </td>
+        <td>{{ r.description || '—' }}</td>
+        <td class="ax-num">{{ r.isSystemAdmin ? 'Tümü' : r.permissions.length }}</td>
+        <td class="ax-num">{{ r.userCount }}</td>
+      </tr>
+    @end
+  @end
+@end

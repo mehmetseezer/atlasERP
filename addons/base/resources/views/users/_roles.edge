@@ -1,0 +1,12 @@
+{{-- Aktif şirketteki roller (çoklu seçim). Hiç rol seçilmezse kullanıcı bu şirketten çıkarılır. --}}
+<input type="hidden" name="rolesSubmitted" value="1" />
+@if(roles.length)
+  <div style="display: grid; gap: 8px">
+    @each(r in roles)
+      @!component('ui::components/checkbox', { name: 'roleIds[]', id: 'role-' + r.id, value: r.id, checked: r.checked || (form && form.roleIds && form.roleIds.includes(r.id)), label: r.name, description: r.isSystemAdmin ? 'Bütün modüllerde bütün işlemler' : (r.description || r.permissions.length + ' izin'), disabled: !editable })
+    @end
+  </div>
+  <p class="ax-muted" style="font-size: 12px; margin: 8px 0 0">Roller yalnızca bu şirket için geçerlidir. Hiçbir rol seçmezseniz kullanıcı bu şirketten çıkarılır.</p>
+@else
+  <p class="ax-muted" style="margin: 0">Bu şirkette rol yok ya da rolleri görme izniniz yok.</p>
+@end
