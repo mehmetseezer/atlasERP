@@ -15,6 +15,10 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   })
   permissions.define('base.master-data.read', { label: 'Genel ana veri ekranlarını görüntüle' })
   permissions.define('base.master-data.manage', {
-    label: 'Vergi dairesi, banka ve ölçü birimi tanımla',
+    label: 'Vergi dairesi, banka, ölçü birimi ve ödeme koşulu tanımla',
   })
+  permissions.define('base.currency.read', { label: 'Para birimlerini ve döviz kurlarını görüntüle' })
+  permissions.define('base.currency.manage', { label: 'Para birimi düzenle, kur gir ve TCMB kurlarını al' })
+  permissions.define('base.tax.read', { label: 'Vergi tanımlarını görüntüle' })
+  permissions.define('base.tax.manage', { label: 'Vergi tanımla ve oran değiştir' })
 }

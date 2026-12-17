@@ -12,14 +12,7 @@
     "required": {},
     "optional": {}
   },
-  "capabilities": [
-    "routes",
-    "views",
-    "navigation",
-    "migrations",
-    "events",
-    "identity"
-  ],
+  "capabilities": ["routes", "views", "navigation", "migrations", "events", "identity", "jobs"],
   "data": {
     "tablePrefix": "base_",
     "tables": [
@@ -74,6 +67,42 @@
       {
         "name": "base_uoms",
         "scope": "global"
+      },
+      {
+        "name": "base_currencies",
+        "scope": "global"
+      },
+      {
+        "name": "base_currency_rates",
+        "scope": "global"
+      },
+      {
+        "name": "base_tax_codes",
+        "scope": "global"
+      },
+      {
+        "name": "base_tax_exemptions",
+        "scope": "global"
+      },
+      {
+        "name": "base_withholding_types",
+        "scope": "global"
+      },
+      {
+        "name": "base_incoterms",
+        "scope": "global"
+      },
+      {
+        "name": "base_taxes",
+        "scope": "global"
+      },
+      {
+        "name": "base_payment_terms",
+        "scope": "global"
+      },
+      {
+        "name": "base_payment_term_lines",
+        "scope": "global"
       }
     ]
   },
@@ -85,6 +114,10 @@
       },
       {
         "name": "base.user-deactivated.v1",
+        "realtime": false
+      },
+      {
+        "name": "base.currency-rates-imported.v1",
         "realtime": false
       }
     ],
@@ -98,6 +131,10 @@
     "base.role.read",
     "base.role.manage",
     "base.master-data.read",
-    "base.master-data.manage"
+    "base.master-data.manage",
+    "base.currency.read",
+    "base.currency.manage",
+    "base.tax.read",
+    "base.tax.manage"
   ]
 }

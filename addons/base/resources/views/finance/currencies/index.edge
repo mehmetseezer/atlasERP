@@ -1,0 +1,36 @@
+{{-- Sistem yönetimi · Finansal ana veri · Para birimleri --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Etkin', href: links.active, active: tab === 'active' }, { label: 'Tümü', href: links.all, active: tab === 'all' }],
+    groups: [{ caption: 'Kur', items: [{ text: 'Döviz kurları', icon: 'ti ti-arrows-exchange', href: links.rates }] }]
+  })
+  @!component('ui::components/page_header', {
+    title: 'Para birimleri',
+    breadcrumbs: [{ label: 'Sistem yönetimi' }, { label: 'Finansal ana veri' }, { label: 'Para birimleri' }],
+    meta: [{ text: currencies.length + ' para birimi' }].concat(rateDate ? [{ icon: 'ti ti-calendar', text: 'Son kur: ' + rateDate }] : [])
+  })
+  @component('ui::components/data_table', {})
+    @slot('header')
+      <th scope="col">Kod</th>
+      <th scope="col">Ad</th>
+      <th scope="col">Sembol</th>
+      <th scope="col">Ondalık</th>
+      <th scope="col" class="ax-num">Döviz alış</th>
+      <th scope="col" class="ax-num">Döviz satış</th>
+      <th scope="col">Durum</th>
+    @end
+    @each(c in currencies)
+      <tr>
+        <td class="ax-mono"><a href="{{ links.show(c.code) }}">{{ c.code }}</a></td>
+        <td>{{ c.name }}</td>
+        <td>{{ c.symbol || '—' }}</td>
+        <td>{{ c.minorUnits }}</td>
+        <td class="ax-num ax-mono">{{ c.buying ? shortRate(c.buying.rate) : '—' }}</td>
+        <td class="ax-num ax-mono">{{ c.selling ? shortRate(c.selling.rate) : '—' }}</td>
+        <td>
+          @!component('ui::components/badge', { text: c.isActive ? 'Etkin' : 'Pasif', variant: c.isActive ? 'success' : 'neutral' })
+        </td>
+      </tr>
+    @end
+  @end
+@end

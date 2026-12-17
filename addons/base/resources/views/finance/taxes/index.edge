@@ -1,0 +1,122 @@
+{{-- Sistem yönetimi · Finansal ana veri · Vergiler --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [
+      { label: 'Vergiler', href: links.taxes, active: tab === 'taxes' },
+      { label: 'Tevkifat türleri', href: links.withholding, active: tab === 'withholding' },
+      { label: 'İstisna kodları', href: links.exemptions, active: tab === 'exemptions' },
+      { label: 'GİB vergi kodları', href: links.codes, active: tab === 'codes' }
+    ],
+    groups: canManage && tab === 'taxes' ? [{ caption: 'Kayıt', items: [{ text: 'Yeni vergi', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
+  })
+  @if(tab === 'taxes')
+    @!component('ui::components/page_header', {
+      title: 'Vergiler',
+      breadcrumbs: [{ label: 'Sistem yönetimi' }, { label: 'Finansal ana veri' }, { label: 'Vergiler' }],
+      meta: [{ text: taxes.length + ' kayıt' }]
+    })
+    @if(taxes.length)
+      @component('ui::components/data_table', {})
+        @slot('header')
+          <th scope="col">Ad</th>
+          <th scope="col">Tür</th>
+          <th scope="col" class="ax-num">Oran</th>
+          <th scope="col">Kapsam</th>
+          <th scope="col">GİB kodu</th>
+          <th scope="col">Geçerlilik</th>
+          <th scope="col">Durum</th>
+        @end
+        @each(t in taxes)
+          @let(current = t.validFrom <= today && (!t.validTo || t.validTo >= today))
+          <tr>
+            <td><a href="{{ links.show(t.id) }}">{{ t.name }}</a></td>
+            <td>{{ typeLabels[t.type] }}</td>
+            <td class="ax-num ax-mono">{{ t.rateText }}</td>
+            <td>{{ scopeLabels[t.scope] }}</td>
+            <td class="ax-mono">{{ t.gibCode || '—' }}</td>
+            <td class="ax-mono">{{ t.validFrom }} – {{ t.validTo || '…' }}</td>
+            <td>
+              @if(!t.isActive)
+                @!component('ui::components/badge', { text: 'Pasif', variant: 'neutral' })
+              @elseif(current)
+                @!component('ui::components/badge', { text: 'Geçerli', variant: 'success' })
+              @elseif(t.validFrom > today)
+                @!component('ui::components/badge', { text: 'İleri tarihli', variant: 'info' })
+              @else
+                @!component('ui::components/badge', { text: 'Geçmiş oran', variant: 'neutral' })
+              @end
+            </td>
+          </tr>
+        @end
+      @end
+    @else
+      @!component('ui::components/empty_state', { icon: 'ti ti-receipt-tax', title: 'Henüz vergi yok', description: 'Şirket kurulurken KDV oranları otomatik yüklenir. Diğer vergileri buradan ekleyebilirsiniz.' })
+    @end
+  @elseif(tab === 'withholding')
+    @!component('ui::components/page_header', {
+      title: 'KDV tevkifatı türleri',
+      breadcrumbs: [{ label: 'Finansal ana veri' }, { label: 'Vergiler', url: links.taxes }, { label: 'Tevkifat türleri' }],
+      meta: [{ text: withholding.length + ' tür' }, { text: 'Kaynak: GİB UBL-TR kod listesi' }]
+    })
+    @if(withholding.length)
+      @component('ui::components/data_table', {})
+        @slot('header')
+          <th scope="col">Kod</th>
+          <th scope="col">İş türü</th>
+          <th scope="col" class="ax-num">Oran</th>
+        @end
+        @each(w in withholding)
+          <tr>
+            <td class="ax-mono">{{ w.code }}</td>
+            <td>{{ w.name }}</td>
+            <td class="ax-num ax-mono">{{ w.rate.numerator }}/{{ w.rate.denominator }}</td>
+          </tr>
+        @end
+      @end
+    @else
+      @!component('ui::components/empty_state', { icon: 'ti ti-receipt-tax', title: 'Tevkifat türleri henüz yüklenmedi', description: 'GİB e-Belge kod listesi yüklendiğinde burada görünür.' })
+    @end
+  @elseif(tab === 'exemptions')
+    @!component('ui::components/page_header', {
+      title: 'İstisna ve muafiyet kodları',
+      breadcrumbs: [{ label: 'Finansal ana veri' }, { label: 'Vergiler', url: links.taxes }, { label: 'İstisna kodları' }],
+      meta: [{ text: exemptions.length + ' kod' }, { text: 'Kaynak: GİB UBL-TR kod listesi' }]
+    })
+    @if(exemptions.length)
+      @component('ui::components/data_table', {})
+        @slot('header')
+          <th scope="col">Kod</th>
+          <th scope="col">Açıklama</th>
+          <th scope="col">Tür</th>
+        @end
+        @each(e in exemptions)
+          <tr>
+            <td class="ax-mono">{{ e.code }}</td>
+            <td>{{ e.name }}</td>
+            <td>{{ exemptionTypeLabels[e.type] || e.type }}</td>
+          </tr>
+        @end
+      @end
+    @else
+      @!component('ui::components/empty_state', { icon: 'ti ti-receipt-tax', title: 'İstisna kodları henüz yüklenmedi', description: 'GİB e-Belge kod listesi yüklendiğinde burada görünür.' })
+    @end
+  @else
+    @!component('ui::components/page_header', {
+      title: 'GİB vergi türü kodları',
+      breadcrumbs: [{ label: 'Finansal ana veri' }, { label: 'Vergiler', url: links.taxes }, { label: 'GİB vergi kodları' }],
+      meta: [{ text: codes.length + ' kod' }, { text: 'Kaynak: GİB vergi türü kodları listesi' }]
+    })
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Kod</th>
+        <th scope="col">Vergi türü</th>
+      @end
+      @each(c in codes)
+        <tr>
+          <td class="ax-mono">{{ c.code }}</td>
+          <td>{{ c.name }}</td>
+        </tr>
+      @end
+    @end
+  @end
+@end

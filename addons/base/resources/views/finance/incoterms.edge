@@ -1,0 +1,23 @@
+{{-- Sistem yönetimi · Finansal ana veri · Teslim koşulları --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Teslim koşulları', active: true }] })
+  @!component('ui::components/page_header', {
+    title: 'Teslim koşulları',
+    breadcrumbs: [{ label: 'Sistem yönetimi' }, { label: 'Finansal ana veri' }, { label: 'Teslim koşulları' }],
+    meta: [{ text: 'Incoterms 2020' }, { text: incoterms.length + ' koşul' }]
+  })
+  @component('ui::components/data_table', {})
+    @slot('header')
+      <th scope="col">Kod</th>
+      <th scope="col">Teslim koşulu</th>
+      <th scope="col">Taşıma türü</th>
+    @end
+    @each(i in incoterms)
+      <tr>
+        <td class="ax-mono">{{ i.code }}</td>
+        <td>{{ i.name }}</td>
+        <td>{{ i.transport === 'sea' ? 'Deniz ve iç su yolu' : 'Her taşıma türü' }}</td>
+      </tr>
+    @end
+  @end
+@end

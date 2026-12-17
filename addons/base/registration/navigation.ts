@@ -60,6 +60,29 @@ export function registerNavigation(navigation: NavigationRegistry): void {
           { id: 'admin.uoms', label: 'Ölçü birimleri', icon: 'ti ti-ruler', route: 'uoms.index' },
         ],
       },
+      {
+        id: 'admin.finance',
+        label: 'Finansal ana veri',
+        icon: 'ti ti-coins',
+        route: 'currencies.index',
+        children: [
+          { id: 'admin.currencies', label: 'Para birimleri', icon: 'ti ti-coins', route: 'currencies.index' },
+          {
+            id: 'admin.currency-rates',
+            label: 'Döviz kurları',
+            icon: 'ti ti-arrows-exchange',
+            route: 'currency-rates.index',
+          },
+          { id: 'admin.taxes', label: 'Vergiler', icon: 'ti ti-receipt-tax', route: 'taxes.index' },
+          {
+            id: 'admin.payment-terms',
+            label: 'Ödeme koşulları',
+            icon: 'ti ti-calendar-due',
+            route: 'payment-terms.index',
+          },
+          { id: 'admin.incoterms', label: 'Teslim koşulları', icon: 'ti ti-truck', route: 'incoterms.index' },
+        ],
+      },
     ],
   })
 }

@@ -3,6 +3,7 @@ import * as users from './controllers/users.controller.ts'
 import { roleControllers, type PermissionCatalog } from './controllers/roles.controller.ts'
 import * as companies from './controllers/companies.controller.ts'
 import * as master from './controllers/master-data.controller.ts'
+import * as finance from './controllers/finance.controller.ts'
 
 /** Sistem yönetimi ekranları: /base/... (PDF Base "Ekranlar ve menü"). */
 export function registerRoutes(http: HttpRegistry, catalog: PermissionCatalog): void {
@@ -129,6 +130,7 @@ export function registerRoutes(http: HttpRegistry, catalog: PermissionCatalog): 
   })
 
   registerMasterDataRoutes(http)
+  registerFinanceRoutes(http)
 }
 
 /** Genel ana veri ekranları: ülkeler ve iller, vergi daireleri, bankalar, ölçü birimleri. */
@@ -155,6 +157,40 @@ function registerMasterDataRoutes(http: HttpRegistry): void {
     ['POST', '/uoms', 'uoms.store', manage, master.uomStore],
     ['GET', '/uoms/:code', 'uoms.show', read, master.uomShow],
     ['POST', '/uoms/:code', 'uoms.update', manage, master.uomUpdate],
+  ]
+  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle })
+}
+
+/** Finansal ana veri ekranları: para birimleri, döviz kurları, vergiler, ödeme ve teslim koşulları. */
+function registerFinanceRoutes(http: HttpRegistry): void {
+  const currencyRead = { permission: 'base.currency.read' }
+  const currencyManage = { permission: 'base.currency.manage' }
+  const taxRead = { permission: 'base.tax.read' }
+  const taxManage = { permission: 'base.tax.manage' }
+  const read = { permission: 'base.master-data.read' }
+  const manage = { permission: 'base.master-data.manage' }
+  const routes: Array<
+    [method: 'GET' | 'POST', path: string, name: string, access: typeof read, handle: typeof finance.currencies]
+  > = [
+    ['GET', '/currencies', 'currencies.index', currencyRead, finance.currencies],
+    ['GET', '/currencies/:code', 'currencies.show', currencyRead, finance.currencyShow],
+    ['POST', '/currencies/:code', 'currencies.update', currencyManage, finance.currencyUpdate],
+    ['GET', '/currency-rates', 'currency-rates.index', currencyRead, finance.rates],
+    ['POST', '/currency-rates/import', 'currency-rates.import', currencyManage, finance.ratesImport],
+    ['POST', '/currency-rates/manual', 'currency-rates.manual', currencyManage, finance.ratesManual],
+    ['POST', '/currency-rates/remove', 'currency-rates.remove', currencyManage, finance.ratesRemove],
+    ['GET', '/taxes', 'taxes.index', taxRead, finance.taxes],
+    ['GET', '/taxes/new', 'taxes.new', taxManage, finance.taxCreate],
+    ['POST', '/taxes', 'taxes.store', taxManage, finance.taxStore],
+    ['GET', '/taxes/:id', 'taxes.show', taxRead, finance.taxShow],
+    ['POST', '/taxes/:id', 'taxes.update', taxManage, finance.taxUpdate],
+    ['POST', '/taxes/:id/rate', 'taxes.rate', taxManage, finance.taxRate],
+    ['GET', '/payment-terms', 'payment-terms.index', read, finance.paymentTerms],
+    ['GET', '/payment-terms/new', 'payment-terms.new', manage, finance.paymentTermCreate],
+    ['POST', '/payment-terms', 'payment-terms.store', manage, finance.paymentTermStore],
+    ['GET', '/payment-terms/:id', 'payment-terms.show', read, finance.paymentTermShow],
+    ['POST', '/payment-terms/:id', 'payment-terms.update', manage, finance.paymentTermUpdate],
+    ['GET', '/incoterms', 'incoterms.index', read, finance.incoterms],
   ]
   for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle })
 }
