@@ -7,6 +7,8 @@ import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { Ignitor } from '@adonisjs/core/ignitor'
 import { RuntimeTokens } from '@atlas/core-runtime'
+import { SYSTEM_PRINCIPAL, userPrincipal } from '@atlas/kernel'
+import { defineCommand } from '@atlas/sdk'
 import { SecurityTokens, type IdentityStore, type MembershipStore } from '@atlas/core-security'
 import rcContents from '../../adonisrc.ts'
 import { createApplication } from '../../start/kernel.ts'
@@ -16,8 +18,8 @@ const APP_ROOT = new URL('../../', import.meta.url)
 
 export async function bootHttpApp(options: {
   dbFile: string
-  identities: IdentityStore
-  memberships: MembershipStore
+  identities?: IdentityStore
+  memberships?: MembershipStore
   env?: Record<string, string>
   installModules?: string[]
 }) {
@@ -46,7 +48,11 @@ export async function bootHttpApp(options: {
     await installer.kernel.shutdown()
   }
 
-  setAtlasApplicationOptions({ env: atlasEnv, identities: options.identities, memberships: options.memberships })
+  setAtlasApplicationOptions({
+    env: atlasEnv,
+    ...(options.identities ? { identities: options.identities } : {}),
+    ...(options.memberships ? { memberships: options.memberships } : {}),
+  })
   const importer = (filePath: string) =>
     filePath.startsWith('./') || filePath.startsWith('../') ? import(new URL(filePath, APP_ROOT).href) : import(filePath)
   const app = new Ignitor(APP_ROOT, { importer }).createApp('web')
@@ -76,6 +82,11 @@ export async function bootHttpApp(options: {
       const throttle = atlasApplication().container.resolve(SecurityTokens.LoginThrottle)
       for (let i = 0; i < count; i++) throttle.recordFailure({ ip: `198.51.100.${i % 250}`, account })
     },
+    /** Komutu sistem kimliğiyle (ya da verilen kullanıcıyla) çalıştırır. */
+    dispatchAsSystem: (name: string, input: unknown, companyId?: string, userId?: string) =>
+      atlasApplication().context.run({ principal: userId ? userPrincipal(userId) : SYSTEM_PRINCIPAL, ...(companyId ? { companyId } : {}) }, () =>
+        atlasApplication().bus().dispatch(defineCommand<unknown, unknown>(name), input)
+      ),
     close: async () => {
       await new Promise<void>((resolve) => http.close(() => resolve()))
       await app.terminate()

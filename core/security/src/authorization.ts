@@ -1,8 +1,11 @@
 import { ConflictError, ValidationError, type Principal } from '@atlas/kernel'
 
-/** Yetki kararı portu (PDF 8.6). Faz A: principal üzerindeki izin listesi; rol/policy Base ile gelir. */
+/**
+ * Yetki kararı portu (PDF 8.6). Roller şirket bazında olduğundan karar aktif
+ * şirketle verilir; principal üzerindeki izin listesi (sistem, testler) şirketten bağımsızdır.
+ */
 export interface Authorizer {
-  can(principal: Principal, permission: string): boolean | Promise<boolean>
+  can(principal: Principal, permission: string, companyId?: string): boolean | Promise<boolean>
 }
 
 export class PrincipalPermissionAuthorizer implements Authorizer {

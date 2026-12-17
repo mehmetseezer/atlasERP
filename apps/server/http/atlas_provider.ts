@@ -1,11 +1,10 @@
 import type { ApplicationService } from '@adonisjs/core/types'
 import { mountUi } from '@atlas/ui/server'
 import { RuntimeTokens } from '@atlas/core-runtime'
-import { SecurityTokens } from '@atlas/core-security'
 import { createApplication, type Application } from '../start/kernel.ts'
 import { atlasApplicationOptions, setAtlasApplication } from './atlas_state.ts'
 import { registerShellGlobals } from './shell.ts'
-import { DevIdentityStore, devMemberships } from './dev_login.ts'
+import { DEV_COMPANY_ID, DEV_USER_ID } from './dev_login.ts'
 
 /**
  * Atlas Kernel'ı AdonisJS yaşam döngüsüne bağlar (PDF 3.3, 3.8).
@@ -27,16 +26,14 @@ export default class AtlasProvider {
   async boot(): Promise<void> {
     const options = atlasApplicationOptions()
     const devLogin = process.env.ATLAS_DEV_LOGIN === 'true' && !options.identities
-    const devIdentities = devLogin ? new DevIdentityStore() : undefined
     const atlas = createApplication({
       profile: 'http',
       ...options,
-      ...(devIdentities ? { identities: devIdentities, memberships: options.memberships ?? devMemberships() } : {}),
+      ...(devLogin ? { devLogin: { userId: DEV_USER_ID, companyId: DEV_COMPANY_ID } } : {}),
     })
     setAtlasApplication(atlas)
     this.#atlas = atlas
     await atlas.kernel.boot()
-    devIdentities?.bind(atlas.container.resolve(SecurityTokens.Permissions))
 
     const { default: edge } = await import('edge.js')
     mountUi(edge)

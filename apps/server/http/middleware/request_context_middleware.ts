@@ -50,12 +50,17 @@ export default class RequestContextMiddleware {
     ctx.atlas = Object.freeze({ correlationId, principal, companyId })
 
     const presentation = atlas.container.resolve(RuntimeTokens.Presentation)
-    const authorizer = atlas.container.resolve(SecurityTokens.Authorizer)
+    const identity = atlas.container.resolve(SecurityTokens.IdentityBridge)
+    const user = principal?.userId ? await identity.user(principal.userId) : undefined
+    const companies = principal?.userId ? await identity.companiesOf(principal.userId) : []
+    const active = companies.find((c) => c.id === companyId)
     ctx.view.share({
-      auth: principal ? { user: { id: principal.id, fullName: principal.userId ?? principal.id, email: '' } } : null,
-      // Şirket adı Aşama 6'da (şirket kayıtları) gelecek; o zamana kadar kimlik kabukta gösterilmez.
-      activeCompany: companyId ? { id: companyId } : null,
-      sidebarMenus: await menusFor(presentation.navigation(), principal, authorizer),
+      auth: principal
+        ? { user: { id: principal.id, fullName: user?.name ?? principal.userId ?? principal.id, email: user?.email ?? '' } }
+        : null,
+      activeCompany: companyId ? { id: companyId, ...(active ? { name: active.name } : {}) } : null,
+      userCompanies: companies,
+      sidebarMenus: await menusFor(presentation.navigation(), principal, identity, companyId),
       activeAddons: [],
       addonAssets: { styles: [], scripts: [] },
       addonGlobalWidgets: [],

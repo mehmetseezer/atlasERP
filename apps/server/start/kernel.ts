@@ -32,7 +32,8 @@ import {
   SqliteSessionStore,
   type IdentityStore,
   PermissionRegistry,
-  PrincipalPermissionAuthorizer,
+  IdentityBridge,
+  CredentialStore,
   SecurityTokens,
   AuditService,
   FieldCipher,
@@ -57,6 +58,7 @@ import {
   ModuleRuntime,
   PresentationRegistry,
   RuntimeTokens,
+  type IdentityHost,
 } from '@atlas/core-runtime'
 import { SDK_VERSION } from '@atlas/sdk'
 import {
@@ -94,6 +96,8 @@ export interface CreateApplicationOptions {
   /** Base modülü gelene kadar kimlik deposu dışarıdan verilebilir (PDF 8.5, ADR-0008). */
   identities?: IdentityStore
   authorizer?: Authorizer
+  /** YALNIZCA GELİŞTİRME: tüm izinlere sahip geliştirici kimliği (ATLAS_DEV_LOGIN). */
+  devLogin?: { userId: string; companyId: string }
 }
 
 export interface Application {
@@ -116,6 +120,28 @@ export interface Application {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000
+
+/** Kimlik sağlayıcıyı köprüye bağlar; sağlayıcıya yalnızca parola yazma/oturum kapatma verilir. */
+function identityHost(container: Container): IdentityHost {
+  const bridge = container.resolve(SecurityTokens.IdentityBridge)
+  return {
+    provide(owner, provider) {
+      bridge.provide(owner, provider)
+      const credentials = container.resolve(SecurityTokens.Credentials)
+      return {
+        setPassword: async (userId, password, options) => {
+          const user = await provider.findUser(userId)
+          await credentials.setPassword(userId, password, { ...options, ...(user ? { email: user.email } : {}) })
+        },
+        hasPassword: (userId) => credentials.hasPassword(userId),
+        revokeSessions: async (userId) => {
+          await container.resolve(SecurityTokens.Sessions).destroyByUser(userId)
+        },
+      }
+    },
+    removeOwner: (owner) => bridge.removeOwner(owner),
+  }
+}
 
 export function createApplication(options: CreateApplicationOptions): Application {
   const rootDir = options.rootDir ?? REPO_ROOT
@@ -202,16 +228,27 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
   kernel.use({
     name: 'security',
     start: () => {
-      const memberships = options.memberships ?? new InMemoryMembershipStore()
-      container.register(SecurityTokens.Memberships, { useValue: memberships })
+      const permissions = new PermissionRegistry()
+      const bridge = new IdentityBridge({
+        overrides: {
+          ...(options.identities ? { identities: options.identities } : {}),
+          ...(options.memberships ? { memberships: options.memberships } : {}),
+          ...(options.authorizer ? { authorizer: options.authorizer } : {}),
+        },
+        fallback: { identities: new InMemoryIdentityStore(), memberships: new InMemoryMembershipStore() },
+        ...(options.devLogin ? { dev: { ...options.devLogin, permissions: () => permissions.list().map((p) => p.name) } } : {}),
+      })
+      container.register(SecurityTokens.IdentityBridge, { useValue: bridge })
+      container.register(SecurityTokens.Memberships, { useValue: bridge })
       container.register(SecurityTokens.CompanyContext, {
-        useValue: new CompanyContextResolver({ memberships, context }),
+        useValue: new CompanyContextResolver({ memberships: bridge, context }),
       })
-      container.register(SecurityTokens.Authorizer, {
-        useValue: options.authorizer ?? new PrincipalPermissionAuthorizer(),
+      container.register(SecurityTokens.Authorizer, { useValue: bridge })
+      container.register(SecurityTokens.Permissions, { useValue: permissions })
+      container.register(SecurityTokens.Identities, { useValue: bridge })
+      container.register(SecurityTokens.Credentials, {
+        useValue: new CredentialStore({ tx: container.resolve(DataTokens.Transactions), clock }),
       })
-      container.register(SecurityTokens.Permissions, { useValue: new PermissionRegistry() })
-      container.register(SecurityTokens.Identities, { useValue: options.identities ?? new InMemoryIdentityStore() })
       container.register(SecurityTokens.Sessions, {
         useValue: new SqliteSessionStore({
           tx: container.resolve(DataTokens.Transactions),
@@ -227,8 +264,14 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
           ipFreeAttempts: config.authIpFreeAttempts,
           baseLockMs: config.authBaseLockSeconds * 1000,
           maxLockMs: config.authMaxLockMinutes * 60_000,
-          // PDF 8.5: kilitleme bildirimi audit'e yazılır; audit servisi Aşama 6'da, şimdilik uyarı logu
-          onLockout: (event) => logger.warn('giriş denemeleri kilitlendi', event),
+          // PDF 8.5: kilitleme bildirimi audit'e yazılır (hesap adı yazılmaz, yalnızca türü ve süre).
+          onLockout: (event) => {
+            logger.warn('giriş denemeleri kilitlendi', { key: event.key, failures: event.failures, lockedForMs: event.lockedForMs })
+            void container
+              .resolveOptional(SecurityTokens.Audit)
+              ?.record({ action: 'auth.lockout', outcome: 'denied', reason: `${event.key} kilidi ${Math.round(event.lockedForMs / 1000)} sn (${event.failures} başarısız deneme)` })
+              .catch((error: unknown) => logger.error('kilitleme audit kaydı yazılamadı', { error }))
+          },
         }),
       })
     },
@@ -317,6 +360,7 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         jobs,
         extensions,
         parameters,
+        identity: identityHost(container),
         logger,
         roots: config.addonsPath.split(',').map((p) => fromRoot(p.trim())),
         coreVersion: CORE_VERSION,
@@ -409,8 +453,16 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         protection: new ProtectionProvider(container.resolve(SecurityTokens.Secrets), container.resolve(SecurityTokens.Cipher)),
         retention: { doneMs: config.jobsRetentionDays * DAY_MS, intervalMs: config.outboxPurgeIntervalMs },
       })
-      // perCompany zamanlamalar şirket listesini base modülü gelince alacak.
-      const scheduler = new Scheduler({ queue, tx: container.resolve(DataTokens.Transactions), context, ids, logger })
+      // perCompany zamanlamalar şirket listesini kimlik sağlayıcıdan (base) alır.
+      const identity = container.resolve(SecurityTokens.IdentityBridge)
+      const scheduler = new Scheduler({
+        queue,
+        tx: container.resolve(DataTokens.Transactions),
+        context,
+        ids,
+        logger,
+        companies: () => identity.companies(),
+      })
       container.register(ServicesTokens.JobWorker, { useValue: worker })
       container.register(ServicesTokens.Scheduler, { useValue: scheduler })
       health.register({

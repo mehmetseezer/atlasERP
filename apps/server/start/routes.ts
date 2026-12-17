@@ -4,12 +4,15 @@
  * Public uçlar (PDF 3.7: açıkça listelenir):
  *   GET  /         karşılama / ana sayfa (oturumsuz da açılır, veri göstermez)
  *   GET  /health   READY/degraded durumu (ayrıntı içermez)
+ *   POST /login    e-posta + parola ile oturum açar (deneme sınırlamalı)
  *   POST /logout   oturumu kapatır (CSRF korumalı)
+ *   POST /company/switch   oturumdaki şirketi değiştirir (üyelik doğrulanır)
  *   POST /_dev/login   yalnızca ATLAS_DEV_LOGIN=true iken (geliştirme)
  */
 import router from '@adonisjs/core/services/router'
 import { RuntimeTokens } from '@atlas/core-runtime'
-import { SESSION_USER_KEY } from '@atlas/core-security'
+import { SESSION_USER_KEY, SecurityTokens } from '@atlas/core-security'
+import { userPrincipal } from '@atlas/kernel'
 import { atlasApplication } from '../http/atlas_state.ts'
 import { middleware } from './http.ts'
 import { routeHandler } from '../http/module_routes.ts'
@@ -43,6 +46,48 @@ if (atlas.config.devLogin) {
     .use(middleware.authThrottle())
     .as('dev.login')
 }
+
+const LOGIN_FAILED = 'E-posta veya parola hatalı.'
+
+router
+  .post('/login', async ({ request, session, response, view }) => {
+    const email = String(request.input('email') ?? '').trim().slice(0, 254)
+    const password = String(request.input('password') ?? '').slice(0, 1024)
+    const identity = atlas.container.resolve(SecurityTokens.IdentityBridge)
+    const user = email ? await identity.findUserByEmail(email) : undefined
+    const verified = await atlas.container.resolve(SecurityTokens.Credentials).verify(user?.isActive ? user.id : undefined, password)
+    const audit = atlas.container.resolve(SecurityTokens.Audit)
+    if (!user || !verified) {
+      await audit.record({ action: 'auth.login', outcome: 'denied', reason: 'geçersiz kimlik bilgisi', ...(user ? { resourceType: 'user', resourceId: user.id } : {}) })
+      response.status(401)
+      return view.render('pages/home', { signedIn: false, devLogin: atlas.config.devLogin, loginError: LOGIN_FAILED, loginEmail: email })
+    }
+    // Oturum sabitleme saldırısına karşı girişte oturum kimliği yenilenir (PDF 8.5).
+    session.regenerate()
+    session.put(SESSION_USER_KEY, user.id)
+    session.forget(SESSION_COMPANY_KEY)
+    await atlas.context.run({ correlationId: request.id() ?? 'login', principal: userPrincipal(user.id, { authMethod: 'session' }) }, () =>
+      audit.record({ action: 'auth.login', outcome: 'success', resourceType: 'user', resourceId: user.id })
+    )
+    return response.redirect().status(303).toPath('/')
+  })
+  .use(middleware.authThrottle())
+  .as('login')
+
+router
+  .post('/company/switch', async ({ request, session, response, atlas: state }) => {
+    const companyId = String(request.input('company_id') ?? '')
+    if (!state.principal) return response.redirect().status(303).toPath('/')
+    const memberships = atlas.container.resolve(SecurityTokens.Memberships)
+    if (!companyId || !(await memberships.isMember(state.principal.id, companyId))) {
+      return response.status(403).send('Bu şirkete erişim yetkiniz yok.')
+    }
+    // Yetki bağlamı değişti: oturum kimliği yenilenir (PDF 8.5).
+    session.regenerate()
+    session.put(SESSION_COMPANY_KEY, companyId)
+    return response.redirect().status(303).toPath('/')
+  })
+  .as('company.switch')
 
 router
   .post('/logout', async ({ session, response }) => {

@@ -68,6 +68,8 @@ export interface HandlerContext {
   readonly notifications: NotificationAccess
   /** Modül ve şirket kapsamlı önbellek. */
   readonly cache: CacheAccess
+  /** Transaction başarıyla commit edilince çalışır (yalnızca command; önbellek temizliği vb.). */
+  afterCommit(fn: () => void | Promise<void>): void
 }
 
 export interface CommandHandlerRegistration<I, O> {

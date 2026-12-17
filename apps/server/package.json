@@ -28,6 +28,7 @@
     "edge.js": "^6.5.3"
   },
   "devDependencies": {
+    "@atlas/addon-base": "*",
     "@atlas/addon-example": "*",
     "@atlas/testing": "*",
     "@tailwindcss/vite": "^4.3.5",

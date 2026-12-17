@@ -19,11 +19,13 @@ export interface HttpHarness {
   moduleRoutes(): Promise<Array<{ name: string; method: string; path: string }>>
   publicModuleRoutes(): Promise<string[]>
   recordLoginFailures(account: string, count: number): Promise<void>
+  /** Komutu sistem kimliğiyle çalıştırır (Base test verisi). */
+  dispatch<T = unknown>(command: string, input: unknown, companyId?: string, asUserId?: string): Promise<T>
   close(): Promise<void>
 }
 
 export async function startHttpApp(options: {
-  memberships: Record<string, string[]>
+  memberships?: Record<string, string[]>
   env?: Record<string, string>
   installModules?: string[]
 }): Promise<HttpHarness> {
@@ -62,6 +64,8 @@ export async function startHttpApp(options: {
     moduleRoutes: () => call('moduleRoutes'),
     publicModuleRoutes: () => call('publicModuleRoutes'),
     recordLoginFailures: (account, count) => call('recordLoginFailures', account, count),
+    dispatch: <T>(command: string, input: unknown, companyId?: string, asUserId?: string) =>
+      call<T>('dispatch', command, input, companyId, asUserId),
     close: async () => {
       await call('close')
       await worker.terminate()
@@ -113,6 +117,11 @@ export class CookieClient {
   /** CSRF token'ı ekleyerek form gönderir (önce bir GET ile token alınmış olmalı). */
   post(path: string, form: Record<string, string> = {}, headers: Record<string, string> = {}) {
     return this.request('POST', path, { form: { _csrf: this.csrfToken, ...form }, headers })
+  }
+
+  async login(email: string, password: string): Promise<{ status: number; headers: Headers; text: string }> {
+    await this.get('/')
+    return this.post('/login', { email, password })
   }
 
   async devLogin(): Promise<void> {

@@ -33,6 +33,9 @@ manifest tabanlı modül runtime'ı. Mimari: `Atlas_ERP_Mimari_Kitapcigi_v2.1` v
 
 ```sh
 cp apps/server/.env.example apps/server/.env      # APP_KEY'i doldurun (32 bayt rastgele, base64url)
+# İlk kurulum: base modülünü kurar, ilk şirketi ve sistem yöneticisini oluşturur (parola sorulur)
+node apps/server/bin/console.ts setup --company-code ACME --company-name "Acme Ticaret A.Ş." \
+  --admin-name "Ad Soyad" --admin-email yonetici@ornek.com
 node apps/server/bin/console.ts modules:install example --enable
 npm run dev                                       # http://localhost:3333
 ```
@@ -68,10 +71,20 @@ Dayanıklılık ayarları:
   hesap + IP bazlı kademeli kilit (`AUTH_ACCOUNT_FREE_ATTEMPTS` 5, `AUTH_IP_FREE_ATTEMPTS` 20;
   kilit 30 sn'den başlayıp her denemede ikiye katlanır, en fazla 15 dk).
 
-Giriş ekranı Aşama 6'da Base modülüyle gelecek. O zamana kadar `.env` içinde
-`ATLAS_DEV_LOGIN=true` iken ana sayfadaki "Geliştirici olarak giriş yap" düğmesi tüm
-kayıtlı izinlere sahip bir geliştirici oturumu açar. Üretimde bu seçenek açıksa uygulama
-başlamaz.
+Giriş ana sayfadaki e-posta ve parola formuyla yapılır. Kullanıcı, şirket, rol ve
+izinler Base modülündedir (Sistem yönetimi); parola özeti (Argon2id) Core'un
+`core_credentials` tablosunda durur ve hiçbir modül onu okuyamaz. Roller şirket
+bazındadır: aynı kullanıcı iki şirkette farklı izinlerle çalışır, hesap menüsünden şirket
+değiştirir. Sistem yöneticisi rolü sonradan kurulan modüllerin izinlerine de sahiptir;
+son sistem yöneticisi pasife alınamaz.
+
+```sh
+node apps/server/bin/console.ts user:password yonetici@ornek.com   # parola sıfırla (açık oturumlar kapanır)
+```
+
+`.env` içinde `ATLAS_DEV_LOGIN=true` iken ana sayfada ayrıca "Geliştirici olarak giriş
+yap" düğmesi çıkar: tüm kayıtlı izinlere sahip, bütün şirketlere üye bir geliştirici
+oturumu açar. Üretimde bu seçenek açıksa uygulama başlamaz.
 
 ## Dağıtım modeli
 

@@ -207,7 +207,7 @@ describe('HTTP adaptörü (Aşama 4)', () => {
 
   it('izinsiz route yok: modül dışı her route açıkça listelenmiş public uçtur (PDF 3.7)', async () => {
     const moduleRoutes = new Set((await harness.moduleRoutes()).map((r) => r.name))
-    const platformPublic = ['home', 'health', 'logout', 'dev.login']
+    const platformPublic = ['home', 'health', 'login', 'logout', 'company.switch', 'dev.login']
     for (const route of await harness.routerRoutes()) {
       if (moduleRoutes.has(route.name ?? '')) continue
       expect(platformPublic, `listelenmemiş route: ${route.pattern}`).toContain(route.name)

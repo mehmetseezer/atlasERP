@@ -1,0 +1,172 @@
+/**
+ * Base modülü kimlik sağlayıcı olarak (ADR-0008, Base kabul kriterleri 2 ve 6):
+ * gerçek giriş ekranı, şirket bazında rol ve izin, şirket değiştirme,
+ * son sistem yöneticisi koruması. Kimlik Base'ten gelir; bellek içi depo yok.
+ */
+import Database from 'better-sqlite3'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { startHttpApp, type HttpHarness } from './http-harness.ts'
+
+const ADMIN = { email: 'admin@acme.test', password: 'Yonetici-Parola-1' }
+const AYSE = { email: 'Ayse@Acme.test', password: 'Gizli-Anahtar-2026' }
+const JSON_ACCEPT = { accept: 'application/json' }
+
+describe('Base kimlik sağlayıcı (HTTP)', () => {
+  let harness: HttpHarness
+  let companyA: string
+  let companyB: string
+  let ayseId: string
+  let adminId: string
+  let adminRoleId: string
+
+  beforeAll(async () => {
+    harness = await startHttpApp({
+      installModules: ['base', 'example'],
+      env: { RATE_LIMIT_PER_MINUTE: '300', AUTH_RATE_LIMIT_PER_MINUTE: '60', AUTH_ACCOUNT_FREE_ATTEMPTS: '5' },
+    })
+    const setup = await harness.dispatch<{ companyId: string; userId: string; roleId: string }>('base.setup-installation.v1', {
+      company: { code: 'ACME', legalName: 'Acme Ticaret A.Ş.', taxNumber: '1234567890' },
+      admin: { name: 'Sistem Yöneticisi', email: ADMIN.email, password: ADMIN.password },
+    })
+    companyA = setup.companyId
+    adminId = setup.userId
+    adminRoleId = setup.roleId
+    companyB = (await harness.dispatch<{ id: string }>('base.create-company.v1', { code: 'BETA', legalName: 'Beta Lojistik Ltd. Şti.' }, companyA)).id
+    const writer = await harness.dispatch<{ id: string }>(
+      'base.create-role.v1',
+      { name: 'Not yazarı', permissions: ['example.note.read', 'example.note.create'] },
+      companyA
+    )
+    const reader = await harness.dispatch<{ id: string }>('base.create-role.v1', { name: 'Not okuyucu', permissions: ['example.note.read'] }, companyB)
+    ayseId = (await harness.dispatch<{ id: string }>('base.create-user.v1', { name: 'Ayşe Demir', email: AYSE.email }, companyA)).id
+    await harness.dispatch('base.set-user-password.v1', { id: ayseId, password: AYSE.password }, companyA)
+    await harness.dispatch('base.set-user-roles.v1', { userId: ayseId, roleIds: [writer.id] }, companyA)
+    await harness.dispatch('base.set-user-roles.v1', { userId: ayseId, roleIds: [reader.id] }, companyB)
+  }, 90_000)
+
+  afterAll(async () => {
+    await harness?.close()
+  })
+
+  it('yanlış parola 401 ve genel hata mesajı; kullanıcı olup olmadığı belli olmaz', async () => {
+    const client = harness.client()
+    const wrong = await client.login(AYSE.email, 'yanlis-parola-123')
+    expect(wrong.status).toBe(401)
+    expect(wrong.text).toContain('E-posta veya parola hatalı.')
+    const unknown = await client.login('yok@acme.test', 'yanlis-parola-123')
+    expect(unknown.status).toBe(401)
+    expect(unknown.text).toContain('E-posta veya parola hatalı.')
+  })
+
+  it('doğru parolayla giriş yapar; e-posta büyük/küçük harf duyarsız; ad ve şirket kabukta görünür', async () => {
+    const client = harness.client()
+    const login = await client.login(AYSE.email.toLowerCase(), AYSE.password)
+    expect(login.status).toBe(303)
+    const home = await client.get('/')
+    expect(home.status).toBe(200)
+    expect(home.text).toContain('Ayşe Demir')
+    expect(home.text).toContain('Acme Ticaret A.Ş.')
+    expect(home.text).toContain('Beta Lojistik Ltd. Şti.')
+    expect(home.text).toContain('href="/example/notes"')
+  })
+
+  it('aynı kullanıcı iki şirkette farklı rollerle çalışır; şirket değişince izin değişir', async () => {
+    const client = harness.client()
+    await client.login(AYSE.email, AYSE.password)
+    await client.get('/example/notes')
+    expect((await client.post('/example/notes', { title: 'A notu' }, JSON_ACCEPT)).status).toBe(303)
+
+    expect((await client.post('/company/switch', { company_id: companyB })).status).toBe(303)
+    expect((await client.get('/example/notes')).status).toBe(200)
+    const denied = await client.post('/example/notes', { title: 'B notu' }, JSON_ACCEPT)
+    expect(denied.status).toBe(403)
+
+    const db = new Database(harness.dbFile, { readonly: true })
+    try {
+      expect(db.prepare('SELECT company_id, title FROM example_notes').all()).toEqual([{ company_id: companyA, title: 'A notu' }])
+    } finally {
+      db.close()
+    }
+  })
+
+  it('üyesi olmadığı şirkete geçemez (403)', async () => {
+    const client = harness.client()
+    await client.login(AYSE.email, AYSE.password)
+    await client.get('/')
+    expect((await client.post('/company/switch', { company_id: 'baska-sirket' })).status).toBe(403)
+  })
+
+  it('sistem yöneticisi rolü sonradan kurulan modüllerin izinlerine de sahiptir', async () => {
+    const client = harness.client()
+    expect((await client.login(ADMIN.email, ADMIN.password)).status).toBe(303)
+    await client.get('/example/notes')
+    expect((await client.post('/example/notes', { title: 'Yönetici notu' }, JSON_ACCEPT)).status).toBe(303)
+  })
+
+  it('son sistem yöneticisi pasife alınamaz ve rolü kaldırılamaz (iş kuralı 1)', async () => {
+    await expect(harness.dispatch('base.update-user.v1', { id: adminId, version: 1, isActive: false }, companyA)).rejects.toThrow(
+      /Son sistem yöneticisinin/
+    )
+    await expect(harness.dispatch('base.set-user-roles.v1', { userId: adminId, roleIds: [] }, companyA)).rejects.toThrow(/Son sistem yöneticisinin/)
+  })
+
+  it('şirket yöneticisi başka şirketin kullanıcısına ve sistem yöneticisine dokunamaz', async () => {
+    const manager = await harness.dispatch<{ id: string }>(
+      'base.create-role.v1',
+      { name: 'Kullanıcı yöneticisi', permissions: ['base.user.read', 'base.user.manage', 'base.company.manage'] },
+      companyB
+    )
+    const mert = (await harness.dispatch<{ id: string }>('base.create-user.v1', { name: 'Mert Kaya', email: 'mert@beta.test' }, companyB)).id
+    await harness.dispatch('base.set-user-roles.v1', { userId: mert, roleIds: [manager.id] }, companyB)
+    const onlyA = (await harness.dispatch<{ id: string }>('base.create-user.v1', { name: 'Ece Yıldız', email: 'ece@acme.test' }, companyA)).id
+    await harness.dispatch('base.set-user-roles.v1', { userId: onlyA, roleIds: [] }, companyA)
+
+    // Yalnızca A'daki kullanıcı B yöneticisine "bulunamadı" görünür
+    await expect(harness.dispatch('base.set-user-password.v1', { id: onlyA, password: 'Baska-Biri-2026x' }, companyB, mert)).rejects.toThrow(/Kullanıcı bulunamadı/)
+    // B'de üyesi olmayan sistem yöneticisi de görünmez
+    await expect(harness.dispatch('base.set-user-password.v1', { id: adminId, password: 'Ele-Gecirme-2026' }, companyB, mert)).rejects.toThrow(/Kullanıcı bulunamadı/)
+    // Başka şirketin bilgisi değiştirilemez
+    await expect(
+      harness.dispatch('base.update-company.v1', { id: companyA, version: 1, code: 'ACME', legalName: 'Değişti' }, companyB, mert)
+    ).rejects.toThrow(/Yalnızca çalıştığınız şirketin/)
+    // Sistem yöneticisi rolü yönetici olmayan biri tarafından verilemez
+    const managerA = await harness.dispatch<{ id: string }>(
+      'base.create-role.v1',
+      { name: 'Kullanıcı yöneticisi', permissions: ['base.user.read', 'base.user.manage'] },
+      companyA
+    )
+    await harness.dispatch('base.set-user-roles.v1', { userId: mert, roleIds: [managerA.id] }, companyA)
+    // Aynı şirketteki sistem yöneticisinin parolası değiştirilemez
+    await expect(harness.dispatch('base.set-user-password.v1', { id: adminId, password: 'Ele-Gecirme-2026' }, companyA, mert)).rejects.toThrow(
+      /yalnızca bir sistem yöneticisi/
+    )
+    await expect(harness.dispatch('base.set-user-roles.v1', { userId: mert, roleIds: [adminRoleId] }, companyA, mert)).rejects.toThrow(
+      /yalnızca bir sistem yöneticisi verebilir/
+    )
+  })
+
+  it('pasife alınan kullanıcının oturumu kapanır ve yeniden giremez', async () => {
+    const client = harness.client()
+    await client.login(AYSE.email, AYSE.password)
+    expect((await client.get('/example/notes')).status).toBe(200)
+    await harness.dispatch('base.update-user.v1', { id: ayseId, version: 1, isActive: false }, companyA)
+    expect((await client.get('/example/notes', JSON_ACCEPT)).status).toBe(401)
+    expect((await harness.client().login(AYSE.email, AYSE.password)).status).toBe(401)
+  })
+
+  it('parolalar yalnızca Argon2id özeti olarak Core tablosunda durur; girişler audit kaydına düşer', async () => {
+    const db = new Database(harness.dbFile, { readonly: true })
+    try {
+      const hashes = db.prepare('SELECT password_hash FROM core_credentials').all() as Array<{ password_hash: string }>
+      expect(hashes.length).toBe(2)
+      for (const { password_hash } of hashes) {
+        expect(password_hash).toMatch(/^\$argon2id\$v=19\$m=19456,t=2,p=1\$/)
+        expect(password_hash).not.toContain(AYSE.password)
+      }
+      const logins = db.prepare("SELECT outcome, COUNT(*) AS n FROM core_audit_log WHERE action = 'auth.login' GROUP BY outcome").all()
+      expect(logins).toEqual(expect.arrayContaining([expect.objectContaining({ outcome: 'success' }), expect.objectContaining({ outcome: 'denied' })]))
+    } finally {
+      db.close()
+    }
+  })
+})

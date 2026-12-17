@@ -1,7 +1,7 @@
 {{--
   Atlas v4 — Üst çubuk (açık nötr, 48px). Arama yok (kararlaştırıldı: arama listelerde, sütuna bağlı hızlı filtreyle yapılır).
   Sol: mobil menü, marka, şirket bağlamı, ortam rozeti · Sağ: hızlı oluştur, sekmeye sabitle, bildirimler, kullanıcı menüsü
-  Host değişkenleri: sidebarMenus, activeAddons, activeCompany, auth, csrfToken, appEnv (isteğe bağlı)
+  Host değişkenleri: sidebarMenus, activeAddons, activeCompany, auth, csrfToken, appEnv, userCompanies (isteğe bağlı)
 --}}
 @let(appModules = (sidebarMenus || []).filter((m) => m.route && m.route !== '/' && !['base_dashboard', 'base_apps', 'base_settings'].includes(m.id)))
 @let(settingsMenu = (sidebarMenus || []).find((m) => m.id === 'base_settings' && m.route))
@@ -117,6 +117,23 @@
           </div>
         </div>
         <div class="ax-menu" style="box-shadow: none; padding: 0; min-width: 0">
+          @if(typeof userCompanies !== 'undefined' && userCompanies && userCompanies.length > 1)
+            <div class="ax-menu__divider"></div>
+            <div class="ax-menu__group">Şirket</div>
+            @each(c in userCompanies)
+              <form action="/company/switch" method="POST" style="margin: 0">
+                <input type="hidden" name="_csrf" value="{{ csrfToken || '' }}" />
+                <input type="hidden" name="company_id" value="{{ c.id }}" />
+                <button type="submit" class="ax-menu__item" role="menuitemradio" aria-checked="{{ activeCompany && activeCompany.id === c.id ? 'true' : 'false' }}">
+                  <i class="ti ti-building" aria-hidden="true"></i>
+                  <span class="ax-menu__text">{{ c.name }}</span>
+                  @if(activeCompany && activeCompany.id === c.id)
+                    <i class="ti ti-check" aria-hidden="true"></i>
+                  @end
+                </button>
+              </form>
+            @end
+          @end
           <div class="ax-menu__divider"></div>
           <button type="button" class="ax-menu__item" role="menuitemcheckbox" :aria-checked="$store.ui.isDark.toString()" x-on:click="$store.ui.toggleTheme()">
             <i class="ti" :class="$store.ui.isDark ? 'ti-sun' : 'ti-moon'" aria-hidden="true"></i>

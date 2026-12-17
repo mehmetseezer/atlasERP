@@ -23,7 +23,7 @@ export function routeHandler(route: RegisteredRoute) {
     if ('permission' in access) {
       const principal = ctx.atlas.principal
       if (!principal) throw new AuthenticationError('Bu sayfa için oturum açmanız gerekiyor.')
-      const allowed = await atlas.container.resolve(SecurityTokens.Authorizer).can(principal, access.permission)
+      const allowed = await atlas.container.resolve(SecurityTokens.Authorizer).can(principal, access.permission, ctx.atlas.companyId)
       if (!allowed) throw new AuthorizationError('Bu sayfaya erişim yetkiniz yok.')
     }
     const presentation = atlas.container.resolve(RuntimeTokens.Presentation)
@@ -43,7 +43,7 @@ export function routeHandler(route: RegisteredRoute) {
         const authorizer = atlas.container.resolve(SecurityTokens.Authorizer)
         const loaded = await atlas.container.resolve(ServicesTokens.Extensions).loadPanels(slot.name, input, {
           principal: ctx.atlas.principal,
-          can: async (p, permission) => authorizer.can(p, permission),
+          can: async (p, permission) => authorizer.can(p, permission, ctx.atlas.companyId),
           queries: bus,
           onError: (panel, error) => atlas.logger.error('panel yüklenemedi', { panel, slot: slot.name, error }),
         })

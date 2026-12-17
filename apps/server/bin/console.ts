@@ -22,13 +22,16 @@
  *   node apps/server/bin/console.ts queue:run         (bekleyen işleri bir kez çalıştırır)
  *   node apps/server/bin/console.ts schedule:list     (zamanlanmış işler ve sonraki çalışma)
  *   node apps/server/bin/console.ts schedule:run [ad] (vakti gelenleri ya da verilen zamanlamayı kuyruğa alır)
+ *   node apps/server/bin/console.ts setup --company-code ACME --company-name "Acme A.Ş." [--tax-number <vkn>] --admin-name "Ad Soyad" --admin-email <e-posta>
+ *                                     (ilk kurulum: base modülünü kurar, ilk şirketi ve yöneticiyi oluşturur; parola standart girdiden)
+ *   node apps/server/bin/console.ts user:password <e-posta> [--must-change]  (parola standart girdiden okunur)
  *   node apps/server/bin/console.ts ops:health        (ayrıntılı sağlık + metrikler)
  *   node apps/server/bin/console.ts db:backup         (yedek dizinine anlık yedek)
  *   node apps/server/bin/console.ts db:restore <yedek-dosyası>   (uygulama durmuşken; önce güvenlik yedeği alır)
  *
  * outbox:* komutları PDF 6.4 ve 9'daki operatör araçlarının ilk hâlidir.
  */
-import { describeError } from '@atlas/kernel'
+import { SYSTEM_PRINCIPAL, describeError } from '@atlas/kernel'
 import { MessagingTokens } from '@atlas/core-messaging'
 import { SecurityTokens, generateFieldKey } from '@atlas/core-security'
 import { ServicesTokens } from '@atlas/core-services'
@@ -37,7 +40,7 @@ import { basename, join, resolve } from 'node:path'
 import { createApplication } from '../start/kernel.ts'
 
 const [command = 'modules:status', id, ...flags] = process.argv.slice(2)
-const app = createApplication({ profile: 'console' })
+let app = createApplication({ profile: 'console' })
 
 // Geri yükleme veritabanı açılmadan yapılır: kernel boot edilmez.
 if (command === 'db:restore') {
@@ -60,7 +63,18 @@ if (command === 'db:restore') {
 
 try {
   await app.kernel.boot()
-  const modules = app.modules()
+  let modules = app.modules()
+  const flag = (name: string) => {
+    const i = flags.indexOf(name)
+    return i >= 0 ? flags[i + 1] : undefined
+  }
+  const readSecret = async (label: string) => {
+    if (process.stdin.isTTY) process.stderr.write(`${label}: `)
+    const chunks: Buffer[] = []
+    for await (const chunk of process.stdin) chunks.push(chunk as Buffer)
+    return Buffer.concat(chunks).toString('utf8').replace(/\r?\n$/, '')
+  }
+  const asSystem = <T>(fn: () => Promise<T>) => app.context.run({ principal: SYSTEM_PRINCIPAL }, fn)
   const requireId = () => {
     if (!id) throw new Error(`${command} bir kimlik bekler`)
     return id
@@ -184,10 +198,6 @@ try {
       break
     }
     case 'param:set': {
-      const flag = (name: string) => {
-        const i = flags.indexOf(name)
-        return i >= 0 ? flags[i + 1] : undefined
-      }
       const from = flag('--from')
       const raw = flag('--value')
       if (!from || raw === undefined) throw new Error('param:set --from YYYY-AA-GG --value <json> bekler')
@@ -224,6 +234,52 @@ try {
     case 'schedule:run': {
       const n = await app.container.resolve(ServicesTokens.Scheduler).runDue(id ? { force: id } : {})
       console.log(`kuyruğa alınan iş: ${n}`)
+      break
+    }
+    case 'setup': {
+      // setup komutu 'id' konumunu kullanmaz: bayraklar argv'nin tamamından okunur.
+      if (id) flags.unshift(id)
+      const companyCode = flag('--company-code')
+      const companyName = flag('--company-name')
+      const adminName = flag('--admin-name')
+      const adminEmail = flag('--admin-email')
+      if (!companyCode || !companyName || !adminName || !adminEmail) {
+        throw new Error('setup --company-code --company-name --admin-name --admin-email bekler')
+      }
+      if (!modules.isAvailable('base')) {
+        const state = modules.status().find((s) => s.id === 'base')?.installState
+        if (!state || state === 'NOT_INSTALLED' || state === 'UNINSTALLED') await modules.install('base')
+        await modules.enable('base')
+        console.log('base modülü kuruldu ve etkinleştirildi')
+        await app.kernel.shutdown()
+        app = createApplication({ profile: 'console' })
+        await app.kernel.boot()
+        modules = app.modules()
+        if (!modules.isAvailable('base')) throw new Error('base modülü yüklenemedi; modules:status ile nedenine bakın')
+      }
+      const taxNumber = flag('--tax-number')
+      const password = await readSecret('Yönetici parolası')
+      const { SetupInstallation } = await import('@atlas/addon-base/contracts')
+      const result = await asSystem(() =>
+        app.bus().dispatch(SetupInstallation, {
+          company: { code: companyCode, legalName: companyName, ...(taxNumber ? { taxNumber } : {}) },
+          admin: { name: adminName, email: adminEmail, password },
+        })
+      )
+      console.log(`kurulum tamam: şirket ${companyCode} (${result.companyId}), yönetici ${adminEmail}`)
+      break
+    }
+    case 'user:password': {
+      const email = requireId()
+      if (!modules.isAvailable('base')) throw new Error('base modülü etkin değil (önce setup)')
+      const user = await app.container.resolve(SecurityTokens.IdentityBridge).findUserByEmail(email)
+      if (!user) throw new Error(`kullanıcı bulunamadı: ${email}`)
+      const password = await readSecret('Yeni parola')
+      await asSystem(() =>
+        app.container.resolve(SecurityTokens.Credentials).setPassword(user.id, password, { mustChange: flags.includes('--must-change'), email: user.email })
+      )
+      await app.container.resolve(SecurityTokens.Sessions).destroyByUser(user.id)
+      console.log(`parola güncellendi, açık oturumlar kapatıldı: ${email}`)
       break
     }
     case 'audit:verify': {

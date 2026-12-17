@@ -15,6 +15,8 @@ export const MODULE_CAPABILITIES = [
   'cli',
   'jobs',
   'extensions',
+  /** Kimlik sağlayıcı (kullanıcı, şirket, rol); yalnızca core/internal ve tek modül. */
+  'identity',
 ] as const
 export type ModuleCapability = (typeof MODULE_CAPABILITIES)[number]
 

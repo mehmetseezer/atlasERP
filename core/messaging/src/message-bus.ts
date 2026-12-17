@@ -219,7 +219,7 @@ export class MessageBus implements CommandBus, QueryBus {
     }
     // 5) Yetki
     if ('permission' in entry.access) {
-      const allowed = await authorizer.can(state.principal!, entry.access.permission)
+      const allowed = await authorizer.can(state.principal!, entry.access.permission, state.companyId)
       if (!allowed) {
         this.#logger.warn('yetki reddedildi', { audit: 'denied', handler: name, permission: entry.access.permission })
         await this.#audit({ action: name, outcome: 'denied', reason: entry.access.permission })
@@ -285,6 +285,10 @@ export class MessageBus implements CommandBus, QueryBus {
           if (!this.#options.jobs) throw new InfrastructureError('İş kuyruğu yapılandırılmamış.')
           await this.#options.jobs.accessFor(entry.owner).enqueue(job, payload, opts)
         },
+      },
+      afterCommit: (fn) => {
+        if (kind === 'query') throw new InfrastructureError('Query handler commit kancası ekleyemez.')
+        tx.requireWritable().afterCommit(fn)
       },
       audit: {
         resource: (resourceType, resourceId, changes) => {

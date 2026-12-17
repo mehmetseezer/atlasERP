@@ -16,6 +16,8 @@ import type {
   ShutdownContext,
   LucidModel,
   TableRow,
+  CredentialAccess,
+  IdentityProvider,
 } from '@atlas/sdk'
 import type { EventRegistry, MessageBus } from '@atlas/core-messaging'
 import type { ExtensionRegistry, JobQueue, ParameterStore, SequenceService } from '@atlas/core-services'
@@ -37,7 +39,14 @@ export interface ModuleContextDeps {
   readonly jobs: JobQueue
   readonly extensions: ExtensionRegistry
   readonly parameters: ParameterStore
+  /** Kimlik sağlayıcı bağlantısı (core-security IdentityBridge + CredentialStore). */
+  readonly identity?: IdentityHost
   readonly logger: Logger
+}
+
+export interface IdentityHost {
+  provide(owner: string, provider: IdentityProvider): CredentialAccess
+  removeOwner(owner: string): void
 }
 
 /**
@@ -152,6 +161,15 @@ export function createRegisterContext(
         deps.jobs.schedule(owner, registration)
       },
     },
+    identity: {
+      provide(provider) {
+        if (!manifest.capabilities.includes('identity')) {
+          throw new ValidationError(`${owner}: kimlik sağlayıcı için manifest’te "identity" kabiliyeti bildirilmeli.`)
+        }
+        if (!deps.identity) throw new ValidationError(`${owner}: kimlik bağlantısı yapılandırılmamış.`)
+        return deps.identity.provide(owner, provider)
+      },
+    },
     events: {
       publish: {
         register(registration) {
@@ -200,4 +218,5 @@ export function rollbackModule(owner: string, deps: ModuleContextDeps): void {
   deps.jobs.removeOwner(owner)
   deps.extensions.removeOwner(owner)
   deps.parameters.removeOwner(owner)
+  deps.identity?.removeOwner(owner)
 }

@@ -108,6 +108,13 @@ export class SqliteSessionStore {
     )
   }
 
+  /** Kullanıcının bütün oturumlarını siler (pasife alma, parola değişikliği). */
+  async destroyByUser(userId: string): Promise<number> {
+    return this.#options.tx.transaction(
+      async (uow) => (await uow.connection.run('DELETE FROM core_sessions WHERE user_id = ?', [userId])).changes
+    )
+  }
+
   async #delete(idHash: string): Promise<void> {
     await this.#options.tx.transaction(async (uow) => {
       await uow.connection.run('DELETE FROM core_sessions WHERE id_hash = ?', [idHash])

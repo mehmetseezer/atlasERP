@@ -23,6 +23,7 @@ describe('SqliteDatabaseManager', () => {
     expect(tables).toEqual([
       'core_activity',
       'core_audit_log',
+      'core_credentials',
       'core_files',
       'core_followers',
       'core_idempotency',
