@@ -33,9 +33,9 @@ manifest tabanlı modül runtime'ı. Mimari: `Atlas_ERP_Mimari_Kitapcigi_v2.1` v
 
 ```sh
 cp apps/server/.env.example apps/server/.env      # APP_KEY'i doldurun (32 bayt rastgele, base64url)
-# İlk kurulum: base modülünü kurar, ilk şirketi ve sistem yöneticisini oluşturur (parola sorulur)
-node apps/server/bin/console.ts setup --company-code ACME --company-name "Acme Ticaret A.Ş." \
-  --admin-name "Ad Soyad" --admin-email yonetici@ornek.com
+# İlk kurulum: base modülünü kurar, ilk şirketi ve sistem yöneticisini oluşturur.
+# Parola gizli girilir ve iki kez sorulur. Komut tek satırdır; Windows cmd'de de aynen çalışır.
+node apps/server/bin/console.ts setup --company-code ACME --company-name "Acme Ticaret A.Ş." --admin-name "Ad Soyad" --admin-email yonetici@ornek.com
 node apps/server/bin/console.ts modules:install example --enable
 npm run dev                                       # http://localhost:3333
 ```

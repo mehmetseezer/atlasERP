@@ -13,7 +13,7 @@
  *   node apps/server/bin/console.ts audit:verify      (audit hash zincirinin bütünlüğü)
  *   node apps/server/bin/console.ts key:generate [id]  (yeni alan şifreleme anahtarı; ATLAS_FIELD_KEYS başına eklenir)
  *   node apps/server/bin/console.ts key:rotate        (sırları etkin anahtarla yeniden şifreler)
- *   node apps/server/bin/console.ts secret:set <ad> [--company <id>]  (değer standart girdiden okunur)
+ *   node apps/server/bin/console.ts secret:set <ad> [--company <id>]  (değer sorulur)
  *   node apps/server/bin/console.ts secret:list       (değerleri göstermeden)
  *   node apps/server/bin/console.ts param:list        (tarihli parametreler ve bugünkü değerleri)
  *   node apps/server/bin/console.ts param:set <anahtar> --from YYYY-AA-GG --value <json> [--company <id>]
@@ -23,11 +23,14 @@
  *   node apps/server/bin/console.ts schedule:list     (zamanlanmış işler ve sonraki çalışma)
  *   node apps/server/bin/console.ts schedule:run [ad] (vakti gelenleri ya da verilen zamanlamayı kuyruğa alır)
  *   node apps/server/bin/console.ts setup --company-code ACME --company-name "Acme A.Ş." [--tax-number <vkn>] --admin-name "Ad Soyad" --admin-email <e-posta>
- *                                     (ilk kurulum: base modülünü kurar, ilk şirketi ve yöneticiyi oluşturur; parola standart girdiden)
- *   node apps/server/bin/console.ts user:password <e-posta> [--must-change]  (parola standart girdiden okunur)
+ *                                     (ilk kurulum: base modülünü kurar, ilk şirketi ve yöneticiyi oluşturur; parola sorulur)
+ *   node apps/server/bin/console.ts user:password <e-posta> [--must-change]  (parola sorulur)
  *   node apps/server/bin/console.ts ops:health        (ayrıntılı sağlık + metrikler)
  *   node apps/server/bin/console.ts db:backup         (yedek dizinine anlık yedek)
  *   node apps/server/bin/console.ts db:restore <yedek-dosyası>   (uygulama durmuşken; önce güvenlik yedeği alır)
+ *
+ * Gizli değerler terminalde gizli girilir (parolalar iki kez sorulur); borudan da verilebilir:
+ *   echo <değer> | node apps/server/bin/console.ts secret:set <ad>
  *
  * outbox:* komutları PDF 6.4 ve 9'daki operatör araçlarının ilk hâlidir.
  */
@@ -38,6 +41,7 @@ import { ServicesTokens } from '@atlas/core-services'
 import { restoreDatabase } from '@atlas/core-data'
 import { basename, join, resolve } from 'node:path'
 import { createApplication } from '../start/kernel.ts'
+import { readSecret } from './secret-input.ts'
 
 const [command = 'modules:status', id, ...flags] = process.argv.slice(2)
 let app = createApplication({ profile: 'console' })
@@ -67,12 +71,6 @@ try {
   const flag = (name: string) => {
     const i = flags.indexOf(name)
     return i >= 0 ? flags[i + 1] : undefined
-  }
-  const readSecret = async (label: string) => {
-    if (process.stdin.isTTY) process.stderr.write(`${label}: `)
-    const chunks: Buffer[] = []
-    for await (const chunk of process.stdin) chunks.push(chunk as Buffer)
-    return Buffer.concat(chunks).toString('utf8').replace(/\r?\n$/, '')
   }
   const asSystem = <T>(fn: () => Promise<T>) => app.context.run({ principal: SYSTEM_PRINCIPAL }, fn)
   const requireId = () => {
@@ -136,11 +134,18 @@ try {
       if (id) {
         const reasonIndex = flags.indexOf('--reason')
         const reason = reasonIndex >= 0 ? (flags[reasonIndex + 1] ?? 'operatör') : 'operatör'
-        if (!(await outbox.deadLetter(id, app.context.now(), reason))) throw new Error(`${id}: bekleyen olay bulunamadı`)
+        if (!(await outbox.deadLetter(id, app.context.now(), reason)))
+          throw new Error(`${id}: bekleyen olay bulunamadı`)
         console.log(`${id} dead-letter’a taşındı`)
       } else {
         console.table(
-          (await outbox.list('dead')).map((r) => ({ id: r.id, olay: r.name, aggregate: r.aggregateId, deneme: r.attempts, hata: r.lastError }))
+          (await outbox.list('dead')).map((r) => ({
+            id: r.id,
+            olay: r.name,
+            aggregate: r.aggregateId,
+            deneme: r.attempts,
+            hata: r.lastError,
+          }))
         )
       }
       break
@@ -160,12 +165,16 @@ try {
     }
     case 'outbox:purge': {
       const result = await app.dispatcher().purge()
-      console.log(`silinen: ${result.outbox} outbox olayı, ${result.inbox} inbox kaydı, ${result.idempotency} tekrar koruması kaydı`)
+      console.log(
+        `silinen: ${result.outbox} outbox olayı, ${result.inbox} inbox kaydı, ${result.idempotency} tekrar koruması kaydı`
+      )
       break
     }
     case 'key:generate': {
       console.log(generateFieldKey(id ?? `k${app.context.now().toISOString().slice(0, 10).replace(/-/g, '')}`))
-      console.log('Bu değeri ATLAS_FIELD_KEYS listesinin başına ekleyin; eski anahtarları silmeden key:rotate çalıştırın.')
+      console.log(
+        'Bu değeri ATLAS_FIELD_KEYS listesinin başına ekleyin; eski anahtarları silmeden key:rotate çalıştırın.'
+      )
       break
     }
     case 'key:rotate': {
@@ -176,9 +185,7 @@ try {
     case 'secret:set': {
       const companyIndex = flags.indexOf('--company')
       const company = companyIndex >= 0 ? flags[companyIndex + 1] : ''
-      const chunks: Buffer[] = []
-      for await (const chunk of process.stdin) chunks.push(chunk as Buffer)
-      const value = Buffer.concat(chunks).toString('utf8').replace(/\r?\n$/, '')
+      const value = await readSecret('Değer')
       await app.context.run({}, () => app.container.resolve(SecurityTokens.Secrets).set(requireId(), value, company))
       console.log(`sır kaydedildi: ${requireId()} (${company || 'platform geneli'})`)
       break
@@ -186,13 +193,26 @@ try {
     case 'secret:list': {
       const rows = await app.container.resolve(SecurityTokens.Secrets).list()
       if (!rows.length) console.log('kayıtlı sır yok')
-      else console.table(rows.map((r) => ({ ad: r.name, şirket: r.companyId || '-', güncellendi: r.updatedAt })))
+      else
+        console.table(
+          rows.map((r) => ({
+            ad: r.name,
+            şirket: r.companyId || '-',
+            güncellendi: r.updatedAt,
+          }))
+        )
       break
     }
     case 'param:list': {
       const store = app.container.resolve(ServicesTokens.Parameters)
       const rows = []
-      for (const d of store.definitions()) rows.push({ anahtar: d.key, tür: d.type, ad: d.label, bugün: JSON.stringify(await app.context.run({}, () => store.get(d.key))) })
+      for (const d of store.definitions())
+        rows.push({
+          anahtar: d.key,
+          tür: d.type,
+          ad: d.label,
+          bugün: JSON.stringify(await app.context.run({}, () => store.get(d.key))),
+        })
       if (!rows.length) console.log('tanımlı parametre yok')
       else console.table(rows)
       break
@@ -202,7 +222,9 @@ try {
       const raw = flag('--value')
       if (!from || raw === undefined) throw new Error('param:set --from YYYY-AA-GG --value <json> bekler')
       await app.context.run({}, () =>
-        app.container.resolve(ServicesTokens.Parameters).set(requireId(), from, JSON.parse(raw) as unknown, { companyId: flag('--company') ?? '' })
+        app.container.resolve(ServicesTokens.Parameters).set(requireId(), from, JSON.parse(raw) as unknown, {
+          companyId: flag('--company') ?? '',
+        })
       )
       console.log(`parametre kaydedildi: ${requireId()} ${from} itibarıyla`)
       break
@@ -211,7 +233,16 @@ try {
       const queue = app.container.resolve(ServicesTokens.Jobs)
       console.table(await queue.status())
       const dead = await queue.list('dead', 20)
-      if (dead.length) console.table(dead.map((j) => ({ id: j.id, iş: j.name, şirket: j.companyId ?? '-', deneme: j.attempts, hata: j.lastError })))
+      if (dead.length)
+        console.table(
+          dead.map((j) => ({
+            id: j.id,
+            iş: j.name,
+            şirket: j.companyId ?? '-',
+            deneme: j.attempts,
+            hata: j.lastError,
+          }))
+        )
       break
     }
     case 'queue:retry': {
@@ -228,7 +259,16 @@ try {
     case 'schedule:list': {
       const rows = await app.container.resolve(ServicesTokens.Scheduler).list()
       if (!rows.length) console.log('zamanlanmış iş yok')
-      else console.table(rows.map((s) => ({ ad: s.name, cron: s.cron, şirket_bazlı: s.perCompany, son: s.lastRunAt ?? '-', sonraki: s.nextRunAt ?? '-' })))
+      else
+        console.table(
+          rows.map((s) => ({
+            ad: s.name,
+            cron: s.cron,
+            şirket_bazlı: s.perCompany,
+            son: s.lastRunAt ?? '-',
+            sonraki: s.nextRunAt ?? '-',
+          }))
+        )
       break
     }
     case 'schedule:run': {
@@ -258,11 +298,15 @@ try {
         if (!modules.isAvailable('base')) throw new Error('base modülü yüklenemedi; modules:status ile nedenine bakın')
       }
       const taxNumber = flag('--tax-number')
-      const password = await readSecret('Yönetici parolası')
+      const password = await readSecret('Yönetici parolası', { confirm: true })
       const { SetupInstallation } = await import('@atlas/addon-base/contracts')
       const result = await asSystem(() =>
         app.bus().dispatch(SetupInstallation, {
-          company: { code: companyCode, legalName: companyName, ...(taxNumber ? { taxNumber } : {}) },
+          company: {
+            code: companyCode,
+            legalName: companyName,
+            ...(taxNumber ? { taxNumber } : {}),
+          },
           admin: { name: adminName, email: adminEmail, password },
         })
       )
@@ -274,9 +318,12 @@ try {
       if (!modules.isAvailable('base')) throw new Error('base modülü etkin değil (önce setup)')
       const user = await app.container.resolve(SecurityTokens.IdentityBridge).findUserByEmail(email)
       if (!user) throw new Error(`kullanıcı bulunamadı: ${email}`)
-      const password = await readSecret('Yeni parola')
+      const password = await readSecret('Yeni parola', { confirm: true })
       await asSystem(() =>
-        app.container.resolve(SecurityTokens.Credentials).setPassword(user.id, password, { mustChange: flags.includes('--must-change'), email: user.email })
+        app.container.resolve(SecurityTokens.Credentials).setPassword(user.id, password, {
+          mustChange: flags.includes('--must-change'),
+          email: user.email,
+        })
       )
       await app.container.resolve(SecurityTokens.Sessions).destroyByUser(user.id)
       console.log(`parola güncellendi, açık oturumlar kapatıldı: ${email}`)
