@@ -2,8 +2,16 @@
 @if(signedIn)
   @component('ui::components/layout')
     @!component('ui::components/page_header', { title: 'Ana sayfa', statusText: (auth && auth.user ? 'Hoş geldiniz, ' + auth.user.fullName : '') })
+    @if(pendingApprovals)
+      <section class="ax-home__section" aria-labelledby="home-tasks">
+        <h2 id="home-tasks" class="ax-home__title">İşlerim</h2>
+        <div class="ax-tiles" data-testid="home-tasks">
+          @!component('ui::components/stat_card', { label: 'Onayımı bekleyenler', value: String(pendingApprovals.count), icon: 'ti ti-clipboard-check', href: pendingApprovals.href, highlight: pendingApprovals.count > 0 })
+        </div>
+      </section>
+    @end
     @if(sidebarMenus.length)
-      <section aria-labelledby="home-modules">
+      <section class="ax-home__section" aria-labelledby="home-modules">
         <h2 id="home-modules" class="ax-home__title">Modüller</h2>
         <div class="ax-home__grid" data-testid="module-shortcuts">
           @each(menu in sidebarMenus)
