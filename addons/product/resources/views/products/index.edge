@@ -1,0 +1,48 @@
+{{-- Ürün bilgileri · Ürün listeleri (Ürünler, Hizmetler) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: title, active: true }],
+    groups: [
+      { caption: 'Kayıt', items: canCreate ? [{ text: title === 'Hizmetler' ? 'Yeni hizmet' : 'Yeni ürün', icon: 'ti ti-plus', variant: 'primary', href: links.create }] : [] },
+      { caption: 'Görünüm', items: [{ text: includeInactive ? 'Yalnızca etkinler' : 'Pasifleri de göster', icon: 'ti ti-filter', href: links.toggleInactive }, ...(categoryName ? [{ text: 'Kategori filtresini kaldır', icon: 'ti ti-filter-off', href: links.clearCategory }] : [])] }
+    ]
+  })
+  @!component('ui::components/page_header', {
+    title: title,
+    breadcrumbs: [{ label: 'Ürün bilgileri' }, { label: title }],
+    meta: [{ text: products.length + (title === 'Hizmetler' ? ' hizmet' : ' ürün') }, ...(categoryName ? [{ icon: 'ti ti-category', text: categoryName }] : [])]
+  })
+  @include('product::partials/_messages')
+  @if(products.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Kod</th>
+        <th scope="col">Ad</th>
+        <th scope="col">Tür</th>
+        <th scope="col">Kategori</th>
+        <th scope="col">Birim</th>
+        <th scope="col" class="ax-num">Varyant</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(p in products)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(p.id) }}">{{ p.code }}</a></td>
+          <td>{{ p.name }}</td>
+          <td style="white-space: nowrap">{{ typeLabels[p.type] }}</td>
+          <td>{{ p.categoryName }}</td>
+          <td class="ax-mono">{{ p.uomCode }}</td>
+          <td class="ax-num">{{ p.variantCount }}</td>
+          <td style="white-space: nowrap">
+            @if(!p.isActive)
+              @!component('ui::components/badge', { text: 'Pasif', variant: 'neutral' })
+            @else
+              @!component('ui::components/badge', { text: lifecycleLabels[p.lifecycle], variant: lifecycleBadges[p.lifecycle] })
+            @end
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-package', title: empty, description: 'Sattığınız, satın aldığınız ve stokta tuttuğunuz kalemleri ürün kartı olarak açın; beden, renk gibi seçenekler için varyant üretin.' })
+  @end
+@end

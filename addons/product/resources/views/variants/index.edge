@@ -1,0 +1,34 @@
+{{-- Ürün bilgileri · Varyantlar --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Varyantlar', active: true }],
+    groups: [{ caption: 'Görünüm', items: [{ text: includeInactive ? 'Yalnızca etkinler' : 'Pasifleri de göster', icon: 'ti ti-filter', href: links.toggleInactive }] }]
+  })
+  @!component('ui::components/page_header', { title: 'Varyantlar', breadcrumbs: [{ label: 'Ürün bilgileri' }, { label: 'Varyantlar' }], meta: [{ text: variants.length + ' varyant' }] })
+  @if(variants.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Varyant kodu</th>
+        <th scope="col">Ad</th>
+        <th scope="col">Tür</th>
+        <th scope="col">Birincil barkod</th>
+        <th scope="col">Ağırlık</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(x in variants)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(x.id) }}">{{ x.code }}</a></td>
+          <td><a href="{{ links.product(x.templateId) }}">{{ x.name }}</a></td>
+          <td style="white-space: nowrap">{{ typeLabels[x.type] }}</td>
+          <td class="ax-mono">{{ x.barcodePrimary || '' }}</td>
+          <td style="white-space: nowrap">{{ x.weightText }}</td>
+          <td>
+            @!component('ui::components/badge', { text: x.isActive ? 'Etkin' : 'Pasif', variant: x.isActive ? 'success' : 'neutral' })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-packages', title: 'Henüz varyant yok', description: 'Her ürün en az bir varyantla açılır. Renk, beden gibi seçenekleri ürün kartının Varyantlar bölümünden üretin.' })
+  @end
+@end

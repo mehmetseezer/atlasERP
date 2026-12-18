@@ -1,0 +1,50 @@
+{
+  "id": "product",
+  "name": "Ürün bilgileri",
+  "version": "1.0.0",
+  "entry": "./index.ts",
+  "trust": "internal",
+  "platform": {
+    "core": "^1.0.0",
+    "sdk": "^1.0.0"
+  },
+  "dependencies": {
+    "required": {
+      "base": "^1.0.0"
+    },
+    "optional": {}
+  },
+  "capabilities": ["routes", "views", "navigation", "migrations", "events"],
+  "data": {
+    "tablePrefix": "product_",
+    "tables": [
+      { "name": "product_categories", "scope": "company" },
+      { "name": "product_attributes", "scope": "company" },
+      { "name": "product_attribute_values", "scope": "company" },
+      { "name": "product_templates", "scope": "company" },
+      { "name": "product_template_attributes", "scope": "company" },
+      { "name": "product_variants", "scope": "company" },
+      { "name": "product_barcodes", "scope": "company" },
+      { "name": "product_uom_conversions", "scope": "company" }
+    ]
+  },
+  "events": {
+    "publishes": [
+      { "name": "product.product-created.v1", "realtime": false },
+      { "name": "product.product-updated.v1", "realtime": false }
+    ],
+    "subscribes": []
+  },
+  "permissions": [
+    "product.product.read",
+    "product.product.create",
+    "product.product.update",
+    "product.product.delete",
+    "product.product.export",
+    "product.product.import",
+    "product.pricelist.read",
+    "product.pricelist.manage",
+    "product.cost.read",
+    "product.settings.manage"
+  ]
+}

@@ -1,0 +1,294 @@
+{{-- Ürün bilgileri · Ürün kartı (Modül Kitapçığı product: Genel, Varyantlar, Birimler ve barkodlar, Stok, Vergi, Teknik özellikler, Ek bilgiler) --}}
+@let(err = (k) => failure && failure.fields[k])
+@let(serr = (name, k) => section && section.section === name && section.failure.fields[k])
+@let(sval = (name, k, fallback) => section && section.section === name && section.values ? section.values[k] : fallback)
+@let(v = values)
+@let(locked = !canEdit)
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: product ? 'Ürün' : 'Yeni ürün', active: true }],
+    groups: canEdit ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'product-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] }] : []
+  })
+  <div style="height: 14px"></div>
+  @if(product)
+    @!component('ui::components/record_header', {
+      number: product.code,
+      title: product.name,
+      variant: product.isActive ? 'primary' : 'neutral',
+      badge: product.isActive ? { text: lifecycleLabels[product.lifecycle], variant: lifecycleBadges[product.lifecycle] } : { text: 'Pasif', variant: 'neutral' },
+      meta: [
+        { icon: 'ti ti-package', text: typeLabels[product.type] },
+        { icon: 'ti ti-ruler', text: summary.uom },
+        ...(summary.category ? [{ icon: 'ti ti-category', text: summary.category }] : []),
+        { icon: 'ti ti-packages', text: product.variantCount + ' varyant' }
+      ]
+    })
+  @else
+    @!component('ui::components/page_header', { title: 'Yeni ürün', breadcrumbs: [{ label: 'Ürün bilgileri' }, { label: 'Ürünler', url: links.index }, { label: 'Yeni' }] })
+  @end
+  @include('product::partials/_messages')
+  @if(section)
+    @!component('ui::components/alert', { variant: 'danger', message: section.failure.message, layout: 'singleline' })
+    @if(links.existingVariant)
+      <p style="margin: 6px 0 0"><a href="{{ links.existingVariant }}">Barkodun kayıtlı olduğu varyantı aç</a></p>
+    @end
+    <div style="height: 12px"></div>
+  @end
+  <div class="ax-workarea">
+    <div class="ax-workarea__main">
+      <form id="product-form" method="POST" action="{{ links.action }}" data-turbo="false">
+        {{ csrfField() }}
+        @if(product)
+          <input type="hidden" name="version" value="{{ product.version }}" />
+        @end
+        @component('ui::components/accordion', { title: 'Genel', open: true, summary: product ? [{ label: 'Tür', value: typeLabels[product.type] }, { label: 'Kategori', value: summary.category || '–' }, { label: 'Satılabilir', value: product.canBeSold ? 'Evet' : 'Hayır' }, { label: 'Alınabilir', value: product.canBePurchased ? 'Evet' : 'Hayır' }] : null })
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'Kimlik' })
+              @!component('ui::components/input', { name: 'code', label: 'Ürün kodu', value: v.code, readonly: locked, error: err('code'), hint: product ? 'Özelliksiz ürünün varyant kodu da değişir' : 'Boş bırakırsanız UR-000001 biçiminde verilir' })
+              @!component('ui::components/input', { name: 'name', label: 'Ürün adı', value: v.name, required: true, readonly: locked, error: err('name') })
+              @!component('ui::components/select', { name: 'type', label: 'Ürün türü', value: v.type, options: typeOptions, required: true, disabled: locked, error: err('type'), hint: 'Stok hareketi gördükten sonra değiştirilemez' })
+              @!component('ui::components/select', { name: 'categoryId', label: 'Kategori', value: v.categoryId, options: categoryOptions, searchable: true, placeholder: categoryOptions.length ? 'Yok' : 'Henüz kategori tanımlanmadı', disabled: locked || !categoryOptions.length, error: err('categoryId') })
+            @end
+            @component('ui::components/field_group', { title: 'Kullanım' })
+              @!component('ui::components/switch', { name: 'canBeSold', value: 'true', checked: v.canBeSold, label: 'Satılabilir', description: 'Satış belgelerinde seçilebilir.', disabled: locked })
+              @!component('ui::components/switch', { name: 'canBePurchased', value: 'true', checked: v.canBePurchased, label: 'Satın alınabilir', description: 'Satın alma belgelerinde seçilebilir.', disabled: locked })
+              @!component('ui::components/switch', { name: 'canBeManufactured', value: 'true', checked: v.canBeManufactured, label: 'Üretilebilir', description: 'Ürün ağacı ve üretim emrinde kullanılır.', disabled: locked })
+              @if(product)
+                @!component('ui::components/switch', { name: 'isActive', value: 'true', checked: v.isActive, label: 'Etkin', description: 'Pasif ürün yeni belgede seçilemez.', disabled: locked })
+              @end
+            @end
+          </div>
+        @end
+        @component('ui::components/accordion', { title: 'Birimler', open: !product || Boolean(err('uomCode') || err('saleUomCode') || err('purchaseUomCode')), summary: product ? [{ label: 'Stok', value: summary.uom }, { label: 'Satış', value: summary.sale }, { label: 'Alış', value: summary.purchase }] : null })
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'Ölçü birimleri' })
+              @!component('ui::components/select', { name: 'uomCode', label: 'Stok birimi', value: v.uomCode, options: unitOptions, searchable: true, required: true, disabled: locked, error: err('uomCode'), hint: 'Stok ve maliyet bu birimle tutulur' })
+              @!component('ui::components/select', { name: 'saleUomCode', label: 'Satış birimi', value: v.saleUomCode, options: product ? convertibleOptions : unitOptions, searchable: true, placeholder: 'Stok birimi', disabled: locked, error: err('saleUomCode') })
+              @!component('ui::components/select', { name: 'purchaseUomCode', label: 'Alış birimi', value: v.purchaseUomCode, options: product ? convertibleOptions : unitOptions, searchable: true, placeholder: 'Stok birimi', disabled: locked, error: err('purchaseUomCode'), hint: product ? 'Listede yoksa aşağıdan birim çevrimi ekleyin' : '' })
+            @end
+          </div>
+        @end
+        @component('ui::components/accordion', { title: 'Stok', open: !product, summary: product ? [{ label: 'Takip', value: trackingLabels[product.tracking] }, { label: 'Raf ömrü', value: product.shelfLifeDays ? product.shelfLifeDays + ' gün' : '–' }] : null })
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'Takip' })
+              @!component('ui::components/select', { name: 'tracking', label: 'Takip türü', value: v.tracking, options: trackingOptions, disabled: locked, error: err('tracking'), hint: 'Yalnızca stoklu üründe; stok hareketi gördükten sonra değiştirilemez' })
+              @!component('ui::components/input', { name: 'shelfLifeDays', label: 'Raf ömrü (gün)', value: v.shelfLifeDays, readonly: locked, error: err('shelfLifeDays'), attributes: { inputmode: 'numeric' } })
+            @end
+          </div>
+        @end
+        @component('ui::components/accordion', { title: 'Teknik özellikler', open: false, summary: product ? [{ label: 'Ağırlık', value: summary.weight || '–' }, { label: 'Hacim', value: summary.volume || '–' }, { label: 'Ölçüler', value: product.dimensions || '–' }] : null })
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'Ölçüler' })
+              @!component('ui::components/input', { name: 'weight', label: 'Ağırlık (kg)', value: v.weight, readonly: locked, error: err('weight'), attributes: { inputmode: 'decimal' } })
+              @!component('ui::components/input', { name: 'volume', label: 'Hacim (m³)', value: v.volume, readonly: locked, error: err('volume'), attributes: { inputmode: 'decimal' } })
+              @!component('ui::components/input', { name: 'dimensions', label: 'Ölçüler', value: v.dimensions, readonly: locked, error: err('dimensions'), hint: 'En × boy × yükseklik (ör. 30 × 20 × 10 cm)' })
+            @end
+          </div>
+        @end
+        @component('ui::components/accordion', { title: 'Vergi', open: Boolean(err('gtipCode')), summary: product ? [{ label: 'GTİP', value: product.gtipCode || '–' }] : null })
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'Gümrük' })
+              @!component('ui::components/input', { name: 'gtipCode', label: 'GTİP kodu', value: v.gtipCode, readonly: locked, error: err('gtipCode'), hint: '12 hane; ihracat faturasında zorunlu', attributes: { inputmode: 'numeric', maxlength: 12 } })
+            @end
+          </div>
+        @end
+        @if(customFields.definitions.length)
+          @component('ui::components/accordion', { title: 'Ek bilgiler', open: !product || customFields.open, summary: product ? customFields.summary : null })
+            @!component('ui::components/custom_fields', { definitions: customFields.definitions, values: customFields.values, errors: customFields.errors, disabled: locked })
+          @end
+        @end
+        @component('ui::components/accordion', { title: 'Açıklama', open: false })
+          @!component('ui::components/textarea', { name: 'description', label: 'Açıklama', value: v.description, rows: 3, readonly: locked, error: err('description'), maxlength: 4000 })
+        @end
+      </form>
+      @if(product)
+        <div id="attributes"></div>
+        <div id="variants"></div>
+        @component('ui::components/accordion', { title: 'Varyantlar', open: true, summary: [{ label: 'Özellik', value: summary.lines.length ? summary.lines.map((l) => l.attributeName).join(', ') : 'Yok' }, { label: 'Etkin varyant', value: String(product.variantCount) }] })
+          @if(canEdit)
+            @if(attributes.length)
+              <form method="POST" action="{{ links.attributes }}" data-turbo="false">
+                {{ csrfField() }}
+                <div class="ax-form-grid">
+                  @each((a, i) in attributes)
+                    @component('ui::components/field_group', { title: a.name })
+                      <input type="hidden" name="lines[{{ i }}][attributeId]" value="{{ a.id }}" />
+                      <div style="display: flex; flex-direction: column; gap: 2px">
+                      @each(val in a.values)
+                        @!component('ui::components/checkbox', { name: 'lines[' + i + '][valueIds][]', id: 'val-' + val.id, value: val.id, checked: (product.attributes.find((l) => l.attributeId === a.id) || { valueIds: [] }).valueIds.includes(val.id), label: val.name })
+                      @end
+                      </div>
+                    @end
+                  @end
+                </div>
+                @if(serr('attributes', 'lines'))
+                  <p class="ax-field__error">{{ serr('attributes', 'lines') }}</p>
+                @end
+                <div style="margin: 4px 0 14px">
+                  @!component('ui::components/button', { text: 'Özellikleri kaydet', icon: 'ti ti-device-floppy', type: 'submit', size: 'sm', variant: 'secondary' })
+                </div>
+              </form>
+            @else
+              <p class="ax-muted" style="margin: 0 0 12px">Varyant üretmek için önce <a href="{{ links.attributeSetup }}">Özellikler</a> sayfasında renk, beden gibi özellikleri tanımlayın.</p>
+            @end
+            @if(combinations.length)
+              <form method="POST" action="{{ links.variants }}" data-turbo="false" x-data="{ all: true }">
+                {{ csrfField() }}
+                @component('ui::components/field_group', { title: 'Üretilecek kombinasyonlar (' + combinations.length + ')' })
+                  <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 2px 16px">
+                    @each(c in combinations)
+                      @!component('ui::components/checkbox', { name: c.exists ? '' : 'combinations[]', id: 'combo-' + c.value.replace(/,/g, '-'), value: c.value, checked: true, disabled: c.exists, label: c.label + (c.exists ? ' (var)' : '') })
+                    @end
+                  </div>
+                @end
+                @if(serr('variants', 'combinations'))
+                  <p class="ax-field__error">{{ serr('variants', 'combinations') }}</p>
+                @end
+                <div style="margin: 4px 0 14px">
+                  @!component('ui::components/button', { text: 'Seçilenleri üret', icon: 'ti ti-versions', type: 'submit', size: 'sm', variant: 'secondary' })
+                </div>
+              </form>
+            @elseif(tooManyCombinations)
+              @!component('ui::components/alert', { variant: 'warning', message: 'Seçili değerlerle 500\'den fazla kombinasyon çıkıyor. Değer sayısını azaltın.', layout: 'singleline' })
+            @end
+          @end
+          @component('ui::components/data_table', {})
+            @slot('header')
+              <th scope="col">Varyant kodu</th>
+              <th scope="col">Seçenekler</th>
+              <th scope="col">Birincil barkod</th>
+              <th scope="col">Ağırlık</th>
+              <th scope="col">Durum</th>
+            @end
+            @each(x in summary.variants)
+              <tr>
+                <td style="white-space: nowrap"><a href="{{ links.variant(x.id) }}">{{ x.code }}</a></td>
+                <td>{{ x.nameSuffix || '–' }}</td>
+                <td class="ax-mono">{{ x.barcodePrimary || '' }}</td>
+                <td style="white-space: nowrap">{{ x.weightText }}</td>
+                <td>
+                  @!component('ui::components/badge', { text: x.isActive ? 'Etkin' : 'Pasif', variant: x.isActive ? 'success' : 'neutral' })
+                </td>
+              </tr>
+            @end
+          @end
+        @end
+        <div id="conversions"></div>
+        @component('ui::components/accordion', { title: 'Birim çevrimleri', open: true, summary: [{ label: 'Çevrim', value: String(product.conversions.length) }] })
+          @if(summary.conversions.length)
+            @component('ui::components/data_table', {})
+              @slot('header')
+                <th scope="col">Çevrim</th>
+                <th scope="col" style="width: 1%"></th>
+              @end
+              @each(c in summary.conversions)
+                <tr>
+                  <td>{{ c.text }}</td>
+                  <td>
+                    @if(canEdit)
+                      <form method="POST" action="{{ links.removeConversion(c.id) }}" data-turbo="false">
+                        {{ csrfField() }}
+                        @!component('ui::components/button', { text: 'Kaldır', icon: 'ti ti-trash', type: 'submit', size: 'sm', variant: 'subtle' })
+                      </form>
+                    @end
+                  </td>
+                </tr>
+              @end
+            @end
+          @else
+            <p class="ax-muted" style="margin: 0 0 8px">Ürüne özel çevrim yok. Aynı türdeki birimler (kg ↔ g, lt ↔ ml) kendiliğinden çevrilir; koli, paket gibi birimler için çevrim tanımlayın.</p>
+          @end
+          @if(canEdit)
+            <form style="margin-top: 16px" method="POST" action="{{ links.conversions }}" data-turbo="false">
+              {{ csrfField() }}
+              @component('ui::components/field_group', { title: 'Yeni çevrim' })
+                <div class="ax-form-grid">
+                  @!component('ui::components/select', { name: 'fromUomCode', label: '1 birim', value: sval('conversions', 'fromUomCode', ''), options: unitOptions, searchable: true, placeholder: 'Seçin (ör. Koli)', error: serr('conversions', 'fromUomCode') })
+                  @!component('ui::components/input', { name: 'factor', label: 'Eşittir', value: sval('conversions', 'factor', ''), error: serr('conversions', 'factor'), attributes: { inputmode: 'decimal' }, placeholder: '12' })
+                  @!component('ui::components/select', { name: 'toUomCode', label: 'Birim', value: sval('conversions', 'toUomCode', product.uomCode), options: unitOptions, searchable: true, error: serr('conversions', 'toUomCode') })
+                </div>
+                <div>
+                  @!component('ui::components/button', { text: 'Çevrimi ekle', icon: 'ti ti-plus', type: 'submit', size: 'sm', variant: 'secondary' })
+                </div>
+              @end
+            </form>
+          @end
+        @end
+        <div id="barcodes"></div>
+        @component('ui::components/accordion', { title: 'Barkodlar', open: true, summary: [{ label: 'Barkod', value: String(product.barcodes.length) }] })
+          @if(summary.barcodes.length)
+            @component('ui::components/data_table', {})
+              @slot('header')
+                <th scope="col">Barkod</th>
+                <th scope="col">Tür</th>
+                <th scope="col">Varyant</th>
+                <th scope="col">Ambalaj</th>
+                <th scope="col">Birincil</th>
+                <th scope="col" style="width: 1%"></th>
+              @end
+              @each(b in summary.barcodes)
+                <tr>
+                  <td class="ax-mono">{{ b.barcode }}</td>
+                  <td>{{ barcodeLabels[b.type] }}</td>
+                  <td style="white-space: nowrap"><a href="{{ links.variant(b.variantId) }}">{{ b.variantCode }}</a></td>
+                  <td>{{ b.unitText }}</td>
+                  <td>{{ b.isPrimary ? 'Evet' : '' }}</td>
+                  <td>
+                    @if(canEdit)
+                      <form method="POST" action="{{ links.removeBarcode(b.id) }}" data-turbo="false">
+                        {{ csrfField() }}
+                        @!component('ui::components/button', { text: 'Kaldır', icon: 'ti ti-trash', type: 'submit', size: 'sm', variant: 'subtle' })
+                      </form>
+                    @end
+                  </td>
+                </tr>
+              @end
+            @end
+          @else
+            <p class="ax-muted" style="margin: 0 0 8px">Barkod yok.</p>
+          @end
+          @if(canEdit && variantOptions.length)
+            <form style="margin-top: 16px" method="POST" action="{{ links.barcodes }}" data-turbo="false">
+              {{ csrfField() }}
+              @component('ui::components/field_group', { title: 'Yeni barkod' })
+                <div class="ax-form-grid">
+                  @!component('ui::components/select', { name: 'variantId', label: 'Varyant', value: sval('barcodes', 'variantId', variantOptions[0].value), options: variantOptions, searchable: variantOptions.length > 8, required: true, error: serr('barcodes', 'variantId') })
+                  @!component('ui::components/input', { name: 'barcode', label: 'Barkod', value: sval('barcodes', 'barcode', ''), required: true, error: serr('barcodes', 'barcode'), attributes: { autocomplete: 'off' } })
+                  @!component('ui::components/select', { name: 'type', label: 'Tür', value: sval('barcodes', 'type', 'ean13'), options: barcodeOptions, error: serr('barcodes', 'type') })
+                  @!component('ui::components/select', { name: 'uomCode', label: 'Ambalaj birimi', value: sval('barcodes', 'uomCode', ''), options: convertibleOptions, placeholder: 'Stok birimi', error: serr('barcodes', 'uomCode') })
+                  @!component('ui::components/input', { name: 'qty', label: 'Ambalajdaki miktar', value: sval('barcodes', 'qty', ''), placeholder: '1', error: serr('barcodes', 'qty'), attributes: { inputmode: 'decimal' } })
+                </div>
+                @!component('ui::components/checkbox', { name: 'isPrimary', id: 'barcode-primary', value: 'true', checked: sval('barcodes', 'isPrimary', false), label: 'Birincil barkod' })
+                <div>
+                  @!component('ui::components/button', { text: 'Barkodu ekle', icon: 'ti ti-plus', type: 'submit', size: 'sm', variant: 'secondary' })
+                </div>
+              @end
+            </form>
+          @end
+        @end
+      @end
+    </div>
+    @if(product)
+      @component('ui::components/factbox_pane', { boxes: [{ id: 'units', title: 'Birimler' }, { id: 'barcode', title: 'Birincil barkod' }] })
+        @slot('units')
+          <div class="ax-factbox__text">
+            Stok: {{ summary.uom }}<br />
+            Satış: {{ summary.sale }}<br />
+            Alış: {{ summary.purchase }}
+            @each(c in summary.conversions)
+              <br />{{ c.text }}
+            @end
+          </div>
+        @end
+        @slot('barcode')
+          @if(summary.primaryBarcode)
+            <div class="ax-factbox__text ax-mono">{{ summary.primaryBarcode }}</div>
+          @else
+            <div class="ax-factbox__text">Barkod girilmemiş.</div>
+          @end
+        @end
+      @end
+    @end
+  </div>
+@end

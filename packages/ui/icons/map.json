@@ -175,5 +175,12 @@
   "map-pin": "location",
   "wallet": "wallet",
   "credit-card": "credit_card_person",
-  "upload": "arrow_upload"
+  "upload": "arrow_upload",
+  "package": "box",
+  "packages": "box_multiple",
+  "barcode": "barcode_scanner",
+  "category": "text_bullet_list_tree",
+  "color-swatch": "color",
+  "versions": "branch_fork",
+  "tool": "wrench"
 }
