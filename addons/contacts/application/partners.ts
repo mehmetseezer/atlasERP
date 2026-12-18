@@ -1,0 +1,995 @@
+/**
+ * Cari kartı, adres, iletişim kişisi, banka hesabı ve cari grubu işleyicileri
+ * (Modül Kitapçığı contacts, "İş kuralları" 1–4 ve 8).
+ */
+import { ConflictError, NotFoundError, ValidationError, normalizeIban } from '@atlas/kernel'
+import {
+  EMAIL,
+  ID,
+  InputReader,
+  type CommandHandlerRegistration,
+  type HandlerContext,
+  type QueryHandlerRegistration,
+} from '@atlas/sdk'
+import {
+  CreatePartner,
+  CreatePartnerGroup,
+  FindPartners,
+  GetPartner,
+  GetPartnerAddresses,
+  GetPartnerLookups,
+  GetPartnerTaxProfile,
+  ListPartnerGroups,
+  ListPartners,
+  PartnerCreatedV1,
+  PartnerUpdatedV1,
+  RemovePartnerAddress,
+  RemovePartnerBankAccount,
+  RemovePartnerPerson,
+  SavePartnerAddress,
+  SavePartnerBankAccount,
+  SavePartnerPerson,
+  UpdatePartner,
+  UpdatePartnerGroup,
+  type AddressDto,
+  type AddressInput,
+  type AddressTypeDto,
+  type BankAccountDto,
+  type BankAccountInput,
+  type PartnerDetailDto,
+  type PartnerDto,
+  type PartnerGroupDto,
+  type PartnerGroupInput,
+  type PartnerLookupsDto,
+  type LookupSet,
+  type PartnerInput,
+  type PartnerRoleDto,
+  type PartnerSummaryDto,
+  type PartnerTaxProfileDto,
+  type PersonDto,
+  type PersonInput,
+  type PersonRoleDto,
+} from '../contracts/index.ts'
+import {
+  ADDRESS_TYPES,
+  PARTNER_CODE,
+  PARTNER_KINDS,
+  PARTNER_ROLES,
+  PERSON_ROLES,
+  ibanIssue,
+  missingInfo,
+  taxIdentityIssues,
+  type PartnerKind,
+} from '../domain/partner.ts'
+import type { ReferenceData } from './ports/reference-data.ts'
+import type { AddressRow, BankAccountRow, ContactsTables, GroupRow, PartnerRow, PersonRow } from './rows.ts'
+
+export const PARTNER_SEQUENCE = {
+  code: 'contacts.partner',
+  pattern: 'CR-{SEQ:6}',
+  reset: 'never',
+  label: 'Cari kodu',
+} as const
+
+const READ = { permission: 'contacts.partner.read' } as const
+const CREATE = { permission: 'contacts.partner.create' } as const
+const UPDATE = { permission: 'contacts.partner.update' } as const
+const SETTINGS = { permission: 'contacts.settings.manage' } as const
+
+const COUNTRY = /^[A-Z]{2}$/
+const CURRENCY = /^[A-Z]{3}$/
+const DIGITS = /^\d+$/
+
+export interface ContactsDeps {
+  readonly t: ContactsTables
+  readonly refs: ReferenceData
+}
+
+// --- Eşleme ------------------------------------------------------------------------------
+
+const rolesOf = (r: PartnerRow): PartnerRoleDto[] => [
+  ...(r.is_customer ? (['customer'] as const) : []),
+  ...(r.is_supplier ? (['supplier'] as const) : []),
+  ...(r.is_prospect ? (['prospect'] as const) : []),
+]
+
+function toPartner(r: PartnerRow): PartnerDto {
+  return {
+    id: r.id,
+    code: r.code,
+    kind: r.kind as PartnerKind,
+    name: r.name,
+    shortName: r.short_name,
+    taxNumber: r.tax_number,
+    nationalId: r.national_id,
+    taxOfficeId: r.tax_office_id,
+    foreignTaxId: r.foreign_tax_id,
+    countryCode: r.country_code,
+    roles: rolesOf(r),
+    groupId: r.group_id,
+    salesRepUserId: r.sales_rep_user_id,
+    currencyCode: r.currency_code,
+    paymentTermCustomerId: r.payment_term_customer_id,
+    paymentTermSupplierId: r.payment_term_supplier_id,
+    incoterm: r.incoterm,
+    riskStatus: r.risk_status as PartnerDto['riskStatus'],
+    email: r.email,
+    phone: r.phone,
+    website: r.website,
+    mersisNo: r.mersis_no,
+    notes: r.notes,
+    isActive: r.is_active === 1,
+    version: r.version,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  }
+}
+
+function toSummary(r: PartnerRow, cityCode: string): PartnerSummaryDto {
+  return {
+    id: r.id,
+    code: r.code,
+    kind: r.kind as PartnerKind,
+    name: r.name,
+    roles: rolesOf(r),
+    taxId: r.tax_number || r.national_id || r.foreign_tax_id,
+    countryCode: r.country_code,
+    cityCode,
+    phone: r.phone,
+    email: r.email,
+    groupId: r.group_id,
+    riskStatus: r.risk_status as PartnerSummaryDto['riskStatus'],
+    isActive: r.is_active === 1,
+  }
+}
+
+const toAddress = (r: AddressRow): AddressDto => ({
+  id: r.id,
+  partnerId: r.partner_id,
+  type: r.type as AddressTypeDto,
+  name: r.name,
+  line1: r.line1,
+  line2: r.line2,
+  districtId: r.district_id,
+  cityCode: r.city_code,
+  postalCode: r.postal_code,
+  countryCode: r.country_code,
+  isDefault: r.is_default === 1,
+  deliveryNotes: r.delivery_notes,
+})
+
+const toPerson = (r: PersonRow): PersonDto => ({
+  id: r.id,
+  partnerId: r.partner_id,
+  name: r.name,
+  title: r.title,
+  department: r.department,
+  email: r.email,
+  phone: r.phone,
+  mobile: r.mobile,
+  isPrimary: r.is_primary === 1,
+  roles: r.roles ? (r.roles.split(',') as PersonRoleDto[]) : [],
+})
+
+const toBankAccount = (r: BankAccountRow): BankAccountDto => ({
+  id: r.id,
+  partnerId: r.partner_id,
+  bankId: r.bank_id,
+  branchName: r.branch_name,
+  iban: r.iban,
+  accountNo: r.account_no,
+  currencyCode: r.currency_code,
+  isDefault: r.is_default === 1,
+})
+
+const ADDRESS_ORDER: Record<string, number> = { invoice: 0, head_office: 1, delivery: 2, branch: 3, other: 4 }
+const sortAddresses = (rows: AddressRow[]) =>
+  [...rows].sort(
+    (a, b) =>
+      (ADDRESS_ORDER[a.type] ?? 9) - (ADDRESS_ORDER[b.type] ?? 9) ||
+      b.is_default - a.is_default ||
+      a.created_at.localeCompare(b.created_at)
+  )
+
+// --- Girdi okuma -------------------------------------------------------------------------
+
+const opt = <K extends string, V>(key: K, value: V | undefined | '') =>
+  (value === undefined || value === '' ? {} : { [key]: value }) as Partial<Record<K, V>>
+
+function readPartner(r: InputReader): PartnerInput {
+  const code = r.text('code', { max: 30 })?.toUpperCase()
+  if (code && !PARTNER_CODE.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, . - _ (en çok 30)' })
+  const kind = r.text('kind', { required: true }) ?? ''
+  if (kind && !PARTNER_KINDS.includes(kind as PartnerKind)) r.issues.push({ path: 'kind', message: 'geçersiz değer' })
+  const roles = r.list('roles', { pattern: /^(customer|supplier|prospect)$/ }) as PartnerRoleDto[]
+  if (roles.length === 0) r.issues.push({ path: 'roles', message: 'en az bir rol seçin' })
+  const isActive = r.bool('isActive')
+  return {
+    ...opt('code', code),
+    kind: kind as PartnerKind,
+    name: r.text('name', { required: true, max: 250 }) ?? '',
+    ...opt('shortName', r.text('shortName', { max: 60 })),
+    countryCode: r.text('countryCode', { required: true, pattern: COUNTRY, patternMessage: 'ülke kodu (TR)' }) ?? '',
+    ...opt('taxNumber', r.text('taxNumber', { max: 10, pattern: DIGITS, patternMessage: 'yalnızca rakam' })),
+    ...opt('nationalId', r.text('nationalId', { max: 11, pattern: DIGITS, patternMessage: 'yalnızca rakam' })),
+    ...opt('taxOfficeId', r.text('taxOfficeId', { pattern: ID })),
+    ...opt('foreignTaxId', r.text('foreignTaxId', { max: 30 })),
+    roles,
+    ...opt('groupId', r.text('groupId', { pattern: ID })),
+    ...opt('currencyCode', r.text('currencyCode', { pattern: CURRENCY })),
+    ...opt('paymentTermCustomerId', r.text('paymentTermCustomerId', { pattern: ID })),
+    ...opt('paymentTermSupplierId', r.text('paymentTermSupplierId', { pattern: ID })),
+    ...opt('incoterm', r.text('incoterm', { pattern: CURRENCY, patternMessage: 'Incoterms kodu (EXW)' })),
+    ...opt('email', r.text('email', { max: 254, pattern: EMAIL, patternMessage: 'geçerli bir e-posta değil' })),
+    ...opt('phone', r.text('phone', { max: 30 })),
+    ...opt('website', r.text('website', { max: 200 })),
+    ...opt('mersisNo', r.text('mersisNo', { max: 16, pattern: /^\d{16}$/, patternMessage: '16 haneli olmalı' })),
+    ...opt('notes', r.text('notes', { max: 2000 })),
+    ...(isActive === undefined ? {} : { isActive }),
+  }
+}
+
+// --- Yardımcılar -------------------------------------------------------------------------
+
+const partnerNotFound = () => new NotFoundError('Cari bulunamadı.')
+
+async function loadPartner(deps: ContactsDeps, companyId: string, id: string): Promise<PartnerRow> {
+  const row = await deps.t.partners.findOne({ id })
+  if (!row) throw partnerNotFound()
+  return row
+}
+
+async function lockPartner(deps: ContactsDeps, companyId: string, id: string): Promise<PartnerRow> {
+  const row = await deps.t.partners.lockForUpdate({ id })
+  if (!row) throw partnerNotFound()
+  return row
+}
+
+/** Kural 2 ve başvuru denetimleri; hatalar alan bazında toplanır. */
+async function checkPartner(deps: ContactsDeps, companyId: string, input: PartnerInput): Promise<void> {
+  const issues = taxIdentityIssues({
+    kind: input.kind,
+    countryCode: input.countryCode,
+    taxNumber: input.taxNumber ?? '',
+    nationalId: input.nationalId ?? '',
+    taxOfficeId: input.taxOfficeId ?? '',
+    foreignTaxId: input.foreignTaxId ?? '',
+  })
+  const refs = deps.refs
+  const missing = (path: string) => issues.push({ path, message: 'listede yok' })
+  if (!(await refs.country(input.countryCode))) missing('countryCode')
+  if (input.taxOfficeId && !(await refs.taxOffice(input.taxOfficeId))) missing('taxOfficeId')
+  if (input.currencyCode && !(await refs.currency(input.currencyCode))) missing('currencyCode')
+  if (input.paymentTermCustomerId && !(await refs.paymentTerm(input.paymentTermCustomerId)))
+    missing('paymentTermCustomerId')
+  if (input.paymentTermSupplierId && !(await refs.paymentTerm(input.paymentTermSupplierId)))
+    missing('paymentTermSupplierId')
+  if (input.incoterm && !(await refs.incoterm(input.incoterm))) missing('incoterm')
+  if (input.groupId && !(await deps.t.groups.findOne({ id: input.groupId }))) missing('groupId')
+  if (issues.length > 0) throw new ValidationError('Geçersiz girdi', issues)
+}
+
+/** Kural 3: aynı VKN veya TCKN ile ikinci etkin cari açılamaz; hata mevcut kartı gösterir. */
+async function assertUniqueIdentity(
+  deps: ContactsDeps,
+  companyId: string,
+  input: { taxNumber?: string; nationalId?: string; isActive?: boolean },
+  selfId?: string
+): Promise<void> {
+  if (input.isActive === false) return
+  const checks: Array<['tax_number' | 'national_id', string | undefined, string]> = [
+    ['tax_number', input.taxNumber, 'VKN'],
+    ['national_id', input.nationalId, 'TCKN'],
+  ]
+  for (const [column, value, label] of checks) {
+    if (!value) continue
+    const same = (await deps.t.partners.find({ [column]: value, is_active: 1 })).find((p) => p.id !== selfId)
+    if (same)
+      throw new ConflictError(`Bu ${label} ile açılmış etkin bir cari var: ${same.code} · ${same.name}.`, {
+        details: { partnerId: same.id, partnerCode: same.code },
+      })
+  }
+}
+
+function partnerColumns(input: PartnerInput) {
+  return {
+    kind: input.kind,
+    name: input.name,
+    short_name: input.shortName ?? '',
+    tax_number: input.taxNumber ?? '',
+    national_id: input.nationalId ?? '',
+    tax_office_id: input.taxOfficeId ?? null,
+    foreign_tax_id: input.foreignTaxId ?? '',
+    country_code: input.countryCode,
+    is_customer: input.roles.includes('customer') ? 1 : 0,
+    is_supplier: input.roles.includes('supplier') ? 1 : 0,
+    is_prospect: input.roles.includes('prospect') ? 1 : 0,
+    group_id: input.groupId ?? null,
+    currency_code: input.currencyCode ?? null,
+    payment_term_customer_id: input.paymentTermCustomerId ?? null,
+    payment_term_supplier_id: input.paymentTermSupplierId ?? null,
+    incoterm: input.incoterm ?? null,
+    email: input.email ?? '',
+    phone: input.phone ?? '',
+    website: input.website ?? '',
+    mersis_no: input.mersisNo ?? '',
+    notes: input.notes ?? '',
+  }
+}
+
+const FIELD_NAMES: Record<string, string> = {
+  kind: 'kind',
+  name: 'name',
+  short_name: 'shortName',
+  tax_number: 'taxNumber',
+  national_id: 'nationalId',
+  tax_office_id: 'taxOfficeId',
+  foreign_tax_id: 'foreignTaxId',
+  country_code: 'countryCode',
+  is_customer: 'roles',
+  is_supplier: 'roles',
+  is_prospect: 'roles',
+  group_id: 'groupId',
+  currency_code: 'currencyCode',
+  payment_term_customer_id: 'paymentTermCustomerId',
+  payment_term_supplier_id: 'paymentTermSupplierId',
+  incoterm: 'incoterm',
+  email: 'email',
+  phone: 'phone',
+  website: 'website',
+  mersis_no: 'mersisNo',
+  notes: 'notes',
+  is_active: 'isActive',
+  code: 'code',
+}
+
+function changedFields(before: PartnerRow, patch: Record<string, unknown>) {
+  const names = new Set<string>()
+  const diff: Record<string, { before: unknown; after: unknown }> = {}
+  for (const [k, v] of Object.entries(patch)) {
+    const name = FIELD_NAMES[k]
+    if (!name || before[k as keyof PartnerRow] === v) continue
+    names.add(name)
+    diff[k] = { before: before[k as keyof PartnerRow], after: v }
+  }
+  return { names: [...names], diff }
+}
+
+async function touchPartner(
+  deps: ContactsDeps,
+  ctx: HandlerContext,
+  partner: PartnerRow,
+  changed: string
+): Promise<void> {
+  await deps.t.partners.update(
+    { id: partner.id },
+    { updated_at: ctx.now().toISOString(), version: partner.version + 1 }
+  )
+  ctx.publish(PartnerUpdatedV1, { partnerId: partner.id, changed: [changed] }, { aggregateId: partner.id })
+}
+
+/** Aynı türde tek varsayılan kalır: yeni varsayılan seçilince diğerleri kaldırılır. */
+async function clearDefaults<R extends { id: string; is_default: number }>(
+  rows: R[],
+  keep: string,
+  unset: (id: string) => Promise<unknown>
+): Promise<void> {
+  for (const r of rows) if (r.id !== keep && r.is_default === 1) await unset(r.id)
+}
+
+// --- Sorgular ----------------------------------------------------------------------------
+
+export function contactsQueryHandlers(deps: ContactsDeps) {
+  const cityOf = async (): Promise<Map<string, string>> => {
+    const map = new Map<string, string>()
+    for (const a of sortAddresses(await deps.t.addresses.find({})))
+      if (a.city_code && !map.has(a.partner_id)) map.set(a.partner_id, a.city_code)
+    return map
+  }
+
+  const list: QueryHandlerRegistration<{ role?: PartnerRoleDto; includeInactive?: boolean }, PartnerSummaryDto[]> = {
+    query: ListPartners,
+    access: READ,
+    validate(input) {
+      const r = new InputReader(input)
+      const role = r.text('role')
+      if (role && !PARTNER_ROLES.includes(role as PartnerRoleDto)) r.issues.push({ path: 'role', message: 'geçersiz' })
+      const includeInactive = r.bool('includeInactive')
+      r.done()
+      return { ...opt('role', role as PartnerRoleDto), ...(includeInactive ? { includeInactive } : {}) }
+    },
+    async handle(input) {
+      const rows = (await deps.t.partners.find({})).filter(
+        (p) => (input.includeInactive || p.is_active === 1) && (!input.role || rolesOf(p).includes(input.role))
+      )
+      const cities = await cityOf()
+      return rows.sort((a, b) => a.name.localeCompare(b.name, 'tr')).map((p) => toSummary(p, cities.get(p.id) ?? ''))
+    },
+  }
+
+  const find: QueryHandlerRegistration<{ text: string; role?: PartnerRoleDto; limit?: number }, PartnerSummaryDto[]> = {
+    query: FindPartners,
+    access: READ,
+    validate(input) {
+      const r = new InputReader(input)
+      const text = r.text('text', { max: 100 }) ?? ''
+      const role = r.text('role')
+      if (role && !PARTNER_ROLES.includes(role as PartnerRoleDto)) r.issues.push({ path: 'role', message: 'geçersiz' })
+      const limit = r.int('limit', { min: 1, max: 100 })
+      r.done()
+      return { text, ...opt('role', role as PartnerRoleDto), ...(limit ? { limit } : {}) }
+    },
+    async handle(input) {
+      const needle = input.text.toLocaleLowerCase('tr')
+      const rows = (await deps.t.partners.find({ is_active: 1 })).filter(
+        (p) =>
+          (!input.role || rolesOf(p).includes(input.role)) &&
+          (p.code.toLocaleLowerCase('tr').startsWith(needle) ||
+            p.name.toLocaleLowerCase('tr').startsWith(needle) ||
+            p.short_name.toLocaleLowerCase('tr').startsWith(needle) ||
+            (needle.length >= 3 && (p.tax_number.startsWith(needle) || p.national_id.startsWith(needle))))
+      )
+      return rows
+        .sort((a, b) => a.name.localeCompare(b.name, 'tr'))
+        .slice(0, input.limit ?? 20)
+        .map((p) => toSummary(p, ''))
+    },
+  }
+
+  const get: QueryHandlerRegistration<{ id: string }, PartnerDetailDto> = {
+    query: GetPartner,
+    access: READ,
+    async handle(input, ctx) {
+      const companyId = ctx.companyId!
+      const row = await loadPartner(deps, companyId, String(input?.id ?? ''))
+      const [addresses, people, banks] = await Promise.all([
+        deps.t.addresses.find({ partner_id: row.id }),
+        deps.t.people.find({ partner_id: row.id }, { orderBy: [['created_at', 'asc']] }),
+        deps.t.bankAccounts.find({ partner_id: row.id }, { orderBy: [['created_at', 'asc']] }),
+      ])
+      const partner = toPartner(row)
+      return {
+        ...partner,
+        addresses: sortAddresses(addresses).map(toAddress),
+        people: [...people].sort((a, b) => b.is_primary - a.is_primary).map(toPerson),
+        bankAccounts: [...banks].sort((a, b) => b.is_default - a.is_default).map(toBankAccount),
+        missingInfo: missingInfo({
+          hasInvoiceAddress: addresses.some((a) => a.type === 'invoice'),
+          email: row.email,
+          phone: row.phone,
+          roles: partner.roles,
+        }),
+      }
+    },
+  }
+
+  const addresses: QueryHandlerRegistration<{ id: string; type?: AddressTypeDto }, AddressDto[]> = {
+    query: GetPartnerAddresses,
+    access: READ,
+    async handle(input, ctx) {
+      const companyId = ctx.companyId!
+      const row = await loadPartner(deps, companyId, String(input?.id ?? ''))
+      const rows = await deps.t.addresses.find({ partner_id: row.id })
+      return sortAddresses(rows)
+        .filter((a) => !input.type || a.type === input.type)
+        .map(toAddress)
+    },
+  }
+
+  const taxProfile: QueryHandlerRegistration<{ id: string }, PartnerTaxProfileDto> = {
+    query: GetPartnerTaxProfile,
+    access: READ,
+    async handle(input, ctx) {
+      const row = await loadPartner(deps, ctx.companyId!, String(input?.id ?? ''))
+      return {
+        kind: row.kind as PartnerKind,
+        countryCode: row.country_code,
+        taxNumber: row.tax_number,
+        nationalId: row.national_id,
+        taxOfficeId: row.tax_office_id,
+        foreignTaxId: row.foreign_tax_id,
+      }
+    },
+  }
+
+  const groups: QueryHandlerRegistration<Record<string, never>, PartnerGroupDto[]> = {
+    query: ListPartnerGroups,
+    access: READ,
+    async handle() {
+      const [rows, partners] = await Promise.all([
+        deps.t.groups.find({}, { orderBy: [['code', 'asc']] }),
+        deps.t.partners.find({}),
+      ])
+      return rows.map((g) => toGroup(g, partners.filter((p) => p.group_id === g.id).length))
+    },
+  }
+
+  const SETS: readonly LookupSet[] = [
+    'countries',
+    'cities',
+    'districts',
+    'taxOffices',
+    'currencies',
+    'paymentTerms',
+    'incoterms',
+    'banks',
+  ]
+  const lookups: QueryHandlerRegistration<
+    {
+      readonly sets: readonly LookupSet[]
+      readonly cityCodes?: readonly string[]
+      readonly includeInactiveBanks?: boolean
+    },
+    PartnerLookupsDto
+  > = {
+    query: GetPartnerLookups,
+    access: READ,
+    validate(input) {
+      const r = new InputReader(input)
+      const sets = r.list('sets', { pattern: new RegExp(`^(${SETS.join('|')})$`) }) as LookupSet[]
+      const cityCodes = r.list('cityCodes', { pattern: /^[A-Z]{2}-[A-Z0-9]{1,3}$/, max: 100 })
+      const includeInactiveBanks = r.bool('includeInactiveBanks')
+      r.done()
+      return {
+        sets,
+        ...((input as { cityCodes?: unknown })?.cityCodes !== undefined ? { cityCodes } : {}),
+        ...(includeInactiveBanks ? { includeInactiveBanks } : {}),
+      }
+    },
+    async handle(input) {
+      const want = new Set(input.sets)
+      const l = deps.refs.lists
+      const none = Promise.resolve([] as never[])
+      const needCities = want.has('cities') || want.has('districts')
+      const [countries, cities, taxOffices, currencies, paymentTerms, incoterms, banks] = await Promise.all([
+        want.has('countries') ? l.countries() : none,
+        needCities ? l.cities('TR') : none,
+        want.has('taxOffices') ? l.taxOffices() : none,
+        want.has('currencies') ? l.currencies() : none,
+        want.has('paymentTerms') ? l.paymentTerms() : none,
+        want.has('incoterms') ? l.incoterms() : none,
+        want.has('banks') ? l.banks(input.includeInactiveBanks === true) : none,
+      ])
+      let districts: PartnerLookupsDto['districts'] = []
+      if (want.has('districts')) {
+        const cityName = new Map(cities.map((c) => [c.code, c.name]))
+        const codes = input.cityCodes ?? cities.map((c) => c.code)
+        const lists = await Promise.all(
+          codes.map(async (cityCode) =>
+            (await l.districts(cityCode)).map((d) => ({ ...d, cityCode, cityName: cityName.get(cityCode) ?? '' }))
+          )
+        )
+        districts = lists.flat()
+      }
+      return {
+        countries,
+        cities: want.has('cities') ? cities : [],
+        districts,
+        taxOffices,
+        currencies,
+        paymentTerms,
+        incoterms,
+        banks,
+      }
+    },
+  }
+
+  return [list, find, get, addresses, taxProfile, groups, lookups]
+}
+
+const toGroup = (g: GroupRow, partnerCount: number): PartnerGroupDto => ({
+  id: g.id,
+  code: g.code,
+  name: g.name,
+  parentId: g.parent_id,
+  partnerCount,
+  version: g.version,
+})
+
+// --- Komutlar ----------------------------------------------------------------------------
+
+function readChild(input: unknown) {
+  const r = new InputReader(input)
+  const partnerId = r.text('partnerId', { required: true, pattern: ID }) ?? ''
+  const id = r.text('id', { pattern: ID })
+  return { r, partnerId, ...opt('id', id) }
+}
+
+export function contactsCommandHandlers(deps: ContactsDeps) {
+  const create: CommandHandlerRegistration<PartnerInput, PartnerDto> = {
+    command: CreatePartner,
+    access: CREATE,
+    validate(input) {
+      const r = new InputReader(input)
+      const value = readPartner(r)
+      r.done()
+      return value
+    },
+    async handle(input, ctx) {
+      const companyId = ctx.companyId!
+      await checkPartner(deps, companyId, input)
+      await assertUniqueIdentity(deps, companyId, input)
+      if (input.code && (await deps.t.partners.findOne({ code: input.code })))
+        throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod başka bir caride kullanılıyor' }])
+      const code = input.code ?? (await ctx.sequences.next(PARTNER_SEQUENCE.code))
+      const now = ctx.now().toISOString()
+      const row: PartnerRow = {
+        id: ctx.newId(),
+        company_id: companyId,
+        code,
+        ...partnerColumns(input),
+        sales_rep_user_id: null,
+        credit_limit: null,
+        credit_limit_currency: null,
+        risk_status: 'normal',
+        blocked_reason: '',
+        is_active: input.isActive === false ? 0 : 1,
+        version: 1,
+        created_at: now,
+        updated_at: now,
+      }
+      await deps.t.partners.insert(row)
+      ctx.audit.resource('contacts.partner', row.id)
+      ctx.publish(
+        PartnerCreatedV1,
+        { partnerId: row.id, code, name: row.name, roles: rolesOf(row) },
+        { aggregateId: row.id }
+      )
+      return toPartner(row)
+    },
+  }
+
+  const update: CommandHandlerRegistration<PartnerInput & { id: string; version: number }, PartnerDto> = {
+    command: UpdatePartner,
+    access: UPDATE,
+    validate(input) {
+      const r = new InputReader(input)
+      const id = r.text('id', { required: true, pattern: ID }) ?? ''
+      const version = r.int('version', { required: true, min: 1 }) ?? 0
+      const value = readPartner(r)
+      r.done()
+      return { ...value, id, version }
+    },
+    async handle(input, ctx) {
+      const companyId = ctx.companyId!
+      const before = await lockPartner(deps, companyId, input.id)
+      await checkPartner(deps, companyId, input)
+      const isActive = input.isActive ?? before.is_active === 1
+      await assertUniqueIdentity(deps, companyId, { ...input, isActive }, before.id)
+      if (input.code && input.code !== before.code && (await deps.t.partners.findOne({ code: input.code })))
+        throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod başka bir caride kullanılıyor' }])
+      const patch = {
+        ...partnerColumns(input),
+        code: input.code ?? before.code,
+        is_active: isActive ? 1 : 0,
+        updated_at: ctx.now().toISOString(),
+      }
+      const { names: changed, diff } = changedFields(before, patch)
+      const version = await deps.t.partners.updateVersioned({ id: before.id }, input.version, patch)
+      ctx.audit.resource('contacts.partner', before.id, diff)
+      if (changed.length > 0)
+        ctx.publish(PartnerUpdatedV1, { partnerId: before.id, changed }, { aggregateId: before.id })
+      return toPartner({ ...before, ...patch, version })
+    },
+  }
+
+  const saveAddress: CommandHandlerRegistration<AddressInput, AddressDto> = {
+    command: SavePartnerAddress,
+    access: UPDATE,
+    validate(input) {
+      const { r, partnerId, id } = readChild(input)
+      const type = r.text('type', { required: true }) ?? ''
+      if (type && !ADDRESS_TYPES.includes(type as AddressTypeDto)) r.issues.push({ path: 'type', message: 'geçersiz' })
+      const isDefault = r.bool('isDefault')
+      const value: AddressInput = {
+        partnerId,
+        ...(id ? { id } : {}),
+        type: type as AddressTypeDto,
+        ...opt('name', r.text('name', { max: 100 })),
+        line1: r.text('line1', { required: true, max: 250 }) ?? '',
+        ...opt('line2', r.text('line2', { max: 250 })),
+        ...opt('cityCode', r.text('cityCode', { max: 10, pattern: /^[A-Z]{2}-[A-Z0-9]{1,3}$/ })),
+        ...opt('districtId', r.text('districtId', { pattern: ID })),
+        ...opt('postalCode', r.text('postalCode', { max: 12 })),
+        countryCode: r.text('countryCode', { required: true, pattern: COUNTRY }) ?? '',
+        ...(isDefault === undefined ? {} : { isDefault }),
+        ...opt('deliveryNotes', r.text('deliveryNotes', { max: 500 })),
+      }
+      r.done()
+      return value
+    },
+    async handle(input, ctx) {
+      const companyId = ctx.companyId!
+      const partner = await lockPartner(deps, companyId, input.partnerId)
+      const issues: Array<{ path: string; message: string }> = []
+      if (!(await deps.refs.country(input.countryCode))) issues.push({ path: 'countryCode', message: 'listede yok' })
+      if (input.cityCode && !(await deps.refs.city(input.cityCode, input.countryCode)))
+        issues.push({ path: 'cityCode', message: 'seçilen ülkede böyle bir il yok' })
+      if (input.districtId && (!input.cityCode || !(await deps.refs.district(input.districtId, input.cityCode))))
+        issues.push({ path: 'districtId', message: 'seçilen ilde böyle bir ilçe yok' })
+      if (input.countryCode === 'TR' && !input.cityCode)
+        issues.push({ path: 'cityCode', message: 'Türkiye adresinde zorunlu' })
+      if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+      const existing = await deps.t.addresses.find({ partner_id: partner.id })
+      const now = ctx.now().toISOString()
+      const sameType = existing.filter((a) => a.type === input.type)
+      const columns = {
+        type: input.type,
+        name: input.name ?? '',
+        line1: input.line1,
+        line2: input.line2 ?? '',
+        district_id: input.districtId ?? null,
+        city_code: input.cityCode ?? null,
+        postal_code: input.postalCode ?? '',
+        country_code: input.countryCode,
+        // Türünün ilk adresi kendiliğinden varsayılandır.
+        is_default: input.isDefault || sameType.filter((a) => a.id !== input.id).length === 0 ? 1 : 0,
+        delivery_notes: input.deliveryNotes ?? '',
+        updated_at: now,
+      }
+      let row: AddressRow
+      if (input.id) {
+        const current = existing.find((a) => a.id === input.id)
+        if (!current) throw new NotFoundError('Adres bulunamadı.')
+        await deps.t.addresses.update({ id: current.id }, columns)
+        row = { ...current, ...columns }
+      } else {
+        row = { id: ctx.newId(), company_id: companyId, partner_id: partner.id, ...columns, created_at: now }
+        await deps.t.addresses.insert(row)
+      }
+      if (row.is_default)
+        await clearDefaults(sameType, row.id, (id) => deps.t.addresses.update({ id }, { is_default: 0 }))
+      await touchPartner(deps, ctx, partner, 'addresses')
+      ctx.audit.resource('contacts.partner', partner.id, { addresses: { after: 'changed' } })
+      return toAddress(row)
+    },
+  }
+
+  const removeChild = (
+    command: typeof RemovePartnerAddress,
+    table: ContactsTables['addresses'] | ContactsTables['people'] | ContactsTables['bankAccounts'],
+    field: string,
+    label: string
+  ): CommandHandlerRegistration<{ partnerId: string; id: string }, void> => ({
+    command,
+    access: UPDATE,
+    validate(input) {
+      const { r, partnerId, id } = readChild(input)
+      if (!id) r.issues.push({ path: 'id', message: 'zorunlu' })
+      r.done()
+      return { partnerId, id: id ?? '' }
+    },
+    async handle(input, ctx) {
+      const companyId = ctx.companyId!
+      const partner = await lockPartner(deps, companyId, input.partnerId)
+      const removed = await table.delete({ id: input.id, partner_id: partner.id })
+      if (removed === 0) throw new NotFoundError(`${label} bulunamadı.`)
+      await touchPartner(deps, ctx, partner, field)
+      ctx.audit.resource('contacts.partner', partner.id, { [field]: { after: 'removed' } })
+    },
+  })
+
+  const savePerson: CommandHandlerRegistration<PersonInput, PersonDto> = {
+    command: SavePartnerPerson,
+    access: UPDATE,
+    validate(input) {
+      const { r, partnerId, id } = readChild(input)
+      const isPrimary = r.bool('isPrimary')
+      const roles = r.list('roles', { pattern: new RegExp(`^(${PERSON_ROLES.join('|')})$`) }) as PersonRoleDto[]
+      const value: PersonInput = {
+        partnerId,
+        ...(id ? { id } : {}),
+        name: r.text('name', { required: true, max: 120 }) ?? '',
+        ...opt('title', r.text('title', { max: 80 })),
+        ...opt('department', r.text('department', { max: 80 })),
+        ...opt('email', r.text('email', { max: 254, pattern: EMAIL, patternMessage: 'geçerli bir e-posta değil' })),
+        ...opt('phone', r.text('phone', { max: 30 })),
+        ...opt('mobile', r.text('mobile', { max: 30 })),
+        ...(isPrimary === undefined ? {} : { isPrimary }),
+        roles,
+      }
+      r.done()
+      return value
+    },
+    async handle(input, ctx) {
+      const companyId = ctx.companyId!
+      const partner = await lockPartner(deps, companyId, input.partnerId)
+      const existing = await deps.t.people.find({ partner_id: partner.id })
+      const now = ctx.now().toISOString()
+      const columns = {
+        name: input.name,
+        title: input.title ?? '',
+        department: input.department ?? '',
+        email: input.email ?? '',
+        phone: input.phone ?? '',
+        mobile: input.mobile ?? '',
+        is_primary: input.isPrimary || existing.filter((p) => p.id !== input.id).length === 0 ? 1 : 0,
+        roles: (input.roles ?? []).join(','),
+        updated_at: now,
+      }
+      let row: PersonRow
+      if (input.id) {
+        const current = existing.find((p) => p.id === input.id)
+        if (!current) throw new NotFoundError('İletişim kişisi bulunamadı.')
+        await deps.t.people.update({ id: current.id }, columns)
+        row = { ...current, ...columns }
+      } else {
+        row = { id: ctx.newId(), company_id: companyId, partner_id: partner.id, ...columns, created_at: now }
+        await deps.t.people.insert(row)
+      }
+      if (row.is_primary)
+        for (const p of existing)
+          if (p.id !== row.id && p.is_primary === 1) await deps.t.people.update({ id: p.id }, { is_primary: 0 })
+      await touchPartner(deps, ctx, partner, 'people')
+      ctx.audit.resource('contacts.partner', partner.id, { people: { after: 'changed' } })
+      return toPerson(row)
+    },
+  }
+
+  const saveBank: CommandHandlerRegistration<BankAccountInput, BankAccountDto> = {
+    command: SavePartnerBankAccount,
+    access: UPDATE,
+    validate(input) {
+      const { r, partnerId, id } = readChild(input)
+      const ibanRaw = r.text('iban', { required: true, max: 42 }) ?? ''
+      const iban = normalizeIban(ibanRaw)
+      if (iban) {
+        const issue = ibanIssue(iban)
+        if (issue) r.issues.push({ path: 'iban', message: issue })
+      }
+      const isDefault = r.bool('isDefault')
+      const value: BankAccountInput = {
+        partnerId,
+        ...(id ? { id } : {}),
+        ...opt('bankId', r.text('bankId', { pattern: ID })),
+        ...opt('branchName', r.text('branchName', { max: 100 })),
+        iban,
+        ...opt('accountNo', r.text('accountNo', { max: 34 })),
+        currencyCode: r.text('currencyCode', { required: true, pattern: CURRENCY }) ?? '',
+        ...(isDefault === undefined ? {} : { isDefault }),
+      }
+      r.done()
+      return value
+    },
+    async handle(input, ctx) {
+      const companyId = ctx.companyId!
+      const partner = await lockPartner(deps, companyId, input.partnerId)
+      const issues: Array<{ path: string; message: string }> = []
+      if (input.bankId && !(await deps.refs.bank(input.bankId))) issues.push({ path: 'bankId', message: 'listede yok' })
+      if (!(await deps.refs.currency(input.currencyCode))) issues.push({ path: 'currencyCode', message: 'listede yok' })
+      const existing = await deps.t.bankAccounts.find({ partner_id: partner.id })
+      if (existing.some((b) => b.iban === input.iban && b.id !== input.id))
+        issues.push({ path: 'iban', message: 'bu IBAN bu caride zaten kayıtlı' })
+      if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+      const now = ctx.now().toISOString()
+      const sameCurrency = existing.filter((b) => b.currency_code === input.currencyCode)
+      const columns = {
+        bank_id: input.bankId ?? null,
+        branch_name: input.branchName ?? '',
+        iban: input.iban,
+        account_no: input.accountNo ?? '',
+        currency_code: input.currencyCode,
+        is_default: input.isDefault || sameCurrency.filter((b) => b.id !== input.id).length === 0 ? 1 : 0,
+        updated_at: now,
+      }
+      let row: BankAccountRow
+      if (input.id) {
+        const current = existing.find((b) => b.id === input.id)
+        if (!current) throw new NotFoundError('Banka hesabı bulunamadı.')
+        await deps.t.bankAccounts.update({ id: current.id }, columns)
+        row = { ...current, ...columns }
+      } else {
+        row = { id: ctx.newId(), company_id: companyId, partner_id: partner.id, ...columns, created_at: now }
+        await deps.t.bankAccounts.insert(row)
+      }
+      if (row.is_default)
+        await clearDefaults(sameCurrency, row.id, (id) => deps.t.bankAccounts.update({ id }, { is_default: 0 }))
+      await touchPartner(deps, ctx, partner, 'bankAccounts')
+      ctx.audit.resource('contacts.partner', partner.id, { bankAccounts: { after: 'changed' } })
+      return toBankAccount(row)
+    },
+  }
+
+  const readGroup = (r: InputReader): PartnerGroupInput => {
+    const code = (r.text('code', { required: true, max: 20 }) ?? '').toUpperCase()
+    if (code && !/^[A-Z0-9_-]+$/.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, - ve _' })
+    return {
+      code,
+      name: r.text('name', { required: true, max: 100 }) ?? '',
+      ...opt('parentId', r.text('parentId', { pattern: ID })),
+    }
+  }
+
+  const checkGroup = async (companyId: string, input: PartnerGroupInput, selfId?: string) => {
+    const all = await deps.t.groups.find({})
+    const issues: Array<{ path: string; message: string }> = []
+    if (all.some((g) => g.code === input.code && g.id !== selfId))
+      issues.push({ path: 'code', message: 'bu kod kullanılıyor' })
+    if (input.parentId) {
+      const byId = new Map(all.map((g) => [g.id, g]))
+      if (!byId.has(input.parentId)) issues.push({ path: 'parentId', message: 'listede yok' })
+      // Döngü denetimi: üst grup zinciri kendisine dönmemeli.
+      let cursor: string | null | undefined = input.parentId
+      for (let i = 0; cursor && i < 50; i++) {
+        if (cursor === selfId) {
+          issues.push({ path: 'parentId', message: 'grup kendi alt grubunun altına taşınamaz' })
+          break
+        }
+        cursor = byId.get(cursor)?.parent_id
+      }
+    }
+    if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  }
+
+  const createGroup: CommandHandlerRegistration<PartnerGroupInput, PartnerGroupDto> = {
+    command: CreatePartnerGroup,
+    access: SETTINGS,
+    validate(input) {
+      const r = new InputReader(input)
+      const value = readGroup(r)
+      r.done()
+      return value
+    },
+    async handle(input, ctx) {
+      const companyId = ctx.companyId!
+      await checkGroup(companyId, input)
+      const now = ctx.now().toISOString()
+      const row: GroupRow = {
+        id: ctx.newId(),
+        company_id: companyId,
+        code: input.code,
+        name: input.name,
+        parent_id: input.parentId ?? null,
+        version: 1,
+        created_at: now,
+        updated_at: now,
+      }
+      await deps.t.groups.insert(row)
+      ctx.audit.resource('contacts.group', row.id)
+      return toGroup(row, 0)
+    },
+  }
+
+  const updateGroup: CommandHandlerRegistration<PartnerGroupInput & { id: string; version: number }, PartnerGroupDto> =
+    {
+      command: UpdatePartnerGroup,
+      access: SETTINGS,
+      validate(input) {
+        const r = new InputReader(input)
+        const id = r.text('id', { required: true, pattern: ID }) ?? ''
+        const version = r.int('version', { required: true, min: 1 }) ?? 0
+        const value = readGroup(r)
+        r.done()
+        return { ...value, id, version }
+      },
+      async handle(input, ctx) {
+        const companyId = ctx.companyId!
+        const before = await deps.t.groups.lockForUpdate({ id: input.id })
+        if (!before) throw new NotFoundError('Cari grubu bulunamadı.')
+        await checkGroup(companyId, input, before.id)
+        const patch = {
+          code: input.code,
+          name: input.name,
+          parent_id: input.parentId ?? null,
+          updated_at: ctx.now().toISOString(),
+        }
+        const version = await deps.t.groups.updateVersioned({ id: before.id }, input.version, patch)
+        ctx.audit.resource('contacts.group', before.id)
+        const count = await deps.t.partners.count({ group_id: before.id })
+        return toGroup({ ...before, ...patch, version }, count)
+      },
+    }
+
+  return [
+    create,
+    update,
+    saveAddress,
+    removeChild(RemovePartnerAddress, deps.t.addresses, 'addresses', 'Adres'),
+    savePerson,
+    removeChild(RemovePartnerPerson, deps.t.people, 'people', 'İletişim kişisi'),
+    saveBank,
+    removeChild(RemovePartnerBankAccount, deps.t.bankAccounts, 'bankAccounts', 'Banka hesabı'),
+    createGroup,
+    updateGroup,
+  ]
+}

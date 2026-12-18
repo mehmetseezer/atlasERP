@@ -1,0 +1,228 @@
+{{-- Cariler · Cari kartı (Modül Kitapçığı contacts: Genel, Adresler, İletişim kişileri, Ticari koşullar, Banka hesapları) --}}
+@let(err = (k) => failure && failure.fields[k])
+@let(v = values)
+@let(locked = !canEdit)
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: partner ? 'Cari' : 'Yeni cari', active: true }],
+    groups: canEdit ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'partner-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: partner ? links.index : links.index }] }] : []
+  })
+  <div style="height: 14px"></div>
+  @if(partner)
+    @!component('ui::components/record_header', {
+      number: partner.code,
+      title: partner.name,
+      variant: !partner.isActive ? 'neutral' : (partner.riskStatus === 'blocked' ? 'danger' : (partner.riskStatus === 'watch' ? 'warning' : 'primary')),
+      badge: !partner.isActive ? { text: 'Pasif', variant: 'neutral' } : (partner.riskStatus === 'normal' ? { text: 'Etkin', variant: 'success' } : { text: riskLabels[partner.riskStatus], variant: riskBadges[partner.riskStatus] }),
+      meta: [
+        { icon: partner.kind === 'company' ? 'ti ti-building' : 'ti ti-user', text: kindLabels[partner.kind] },
+        { icon: 'ti ti-id-badge-2', text: summary.taxId },
+        { icon: 'ti ti-users', text: partner.roles.map((r) => roleLabels[r]).join(', ') }
+      ]
+    })
+  @else
+    @!component('ui::components/page_header', { title: 'Yeni cari', breadcrumbs: [{ label: 'Cariler' }, { label: 'Tüm cariler', url: links.index }, { label: 'Yeni' }] })
+  @end
+  @include('contacts::partials/_messages')
+  @if(failure && links.existing)
+    <p style="margin: -4px 0 12px"><a href="{{ links.existing }}">Mevcut cari kartını aç</a></p>
+  @end
+  @if(partner && partner.missingInfo.length)
+    @each(m in partner.missingInfo)
+      @!component('ui::components/alert', { variant: 'warning', message: m, layout: 'singleline' })
+    @end
+    <div style="height: 12px"></div>
+  @end
+  <div class="ax-workarea">
+    <div class="ax-workarea__main">
+      <form id="partner-form" method="POST" action="{{ links.action }}" data-turbo="false">
+        {{ csrfField() }}
+        @if(partner)
+          <input type="hidden" name="version" value="{{ partner.version }}" />
+        @end
+        @component('ui::components/accordion', { title: 'Genel', open: true, summary: partner ? [{ label: 'Tür', value: kindLabels[partner.kind] }, { label: 'Rol', value: partner.roles.map((r) => roleLabels[r]).join(', ') }, { label: 'Grup', value: summary.group || '–' }] : null })
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'Kimlik' })
+              @!component('ui::components/select', { name: 'kind', label: 'Tür', value: v.kind, options: kindOptions, required: true, disabled: locked, error: err('kind') })
+              @!component('ui::components/input', { name: 'name', label: 'Unvan / Ad soyad', value: v.name, required: true, readonly: locked, error: err('name') })
+              @!component('ui::components/input', { name: 'shortName', label: 'Kısa ad', value: v.shortName, readonly: locked, error: err('shortName'), hint: 'Listelerde ve aramada kullanılır' })
+              @!component('ui::components/input', { name: 'code', label: 'Cari kodu', value: v.code, readonly: locked, error: err('code'), hint: partner ? '' : 'Boş bırakırsanız CR-000001 biçiminde verilir' })
+            @end
+            @component('ui::components/field_group', { title: 'Rol ve sınıflandırma' })
+              <div class="ax-field">
+                <span class="ax-field__label">Rol <span aria-hidden="true" style="color: var(--ax-danger-fg)">*</span></span>
+                @each(o in roleOptions)
+                  @!component('ui::components/checkbox', { name: 'roles[]', id: 'role-' + o.value, value: o.value, checked: (v.roles || []).includes(o.value), label: o.label, disabled: locked })
+                @end
+                @if(err('roles'))
+                  <span class="ax-field__error">{{ err('roles') }}</span>
+                @end
+              </div>
+              @!component('ui::components/select', { name: 'groupId', label: 'Cari grubu', value: v.groupId, options: groupOptions, placeholder: groupOptions.length ? 'Yok' : 'Henüz grup tanımlanmadı', disabled: locked || !groupOptions.length, error: err('groupId') })
+              @if(partner)
+                @!component('ui::components/switch', { name: 'isActive', value: 'true', checked: v.isActive, label: 'Etkin', description: 'Pasif cari yeni belgede seçilemez.', disabled: locked })
+              @end
+            @end
+          </div>
+        @end
+        @component('ui::components/accordion', { title: 'Vergi kimliği', open: !partner || Boolean(err('taxNumber') || err('nationalId') || err('taxOfficeId')), summary: partner ? [{ label: 'VKN / TCKN', value: summary.taxId }, { label: 'Vergi dairesi', value: summary.taxOffice || '–' }, { label: 'Ülke', value: summary.country }] : null })
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'Türkiye' })
+              @!component('ui::components/select', { name: 'countryCode', label: 'Ülke', value: v.countryCode, options: countryOptions, searchable: true, required: true, disabled: locked, error: err('countryCode') })
+              @!component('ui::components/input', { name: 'taxNumber', label: 'VKN', value: v.taxNumber, readonly: locked, error: err('taxNumber'), hint: 'Tüzel kişide zorunlu (10 hane)', attributes: { inputmode: 'numeric', maxlength: 10 } })
+              @!component('ui::components/input', { name: 'nationalId', label: 'TCKN', value: v.nationalId, readonly: locked, error: err('nationalId'), hint: 'Gerçek kişide zorunlu (11 hane)', attributes: { inputmode: 'numeric', maxlength: 11 } })
+              @!component('ui::components/select', { name: 'taxOfficeId', label: 'Vergi dairesi', value: v.taxOfficeId, options: taxOfficeOptions, searchable: true, placeholder: 'Seçin', disabled: locked, error: err('taxOfficeId') })
+            @end
+            @component('ui::components/field_group', { title: 'Diğer' })
+              @!component('ui::components/input', { name: 'foreignTaxId', label: 'Yabancı vergi numarası', value: v.foreignTaxId, readonly: locked, error: err('foreignTaxId'), hint: 'Yurt dışı carilerde; VKN aranmaz' })
+              @!component('ui::components/input', { name: 'mersisNo', label: 'MERSİS no', value: v.mersisNo, readonly: locked, error: err('mersisNo'), attributes: { inputmode: 'numeric', maxlength: 16 } })
+            @end
+          </div>
+        @end
+        @component('ui::components/accordion', { title: 'İletişim', open: !partner, summary: partner ? [{ label: 'Telefon', value: partner.phone || '–' }, { label: 'E-posta', value: partner.email || '–' }] : null })
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'Genel iletişim' })
+              @!component('ui::components/input', { name: 'phone', label: 'Telefon', value: v.phone, readonly: locked, error: err('phone'), icon: 'ti ti-phone' })
+              @!component('ui::components/input', { name: 'email', type: 'email', label: 'E-posta', value: v.email, readonly: locked, error: err('email'), icon: 'ti ti-mail' })
+              @!component('ui::components/input', { name: 'website', label: 'Web sitesi', value: v.website, readonly: locked, error: err('website'), icon: 'ti ti-world' })
+            @end
+          </div>
+        @end
+        @component('ui::components/accordion', { title: 'Ticari koşullar', open: !partner, summary: partner ? [{ label: 'Para birimi', value: partner.currencyCode || '–' }, { label: 'Satış vadesi', value: summary.customerTerm || '–' }, { label: 'Alış vadesi', value: summary.supplierTerm || '–' }, { label: 'Teslim', value: partner.incoterm || '–' }] : null })
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'Varsayılanlar' })
+              @!component('ui::components/select', { name: 'currencyCode', label: 'Para birimi', value: v.currencyCode, options: currencyOptions, searchable: true, placeholder: 'Şirket para birimi', disabled: locked, error: err('currencyCode') })
+              @!component('ui::components/select', { name: 'incoterm', label: 'Teslim koşulu', value: v.incoterm, options: incotermOptions, placeholder: 'Yok', disabled: locked, error: err('incoterm') })
+            @end
+            @component('ui::components/field_group', { title: 'Ödeme koşulları' })
+              @!component('ui::components/select', { name: 'paymentTermCustomerId', label: 'Satışta ödeme koşulu', value: v.paymentTermCustomerId, options: termOptions, placeholder: 'Yok', disabled: locked, error: err('paymentTermCustomerId'), hint: 'Müşteri olarak' })
+              @!component('ui::components/select', { name: 'paymentTermSupplierId', label: 'Alışta ödeme koşulu', value: v.paymentTermSupplierId, options: termOptions, placeholder: 'Yok', disabled: locked, error: err('paymentTermSupplierId'), hint: 'Tedarikçi olarak' })
+            @end
+          </div>
+        @end
+        @component('ui::components/accordion', { title: 'Notlar', open: false })
+          @!component('ui::components/textarea', { name: 'notes', label: 'Not', value: v.notes, rows: 3, readonly: locked, error: err('notes'), maxlength: 2000 })
+        @end
+      </form>
+      @if(partner)
+        @component('ui::components/accordion', { title: 'Adresler', open: true, summary: [{ label: 'Adres', value: String(partner.addresses.length) }] })
+          @if(canEdit)
+            <div style="margin-bottom: 8px">
+              @!component('ui::components/button', { text: 'Yeni adres', icon: 'ti ti-plus', href: links.addresses.create, size: 'sm', variant: 'secondary' })
+            </div>
+          @end
+          @if(children.addresses.length)
+            @component('ui::components/data_table', {})
+              @slot('header')
+                <th scope="col">Tür</th>
+                <th scope="col">Ad</th>
+                <th scope="col">Adres</th>
+                <th scope="col">İlçe / İl</th>
+                <th scope="col">Varsayılan</th>
+              @end
+              @each(a in children.addresses)
+                <tr>
+                  <td style="white-space: nowrap"><a href="{{ links.addresses.show(a.id) }}">{{ a.typeLabel }}</a></td>
+                  <td>{{ a.name }}</td>
+                  <td>{{ a.line1 }}{{ a.line2 ? ', ' + a.line2 : '' }}</td>
+                  <td>{{ a.place || a.countryCode }}</td>
+                  <td>{{ a.isDefault ? 'Evet' : '' }}</td>
+                </tr>
+              @end
+            @end
+          @else
+            <p class="ax-muted" style="margin: 0">Adres yok. Fatura kesebilmek için en az bir fatura adresi gerekir.</p>
+          @end
+        @end
+        @component('ui::components/accordion', { title: 'İletişim kişileri', open: true, summary: [{ label: 'Kişi', value: String(partner.people.length) }] })
+          @if(canEdit)
+            <div style="margin-bottom: 8px">
+              @!component('ui::components/button', { text: 'Yeni kişi', icon: 'ti ti-plus', href: links.people.create, size: 'sm', variant: 'secondary' })
+            </div>
+          @end
+          @if(children.people.length)
+            @component('ui::components/data_table', {})
+              @slot('header')
+                <th scope="col">Ad soyad</th>
+                <th scope="col">Unvan</th>
+                <th scope="col">Görev</th>
+                <th scope="col">Telefon</th>
+                <th scope="col">E-posta</th>
+                <th scope="col">Birincil</th>
+              @end
+              @each(p in children.people)
+                <tr>
+                  <td><a href="{{ links.people.show(p.id) }}">{{ p.name }}</a></td>
+                  <td>{{ [p.title, p.department].filter(Boolean).join(' · ') }}</td>
+                  <td>{{ p.roleText }}</td>
+                  <td style="white-space: nowrap">{{ p.phone || p.mobile }}</td>
+                  <td>{{ p.email }}</td>
+                  <td>{{ p.isPrimary ? 'Evet' : '' }}</td>
+                </tr>
+              @end
+            @end
+          @else
+            <p class="ax-muted" style="margin: 0">İletişim kişisi yok.</p>
+          @end
+        @end
+        @component('ui::components/accordion', { title: 'Banka hesapları', open: true, summary: [{ label: 'Hesap', value: String(partner.bankAccounts.length) }] })
+          @if(canEdit)
+            <div style="margin-bottom: 8px">
+              @!component('ui::components/button', { text: 'Yeni banka hesabı', icon: 'ti ti-plus', href: links.banks.create, size: 'sm', variant: 'secondary' })
+            </div>
+          @end
+          @if(children.bankAccounts.length)
+            @component('ui::components/data_table', {})
+              @slot('header')
+                <th scope="col">IBAN</th>
+                <th scope="col">Banka</th>
+                <th scope="col">Şube</th>
+                <th scope="col">Para birimi</th>
+                <th scope="col">Varsayılan</th>
+              @end
+              @each(b in children.bankAccounts)
+                <tr>
+                  <td style="white-space: nowrap" class="ax-mono"><a href="{{ links.banks.show(b.id) }}">{{ b.ibanText }}</a></td>
+                  <td>{{ b.bankName }}</td>
+                  <td>{{ b.branchName }}</td>
+                  <td>{{ b.currencyCode }}</td>
+                  <td>{{ b.isDefault ? 'Evet' : '' }}</td>
+                </tr>
+              @end
+            @end
+          @else
+            <p class="ax-muted" style="margin: 0">Banka hesabı yok.</p>
+          @end
+        @end
+      @end
+    </div>
+    @if(partner)
+      @component('ui::components/factbox_pane', { boxes: [{ id: 'invoice', title: 'Fatura adresi' }, { id: 'contact', title: 'Birincil kişi' }, { id: 'record', title: 'Kayıt bilgisi', open: false }] })
+        @slot('invoice')
+          @if(summary.invoice)
+            <div class="ax-factbox__text">{{ summary.invoice }}</div>
+          @else
+            <div class="ax-factbox__text">Fatura adresi girilmemiş.</div>
+            @if(canEdit)
+              <a class="ax-factbox__link" href="{{ links.addresses.create }}">Adres ekle</a>
+            @end
+          @end
+        @end
+        @slot('contact')
+          @if(summary.primary)
+            <div class="ax-factbox__text">
+              <strong>{{ summary.primary }}</strong><br />
+              {{ summary.primaryContact }}
+            </div>
+          @else
+            <div class="ax-factbox__text">İletişim kişisi girilmemiş.</div>
+          @end
+        @end
+        @slot('record')
+          @!component('ui::components/kv_list', { items: [{ label: 'Açılış', value: partner.createdAt.slice(0, 10).split('-').reverse().join('.') }, { label: 'Son değişiklik', value: partner.updatedAt.slice(0, 10).split('-').reverse().join('.') }, { label: 'Sürüm', value: String(partner.version) }] })
+        @end
+      @end
+    @end
+  </div>
+@end

@@ -1,0 +1,26 @@
+{{-- Cariler · Kurulum · Cari grubu --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: group ? 'Cari grubu' : 'Yeni grup', active: true }],
+    groups: canManage ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'group-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] }] : []
+  })
+  @!component('ui::components/page_header', { title: group ? group.name : 'Yeni grup', breadcrumbs: [{ label: 'Cariler' }, { label: 'Cari grupları', url: links.index }, { label: group ? group.code : 'Yeni' }] })
+  @include('contacts::partials/_messages')
+  <form id="group-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(group)
+      <input type="hidden" name="version" value="{{ group.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Grup' })
+          @!component('ui::components/input', { name: 'code', label: 'Kod', value: values.code, required: true, readonly: !canManage, error: err('code'), hint: 'Büyük harf, rakam, - ve _' })
+          @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, required: true, readonly: !canManage, error: err('name') })
+          @!component('ui::components/select', { name: 'parentId', label: 'Üst grup', value: values.parentId, options: parentOptions, placeholder: 'Yok', disabled: !canManage || !parentOptions.length, error: err('parentId') })
+        @end
+      </div>
+    @end
+  </form>
+@end
