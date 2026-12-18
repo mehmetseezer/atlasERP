@@ -49,6 +49,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         route: 'partner-groups.index',
         children: [
           { id: 'contacts.groups', label: 'Cari grupları', icon: 'ti ti-folders', route: 'partner-groups.index' },
+          {
+            id: 'contacts.settings',
+            label: 'Cari ayarları',
+            icon: 'ti ti-settings',
+            route: 'settings.show',
+            permission: 'contacts.settings.manage',
+          },
         ],
       },
     ],

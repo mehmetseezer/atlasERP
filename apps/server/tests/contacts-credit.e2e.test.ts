@@ -244,4 +244,55 @@ describe('Cariler · risk, kayıt kuralı, içe/dışa aktarma', () => {
     expect(page.text).toContain('Mükerrer şüphesi')
     expect(page.text).toContain('Risk GmbH')
   })
+
+  it('cari ayarları: zorunlu telefon, varsayılan kredi limiti ve belirlenmiş alıcı', async () => {
+    const before = await q<{ version: number; riskBehavior: string }>('contacts.get-settings.v1', {})
+    expect(before).toMatchObject({ version: 0, riskBehavior: 'warn' })
+    await run('contacts.update-settings.v1', {
+      version: 0,
+      requirePhone: true,
+      requireEmail: false,
+      duplicateByName: true,
+      duplicateByPhone: true,
+      duplicateByEmail: true,
+      defaultCreditLimit: '50000',
+      defaultCreditCurrency: 'TRY',
+      riskBehavior: 'block',
+      riskNotifyUserIds: [repB],
+    })
+    await expect(partner('Telefonsuz GmbH')).rejects.toThrow(/Geçersiz girdi/)
+    const p = await partner('Telefonlu GmbH', { phone: '+49 30 1234567', isDesignatedBuyer: true })
+    expect(p).toMatchObject({ creditLimit: '50000.00', creditLimitCurrency: 'TRY' })
+    expect(await q('contacts.get-partner-tax-profile.v1', { id: p.id })).toMatchObject({ isDesignatedBuyer: true })
+    const prospect = await partner('Aday GmbH', { phone: '1', roles: ['prospect'] })
+    expect(prospect.creditLimit).toBeNull()
+    const after = await q<{ version: number; riskBehavior: string; riskNotifyUserIds: string[] }>(
+      'contacts.get-settings.v1',
+      {}
+    )
+    expect(after).toMatchObject({ version: 1, riskBehavior: 'block', riskNotifyUserIds: [repB] })
+    // Eski sürümle kaydetme reddedilir.
+    await expect(run('contacts.update-settings.v1', { ...after, version: 0, requirePhone: false })).rejects.toThrow()
+    await run('contacts.update-settings.v1', { ...after, requirePhone: false, defaultCreditLimit: undefined })
+
+    const client = harness.client()
+    expect((await client.login(ADMIN.email, ADMIN.password)).status).toBe(303)
+    const page = await client.get('/contacts/settings')
+    expect(page.status).toBe(200)
+    expect(page.text).toContain('Mükerrer kontrolü')
+  })
+
+  it('cari silinir; temsilci silme izni olmadan silemez', async () => {
+    const p = await partner('Silinecek GmbH', { phone: '1' })
+    await run('contacts.save-partner-person.v1', { partnerId: p.id, name: 'Kişi Bir' })
+    await expect(run('contacts.delete-partner.v1', { id: p.id }, repA)).rejects.toThrow(/yetkiniz yok/)
+    const client = harness.client()
+    expect((await client.login(ADMIN.email, ADMIN.password)).status).toBe(303)
+    const confirm = await client.get(`/contacts/partners/${p.id}/delete`)
+    expect(confirm.status).toBe(200)
+    expect(confirm.text).toContain('geri alınamaz')
+    const done = await client.post(`/contacts/partners/${p.id}/delete`)
+    expect(done.status).toBe(303)
+    await expect(q('contacts.get-partner.v1', { id: p.id })).rejects.toThrow(/bulunamadı/)
+  })
 })

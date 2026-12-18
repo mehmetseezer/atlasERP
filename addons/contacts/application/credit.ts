@@ -17,6 +17,7 @@ import {
 import { RISK_STATUSES, RISK_LABELS } from '../domain/partner.ts'
 import { loadPartner, lockPartner, type ContactsDeps } from './partners.ts'
 import type { PartnerRow } from './rows.ts'
+import { loadSettings, notifyIds } from './settings.ts'
 
 const READ = { permission: 'contacts.partner.read' } as const
 const RISK = { permission: 'contacts.partner.risk' } as const
@@ -128,8 +129,14 @@ export function creditCommandHandlers(deps: ContactsDeps) {
         { partnerId: before.id, from, to: input.status, reason: input.reason },
         { aggregateId: before.id }
       )
-      if (before.sales_rep_user_id)
-        await ctx.notifications.notify([before.sales_rep_user_id], {
+      const recipients = [
+        ...new Set([
+          ...(before.sales_rep_user_id ? [before.sales_rep_user_id] : []),
+          ...notifyIds(await loadSettings(deps)),
+        ]),
+      ].filter((id) => id !== ctx.principal?.userId)
+      if (recipients.length)
+        await ctx.notifications.notify(recipients, {
           kind: 'contacts.partner-risk-changed',
           link: `/contacts/partners/${before.id}`,
           resource: { type: 'contacts.partner', id: before.id },

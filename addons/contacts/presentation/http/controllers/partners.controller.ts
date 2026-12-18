@@ -5,6 +5,7 @@ import { AuthorizationError } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreatePartner,
+  DeletePartner,
   GetPartner,
   GetPartnerLookups,
   ListPartnerGroups,
@@ -47,9 +48,11 @@ const saved = (ctx: HttpRequestContext) =>
       ? { saved: 'Değişiklik kaydedildi.' }
       : ctx.query.saved === 'removed'
         ? { saved: 'Kayıt silindi.' }
-        : ctx.query.saved === 'risk'
-          ? { saved: 'Risk bilgisi kaydedildi.' }
-          : {}
+        : ctx.query.saved === 'deleted'
+          ? { saved: 'Cari silindi.' }
+          : ctx.query.saved === 'risk'
+            ? { saved: 'Risk bilgisi kaydedildi.' }
+            : {}
 
 // --- Listeler ----------------------------------------------------------------------------
 
@@ -75,6 +78,7 @@ async function partnerList(ctx: HttpRequestContext, role?: PartnerRoleDto): Prom
   const cityName = new Map(cities.cities.map((c) => [c.code, c.name]))
   const here = ctx.url(meta.route)
   return respond.view('contacts::partners/index', {
+    ...saved(ctx),
     title: meta.title,
     empty: meta.empty,
     role: role ?? null,
@@ -186,6 +190,7 @@ const formValues = (ctx: HttpRequestContext): Values => ({
   website: str(ctx.body.website),
   mersisNo: str(ctx.body.mersisNo),
   notes: str(ctx.body.notes),
+  isDesignatedBuyer: flag(ctx.body.isDesignatedBuyer),
   isActive: flag(ctx.body.isActive),
 })
 
@@ -213,6 +218,7 @@ function toInput(v: Values): PartnerInput {
     ...text('website'),
     ...text('mersisNo'),
     ...text('notes'),
+    ...(v.isDesignatedBuyer ? { isDesignatedBuyer: true } : {}),
   }
 }
 
@@ -230,10 +236,11 @@ export async function partnerForm(
   status?: number
 ): Promise<HttpResponse> {
   const partner = data.partner
-  const [l, canUpdate, canRisk, children] = await Promise.all([
+  const [l, canUpdate, canRisk, canDelete, children] = await Promise.all([
     lookups(ctx),
     partner ? ctx.can('contacts.partner.update') : Promise.resolve(true),
     partner ? ctx.can('contacts.partner.risk') : Promise.resolve(false),
+    partner ? ctx.can('contacts.partner.delete') : Promise.resolve(false),
     partner ? childNames(ctx, partner) : Promise.resolve(undefined),
   ])
   const id = partner?.id ?? ''
@@ -251,6 +258,7 @@ export async function partnerForm(
       ...extra,
       canEdit: partner ? canUpdate : true,
       canRisk,
+      canDelete,
       riskOpen:
         Boolean(extra.creditFailure) ||
         ctx.query.saved === 'risk' ||
@@ -294,6 +302,7 @@ export async function partnerForm(
         action: partner ? ctx.url('partners.update', { id }) : ctx.url('partners.store'),
         existing: existing ? ctx.url('partners.show', { id: existing }) : '',
         credit: partner ? ctx.url('partners.credit', { id }) : '',
+        remove: partner ? ctx.url('partners.delete', { id }) : '',
         risk: partner ? ctx.url('partners.risk', { id }) : '',
         addresses: childLinks('addresses'),
         people: childLinks('people'),
@@ -349,5 +358,34 @@ export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
     const partner = await ctx.queries.ask(GetPartner, { id }).catch(missingAs)
     if (!partner) return respond.redirect(ctx.url('partners.index'))
     return partnerForm(ctx, { partner, values }, { failure }, 422)
+  }
+}
+
+// --- Silme -------------------------------------------------------------------------------
+
+/** Onay sayfası: silme geri alınamaz; belgesi olan cari için pasife alma önerilir. */
+export async function confirmDelete(ctx: HttpRequestContext, failure?: FormFailure): Promise<HttpResponse> {
+  const partner = await ctx.queries.ask(GetPartner, { id: ctx.params.id! }).catch(missingAs)
+  if (!partner) return respond.redirect(ctx.url('partners.index'))
+  return respond.view(
+    'contacts::partners/delete',
+    {
+      partner,
+      failure,
+      links: {
+        show: ctx.url('partners.show', { id: partner.id }),
+        action: ctx.url('partners.destroy', { id: partner.id }),
+      },
+    },
+    failure ? 422 : 200
+  )
+}
+
+export async function destroy(ctx: HttpRequestContext): Promise<HttpResponse> {
+  try {
+    await ctx.commands.dispatch(DeletePartner, { id: ctx.params.id! })
+    return respond.redirect(`${ctx.url('partners.index')}?saved=deleted`)
+  } catch (error) {
+    return confirmDelete(ctx, formFailure(error))
   }
 }

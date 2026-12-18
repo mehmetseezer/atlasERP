@@ -14,6 +14,8 @@ import {
 import {
   CreatePartner,
   CreatePartnerGroup,
+  DeletePartner,
+  PartnerDeleteCheck,
   FindPartners,
   GetPartner,
   GetPartnerAddresses,
@@ -60,7 +62,9 @@ import {
   missingInfo,
   taxIdentityIssues,
   type PartnerKind,
+  duplicatesOf,
 } from '../domain/partner.ts'
+import { loadSettings, type ContactsSettings } from './settings.ts'
 import type { ReferenceData } from './ports/reference-data.ts'
 import type { AddressRow, BankAccountRow, ContactsTables, GroupRow, PartnerRow, PersonRow } from './rows.ts'
 
@@ -121,6 +125,7 @@ function toPartner(r: PartnerRow): PartnerDto {
     website: r.website,
     mersisNo: r.mersis_no,
     notes: r.notes,
+    isDesignatedBuyer: r.is_designated_buyer === 1,
     isActive: r.is_active === 1,
     version: r.version,
     createdAt: r.created_at,
@@ -209,6 +214,7 @@ export function readPartner(r: InputReader): PartnerInput {
   const roles = r.list('roles', { pattern: /^(customer|supplier|prospect)$/ }) as PartnerRoleDto[]
   if (roles.length === 0) r.issues.push({ path: 'roles', message: 'en az bir rol seçin' })
   const isActive = r.bool('isActive')
+  const isDesignatedBuyer = r.bool('isDesignatedBuyer')
   return {
     ...opt('code', code),
     kind: kind as PartnerKind,
@@ -231,6 +237,7 @@ export function readPartner(r: InputReader): PartnerInput {
     ...opt('website', r.text('website', { max: 200 })),
     ...opt('mersisNo', r.text('mersisNo', { max: 16, pattern: /^\d{16}$/, patternMessage: '16 haneli olmalı' })),
     ...opt('notes', r.text('notes', { max: 2000 })),
+    ...(isDesignatedBuyer ? { isDesignatedBuyer } : {}),
     ...(isActive === undefined ? {} : { isActive }),
   }
 }
@@ -295,6 +302,45 @@ export async function checkPartner(deps: ContactsDeps, companyId: string, input:
   if (issues.length > 0) throw new ValidationError('Geçersiz girdi', issues)
 }
 
+/** Ayarlardaki zorunlu alanlar (telefon, e-posta). */
+export function requiredContactIssues(
+  settings: Pick<ContactsSettings, 'require_phone' | 'require_email'>,
+  input: { phone?: string; email?: string }
+): Array<{ path: string; message: string }> {
+  return [
+    ...(settings.require_phone === 1 && !input.phone ? [{ path: 'phone', message: 'cari ayarlarında zorunlu' }] : []),
+    ...(settings.require_email === 1 && !input.email ? [{ path: 'email', message: 'cari ayarlarında zorunlu' }] : []),
+  ]
+}
+
+async function assertRequiredContact(deps: ContactsDeps, input: PartnerInput): Promise<ContactsSettings> {
+  const settings = await loadSettings(deps)
+  const issues = requiredContactIssues(settings, input)
+  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  return settings
+}
+
+/** Mükerrer şüphesi: ayarlardaki sorumluya bildirim gider (kayıt yine açılır). */
+async function notifyDuplicates(deps: ContactsDeps, ctx: HandlerContext, row: PartnerRow, settings: ContactsSettings) {
+  if (!settings.duplicate_owner_user_id || row.is_active !== 1) return
+  const others = await deps.t.partners.find({ is_active: 1 })
+  const hits = duplicatesOf(row, others, {
+    name: settings.duplicate_by_name === 1,
+    phone: settings.duplicate_by_phone === 1,
+    email: settings.duplicate_by_email === 1,
+  })
+  if (hits.length === 0) return
+  const byId = new Map(others.map((o) => [o.id, o]))
+  const first = byId.get(hits[0]!.id)!
+  await ctx.notifications.notify([settings.duplicate_owner_user_id], {
+    kind: 'contacts.partner-duplicate-suspected',
+    title: `Mükerrer şüphesi: ${row.code} · ${row.name}`,
+    body: `${hits[0]!.reason}: ${first.code} · ${first.name}${hits.length > 1 ? ` ve ${hits.length - 1} eşleşme daha` : ''}`,
+    link: '/contacts/workspace#duplicates',
+    resource: { type: 'contacts.partner', id: row.id },
+  })
+}
+
 /** Kural 3: aynı VKN veya TCKN ile ikinci etkin cari açılamaz; hata mevcut kartı gösterir. */
 export async function assertUniqueIdentity(
   deps: ContactsDeps,
@@ -341,6 +387,7 @@ export function partnerColumns(input: PartnerInput) {
     website: input.website ?? '',
     mersis_no: input.mersisNo ?? '',
     notes: input.notes ?? '',
+    is_designated_buyer: input.isDesignatedBuyer ? 1 : 0,
   }
 }
 
@@ -368,6 +415,7 @@ const FIELD_NAMES: Record<string, string> = {
   mersis_no: 'mersisNo',
   notes: 'notes',
   is_active: 'isActive',
+  is_designated_buyer: 'isDesignatedBuyer',
   code: 'code',
 }
 
@@ -518,6 +566,7 @@ export function contactsQueryHandlers(deps: ContactsDeps) {
         nationalId: row.national_id,
         taxOfficeId: row.tax_office_id,
         foreignTaxId: row.foreign_tax_id,
+        isDesignatedBuyer: row.is_designated_buyer === 1,
       }
     },
   }
@@ -641,6 +690,7 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
     async handle(input, ctx) {
       const companyId = ctx.companyId!
       await checkPartner(deps, companyId, input)
+      const settings = await assertRequiredContact(deps, input)
       await assertUniqueIdentity(deps, companyId, input)
       if (input.code && (await deps.t.partners.findOne({ code: input.code })))
         throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod başka bir caride kullanılıyor' }])
@@ -651,8 +701,8 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
         company_id: companyId,
         code,
         ...partnerColumns(input),
-        credit_limit: null,
-        credit_limit_currency: null,
+        credit_limit: input.roles.includes('customer') ? settings.default_credit_limit : null,
+        credit_limit_currency: input.roles.includes('customer') ? settings.default_credit_currency : null,
         risk_status: 'normal',
         blocked_reason: '',
         is_active: input.isActive === false ? 0 : 1,
@@ -662,6 +712,7 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
       }
       await deps.t.partners.insert(row)
       ctx.audit.resource('contacts.partner', row.id)
+      await notifyDuplicates(deps, ctx, row, settings)
       ctx.publish(
         PartnerCreatedV1,
         { partnerId: row.id, code, name: row.name, roles: rolesOf(row) },
@@ -686,6 +737,7 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
       const companyId = ctx.companyId!
       const before = await lockPartner(deps, ctx, input.id)
       await checkPartner(deps, companyId, input)
+      await assertRequiredContact(deps, input)
       const isActive = input.isActive ?? before.is_active === 1
       await assertUniqueIdentity(deps, companyId, { ...input, isActive }, before.id)
       if (input.code && input.code !== before.code && (await deps.t.partners.findOne({ code: input.code })))
@@ -1011,9 +1063,34 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
       },
     }
 
+  const remove: CommandHandlerRegistration<{ id: string }, void> = {
+    command: DeletePartner,
+    access: { permission: 'contacts.partner.delete' },
+    validate(input) {
+      const r = new InputReader(input)
+      const id = r.text('id', { required: true, pattern: ID }) ?? ''
+      r.done()
+      return { id }
+    },
+    async handle(input, ctx) {
+      const row = await lockPartner(deps, ctx, input.id)
+      // Belge tutan modüller (sales, finance...) bu noktada "hayır" der; o zaman kart pasife alınmalıdır.
+      await ctx.extensions.require(PartnerDeleteCheck, { partnerId: row.id })
+      await deps.t.addresses.delete({ partner_id: row.id })
+      await deps.t.people.delete({ partner_id: row.id })
+      await deps.t.bankAccounts.delete({ partner_id: row.id })
+      await deps.t.partners.delete({ id: row.id })
+      ctx.audit.resource('contacts.partner', row.id, {
+        code: { before: row.code, after: null },
+        name: { before: row.name, after: null },
+      })
+    },
+  }
+
   return [
     create,
     update,
+    remove,
     saveAddress,
     removeChild(RemovePartnerAddress, deps.t.addresses, 'addresses', 'Adres'),
     savePerson,

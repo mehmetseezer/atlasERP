@@ -31,9 +31,28 @@ export type PartnerRow = {
   website: string
   mersis_no: string
   notes: string
+  is_designated_buyer: number
   is_active: number
   version: number
   created_at: string
+  updated_at: string
+}
+
+export type SettingsRow = {
+  id: string
+  company_id: string
+  require_phone: number
+  require_email: number
+  duplicate_by_name: number
+  duplicate_by_phone: number
+  duplicate_by_email: number
+  default_credit_limit: string | null
+  default_credit_currency: string | null
+  risk_behavior: string
+  /** Virgülle ayrılmış kullanıcı kimlikleri */
+  risk_notify_user_ids: string
+  duplicate_owner_user_id: string | null
+  version: number
   updated_at: string
 }
 
@@ -102,4 +121,5 @@ export interface ContactsTables {
   people: ScopedTable<PersonRow>
   bankAccounts: ScopedTable<BankAccountRow>
   groups: ScopedTable<GroupRow>
+  settings: ScopedTable<SettingsRow>
 }

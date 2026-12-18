@@ -1524,6 +1524,12 @@ a.ax-kpi:hover,
   user-select: none;
   font: var(--ax-body1);
 }
+
+/* Alan grubunda her anahtar kendi satırında durur (D365 parametre sayfası). */
+.ax-form-group > .ax-switch {
+  display: flex;
+  padding-block: 4px;
+}
 .ax-switch--before {
   flex-direction: row-reverse;
   justify-content: space-between;

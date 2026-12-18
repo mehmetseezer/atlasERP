@@ -73,3 +73,112 @@ export function missingInfo(p: {
   if (!p.email && !p.phone) out.push('Telefon veya e-posta girilmemiş.')
   return out
 }
+
+// --- Mükerrer şüphesi (ayarlardaki ölçütlere göre) ---------------------------------------
+
+const LEGAL_WORDS = new Set([
+  'aş',
+  'a',
+  'ş',
+  'ltd',
+  'şti',
+  'limited',
+  'şirketi',
+  'anonim',
+  'sanayi',
+  've',
+  'ticaret',
+  'san',
+  'tic',
+])
+
+/** Unvanı karşılaştırma için sadeleştirir: büyük/küçük harf, noktalama ve şirket türü ekleri. */
+export function normalizeName(name: string): string {
+  return name
+    .toLocaleLowerCase('tr')
+    .replace(/[.,'"()&/-]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w && !LEGAL_WORDS.has(w))
+    .join(' ')
+}
+
+const digits = (v: string) => v.replace(/\D/g, '').slice(-10)
+
+export interface DuplicateCriteria {
+  readonly name: boolean
+  readonly phone: boolean
+  readonly email: boolean
+}
+interface DuplicateCandidate {
+  readonly id: string
+  readonly name: string
+  readonly phone: string
+  readonly email: string
+}
+
+function duplicateKeys(c: DuplicateCriteria): Array<[string, (r: DuplicateCandidate) => string]> {
+  return [
+    ...(c.name
+      ? [
+          ['Aynı unvan', (r: DuplicateCandidate) => normalizeName(r.name)] as [
+            string,
+            (r: DuplicateCandidate) => string,
+          ],
+        ]
+      : []),
+    ...(c.phone
+      ? [
+          ['Aynı telefon', (r: DuplicateCandidate) => (digits(r.phone).length === 10 ? digits(r.phone) : '')] as [
+            string,
+            (r: DuplicateCandidate) => string,
+          ],
+        ]
+      : []),
+    ...(c.email
+      ? [
+          ['Aynı e-posta', (r: DuplicateCandidate) => r.email.toLocaleLowerCase('tr')] as [
+            string,
+            (r: DuplicateCandidate) => string,
+          ],
+        ]
+      : []),
+  ]
+}
+
+export function duplicateGroups(
+  rows: readonly DuplicateCandidate[],
+  criteria: DuplicateCriteria
+): Array<{ reason: string; ids: string[] }> {
+  const seen = new Set<string>()
+  const out: Array<{ reason: string; ids: string[] }> = []
+  for (const [reason, key] of duplicateKeys(criteria)) {
+    const buckets = new Map<string, string[]>()
+    for (const r of rows) {
+      const k = key(r)
+      if (k) buckets.set(k, [...(buckets.get(k) ?? []), r.id])
+    }
+    for (const ids of buckets.values()) {
+      const sig = [...ids].sort().join(',')
+      if (ids.length > 1 && !seen.has(sig)) {
+        seen.add(sig)
+        out.push({ reason, ids })
+      }
+    }
+  }
+  return out
+}
+
+/** Yeni ya da değişen kartın mevcut kartlarla eşleştiği ölçütler. */
+export function duplicatesOf(
+  row: DuplicateCandidate,
+  others: readonly DuplicateCandidate[],
+  criteria: DuplicateCriteria
+): Array<{ reason: string; id: string }> {
+  const out: Array<{ reason: string; id: string }> = []
+  for (const [reason, key] of duplicateKeys(criteria)) {
+    const k = key(row)
+    if (!k) continue
+    for (const o of others) if (o.id !== row.id && key(o) === k) out.push({ reason, id: o.id })
+  }
+  return out
+}
