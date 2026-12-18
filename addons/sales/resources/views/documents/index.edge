@@ -1,0 +1,47 @@
+{{-- Satış ve pazarlama · Satış teklifleri / Satış siparişleri --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: title, active: true }],
+    groups: [
+      { caption: 'Kayıt', items: canCreate ? [{ text: kind === 'quotation' ? 'Yeni teklif' : 'Yeni sipariş', icon: 'ti ti-plus', variant: 'primary', href: links.create }] : [] },
+      { caption: 'Görünüm', items: status ? [{ text: 'Durum filtresini kaldır', icon: 'ti ti-filter-off', href: links.all }] : [] }
+    ]
+  })
+  @!component('ui::components/page_header', {
+    title: title,
+    breadcrumbs: [{ label: 'Satış ve pazarlama' }, { label: title }],
+    meta: [{ text: rows.length + (kind === 'quotation' ? ' teklif' : ' sipariş') }, ...(statusLabel ? [{ text: statusLabel }] : [])],
+    view: { label: statusLabel || 'Tümü', items: [{ label: 'Tümü', href: links.all, active: !status }, ...statusFilters.map((f) => ({ label: f.text, href: f.href, active: f.value === status }))] }
+  })
+  @include('sales::partials/_messages')
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Numara</th>
+        <th scope="col">Müşteri</th>
+        <th scope="col">Tarih</th>
+        <th scope="col">{{ kind === 'quotation' ? 'Geçerlilik' : 'İstenen teslim' }}</th>
+        <th scope="col" class="ax-num">Genel toplam</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(r.id) }}">{{ r.number }}</a></td>
+          <td>{{ r.customer }} <span class="ax-muted" style="white-space: nowrap">{{ r.customerCode }}</span></td>
+          <td style="white-space: nowrap">{{ r.date }}</td>
+          <td style="white-space: nowrap">{{ r.extraDate || '–' }}</td>
+          <td class="ax-num" style="white-space: nowrap">{{ r.total }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', {
+      icon: kind === 'quotation' ? 'ti ti-file-invoice' : 'ti ti-shopping-cart',
+      title: status ? 'Bu durumda belge yok' : (kind === 'quotation' ? 'Henüz teklif yok' : 'Henüz sipariş yok'),
+      description: kind === 'quotation' ? 'Müşteriye fiyat vermek için teklif açın; kabul edilince tek tıkla siparişe çevirin.' : 'Siparişi doğrudan açabilir ya da kabul edilen tekliften üretebilirsiniz.'
+    })
+  @end
+@end

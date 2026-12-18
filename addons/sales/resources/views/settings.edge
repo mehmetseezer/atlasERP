@@ -1,0 +1,31 @@
+{{-- Satış ve pazarlama · Kurulum · Satış ayarları --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Satış ayarları', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'settings-form' }] }]
+  })
+  @!component('ui::components/page_header', { title: 'Satış ayarları', breadcrumbs: [{ label: 'Satış ve pazarlama' }, { label: 'Kurulum' }, { label: 'Satış ayarları' }] })
+  @include('sales::partials/_messages')
+  <form id="settings-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    <input type="hidden" name="version" value="{{ settings.version }}" />
+    @component('ui::components/accordion', { title: 'Teklif ve sipariş', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Teklif' })
+          @!component('ui::components/input', { name: 'quotationValidityDays', label: 'Teklif geçerlilik süresi (gün)', value: String(values.quotationValidityDays), required: true, error: err('quotationValidityDays'), attributes: { inputmode: 'numeric' } })
+          @!component('ui::components/select', { name: 'discountLevels', label: 'Satır iskontosu', value: String(values.discountLevels), options: levelOptions, error: err('discountLevels') })
+        @end
+        @component('ui::components/field_group', { title: 'Sipariş' })
+          @!component('ui::components/select', { name: 'defaultInvoicePolicy', label: 'Faturalanacak miktar', value: values.defaultInvoicePolicy, options: policyOptions, error: err('defaultInvoicePolicy') })
+          {{-- Kredi kontrolü, sevk toleransı ve marj sevk/kredi diliminde açılır; değerler korunur. --}}
+          <input type="hidden" name="creditCheck" value="{{ values.creditCheck }}" />
+          <input type="hidden" name="deliveryTolerance" value="{{ values.deliveryTolerance }}" />
+          @if(values.showMargin)
+            <input type="hidden" name="showMargin" value="true" />
+          @end
+        @end
+      </div>
+    @end
+  </form>
+@end

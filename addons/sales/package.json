@@ -1,0 +1,18 @@
+{
+  "name": "@atlas/addon-sales",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Satış: teklif, sipariş, fiyat ve iskonto, vergi, kredi kontrolü, sevk ve fatura takibi, iade.",
+  "exports": {
+    ".": "./index.ts",
+    "./contracts": "./contracts/index.ts"
+  },
+  "dependencies": {
+    "@atlas/addon-base": "*",
+    "@atlas/addon-contacts": "*",
+    "@atlas/addon-product": "*",
+    "@atlas/kernel": "*",
+    "@atlas/sdk": "*"
+  }
+}

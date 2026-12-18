@@ -1,0 +1,48 @@
+{{-- Satış ve pazarlama · Kurulum · Kayıp nedenleri --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Kayıp nedenleri', active: true }], groups: [] })
+  @!component('ui::components/page_header', { title: 'Kayıp nedenleri', breadcrumbs: [{ label: 'Satış ve pazarlama' }, { label: 'Kurulum' }, { label: 'Kayıp nedenleri' }], meta: [{ text: reasons.length + ' neden' }] })
+  @include('sales::partials/_messages')
+  @if(reasons.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Kod</th>
+        <th scope="col">Ad</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in reasons)
+        <tr>
+          <td class="ax-mono"><a href="{{ r.editUrl }}">{{ r.code }}</a></td>
+          <td>{{ r.name }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.isActive ? 'Etkin' : 'Pasif', variant: r.isActive ? 'success' : 'neutral' })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-list', title: 'Henüz kayıp nedeni yok', description: 'Fiyat, teslim süresi, rakip gibi nedenler tanımlayın; kaybedilen teklifler bu nedenlerle raporlanır.' })
+  @end
+  <form id="reason-form" method="POST" action="{{ links.action }}" data-turbo="false" style="margin-top: 16px">
+    {{ csrfField() }}
+    @if(edit)
+      <input type="hidden" name="version" value="{{ edit.version }}" />
+    @end
+    @component('ui::components/accordion', { title: edit ? 'Kayıp nedenini düzenle' : 'Yeni kayıp nedeni', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Neden' })
+          @!component('ui::components/input', { name: 'code', label: 'Kod', value: values.code, required: true, error: err('code'), hint: 'Örnek: FIYAT' })
+          @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, required: true, error: err('name') })
+          @!component('ui::components/switch', { name: 'isActive', value: 'true', checked: values.isActive === 'true', label: 'Etkin' })
+          <div style="display: flex; gap: 8px">
+            @!component('ui::components/button', { text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit' })
+            @if(edit)
+              @!component('ui::components/button', { text: 'Vazgeç', icon: 'ti ti-x', href: links.cancel })
+            @end
+          </div>
+        @end
+      </div>
+    @end
+  </form>
+@end

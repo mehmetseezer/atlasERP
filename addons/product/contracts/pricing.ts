@@ -112,6 +112,8 @@ export interface SellableDto {
   readonly saleUomCode: string
   readonly taxGroupId: string | null
   readonly saleTaxIds: readonly string[]
+  /** Vergi grubundaki GİB tevkifat kodu (belirlenmiş alıcıya satışta uygulanır); yoksa boş */
+  readonly withholdingCode: string
 }
 
 export interface PurchasableDto {

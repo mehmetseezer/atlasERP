@@ -644,7 +644,9 @@
   font: var(--ax-caption1-strong);
   color: var(--ax-fg-2);
 }
-.ax-form-group > .ax-field {
+.ax-form-group > .ax-field,
+/* x-show / x-on sarmalayıcısı içindeki alan da aynı aralığı alır */
+.ax-form-group > div:not([class]) > .ax-field {
   margin-bottom: 12px;
 }
 

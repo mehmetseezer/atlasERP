@@ -557,6 +557,9 @@ export function pricingQueryHandlers(deps: ProductDeps) {
         saleUomCode: t.sale_uom_code,
         taxGroupId: t.tax_group_id,
         saleTaxIds: await taxIdsOf(deps, t, 'sale_tax_ids'),
+        withholdingCode: t.tax_group_id
+          ? ((await deps.t.taxGroups.findOne({ id: t.tax_group_id }))?.withholding_code ?? '')
+          : '',
       }
     },
   }

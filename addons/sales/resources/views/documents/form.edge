@@ -1,0 +1,268 @@
+{{-- Satış · Teklif / sipariş kaydı (Modül Kitapçığı sales: kimlik bandı, Genel, Satırlar, toplamlar) --}}
+@let(err = (key) => failure && failure.fields[key])
+@let(lerr = (key) => line && line.failure.fields[key])
+@let(lv = line ? line.values : { type: 'product' })
+@let(v = values)
+@let(isQ = kind === 'quotation')
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: doc ? k.one : k.fresh, active: true }],
+    links: [...(links.order ? [{ label: 'Siparişi aç', icon: 'ti ti-shopping-cart', href: links.order }] : []), ...(links.quotation ? [{ label: 'Kaynak teklifi aç', icon: 'ti ti-file-invoice', href: links.quotation }] : [])],
+    groups: [
+      ...(editable ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'header-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }, ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : (deletable ? [{ caption: 'Kayıt', items: [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] }] : [])),
+      ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => a.form ? { text: a.text, icon: a.icon, type: 'submit', form: a.form } : { text: a.text, icon: a.icon, href: a.href }) }] : [])
+    ]
+  })
+  @if(doc)
+    @each(a in actions.filter((x) => x.form))
+      <form id="{{ a.form }}" method="POST" action="{{ links.act(a.form.replace('act-', '')) }}" data-turbo="false" hidden>
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ doc.version }}" />
+      </form>
+    @end
+  @end
+  <div style="height: 14px"></div>
+  @if(doc)
+    @!component('ui::components/record_header', {
+      number: doc.number,
+      title: customer ? customer.name : doc.customerName,
+      variant: badge.variant === 'danger' ? 'danger' : (badge.variant === 'success' ? 'success' : (badge.variant === 'neutral' ? 'neutral' : 'primary')),
+      badge: badge,
+      meta: [
+        { icon: 'ti ti-calendar', text: text.date },
+        ...(isQ ? [{ icon: 'ti ti-clock', text: 'Geçerlilik ' + text.validUntil }] : (text.requested ? [{ icon: 'ti ti-truck-delivery', text: 'İstenen teslim ' + text.requested }] : [])),
+        { icon: 'ti ti-coin', text: doc.currencyCode },
+        { icon: 'ti ti-list', text: lines.filter((l) => l.type === 'product').length + ' ürün satırı' }
+      ],
+      figs: totals ? [{ label: 'Genel toplam', value: totals.grand.value + ' ' + doc.currencyCode, sub: totals.local || 'KDV dahil' }] : []
+    })
+  @else
+    @!component('ui::components/page_header', { title: k.fresh, breadcrumbs: [{ label: 'Satış ve pazarlama' }, { label: k.plural, url: links.index }, { label: 'Yeni' }] })
+  @end
+  @include('sales::partials/_messages')
+  <div class="ax-workarea">
+    <div class="ax-workarea__main">
+      <form id="header-form" method="POST" action="{{ links.action }}" data-turbo="false">
+        {{ csrfField() }}
+        @if(doc)
+          <input type="hidden" name="version" value="{{ doc.version }}" />
+        @end
+        @component('ui::components/accordion', { title: 'Genel', open: !doc || !!failure, summary: doc ? [{ label: 'Müşteri', value: customer ? customer.name : doc.customerName }, { label: 'Tarih', value: text.date }, { label: 'Para birimi', value: doc.currencyCode }] : null })
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'Müşteri' })
+              @!component('ui::components/select', { name: 'customerId', label: 'Müşteri', value: v.customerId, options: options.customers, searchable: true, placeholder: 'Müşteri seçin', required: true, disabled: locked, error: err('customerId'), hint: doc ? '' : 'Para birimi, ödeme ve teslim koşulu, temsilci ve adresler cari kartından gelir.' })
+              @if(doc)
+                @!component('ui::components/select', { name: 'contactPersonId', label: 'İlgili kişi', value: v.contactPersonId, options: options.people, placeholder: 'Seçilmedi', disabled: locked, error: err('contactPersonId') })
+                @!component('ui::components/select', { name: 'invoiceAddressId', label: 'Fatura adresi', value: v.invoiceAddressId, options: options.addresses, placeholder: 'Seçilmedi', disabled: locked, error: err('invoiceAddressId') })
+                @!component('ui::components/select', { name: 'deliveryAddressId', label: 'Teslimat adresi', value: v.deliveryAddressId, options: options.addresses, placeholder: 'Seçilmedi', disabled: locked, error: err('deliveryAddressId') })
+              @end
+            @end
+            @component('ui::components/field_group', { title: 'Belge' })
+              @!component('ui::components/datepicker', { name: 'documentDate', label: isQ ? 'Teklif tarihi' : 'Sipariş tarihi', value: v.documentDate, disabled: locked, error: err('documentDate'), hint: doc ? '' : 'Boş bırakılırsa bugün.' })
+              @if(isQ)
+                @!component('ui::components/datepicker', { name: 'validUntil', label: 'Geçerlilik', value: v.validUntil, disabled: locked, error: err('validUntil'), hint: doc ? '' : 'Boş bırakılırsa satış ayarındaki süre.' })
+              @else
+                @!component('ui::components/input', { name: 'customerPoNo', label: 'Müşteri sipariş no', value: v.customerPoNo, readonly: locked, error: err('customerPoNo') })
+                @!component('ui::components/datepicker', { name: 'requestedDate', label: 'İstenen teslim tarihi', value: v.requestedDate, disabled: locked, error: err('requestedDate') })
+              @end
+              @!component('ui::components/select', { name: 'salesRepUserId', label: 'Satış temsilcisi', value: v.salesRepUserId, options: options.users, searchable: options.users.length > 8, placeholder: 'Cari kartındaki', disabled: locked, error: err('salesRepUserId') })
+            @end
+            @component('ui::components/field_group', { title: 'Fiyat ve koşullar' })
+              @!component('ui::components/select', { name: 'currencyCode', label: 'Para birimi', value: v.currencyCode, options: options.currencies, searchable: options.currencies.length > 8, placeholder: 'Cari kartındaki', disabled: locked, error: err('currencyCode') })
+              @!component('ui::components/select', { name: 'pricelistId', label: 'Fiyat listesi', value: v.pricelistId, options: options.pricelists, placeholder: 'Müşteri ayarı, yoksa varsayılan liste', disabled: locked, error: err('pricelistId') })
+              @!component('ui::components/select', { name: 'paymentTermId', label: 'Ödeme koşulu', value: v.paymentTermId, options: options.paymentTerms, placeholder: 'Cari kartındaki', disabled: locked, error: err('paymentTermId') })
+              @!component('ui::components/select', { name: 'incoterm', label: 'Teslim koşulu', value: v.incoterm, options: options.incoterms, searchable: true, placeholder: 'Cari kartındaki', disabled: locked, error: err('incoterm') })
+              @if(!isQ)
+                @!component('ui::components/select', { name: 'invoicePolicy', label: 'Faturalanacak miktar', value: v.invoicePolicy, options: options.policies, placeholder: 'Satış ayarındaki', disabled: locked, error: err('invoicePolicy') })
+              @end
+            @end
+            @component('ui::components/field_group', { title: 'Notlar' })
+              @!component('ui::components/textarea', { name: 'notesCustomer', label: 'Müşteriye not', value: v.notesCustomer, rows: 3, readonly: locked, error: err('notesCustomer'), hint: 'Belge çıktısında görünür.' })
+              @!component('ui::components/textarea', { name: 'notesInternal', label: 'İç not', value: v.notesInternal, rows: 3, readonly: locked, error: err('notesInternal') })
+            @end
+          </div>
+        @end
+      </form>
+      @if(doc)
+        <section id="lines">
+          @component('ui::components/accordion', { title: 'Satırlar', open: true, summary: [{ label: 'Satır', value: String(lines.length) }, { label: 'Genel toplam', value: totals.grand.value + ' ' + doc.currencyCode }] })
+            @if(line)
+              @!component('ui::components/alert', { variant: 'danger', message: line.failure.message + (line.failure.fields._other ? ' ' + line.failure.fields._other : ''), layout: 'singleline' })
+              <div style="height: 12px"></div>
+            @end
+            @if(lines.length)
+              @component('ui::components/data_table', { columnFilters: false })
+                @slot('header')
+                  @if(isQ && optionalLines.length && open)
+                    <th scope="col" aria-label="Siparişe aktar"></th>
+                  @end
+                  <th scope="col">Ürün</th>
+                  <th scope="col" class="ax-num">Miktar</th>
+                  <th scope="col">Birim</th>
+                  <th scope="col" class="ax-num">Birim fiyat</th>
+                  <th scope="col" class="ax-num">İskonto</th>
+                  <th scope="col">KDV</th>
+                  <th scope="col" class="ax-num">Matrah</th>
+                  @if(editable)
+                    <th scope="col" aria-label="İşlem"></th>
+                  @end
+                @end
+                @each(l in lines)
+                  @if(l.type === 'product')
+                    <tr>
+                      @if(isQ && optionalLines.length && open)
+                        <td>
+                          @if(l.isOptional)
+                            <input type="checkbox" name="optionalLineIds" value="{{ l.id }}" form="act-confirm" aria-label="Siparişe aktar: {{ l.name }}" />
+                          @end
+                        </td>
+                      @end
+                      <td>
+                        {{ l.name }}
+                        <span class="ax-muted ax-mono">{{ l.variantCode }}</span>
+                        @if(l.isOptional)
+                          @!component('ui::components/badge', { text: 'Opsiyonel', variant: 'warning' })
+                        @end
+                      </td>
+                      <td class="ax-num">{{ l.qtyText }}</td>
+                      <td class="ax-mono">{{ l.uomCode }}</td>
+                      <td class="ax-num" style="white-space: nowrap" title="{{ l.listText ? 'Liste fiyatı ' + l.listText : 'Elle girildi' }}">{{ l.priceText }}{{ l.priceIncludesTax ? ' (KDV dahil)' : '' }}</td>
+                      <td class="ax-num" title="{{ l.discountDetail }}">{{ l.discountText || '–' }}</td>
+                      <td style="white-space: nowrap">{{ l.taxText }}{{ l.withholdingCode ? ' · tevkifat ' + l.withholdingCode : '' }}</td>
+                      <td class="ax-num" style="white-space: nowrap">{{ l.subtotalText }}</td>
+                      @if(editable)
+                        <td style="text-align: right">
+                          <form method="POST" action="{{ links.removeLine(l.id) }}" data-turbo="false" style="display: inline">
+                            {{ csrfField() }}
+                            @!component('ui::components/button', { text: 'Kaldır', icon: 'ti ti-trash', variant: 'subtle', size: 'sm', type: 'submit' })
+                          </form>
+                        </td>
+                      @end
+                    </tr>
+                  @else
+                    <tr>
+                      @if(isQ && optionalLines.length && open)
+                        <td></td>
+                      @end
+                      <td colspan="7" style="{{ l.type === 'section' ? 'font-weight: 600' : 'font-style: italic' }}">{{ l.description }}</td>
+                      @if(editable)
+                        <td style="text-align: right">
+                          <form method="POST" action="{{ links.removeLine(l.id) }}" data-turbo="false" style="display: inline">
+                            {{ csrfField() }}
+                            @!component('ui::components/button', { text: 'Kaldır', icon: 'ti ti-trash', variant: 'subtle', size: 'sm', type: 'submit' })
+                          </form>
+                        </td>
+                      @end
+                    </tr>
+                  @end
+                @end
+              @end
+              @if(isQ && optionalLines.length && open)
+                <p class="ax-muted" style="margin: 8px 0 0">Opsiyonel satırlar teklif toplamına girmez. Siparişe çevirirken aktarılacakları işaretleyin.</p>
+              @end
+            @else
+              <p class="ax-muted" style="margin: 0">Henüz satır yok.</p>
+            @end
+            @if(editable)
+              <form method="POST" action="{{ links.lines }}" data-turbo="false" style="margin-top: 16px" x-data="{ type: {{ JSON.stringify(lv.type || 'product') }} }">
+                {{ csrfField() }}
+                <div class="ax-form-grid">
+                  @component('ui::components/field_group', { title: 'Yeni satır' })
+                    <div x-on:change="if ($event.target.name === 'type') type = $event.target.value">
+                      @!component('ui::components/select', { name: 'type', label: 'Satır türü', value: lv.type || 'product', options: options.lineTypes, error: lerr('type') })
+                    </div>
+                    <div x-show="type === 'product'">
+                      @!component('ui::components/select', { name: 'variantId', label: 'Ürün', value: lv.variantId, options: options.variants, searchable: true, placeholder: 'Ürün seçin', error: lerr('variantId') })
+                    </div>
+                    @!component('ui::components/input', { name: 'description', label: 'Açıklama', value: lv.description, error: lerr('description'), hint: 'Ürün satırında boşsa ürün adı yazılır.' })
+                  @end
+                  <div x-show="type === 'product'">
+                    @component('ui::components/field_group', { title: 'Miktar ve fiyat' })
+                      @!component('ui::components/input', { name: 'qty', label: 'Miktar', value: lv.qty, error: lerr('qty'), attributes: { inputmode: 'decimal' } })
+                      @!component('ui::components/select', { name: 'uomCode', label: 'Birim', value: lv.uomCode, options: options.units, searchable: true, placeholder: 'Ürünün satış birimi', error: lerr('uomCode') })
+                      @!component('ui::components/input', { name: 'unitPrice', label: 'Birim fiyat', value: lv.unitPrice, error: lerr('unitPrice'), hint: 'Boş bırakılırsa fiyat listesinden bulunur.', attributes: { inputmode: 'decimal' } })
+                    @end
+                  </div>
+                  <div x-show="type === 'product'">
+                    @component('ui::components/field_group', { title: 'İskonto (%)' })
+                      @!component('ui::components/input', { name: 'discount1', label: 'İskonto 1', value: lv.discount1, placeholder: '0', error: lerr('discount1'), attributes: { inputmode: 'decimal' } })
+                      @if(discountLevels >= 2)
+                        @!component('ui::components/input', { name: 'discount2', label: 'İskonto 2', value: lv.discount2, placeholder: '0', error: lerr('discount2'), attributes: { inputmode: 'decimal' } })
+                      @end
+                      @if(discountLevels >= 3)
+                        @!component('ui::components/input', { name: 'discount3', label: 'İskonto 3', value: lv.discount3, placeholder: '0', error: lerr('discount3'), hint: 'Zincir: %10 + %5 = %14,5', attributes: { inputmode: 'decimal' } })
+                      @end
+                      @if(isQ)
+                        @!component('ui::components/checkbox', { name: 'isOptional', value: 'true', checked: lv.isOptional === 'true', label: 'Opsiyonel satır', description: 'Toplama girmez; müşteri isterse siparişe aktarılır.' })
+                      @end
+                    @end
+                  </div>
+                </div>
+                <div style="margin-top: 8px">
+                  @!component('ui::components/button', { text: 'Satırı ekle', icon: 'ti ti-plus', variant: 'secondary', type: 'submit' })
+                </div>
+              </form>
+            @end
+            @if(totals)
+              <div style="display: flex; justify-content: flex-end; margin-top: 16px">
+                @!component('ui::components/totals', { rows: totals.rows, grand: totals.grand })
+              </div>
+              @if(totals.local)
+                <p class="ax-muted" style="margin: 4px 0 0; text-align: right">Yerel para karşılığı: {{ totals.local }}</p>
+              @end
+            @end
+          @end
+        </section>
+        @if(isQ && open && options.lostReasons.length)
+          <section id="lost">
+            @component('ui::components/accordion', { title: 'Kaybedildi olarak kapat', open: false })
+              <form method="POST" action="{{ links.act('lost') }}" data-turbo="false">
+                {{ csrfField() }}
+                <input type="hidden" name="version" value="{{ doc.version }}" />
+                <div class="ax-form-grid">
+                  @component('ui::components/field_group', { title: 'Kayıp' })
+                    @!component('ui::components/select', { name: 'reasonId', label: 'Kayıp nedeni', options: options.lostReasons, placeholder: 'Neden seçin', required: true })
+                    @!component('ui::components/textarea', { name: 'note', label: 'Açıklama', rows: 2 })
+                    <div>
+                      @!component('ui::components/button', { text: 'Kaybedildi olarak kapat', icon: 'ti ti-circle-x', variant: 'danger', type: 'submit' })
+                    </div>
+                  @end
+                </div>
+              </form>
+            @end
+          </section>
+        @end
+        @if(!isQ && actions.some((a) => a.href === '#cancel'))
+          <section id="cancel">
+            @component('ui::components/accordion', { title: 'Siparişi iptal et', open: false })
+              <form method="POST" action="{{ links.act('cancel') }}" data-turbo="false">
+                {{ csrfField() }}
+                <input type="hidden" name="version" value="{{ doc.version }}" />
+                <div class="ax-form-grid">
+                  @component('ui::components/field_group', { title: 'İptal' })
+                    @!component('ui::components/textarea', { name: 'reason', label: 'İptal gerekçesi', rows: 2 })
+                    <div>
+                      @!component('ui::components/button', { text: 'Siparişi iptal et', icon: 'ti ti-ban', variant: 'danger', type: 'submit' })
+                    </div>
+                  @end
+                </div>
+              </form>
+            @end
+          </section>
+        @end
+      @end
+    </div>
+    @if(doc && defaults)
+      @component('ui::components/factbox_pane', { boxes: [{ id: 'customer', title: 'Müşteri' }] })
+        @slot('customer')
+          @!component('ui::components/kv_list', { items: [
+            { label: 'Kod', value: customer ? customer.code : '' },
+            { label: 'Risk durumu', value: defaults.riskStatus === 'blocked' ? 'Bloke' : (defaults.riskStatus === 'watch' ? 'İzlemede' : 'Normal'), tone: defaults.riskStatus === 'blocked' ? 'danger' : (defaults.riskStatus === 'watch' ? 'warning' : undefined) },
+            { label: 'Para birimi', value: defaults.currencyCode }
+          ] })
+        @end
+      @end
+    @end
+  </div>
+@end
