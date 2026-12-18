@@ -9,7 +9,7 @@
     backUrl: links.index,
     tabs: [{ label: product ? 'Ürün' : 'Yeni ürün', active: true }],
     groups: [
-      ...(canEdit ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'product-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] }] : []),
+      ...(canEdit ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'product-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }, ...(canDelete ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []),
       ...(lifecycleActions.length ? [{ caption: 'Durum', items: lifecycleActions.map((a) => ({ text: a.text, icon: a.icon, type: 'submit', form: 'lifecycle-' + a.to })) }] : [])
     ]
   })

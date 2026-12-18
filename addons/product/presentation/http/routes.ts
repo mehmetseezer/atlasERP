@@ -15,6 +15,7 @@ export function registerRoutes(http: HttpRegistry): void {
   const create = { permission: 'product.product.create' }
   const update = { permission: 'product.product.update' }
   const settings = { permission: 'product.settings.manage' }
+  const remove = { permission: 'product.product.delete' }
   const priceRead = { permission: 'product.pricelist.read' }
   const priceManage = { permission: 'product.pricelist.manage' }
   const exporting = { permission: 'product.product.export' }
@@ -31,6 +32,8 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/products', 'products.store', create, products.store],
     ['GET', '/products/:id', 'products.show', read, products.show],
     ['POST', '/products/:id', 'products.update', update, products.update],
+    ['GET', '/products/:id/delete', 'products.delete', remove, (ctx) => products.confirmDelete(ctx)],
+    ['POST', '/products/:id/delete', 'products.destroy', remove, products.destroy],
     ['POST', '/products/:id/lifecycle', 'products.lifecycle', update, products.changeLifecycle],
     ['POST', '/products/:id/barcodes/internal', 'products.barcodes.internal', update, products.internalBarcode],
     ['POST', '/products/:id/prices', 'products.prices.store', priceManage, products.addPrice],

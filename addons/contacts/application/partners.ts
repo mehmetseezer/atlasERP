@@ -7,6 +7,7 @@ import {
   EMAIL,
   ID,
   InputReader,
+  foldTr,
   type CommandHandlerRegistration,
   type HandlerContext,
   type CustomFieldDefinition,
@@ -513,15 +514,15 @@ export function contactsQueryHandlers(deps: ContactsDeps) {
       return { text, ...opt('role', role as PartnerRoleDto), ...(limit ? { limit } : {}) }
     },
     async handle(input, ctx) {
-      const needle = input.text.toLocaleLowerCase('tr')
+      const needle = foldTr(input.text)
       const visible = await partnerScope(ctx)
       const rows = (await deps.t.partners.find({ is_active: 1 })).filter(
         (p) =>
           visible(p) &&
           (!input.role || rolesOf(p).includes(input.role)) &&
-          (p.code.toLocaleLowerCase('tr').startsWith(needle) ||
-            p.name.toLocaleLowerCase('tr').startsWith(needle) ||
-            p.short_name.toLocaleLowerCase('tr').startsWith(needle) ||
+          (foldTr(p.code).startsWith(needle) ||
+            foldTr(p.name).startsWith(needle) ||
+            foldTr(p.short_name).startsWith(needle) ||
             (needle.length >= 3 && (p.tax_number.startsWith(needle) || p.national_id.startsWith(needle))))
       )
       return rows

@@ -321,6 +321,30 @@ describe('Ürün bilgileri · fiyat, vergi ve yaşam döngüsü', () => {
     expect(exported.rows.find((r) => r.name === 'Çay 500 g')!.tax_group).toBe('KDV20')
   })
 
+  it('ürün silinir; varyant, barkod ve ürüne özel fiyat satırları da silinir', async () => {
+    const temp = await run<Detail>('product.create-product.v1', {
+      code: 'SIL-1',
+      name: 'Silinecek',
+      type: 'consumable',
+      uomCode: 'C62',
+    })
+    await run('product.generate-internal-barcode.v1', { variantId: temp.variants[0]!.id })
+    const list = (await q<Array<{ id: string; code: string }>>('product.list-pricelists.v1', {})).find(
+      (l) => l.code === 'TOPTAN'
+    )!
+    await run('product.save-pricelist-item.v1', {
+      pricelistId: list.id,
+      appliesTo: 'template',
+      targetId: temp.id,
+      price: '5',
+    })
+    await expect(run('product.delete-product.v1', { id: temp.id }, clerkId)).rejects.toThrow()
+    await run('product.delete-product.v1', { id: temp.id })
+    await expect(q('product.get-product-template.v1', { id: temp.id })).rejects.toThrow(/bulunamadı/)
+    const detail = await q<{ items: Array<{ targetId: string | null }> }>('product.get-pricelist.v1', { id: list.id })
+    expect(detail.items.some((i) => i.targetId === temp.id)).toBe(false)
+  })
+
   it('ekranlar açılır: çalışma alanı, fiyat listeleri, vergi grupları, ayarlar, içe aktarma, kart', async () => {
     const client = harness.client()
     expect((await client.login(ADMIN.email, ADMIN.password)).status).toBe(303)
@@ -340,6 +364,7 @@ describe('Ürün bilgileri · fiyat, vergi ve yaşam döngüsü', () => {
     expect(card.text).toContain('Satış fiyatları')
     expect(card.text).toContain('Standart maliyet')
     expect(card.text).toContain('Satıştan kaldır')
+    expect((await client.get(`/product/products/${product.id}/delete`)).text).toContain('Kalıcı olarak sil')
 
     const clerk = harness.client()
     expect((await clerk.login(CLERK.email, CLERK.password)).status).toBe(303)

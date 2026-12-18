@@ -12,6 +12,7 @@ import {
 import {
   ChangeLifecycle,
   CreateProduct,
+  DeleteProduct,
   GenerateInternalBarcode,
   ListPricelists,
   ListProductPrices,
@@ -101,6 +102,7 @@ async function productList(ctx: HttpRequestContext, type?: ProductTypeDto): Prom
     lifecycleLabels: LIFECYCLE_LABELS,
     lifecycleBadges: LIFECYCLE_BADGES,
     empty: type === 'service' ? 'Henüz hizmet yok' : 'Henüz ürün yok',
+    saved: ctx.query.saved === 'deleted' ? 'Ürün silindi.' : '',
     links: {
       create: `${ctx.url('products.new')}${type === 'service' ? '?type=service' : ''}`,
       show: (id: string) => ctx.url('products.show', { id }),
@@ -228,7 +230,7 @@ async function productForm(
   status?: number
 ): Promise<HttpResponse> {
   const product = data.product
-  const [categories, units, attributes, custom, canUpdate, taxGroups, canCost, canPrice, canManagePrice] =
+  const [categories, units, attributes, custom, canUpdate, taxGroups, canCost, canPrice, canManagePrice, canDelete] =
     await Promise.all([
       ctx.queries.ask(ListCategories, {}),
       ctx.queries.ask(ListProductUnits, {}),
@@ -239,6 +241,7 @@ async function productForm(
       ctx.can('product.cost.read'),
       ctx.can('product.pricelist.read'),
       ctx.can('product.pricelist.manage'),
+      product ? ctx.can('product.product.delete') : Promise.resolve(false),
     ])
   const [prices, pricelists] = await Promise.all([
     product && canPrice ? ctx.queries.ask(ListProductPrices, { templateId: product.id }) : Promise.resolve([]),
@@ -285,6 +288,7 @@ async function productForm(
       categoryOptions: categories.map((c) => ({ value: c.id, label: c.path, sublabel: c.code })),
       taxGroupOptions: taxGroups.map((g) => ({ value: g.id, label: g.name, sublabel: g.code })),
       canCost,
+      canDelete,
       canPrice,
       canManagePrice,
       prices: prices.map((x) => ({
@@ -362,6 +366,7 @@ async function productForm(
           : '',
         attributeSetup: ctx.url('attributes.index'),
         lifecycle: product ? ctx.url('products.lifecycle', { id }) : '',
+        remove: product ? ctx.url('products.delete', { id }) : '',
         internalBarcode: product ? ctx.url('products.barcodes.internal', { id }) : '',
         prices: product ? ctx.url('products.prices.store', { id }) : '',
         removePrice: (childId: string) => ctx.url('products.prices.remove', { id, childId }),
@@ -607,4 +612,34 @@ export function removePrice(ctx: HttpRequestContext): Promise<HttpResponse> {
     await ctx.commands.dispatch(RemovePricelistItem, { id: ctx.params.childId! })
     return 'saved=prices'
   })
+}
+
+// --- Silme -------------------------------------------------------------------------------
+
+/** Onay sayfası: silme geri alınamaz; hareket görmüş ürün için pasife alma önerilir. */
+export async function confirmDelete(ctx: HttpRequestContext, failure?: FormFailure): Promise<HttpResponse> {
+  const product = await load(ctx)
+  if (!product) return respond.redirect(ctx.url('products.index'))
+  return respond.view(
+    'product::products/delete',
+    {
+      product,
+      failure,
+      links: {
+        show: ctx.url('products.show', { id: product.id }),
+        action: ctx.url('products.destroy', { id: product.id }),
+        index: ctx.url('products.index'),
+      },
+    },
+    failure ? 422 : 200
+  )
+}
+
+export async function destroy(ctx: HttpRequestContext): Promise<HttpResponse> {
+  try {
+    await ctx.commands.dispatch(DeleteProduct, { id: ctx.params.id! })
+    return respond.redirect(`${ctx.url('products.index')}?saved=deleted`)
+  } catch (error) {
+    return confirmDelete(ctx, formFailure(error))
+  }
 }

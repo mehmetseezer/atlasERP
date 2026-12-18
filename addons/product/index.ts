@@ -21,7 +21,7 @@ import { INTERNAL_BARCODE_SEQUENCE, pricingCommandHandlers, pricingQueryHandlers
 import { settingsCommandHandlers, settingsQueryHandlers } from './application/settings.ts'
 import { workspaceQueryHandlers } from './application/workspace.ts'
 import { transferCommandHandlers, transferQueryHandlers } from './application/transfer.ts'
-import { ProductTypeChangeCheck } from './contracts/index.ts'
+import { ProductDeleteCheck, ProductTypeChangeCheck } from './contracts/index.ts'
 
 let queries: QueryBus | undefined
 
@@ -35,6 +35,7 @@ export default defineModule({
     const deps: ProductDeps = { t: productTables(ctx.data), units: baseUnits(bus), refs: baseReferences(bus) }
     registerPermissions(ctx.permissions)
     ctx.extensions.declare(ProductTypeChangeCheck)
+    ctx.extensions.declare(ProductDeleteCheck)
     ctx.customFields.target({ type: TEMPLATE_RESOURCE, label: 'Ürün' })
     ctx.customFields.target({ type: VARIANT_RESOURCE, label: 'Ürün varyantı' })
     ctx.customFields.target({ type: CATEGORY_RESOURCE, label: 'Ürün kategorisi' })

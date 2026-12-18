@@ -5,6 +5,7 @@
 import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
 import {
   ID,
+  foldTr,
   InputReader,
   type CommandHandlerRegistration,
   type CustomFieldDefinition,
@@ -15,6 +16,8 @@ import {
 import {
   ConvertProductQuantity,
   CreateProduct,
+  DeleteProduct,
+  ProductDeleteCheck,
   FindProducts,
   GenerateVariants,
   GetProduct,
@@ -85,7 +88,7 @@ export const CATEGORY_RESOURCE = 'product.category'
 
 const UNIT = /^[A-Z0-9]{1,3}$/
 /** Arama için katlama: Türkçe küçük harf, ı/i ayrımı yok (TSHIRT ↔ tshirt, Işık ↔ ışık). */
-const fold = (text: string) => text.toLocaleLowerCase('tr').replace(/ı/g, 'i')
+const fold = foldTr
 const MAX_COMBINATIONS = 500
 
 // --- Birimler --------------------------------------------------------------------------------
@@ -794,6 +797,39 @@ export function productCommandHandlers(deps: ProductDeps) {
     },
   }
 
+  const remove: CommandHandlerRegistration<{ id: string }, void> = {
+    command: DeleteProduct,
+    access: { permission: 'product.product.delete' },
+    validate(input) {
+      const r = new InputReader(input)
+      const id = r.text('id', { required: true, pattern: ID }) ?? ''
+      r.done()
+      return { id }
+    },
+    async handle(input, ctx) {
+      const t = await loadTemplate(deps, input.id, true)
+      const variants = await deps.t.variants.find({ template_id: t.id })
+      const variantIds = variants.map((v) => v.id)
+      // Stok ve belge tutan modüller hareket görmüş ürün için "hayır" der (iş kuralı 5).
+      await ctx.extensions.require(ProductDeleteCheck, { templateId: t.id, variantIds })
+      for (const v of variants) {
+        await deps.t.barcodes.delete({ variant_id: v.id })
+        await deps.t.items.delete({ applies_to: 'variant', target_id: v.id })
+        await ctx.customFields.remove(VARIANT_RESOURCE, v.id)
+      }
+      await deps.t.items.delete({ applies_to: 'template', target_id: t.id })
+      await deps.t.conversions.delete({ template_id: t.id })
+      await deps.t.templateAttributes.delete({ template_id: t.id })
+      await deps.t.variants.delete({ template_id: t.id })
+      await ctx.customFields.remove(TEMPLATE_RESOURCE, t.id)
+      await deps.t.templates.delete({ id: t.id })
+      ctx.audit.resource('product.template', t.id, {
+        code: { before: t.code, after: null },
+        name: { before: t.name, after: null },
+      })
+    },
+  }
+
   const setAttributes: CommandHandlerRegistration<
     { templateId: string; lines: Array<{ attributeId: string; valueIds: string[] }> },
     ProductDetailDto
@@ -1198,6 +1234,7 @@ export function productCommandHandlers(deps: ProductDeps) {
   return [
     create,
     update,
+    remove,
     setAttributes,
     generate,
     updateVariant,

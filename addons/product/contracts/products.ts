@@ -301,6 +301,16 @@ export const RemoveUomConversion = defineCommand<{ readonly id: string }, void>(
 // --- Genişleme noktaları --------------------------------------------------------------------
 
 /**
+ * Ürünü kalıcı siler. Hareket görmüş ürün silinemez (iş kuralı 5); stok ve belge tutan modüller
+ * `ProductDeleteCheck` karar noktasına "hayır" katkısı yapar; o zaman ürün pasife alınmalıdır.
+ */
+export const DeleteProduct = defineCommand<{ readonly id: string }, void>('product.delete-product.v1')
+export const ProductDeleteCheck = defineDecisionPoint<{
+  readonly templateId: string
+  readonly variantIds: readonly string[]
+}>('product.product-delete')
+
+/**
  * Ürün türü veya takip türü değişmeden önce sorulur (iş kuralı 2 ve 4). stock modülü, hareket
  * görmüş ürün için reddeder.
  */
