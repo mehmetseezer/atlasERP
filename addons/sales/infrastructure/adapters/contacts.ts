@@ -1,7 +1,7 @@
 /** Cari sözleşmeleri (Bölüm 4.4: yalnızca adapters/ içinden). */
 import { NotFoundError } from '@atlas/kernel'
 import type { QueryBus } from '@atlas/sdk'
-import { GetPartner, ListPartners } from '@atlas/addon-contacts/contracts'
+import { GetContactsSettings, GetPartner, ListPartners } from '@atlas/addon-contacts/contracts'
 import type { Partners } from '../../application/ports/catalog.ts'
 
 export function contactsPartners(bus: () => QueryBus): Partners {
@@ -21,6 +21,8 @@ export function contactsPartners(bus: () => QueryBus): Partners {
           incoterm: p.incoterm,
           salesRepUserId: p.salesRepUserId,
           riskStatus: p.riskStatus,
+          creditLimit: p.creditLimit,
+          creditLimitCurrency: p.creditLimitCurrency,
           isDesignatedBuyer: p.isDesignatedBuyer,
           addresses: p.addresses.map((a) => ({
             id: a.id,
@@ -37,5 +39,6 @@ export function contactsPartners(bus: () => QueryBus): Partners {
     },
     customers: async () =>
       (await bus().ask(ListPartners, { role: 'customer' })).map((p) => ({ id: p.id, code: p.code, name: p.name })),
+    financeUsers: async () => [...(await bus().ask(GetContactsSettings, {})).riskNotifyUserIds],
   }
 }

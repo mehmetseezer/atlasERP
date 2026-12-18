@@ -23,6 +23,10 @@ export interface HttpHarness {
   dispatch<T = unknown>(command: string, input: unknown, companyId?: string, asUserId?: string): Promise<T>
   /** Sorguyu sistem kimliğiyle (ya da verilen kullanıcıyla) çalıştırır. */
   query<T = unknown>(query: string, input: unknown, companyId?: string, asUserId?: string): Promise<T>
+  /** Bekleyen outbox olaylarını teslim eder. */
+  drainOutbox(): Promise<{ delivered: number; retried: number; dead: number }>
+  /** Yazılmamış bir modülün olayını tüketicilere teslim eder (her tüketicinin sonucu döner). */
+  deliverEvent(name: string, payload: unknown, companyId: string, eventId: string): Promise<string[]>
   close(): Promise<void>
 }
 
@@ -73,6 +77,8 @@ export async function startHttpApp(options: {
       call<T>('dispatch', command, input, companyId, asUserId),
     query: <T>(query: string, input: unknown, companyId?: string, asUserId?: string) =>
       call<T>('query', query, input, companyId, asUserId),
+    drainOutbox: () => call('drainOutbox'),
+    deliverEvent: (name, payload, companyId, eventId) => call('deliverEvent', name, payload, companyId, eventId),
     close: async () => {
       await call('close')
       await worker.terminate()

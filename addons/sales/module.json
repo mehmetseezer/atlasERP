@@ -1,7 +1,7 @@
 {
   "id": "sales",
   "name": "Satış ve pazarlama",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "entry": "./index.ts",
   "trust": "internal",
   "platform": {
@@ -14,7 +14,10 @@
       "contacts": "^1.0.0",
       "product": "^1.0.0"
     },
-    "optional": {}
+    "optional": {
+      "stock": "^1.0.0",
+      "finance": "^1.0.0"
+    }
   },
   "capabilities": ["routes", "views", "navigation", "migrations", "events"],
   "data": {
@@ -47,6 +50,10 @@
       {
         "name": "sales_settings",
         "scope": "company"
+      },
+      {
+        "name": "sales_order_moves",
+        "scope": "company"
       }
     ]
   },
@@ -77,7 +84,13 @@
         "realtime": false
       }
     ],
-    "subscribes": []
+    "subscribes": [
+      "base.approval-granted.v1",
+      "base.approval-rejected.v1",
+      "stock.delivery-done.v1",
+      "finance.invoice-posted.v1",
+      "finance.invoice-cancelled.v1"
+    ]
   },
   "permissions": [
     "sales.quotation.read",
@@ -94,6 +107,8 @@
     "sales.order.confirm",
     "sales.order.cancel",
     "sales.order.close",
+    "sales.order.release-hold",
+    "sales.order.record-fulfilment",
     "sales.order.override-price",
     "sales.discount-agreement.manage",
     "sales.settings.manage"

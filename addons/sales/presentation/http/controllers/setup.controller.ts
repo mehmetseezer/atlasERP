@@ -184,6 +184,7 @@ export async function settingsUpdate(ctx: HttpRequestContext): Promise<HttpRespo
     creditCheck: str(ctx.body.creditCheck),
     deliveryTolerance: str(ctx.body.deliveryTolerance),
     showMargin: flag(ctx.body.showMargin),
+    deliverWithoutStock: flag(ctx.body.deliverWithoutStock),
   }
   try {
     await ctx.commands.dispatch(UpdateSalesSettings, {
@@ -194,6 +195,7 @@ export async function settingsUpdate(ctx: HttpRequestContext): Promise<HttpRespo
       creditCheck: values.creditCheck as 'off' | 'warn' | 'block',
       deliveryTolerance: values.deliveryTolerance || '0',
       showMargin: values.showMargin,
+      deliverWithoutStock: values.deliverWithoutStock,
     })
     return respond.redirect(`${ctx.url('settings.show')}?saved=1`)
   } catch (error) {

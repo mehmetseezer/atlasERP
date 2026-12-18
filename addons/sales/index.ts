@@ -1,19 +1,25 @@
 /** Composition root (PDF 4.7): yalnızca register / boot; iş mantığı yok. */
-import { defineModule, type QueryBus } from '@atlas/sdk'
+import { defineModule, type CommandBus, type QueryBus } from '@atlas/sdk'
 import { salesTables } from './infrastructure/tables.ts'
 import { registerPublishers } from './infrastructure/messaging/publishers.ts'
+import { registerSubscribers } from './infrastructure/messaging/subscribers.ts'
 import { contactsPartners } from './infrastructure/adapters/contacts.ts'
 import { productCatalog } from './infrastructure/adapters/product.ts'
 import { baseReferences } from './infrastructure/adapters/base.ts'
+import { baseApprovals } from './infrastructure/adapters/approvals.ts'
+import { financeBalances } from './infrastructure/adapters/finance.ts'
 import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import { ORDER_SEQUENCE, QUOTATION_SEQUENCE, type SalesDeps } from './application/deps.ts'
 import { quotationCommandHandlers, quotationQueryHandlers } from './application/quotations.ts'
-import { orderCommandHandlers, orderQueryHandlers } from './application/orders.ts'
+import { orderCommandHandlers, orderDetail, orderQueryHandlers } from './application/orders.ts'
+import { fulfilmentCommandHandlers } from './application/fulfilment.ts'
 import { setupCommandHandlers, setupQueryHandlers } from './application/setup.ts'
 
 let queries: QueryBus | undefined
+let commands: CommandBus | undefined
+let available: ((id: string) => boolean) | undefined
 
 export default defineModule({
   register(ctx) {
@@ -22,17 +28,26 @@ export default defineModule({
       if (!queries) throw new Error('sales modülü henüz hazır değil')
       return queries
     }
+    const commandBus = () => {
+      if (!commands) throw new Error('sales modülü henüz hazır değil')
+      return commands
+    }
     const deps: SalesDeps = {
       t: salesTables(ctx.data),
       partners: contactsPartners(bus),
       products: productCatalog(bus),
       refs: baseReferences(bus),
+      approvals: baseApprovals(commandBus),
+      finance: financeBalances(),
+      modules: { has: (id) => available?.(id) ?? false },
     }
     registerPermissions(ctx.permissions)
     registerPublishers(ctx.events.publish)
+    registerSubscribers(ctx.events.subscribe)
     for (const handler of [
       ...quotationCommandHandlers(deps),
       ...orderCommandHandlers(deps),
+      ...fulfilmentCommandHandlers(deps, orderDetail),
       ...setupCommandHandlers(deps),
     ])
       ctx.commands.register(handler as never)
@@ -45,6 +60,8 @@ export default defineModule({
   },
   boot(ctx) {
     queries = ctx.queries
+    commands = ctx.commands
+    available = (id) => ctx.isModuleAvailable(id)
     ctx.logger.info('sales modülü hazır')
   },
 })

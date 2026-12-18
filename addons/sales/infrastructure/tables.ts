@@ -3,6 +3,7 @@ import type {
   CustomerTermsRow,
   LineRow,
   LostReasonRow,
+  MoveRow,
   OrderLineRow,
   OrderRow,
   QuotationRow,
@@ -19,5 +20,6 @@ export function salesTables(data: RegisterContext['data']): SalesTables {
     terms: data.table<CustomerTermsRow>('sales_customer_terms'),
     lostReasons: data.table<LostReasonRow>('sales_lost_reasons'),
     settings: data.table<SettingsRow>('sales_settings'),
+    moves: data.table<MoveRow>('sales_order_moves'),
   }
 }

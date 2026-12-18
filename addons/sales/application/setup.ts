@@ -34,6 +34,7 @@ const DEFAULTS: SalesSettings = {
   credit_check: 'block',
   delivery_tolerance: '0',
   show_margin: 1,
+  deliver_without_stock: 0,
   version: 0,
 }
 
@@ -51,6 +52,7 @@ const toSettings = (s: SalesSettings): SalesSettingsDto => ({
   creditCheck: s.credit_check,
   deliveryTolerance: s.delivery_tolerance,
   showMargin: s.show_margin === 1,
+  deliverWithoutStock: s.deliver_without_stock === 1,
   version: s.version,
 })
 
@@ -303,6 +305,7 @@ export function setupCommandHandlers(deps: SalesDeps) {
       const tolerance = r.text('deliveryTolerance') || '0'
       if (!parsePercent(tolerance)) r.issues.push({ path: 'deliveryTolerance', message: '0 ile 100 arasında' })
       const showMargin = r.bool('showMargin') ?? false
+      const deliverWithoutStock = r.bool('deliverWithoutStock') ?? false
       r.done()
       return {
         version,
@@ -312,6 +315,7 @@ export function setupCommandHandlers(deps: SalesDeps) {
         creditCheck: creditCheck as 'off' | 'warn' | 'block',
         deliveryTolerance: percentText(parsePercent(tolerance)!),
         showMargin,
+        deliverWithoutStock,
       }
     },
     async handle(input, ctx) {
@@ -323,6 +327,7 @@ export function setupCommandHandlers(deps: SalesDeps) {
         credit_check: input.creditCheck,
         delivery_tolerance: input.deliveryTolerance,
         show_margin: input.showMargin ? 1 : 0,
+        deliver_without_stock: input.deliverWithoutStock ? 1 : 0,
         updated_at: ctx.now().toISOString(),
       }
       let version: number
