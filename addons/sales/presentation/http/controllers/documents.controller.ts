@@ -18,6 +18,7 @@ import {
   GetSalesLookups,
   GetSalesOrder,
   GetSalesSettings,
+  IssueProforma,
   ListQuotations,
   ListSalesOrders,
   MarkQuotationLost,
@@ -256,7 +257,13 @@ async function form(
     Promise.all(
       (kind === 'quotation'
         ? ['sales.quotation.send', 'sales.quotation.confirm']
-        : ['sales.order.confirm', 'sales.order.cancel', 'sales.order.close', 'sales.order.release-hold']
+        : [
+            'sales.order.confirm',
+            'sales.order.cancel',
+            'sales.order.close',
+            'sales.order.release-hold',
+            'sales.return.create',
+          ]
       ).map(async (p) => [p, await ctx.can(p)] as const)
     ),
   ])
@@ -295,7 +302,19 @@ async function form(
       actions.push({ text: 'Kapat', icon: 'ti ti-lock', form: 'act-close' })
     if (['draft', 'on_hold', 'confirmed', 'pending_approval'].includes(s) && can['sales.order.cancel'])
       actions.push({ text: 'İptal et', icon: 'ti ti-ban', href: '#cancel' })
+    const returnable = (doc.lines as readonly OrderLineDto[]).some(
+      (l) => l.type === 'product' && Number(l.qtyDelivered) > Number(l.qtyReturned)
+    )
+    if ((s === 'confirmed' || s === 'done') && returnable && can['sales.return.create'])
+      actions.push({
+        text: 'İade oluştur',
+        icon: 'ti ti-arrow-back-up',
+        href: `${ctx.url('returns.new')}?orderId=${doc.id}`,
+      })
   }
+  // Proforma (iş kuralı 12): numara ilk basışta verilir, sonra aynı numara kullanılır.
+  if (doc && doc.lines.some((l) => l.type === 'product') && !(kind === 'order' && s === 'cancelled'))
+    actions.push({ text: 'Proforma', icon: 'ti ti-printer', form: 'act-proforma' })
   const deletable = doc && canDelete && (kind === 'quotation' ? s === 'draft' : s === 'draft' || s === 'cancelled')
   const customer = lookups.customers.find((c) => c.id === (doc?.customerId ?? values.customerId))
   const opt = <T>(items: readonly T[], map: (t: T) => { value: string; label: string; sublabel?: string }) =>
@@ -559,6 +578,11 @@ export function removeLine(kind: Kind) {
   }
 }
 
+async function proformaRedirect(kind: Kind, ctx: HttpRequestContext, id: string): Promise<HttpResponse> {
+  await ctx.commands.dispatch(IssueProforma, { kind, id })
+  return respond.redirect(ctx.url(`${KINDS[kind].prefix}.proforma`, { id }))
+}
+
 /** Süreç düğmeleri: gönder, kazanıldı, kaybedildi, siparişe çevir; onayla, kapat, iptal et. */
 export function act(kind: Kind) {
   return async (ctx: HttpRequestContext): Promise<HttpResponse> => {
@@ -583,7 +607,8 @@ export function act(kind: Kind) {
             optionalLineIds: list(ctx.body.optionalLineIds),
           })
           return respond.redirect(`${ctx.url('orders.show', { id: result.orderId })}?saved=converted`)
-        } else return back('')
+        } else if (action === 'proforma') return await proformaRedirect(kind, ctx, doc.id)
+        else return back('')
       } else {
         if (action === 'confirm') await ctx.commands.dispatch(ConfirmSalesOrder, ref)
         else if (action === 'close') await ctx.commands.dispatch(CloseSalesOrder, ref)
@@ -594,6 +619,7 @@ export function act(kind: Kind) {
             ...ref,
             ...(str(ctx.body.reason) ? { reason: str(ctx.body.reason) } : {}),
           })
+        else if (action === 'proforma') return await proformaRedirect(kind, ctx, doc.id)
         else return back('')
       }
       return back(action)

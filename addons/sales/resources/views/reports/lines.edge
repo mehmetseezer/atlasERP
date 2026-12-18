@@ -1,0 +1,39 @@
+{{-- Satış ve pazarlama · Raporlar · Sevk bekleyen / Faturalanmamış sevkiyat --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: tabs, groups: [] })
+  @!component('ui::components/page_header', {
+    title: title,
+    breadcrumbs: [{ label: 'Satış ve pazarlama' }, { label: 'Raporlar' }, { label: title }],
+    meta: [{ text: rows.length + ' satır' }]
+  })
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Sipariş</th>
+        <th scope="col">Müşteri</th>
+        <th scope="col">{{ kind === 'pending' ? 'İstenen teslim' : 'Sipariş tarihi' }}</th>
+        <th scope="col">Ürün</th>
+        <th scope="col" class="ax-num">Sipariş</th>
+        <th scope="col" class="ax-num">Sevk edilen</th>
+        <th scope="col" class="ax-num">Faturalanan</th>
+        <th scope="col" class="ax-num">{{ openLabel }}</th>
+        <th scope="col">Birim</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.order(r.orderId) }}">{{ r.number }}</a></td>
+          <td>{{ r.customerName }}</td>
+          <td style="white-space: nowrap">{{ (kind === 'pending' ? r.requested : r.date) || '–' }}</td>
+          <td>{{ r.description }} <span class="ax-muted ax-mono">{{ r.variantCode }}</span></td>
+          <td class="ax-num">{{ r.ordered }}</td>
+          <td class="ax-num">{{ r.delivered }}</td>
+          <td class="ax-num">{{ r.invoiced }}</td>
+          <td class="ax-num" style="font-weight: 600">{{ r.open }}</td>
+          <td>{{ r.uomCode || '' }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-circle-check', title: 'Listelenecek satır yok', description: empty })
+  @end
+@end

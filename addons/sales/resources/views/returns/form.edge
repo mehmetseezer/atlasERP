@@ -1,0 +1,124 @@
+{{-- Satış · İade siparişi (Modül Kitapçığı sales, iş kuralı 11) --}}
+@let(err = (key) => failure && failure.fields[key])
+@let(v = values)
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: doc ? 'İade siparişi' : 'Yeni iade', active: true }],
+    links: [{ label: 'Siparişi aç', icon: 'ti ti-shopping-cart', href: links.order }],
+    groups: [
+      ...(editable ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'return-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: doc ? links.index : links.order }, ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : (deletable ? [{ caption: 'Kayıt', items: [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] }] : [])),
+      ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: a.icon, type: 'submit', form: a.form })) }] : [])
+    ]
+  })
+  @if(doc)
+    @each(a in actions)
+      <form id="{{ a.form }}" method="POST" action="{{ links.act(a.form.replace('act-', '')) }}" data-turbo="false" hidden>
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ doc.version }}" />
+      </form>
+    @end
+  @end
+  <div style="height: 14px"></div>
+  @if(doc)
+    @!component('ui::components/record_header', {
+      number: doc.number,
+      title: doc.customerName,
+      variant: badge.variant === 'success' ? 'success' : 'neutral',
+      badge: badge,
+      meta: [
+        { icon: 'ti ti-calendar', text: text.date },
+        { icon: 'ti ti-shopping-cart', text: 'Sipariş ' + doc.orderNumber },
+        { icon: 'ti ti-receipt', text: text.refund }
+      ]
+    })
+  @else
+    @!component('ui::components/page_header', { title: 'Yeni iade · ' + order.number, breadcrumbs: [{ label: 'Satış ve pazarlama' }, { label: 'İade siparişleri', url: links.index }, { label: 'Yeni' }] })
+  @end
+  @include('sales::partials/_messages')
+  <form id="return-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    <input type="hidden" name="orderId" value="{{ order.id }}" />
+    @if(doc)
+      <input type="hidden" name="version" value="{{ doc.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Kaynak sipariş' })
+          @!component('ui::components/kv_list', { items: [{ label: 'Sipariş', value: order.number }, { label: 'Müşteri', value: order.customerName }, { label: 'Sipariş tarihi', value: text.orderDate }, { label: 'Para birimi', value: order.currencyCode }] })
+        @end
+        @if(editable)
+          @component('ui::components/field_group', { title: 'İade' })
+            @!component('ui::components/datepicker', { name: 'returnDate', label: 'İade tarihi', value: v.returnDate, error: err('returnDate'), hint: doc ? '' : 'Boş bırakılırsa bugün.' })
+            @!component('ui::components/select', { name: 'reasonId', label: 'İade nedeni', value: v.reasonId, options: options.reasons, placeholder: 'Seçilmedi', error: err('reasonId'), hint: options.reasons.length ? '' : 'Nedenler Kurulum › İade nedenleri ekranında tanımlanır.' })
+            @!component('ui::components/select', { name: 'refundMethod', label: 'İade şekli', value: v.refundMethod, options: options.refunds, required: true, error: err('refundMethod') })
+          @end
+          @component('ui::components/field_group', { title: 'Not' })
+            @!component('ui::components/textarea', { name: 'notes', label: 'Açıklama', value: v.notes, rows: 3, error: err('notes') })
+          @end
+        @else
+          @component('ui::components/field_group', { title: 'İade' })
+            @!component('ui::components/kv_list', { items: [{ label: 'İade tarihi', value: text.date }, { label: 'İade nedeni', value: text.reason || '–' }, { label: 'İade şekli', value: text.refund }, { label: 'Açıklama', value: doc.notes || '–' }] })
+          @end
+        @end
+      </div>
+    @end
+    <section id="lines">
+      @component('ui::components/accordion', { title: 'Satırlar', open: true })
+        @if(editable)
+          @if(err('lines'))
+            @!component('ui::components/alert', { variant: 'danger', message: 'En az bir satırda iade miktarı girin.', layout: 'singleline' })
+            <div style="height: 12px"></div>
+          @end
+          @if(lines.length)
+            @component('ui::components/data_table', { columnFilters: false })
+              @slot('header')
+                <th scope="col">Ürün</th>
+                <th scope="col" class="ax-num">Sevk edilen</th>
+                <th scope="col" class="ax-num">Önceki iadeler</th>
+                <th scope="col" class="ax-num">İade edilebilir</th>
+                <th scope="col" class="ax-num">İade miktarı</th>
+                <th scope="col">Birim</th>
+                <th scope="col">Durum</th>
+              @end
+              @each(l in lines)
+                <tr>
+                  <td>{{ l.description }} <span class="ax-muted ax-mono">{{ l.code }}</span></td>
+                  <td class="ax-num">{{ l.delivered }}</td>
+                  <td class="ax-num">{{ l.returned }}</td>
+                  <td class="ax-num">{{ l.returnable }}</td>
+                  <td class="ax-num" style="min-width: 120px">
+                    @!component('ui::components/input', { name: 'qty_' + l.id, value: l.qty, size: 'sm', inputmode: 'decimal', disabled: l.none, placeholder: '0', error: err('qty_' + l.id) })
+                  </td>
+                  <td>{{ l.uom }}</td>
+                  <td style="min-width: 150px">
+                    @!component('ui::components/select', { name: 'cond_' + l.id, value: l.condition, options: options.conditions, size: 'sm', disabled: l.none })
+                  </td>
+                </tr>
+              @end
+            @end
+          @else
+            @!component('ui::components/empty_state', { icon: 'ti ti-truck-delivery', title: 'İade edilecek satır yok', description: 'İade yalnızca sevk edilmiş ürün satırlarından açılır.' })
+          @end
+        @else
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Ürün</th>
+              <th scope="col" class="ax-num">İade miktarı</th>
+              <th scope="col">Birim</th>
+              <th scope="col">Durum</th>
+            @end
+            @each(l in fixed)
+              <tr>
+                <td>{{ l.description }} <span class="ax-muted ax-mono">{{ l.code }}</span></td>
+                <td class="ax-num">{{ l.qty }}</td>
+                <td>{{ l.uom }}</td>
+                <td>{{ l.condition }}</td>
+              </tr>
+            @end
+          @end
+        @end
+      @end
+    </section>
+  </form>
+@end

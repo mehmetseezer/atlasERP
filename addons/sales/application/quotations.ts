@@ -94,6 +94,7 @@ export function toQuotation(q: QuotationRow, names: Names, day: string): Quotati
     lostReasonId: q.lost_reason_id,
     lostNote: q.lost_note,
     orderId: q.order_id,
+    proformaNo: q.proforma_no,
     version: q.version,
     createdAt: q.created_at,
   }
@@ -242,6 +243,7 @@ export function quotationCommandHandlers(deps: SalesDeps) {
         lost_reason_id: null,
         lost_note: '',
         order_id: null,
+        proforma_no: '',
         version: 1,
         created_at: now,
         updated_at: now,
@@ -480,6 +482,7 @@ export function quotationCommandHandlers(deps: SalesDeps) {
         approval_request_id: null,
         approval_reason: '',
         credit_total: '',
+        proforma_no: '',
         version: 1,
         created_at: now,
         updated_at: now,

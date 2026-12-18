@@ -15,6 +15,8 @@ import { ORDER_SEQUENCE, QUOTATION_SEQUENCE, type SalesDeps } from './applicatio
 import { quotationCommandHandlers, quotationQueryHandlers } from './application/quotations.ts'
 import { orderCommandHandlers, orderDetail, orderQueryHandlers } from './application/orders.ts'
 import { fulfilmentCommandHandlers } from './application/fulfilment.ts'
+import { RETURN_SEQUENCE, returnCommandHandlers, returnQueryHandlers } from './application/returns.ts'
+import { PROFORMA_SEQUENCE, proformaCommandHandlers, reportQueryHandlers } from './application/reports.ts'
 import { setupCommandHandlers, setupQueryHandlers } from './application/setup.ts'
 
 let queries: QueryBus | undefined
@@ -48,13 +50,23 @@ export default defineModule({
       ...quotationCommandHandlers(deps),
       ...orderCommandHandlers(deps),
       ...fulfilmentCommandHandlers(deps, orderDetail),
+      ...returnCommandHandlers(deps),
+      ...proformaCommandHandlers(deps),
       ...setupCommandHandlers(deps),
     ])
       ctx.commands.register(handler as never)
-    for (const handler of [...quotationQueryHandlers(deps), ...orderQueryHandlers(deps), ...setupQueryHandlers(deps)])
+    for (const handler of [
+      ...quotationQueryHandlers(deps),
+      ...orderQueryHandlers(deps),
+      ...setupQueryHandlers(deps),
+      ...returnQueryHandlers(deps),
+      ...reportQueryHandlers(deps),
+    ])
       ctx.queries.register(handler as never)
     ctx.sequences.define(QUOTATION_SEQUENCE)
     ctx.sequences.define(ORDER_SEQUENCE)
+    ctx.sequences.define(RETURN_SEQUENCE)
+    ctx.sequences.define(PROFORMA_SEQUENCE)
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
   },

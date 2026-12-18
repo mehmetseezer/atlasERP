@@ -100,6 +100,7 @@ export interface QuotationDto extends DocumentBase {
   readonly lostReasonId: string | null
   readonly lostNote: string
   readonly orderId: string | null
+  readonly proformaNo: string
 }
 export interface QuotationDetailDto extends QuotationDto {
   readonly lines: readonly SalesLineDto[]
@@ -123,6 +124,8 @@ export interface SalesOrderDto extends DocumentBase {
   readonly approvalRequestId: string | null
   /** Onaya düşme nedeni (ör. iskonto üst sınırı aşıldı) */
   readonly approvalReason: string
+  /** Verilmişse proforma numarası (mali belge değildir) */
+  readonly proformaNo: string
 }
 export interface SalesOrderDetailDto extends SalesOrderDto {
   readonly lines: readonly OrderLineDto[]

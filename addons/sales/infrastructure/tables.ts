@@ -4,6 +4,9 @@ import type {
   LineRow,
   LostReasonRow,
   MoveRow,
+  ReturnLineRow,
+  ReturnReasonRow,
+  ReturnRow,
   OrderLineRow,
   OrderRow,
   QuotationRow,
@@ -21,5 +24,8 @@ export function salesTables(data: RegisterContext['data']): SalesTables {
     lostReasons: data.table<LostReasonRow>('sales_lost_reasons'),
     settings: data.table<SettingsRow>('sales_settings'),
     moves: data.table<MoveRow>('sales_order_moves'),
+    returnReasons: data.table<ReturnReasonRow>('sales_return_reasons'),
+    returns: data.table<ReturnRow>('sales_returns'),
+    returnLines: data.table<ReturnLineRow>('sales_return_lines'),
   }
 }
