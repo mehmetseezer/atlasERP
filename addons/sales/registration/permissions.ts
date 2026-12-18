@@ -18,6 +18,7 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('sales.order.confirm', { label: 'Satış siparişini onayla' })
   permissions.define('sales.order.cancel', { label: 'Satış siparişini iptal et' })
   permissions.define('sales.order.close', { label: 'Satış siparişini kapat' })
+  permissions.define('sales.order.release-hold', { label: 'Kredi blokesini kaldır' })
   permissions.define('sales.order.override-price', { label: 'Liste fiyatının altına birim fiyatla in' })
   permissions.define('sales.discount-agreement.manage', { label: 'Müşteri ticari ayarlarını yönet' })
   permissions.define('sales.settings.manage', { label: 'Satış ayarlarını ve kayıp nedenlerini yönet' })

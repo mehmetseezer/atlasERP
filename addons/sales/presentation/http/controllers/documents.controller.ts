@@ -27,7 +27,9 @@ import {
   SendQuotation,
   UpdateQuotation,
   UpdateSalesOrder,
+  ReleaseSalesOrderHold,
   type CustomerDefaultsDto,
+  type OrderLineDto,
   type QuotationDetailDto,
   type SalesLineDto,
   type SalesLineInput,
@@ -75,6 +77,25 @@ export const ORDER_STATUS: Record<string, { text: string; variant: string }> = {
   done: { text: 'Tamamlandı', variant: 'success' },
   cancelled: { text: 'İptal', variant: 'neutral' },
 }
+const CREDIT_RESULT: Record<string, string> = {
+  ok: 'limit içinde',
+  warn: 'limit aşıldı, uyarıyla onaylandı',
+  hold: 'limit aşıldı, bloke',
+  released: 'bloke kaldırıldı',
+}
+
+/** Kimlik bandı altındaki durum açıklaması (bloke nedeni, onay bekleyen talep). */
+function orderBanner(o: SalesOrderDetailDto): { variant: string; message: string; href?: string } | null {
+  if (o.status === 'on_hold') return { variant: 'warning', message: o.holdReason || 'Sipariş kredi blokesinde.' }
+  if (o.status === 'pending_approval')
+    return {
+      variant: 'info',
+      message: `Sipariş onay bekliyor. ${o.approvalReason}`.trim(),
+      ...(o.approvalRequestId ? { href: `/base/approvals/${o.approvalRequestId}` } : {}),
+    }
+  return null
+}
+
 const statusOf = (kind: Kind) => (kind === 'quotation' ? QUOTATION_STATUS : ORDER_STATUS)
 
 /** "1234.5" → "1.234,50" */
@@ -235,7 +256,7 @@ async function form(
     Promise.all(
       (kind === 'quotation'
         ? ['sales.quotation.send', 'sales.quotation.confirm']
-        : ['sales.order.confirm', 'sales.order.cancel', 'sales.order.close']
+        : ['sales.order.confirm', 'sales.order.cancel', 'sales.order.close', 'sales.order.release-hold']
       ).map(async (p) => [p, await ctx.can(p)] as const)
     ),
   ])
@@ -255,6 +276,7 @@ async function form(
   const variantName = new Map(lookups.variants.map((v) => [v.id, v.name]))
   const lines = (doc?.lines ?? []) as readonly SalesLineDto[]
   const optional = lines.filter((l) => l.isOptional)
+  const order = doc && kind === 'order' ? (doc as SalesOrderDetailDto) : undefined
   const actions: Array<{ text: string; icon: string; form?: string; href?: string; variant?: string }> = []
   if (doc && kind === 'quotation') {
     if (open && can['sales.quotation.send']) actions.push({ text: 'Gönder', icon: 'ti ti-send', form: 'act-send' })
@@ -267,6 +289,8 @@ async function form(
   if (doc && kind === 'order') {
     if (s === 'draft' && can['sales.order.confirm'])
       actions.push({ text: 'Onayla', icon: 'ti ti-circle-check', form: 'act-confirm', variant: 'primary' })
+    if (s === 'on_hold' && can['sales.order.release-hold'])
+      actions.push({ text: 'Bloke kaldır', icon: 'ti ti-lock-open', href: '#release', variant: 'primary' })
     if (s === 'confirmed' && can['sales.order.close'])
       actions.push({ text: 'Kapat', icon: 'ti ti-lock', form: 'act-close' })
     if (['draft', 'on_hold', 'confirmed', 'pending_approval'].includes(s) && can['sales.order.cancel'])
@@ -307,8 +331,26 @@ async function form(
         taxText: l.exemptionCode ? `İstisna ${l.exemptionCode}` : rateLabel(l.taxRate),
         subtotalText: trMoney(l.subtotal),
         totalText: trMoney(l.total),
-        delivered: 'qtyDelivered' in l ? trQty((l as { qtyDelivered: string }).qtyDelivered) : '',
+        delivered: 'qtyDelivered' in l ? trQty((l as OrderLineDto).qtyDelivered) : '',
+        invoiced: 'qtyInvoiced' in l ? trQty((l as OrderLineDto).qtyInvoiced) : '',
+        toInvoice: 'qtyToInvoice' in l ? trQty((l as OrderLineDto).qtyToInvoice) : '',
       })),
+      fulfilment: order ? order.moves.length > 0 : false,
+      moves: (order?.moves ?? []).map((m) => ({
+        ...m,
+        kindText: m.kind === 'delivery' ? 'Sevk' : 'Fatura',
+        qtyText: trQty(m.qty),
+        line: lines.find((l) => l.id === m.lineId)?.sequence ?? '',
+        at: dmy(m.at.slice(0, 10)),
+      })),
+      banner: order ? orderBanner(order) : null,
+      credit:
+        order && order.creditTotal
+          ? {
+              label: 'Kredi kontrolü',
+              value: `${trMoney(order.creditTotal)} TRY · ${CREDIT_RESULT[order.creditCheckResult] ?? order.creditCheckResult}`,
+            }
+          : null,
       optionalLines: optional.map((l) => ({ id: l.id, text: `${l.description} · ${trMoney(l.total)}` })),
       totals: doc
         ? {
@@ -404,12 +446,22 @@ const SAVED: Record<string, string> = {
   close: 'Sipariş kapatıldı.',
   cancel: 'Sipariş iptal edildi.',
   converted: 'Tekliften sipariş açıldı.',
+  release: 'Kredi blokesi kaldırıldı; sipariş onaylandı.',
+}
+/** Onayla düğmesinin sonucu siparişin vardığı duruma göre söylenir. */
+const CONFIRM_RESULT: Record<string, string> = {
+  confirmed: 'Sipariş onaylandı.',
+  done: 'Sipariş onaylandı ve tamamlandı (stok ve finans modülleri kurulu değil).',
+  // Onayda ve blokede başarı mesajı gösterilmez: durum bandı nedenini söyler.
+  pending_approval: '',
+  on_hold: '',
 }
 
 export function show(kind: Kind) {
   return async (ctx: HttpRequestContext): Promise<HttpResponse> => {
     const doc = await load(kind, ctx)
-    const saved = typeof ctx.query.saved === 'string' ? (SAVED[ctx.query.saved] ?? '') : ''
+    const key = typeof ctx.query.saved === 'string' ? ctx.query.saved : ''
+    const saved = key === 'confirm' ? (CONFIRM_RESULT[doc.status] ?? SAVED.confirm) : (SAVED[key] ?? '')
     return form(kind, ctx, doc, valuesOf(doc), saved ? { saved } : {})
   }
 }
@@ -535,6 +587,8 @@ export function act(kind: Kind) {
       } else {
         if (action === 'confirm') await ctx.commands.dispatch(ConfirmSalesOrder, ref)
         else if (action === 'close') await ctx.commands.dispatch(CloseSalesOrder, ref)
+        else if (action === 'release')
+          await ctx.commands.dispatch(ReleaseSalesOrderHold, { ...ref, note: str(ctx.body.note) })
         else if (action === 'cancel')
           await ctx.commands.dispatch(CancelSalesOrder, {
             ...ref,

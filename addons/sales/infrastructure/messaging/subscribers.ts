@@ -1,0 +1,81 @@
+/**
+ * Satışın olay tüketicileri (Modül Kitapçığı sales, "Bağımlılıklar"). Her tüketici olayı bir iç
+ * komuta çevirir; komut tüketicinin transaction'ına katılır. Inbox aynı olayı ikinci kez işlemez,
+ * iç komutlar da aynı belge yeniden gelince miktarı üzerine yazar (kabul 4).
+ */
+import type { SubscriberRegistry } from '@atlas/sdk'
+import {
+  ApprovalGrantedV1,
+  ApprovalRejectedV1,
+  parseApprovalGrantedV1,
+  parseApprovalRejectedV1,
+} from '../adapters/approvals.ts'
+import {
+  APPROVAL_DISCOUNT,
+  APPROVAL_ORDER,
+  ApplyOrderApproval,
+  CancelOrderInvoice,
+  RecordOrderDelivery,
+  RecordOrderInvoice,
+} from '../../application/fulfilment.ts'
+import {
+  DeliveryDoneV1,
+  InvoiceCancelledV1,
+  InvoicePostedV1,
+  toInboundDelivery,
+  toInboundInvoice,
+  toInboundInvoiceCancel,
+} from '../adapters/inbound-events.ts'
+
+const ORDER_TYPES = new Set([APPROVAL_ORDER, APPROVAL_DISCOUNT])
+
+export function registerSubscribers(subscribe: SubscriberRegistry): void {
+  subscribe.register({
+    name: 'sales.order-approval-granted',
+    event: ApprovalGrantedV1,
+    async handle(envelope, ctx) {
+      const e = parseApprovalGrantedV1(envelope.payload)
+      if (!ORDER_TYPES.has(e.documentType)) return
+      await ctx.commands.dispatch(ApplyOrderApproval, {
+        requestId: e.requestId,
+        documentId: e.documentId,
+        decision: 'granted',
+      })
+    },
+  })
+  subscribe.register({
+    name: 'sales.order-approval-rejected',
+    event: ApprovalRejectedV1,
+    async handle(envelope, ctx) {
+      const e = parseApprovalRejectedV1(envelope.payload)
+      if (!ORDER_TYPES.has(e.documentType)) return
+      await ctx.commands.dispatch(ApplyOrderApproval, {
+        requestId: e.requestId,
+        documentId: e.documentId,
+        decision: 'rejected',
+        reason: e.reason,
+      })
+    },
+  })
+  subscribe.register({
+    name: 'sales.order-delivery-done',
+    event: DeliveryDoneV1,
+    async handle(envelope, ctx) {
+      await ctx.commands.dispatch(RecordOrderDelivery, toInboundDelivery(envelope.payload))
+    },
+  })
+  subscribe.register({
+    name: 'sales.order-invoice-posted',
+    event: InvoicePostedV1,
+    async handle(envelope, ctx) {
+      await ctx.commands.dispatch(RecordOrderInvoice, toInboundInvoice(envelope.payload))
+    },
+  })
+  subscribe.register({
+    name: 'sales.order-invoice-cancelled',
+    event: InvoiceCancelledV1,
+    async handle(envelope, ctx) {
+      await ctx.commands.dispatch(CancelOrderInvoice, toInboundInvoiceCancel(envelope.payload))
+    },
+  })
+}

@@ -54,6 +54,9 @@ export type OrderRow = HeaderRow & {
   credit_check_result: string
   hold_reason: string
   confirmed_at: string
+  approval_request_id: string | null
+  approval_reason: string
+  credit_total: string
 }
 
 export type LineRow = {
@@ -126,7 +129,24 @@ export type SettingsRow = {
   credit_check: 'off' | 'warn' | 'block'
   delivery_tolerance: string
   show_margin: number
+  deliver_without_stock: number
   version: number
+  updated_at: string
+}
+
+/** Sevk ya da fatura hareketi: kaynak belge × sipariş satırı. */
+export type MoveRow = {
+  id: string
+  company_id: string
+  order_id: string
+  order_line_id: string
+  kind: 'delivery' | 'invoice'
+  source_type: string
+  source_id: string
+  source_no: string
+  qty: string
+  is_cancelled: number
+  created_at: string
   updated_at: string
 }
 
@@ -138,4 +158,5 @@ export interface SalesTables {
   readonly terms: ScopedTable<CustomerTermsRow>
   readonly lostReasons: ScopedTable<LostReasonRow>
   readonly settings: ScopedTable<SettingsRow>
+  readonly moves: ScopedTable<MoveRow>
 }

@@ -6,6 +6,7 @@ import { AuthorizationError, DomainError, Money, ValidationError, convertMoney }
 import { ID, InputReader, type HandlerContext, type InputIssue } from '@atlas/sdk'
 import type { DocumentHeaderInput, DocumentTotalsDto, OrderLineDto, SalesLineDto } from '../contracts/index.ts'
 import { chainDiscount, parsePercent, percentText, type DocumentTotals } from '../domain/sales.ts'
+import { invoiceableQty, qtyText } from '../domain/fulfilment.ts'
 import { LOCAL_CURRENCY, READ_ALL, type SalesDeps } from './deps.ts'
 import type { CustomerRef } from './ports/catalog.ts'
 import type { HeaderRow, LineRow, OrderLineRow } from './rows.ts'
@@ -203,11 +204,19 @@ export function toLineDto(l: LineRow, variantCodes: ReadonlyMap<string, string>)
   }
 }
 
-export const toOrderLineDto = (l: OrderLineRow, codes: ReadonlyMap<string, string>): OrderLineDto => ({
+export const toOrderLineDto = (
+  l: OrderLineRow,
+  codes: ReadonlyMap<string, string>,
+  policy: 'ordered' | 'delivered'
+): OrderLineDto => ({
   ...toLineDto(l, codes),
   qtyDelivered: l.qty_delivered,
   qtyInvoiced: l.qty_invoiced,
   qtyReturned: l.qty_returned,
+  qtyToInvoice:
+    l.type === 'product' && !l.is_optional
+      ? qtyText(invoiceableQty({ qty: l.qty, qtyDelivered: l.qty_delivered, qtyInvoiced: l.qty_invoiced }, policy))
+      : '0',
 })
 
 export async function variantCodes(deps: SalesDeps): Promise<Map<string, string>> {

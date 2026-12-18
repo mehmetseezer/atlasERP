@@ -99,6 +99,7 @@
   "loader": "spinner_ios",
   "loader-2": "spinner_ios",
   "lock": "lock_closed",
+  "lock-open": "lock_open",
   "login": "arrow_enter",
   "logout": "sign_out",
   "mail": "mail",

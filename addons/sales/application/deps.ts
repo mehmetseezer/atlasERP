@@ -1,5 +1,5 @@
 /** Uygulama katmanının bağımlılıkları ve erişim tanımları. */
-import type { Partners, Products, References } from './ports/catalog.ts'
+import type { Approvals, Finance, Modules, Partners, Products, References } from './ports/catalog.ts'
 import type { SalesTables } from './rows.ts'
 
 export interface SalesDeps {
@@ -7,6 +7,9 @@ export interface SalesDeps {
   readonly partners: Partners
   readonly products: Products
   readonly refs: References
+  readonly approvals: Approvals
+  readonly finance: Finance
+  readonly modules: Modules
 }
 
 const p = (permission: string) => ({ permission }) as const
@@ -24,6 +27,9 @@ export const O_DELETE = p('sales.order.delete')
 export const O_CONFIRM = p('sales.order.confirm')
 export const O_CANCEL = p('sales.order.cancel')
 export const O_CLOSE = p('sales.order.close')
+export const O_RELEASE = p('sales.order.release-hold')
+/** Yalnızca sistem (stock ve finance olay tüketicileri); rol ekranında görünmez. */
+export const O_FULFIL = p('sales.order.record-fulfilment')
 export const TERMS = p('sales.discount-agreement.manage')
 export const SETTINGS = p('sales.settings.manage')
 /** Kayıt kuralı "kendi kayıtları": bu izin yoksa yalnızca kendi ve temsilcisiz belgeler görünür. */

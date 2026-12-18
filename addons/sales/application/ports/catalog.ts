@@ -16,6 +16,8 @@ export interface CustomerRef {
   readonly incoterm: string | null
   readonly salesRepUserId: string | null
   readonly riskStatus: string
+  readonly creditLimit: string | null
+  readonly creditLimitCurrency: string | null
   readonly isDesignatedBuyer: boolean
   readonly addresses: ReadonlyArray<{ id: string; type: string; text: string; isDefault: boolean }>
   readonly people: ReadonlyArray<{ id: string; name: string; isPrimary: boolean }>
@@ -25,6 +27,8 @@ export interface Partners {
   /** Kayıt kuralı cariler modülünde uygulanır: görme yetkisi yoksa hata döner. */
   get(id: string): Promise<CustomerRef | undefined>
   customers(): Promise<Array<{ id: string; code: string; name: string }>>
+  /** Risk bildirimlerini alan finans kullanıcıları (cari ayarları). */
+  financeUsers(): Promise<string[]>
 }
 
 export interface SellableRef {
@@ -67,4 +71,29 @@ export interface References {
   paymentTerms(): Promise<Array<{ id: string; name: string }>>
   incoterms(): Promise<Array<{ code: string; name: string }>>
   users(): Promise<Array<{ id: string; name: string }>>
+}
+
+/** base onay motoru (Modül Kitapçığı 5.3). */
+export interface Approvals {
+  /** Eşleşen kural yoksa `undefined`; varsa açılan talebin kimliği ve numarası. */
+  request(input: {
+    documentType: string
+    documentId: string
+    documentNo: string
+    title: string
+    amount: string
+    currency: string
+    link: string
+  }): Promise<{ id: string; no: string } | undefined>
+}
+
+/** finance (opsiyonel, henüz yok): carinin açık bakiyesi yerel para biriminde. */
+export interface Finance {
+  /** finance kurulu değilse `null`: kredi kontrolü yalnızca açık siparişlerle yapılır. */
+  partnerBalance(customerId: string): Promise<string | null>
+}
+
+/** Opsiyonel modüllerin varlığı (boot'ta bağlanır). */
+export interface Modules {
+  has(id: 'stock' | 'finance'): boolean
 }

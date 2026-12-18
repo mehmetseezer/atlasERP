@@ -7,6 +7,7 @@ import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { Ignitor } from '@adonisjs/core/ignitor'
 import { RuntimeTokens } from '@atlas/core-runtime'
+import { MessagingTokens } from '@atlas/core-messaging'
 import { SYSTEM_PRINCIPAL, userPrincipal } from '@atlas/kernel'
 import { defineCommand, defineQuery } from '@atlas/sdk'
 import { SecurityTokens, type IdentityStore, type MembershipStore } from '@atlas/core-security'
@@ -111,6 +112,43 @@ export async function bootHttpApp(options: {
         { principal: userId ? userPrincipal(userId) : SYSTEM_PRINCIPAL, ...(companyId ? { companyId } : {}) },
         () => atlasApplication().bus().ask(defineQuery<unknown, unknown>(name), input)
       ),
+    /** Bekleyen outbox olaylarını tüketicilere teslim eder (gömülü worker testte kapalıdır). */
+    drainOutbox: async () => {
+      const result = await atlasApplication().dispatcher().drain()
+      return { delivered: result.delivered, retried: result.retried, dead: result.dead }
+    },
+    /**
+     * Henüz yazılmamış bir modülün olayını (stock, finance) tüketicilere doğrudan teslim eder:
+     * gerçek inbox ve transaction yolu kullanılır; aynı `eventId` ikinci kez işlenmez.
+     */
+    deliverEvent: async (name: string, payload: unknown, companyId: string, eventId: string) => {
+      const app = atlasApplication()
+      const subscribers = app.container.resolve(MessagingTokens.Events).subscribersFor(name)
+      const now = new Date().toISOString()
+      const outcomes: string[] = []
+      for (const subscriber of subscribers)
+        outcomes.push(
+          await app.dispatcher().deliver(subscriber, {
+            id: eventId,
+            name,
+            type: name.replace(/\.v\d+$/, ''),
+            version: Number(/\.v(\d+)$/.exec(name)?.[1] ?? 1),
+            payload,
+            companyId,
+            actorId: null,
+            aggregateId: eventId,
+            seq: 1,
+            correlationId: eventId,
+            causationId: null,
+            occurredAt: now,
+            status: 'processing',
+            attempts: 1,
+            availableAt: now,
+            lastError: null,
+          })
+        )
+      return outcomes
+    },
     close: async () => {
       await new Promise<void>((resolve) => http.close(() => resolve()))
       await app.terminate()

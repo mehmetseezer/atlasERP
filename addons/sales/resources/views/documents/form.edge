@@ -41,6 +41,18 @@
     @!component('ui::components/page_header', { title: k.fresh, breadcrumbs: [{ label: 'Satış ve pazarlama' }, { label: k.plural, url: links.index }, { label: 'Yeni' }] })
   @end
   @include('sales::partials/_messages')
+  @if(banner)
+    @if(banner.href)
+      @component('ui::components/alert', { variant: banner.variant, message: banner.message, layout: 'singleline' })
+        @slot('actions')
+          @!component('ui::components/button', { text: 'Onay talebini aç', icon: 'ti ti-arrow-right', variant: 'subtle', size: 'sm', href: banner.href })
+        @end
+      @end
+    @else
+      @!component('ui::components/alert', { variant: banner.variant, message: banner.message, layout: 'singleline' })
+    @end
+    <div style="height: 12px"></div>
+  @end
   <div class="ax-workarea">
     <div class="ax-workarea__main">
       <form id="header-form" method="POST" action="{{ links.action }}" data-turbo="false">
@@ -104,6 +116,11 @@
                   <th scope="col" class="ax-num">İskonto</th>
                   <th scope="col">KDV</th>
                   <th scope="col" class="ax-num">Matrah</th>
+                  @if(fulfilment)
+                    <th scope="col" class="ax-num">Sevk edilen</th>
+                    <th scope="col" class="ax-num">Faturalanan</th>
+                    <th scope="col" class="ax-num">Faturalanacak</th>
+                  @end
                   @if(editable)
                     <th scope="col" aria-label="İşlem"></th>
                   @end
@@ -131,6 +148,11 @@
                       <td class="ax-num" title="{{ l.discountDetail }}">{{ l.discountText || '–' }}</td>
                       <td style="white-space: nowrap">{{ l.taxText }}{{ l.withholdingCode ? ' · tevkifat ' + l.withholdingCode : '' }}</td>
                       <td class="ax-num" style="white-space: nowrap">{{ l.subtotalText }}</td>
+                      @if(fulfilment)
+                        <td class="ax-num">{{ l.delivered }}</td>
+                        <td class="ax-num">{{ l.invoiced }}</td>
+                        <td class="ax-num">{{ l.toInvoice }}</td>
+                      @end
                       @if(editable)
                         <td style="text-align: right">
                           <form method="POST" action="{{ links.removeLine(l.id) }}" data-turbo="false" style="display: inline">
@@ -233,6 +255,52 @@
             @end
           </section>
         @end
+        @if(!isQ && moves.length)
+          <section id="moves">
+            @component('ui::components/accordion', { title: 'Sevk ve fatura belgeleri', open: true, summary: [{ label: 'Belge', value: String(moves.length) }] })
+              @component('ui::components/data_table', { columnFilters: false })
+                @slot('header')
+                  <th scope="col">Tür</th>
+                  <th scope="col">Belge</th>
+                  <th scope="col" class="ax-num">Satır</th>
+                  <th scope="col" class="ax-num">Miktar</th>
+                  <th scope="col">Tarih</th>
+                  <th scope="col">Durum</th>
+                @end
+                @each(m in moves)
+                  <tr>
+                    <td>{{ m.kindText }}</td>
+                    <td class="ax-mono">{{ m.sourceNo }}</td>
+                    <td class="ax-num">{{ m.line }}</td>
+                    <td class="ax-num">{{ m.qtyText }}</td>
+                    <td>{{ m.at }}</td>
+                    <td>
+                      @!component('ui::components/badge', { text: m.cancelled ? 'İptal' : 'İşlendi', variant: m.cancelled ? 'neutral' : 'success' })
+                    </td>
+                  </tr>
+                @end
+              @end
+            @end
+          </section>
+        @end
+        @if(!isQ && actions.some((a) => a.href === '#release'))
+          <section id="release">
+            @component('ui::components/accordion', { title: 'Kredi blokesini kaldır', open: true })
+              <form method="POST" action="{{ links.act('release') }}" data-turbo="false">
+                {{ csrfField() }}
+                <input type="hidden" name="version" value="{{ doc.version }}" />
+                <div class="ax-form-grid">
+                  @component('ui::components/field_group', { title: 'Bloke kaldırma' })
+                    @!component('ui::components/textarea', { name: 'note', label: 'Gerekçe', rows: 2, required: true, hint: 'Etkinlik akışına yazılır, temsilciye bildirilir.' })
+                    <div>
+                      @!component('ui::components/button', { text: 'Blokeyi kaldır ve onayla', icon: 'ti ti-lock-open', variant: 'primary', type: 'submit' })
+                    </div>
+                  @end
+                </div>
+              </form>
+            @end
+          </section>
+        @end
         @if(!isQ && actions.some((a) => a.href === '#cancel'))
           <section id="cancel">
             @component('ui::components/accordion', { title: 'Siparişi iptal et', open: false })
@@ -259,7 +327,8 @@
           @!component('ui::components/kv_list', { items: [
             { label: 'Kod', value: customer ? customer.code : '' },
             { label: 'Risk durumu', value: defaults.riskStatus === 'blocked' ? 'Bloke' : (defaults.riskStatus === 'watch' ? 'İzlemede' : 'Normal'), tone: defaults.riskStatus === 'blocked' ? 'danger' : (defaults.riskStatus === 'watch' ? 'warning' : undefined) },
-            { label: 'Para birimi', value: defaults.currencyCode }
+            { label: 'Para birimi', value: defaults.currencyCode },
+            ...(credit ? [credit] : [])
           ] })
         @end
       @end

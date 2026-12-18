@@ -74,6 +74,14 @@ parentPort!.on('message', async (message: { id: number; type: string; args?: unk
         result = await booted.queryAsSystem(name, input, companyId, userId)
         break
       }
+      case 'drainOutbox':
+        result = await booted.drainOutbox()
+        break
+      case 'deliverEvent': {
+        const [name, payload, companyId, eventId] = message.args as [string, unknown, string, string]
+        result = await booted.deliverEvent(name, payload, companyId, eventId)
+        break
+      }
       case 'close':
         await booted.close()
         break

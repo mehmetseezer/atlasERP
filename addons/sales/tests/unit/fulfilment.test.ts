@@ -1,0 +1,65 @@
+import { Money } from '@atlas/kernel'
+import { describe, expect, it } from 'vitest'
+import {
+  creditDecision,
+  deliveryOverrun,
+  deliveryStatusOf,
+  exceedsMaxDiscount,
+  invoiceStatusOf,
+  invoiceableQty,
+  lineDiscount,
+  qtyText,
+} from '../../domain/fulfilment.ts'
+import { parsePercent } from '../../domain/sales.ts'
+
+const TRY = (v: string) => Money.parse(v, 'TRY')
+const line = (qty: string, qtyDelivered = '0', qtyInvoiced = '0') => ({ qty, qtyDelivered, qtyInvoiced })
+
+describe('sevk ve fatura durumu', () => {
+  it('10 adetten 6 sevk: kısmi; sevk politikasında faturalanabilir 6 (kabul 4, 5)', () => {
+    const l = line('10', '6')
+    expect(deliveryStatusOf([l])).toBe('partial')
+    expect(qtyText(invoiceableQty(l, 'delivered'))).toBe('6')
+    expect(qtyText(invoiceableQty(l, 'ordered'))).toBe('10')
+    expect(invoiceStatusOf([l], 'delivered')).toBe('to_invoice')
+    expect(invoiceStatusOf([line('10', '6', '6')], 'delivered')).toBe('partial')
+    expect(qtyText(invoiceableQty(line('10', '6', '6'), 'delivered'))).toBe('0')
+  })
+
+  it('tüm satırlar tamamlanınca full; hiç hareket yoksa none', () => {
+    expect(deliveryStatusOf([line('10', '10'), line('2.5', '2.5')])).toBe('full')
+    expect(deliveryStatusOf([line('10'), line('2')])).toBe('none')
+    expect(invoiceStatusOf([line('10', '10', '10')], 'ordered')).toBe('full')
+    expect(invoiceStatusOf([line('10')], 'delivered')).toBe('none')
+    expect(invoiceStatusOf([line('10')], 'ordered')).toBe('to_invoice')
+  })
+
+  it('teslim toleransı: %10 ile 11 adet geçer, 12 adet geçmez (iş kuralı 7)', () => {
+    const ten = parsePercent('10')!
+    expect(deliveryOverrun('10', '11', ten)).toEqual({ allowed: true, over: '1' })
+    expect(deliveryOverrun('10', '12', ten)).toEqual({ allowed: false, over: '2' })
+    expect(deliveryOverrun('10', '11', parsePercent('0')!).allowed).toBe(false)
+    expect(deliveryOverrun('10', '9', ten)).toEqual({ allowed: true, over: '0' })
+  })
+})
+
+describe('iskonto üst sınırı ve kredi', () => {
+  it('zincir iskonto %10 + %5 = %14,5, sınır %12 ise aşılır (iş kuralı 3)', () => {
+    const d = lineDiscount(['10', '5', '0'])
+    expect(exceedsMaxDiscount([d], parsePercent('12'))).toBe(true)
+    expect(exceedsMaxDiscount([d], parsePercent('14.5'))).toBe(false)
+    expect(exceedsMaxDiscount([d], undefined)).toBe(false)
+  })
+
+  it('limit 400.000, açık 287.400 iken 120.000 sipariş blokeye düşer (kabul 3)', () => {
+    const input = { limit: TRY('400000'), exposure: TRY('287400'), order: TRY('120000') }
+    const hold = creditDecision({ ...input, mode: 'block' })
+    expect(hold.result).toBe('hold')
+    expect(hold.total.toDecimalString()).toBe('407400.00')
+    expect(hold.over!.toDecimalString()).toBe('7400.00')
+    expect(creditDecision({ ...input, mode: 'warn' }).result).toBe('warn')
+    expect(creditDecision({ ...input, mode: 'off' }).result).toBe('ok')
+    expect(creditDecision({ ...input, limit: null, mode: 'block' }).result).toBe('ok')
+    expect(creditDecision({ ...input, order: TRY('112600'), mode: 'block' }).result).toBe('ok')
+  })
+})

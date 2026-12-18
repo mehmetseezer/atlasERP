@@ -3,7 +3,7 @@
  * onaylı → tamamlandı / iptal. Kredi kontrolü, bloke ve onay akışı ile sevk/fatura takibi
  * ikinci dilimdedir; stock kurulu değilken onaylı sipariş sevk adımı olmadan çalışır (kabul 7).
  */
-import { Money, NotFoundError, ValidationError } from '@atlas/kernel'
+import { NotFoundError, ValidationError } from '@atlas/kernel'
 import {
   ID,
   InputReader,
@@ -22,7 +22,6 @@ import {
   ListOpenOrdersByCustomer,
   ListSalesOrders,
   OrderCancelledV1,
-  OrderConfirmedV1,
   OrderDoneV1,
   SaveSalesOrderLines,
   UpdateSalesOrder,
@@ -33,6 +32,7 @@ import {
   type SalesOrderInput,
 } from '../contracts/index.ts'
 import { ORDER_ACTIONS } from '../domain/sales.ts'
+import { cancelBlockers, confirmOrder, openOrderExposure, toMoveDto } from './fulfilment.ts'
 import {
   DATE,
   assertStatus,
@@ -95,6 +95,10 @@ export function toOrder(o: OrderRow, names: Names): SalesOrderDto {
     invoiceStatus: o.invoice_status,
     holdReason: o.hold_reason,
     confirmedAt: o.confirmed_at,
+    creditCheckResult: o.credit_check_result,
+    creditTotal: o.credit_total,
+    approvalRequestId: o.approval_request_id,
+    approvalReason: o.approval_reason,
     totals: toTotals(o),
     notesCustomer: o.notes_customer,
     notesInternal: o.notes_internal,
@@ -113,12 +117,17 @@ async function load(deps: SalesDeps, ctx: Ctx, id: string, lock = false): Promis
 
 export async function orderDetail(deps: SalesDeps, ctx: Ctx, id: string): Promise<SalesOrderDetailDto> {
   const o = await load(deps, ctx, id)
-  const [lines, codes, names] = await Promise.all([
+  const [lines, codes, names, moves] = await Promise.all([
     deps.t.orderLines.find({ document_id: id }, { orderBy: [['sequence', 'asc']] }),
     variantCodes(deps),
     customerNames(deps),
+    deps.t.moves.find({ order_id: id }, { orderBy: [['created_at', 'asc']] }),
   ])
-  return { ...toOrder(o, names), lines: lines.map((l) => toOrderLineDto(l, codes)) }
+  return {
+    ...toOrder(o, names),
+    lines: lines.map((l) => toOrderLineDto(l, codes, o.invoice_policy)),
+    moves: moves.map(toMoveDto),
+  }
 }
 
 function readOrder(input: unknown): SalesOrderInput {
@@ -241,14 +250,8 @@ export function orderQueryHandlers(deps: SalesDeps) {
     query: GetOpenOrderExposure,
     access: O_READ,
     async handle(input) {
-      const rows = (await deps.t.orders.find({ customer_id: input.customerId })).filter(
-        (o) => o.status === 'confirmed' && o.invoice_status !== 'full' && o.id !== input.excludeOrderId
-      )
-      const amount = rows.reduce(
-        (s, o) => s.add(Money.parse(o.total_local, LOCAL_CURRENCY)),
-        Money.zero(LOCAL_CURRENCY)
-      )
-      return { amount: amount.toDecimalString(), currencyCode: LOCAL_CURRENCY, orderCount: rows.length }
+      const open = await openOrderExposure(deps, input.customerId, input.excludeOrderId)
+      return { amount: open.amount.toDecimalString(), currencyCode: LOCAL_CURRENCY, orderCount: open.count }
     },
   }
   return [list, get, open, exposure]
@@ -284,6 +287,9 @@ export function orderCommandHandlers(deps: SalesDeps) {
         hold_reason: '',
         ...totalsPatch(built.totals, header.currency_code, header.rate),
         confirmed_at: '',
+        approval_request_id: null,
+        approval_reason: '',
+        credit_total: '',
         version: 1,
         created_at: now,
         updated_at: now,
@@ -370,34 +376,9 @@ export function orderCommandHandlers(deps: SalesDeps) {
       const lines = await deps.t.orderLines.find({ document_id: o.id }, { orderBy: [['sequence', 'asc']] })
       const products = lines.filter((l) => l.type === 'product')
       if (products.length === 0) throw new ValidationError('Ürün satırı olmayan sipariş onaylanamaz.', [])
-      const customer = await deps.partners.get(o.customer_id)
-      if (!customer) throw new ValidationError('Siparişin carisi bulunamadı.', [])
-      // İş kuralı 5: risk durumu "bloke" olan müşterinin siparişi onaylanmaz.
-      if (customer.riskStatus === 'blocked')
-        throw new ValidationError(`${customer.name} risk durumu "Bloke"; sipariş onaylanamaz.`, [])
-      const now = ctx.now().toISOString()
-      await deps.t.orders.updateVersioned({ id: o.id }, input.version, {
-        status: 'confirmed',
-        confirmed_at: now,
-        invoice_status: o.invoice_policy === 'ordered' ? 'to_invoice' : 'none',
-        updated_at: now,
-      })
-      ctx.publish(OrderConfirmedV1, {
-        orderId: o.id,
-        number: o.number,
-        customerId: o.customer_id,
-        currencyCode: o.currency_code,
-        total: o.total,
-        lines: products.map((l) => ({
-          lineId: l.id,
-          variantId: l.variant_id!,
-          qty: l.qty,
-          uomCode: l.uom_code ?? '',
-          route: 'stock' as const,
-          requestedDate: l.requested_date || o.requested_date,
-        })),
-      })
-      ctx.audit.resource(ORDER_RESOURCE, o.id, { status: { before: o.status, after: 'confirmed' } })
+      // Sürüm denetimi ve artışı (akışın sonraki yazımları aynı kilitli satırda yapılır).
+      await deps.t.orders.updateVersioned({ id: o.id }, input.version, { updated_at: ctx.now().toISOString() })
+      await confirmOrder(deps, ctx, o, lines)
       return orderDetail(deps, ctx, o.id)
     },
   }
@@ -416,13 +397,14 @@ export function orderCommandHandlers(deps: SalesDeps) {
       assertStatus(ORDER_ACTIONS.cancel, o.status, 'Bu durumdaki sipariş iptal edilemez.')
       // İş kuralı 9: sevk veya fatura başlamış sipariş iptal edilemez.
       const lines = await deps.t.orderLines.find({ document_id: o.id })
+      const blocker = await cancelBlockers(deps, o.id)
+      if (blocker) throw new ValidationError(blocker, [])
       if (lines.some((l) => Number(l.qty_delivered) > 0))
-        throw new ValidationError('Sevki başlamış sipariş iptal edilemez; önce sevk iadesi yapın.', [])
-      if (lines.some((l) => Number(l.qty_invoiced) > 0))
-        throw new ValidationError('Faturası kesilmiş sipariş iptal edilemez; önce faturayı iptal edin.', [])
+        throw new ValidationError('Sevk edilmiş sayılan sipariş iptal edilemez; kapatın.', [])
       await deps.t.orders.updateVersioned({ id: o.id }, input.version, {
         status: 'cancelled',
         hold_reason: input.reason ?? o.hold_reason,
+        approval_request_id: null,
         invoice_status: 'none',
         updated_at: ctx.now().toISOString(),
       })

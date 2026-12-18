@@ -43,6 +43,20 @@ export interface OrderLineDto extends SalesLineDto {
   readonly qtyDelivered: string
   readonly qtyInvoiced: string
   readonly qtyReturned: string
+  /** İş kuralı 8: fatura politikasına göre faturalanabilir kalan miktar */
+  readonly qtyToInvoice: string
+}
+
+/** Siparişe işlenmiş sevk ya da fatura belgesi (stock ve finance olaylarından). */
+export interface OrderMoveDto {
+  readonly kind: 'delivery' | 'invoice'
+  readonly sourceType: string
+  readonly sourceId: string
+  readonly sourceNo: string
+  readonly lineId: string
+  readonly qty: string
+  readonly cancelled: boolean
+  readonly at: string
 }
 
 export interface DocumentTotalsDto {
@@ -102,9 +116,17 @@ export interface SalesOrderDto extends DocumentBase {
   readonly invoiceStatus: InvoiceStatusDto
   readonly holdReason: string
   readonly confirmedAt: string
+  /** Son kredi kontrolünün sonucu: '', 'ok', 'warn', 'hold', 'released' */
+  readonly creditCheckResult: string
+  /** Kontrol anındaki toplam risk (yerel para birimi) */
+  readonly creditTotal: string
+  readonly approvalRequestId: string | null
+  /** Onaya düşme nedeni (ör. iskonto üst sınırı aşıldı) */
+  readonly approvalReason: string
 }
 export interface SalesOrderDetailDto extends SalesOrderDto {
   readonly lines: readonly OrderLineDto[]
+  readonly moves: readonly OrderMoveDto[]
 }
 
 /** Belge başlığı girdisi (teklif ve sipariş ortak). */
@@ -177,6 +199,8 @@ export interface SalesSettingsDto {
   readonly creditCheck: 'off' | 'warn' | 'block'
   readonly deliveryTolerance: string
   readonly showMargin: boolean
+  /** stock kurulu değilken onaylanan sipariş sevk edilmiş sayılır */
+  readonly deliverWithoutStock: boolean
   readonly version: number
 }
 
@@ -289,6 +313,11 @@ export const CloseSalesOrder = defineCommand<{ readonly id: string; readonly ver
   'sales.close-order.v1'
 )
 export const DeleteSalesOrder = defineCommand<{ readonly id: string }, void>('sales.delete-order.v1')
+/** Kredi blokesini kaldırır (on_hold → confirmed). İzin: sales.order.release-hold */
+export const ReleaseSalesOrderHold = defineCommand<
+  { readonly id: string; readonly version: number; readonly note: string },
+  SalesOrderDetailDto
+>('sales.release-order-hold.v1')
 
 export const SaveCustomerTerms = defineCommand<
   {

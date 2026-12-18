@@ -18,12 +18,21 @@
         @end
         @component('ui::components/field_group', { title: 'Sipariş' })
           @!component('ui::components/select', { name: 'defaultInvoicePolicy', label: 'Faturalanacak miktar', value: values.defaultInvoicePolicy, options: policyOptions, error: err('defaultInvoicePolicy') })
-          {{-- Kredi kontrolü, sevk toleransı ve marj sevk/kredi diliminde açılır; değerler korunur. --}}
-          <input type="hidden" name="creditCheck" value="{{ values.creditCheck }}" />
-          <input type="hidden" name="deliveryTolerance" value="{{ values.deliveryTolerance }}" />
+          {{-- Kâr marjı gösterimi raporlar diliminde açılır; değer korunur. --}}
           @if(values.showMargin)
             <input type="hidden" name="showMargin" value="true" />
           @end
+        @end
+      </div>
+    @end
+    @component('ui::components/accordion', { title: 'Kredi, sevk ve fatura', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Kredi kontrolü' })
+          @!component('ui::components/select', { name: 'creditCheck', label: 'Kredi limiti aşılınca', value: values.creditCheck, options: creditOptions, error: err('creditCheck'), hint: 'Sipariş onayında açık siparişler (ve finans kuruluysa açık bakiye) ile bu sipariş toplamı, müşterinin kredi limitiyle karşılaştırılır.' })
+        @end
+        @component('ui::components/field_group', { title: 'Sevk' })
+          @!component('ui::components/input', { name: 'deliveryTolerance', label: 'Teslim toleransı (%)', value: String(values.deliveryTolerance), error: err('deliveryTolerance'), hint: 'Sipariş miktarının en çok bu oranda fazlası sevk edilebilir.', attributes: { inputmode: 'decimal' } })
+          @!component('ui::components/checkbox', { name: 'deliverWithoutStock', value: 'true', checked: !!values.deliverWithoutStock, label: 'Stok modülü kurulu değilken onaylanan sipariş sevk edilmiş sayılsın', description: 'Finans modülü de kurulu değilse sipariş onayla birlikte tamamlanır.' })
         @end
       </div>
     @end
