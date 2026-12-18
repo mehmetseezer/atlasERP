@@ -1,0 +1,29 @@
+{{-- Ürün bilgileri · Kurulum · Özellik --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: attribute ? 'Özellik' : 'Yeni özellik', active: true }],
+    groups: canManage ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'attribute-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] }] : []
+  })
+  @!component('ui::components/page_header', { title: attribute ? attribute.name : 'Yeni özellik', breadcrumbs: [{ label: 'Ürün bilgileri' }, { label: 'Özellikler', url: links.index }, { label: attribute ? attribute.name : 'Yeni' }], meta: attribute ? [{ text: attribute.values.length + ' değer' }] : [] })
+  @include('product::partials/_messages')
+  <form id="attribute-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(attribute)
+      <input type="hidden" name="version" value="{{ attribute.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Özellik' })
+          @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, required: true, readonly: !canManage, error: err('name'), hint: 'Ör. Renk, Beden' })
+          @!component('ui::components/select', { name: 'display', label: 'Gösterim', value: values.display, options: displayOptions, disabled: !canManage, error: err('display') })
+          @!component('ui::components/input', { name: 'sequence', label: 'Sıra', value: values.sequence, readonly: !canManage, error: err('sequence'), hint: 'Varyant kodunda değerler bu sırayla dizilir', attributes: { inputmode: 'numeric' } })
+        @end
+        @component('ui::components/field_group', { title: 'Değerler' })
+          @!component('ui::components/textarea', { name: 'valuesText', label: 'Değerler', value: values.valuesText, rows: 10, required: true, readonly: !canManage, error: err('valuesText'), hint: 'Her satıra bir değer: KOD=Ad (renk için KOD=Ad=#RRGGBB). Kod varyant kodunda kullanılır; ürünlerde kullanılan değer silinemez.' })
+        @end
+      </div>
+    @end
+  </form>
+@end

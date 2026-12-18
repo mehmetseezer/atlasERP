@@ -1,0 +1,54 @@
+{{-- Ürün bilgileri · Varyant kartı --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.product,
+    tabs: [{ label: 'Varyant', active: true }],
+    groups: canEdit ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'variant-form' }, { text: 'Ürün kartı', icon: 'ti ti-package', href: links.product }] }] : [{ caption: 'Git', items: [{ text: 'Ürün kartı', icon: 'ti ti-package', href: links.product }] }]
+  })
+  <div style="height: 14px"></div>
+  @!component('ui::components/record_header', {
+    number: variant.code,
+    title: variant.name,
+    variant: variant.isActive ? 'primary' : 'neutral',
+    badge: variant.isActive ? { text: 'Etkin', variant: 'success' } : { text: 'Pasif', variant: 'neutral' },
+    meta: [{ icon: 'ti ti-package', text: product.code + ' · ' + product.name }]
+  })
+  @include('product::partials/_messages')
+  <form id="variant-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    <input type="hidden" name="version" value="{{ variant.version }}" />
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Varyant' })
+          @!component('ui::components/input', { name: 'code', label: 'Varyant kodu (SKU)', value: values.code, required: true, readonly: !canEdit, error: err('code') })
+          @!component('ui::components/input', { name: 'weight', label: 'Ağırlık (kg)', value: values.weight, readonly: !canEdit, error: err('weight'), hint: 'Boşsa ürünün ağırlığı kullanılır', attributes: { inputmode: 'decimal' } })
+          @!component('ui::components/switch', { name: 'isActive', value: 'true', checked: values.isActive, label: 'Etkin', description: 'Hareket görmüş varyant silinmez, pasife alınır.', disabled: !canEdit })
+        @end
+        @component('ui::components/field_group', { title: 'Seçenekler' })
+          @!component('ui::components/kv_list', { items: [{ label: 'Seçenekler', value: variant.nameSuffix || 'Yok' }, { label: 'Ürün', value: product.name }] })
+        @end
+      </div>
+    @end
+  </form>
+  @component('ui::components/accordion', { title: 'Barkodlar', open: true, summary: [{ label: 'Barkod', value: String(barcodes.length) }] })
+    @if(barcodes.length)
+      @component('ui::components/data_table', {})
+        @slot('header')
+          <th scope="col">Barkod</th>
+          <th scope="col">Tür</th>
+          <th scope="col">Birincil</th>
+        @end
+        @each(b in barcodes)
+          <tr>
+            <td class="ax-mono">{{ b.barcode }}</td>
+            <td>{{ barcodeLabels[b.type] }}</td>
+            <td>{{ b.isPrimary ? 'Evet' : '' }}</td>
+          </tr>
+        @end
+      @end
+    @else
+      <p class="ax-muted" style="margin: 0">Barkod yok. Barkodları ürün kartının Barkodlar bölümünden ekleyin.</p>
+    @end
+  @end
+@end

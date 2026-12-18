@@ -1,0 +1,29 @@
+{{-- Ürün bilgileri · Kurulum · Kategori --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: category ? 'Kategori' : 'Yeni kategori', active: true }],
+    groups: [
+      ...(canManage ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'category-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] }] : []),
+      ...(category ? [{ caption: 'İlgili', items: [{ text: 'Ürünler', icon: 'ti ti-package', href: links.products }] }] : [])
+    ]
+  })
+  @!component('ui::components/page_header', { title: category ? category.path : 'Yeni kategori', breadcrumbs: [{ label: 'Ürün bilgileri' }, { label: 'Kategoriler', url: links.index }, { label: category ? category.code : 'Yeni' }], meta: category ? [{ text: category.productCount + ' ürün' }] : [] })
+  @include('product::partials/_messages')
+  <form id="category-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(category)
+      <input type="hidden" name="version" value="{{ category.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Kategori' })
+          @!component('ui::components/input', { name: 'code', label: 'Kod', value: values.code, required: true, readonly: !canManage, error: err('code'), hint: 'Büyük harf, rakam, . - _' })
+          @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, required: true, readonly: !canManage, error: err('name') })
+          @!component('ui::components/select', { name: 'parentId', label: 'Üst kategori', value: values.parentId, options: parentOptions, searchable: parentOptions.length > 8, placeholder: 'Yok (en üst)', disabled: !canManage || !parentOptions.length, error: err('parentId') })
+        @end
+      </div>
+    @end
+  </form>
+@end

@@ -1,0 +1,29 @@
+{{-- Ürün bilgileri · Kurulum · Özellikler --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Özellikler', active: true }],
+    groups: canManage ? [{ caption: 'Kayıt', items: [{ text: 'Yeni özellik', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
+  })
+  @!component('ui::components/page_header', { title: 'Özellikler', breadcrumbs: [{ label: 'Ürün bilgileri' }, { label: 'Kurulum' }, { label: 'Özellikler' }], meta: [{ text: attributes.length + ' özellik' }] })
+  @include('product::partials/_messages')
+  @if(attributes.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Özellik</th>
+        <th scope="col">Gösterim</th>
+        <th scope="col">Değerler</th>
+        <th scope="col" class="ax-num">Sıra</th>
+      @end
+      @each(a in attributes)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(a.id) }}">{{ a.name }}</a></td>
+          <td style="white-space: nowrap">{{ displayLabels[a.display] }}</td>
+          <td>{{ a.values.map((x) => x.name).join(', ') }}</td>
+          <td class="ax-num">{{ a.sequence }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-color-swatch', title: 'Henüz özellik yok', description: 'Renk, beden, malzeme gibi özellikleri ve değerlerini tanımlayın; ürün kartında bunlardan varyant üretilir.' })
+  @end
+@end

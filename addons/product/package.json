@@ -1,0 +1,16 @@
+{
+  "name": "@atlas/addon-product",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Ürün bilgileri: ürün şablonu ve varyantlar, özellikler, kategori, birim çevrimi, barkod.",
+  "exports": {
+    ".": "./index.ts",
+    "./contracts": "./contracts/index.ts"
+  },
+  "dependencies": {
+    "@atlas/addon-base": "*",
+    "@atlas/kernel": "*",
+    "@atlas/sdk": "*"
+  }
+}

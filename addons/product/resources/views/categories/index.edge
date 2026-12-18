@@ -1,0 +1,27 @@
+{{-- Ürün bilgileri · Kurulum · Kategoriler --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Kategoriler', active: true }],
+    groups: canManage ? [{ caption: 'Kayıt', items: [{ text: 'Yeni kategori', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
+  })
+  @!component('ui::components/page_header', { title: 'Kategoriler', breadcrumbs: [{ label: 'Ürün bilgileri' }, { label: 'Kurulum' }, { label: 'Kategoriler' }], meta: [{ text: categories.length + ' kategori' }] })
+  @include('product::partials/_messages')
+  @if(categories.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Kod</th>
+        <th scope="col">Kategori</th>
+        <th scope="col" class="ax-num">Ürün</th>
+      @end
+      @each(c in categories)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(c.id) }}">{{ c.code }}</a></td>
+          <td>{{ c.path }}</td>
+          <td class="ax-num">{{ c.productCount }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-category', title: 'Henüz kategori yok', description: 'Ürünleri Giyim / Üst giyim gibi bir ağaçta toplayın; listeler, fiyatlar ve raporlar kategoriyle süzülür.' })
+  @end
+@end
