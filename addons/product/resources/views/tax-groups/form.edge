@@ -1,0 +1,56 @@
+{{-- Ürün bilgileri · Kurulum · Vergi grubu --}}
+@let(err = (k) => failure && failure.fields[k])
+@let(locked = !canManage)
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: group ? 'Vergi grubu' : 'Yeni vergi grubu', active: true }],
+    groups: canManage ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'tax-group-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] }] : []
+  })
+  @!component('ui::components/page_header', { title: group ? group.name : 'Yeni vergi grubu', breadcrumbs: [{ label: 'Ürün bilgileri' }, { label: 'Vergi grupları', url: links.index }, { label: group ? group.code : 'Yeni' }], meta: group ? [{ text: group.productCount + ' ürün' }] : [] })
+  @include('product::partials/_messages')
+  <form id="tax-group-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(group)
+      <input type="hidden" name="version" value="{{ group.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Vergi grubu' })
+          @!component('ui::components/input', { name: 'code', label: 'Kod', value: values.code, required: true, readonly: locked, error: err('code'), hint: 'Örnek: KDV20' })
+          @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, required: true, readonly: locked, error: err('name') })
+          @!component('ui::components/switch', { name: 'isActive', value: 'true', checked: values.isActive, label: 'Etkin', disabled: locked })
+        @end
+        @component('ui::components/field_group', { title: 'Özel vergiler' })
+          @!component('ui::components/select', { name: 'otvList', label: 'ÖTV listesi', value: values.otvList, options: otvOptions, disabled: locked, error: err('otvList') })
+          @!component('ui::components/input', { name: 'withholdingCode', label: 'Tevkifat kodu', value: values.withholdingCode, readonly: locked, error: err('withholdingCode'), hint: 'GİB tevkifat kodu; örnek 601' })
+        @end
+      </div>
+    @end
+    @component('ui::components/accordion', { title: 'Vergiler', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Satışta' })
+          <div class="ax-field">
+            @each(t in saleTaxes)
+              @!component('ui::components/checkbox', { name: 'saleTaxIds[]', id: 'sale-' + t.value, value: t.value, checked: (values.saleTaxIds || []).includes(t.value), label: t.label.includes(t.sublabel) ? t.label : t.label + ' · ' + t.sublabel, disabled: locked })
+            @end
+            @if(err('saleTaxIds'))
+              <span class="ax-field__error">{{ err('saleTaxIds') }}</span>
+            @end
+          </div>
+        @end
+        @component('ui::components/field_group', { title: 'Alışta' })
+          <div class="ax-field">
+            @each(t in purchaseTaxes)
+              @!component('ui::components/checkbox', { name: 'purchaseTaxIds[]', id: 'purchase-' + t.value, value: t.value, checked: (values.purchaseTaxIds || []).includes(t.value), label: t.label.includes(t.sublabel) ? t.label : t.label + ' · ' + t.sublabel, disabled: locked })
+            @end
+            @if(err('purchaseTaxIds'))
+              <span class="ax-field__error">{{ err('purchaseTaxIds') }}</span>
+            @end
+            <p class="ax-field__hint">Vergi tanımları ve oranları Sistem yönetimi → Finansal ana veri → Vergiler ekranındadır.</p>
+          </div>
+        @end
+      </div>
+    @end
+  </form>
+@end

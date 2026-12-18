@@ -6,9 +6,10 @@ export function registerNavigation(navigation: NavigationRegistry): void {
     id: 'product',
     label: 'Ürün bilgileri',
     icon: 'ti ti-package',
-    route: 'products.index',
+    route: 'workspace.index',
     order: 110,
     children: [
+      { id: 'product.workspace', label: 'Çalışma alanı', icon: 'ti ti-layout-dashboard', route: 'workspace.index' },
       {
         id: 'product.products',
         label: 'Ürünler',
@@ -21,6 +22,38 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         ],
       },
       {
+        id: 'product.prices',
+        label: 'Fiyatlar',
+        icon: 'ti ti-tag',
+        route: 'pricelists.index',
+        permission: 'product.pricelist.read',
+        children: [
+          {
+            id: 'product.pricelists',
+            label: 'Fiyat listeleri',
+            icon: 'ti ti-tag',
+            route: 'pricelists.index',
+            permission: 'product.pricelist.read',
+          },
+        ],
+      },
+      {
+        id: 'product.operations',
+        label: 'İşlemler',
+        icon: 'ti ti-arrows-exchange',
+        route: 'products.import',
+        permission: 'product.product.import',
+        children: [
+          {
+            id: 'product.import',
+            label: 'Ürünleri içe aktar',
+            icon: 'ti ti-upload',
+            route: 'products.import',
+            permission: 'product.product.import',
+          },
+        ],
+      },
+      {
         id: 'product.setup',
         label: 'Kurulum',
         icon: 'ti ti-settings',
@@ -28,6 +61,14 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         children: [
           { id: 'product.categories', label: 'Kategoriler', icon: 'ti ti-category', route: 'categories.index' },
           { id: 'product.attributes', label: 'Özellikler', icon: 'ti ti-color-swatch', route: 'attributes.index' },
+          { id: 'product.tax-groups', label: 'Vergi grupları', icon: 'ti ti-receipt-tax', route: 'tax-groups.index' },
+          {
+            id: 'product.settings',
+            label: 'Ürün ayarları',
+            icon: 'ti ti-adjustments',
+            route: 'settings.show',
+            permission: 'product.settings.manage',
+          },
         ],
       },
     ],

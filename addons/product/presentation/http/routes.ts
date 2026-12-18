@@ -3,6 +3,11 @@ import * as products from './controllers/products.controller.ts'
 import * as variants from './controllers/variants.controller.ts'
 import * as categories from './controllers/categories.controller.ts'
 import * as attributes from './controllers/attributes.controller.ts'
+import * as taxGroups from './controllers/tax-groups.controller.ts'
+import * as pricelists from './controllers/pricelists.controller.ts'
+import * as settingsPage from './controllers/settings.controller.ts'
+import * as workspace from './controllers/workspace.controller.ts'
+import * as transfer from './controllers/transfer.controller.ts'
 
 /** Ürün bilgileri ekranları: /product/... (Modül Kitapçığı product, "Ekranlar ve menü"). */
 export function registerRoutes(http: HttpRegistry): void {
@@ -10,14 +15,26 @@ export function registerRoutes(http: HttpRegistry): void {
   const create = { permission: 'product.product.create' }
   const update = { permission: 'product.product.update' }
   const settings = { permission: 'product.settings.manage' }
+  const priceRead = { permission: 'product.pricelist.read' }
+  const priceManage = { permission: 'product.pricelist.manage' }
+  const exporting = { permission: 'product.product.export' }
+  const importing = { permission: 'product.product.import' }
   type Method = 'GET' | 'POST'
   const routes: Array<[Method, string, string, RouteAccess, (typeof products)['index']]> = [
+    ['GET', '/workspace', 'workspace.index', read, workspace.workspace],
     ['GET', '/products', 'products.index', read, products.index],
+    ['GET', '/products/export', 'products.export', exporting, transfer.exportCsv],
+    ['GET', '/products/import', 'products.import', importing, transfer.importForm],
+    ['GET', '/products/import/template', 'products.import.template', importing, transfer.template],
     ['GET', '/services', 'products.services', read, products.services],
     ['GET', '/products/new', 'products.new', create, products.create],
     ['POST', '/products', 'products.store', create, products.store],
     ['GET', '/products/:id', 'products.show', read, products.show],
     ['POST', '/products/:id', 'products.update', update, products.update],
+    ['POST', '/products/:id/lifecycle', 'products.lifecycle', update, products.changeLifecycle],
+    ['POST', '/products/:id/barcodes/internal', 'products.barcodes.internal', update, products.internalBarcode],
+    ['POST', '/products/:id/prices', 'products.prices.store', priceManage, products.addPrice],
+    ['POST', '/products/:id/prices/:childId/delete', 'products.prices.remove', priceManage, products.removePrice],
     ['POST', '/products/:id/attributes', 'products.attributes', update, products.setAttributes],
     ['POST', '/products/:id/variants', 'products.variants', update, products.generate],
     ['POST', '/products/:id/barcodes', 'products.barcodes.store', update, products.addBarcode],
@@ -43,6 +60,29 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/attributes', 'attributes.store', settings, attributes.store],
     ['GET', '/attributes/:id', 'attributes.show', read, attributes.show],
     ['POST', '/attributes/:id', 'attributes.update', settings, attributes.update],
+    ['GET', '/tax-groups', 'tax-groups.index', read, taxGroups.index],
+    ['GET', '/tax-groups/new', 'tax-groups.new', settings, taxGroups.create],
+    ['POST', '/tax-groups', 'tax-groups.store', settings, taxGroups.store],
+    ['GET', '/tax-groups/:id', 'tax-groups.show', read, taxGroups.show],
+    ['POST', '/tax-groups/:id', 'tax-groups.update', settings, taxGroups.update],
+    ['GET', '/pricelists', 'pricelists.index', priceRead, pricelists.index],
+    ['GET', '/pricelists/new', 'pricelists.new', priceManage, pricelists.create],
+    ['POST', '/pricelists', 'pricelists.store', priceManage, pricelists.store],
+    ['GET', '/pricelists/:id', 'pricelists.show', priceRead, pricelists.show],
+    ['POST', '/pricelists/:id', 'pricelists.update', priceManage, pricelists.update],
+    ['POST', '/pricelists/:id/items', 'pricelists.items.store', priceManage, pricelists.saveItem],
+    ['POST', '/pricelists/:id/items/:childId/delete', 'pricelists.items.remove', priceManage, pricelists.removeItem],
+    ['GET', '/settings', 'settings.show', read, settingsPage.show],
+    ['POST', '/settings', 'settings.update', settings, settingsPage.update],
   ]
+  // /products/:id kalıbından önce bağlanmalı ("import" bir ürün kimliği sanılmasın).
+  http.route({
+    method: 'POST',
+    path: '/products/import',
+    name: 'products.import.store',
+    access: importing,
+    uploads: true,
+    handle: transfer.importStore,
+  })
   for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle })
 }

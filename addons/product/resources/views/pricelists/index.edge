@@ -1,0 +1,39 @@
+{{-- Ürün bilgileri · Fiyatlar · Satış fiyat listeleri --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Fiyat listeleri', active: true }],
+    groups: canManage ? [{ caption: 'Kayıt', items: [{ text: 'Yeni fiyat listesi', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
+  })
+  @!component('ui::components/page_header', { title: 'Satış fiyat listeleri', breadcrumbs: [{ label: 'Ürün bilgileri' }, { label: 'Fiyatlar' }, { label: 'Fiyat listeleri' }], meta: [{ text: lists.length + ' liste' }] })
+  @include('product::partials/_messages')
+  @if(lists.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Kod</th>
+        <th scope="col">Ad</th>
+        <th scope="col">Para birimi</th>
+        <th scope="col">Geçerlilik</th>
+        <th scope="col">KDV</th>
+        <th scope="col" class="ax-num">Öncelik</th>
+        <th scope="col" class="ax-num">Satır</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(l in lists)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(l.id) }}">{{ l.code }}</a></td>
+          <td>{{ l.name }}{{ l.isDefault ? ' · varsayılan' : '' }}</td>
+          <td>{{ l.currencyCode }}</td>
+          <td style="white-space: nowrap">{{ l.period }}</td>
+          <td>{{ l.includesTax ? 'Dahil' : 'Hariç' }}</td>
+          <td class="ax-num">{{ l.priority }}</td>
+          <td class="ax-num">{{ l.itemCount }}</td>
+          <td>
+            @!component('ui::components/badge', { text: l.isActive ? 'Etkin' : 'Pasif', variant: l.isActive ? 'success' : 'neutral' })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-tag', title: 'Henüz fiyat listesi yok', description: 'Perakende, bayi ya da ihracat gibi listeler açıp ürün, kategori ya da tüm ürünler için kademeli fiyat tanımlayın.' })
+  @end
+@end

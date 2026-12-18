@@ -1,7 +1,7 @@
 {
   "id": "product",
   "name": "Ürün bilgileri",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "entry": "./index.ts",
   "trust": "internal",
   "platform": {
@@ -18,20 +18,74 @@
   "data": {
     "tablePrefix": "product_",
     "tables": [
-      { "name": "product_categories", "scope": "company" },
-      { "name": "product_attributes", "scope": "company" },
-      { "name": "product_attribute_values", "scope": "company" },
-      { "name": "product_templates", "scope": "company" },
-      { "name": "product_template_attributes", "scope": "company" },
-      { "name": "product_variants", "scope": "company" },
-      { "name": "product_barcodes", "scope": "company" },
-      { "name": "product_uom_conversions", "scope": "company" }
+      {
+        "name": "product_categories",
+        "scope": "company"
+      },
+      {
+        "name": "product_attributes",
+        "scope": "company"
+      },
+      {
+        "name": "product_attribute_values",
+        "scope": "company"
+      },
+      {
+        "name": "product_templates",
+        "scope": "company"
+      },
+      {
+        "name": "product_template_attributes",
+        "scope": "company"
+      },
+      {
+        "name": "product_variants",
+        "scope": "company"
+      },
+      {
+        "name": "product_barcodes",
+        "scope": "company"
+      },
+      {
+        "name": "product_uom_conversions",
+        "scope": "company"
+      },
+      {
+        "name": "product_tax_groups",
+        "scope": "company"
+      },
+      {
+        "name": "product_pricelists",
+        "scope": "company"
+      },
+      {
+        "name": "product_pricelist_items",
+        "scope": "company"
+      },
+      {
+        "name": "product_settings",
+        "scope": "company"
+      }
     ]
   },
   "events": {
     "publishes": [
-      { "name": "product.product-created.v1", "realtime": false },
-      { "name": "product.product-updated.v1", "realtime": false }
+      {
+        "name": "product.product-created.v1",
+        "realtime": false
+      },
+      {
+        "name": "product.product-updated.v1",
+        "realtime": false
+      },
+      {
+        "name": "product.price-changed.v1",
+        "realtime": false
+      },
+      {
+        "name": "product.lifecycle-changed.v1",
+        "realtime": false
+      }
     ],
     "subscribes": []
   },

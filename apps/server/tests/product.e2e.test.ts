@@ -265,6 +265,10 @@ describe('Ürün bilgileri', () => {
   })
 
   it('diğer modüller için sözleşmeler: GetProduct ve FindProducts', async () => {
+    // Taslak ürün satış ve satın almada aranmaz (Durum makinesi); etkinleştirilince bulunur.
+    expect(await q<unknown[]>('product.find-products.v1', { search: 'tshirt-krm', sellable: true })).toEqual([])
+    const current = await q<Detail>('product.get-product-template.v1', { id: tshirt.id })
+    await run('product.change-lifecycle.v1', { id: tshirt.id, version: current.version, to: 'active' })
     const [hit] = await q<Array<{ variantId: string; code: string; name: string }>>('product.find-products.v1', {
       search: 'tshirt-krm',
       sellable: true,

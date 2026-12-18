@@ -21,6 +21,7 @@
         @component('ui::components/field_group', { title: 'Kategori' })
           @!component('ui::components/input', { name: 'code', label: 'Kod', value: values.code, required: true, readonly: !canManage, error: err('code'), hint: 'Büyük harf, rakam, . - _' })
           @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, required: true, readonly: !canManage, error: err('name') })
+          @!component('ui::components/select', { name: 'defaultTaxGroupId', label: 'Varsayılan vergi grubu', value: values.defaultTaxGroupId, options: taxGroupOptions, placeholder: 'Ayarlardaki varsayılan', disabled: !canManage, error: err('defaultTaxGroupId'), hint: 'Bu kategoride açılan ürüne önerilir.' })
           @!component('ui::components/select', { name: 'parentId', label: 'Üst kategori', value: values.parentId, options: parentOptions, searchable: parentOptions.length > 8, placeholder: 'Yok (en üst)', disabled: !canManage || !parentOptions.length, error: err('parentId') })
         @end
       </div>

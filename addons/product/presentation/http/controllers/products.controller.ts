@@ -10,7 +10,15 @@ import {
   type HttpResponse,
 } from '@atlas/sdk'
 import {
+  ChangeLifecycle,
   CreateProduct,
+  GenerateInternalBarcode,
+  ListPricelists,
+  ListProductPrices,
+  ListTaxGroups,
+  RemovePricelistItem,
+  SavePricelistItem,
+  type LifecycleDto,
   GenerateVariants,
   GetProductCustomFields,
   GetProductTemplate,
@@ -58,6 +66,13 @@ export const BARCODE_LABELS = {
 
 /** "0.25" → "0,25" (ekranda Türkçe ondalık). */
 export const trDecimal = (value: string | null | undefined) => (value ? value.replace('.', ',') : '')
+/** Fiyat: en az 2, gerekirse 4 ondalık ("12.5000" → "12,50", "0.3333" → "0,3333"). */
+export const trPrice = (value: string) => {
+  const [int, frac = ''] = value.split('.')
+  return `${int},${frac.replace(/0+$/, '').padEnd(2, '0')}`
+}
+/** "2026-12-18" → "18.12.2026" */
+export const dmy = (iso: string) => (iso ? iso.slice(0, 10).split('-').reverse().join('.') : '')
 
 // --- Listeler --------------------------------------------------------------------------------
 
@@ -122,6 +137,8 @@ function formValues(ctx: HttpRequestContext): Values {
     weight: str(b.weight),
     volume: str(b.volume),
     dimensions: str(b.dimensions),
+    taxGroupId: str(b.taxGroupId),
+    standardCost: str(b.standardCost),
     isActive: flag(b.isActive),
   }
 }
@@ -147,6 +164,8 @@ function toInput(v: Values): ProductInput {
     ...optional('weight'),
     ...optional('volume'),
     ...optional('dimensions'),
+    ...optional('taxGroupId'),
+    ...optional('standardCost'),
     ...(v.custom ? { custom: v.custom as Record<string, unknown> } : {}),
   } as ProductInput
 }
@@ -177,7 +196,7 @@ async function customInput(ctx: HttpRequestContext): Promise<Record<string, unkn
 
 /** Kartın altındaki bölümlerde (özellik, varyant, barkod, çevrim) oluşan hata. */
 interface SectionFailure {
-  readonly section: 'attributes' | 'variants' | 'barcodes' | 'conversions'
+  readonly section: 'attributes' | 'variants' | 'barcodes' | 'conversions' | 'prices' | 'lifecycle'
   readonly failure: FormFailure
   readonly values?: Values
 }
@@ -187,6 +206,19 @@ const SAVED: Record<string, string> = {
   'attributes': 'Ürünün özellikleri kaydedildi.',
   'barcodes': 'Barkodlar güncellendi.',
   'conversions': 'Birim çevrimleri güncellendi.',
+  'prices': 'Satış fiyatları güncellendi.',
+  'lifecycle': 'Ürünün durumu değiştirildi.',
+}
+
+/** Yaşam döngüsü geçişleri ve işlem bölmesindeki adları (Modül Kitapçığı product, "Durum makinesi"). */
+const LIFECYCLE_ACTIONS: Record<LifecycleDto, Array<{ to: LifecycleDto; text: string; icon: string }>> = {
+  draft: [{ to: 'active', text: 'Etkinleştir', icon: 'ti ti-circle-check' }],
+  active: [{ to: 'phase_out', text: 'Satıştan kaldır', icon: 'ti ti-arrow-down' }],
+  phase_out: [
+    { to: 'active', text: 'Yeniden etkinleştir', icon: 'ti ti-refresh' },
+    { to: 'obsolete', text: 'Kullanım dışı bırak', icon: 'ti ti-archive' },
+  ],
+  obsolete: [],
 }
 
 async function productForm(
@@ -196,12 +228,21 @@ async function productForm(
   status?: number
 ): Promise<HttpResponse> {
   const product = data.product
-  const [categories, units, attributes, custom, canUpdate] = await Promise.all([
-    ctx.queries.ask(ListCategories, {}),
-    ctx.queries.ask(ListProductUnits, {}),
-    product ? ctx.queries.ask(ListAttributes, {}) : Promise.resolve([]),
-    ctx.queries.ask(GetProductCustomFields, product ? { id: product.id } : {}),
-    product ? ctx.can('product.product.update') : Promise.resolve(true),
+  const [categories, units, attributes, custom, canUpdate, taxGroups, canCost, canPrice, canManagePrice] =
+    await Promise.all([
+      ctx.queries.ask(ListCategories, {}),
+      ctx.queries.ask(ListProductUnits, {}),
+      product ? ctx.queries.ask(ListAttributes, {}) : Promise.resolve([]),
+      ctx.queries.ask(GetProductCustomFields, product ? { id: product.id } : {}),
+      product ? ctx.can('product.product.update') : Promise.resolve(true),
+      ctx.queries.ask(ListTaxGroups, {}),
+      ctx.can('product.cost.read'),
+      ctx.can('product.pricelist.read'),
+      ctx.can('product.pricelist.manage'),
+    ])
+  const [prices, pricelists] = await Promise.all([
+    product && canPrice ? ctx.queries.ask(ListProductPrices, { templateId: product.id }) : Promise.resolve([]),
+    product && canManagePrice ? ctx.queries.ask(ListPricelists, {}) : Promise.resolve([]),
   ])
   const customErrors: Record<string, string> = {}
   for (const [path, message] of Object.entries(extra.failure?.fields ?? {}))
@@ -242,6 +283,22 @@ async function productForm(
       trackingOptions: Object.entries(TRACKING_LABELS).map(([value, label]) => ({ value, label })),
       barcodeOptions: Object.entries(BARCODE_LABELS).map(([value, label]) => ({ value, label })),
       categoryOptions: categories.map((c) => ({ value: c.id, label: c.path, sublabel: c.code })),
+      taxGroupOptions: taxGroups.map((g) => ({ value: g.id, label: g.name, sublabel: g.code })),
+      canCost,
+      canPrice,
+      canManagePrice,
+      prices: prices.map((x) => ({
+        ...x,
+        priceText: `${trPrice(x.price)} ${x.currencyCode}${x.includesTax ? ' (KDV dahil)' : ''}`,
+        qtyText: Number(x.minQty) > 0 ? `${trDecimal(x.minQty)} ve üstü` : 'Her miktar',
+        dateText: x.validFrom || x.validTo ? `${dmy(x.validFrom) || '…'} – ${dmy(x.validTo) || '…'}` : 'Süresiz',
+      })),
+      pricelistOptions: pricelists.map((l) => ({
+        value: l.id,
+        label: l.name,
+        sublabel: `${l.code} · ${l.currencyCode}`,
+      })),
+      lifecycleActions: product && canUpdate ? LIFECYCLE_ACTIONS[product.lifecycle] : [],
       unitOptions: units.map(unitOption),
       // Satış/alış birimi ve ambalaj barkodu: stok birimine çevrilebilen birimler.
       convertibleOptions: units.filter((u) => product?.convertibleUnits.includes(u.code)).map(unitOption),
@@ -274,6 +331,7 @@ async function productForm(
             weight: product.weight ? `${trDecimal(product.weight)} kg` : '',
             volume: product.volume ? `${trDecimal(product.volume)} m³` : '',
             primaryBarcode: product.barcodes.find((b) => b.isPrimary)?.barcode ?? '',
+            taxGroup: taxGroups.find((g) => g.id === product.taxGroupId)?.name ?? '',
             conversions: product.conversions.map((c) => ({
               ...c,
               text: `1 ${unitLabel(c.fromUomCode)} = ${trDecimal(c.factor)} ${unitLabel(c.toUomCode)}`,
@@ -303,6 +361,11 @@ async function productForm(
           ? ctx.url('variants.show', { id: extra.section.failure.existingVariantId })
           : '',
         attributeSetup: ctx.url('attributes.index'),
+        lifecycle: product ? ctx.url('products.lifecycle', { id }) : '',
+        internalBarcode: product ? ctx.url('products.barcodes.internal', { id }) : '',
+        prices: product ? ctx.url('products.prices.store', { id }) : '',
+        removePrice: (childId: string) => ctx.url('products.prices.remove', { id, childId }),
+        pricelist: (listId: string) => ctx.url('pricelists.show', { id: listId }),
       },
     },
     status
@@ -348,6 +411,8 @@ const detailValues = (p: ProductDetailDto): Values => ({
   shelfLifeDays: p.shelfLifeDays === null ? '' : String(p.shelfLifeDays),
   weight: trDecimal(p.weight),
   volume: trDecimal(p.volume),
+  taxGroupId: p.taxGroupId ?? '',
+  standardCost: trDecimal(p.standardCost ?? null),
 })
 
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
@@ -482,5 +547,64 @@ export function removeConversion(ctx: HttpRequestContext): Promise<HttpResponse>
   return section(ctx, 'conversions', async () => {
     await ctx.commands.dispatch(RemoveUomConversion, { id: ctx.params.childId! })
     return 'saved=conversions'
+  })
+}
+
+export function changeLifecycle(ctx: HttpRequestContext): Promise<HttpResponse> {
+  return section(ctx, 'lifecycle', async () => {
+    await ctx.commands.dispatch(ChangeLifecycle, {
+      id: ctx.params.id!,
+      version: Number(ctx.body.version),
+      to: str(ctx.body.to) as LifecycleDto,
+    })
+    return 'saved=lifecycle'
+  })
+}
+
+export function internalBarcode(ctx: HttpRequestContext): Promise<HttpResponse> {
+  return section(ctx, 'barcodes', async () => {
+    await ctx.commands.dispatch(GenerateInternalBarcode, { variantId: str(ctx.body.variantId) })
+    return 'saved=barcodes'
+  })
+}
+
+/** Satış bölümü: ürüne (ya da bir varyantına) fiyat listesi satırı ekler. */
+export function addPrice(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const b = ctx.body
+  const values: Values = {
+    pricelistId: str(b.pricelistId),
+    variantId: str(b.variantId),
+    minQty: str(b.minQty),
+    uomCode: str(b.uomCode),
+    price: str(b.price),
+    validFrom: str(b.validFrom),
+    validTo: str(b.validTo),
+  }
+  const s = (k: string) => values[k] as string
+  const optional = (k: string) => (s(k) ? { [k]: s(k) } : {})
+  return section(
+    ctx,
+    'prices',
+    async () => {
+      await ctx.commands.dispatch(SavePricelistItem, {
+        pricelistId: s('pricelistId'),
+        appliesTo: s('variantId') ? 'variant' : 'template',
+        targetId: s('variantId') || ctx.params.id!,
+        price: s('price').replace(',', '.'),
+        ...(s('minQty') ? { minQty: s('minQty').replace(',', '.') } : {}),
+        ...optional('uomCode'),
+        ...optional('validFrom'),
+        ...optional('validTo'),
+      })
+      return 'saved=prices'
+    },
+    values
+  )
+}
+
+export function removePrice(ctx: HttpRequestContext): Promise<HttpResponse> {
+  return section(ctx, 'prices', async () => {
+    await ctx.commands.dispatch(RemovePricelistItem, { id: ctx.params.childId! })
+    return 'saved=prices'
   })
 }

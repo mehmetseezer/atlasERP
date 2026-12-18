@@ -1,0 +1,59 @@
+{{-- Ürün bilgileri · Kurulum · Ürün ayarları --}}
+@let(err = (k) => failure && failure.fields[k])
+@let(v = values)
+@let(locked = !canEdit)
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Ürün ayarları', active: true }],
+    groups: canEdit ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'settings-form' }] }] : []
+  })
+  @!component('ui::components/page_header', {
+    title: 'Ürün ayarları',
+    breadcrumbs: [{ label: 'Ürün bilgileri' }, { label: 'Kurulum' }, { label: 'Ürün ayarları' }]
+  })
+  @include('product::partials/_messages')
+  <form id="settings-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    <input type="hidden" name="version" value="{{ version }}" />
+    @component('ui::components/accordion', { title: 'Ürün kartı', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Varsayılanlar' })
+          @!component('ui::components/select', { name: 'defaultUomCode', label: 'Varsayılan stok birimi', value: v.defaultUomCode, options: unitOptions, searchable: true, required: true, disabled: locked, error: err('defaultUomCode') })
+          @!component('ui::components/select', { name: 'defaultTaxGroupId', label: 'Varsayılan vergi grubu', value: v.defaultTaxGroupId, options: taxGroupOptions, placeholder: 'Yok', disabled: locked, error: err('defaultTaxGroupId'), hint: 'Kategorisinde vergi grubu olmayan yeni ürüne verilir.' })
+          <p class="ax-field__hint">Ürün kodu boş bırakılırsa "Ürün kodu" serisinden (UR-000001) verilir. Seriyi <a href="{{ links.sequences }}">Numara serileri</a> ekranından değiştirebilirsiniz.</p>
+        @end
+        @component('ui::components/field_group', { title: 'Varyant ve barkod' })
+          @!component('ui::components/input', { name: 'variantCodePattern', label: 'Varyant kodu kalıbı', value: v.variantCodePattern, required: true, readonly: locked, error: err('variantCodePattern'), hint: '{kod} ürün kodu; {renk}, {beden} gibi özellik adları değer koduyla değişir. Örnek: {kod}-{beden}-{renk}' })
+          @!component('ui::components/input', { name: 'internalBarcodePrefix', label: 'İç barkod öneki', value: v.internalBarcodePrefix, required: true, readonly: locked, error: err('internalBarcodePrefix'), hint: '2 ile başlayan 3 hane (GS1 iç kullanım aralığı).', attributes: { inputmode: 'numeric', maxlength: 3 } })
+        @end
+      </div>
+    @end
+    @component('ui::components/accordion', { title: 'Yaşam döngüsü ve bildirimler', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Satıştan kalkan ürün' })
+          @!component('ui::components/select', { name: 'phaseOutPurchase', label: 'Satın almada', value: v.phaseOutPurchase, options: [{ value: 'block', label: 'Engelle' }, { value: 'allow', label: 'İzin ver' }], disabled: locked, error: err('phaseOutPurchase') })
+        @end
+        @component('ui::components/field_group', { title: 'Bildirilecekler' })
+          <div class="ax-field">
+            <span class="ax-field__label">Fiyat değişikliğinde</span>
+            @each(u in userOptions)
+              @!component('ui::components/checkbox', { name: 'priceNotifyUserIds[]', id: 'price-' + u.value, value: u.value, checked: (v.priceNotifyUserIds || []).includes(u.value), label: u.label, disabled: locked })
+            @end
+            @if(err('priceNotifyUserIds'))
+              <span class="ax-field__error">{{ err('priceNotifyUserIds') }}</span>
+            @end
+          </div>
+          <div class="ax-field">
+            <span class="ax-field__label">Ürün kullanım dışı bırakıldığında</span>
+            @each(u in userOptions)
+              @!component('ui::components/checkbox', { name: 'obsoleteNotifyUserIds[]', id: 'obsolete-' + u.value, value: u.value, checked: (v.obsoleteNotifyUserIds || []).includes(u.value), label: u.label, disabled: locked })
+            @end
+            @if(err('obsoleteNotifyUserIds'))
+              <span class="ax-field__error">{{ err('obsoleteNotifyUserIds') }}</span>
+            @end
+          </div>
+        @end
+      </div>
+    @end
+  </form>
+@end

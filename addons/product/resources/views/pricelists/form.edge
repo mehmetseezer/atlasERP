@@ -1,0 +1,115 @@
+{{-- Ürün bilgileri · Fiyatlar · Fiyat listesi (başlık ve fiyat satırları) --}}
+@let(err = (k) => failure && failure.fields[k])
+@let(ierr = (k) => item && item.failure.fields[k])
+@let(iv = item ? item.values : { appliesTo: 'template' })
+@let(locked = !canManage)
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: list ? 'Fiyat listesi' : 'Yeni fiyat listesi', active: true }],
+    groups: canManage ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'pricelist-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] }] : []
+  })
+  @!component('ui::components/page_header', { title: list ? list.name : 'Yeni fiyat listesi', breadcrumbs: [{ label: 'Ürün bilgileri' }, { label: 'Fiyat listeleri', url: links.index }, { label: list ? list.code : 'Yeni' }], meta: list ? [{ text: list.currencyCode }, { text: list.includesTax ? 'KDV dahil' : 'KDV hariç' }, { text: list.itemCount + ' satır' }] : [] })
+  @include('product::partials/_messages')
+  <form id="pricelist-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(list)
+      <input type="hidden" name="version" value="{{ list.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Liste' })
+          @!component('ui::components/input', { name: 'code', label: 'Kod', value: values.code, required: true, readonly: locked, error: err('code'), hint: 'Örnek: PERAKENDE' })
+          @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, required: true, readonly: locked, error: err('name') })
+          @!component('ui::components/select', { name: 'currencyCode', label: 'Para birimi', value: values.currencyCode, options: currencyOptions, searchable: currencyOptions.length > 8, required: true, disabled: locked, error: err('currencyCode') })
+          @!component('ui::components/switch', { name: 'includesTax', value: 'true', checked: values.includesTax, label: 'Fiyatlar KDV dahil', description: 'Belgede KDV satır bazında geri ayrıştırılır.', disabled: locked })
+        @end
+        @component('ui::components/field_group', { title: 'Geçerlilik ve öncelik' })
+          @!component('ui::components/datepicker', { name: 'validFrom', label: 'Başlangıç', value: values.validFrom, disabled: locked, error: err('validFrom') })
+          @!component('ui::components/datepicker', { name: 'validTo', label: 'Bitiş', value: values.validTo, disabled: locked, error: err('validTo'), hint: 'Boş bırakılırsa süresiz.' })
+          @!component('ui::components/input', { name: 'priority', label: 'Öncelik', value: values.priority, readonly: locked, error: err('priority'), hint: 'Küçük sayı önce bakılır.', attributes: { inputmode: 'numeric' } })
+          @!component('ui::components/switch', { name: 'isDefault', value: 'true', checked: values.isDefault, label: 'Varsayılan liste', description: 'Başka listede fiyat bulunamazsa bu listeye bakılır.', disabled: locked })
+          @!component('ui::components/switch', { name: 'isActive', value: 'true', checked: values.isActive, label: 'Etkin', disabled: locked })
+        @end
+      </div>
+    @end
+  </form>
+  @if(list)
+    <section id="items">
+      @component('ui::components/accordion', { title: 'Fiyat satırları', open: true, summary: [{ label: 'Satır', value: String(items.length) }] })
+        @if(item)
+          @!component('ui::components/alert', { variant: 'danger', message: [item.failure.message, ...Object.entries(item.failure.fields).map(([k, m]) => `${k}: ${m}`)].join(' '), layout: 'singleline' })
+          <div style="height: 12px"></div>
+        @end
+        @if(items.length)
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Uygulanan</th>
+              <th scope="col">Hedef</th>
+              <th scope="col">Miktar</th>
+              <th scope="col">Birim</th>
+              <th scope="col" class="ax-num">Fiyat</th>
+              <th scope="col">Geçerlilik</th>
+              @if(canManage)
+                <th scope="col" aria-label="İşlem"></th>
+              @end
+            @end
+            @each(i in items)
+              <tr>
+                <td>{{ appliesLabels[i.appliesTo] }}</td>
+                <td>{{ i.targetLabel }}</td>
+                <td>{{ i.qtyText }}</td>
+                <td>{{ i.uomCode || 'Satış birimi' }}</td>
+                <td class="ax-num">{{ i.priceText }}</td>
+                <td style="white-space: nowrap">{{ i.period }}</td>
+                @if(canManage)
+                  <td style="text-align: right">
+                    <form method="POST" action="{{ links.removeItem(i.id) }}" data-turbo="false" style="display: inline">
+                      {{ csrfField() }}
+                      @!component('ui::components/button', { text: 'Kaldır', icon: 'ti ti-trash', variant: 'subtle', size: 'sm', type: 'submit' })
+                    </form>
+                  </td>
+                @end
+              </tr>
+            @end
+          @end
+        @else
+          <p class="ax-muted" style="margin: 0">Bu listede henüz fiyat yok.</p>
+        @end
+        @if(canManage)
+          <form method="POST" action="{{ links.items }}" data-turbo="false" style="margin-top: 16px" x-data="{ applies: {{ JSON.stringify(iv.appliesTo || 'template') }} }">
+            {{ csrfField() }}
+            <div class="ax-form-grid">
+              @component('ui::components/field_group', { title: 'Yeni fiyat satırı' })
+                <div x-on:change="if ($event.target.name === 'appliesTo') applies = $event.target.value">
+                  @!component('ui::components/select', { name: 'appliesTo', label: 'Uygulanan', value: iv.appliesTo || 'template', options: appliesOptions, error: ierr('appliesTo') })
+                </div>
+                <div x-show="applies === 'template'">
+                  @!component('ui::components/select', { name: 'target_template', label: 'Ürün', value: iv.appliesTo === 'template' ? iv.targetId : '', options: targetOptions.template, searchable: true, placeholder: 'Ürün seçin', error: iv.appliesTo === 'template' ? ierr('targetId') : '' })
+                </div>
+                <div x-show="applies === 'variant'" x-cloak>
+                  @!component('ui::components/select', { name: 'target_variant', label: 'Varyant', value: iv.appliesTo === 'variant' ? iv.targetId : '', options: targetOptions.variant, searchable: true, placeholder: 'Varyant seçin', error: iv.appliesTo === 'variant' ? ierr('targetId') : '' })
+                </div>
+                <div x-show="applies === 'category'" x-cloak>
+                  @!component('ui::components/select', { name: 'target_category', label: 'Kategori', value: iv.appliesTo === 'category' ? iv.targetId : '', options: targetOptions.category, searchable: true, placeholder: 'Kategori seçin', error: iv.appliesTo === 'category' ? ierr('targetId') : '' })
+                </div>
+              @end
+              @component('ui::components/field_group', { title: 'Fiyat' })
+                @!component('ui::components/input', { name: 'price', label: 'Birim fiyat', value: iv.price, required: true, error: ierr('price'), hint: list.currencyCode + (list.includesTax ? ', KDV dahil' : ', KDV hariç'), attributes: { inputmode: 'decimal' } })
+                @!component('ui::components/input', { name: 'minQty', label: 'En az miktar', value: iv.minQty, placeholder: '0', error: ierr('minQty'), hint: 'Kademe: bu miktar ve üstünde geçerli.', attributes: { inputmode: 'decimal' } })
+                @!component('ui::components/select', { name: 'uomCode', label: 'Birim', value: iv.uomCode, options: unitOptions, searchable: true, placeholder: 'Ürünün satış birimi', error: ierr('uomCode') })
+              @end
+              @component('ui::components/field_group', { title: 'Geçerlilik' })
+                @!component('ui::components/datepicker', { name: 'validFrom', id: 'item-from', label: 'Başlangıç', value: iv.validFrom, error: ierr('validFrom') })
+                @!component('ui::components/datepicker', { name: 'validTo', id: 'item-to', label: 'Bitiş', value: iv.validTo, error: ierr('validTo') })
+                <div>
+                  @!component('ui::components/button', { text: 'Satırı ekle', icon: 'ti ti-plus', variant: 'secondary', type: 'submit' })
+                </div>
+              @end
+            </div>
+          </form>
+        @end
+      @end
+    </section>
+  @end
+@end

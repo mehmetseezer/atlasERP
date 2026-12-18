@@ -55,6 +55,7 @@ function readCategory(r: InputReader): CategoryInput {
     code,
     name: r.text('name', { required: true, max: 120 }) ?? '',
     ...opt('parentId', r.text('parentId', { pattern: ID })),
+    ...opt('defaultTaxGroupId', r.text('defaultTaxGroupId', { pattern: ID })),
   }
 }
 
@@ -67,6 +68,7 @@ async function toCategories(deps: ProductDeps): Promise<CategoryDto[]> {
       code: c.code,
       name: c.name,
       parentId: c.parent_id,
+      defaultTaxGroupId: c.default_tax_group_id,
       path: paths.get(c.id) ?? c.name,
       productCount: templates.filter((t) => t.category_id === c.id).length,
       version: c.version,
@@ -78,6 +80,8 @@ async function checkCategory(deps: ProductDeps, input: CategoryInput, selfId?: s
   const same = await deps.t.categories.findOne({ code: input.code })
   if (same && same.id !== selfId)
     throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod başka bir kategoride kullanılıyor' }])
+  if (input.defaultTaxGroupId && !(await deps.t.taxGroups.findOne({ id: input.defaultTaxGroupId })))
+    throw new ValidationError('Geçersiz girdi', [{ path: 'defaultTaxGroupId', message: 'listede yok' }])
   if (!input.parentId) return
   const rows = await deps.t.categories.find({})
   const byId = new Map(rows.map((r) => [r.id, r]))
@@ -221,6 +225,7 @@ export function setupCommandHandlers(deps: ProductDeps) {
         code: input.code,
         name: input.name,
         parent_id: input.parentId ?? null,
+        default_tax_group_id: input.defaultTaxGroupId ?? null,
         version: 1,
         created_at: now,
         updated_at: now,
@@ -250,6 +255,7 @@ export function setupCommandHandlers(deps: ProductDeps) {
         code: input.code,
         name: input.name,
         parent_id: input.parentId ?? null,
+        default_tax_group_id: input.defaultTaxGroupId ?? null,
         updated_at: ctx.now().toISOString(),
       }
       await deps.t.categories.updateVersioned({ id: before.id }, input.version, patch)

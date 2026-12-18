@@ -1,0 +1,37 @@
+{{-- Ürün bilgileri · Kurulum · Vergi grupları --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Vergi grupları', active: true }],
+    groups: canManage ? [{ caption: 'Kayıt', items: [{ text: 'Yeni vergi grubu', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
+  })
+  @!component('ui::components/page_header', { title: 'Vergi grupları', breadcrumbs: [{ label: 'Ürün bilgileri' }, { label: 'Kurulum' }, { label: 'Vergi grupları' }], meta: [{ text: groups.length + ' grup' }] })
+  @include('product::partials/_messages')
+  @if(groups.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Kod</th>
+        <th scope="col">Ad</th>
+        <th scope="col">Satış vergileri</th>
+        <th scope="col">Alış vergileri</th>
+        <th scope="col">ÖTV</th>
+        <th scope="col" class="ax-num">Ürün</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(g in groups)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(g.id) }}">{{ g.code }}</a></td>
+          <td>{{ g.name }}</td>
+          <td>{{ g.sale }}</td>
+          <td>{{ g.purchase }}</td>
+          <td>{{ g.otvList ? g.otvList : '–' }}</td>
+          <td class="ax-num">{{ g.productCount }}</td>
+          <td>
+            @!component('ui::components/badge', { text: g.isActive ? 'Etkin' : 'Pasif', variant: g.isActive ? 'success' : 'neutral' })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-receipt-tax', title: 'Henüz vergi grubu yok', description: 'KDV %20, KDV %10 gibi grupları tanımlayıp ürünlere bağlayın; satış ve alış belgeleri vergiyi buradan alır.' })
+  @end
+@end
