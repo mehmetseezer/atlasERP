@@ -158,13 +158,16 @@ type ScopeCtx = Pick<HandlerContext, 'principal' | 'can'>
  * Kayıt kuralı "kendi kayıtları" (kabul 8): `sales.order.read-all` izni olmayan kullanıcı
  * yalnızca temsilcisi olduğu ve temsilcisi atanmamış teklif ve siparişleri görür.
  */
-export async function documentScope(ctx: ScopeCtx): Promise<(row: HeaderRow) => boolean> {
+/** Kayıt kuralının baktığı tek alan: belgenin satış temsilcisi. */
+type Owned = { readonly sales_rep_user_id: string | null }
+
+export async function documentScope(ctx: ScopeCtx): Promise<(row: Owned) => boolean> {
   if (ctx.principal?.kind === 'system' || (await ctx.can(READ_ALL))) return () => true
   const me = ctx.principal?.userId ?? null
   return (row) => row.sales_rep_user_id === null || row.sales_rep_user_id === me
 }
 
-export async function assertVisible<R extends HeaderRow>(ctx: ScopeCtx, row: R, what: string): Promise<R> {
+export async function assertVisible<R extends Owned>(ctx: ScopeCtx, row: R, what: string): Promise<R> {
   if (!(await documentScope(ctx))(row))
     throw new AuthorizationError(`Bu ${what} başka bir satış temsilcisine ait; görme yetkiniz yok.`)
   return row

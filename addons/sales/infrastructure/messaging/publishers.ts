@@ -6,11 +6,13 @@ import {
   QuotationLostV1,
   QuotationSentV1,
   QuotationWonV1,
+  ReturnConfirmedV1,
   parseOrderConfirmedV1,
   parseOrderRefV1,
   parseQuotationLostV1,
   parseQuotationSentV1,
   parseQuotationWonV1,
+  parseReturnConfirmedV1,
 } from '../../contracts/index.ts'
 
 export function registerPublishers(publish: PublisherRegistry): void {
@@ -20,4 +22,5 @@ export function registerPublishers(publish: PublisherRegistry): void {
   publish.register({ event: OrderConfirmedV1, validate: parseOrderConfirmedV1 })
   publish.register({ event: OrderCancelledV1, validate: parseOrderRefV1 })
   publish.register({ event: OrderDoneV1, validate: parseOrderRefV1 })
+  publish.register({ event: ReturnConfirmedV1, validate: parseReturnConfirmedV1 })
 }

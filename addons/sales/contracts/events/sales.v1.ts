@@ -118,3 +118,46 @@ export function parseOrderRefV1(payload: unknown): OrderRefV1Payload {
     customerId: text(v.customerId, 'customerId'),
   }
 }
+
+/** İade onaylandı (iş kuralı 10): stock iade girişini, finance iade faturasını açar. */
+export interface ReturnConfirmedV1Payload {
+  readonly returnId: string
+  readonly number: string
+  readonly orderId: string
+  readonly customerId: string
+  readonly refundMethod: 'credit_note' | 'replacement'
+  readonly lines: ReadonlyArray<{
+    readonly orderLineId: string
+    readonly variantId: string
+    readonly qty: string
+    readonly uomCode: string
+    readonly condition: 'resellable' | 'damaged'
+  }>
+}
+export const ReturnConfirmedV1 = defineEvent<ReturnConfirmedV1Payload>('sales.return-confirmed.v1')
+
+export function parseReturnConfirmedV1(payload: unknown): ReturnConfirmedV1Payload {
+  const v = obj(payload)
+  const method = text(v.refundMethod, 'refundMethod')
+  if (method !== 'credit_note' && method !== 'replacement') throw new Error('refundMethod geçersiz')
+  if (!Array.isArray(v.lines) || v.lines.length === 0) throw new Error('lines boş olmayan dizi olmalı')
+  return {
+    returnId: text(v.returnId, 'returnId'),
+    number: text(v.number, 'number'),
+    orderId: text(v.orderId, 'orderId'),
+    customerId: text(v.customerId, 'customerId'),
+    refundMethod: method,
+    lines: v.lines.map((raw, i) => {
+      const l = obj(raw)
+      const condition = text(l.condition, `lines[${i}].condition`)
+      if (condition !== 'resellable' && condition !== 'damaged') throw new Error(`lines[${i}].condition geçersiz`)
+      return {
+        orderLineId: text(l.orderLineId, `lines[${i}].orderLineId`),
+        variantId: text(l.variantId, `lines[${i}].variantId`),
+        qty: text(l.qty, `lines[${i}].qty`),
+        uomCode: typeof l.uomCode === 'string' ? l.uomCode : '',
+        condition,
+      }
+    }),
+  }
+}

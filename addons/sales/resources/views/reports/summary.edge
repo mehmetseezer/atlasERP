@@ -1,0 +1,62 @@
+{{-- Satış ve pazarlama · Raporlar · Satış özeti --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: tabs,
+    groups: [{ caption: 'Rapor', items: [{ text: 'Yenile', icon: 'ti ti-refresh', type: 'submit', form: 'report-form', variant: 'primary' }] }]
+  })
+  @!component('ui::components/page_header', {
+    title: 'Satış özeti',
+    breadcrumbs: [{ label: 'Satış ve pazarlama' }, { label: 'Raporlar' }, { label: 'Satış özeti' }],
+    meta: [{ text: period }, { text: groupLabel + ' bazında' }]
+  })
+  <form id="report-form" method="GET" action="{{ links.action }}" data-turbo="false">
+    @component('ui::components/accordion', { title: 'Ölçütler', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Dönem' })
+          @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: values.from })
+          @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: values.to })
+        @end
+        @component('ui::components/field_group', { title: 'Gruplama' })
+          @!component('ui::components/select', { name: 'groupBy', label: 'Grupla', value: values.groupBy, options: options.groups })
+          <p class="ax-muted" style="margin: 0">Onaylı ve tamamlanmış siparişler sipariş tarihine göre sayılır; tutarlar TRY karşılığıdır.</p>
+        @end
+      </div>
+    @end
+  </form>
+  <div style="height: 12px"></div>
+  @if(rows.length)
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">{{ groupLabel }}</th>
+        <th scope="col" class="ax-num">Sipariş</th>
+        @if(showQty)
+          <th scope="col" class="ax-num">Miktar</th>
+        @end
+        <th scope="col" class="ax-num">Matrah (TRY)</th>
+        <th scope="col" class="ax-num">Genel toplam (TRY)</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td>{{ r.label }} <span class="ax-muted ax-mono">{{ r.sublabel }}</span></td>
+          <td class="ax-num">{{ r.orderCount }}</td>
+          @if(showQty)
+            <td class="ax-num">{{ r.qtyText }}</td>
+          @end
+          <td class="ax-num">{{ r.net }}</td>
+          <td class="ax-num">{{ r.total }}</td>
+        </tr>
+      @end
+      <tr style="font-weight: 600">
+        <td>Toplam</td>
+        <td class="ax-num">{{ totals.count }}</td>
+        @if(showQty)
+          <td></td>
+        @end
+        <td class="ax-num">{{ totals.net }}</td>
+        <td class="ax-num">{{ totals.total }}</td>
+      </tr>
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-chart-bar', title: 'Bu dönemde satış yok', description: 'Dönemi genişletin ya da onaylı sipariş olup olmadığını kontrol edin.' })
+  @end
+@end

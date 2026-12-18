@@ -916,3 +916,19 @@ html.sidebar-collapsed .ax-side .ax-modmenu .ax-nav-item {
   justify-content: flex-start;
   padding: 0 10px;
 }
+
+/* Yazdırma: kabuk (üst çubuk, kenar menü, işlem bölmesi) gizlenir, yalnızca içerik basılır. */
+@media print {
+  .ax-header,
+  .ax-side,
+  .ax-apane,
+  .ax-skip-link {
+    display: none !important;
+  }
+  .ax-main,
+  .ax-content {
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+}

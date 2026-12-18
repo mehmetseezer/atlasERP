@@ -39,6 +39,7 @@ export type QuotationRow = HeaderRow & {
   lost_reason_id: string | null
   lost_note: string
   order_id: string | null
+  proforma_no: string
 }
 
 export type OrderRow = HeaderRow & {
@@ -57,6 +58,7 @@ export type OrderRow = HeaderRow & {
   approval_request_id: string | null
   approval_reason: string
   credit_total: string
+  proforma_no: string
 }
 
 export type LineRow = {
@@ -150,6 +152,39 @@ export type MoveRow = {
   updated_at: string
 }
 
+export type ReturnReasonRow = LostReasonRow
+
+export type ReturnRow = {
+  id: string
+  company_id: string
+  number: string
+  order_id: string
+  customer_id: string
+  sales_rep_user_id: string | null
+  reason_id: string | null
+  return_date: string
+  refund_method: 'credit_note' | 'replacement'
+  status: 'draft' | 'confirmed' | 'cancelled'
+  notes: string
+  confirmed_at: string
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type ReturnLineRow = {
+  id: string
+  company_id: string
+  return_id: string
+  order_line_id: string
+  variant_id: string | null
+  description: string
+  qty: string
+  uom_code: string | null
+  condition: 'resellable' | 'damaged'
+  sequence: number
+}
+
 export interface SalesTables {
   readonly quotations: ScopedTable<QuotationRow>
   readonly quotationLines: ScopedTable<LineRow>
@@ -159,4 +194,7 @@ export interface SalesTables {
   readonly lostReasons: ScopedTable<LostReasonRow>
   readonly settings: ScopedTable<SettingsRow>
   readonly moves: ScopedTable<MoveRow>
+  readonly returnReasons: ScopedTable<ReturnReasonRow>
+  readonly returns: ScopedTable<ReturnRow>
+  readonly returnLines: ScopedTable<ReturnLineRow>
 }

@@ -1,0 +1,122 @@
+{{-- Satış ve pazarlama · Satış yönetimi çalışma alanı --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Satış yönetimi', active: true }],
+    groups: [{ caption: 'Kayıt', items: [...(canOrder ? [{ text: 'Yeni sipariş', icon: 'ti ti-plus', variant: 'primary', href: links.newOrder }] : []), ...(canQuote ? [{ text: 'Yeni teklif', icon: 'ti ti-file-invoice', href: links.newQuotation }] : [])] }]
+  })
+  @!component('ui::components/page_header', { title: 'Satış yönetimi', breadcrumbs: [{ label: 'Satış ve pazarlama' }, { label: 'Çalışma alanı' }] })
+  <div class="ax-ws">
+    <div class="ax-ws__main">
+      <section>
+        <h2 class="ax-ws__title">Özet</h2>
+        <div class="ax-tiles">
+          @each(t in tiles)
+            @!component('ui::components/stat_card', t)
+          @end
+        </div>
+      </section>
+
+      <section id="held">
+        <h2 class="ax-ws__title">Kredi blokesindeki siparişler</h2>
+        @if(data.heldOrders.length)
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Sipariş</th>
+              <th scope="col">Müşteri</th>
+              <th scope="col">Neden</th>
+              <th scope="col" class="ax-num">Tutar (TRY)</th>
+            @end
+            @each(o in data.heldOrders)
+              <tr>
+                <td style="white-space: nowrap"><a href="{{ links.order(o.id) }}">{{ o.number }}</a></td>
+                <td>{{ o.customerName }}</td>
+                <td>{{ o.reason }}</td>
+                <td class="ax-num">{{ o.total }}</td>
+              </tr>
+            @end
+          @end
+        @else
+          @!component('ui::components/empty_state', { icon: 'ti ti-lock-open', title: 'Blokede sipariş yok', description: 'Kredi limitini aştığı için onaylanamayan siparişler burada görünür.' })
+        @end
+      </section>
+
+      <section id="approval">
+        <h2 class="ax-ws__title">Onay bekleyen siparişler</h2>
+        @if(data.approvalOrders.length)
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Sipariş</th>
+              <th scope="col">Müşteri</th>
+              <th scope="col">Neden</th>
+              <th scope="col" class="ax-num">Tutar (TRY)</th>
+            @end
+            @each(o in data.approvalOrders)
+              <tr>
+                <td style="white-space: nowrap"><a href="{{ links.order(o.id) }}">{{ o.number }}</a></td>
+                <td>{{ o.customerName }}</td>
+                <td>{{ o.reason }}</td>
+                <td class="ax-num">{{ o.total }}</td>
+              </tr>
+            @end
+          @end
+        @else
+          @!component('ui::components/empty_state', { icon: 'ti ti-circle-check', title: 'Onay bekleyen sipariş yok', description: 'İskonto ya da tutar kuralı nedeniyle onaya düşen siparişler burada görünür.' })
+        @end
+      </section>
+
+      <section id="quotations">
+        <h2 class="ax-ws__title">Açık teklifler</h2>
+        @if(data.quotations.length)
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Teklif</th>
+              <th scope="col">Müşteri</th>
+              <th scope="col">Geçerlilik</th>
+              <th scope="col" class="ax-num">Genel toplam</th>
+            @end
+            @each(q in data.quotations)
+              <tr>
+                <td style="white-space: nowrap"><a href="{{ links.quotation(q.id) }}">{{ q.number }}</a></td>
+                <td>{{ q.customerName }}</td>
+                <td style="white-space: nowrap">
+                  {{ q.until }}
+                  @if(q.expiresSoon)
+                    @!component('ui::components/badge', { text: 'Süresi doluyor', variant: 'warning' })
+                  @end
+                </td>
+                <td class="ax-num" style="white-space: nowrap">{{ q.totalText }} {{ q.currencyCode }}</td>
+              </tr>
+            @end
+          @end
+        @else
+          @!component('ui::components/empty_state', { icon: 'ti ti-file-invoice', title: 'Açık teklif yok', description: 'Taslak ve gönderilmiş teklifler geçerlilik tarihine göre burada listelenir.' })
+        @end
+      </section>
+
+      <section id="top">
+        <h2 class="ax-ws__title">Bu ayın ilk 5 müşterisi</h2>
+        @if(data.topCustomers.length)
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Müşteri</th>
+              <th scope="col" class="ax-num">Sipariş</th>
+              <th scope="col" class="ax-num">Tutar (TRY)</th>
+            @end
+            @each(c in data.topCustomers)
+              <tr>
+                <td><a href="{{ links.customer(c.customerId) }}">{{ c.name }}</a> <span class="ax-muted ax-mono">{{ c.code }}</span></td>
+                <td class="ax-num">{{ c.orderCount }}</td>
+                <td class="ax-num">{{ c.total }}</td>
+              </tr>
+            @end
+          @end
+        @else
+          @!component('ui::components/empty_state', { icon: 'ti ti-users', title: 'Bu ay onaylı sipariş yok', description: 'Ay içinde onaylanan siparişlerin en büyük beş müşterisi burada görünür.' })
+        @end
+      </section>
+    </div>
+    <aside class="ax-ws__side">
+      @!component('ui::components/link_list', { groups: sideLinks })
+    </aside>
+  </div>
+@end

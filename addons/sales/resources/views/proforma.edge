@@ -1,0 +1,52 @@
+{{-- Satış · Proforma fatura çıktısı (iş kuralı 12: mali belge değildir, kayıt oluşturmaz) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.back,
+    tabs: [{ label: 'Proforma', active: true }],
+    groups: [{ caption: 'Çıktı', items: [{ text: 'Yazdır', icon: 'ti ti-printer', variant: 'primary', type: 'button', attributes: { 'x-data': '', 'x-on:click': 'window.print()' } }, { text: 'Belgeye dön', icon: 'ti ti-x', href: links.back }] }]
+  })
+  <article class="ax-print-doc" style="max-width: 960px; margin: 16px 0">
+    <header style="display: flex; justify-content: space-between; gap: 24px; align-items: flex-start">
+      <div>
+        <h1 style="margin: 0 0 4px; font-size: 24px; font-weight: 600">Proforma fatura</h1>
+        <p class="ax-muted" style="margin: 0">Mali belge değildir. Ödeme ve gümrük işlemleri için bilgi amaçlıdır.</p>
+      </div>
+      @!component('ui::components/kv_list', { items: [{ label: 'Proforma no', value: doc.proformaNo }, { label: kindText + ' no', value: doc.number }, { label: 'Tarih', value: date }, { label: 'Para birimi', value: doc.currencyCode }] })
+    </header>
+    <div style="height: 16px"></div>
+    @!component('ui::components/kv_list', { items: [{ label: 'Müşteri', value: doc.customerName }, { label: 'Müşteri kodu', value: doc.customerCode || '–' }] })
+    <div style="height: 16px"></div>
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Ürün</th>
+        <th scope="col" class="ax-num">Miktar</th>
+        <th scope="col">Birim</th>
+        <th scope="col" class="ax-num">Birim fiyat</th>
+        <th scope="col" class="ax-num">İskonto</th>
+        <th scope="col" class="ax-num">Tutar</th>
+      @end
+      @each(l in lines)
+        @if(l.type === 'product')
+          <tr>
+            <td>{{ l.description }} <span class="ax-muted ax-mono">{{ l.code }}</span>{{ l.optional ? ' (opsiyonel)' : '' }}</td>
+            <td class="ax-num">{{ l.qty }}</td>
+            <td>{{ l.uom }}</td>
+            <td class="ax-num">{{ l.price }}</td>
+            <td class="ax-num">{{ l.discount }}</td>
+            <td class="ax-num">{{ l.subtotal }}</td>
+          </tr>
+        @else
+          <tr>
+            <td colspan="6" style="{{ l.type === 'section' ? 'font-weight: 600' : '' }}">{{ l.description }}</td>
+          </tr>
+        @end
+      @end
+    @end
+    <div style="display: flex; justify-content: flex-end; margin-top: 12px">
+      @!component('ui::components/totals', totals)
+    </div>
+    @if(doc.notesCustomer)
+      <p style="margin-top: 16px; white-space: pre-line">{{ doc.notesCustomer }}</p>
+    @end
+  </article>
+@end

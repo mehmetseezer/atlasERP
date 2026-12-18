@@ -1,0 +1,54 @@
+{{-- Satış ve pazarlama · Raporlar · Açık sipariş yaşlandırma --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: tabs,
+    groups: [{ caption: 'Rapor', items: [{ text: 'Yenile', icon: 'ti ti-refresh', type: 'submit', form: 'report-form', variant: 'primary' }] }]
+  })
+  @!component('ui::components/page_header', {
+    title: 'Açık sipariş yaşlandırma',
+    breadcrumbs: [{ label: 'Satış ve pazarlama' }, { label: 'Raporlar' }, { label: 'Açık sipariş yaşlandırma' }],
+    meta: [{ text: asOfText + ' itibarıyla' }, { text: rows.length + ' açık sipariş' }]
+  })
+  <form id="report-form" method="GET" action="{{ links.action }}" data-turbo="false">
+    @component('ui::components/accordion', { title: 'Ölçütler', open: false, summary: [{ label: 'Tarih', value: asOfText }] })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Tarih' })
+          @!component('ui::components/datepicker', { name: 'asOf', label: 'Yaş hesabı tarihi', value: asOf })
+        @end
+      </div>
+    @end
+  </form>
+  <div style="height: 12px"></div>
+  <div class="ax-tiles">
+    @each(b in buckets)
+      @!component('ui::components/stat_card', { title: b.label, value: String(b.count), icon: 'ti ti-calendar-stats', trendLabel: b.total + ' TRY', alert: b.key === '61+' && b.count > 0 })
+    @end
+  </div>
+  <div style="height: 16px"></div>
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Sipariş</th>
+        <th scope="col">Müşteri</th>
+        <th scope="col">Sipariş tarihi</th>
+        <th scope="col" class="ax-num">Yaş (gün)</th>
+        <th scope="col">Sevk</th>
+        <th scope="col">Fatura</th>
+        <th scope="col" class="ax-num">Genel toplam (TRY)</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.order(r.orderId) }}">{{ r.number }}</a></td>
+          <td>{{ r.customerName }}</td>
+          <td style="white-space: nowrap">{{ r.date }}</td>
+          <td class="ax-num">{{ r.ageDays }}</td>
+          <td>{{ r.delivery }}</td>
+          <td>{{ r.invoice }}</td>
+          <td class="ax-num">{{ r.total }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-circle-check', title: 'Açık sipariş yok', description: 'Onaylı ve henüz tamamlanmamış siparişler burada yaşlarına göre listelenir.' })
+  @end
+@end

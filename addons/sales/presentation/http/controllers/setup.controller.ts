@@ -1,12 +1,14 @@
-/** Ana veriler ve kurulum: müşteri ticari ayarları, kayıp nedenleri, satış ayarları. */
+/** Ana veriler ve kurulum: müşteri ticari ayarları, kayıp ve iade nedenleri, satış ayarları. */
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   GetSalesLookups,
   GetSalesSettings,
   ListCustomerTerms,
   ListLostReasons,
+  ListReturnReasons,
   SaveCustomerTerms,
   SaveLostReason,
+  SaveReturnReason,
   UpdateSalesSettings,
   type InvoicePolicyDto,
 } from '../../../contracts/index.ts'
@@ -87,20 +89,46 @@ export async function termsStore(ctx: HttpRequestContext): Promise<HttpResponse>
   }
 }
 
-// --- Kayıp nedenleri -------------------------------------------------------------------------
+// --- Kayıp ve iade nedenleri ----------------------------------------------------------------
+
+type ReasonKind = 'lost' | 'return'
+const REASON = {
+  lost: {
+    route: 'lost-reasons',
+    title: 'Kayıp nedenleri',
+    one: 'kayıp nedeni',
+    saved: 'Kayıp nedeni kaydedildi.',
+    example: 'FIYAT',
+    empty: 'Fiyat, teslim süresi, rakip gibi nedenler tanımlayın; kaybedilen teklifler bu nedenlerle raporlanır.',
+  },
+  return: {
+    route: 'return-reasons',
+    title: 'İade nedenleri',
+    one: 'iade nedeni',
+    saved: 'İade nedeni kaydedildi.',
+    example: 'HASARLI',
+    empty: 'Hasarlı teslim, yanlış ürün, cayma hakkı gibi nedenler tanımlayın; iadeler bu nedenlerle raporlanır.',
+  },
+} as const
 
 async function reasonsPage(
+  kind: ReasonKind,
   ctx: HttpRequestContext,
   extra: { values?: Record<string, string>; failure?: FormFailure; saved?: string; editId?: string },
   status?: number
 ): Promise<HttpResponse> {
-  const reasons = await ctx.queries.ask(ListLostReasons, { includeInactive: true })
+  const cfg = REASON[kind]
+  const reasons =
+    kind === 'lost'
+      ? await ctx.queries.ask(ListLostReasons, { includeInactive: true })
+      : await ctx.queries.ask(ListReturnReasons, { includeInactive: true })
   const editId = extra.editId ?? (typeof ctx.query.edit === 'string' ? ctx.query.edit : '')
   const edit = reasons.find((r) => r.id === editId)
   return respond.view(
     'sales::lost-reasons/index',
     {
-      reasons: reasons.map((r) => ({ ...r, editUrl: `${ctx.url('lost-reasons.index')}?edit=${r.id}#reason-form` })),
+      cfg,
+      reasons: reasons.map((r) => ({ ...r, editUrl: `${ctx.url(`${cfg.route}.index`)}?edit=${r.id}#reason-form` })),
       edit: edit ?? null,
       values: extra.values ?? {
         code: edit?.code ?? '',
@@ -110,34 +138,38 @@ async function reasonsPage(
       failure: extra.failure,
       saved: extra.saved,
       links: {
-        action: edit ? ctx.url('lost-reasons.update', { id: edit.id }) : ctx.url('lost-reasons.store'),
-        cancel: ctx.url('lost-reasons.index'),
+        action: edit ? ctx.url(`${cfg.route}.update`, { id: edit.id }) : ctx.url(`${cfg.route}.store`),
+        cancel: ctx.url(`${cfg.route}.index`),
       },
     },
     status
   )
 }
 
-export const reasonsIndex = (ctx: HttpRequestContext) =>
-  reasonsPage(ctx, ctx.query.saved === '1' ? { saved: 'Kayıp nedeni kaydedildi.' } : {})
+export const reasonsIndex = (kind: ReasonKind) => (ctx: HttpRequestContext) =>
+  reasonsPage(kind, ctx, ctx.query.saved === '1' ? { saved: `${REASON[kind].saved}` } : {})
 
-export async function reasonsSave(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const values = {
-    code: str(ctx.body.code).toUpperCase(),
-    name: str(ctx.body.name),
-    isActive: String(flag(ctx.body.isActive)),
-  }
-  const id = ctx.params.id
-  try {
-    await ctx.commands.dispatch(SaveLostReason, {
+export function reasonsSave(kind: ReasonKind) {
+  return async (ctx: HttpRequestContext): Promise<HttpResponse> => {
+    const values = {
+      code: str(ctx.body.code).toUpperCase(),
+      name: str(ctx.body.name),
+      isActive: String(flag(ctx.body.isActive)),
+    }
+    const id = ctx.params.id
+    const input = {
       ...(id ? { id, version: Number(ctx.body.version) } : {}),
       code: values.code,
       name: values.name,
       isActive: values.isActive === 'true',
-    })
-    return respond.redirect(`${ctx.url('lost-reasons.index')}?saved=1`)
-  } catch (error) {
-    return reasonsPage(ctx, { values, failure: formFailure(error), ...(id ? { editId: id } : {}) }, 422)
+    }
+    try {
+      if (kind === 'lost') await ctx.commands.dispatch(SaveLostReason, input)
+      else await ctx.commands.dispatch(SaveReturnReason, input)
+      return respond.redirect(`${ctx.url(`${REASON[kind].route}.index`)}?saved=1`)
+    } catch (error) {
+      return reasonsPage(kind, ctx, { values, failure: formFailure(error), ...(id ? { editId: id } : {}) }, 422)
+    }
   }
 }
 

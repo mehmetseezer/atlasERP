@@ -1,0 +1,47 @@
+{{-- Satış ve pazarlama · İade siparişleri --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'İade siparişleri', active: true }],
+    groups: [
+      { caption: 'Kayıt', items: [{ text: 'Siparişten iade aç', icon: 'ti ti-arrow-back-up', href: links.orders }] },
+      { caption: 'Görünüm', items: status ? [{ text: 'Durum filtresini kaldır', icon: 'ti ti-filter-off', href: links.all }] : [] }
+    ]
+  })
+  @!component('ui::components/page_header', {
+    title: 'İade siparişleri',
+    breadcrumbs: [{ label: 'Satış ve pazarlama' }, { label: 'İade siparişleri' }],
+    meta: [{ text: rows.length + ' iade' }, ...(statusLabel ? [{ text: statusLabel }] : [])],
+    view: { label: statusLabel || 'Tümü', items: [{ label: 'Tümü', href: links.all, active: !status }, ...statusFilters.map((f) => ({ label: f.text, href: f.href, active: f.value === status }))] }
+  })
+  @include('sales::partials/_messages')
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Numara</th>
+        <th scope="col">Sipariş</th>
+        <th scope="col">Müşteri</th>
+        <th scope="col">İade tarihi</th>
+        <th scope="col">İade şekli</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(r.id) }}">{{ r.number }}</a></td>
+          <td style="white-space: nowrap"><a href="{{ links.order(r.orderId) }}">{{ r.order }}</a></td>
+          <td>{{ r.customer }} <span class="ax-muted" style="white-space: nowrap">{{ r.customerCode }}</span></td>
+          <td style="white-space: nowrap">{{ r.date }}</td>
+          <td>{{ r.refund }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', {
+      icon: 'ti ti-arrow-back-up',
+      title: status ? 'Bu durumda iade yok' : 'Henüz iade yok',
+      description: 'İade, sevk edilmiş bir satış siparişinin kaydındaki "İade oluştur" düğmesiyle açılır.'
+    })
+  @end
+@end

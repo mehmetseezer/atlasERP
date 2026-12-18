@@ -1,0 +1,14 @@
+{{-- Satış · İade silme onayı --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.show,
+    tabs: [{ label: 'Sil', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Kalıcı olarak sil', icon: 'ti ti-trash', variant: 'danger', type: 'submit', form: 'delete-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.show }] }]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Satış ve pazarlama' }, { label: 'İade siparişleri' }, { label: doc.number, url: links.show }, { label: 'Sil' }] })
+  @!component('ui::components/alert', { variant: 'warning', message: 'İade satırlarıyla birlikte kalıcı olarak silinir; bu işlem geri alınamaz.', layout: 'multiline' })
+  <form id="delete-form" method="POST" action="{{ links.destroy }}" data-turbo="false" style="margin-top: 16px">
+    {{ csrfField() }}
+    @!component('ui::components/kv_list', { items: [{ label: 'Numara', value: doc.number }, { label: 'Sipariş', value: doc.orderNumber }, { label: 'Müşteri', value: doc.customerName || doc.customerId }, { label: 'Satır', value: String(doc.lines.length) }] })
+  </form>
+@end
