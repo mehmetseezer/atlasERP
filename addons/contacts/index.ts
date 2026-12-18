@@ -12,6 +12,9 @@ import {
   contactsQueryHandlers,
   type ContactsDeps,
 } from './application/partners.ts'
+import { creditCommandHandlers, creditQueryHandlers } from './application/credit.ts'
+import { transferCommandHandlers, transferQueryHandlers } from './application/transfer.ts'
+import { workspaceQueryHandlers } from './application/workspace.ts'
 
 let queries: QueryBus | undefined
 
@@ -27,8 +30,19 @@ export default defineModule({
     }
     registerPermissions(ctx.permissions)
     registerPublishers(ctx.events.publish)
-    for (const handler of contactsCommandHandlers(deps)) ctx.commands.register(handler as never)
-    for (const handler of contactsQueryHandlers(deps)) ctx.queries.register(handler as never)
+    for (const handler of [
+      ...contactsCommandHandlers(deps),
+      ...creditCommandHandlers(deps),
+      ...transferCommandHandlers(deps),
+    ])
+      ctx.commands.register(handler as never)
+    for (const handler of [
+      ...contactsQueryHandlers(deps),
+      ...creditQueryHandlers(deps),
+      ...workspaceQueryHandlers(deps),
+      ...transferQueryHandlers(deps),
+    ])
+      ctx.queries.register(handler as never)
     ctx.sequences.define(PARTNER_SEQUENCE)
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)

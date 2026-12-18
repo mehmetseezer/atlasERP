@@ -99,13 +99,17 @@ const IDEMPOTENCY_KEY = /^[\x21-\x7e]{1,128}$/
 
 /** Anahtar sırasından bağımsız JSON (tekrar koruması için girdi parmak izi). */
 function stableJson(value: unknown): string {
-  return JSON.stringify(value, (_k, v: unknown) =>
-    v && typeof v === 'object' && !Array.isArray(v)
-      ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
-      : typeof v === 'bigint'
-        ? v.toString()
-        : v
-  ) ?? 'null'
+  return (
+    JSON.stringify(value, (_k, v: unknown) =>
+      v && typeof v === 'object' && !Array.isArray(v)
+        ? Object.fromEntries(
+            Object.entries(v as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+          )
+        : typeof v === 'bigint'
+          ? v.toString()
+          : v
+    ) ?? 'null'
+  )
 }
 
 /**
@@ -122,15 +126,28 @@ export class MessageBus implements CommandBus, QueryBus {
   constructor(options: MessageBusOptions) {
     this.#options = options
     this.#logger = options.logger.child({ component: 'bus' })
-    this.#durations = options.metrics?.summary('atlas_bus_handler_duration_ms', 'Command/query süreleri (ms; ad, tür ve sonuca göre)')
+    this.#durations = options.metrics?.summary(
+      'atlas_bus_handler_duration_ms',
+      'Command/query süreleri (ms; ad, tür ve sonuca göre)'
+    )
   }
 
   registerCommand<I, O>(owner: string, registration: CommandHandlerRegistration<I, O>): void {
-    this.#register(owner, 'command', registration.command.name, registration as CommandHandlerRegistration<unknown, unknown>)
+    this.#register(
+      owner,
+      'command',
+      registration.command.name,
+      registration as CommandHandlerRegistration<unknown, unknown>
+    )
   }
 
   registerQuery<I, O>(owner: string, registration: QueryHandlerRegistration<I, O>): void {
-    this.#register(owner, 'query', registration.query.name, registration as unknown as CommandHandlerRegistration<unknown, unknown>)
+    this.#register(
+      owner,
+      'query',
+      registration.query.name,
+      registration as unknown as CommandHandlerRegistration<unknown, unknown>
+    )
   }
 
   removeOwner(owner: string): void {
@@ -278,7 +295,12 @@ export class MessageBus implements CommandBus, QueryBus {
           return this.#options.notifications.accessFor(entry.owner).notify(userIds, n)
         },
       },
-      cache: this.#options.cache?.accessFor(entry.owner) ?? { get: () => undefined, set: () => {}, delete: () => {}, getOrSet: (_k, _t, load) => load() },
+      cache: this.#options.cache?.accessFor(entry.owner) ?? {
+        get: () => undefined,
+        set: () => {},
+        delete: () => {},
+        getOrSet: (_k, _t, load) => load(),
+      },
       jobs: {
         enqueue: async (job, payload, opts) => {
           if (kind === 'query') throw new InfrastructureError('Query handler iş kuyruğa alamaz.')
@@ -290,6 +312,8 @@ export class MessageBus implements CommandBus, QueryBus {
         if (kind === 'query') throw new InfrastructureError('Query handler commit kancası ekleyemez.')
         tx.requireWritable().afterCommit(fn)
       },
+      can: async (permission) =>
+        state.principal ? Boolean(await authorizer.can(state.principal, permission, state.companyId)) : false,
       audit: {
         resource: (resourceType, resourceId, changes) => {
           annotation = { resourceType, resourceId, ...(changes ? { changes } : {}) }
@@ -310,42 +334,43 @@ export class MessageBus implements CommandBus, QueryBus {
     let replayed = false
     try {
       return await tx.transaction(async (uow) => {
-      const companyKey = state.companyId ?? ''
-      const hash = idempotencyKey === undefined ? '' : createHash('sha256').update(stableJson(validated)).digest('hex')
-      if (idempotencyKey !== undefined) {
-        const prior = await uow.connection.get<{ request_hash: string; result: string }>(
-          'SELECT request_hash, result FROM core_idempotency WHERE command = ? AND company_id = ? AND key = ?',
-          [name, companyKey, idempotencyKey]
-        )
-        if (prior) {
-          if (prior.request_hash !== hash) {
-            throw new ConflictError(`Bu tekrar koruması anahtarı "${name}" için farklı bir girdiyle kullanılmış.`)
+        const companyKey = state.companyId ?? ''
+        const hash =
+          idempotencyKey === undefined ? '' : createHash('sha256').update(stableJson(validated)).digest('hex')
+        if (idempotencyKey !== undefined) {
+          const prior = await uow.connection.get<{ request_hash: string; result: string }>(
+            'SELECT request_hash, result FROM core_idempotency WHERE command = ? AND company_id = ? AND key = ?',
+            [name, companyKey, idempotencyKey]
+          )
+          if (prior) {
+            if (prior.request_hash !== hash) {
+              throw new ConflictError(`Bu tekrar koruması anahtarı "${name}" için farklı bir girdiyle kullanılmış.`)
+            }
+            this.#logger.info('tekrar eden command atlandı', { handler: name })
+            replayed = true
+            return JSON.parse(prior.result) as unknown
           }
-          this.#logger.info('tekrar eden command atlandı', { handler: name })
-          replayed = true
-          return JSON.parse(prior.result) as unknown
         }
-      }
-      const result = await entry.handle(
-        validated,
-        makeContext((event, payload, options) => {
-          const validated = this.#options.events.preparePublish(entry.owner, event, payload)
-          uow.recordEvent({
-            name: event.name,
-            payload: validated,
-            ...(options?.aggregateId ? { aggregateId: options.aggregateId } : {}),
+        const result = await entry.handle(
+          validated,
+          makeContext((event, payload, options) => {
+            const validated = this.#options.events.preparePublish(entry.owner, event, payload)
+            uow.recordEvent({
+              name: event.name,
+              payload: validated,
+              ...(options?.aggregateId ? { aggregateId: options.aggregateId } : {}),
+            })
           })
-        })
-      )
-      // 10) Audit: aynı transaction'da; yazılamazsa command da geri alınır
-      await this.#options.audit?.record({ action: name, outcome: 'success', ...annotation })
-      if (idempotencyKey !== undefined) {
-        await uow.connection.run(
-          'INSERT INTO core_idempotency (command, company_id, key, request_hash, result, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-          [name, companyKey, idempotencyKey, hash, stableJson(result ?? null), context.now().toISOString()]
         )
-      }
-      return result
+        // 10) Audit: aynı transaction'da; yazılamazsa command da geri alınır
+        await this.#options.audit?.record({ action: name, outcome: 'success', ...annotation })
+        if (idempotencyKey !== undefined) {
+          await uow.connection.run(
+            'INSERT INTO core_idempotency (command, company_id, key, request_hash, result, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+            [name, companyKey, idempotencyKey, hash, stableJson(result ?? null), context.now().toISOString()]
+          )
+        }
+        return result
       })
     } catch (error) {
       if (!replayed) {
@@ -362,7 +387,11 @@ export class MessageBus implements CommandBus, QueryBus {
     try {
       await this.#options.audit.record(entry)
     } catch (error) {
-      this.#logger.error('audit yazılamadı', { action: entry.action, outcome: entry.outcome, error: (error as Error).message })
+      this.#logger.error('audit yazılamadı', {
+        action: entry.action,
+        outcome: entry.outcome,
+        error: (error as Error).message,
+      })
     }
   }
 }

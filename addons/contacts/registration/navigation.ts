@@ -6,7 +6,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
     id: 'contacts',
     label: 'Cariler',
     icon: 'ti ti-address-book',
-    route: 'partners.index',
+    route: 'workspace.index',
     order: 100,
     children: [
       {
@@ -23,6 +23,22 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             label: 'Potansiyel müşteriler',
             icon: 'ti ti-user-search',
             route: 'partners.prospects',
+          },
+        ],
+      },
+      {
+        id: 'contacts.periodic',
+        label: 'İşlemler',
+        icon: 'ti ti-arrows-exchange',
+        route: 'partners.import',
+        permission: 'contacts.partner.import',
+        children: [
+          {
+            id: 'contacts.import',
+            label: 'Carileri içe aktar',
+            icon: 'ti ti-upload',
+            route: 'partners.import',
+            permission: 'contacts.partner.import',
           },
         ],
       },

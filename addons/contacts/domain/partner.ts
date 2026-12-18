@@ -15,6 +15,9 @@ export const PARTNER_ROLES: readonly PartnerRole[] = ['customer', 'supplier', 'p
 export const ADDRESS_TYPES: readonly AddressType[] = ['invoice', 'delivery', 'head_office', 'branch', 'other']
 export const PERSON_ROLES: readonly PersonRole[] = ['purchasing', 'accounting', 'logistics', 'management']
 
+export const RISK_STATUSES: readonly RiskStatus[] = ['normal', 'watch', 'blocked']
+export const RISK_LABELS: Record<RiskStatus, string> = { normal: 'Normal', watch: 'İzlemede', blocked: 'Bloke' }
+
 export const PARTNER_CODE = /^[A-Z0-9][A-Z0-9._-]{0,29}$/
 
 export interface TaxIdentityInput {

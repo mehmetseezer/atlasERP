@@ -14,8 +14,17 @@ export interface PartnerUpdatedV1Payload {
   readonly changed: readonly string[]
 }
 
+/** Risk durumu değişti (eski/yeni durum, gerekçe). */
+export interface PartnerRiskChangedV1Payload {
+  readonly partnerId: string
+  readonly from: string
+  readonly to: string
+  readonly reason: string
+}
+
 export const PartnerCreatedV1 = defineEvent<PartnerCreatedV1Payload>('contacts.partner-created.v1')
 export const PartnerUpdatedV1 = defineEvent<PartnerUpdatedV1Payload>('contacts.partner-updated.v1')
+export const PartnerRiskChangedV1 = defineEvent<PartnerRiskChangedV1Payload>('contacts.partner-risk-changed.v1')
 
 const text = (v: unknown, name: string): string => {
   if (typeof v !== 'string' || v === '') throw new Error(`${name} boş olmayan metin olmalı`)
@@ -39,4 +48,14 @@ export function parsePartnerCreatedV1(payload: unknown): PartnerCreatedV1Payload
 export function parsePartnerUpdatedV1(payload: unknown): PartnerUpdatedV1Payload {
   const v = (payload ?? {}) as Record<string, unknown>
   return { partnerId: text(v.partnerId, 'partnerId'), changed: texts(v.changed, 'changed') }
+}
+
+export function parsePartnerRiskChangedV1(payload: unknown): PartnerRiskChangedV1Payload {
+  const v = (payload ?? {}) as Record<string, unknown>
+  return {
+    partnerId: text(v.partnerId, 'partnerId'),
+    from: text(v.from, 'from'),
+    to: text(v.to, 'to'),
+    reason: text(v.reason, 'reason'),
+  }
 }

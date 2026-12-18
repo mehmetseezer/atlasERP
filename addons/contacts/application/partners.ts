@@ -2,7 +2,7 @@
  * Cari kartı, adres, iletişim kişisi, banka hesabı ve cari grubu işleyicileri
  * (Modül Kitapçığı contacts, "İş kuralları" 1–4 ve 8).
  */
-import { ConflictError, NotFoundError, ValidationError, normalizeIban } from '@atlas/kernel'
+import { AuthorizationError, ConflictError, NotFoundError, ValidationError, normalizeIban } from '@atlas/kernel'
 import {
   EMAIL,
   ID,
@@ -87,7 +87,7 @@ export interface ContactsDeps {
 
 // --- Eşleme ------------------------------------------------------------------------------
 
-const rolesOf = (r: PartnerRow): PartnerRoleDto[] => [
+export const rolesOf = (r: PartnerRow): PartnerRoleDto[] => [
   ...(r.is_customer ? (['customer'] as const) : []),
   ...(r.is_supplier ? (['supplier'] as const) : []),
   ...(r.is_prospect ? (['prospect'] as const) : []),
@@ -113,6 +113,9 @@ function toPartner(r: PartnerRow): PartnerDto {
     paymentTermSupplierId: r.payment_term_supplier_id,
     incoterm: r.incoterm,
     riskStatus: r.risk_status as PartnerDto['riskStatus'],
+    riskReason: r.blocked_reason,
+    creditLimit: r.credit_limit,
+    creditLimitCurrency: r.credit_limit_currency,
     email: r.email,
     phone: r.phone,
     website: r.website,
@@ -125,7 +128,7 @@ function toPartner(r: PartnerRow): PartnerDto {
   }
 }
 
-function toSummary(r: PartnerRow, cityCode: string): PartnerSummaryDto {
+export function toSummary(r: PartnerRow, cityCode: string): PartnerSummaryDto {
   return {
     id: r.id,
     code: r.code,
@@ -138,8 +141,10 @@ function toSummary(r: PartnerRow, cityCode: string): PartnerSummaryDto {
     phone: r.phone,
     email: r.email,
     groupId: r.group_id,
+    salesRepUserId: r.sales_rep_user_id,
     riskStatus: r.risk_status as PartnerSummaryDto['riskStatus'],
     isActive: r.is_active === 1,
+    createdAt: r.created_at,
   }
 }
 
@@ -196,7 +201,7 @@ const sortAddresses = (rows: AddressRow[]) =>
 const opt = <K extends string, V>(key: K, value: V | undefined | '') =>
   (value === undefined || value === '' ? {} : { [key]: value }) as Partial<Record<K, V>>
 
-function readPartner(r: InputReader): PartnerInput {
+export function readPartner(r: InputReader): PartnerInput {
   const code = r.text('code', { max: 30 })?.toUpperCase()
   if (code && !PARTNER_CODE.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, . - _ (en çok 30)' })
   const kind = r.text('kind', { required: true }) ?? ''
@@ -216,6 +221,7 @@ function readPartner(r: InputReader): PartnerInput {
     ...opt('foreignTaxId', r.text('foreignTaxId', { max: 30 })),
     roles,
     ...opt('groupId', r.text('groupId', { pattern: ID })),
+    ...opt('salesRepUserId', r.text('salesRepUserId', { pattern: ID })),
     ...opt('currencyCode', r.text('currencyCode', { pattern: CURRENCY })),
     ...opt('paymentTermCustomerId', r.text('paymentTermCustomerId', { pattern: ID })),
     ...opt('paymentTermSupplierId', r.text('paymentTermSupplierId', { pattern: ID })),
@@ -233,20 +239,39 @@ function readPartner(r: InputReader): PartnerInput {
 
 const partnerNotFound = () => new NotFoundError('Cari bulunamadı.')
 
-async function loadPartner(deps: ContactsDeps, companyId: string, id: string): Promise<PartnerRow> {
-  const row = await deps.t.partners.findOne({ id })
-  if (!row) throw partnerNotFound()
+export const READ_ALL = 'contacts.partner.read-all'
+type ScopeCtx = Pick<HandlerContext, 'principal' | 'can'>
+
+/**
+ * Kayıt kuralı "yalnızca kendi müşterileri": `contacts.partner.read-all` izni olmayan
+ * kullanıcı yalnızca temsilcisi olduğu ve temsilcisi atanmamış carileri görür.
+ */
+export async function partnerScope(ctx: ScopeCtx): Promise<(row: PartnerRow) => boolean> {
+  if (ctx.principal?.kind === 'system' || (await ctx.can(READ_ALL))) return () => true
+  const me = ctx.principal?.userId ?? null
+  return (row) => row.sales_rep_user_id === null || row.sales_rep_user_id === me
+}
+
+async function assertVisible(ctx: ScopeCtx, row: PartnerRow): Promise<PartnerRow> {
+  if (!(await partnerScope(ctx))(row))
+    throw new AuthorizationError('Bu cari başka bir satış temsilcisine ait; görme yetkiniz yok.')
   return row
 }
 
-async function lockPartner(deps: ContactsDeps, companyId: string, id: string): Promise<PartnerRow> {
+export async function loadPartner(deps: ContactsDeps, ctx: ScopeCtx, id: string): Promise<PartnerRow> {
+  const row = await deps.t.partners.findOne({ id })
+  if (!row) throw partnerNotFound()
+  return assertVisible(ctx, row)
+}
+
+export async function lockPartner(deps: ContactsDeps, ctx: ScopeCtx, id: string): Promise<PartnerRow> {
   const row = await deps.t.partners.lockForUpdate({ id })
   if (!row) throw partnerNotFound()
-  return row
+  return assertVisible(ctx, row)
 }
 
 /** Kural 2 ve başvuru denetimleri; hatalar alan bazında toplanır. */
-async function checkPartner(deps: ContactsDeps, companyId: string, input: PartnerInput): Promise<void> {
+export async function checkPartner(deps: ContactsDeps, companyId: string, input: PartnerInput): Promise<void> {
   const issues = taxIdentityIssues({
     kind: input.kind,
     countryCode: input.countryCode,
@@ -266,11 +291,12 @@ async function checkPartner(deps: ContactsDeps, companyId: string, input: Partne
     missing('paymentTermSupplierId')
   if (input.incoterm && !(await refs.incoterm(input.incoterm))) missing('incoterm')
   if (input.groupId && !(await deps.t.groups.findOne({ id: input.groupId }))) missing('groupId')
+  if (input.salesRepUserId && !(await refs.user(input.salesRepUserId))) missing('salesRepUserId')
   if (issues.length > 0) throw new ValidationError('Geçersiz girdi', issues)
 }
 
 /** Kural 3: aynı VKN veya TCKN ile ikinci etkin cari açılamaz; hata mevcut kartı gösterir. */
-async function assertUniqueIdentity(
+export async function assertUniqueIdentity(
   deps: ContactsDeps,
   companyId: string,
   input: { taxNumber?: string; nationalId?: string; isActive?: boolean },
@@ -291,7 +317,7 @@ async function assertUniqueIdentity(
   }
 }
 
-function partnerColumns(input: PartnerInput) {
+export function partnerColumns(input: PartnerInput) {
   return {
     kind: input.kind,
     name: input.name,
@@ -305,6 +331,7 @@ function partnerColumns(input: PartnerInput) {
     is_supplier: input.roles.includes('supplier') ? 1 : 0,
     is_prospect: input.roles.includes('prospect') ? 1 : 0,
     group_id: input.groupId ?? null,
+    sales_rep_user_id: input.salesRepUserId ?? null,
     currency_code: input.currencyCode ?? null,
     payment_term_customer_id: input.paymentTermCustomerId ?? null,
     payment_term_supplier_id: input.paymentTermSupplierId ?? null,
@@ -330,6 +357,7 @@ const FIELD_NAMES: Record<string, string> = {
   is_supplier: 'roles',
   is_prospect: 'roles',
   group_id: 'groupId',
+  sales_rep_user_id: 'salesRepUserId',
   currency_code: 'currencyCode',
   payment_term_customer_id: 'paymentTermCustomerId',
   payment_term_supplier_id: 'paymentTermSupplierId',
@@ -343,7 +371,7 @@ const FIELD_NAMES: Record<string, string> = {
   code: 'code',
 }
 
-function changedFields(before: PartnerRow, patch: Record<string, unknown>) {
+export function changedFields(before: PartnerRow, patch: Record<string, unknown>) {
   const names = new Set<string>()
   const diff: Record<string, { before: unknown; after: unknown }> = {}
   for (const [k, v] of Object.entries(patch)) {
@@ -398,9 +426,11 @@ export function contactsQueryHandlers(deps: ContactsDeps) {
       r.done()
       return { ...opt('role', role as PartnerRoleDto), ...(includeInactive ? { includeInactive } : {}) }
     },
-    async handle(input) {
+    async handle(input, ctx) {
+      const visible = await partnerScope(ctx)
       const rows = (await deps.t.partners.find({})).filter(
-        (p) => (input.includeInactive || p.is_active === 1) && (!input.role || rolesOf(p).includes(input.role))
+        (p) =>
+          visible(p) && (input.includeInactive || p.is_active === 1) && (!input.role || rolesOf(p).includes(input.role))
       )
       const cities = await cityOf()
       return rows.sort((a, b) => a.name.localeCompare(b.name, 'tr')).map((p) => toSummary(p, cities.get(p.id) ?? ''))
@@ -419,10 +449,12 @@ export function contactsQueryHandlers(deps: ContactsDeps) {
       r.done()
       return { text, ...opt('role', role as PartnerRoleDto), ...(limit ? { limit } : {}) }
     },
-    async handle(input) {
+    async handle(input, ctx) {
       const needle = input.text.toLocaleLowerCase('tr')
+      const visible = await partnerScope(ctx)
       const rows = (await deps.t.partners.find({ is_active: 1 })).filter(
         (p) =>
+          visible(p) &&
           (!input.role || rolesOf(p).includes(input.role)) &&
           (p.code.toLocaleLowerCase('tr').startsWith(needle) ||
             p.name.toLocaleLowerCase('tr').startsWith(needle) ||
@@ -440,8 +472,7 @@ export function contactsQueryHandlers(deps: ContactsDeps) {
     query: GetPartner,
     access: READ,
     async handle(input, ctx) {
-      const companyId = ctx.companyId!
-      const row = await loadPartner(deps, companyId, String(input?.id ?? ''))
+      const row = await loadPartner(deps, ctx, String(input?.id ?? ''))
       const [addresses, people, banks] = await Promise.all([
         deps.t.addresses.find({ partner_id: row.id }),
         deps.t.people.find({ partner_id: row.id }, { orderBy: [['created_at', 'asc']] }),
@@ -467,8 +498,7 @@ export function contactsQueryHandlers(deps: ContactsDeps) {
     query: GetPartnerAddresses,
     access: READ,
     async handle(input, ctx) {
-      const companyId = ctx.companyId!
-      const row = await loadPartner(deps, companyId, String(input?.id ?? ''))
+      const row = await loadPartner(deps, ctx, String(input?.id ?? ''))
       const rows = await deps.t.addresses.find({ partner_id: row.id })
       return sortAddresses(rows)
         .filter((a) => !input.type || a.type === input.type)
@@ -480,7 +510,7 @@ export function contactsQueryHandlers(deps: ContactsDeps) {
     query: GetPartnerTaxProfile,
     access: READ,
     async handle(input, ctx) {
-      const row = await loadPartner(deps, ctx.companyId!, String(input?.id ?? ''))
+      const row = await loadPartner(deps, ctx, String(input?.id ?? ''))
       return {
         kind: row.kind as PartnerKind,
         countryCode: row.country_code,
@@ -513,6 +543,7 @@ export function contactsQueryHandlers(deps: ContactsDeps) {
     'paymentTerms',
     'incoterms',
     'banks',
+    'users',
   ]
   const lookups: QueryHandlerRegistration<
     {
@@ -541,7 +572,7 @@ export function contactsQueryHandlers(deps: ContactsDeps) {
       const l = deps.refs.lists
       const none = Promise.resolve([] as never[])
       const needCities = want.has('cities') || want.has('districts')
-      const [countries, cities, taxOffices, currencies, paymentTerms, incoterms, banks] = await Promise.all([
+      const [countries, cities, taxOffices, currencies, paymentTerms, incoterms, banks, users] = await Promise.all([
         want.has('countries') ? l.countries() : none,
         needCities ? l.cities('TR') : none,
         want.has('taxOffices') ? l.taxOffices() : none,
@@ -549,6 +580,7 @@ export function contactsQueryHandlers(deps: ContactsDeps) {
         want.has('paymentTerms') ? l.paymentTerms() : none,
         want.has('incoterms') ? l.incoterms() : none,
         want.has('banks') ? l.banks(input.includeInactiveBanks === true) : none,
+        want.has('users') ? l.users() : none,
       ])
       let districts: PartnerLookupsDto['districts'] = []
       if (want.has('districts')) {
@@ -570,6 +602,7 @@ export function contactsQueryHandlers(deps: ContactsDeps) {
         paymentTerms,
         incoterms,
         banks,
+        users,
       }
     },
   }
@@ -618,7 +651,6 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
         company_id: companyId,
         code,
         ...partnerColumns(input),
-        sales_rep_user_id: null,
         credit_limit: null,
         credit_limit_currency: null,
         risk_status: 'normal',
@@ -652,7 +684,7 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
     },
     async handle(input, ctx) {
       const companyId = ctx.companyId!
-      const before = await lockPartner(deps, companyId, input.id)
+      const before = await lockPartner(deps, ctx, input.id)
       await checkPartner(deps, companyId, input)
       const isActive = input.isActive ?? before.is_active === 1
       await assertUniqueIdentity(deps, companyId, { ...input, isActive }, before.id)
@@ -700,7 +732,7 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
     },
     async handle(input, ctx) {
       const companyId = ctx.companyId!
-      const partner = await lockPartner(deps, companyId, input.partnerId)
+      const partner = await lockPartner(deps, ctx, input.partnerId)
       const issues: Array<{ path: string; message: string }> = []
       if (!(await deps.refs.country(input.countryCode))) issues.push({ path: 'countryCode', message: 'listede yok' })
       if (input.cityCode && !(await deps.refs.city(input.cityCode, input.countryCode)))
@@ -760,8 +792,7 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
       return { partnerId, id: id ?? '' }
     },
     async handle(input, ctx) {
-      const companyId = ctx.companyId!
-      const partner = await lockPartner(deps, companyId, input.partnerId)
+      const partner = await lockPartner(deps, ctx, input.partnerId)
       const removed = await table.delete({ id: input.id, partner_id: partner.id })
       if (removed === 0) throw new NotFoundError(`${label} bulunamadı.`)
       await touchPartner(deps, ctx, partner, field)
@@ -793,7 +824,7 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
     },
     async handle(input, ctx) {
       const companyId = ctx.companyId!
-      const partner = await lockPartner(deps, companyId, input.partnerId)
+      const partner = await lockPartner(deps, ctx, input.partnerId)
       const existing = await deps.t.people.find({ partner_id: partner.id })
       const now = ctx.now().toISOString()
       const columns = {
@@ -853,7 +884,7 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
     },
     async handle(input, ctx) {
       const companyId = ctx.companyId!
-      const partner = await lockPartner(deps, companyId, input.partnerId)
+      const partner = await lockPartner(deps, ctx, input.partnerId)
       const issues: Array<{ path: string; message: string }> = []
       if (input.bankId && !(await deps.refs.bank(input.bankId))) issues.push({ path: 'bankId', message: 'listede yok' })
       if (!(await deps.refs.currency(input.currencyCode))) issues.push({ path: 'currencyCode', message: 'listede yok' })

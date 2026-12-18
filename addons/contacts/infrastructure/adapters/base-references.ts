@@ -6,6 +6,7 @@ import type { QueryBus } from '@atlas/sdk'
 import {
   ListBanks,
   ListCities,
+  ListColleagues,
   ListCountries,
   ListCurrencies,
   ListDistricts,
@@ -43,6 +44,7 @@ export function baseReferences(bus: () => QueryBus): ReferenceData {
         name: b.name,
         eftCode: b.eftCode,
       })),
+    users: async () => (await bus().ask(ListColleagues, {})).map((u) => ({ id: u.id, name: u.name })),
   }
   return {
     lists,
@@ -54,5 +56,6 @@ export function baseReferences(bus: () => QueryBus): ReferenceData {
     paymentTerm: async (id) => (await lists.paymentTerms()).some((t) => t.id === id),
     incoterm: async (code) => (await lists.incoterms()).some((i) => i.code === code),
     bank: async (id) => (await lists.banks(false)).some((b) => b.id === id),
+    user: async (id) => (await lists.users()).some((u) => u.id === id),
   }
 }

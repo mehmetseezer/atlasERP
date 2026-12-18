@@ -1,6 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import type { HttpRequestContext, HttpResponse, PanelSlot, RenderedPanel, TurboStream } from '@atlas/sdk'
-import { AuthenticationError, AuthorizationError, InfrastructureError } from '@atlas/kernel'
+import { readFile, rm } from 'node:fs/promises'
+import type { HttpRequestContext, HttpResponse, PanelSlot, RenderedPanel, TurboStream, UploadedFile } from '@atlas/sdk'
+import { AuthenticationError, AuthorizationError, InfrastructureError, ValidationError } from '@atlas/kernel'
 import { SecurityTokens } from '@atlas/core-security'
 import { ServicesTokens } from '@atlas/core-services'
 import { RuntimeTokens, type PresentationRegistry, type RegisteredRoute } from '@atlas/core-runtime'
@@ -8,6 +9,37 @@ import { atlasApplication } from './atlas_state.ts'
 
 const INTERNAL_FIELDS = new Set(['_csrf', '_method'])
 const TURBO_STREAM = 'text/vnd.turbo-stream.html'
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+
+/** Yüklenen dosyaları belleğe okur ve geçici dosyaları siler (yalnızca `uploads` route'ları). */
+async function readUploads(ctx: HttpContext, route: RegisteredRoute): Promise<Readonly<Record<string, UploadedFile>>> {
+  if (!route.definition.uploads) return Object.freeze({})
+  const files: Record<string, UploadedFile> = {}
+  const all = ctx.request.allFiles() as Record<string, unknown>
+  try {
+    for (const [field, value] of Object.entries(all)) {
+      const file = (Array.isArray(value) ? value[0] : value) as
+        { tmpPath?: string; clientName: string; size: number; type?: string; subtype?: string } | undefined
+      if (!file?.tmpPath) continue
+      if (file.size > MAX_UPLOAD_BYTES)
+        throw new ValidationError(`Dosya en çok ${MAX_UPLOAD_BYTES / 1024 / 1024} MB olabilir.`, [
+          { path: field, message: 'dosya çok büyük' },
+        ])
+      files[field] = Object.freeze({
+        name: file.clientName,
+        size: file.size,
+        contentType: file.type && file.subtype ? `${file.type}/${file.subtype}` : 'application/octet-stream',
+        bytes: new Uint8Array(await readFile(file.tmpPath)),
+      })
+    }
+  } finally {
+    for (const value of Object.values(all)) {
+      for (const f of (Array.isArray(value) ? value : [value]) as Array<{ tmpPath?: string }>)
+        if (f?.tmpPath) await rm(f.tmpPath, { force: true })
+    }
+  }
+  return Object.freeze(files)
+}
 
 /**
  * Modül route'larını AdonisJS router'ına bağlayan adaptör (PDF 3.8).
@@ -37,6 +69,7 @@ export function routeHandler(route: RegisteredRoute) {
       params: Object.freeze({ ...(ctx.params as Record<string, string>) }),
       query: Object.freeze({ ...ctx.request.qs() }),
       body: Object.freeze(body),
+      files: await readUploads(ctx, route),
       turboFrame: ctx.request.header('turbo-frame') ?? undefined,
       acceptsTurboStream: (ctx.request.header('accept') ?? '').includes(TURBO_STREAM),
       commands: bus,
@@ -127,6 +160,18 @@ async function send(ctx: HttpContext, route: RegisteredRoute, response: HttpResp
     }
     case 'json':
       return ctx.response.status(response.status ?? 200).json(response.body)
+    case 'download': {
+      const ascii = response.filename.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_')
+      ctx.response
+        .status(200)
+        .header('Content-Type', response.contentType)
+        .header(
+          'Content-Disposition',
+          `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(response.filename)}`
+        )
+        .header('Cache-Control', 'no-store')
+      return typeof response.body === 'string' ? response.body : Buffer.from(response.body)
+    }
     case 'turbo-stream': {
       const parts: string[] = []
       for (const stream of response.streams) parts.push(await renderStream(ctx, route, stream))

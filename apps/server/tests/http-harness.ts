@@ -93,11 +93,11 @@ export class CookieClient {
   async request(
     method: string,
     path: string,
-    options: { form?: Record<string, string>; headers?: Record<string, string>; body?: string } = {}
+    options: { form?: Record<string, string>; headers?: Record<string, string>; body?: string | FormData } = {}
   ): Promise<{ status: number; headers: Headers; text: string }> {
     const headers: Record<string, string> = { ...options.headers }
     if (this.cookies.size) headers.cookie = [...this.cookies].map(([k, v]) => `${k}=${v}`).join('; ')
-    let body: string | undefined = options.body
+    let body: string | FormData | undefined = options.body
     if (options.form) {
       headers['content-type'] = 'application/x-www-form-urlencoded'
       body = new URLSearchParams(options.form).toString()
@@ -124,6 +124,19 @@ export class CookieClient {
 
   get(path: string, headers: Record<string, string> = {}) {
     return this.request('GET', path, { headers })
+  }
+
+  /** CSRF token'ı ekleyerek multipart form gönderir (dosya yükleme). */
+  upload(
+    path: string,
+    fields: Record<string, string>,
+    file: { field: string; name: string; content: string | Uint8Array; type?: string }
+  ) {
+    const form = new FormData()
+    form.set('_csrf', this.csrfToken)
+    for (const [k, v] of Object.entries(fields)) form.set(k, v)
+    form.set(file.field, new Blob([file.content], { type: file.type ?? 'text/csv' }), file.name)
+    return this.request('POST', path, { body: form })
   }
 
   /** CSRF token'ı ekleyerek form gönderir (önce bir GET ile token alınmış olmalı). */

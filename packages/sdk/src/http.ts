@@ -45,6 +45,21 @@ export type HttpResponse =
       readonly streams: readonly TurboStream[]
       readonly status?: number
     }
+  /** Dosya indirme (dışa aktarma); `filename` Content-Disposition'a yazılır. */
+  | {
+      readonly kind: 'download'
+      readonly filename: string
+      readonly contentType: string
+      readonly body: string | Uint8Array
+    }
+
+/** Yüklenen dosya (yalnızca `uploads: true` route'larda; içerik belleğe okunmuş olarak gelir). */
+export interface UploadedFile {
+  readonly name: string
+  readonly size: number
+  readonly contentType: string
+  readonly bytes: Uint8Array
+}
 
 /** Route handler'ına verilen, framework'süz istek bağlamı. */
 export interface HttpRequestContext {
@@ -55,6 +70,8 @@ export interface HttpRequestContext {
   readonly query: Readonly<Record<string, unknown>>
   /** Ayrıştırılmış gövde alanları (CSRF alanı ve method spoofing alanı çıkarılmış). */
   readonly body: Readonly<Record<string, unknown>>
+  /** multipart/form-data ile gelen dosyalar (alan adına göre); yükleme yapmayan route'ta boş. */
+  readonly files: Readonly<Record<string, UploadedFile>>
   /** Turbo Frame isteğiyse frame id'si (Turbo-Frame başlığı). */
   readonly turboFrame: string | undefined
   /** İstemci Turbo Stream yanıtı kabul ediyor mu. */
@@ -76,6 +93,8 @@ export interface RouteDefinition {
   /** Modül içinde benzersiz ad; tam ad '<modül>.<ad>' olur. */
   readonly name: string
   readonly access: RouteAccess
+  /** Route dosya kabul eder mi (multipart/form-data, dosya başına en çok 5 MB). */
+  readonly uploads?: boolean
   handle(ctx: HttpRequestContext): HttpResponse | Promise<HttpResponse>
 }
 

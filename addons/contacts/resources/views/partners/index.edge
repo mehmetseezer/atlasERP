@@ -4,6 +4,7 @@
     tabs: [{ label: 'Cariler', active: true }],
     groups: [
       { caption: 'Kayıt', items: canCreate ? [{ text: 'Yeni cari', icon: 'ti ti-plus', variant: 'primary', href: links.create }] : [] },
+      { caption: 'Veri', items: [...(canExport ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', download: '' } }] : []), ...(canImport ? [{ text: 'İçe aktar', icon: 'ti ti-upload', href: links.import }] : [])] },
       { caption: 'Görünüm', items: [{ text: includeInactive ? 'Yalnızca etkinler' : 'Pasifleri de göster', icon: 'ti ti-filter', href: links.toggleInactive }] }
     ]
   })

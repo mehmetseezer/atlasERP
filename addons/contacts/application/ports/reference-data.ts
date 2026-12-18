@@ -11,6 +11,7 @@ export interface ReferenceData {
   paymentTerm(id: string): Promise<boolean>
   incoterm(code: string): Promise<boolean>
   bank(id: string): Promise<boolean>
+  user(id: string): Promise<boolean>
   lists: ReferenceLists
 }
 
@@ -23,4 +24,6 @@ export interface ReferenceLists {
   paymentTerms(): Promise<Array<{ id: string; name: string; summary: string }>>
   incoterms(): Promise<Array<{ code: string; name: string }>>
   banks(includeInactive: boolean): Promise<Array<{ id: string; name: string; eftCode: string }>>
+  /** Şirketin etkin kullanıcıları (satış temsilcisi seçimi). */
+  users(): Promise<Array<{ id: string; name: string }>>
 }
