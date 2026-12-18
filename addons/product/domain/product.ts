@@ -52,9 +52,28 @@ export function cartesian<T>(groups: readonly (readonly T[])[]): T[][] {
 /** Kombinasyon anahtarı: sıralı değer kimlikleri. */
 export const combinationKey = (valueIds: readonly string[]): string => [...valueIds].sort().join(',')
 
-/** Varyant kodu: şablon kodu + değer kodları (ör. TSHIRT-KRM-M). */
-export function variantCode(templateCode: string, valueCodes: readonly string[]): string {
-  return [templateCode, ...valueCodes].join('-')
+/**
+ * Varyant kodu (ör. TSHIRT-KRM-M). Şablon `{kod}` ve özellik adlarını (`{renk}`, `{beden}`) taşır;
+ * şablonda geçmeyen değer kodları sırayla sona `-` ile eklenir. Varsayılan şablon `{kod}`.
+ */
+export function variantCode(
+  templateCode: string,
+  values: ReadonlyArray<{ readonly attribute: string; readonly code: string }>,
+  pattern = '{kod}'
+): string {
+  const key = (name: string) => name.toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/\s+/g, '')
+  const byName = new Map(values.map((v) => [key(v.attribute), v.code]))
+  const used = new Set<string>()
+  let code = pattern.replace(/\{([^}]+)\}/g, (_, raw: string) => {
+    const name = key(raw)
+    if (name === 'kod') return templateCode
+    const value = byName.get(name)
+    if (value === undefined) return ''
+    used.add(name)
+    return value
+  })
+  for (const v of values) if (!used.has(key(v.attribute))) code += `-${v.code}`
+  return code.replace(/-{2,}/g, '-').replace(/^-+|-+$/g, '')
 }
 
 /** Değer adından kod önerisi (Kırmızı → KIRMIZI). */
@@ -92,6 +111,7 @@ export const ratio = (n: bigint, d: bigint): Ratio => {
   return { n: (sign * n) / g, d: (sign * d) / g }
 }
 export const mul = (a: Ratio, b: Ratio): Ratio => ratio(a.n * b.n, a.d * b.d)
+export const add = (a: Ratio, b: Ratio): Ratio => ratio(a.n * b.d + b.n * a.d, a.d * b.d)
 export const div = (a: Ratio, b: Ratio): Ratio => ratio(a.n * b.d, a.d * b.n)
 
 /** "12", "0,25", "1.5" → oran; geçersiz ya da çok uzunsa undefined. */

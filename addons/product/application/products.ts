@@ -5,6 +5,7 @@
 import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
 import {
   ID,
+  foldTr,
   InputReader,
   type CommandHandlerRegistration,
   type CustomFieldDefinition,
@@ -15,6 +16,8 @@ import {
 import {
   ConvertProductQuantity,
   CreateProduct,
+  DeleteProduct,
+  ProductDeleteCheck,
   FindProducts,
   GenerateVariants,
   GetProduct,
@@ -67,7 +70,8 @@ import {
   type Ratio,
   type UnitInfo,
 } from '../domain/product.ts'
-import { CREATE, READ, UPDATE, opt, type ProductDeps } from './deps.ts'
+import { COST_READ, CREATE, READ, UPDATE, opt, type ProductDeps } from './deps.ts'
+import { loadSettings } from './settings.ts'
 import type { BarcodeRow, ConversionRow, TemplateRow, VariantRow } from './rows.ts'
 
 export const PRODUCT_SEQUENCE = {
@@ -84,12 +88,12 @@ export const CATEGORY_RESOURCE = 'product.category'
 
 const UNIT = /^[A-Z0-9]{1,3}$/
 /** Arama için katlama: Türkçe küçük harf, ı/i ayrımı yok (TSHIRT ↔ tshirt, Işık ↔ ışık). */
-const fold = (text: string) => text.toLocaleLowerCase('tr').replace(/ı/g, 'i')
+const fold = foldTr
 const MAX_COMBINATIONS = 500
 
 // --- Birimler --------------------------------------------------------------------------------
 
-async function unitMap(deps: ProductDeps): Promise<Map<string, UnitInfo & { name: string }>> {
+export async function unitMap(deps: ProductDeps): Promise<Map<string, UnitInfo & { name: string }>> {
   const list = await deps.units.list()
   return new Map(
     list.map((u) => [
@@ -110,7 +114,7 @@ const toConversions = (rows: readonly ConversionRow[]): Conversion[] =>
   rows.map((c) => ({ from: c.from_uom_code, to: c.to_uom_code, factor: parseDecimal(c.factor)! }))
 
 /** Ürünün birimlerinin stok birimi cinsinden karşılıkları. */
-async function ratiosOf(
+export async function ratiosOf(
   deps: ProductDeps,
   template: Pick<TemplateRow, 'id' | 'uom_code'>,
   units?: Map<string, UnitInfo>,
@@ -125,7 +129,7 @@ async function ratiosOf(
 
 // --- Eşleme ----------------------------------------------------------------------------------
 
-function toProduct(r: TemplateRow, variantCount: number): ProductDto {
+function toProduct(r: TemplateRow, variantCount: number, canCost = false): ProductDto {
   return {
     id: r.id,
     code: r.code,
@@ -148,6 +152,8 @@ function toProduct(r: TemplateRow, variantCount: number): ProductDto {
     weight: r.weight,
     volume: r.volume,
     dimensions: r.dimensions,
+    taxGroupId: r.tax_group_id,
+    ...(canCost ? { standardCost: r.standard_cost } : {}),
     version: r.version,
   }
 }
@@ -212,6 +218,7 @@ export function toInfo(t: TemplateRow, v: VariantRow): ProductInfoDto {
     tracking: t.tracking,
     weight: v.weight ?? t.weight,
     gtipCode: t.gtip_code,
+    taxGroupId: t.tax_group_id,
     lifecycle: t.lifecycle,
     canBeSold: t.can_be_sold === 1,
     canBePurchased: t.can_be_purchased === 1,
@@ -221,13 +228,13 @@ export function toInfo(t: TemplateRow, v: VariantRow): ProductInfoDto {
 
 const notFound = () => new NotFoundError('Ürün bulunamadı.')
 
-async function loadTemplate(deps: ProductDeps, id: string, lock = false): Promise<TemplateRow> {
+export async function loadTemplate(deps: ProductDeps, id: string, lock = false): Promise<TemplateRow> {
   const row = lock ? await deps.t.templates.lockForUpdate({ id }) : await deps.t.templates.findOne({ id })
   if (!row) throw notFound()
   return row
 }
 
-export async function loadDetail(deps: ProductDeps, id: string): Promise<ProductDetailDto> {
+export async function loadDetail(deps: ProductDeps, id: string, canCost = false): Promise<ProductDetailDto> {
   const t = await loadTemplate(deps, id)
   const [lines, attributes, values, variants, conversions] = await Promise.all([
     deps.t.templateAttributes.find({ template_id: t.id }),
@@ -252,7 +259,7 @@ export async function loadDetail(deps: ProductDeps, id: string): Promise<Product
   const primary = new Map(barcodes.filter((b) => b.is_primary === 1).map((b) => [b.variant_id, b.barcode]))
   const ratios = await ratiosOf(deps, t, undefined, conversions)
   return {
-    ...toProduct(t, variants.filter((v) => v.is_active === 1).length),
+    ...toProduct(t, variants.filter((v) => v.is_active === 1).length, canCost),
     attributes: attributeLines,
     variants: variants.map((v) => toVariant(t, v, primary.get(v.id) ?? null)),
     barcodes: barcodes
@@ -261,6 +268,25 @@ export async function loadDetail(deps: ProductDeps, id: string): Promise<Product
     conversions: conversions.map(toConversion),
     convertibleUnits: [...ratios.keys()],
   }
+}
+
+/** Kartı, kullanıcının maliyet görme iznine göre döner (kabul 6). */
+const detailFor = async (deps: ProductDeps, ctx: Pick<HandlerContext, 'can'>, id: string) =>
+  loadDetail(deps, id, await ctx.can(COST_READ))
+
+/** Kural: maliyet alanı yalnızca `product.cost.read` izniyle değiştirilir. */
+async function assertCost(ctx: Pick<HandlerContext, 'can'>, input: ProductInput): Promise<boolean> {
+  const canCost = await ctx.can(COST_READ)
+  if (input.standardCost !== undefined && !canCost)
+    throw new ValidationError('Geçersiz girdi', [{ path: 'standardCost', message: 'maliyet görme yetkiniz yok' }])
+  return canCost
+}
+
+/** Vergi grubu: üründe yoksa kategorinin, o da yoksa ürün ayarlarının varsayılanı. */
+export async function defaultTaxGroup(deps: ProductDeps, input: ProductInput): Promise<string | null> {
+  if (input.taxGroupId) return input.taxGroupId
+  const category = input.categoryId ? await deps.t.categories.findOne({ id: input.categoryId }) : undefined
+  return category?.default_tax_group_id ?? (await loadSettings(deps)).default_tax_group_id
 }
 
 // --- Girdi okuma -----------------------------------------------------------------------------
@@ -306,6 +332,8 @@ export function readProduct(r: InputReader): ProductInput {
     ...opt('weight', decimal(r, 'weight')),
     ...opt('volume', decimal(r, 'volume')),
     ...opt('dimensions', r.text('dimensions', { max: 60 })),
+    ...opt('taxGroupId', r.text('taxGroupId', { pattern: ID })),
+    ...opt('standardCost', decimal(r, 'standardCost', 4)),
     ...Object.fromEntries(Object.entries(bools).filter(([, v]) => v !== undefined)),
   }
 }
@@ -321,10 +349,12 @@ function withCustom<T extends ProductInput>(value: T, input: unknown): T {
 // --- Denetimler ------------------------------------------------------------------------------
 
 /** Kategori ve birim başvuruları; kural 3 (satış/alış birimi stok birimine çevrilebilmeli). */
-async function checkProduct(deps: ProductDeps, input: ProductInput, templateId?: string): Promise<void> {
+export async function checkProduct(deps: ProductDeps, input: ProductInput, templateId?: string): Promise<void> {
   const issues: Array<{ path: string; message: string }> = []
   if (input.categoryId && !(await deps.t.categories.findOne({ id: input.categoryId })))
     issues.push({ path: 'categoryId', message: 'listede yok' })
+  if (input.taxGroupId && !(await deps.t.taxGroups.findOne({ id: input.taxGroupId, is_active: 1 })))
+    issues.push({ path: 'taxGroupId', message: 'listede yok' })
   const units = await unitMap(deps)
   const sale = input.saleUomCode ?? input.uomCode
   const purchase = input.purchaseUomCode ?? input.uomCode
@@ -353,7 +383,7 @@ async function checkProduct(deps: ProductDeps, input: ProductInput, templateId?:
 }
 
 /** Kural 1: ürün kodu ve varyant kodu şirket içinde benzersiz. */
-async function assertCodeFree(
+export async function assertCodeFree(
   deps: ProductDeps,
   code: string,
   path: string,
@@ -368,7 +398,7 @@ async function assertCodeFree(
     throw new ValidationError('Geçersiz girdi', [{ path, message: `${code} kodu başka bir üründe kullanılıyor` }])
 }
 
-function productColumns(input: ProductInput) {
+export function productColumns(input: ProductInput) {
   return {
     name: input.name,
     description: input.description ?? '',
@@ -386,6 +416,7 @@ function productColumns(input: ProductInput) {
     weight: input.weight ?? null,
     volume: input.volume ?? null,
     dimensions: input.dimensions ?? '',
+    tax_group_id: input.taxGroupId ?? null,
   } satisfies Partial<TemplateRow>
 }
 
@@ -408,6 +439,8 @@ const FIELD_NAMES: Record<string, string> = {
   volume: 'volume',
   dimensions: 'dimensions',
   is_active: 'isActive',
+  tax_group_id: 'taxGroupId',
+  standard_cost: 'standardCost',
 }
 
 async function touch(
@@ -421,7 +454,7 @@ async function touch(
   ctx.publish(ProductUpdatedV1, { templateId: t.id, variantId, changed: [changed] }, { aggregateId: t.id })
 }
 
-function newVariant(
+export function newVariant(
   ctx: HandlerContext,
   t: TemplateRow,
   code: string,
@@ -490,7 +523,7 @@ export function productQueryHandlers(deps: ProductDeps) {
   const get: QueryHandlerRegistration<{ id: string }, ProductDetailDto> = {
     query: GetProductTemplate,
     access: READ,
-    handle: (input) => loadDetail(deps, String(input?.id ?? '')),
+    handle: (input, ctx) => detailFor(deps, ctx, String(input?.id ?? '')),
   }
 
   const variants: QueryHandlerRegistration<
@@ -570,14 +603,18 @@ export function productQueryHandlers(deps: ProductDeps) {
         needle ? deps.t.barcodes.find({}) : Promise.resolve([]),
       ])
       const byId = new Map(templates.map((t) => [t.id, t]))
+      const blockPhaseOut = (await loadSettings(deps)).phase_out_purchase === 'block'
       const byBarcode = new Set(barcodes.filter((b) => fold(b.barcode).startsWith(needle)).map((b) => b.variant_id))
       return rows
         .map((v) => [byId.get(v.template_id), v] as const)
         .filter((pair): pair is readonly [TemplateRow, VariantRow] => {
           const [t, v] = pair
-          if (!t || t.lifecycle === 'obsolete') return false
+          // Yaşam döngüsü: taslak ve kullanım dışı ürün belgede seçilemez; satıştan kalkan ürün
+          // satılır, satın alınması ayara bağlıdır.
+          if (!t || t.lifecycle === 'draft' || t.lifecycle === 'obsolete') return false
           if (input.sellable && t.can_be_sold !== 1) return false
-          if (input.purchasable && t.can_be_purchased !== 1) return false
+          if (input.purchasable && (t.can_be_purchased !== 1 || (t.lifecycle === 'phase_out' && blockPhaseOut)))
+            return false
           if (!needle) return true
           return fold(v.code).startsWith(needle) || fold(variantName(t, v)).startsWith(needle) || byBarcode.has(v.id)
         })
@@ -665,6 +702,7 @@ export function productCommandHandlers(deps: ProductDeps) {
     },
     async handle(input, ctx) {
       await checkProduct(deps, input)
+      const canCost = await assertCost(ctx, input)
       const code = input.code ?? (await ctx.sequences.next(PRODUCT_SEQUENCE.code))
       await assertCodeFree(deps, code, 'code', {})
       const now = ctx.now().toISOString()
@@ -673,6 +711,8 @@ export function productCommandHandlers(deps: ProductDeps) {
         company_id: ctx.companyId!,
         code,
         ...productColumns(input),
+        tax_group_id: await defaultTaxGroup(deps, input),
+        standard_cost: canCost ? (input.standardCost ?? null) : null,
         lifecycle: 'draft',
         is_active: input.isActive === false ? 0 : 1,
         version: 1,
@@ -690,7 +730,7 @@ export function productCommandHandlers(deps: ProductDeps) {
         { variantId: variant.id, templateId: row.id, code, type: row.type },
         { aggregateId: row.id }
       )
-      return loadDetail(deps, row.id)
+      return detailFor(deps, ctx, row.id)
     },
   }
 
@@ -708,11 +748,13 @@ export function productCommandHandlers(deps: ProductDeps) {
     async handle(input, ctx) {
       const before = await loadTemplate(deps, input.id, true)
       await checkProduct(deps, input, before.id)
+      const canCost = await assertCost(ctx, input)
       const code = input.code ?? before.code
       if (code !== before.code) await assertCodeFree(deps, code, 'code', { templateId: before.id })
       const patch = {
         ...productColumns(input),
         code,
+        standard_cost: canCost ? (input.standardCost ?? null) : before.standard_cost,
         is_active: (input.isActive ?? before.is_active === 1) ? 1 : 0,
         updated_at: ctx.now().toISOString(),
       }
@@ -751,7 +793,40 @@ export function productCommandHandlers(deps: ProductDeps) {
       ctx.audit.resource('product.template', before.id, diff)
       if (changed.length > 0)
         ctx.publish(ProductUpdatedV1, { templateId: before.id, variantId: null, changed }, { aggregateId: before.id })
-      return loadDetail(deps, before.id)
+      return detailFor(deps, ctx, before.id)
+    },
+  }
+
+  const remove: CommandHandlerRegistration<{ id: string }, void> = {
+    command: DeleteProduct,
+    access: { permission: 'product.product.delete' },
+    validate(input) {
+      const r = new InputReader(input)
+      const id = r.text('id', { required: true, pattern: ID }) ?? ''
+      r.done()
+      return { id }
+    },
+    async handle(input, ctx) {
+      const t = await loadTemplate(deps, input.id, true)
+      const variants = await deps.t.variants.find({ template_id: t.id })
+      const variantIds = variants.map((v) => v.id)
+      // Stok ve belge tutan modüller hareket görmüş ürün için "hayır" der (iş kuralı 5).
+      await ctx.extensions.require(ProductDeleteCheck, { templateId: t.id, variantIds })
+      for (const v of variants) {
+        await deps.t.barcodes.delete({ variant_id: v.id })
+        await deps.t.items.delete({ applies_to: 'variant', target_id: v.id })
+        await ctx.customFields.remove(VARIANT_RESOURCE, v.id)
+      }
+      await deps.t.items.delete({ applies_to: 'template', target_id: t.id })
+      await deps.t.conversions.delete({ template_id: t.id })
+      await deps.t.templateAttributes.delete({ template_id: t.id })
+      await deps.t.variants.delete({ template_id: t.id })
+      await ctx.customFields.remove(TEMPLATE_RESOURCE, t.id)
+      await deps.t.templates.delete({ id: t.id })
+      ctx.audit.resource('product.template', t.id, {
+        code: { before: t.code, after: null },
+        name: { before: t.name, after: null },
+      })
     },
   }
 
@@ -824,7 +899,7 @@ export function productCommandHandlers(deps: ProductDeps) {
         attributes: { before: null, after: input.lines },
       })
       await touch(deps, ctx, t, 'attributes')
-      return loadDetail(deps, t.id)
+      return detailFor(deps, ctx, t.id)
     },
   }
 
@@ -866,6 +941,8 @@ export function productCommandHandlers(deps: ProductDeps) {
           .map((a, i) => [a.id, i])
       )
       const valueById = new Map(values.map((v) => [v.id, v]))
+      const attributeName = new Map(attributes.map((a) => [a.id, a.name]))
+      const settings = await loadSettings(deps)
       const lineOf = new Map(lines.map((l) => [l.value_id, l.attribute_id]))
       const attributeCount = new Set(lines.map((l) => l.attribute_id)).size
       const existing = await deps.t.variants.find({ template_id: t.id })
@@ -885,7 +962,8 @@ export function productCommandHandlers(deps: ProductDeps) {
         )
         const code = variantCode(
           t.code,
-          ordered.map((id) => valueById.get(id)!.code)
+          ordered.map((id) => ({ attribute: attributeName.get(lineOf.get(id)!) ?? '', code: valueById.get(id)!.code })),
+          settings.variant_code_pattern
         )
         await assertCodeFree(deps, code, `combinations[${i}]`, {})
         const variant = newVariant(ctx, t, code, key, ordered.map((id) => valueById.get(id)!.name).join(', '))
@@ -912,7 +990,7 @@ export function productCommandHandlers(deps: ProductDeps) {
         })
         await deps.t.templates.update({ id: t.id }, { updated_at: ctx.now().toISOString(), version: t.version + 1 })
       }
-      return { created, product: await loadDetail(deps, t.id) }
+      return { created, product: await detailFor(deps, ctx, t.id) }
     },
   }
 
@@ -1156,6 +1234,7 @@ export function productCommandHandlers(deps: ProductDeps) {
   return [
     create,
     update,
+    remove,
     setAttributes,
     generate,
     updateVariant,

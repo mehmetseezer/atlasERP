@@ -1,0 +1,125 @@
+{{-- Ürün bilgileri · Çalışma alanı (taslak, eksik bilgili, fiyatsız ve son eklenen ürünler) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Ürünler', active: true }],
+    groups: [{ caption: 'Kayıt', items: [...(canCreate ? [{ text: 'Yeni ürün', icon: 'ti ti-plus', variant: 'primary', href: links.create }] : []), ...(canImport ? [{ text: 'İçe aktar', icon: 'ti ti-upload', href: links.import }] : [])] }]
+  })
+  @!component('ui::components/page_header', {
+    title: 'Ürün bilgileri',
+    breadcrumbs: [{ label: 'Ürün bilgileri' }, { label: 'Çalışma alanı' }]
+  })
+  <div class="ax-ws">
+    <div class="ax-ws__main">
+      <section>
+        <h2 class="ax-ws__title">Özet</h2>
+        <div class="ax-tiles">
+          @each(t in tiles)
+            @!component('ui::components/stat_card', t)
+          @end
+        </div>
+      </section>
+
+      <section id="unpriced">
+        <h2 class="ax-ws__title">Fiyatı olmayan ürünler</h2>
+        @if(data.unpriced.length)
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Kod</th>
+              <th scope="col">Ad</th>
+              <th scope="col">Tür</th>
+              <th scope="col">Durum</th>
+            @end
+            @each(p in data.unpriced)
+              <tr>
+                <td class="ax-mono" style="white-space: nowrap"><a href="{{ links.show(p.id) }}">{{ p.code }}</a></td>
+                <td>{{ p.name }}</td>
+                <td>{{ typeLabels[p.type] }}</td>
+                <td>
+                  @!component('ui::components/badge', { text: lifecycleLabels[p.lifecycle], variant: lifecycleBadges[p.lifecycle] })
+                </td>
+              </tr>
+            @end
+          @end
+        @else
+          @!component('ui::components/empty_state', { icon: 'ti ti-tag', title: 'Fiyatsız ürün yok', description: 'Satılabilir ve etkin olup hiçbir fiyat listesinde fiyatı bulunmayan ürünler burada görünür.' })
+        @end
+      </section>
+
+      <section id="missing">
+        <h2 class="ax-ws__title">Eksik bilgili ürünler</h2>
+        @if(data.missing.length)
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Kod</th>
+              <th scope="col">Ad</th>
+              <th scope="col">Eksik</th>
+            @end
+            @each(p in data.missing)
+              <tr>
+                <td class="ax-mono" style="white-space: nowrap"><a href="{{ links.show(p.id) }}">{{ p.code }}</a></td>
+                <td>{{ p.name }}</td>
+                <td>{{ p.missing.join(', ') }}</td>
+              </tr>
+            @end
+          @end
+          @if(data.counts.missing > data.missing.length)
+            <p class="ax-muted" style="margin: 6px 0 0">İlk {{ data.missing.length }} ürün gösteriliyor ({{ data.counts.missing }} ürün).</p>
+          @end
+        @else
+          @!component('ui::components/empty_state', { icon: 'ti ti-circle-check', title: 'Eksik bilgili ürün yok', description: 'Vergi grubu, kategori ya da barkodu eksik ürünler burada görünür.' })
+        @end
+      </section>
+
+      <section id="draft">
+        <h2 class="ax-ws__title">Taslak ürünler</h2>
+        @if(data.draft.length)
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Kod</th>
+              <th scope="col">Ad</th>
+              <th scope="col">Açılış</th>
+            @end
+            @each(p in data.draft)
+              <tr>
+                <td class="ax-mono" style="white-space: nowrap"><a href="{{ links.show(p.id) }}">{{ p.code }}</a></td>
+                <td>{{ p.name }}</td>
+                <td style="white-space: nowrap">{{ date(p.createdAt) }}</td>
+              </tr>
+            @end
+          @end
+        @else
+          @!component('ui::components/empty_state', { icon: 'ti ti-pencil', title: 'Taslak ürün yok', description: 'Yeni açılan ürünler etkinleştirilene kadar satış ve satın almada seçilemez.' })
+        @end
+      </section>
+
+      <section id="recent">
+        <h2 class="ax-ws__title">Son eklenen ürünler</h2>
+        @if(data.recent.length)
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Kod</th>
+              <th scope="col">Ad</th>
+              <th scope="col">Durum</th>
+              <th scope="col">Açılış</th>
+            @end
+            @each(p in data.recent)
+              <tr>
+                <td class="ax-mono" style="white-space: nowrap"><a href="{{ links.show(p.id) }}">{{ p.code }}</a></td>
+                <td>{{ p.name }}</td>
+                <td>
+                  @!component('ui::components/badge', { text: lifecycleLabels[p.lifecycle], variant: lifecycleBadges[p.lifecycle] })
+                </td>
+                <td style="white-space: nowrap">{{ date(p.createdAt) }}</td>
+              </tr>
+            @end
+          @end
+        @else
+          @!component('ui::components/empty_state', { icon: 'ti ti-package', title: 'Henüz ürün yok' })
+        @end
+      </section>
+    </div>
+    <aside class="ax-ws__side">
+      @!component('ui::components/link_list', { groups: sideLinks })
+    </aside>
+  </div>
+@end

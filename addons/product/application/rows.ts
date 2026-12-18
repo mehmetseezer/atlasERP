@@ -7,6 +7,7 @@ export type CategoryRow = {
   code: string
   name: string
   parent_id: string | null
+  default_tax_group_id: string | null
   version: number
   created_at: string
   updated_at: string
@@ -54,6 +55,8 @@ export type TemplateRow = {
   volume: string | null
   dimensions: string
   lifecycle: Lifecycle
+  tax_group_id: string | null
+  standard_cost: string | null
   is_active: number
   version: number
   created_at: string
@@ -103,6 +106,68 @@ export type ConversionRow = {
   created_at: string
 }
 
+export type TaxGroupRow = {
+  id: string
+  company_id: string
+  code: string
+  name: string
+  sale_tax_ids: string
+  purchase_tax_ids: string
+  otv_list: string
+  withholding_code: string
+  is_active: number
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type PricelistRow = {
+  id: string
+  company_id: string
+  code: string
+  name: string
+  currency_code: string
+  type: 'sale'
+  valid_from: string
+  valid_to: string
+  includes_tax: number
+  priority: number
+  is_default: number
+  is_active: number
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type PricelistItemRow = {
+  id: string
+  company_id: string
+  pricelist_id: string
+  applies_to: 'all' | 'category' | 'template' | 'variant'
+  target_id: string | null
+  min_qty: string
+  uom_code: string | null
+  price: string
+  valid_from: string
+  valid_to: string
+  created_at: string
+  updated_at: string
+}
+
+export type SettingsRow = {
+  id: string
+  company_id: string
+  variant_code_pattern: string
+  default_tax_group_id: string | null
+  default_uom_code: string
+  internal_barcode_prefix: string
+  phase_out_purchase: 'allow' | 'block'
+  price_notify_user_ids: string
+  obsolete_notify_user_ids: string
+  version: number
+  updated_at: string
+}
+
 export interface ProductTables {
   readonly categories: ScopedTable<CategoryRow>
   readonly attributes: ScopedTable<AttributeRow>
@@ -112,4 +177,8 @@ export interface ProductTables {
   readonly variants: ScopedTable<VariantRow>
   readonly barcodes: ScopedTable<BarcodeRow>
   readonly conversions: ScopedTable<ConversionRow>
+  readonly taxGroups: ScopedTable<TaxGroupRow>
+  readonly pricelists: ScopedTable<PricelistRow>
+  readonly items: ScopedTable<PricelistItemRow>
+  readonly settings: ScopedTable<SettingsRow>
 }

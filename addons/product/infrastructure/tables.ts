@@ -5,6 +5,10 @@ import type {
   BarcodeRow,
   CategoryRow,
   ConversionRow,
+  PricelistItemRow,
+  PricelistRow,
+  SettingsRow,
+  TaxGroupRow,
   ProductTables,
   TemplateAttributeRow,
   TemplateRow,
@@ -21,5 +25,9 @@ export function productTables(data: RegisterContext['data']): ProductTables {
     variants: data.table<VariantRow>('product_variants'),
     barcodes: data.table<BarcodeRow>('product_barcodes'),
     conversions: data.table<ConversionRow>('product_uom_conversions'),
+    taxGroups: data.table<TaxGroupRow>('product_tax_groups'),
+    pricelists: data.table<PricelistRow>('product_pricelists'),
+    items: data.table<PricelistItemRow>('product_pricelist_items'),
+    settings: data.table<SettingsRow>('product_settings'),
   }
 }

@@ -1,0 +1,18 @@
+{{-- Ürün bilgileri · Ürün silme onayı --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.show,
+    tabs: [{ label: 'Sil', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Kalıcı olarak sil', icon: 'ti ti-trash', variant: 'danger', type: 'submit', form: 'delete-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.show }] }]
+  })
+  @!component('ui::components/page_header', {
+    title: product.code + ' · ' + product.name,
+    breadcrumbs: [{ label: 'Ürün bilgileri' }, { label: 'Ürünler', url: links.index }, { label: product.code, url: links.show }, { label: 'Sil' }]
+  })
+  @include('product::partials/_messages')
+  @!component('ui::components/alert', { variant: 'warning', message: 'Ürün varyantları, barkodları, birim çevrimleri ve ürüne özel fiyat satırlarıyla birlikte kalıcı olarak silinir; bu işlem geri alınamaz. Stok hareketi ya da belgesi olan ürün silinemez; onun yerine kullanım dışı bırakın.', layout: 'multiline' })
+  <form id="delete-form" method="POST" action="{{ links.action }}" data-turbo="false" style="margin-top: 16px">
+    {{ csrfField() }}
+    @!component('ui::components/kv_list', { items: [{ label: 'Kod', value: product.code }, { label: 'Ad', value: product.name }, { label: 'Varyant', value: String(product.variants.length) }, { label: 'Barkod', value: String(product.barcodes.length) }, { label: 'Birim çevrimi', value: String(product.conversions.length) }] })
+  </form>
+@end

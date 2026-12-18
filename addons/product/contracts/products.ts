@@ -21,6 +21,7 @@ export interface CategoryDto {
   readonly code: string
   readonly name: string
   readonly parentId: string | null
+  readonly defaultTaxGroupId: string | null
   /** Üst kategorilerle birlikte tam yol (Giyim / Üst giyim). */
   readonly path: string
   readonly productCount: number
@@ -31,6 +32,8 @@ export interface CategoryInput {
   readonly code: string
   readonly name: string
   readonly parentId?: string
+  /** Bu kategoride açılan ürünün varsayılan vergi grubu */
+  readonly defaultTaxGroupId?: string
 }
 
 export interface AttributeValueDto {
@@ -90,6 +93,9 @@ export interface ProductDto extends ProductSummaryDto {
   /** m³, ondalık metin */
   readonly volume: string | null
   readonly dimensions: string
+  readonly taxGroupId: string | null
+  /** Referans maliyet; `product.cost.read` izni yoksa yanıtta yer almaz (kabul 6). */
+  readonly standardCost?: string | null
   readonly version: number
 }
 
@@ -113,6 +119,10 @@ export interface ProductInput {
   readonly weight?: string
   readonly volume?: string
   readonly dimensions?: string
+  /** Boşsa kategorinin, o da yoksa ürün ayarlarının varsayılan vergi grubu */
+  readonly taxGroupId?: string
+  /** Referans maliyet (ölçek 4); yalnızca `product.cost.read` izni olan kullanıcı değiştirir */
+  readonly standardCost?: string
   readonly isActive?: boolean
   /** Özel alan değerleri (alan kodu → değer; ADR-0010). */
   readonly custom?: Readonly<Record<string, unknown>>
@@ -186,6 +196,7 @@ export interface ProductInfoDto {
   readonly tracking: TrackingDto
   readonly weight: string | null
   readonly gtipCode: string
+  readonly taxGroupId: string | null
   readonly lifecycle: LifecycleDto
   readonly canBeSold: boolean
   readonly canBePurchased: boolean
@@ -288,6 +299,16 @@ export const SaveUomConversion = defineCommand<
 export const RemoveUomConversion = defineCommand<{ readonly id: string }, void>('product.remove-uom-conversion.v1')
 
 // --- Genişleme noktaları --------------------------------------------------------------------
+
+/**
+ * Ürünü kalıcı siler. Hareket görmüş ürün silinemez (iş kuralı 5); stok ve belge tutan modüller
+ * `ProductDeleteCheck` karar noktasına "hayır" katkısı yapar; o zaman ürün pasife alınmalıdır.
+ */
+export const DeleteProduct = defineCommand<{ readonly id: string }, void>('product.delete-product.v1')
+export const ProductDeleteCheck = defineDecisionPoint<{
+  readonly templateId: string
+  readonly variantIds: readonly string[]
+}>('product.product-delete')
 
 /**
  * Ürün türü veya takip türü değişmeden önce sorulur (iş kuralı 2 ve 4). stock modülü, hareket

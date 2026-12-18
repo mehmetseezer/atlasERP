@@ -43,3 +43,52 @@ export function parseProductUpdatedV1(payload: unknown): ProductUpdatedV1Payload
     changed: [...(v.changed as string[])],
   }
 }
+
+/** Fiyat listesi satırı eklendi, değişti ya da kaldırıldı (Mimari Kitapçık örneğindeki olay). */
+export interface PriceChangedV1Payload {
+  readonly pricelistId: string
+  readonly itemId: string
+  readonly appliesTo: string
+  readonly targetId: string | null
+  /** Eski fiyat; yeni satırda null */
+  readonly oldPrice: string | null
+  /** Yeni fiyat; kaldırılan satırda null */
+  readonly newPrice: string | null
+  readonly validFrom: string
+  readonly validTo: string
+}
+
+/** Ürün yaşam döngüsü değişti. */
+export interface LifecycleChangedV1Payload {
+  readonly templateId: string
+  readonly from: string
+  readonly to: string
+}
+
+export const PriceChangedV1 = defineEvent<PriceChangedV1Payload>('product.price-changed.v1')
+export const LifecycleChangedV1 = defineEvent<LifecycleChangedV1Payload>('product.lifecycle-changed.v1')
+
+const nullableText = (v: unknown, name: string): string | null => (v === null || v === undefined ? null : text(v, name))
+const anyText = (v: unknown, name: string): string => {
+  if (typeof v !== 'string') throw new Error(`${name} metin olmalı`)
+  return v
+}
+
+export function parsePriceChangedV1(payload: unknown): PriceChangedV1Payload {
+  const v = (payload ?? {}) as Record<string, unknown>
+  return {
+    pricelistId: text(v.pricelistId, 'pricelistId'),
+    itemId: text(v.itemId, 'itemId'),
+    appliesTo: text(v.appliesTo, 'appliesTo'),
+    targetId: nullableText(v.targetId, 'targetId'),
+    oldPrice: nullableText(v.oldPrice, 'oldPrice'),
+    newPrice: nullableText(v.newPrice, 'newPrice'),
+    validFrom: anyText(v.validFrom, 'validFrom'),
+    validTo: anyText(v.validTo, 'validTo'),
+  }
+}
+
+export function parseLifecycleChangedV1(payload: unknown): LifecycleChangedV1Payload {
+  const v = (payload ?? {}) as Record<string, unknown>
+  return { templateId: text(v.templateId, 'templateId'), from: text(v.from, 'from'), to: text(v.to, 'to') }
+}

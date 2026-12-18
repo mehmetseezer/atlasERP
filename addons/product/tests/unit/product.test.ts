@@ -42,7 +42,13 @@ describe('ürün kuralları', () => {
     expect(combos).toHaveLength(12)
     expect(combos[0]).toEqual(['k', 'S'])
     expect(combinationKey(['b', 'a'])).toBe('a,b')
-    expect(variantCode('TSHIRT', ['KRM', 'M'])).toBe('TSHIRT-KRM-M')
+    const values = [
+      { attribute: 'Renk', code: 'KRM' },
+      { attribute: 'Beden', code: 'M' },
+    ]
+    expect(variantCode('TSHIRT', values)).toBe('TSHIRT-KRM-M')
+    expect(variantCode('TSHIRT', values, '{kod}-{beden}-{renk}')).toBe('TSHIRT-M-KRM')
+    expect(variantCode('TSHIRT', values, '{kod}.{beden}')).toBe('TSHIRT.M-KRM')
     expect(suggestValueCode('Koyu Lacivert')).toBe('KOYU-LACIVERT')
   })
 
